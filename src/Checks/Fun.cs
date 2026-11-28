@@ -22,7 +22,7 @@ namespace AdeeboMeter
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
         static string[] R(int lv, string name, string val, string adv, string ev, string act) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev, act }; }
         static string N1(double v) { return double.IsNaN(v) ? "-" : v.ToString("0.#", CultureInfo.CurrentCulture); }
-        static string Hm(DateTime t) { return t.ToString("HH:mm", CultureInfo.CurrentCulture); }
+        static string Hm(DateTime t) { return t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); }
         static string Len(double min) { return min < 1 ? "under a minute" : min < 90 ? (int)Math.Round(min) + " min" : (min / 60).ToString("0.#", CultureInfo.CurrentCulture) + " h"; }
         static string Ssid(Monitor m) { lock (m.L) return m.Ssid ?? ""; }
         // R2-144: only the narrative callers (which add their own ".") drop one trailing full stop - an ellipsis stays, and the event
@@ -80,7 +80,7 @@ namespace AdeeboMeter
                 if (e.Lv >= 1) { if (cur == null || (e.T - lastBad).TotalMinutes > 20) { cur = new List<Timeline.Ev>(); spells.Add(cur); } cur.Add(e); lastBad = e.T; }
                 else if (cur != null && (e.T - lastBad).TotalMinutes <= 20) cur.Add(e);   // the "back to normal" belongs to the story
             }
-            string dayName = day == DateTime.Today ? "today" : day == DateTime.Today.AddDays(-1) ? "yesterday" : day.ToString("dddd d MMMM", c);
+            string dayName = day == DateTime.Today ? "today" : day == DateTime.Today.AddDays(-1) ? "yesterday" : day.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c);
             bool isToday = day == DateTime.Today, isYest = day == DateTime.Today.AddDays(-1);
             if (spells.Count == 0)
             {
@@ -168,7 +168,7 @@ namespace AdeeboMeter
                 if (p.Minutes >= 24 * 60)   // 1.1.6 test day: two hours graded the line F and the letter claimed "134 h of trouble a month" - a day at least before judging
                 {
                     w.History = true; w.Days = p.Days; w.Smooth = 100.0 * (p.Minutes - p.BadMinutes) / p.Minutes; w.Gw = p.GwAvg; w.Net = p.NetAvg; w.Loss = p.LossAvg; w.Outages = p.OutageCount; w.OutMin = p.OutageMin; w.Speeds = p.Speeds;
-                    if (!double.IsNaN(p.WorstScore)) w.WorstDay = p.WorstDay.ToString("dddd d MMMM", CultureInfo.CurrentCulture);
+                    if (!double.IsNaN(p.WorstScore)) w.WorstDay = p.WorstDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), CultureInfo.CurrentCulture);
                     if (p.RushHour >= 0) w.Rush = CultureInfo.CurrentCulture.DateTimeFormat.DayNames[p.RushDow] + "s around " + p.RushHour.ToString("00", CultureInfo.InvariantCulture) + ":00";
                     return w;
                 }

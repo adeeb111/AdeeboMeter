@@ -76,8 +76,8 @@ namespace AdeeboMeter
             if (VisEx()) { using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T("An Example is made-up data - run the tool to save or share your own result."), Draw.fSmall, b, lx, y); return y + 26 * S; }   // review 1.1.6 U3 #7 (rule 9)
             link("report", "Save picture ...", SaveMenu); link("plus", "Copy picture", CopyPicture); link("phone", "Open on my phone", OpenOnPhone);
             if (!VisEx() && tbRows != null && (tbSel == "golive" || tbSel == "board") && LabRow() != null) link("route", "Show my path", ToolPath);
-            if (!VisEx() && Cfg.History && tbRows != null && tbRows.Any(r => r.Length > 0 && r[0] == "2"))   // a red result: that minute in the Time machine (FullView.Gateway.cs)
-            { DateTime at = tbAt; string tt = tbTitle; link("time", L.T("See") + " " + at.ToString("HH:mm", CultureInfo.CurrentCulture) + " " + L.T("in the Time machine"), delegate { OpenTimeAt(at, L.T("Toolbox") + " - " + tt); }); }   /* 1.1.6: the Network Lab; hunt-5 scan: the three send links below had been swallowed by this comment */ if (File.Exists(Path.Combine(Environment.SystemDirectory, "fsquirt.exe"))) link("devices", "Picture by Bluetooth (PNG)", SendBluetooth); link("lock", "Encrypt picture, then send", EncryptPicture); if (QuickShareExe() != null) link("go", "Picture to Quick Share (PNG)", SendQuickShare);
+            if (!VisEx() && Cfg.History && tbRows != null && tbRows.Any(r => r.Length > 0 && r[0] == "2"))   // a red result: that minute in History (FullView.Gateway.cs)
+            { DateTime at = tbAt; string tt = tbTitle; link("time", L.T("See") + " " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History"), delegate { OpenTimeAt(at, L.T("Toolbox") + " - " + tt); }); }   /* 1.1.6: the Network Lab; hunt-5 scan: the three send links below had been swallowed by this comment */ if (File.Exists(Path.Combine(Environment.SystemDirectory, "fsquirt.exe"))) link("devices", "Picture by Bluetooth (PNG)", SendBluetooth); link("lock", "Encrypt picture, then send", EncryptPicture); if (QuickShareExe() != null) link("go", "Picture to Quick Share (PNG)", SendQuickShare);
             if (barNote == "" || (DateTime.Now - barAt).TotalSeconds >= 8) { string kh = L.T("Keys: Ctrl+Shift+S save · Ctrl+Shift+C copy · Ctrl+Shift+Q phone"); var ks = g.MeasureString(kh, Draw.fTiny); if (lx + ks.Width > x + w) { lx = x + 4 * S; y += 26 * S; } using (var b = new SolidBrush(Theme.Muted)) g.DrawString(kh, Draw.fTiny, b, lx, y + 4 * S); }
             if (barNote != "" && (DateTime.Now - barAt).TotalSeconds < 8)
             {
@@ -149,7 +149,7 @@ namespace AdeeboMeter
             using (var g = Graphics.FromImage(bmp))
             {
                 Prep(g); g.Clear(Theme.Bg); PaintToolVisual0(g, 20 * S, 20 * S, w);
-                string foot = L.T("made with AdeeboMeter") + " · adeebometer.com · " + DateTime.Now.ToString("d MMM yyyy HH:mm", CultureInfo.CurrentCulture);
+                string foot = L.T("made with AdeeboMeter") + " · adeebometer.com · " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy HH:mm"), CultureInfo.CurrentCulture);
                 using (var b = new SolidBrush(Theme.Muted)) { var fs = g.MeasureString(foot, Draw.fTiny); g.DrawString(foot, Draw.fTiny, b, new RectangleF(Math.Max(20 * S, bmp.Width - fs.Width - 20 * S), bmp.Height - fs.Height - 10 * S, bmp.Width - 40 * S, fs.Height + 2 * S)); }
             }
             tbCanvas.Invalidate();   // the click areas belong to the screen again
@@ -291,7 +291,7 @@ namespace AdeeboMeter
                 if (lv == -1) { box(o[1], Txt + "fontStyle=1;fontColor=#6B7685;", 20, ry + 6, 700, 20); ry += 30; continue; }
                 double ch = 30 + 16 * Math.Ceiling(Math.Max(1, (o[1].Length + o[2].Length) / 95.0)); box(o[1] + "\n" + o[2], "rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fontSize=12;fillColor=" + LvFill(lv) + ";strokeColor=" + LvLine(lv) + ";", 20, ry, 700, ch); ry += ch + 8;
             }
-            box(L.T("made with AdeeboMeter") + " · adeebometer.com · " + DateTime.Now.ToString("d MMM yyyy HH:mm", CultureInfo.CurrentCulture), Txt + "fontSize=10;fontColor=#6B7685;", 20, ry + 10, 500, 20);
+            box(L.T("made with AdeeboMeter") + " · adeebometer.com · " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy HH:mm"), CultureInfo.CurrentCulture), Txt + "fontSize=10;fontColor=#6B7685;", 20, ry + 10, 500, 20);
             return "<mxfile host=\"AdeeboMeter\"><diagram name=\"" + Xa(title) + "\"><mxGraphModel dx=\"1000\" dy=\"800\" grid=\"1\" gridSize=\"10\" page=\"1\" pageWidth=\"1100\" pageHeight=\"850\"><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>" + sb + "</root></mxGraphModel></diagram></mxfile>";
         }
 

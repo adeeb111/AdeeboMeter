@@ -65,7 +65,7 @@ namespace AdeeboMeter
             add("wifi", () => Wifi(m));
             add("phone", () => Phone(m));
             add("vpn", () => Vpn(m));
-            return "{\"at\":" + Str(DateTime.Now.ToString("d MMM HH:mm", CultureInfo.CurrentCulture)) + "," + string.Join(",", parts) + "}";
+            return "{\"at\":" + Str(DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture)) + "," + string.Join(",", parts) + "}";
         }
 
         // ================================================================== See my LAN
@@ -148,7 +148,7 @@ namespace AdeeboMeter
             string what = string.Join(" · ", new[] { x.Kind, x.Maker, x.Model }.Where(z => !string.IsNullOrEmpty(z)).Distinct()); if (what != "") l.Add(what);
             if (x.Via != "") l.Add("Told us via " + x.Via);
             l.Add(x.Here ? "Here now" + (double.IsNaN(x.Ms) ? "" : " · " + Ms(x.Ms)) : "Last seen " + Ago(x.Last));
-            if (x.First != DateTime.MinValue) l.Add("First seen " + x.First.ToString("d MMM yyyy", CultureInfo.CurrentCulture));
+            if (x.First != DateTime.MinValue) l.Add("First seen " + x.First.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture));
             if (x.Watch) l.Add("★ Watched");
             return string.Join("\n", l);
         }

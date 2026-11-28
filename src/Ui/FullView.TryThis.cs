@@ -18,7 +18,7 @@ namespace AdeeboMeter
             new[] { "stream", "Is your plan fast enough for 4K on every screen at home?", "Plan check", "tool:plan" },
             new[] { "trade", "Your broker lags at the open? Check the line to it before the bell.", "Market-open check", "tool:marketopen" },
             new[] { "trade", "Is your connection fast enough to trade? See what 40 ms really costs.", "Line vs trading", "tool:tradelat" },
-            new[] { "trade", "A slow moment while you traded? The Time machine shows what your line did then.", "Time machine", "time" },
+            new[] { "trade", "A slow moment while you traded? History shows what your line did then.", "History", "time" },
             new[] { "gamer", "Lag spikes? Find out whose fault it is - your Wi-Fi, your line or the game's server.", "Why it lags", "tool:lag" },
             new[] { "gamer", "Before a ranked match: one check of Wi-Fi, background downloads and the line.", "Ready to play?", "tool:prematch" },
             new[] { "gamer", "Would a ping booster (GPN) actually help you? Measure it instead of guessing.", "GPN check", "tool:gpn" } };

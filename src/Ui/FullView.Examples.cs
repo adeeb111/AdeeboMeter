@@ -50,7 +50,7 @@ namespace AdeeboMeter
             tab = "points"; ShowTab(); if (!pointsPage.Visible) bad.Add("dashboard didn't open");
             var mtr = items.First(i => i.Key == "mtr"); mtr.Go(); if (tab != "toolbox" || tbSel != "mtr" || !Examples.IsExample(tbRows)) bad.Add("Go on MTR didn't open its Example");
             var lt = items.First(i => i.Group == "Learn"); lt.Go(); if (tab != "learn" || learnSel != "topic:" + lt.Key.Substring(6)) bad.Add("Go on a Learn topic");
-            items.First(i => i.Key == "page.replay").Go(); if (tab != "replay") bad.Add("Go on Time machine");
+            items.First(i => i.Key == "page.replay").Go(); if (tab != "replay") bad.Add("Go on History");
             items.First(i => i.Key == "lab.mtu").Go(); if (tab != "learn" || learnSel != "lab:mtu") bad.Add("Go on a lab challenge");
             items.First(i => i.Key == "check.dns").Go(); if (tab != "learn" || learnSel != "topic:dns") bad.Add("Go on a check question");
             pointsSearch.Box.Text = AdeeboMeter.L.T("mtr"); if (!PtFiltered().Any(i => i.Key == "mtr")) bad.Add("search for mtr"); pointsSearch.Box.Text = "";
@@ -84,7 +84,7 @@ namespace AdeeboMeter
     static class ExampleDay
     {
         static readonly double[] PcRow = { 0.4, 2.0 };   // disk ms per request, pages read back per second - quiet
-        // A made-up day for Time machine: quiet all day, an evening slowdown 19:00-19:25 with some loss, one Wi-Fi dip.
+        // A made-up day for History: quiet all day, an evening slowdown 19:00-19:25 with some loss, one Wi-Fi dip.
         // Columns follow History: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up.
         public static History.Day Make() { return Make(DateTime.Today); }
         public static History.Day Make(DateTime forDay)   // its events carry the day being looked at, not always today

@@ -121,7 +121,7 @@ namespace AdeeboMeter
             {
                 Doctor.SnapToday(); var dr = Doctor.Analyse(14);
                 add(3, "Changes in 14 days", dr.Changes.Count == 0 ? "none recorded" : dr.Changes.Count + " (updates, drivers, apps, settings)", "", "w", "doctor");
-                if (dr.Suspect != null) add(1, "Suspect", dr.Suspect.What + " · " + dr.Suspect.T.ToString("ddd d MMM", CultureInfo.CurrentCulture), dr.Why, "w", "doctor");
+                if (dr.Suspect != null) add(1, "Suspect", dr.Suspect.What + " · " + dr.Suspect.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), dr.Why, "w", "doctor");
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc doctor: " + e.Message); add(3, "Changes", "couldn't be read here", "", "u", "doctor"); }
             if (UpdateBreak.Strong != "") add(1, "Windows update", UpdateBreak.Strong, "", "w", "tool:winupdate");

@@ -42,7 +42,7 @@ namespace AdeeboMeter
             if (key == lastGw && lastMac != "" && mac != lastMac)
             {
                 string g, kind = Virtual(mac, out g);
-                LastFailover = DateTime.Now.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + " - " + lastMac + " → " + mac;
+                LastFailover = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " - " + lastMac + " → " + mac;
                 m.Events.Add(1, "gw", "The gateway " + gw + " moved to another device (" + lastMac + " → " + mac + ")" + (kind == "" ? " - a router failover or a replaced router" : ""));
             }
             if (key != lastGw && lastGw != "") LastFailover = "";   // another network: a takeover seen on the old one isn't this one's

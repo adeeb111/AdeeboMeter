@@ -163,11 +163,11 @@ namespace AdeeboMeter
             foreach (var x in g)
             {
                 var mods = x.Where(y => y.Mod != "").GroupBy(y => y.Mod).OrderByDescending(y => y.Count()).Select(y => y.Key).Take(2).ToList();
-                rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Count >= Cap ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
+                rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Count >= Cap ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
                     mods.Any(mm => !mm.StartsWith("ntdll", StringComparison.OrdinalIgnoreCase) && !mm.StartsWith("KERNEL", StringComparison.OrdinalIgnoreCase) && !mm.Equals(x.First().App, StringComparison.OrdinalIgnoreCase)) ? "The same add-in or driver DLL each time is the likely culprit - disable or update it." : "Update the app; if it keeps happening, repair or reinstall it.", "w"));
             }
             if (rows.Count == 0) rows.Add(R(0, "Crashes", "no program crashed or hung in the last 7 days", "", "w"));
-            else if (evs.Count >= Cap) rows.Insert(0, R(3, "Counted", "the newest " + Cap + " crashes and hangs (" + evs.Last().T.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + " onwards) - there were more this week, so the counts are at least these", "", "i"));
+            else if (evs.Count >= Cap) rows.Insert(0, R(3, "Counted", "the newest " + Cap + " crashes and hangs (" + evs.Last().T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " onwards) - there were more this week, so the counts are at least these", "", "i"));
             return rows;
         }
 
@@ -216,15 +216,15 @@ namespace AdeeboMeter
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); DateTime t;
-                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString("ddd d MMM", CultureInfo.CurrentCulture), n, "", "w"));
+                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
                                     }
                     }
                     catch (Exception e) { Program.Log("uninstall reg: " + e.Message); }
             string err;
             foreach (var e in EvLog.Recent("System", "EventID=19", 24 * 7, 30, out err).Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
-            { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + e.T.ToString("ddd d MMM", CultureInfo.CurrentCulture), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
+            { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
             foreach (var e in EvLog.Recent("System", "EventID=20001", 24 * 7, 20, out err))
-                rows.Add(R(3, "Driver " + e.T.ToString("ddd d MMM", CultureInfo.CurrentCulture), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
+                rows.Add(R(3, "Driver " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
             if (rows.Count == 0) rows.Add(R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
             else rows.Insert(0, R(3, "Last 7 days", rows.Count + " changes - if the PC got slow on one of these days, start there", "", "i"));
             return rows;

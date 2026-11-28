@@ -31,7 +31,7 @@ namespace AdeeboMeter
             new[] { "page.security", "security", "Security scorecard", "what's open and exposed on this PC" },
             new[] { "page.gamer", "gamer", "Gamer Zone", "add a game and watch its ping" },
             new[] { "page.travel", "travel", "Network story", "who your apps talk to, and where" },
-            new[] { "page.replay", "replay", "Time machine", "replay any minute of a day you recorded" },
+            new[] { "page.replay", "replay", "History", "replay any minute of a day you recorded" },
             new[] { "page.changes", "changes", "What changed", "new apps, networks and settings" },
             new[] { "page.windows", "windows", "Windows inside", "what Windows runs, explained" },
             new[] { "page.live", "live", "Live capture", "who's talking on your network, packet by packet" },
@@ -226,7 +226,7 @@ namespace AdeeboMeter
             hook = c => { if (c is ButtonBase || c is PillButton) c.Click += delegate { PageUsed(id); }; var tb = c as TextBox; if (tb != null) tb.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) PageUsed(id); }; foreach (Control k in c.Controls) hook(k); };
             hook(page);
         }
-        // a page's first real use (Gamer Zone: a game added; Time machine: a real day on screen; the others: a click or a key there)
+        // a page's first real use (Gamer Zone: a game added; History: a real day on screen; the others: a click or a key there)
         void PageUsed(string tabId)
         {
             if (!Cfg.Points) return;

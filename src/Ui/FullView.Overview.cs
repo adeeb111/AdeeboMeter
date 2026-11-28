@@ -218,7 +218,7 @@ namespace AdeeboMeter
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);
             }
         }
-        // a row of readings (Home's card, the Time machine's minute): a dot and a label, the number big with its unit small beside
+        // a row of readings (Home's card, History's minute): a dot and a label, the number big with its unit small beside
         // it, an optional line under it; thin dividers between. tiles: { label, value, sub, level, hint key }. Returns each reading's box.
         RectangleF[] PaintReadings(Graphics g, Control on, string[][] tiles, float ix, float ty, float iw, int cols, float th)
         {

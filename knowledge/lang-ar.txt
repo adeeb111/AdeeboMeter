@@ -173,7 +173,6 @@ Test under load...	اختبار تحت الحمل...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	الإعداد الافتراضي — فحوصات متقاربة. يُفحص الراوتر كل 2 s والإنترنت كل 15 s، لرصد المشكلات خلال ثوانٍ.
 The internet is slow	الإنترنت بطيء
 Theme	السمة
-Time machine	سجل الأداء
 Toolbox	صندوق الأدوات
 Tools you press	الأدوات التي تضغط عليها
 Topics	المواضيع
@@ -4411,7 +4410,7 @@ hover one for what it does	مرّر المؤشر على أحدها لترى ما
 in CAD	بالدولار الكندي
 in Canadian dollars	بالدولار الكندي
 in Connections	في الاتصالات
-in the Time machine	في سجل الأداء
+in History	في السجل
 in your time	بتوقيتك
 in your time · worked out on this PC	بتوقيتك · محسوب على هذا الحاسوب
 index	المؤشر
@@ -4564,7 +4563,7 @@ Your broker lags at the open? Check the line to it before the bell.	وسيطك �
 Market-open check	فحص افتتاح السوق
 Is your connection fast enough to trade? See what 40 ms really costs.	هل اتصالك سريع بما يكفي للتداول؟ اعرف كم تكلّف 40 ms فعلًا.
 Line vs trading	الخط مقابل التداول
-A slow moment while you traded? The Time machine shows what your line did then.	لحظة بطء أثناء التداول؟ يعرض سجل الأداء ما فعله خطك حينها.
+A slow moment while you traded? History shows what your line did then.	لحظة بطء أثناء التداول؟ يعرض السجل ما فعله خطك حينها.
 Lag spikes? Find out whose fault it is - your Wi-Fi, your line or the game's server.	قفزات تأخير؟ اعرف من المسؤول — شبكة Wi-Fi أم خطك أم خادم اللعبة.
 Why it lags	لماذا التأخير
 Before a ranked match: one check of Wi-Fi, background downloads and the line.	قبل مباراة مصنّفة: فحص واحد لشبكة Wi-Fi والتنزيلات الخلفية والخط.
@@ -4620,7 +4619,7 @@ Finding the closest...	نبحث عن الأقرب...
 Nothing. Boring is good.	لا شيء. الملل أمر جيد.
 Nothing in the last 2 hours.	لا شيء في آخر ساعتين.
 Used today on this network: 	المستخدم اليوم على هذه الشبكة: 
-See this moment in the Time machine	شاهد هذه اللحظة في سجل الأداء
+See this moment in History	شاهد هذه اللحظة في السجل
 Name, route, door, lock and answer for any site.	الاسم والمسار والباب والقفل والإجابة لأي موقع.
 Replay any minute, what changed, the week.	أعد أي دقيقة، وما الذي تغيّر، والأسبوع.
 History is off - turn it on to replay.	السجل متوقف — شغّله لتتمكن من الإعادة.
@@ -4951,7 +4950,7 @@ not on Wi-Fi	ليس على Wi-Fi
 Forecast server	خادم التوقعات
 Nothing to fix on this PC.	لا شيء يحتاج إلى إصلاح في هذا الحاسوب.
 Off: the plain readings only.	إيقاف: القراءات البسيطة فقط.
-On: worst values, where each number comes from and link rates, in the Time machine and the tools.	تشغيل: أسوأ القيم ومصدر كل رقم وسرعات الوصلة، في آلة الزمن والأدوات.
+On: worst values, where each number comes from and link rates, in History and the tools.	تشغيل: أسوأ القيم ومصدر كل رقم وسرعات الوصلة، في السجل والأدوات.
 Open setting	فتح الإعداد
 Open the router	فتح الموجّه
 Place search server	خادم البحث عن الأماكن

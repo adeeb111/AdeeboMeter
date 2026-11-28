@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // answer it doesn't move. This filter answers it once for the whole app: the drag scrolls whatever is under the finger -
     // a control that knows how to scroll itself (ITouchPan), else the nearest scrolling panel. Windows adds the fling (inertia).
     interface ITouchPan { bool PanBy(int dx, int dy); }   // true: moved (or would have) - the gesture is used up here
-    // a control that is dragged, not scrolled, where the finger lands (the Time machine's slider, the stream overlay): it says so
+    // a control that is dragged, not scrolled, where the finger lands (History's slider, the stream overlay): it says so
     // on touch-down and then follows the finger (screen coordinates)
     interface ITouchDrag { bool Grab(Point screen); void DragTo(Point screen); }
     interface ITouchEnd { void TouchEnd(Point screen); }   // a drag target that wants to know the finger lifted

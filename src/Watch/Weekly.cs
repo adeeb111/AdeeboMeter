@@ -61,7 +61,7 @@ namespace AdeeboMeter
             {
                 var seen = outs.Where(o => !o.EndUnseen).ToList(); double mins = seen.Sum(o => o.Len.TotalMinutes);
                 var p = new Part { Id = "net", Title = "Internet", Lv = mins >= 30 || outs.Count >= 5 ? 2 : 1 };
-                p.Line = outs.Count + (outs.Count == 1 ? " outage" : " outages") + (seen.Count > 0 ? ", " + Mins(mins) + " in all" : "") + (seen.Count > 0 ? " · longest " + Mins(seen.Max(o => o.Len.TotalMinutes)) + " (" + seen.OrderByDescending(o => o.Len).First().From.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + ")" : "");
+                p.Line = outs.Count + (outs.Count == 1 ? " outage" : " outages") + (seen.Count > 0 ? ", " + Mins(mins) + " in all" : "") + (seen.Count > 0 ? " · longest " + Mins(seen.Max(o => o.Len.TotalMinutes)) + " (" + seen.OrderByDescending(o => o.Len).First().From.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + ")" : "");
                 r.Parts.Add(p);
             }
             // streams and the broker: their dips already carry whose fault

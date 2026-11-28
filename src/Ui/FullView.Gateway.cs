@@ -1,6 +1,6 @@
 // Home as a gateway (1.1.6, 21 Nov): big icons. The path in the verdict card, the watch warnings in Needs attention
 // (a service-board host down 3 checks in a row, a certificate inside 30 days), the go-to tiles with a live line each,
-// and "See this moment in the Time machine".
+// and "See this moment in History".
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -12,7 +12,7 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
-        // ---------- the Time machine at a minute
+        // ---------- History at a minute
         string replayFrom = "", replayBack = "";   // "Opened from Home - nas.local:445 down" and the page to go back to
         internal void OpenTimeAt(DateTime t, string from)
         {
@@ -20,10 +20,10 @@ namespace AdeeboMeter
             replayDay = t.Date; replayData = null; tab = "replay"; ShowTab(); SyncNav();
             ReplayAt(t.TimeOfDay.TotalSeconds / 86400.0);
         }
-        // the link under an event: "See 14:05 in the Time machine", or why it can't
+        // the link under an event: "See 14:05 in History", or why it can't
         float TimeLink(Graphics g, Control c, DateTime t, string from, float x, float y)
         {
-            string s = Cfg.History ? L.T("See") + " " + t.ToString("HH:mm", CultureInfo.CurrentCulture) + " " + L.T("in the Time machine") + "  ›" : L.T("History is off, so there's no replay of this minute (Settings › General › History).");
+            string s = Cfg.History ? L.T("See") + " " + t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History") + "  ›" : L.T("History is off, so there's no replay of this minute (Settings › General › History).");
             var sz = g.MeasureString(s, Draw.fSmall);
             using (var b = new SolidBrush(Cfg.History ? Theme.Blue : Theme.Sub)) g.DrawString(s, Draw.fSmall, b, x, y);
             if (Cfg.History) Act(c, new RectangleF(x, y - 2 * S, sz.Width, sz.Height + 4 * S), delegate { OpenTimeAt(t, from); });
@@ -106,10 +106,10 @@ namespace AdeeboMeter
                     int days = (int)Math.Floor((c.Item2 - DateTime.Now).TotalDays); int lv = days <= 7 ? 2 : 1;
                     var rr = new RectangleF(x, y, w, 54 * S); Theme.Fill(g, rr, 12 * S, Theme.LvSoft(lv));
                     Glyphs.Tile(g, "cert", new RectangleF(x + 10 * S, y + 9 * S, 36 * S, 36 * S), Theme.LvText(lv), 10 * S);
-                    string t = days < 0 ? c.Item1 + " - " + L.T("the certificate has expired") + " (" + c.Item2.ToString("d MMM", CultureInfo.CurrentCulture) + ")"
-                        : c.Item1 + " - " + L.T("the certificate ends") + " " + c.Item2.ToString("d MMM", CultureInfo.CurrentCulture) + " (" + (days == 0 ? L.T("today") : days + " " + L.T(days == 1 ? "day" : "days")) + ")";
+                    string t = days < 0 ? c.Item1 + " - " + L.T("the certificate has expired") + " (" + c.Item2.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + ")"
+                        : c.Item1 + " - " + L.T("the certificate ends") + " " + c.Item2.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + " (" + (days == 0 ? L.T("today") : days + " " + L.T(days == 1 ? "day" : "days")) + ")";
                     g.DrawString(t, Draw.fBodyB, ink, new RectangleF(x + 58 * S, y + 8 * S, w - 68 * S, 20 * S), nowrap);
-                    string when = L.T("Certificate calendar, last looked") + " " + certAt.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) + "  ·  " + L.T("open") + "  ›";
+                    string when = L.T("Certificate calendar, last looked") + " " + certAt.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + L.T("open") + "  ›";
                     g.DrawString(when, Draw.fSmall, sub, new RectangleF(x + 58 * S, y + 30 * S, w - 68 * S, 18 * S), nowrap);
                     Act(overviewCanvas, rr, delegate { OpenToolFromHome("certcal"); });
                     y += rr.Height + 8 * S;
@@ -132,7 +132,7 @@ namespace AdeeboMeter
             add("toolbox", "tool", "toolbox", "Toolbox", "232 tools - type a name to find one; hover for what it does", delegate { OpenNav("toolbox"); EnsureToolbox(); SetTbView("list"); });
             add("encrypt", "encrypt", "q.keys", "Encryption", "Lock a file with a code or for named people; open one; your keys.", delegate { OpenToolFromHome("encrypt"); });
             add("dest", "dns", "dest", "Check a destination", "Name, route, door, lock and answer for any site.", delegate { OpenNav("dest"); });
-            add("time", "clock", "time", "Time machine", Cfg.History ? "Replay any minute, what changed, the week." : "History is off - turn it on to replay.", delegate { OpenNav("time"); });
+            add("time", "clock", "time", "History", Cfg.History ? "Replay any minute, what changed, the week." : "History is off - turn it on to replay.", delegate { OpenNav("time"); });
             add("board", "board", "q.reach", "Service board", down.Count > 0 ? down.Count + " " + (down.Count == 1 ? "host is" : "hosts are") + " down now" : "Your hosts and ports, watched.", delegate { OpenToolFromHome("board"); });
             add("certcal", "cert", "q.padlock", "Certificates", certs.Count > 0 ? certs.Count + " ending within 30 days" : certAt == DateTime.MinValue ? "When your sites' certificates end." : "None ending within 30 days.", delegate { OpenToolFromHome("certcal"); });
             add("security", "shield", "security", "Security", "This PC's locks, your network and sites.", delegate { OpenNav("security"); });

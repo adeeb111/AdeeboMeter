@@ -73,11 +73,11 @@ namespace AdeeboMeter
                     float rh = 34 * S; var card = new RectangleF(x, y, w, past.Count * rh + 12 * S); Kit.Box(g, card); y += 6 * S;
                     foreach (var s in past)
                     {
-                        g.DrawString(s.Start.ToString("ddd d MMM", CultureInfo.CurrentCulture), Draw.fSmall, muted, x + 18 * S, y + 9 * S);
+                        g.DrawString(s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x + 18 * S, y + 9 * S);
                         g.DrawString(BrokerName(s.Far) + " · " + L.T("usual ") + Ms(s.FarNormal) + " ms", Draw.fBodyB, ink, x + 120 * S, y + 8 * S);
                         string tt = s.Dips.Count == 0 ? L.T("no slow moments") : s.Dips.Count + L.T(" slow moments · ") + string.Join(" · ", s.Tally().Where(kv => kv.Value > 0).Select(kv => WatchKit.BlameName(kv.Key, Trading.FarName).ToLowerInvariant() + " " + kv.Value));
                         var ts = g.MeasureString(tt, Draw.fSmall); var p = new RectangleF(x + w - ts.Width - 34 * S, y + 6 * S, ts.Width + 18 * S, 22 * S);
-                        if (s.Dips.Count > 0) { var ss0 = s; var ivs = g.MeasureString(L.T("Investigate this ›"), Draw.fBodyB); InvLink(g, tradeCanvas, p.X - ivs.Width - 16 * S, y + 7 * S, "trade", "trade", BrokerName(ss0.Far) + " " + ss0.Start.ToString("ddd d MMM", CultureInfo.CurrentCulture) + ": " + tt, ss0.Start, ss0.End > ss0.Start ? ss0.End : ss0.Start.AddHours(7)); }   // a side door
+                        if (s.Dips.Count > 0) { var ss0 = s; var ivs = g.MeasureString(L.T("Investigate this ›"), Draw.fBodyB); InvLink(g, tradeCanvas, p.X - ivs.Width - 16 * S, y + 7 * S, "trade", "trade", BrokerName(ss0.Far) + " " + ss0.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + ": " + tt, ss0.Start, ss0.End > ss0.Start ? ss0.End : ss0.Start.AddHours(7)); }   // a side door
                         Theme.Fill(g, p, 11 * S, Theme.LvSoft(s.Dips.Count == 0 ? 0 : 1)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count == 0 ? 0 : 1))) g.DrawString(tt, Draw.fSmall, pb, p.X + 9 * S, p.Y + (22 * S - ts.Height) / 2);
                         y += rh;
                     }
@@ -150,7 +150,7 @@ namespace AdeeboMeter
                         new[] { "JITTER", double.IsNaN(jit) ? "-" : Ms(jit) + " ms", double.IsNaN(jit) ? "" : jit < 10 ? L.T("steady") : L.T("jumpy") },
                         new[] { "LOSS (1 MIN)", n == 0 ? "-" : (lost * 100 / n).ToString(CultureInfo.CurrentCulture) + "%", n == 0 ? L.T("not measured") : lost == 0 ? L.T("no drops") : lost + L.T(" lost") },
                         new[] { "YOUR ROUTER", last == null ? "-" : last.RouterLost ? L.T("no reply") : double.IsNaN(last.Router) ? "-" : Ms(last.Router) + " ms", last == null ? "" : last.Wifi ? (last.Signal >= 0 ? "Wi-Fi " + last.Signal + "%" : L.T("Wi-Fi, signal hidden")) : L.T("cable") },   // AM-CG-129: Wi-Fi with location off is still Wi-Fi
-                        new[] { "LAST HICCUP", lastDip == null ? "-" : lastDip.T.ToString("HH:mm", CultureInfo.CurrentCulture), lastDip == null ? L.T("none today") : WatchKit.BlameName(lastDip.Blame, Trading.FarName) } };
+                        new[] { "LAST HICCUP", lastDip == null ? "-" : lastDip.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), lastDip == null ? L.T("none today") : WatchKit.BlameName(lastDip.Blame, Trading.FarName) } };
                     float tw = (w - 44 * S - 4 * 10 * S) / 5;
                     for (int i = 0; i < 5; i++)
                     {
@@ -173,9 +173,9 @@ namespace AdeeboMeter
                 }
                 else
                 {
-                    string one = day == null ? L.T("No checks yet today.") : day.Dips.Count == 0 ? L.T("Fine all session so far.") : L.T("Slow moments today: ") + day.Dips.Count + " · " + L.T("last at ") + day.Dips.Last().T.ToString("HH:mm", CultureInfo.CurrentCulture) + " - " + day.Dips.Last().Evidence;
+                    string one = day == null ? L.T("No checks yet today.") : day.Dips.Count == 0 ? L.T("Fine all session so far.") : L.T("Slow moments today: ") + day.Dips.Count + " · " + L.T("last at ") + day.Dips.Last().T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + day.Dips.Last().Evidence;
                     g.DrawString(one, Draw.fBody, sub, new RectangleF(cx2, cy2, w - 44 * S, 40 * S));
-                    if (day != null && day.Dips.Count > 0 && Cfg.History) { var lt = day.Dips.Last().T; Act(tradeCanvas, new RectangleF(cx2, cy2, w - 44 * S, 40 * S), delegate { OpenTimeAt(lt, L.T("Markets") + " - " + L.T("slow moment")); }); }   // the last slow moment in the Time machine
+                    if (day != null && day.Dips.Count > 0 && Cfg.History) { var lt = day.Dips.Last().T; Act(tradeCanvas, new RectangleF(cx2, cy2, w - 44 * S, 40 * S), delegate { OpenTimeAt(lt, L.T("Markets") + " - " + L.T("slow moment")); }); }   // the last slow moment in History
                 }
                 // switches: alerts, crypto 24/7, stop
                 float bx = cx2, by = c2.Bottom - 44 * S;

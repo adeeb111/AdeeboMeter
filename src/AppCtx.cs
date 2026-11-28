@@ -33,7 +33,7 @@ namespace AdeeboMeter
         readonly LayeredForm widget = new LayeredForm(), detailWin = new LayeredForm();
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer ui = new System.Windows.Forms.Timer();
-        public static volatile Snap Rewind; public static DateTime RewindUntil;   // the Time machine's minute, shown on the widget while you drag
+        public static volatile Snap Rewind; public static DateTime RewindUntil;   // History's minute, shown on the widget while you drag
         readonly Control marshal = new Control();
         readonly Icon appIcon;
         FullView full;
@@ -358,7 +358,7 @@ namespace AdeeboMeter
 
         // ---------- phone remote: one session, shown on the "Your phone" page, and the checks it may start
         // (Adeeb, 16 Nov: one place for the phone - the old small window and its Yes/No boxes are gone; the page asks instead)
-        FullView remoteRunner;
+        FullView remoteRunner; DateTime runnerAt; int runnerBusy;
         static readonly string[] NotStarted = { "2", "Didn't start", "the PC is closing", "" };
         void OpenRemote()
         {
@@ -391,7 +391,7 @@ namespace AdeeboMeter
                 r.FileSaved = p => PhoneHub.Add(new PhoneHub.Got { File = p ?? "" });
                 r.SendState = msg => { PhoneHub.Xfer = msg ?? ""; PhoneHub.Fire(); };
                 // checks run in a view that's never shown, so a game in front isn't interrupted; it also decides what's allowed
-                Func<FullView> runner = () => { if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
+                Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
                 // bug-hunt L-50: asked of the window thread without blocking on it - a busy or closing window answers "nothing" after 10 s
                 r.Peek = page => OnUi(() => runner().PeekPage(page), 10000);
                 r.CanRun = id => OnUi(() => runner().RemoteAllowed(id), 10000);
@@ -399,7 +399,10 @@ namespace AdeeboMeter
                 r.RunTool = (id, a, run, done) =>
                 {
                     if (id == "checkup") { FullView.RemoteCheckup(M, done); return; }
-                    try { marshal.BeginInvoke((Action)delegate { runner().RemoteRun(id, a, run, done); }); } catch (InvalidOperationException) { done(id, new List<string[]> { (string[])NotStarted.Clone() }, null); }
+                    /* a run in progress keeps the hidden window (RunnerTick) until it reports back */
+                    System.Threading.Interlocked.Increment(ref runnerBusy); int once = 0;
+                    Action<string, List<string[]>, List<string[]>> fin = (i2, res, hops) => { if (System.Threading.Interlocked.Exchange(ref once, 1) == 0) System.Threading.Interlocked.Decrement(ref runnerBusy); done(i2, res, hops); };
+                    try { marshal.BeginInvoke((Action)delegate { runner().RemoteRun(id, a, run, fin); }); } catch (InvalidOperationException) { fin(id, new List<string[]> { (string[])NotStarted.Clone() }, null); }
                 };
             r.AskRemember = phone => PhoneHub.Ask("remember", phone, L.T("asks to be remembered. With Face ID or a fingerprint it can then reconnect to this PC without a new code - from anywhere, while AdeeboMeter runs here. The key is kept for your Windows account only; remove it any time on this page.") + RemotePhones.Replacing());
         }
@@ -459,16 +462,7 @@ namespace AdeeboMeter
                     full = null; M.ViewOpen = false; drawnKey = "";
                     // closing the view frees its memory - 28 Nov (perf): after WinForms has disposed it. FormClosed comes first, so a
                     // collect here still found every page alive and freed nothing; the trim only paged it out
-                    try
-                    {
-                        marshal.BeginInvoke((Action)delegate
-                        {
-                            Draw.ClearMeasured();
-                            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                            try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
-                        });
-                    }
+                    try { marshal.BeginInvoke((Action)FreeMemory); }
                     catch (InvalidOperationException) { }
                 };
             }
@@ -725,9 +719,25 @@ namespace AdeeboMeter
                 using (var p = Theme.Round(r, Math.Min(r.Height / 2f, 14 * Draw.S))) g.DrawPath(pen, p);
             }
         }
+        static void FreeMemory()
+        {
+            Draw.ClearMeasured();
+            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+        }
+        // the phone's hidden window goes after 3 quiet minutes (28 Nov, Adeeb: lighter) - it was kept for the whole session,
+        // hours for a remembered phone; the next request builds it again
+        void RunnerTick()
+        {
+            if (remoteRunner == null || System.Threading.Volatile.Read(ref runnerBusy) > 0 || (DateTime.UtcNow - runnerAt).TotalMinutes < 3) return;
+            if (!remoteRunner.IsDisposed) remoteRunner.Dispose();
+            remoteRunner = null; Program.Log("phone: hidden window released after 3 quiet minutes");
+            try { marshal.BeginInvoke((Action)FreeMemory); } catch (InvalidOperationException) { }
+        }
         void OnUi()
         {
-            StandbyTick(); TraceAsks();
+            StandbyTick(); TraceAsks(); RunnerTick();
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             if (dragFrom != null && !touchDrag && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
             try

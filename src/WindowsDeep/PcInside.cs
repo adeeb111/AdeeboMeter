@@ -368,7 +368,7 @@ namespace AdeeboMeter
                     for (int i = 0; i < cs.Count; i++)
                     {
                         double r = cs[i][0].NextValue() * 1000, w = cs[i][1].NextValue() * 1000, q = cs[i][2].NextValue(); rd[i].Add(r); wr[i].Add(w); qu[i].Add(q); worst = Math.Max(worst, Math.Max(r, w));
-                        if (Math.Max(r, w) > 100) stalls.Add(DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture) + " " + names[i] + " " + F(Math.Max(r, w), "0") + " ms");
+                        if (Math.Max(r, w) > 100) stalls.Add(DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " " + names[i] + " " + F(Math.Max(r, w), "0") + " ms");
                     }
                     run.Add(worst);
                 }
@@ -471,9 +471,9 @@ namespace AdeeboMeter
         {
             if (h.Count < 2) yield break;
             var first = h.First(); var last = h.Last(); double a = 100 * first.Item2 / first.Item3, b = 100 * last.Item2 / last.Item3, months = Math.Max(1, (last.Item1 - first.Item1).TotalDays / 30.4);
-            yield return R(3, "Wear over time", F(a, "0") + "% in " + first.Item1.ToString("MMM yyyy", CultureInfo.CurrentCulture) + " → " + F(b, "0") + "% now · about " + F(Math.Max(0, a - b) / months, "0.#") + " points a month", "Windows' own weekly record. Batteries lose a few % a year normally; heat and sitting at 100% speed it up.", "w");
+            yield return R(3, "Wear over time", F(a, "0") + "% in " + first.Item1.ToString(AdeeboMeter.Draw.Loc("MMM yyyy"), CultureInfo.CurrentCulture) + " → " + F(b, "0") + "% now · about " + F(Math.Max(0, a - b) / months, "0.#") + " points a month", "Windows' own weekly record. Batteries lose a few % a year normally; heat and sitting at 100% speed it up.", "w");
             foreach (var g in h.GroupBy(x => new DateTime(x.Item1.Year, x.Item1.Month < 7 ? 1 : 7, 1)).Select(g => g.Last()).Reverse().Take(6))
-                yield return R(3, "  " + g.Item1.ToString("MMM yyyy", CultureInfo.CurrentCulture), F(100 * g.Item2 / g.Item3, "0") + "% (" + F(g.Item2 / 1000, "0.#") + " of " + F(g.Item3 / 1000, "0.#") + " Wh)", "", "w");
+                yield return R(3, "  " + g.Item1.ToString(AdeeboMeter.Draw.Loc("MMM yyyy"), CultureInfo.CurrentCulture), F(100 * g.Item2 / g.Item3, "0") + "% (" + F(g.Item2 / 1000, "0.#") + " of " + F(g.Item3 / 1000, "0.#") + " Wh)", "", "w");
         }
     }
 }

@@ -179,7 +179,7 @@ namespace AdeeboMeter
             if (tbLast.TryGetValue(t.Id, out last) && last.Rows != null && last.Rows.Count > 0)
             {
                 int lv = 0; foreach (var row in last.Rows) { int l; if (row.Length > 0 && int.TryParse(row[0], out l) && (l == 1 || l == 2) && l > lv) lv = l; }
-                string lt = last.At.ToString("HH:mm", CultureInfo.CurrentCulture); var ls = g.MeasureString(lt, Draw.fSmall);
+                string lt = last.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); var ls = g.MeasureString(lt, Draw.fSmall);
                 using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(lt, Draw.fSmall, mb, right - ls.Width, r.Y + (r.Height - ls.Height) / 2);
                 Draw.LvDot(g, lv, right - ls.Width - 12 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S); right -= ls.Width + 22 * S;
             }

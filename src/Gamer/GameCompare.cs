@@ -89,7 +89,7 @@ namespace AdeeboMeter
             if (mine.Count > MaxRuns) { foreach (var old in mine.Take(mine.Count - MaxRuns)) all.Remove(old); mine = mine.Skip(mine.Count - MaxRuns).ToList(); }
             Store(all);
             // side by side: one row per server, each run's avg / 95% / jitter / loss
-            rows.Add(R(-1, game.Name.ToUpperInvariant() + " · SIDE BY SIDE", string.Join("  vs  ", mine.Select(z => z.Name + " (" + z.T.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) + (z.Rows.Any(r => r.N > 0) ? " · " + z.Rows.Where(r => r.N > 0).Min(r => r.N) + " probes" : "") + ")")), "", "m"));
+            rows.Add(R(-1, game.Name.ToUpperInvariant() + " · SIDE BY SIDE", string.Join("  vs  ", mine.Select(z => z.Name + " (" + z.T.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + (z.Rows.Any(r => r.N > 0) ? " · " + z.Rows.Where(r => r.N > 0).Min(r => r.N) + " probes" : "") + ")")), "", "m"));
             foreach (var srv in mine.SelectMany(z => z.Rows.Select(r => r.Server)).Distinct())
             {
                 var cells = mine.Select(z => { var r = z.Rows.FirstOrDefault(x => x.Server == srv); return z.Name + ": " + (r == null ? "-" : F(r.Avg) + " ms · 95% " + F(r.P95) + " · jitter " + F(r.Jit) + " · loss " + (double.IsNaN(r.Loss) ? "-" : r.Loss.ToString("0.#", CultureInfo.InvariantCulture) + "%")); });

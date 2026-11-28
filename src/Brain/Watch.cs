@@ -41,7 +41,7 @@ namespace AdeeboMeter
             }
             else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ Raise("arp", "Your router's hardware address changed on the same network - possible spoofing. Use the VPN until you know why.", 60);
             else if (e.Kind == "inet" && e.Lv == 2) inetDownSaid |= Raise("inet", Monitor.GwAnswering ? "The internet went quiet. Your router still answers - it's your provider or the line, not your PC." : "The internet went quiet, and your router isn't answering either - check the Wi-Fi or cable first, then the router.", 20);
-            else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; Raise("inetback", e.Text + ". Every outage is listed in Time machine.", 1); } }   // round 6: "back" only follows a "went quiet" that was shown
+            else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; Raise("inetback", e.Text + ". Every outage is listed in History.", 1); } }   // round 6: "back" only follows a "went quiet" that was shown
         }
     }
 
@@ -77,20 +77,20 @@ namespace AdeeboMeter
             bool checking = Cfg.NetSec > 0 && !Policy.NoInternetCheck && rows.Any(r => !double.IsNaN(r.Net));
             var lost = rows.Count(r => double.IsNaN(r.Net)); double lossPct = checking ? 100.0 * lost / rows.Count : 0;
             var worst = rows.Where(r => !double.IsNaN(r.Gw)).OrderByDescending(r => r.Gw).FirstOrDefault();
-            string when = started.ToString("HH:mm", CultureInfo.CurrentCulture);
+            string when = started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
             string s; int lv = 0;
             var roam = evs.FirstOrDefault(e => Monitor.IsRoamText(e.Text));
             var drop = evs.FirstOrDefault(e => e.Lv == 2);
             double upBusy = rows.Count(r => r.Up > 3) * 100.0 / rows.Count;
-            if (drop != null) { lv = 2; s = "Your " + mins + "-minute call at " + when + " broke at " + drop.T.ToString("HH:mm", CultureInfo.CurrentCulture) + ": " + drop.Text; }
-            else if (roam != null && worst != null && worst.Gw > 80) { lv = 1; s = "Audio likely broke at " + roam.T.ToString("HH:mm", CultureInfo.CurrentCulture) + " - Wi-Fi roamed to another access point mid-call."; }
+            if (drop != null) { lv = 2; s = "Your " + mins + "-minute call at " + when + " broke at " + drop.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + drop.Text; }
+            else if (roam != null && worst != null && worst.Gw > 80) { lv = 1; s = "Audio likely broke at " + roam.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - Wi-Fi roamed to another access point mid-call."; }
             else if (upBusy > 20) { lv = 1; s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - OneDrive or a backup competing with your call."; }
             else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - the trouble was past your router (provider or VPN)."; }
-            else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString("HH:mm:ss", CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
+            else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
             else s = "Your " + mins + "-minute call at " + when + " had a clean network the whole way.";
             lock (Summaries)   // readers lock the list itself (History page, Investigate) - so must the writer
             {
-                Summaries.Insert(0, new[] { DateTime.Now.ToString("HH:mm", CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
+                Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
                 if (Summaries.Count > 10) Summaries.RemoveAt(Summaries.Count - 1);
             }
             if (lv > 0) Alerts.Raise("call", "After your call: " + s, 5);
@@ -173,7 +173,7 @@ namespace AdeeboMeter
                     if (atNight && !night.Contains(path))
                     {
                         night.Add(path); changed = true;
-                        if (!Learning && known) Add(1, c0.Proc, path, "was talking to the internet at " + now.ToString("HH:mm", CultureInfo.CurrentCulture) + " - first time at night. Updates do this; unknown programs shouldn't.", HowToBlock(path));
+                        if (!Learning && known) Add(1, c0.Proc, path, "was talking to the internet at " + now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - first time at night. Updates do this; unknown programs shouldn't.", HowToBlock(path));
                     }
                 }
                 if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); }
@@ -241,7 +241,7 @@ namespace AdeeboMeter
                     bool rnd = Arp.Randomised(e.Mac);
                     string note = rnd ? "uses a private (random) hardware address - phones and laptops change it, so it may not be new" : "hardware address " + e.Mac;
                     if (quiet) note += " · learning this network (no alert)";
-                    lock (Joined) { Joined.Insert(0, new[] { DateTime.Now.ToString("ddd HH:mm", CultureInfo.CurrentCulture), label, e.Ip, e.Mac, note }); if (Joined.Count > 30) Joined.RemoveAt(Joined.Count - 1); }
+                    lock (Joined) { Joined.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), label, e.Ip, e.Mac, note }); if (Joined.Count > 30) Joined.RemoveAt(Joined.Count - 1); }
                     m.Events.Add(3, "lan", "New on " + label + ": " + e.Ip + " (" + note + ")");
                 }
                 if (newHere > 10) m.Events.Add(3, "lan", (newHere - 10) + " more devices seen for the first time on " + label + " (after a sweep, or a busy network)");

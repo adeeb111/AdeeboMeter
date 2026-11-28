@@ -111,7 +111,7 @@ namespace AdeeboMeter
             {
                 string why = Field(e.Xml, e.Id == 8002 ? "FailureReason" : "Reason"); if (why == "") why = ReasonOf(e.Text);
                 string ssid = Field(e.Xml, "SSID");
-                rows.Add(new[] { e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture), (e.Id == 8002 ? "Couldn't connect" : "Dropped") + (ssid != "" ? " from " + ssid : "") + ": " + Plain(Draw.Trunc(why.TrimEnd('.'), 110)), e.Id == 8002 ? "2" : "1" });
+                rows.Add(new[] { e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), (e.Id == 8002 ? "Couldn't connect" : "Dropped") + (ssid != "" ? " from " + ssid : "") + ": " + Plain(Draw.Trunc(why.TrimEnd('.'), 110)), e.Id == 8002 ? "2" : "1" });
             }
             return rows;
         }
@@ -119,7 +119,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>();
             foreach (var e in Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=2 or Level=3", hours, 8, out err))
-                rows.Add(new[] { e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture), Draw.Trunc((e.Text != "" ? e.Text : "DHCP event " + e.Id).Split('\n')[0].Trim(), 110), "1" });
+                rows.Add(new[] { e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc((e.Text != "" ? e.Text : "DHCP event " + e.Id).Split('\n')[0].Trim(), 110), "1" });
             return rows;
         }
         // Windows' wording is technical; add the plain meaning for the common ones.

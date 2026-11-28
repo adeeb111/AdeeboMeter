@@ -301,7 +301,7 @@ namespace AdeeboMeter
         static string Deg(double v) { double r = Math.Round(v); if (r == 0) r = 0; return r.ToString("0", CultureInfo.CurrentCulture); }
         public static string Temp(double c) { if (double.IsNaN(c)) return "-"; return Cfg.WeatherF ? Deg(c * 9 / 5 + 32) + "°F" : Deg(c) + "°C"; }
         public static string TempShort(double c) { if (double.IsNaN(c)) return "-"; return Deg(Cfg.WeatherF ? c * 9 / 5 + 32 : c) + "°"; }
-        static string At(DateTime utc) { return utc.ToLocalTime().ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : AdeeboMeter.Draw.Tt("h tt"), CultureInfo.CurrentCulture).ToLowerInvariant(); }
+        static string At(DateTime utc) { return utc.ToLocalTime().ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture).ToLowerInvariant(); }
         // "4°C · rain from 3 pm" / "-2°C · snow until 18:00" / "21°C · clear"
         public static string Text(DateTime nowUtc)
         {
@@ -328,7 +328,7 @@ namespace AdeeboMeter
             if (busy) return L.T("Fetching the forecast...");
             var u = Until; if (u == DateTime.MinValue || forPlace != Cfg.WeatherPlace) return Note != "" ? L.T(Note) : L.T("The forecast comes within a minute or two.");
             var nowU = DateTime.UtcNow; DateTime next = Cfg.WeatherAcc == "better" ? Fetched.AddHours(BetterHours) : u.AddHours(-24); if (next < nowU) next = nowU;
-            return L.T("Forecast until") + " " + u.ToLocalTime().ToString("ddd d MMM", CultureInfo.CurrentCulture) + " · " + L.T("next check") + " " + (next.ToLocalTime().Date == DateTime.Today ? L.T("today") + " " + At(next) : next.ToLocalTime().ToString("ddd", CultureInfo.CurrentCulture) + " " + At(next)) + (Note != "" ? " · " + L.T(Note) : "");
+            return L.T("Forecast until") + " " + u.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + L.T("next check") + " " + (next.ToLocalTime().Date == DateTime.Today ? L.T("today") + " " + At(next) : next.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture) + " " + At(next)) + (Note != "" ? " · " + L.T(Note) : "");
         }
         // self-test
         internal static void Inject(List<Hour> l, string place) { lock (k) { hours = l; forPlace = place; fetchedUtc = DateTime.UtcNow; loaded = true; } }

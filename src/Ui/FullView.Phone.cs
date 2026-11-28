@@ -242,7 +242,7 @@ namespace AdeeboMeter
             foreach (var p in ph)
             {
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(p.Name != "" ? p.Name : L.T("A phone"), Draw.fBodyB, b, x + 22 * S, ry);
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("added") + " " + p.Added.ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture) + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
+                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("added") + " " + p.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
                 string rm = L.T("Remove"); var rz = g.MeasureString(rm, Draw.fBodyB); var rr = new RectangleF(x + w - 22 * S - rz.Width, ry + 8 * S, rz.Width, rz.Height);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(rm, Draw.fBodyB, lb, rr.X, rr.Y);
                 string id = p.Id; Act(phoneCanvas, rr, delegate { RemotePhones.Remove(id); var now = Remote.Now; if (now != null && now.Known != null && now.Known.Id == id) now.End("forgotten"); PhoneHub.Fire(); });

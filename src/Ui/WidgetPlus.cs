@@ -350,7 +350,7 @@ namespace AdeeboMeter
         public static string When(DateTime utc)
         {
             var lt = utc.ToLocalTime(); string tm = lt.ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt"), CultureInfo.CurrentCulture);
-            return lt.Date == DateTime.Today ? tm : (DateTime.Today - lt.Date).TotalDays < 6 ? lt.ToString("ddd", CultureInfo.CurrentCulture) + " " + tm : lt.ToString("d MMM", CultureInfo.CurrentCulture) + " " + tm;
+            return lt.Date == DateTime.Today ? tm : (DateTime.Today - lt.Date).TotalDays < 6 ? lt.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture) + " " + tm : lt.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + " " + tm;
         }
         // the quote service's reason, in a few words, when the prices are old
         static string QuoteWhy()
@@ -435,7 +435,7 @@ namespace AdeeboMeter
                         var g = gs.OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.State == "done" ? -z.StartUtc.Ticks : z.StartUtc == DateTime.MinValue ? long.MaxValue : z.StartUtc.Ticks).FirstOrDefault();   /* hunters13 data L3: the latest final, as the sports card */
                         return g == null ? new Tile { Label = L.T("My team"), Value = "-", Sub = !Cfg.Sports ? L.T("Sports is off - turn it on from the Sports page") : Sports.Teams().Count == 0 ? L.T("Add your teams on the Sports page") : L.T("No games today") } : GameTile(g, false);   // L-7
                     }
-                case "clock": return new Tile { Label = DateTime.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture), Value = DateTime.Now.ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt"), CultureInfo.CurrentCulture) };
+                case "clock": return new Tile { Label = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Value = DateTime.Now.ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt"), CultureInfo.CurrentCulture) };
             }
             return null;
         }

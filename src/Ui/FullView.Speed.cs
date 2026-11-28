@@ -63,7 +63,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 g.DrawString(L.T("Internet speed"), Draw.fHead, ink, rx, ry);
-                string when = last != null && !busy ? L.T("Last test") + " " + last.T.ToString("HH:mm", CultureInfo.CurrentCulture) + (last.Where != "" && last.Where.StartsWith("data centre", StringComparison.Ordinal) ? " · " + last.Where.Substring(12) : "") : L.T("Only when you press the button");
+                string when = last != null && !busy ? L.T("Last test") + " " + last.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (last.Where != "" && last.Where.StartsWith("data centre", StringComparison.Ordinal) ? " · " + last.Where.Substring(12) : "") : L.T("Only when you press the button");
                 var ws = g.MeasureString(L.T("Internet speed"), Draw.fHead);
                 g.DrawString(when, Draw.fSmall, mut, new RectangleF(rx + ws.Width + 10 * S, ry + (ws.Height - Draw.fSmall.GetHeight(g)) / 2 + 1 * S, Math.Max(10 * S, rw - ws.Width - 10 * S), 20 * S), nf);
                 ry += 30 * S;

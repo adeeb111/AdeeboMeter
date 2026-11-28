@@ -26,7 +26,7 @@ namespace AdeeboMeter
         public static float Pill(Graphics g, string c, float x, float y, DateTime? at)
         {
             string t = Label(c); if (t == "") return 0;
-            if (Cfg.Details && at != null) t += " · " + at.Value.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+            if (Cfg.Details && at != null) t += " · " + at.Value.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture);
             var sz = g.MeasureString(t, Draw.fTiny); float S = Draw.S;
             var r = new RectangleF(x, y, sz.Width + 12 * S, sz.Height + 4 * S);
             var col = Col(c);

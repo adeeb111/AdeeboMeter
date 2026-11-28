@@ -159,7 +159,7 @@ namespace AdeeboMeter
                 float cx = x + 22 * S, cy = y + 16 * S;
                 g.DrawString(Kit.Sent("NOW STREAMING") + (s.Via != "" ? " · " + L.T("in") + " " + s.Via : "") + (s.Via != "you said so" ? " · " + L.T("recognised by its servers, not by reading your tabs") : ""), Draw.fTiny, muted, cx, cy); cy += 20 * S;
                 g.DrawString(s.What + " · " + Dur(DateTime.Now - s.Start) + " · " + (s.Dips.Count == 0 ? L.T("smooth so far") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip so far") : L.T(" dips so far"))), Draw.fTitle, ink, cx, cy); cy += 34 * S;
-                if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(ld.T.ToString("HH:mm", CultureInfo.CurrentCulture) + " · " + WatchKit.BlameName(ld.Blame, Streams.FarName) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
+                if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(ld.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + WatchKit.BlameName(ld.Blame, Streams.FarName) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
                 cy += 28 * S;
                 // four numbers
                 string[][] tiles = {
@@ -217,7 +217,7 @@ namespace AdeeboMeter
                 double age = (DateTime.Now - res.T).TotalMinutes;   // AM-CG-149: a test from earlier (or another network) isn't "right now"
                 if (age > 15) { g.DrawString(L.T("The last speed test was ") + Dur(DateTime.Now - res.T) + L.T(" ago - too old to say what you can stream right now. Press the button for a fresh one."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 40 * S)); return card.Bottom + 18 * S; }
                 var v = Streams.Verdict4K(res.Down, gw, sig, wifi);
-                g.DrawString(L.T("Download ") + res.Down.ToString("0", CultureInfo.CurrentCulture) + " Mb/s · " + res.T.ToString("HH:mm", CultureInfo.CurrentCulture), Draw.fName, ink, cx, cy); cy += 30 * S;
+                g.DrawString(L.T("Download ") + res.Down.ToString("0", CultureInfo.CurrentCulture) + " Mb/s · " + res.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fName, ink, cx, cy); cy += 30 * S;
                 float bw = (w - 44 * S - 30 * S) / 4;
                 for (int i = 0; i < 4; i++)
                 {
@@ -262,7 +262,7 @@ namespace AdeeboMeter
                 var b = new RectangleF(x + half + 16 * S, y, half, h); Kit.Box(g, b);
                 float bx = b.X + 20 * S, by = b.Y + 16 * S; var month = DateTime.Now.Day <= 3 ? DateTime.Now.AddMonths(-1) : DateTime.Now;
                 var ms = all.Where(s => s.Start.Year == month.Year && s.Start.Month == month.Month).ToList(); var dips = ms.SelectMany(s => s.Dips).ToList();
-                g.DrawString(Kit.Sent("FOR YOUR PROVIDER · ") + month.ToString("MMMM", CultureInfo.CurrentCulture).ToUpperInvariant(), Draw.fTiny, muted, bx, by); by += 26 * S;
+                g.DrawString(Kit.Sent("FOR YOUR PROVIDER · ") + month.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture).ToUpperInvariant(), Draw.fTiny, muted, bx, by); by += 26 * S;
                 string[][] nums = { new[] { "HOURS WATCHED", ms.Sum(s => s.Length.TotalHours).ToString("0.#", CultureInfo.CurrentCulture) }, new[] { "DIPS", dips.Count.ToString(CultureInfo.CurrentCulture) }, new[] { "PAST YOUR ROUTER", dips.Count(d => d.Blame == "provider").ToString(CultureInfo.CurrentCulture) } };
                 float nw = (half - 40 * S - 20 * S) / 3;
                 for (int i = 0; i < 3; i++)
@@ -294,7 +294,7 @@ namespace AdeeboMeter
             string farName = Streams.FarName;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
-                g.DrawString((s.Start.ToString("ddd d MMM · HH:mm", CultureInfo.CurrentCulture) + " - " + s.End.ToString("HH:mm", CultureInfo.CurrentCulture) + " · " + s.What + (s.Via != "" ? " · " + s.Via : "")).ToUpperInvariant(), Draw.fTiny, muted, x, y); y += 20 * S;
+                g.DrawString((s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM · HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + s.What + (s.Via != "" ? " · " + s.Via : "")).ToUpperInvariant(), Draw.fTiny, muted, x, y); y += 20 * S;
                 var tally = s.Tally(); var top = tally.OrderByDescending(kv => kv.Value).First();
                 string head = s.Dips.Count == 0 ? L.T("Smooth all the way - ") + Dur(s.Length) + L.T(" without a dip") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip in ") : L.T(" dips in ")) + Dur(s.Length) + " - " + (top.Value * 2 > s.Dips.Count ? L.T("mostly ") : "") + WatchKit.BlameName(top.Key, farName).ToLowerInvariant();
                 g.DrawString(head, Draw.fTitle, ink, x, y); y += 40 * S;
@@ -320,8 +320,8 @@ namespace AdeeboMeter
                     var pf = s.Line.Where(p => p[2] >= 0).Select(p => new PointF(ch.X + (float)(p[0] / span) * ch.Width, ch.Bottom - (float)(p[2] / maxF) * ch.Height * 0.4f)).ToArray();
                     if (pf.Length >= 2) using (var pn = new Pen(Theme.C("#8250DF"), 2 * S)) g.DrawLines(pn, pf);
                 }
-                g.DrawString(s.Start.ToString("HH:mm", CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.X, ch.Bottom + 4 * S);
-                var es = g.MeasureString(s.End.ToString("HH:mm", CultureInfo.CurrentCulture), Draw.fTiny); g.DrawString(s.End.ToString("HH:mm", CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.Right - es.Width, ch.Bottom + 4 * S);
+                g.DrawString(s.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.X, ch.Bottom + 4 * S);
+                var es = g.MeasureString(s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny); g.DrawString(s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.Right - es.Width, ch.Bottom + 4 * S);
                 y = card.Bottom + 18 * S;
                 // each dip and the evidence
                 if (s.Dips.Count > 0)
@@ -333,8 +333,8 @@ namespace AdeeboMeter
                         for (int i = 0; i < s.Dips.Count; i++)
                         {
                             var d = s.Dips[i]; float rh = Math.Max(36 * S, Draw.Measure(d.Evidence, Draw.fBody, (int)(w - 420 * S)).Height + 16 * S);
-                            g.DrawString(d.T.ToString("HH:mm", CultureInfo.CurrentCulture), Draw.fBodyB, ink, x + 18 * S, y + 9 * S);
-                            if (Cfg.History)   // the dip's minute in the Time machine (FullView.Gateway.cs)
+                            g.DrawString(d.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fBodyB, ink, x + 18 * S, y + 9 * S);
+                            if (Cfg.History)   // the dip's minute in History (FullView.Gateway.cs)
                             {
                                 var dt = d.T; string what = s.What; var tr0 = new RectangleF(x + w - 150 * S, y + 9 * S, 64 * S, 20 * S);
                                 using (var bl = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Replay") + " ›", Draw.fSmall, bl, tr0.X, tr0.Y + 2 * S);
@@ -372,7 +372,7 @@ namespace AdeeboMeter
         static string RecordText(WatchKit.Session s)
         {
             var sb = new System.Text.StringBuilder(); string farName = Streams.FarName;
-            sb.AppendLine((s.Via == "you said so" ? "A stream" : s.What) + " on " + s.Start.ToString("ddd d MMM yyyy, HH:mm", CultureInfo.CurrentCulture) + " - " + s.End.ToString("HH:mm", CultureInfo.CurrentCulture) + " (" + Dur(s.Length) + "), measured by AdeeboMeter on my PC");
+            sb.AppendLine((s.Via == "you said so" ? "A stream" : s.What) + " on " + s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " (" + Dur(s.Length) + "), measured by AdeeboMeter on my PC");
             sb.AppendLine(s.Dips.Count == 0 ? "No dips." : OneLine(s, farName));
             foreach (var d in s.Dips) sb.AppendLine(d.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + d.Secs + " s  " + WatchKit.BlameName(d.Blame, farName) + ": " + d.Evidence);
             return sb.ToString();

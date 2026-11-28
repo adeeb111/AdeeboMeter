@@ -439,11 +439,11 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(histDay == null ? "Last 2 hours · newest first · only changes are recorded" + (Cfg.History ? " · also saved to history" : ", in memory only") : "Everything that changed on " + histDay.Value.ToString("dddd d MMMM", CultureInfo.CurrentCulture), Draw.fTiny, muted, x, y); y += 22 * S;
+                g.DrawString(histDay == null ? "Last 2 hours · newest first · only changes are recorded" + (Cfg.History ? " · also saved to history" : ", in memory only") : "Everything that changed on " + histDay.Value.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), CultureInfo.CurrentCulture), Draw.fTiny, muted, x, y); y += 22 * S;
                 if (evs.Count <= (histDay == null ? 1 : 0)) g.DrawString(Voice.P("Nothing has changed yet. Boring is good.", "No changes recorded yet."), Draw.fBody, muted, x, y + 4 * S);
                 foreach (var e in evs)
                 {
-                    g.DrawString(e.T.ToString("HH:mm:ss", CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
+                    g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
                     Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
                     using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(e.Text, e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
                     var ks = g.MeasureString(e.Kind, Draw.fSmall); g.DrawString(e.Kind, Draw.fSmall, muted, x + w - ks.Width, y + 4 * S);
@@ -469,7 +469,7 @@ namespace AdeeboMeter
             }
             float cx = x;
             var opts = new List<KeyValuePair<string, DateTime?>> { new KeyValuePair<string, DateTime?>("Now (2 h)", null) };
-            foreach (var d in days.Take(7)) opts.Add(new KeyValuePair<string, DateTime?>(d.Date == DateTime.Today ? "Today" : d.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : d.ToString("ddd d MMM", CultureInfo.CurrentCulture), d));
+            foreach (var d in days.Take(7)) opts.Add(new KeyValuePair<string, DateTime?>(d.Date == DateTime.Today ? "Today" : d.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : d.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), d));
             foreach (var o in opts)
             {
                 float tw = g.MeasureString(o.Key, Draw.fBody).Width + 26 * S; var r = new RectangleF(cx, y, tw, 30 * S);

@@ -96,7 +96,7 @@ namespace AdeeboMeter
         static string GuideText(GuideRun r)
         {
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("AdeeboMeter - " + r.Title + (r.Input != "" ? " (" + r.Input + ")" : "") + " - " + r.Started.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture));
+            sb.AppendLine("AdeeboMeter - " + r.Title + (r.Input != "" ? " (" + r.Input + ")" : "") + " - " + r.Started.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture));
             sb.AppendLine("Finding: " + r.Finding);
             foreach (var o in r.ObservedCopy()) sb.AppendLine("  " + o[2] + ": " + o[3] + " [" + o[0] + "]");
             foreach (var n in r.Next) sb.AppendLine("Try: " + n);
@@ -164,7 +164,7 @@ namespace AdeeboMeter
                     if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   // L-327: the "already running" note shows here too
                     if (CaseShowing) y = PaintCaseHead(g, x, y, w);   // a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs)
                     // 24 Nov (the approved result mockup): what was checked and when, in plain words - no capitals
-                    g.DrawString(r.Title + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input : "") + "  ·  " + (r.Done ? L.T("checked at") + " " + r.Started.ToString("HH:mm", CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : L.T("checking..."))), Draw.fSmall, sub, x, y);
+                    g.DrawString(r.Title + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input : "") + "  ·  " + (r.Done ? L.T("checked at") + " " + r.Started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : L.T("checking..."))), Draw.fSmall, sub, x, y);
                     y += 26 * S;
                     // the finding
                     // 24 Nov (result mockup): on a wide window the answer and what was measured on the left, what to do in a column on the right

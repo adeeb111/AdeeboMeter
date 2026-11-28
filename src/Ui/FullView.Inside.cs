@@ -104,7 +104,7 @@ namespace AdeeboMeter
             var p = treeRows.Select(kv => kv.Key).Where(x => string.Equals(Path.GetFileNameWithoutExtension(x.Name), n, StringComparison.OrdinalIgnoreCase) || (n == "System" && x.Pid == 4)).ToList();
             if (p.Count == 0) return n == "userinit" ? "already finished - it starts Explorer, then exits" : "not running";
             string when = "";
-            try { using (var pr = Process.GetProcessById(p[0].Pid)) when = " · since " + pr.StartTime.ToString("ddd HH:mm", CultureInfo.CurrentCulture); } catch { when = " · start time hidden by Windows"; }
+            try { using (var pr = Process.GetProcessById(p[0].Pid)) when = " · since " + pr.StartTime.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture); } catch { when = " · start time hidden by Windows"; }
             return (p.Count > 1 ? p.Count + " running" : "PID " + p[0].Pid) + when;
         }
 
@@ -222,7 +222,7 @@ namespace AdeeboMeter
                 y = InfoCardOn(insideInfo, g, "WHERE IT COMES FROM", rows, null, x, y, w);
                 var now = insideNow;
                 if (now != null && now.Length >= 6)
-                    y = InfoCardOn(insideInfo, g, "WHAT IT'S DOING RIGHT NOW  ·  MEASURED " + insideNowAt.ToString("HH:mm:ss", CultureInfo.CurrentCulture), new List<string[]> {
+                    y = InfoCardOn(insideInfo, g, "WHAT IT'S DOING RIGHT NOW  ·  MEASURED " + insideNowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), new List<string[]> {
                         new[] { "CPU", now[0], "3" }, new[] { "Memory", now[1], "3" }, new[] { "Disk", now[2], "3" }, new[] { "Network", now[3], "3" }, new[] { "Threads", now[5], "3" }, new[] { "Window", now[4] == "" ? "none (works in the background)" : now[4], "3" } }, null, x, y, w);
                 else if (now != null) y = Lead2(g, now.Length == 1 && now[0].StartsWith("unavailable", StringComparison.Ordinal) ? "Still running, but Windows wouldn't give its numbers (" + now[0].Substring(13) + ")." : "It has exited.", x, y, w);
                 else y = Lead2(g, AdeeboMeter.L.T("Measuring for one second..."), x, y, w);

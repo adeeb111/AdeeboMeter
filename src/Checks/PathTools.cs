@@ -179,7 +179,7 @@ namespace AdeeboMeter
             foreach (var h in hops.Where(x => x.Seen.Count > 1))
             {
                 if (h.Switches >= 3) rows.Add(Row("3", "Hop " + h.N + ": load sharing", h.Seen.Count + " routers take turns (" + string.Join(", ", h.Seen.Take(4)) + ")", "Equal-cost paths (ECMP) or a bundle: each flow is hashed onto one link. Normal - but an app on a bad link while others are fine can be one of these.", "m"));
-                else rows.Add(Row("1", "Hop " + h.N + ": the path changed", "at " + h.SwitchedAt.ToString("HH:mm:ss", CultureInfo.CurrentCulture) + (h.Seen[0] == h.Cur ? " through " + h.Seen.FirstOrDefault(x => x != h.Cur) + " and back to " + h.Cur : " from " + h.Seen[0] + " to " + h.Cur), "A reroute: the network moved your traffic (a link or router went down or came back). Loss in the seconds around it is the convergence time.", "m"));
+                else rows.Add(Row("1", "Hop " + h.N + ": the path changed", "at " + h.SwitchedAt.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + (h.Seen[0] == h.Cur ? " through " + h.Seen.FirstOrDefault(x => x != h.Cur) + " and back to " + h.Cur : " from " + h.Seen[0] + " to " + h.Cur), "A reroute: the network moved your traffic (a link or router went down or came back). Loss in the seconds around it is the convergence time.", "m"));
             }
             var end = hops.LastOrDefault(x => x.Reached);
             if (end != null && end.ReplyTtl > 0)

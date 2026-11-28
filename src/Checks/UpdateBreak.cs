@@ -112,7 +112,7 @@ namespace AdeeboMeter
             if (!Cfg.History)
             {
                 rows.Add(R(1, "History is off", "AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.", "", "i"));
-                foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString("ddd d MMM", CultureInfo.CurrentCulture), c.What, "", "w"));
+                foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), c.What, "", "w"));
                 return rows;
             }
             if (ch.Count == 0 && LastErr != "") { rows.Add(R(3, "Verdict", "couldn't read the Windows event log, so this can't tell what was installed", LastErr, "w")); return rows; }
@@ -125,8 +125,8 @@ namespace AdeeboMeter
             int alsoStrong = worst != null && worst.Strong ? fs.Count(f => f.Strong && f != worst && Math.Abs((f.C.T.Date - worst.C.T.Date).TotalDays) <= 2) : 0;
             if (worst == null && fs.All(f => f.Lv == 3)) rows.Add(R(3, "Verdict", "not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install", "Come back in a few days.", "w"));   /* review 1.1.6 P3 #6 */
             else if (worst == null) rows.Add(R(0, "Verdict", "none of the " + byDay.Count + " install days changed your connection - ping and drops stayed the same before and after", "Compared with AdeeboMeter's History: three days before each install against three days after.", "w"));
-            else rows.Add(R(worst.Lv, "Verdict", (worst.Strong ? "Things got worse starting the day after " : "A small change after ") + worst.C.What + " (" + worst.C.T.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "): " + worst.Text, (alsoStrong > 0 ? "Something else was installed within two days of it too, so it could be either. " : "") + "It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: " + (worst.C.Kind == "driver" ? "Device Manager › the device › Driver › Roll Back Driver." : "Settings › Windows Update › Update history › Uninstall updates.") + " If it gets better, that was it.", "w"));
-            foreach (var f in fs) rows.Add(R(f.Lv, f.C.T.ToString("ddd d MMM", CultureInfo.CurrentCulture) + " · " + (f.C.Kind == "driver" ? "driver" : "update"), f.C.What + " - " + f.Text, "", "w"));
+            else rows.Add(R(worst.Lv, "Verdict", (worst.Strong ? "Things got worse starting the day after " : "A small change after ") + worst.C.What + " (" + worst.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + "): " + worst.Text, (alsoStrong > 0 ? "Something else was installed within two days of it too, so it could be either. " : "") + "It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: " + (worst.C.Kind == "driver" ? "Device Manager › the device › Driver › Roll Back Driver." : "Settings › Windows Update › Update history › Uninstall updates.") + " If it gets better, that was it.", "w"));
+            foreach (var f in fs) rows.Add(R(f.Lv, f.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + (f.C.Kind == "driver" ? "driver" : "update"), f.C.What + " - " + f.Text, "", "w"));
             rows.Add(R(3, "How", "Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.", "", "i"));
             return rows;
         }
@@ -143,7 +143,7 @@ namespace AdeeboMeter
                     string s = "";
                     if (Cfg.History)
                         foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   // earliest first
-                        { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = "Your connection got worse the day after " + c.What + " installed (" + c.T.ToString("ddd", CultureInfo.CurrentCulture) + ") and stayed that way"; break; } }
+                        { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = "Your connection got worse the day after " + c.What + " installed (" + c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture) + ") and stayed that way"; break; } }
                     Strong = s;
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("update break: " + e.Message); }

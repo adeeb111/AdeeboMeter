@@ -172,7 +172,6 @@ Test under load...	测试负载下的表现...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	默认设置：密集检查。路由器每 2 s、互联网每 15 s 检查一次，数秒内发现问题。
 The internet is slow	网络很慢
 Theme	主题
-Time machine	时光机
 Toolbox	工具箱
 Tools you press	手动启动的工具
 Topics	话题
@@ -4409,7 +4408,7 @@ hover one for what it does	悬停查看作用
 in CAD	以 CAD 计
 in Canadian dollars	以加元计
 in Connections	在“连接”中
-in the Time machine	在“时光机”中
+in History	在“历史记录”中
 in your time	你的本地时间
 in your time · worked out on this PC	你的本地时间，由本机换算
 index	指数
@@ -4562,7 +4561,7 @@ Your broker lags at the open? Check the line to it before the bell.	开市时券
 Market-open check	开市连接检查
 Is your connection fast enough to trade? See what 40 ms really costs.	连接速度够用于交易吗？看看 40 ms 实际意味着什么。
 Line vs trading	线路与交易
-A slow moment while you traded? The Time machine shows what your line did then.	交易时曾变慢？“时光机”可查看当时的线路表现。
+A slow moment while you traded? History shows what your line did then.	交易时曾变慢？“历史记录”可查看当时的线路表现。
 Lag spikes? Find out whose fault it is - your Wi-Fi, your line or the game's server.	延迟突增？查清是 Wi-Fi、线路还是游戏服务器的原因。
 Why it lags	为什么卡顿
 Before a ranked match: one check of Wi-Fi, background downloads and the line.	排位赛前，一次检查 Wi-Fi、后台下载和线路。
@@ -4618,7 +4617,7 @@ Finding the closest...	正在查找最近的服务器……
 Nothing. Boring is good.	什么都没发生，平静就是好事。
 Nothing in the last 2 hours.	最近 2 小时没有事件。
 Used today on this network: 	今天在此网络已用： 
-See this moment in the Time machine	在时光机中查看此刻
+See this moment in History	在历史记录中查看此刻
 Name, route, door, lock and answer for any site.	检查任意网站的域名、路由、端口、加密和应答。
 Replay any minute, what changed, the week.	回放任意一分钟、变化记录和一周概况。
 History is off - turn it on to replay.	历史已关闭，开启后才能回放。
@@ -4941,7 +4940,7 @@ not on Wi-Fi	未使用 Wi-Fi
 Forecast server	预报服务器
 Nothing to fix on this PC.	本机没有需要修复的项目。
 Off: the plain readings only.	关闭：仅显示基本读数。
-On: worst values, where each number comes from and link rates, in the Time machine and the tools.	开启：时光机和工具中显示最差值、数值来源和链路速率。
+On: worst values, where each number comes from and link rates, in History and the tools.	开启：历史记录和工具中显示最差值、数值来源和链路速率。
 Open setting	打开设置
 Open the router	打开路由器
 Place search server	地点搜索服务器

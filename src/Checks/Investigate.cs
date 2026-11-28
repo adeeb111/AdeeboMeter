@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public DateTime Started = DateTime.Now;
         public void Obs(string ev, int lv, string what, string val)
         {
-            lock (Observed) Observed.Add(new[] { ev, lv.ToString(CultureInfo.InvariantCulture), what, val ?? "", DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture) });
+            lock (Observed) Observed.Add(new[] { ev, lv.ToString(CultureInfo.InvariantCulture), what, val ?? "", DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) });
         }
         public List<string[]> ObservedCopy() { lock (Observed) return Observed.ToList(); }
         // a row judged again once more is known (bug-hunt ML-94: a quiet router turns out fine when the internet works through it)
@@ -219,7 +219,7 @@ namespace AdeeboMeter
             {
                 bool isRoam = e.Text.Contains("access point"), pp = isRoam && prev != null && back(prev, e);
                 if (isRoam) prev = e;
-                string when = (e.T.Date == DateTime.Today ? "" : e.T.Date == DateTime.Today.AddDays(-1) ? L.T("Yesterday") + " " : e.T.ToString("d MMM", CultureInfo.CurrentCulture) + " ") + e.T.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+                string when = (e.T.Date == DateTime.Today ? "" : e.T.Date == DateTime.Today.AddDays(-1) ? L.T("Yesterday") + " " : e.T.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + " ") + e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture);
                 lines.Add(new[] { e.Lv == 2 || pp ? "7" : "6", "", when + "  " + e.Text + (pp ? "   <- back again within 2 min" : ""), "", "" });
             }
             lines.Reverse(); rows.AddRange(lines);
@@ -243,7 +243,7 @@ namespace AdeeboMeter
             int weakBefore = drops.Count(d => evs.Any(e => e.T <= d.T && (d.T - e.T).TotalMinutes <= 2 && e.Kind == "wifi" && (e.Text.StartsWith("Wi-Fi signal fell", StringComparison.Ordinal) || e.Text.Contains("link rate dropped"))));
             string why = evs.Where(e => e.Kind == "wifi" && e.Text.StartsWith("Why:", StringComparison.Ordinal)).Select(e => e.Text.Substring(4).Trim()).LastOrDefault() ?? "";
 
-            r.Obs("w", drops.Count > 2 ? 2 : drops.Count > 0 ? 1 : 0, "Drops in the last 24 h", drops.Count == 0 ? "none recorded" : drops.Count + " (last at " + drops[drops.Count - 1].T.ToString("HH:mm", CultureInfo.CurrentCulture) + ")");
+            r.Obs("w", drops.Count > 2 ? 2 : drops.Count > 0 ? 1 : 0, "Drops in the last 24 h", drops.Count == 0 ? "none recorded" : drops.Count + " (last at " + drops[drops.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")");
             r.Obs("w", roams > 10 ? 1 : 0, "Hops between access points", roams.ToString(CultureInfo.CurrentCulture));
             r.Obs("w", weak > 3 ? 1 : 0, "Times the signal fell sharply", weak.ToString(CultureInfo.CurrentCulture));
             if (drops.Count > 0) r.Obs("i", weakBefore > drops.Count / 2 ? 1 : 0, "Drops right after the signal fell", weakBefore + " of " + drops.Count);
@@ -343,7 +343,7 @@ namespace AdeeboMeter
             r.Next.Add("When it feels slow next time, press Ctrl+Alt+S (or the tray menu): the moment is frozen and judged - this PC, the internet, or the app.");
             r.Next.Add("Toolbox > Hardware nerds: each part against its own ceiling (disk, memory, graphics, processor) and the hidden reasons.");
             r.Next.Add("Toolbox > Crashes and hangs, Slow leaks and What changed in 7 days - if it got slow recently, start there.");
-            r.Next.Add("Time machine > Replay now shows disk and memory for every minute: find when it was slow.");
+            r.Next.Add("History > Replay now shows disk and memory for every minute: find when it was slow.");
             r.NotEst.Add("Why Windows took long to start - that log is admin-only.");
             r.NotEst.Add("Which files a program is writing - that needs a system trace (admin).");
         }

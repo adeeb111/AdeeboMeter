@@ -330,7 +330,7 @@ namespace AdeeboMeter
             for (int d = 0; d < 7; d++)
             {
                 var day = DateTime.Today.AddDays(d - 6); float dx = bx + bw * d / 6f; string dn = day.ToString("dddd", CultureInfo.InvariantCulture);
-                VTextC(g, day.ToString("ddd", CultureInfo.CurrentCulture), Draw.fTiny, Theme.Muted, dx, ly + 10 * S, 60 * S);
+                VTextC(g, day.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, Theme.Muted, dx, ly + 10 * S, 60 * S);
                 if (all.IndexOf(dn, StringComparison.OrdinalIgnoreCase) >= 0) Theme.Fill(g, new RectangleF(dx - 8 * S, ly - 8 * S, 16 * S, 16 * S), 8 * S, Theme.Red);
                 else Theme.Fill(g, new RectangleF(dx - 4 * S, ly - 4 * S, 8 * S, 8 * S), 4 * S, Theme.Line);
             }

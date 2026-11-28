@@ -107,8 +107,8 @@ namespace AdeeboMeter
             }
             foreach (var l in chain)
             {
-                if (now > l.Cert.NotAfter) l.Bad.Add("expired on " + l.Cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture));
-                else if (now < l.Cert.NotBefore) l.Bad.Add("not valid until " + l.Cert.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + " - or this PC's clock is behind");
+                if (now > l.Cert.NotAfter) l.Bad.Add("expired on " + l.Cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture));
+                else if (now < l.Cert.NotBefore) l.Bad.Add("not valid until " + l.Cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - or this PC's clock is behind");
                 else if ((l.Cert.NotAfter - now).TotalDays < 30) l.Warn = true;
             }
             // bug-hunt ML-5: every store certificate not kept in the chain is let go now, not left to the finalizer
@@ -143,7 +143,7 @@ namespace AdeeboMeter
                 string role = i == 0 ? "your certificate" : root ? "root" : "middle (intermediate)";
                 int lv = l.Bad.Count > 0 ? 2 : l.Warn ? 1 : 0;
                 string from = i == 0 ? "" : " · " + (fromServer && l.From == "you gave it" ? "sent by the server" : l.From);
-                rows.Add(R(lv, (lv == 2 ? "✗  " : "✓  ") + role, Draw.Trunc(l.Cert.GetNameInfo(X509NameType.SimpleName, false), 50) + " · until " + l.Cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + from,
+                rows.Add(R(lv, (lv == 2 ? "✗  " : "✓  ") + role, Draw.Trunc(l.Cert.GetNameInfo(X509NameType.SimpleName, false), 50) + " · until " + l.Cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + from,
                     l.Bad.Count > 0 ? string.Join("; ", l.Bad) + "." : l.Warn ? "Expires within 30 days." : i == 0 ? "Signed by the one above." : root ? "Trusted by Windows - the top of the ladder." : "Signed by the one above, and allowed to sign the one below.", "m"));
             }
             int plv = chain.Any(l => l.Bad.Count > 0) || (missing && !rootMissing) ? 2 : rootMissing || stopped || !trusted || chain.Any(l => l.Warn) ? 1 : 0;
@@ -404,7 +404,7 @@ namespace AdeeboMeter
             if (legacy) { verdict = Voice.P("This server is living in 2010: it only speaks " + VersionName(old.Version) + ", which Windows no longer allows.", "The server only speaks " + VersionName(old.Version) + " - Windows no longer allows it."); vlv = 2; }
             else if (cert == null) { verdict = "The handshake was refused before any certificate" + (hsErr != "" ? " (" + Draw.Trunc(hsErr, 60) + ")" : "") + (h12.Alert >= 0 ? " - the server answered with TLS alert " + h12.Alert : "") + "."; vlv = 2; }
             else if (clockOff) { verdict = Voice.P("Your clock is off - every certificate looks " + (early ? "'not yet valid'" : "expired") + " to your PC. Fix the clock and HTTPS comes back.", "This PC's clock is wrong, so the certificate looks " + (early ? "not yet valid" : "expired") + ". Correct the clock."); vlv = 2; }
-            else if (expired) { verdict = "The site's certificate expired on " + cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + " - the site's owner has to renew it."; vlv = 2; }
+            else if (expired) { verdict = "The site's certificate expired on " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - the site's owner has to renew it."; vlv = 2; }
             else if (nameBad) { verdict = "The certificate isn't for " + host + " - it's for " + Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 40) + ". The wrong server, a wrong name, or something in the middle."; vlv = 2; }
             else if (chainBad) { verdict = "Windows doesn't trust this certificate's chain - see the ladder below for which link breaks."; vlv = 2; }
             else if (proto == "") { verdict = "The certificate checks out, but the handshake didn't finish" + (hsErr != "" ? " (" + Draw.Trunc(hsErr, 60) + ")" : "") + " - the server may want a client certificate, or it stopped answering."; vlv = 2; }
@@ -423,7 +423,7 @@ namespace AdeeboMeter
             {
                 int days = (int)Math.Floor((cert.NotAfter - now).TotalDays);
                 rows.Add(R(nameBad ? 2 : 0, "Name matches", nameBad ? "no - it's for " + Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 50) : "yes - valid for " + host, "", "m"));
-                rows.Add(R(expired ? 2 : early ? 2 : days < 30 ? 1 : 0, "Expires", expired ? (ExpiredAgo(cert.NotAfter, now)) : early ? "not valid until " + cert.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : "in " + Until(cert.NotAfter - now) + " (" + cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ")", "", "m"));
+                rows.Add(R(expired ? 2 : early ? 2 : days < 30 ? 1 : 0, "Expires", expired ? (ExpiredAgo(cert.NotAfter, now)) : early ? "not valid until " + cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) : "in " + Until(cert.NotAfter - now) + " (" + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")", "", "m"));
                 string insp = !chainBad ? Inspection.InspectedBy(cert) : "";
                 // a private root can be a company proxy inspecting HTTPS - or simply an intranet / home-lab CA that signs this site itself.
                 // Only a public website signed that way points at inspection (Security checkup tests that with www.microsoft.com).

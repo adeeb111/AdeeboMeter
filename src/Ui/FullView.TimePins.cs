@@ -1,4 +1,4 @@
-// Pin this moment (1.1.7 idea from PR #29's snapshots, done inside the existing Time machine): pin a minute you want to
+// Pin this moment (1.1.7 idea from PR #29's snapshots, done inside the existing History): pin a minute you want to
 // remember - "before the router swap", "the evening it was bad" - and later compare that pinned minute with now.
 // The minute's numbers already live in history, so a pin is only a time; nothing else is stored.
 using System;
@@ -49,7 +49,7 @@ namespace AdeeboMeter
             int i = d.M.Count - 1; net = i < d.Net.Count ? d.Net[i] : ""; at = DateTime.Today.AddSeconds(d.M[i][0]); return d.M[i];
         }
 
-        // drawn under the plain-words box of the Time machine; returns the new y
+        // drawn under the plain-words box of History; returns the new y
         float PaintTmPins(Graphics g, float x, float y, float w, DateTime at, double[] row, string netName)
         {
             if (replayExample) return y;
@@ -57,7 +57,7 @@ namespace AdeeboMeter
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("PINNED MOMENTS"), Draw.fTiny, mb, x, y + 8 * S);
             float cx = x + 140 * S;
             // pin / unpin this minute
-            string pt = pinned ? L.T("Unpin") + " " + m.ToString("HH:mm", CultureInfo.CurrentCulture) : L.T("Pin this minute");
+            string pt = pinned ? L.T("Unpin") + " " + m.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : L.T("Pin this minute");
             var pts = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(cx, y, pts.Width + 50 * S, 30 * S);
             Theme.Fill(g, pr, 15 * S, pinned ? Theme.BlueSoft : Theme.Soft);
             Glyphs.Draw(g, "star", new RectangleF(cx + 10 * S, y + 5 * S, 20 * S, 20 * S), pinned ? Theme.Blue : Theme.Sub, 1.8f);
@@ -67,7 +67,7 @@ namespace AdeeboMeter
             // the other tmPins: click to go there (newest first)
             foreach (var p in ps.Where(t => t != m).OrderByDescending(t => t).Take(8))
             {
-                string ct = p.Date == DateTime.Today ? p.ToString("HH:mm", CultureInfo.CurrentCulture) : p.ToString("d MMM HH:mm", CultureInfo.CurrentCulture);
+                string ct = p.Date == DateTime.Today ? p.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : p.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture);
                 var cs = g.MeasureString(ct, Draw.fSmall); if (cx + cs.Width + 18 * S > x + w) break;
                 var cr = new RectangleF(cx, y + 3 * S, cs.Width + 18 * S, 24 * S); Theme.Stroke(g, cr, 12 * S, Theme.Line, 1);
                 using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(ct, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - cs.Height) / 2);
@@ -90,7 +90,7 @@ namespace AdeeboMeter
                 new[] { "Wi-Fi link rate", F(V(row, 12), " Mb/s"), F(V(now, 12), " Mb/s"), TmWorse(V(row, 12), V(now, 12), 50, false) },
                 new[] { "Processor", F(V(row, 2), "%"), F(V(now, 2), "%"), TmWorse(V(row, 2), V(now, 2), 20, true) } };
             if (Cfg.Details) rows.Add(new[] { "Network", Draw.Trunc(netName ?? "", 22), Draw.Trunc(netNow, 22), (netName ?? "") != netNow && netName != "" && netNow != "" ? "c" : "" });
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("PINNED") + " " + m.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) + "  ·  " + Kit.Sent("NOW") + " " + nowAt.ToString("HH:mm", CultureInfo.CurrentCulture), Draw.fTiny, mb, x, y); y += 22 * S;
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("PINNED") + " " + m.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + Kit.Sent("NOW") + " " + nowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, mb, x, y); y += 22 * S;
             Kit.Box(g, new RectangleF(x, y, w, rows.Count * 28 * S + 10 * S)); y += 5 * S;
             float c1 = x + 16 * S, c2 = x + Math.Min(260 * S, w * 0.4f), c3 = c2 + Math.Min(170 * S, w * 0.25f), c4 = c3 + Math.Min(170 * S, w * 0.25f);
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))

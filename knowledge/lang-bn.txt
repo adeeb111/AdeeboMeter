@@ -173,7 +173,6 @@ Test under load...	ব্যস্ত সংযোগে পরীক্ষা �
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	ডিফল্ট—ঘন ঘন পরীক্ষা। রাউটার প্রতি 2 s, ইন্টারনেট প্রতি 15 s: কয়েক সেকেন্ডেই সমস্যা ধরে।
 The internet is slow	ইন্টারনেট ধীর
 Theme	থিম
-Time machine	টাইম মেশিন
 Toolbox	টুলবক্স
 Tools you press	আপনি চালু করেন এমন টুল
 Topics	বিষয়
@@ -4411,7 +4410,7 @@ hover one for what it does	কোনটি কী করে জানতে এ�
 in CAD	CAD-এ
 in Canadian dollars	কানাডীয় ডলারে
 in Connections	কানেকশনসে
-in the Time machine	টাইম মেশিনে
+in History	ইতিহাসে
 in your time	আপনার সময়ে
 in your time · worked out on this PC	আপনার সময়ে · এই পিসিতে হিসাব করা
 index	সূচক
@@ -4564,7 +4563,7 @@ Your broker lags at the open? Check the line to it before the bell.	বাজা
 Market-open check	বাজার খোলার পরীক্ষা
 Is your connection fast enough to trade? See what 40 ms really costs.	আপনার সংযোগ কি ট্রেড করার মতো দ্রুত? দেখুন 40 ms আসলে কত খরচ করায়।
 Line vs trading	লাইন বনাম ট্রেডিং
-A slow moment while you traded? The Time machine shows what your line did then.	ট্রেডের সময় ধীর মুহূর্ত? টাইম মেশিন দেখায় তখন আপনার লাইন কী করছিল।
+A slow moment while you traded? History shows what your line did then.	ট্রেডের সময় ধীর মুহূর্ত? ইতিহাস দেখায় তখন আপনার লাইন কী করছিল।
 Lag spikes? Find out whose fault it is - your Wi-Fi, your line or the game's server.	ল্যাগ স্পাইক? জানুন দোষ কার—আপনার Wi-Fi, আপনার লাইন, নাকি গেমের সার্ভারের।
 Why it lags	কেন ল্যাগ হয়
 Before a ranked match: one check of Wi-Fi, background downloads and the line.	র‍্যাঙ্কড ম্যাচের আগে Wi-Fi, ব্যাকগ্রাউন্ড ডাউনলোড ও সংযোগ একবার চেক করুন।
@@ -4620,7 +4619,7 @@ Finding the closest...	সবচেয়ে কাছেরটি খুঁজ�
 Nothing. Boring is good.	কিছুই না। একঘেয়েমিই ভালো।
 Nothing in the last 2 hours.	গত 2 ঘণ্টায় কিছু নেই।
 Used today on this network: 	আজ এই নেটওয়ার্কে ব্যবহার: 
-See this moment in the Time machine	এই মুহূর্তটি টাইম মেশিনে দেখুন
+See this moment in History	এই মুহূর্তটি ইতিহাসে দেখুন
 Name, route, door, lock and answer for any site.	যেকোনো সাইটের নাম, পথ, দরজা, তালা আর উত্তর।
 Replay any minute, what changed, the week.	যেকোনো মিনিট আবার দেখুন, কী বদলেছে, পুরো সপ্তাহ।
 History is off - turn it on to replay.	ইতিহাস বন্ধ—আবার দেখতে চালু করুন।
@@ -4951,7 +4950,7 @@ not on Wi-Fi	Wi-Fi-তে নয়
 Forecast server	পূর্বাভাসের সার্ভার
 Nothing to fix on this PC.	এই পিসিতে ঠিক করার কিছু নেই।
 Off: the plain readings only.	বন্ধ: শুধু সাধারণ রিডিং।
-On: worst values, where each number comes from and link rates, in the Time machine and the tools.	চালু: সবচেয়ে খারাপ মান, প্রতিটি সংখ্যা কোথা থেকে এবং লিংক রেট—টাইম মেশিন ও টুলসে।
+On: worst values, where each number comes from and link rates, in History and the tools.	চালু: সবচেয়ে খারাপ মান, প্রতিটি সংখ্যা কোথা থেকে এবং লিংক রেট—ইতিহাস ও টুলসে।
 Open setting	সেটিং খুলুন
 Open the router	রাউটার খুলুন
 Place search server	জায়গা খোঁজার সার্ভার

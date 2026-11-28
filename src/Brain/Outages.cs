@@ -54,8 +54,8 @@ namespace AdeeboMeter
         {
             var c = CultureInfo.CurrentCulture;
             string len = o.Len.TotalMinutes < 1 ? Math.Max(1, (int)o.Len.TotalSeconds) + " s" : o.Len.TotalHours < 1 ? (int)o.Len.TotalMinutes + " min" : (int)o.Len.TotalHours + " h " + o.Len.Minutes + " min";
-            if (o.EndUnseen) return o.From.ToString("ddd d MMM  HH:mm", c) + "  ·  end not seen (AdeeboMeter was closed, the PC slept or the network changed)";
-            return o.From.ToString("ddd d MMM  HH:mm", c) + " - " + (o.Ongoing ? "now" : o.To.ToString("HH:mm", c)) + "  ·  " + len + (o.Ongoing ? " so far" : "");
+            if (o.EndUnseen) return o.From.ToString(AdeeboMeter.Draw.Loc("ddd d MMM  HH:mm"), c) + "  ·  end not seen (AdeeboMeter was closed, the PC slept or the network changed)";
+            return o.From.ToString(AdeeboMeter.Draw.Loc("ddd d MMM  HH:mm"), c) + " - " + (o.Ongoing ? "now" : o.To.ToString(AdeeboMeter.Draw.Loc("HH:mm"), c)) + "  ·  " + len + (o.Ongoing ? " so far" : "");
         }
     }
 }

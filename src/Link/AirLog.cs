@@ -105,7 +105,7 @@ namespace AdeeboMeter
                 if (!n.Mine && !n.Same && byDay.Count >= 2 && Overlap(byDay.Last().Value, n.WidthByDay[byDay.Last().Key], w.MyChannel, w.MyWidth, w.MyBand))
                 {
                     int i = byDay.FindLastIndex(kv => !Overlap(kv.Value, n.WidthByDay[kv.Key], w.MyChannel, w.MyWidth, w.MyBand));
-                    if (i >= 0) n.Moved = "ch " + byDay[i].Value + " → " + byDay[i + 1].Value + " " + byDay[i + 1].Key.ToString("ddd", CultureInfo.CurrentCulture);
+                    if (i >= 0) n.Moved = "ch " + byDay[i].Value + " → " + byDay[i + 1].Value + " " + byDay[i + 1].Key.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture);
                 }
                 w.Nets.Add(n);
             }

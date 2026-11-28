@@ -416,7 +416,7 @@ namespace AdeeboMeter
             onlineChip.Visible = on;
             if (on && onlineChip.Text != t) onlineChip.Text = t;
         }
-        // ---- self-test hooks (the sitting test): pretend the PC just slept, read the Time machine's "Opened from"
+        // ---- self-test hooks (the sitting test): pretend the PC just slept, read History's "Opened from"
         internal void TestSlept() { lastWatch = DateTime.UtcNow.AddSeconds(-60); lastPong = DateTime.UtcNow.AddSeconds(-60); }
         internal string TestOpenedFrom { get { return replayFrom; } }
         internal void TestShow(string page) { tab = page; ShowTab(); }
@@ -439,7 +439,7 @@ namespace AdeeboMeter
         {
             if (linePages.Count > 0 && pathPanel != null) pathPanel.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */
-            UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   // leaving the Time machine ends an "Opened from" visit (review 21 Nov)
+            UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   // leaving History ends an "Opened from" visit (review 21 Nov)
             if (tab == "points" || tab == "learn") System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { LabLink.Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.Message); } });   // Network Lab faults watched since (a folder check when nothing changed)
             SetTipKey(null); tipClosed.Clear();   // the old page's help card goes with it; closed cards may come back on the next page
             learnSeen = "";    // AM-CG-254: reading time restarts when you come back - time away isn't reading
@@ -1177,7 +1177,7 @@ namespace AdeeboMeter
             var at = tipPoint ?? Cursor.Position; tip.ShowAt(e, at, this); tipOver = tipPoint != null ? WindowFromPoint(Cursor.Position) : WindowFromPoint(at);
             tipWatch = true; tipAway = 0; tipTimer.Interval = 400; tipTimer.Start();   // keep checking: a theme flip or a page change never fires MouseLeave
         }
-        // V02 (r1 visual pass): the "Day or night" card stayed over What's running and Time machine - the pointer had left
+        // V02 (r1 visual pass): the "Day or night" card stayed over What's running and History - the pointer had left
         bool tipWatch; IntPtr tipOver;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
         Rectangle tipArea; int tipAway;

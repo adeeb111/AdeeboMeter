@@ -104,12 +104,12 @@ namespace AdeeboMeter
             Snap prev; lock (snaps) { prev = snaps.LastOrDefault(); snaps.Add(s); if (snaps.Count > 6) snaps.RemoveAt(0); }
             if (prev == null)
             {
-                rows.Add(R(0, "Saved \"" + label + "\"", s.At.ToString("HH:mm:ss", CultureInfo.CurrentCulture), "Now change one thing (VPN on, dock, Wi-Fi -> cable) and run this again with a new name - you'll see exactly what changed. Kept until AdeeboMeter closes, never saved to disk.", "w"));
+                rows.Add(R(0, "Saved \"" + label + "\"", s.At.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), "Now change one thing (VPN on, dock, Wi-Fi -> cable) and run this again with a new name - you'll see exactly what changed. Kept until AdeeboMeter closes, never saved to disk.", "w"));
                 foreach (var kv in s.V) rows.Add(R(3, kv.Key, kv.Value, "", "w"));
                 return rows;
             }
             var diff = s.V.Keys.Union(prev.V.Keys).Where(k => { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); return (a ?? "") != (b ?? ""); }).ToList();
-            rows.Add(R(diff.Count == 0 ? 0 : 3, "\"" + prev.Label + "\" -> \"" + label + "\"", diff.Count == 0 ? "nothing changed" : diff.Count + " things changed", "Comparing with the snapshot taken at " + prev.At.ToString("HH:mm", CultureInfo.CurrentCulture) + ".", "w"));
+            rows.Add(R(diff.Count == 0 ? 0 : 3, "\"" + prev.Label + "\" -> \"" + label + "\"", diff.Count == 0 ? "nothing changed" : diff.Count + " things changed", "Comparing with the snapshot taken at " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ".", "w"));
             foreach (var k in diff) { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); rows.Add(R(1, k, (a ?? "-") + "  ->  " + (b ?? "-"), "", "w")); }
             foreach (var k in s.V.Keys.Except(diff)) rows.Add(R(3, k, s.V[k] + " (same)", "", "w"));
             return rows;
@@ -421,7 +421,7 @@ namespace AdeeboMeter
             foreach (var g in by.Take(25))
             {
                 var f = g.First(); bool crash = g.Any(x => x.e.Id == 7031 || x.e.Id == 7034);
-                rows.Add(R(crash ? 2 : 1, g.Key, g.Count() + "× · last " + f.e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + " · " + (crash ? "stopped unexpectedly" : f.e.Id == 7009 || f.e.Id == 7011 ? "timed out starting" : f.e.Id == 7001 ? "a service it needs failed" : f.e.Id == 7022 ? "hung while starting" : f.e.Id == 7023 || f.e.Id == 7024 ? "started, then stopped with an error" : "failed to start"), Draw.Trunc(f.e.Text, 200), "w"));
+                rows.Add(R(crash ? 2 : 1, g.Key, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " · " + (crash ? "stopped unexpectedly" : f.e.Id == 7009 || f.e.Id == 7011 ? "timed out starting" : f.e.Id == 7001 ? "a service it needs failed" : f.e.Id == 7022 ? "hung while starting" : f.e.Id == 7023 || f.e.Id == 7024 ? "started, then stopped with an error" : "failed to start"), Draw.Trunc(f.e.Text, 200), "w"));
             }
             return rows;
         }

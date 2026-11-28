@@ -63,7 +63,7 @@ namespace AdeeboMeter
             Action around = () =>
             {
                 var evs = m.Events.Recent(40).Where(e => e.T > DateTime.Now.AddMinutes(-30) && e.Lv >= 1 && (e.Text ?? "").IndexOf("AdeeboMeter", StringComparison.Ordinal) < 0).OrderByDescending(e => e.T).Take(4).ToList();
-                foreach (var e in evs) r.Obs("m", 3, "Around then, " + e.T.ToString("HH:mm", CultureInfo.CurrentCulture), e.Text + " (happened then - not necessarily the cause)");
+                foreach (var e in evs) r.Obs("m", 3, "Around then, " + e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), e.Text + " (happened then - not necessarily the cause)");
             };
 
             // 1. this PC
@@ -191,7 +191,7 @@ namespace AdeeboMeter
             // all fine: say what was checked, hand to the guided checks for a named symptom
             r.Conclude(0, "Nothing is wrong right now - your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and names" : ", names and the way in") + " all work. If something still fails, it's one site or app, or it comes and goes.");
             r.Next.Add("If one site or app fails: run A website or app won't open with its address.");
-            r.Next.Add("If it comes and goes: leave AdeeboMeter running - Time machine shows what happened when it breaks.");
+            r.Next.Add("If it comes and goes: leave AdeeboMeter running - History shows what happened when it breaks.");
             r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open";
             r.NotEst.Add("Problems that come and go - this is a check of right now.");
             r.NotEst.Add("Whether a particular site or app's own servers are working.");

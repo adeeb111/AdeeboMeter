@@ -8,7 +8,7 @@ namespace AdeeboMeter
 {
     // ================================================================== cases: one front door, many side doors (1.2 design, Adeeb 14 Nov)
     // A case is a problem as you'd say it ("my Teams call keeps freezing"), the time it happened, and where you came from
-    // (the search box, Home, a stream's dip, a slow broker moment, a red tool result, a minute in the Time machine). It runs
+    // (the search box, Home, a stream's dip, a slow broker moment, a red tool result, a minute in History). It runs
     // the guided investigation that fits (Investigate.cs - the same checks, nothing new is sent), adds what AdeeboMeter
     // already recorded about that time, and ends in one page and one report.
     static class Cases
@@ -63,7 +63,7 @@ namespace AdeeboMeter
             switch (s)
             {
                 case "home": return "Home"; case "week": return "Your week"; case "stream": return "Streaming"; case "trade": return "Trading"; case "game": return "Gamer Zone";
-                case "tool": return "a Toolbox result"; case "replay": return "the Time machine"; case "widget": return "the corner widget"; default: return "the search box";
+                case "tool": return "a Toolbox result"; case "replay": return "History"; case "widget": return "the corner widget"; default: return "the search box";
             }
         }
         // how sure the finding is, 1-4: the level, how many observations back it, whether they were measured, and what's left open

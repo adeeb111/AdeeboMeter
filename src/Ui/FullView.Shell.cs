@@ -1777,7 +1777,7 @@ namespace AdeeboMeter
         static string FmtLs(FileSystemInfo e)
         {
             var fi = e as FileInfo; string size = fi == null ? "-" : fi.Length < 1024 ? fi.Length + " B" : fi.Length < 1048576 ? (fi.Length / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + " K" : (fi.Length / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " M";
-            return (e is DirectoryInfo ? "d" : "-") + ((e.Attributes & FileAttributes.ReadOnly) != 0 || !InData(e.FullName) ? "r-" : "rw") + "  " + size.PadLeft(9) + "  " + e.LastWriteTime.ToString("dd MMM HH:mm", CultureInfo.CurrentCulture) + "  " + e.Name + (e is DirectoryInfo ? "/" : "");
+            return (e is DirectoryInfo ? "d" : "-") + ((e.Attributes & FileAttributes.ReadOnly) != 0 || !InData(e.FullName) ? "r-" : "rw") + "  " + size.PadLeft(9) + "  " + e.LastWriteTime.ToString(AdeeboMeter.Draw.Loc("dd MMM HH:mm"), CultureInfo.CurrentCulture) + "  " + e.Name + (e is DirectoryInfo ? "/" : "");
         }
         // hunters11 shell M-1: the link itself, whether its target exists or not (GetAttributes reads the link, not its target);
         // a name that isn't there yet is no link

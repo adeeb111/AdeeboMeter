@@ -86,12 +86,12 @@ namespace AdeeboMeter
                             string ip = str("DhcpIPAddress");
                             rows.Add(R(ip == "" || ip.StartsWith("169.254", StringComparison.Ordinal) ? 2 : 0, "Address", ip == "" ? "none from DHCP" : ip + " / " + str("DhcpSubnetMask"), ip.StartsWith("169.254", StringComparison.Ordinal) ? "169.254 means no DHCP server answered - Windows made up an address. Nothing past this PC will work." : "", "w"));
                             rows.Add(R(3, "DHCP server", str("DhcpServer"), "", "w"));
-                            if (got > DateTime.MinValue) rows.Add(R(3, "Obtained", got.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) + " (" + Ago(now - got) + " ago)", "", "w"));
-                            if (t1 > DateTime.MinValue) rows.Add(R(3, "Renews (T1)", t1.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) + (t1 > now ? " (in " + Ago(t1 - now) + ")" : " (due - renewing)"), "Halfway through the lease Windows asks the same server to extend it.", "w"));
-                            if (t2 > DateTime.MinValue) rows.Add(R(3, "Rebinds (T2)", t2.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture), "If renewing failed, Windows asks any DHCP server.", "w"));
+                            if (got > DateTime.MinValue) rows.Add(R(3, "Obtained", got.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " (" + Ago(now - got) + " ago)", "", "w"));
+                            if (t1 > DateTime.MinValue) rows.Add(R(3, "Renews (T1)", t1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (t1 > now ? " (in " + Ago(t1 - now) + ")" : " (due - renewing)"), "Halfway through the lease Windows asks the same server to extend it.", "w"));
+                            if (t2 > DateTime.MinValue) rows.Add(R(3, "Rebinds (T2)", t2.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "If renewing failed, Windows asks any DHCP server.", "w"));
                             object rawEnd = k.GetValue("LeaseTerminatesTime"); long rawE; bool infinite = rawEnd != null && long.TryParse(rawEnd.ToString(), out rawE) && (rawE == 0xFFFFFFFFL || rawE == -1);   /* carry-over (round-2 ML35): a REG_DWORD arrives as a signed int, so all ones reads -1 */   // RFC 2132: all ones = an infinite lease
                             if (infinite) rows.Add(R(0, "Expires", "never (an infinite lease)", "", "w"));
-                            else if (end > DateTime.MinValue) rows.Add(R(end < now ? 2 : (end - now).TotalMinutes < 10 ? 1 : 0, "Expires", end.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) + (end > now ? " (in " + Ago(end - now) + ")" : " (expired)"), got > DateTime.MinValue && (end - got).TotalMinutes < 60 ? "A short lease (under an hour) - common on guest Wi-Fi; renewals happen often." : "", "w"));
+                            else if (end > DateTime.MinValue) rows.Add(R(end < now ? 2 : (end - now).TotalMinutes < 10 ? 1 : 0, "Expires", end.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (end > now ? " (in " + Ago(end - now) + ")" : " (expired)"), got > DateTime.MinValue && (end - got).TotalMinutes < 60 ? "A short lease (under an hour) - common on guest Wi-Fi; renewals happen often." : "", "w"));
                             string gw = str("DhcpDefaultGateway"), dns = str("DhcpNameServer"), dom = str("DhcpDomain");
                             if (gw != "") rows.Add(R(3, "Router (option 3)", gw, "", "w"));
                             if (dns != "") rows.Add(R(3, "DNS (option 6)", dns, "", "w"));
@@ -237,7 +237,7 @@ namespace AdeeboMeter
                         string use = string.Join(", ", ekus.Select(x => x.FriendlyName ?? x.Value).Take(3)); bool clientAuth = ekus.Any(x => x.Value == "1.3.6.1.5.5.7.3.2");   // by OID: the friendly name is translated
                         int lv = days < 0 ? 2 : days < 30 ? 1 : 0;
                         if (lv == 0 && rows.Count > 25) continue;
-                        rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
+                        rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
                             lv > 0 && clientAuth ? "Wi-Fi / VPN sign-in with a certificate stops working when it expires - your IT renews it, often by connecting to the company network." : "", "w"));
                         c.Dispose();
                     }
@@ -327,7 +327,7 @@ namespace AdeeboMeter
                 {
                     var f = g.First(); string id = f.e.Id.ToString(CultureInfo.InvariantCulture), hint; Hints.TryGetValue(id, out hint);
                     int lv = id == "10016" ? 3 : g.Min(x => x.e.Level) <= 2 ? 2 : 1;
-                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString("HH:mm", CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint ?? "", "w"));
+                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint ?? "", "w"));
                 }
             }
             rows.Insert(0, R(3, "Errors and warnings, last 24 h", total + (filter != "" ? " matching \"" + filter + "\"" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));

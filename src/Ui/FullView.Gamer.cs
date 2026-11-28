@@ -150,13 +150,13 @@ namespace AdeeboMeter
                     foreach (var s in sp)
                     {
                         string gname = games.Where(z => z.Id == s.Game).Select(z => z.Name).FirstOrDefault() ?? s.Game;
-                        string t = s.T.ToString("HH:mm:ss", CultureInfo.CurrentCulture) + "   " + gname + " " + s.Server + " " + Ms(s.Normal) + " -> " + Ms(s.Ms) + " ms   ·   " + s.Blame;
+                        string t = s.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + "   " + gname + " " + s.Server + " " + Ms(s.Normal) + " -> " + Ms(s.Ms) + " ms   ·   " + s.Blame;
                         using (var d = new SolidBrush(s.Blame.StartsWith("past", StringComparison.Ordinal) ? Theme.Red : Theme.Amber)) g.FillEllipse(d, x + 2 * S, y + 6 * S, 8 * S, 8 * S);
-                        float tmw = Cfg.History ? 110 * S : 0;   // "See 21:04 ›": the Time machine at that minute (FullView.Gateway.cs)
+                        float tmw = Cfg.History ? 110 * S : 0;   // "See 21:04 ›": History at that minute (FullView.Gateway.cs)
                         g.DrawString(t, Draw.fBody, ink, new RectangleF(x + 18 * S, y, w - 18 * S - tmw, 22 * S), nowrap);
                         if (Cfg.History)
                         {
-                            var sk = s; string tl = L.T("See") + " " + s.T.ToString("HH:mm", CultureInfo.CurrentCulture) + " ›"; var tsz = g.MeasureString(tl, Draw.fSmall);
+                            var sk = s; string tl = L.T("See") + " " + s.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " ›"; var tsz = g.MeasureString(tl, Draw.fSmall);
                             var tlr = new RectangleF(x + w - tsz.Width, y + 2 * S, tsz.Width, 20 * S); g.DrawString(tl, Draw.fSmall, blue, tlr.X, tlr.Y);
                             Act(gamerCanvas, tlr, delegate { OpenTimeAt(sk.T, L.T("Gamer") + " - " + gname + " " + L.T("spike")); });
                         }
@@ -189,7 +189,7 @@ namespace AdeeboMeter
                             if (have == null)
                             {
                                 gm.Servers.RemoveAll(z => z.Name == "My match");
-                                gm.Servers.Insert(0, new GameServer { Name = "My match", Where = "found " + DateTime.Now.ToString("d MMM HH:mm", CultureInfo.CurrentCulture), Host = ip, Port = -1, Kind = "exact" });
+                                gm.Servers.Insert(0, new GameServer { Name = "My match", Where = "found " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), Host = ip, Port = -1, Kind = "exact" });
                                 // bug-hunt L-101: room for "My match" is made by dropping an estimate, never an exact or Valve server
                                 if (gm.Servers.Count > 12) { int drop = gm.Servers.FindLastIndex(z => z.Kind == "estimate"); gm.Servers.RemoveAt(drop > 0 ? drop : gm.Servers.Count - 1); }
                                 Games.SaveGame(gm); Games.Reload();
@@ -252,7 +252,7 @@ namespace AdeeboMeter
                 var rows = sessRows; var gv = sessGv;
                 DateTime end = ss.Open ? DateTime.Now : ss.End;
                 List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(z => z.Game == ss.GameId && z.T >= ss.Start && z.T <= end).ToList();
-                y = SetHead(g, (open ? "THIS MATCH · " : "LAST MATCH · ") + ss.GameName.ToUpperInvariant() + " · " + ss.Server.ToUpperInvariant() + " · " + ss.Start.ToString("HH:mm", CultureInfo.CurrentCulture) + " - " + (open ? "NOW" : end.ToString("HH:mm", CultureInfo.CurrentCulture)), x, y, w);
+                y = SetHead(g, (open ? "THIS MATCH · " : "LAST MATCH · ") + ss.GameName.ToUpperInvariant() + " · " + ss.Server.ToUpperInvariant() + " · " + ss.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + (open ? "NOW" : end.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), x, y, w);
                 string line = rows.Count == 0 ? L.T("Collecting - one row a second while the session is open.") :
                     Math.Round((end - ss.Start).TotalMinutes) + " min · avg " + Ms(GameStat.Avg(gv)) + " ms · 95% " + Ms(GameStat.Pct(gv, 0.95)) + " ms · jitter " + Ms(GameStat.Jitter(gv)) + " ms · loss " + (double.IsNaN(GameStat.Loss(gv)) ? "-" : GameStat.Loss(gv).ToString("0.#", CultureInfo.InvariantCulture) + "%") + " · " + sp.Count + (sp.Count == 1 ? " spike" : " spikes") + (sp.Count > 0 ? " (" + string.Join(", ", sp.GroupBy(z => z.Blame).Select(gr => gr.Count() + " " + gr.Key)) + ")" : "");
                 var lh = Draw.Measure(line, Draw.fBody, (int)w).Height; g.DrawString(line, Draw.fBody, ink, new RectangleF(x, y, w, lh + 4)); y += lh + 8 * S;
@@ -262,7 +262,7 @@ namespace AdeeboMeter
                 foreach (var m in moments.OrderBy(z => z.Item1).Take(8))
                 {
                     var ar = ss.Around(m.Item1, 15);
-                    g.DrawString(m.Item1.ToString("HH:mm:ss", CultureInfo.CurrentCulture) + "  " + m.Item2, Draw.fBodyB, ink, x, y); y += 22 * S;
+                    g.DrawString(m.Item1.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + "  " + m.Item2, Draw.fBodyB, ink, x, y); y += 22 * S;
                     float sw = Math.Min(260 * S, (w - 30 * S) / 4);
                     string[] names = { "game ms", "router ms", "Wi-Fi %", "traffic Mb/s" };
                     for (int i = 0; i < 4; i++)

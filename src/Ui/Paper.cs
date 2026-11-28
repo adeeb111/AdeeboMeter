@@ -103,14 +103,14 @@ namespace AdeeboMeter
                 if (compact)
                 {
                     g.DrawString(title, mf, head, x, y);
-                    var dt = DateTime.Now.ToString("ddd, MMM d, yyyy", CultureInfo.CurrentCulture); var ds = g.MeasureString(dt, Body);
+                    var dt = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture); var ds = g.MeasureString(dt, Body);
                     g.DrawString(dt, Body, ink, x + w - ds.Width, y + h - ds.Height - 4 * S);
                     return y + h + 4 * S;
                 }
                 float lw = 44 * S, cx = x + w / 2, tx = cx - ms.Width / 2;
                 // the side blocks only when they fit between the page edge and the laurels (1.1.6 walk: "Your Markets" ran into the left laurel)
                 float gapL = tx - lw - 10 * S - 14 * S - (x + 46 * S), rightW = 0;
-                foreach (var ln in new[] { DateTime.Now.ToString("ddd, MMM d, yyyy", CultureInfo.CurrentCulture), Edition() }) rightW = Math.Max(rightW, g.MeasureString(ln, Body).Width);
+                foreach (var ln in new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture), Edition() }) rightW = Math.Max(rightW, g.MeasureString(ln, Body).Width);
                 float gapR = (x + w) - (tx + ms.Width + 10 * S + lw) - 14 * S;
                 string side = left1; float sideW = Math.Max(g.MeasureString("AdeeboMeter", Head2).Width, Math.Max(g.MeasureString(left1, Small).Width, g.MeasureString(left2, Small).Width));
                 if (sideW > gapL) { int cut = left1.LastIndexOf(" · ", StringComparison.Ordinal); side = cut > 0 ? left1.Substring(0, cut) + "\n" + left1.Substring(cut + 3) : left1; sideW = g.MeasureString("AdeeboMeter", Head2).Width; foreach (var part in (side + "\n" + left2).Split('\n')) sideW = Math.Max(sideW, g.MeasureString(part, Small).Width); }   // the last item on its own line before giving up (three lines still sit inside the masthead)
@@ -124,7 +124,7 @@ namespace AdeeboMeter
                     g.DrawString("AdeeboMeter", Head2, head, x + 46 * S, y + 4 * S);
                     g.DrawString(side + "\n" + left2, Small, ink, x + 46 * S, y + 32 * S);
                     float ry = y + 8 * S;
-                    foreach (var ln in new[] { DateTime.Now.ToString("ddd, MMM d, yyyy", CultureInfo.CurrentCulture), Edition() })
+                    foreach (var ln in new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture), Edition() })
                     { if (ln == null) continue; var lz = g.MeasureString(ln, Body); g.DrawString(ln, Body, ink, x + w - lz.Width, ry); ry += lz.Height; }
                 }
                 return y + h + es.Height + 2 * S;

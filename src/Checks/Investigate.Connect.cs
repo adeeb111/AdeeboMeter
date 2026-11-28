@@ -31,7 +31,7 @@ namespace AdeeboMeter
                     var dr = Doctor.Analyse(14);
                     if (dr.Suspect != null)
                     {
-                        r.Obs("w", 1, "What changed just before", dr.Suspect.What + " · " + dr.Suspect.T.ToString("ddd d MMM", CultureInfo.CurrentCulture));
+                        r.Obs("w", 1, "What changed just before", dr.Suspect.What + " · " + dr.Suspect.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture));
                         r.Next.Add("Network Doctor lines up this change with the days things went wrong - and how to undo it.");
                         if (r.GoTab == "") { r.GoTab = "doctor"; r.GoLabel = "Open Network Doctor"; }
                     }

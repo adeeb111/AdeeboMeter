@@ -84,7 +84,7 @@ namespace AdeeboMeter
         {
             var now = DateTime.Now; int days = (int)Math.Floor((c.NotAfter - now).TotalDays);
             if (now > c.NotAfter) { string ago = CertChain.ExpiredAgo(c.NotAfter, now); return Voice.P(ago + ". This pumpkin used to be a carriage.", ago + "."); }
-            if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ".");
+            if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ".");
             if (days < 7) return Voice.P("expires in " + days + " day" + (days == 1 ? "" : "s") + ". This one is about to turn into a pumpkin.", "expires in " + days + " day" + (days == 1 ? "" : "s") + " - renew it now.");
             if (days < 30) return Voice.P("expires in " + days + " days. Time to book the renewal.", "expires in " + days + " days - renew it soon.");
             return Voice.P("good for " + days + " more days. Nothing to do.", "valid for " + days + " more days.");

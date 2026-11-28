@@ -21,7 +21,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string err;
             // address conflicts
             var conf = EvLog.Recent("System", "EventID=4199", 24 * 7, 5, out err);
-            rows.Add(conf.Count > 0 ? R(2, "Address conflict", conf.Count + " in the last 7 days, last " + conf[0].T.ToString("ddd HH:mm", CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
+            rows.Add(conf.Count > 0 ? R(2, "Address conflict", conf.Count + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
                                     : R(err == "" ? 0 : 3, "Address conflict", err == "" ? "none in the last 7 days" : err, "", err == "" ? "w" : "u"));
             // network profile + firewall
             try
@@ -36,7 +36,7 @@ namespace AdeeboMeter
                                 profs.Add(Tuple.Create(Convert.ToString(p.GetValue("ProfileName", "?"), CultureInfo.InvariantCulture), Convert.ToInt32(p.GetValue("Category", 0), CultureInfo.InvariantCulture), t));
                             }
                     foreach (var p in profs.OrderByDescending(x => x.Item3).Take(3))
-                        rows.Add(R(3, "Network \"" + Draw.Trunc(p.Item1, 30) + "\"", (p.Item2 == 1 ? "Private" : p.Item2 == 2 ? "Domain (company)" : "Public") + (p.Item3 > DateTime.MinValue ? " · last used " + p.Item3.ToString("d MMM", CultureInfo.CurrentCulture) : ""),
+                        rows.Add(R(3, "Network \"" + Draw.Trunc(p.Item1, 30) + "\"", (p.Item2 == 1 ? "Private" : p.Item2 == 2 ? "Domain (company)" : "Public") + (p.Item3 > DateTime.MinValue ? " · last used " + p.Item3.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : ""),
                             p.Item2 == 0 ? "Public hides your PC and blocks printers / shares on that network - right for cafés, wrong for home. Settings > Network > the network > Private." : "", "w"));
                 }
             }
@@ -98,7 +98,7 @@ namespace AdeeboMeter
             foreach (var e in wl.Concat(wd).OrderByDescending(x => x.T).Take(10))
             {
                 string reason = Reason(e.Text);
-                rows.Add(R(2, e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));
+                rows.Add(R(2, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));
             }
             if (rows.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 1 : 0, "Network sign-in", e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
             return rows;

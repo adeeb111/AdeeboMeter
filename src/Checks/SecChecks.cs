@@ -515,7 +515,7 @@ namespace AdeeboMeter
         {
             List<string[]> j; lock (Devices.Joined) j = Devices.Joined.ToList();
             var week = j.Where(r => r.Length > 3).ToList();   /* the list holds this session's joins (stored as "ddd HH:mm") */
-            return One(week.Count == 0 ? 0 : 3, "New devices", week.Count == 0 ? "none joined while AdeeboMeter was running this session" : week.Count + " joined this session: " + string.Join(", ", week.Take(6).Select(r => r[2])), week.Count == 0 ? "AdeeboMeter notices devices only while it runs." : "Recognise them? Time machine › What changed lists each with its time; Name of a device asks one what it's called.", null);
+            return One(week.Count == 0 ? 0 : 3, "New devices", week.Count == 0 ? "none joined while AdeeboMeter was running this session" : week.Count + " joined this session: " + string.Join(", ", week.Take(6).Select(r => r[2])), week.Count == 0 ? "AdeeboMeter notices devices only while it runs." : "Recognise them? History › What changed lists each with its time; Name of a device asks one what it's called.", null);
         }
 
         // ================================================================== YOUR SITES

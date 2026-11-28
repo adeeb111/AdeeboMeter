@@ -164,7 +164,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             var c = now ? FeltSlow() : (LastTry ?? FeltSlow());
             rows.Add(R(c.Lv, "Verdict", c.Text, c.Fix == "" ? "" : "Try: " + c.Fix, c.Pts.Count >= 3 ? "m" : "u"));
-            var full = Latest; if (c.Pts.Count < 3 && full != null) rows.Add(R(3, "Last full record", full.T.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) + ": " + full.Text, "", "m"));
+            var full = Latest; if (c.Pts.Count < 3 && full != null) rows.Add(R(3, "Last full record", full.T.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + ": " + full.Text, "", "m"));
             if (c.Pts.Count >= 3)
             {
                 var pts = c.Pts;
@@ -188,7 +188,7 @@ namespace AdeeboMeter
             foreach (var e in Earlier().AsEnumerable().Reverse().Skip(c.Pts.Count >= 3 ? 1 : 0).Take(8))
             {
                 DateTime t; DateTime.TryParse(e[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out t); int lv; if (!int.TryParse(e[2], out lv)) lv = 0;
-                rows.Add(R(e[1] == "unknown" || e[1] == "notpc" ? 3 : Math.Max(0, Math.Min(lv, 2)), "Earlier: " + t.ToString("d MMM HH:mm", CultureInfo.CurrentCulture), WhoText(e[1]), "", "m"));
+                rows.Add(R(e[1] == "unknown" || e[1] == "notpc" ? 3 : Math.Max(0, Math.Min(lv, 2)), "Earlier: " + t.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), WhoText(e[1]), "", "m"));
             }
             return rows;
         }

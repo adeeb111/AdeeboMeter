@@ -23,7 +23,7 @@ namespace AdeeboMeter
             var day = DateTime.Today.AddDays(d - 6);
             return new Explain.Entry
             {
-                Friendly = day.ToString("ddd d MMM", CultureInfo.CurrentCulture) + ", " + new DateTime(2000, 1, 1, h, 0, 0).ToString("t", CultureInfo.CurrentCulture),
+                Friendly = day.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + ", " + new DateTime(2000, 1, 1, h, 0, 0).ToString("t", CultureInfo.CurrentCulture),
                 Cat = Explain.Other, Close = -1, Tag = pc ? L.T("The cause was this PC, not the internet.") : L.T("The worst thing logged in this hour:"),
                 What = text, How = "", Why = "", Without = L.T("Click the square to replay that hour.")
             };
@@ -87,7 +87,7 @@ namespace AdeeboMeter
             // ---- watch and suggest
             List<Watch.Sug> sugs; lock (Watch.List) sugs = Watch.List.Take(8).ToList();
             if (sugs.Count > 0)
-                y = InfoCard(g, "WORTH A LOOK  ·  AdeeboMeter ONLY SUGGESTS - IT NEVER BLOCKS ANYTHING", sugs.Select(s => new[] { s.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + "  " + Draw.Trunc(s.App, 18), s.Why + "  " + s.How, s.Lv.ToString(CultureInfo.InvariantCulture) }).ToList(), "hist.WATCH", x, y, w);
+                y = InfoCard(g, "WORTH A LOOK  ·  AdeeboMeter ONLY SUGGESTS - IT NEVER BLOCKS ANYTHING", sugs.Select(s => new[] { s.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + "  " + Draw.Trunc(s.App, 18), s.Why + "  " + s.How, s.Lv.ToString(CultureInfo.InvariantCulture) }).ToList(), "hist.WATCH", x, y, w);
             List<string[]> joined; lock (Devices.Joined) joined = Devices.Joined.ToList();
             if (joined.Count > 0)
                 y = InfoCard(g, "NEW DEVICES ON YOUR NETWORK", joined.Take(6).Select(d => new[] { d[0], d[2] + " on " + d[1] + " - " + d[4], "1" }).ToList(), "hist.DEVICES", x, y, w);
@@ -101,7 +101,7 @@ namespace AdeeboMeter
                 for (int d = 0; d < 7; d++)
                 {
                     var dd = DateTime.Today.AddDays(d - 6);
-                    g.DrawString(dd.ToString("ddd d", CultureInfo.CurrentCulture), Draw.fSmall, mb, 0, d * rh + 3 * S);
+                    g.DrawString(dd.ToString(AdeeboMeter.Draw.Loc("ddd d"), CultureInfo.CurrentCulture), Draw.fSmall, mb, 0, d * rh + 3 * S);
                     if (UpdateBreak.ChangeDays.Contains(dd)) using (var ub = new SolidBrush(Theme.Blue)) g.FillEllipse(ub, lw - 12 * S, d * rh + 7 * S, 7 * S, 7 * S);   // something was installed that day
                     for (int h = 0; h < 24; h++)
                     {

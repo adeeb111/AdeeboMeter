@@ -43,7 +43,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string t = (target ?? "").Trim(); if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (Uri.TryCreate(t, UriKind.Absolute, out u)) t = u.Host + (u.IsDefaultPort ? "" : ":" + u.Port); }
             string h; int port; if (!Lab.Split(t, 443, out h, out port) || !Games.ValidHost(h)) { rows.Add(R(2, "Site", "type a site - e.g. outlook.office.com or https://intranet.example.com", "", "")); return rows; }
-            var snap = new CertSnap { Host = h + (port != 443 ? ":" + port : ""), Name = string.IsNullOrWhiteSpace(name) ? "run " + DateTime.Now.ToString("HH:mm", CultureInfo.CurrentCulture) : Clean(name, 40), T = DateTime.Now };
+            var snap = new CertSnap { Host = h + (port != 443 ? ":" + port : ""), Name = string.IsNullOrWhiteSpace(name) ? "run " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Clean(name, 40), T = DateTime.Now };
             SslPolicyErrors errs = SslPolicyErrors.None;
             try
             {
@@ -71,7 +71,7 @@ namespace AdeeboMeter
             rows.Add(R(errs == SslPolicyErrors.None ? 0 : 2, snap.Name, snap.Trust, "", "m"));
             for (int i = 0; i < snap.Chain.Count; i++) rows.Add(R(3, i == 0 ? "Site certificate" : i == snap.Chain.Count - 1 && snap.Chain[i][0] == snap.Chain[i][1] ? "Root" : "Intermediate", snap.Chain[i][0] + " · from " + snap.Chain[i][1] + " · expires " + snap.Chain[i][3], "SHA-256 " + snap.Chain[i][2] + (i == 0 && snap.Chain[i].Length > 4 && snap.Chain[i][4] != "" ? " · names: " + snap.Chain[i][4] : ""), "m"));
             if (prev == null) { rows.Add(R(3, "Next", "now change one thing - VPN on / off, another network, the proxy - and run again with another name", "", "")); return rows; }
-            rows.Add(R(-1, "COMPARED WITH \"" + prev.Name.ToUpperInvariant() + "\" (" + prev.T.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) + ")", "", "", "m"));
+            rows.Add(R(-1, "COMPARED WITH \"" + prev.Name.ToUpperInvariant() + "\" (" + prev.T.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + ")", "", "", "m"));
             rows.Add(CertVerdict(prev, snap));
             string sa = prev.Chain[0].Length > 4 ? prev.Chain[0][4] : "", sb = snap.Chain[0].Length > 4 ? snap.Chain[0][4] : "";
             if (sa != "" && sb != "" && sa != sb) rows.Add(R(1, "Names it covers differ", "\"" + prev.Name + "\": " + sa + "  vs  \"" + snap.Name + "\": " + sb, "A certificate made for other names on one path - a different server (DNS points elsewhere there) or a proxy's own certificate.", "i"));
@@ -117,7 +117,7 @@ namespace AdeeboMeter
             foreach (var x in all.Skip(Math.Max(0, all.Count - 25)))
             {
                 var e = x.Item2; string kind = Kind(e); int lv = kind == "failed" ? 2 : kind == "succeeded" ? 0 : 3;
-                rows.Add(R(lv, e.T.ToString("ddd HH:mm:ss", CultureInfo.CurrentCulture), x.Item1 + " · " + kind + (Reason(e.Text) != "" ? " · " + Draw.Trunc(Reason(e.Text), 110) : ""), kind == "failed" ? Hint(e.Text) : "", "w"));
+                rows.Add(R(lv, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm:ss"), CultureInfo.CurrentCulture), x.Item1 + " · " + kind + (Reason(e.Text) != "" ? " · " + Draw.Trunc(Reason(e.Text), 110) : ""), kind == "failed" ? Hint(e.Text) : "", "w"));
             }
             var last = all.LastOrDefault(x => Kind(x.Item2) != "disconnected") ?? all.Last(); string lk = Kind(last.Item2);   // a disconnect isn't a sign-in result: judge the sign-in before it
             string verdict = lk == "failed" ? "The last sign-in failed: " + (Hint(last.Item2.Text) != "" ? Hint(last.Item2.Text) : Draw.Trunc(Reason(last.Item2.Text), 140))
@@ -180,7 +180,7 @@ namespace AdeeboMeter
             {
                 string e1; var ev = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15501 or EventID=15502", 6, 3, out e1).Concat(EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=12012 or EventID=12013", 6, 3, out e1)).OrderByDescending(e => e.T).FirstOrDefault();
                 if (ev == null) rows.Add(R(3, "2. Network sign-in (802.1X)", "not used here (or not in the last 6 hours)", "", "w"));
-                else { bool ok = Kind(ev) == "succeeded"; rows.Add(R(ok ? 0 : 2, "2. Network sign-in (802.1X)", (ok ? "succeeded" : "FAILED") + " at " + ev.T.ToString("HH:mm", CultureInfo.CurrentCulture), ok ? "" : Hint(ev.Text), "w")); if (!ok) stopAt = "the network sign-in (802.1X) - see 802.1X failure decoder"; }
+                else { bool ok = Kind(ev) == "succeeded"; rows.Add(R(ok ? 0 : 2, "2. Network sign-in (802.1X)", (ok ? "succeeded" : "FAILED") + " at " + ev.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ok ? "" : Hint(ev.Text), "w")); if (!ok) stopAt = "the network sign-in (802.1X) - see 802.1X failure decoder"; }
             }
             // 3. DHCP
             if (stopAt == "")
@@ -328,7 +328,7 @@ namespace AdeeboMeter
         }
 
         // a saved run's time, or "an earlier run" when the saved line is damaged
-        static string When(string stamp) { DateTime t; return DateTime.TryParseExact(stamp ?? "", "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) : "(time not readable)"; }
+        static string When(string stamp) { DateTime t; return DateTime.TryParseExact(stamp ?? "", "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) : "(time not readable)"; }
         // MX found > connected > greeting > EHLO > STARTTLS > certificate - from the rows the mail check produced
         public static string HowFar(List<string[]> r)
         {

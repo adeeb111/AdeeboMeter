@@ -50,7 +50,7 @@ namespace AdeeboMeter
             if (mk < 0 || mk >= 100) return Need("Markup", "0 to under 100% - banks charge about 2-3%");   // FRESH-056
             var day = rates.Count > 0 ? rates.Max(x => x.Day) : DateTime.Today;
             return new List<string[]> {
-                R(0, "At the official rate", amt.ToString("N2", CultureInfo.CurrentCulture) + " " + from + " = " + mid.ToString("N2", CultureInfo.CurrentCulture) + " " + to, "Bank of Canada, " + day.ToString("d MMM", CultureInfo.CurrentCulture) + " - indicative, nobody trades at exactly this.", "i"),
+                R(0, "At the official rate", amt.ToString("N2", CultureInfo.CurrentCulture) + " " + from + " = " + mid.ToString("N2", CultureInfo.CurrentCulture) + " " + to, "Bank of Canada, " + day.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + " - indicative, nobody trades at exactly this.", "i"),
                 R(1, "What a bank usually gives", (mid * (1 - mk / 100)).ToString("N2", CultureInfo.CurrentCulture) + " " + to + "  (" + mk.ToString("0.##", CultureInfo.CurrentCulture) + "% markup)", "The markup is the real fee - often 2-3% at a bank, under 1% at a currency broker.", "i"),
                 R(3, "Rate", "1 " + from + " = " + (a / b).ToString("0.0000", CultureInfo.CurrentCulture) + " " + to, "", "i") };
         }
@@ -213,7 +213,7 @@ namespace AdeeboMeter
             {
                 Trading.LoadFx(); Trading.Rate r, o; lock (Trading.Rates) { r = Trading.Rates.FirstOrDefault(z => z.Code == "USD"); o = Trading.Rates.FirstOrDefault(z => z.Code == cur); }
                 double per = cur == "CAD" ? 1 : o != null ? o.Cad : double.NaN; string lab = cur == "CAD" ? "In CA$" : "In " + cur;
-                if (r != null && !double.IsNaN(per)) { double x = usd * r.Cad / per; rows.Insert(0, R(0, lab, x.ToString(x < 1 ? "0.0000" : "N2", CultureInfo.CurrentCulture) + " a " + t[0], "at the Bank of Canada's rates (" + r.Day.ToString("d MMM", CultureInfo.CurrentCulture) + "). The raw commodity only - taxes, refining and shipping come on top.", "i")); }
+                if (r != null && !double.IsNaN(per)) { double x = usd * r.Cad / per; rows.Insert(0, R(0, lab, x.ToString(x < 1 ? "0.0000" : "N2", CultureInfo.CurrentCulture) + " a " + t[0], "at the Bank of Canada's rates (" + r.Day.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + "). The raw commodity only - taxes, refining and shipping come on top.", "i")); }
                 else rows.Add(R(1, lab, r == null ? "no Bank of Canada rate on this PC yet - open the Trading page once" : "no Bank of Canada rate for " + cur, "", "i"));
             }
             return rows;

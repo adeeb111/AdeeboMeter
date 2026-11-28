@@ -10,7 +10,7 @@ using System.Windows.Forms;
 namespace AdeeboMeter
 {
     // ================================================================== navigation (PLAN 11.11, 11.11b)
-    // Five sections on the bar (Home, Toolbox, Gamer, Time machine, Learn), everything else under More (Network story,
+    // Five sections on the bar (Home, Toolbox, Gamer, History, Learn), everything else under More (Network story,
     // Security, Check a destination, Calculators, Reports, your own tabs). The order and what sits on the bar are the
     // user's (Settings > Navigation); nothing is hidden or dropped. Two looks for the same pages: Classic (coloured tabs
     // along the top) and Sidebar (a navy column on the left, topogram style). Only the frame changes - every page is shared.
@@ -20,7 +20,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> NavInfo = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
-            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "time", new[] { "Time machine", "time", "time" } },
+            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
             { "check", new[] { "Check", "dest", "dest" } }, { "pc", new[] { "My PC", "cpu", "security" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } },
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }

@@ -173,7 +173,6 @@ Test under load...	Tester sous charge...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	Par défaut - chaque contrôle de près. Routeur toutes les 2 s, internet toutes les 15 s : repère un problème en quelques secondes.
 The internet is slow	Internet est lent
 Theme	Thème
-Time machine	Retour arrière
 Toolbox	Boîte à outils
 Tools you press	Outils que vous lancez
 Topics	Sujets
@@ -3032,7 +3031,7 @@ hover one for what it does	survolez-en un pour voir ce qu'il fait
 in CAD	en CAD
 in Canadian dollars	en dollars canadiens
 in Connections	dans Connexions
-in the Time machine	dans le Retour arrière
+in History	dans l'Historique
 in your time	à votre heure
 in your time · worked out on this PC	à votre heure · calculé sur ce PC
 index	indice
@@ -3281,7 +3280,7 @@ Your broker lags at the open? Check the line to it before the bell.	Votre courti
 Market-open check	Vérification d'ouverture des marchés
 Is your connection fast enough to trade? See what 40 ms really costs.	Votre connexion est-elle assez rapide pour trader? Voyez ce que coûtent vraiment 40 ms.
 Line vs trading	Ligne et trading
-A slow moment while you traded? The Time machine shows what your line did then.	Un moment lent pendant que vous tradiez? Le Retour arrière montre ce que faisait votre ligne.
+A slow moment while you traded? History shows what your line did then.	Un moment lent pendant que vous tradiez? L'Historique montre ce que faisait votre ligne.
 Lag spikes? Find out whose fault it is - your Wi-Fi, your line or the game's server.	Des pics de lag? Trouvez à qui la faute : votre Wi-Fi, votre ligne ou le serveur du jeu.
 Why it lags	Pourquoi ça lag
 Before a ranked match: one check of Wi-Fi, background downloads and the line.	Avant une partie classée : une vérification du Wi-Fi, des téléchargements en arrière-plan et de la ligne.
@@ -3337,7 +3336,7 @@ Finding the closest...	Recherche du plus proche...
 Nothing. Boring is good.	Rien. Ennuyeux, c'est bien.
 Nothing in the last 2 hours.	Rien dans les 2 dernières heures.
 Used today on this network: 	Utilisé aujourd'hui sur ce réseau : 
-See this moment in the Time machine	Voir ce moment dans le Retour arrière
+See this moment in History	Voir ce moment dans l'Historique
 Name, route, door, lock and answer for any site.	Nom, route, porte, cadenas et réponse pour n'importe quel site.
 Replay any minute, what changed, the week.	Revivez n'importe quelle minute, ce qui a changé, la semaine.
 History is off - turn it on to replay.	L'historique est désactivé : activez-le pour revivre.
@@ -3669,7 +3668,7 @@ not on Wi-Fi	pas en Wi-Fi
 Forecast server	Serveur de prévisions
 Nothing to fix on this PC.	Rien à corriger sur ce PC.
 Off: the plain readings only.	Désactivé : les mesures simples seulement.
-On: worst values, where each number comes from and link rates, in the Time machine and the tools.	Activé : pires valeurs, origine de chaque chiffre et débits de liaison, dans la machine à remonter le temps et les outils.
+On: worst values, where each number comes from and link rates, in History and the tools.	Activé : pires valeurs, origine de chaque chiffre et débits de liaison, dans l'Historique et les outils.
 Open setting	Ouvrir le réglage
 Open the router	Ouvrir le routeur
 Place search server	Serveur de recherche de lieux

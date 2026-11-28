@@ -269,6 +269,59 @@ namespace AdeeboMeter
             if (!string.IsNullOrEmpty(d.AMDesignator) && !string.IsNullOrEmpty(d.PMDesignator)) return f;
             return f.Replace("h:mm tt", "H:mm").Replace("h tt", "H':00'").Replace(" tt", "").Replace("tt", "");
         }
+        // Adeeb, 28 Nov: dates and times on screen follow the Windows region (Settings > Time & language > Region), not one
+        // fixed style. A display format written either way ("ddd d MMM HH:mm" or "ddd, MMM d h:mm tt") comes out in the
+        // region's clock (12 or 24 hours, from its short time) and its order (month first like en-US, day first like en-GB
+        // or fr-FR); year-first regions (Chinese, Japanese) keep the day-first form as before. Machine formats (files, logs,
+        // anything parsed back) use InvariantCulture and never come through here.
+        static readonly Dictionary<string, string> locFmt = new Dictionary<string, string>(); static string locFor;
+        public static string Loc(string f)
+        {
+            if (string.IsNullOrEmpty(f)) return f;
+            var ci = System.Globalization.CultureInfo.CurrentCulture; string r;
+            lock (locFmt)
+            {
+                if (locFor != ci.Name) { locFmt.Clear(); locFor = ci.Name; }
+                if (locFmt.TryGetValue(f, out r)) return r;
+            }
+            var d = ci.DateTimeFormat; string st = d.ShortTimePattern ?? "";
+            bool h12 = st.Contains("h") && !string.IsNullOrEmpty(d.AMDesignator);
+            string s = f;
+            if (h12)
+            {
+                s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![Hh])HH:mm:ss(?! ?tt)", "h:mm:ss tt");
+                s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![Hh])HH:mm(?!:| ?tt)", "h:mm tt");
+            }
+            else
+            {
+                s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![Hh])h:mm:ss ?tt", "HH:mm:ss");
+                s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![Hh])h:mm ?tt", "HH:mm");
+                s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![Hh])h ?tt", "HH':00'");
+            }
+            char first = ' '; foreach (char c in d.ShortDatePattern ?? "") if (c == 'd' || c == 'M' || c == 'y') { first = c; break; }
+            Func<string, string, string> sw = (a, b) => System.Text.RegularExpressions.Regex.Replace(s, a, b);
+            const string NoM = "(?<!M)", NoD = "(?<!d)";
+            if (first == 'M')
+            {
+                s = sw(NoD + @"dddd d MMMM(?!M)", "dddd, MMMM d");
+                s = sw(NoD + @"\bd MMMM yyyy", "MMMM d, yyyy");
+                s = sw(NoD + @"ddd d MMM yyyy", "ddd, MMM d, yyyy");
+                s = sw(NoD + @"\bd MMM yyyy", "MMM d, yyyy");
+                s = sw(NoD + @"ddd d MMM(?!M)", "ddd, MMM d");
+                s = sw(NoD + @"\bd MMM(?!M)", "MMM d");
+            }
+            else if (first == 'd' || first == 'y')
+            {
+                s = sw(@"dddd, MMMM d\b(?!d)", "dddd d MMMM");
+                s = sw(NoM + @"MMMM d, yyyy", "d MMMM yyyy");
+                s = sw(@"ddd, MMM d, yyyy", "ddd d MMM yyyy");
+                s = sw(NoM + @"MMM d, yyyy", "d MMM yyyy");
+                s = sw(@"ddd, MMM d\b(?!d)", "ddd d MMM");
+                s = sw(NoM + @"MMM d\b(?!d)", "d MMM");
+            }
+            lock (locFmt) locFmt[f] = s;
+            return s;
+        }
         // a status dot that doesn't rely on colour alone: a problem carries a bar across it, a "worth a look" a short upright
         // stroke - red / amber / green still tell apart for colour-blind eyes and in high contrast
         public static void LvDot(Graphics g, int lv, float x, float y, float w, float h)

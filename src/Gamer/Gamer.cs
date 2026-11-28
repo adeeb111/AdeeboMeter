@@ -854,7 +854,7 @@ namespace AdeeboMeter
             var gv = rows.Select(r => r.Game).ToArray();
             DateTime end = Open ? DateTime.Now : End;
             sb.AppendLine("AdeeboMeter match report - " + GameName + " (" + Server + ")");
-            sb.AppendLine(Start.ToString("ddd d MMM yyyy HH:mm", c) + " - " + end.ToString("HH:mm", c) + "  (" + Math.Round((end - Start).TotalMinutes) + " min, " + rows.Count + " samples" + (rows.Count > 1 && (end - Start).TotalSeconds > 0 ? ", one every " + Math.Max(1, (end - Start).TotalSeconds / rows.Count).ToString("0.#", c) + " s" : "") + ")");
+            sb.AppendLine(Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy HH:mm"), c) + " - " + end.ToString(AdeeboMeter.Draw.Loc("HH:mm"), c) + "  (" + Math.Round((end - Start).TotalMinutes) + " min, " + rows.Count + " samples" + (rows.Count > 1 && (end - Start).TotalSeconds > 0 ? ", one every " + Math.Max(1, (end - Start).TotalSeconds / rows.Count).ToString("0.#", c) + " s" : "") + ")");
             sb.AppendLine("Game ping: avg " + Fx(GameStat.Avg(gv)) + " ms, 95% " + Fx(GameStat.Pct(gv, 0.95)) + " ms, jitter " + Fx(GameStat.Jitter(gv)) + " ms, loss " + Fx(GameStat.Loss(gv)) + "%");
             sb.AppendLine("Router: avg " + Fx(GameStat.Avg(rows.Select(r => r.Router).ToArray())) + " ms · Internet check: avg " + Fx(GameStat.Avg(rows.Select(r => r.Net).ToArray())) + " ms");
             var mine = spikes.Where(z => z.Game == GameId && z.T >= Start && z.T <= end).ToList();
@@ -862,11 +862,11 @@ namespace AdeeboMeter
             foreach (var z in mine.OrderByDescending(z => z.Ms).Take(5))
             {
                 var at = Around(z.T, 1).OrderBy(r => Math.Abs((r.T - z.T).TotalMilliseconds)).FirstOrDefault();   // the nearest second: the spike and the row are timed on different threads
-                sb.AppendLine("  " + z.T.ToString("HH:mm:ss", c) + "  " + Fx(z.Normal) + " -> " + Fx(z.Ms) + " ms  · " + z.Blame + (at != null ? "  (router " + Fx(at.Router) + " ms, Wi-Fi " + (at.Signal >= 0 ? at.Signal + "%" : "-") + ", traffic down " + Fx(at.Down) + " / up " + Fx(at.Up) + " Mb/s, CPU " + Fx(at.Cpu) + "%)" : ""));
+                sb.AppendLine("  " + z.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), c) + "  " + Fx(z.Normal) + " -> " + Fx(z.Ms) + " ms  · " + z.Blame + (at != null ? "  (router " + Fx(at.Router) + " ms, Wi-Fi " + (at.Signal >= 0 ? at.Signal + "%" : "-") + ", traffic down " + Fx(at.Down) + " / up " + Fx(at.Up) + " Mb/s, CPU " + Fx(at.Cpu) + "%)" : ""));
                 if (z.Hop != "") sb.AppendLine("      the path jumped at " + z.Hop);
                 if (z.Busy != "") sb.AppendLine("      " + z.Busy + " (connections, not bytes per app)");
             }
-            foreach (var m in Marks) sb.AppendLine("  Marked as laggy by the player at " + m.ToString("HH:mm:ss", c));
+            foreach (var m in Marks) sb.AppendLine("  Marked as laggy by the player at " + m.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), c));
             sb.AppendLine("Measured with AdeeboMeter (pings / TCP connects to the region - not the game's own in-game ping).");
             return Redact(sb.ToString(), ssid);
         }

@@ -53,7 +53,7 @@ namespace AdeeboMeter
             bool endSilent = end != null && hops.Count > 0 && !ReferenceEquals(hops[hops.Count - 1], end);
 
             // ---------------------------------------------------------------- 1. the answer, and the five stops
-            sb.Append("<header class=\"top\">" + Logo + "<div><h1>Connection quality report</h1><p class=\"meta\">" + X(DateTime.Now.ToString("ddd d MMM yyyy, HH:mm", CultureInfo.CurrentCulture)) + " · " + v.Minutes + "-minute run · " + X(v.Main.Label) + " · made with AdeeboMeter</p></div></header>");
+            sb.Append("<header class=\"top\">" + Logo + "<div><h1>Connection quality report</h1><p class=\"meta\">" + X(DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture)) + " · " + v.Minutes + "-minute run · " + X(v.Main.Label) + " · made with AdeeboMeter</p></div></header>");
             sb.Append("<section class=\"answer\"><p class=\"big\">" + X(v.Finding) + "</p>");
             // the stops: 0 fine, 1 worth a look, 2 where the problem is, -1 not seen
             int rl = router == null ? -1 : Loss(router) < 1 ? 0 : from != null && router.N >= from.N ? 2 : 1;

@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    // Time machine > Replay: drag through a day of history and see the network as it was at that minute -
+    // History > Replay: drag through a day of history and see the network as it was at that minute -
     // the five dots, the numbers (each labelled with where it came from), what changed around then, and how it
     // compares with the rest of that day. Reads the history files only; nothing is measured for it.
     sealed partial class FullView
@@ -156,7 +156,7 @@ namespace AdeeboMeter
                 var days = histDays.ToList(); if (replayDay != null && !days.Contains(replayDay.Value)) days.Insert(0, replayDay.Value);
                 // AM-CG-267: the newest days as chips (wrapping on a narrow window), and Older... for every other kept day
                 float cx = x; var shown = days.Take(8).ToList(); if (replayDay != null && !shown.Contains(replayDay.Value)) shown.Add(replayDay.Value);
-                var chips = shown.Select(d0 => Tuple.Create(d0, d0 == DateTime.Today ? "Today" : d0 == DateTime.Today.AddDays(-1) ? "Yesterday" : d0.ToString("ddd d MMM", CultureInfo.CurrentCulture))).ToList();
+                var chips = shown.Select(d0 => Tuple.Create(d0, d0 == DateTime.Today ? "Today" : d0 == DateTime.Today.AddDays(-1) ? "Yesterday" : d0.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture))).ToList();
                 if (days.Count > 8) chips.Add(Tuple.Create(DateTime.MinValue, L.T("Older...")));
                 foreach (var ch in chips)
                 {
@@ -230,7 +230,7 @@ namespace AdeeboMeter
                 // step buttons, and the minute shown at the right
                 cx = x;
                 // review ML-4 / L-10: translated step labels, and short ones when the full row would run into the time
-                string mn = " " + L.T("min"); string hmT = at.ToString("HH:mm", CultureInfo.CurrentCulture); float hmW = g.MeasureString(hmT, Draw.fHead).Width + 16 * S;
+                string mn = " " + L.T("min"); string hmT = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); float hmW = g.MeasureString(hmT, Draw.fHead).Width + 16 * S;
                 var steps = new[] { Tuple.Create("‹ " + L.T("Previous problem"), -999), Tuple.Create("−10" + mn, -10), Tuple.Create("−1" + mn, -1), Tuple.Create("+1" + mn, 1), Tuple.Create("+10" + mn, 10), Tuple.Create(L.T("Next problem") + " ›", 999) };
                 if (steps.Sum(b => g.MeasureString(b.Item1, Draw.fSmall).Width + 26 * S) > w - hmW)
                     steps = new[] { Tuple.Create("‹", -999), Tuple.Create("−10", -10), Tuple.Create("−1", -1), Tuple.Create("+1", 1), Tuple.Create("+10", 10), Tuple.Create("›", 999) };
@@ -247,7 +247,7 @@ namespace AdeeboMeter
                     else Act(replayCanvas, br, delegate { ReplayStep(by); });
                     cx += br.Width + 6 * S;
                 }
-                { string hm = at.ToString("HH:mm", CultureInfo.CurrentCulture); var hs = g.MeasureString(hm, Draw.fHead); g.DrawString(hm, Draw.fHead, ink, x + w - hs.Width, y + (30 * S - hs.Height) / 2); }
+                { string hm = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); var hs = g.MeasureString(hm, Draw.fHead); g.DrawString(hm, Draw.fHead, ink, x + w - hs.Width, y + (30 * S - hs.Height) / 2); }
                 x = ox; w = ow; y = cardY + chartCardH + 16 * S;
 
                 // the minute itself: one card - what it was in a sentence, then the readings beside the day's usual values
@@ -266,7 +266,7 @@ namespace AdeeboMeter
                 snapAt.Path = new[] { pcLv, lanLv, netLv, 3, netLv };
                 snapAt.PathMain = new[] { double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "% CPU", ms(gw), double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost", "not kept", ms(net) };
                 snapAt.PathSub = new[] { double.IsNaN(mem) ? "" : mem.ToString("0", CultureInfo.CurrentCulture) + "% memory", wifi >= 0 ? "Wi-Fi " + wifi.ToString("0", CultureInfo.CurrentCulture) + "%" : "router", "provider", "in history", "internet" };
-                snapAt.Headline = Voice.P("Time travelling: ", "Replaying ") + at.ToString("ddd HH:mm", CultureInfo.CurrentCulture); snapAt.Chip = "« " + at.ToString("HH:mm", CultureInfo.CurrentCulture);
+                snapAt.Headline = Voice.P("Time travelling: ", "Replaying ") + at.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture); snapAt.Chip = "« " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
                 // the widget on the desktop travels with you while you drag (and for a few seconds after), then comes back to now
                 if (!replayExample && (replayDrag || (rewindIdx >= 0 && replayIdx != rewindIdx))) { AppCtx.Rewind = snapAt; AppCtx.RewindUntil = Clock.Mono.AddSeconds(5); }
                 rewindIdx = replayIdx;   // opening the page isn't time travel - only moving the cursor is
@@ -281,15 +281,15 @@ namespace AdeeboMeter
                 // AM-CG-265: only what was measured is vouched for, and more than one cause can be named
                 bool known = !double.IsNaN(gw) && !double.IsNaN(net);
                 string also = pcLv >= 1 && (netLv == 1 || netLv == 2) ? " The internet was slow too (" + ms(net) + ")." : "";
-                string plain = lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString("HH:mm", CultureInfo.CurrentCulture), ms(gw), ms(net))
-                    : lvAll == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString("HH:mm", CultureInfo.CurrentCulture), ms(gw), ms(net))
-                    : pcLv == 2 ? "Your PC was the busy one at " + at.ToString("HH:mm", CultureInfo.CurrentCulture) + " (" + (pd0 > 50 ? "the disk took " + pd0.ToString("0", CultureInfo.CurrentCulture) + " ms per request" : pf0 > 300 ? "memory was full" : "CPU " + cpu.ToString("0", CultureInfo.CurrentCulture) + "%") + ")" + (also != "" ? "." + also : " - it wasn't the network.")
-                    : (lanLv == 1 || lanLv == 2) && (netLv == 3 || lanLv >= netLv) ? "The trouble at " + at.ToString("HH:mm", CultureInfo.CurrentCulture) + " was close to you - the router took " + ms(gw) + (wifi >= 0 ? " with Wi-Fi at " + wifi.ToString("0", CultureInfo.CurrentCulture) + "%" : "") + "."
-                    : netLv == 1 || netLv == 2 ? (lanLv == 0 ? "Your side was fine at " + at.ToString("HH:mm", CultureInfo.CurrentCulture) + " (router " + ms(gw) + "); the internet" : "At " + at.ToString("HH:mm", CultureInfo.CurrentCulture) + " the internet") + " was slow or dropping (" + ms(net) + (double.IsNaN(loss) ? "" : ", " + loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost") + ")" + (lanLv == 3 ? " - the router wasn't measured then, so your side can't be cleared." : ".")
-                    : string.Format(L.T("Something needed attention at {0} - see what changed around then below."), at.ToString("HH:mm", CultureInfo.CurrentCulture));
-                if (replayGap >= 0) plain = "No recording at " + replayDay.Value.Date.AddSeconds(replayGap).ToString("HH:mm", CultureInfo.CurrentCulture) + " - AdeeboMeter wasn't running or history was off. The nearest reading, " + at.ToString("HH:mm", CultureInfo.CurrentCulture) + ": " + plain;
+                string plain = lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
+                    : lvAll == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
+                    : pcLv == 2 ? "Your PC was the busy one at " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " (" + (pd0 > 50 ? "the disk took " + pd0.ToString("0", CultureInfo.CurrentCulture) + " ms per request" : pf0 > 300 ? "memory was full" : "CPU " + cpu.ToString("0", CultureInfo.CurrentCulture) + "%") + ")" + (also != "" ? "." + also : " - it wasn't the network.")
+                    : (lanLv == 1 || lanLv == 2) && (netLv == 3 || lanLv >= netLv) ? "The trouble at " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " was close to you - the router took " + ms(gw) + (wifi >= 0 ? " with Wi-Fi at " + wifi.ToString("0", CultureInfo.CurrentCulture) + "%" : "") + "."
+                    : netLv == 1 || netLv == 2 ? (lanLv == 0 ? "Your side was fine at " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " (router " + ms(gw) + "); the internet" : "At " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " the internet") + " was slow or dropping (" + ms(net) + (double.IsNaN(loss) ? "" : ", " + loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost") + ")" + (lanLv == 3 ? " - the router wasn't measured then, so your side can't be cleared." : ".")
+                    : string.Format(L.T("Something needed attention at {0} - see what changed around then below."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));
+                if (replayGap >= 0) plain = "No recording at " + replayDay.Value.Date.AddSeconds(replayGap).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - AdeeboMeter wasn't running or history was off. The nearest reading, " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + plain;
                 // AM-CG-269: the hour the clocks go back happens twice - the second one says so
-                if (replayIdx < data.Off.Count && data.Off[replayIdx] != int.MinValue) { int oi = data.Off[replayIdx]; if (Enumerable.Range(0, replayIdx).Any(j => j < data.Off.Count && data.Off[j] != int.MinValue && data.Off[j] != oi && Math.Abs(data.M[j][0] - sec) < 60)) plain = "(" + at.ToString("HH:mm", CultureInfo.CurrentCulture) + " for the second time - the clocks went back) " + plain; }
+                if (replayIdx < data.Off.Count && data.Off[replayIdx] != int.MinValue) { int oi = data.Off[replayIdx]; if (Enumerable.Range(0, replayIdx).Any(j => j < data.Off.Count && data.Off[j] != int.MinValue && data.Off[j] != oi && Math.Abs(data.M[j][0] - sec) < 60)) plain = "(" + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " for the second time - the clocks went back) " + plain; }
                 {
                     float mY = y, ix = x + 20 * S, iw = w - 40 * S, th = 80 * S;
                     float plh = Draw.Measure(plain, Draw.fBig, (int)iw).Height;
@@ -355,7 +355,7 @@ namespace AdeeboMeter
                 using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                     foreach (var e in near)
                     {
-                        g.DrawString(e.T.ToString("HH:mm:ss", CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 4 * S);
+                        g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 4 * S);
                         Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
                         g.DrawString(e.Text, Draw.fBody, ink, new RectangleF(x + 96 * S, y + 2 * S, w - 96 * S, 20 * S), nowrap);
                         Hint(replayCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);

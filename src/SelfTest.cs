@@ -1138,6 +1138,18 @@ namespace AdeeboMeter
                 if (UpdateBreak.StoreApp("9NKSQGP7F2NH-5319275A.WhatsAppDesktop") != "WhatsAppDesktop") bad.Add("Store app: " + UpdateBreak.StoreApp("9NKSQGP7F2NH-5319275A.WhatsAppDesktop"));
                 if (UpdateBreak.StoreApp("9NBLGGH10PG8-MICROSOFT.PEOPLE") != "People") bad.Add("Store app in capitals: " + UpdateBreak.StoreApp("9NBLGGH10PG8-MICROSOFT.PEOPLE"));
                 if (UpdateBreak.StoreApp("2026-11 Cumulative Update for Windows 11 Version 24H2 for x64-based Systems (KB5046617)") != null) bad.Add("a Windows update taken for a Store app");
+                /* 28 Nov: dates and times on screen follow the Windows region - order and 12/24-hour clock */
+                var cul0 = System.Threading.Thread.CurrentThread.CurrentCulture;
+                try
+                {
+                    Func<string, string, string, string> loc = (cul, fm, want) => { System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo(cul); string got = Draw.Loc(fm); return got == want ? null : cul + " " + fm + " -> " + got + " (want " + want + ")"; };
+                    foreach (var z in new[] {
+                        loc("en-US", "ddd d MMM HH:mm", "ddd, MMM d h:mm tt"), loc("en-US", "d MMM yyyy", "MMM d, yyyy"), loc("en-US", "dddd d MMMM", "dddd, MMMM d"), loc("en-US", "HH:mm:ss", "h:mm:ss tt"),
+                        loc("en-GB", "ddd d MMM HH:mm", "ddd d MMM HH:mm"), loc("en-GB", "ddd, MMM d h:mm tt", "ddd d MMM HH:mm"), loc("fr-FR", "MMM d, yyyy", "d MMM yyyy"), loc("fr-FR", "h tt", "HH':00'"),
+                        loc("en-US", "MMMM yyyy", "MMMM yyyy"), loc("en-GB", "MMMM yyyy", "MMMM yyyy") })
+                        if (z != null) bad.Add("region dates: " + z);
+                }
+                finally { System.Threading.Thread.CurrentThread.CurrentCulture = cul0; }
                 var day0 = DateTime.Today.AddDays(-6); var c = new UpdateBreak.Change { T = day0.AddHours(3), What = "KB5046617", Kind = "update" };
                 // worse from the day after, and still worse today
                 Func<DateTime, UpdateBreak.DayStat> worse = d => new UpdateBreak.DayStat { D = d, Ping = d > day0 ? 62 : 21, Drops = d > day0 ? 3 : 0, Minutes = 1440 };
@@ -1680,10 +1692,10 @@ namespace AdeeboMeter
                         // waking from sleep isn't a freeze
                         int shown1 = FreezeCard.Shown; fv.TestSlept(); pump(2500);
                         if (FreezeCard.Shown != shown1 || FreezeCard.Visible) bad.Add("freeze card: shown after a sleep");
-                        // the Time machine's "Opened from" ends when you leave
+                        // History's "Opened from" ends when you leave
                         fv.OpenTimeAt(DateTime.Now.AddMinutes(-2), "sitting test"); pump(400);
-                        if (fv.TestOpenedFrom != "sitting test") bad.Add("Time machine: Opened from not set");
-                        fv.TestShow("overview"); pump(200); if (fv.TestOpenedFrom != "") bad.Add("Time machine: Opened from still set after leaving");
+                        if (fv.TestOpenedFrom != "sitting test") bad.Add("History: Opened from not set");
+                        fv.TestShow("overview"); pump(200); if (fv.TestOpenedFrom != "") bad.Add("History: Opened from still set after leaving");
                     }
                     finally { fv.Close(); fv.Dispose(); Theme.Apply(false); }
                 }

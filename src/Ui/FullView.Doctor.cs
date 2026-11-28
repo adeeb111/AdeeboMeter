@@ -70,7 +70,7 @@ namespace AdeeboMeter
                 {
                     var s = r.Suspect; int lv = s != null ? s.F.Lv : 3;
                     string head = s != null ? string.Format(L.T("Most likely: {0}"), s.What) : r.WhyT != null ? L.T(r.WhyT).Replace("{0}", r.DataDays.ToString(CultureInfo.CurrentCulture)) : L.T(r.Why);
-                    string detail = s != null ? s.T.ToString("ddd d MMM, HH:mm", CultureInfo.CurrentCulture) + " · " + L.T(DocKind(s.Kind)) + " · " + s.F.Text : "";
+                    string detail = s != null ? s.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM, HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T(DocKind(s.Kind)) + " · " + s.F.Text : "";
                     float hh = Draw.Measure(head, Draw.fHead, (int)(w - 40 * S)).Height, dh = detail != "" ? Draw.Measure(detail, Draw.fBody, (int)(w - 40 * S)).Height : 0;
                     var card = new RectangleF(x, y, w, 20 * S + hh + (dh > 0 ? 8 * S + dh : 0) + (s != null ? 52 * S : 20 * S));
                     Theme.Fill(g, card, 14 * S, s != null ? Theme.LvSoft(lv) : Theme.Soft); Theme.Stroke(g, card, 14 * S, s != null ? Theme.Lv(lv) : Theme.Line, 1);
@@ -112,7 +112,7 @@ namespace AdeeboMeter
                             Theme.Fill(g, new RectangleF(cx + colW / 2 - 5 * S, top - 14 * S, 10 * S, 10 * S), 5 * S, pc);
                             if (onDay.Count > 1) g.DrawString(onDay.Count.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, cx + colW / 2 + 7 * S, top - 17 * S);
                         }
-                        g.DrawString(d.D.ToString("ddd", CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 4 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
+                        g.DrawString(d.D.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 4 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
                         g.DrawString(d.D.Day.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 17 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
                         DateTime dd = d.D; Act(doctorCanvas, colR, delegate { DocOpenDay(dd.AddHours(12)); });
                     }
@@ -131,7 +131,7 @@ namespace AdeeboMeter
                         {
                             float rh = 30 * S; bool f2 = c.F != null && c.F.Lv >= 1;
                             if (f2) rh += 20 * S;
-                            g.DrawString(c.T.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);
+                            g.DrawString(c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);
                             string kn = L.T(DocKind(c.Kind)); var kr = new RectangleF(x + 150 * S, y + 5 * S, g.MeasureString(kn, Draw.fTiny).Width + 16 * S, 20 * S);
                             Theme.Fill(g, kr, 10 * S, Kit.Mix(DocKindColor(c.Kind), Theme.Card, 0.82f)); using (var kb = new SolidBrush(Kit.Mix(DocKindColor(c.Kind), Theme.Ink, 0.35f))) g.DrawString(kn, Draw.fTiny, kb, kr.X + 8 * S, kr.Y + 3 * S);
                             using (var tb = new SolidBrush(c == r.Suspect ? Theme.LvText(2) : Theme.Ink)) g.DrawString(c.What, c == r.Suspect ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(kr.Right + 10 * S, y + 5 * S, x + w - kr.Right - 10 * S, 22 * S), nowrap);
@@ -159,7 +159,7 @@ namespace AdeeboMeter
                         DateTime b2 = days[days.Count - 1], a = days.Where(d => d <= b2.AddDays(-docSince)).DefaultIfEmpty(days[0]).Last(); if (docSince == 99) a = days[0];
                         string key = a.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + b2.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
                         if (docDiffKey != key) { docDiffKey = key; docDiff = Doctor.Diff(Doctor.Load(a), Doctor.Load(b2)); }
-                        g.DrawString(string.Format(L.T("{0} compared with {1}"), b2.ToString("ddd d MMM", CultureInfo.CurrentCulture), a.ToString("ddd d MMM", CultureInfo.CurrentCulture)), Draw.fSmall, muted, x, y); y += 24 * S;
+                        g.DrawString(string.Format(L.T("{0} compared with {1}"), b2.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), a.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture)), Draw.fSmall, muted, x, y); y += 24 * S;
                         if (docDiff == null || docDiff.Count == 0) { g.DrawString(L.T("Nothing changed between them."), Draw.fBody, muted, x, y); y += 28 * S; }
                         else foreach (var d in docDiff.Take(80))
                             {
