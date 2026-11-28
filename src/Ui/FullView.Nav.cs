@@ -67,27 +67,39 @@ namespace AdeeboMeter
         }
 
         // ---------- Classic: the tab row
-        PillButton moreBtn;
+        NavStrip navStrip; NavStrip.Item moreItem;   // 28 Nov: one window for the whole row (Controls.cs NavStrip), not a button window per tab
         void BuildNavBar()
         {
             tabs.SuspendLayout();
-            foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   // search lives in the top line now
-            foreach (var id in NavBar())
+            if (navStrip == null)
             {
-                var b = new PillButton(NavName(id), PillButton.K.Tab) { Tag = id, Accent = NavAccent(id) };
-                string nid = id; b.Click += delegate { OpenNav(nid); };
-                tabs.Controls.Add(b);
+                foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   // search lives in the top line now
+                navStrip = new NavStrip();
+                navStrip.Pick = it => { if (it.Id == "more") { var r = navStrip.BoundsOf(it); ShowMoreMenu(navStrip, new Point(r.X, r.Bottom)); } else OpenNav(it.Id); };
+                tabs.Controls.Add(navStrip);
             }
-            moreBtn = new PillButton(L.T("More") + "  ▾", PillButton.K.Tab) { Tag = "more" };
-            moreBtn.Click += delegate { ShowMoreMenu(moreBtn, new Point(0, moreBtn.Height)); };
-            tabs.Controls.Add(moreBtn);
-            tabs.ResumeLayout(true); tabs.Invalidate(true); SyncNav();
+            navStrip.Items.Clear();
+            foreach (var id in NavBar()) navStrip.Add(id, NavName(id), NavAccent(id));
+            moreItem = navStrip.Add("more", L.T("More") + "  ▾", null);
+            NavShown(); tabs.ResumeLayout(true); SyncNav();
+        }
+        // Simple mode shows only its sections on the bar (More stays)
+        void NavShown()
+        {
+            if (navStrip == null) return;
+            foreach (var it in navStrip.Items) it.Shown = !Cfg.Simple || SimpleSecs.Contains(it.Id) || it.Id == "more";
+            navStrip.Relayout();
         }
         void SyncNav()
         {
             string cur = NavOf(tab); bool onBar = false;
-            foreach (Control c in tabs.Controls) { var p = c as PillButton; if (p == null || (string)p.Tag == "more") continue; p.Selected = (string)p.Tag == cur; onBar |= p.Selected; }
-            if (moreBtn != null) { moreBtn.Selected = !onBar && cur != "" && NavMore().Contains(cur); moreBtn.Accent = moreBtn.Selected ? NavAccent(cur) : null; moreBtn.Text = L.T(moreBtn.Selected ? NavName(cur) : "More") + "  ▾"; }
+            if (navStrip != null)
+            {
+                onBar = navStrip.Items.Any(it => it.Id != "more" && it.Id == cur);
+                bool more = !onBar && cur != "" && NavMore().Contains(cur);
+                navStrip.Select(onBar ? cur : more ? "more" : null);
+                if (moreItem != null) { moreItem.Accent = more ? NavAccent(cur) : null; navStrip.SetText(moreItem, L.T(more ? NavName(cur) : "More") + "  ▾"); }
+            }
             if (sideNav != null && sideNav.Visible) sideNav.Invalidate();
         }
         // the More menu: everything not on the bar, with its icon; and a way to the Navigation settings

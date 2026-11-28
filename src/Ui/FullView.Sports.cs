@@ -13,7 +13,9 @@ namespace AdeeboMeter
     // tab next door is where a stutter during the match gets its verdict (your Wi-Fi, your provider or the stream).
     sealed partial class FullView
     {
-        Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = "";
+        Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = ""; bool sportsRan;
+        RectangleF spLive = RectangleF.Empty;   // a running stream test's strip and progress card, from the last paint - the tick repaints only these
+        void SpLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
         static Font serifHead, serifLead, serifBody, serifSmall; static float serifAt;
         static void SerifFonts()
         {
@@ -39,7 +41,9 @@ namespace AdeeboMeter
             if ((tab == "sports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             SpReminder(); CasualTick();
             if (tab != "sports" || sportsCanvas == null) return;
-            long v = System.Threading.Interlocked.Read(ref Sports.Ver) * 1000003 + System.Threading.Interlocked.Read(ref LineHours.Ver); if (v != sportsVer || DateTime.Now.Minute != sportsMin || StreamCheck.Running) { sportsVer = v; sportsMin = DateTime.Now.Minute; sportsCanvas.Invalidate(); }   // a running stream test repaints each tick (its progress)
+            long v = System.Threading.Interlocked.Read(ref Sports.Ver) * 1000003 + System.Threading.Interlocked.Read(ref LineHours.Ver); bool running = StreamCheck.Running;
+            if (v != sportsVer || DateTime.Now.Minute != sportsMin || running != sportsRan || (running && spLive.IsEmpty)) { sportsVer = v; sportsMin = DateTime.Now.Minute; sportsRan = running; sportsCanvas.Invalidate(); }
+            else if (running) { var lr = Rectangle.Round(spLive); lr.Inflate(2, 2); sportsCanvas.Invalidate(lr); }   /* a running stream test: only its strip and progress card each tick (28 Nov), the page when it starts or ends */
         }
 
         // Sports › Headlines: the 1.1.5 newspaper page's body (the lead story, then one column per sport: scores and headlines)

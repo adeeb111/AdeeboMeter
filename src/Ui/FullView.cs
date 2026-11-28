@@ -526,10 +526,8 @@ namespace AdeeboMeter
         static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "gamer", "stream", "trade", "sports", "learn" };   // 28 Nov: the groups, the Toolbox and the view pages
         void ApplyMode()
         {
-            if (tabs == null) return;
-            tabs.SuspendLayout();
-            foreach (Control c in tabs.Controls) c.Visible = !Cfg.Simple || SimpleSecs.Contains(c.Tag as string ?? "") || !(c is PillButton) || (string)c.Tag == "more";
-            tabs.ResumeLayout(true);
+            if (tabs == null || navStrip == null) return;
+            BuildNavBar();   // the row's words again (a language switch comes through here) and Simple's filter (NavShown)
         }
         void SetModeTo(string m)
         {
@@ -1262,12 +1260,13 @@ namespace AdeeboMeter
                 PageBadge(t, out tx, out lv); b.SetBadge(tx, lv);
             }
             // a section shows only what needs attention (not counts)
-            foreach (Control c in tabs.Controls)
-            {
-                var b = c as PillButton; if (b == null) continue; var def = Secs.FirstOrDefault(x => x[0] == (string)b.Tag); if (def == null) continue; string bt = ""; int bl = -1;   /* More, Calculators, Reports and your own tabs carry no page badges */
-                for (int i = 2; i < def.Length && bt == ""; i++) { if (def[i] == "conn" || def[i] == "procs") continue; PageBadge(def[i], out bt, out bl); }
-                b.SetBadge(bt, bl);
-            }
+            if (navStrip != null)
+                foreach (var b in navStrip.Items)
+                {
+                    var def = Secs.FirstOrDefault(x => x[0] == b.Id); if (def == null) continue; string bt = ""; int bl = -1;   /* More, Calculators, Reports and your own tabs carry no page badges */
+                    for (int i = 2; i < def.Length && bt == ""; i++) { if (def[i] == "conn" || def[i] == "procs") continue; PageBadge(def[i], out bt, out bl); }
+                    navStrip.SetBadge(b, bt, bl);
+                }
             FitTabs();
         }
 

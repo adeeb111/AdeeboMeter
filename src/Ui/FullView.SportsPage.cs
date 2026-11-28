@@ -21,6 +21,7 @@ namespace AdeeboMeter
         void PaintSports(Graphics g)
         {
             if (spTab == "" || !SpTabs.Any(t => t[0] == spTab)) spTab = "overview";
+            spLive = RectangleF.Empty;
             Paper.Ground(g, new RectangleF(0, 0, sportsCanvas.ClientSize.Width, sportsCanvas.ClientSize.Height));
             g.TranslateTransform(sportsCanvas.AutoScrollPosition.X, sportsCanvas.AutoScrollPosition.Y);
             Begin(sportsCanvas); Paper.Fonts();
@@ -67,7 +68,8 @@ namespace AdeeboMeter
                 sub = L.T("Tested") + " " + r.When.ToString("t", CultureInfo.CurrentCulture) + (double.IsNaN(r.Mbps) ? "" : " · " + L.T("video came in at") + " " + r.Mbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s") + (r.Best != null ? " · " + StreamCheck.Short(r.Best) + " " + L.T("needs") + " " + (r.Best.Bw / 1e6).ToString("0.0", CultureInfo.CurrentCulture) : "");
                 var t = r.Tips.FirstOrDefault(); if (t != null) tip = L.T(t.Title);
             }
-            Paper.StripHits sh; y = Paper.Strip(g, x, y, w, Kit.Sent("STREAM CHECK"), false, verdict, sub, tip, L.T("Test my stream"), lv, out sh);
+            Paper.StripHits sh; float y0 = y; y = Paper.Strip(g, x, y, w, Kit.Sent("STREAM CHECK"), false, verdict, sub, tip, L.T("Test my stream"), lv, out sh);
+            if (StreamCheck.Running) SpLive(g, new RectangleF(x, y0, w, y - y0));
             Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); });
             Act(sportsCanvas, sh.Details, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); });
             return y;
@@ -428,7 +430,7 @@ namespace AdeeboMeter
             var res = StreamCheck.Last;
             if (StreamCheck.Running)
             {
-                var pr = new RectangleF(x, y, w, 110 * S); Paper.Desk(g, pr); MkSpText(g, L.T(StreamCheck.Step) + "...", Paper.Head2, Paper.Head, x + 16 * S, y + 16 * S);
+                var pr = new RectangleF(x, y, w, 110 * S); SpLive(g, RectangleF.Inflate(pr, 8 * S, 8 * S)); Paper.Desk(g, pr); MkSpText(g, L.T(StreamCheck.Step) + "...", Paper.Head2, Paper.Head, x + 16 * S, y + 16 * S);
                 var bar = new RectangleF(x + 16 * S, y + 64 * S, w - 32 * S, 14 * S); Theme.Fill(g, bar, 7 * S, Paper.Line2); Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(14 * S, bar.Width * (float)StreamCheck.Progress), bar.Height), 7 * S, Paper.Green);
                 return pr.Bottom + 16 * S;
             }

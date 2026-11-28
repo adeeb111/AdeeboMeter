@@ -23,6 +23,8 @@ namespace AdeeboMeter
         Panel phonePage; DB phoneCanvas; LinkPill linkBtn; Timer phoneTick; Action phoneWatch;
         Bitmap phoneQr; string phoneQrFor = "";
         DateTime phoneCopied = DateTime.MinValue;
+        RectangleF phLive = RectangleF.Empty;   // the countdown lines on screen, from the last paint - the 1 s tick repaints only these
+        void PhLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); phLive = phLive.IsEmpty ? r : RectangleF.Union(phLive, r); }
 
         // ---- screen peek: draw one of AdeeboMeter's pages off-screen (this is the hidden copy of the window the phone uses, so the
         // window you may be looking at never changes) and hand it over as a JPEG, at most 1200 px wide
@@ -110,7 +112,10 @@ namespace AdeeboMeter
             PhoneHub.Watch(phoneWatch); Disposed += delegate { PhoneHub.Unwatch(phoneWatch); if (phoneQr != null) phoneQr.Dispose(); };
             // countdowns (time left, a question's 90 s) and the button's minutes
             string phoneKey = "";
-            phoneTick = new Timer { Interval = 1000 }; phoneTick.Tick += delegate { if (linkBtn != null && linkBtn.Sync()) PlaceTop(); if (tab == "phone" && Visible) { var rn = Remote.Now; string pk = (PhoneHub.Pending != null ? "ask" + DateTime.UtcNow.Second : "") + "|" + (rn == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(rn)) + "|" + DateTime.Now.Minute + (rn != null && (rn.St == Remote.State.Waiting || rn.St == Remote.State.Paired) ? ":" + DateTime.Now.Second : "") + "|" + (rn == null ? "" : rn.St.ToString()) + "|" + (phoneCopied > DateTime.Now.AddSeconds(-3)); if (pk != phoneKey) { phoneKey = pk; phoneCanvas.Invalidate(); } } };   /* 21 Nov sitting test: every second only while a question counts down - not always */ phoneTick.Start();
+            phoneTick = new Timer { Interval = 1000 }; phoneTick.Tick += delegate { if (linkBtn != null && linkBtn.Sync()) PlaceTop(); if (tab == "phone" && Visible) { var rn = Remote.Now; var pq = PhoneHub.Pending; bool counting = pq != null || (rn != null && (rn.St == Remote.State.Waiting || rn.St == Remote.State.Paired));
+                string pk = (pq != null ? "ask" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(pq) : "") + "|" + (rn == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(rn)) + "|" + DateTime.Now.Minute + "|" + (rn == null ? "" : rn.St.ToString() + (int)rn.Left.TotalMinutes) + "|" + (phoneCopied > DateTime.Now.AddSeconds(-3));
+                if (pk != phoneKey || (counting && phLive.IsEmpty)) { phoneKey = pk; phoneCanvas.Invalidate(); }
+                else if (counting) { var lr = Rectangle.Round(phLive); lr.Inflate(2, 2); phoneCanvas.Invalidate(lr); } } };   /* 21 Nov sitting test: every second only while a question counts down - not always; 28 Nov: then only the countdown lines (phLive), the page when anything else changes */ phoneTick.Start();
             Disposed += delegate { phoneTick.Stop(); phoneTick.Dispose(); };
             return phonePage;
         }
@@ -137,7 +142,7 @@ namespace AdeeboMeter
 
         void PaintPhone(Graphics g)
         {
-            Begin(phoneCanvas);
+            Begin(phoneCanvas); phLive = RectangleF.Empty;
             g.TranslateTransform(phoneCanvas.AutoScrollPosition.X, phoneCanvas.AutoScrollPosition.Y);
             float W = phoneCanvas.ClientSize.Width, x = 32 * S, y = 24 * S, w = W - 64 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Your phone"), Draw.fTitle, ink, x, y);
@@ -180,7 +185,7 @@ namespace AdeeboMeter
                     cy = wb.Bottom + 12 * S;
                     cy = PhText(g, wAfter, Draw.fBody, Theme.Sub, x + 20 * S, cy, w - 40 * S);
                 }
-                using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("No answer in") + " " + left + " s " + L.T("means no."), Draw.fSmall, m, x + 20 * S, cy); cy += 26 * S;
+                using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("No answer in") + " " + left + " s " + L.T("means no."), Draw.fSmall, m, x + 20 * S, cy); PhLive(g, new RectangleF(x + 20 * S, cy, w - 40 * S, 24 * S)); cy += 26 * S;
                 var yes = PhBtn(g, x + 20 * S, cy, q.Kind == "file" ? L.T("Accept") : q.Kind == "remember" ? L.T("Remember it") : L.T("Allow"), 1, delegate { PhoneHub.Answer(q, true); });
                 PhBtn(g, yes.Right + 10 * S, cy, q.Kind == "file" ? L.T("Don't accept") : q.Kind == "remember" ? L.T("Not now") : L.T("Don't allow"), 0, delegate { PhoneHub.Answer(q, false); });
                 y = card.Bottom + 16 * S;
@@ -192,8 +197,8 @@ namespace AdeeboMeter
             {
                 using (var d = new SolidBrush(Theme.Green)) g.FillEllipse(d, ix, ly + 7 * S, 10 * S, 10 * S);
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Linked to") + " " + (r.PhoneName != "" ? r.PhoneName : L.T("your phone")), Draw.fHead, b, new RectangleF(ix + 18 * S, ly, iw - 18 * S, 28 * S)); ly += 32 * S;
-                ly = PhText(g, Mmss(r.Left) + " " + L.T("left") + " · " + (r.Known != null ? L.T("a remembered phone - it proved its key") : L.T("linked with the code")) + ". " + L.T("It can watch this PC and start checks - never change Windows settings."), Draw.fBody, Theme.Sub, ix, ly, iw);
-                ly += 6 * S; var end = PhBtn(g, ix, ly, L.T("End now"), 2, delegate { var rr = Remote.Now; if (rr != null) rr.End("you ended it on this PC"); PhoneHub.Fire(); }); ly = end.Bottom;
+                float ly0 = ly; ly = PhText(g, Mmss(r.Left) + " " + L.T("left") + " · " + (r.Known != null ? L.T("a remembered phone - it proved its key") : L.T("linked with the code")) + ". " + L.T("It can watch this PC and start checks - never change Windows settings."), Draw.fBody, Theme.Sub, ix, ly, iw);
+                PhLive(g, new RectangleF(ix, ly0, iw, ly - ly0)); ly += 6 * S; var end = PhBtn(g, ix, ly, L.T("End now"), 2, delegate { var rr = Remote.Now; if (rr != null) rr.End("you ended it on this PC"); PhoneHub.Fire(); }); ly = end.Bottom;
             }
             else if (st == Remote.State.Waiting || st == Remote.State.Connecting || st == Remote.State.Asking)
             {
@@ -205,7 +210,7 @@ namespace AdeeboMeter
                     if (phoneQr != null) { var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half; g.DrawImage(phoneQr, RectangleF.Inflate(qr, -12 * S, -12 * S)); g.InterpolationMode = im; g.PixelOffsetMode = PixelOffsetMode.Default; }
                     ly = qr.Bottom + 14 * S;
                     ly = PhText(g, L.T("1. Point your phone's camera at the code - it opens adeebometer.com/app.") + "\n" + L.T("2. Allow it here when it asks."), Draw.fBody, Theme.Ink, ix, ly, iw);
-                    using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("This code works for") + " " + Mmss(r.Left), Draw.fSmall, m, ix, ly); ly += 26 * S;
+                    using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("This code works for") + " " + Mmss(r.Left), Draw.fSmall, m, ix, ly); PhLive(g, new RectangleF(ix, ly, iw, 24 * S)); ly += 26 * S;
                     var nb = PhBtn(g, ix, ly, L.T("New code"), 0, delegate { var rr = Remote.Now; if (rr != null) rr.End("a new code"); if (PhoneHub.Start != null) PhoneHub.Start(); });
                     string link = r.Link; var cb = PhBtn(g, nb.Right + 10 * S, ly, phoneCopied > DateTime.Now.AddSeconds(-3) ? L.T("Copied ✓") : L.T("Copy link"), 0, delegate { try { Program.CopySecret(link); phoneCopied = DateTime.Now; } catch (System.Runtime.InteropServices.ExternalException) { } phoneCanvas.Invalidate(); });
                     PhBtn(g, cb.Right + 10 * S, ly, L.T("Cancel"), 0, delegate { var rr = Remote.Now; if (rr != null) rr.End("cancelled"); PhoneHub.Fire(); }); ly += 40 * S;
