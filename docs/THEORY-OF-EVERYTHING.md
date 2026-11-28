@@ -50,7 +50,7 @@ Everything else in this document is detail behind those two.
    Corner widget (AppCtx)                    Engineer view (FullView)
    draws the Snap as an image,               seven sections: Overview, Monitor,
    faded, click-through                      Investigate, Toolbox, Network
-                                             story, Time machine, Learn
+                                             story, History, Learn
                                              (+ Settings, About)
 ```
 
@@ -145,7 +145,7 @@ It walks the path from you outwards — *PC → Wi-Fi/LAN → ISP/VPN → DNS �
 A full-screen window, built only when you open it and destroyed when you leave.
 
 - **Header:** the logo, the **View** button, Search (Ctrl+K), the light/dark switch, the buddy's face, Settings, the ⋯ menu and *Back to corner*; the verdict sits on the line below with the five path dots.
-- **Sections** (a view decides which show): **Home** (Today, What's wrong?, Connections, Your Wi-Fi / cable, What's running, Live capture, Health) · **Streaming** · **Markets** · **Sports** · **Gamer** · **Toolbox** · **Time machine** (Replay, What changed) · **Learn** (Topics, Inside Windows) · **Network story** · **Security** · **Check a destination**. **Ctrl+K** jumps to anything.
+- **Sections** (a view decides which show): **Home** (Today, What's wrong?, Connections, Your Wi-Fi / cable, What's running, Live capture, Health) · **Streaming** · **Markets** · **Sports** · **Gamer** · **Toolbox** · **History** (Replay, What changed) · **Learn** (Topics, Inside Windows) · **Network story** · **Security** · **Check a destination**. **Ctrl+K** jumps to anything.
 - **Details** shows raw values, sources and the exact time each was read, on every page that has them.
 - **The path strip:** five dots. **Click a dot** to jump to the page that explains it (PC → What's running, Wi-Fi/LAN → Your Wi-Fi, the rest → Check a destination).
 - **Side panel:** TCP/IP health, CPU/memory/disk/download bars, top apps by memory and CPU. It shows fewer rows on small screens instead of cutting them off.
@@ -217,7 +217,7 @@ One click: uptime, pending reboot, disk space, adapter errors, Wi-Fi neighbourho
 ### 5.17c Network story (`FullView.Story`, `Routes`, `M365`, `Packets`)
 One picture, ready when you open it: the busiest app is picked (or type a site) and followed through seven boxes — App → Windows → Wi-Fi / Cable → Router → Provider → Internet → Server. Click a box for two lines and what's behind it: the routing table under *Router*, Teams & Office roles under *App*, packet sizes under *Wi-Fi*, the path under *Internet*, the certificate under *Server*, the PC's background chatter under *Windows*. *Time each step* runs the destination check and draws name · connect · lock · first byte as one bar; with Wireshark, the real handshake packets follow, each explainable layer by layer. Drawing the picture sends nothing.
 
-### 5.17d Time machine: Replay (`History`)
+### 5.17d History: Replay (`History`)
 Drag through any day of history: the five dots at that minute, the numbers against the day's middle value (the PC's disk delay and memory read back from disk too — "it was the disk, not the Wi-Fi"), and what changed 15 minutes either side; step a minute, ten, or to the next problem.
 
 ### 5.17e Watching smarter (`Brain`, `Baseline`, `Alerts`, `Watch`, `Usage`, `Calls`, `Devices`, `WifiAdvisor`)
@@ -412,7 +412,7 @@ to exit and removes the folder — it only ever removes `%LOCALAPPDATA%\Programs
             ┌──────────── the corner ────────────┐        ┌──────────────── the engineer view ────────────────┐
             │ widget  ·  buddy face  ·  weather  │        │ View ▾ · Search · theme · face · ⚙ · ⋯             │
             │ moments (12 s) · weather (2.5 min) │        │ Home · Streaming · Markets · Gamer · Toolbox ·     │
-            └────────────────┬───────────────────┘        │ Time machine · Learn · More                        │
+            └────────────────┬───────────────────┘        │ History · Learn · More                        │
                              │ Cfg.Corner                 └──────────────┬─────────────────────────────────────┘
           Quiet ── Quiet + moments ── Follows my view                    │ Views.cs: what each view shows
 ```
@@ -478,7 +478,7 @@ from your faith, or *Common to all* when none is chosen.
 
 ```
    ┌ header: VIEW · 🌐 language · search · theme · phone · buddy · ⚙ · ⋯ ┐
-   │ sidebar ── Home · Toolbox · Streaming · Sports · Markets · Gamer · Time machine · Learn
+   │ sidebar ── Home · Toolbox · Streaming · Sports · Markets · Gamer · History · Learn
    │            MORE: Network story · Security · Check a destination · Calculators · AdeeboLab · AdeeboShell · Your phone
    │ footer  ── AdeeboMeter's own CPU and memory · or "⠹ waiting on …" (Busy)
    └ every page reachable by keyboard: Tab, arrows (SpatialMove / DB.Hop), Enter

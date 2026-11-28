@@ -487,7 +487,7 @@ textarea.in{resize:vertical;min-height:120px}
   // changes). It arrives in sealed pieces, is put together here and kept only in this page's memory - never saved.
   // 21 Nov: a big icon on each, like the PC's pages
   var PEEKI = { overview: "home", link: "wifi", procs: "list", health: "cpu", changes: "report", travel: "map", toolbox: "tools", guide: "book", gamer: "game", stream: "play", trade: "chart", security: "lock", replay: "clock", dest: "search", learn: "bulb" };
-  var PEEKS = [["overview", "Home"], ["link", "Link"], ["procs", "Apps"], ["health", "Health"], ["changes", "Changes"], ["travel", "Network story"], ["toolbox", "Toolbox"], ["guide", "Guide"], ["gamer", "Gamer"], ["stream", "Streaming"], ["trade", "Markets"], ["security", "Security"], ["replay", "Time machine"], ["dest", "Check a site"], ["learn", "Learn"]];   // 21 Nov: the PC already allowed Time machine and Check; Learn added on both sides
+  var PEEKS = [["overview", "Home"], ["link", "Link"], ["procs", "Apps"], ["health", "Health"], ["changes", "Changes"], ["travel", "Network story"], ["toolbox", "Toolbox"], ["guide", "Guide"], ["gamer", "Gamer"], ["stream", "Streaming"], ["trade", "Markets"], ["security", "Security"], ["replay", "History"], ["dest", "Check a site"], ["learn", "Learn"]];   // 21 Nov: the PC already allowed History and Check; Learn added on both sides
   var peek = { pg: "overview", rid: "", parts: [], img: "", err: "", at: 0, big: false };
   function peekAsk(pg) { if (phase !== "live") return; peek.pg = pg; peek.rid = rid(); peek.parts = []; peek.err = ""; send({ t: "peek", rid: peek.rid, page: pg }); draw(); }
   function peekGot(c) {
