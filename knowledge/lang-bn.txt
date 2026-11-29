@@ -6013,3 +6013,27 @@ I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	�
 Closes {0}	{0}-এ বন্ধ হয়
 {0} stronger	{0} শক্ত
 {0} weaker	{0} দুর্বল
+Couldn't look through the changes this time.	এবার পরিবর্তনগুলো দেখা গেল না।
+Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	Windows-এর ইভেন্ট লগ পড়া গেল না, তাই এখানে আপডেট, ড্রাইভার, ক্র্যাশ আর নতুন হার্ডওয়্যার বাদ পড়তে পারে।
+{0} couldn't be checked	{0}টি পরীক্ষা করা যায়নি
+Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	আপনার টেম্প ফোল্ডার থেকে অন্তত {0}টি ফাইল ({1}) মুছবেন, যেগুলো এক সপ্তাহ ধরে কেউ ছোঁয়নি?
+Files in use or marked read-only are left alone. Apps make these again if they need them.	ব্যবহারে থাকা বা শুধু-পড়ার ফাইলগুলো যেমন আছে থাকে। দরকার হলে অ্যাপগুলো এগুলো আবার তৈরি করে।
+At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	আপনার টেম্প ফোল্ডারে অন্তত {0}টি ফাইল · {1} এক সপ্তাহ ধরে ছোঁয়া হয়নি - গোনা আগেই থেমে গেছে।
+{0} read-only were left	শুধু-পড়ার {0}টি রেখে দেওয়া হলো
+Checking your PC...	আপনার পিসি দেখা হচ্ছে...
+Last call ({0}): {1}	শেষ কল ({0}): {1}
+The internet was slow too ({0}).	ইন্টারনেটও ধীর ছিল ({0})।
+the disk took {0} ms per request	ডিস্কে প্রতি অনুরোধে {0} ms লাগছিল
+memory was full	মেমরি ভর্তি ছিল
+CPU {0}%	সিপিইউ {0}%
+{0}% lost	{0}% হারিয়েছে
+Your PC was the busy one at {0} ({1}).	{0}-এ আপনার পিসিই ব্যস্ত ছিল ({1})।
+Your PC was the busy one at {0} ({1}) - it wasn't the network.	{0}-এ আপনার পিসিই ব্যস্ত ছিল ({1}) - নেটওয়ার্ক নয়।
+The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	{0}-এর সমস্যাটা আপনার কাছেই ছিল - রাউটারে {1} লাগছিল, Wi-Fi ছিল {2}%।
+The trouble at {0} was close to you - the router took {1}.	{0}-এর সমস্যাটা আপনার কাছেই ছিল - রাউটারে {1} লাগছিল।
+Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	{0}-এ আপনার দিক ঠিক ছিল (রাউটার {1}); ইন্টারনেট ধীর ছিল বা কেটে যাচ্ছিল ({2})।
+At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	{0}-এ ইন্টারনেট ধীর ছিল বা কেটে যাচ্ছিল ({1}) - তখন রাউটার মাপা হয়নি, তাই আপনার দিককে নির্দোষ বলা যায় না।
+At {0} the internet was slow or dropping ({1}).	{0}-এ ইন্টারনেট ধীর ছিল বা কেটে যাচ্ছিল ({1})।
+No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	{0}-এ কোনো রেকর্ড নেই - AdeeboMeter চলছিল না বা ইতিহাস বন্ধ ছিল। সবচেয়ে কাছের মাপ, {1}: {2}
+({0} for the second time - the clocks went back) {1}	({0} দ্বিতীয়বার - ঘড়ি পিছিয়ে দেওয়া হয়েছিল) {1}
+Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	সেটিংস ওপরে ডান দিকের ⋯ মেনুতে: ভাষা, থিম, সঙ্গী, কোণের উইজেট, নীরব সময়। উইজেট কখনো আপনার ক্লিক নেয় না - সরাতে মাউস রাখুন যতক্ষণ না ড্যাশ দেওয়া রেখা দেখা যায়, তারপর টানুন।

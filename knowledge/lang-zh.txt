@@ -6006,3 +6006,27 @@ I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	�
 Closes {0}	{0} 收盘
 {0} stronger	{0} 走强
 {0} weaker	{0} 走弱
+Couldn't look through the changes this time.	这次没能查看这些变更。
+Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	无法读取 Windows 事件日志，因此这里可能缺少更新、驱动程序、崩溃和新硬件的记录。
+{0} couldn't be checked	{0} 项无法检查
+Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	删除临时文件夹中至少 {0} 个（{1}）一周未动过的文件吗？
+Files in use or marked read-only are left alone. Apps make these again if they need them.	正在使用或设为只读的文件不会动。应用需要时会重新创建它们。
+At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	临时文件夹中至少 {0} 个文件 · {1} 一周未动过——计数提前停止了。
+{0} read-only were left	保留了 {0} 个只读文件
+Checking your PC...	正在检查你的电脑……
+Last call ({0}): {1}	上次通话（{0}）：{1}
+The internet was slow too ({0}).	互联网也很慢（{0}）。
+the disk took {0} ms per request	磁盘每个请求要 {0} 毫秒
+memory was full	内存已满
+CPU {0}%	CPU {0}%
+{0}% lost	丢失 {0}%
+Your PC was the busy one at {0} ({1}).	{0} 时忙的是你的电脑（{1}）。
+Your PC was the busy one at {0} ({1}) - it wasn't the network.	{0} 时忙的是你的电脑（{1}）——不是网络的问题。
+The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	{0} 的问题就在你身边——路由器用了 {1}，Wi-Fi 信号 {2}%。
+The trouble at {0} was close to you - the router took {1}.	{0} 的问题就在你身边——路由器用了 {1}。
+Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	{0} 时你这边正常（路由器 {1}）；是互联网慢或掉线（{2}）。
+At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	{0} 时互联网慢或掉线（{1}）——当时没有测路由器，所以不能排除你这边的问题。
+At {0} the internet was slow or dropping ({1}).	{0} 时互联网慢或掉线（{1}）。
+No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	{0} 没有记录——AdeeboMeter 没在运行，或历史记录已关闭。最近的一次读数，{1}：{2}
+({0} for the second time - the clocks went back) {1}	（第二次 {0}——时钟往回调了）{1}
+Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	设置在右上角的 ⋯ 菜单里：语言、主题、伙伴、角落小部件、免打扰时段。小部件从不接收点击——要移动它，把鼠标停在上面直到出现虚线框，再拖动。

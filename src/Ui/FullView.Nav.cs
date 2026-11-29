@@ -69,14 +69,14 @@ namespace AdeeboMeter
             {
                 // 22 Nov (Adeeb: "why did Calculators open the Toolbox?"): their own page - the tiles of that one section, under its
                 // own title, without the Toolbox's chips; the Toolbox's own view setting is left as it was
-                case "calc": case "reports": tab = "toolbox"; ShowTab(); EnsureToolbox(); navOwn = id == "calc" ? "calc" : "report"; if (!EveryTool) { Cfg.TbView = "list"; ApplyTbView(); } ClearTbSearch(); ShowQuestions(navOwn); break;
+                case "calc": case "reports": tab = "toolbox"; ShowTab(); EnsureToolbox(); navOwn = id == "calc" ? "calc" : "report"; ClearTbSearch(); ShowQuestions(navOwn); ApplyTbView(); break;
                 default:
                     if (id.StartsWith("mine", StringComparison.Ordinal)) { curMine = id; tab = "mine"; ShowTab(); if (mineCanvas != null) mineCanvas.Invalidate(); break; }
                     var def = Secs.FirstOrDefault(x => x[0] == id);
                     // 28 Nov: a page that used to be its own section (dest, shell, lab, security, story) opens straight to that page
                     if (def == null) { string pageId = id == "story" ? "travel" : id; if (SecOf(pageId) == "") return; tab = pageId; ShowTab(); break; }
                     string pg; tab = lastIn.TryGetValue(id, out pg) ? pg : def[2];
-                    if (id == "toolbox") { navOwn = ""; if (tbQ == "calc" || tbQ == "report") ShowQuestions(EveryTool ? "*" : ""); }
+                    if (id == "toolbox") { navOwn = ""; if (tbQ == "calc" || tbQ == "report") ShowQuestions(EveryTool ? "*" : ""); ApplyTbView(); }
                     ShowTab(); break;
             }
             SyncNav();

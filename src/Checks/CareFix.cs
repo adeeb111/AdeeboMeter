@@ -15,10 +15,11 @@ namespace AdeeboMeter
     static class CareFix
     {
         // ---------- temp files: only the user's own temp folder, only files untouched for a week, never through a link
-        public sealed class TempScan { public int Files; public long Bytes; }
+        public sealed class TempScan { public int Files; public long Bytes; public bool Partial; }   // Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5)
         static readonly TimeSpan TempAge = TimeSpan.FromDays(7);
         // every old file under the temp folder - a folder that is a link or junction is never entered (it could point anywhere)
-        static IEnumerable<FileInfo> OldTemp(DateTime cut, DateTime deadline)
+        static IEnumerable<FileInfo> OldTemp(DateTime cut, DateTime deadline) { return OldTemp(cut, deadline, null); }
+        static IEnumerable<FileInfo> OldTemp(DateTime cut, DateTime deadline, TempScan scan)
         {
             string root = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var stack = new List<DirectoryInfo> { new DirectoryInfo(root) }; int seen = 0;
@@ -36,20 +37,21 @@ namespace AdeeboMeter
                     var f = it as FileInfo; if (f != null && f.LastWriteTime < cut && f.LastAccessTime < cut) yield return f;
                 }
             }
+            if (scan != null && stack.Count > 0) scan.Partial = true;   // stopped with folders still to look in
         }
         public static TempScan ScanTemp()
         {
             var s = new TempScan(); var cut = DateTime.Now - TempAge;
-            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(20))) { try { s.Bytes += f.Length; s.Files++; } catch (IOException) { } }
+            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(20), s)) { try { s.Bytes += f.Length; s.Files++; } catch (IOException) { } }
             return s;
         }
         // deletes what ScanTemp counts; a file in use is skipped (Windows won't let it go), then empty old folders go too
         public static string CleanTemp()
         {
-            var cut = DateTime.Now - TempAge; long freed = 0; int done = 0, kept = 0;
+            var cut = DateTime.Now - TempAge; long freed = 0; int done = 0, kept = 0, ro = 0;
             foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(60)).ToList())
             {
-                try { long len = f.Length; if ((f.Attributes & FileAttributes.ReadOnly) != 0) { kept++; continue; } f.Delete(); freed += len; done++; }
+                try { long len = f.Length; if ((f.Attributes & FileAttributes.ReadOnly) != 0) { ro++; continue; }   /* read-only: said so, not "in use" (QA 29 Nov CORE-ML7) */ f.Delete(); freed += len; done++; }
                 catch (IOException) { kept++; } catch (UnauthorizedAccessException) { kept++; } catch (System.Security.SecurityException) { kept++; }
             }
             string root = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
@@ -67,10 +69,11 @@ namespace AdeeboMeter
                     catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            Program.Log("pc care: temp cleanup freed " + freed + " bytes, " + done + " files, " + kept + " in use");
-            return string.Format(L.T("Freed {0} · {1} files deleted"), Size(freed), done.ToString("N0", CultureInfo.CurrentCulture)) + (kept > 0 ? " · " + string.Format(L.T("{0} in use were left"), kept.ToString("N0", CultureInfo.CurrentCulture)) : "");
+            Program.Log("pc care: temp cleanup freed " + freed + " bytes, " + done + " files, " + kept + " in use, " + ro + " read-only");
+            return string.Format(L.T("Freed {0} · {1} files deleted"), Size(freed), done.ToString("N0", CultureInfo.CurrentCulture)) + (kept > 0 ? " · " + string.Format(L.T("{0} in use were left"), kept.ToString("N0", CultureInfo.CurrentCulture)) : "")
+                 + (ro > 0 ? " · " + string.Format(L.T("{0} read-only were left"), ro.ToString("N0", CultureInfo.CurrentCulture)) : "");
         }
-        public static string Size(long b) { return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB"; }
+        public static string Size(long b) { return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : b >= 1L << 20 ? (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB" : (b / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB"; }   // under 1 MB in KB, never "0 MB" (QA 29 Nov CORE-ML1)
 
         // ---------- the DNS cache: Windows forgets the names it remembered and asks again (works without admin)
         [DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")] static extern bool DnsFlush();

@@ -6013,3 +6013,27 @@ I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	�
 Closes {0}	يُغلق {0}
 {0} stronger	{0} أقوى
 {0} weaker	{0} أضعف
+Couldn't look through the changes this time.	تعذّر استعراض التغييرات هذه المرة.
+Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	تعذّرت قراءة سجل أحداث Windows، لذا قد تنقص هنا التحديثات وبرامج التشغيل والأعطال والأجهزة الجديدة.
+{0} couldn't be checked	تعذّر فحص {0}
+Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	هل تحذف {0} ملفات على الأقل ({1}) من مجلدك المؤقت لم تُمسّ منذ أسبوع؟
+Files in use or marked read-only are left alone. Apps make these again if they need them.	الملفات قيد الاستخدام أو المعلَّمة للقراءة فقط تُترك كما هي. تعيد التطبيقات إنشاءها إن احتاجتها.
+At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	{0} ملفات على الأقل · {1} لم تُمسّ منذ أسبوع في مجلدك المؤقت - توقّف العدّ قبل أن ينتهي.
+{0} read-only were left	تُرك {0} للقراءة فقط
+Checking your PC...	جارٍ فحص حاسوبك...
+Last call ({0}): {1}	آخر مكالمة ({0}): {1}
+The internet was slow too ({0}).	كان الإنترنت بطيئًا أيضًا ({0}).
+the disk took {0} ms per request	استغرق القرص {0} مللي ثانية لكل طلب
+memory was full	كانت الذاكرة ممتلئة
+CPU {0}%	المعالج {0}%
+{0}% lost	فُقد {0}%
+Your PC was the busy one at {0} ({1}).	كان حاسوبك هو المشغول عند {0} ({1}).
+Your PC was the busy one at {0} ({1}) - it wasn't the network.	كان حاسوبك هو المشغول عند {0} ({1}) - لم تكن الشبكة.
+The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	كانت المشكلة عند {0} قريبة منك - استغرق الراوتر {1} وكانت إشارة Wi-Fi {2}%.
+The trouble at {0} was close to you - the router took {1}.	كانت المشكلة عند {0} قريبة منك - استغرق الراوتر {1}.
+Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	كان جانبك سليمًا عند {0} (الراوتر {1})؛ الإنترنت كان بطيئًا أو ينقطع ({2}).
+At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	عند {0} كان الإنترنت بطيئًا أو ينقطع ({1}) - لم يُقَس الراوتر حينها، فلا يمكن تبرئة جانبك.
+At {0} the internet was slow or dropping ({1}).	عند {0} كان الإنترنت بطيئًا أو ينقطع ({1}).
+No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	لا تسجيل عند {0} - لم يكن AdeeboMeter يعمل أو كان السجل متوقفًا. أقرب قراءة، {1}: {2}
+({0} for the second time - the clocks went back) {1}	({0} للمرة الثانية - أُرجعت الساعة) {1}
+Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	الإعدادات في القائمة ⋯ أعلى اليمين: اللغة والمظهر والرفيق وأداة الزاوية وساعات الهدوء. الأداة لا تأخذ نقراتك أبدًا - لتحريكها أبقِ الفأرة عليها حتى يظهر الإطار المنقّط ثم اسحبها.

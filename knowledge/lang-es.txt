@@ -6013,3 +6013,27 @@ I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	U
 Closes {0}	Cierra a las {0}
 {0} stronger	{0} más fuerte
 {0} weaker	{0} más débil
+Couldn't look through the changes this time.	Esta vez no se pudieron revisar los cambios.
+Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	No se pudo leer el registro de eventos de Windows, así que aquí pueden faltar actualizaciones, controladores, bloqueos y hardware nuevo.
+{0} couldn't be checked	{0} no se pudieron comprobar
+Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	¿Eliminar al menos {0} archivos ({1}) de tu carpeta temporal que no se han tocado en una semana?
+Files in use or marked read-only are left alone. Apps make these again if they need them.	Los archivos en uso o de solo lectura no se tocan. Las aplicaciones los vuelven a crear si los necesitan.
+At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	Al menos {0} archivos · {1} sin tocar en una semana en tu carpeta temporal: el recuento se detuvo antes de terminar.
+{0} read-only were left	{0} de solo lectura se dejaron
+Checking your PC...	Comprobando tu PC...
+Last call ({0}): {1}	Última llamada ({0}): {1}
+The internet was slow too ({0}).	Internet también iba lento ({0}).
+the disk took {0} ms per request	el disco tardaba {0} ms por petición
+memory was full	la memoria estaba llena
+CPU {0}%	CPU {0} %
+{0}% lost	{0} % perdido
+Your PC was the busy one at {0} ({1}).	El que estaba ocupado a las {0} era tu PC ({1}).
+Your PC was the busy one at {0} ({1}) - it wasn't the network.	El que estaba ocupado a las {0} era tu PC ({1}): no era la red.
+The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	El problema a las {0} estaba cerca de ti: el router tardaba {1}, con el Wi-Fi al {2} %.
+The trouble at {0} was close to you - the router took {1}.	El problema a las {0} estaba cerca de ti: el router tardaba {1}.
+Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	Tu lado iba bien a las {0} (router {1}); internet iba lento o se cortaba ({2}).
+At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	A las {0} internet iba lento o se cortaba ({1}): el router no se midió entonces, así que no se puede descartar tu lado.
+At {0} the internet was slow or dropping ({1}).	A las {0} internet iba lento o se cortaba ({1}).
+No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	No hay grabación a las {0}: AdeeboMeter no estaba en marcha o el historial estaba apagado. La lectura más cercana, {1}: {2}
+({0} for the second time - the clocks went back) {1}	({0} por segunda vez: se atrasó la hora) {1}
+Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	Ajustes está en el menú ⋯ arriba a la derecha: idioma, tema, el compañero, el widget de la esquina, horas tranquilas. El widget nunca recibe tus clics: para moverlo, deja el ratón encima hasta que aparezca el contorno de puntos y arrástralo.

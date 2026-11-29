@@ -132,17 +132,18 @@ namespace AdeeboMeter
             while ((c = r.Read()) >= 0) { any = true; if (c == '\n') break; if (c != '\r' && sb.Length < 4096) sb.Append((char)c); }
             return any ? sb.ToString() : null;
         }
-        static List<string> Lines(string file, int max)
+        static List<string> Lines(string file, int max) { var list = new List<string>(); EachLine(file, max, list.Add); return list; }
+        // one line at a time, so a caller can keep only what it needs (QA 29 Nov CORE-ML12)
+        static void EachLine(string file, int max, Action<string> each)
         {
-            var list = new List<string>();
+            int n = 0;
             if (File.Exists(file + ".gz"))
                 using (var s = File.OpenRead(file + ".gz")) using (var z = new GZipStream(s, CompressionMode.Decompress)) using (var r = new StreamReader(z))
                 {
                     // bug-hunt L-47: a damaged .gz gives what it can and the plain lines still load; L-45: each line is capped at 4 KB
-                    try { string l; while ((l = CapLine(r)) != null && list.Count < max) list.Add(l); } catch (InvalidDataException e) { Program.Log("history: damaged " + Path.GetFileName(file) + ".gz - " + e.Message); }
+                    try { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } } catch (InvalidDataException e) { Program.Log("history: damaged " + Path.GetFileName(file) + ".gz - " + e.Message); }
                 }
-            if (File.Exists(file)) using (var r = new StreamReader(file)) { string l; while ((l = CapLine(r)) != null && list.Count < max) list.Add(l); }
-            return list;
+            if (File.Exists(file)) using (var r = new StreamReader(file)) { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } }
         }
 
         // M rows: [0] seconds of day, then the 14 numeric columns (older 10-second files fill the first 7; the rest are NaN).
@@ -150,24 +151,27 @@ namespace AdeeboMeter
         // just the events of a day (cheap: no measurement rows) - the outage log reads these
         public static List<Timeline.Ev> EventsOf(DateTime d)
         {
-            var l = new List<Timeline.Ev>();
+            // the whole day is read, one line at a time (QA 29 Nov CORE-ML12: it used to stop at 20,000 lines, so a very busy day
+            // lost its evening before the trim below could keep it); only the newest 2,000 problems and 2,000 others are held
+            var probs = new Queue<KeyValuePair<int, Timeline.Ev>>(); var rest = new Queue<KeyValuePair<int, Timeline.Ev>>(); int seen = 0;   // with its line number: the file's order is kept
             try
             {
-                foreach (var line in Lines(FileFor(d, "ev"), 20000))   // round 6 ML-2: the whole day (bounded), then trimmed below
+                EachLine(FileFor(d, "ev"), 1000000, line =>
                 {
-                    var f = line.Split(CommaSep, 4); TimeSpan t; int lv; if (f.Length < 4 || !TimeSpan.TryParse(f[0], CultureInfo.InvariantCulture, out t) || t < TimeSpan.Zero || t >= OneDay || !int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) continue;
-                    l.Add(new Timeline.Ev { T = d.Date + t, Lv = lv, Kind = f[2], Text = f[3] });
-                }
+                    var f = line.Split(CommaSep, 4); TimeSpan t; int lv; if (f.Length < 4 || !TimeSpan.TryParse(f[0], CultureInfo.InvariantCulture, out t) || t < TimeSpan.Zero || t >= OneDay || !int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) return;
+                    var q = lv >= 2 ? probs : rest; q.Enqueue(new KeyValuePair<int, Timeline.Ev>(seen++, new Timeline.Ev { T = d.Date + t, Lv = lv, Kind = f[2], Text = f[3] })); if (q.Count > 2000) q.Dequeue();
+                });
             }
             catch (Exception e) { Program.Log("history events: " + e.Message); }
-            // more than 2,000: every problem (level 2) is kept, then the newest of the rest - never the morning at the cost of the evening
-            if (l.Count > 2000)
-            {
-                var keep = new HashSet<Timeline.Ev>(l.Where(z => z.Lv >= 2).Reverse().Take(2000));
-                foreach (var z in Enumerable.Reverse(l)) { if (keep.Count >= 2000) break; keep.Add(z); }
-                l = l.Where(keep.Contains).OrderBy(z => z.T).ToList();
-            }
-            return l;
+            return TrimEvents(probs.ToList(), rest.ToList());
+        }
+        // more than 2,000: every problem (level 2) is kept, then the newest of the rest - never the morning at the cost of the evening.
+        // probs and rest: each in file order with its line number, the newest 2,000 of each at most. The answer is in file order.
+        internal static List<Timeline.Ev> TrimEvents(List<KeyValuePair<int, Timeline.Ev>> probs, List<KeyValuePair<int, Timeline.Ev>> rest)
+        {
+            var keep = probs.Skip(Math.Max(0, probs.Count - 2000)).ToList();
+            if (keep.Count < 2000) keep.AddRange(rest.Skip(Math.Max(0, rest.Count - (2000 - keep.Count))));
+            return keep.OrderBy(z => z.Key).Select(z => z.Value).ToList();
         }
         public static Day Load(DateTime d)
         {

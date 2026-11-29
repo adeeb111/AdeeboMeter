@@ -70,7 +70,7 @@ namespace AdeeboMeter
             }
             Paper.StripHits sh; float y0 = y; y = Paper.Strip(g, x, y, w, Kit.Sent("STREAM CHECK"), false, verdict, sub, tip, L.T("Test my stream"), lv, out sh);
             if (StreamCheck.Running) SpLive(g, new RectangleF(x, y0, w, y - y0));
-            Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); });
+            Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); if (spLink != null && spLink.Text.Trim() != "") { SpTest(); return; } var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); });   // the link in the box, as the Test button does (QA 29 Nov CORE-ML6)
             Act(sportsCanvas, sh.Details, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); });
             return y;
         }
@@ -146,7 +146,7 @@ namespace AdeeboMeter
                 }
                 else
                 {
-                    g.DrawString(Cfg.Sports ? (Sports.Teams().Count == 0 ? L.T("Follow your teams") : L.T("No game today for your teams")) : L.T("Your stream, ready for the match"), Paper.Head1, hb, x, ly); ly += 56 * S;
+                    g.DrawString(Cfg.Sports ? (Sports.Teams().Count == 0 ? L.T("Follow your teams") : SpNotYet() ? L.T("Looking for today's games...") : L.T("No game today for your teams")) : L.T("Your stream, ready for the match"), Paper.Head1, hb, x, ly); ly += 56 * S;
                     g.DrawString(!Cfg.Sports ? L.T("Turn on scores to see your teams' next game here.") : Sports.Teams().Count == 0 ? L.T("Their next game becomes this page's lead, with everything you need to watch it.") : L.T("Their next game shows here as soon as it's in today's fixtures."), Paper.Italic, ib, new RectangleF(x, ly, lw, 50 * S)); ly += 40 * S;
                     var fb = MkSpButton(g, Sports.Teams().Count == 0 ? L.T("Follow teams...") : L.T("My teams ›"), x, ly, true); Act(sportsCanvas, fb, delegate { if (Sports.Teams().Count == 0 || !Cfg.Sports) AskTeams(); else spTab = "teams"; sportsCanvas.Invalidate(); }); ly += 50 * S;
                 }
@@ -155,12 +155,13 @@ namespace AdeeboMeter
             var dr = new RectangleF(rx, y, rw, 170 * S); Paper.Desk(g, dr);
             float dy = Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, "Match Details", null) + 6 * S;
             bool spFailed; lock (Sports.k) spFailed = Sports.Note.Count > 0 && Sports.FeedAt.Count == 0;   // review 1.1.6 D1 #7: a failed fetch isn't "no game today"
-            var rows = next == null ? new[] { new[] { L.T("Next game"), !Cfg.Sports ? L.T("scores are off") : spFailed ? L.T("the scores couldn't be reached - it tries again in 5 minutes") : L.T("none in today's fixtures") } } : new[] {
+            var rows = next == null ? new[] { new[] { L.T("Next game"), !Cfg.Sports ? L.T("scores are off") : spFailed ? L.T("the scores couldn't be reached - it tries again in 5 minutes") : SpNotYet() ? L.T("Looking for today's games...") : L.T("none in today's fixtures") } } : new[] {
                 new[] { L.T("Competition:"), next.League == "" ? L.T(Sports.Name(next.Sport)) : next.League },
                 new[] { L.T("Kick-off (your time):"), next.State == "live" ? L.T("playing now") + (next.Detail != "" ? " · " + next.Detail : "") : next.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture) },
                 new[] { L.T("Starts in:"), next.State == "live" ? L.T("it's on") : SpUntil(next.StartUtc.ToLocalTime()) },
                 new[] { L.T("Score:"), next.State == "live" ? next.Home + " " + next.HomeScore + " - " + next.AwayScore + " " + next.Away : "-" } };
-            foreach (var rw2 in rows) { MkSpText(g, rw2[0], Paper.BodyB, Paper.Head, rx + 16 * S, dy); MkSpText(g, rw2[1], Paper.Body, Paper.Ink, rx + rw * 0.45f, dy); dy += 27 * S; }
+            float vx = Math.Max(rx + rw * 0.45f, rx + 16 * S + rows.Max(z => g.MeasureString(z[0], Paper.BodyB).Width) + 12 * S);   // never into a long label (QA 29 Nov CORE-L11)
+            foreach (var rw2 in rows) { MkSpText(g, rw2[0], Paper.BodyB, Paper.Head, rx + 16 * S, dy); MkSpText(g, rw2[1], Paper.Body, Paper.Ink, vx, dy); dy += 27 * S; }
             y = Math.Max(ly, dr.Bottom) + 16 * S;
 
             // weather at kick-off (your place) | your network | this PC
@@ -288,7 +289,7 @@ namespace AdeeboMeter
             var last = StreamCheck.Last; bool tested = last != null && (DateTime.Now - last.When).TotalHours < 12 && last.Score >= 55;
             var items = new List<Tuple<int, string, Action>> {
                 Tuple.Create(double.IsNaN(net) ? -1 : net < 80 ? 1 : 0, double.IsNaN(net) ? L.T("Checking your network...") : net < 80 ? L.T("Your network is stable - no action needed.") : L.T("Your network is slow right now."), (Action)null),
-                Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) || cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
+                Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) ? L.T("Checking your PC...") : cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
                 Tuple.Create(tested ? 1 : 0, tested ? L.T("Your stream link is tested.") : L.T("Test your stream link (recommended)."), (Action)delegate { spTab = "stream"; sportsCanvas.Invalidate(); }),
                 Tuple.Create(Cfg.KickoffRemind ? 1 : 0, L.T("Remind me in the corner 15 minutes before kick-off") + (Cfg.KickoffRemind ? "" : "  " + L.T("(off)")), (Action)delegate { Cfg.KickoffRemind = !Cfg.KickoffRemind; Cfg.Save(); sportsCanvas.Invalidate(); }) };
             foreach (var it in items)
@@ -369,7 +370,7 @@ namespace AdeeboMeter
                 MkSpText(g, L.T(f[1]), Draw.fSmall, on ? Color.White : Paper.Ink, r.X + 13 * S, r.Y + (r.Height - s.Height) / 2); string id = f[0]; Act(sportsCanvas, r, delegate { spFilter = id; sportsCanvas.Invalidate(); }); cx = r.Right + 8 * S;
             }
             var mb = new RectangleF(cx + 16 * S, y + 5 * S, 22 * S, 22 * S); if (spMineOnly) Paper.Tick(g, mb, Paper.Act); else { Theme.Fill(g, mb, 4 * S, Paper.CardBg); Theme.Stroke(g, mb, 4 * S, Paper.Line, 1.4f); }
-            MkSpText(g, L.T("Only my teams"), Paper.Body, Paper.Ink, mb.Right + 8 * S, y + 5 * S); Act(sportsCanvas, new RectangleF(mb.X, y, 160 * S, 32 * S), delegate { spMineOnly = !spMineOnly; sportsCanvas.Invalidate(); });
+            MkSpText(g, L.T("Only my teams"), Paper.Body, Paper.Ink, mb.Right + 8 * S, y + 5 * S); Act(sportsCanvas, new RectangleF(mb.X, y, mb.Width + 8 * S + g.MeasureString(L.T("Only my teams"), Paper.Body).Width + 4 * S /* the label as wide as it is - QA 29 Nov CORE-L6 */, 32 * S), delegate { spMineOnly = !spMineOnly; sportsCanvas.Invalidate(); });
             if (at != DateTime.MinValue) { var us = L.T("Updated") + " " + at.ToLocalTime().ToString("t", CultureInfo.CurrentCulture); var uz = g.MeasureString(us, Paper.Small); MkSpText(g, us, Paper.Small, Paper.Muted, x + w - uz.Width, y + 8 * S); }
             y += 46 * S;
             var pick = games.Where(z => (spFilter == "all" || z.Sport == spFilter) && (!spMineOnly || Sports.Mine(z))).ToList();
@@ -379,7 +380,7 @@ namespace AdeeboMeter
                 int per = w > 1000 * S ? 3 : w > 640 * S ? 2 : 1; float cw = (w - 32 * S - (per - 1) * 12 * S) / per; int rows = Math.Max(1, (live.Count + per - 1) / per);
                 var lr = new RectangleF(x, y, w, 70 * S + rows * 112 * S); Paper.Desk(g, lr);
                 float ly = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Live Now", live.Count > 0 ? live.Count + " " + L.T("live") : null) + 6 * S;
-                if (live.Count == 0) MkSpText(g, L.T("Nothing live right now."), Paper.Body, Paper.Ink, x + 16 * S, ly);
+                if (live.Count == 0) MkSpText(g, SpNotYet() ? L.T("Looking for today's games...") : L.T("Nothing live right now."), Paper.Body, Paper.Ink, x + 16 * S, ly);
                 for (int i = 0; i < live.Count; i++)
                 {
                     var m = live[i]; var gr = new RectangleF(x + 16 * S + (i % per) * (cw + 12 * S), ly + (i / per) * 112 * S, cw, 100 * S);
@@ -393,14 +394,14 @@ namespace AdeeboMeter
                 var done = pick.Where(z => z.State == "done").OrderByDescending(z => z.StartUtc).Take(12).ToList();
                 var dr = new RectangleF(x, y, w, 70 * S + Math.Max(1, done.Count) * 32 * S); Paper.Desk(g, dr);
                 float dy = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Final Scores", null) + 6 * S;
-                if (done.Count == 0) MkSpText(g, L.T("No finished games in today's feeds."), Paper.Body, Paper.Ink, x + 16 * S, dy);
+                if (done.Count == 0) MkSpText(g, SpNotYet() ? L.T("Looking for today's games...") : L.T("No finished games in today's feeds."), Paper.Body, Paper.Ink, x + 16 * S, dy);
                 foreach (var m in done) { MkSpText(g, m.Home + "  " + m.HomeScore + "  ·  " + m.Away + "  " + m.AwayScore, Paper.Body, Paper.Ink, x + 16 * S, dy); var lg = m.League != "" ? m.League : L.T(Sports.Name(m.Sport)); var ls = g.MeasureString(lg, Paper.Small); MkSpText(g, lg, Paper.Small, Paper.Muted, x + w - ls.Width - 16 * S, dy + 2 * S); dy += 32 * S; }
                 return dr.Bottom + 16 * S;
             }
             var soon = pick.Where(z => z.State == "soon" || z.State == "off").OrderBy(z => z.StartUtc).Take(20).ToList();   /* hunt-5: postponed / cancelled games listed, with that word */
             var fr = new RectangleF(x, y, w, 70 * S + Math.Max(1, soon.Count) * 36 * S); Paper.Desk(g, fr);
             float fy = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Fixtures", L.T("in your time")) + 6 * S;
-            if (soon.Count == 0) MkSpText(g, L.T("No upcoming games in today's feeds."), Paper.Body, Paper.Ink, x + 16 * S, fy);
+            if (soon.Count == 0) MkSpText(g, SpNotYet() ? L.T("Looking for today's games...") : L.T("No upcoming games in today's feeds."), Paper.Body, Paper.Ink, x + 16 * S, fy);
             foreach (var m in soon)
             {
                 bool mine = Sports.Mine(m); if (mine) using (var mp = new Pen(Color.FromArgb(31, 111, 235), 4 * S)) g.DrawLine(mp, x + 10 * S, fy, x + 10 * S, fy + 26 * S);
@@ -415,6 +416,8 @@ namespace AdeeboMeter
 
         // ---------- Stream Check: the link, the verdict and score, which quality will play, the test, the way along, tips
         // a game that won't be played as planned: postponed, cancelled, suspended (from the feed's own word)
+        // scores on, but the first fetch hasn't come back yet: an empty list is "looking", not "nothing today" (QA 29 Nov CORE-M6)
+        static bool SpNotYet() { lock (Sports.k) return Cfg.Sports && !Policy.NoOnline && Sports.FetchedAt == DateTime.MinValue && Sports.Games.Count == 0; }
         internal static string OffWord(Sports.Game m) { string d = (m.Detail ?? "").ToLowerInvariant(); return L.T(d.Contains("cancel") ? "Cancelled" : d.Contains("suspend") ? "Suspended" : d.Contains("abandon") ? "Abandoned" : "Postponed"); }
         float SpStream(Graphics g, float x, float y, float w)
         {
