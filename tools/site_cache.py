@@ -16,6 +16,7 @@ extra.append("/media/wifi-or-provider-poster.jpg")  # the small local poster, no
 extra.extend(["/img/tile-isp.webp", "/img/tile-lab.webp"])  # the home page tiles' real pictures (28 Nov)
 extra.append("/blog-articles.css")
 extra.append("/blog-index.css")
+extra.append("/check.html")  # lab L-4: the home page's "check" tile works offline too (the translated ones are kept below)
 extra.extend("/blog/" + p.name for p in sorted((DOCS / "blog").glob("*.html")) if p.name != "index.html")
 for language in ("bn", "fr", "es", "ar", "zh"):
     extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / language).rglob("*.html")))

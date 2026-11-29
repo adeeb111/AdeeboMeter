@@ -279,21 +279,28 @@ self.addEventListener("fetch", e => {
   // pages: the network first (a fresh page after an update, AM-CG-335), the kept copy when offline or slow (4 s);
   // a page that isn't kept says it's offline instead of showing a different page (AM-CG-334)
   if (r.mode === "navigate") {
-    e.respondWith(caches.open(V).then(c => new Promise(done => {
-      const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);   // hunters15 LAB-ML2: a cache read that fails never leaves the page hanging
+    // lab ML-5: a cache that can't be opened at all goes to the network as if nothing were kept
+    e.respondWith(caches.open(V).catch(() => null).then(c => !c ? fetch(r).catch(() => OFF()) : new Promise(done => {
+      // after 4 s the kept copy, if there is one; none, or a cache read that fails, waits for the network as a page not kept
+      // does - the fetch always ends, in a page or in the offline note (hunters15 LAB-ML2)
+      const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);
       fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   // the page goes to the screen first, always; keeping a copy is a side job
         .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
     })));
     return;
   }
-  e.respondWith(caches.open(V).then(c => c.match(k).then(hit => {
-    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()); return res; });   // refresh what we keep, quietly
+  // lab ML-5: a cache read that fails is a miss - the file comes from the network, not a failed load
+  e.respondWith(caches.open(V).then(c => c.match(k).catch(() => undefined).then(hit => {
+    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()).catch(() => {}); return res; });   // refresh what we keep, quietly
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => Response.error());
-  })));
+  }), () => fetch(r).catch(() => Response.error())));
 });
 """ % (ver, json.dumps(['/' + x for x in core]), json.dumps(['/' + x for x in extra]))
 with open(os.path.join(root, 'docs/sw.js'), 'w', encoding='utf-8', newline='\n') as f: f.write(sw)
 print('sw.js', ver, len(core) + len(extra), 'files')
+# lab ML-6: the lists above know fr/es/ar only - tools/site_cache.py adds bn and zh, the blog, the Terminal page, the voice
+# files and the rest, and works out the hash again, so a run of this script no longer drops a fifth of the offline cache
+runpy.run_path(os.path.join(root, 'tools/site_cache.py'), run_name='__main__')
 __import__('runpy').run_path(os.path.join(root, 'tools', 'search_entrypoints.py'))['install']()
 

@@ -403,6 +403,7 @@ function start(){
   try { const d = valid(JSON.parse(store.get(KEY) || "null")); if (d) return d; } catch (e) {}
   return fromExample("gamer");
 }
+function lastDoc(){ try { const d = valid(JSON.parse(store.get(KEY) || "null")); if (d) return d; } catch (e) {} return fromExample("gamer"); }   /* your own last drawing (a scene is never saved there unless edited) */
 function accessUi(){ const box = $("#accessBox"), on = hasChain(doc); box.hidden = !on; box.style.display = on ? "flex" : "none"; if (on) $("#access").value = doc.access || "fibre"; }
 $("#access").onchange = () => { const k = $("#access").value; store.set("adeebometer-lab:access", k); change(() => applyAccess(doc, k)); };
 
@@ -584,7 +585,8 @@ document.addEventListener("keydown", e => { if (e.target.closest && e.target.clo
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!document.body.classList.contains("home")) saveProject(); }
   else if ((e.key === "Delete" || e.key === "Backspace") && sel && mode === "draw") { e.preventDefault(); const h = sel; change(() => remove(h)); }
   else if (e.key === "Escape") { linkFrom = null; sel = null; draw(); }
-  else if (mode === "break" && e.key === " " && !(e.target.closest && e.target.closest("button,a,[tabindex]"))) { e.preventDefault(); toggle(); } });   /* a focused button keeps its Space */
+  else if (mode === "break" && e.key === " " && !(e.target.closest && e.target.closest("button,a,[tabindex]"))) { e.preventDefault(); toggle(); }   /* a focused button keeps its Space */
+  else if (mode === "show" && th && th.id === "cell" && e.key === " " && !(e.target.closest && e.target.closest("button,a,[tabindex]"))) { const p = $("#showBox .ctools .p"); if (p) { e.preventDefault(); p.click(); } } });   /* lab L-10: Space plays the cellular scene too */
 
 /* ---------- menus */
 function menu(btn, box){ btn.onclick = e => { e.stopPropagation(); const open = box.hidden;
@@ -664,7 +666,7 @@ const FAULTS = [
 let fault = "mtu", pk = {steps: [], i: 0, timer: 0, dot: null}, pick = {from: null, to: null};
 const isRouter = n => n.k === "router" || n.k === "cpe" || n.k === "olt" || n.k === "switch" || n.k === "firewall" || n.k === "loadbal";
 const isEnd = n => /^(pc|laptop|phone)$/.test(n.k);
-function path(a, b){ if (!a || !b) return null; const prev = {[a]: null}, q = [a];
+function path(a, b){ if (!a || !b) return null; const prev = Object.create(null), q = [a]; prev[a] = null;   /* lab L-12: no inherited keys - a node named "constructor" is still a node */
   while (q.length) { const c = q.shift(); if (c === b) break; doc.links.forEach(l => { const o = l.a === c ? l.b : l.b === c ? l.a : null; if (o && !(o in prev)) { prev[o] = {n: c, l}; q.push(o); } }); }
   if (!(b in prev)) return null; const ns = [], ls = []; for (let c = b; c; c = prev[c] && prev[c].n) { ns.unshift(node(c)); if (prev[c]) ls.unshift(prev[c].l); } return {ns, ls}; }
 function fillPick(){ const f = $("#from"), t = $("#to"); [f, t].forEach(s => s.textContent = "");
@@ -779,20 +781,20 @@ function buildChal(){ const box = $("#chalBox"); box.textContent = "";
     const h = mk("div", "fault"); h.setAttribute("aria-disabled", "true"); h.appendChild(mk("b", "", "Heist: Break the Adeebo Award")); h.appendChild(mk("span", "", "Mallory tries ten ways to fake an award card. Play it in the AdeeboMeter app, under Games.")); box.appendChild(h); return; }
   const c = ch.c, back = mk("button", "b", "All challenges"); back.onclick = () => { ch = null; $("#say").className = ""; buildChal(); }; box.appendChild(back);
   box.appendChild(mk("h2", "", c.n)); box.appendChild(mk("p", "", c.s));
-  box.appendChild(mk("p", "score", ch.done ? `Solved · ${ch.score} points` : `Score ${ch.score} · each tool −10, each wrong guess −25`));
+  box.appendChild(mk("p", "score", ch.done ? `Solved · ${ch.score} points` + (ch.lost ? " · not saved - this browser's storage is off or full" : "") : `Score ${ch.score} · each tool −10, each wrong guess −25`));
   const tg = mk("div", "ctools"); CTOOLS.forEach(([k, n]) => { const b = mk("button", "b", n); b.disabled = ch.done || ch.used.includes(k);
     b.onclick = () => { ch.used.push(k); ch.score = Math.max(10, ch.score - 10); ch.log.push([n, cres(k, c.f, !!c.w)]); buildChal(); }; tg.appendChild(b); }); box.appendChild(tg);
   if (ch.log.length) { const lg = mk("div", "clog"); ch.log.forEach(([n, r]) => { const p = mk("p"); p.appendChild(mk("b", "", n + ": ")); p.appendChild(document.createTextNode(r)); lg.appendChild(p); }); box.appendChild(lg); }
   if (ch.done) { const w = mk("button", "b p", "Watch it happen"); w.onclick = () => { fault = c.f; setMode("break"); }; box.appendChild(w); return; }
   box.appendChild(mk("h2", "", "What’s wrong?"));
   FAULTS.forEach(f => { const b = mk("button", "fault"); b.appendChild(mk("b", "", f.n)); b.appendChild(mk("span", "", f.d)); const bad = ch.wrong.includes(f.id); b.disabled = bad; if (bad) b.appendChild(mk("i", "no", "Not this one"));
-    b.onclick = () => { if (f.id === c.f) { ch.done = true; const b0 = best(); if (!b0[c.id] || b0[c.id] < ch.score) { b0[c.id] = ch.score; store.set(CHAL, JSON.stringify(b0)); }
+    b.onclick = () => { if (f.id === c.f) { ch.done = true; const b0 = best(); if (!b0[c.id] || b0[c.id] < ch.score) { b0[c.id] = ch.score; ch.lost = !store.set(CHAL, JSON.stringify(b0)); }   /* lab L-9: a best score the browser couldn't keep says so */
         say("Solved - " + f.n + ".", " " + f.sym, false, "Caught by: " + f.tool); }
       else { ch.wrong.push(f.id); ch.score = Math.max(10, ch.score - 25); say("Not " + f.n.toLowerCase() + ".", " Look at what the tools said again - which result is the odd one?", true); }
       buildChal(); }; box.appendChild(b); }); }
 
 /* ---------- Watch it work: scenes that play step by step on the drawing. Simulation - nothing is sent (1.1.7) */
-function scene(nodes, links, areas, name){ const d = blank(); d.name = name; d.nodes = nodes.map(n => Object.assign({sub: "", st: ""}, n));
+function scene(nodes, links, areas, name){ const d = blank(); d.name = name; d.scene = true; d.nodes = nodes.map(n => Object.assign({sub: "", st: ""}, n));
   d.links = links.map(l => ({id: uid("l"), a: l[0], b: l[1], kind: l[2] || "cable", label: l[3] || ""})); d.areas = areas || []; return d; }
 const SCENES = {
  mcast: () => scene([{id: "src", k: "server", name: "TV head-end", sub: "channel 239.1.1.1", x: 120, y: 260}, {id: "r1", k: "router", name: "Core router", sub: "makes the copies", x: 400, y: 260},
@@ -905,7 +907,7 @@ function renderHome(){ const C = COL();
   tile(st, {big: true, title: "Start fresh", sub: "A blank canvas. Pick a device, then tap or click to place it.", go: () => { openDoc(blank()); saveNow(); }});
   tile(st, {icon: "database", col: C.purple, title: "Open project", sub: "Import a project file (.json) from this device", go: () => $("#openFile").click()});
   const sh = $("#hShow"); sh.textContent = "";
-  tile(sh, {icon: "firewall", col: C.red, title: "Challenges", sub: "8 broken networks. Find the fault with as few tools as you can.", go: () => { if (document.body.classList.contains("home")) openDoc(doc); setMode("chal"); }});
+  tile(sh, {icon: "firewall", col: C.red, title: "Challenges", sub: "8 broken networks. Find the fault with as few tools as you can.", go: () => { if (document.body.classList.contains("home")) openDoc(doc.scene ? lastDoc() : doc); setMode("chal"); }});   /* lab L-11: never over a scene's drawing */
   tile(sh, {icon: "tv", col: C.green, title: "Multicast theater", sub: "How one TV channel reaches many homes: IGMP, PIM and the copies.", go: () => openScene("mcast")});
   tile(sh, {icon: "tower", col: C.cell, title: "Cellular: phone to internet", sub: "Attach, the data session and the tunnel - and what breaks where.", go: () => openScene("cell")});
   const vw = $("#hViews"); vw.textContent = ""; vw.hidden = $("#hViewsH").hidden = !AMV;
