@@ -94,6 +94,7 @@ namespace AdeeboMeter
             for (int i = 0; i < a.Count; i++)
             {
                 string w = a[i];
+                if (cmd == "curl" && (w == "-O" || w == "--remote-name")) { ignored.Add(w); continue; }   // QA 29 Nov: curl's -O takes no value (wget's -O file does) - the address after it is the address
                 if (takesValue.Contains(w)) { string val = i + 1 < a.Count ? a[++i] : ""; bool hidden = w == "-u" || w == "--user" || w == "--proxy-user" || w == "-U" || w == "-H" || w == "--header" || w == "-b" || w == "--cookie" || w == "-d" || w == "--data" || w == "-F" || w == "--form"; ignored.Add(w + (hidden ? " ****" : " " + val)); continue; }   // review 1.1.6 (security #7): a password, header, cookie or body is never echoed
                 if (w.StartsWith("-", StringComparison.Ordinal)) { if (w != "-I" && w != "-s" && w != "-L" && w != "-v" && w != "-i" && w != "-sS" && w != "--head" && w != "--silent" && w != "--location") ignored.Add(w); continue; }
                 if (url == null) url = w; else ignored.Add(w);
@@ -682,6 +683,7 @@ namespace AdeeboMeter
             {
                 var mm = Regex.Match(part, @"^([0-9]*)-?([0-9]*)$"); int x0, y0;
                 if (part == "0" || part.StartsWith("0-", StringComparison.Ordinal)) { Err(c, "cut: fields and characters are numbered from 1"); return 2; }
+                if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   // QA 29 Nov: never an overflow, never skipped in silence
                 if (mm.Success && int.TryParse(mm.Groups[1].Value, out x0) && int.TryParse(mm.Groups[2].Value, out y0) && part.Contains("-") && y0 < x0) { Err(c, "cut: invalid decreasing range " + part); return 2; }
             }
             var l = InLines(files, c); if (l == null) return 1;
@@ -839,13 +841,13 @@ namespace AdeeboMeter
         int Xargs(List<string> a, ShCtx c)
         {
             // 29 Nov: GNU's options before the command - -n N / -nN, -I {} (one run per input line, {} replaced), -i, -0, -d X, -t, -r
-            int per = 0; string repl = null, delim = null; bool trace = false;
+            int per = 0; string repl = null, delim = null; bool trace = false, noRun = false;
             while (a.Count > 0 && a[0].Length > 1 && a[0].StartsWith("-", StringComparison.Ordinal))
             {
                 string o = a[0]; string v = null;
                 if ((o == "-n" || o == "-I" || o == "-d") && a.Count > 1) { v = a[1]; a.RemoveRange(0, 2); }
                 else if (o.Length > 2 && (o.StartsWith("-n", StringComparison.Ordinal) || o.StartsWith("-I", StringComparison.Ordinal) || o.StartsWith("-d", StringComparison.Ordinal))) { v = o.Substring(2); o = o.Substring(0, 2); a.RemoveAt(0); }
-                else if (o == "-i" || o == "-0" || o == "--null" || o == "-t" || o == "--verbose" || o == "-r" || o == "--no-run-if-empty") a.RemoveAt(0);
+                else if (o == "-i" || o == "-0" || o == "--null" || o == "-t" || o == "--verbose" || o == "-r" || o == "--no-run-if-empty") { if (o == "-r" || o == "--no-run-if-empty") noRun = true; a.RemoveAt(0); }
                 else break;
                 if (o == "-n") { if (!int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out per) || per < 1) { Err(c, "xargs: -n needs a number"); return 2; } }
                 else if (o == "-I") repl = v; else if (o == "-i") repl = "{}"; else if (o == "-d") delim = v == "\\n" ? "\n" : v; else if (o == "-0" || o == "--null") delim = "\0"; else if (o == "-t" || o == "--verbose") trace = true;
@@ -862,10 +864,11 @@ namespace AdeeboMeter
               if (have) items.Add(cur.ToString()); }
             // -I and -d read whole lines (or pieces between the delimiter), not blank-separated words
             if (repl != null || delim != null) items = (c.Stdin ?? "").Split(new[] { delim ?? "\n" }, StringSplitOptions.None).Select(z => z.TrimEnd('\r')).Where(z => z != "").ToList();
-            if (items.Count == 0) return 0;
+            // QA 29 Nov: no input runs the command once with nothing after it, as GNU - unless -r (or -I, which needs an item)
+            if (items.Count == 0 && (noRun || repl != null)) return 0;
             var cmd = a.Count == 0 ? new List<string> { "echo" } : a; int worst = 0;
             if (repl != null) per = 1;
-            foreach (var chunk in per > 0 ? items.Select((v, i) => new { v, i }).GroupBy(z => z.i / per).Select(g => g.Select(z => z.v).ToList()) : new[] { items })
+            foreach (var chunk in items.Count == 0 ? new[] { items } : per > 0 ? items.Select((v, i) => new { v, i }).GroupBy(z => z.i / per).Select(g => g.Select(z => z.v).ToList()) : new[] { items })
             {
                 if (c.Job.Cancel) return 130;
                 var line = repl != null ? string.Join(" ", cmd.Select(w => ShQuote(w.Replace(repl, chunk[0])))) : string.Join(" ", cmd.Concat(chunk).Select(ShQuote));

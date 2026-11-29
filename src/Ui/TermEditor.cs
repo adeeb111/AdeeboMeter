@@ -38,8 +38,10 @@ namespace AdeeboMeter
         string Text { get { return string.Join("\n", buf) + "\n"; } }
         internal string Body { get { return Text; } }
         string Ln { get { return buf[r]; } set { buf[r] = value; } }
-        void Snap() { undo.Add(buf.ToArray().Concat(new[] { r + "," + c }).ToArray()); if (undo.Count > 200) undo.RemoveAt(0); }
-        void Undo() { if (undo.Count == 0) { msg = "Already at oldest change"; return; } var u = undo[undo.Count - 1]; undo.RemoveAt(undo.Count - 1); buf = u.Take(u.Length - 1).ToList(); var rc = u[u.Length - 1].Split(','); r = Math.Min(buf.Count - 1, int.Parse(rc[0])); c = int.Parse(rc[1]); dirty = Text != saved; Clamp(); msg = "undone"; }
+        // QA 29 Nov: 200 steps, and at most 2 million lines held across them all (16 MB of references) - a long file keeps fewer steps
+        long undoLines;
+        void Snap() { var s = buf.ToArray().Concat(new[] { r + "," + c }).ToArray(); undo.Add(s); undoLines += s.Length; while (undo.Count > 1 && (undo.Count > 200 || undoLines > 2000000)) { undoLines -= undo[0].Length; undo.RemoveAt(0); } }
+        void Undo() { if (undo.Count == 0) { msg = "Already at oldest change"; return; } var u = undo[undo.Count - 1]; undo.RemoveAt(undo.Count - 1); undoLines -= u.Length; buf = u.Take(u.Length - 1).ToList(); var rc = u[u.Length - 1].Split(','); r = Math.Min(buf.Count - 1, int.Parse(rc[0])); c = int.Parse(rc[1]); dirty = Text != saved; Clamp(); msg = "undone"; }
         void Clamp() { if (buf.Count == 0) buf.Add(""); r = Math.Max(0, Math.Min(buf.Count - 1, r)); int max = Ln.Length - (Vim && mode == "NORMAL" && Ln.Length > 0 ? 1 : 0); c = Math.Max(0, Math.Min(max, c)); }
         void Move(int dr) { if (want < 0) want = c; r += dr; Clamp(); c = Math.Min(want, Math.Max(0, Ln.Length - (Vim && mode == "NORMAL" && Ln.Length > 0 ? 1 : 0))); }
         void Hz(int nc) { c = nc; want = -1; Clamp(); }
@@ -56,7 +58,7 @@ namespace AdeeboMeter
         void Enter() { string rest = Ln.Substring(c); Ln = Ln.Substring(0, c); string indent = Regex.Match(Ln, @"^\s*").Value; buf.Insert(r + 1, indent + rest); r++; c = indent.Length; dirty = true; want = -1; }
         void Back() { if (c > 0) { Ln = Ln.Remove(c - 1, 1); c--; } else if (r > 0) { c = buf[r - 1].Length; buf[r - 1] += Ln; buf.RemoveAt(r); r--; } else return; dirty = true; want = -1; }
         void Del() { if (c < Ln.Length) Ln = Ln.Remove(c, 1); else if (r < buf.Count - 1) { Ln += buf[r + 1]; buf.RemoveAt(r + 1); } else return; dirty = true; }
-        void PasteClip() { string t; try { t = Clipboard.GetText(); } catch (System.Runtime.InteropServices.ExternalException) { return; } if (string.IsNullOrEmpty(t)) return; Snap(); var parts = t.Replace("\r\n", "\n").Split('\n'); for (int i = 0; i < parts.Length; i++) { if (i > 0) { string rest = Ln.Substring(c); Ln = Ln.Substring(0, c); buf.Insert(r + 1, rest); r++; c = 0; } Ins(parts[i]); } }
+        void PasteClip() { string t; try { t = Clipboard.GetText(); } catch (System.Runtime.InteropServices.ExternalException) { return; } if (string.IsNullOrEmpty(t)) return; if ((long)t.Length + buf.Sum(z => (long)z.Length + 1) > EdMax) { msg = "the file would pass 5 MB - not pasted"; return; }   /* QA 29 Nov: as vim's own paste */ Snap(); var parts = t.Replace("\r\n", "\n").Split('\n'); for (int i = 0; i < parts.Length; i++) { if (i > 0) { string rest = Ln.Substring(c); Ln = Ln.Substring(0, c); buf.Insert(r + 1, rest); r++; c = 0; } Ins(parts[i]); } }
         bool Find(string s, int dir)
         {
             if (s == "") return false; int n = buf.Count;
