@@ -1452,17 +1452,21 @@ namespace AdeeboMeter
                             rest.Add(w);
                         }
                         var fl = Flags(rest) + keyFl; var l = InLines(Files(rest), c); if (l == null) return 1;
+                        // perf hunt M9 (29 Nov): each line's key and number worked out once, not on every comparison (a 200,000-line sort -k
+                        // was millions of splits)
+                        var kmemo = new Dictionary<string, string>(StringComparer.Ordinal); var nmemo = new Dictionary<string, double>(StringComparer.Ordinal);
                         Func<string, string> kf = z =>
                         {
                             if (key <= 1 && keyEnd == 0) return z;
+                            string got; if (kmemo.TryGetValue(z, out got)) return got;
                             var parts = sep != null ? z.Split(new[] { sep }, StringSplitOptions.None) : Regex.Split(z.Trim(), @"\s+");
                             int from = Math.Max(1, key) - 1, to = keyEnd > 0 ? Math.Min(parts.Length, keyEnd) : parts.Length;
-                            return from < to ? string.Join(sep ?? " ", parts.Skip(from).Take(to - from)) : "";
+                            return kmemo[z] = from < to ? string.Join(sep ?? " ", parts.Skip(from).Take(to - from)) : "";
                         };
                         bool rev = fl.Contains('r'), num = fl.Contains('n') || fl.Contains('g'), hum = fl.Contains('h'), ver = fl.Contains('V'), uq = fl.Contains('u'), ic = fl.Contains('f'), stable = fl.Contains('s');
                         bool check = fl.Contains('c') || fl.Contains('C'), quietCheck = fl.Contains('C');
                         var sc = ic ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-                        Func<string, double> nv = z => { double d; return double.TryParse(Regex.Match(z, @"^\s*-?(\d+(\.\d*)?|\.\d+)").Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; };   // hunt-5: the number at the start, as GNU
+                        Func<string, double> nv = z => { double d; if (nmemo.TryGetValue(z, out d)) return d; return nmemo[z] = double.TryParse(Regex.Match(z, @"^\s*-?(\d+(\.\d*)?|\.\d+)").Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; };   // hunt-5: the number at the start, as GNU
                         Comparison<string> byKey = (a, b) => num ? nv(kf(a)).CompareTo(nv(kf(b))) : hum ? HumanNum(kf(a)).CompareTo(HumanNum(kf(b))) : ver ? VersionCmp(kf(a), kf(b)) : sc.Compare(kf(a), kf(b));
                         Comparison<string> full = (a, b) => { int r0 = byKey(a, b); if (r0 == 0 && !stable) r0 = string.CompareOrdinal(a, b); return rev ? -r0 : r0; };
                         if (check)

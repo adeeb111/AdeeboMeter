@@ -27,8 +27,8 @@ namespace AdeeboMeter
         // its Tick handler, the whole closed view alive - the QA's "+71 USER, +360 GDI, 128 MB over 30 opens" on real Windows
         void ReleaseExtras()
         {
-            foreach (var t in new[] { animTimer, calcTimer, jTimer, labTimer, sparkT, switchTimer }) if (t != null) { t.Stop(); t.Dispose(); }
-            animTimer = calcTimer = null; jTimer = labTimer = sparkT = switchTimer = null;
+            foreach (var t in new[] { animTimer, calcTimer, jTimer, labTimer, sparkT, switchTimer, symAnim, gaugeAnim }) if (t != null) { t.Stop(); t.Dispose(); }   // perf hunt L1: the tiles' and the needle's too
+            animTimer = calcTimer = null; jTimer = labTimer = sparkT = switchTimer = symAnim = gaugeAnim = null;
             if (qrBmp != null) { qrBmp.Dispose(); qrBmp = null; }
             foreach (var b in navBmps.Values) b.Dispose(); navBmps.Clear();
             foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear();   // AM-CG-210: the widget previews too
