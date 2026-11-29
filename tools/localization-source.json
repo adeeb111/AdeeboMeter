@@ -2491,7 +2491,7 @@
     "like",
     ". AdeeboMeter makes it from your name, your points and the date, using a key that only the official download contains. The Hall of Fame computes the same code. A card edited in a picture editor, or someone else's card with a new name, doesn't match. AdeeboMeter built from the source code has no key, so its cards say “unofficial build”.",
     "What the code proves, honestly:",
-    "that the card came out of AdeeboMeter unchanged - not that every point was earned. AdeeboMeter is offline and open source and your points live on your PC, so a determined person could still cheat. AdeeboMeter only counts items that really exist (never more than everything there is to earn), the check turns away impossible totals and second entries for the same name, and any entry can be taken down. It's a celebration, not a certificate.",
+    "that the card wasn't edited in a picture editor or copied with someone else's name - it stops the easy fakes. It isn't proof: the key has to travel inside the app, so someone skilled could pull it out and make a card by hand, and your points live on your PC. Treat every award as self-reported. AdeeboMeter only counts items that really exist (never more than everything there is to earn), the check turns away impossible totals and second entries for the same name, and any entry can be taken down. It's a celebration, not a certificate.",
     "Questions",
     "Does AdeeboMeter send my points anywhere?",
     "No. AdeeboMeter never sends anything about your points. It only saves a picture, and you decide whether to share it.",

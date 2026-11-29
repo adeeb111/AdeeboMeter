@@ -292,7 +292,7 @@ namespace AdeeboMeter
             }
             catch (SocketException e) { error = e.SocketErrorCode == SocketError.TimedOut ? "no answer in 4 s" : e.SocketErrorCode == SocketError.ConnectionReset ? "refused - nothing listens on UDP " + port : e.Message; }
             catch { Array.Clear(sec, 0, sec.Length); Array.Clear(pw, 0, pw.Length); Array.Clear(auth, 0, auth.Length); throw; }   // any other failure: the secret still goes
-            bool hasMa = false, signed = reply != null && Protocols.ReplyOk(reply, id, auth, sec, out hasMa);
+            bool hasMa = false; string why = reply != null ? Protocols.ReplyWhy(reply, id, auth, sec, out hasMa) : null; bool signed = reply != null && why == null;   // review 29 Nov (F06): the real reason
             Array.Clear(sec, 0, sec.Length); Array.Clear(pw, 0, pw.Length); Array.Clear(auth, 0, auth.Length);
             string code; var attrRows = new List<string[]>();
             if (srcIp != "") rows.Add(R(3, "Sent from", srcIp + " (the address Windows picked for this route)", "The server must list this address as a client (NAS) with this shared secret - on a VPN or a PC with two networks it may not be the one you expect.", "w"));
@@ -301,7 +301,7 @@ namespace AdeeboMeter
             else
             {
                 code = reply[0] == 2 ? "Access-Accept" : reply[0] == 3 ? "Access-Reject" : reply[0] == 11 ? "Access-Challenge" : "code " + reply[0];
-                rows.Add(R(!signed ? 2 : reply[0] == 2 ? 0 : 1, code + " in " + ms + " ms", !signed ? "but the reply isn't signed with this shared secret - the secret on the server differs" : reply[0] == 2 ? "the server accepted the test account" : reply[0] == 3 ? "the server refused the test account" : reply[0] == 11 ? "the server wants a second step (EAP or a one-time code) - PAP alone can't finish it" : "",
+                rows.Add(R(!signed ? 2 : reply[0] == 2 ? 0 : 1, code + " in " + ms + " ms", !signed ? "but the reply didn't check out: " + why : reply[0] == 2 ? "the server accepted the test account" : reply[0] == 3 ? "the server refused the test account" : reply[0] == 11 ? "the server wants a second step (EAP or a one-time code) - PAP alone can't finish it" : "",
                     reply[0] == 3 ? "Wrong password, a locked or disabled account, or a policy that doesn't match (this NAS, the time, the group). The server's own log says which rule refused it." : "", "m"));
                 if (signed) { attrRows = DecodeAttrs(reply); rows.AddRange(attrRows); }
                 if (signed && !hasMa) rows.Add(R(1, "Message-Authenticator", "the reply doesn't carry one", "Its signature is only the older Response Authenticator - not hardened against BlastRADIUS (CVE-2024-3596). Turn on require_message_authenticator on the server, or update it.", "m"));

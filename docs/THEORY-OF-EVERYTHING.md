@@ -524,7 +524,7 @@ A Linux-style shell written inside AdeeboMeter - not a wrapper round cmd or Powe
 - **Scripts.** `/data/scripts` gets ready-made checks on first run (network, system, destinations, Wi-Fi, a call, ISP
   evidence, security, health, every tool); each is written once and remembered in `.written`, so a deleted one stays
   deleted. Scripts run with `./name.sh` or `source`, with `$1…`, functions with `local` (arrays too, gaps kept), `readonly`
-  enforced, `$(( ))` capped at 400 levels, `$( )` at 40, functions at 100 deep, 64 MB of output per command.
+  enforced, `$(( ))` capped at 400 levels, `$( )` at 40, functions at 100 deep, 16 MB of output per command (8 million characters), and 200 MB for everything the shell holds at once.
 - **Seeing what's happening.** A command that goes quiet for 1.5 s gets a passing status line (what runs, seconds, Ctrl+C
   stops) that disappears when output comes; `alltools` shows `[n/N]`, each tool's output as it comes, and the time per
   tool. After a `cd` typed at the prompt, one dim line says where you are and what to type next.

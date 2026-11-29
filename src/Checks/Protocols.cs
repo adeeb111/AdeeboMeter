@@ -427,12 +427,12 @@ namespace AdeeboMeter
                     u.Client.ReceiveTimeout = 3000; u.Connect(a, p); var sw = Stopwatch.StartNew(); u.Send(pkt, pkt.Length);
                     var from = Toolkit.AnyEp(u); var r = u.Receive(ref from);
                     if (r.Length < 20) { Array.Clear(sec, 0, sec.Length); rows.Add(R(2, h + ":" + p, "answered with " + r.Length + " bytes - not a RADIUS reply", "", "m")); return rows; }
-                    bool ma, good = ReplyOk(r, pkt[1], auth, sec, out ma); Array.Clear(sec, 0, sec.Length);
+                    bool ma; string why = ReplyWhy(r, pkt[1], auth, sec, out ma); bool good = why == null; Array.Clear(sec, 0, sec.Length);
                     if (good && !ma) rows.Add(R(1, "Message-Authenticator", "the reply doesn't carry one", "Not hardened against BlastRADIUS (CVE-2024-3596): turn on require_message_authenticator / limit_proxy_state on the server, or update it.", "m"));
                     string code = r[0] == 2 ? "Access-Accept" : r[0] == 3 ? "Access-Reject" : r[0] == 5 ? "Accounting-Response" : "code " + r[0];
                     bool expected = r[0] == 2 || r[0] == 5;   // RFC 5997: Access-Accept on the authentication port, Accounting-Response on accounting
                     rows.Add(R(good ? (expected ? 0 : 1) : 1, h + ":" + p + " (" + sw.ElapsedMilliseconds + " ms)", code + (good ? (expected ? " - the server is alive and the shared secret matches" : " - signed with this secret (so it matches), but not the answer Status-Server expects") : " - but the reply isn't signed with this secret"),
-                        !good ? "The shared secret differs between this PC's entry and the server." : expected ? "" : "The server may handle Status-Server as a normal request - check that status_server is enabled (FreeRADIUS) and that this PC is a client.", "m"));
+                        !good ? "The reply didn't check out: " + why + "." : expected ? "" : "The server may handle Status-Server as a normal request - check that status_server is enabled (FreeRADIUS) and that this PC is a client.", "m"));
                 }
             }
             catch (SocketException) { Array.Clear(sec, 0, sec.Length); rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
@@ -446,30 +446,34 @@ namespace AdeeboMeter
         public static bool ReplyOk(byte[] r, byte id, byte[] reqAuth, byte[] secret) { bool ma; return ReplyOk(r, id, reqAuth, secret, out ma); }
         [SuppressMessage("Security", "CA5351", Justification = "RADIUS (RFC 2865 / 3579) defines MD5 and HMAC-MD5; nothing else interoperates")]
         // hasMa: the reply carried a Message-Authenticator that checked out (we always send one; BlastRADIUS hardening wants it back)
-        public static bool ReplyOk(byte[] r, byte id, byte[] reqAuth, byte[] secret, out bool hasMa)
+        public static bool ReplyOk(byte[] r, byte id, byte[] reqAuth, byte[] secret, out bool hasMa) { return ReplyWhy(r, id, reqAuth, secret, out hasMa) == null; }
+        // review 29 Nov (F06): why a reply didn't check out - null when it did. A wrong shared secret is only one of the reasons
+        // ("the secret differs" was said for all of them)
+        public static string ReplyWhy(byte[] r, byte id, byte[] reqAuth, byte[] secret, out bool hasMa)
         {
             hasMa = false;
-            if (r == null || r.Length < 20 || reqAuth == null || reqAuth.Length != 16 || secret == null) return false;
-            int rl = r[2] << 8 | r[3]; if (rl < 20 || rl > r.Length || r[1] != id) return false;
+            if (r == null || r.Length < 20 || reqAuth == null || reqAuth.Length != 16 || secret == null) return "not a RADIUS reply (too short)";
+            int rl = r[2] << 8 | r[3]; if (rl < 20 || rl > r.Length) return "the reply's length field doesn't fit the packet - not a well-formed RADIUS reply";
+            if (r[1] != id) return "the reply answers another request (identifier " + r[1] + ", this one was " + id + ") - a late reply, or a proxy mixing requests up";
             var chk = new byte[rl + secret.Length]; Array.Copy(r, chk, rl); Array.Copy(reqAuth, 0, chk, 4, 16); Array.Copy(secret, 0, chk, rl, secret.Length);
-            try { using (var md5 = MD5.Create()) { var exp = md5.ComputeHash(chk); for (int i = 0; i < 16; i++) if (exp[i] != r[4 + i]) return false; } }
+            try { using (var md5 = MD5.Create()) { var exp = md5.ComputeHash(chk); for (int i = 0; i < 16; i++) if (exp[i] != r[4 + i]) return "its Response Authenticator doesn't check out - almost always a shared secret that differs between this PC's entry and the server"; } }
             finally { Array.Clear(chk, 0, chk.Length); }
             // a Message-Authenticator (attribute 80), when the reply carries one, must check out too (RFC 3579 3.2: HMAC-MD5 over the reply
             // with the request authenticator in place and the attribute's own value zeroed)
             for (int p = 20; p + 2 <= rl;)
             {
-                int t = r[p], l = r[p + 1]; if (l < 2 || p + l > rl) return false;
+                int t = r[p], l = r[p + 1]; if (l < 2 || p + l > rl) return "an attribute in the reply is malformed (its length runs past the packet) - a server or proxy bug";
                 if (t == 80)
                 {
-                    if (l != 18) return false;
+                    if (l != 18) return "its Message-Authenticator has the wrong size - a server or proxy bug";
                     var copy = new byte[rl]; Array.Copy(r, copy, rl); Array.Copy(reqAuth, 0, copy, 4, 16); Array.Clear(copy, p + 2, 16);
-                    try { using (var h = new HMACMD5(secret)) { var mac = h.ComputeHash(copy); for (int i = 0; i < 16; i++) if (mac[i] != r[p + 2 + i]) return false; } }
+                    try { using (var h = new HMACMD5(secret)) { var mac = h.ComputeHash(copy); for (int i = 0; i < 16; i++) if (mac[i] != r[p + 2 + i]) return "the secret matches, but its Message-Authenticator doesn't check out - a proxy in between rewrote the reply, or the server computes it wrongly"; } }
                     finally { Array.Clear(copy, 0, copy.Length); }
                     hasMa = true;
                 }
                 p += l;
             }
-            return true;
+            return null;
         }
 
         // ---------- TACACS+ reachability (TCP 49)
@@ -523,11 +527,19 @@ namespace AdeeboMeter
             if (res.Count == 0) { rows.Add(R(2, a + ":" + p, "no reflected packets", "Is a TWAMP-light reflector running there on UDP " + p + ", and does its prefix list include this PC's address?", "m")); return rows; }
             // loss per direction: the reflector numbers what it reflected, so a gap there means lost on the way out
             int sent = sentN, got = res.Count, lostOut = 0, lostBack = 0;
-            for (int i = 1; i < res.Count; i++) { int ds = (int)(res[i][0] - res[i - 1][0]); long drl = (long)(res[i][5] - res[i - 1][5]); if (drl < 0) drl += 4294967296L; int dr = (int)Math.Min(drl, int.MaxValue); if (ds > 1) { int miss = ds - 1, reflected = Math.Max(0, dr - 1); lostBack += Math.Min(miss, reflected); lostOut += miss - Math.Min(miss, reflected); } }
+            // review 29 Nov (F04): that only holds for a stateful reflector with its own counter. A stateless one copies our number
+            // (RFC 5357 Appendix I), and a reset or shared counter jumps - then the direction is unknown and only the total is said
+            bool stateless = got < sent && res.Count > 1 && res.All(x => (long)x[5] == (long)x[0]), jumped = false;   // no loss: nothing to place, either way
+            for (int i = 1; i < res.Count; i++) { int ds = (int)(res[i][0] - res[i - 1][0]); long drl = (long)(res[i][5] - res[i - 1][5]); if (drl < 0) drl += 4294967296L; int dr = (int)Math.Min(drl, int.MaxValue); if (dr > ds || dr < 1) jumped = true; if (ds > 1) { int miss = ds - 1, reflected = Math.Max(0, dr - 1); lostBack += Math.Min(miss, reflected); lostOut += miss - Math.Min(miss, reflected); } }
+            if (stateless || jumped)
+            {
+                rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · " + (sent - got) + " lost · which way unknown", stateless ? "This reflector is stateless (it echoes our own numbers), so a lost packet can't be told apart: out or back." : "The reflector's counter jumped (a restart, or shared with other tests), so the direction can't be worked out.", "m"));
+                lostOut = lostBack = -1;
+            }
             var rtt = res.Select(x => x[4]).OrderBy(x => x).ToList();
             Func<int, double> ipdv = k => { double s = 0; for (int i = 1; i < res.Count; i++) s += Math.Abs(res[i][k] - res[i - 1][k]); return res.Count > 1 ? s / (res.Count - 1) : 0; };
             int unknown = sent - got - lostOut - lostBack;
-            rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · lost on the way out " + lostOut + " · on the way back " + lostBack + (unknown > 0 ? " · " + unknown + " before the first or after the last reply (direction unknown)" : ""), "The reflector numbers what it sends back, so AdeeboMeter can tell which direction lost each packet.", "m"));
+            if (lostOut >= 0) rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · lost on the way out " + lostOut + " · on the way back " + lostBack + (unknown > 0 ? " · " + unknown + " before the first or after the last reply (direction unknown)" : ""), "The reflector numbers what it sends back, so AdeeboMeter can tell which direction lost each packet.", "m"));
             rows.Add(R(0, "Round trip (reflector time removed)", "min " + Ms(rtt[0]) + " · median " + Ms(rtt[rtt.Count / 2]) + " · max " + Ms(rtt.Last()), "", "m"));
             rows.Add(R(ipdv(2) > 10 || ipdv(3) > 10 ? 1 : 0, "Jitter each way", "out " + Ms(ipdv(2)) + " · back " + Ms(ipdv(3)), "Jitter per direction needs no synced clocks - the clock offset cancels out.", "m"));
             double fo = res.Select(x => x[2]).OrderBy(x => x).ElementAt(res.Count / 2), bo = res.Select(x => x[3]).OrderBy(x => x).ElementAt(res.Count / 2);

@@ -67,7 +67,10 @@ namespace AdeeboMeter
         sealed class ShFlow : Exception { public readonly string Kind; public readonly int Code; public int Level; public ShFlow(string kind, int code, int level) : base(kind) { Kind = kind; Code = code; Level = level; } }
         // hunters11 shell ML-6: Ctrl+C stops the text tools too - the next line they write ends them
         sealed class ShCancel : Exception { public ShCancel() : base("stopped") { } }
-        sealed class ShTooBig : Exception { public ShTooBig() : base("more than 16 MB of output in one go - stopped (write it to a file, or narrow it with grep / head)") { } }
+        sealed class ShTooBig : Exception { public ShTooBig() : base("more than 16 MB of output in one go - stopped (write it to a file, or narrow it with grep / head)") { } public ShTooBig(string m) : base(m) { } }
+        // review 29 Nov (F05): each command is held to 16 MB, but a pipeline holds one buffer per stage and parallel one per job -
+        // every million characters captured, the whole app's managed memory is looked at too (a cheap counter, not a collection)
+        const long ShAllCap = 200L * 1048576;
         const int ShMaxCap = 8 * 1024 * 1024;   // characters (2 bytes each): 16 MB, inside the app's 99 MB budget (review 24 Nov - 64 M characters was 128 MB)
 
         Panel BuildShellPage()
@@ -141,7 +144,16 @@ namespace AdeeboMeter
             if (c.Job != null && c.Job.Abandoned) return;   // let go of with ^C^C: nothing more from it (#34)
             if (shTextCmd && c.Job != null && c.Job.Cancel) throw new ShCancel();   // only inside a text tool - a network tool still prints its summary after ^C
             if (c.Out.Screen) { if (c.Job != null && c.Job.Bg) { lock (c.Job.Saved) if (c.Job.Saved.Length < 4 * 1024 * 1024) c.Job.Saved.Append(s); } else SW(s, col); }
-            else { lock (c.Out.Cap) { if (c.Out.Cap.Length + s.Length > ShMaxCap) throw new ShTooBig(); c.Out.Cap.Append(s); } if (c.Out.Tee) { c.Out.LastTee = DateTime.UtcNow.Ticks; SW(s, col); } }
+            else
+            {
+                lock (c.Out.Cap)
+                {
+                    if (c.Out.Cap.Length + s.Length > ShMaxCap) throw new ShTooBig();
+                    if ((c.Out.Cap.Length + s.Length) >> 20 != c.Out.Cap.Length >> 20 && GC.GetTotalMemory(false) > ShAllCap) throw new ShTooBig("the commands running together hold over 200 MB - stopped to keep AdeeboMeter light (write to a file, or run fewer at once)");
+                    c.Out.Cap.Append(s);
+                }
+                if (c.Out.Tee) { c.Out.LastTee = DateTime.UtcNow.Ticks; SW(s, col); }
+            }
         }
         void OL(ShCtx c, string s, Color col) { O(c, s + "\n", col); }
         void OL(ShCtx c, string s) { OL(c, s, ShFg); }

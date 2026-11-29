@@ -478,6 +478,11 @@ namespace AdeeboMeter
                 var rfcReply = hex("0200002686fe220e7624ba2a1005f6bf9b55e0b20606000000010f06000000000e06c0a80103");
                 if (!Protocols.ReplyOk(rfcReply, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("xyzzy5461"))) throw new InvalidOperationException("RADIUS reply check fails the RFC 2865 example");
                 if (Protocols.ReplyOk(rfcReply, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("wrong"))) throw new InvalidOperationException("RADIUS reply check accepts a wrong secret");
+                {   // review 29 Nov (F06): each failure says its own reason - a wrong secret isn't the only one
+                    bool rma; string w1 = Protocols.ReplyWhy(rfcReply, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("wrong"), out rma), w2 = Protocols.ReplyWhy(rfcReply, 7, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("xyzzy5461"), out rma);
+                    var cut = (byte[])rfcReply.Clone(); cut[3] = 0xF0; string w3 = Protocols.ReplyWhy(cut, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("xyzzy5461"), out rma);
+                    if (w1 == null || !w1.Contains("shared secret") || w2 == null || !w2.Contains("another request") || w3 == null || !w3.Contains("length")) throw new InvalidOperationException("RADIUS reasons: " + w1 + " | " + w2 + " | " + w3);
+                }
                 // SNMP replies from a hostile device: lengths that point backwards, past the end, or nest forever must end quickly
                 var swSnmp = Stopwatch.StartNew();
                 foreach (var bad in new[] { hex("3084fffffffa0201"), hex("30ff"), hex("30823000"), hex(string.Concat(Enumerable.Repeat("3082ffff", 200))), hex("3010300e060a2b06010201010100000400"), Array.Empty<byte>() })

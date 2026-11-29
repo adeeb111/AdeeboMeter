@@ -380,9 +380,14 @@ namespace AdeeboMeter
                         object so = null; var ss = sj != null && sj.TryGetValue("streams", out so) ? so as List<object> : null;
                         if (ss != null) foreach (Dictionary<string, object> x in ss.OfType<Dictionary<string, object>>()) { sBytes += Num(x, "bytes"); sJit = Math.Max(sJit, Num(x, "jitter")); sErr += Num(x, "errors"); sPk += Num(x, "packets"); }
                         double secsDone = Math.Max(0.5, sw.Elapsed.TotalSeconds - o.Omit), mine = Interlocked.Read(ref bytes[0]) - atOmit;
-                        double recvBytes = reverse ? mine : (sBytes > 0 ? sBytes : mine);
-                        double mbps = recvBytes * 8 / 1e6 / secsDone;
-                        string dir = reverse ? "Download (server → you)" : "Upload (you → server)";
+                        // review 29 Nov (F01): an upload's speed is what the server says ARRIVED - a reported 0 is 0, not "missing" (it was
+                        // replaced by what we sent, so a failed upload looked fast). No figure from the server: it says it's the sent rate.
+                        bool sHave = ss != null && ss.OfType<Dictionary<string, object>>().Any(x => x.ContainsKey("bytes"));
+                        double recvBytes = reverse ? mine : (sHave ? sBytes : mine);
+                        double mbps = recvBytes * 8 / 1e6 / secsDone, sentMbps = mine * 8 / 1e6 / secsDone;
+                        string dir = reverse ? "Download (server → you)" : sHave ? "Upload (you → server)" : "Upload (you → server) - sent, not confirmed";
+                        if (!reverse && !sHave) rows.Add(R(1, "Server's figure", "the server didn't say how much arrived", "This is what left this PC. What reached the server is unknown - an older or unusual iperf3 server.", "m"));
+                        else if (!reverse && sentMbps > 0 && Math.Abs(sentMbps - mbps) / sentMbps > 0.05) rows.Add(R(mbps < sentMbps * 0.5 ? 2 : 1, "Sent vs arrived", sentMbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s sent · " + mbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s arrived", "The difference was lost or held up on the way.", "m"));
                         rows.Add(R(0, dir, mbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" + (par > 1 ? " over " + par + " streams" : "") + (udp ? "" : " (TCP)"), udp ? (mbps >= udpRate / 1e6 * 0.95 ? "The rate you asked for (-b) - raise it to find the limit; loss below shows when the line can't keep up." : "Less than the " + (udpRate / 1e6).ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s asked for - this PC, the line or the server couldn't send that fast.") : Explain(mbps), "m"));
                         if (udp)
                         {
