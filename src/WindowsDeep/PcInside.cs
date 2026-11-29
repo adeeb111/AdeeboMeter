@@ -291,10 +291,16 @@ namespace AdeeboMeter
 
         // ---------------------------------------------------------------- PCIe links and the calculator
         internal static double LaneGBs(int gen) { switch (gen) { case 1: return 0.25; case 2: return 0.5; case 3: return 0.985; case 4: return 1.969; case 5: return 3.938; case 6: return 7.563; default: return 0; } }
+        // "4", "4.0", "4.00", "4," - the number before the point (lab L-5: "10" was read as 1 - trimming zeros ate its 0); 0: none
+        internal static int PcieGen(string s)
+        {
+            s = (s ?? "").Trim(); int dot = s.IndexOfAny(new[] { '.', ',' }); if (dot >= 0) s = s.Substring(0, dot);
+            int g; return int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out g) ? g : 0;
+        }
         public static List<string[]> Pcie(string genIn, string lanesIn)
         {
             var rows = new List<string[]>(); int g, l;
-            bool calc = int.TryParse((genIn ?? "").Trim().TrimEnd('.', '0').Trim('.'), out g) | int.TryParse((lanesIn ?? "").Trim().TrimStart('x', 'X'), out l);
+            g = PcieGen(genIn); bool calc = g > 0 | int.TryParse((lanesIn ?? "").Trim().TrimStart('x', 'X'), out l);
             if (calc)
             {
                 // QA data L-5: an input out of range is replaced - and the row says so, never a confident answer to another question
@@ -348,7 +354,7 @@ namespace AdeeboMeter
             }
             else rows.Add(R(3, "Life used", "the drive's own wear counter isn't readable here (Windows shows it only to admins, or the drive doesn't report it)", "", "u"));
             if (haveTbw && !double.IsNaN(gbDay) && gbDay > 0)
-                rows.Add(R(3, "Rated " + F(tbw, "0") + " TBW", "about " + F(tbw * 1000 / gbDay / 365, "0") + " years at " + F(gbDay, "0.#") + " GB a day", "An estimate from your writes since the last restart and the rating you typed (TBW = terabytes written, from the spec sheet).", "i"));
+                rows.Add(R(3, "Rated " + F(tbw, "0") + " TBW", "about " + F(tbw * 1000 / gbDay / 365, "0") + " years at " + F(gbDay, "0.#") + " GB a day (all drives)", "An estimate from your writes since the last restart and the rating you typed (TBW = terabytes written, from the spec sheet). The pace counts every drive - if another drive does most of the writing, this one lasts longer.", "i"));
             else if (!haveTbw) rows.Add(R(3, "Rated endurance", "type the drive's TBW from its spec sheet (e.g. 600) to see how many years that is at your pace", "", "i"));
             return rows;
         }

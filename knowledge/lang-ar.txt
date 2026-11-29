@@ -5816,7 +5816,7 @@ does it answer?	هل يجيب؟
 does the internet answer?	هل يجيب الإنترنت؟
 one line - where it breaks, in plain words	سطر واحد - أين ينقطع، بكلمات بسيطة
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	أبقِ الفأرة على أداة الزاوية لحظة - تنفتح بطاقتها بالنقاط الخمس.
-The corner widget stays faded until you rest the mouse on it, never takes your clicks, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	تبقى أداة الزاوية باهتة حتى تضع الفأرة عليها، ولا تأخذ نقراتك أبدًا، وتنطوي إلى شارة صغيرة عندما تغطي نافذة زاويتها. انقر أيقونة شريط المهام (بجانب الساعة) لفتح النافذة الكاملة أو تغيير أي شيء. لا شيء عنك أو عن شبكتك يغادر هذا الحاسوب إلا إذا أرسلته بنفسك.
+The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	تبقى أداة الزاوية باهتة حتى تضع الفأرة عليها، وتترك نقراتك تمر إلى النافذة التي تحتها، وتنطوي إلى شارة صغيرة عندما تغطي نافذة زاويتها. انقر أيقونة شريط المهام (بجانب الساعة) لفتح النافذة الكاملة أو تغيير أي شيء. لا شيء عنك أو عن شبكتك يغادر هذا الحاسوب إلا إذا أرسلته بنفسك.
 Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	الرئيسية للإجابة، والفحص لموقع، وحاسوبي لهذا الجهاز، وصندوق الأدوات لكل ما عدا ذلك.
 Where do you look for this PC's hardware - memory, disks, battery?	أين تبحث عن عتاد هذا الحاسوب - الذاكرة والأقراص والبطارية؟
 My PC, then Hardware & health	حاسوبي، ثم العتاد والصحة
@@ -6037,3 +6037,4 @@ At {0} the internet was slow or dropping ({1}).	عند {0} كان الإنترن
 No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	لا تسجيل عند {0} - لم يكن AdeeboMeter يعمل أو كان السجل متوقفًا. أقرب قراءة، {1}: {2}
 ({0} for the second time - the clocks went back) {1}	({0} للمرة الثانية - أُرجعت الساعة) {1}
 Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	الإعدادات في القائمة ⋯ أعلى اليمين: اللغة والمظهر والرفيق وأداة الزاوية وساعات الهدوء. الأداة لا تأخذ نقراتك أبدًا - لتحريكها أبقِ الفأرة عليها حتى يظهر الإطار المنقّط ثم اسحبها.
+Couldn't reach the rate service - it tries again soon	تعذر الوصول إلى خدمة أسعار الصرف - ستحاول مجددًا قريبًا

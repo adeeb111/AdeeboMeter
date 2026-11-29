@@ -197,11 +197,12 @@ namespace AdeeboMeter
                 Sports.WidgetTick(g => Wanted(g) || ((st == "sports" || mineSt == "sports" || tiles.Contains("team")) && Sports.Mine(g)));
             Weather.Hourly = st == "weather" || mineSt == "weather" || Cfg.WRainSoon || tiles.Contains("weather") || Slots.Any(z => PlanGet(z) == "weather");
         }
-        public static List<string> Syms() { return (Cfg.WSyms ?? "").Split(',').Select(z => z.Trim()).Where(z => z != "" && (z.StartsWith("FX:", StringComparison.Ordinal) ? MarketData.KnownFx(z.Substring(3)) : MarketData.ValidSym(z))).Distinct().Take(4).ToList(); }
+        // widget L-4: your own currency is no pair (USD/USD never has a rate) - dropped here and when typed, as MyFx() does
+        public static List<string> Syms() { string home = MyMarket.Home; return (Cfg.WSyms ?? "").Split(',').Select(z => z.Trim()).Where(z => z != "" && (z.StartsWith("FX:", StringComparison.Ordinal) ? MarketData.KnownFx(z.Substring(3)) && z.Substring(3) != home : MarketData.ValidSym(z))).Distinct().Take(4).ToList(); }
         public static string CleanSyms(string v)
         {
             var l = (v ?? "").Split(',').Select(z => z.Trim()).Select(z => z.StartsWith("fx:", StringComparison.OrdinalIgnoreCase) ? "FX:" + z.Substring(3).ToUpperInvariant() : z.ToUpperInvariant())
-                .Where(z => z != "" && (z.StartsWith("FX:", StringComparison.Ordinal) ? MarketData.KnownFx(z.Substring(3)) : MarketData.ValidSym(z))).Distinct().Take(4);
+                .Where(z => z != "" && (z.StartsWith("FX:", StringComparison.Ordinal) ? MarketData.KnownFx(z.Substring(3)) && z.Substring(3) != MyMarket.Home : MarketData.ValidSym(z))).Distinct().Take(4);
             return string.Join(",", l);
         }
         // ---------- My widget: up to six readings
@@ -378,12 +379,13 @@ namespace AdeeboMeter
             {
                 string code = sym.Substring(3); var ser = MarketData.FxIn(code);
                 var t = new Tile { Label = code + "/" + MyMarket.Home };
-                if (ser == null || ser.Count == 0) { t.Value = "-"; t.Sub = MarketData.FxSource(code) == "Bank of Canada" ? L.T("Bank of Canada, daily") : L.T(MarketData.FxSource(code)); return t; }
+                // widget L-6: the keyless source failing says so, as QuoteWhy() does for prices
+                if (ser == null || ser.Count == 0) { t.Value = "-"; t.Sub = MarketData.FxSource(code) == "Bank of Canada" ? L.T("Bank of Canada, daily") : !string.IsNullOrEmpty(MyMarket.ErNote) ? L.T("Couldn't reach the rate service - it tries again soon") : L.T(MarketData.FxSource(code)); return t; }
                 double pct = MarketData.ChangeOver(ser, TimeSpan.FromDays(1)); int dir = Dir(pct);
                 t.Value = ser.Last.ToString(ser.Last < 10 ? "0.0000" : "0.00", CultureInfo.CurrentCulture) + (double.IsNaN(pct) ? "" : "  " + Signed(pct) + " " + L.T("day"));   /* hunters12 data L2: which change it is */
                 t.Lv = dir == 0 ? 3 : dir > 0 ? 0 : 2; t.Tint = dir == 0 ? (Color?)null : dir > 0 ? Theme.LvText(0) : Theme.LvText(2);
-                if (graph) t.Series = ser.V.Skip(Math.Max(0, ser.Count - 30)).ToArray();
-                t.Sub = L.T(MarketData.FxSource(code)) + " · " + (ser.LastDay.Date == DateTime.Today ? L.T("today") : ser.LastDay.ToString((DateTime.Today - ser.LastDay.Date).TotalDays < 6 ? "ddd" : "d MMM", CultureInfo.CurrentCulture));
+                if (graph && ser.Count >= 2) t.Series = ser.V.Skip(Math.Max(0, ser.Count - 30)).ToArray();   /* widget L-5: one day's rate is no line - and one point would draw as a 0..1 bar */
+                t.Sub = L.T(MarketData.FxSource(code)) + " · " + (ser.LastDay.Date == DateTime.Today ? L.T("today") : ser.LastDay.ToString(AdeeboMeter.Draw.Loc((DateTime.Today - ser.LastDay.Date).TotalDays < 6 ? "ddd" : "d MMM"), CultureInfo.CurrentCulture));   /* widget L-9: the region's order */
                 return t;
             }
             MarketData.Quote q; List<double> h; lock (MarketData.k) { MarketData.Quotes.TryGetValue(sym, out q); MarketData.Hist.TryGetValue(sym, out h); h = h == null ? null : h.ToList(); }
@@ -401,7 +403,7 @@ namespace AdeeboMeter
         {
             var t = new Tile { Big = main };
             if (g.State == "soon" && g.StartUtc == DateTime.MinValue) { t.Label = g.Home + " " + L.T("vs") + " " + g.Away; t.Value = "-"; t.Sub = L.T("Start time not given yet"); return t; }
-            if (g.State == "soon") { t.Label = g.Home + " " + L.T("vs") + " " + g.Away; t.Value = g.StartUtc.ToLocalTime().ToString((g.StartUtc.ToLocalTime().Date == DateTime.Today ? "" : "ddd ") + (CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt")), CultureInfo.CurrentCulture); return t; }
+            if (g.State == "soon") { t.Label = g.Home + " " + L.T("vs") + " " + g.Away; t.Value = g.StartUtc.ToLocalTime().ToString((g.StartUtc.ToLocalTime().Date == DateTime.Today ? "" : AdeeboMeter.Draw.Loc("ddd") + " ") + (CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt")), CultureInfo.CurrentCulture); return t; }   /* widget L-9: the day as the region writes it */
             t.Label = g.Home + " " + g.HomeScore + " – " + g.AwayScore + " " + g.Away;
             t.Value = g.State == "live" ? L.T("Live") : g.State == "done" ? L.T("Final") : FullView.OffWord(g);
             t.Lv = g.State == "live" ? 2 : 3; t.Tint = g.State == "live" ? Theme.LvText(2) : (Color?)null;
@@ -468,7 +470,7 @@ namespace AdeeboMeter
         {
             DateTime last = DateTime.MaxValue; lock (MarketData.k) foreach (var sym in Corner.Syms()) { MarketData.Quote q; if (MarketData.Quotes.TryGetValue(sym, out q) && q.When < last) last = q.When; }
             if (last == DateTime.MaxValue || last.ToLocalTime().Date == DateTime.Today) return "";
-            var lt = last.ToLocalTime(); return " · " + lt.ToString((DateTime.Today - lt.Date).TotalDays < 6 ? "ddd" : "d MMM", CultureInfo.CurrentCulture);
+            var lt = last.ToLocalTime(); return " · " + lt.ToString(AdeeboMeter.Draw.Loc((DateTime.Today - lt.Date).TotalDays < 6 ? "ddd" : "d MMM"), CultureInfo.CurrentCulture);   /* widget L-9 */
         }
         // the gamer chip: "32 ms · Competitive", a spike held 5 s: "Spike 140 ms · Wi-Fi"
         public static string GamerChip()

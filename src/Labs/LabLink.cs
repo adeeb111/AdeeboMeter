@@ -37,7 +37,8 @@ namespace AdeeboMeter
 
         // Break it's faults - the page's ids; watching one to the end earns nlab.<id> once (read back from the lab's profile)
         public static readonly string[][] Faults = { new[] { "dns", "DNS times out" }, new[] { "loss", "Packet loss" }, new[] { "gateway", "Wrong gateway" },
-                                                     new[] { "mtu", "MTU black hole" }, new[] { "loop", "Routing loop" }, new[] { "wifi", "Busy Wi-Fi" } };
+                                                     new[] { "mtu", "MTU black hole" }, new[] { "loop", "Routing loop" }, new[] { "wifi", "Busy Wi-Fi" },
+                                                     new[] { "firewall", "Firewall rule" }, new[] { "duplex", "Duplex mismatch" } };   // lab ML-4: the D3 two - the lab's FAULTS has eight
         public static bool KnownFault(string key) { return key.StartsWith("nlab.", StringComparison.Ordinal) && Faults.Any(f => "nlab." + f[0] == key); }
 
         // the path from this PC to a server: router and internet from the monitor's own pings, the far end from its own check.
