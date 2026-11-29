@@ -5816,7 +5816,7 @@ does it answer?	উত্তর দিচ্ছে?
 does the internet answer?	ইন্টারনেট কি উত্তর দিচ্ছে?
 one line - where it breaks, in plain words	এক লাইন - কোথায় ভাঙছে, সহজ কথায়
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	কোণের উইজেটে মাউস একটু রাখুন - পাঁচটি ডটসহ কার্ড খুলবে।
-The corner widget stays faded until you rest the mouse on it, never takes your clicks, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	কোণের উইজেট মাউস না রাখা পর্যন্ত ঝাপসা থাকে, কখনও ক্লিক নেয় না, আর কোনো উইন্ডো কোণ ঢাকলে ছোট চিপে গুটিয়ে যায়। পুরো উইন্ডো খুলতে বা কিছু বদলাতে ট্রে আইকনে (ঘড়ির পাশে) ক্লিক করুন। আপনি নিজে না পাঠালে আপনার বা নেটওয়ার্কের কিছুই এই পিসি ছাড়ে না।
+The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	কোণের উইজেট মাউস না রাখা পর্যন্ত ঝাপসা থাকে, আপনার ক্লিক নিচের উইন্ডোতে যেতে দেয়, আর কোনো উইন্ডো কোণ ঢাকলে ছোট চিপে গুটিয়ে যায়। পুরো উইন্ডো খুলতে বা কিছু বদলাতে ট্রে আইকনে (ঘড়ির পাশে) ক্লিক করুন। আপনি নিজে না পাঠালে আপনার বা নেটওয়ার্কের কিছুই এই পিসি ছাড়ে না।
 Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	উত্তরের জন্য হোম, সাইটের জন্য চেক, এই কম্পিউটারের জন্য আমার পিসি, বাকি সবকিছুর জন্য টুলবক্স।
 Where do you look for this PC's hardware - memory, disks, battery?	এই পিসির হার্ডওয়্যার - মেমরি, ডিস্ক, ব্যাটারি - কোথায় দেখবেন?
 My PC, then Hardware & health	আমার পিসি, তারপর হার্ডওয়্যার ও স্বাস্থ্য
@@ -6009,3 +6009,4 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	�
 sizes and versions in order; lines around a match	সাইজ ও ভার্সন ক্রমানুসারে; মিলের আশেপাশের লাইন
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	ফাইল তুলনা, কলাম জোড়া, টেবিল, JSON; tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	ব্রেস, প্যাটার্ন ও =~ সহ [[ ]], here-document, alias
+Couldn't reach the rate service - it tries again soon	বিনিময় হারের সার্ভিসে পৌঁছানো যায়নি - শিগগির আবার চেষ্টা করবে

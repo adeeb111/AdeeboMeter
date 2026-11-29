@@ -113,7 +113,7 @@ namespace AdeeboMeter
                     try { File.WriteAllText(ErFile, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
                     Interlocked.Increment(ref MarketData.Ver);
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) ErNote = "Couldn't reach the rate service for the " + string.Join(", ", ExtraFx.Select(x => x[0]).Take(1)) + " just now."; Program.Log("er-api: " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) ErNote = "Couldn't reach the rate service just now.";   /* widget L-6: read by the widget's currency tile */ Program.Log("er-api: " + e.Message); }
                 finally { erBusy = false; MarketData.Done(done); }
             }) { IsBackground = true, Name = "markets-er" }.Start();
         }

@@ -502,7 +502,20 @@ namespace AdeeboMeter
                 if (d == DayOfWeek.Saturday) return false; if (d == DayOfWeek.Sunday) return t >= new TimeSpan(18, 0, 0); if (d == DayOfWeek.Friday) return t < new TimeSpan(17, 0, 0);
                 return t < new TimeSpan(17, 0, 0) || t >= new TimeSpan(18, 0, 0);
             }
-            string v = Venue(sym); var x = Exchanges.FirstOrDefault(e => e.Name == v); return x != null && State(x, utc) == "open";   // hunters14 CORE-L2: a lunch break is not open for fetching (the price can't change). Holidays are known for New York and Toronto only - elsewhere a holiday still counts as a trading day
+            string v = Venue(sym); var x = Exchanges.FirstOrDefault(e => e.Name == v); if (x == null || State(x, utc) != "open") return false;   // hunters14 CORE-L2: a lunch break is not open for fetching (the price can't change)
+            // widget ML-2: where today's holidays aren't known (Mumbai and Lagos always, a table past its end) the price says it
+            Quote q; DateTime at; lock (k) { Quotes.TryGetValue(sym, out q); fetchedAt.TryGetValue(sym, out at); }
+            return q == null || !QuietDay(x, utc, q.When, at);
+        }
+        // a day the exchange's calendar can't tell (MyMarket.Holiday: null) that is closed all the same: asked at least half an
+        // hour into today's session, the service still had nothing traded since the open - a holiday. Asked again only at the
+        // closed pace (Due: 12 h), so a holiday no longer spends the free calls every 15 minutes all session.
+        internal static bool QuietDay(Exchange x, DateTime utc, DateTime tradeUtc, DateTime fetchedUtc)
+        {
+            if (x.Name == "New York" || x.Name == "Toronto" || fetchedUtc == DateTime.MinValue || tradeUtc == DateTime.MinValue) return false;
+            var t = LocalTo(x, utc); if (t == DateTime.MinValue || MyMarket.Holiday(x.Name, t.Date) != null) return false;   // known: State already said
+            DateTime open = t.Date + x.Open, asked = LocalTo(x, fetchedUtc), traded = LocalTo(x, tradeUtc);
+            return asked >= open.AddMinutes(30) && asked.Date == t.Date && traded < open;
         }
         public static string Venue(string sym)
         {

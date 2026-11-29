@@ -5809,7 +5809,7 @@ does it answer?	它有回应吗？
 does the internet answer?	互联网有回应吗？
 one line - where it breaks, in plain words	一句话——哪里出了问题，说得明明白白
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	把鼠标在角落小部件上停一会儿——带五个圆点的卡片就会打开。
-The corner widget stays faded until you rest the mouse on it, never takes your clicks, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	角落小部件平时保持淡化，鼠标停在上面才会变亮；它从不接收你的点击，窗口挡住角落时会收成一个小圆片。点击托盘图标（时钟旁边）可打开完整窗口或更改设置。除非你自己发送，否则关于你和你网络的任何信息都不会离开这台电脑。
+The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	角落小部件平时保持淡化，鼠标停在上面才会变亮；你的点击会穿过它落到下面的窗口，窗口挡住角落时会收成一个小圆片。点击托盘图标（时钟旁边）可打开完整窗口或更改设置。除非你自己发送，否则关于你和你网络的任何信息都不会离开这台电脑。
 Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	要答案去首页，查网站去检查，看这台电脑去我的电脑，其他一切去工具箱。
 Where do you look for this PC's hardware - memory, disks, battery?	这台电脑的硬件——内存、硬盘、电池——在哪里看？
 My PC, then Hardware & health	我的电脑，然后是硬件与健康
@@ -6002,3 +6002,4 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	�
 sizes and versions in order; lines around a match	按大小和版本排序；匹配行前后的内容
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	比较文件、合并列、表格、JSON；tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	花括号展开、带模式和 =~ 的 [[ ]]、here-document、别名
+Couldn't reach the rate service - it tries again soon	无法连接汇率服务，稍后会重试

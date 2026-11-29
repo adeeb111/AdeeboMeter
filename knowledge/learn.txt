@@ -13,7 +13,7 @@ line: AdeeboMeter watches your connection from this PC to the internet and says,
 breaks: Green is fine, amber is worth a look, red is where the problem is. A grey dot hasn't been checked yet.
 ladder: This PC > Wi-Fi: is the signal good? | Wi-Fi > Router: does it answer? | Router > Provider: does the internet answer? | Provider > You: one line - where it breaks, in plain words
 try: Rest the mouse on the corner widget for a moment - its card opens with the five dots.
-more: The corner widget stays faded until you rest the mouse on it, never takes your clicks, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.
+more: The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.
 
 == use-around
 title: Getting around

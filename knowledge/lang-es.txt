@@ -5816,7 +5816,7 @@ does it answer?	¿responde?
 does the internet answer?	¿responde internet?
 one line - where it breaks, in plain words	una línea: dónde falla, en palabras sencillas
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	Deja el ratón un momento sobre el widget de la esquina: se abre su tarjeta con los cinco puntos.
-The corner widget stays faded until you rest the mouse on it, never takes your clicks, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	El widget de la esquina se queda atenuado hasta que dejas el ratón encima, nunca recibe tus clics y se pliega en una pequeña pastilla cuando una ventana tapa su esquina. Haz clic en el icono de la bandeja (junto al reloj) para abrir la ventana completa o cambiar algo. Nada sobre ti o tu red sale de este PC salvo que tú lo envíes.
+The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	El widget de la esquina se queda atenuado hasta que dejas el ratón encima, deja pasar tus clics a la ventana de debajo y se pliega en una pequeña pastilla cuando una ventana tapa su esquina. Haz clic en el icono de la bandeja (junto al reloj) para abrir la ventana completa o cambiar algo. Nada sobre ti o tu red sale de este PC salvo que tú lo envíes.
 Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	Inicio para la respuesta, Revisar para un sitio, Mi PC para este ordenador, la Caja de herramientas para todo lo demás.
 Where do you look for this PC's hardware - memory, disks, battery?	¿Dónde miras el hardware de este PC: memoria, discos, batería?
 My PC, then Hardware & health	Mi PC y luego Hardware y salud
@@ -6009,3 +6009,4 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	s
 sizes and versions in order; lines around a match	tamaños y versiones en orden; las líneas alrededor de una coincidencia
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	comparar archivos, unir columnas, tablas, JSON; tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	llaves, [[ ]] con patrones y =~, here-documents, alias
+Couldn't reach the rate service - it tries again soon	No se pudo contactar el servicio de tipos de cambio - lo intenta de nuevo pronto
