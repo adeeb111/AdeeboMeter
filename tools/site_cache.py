@@ -11,7 +11,7 @@ match = re.search(r'CORE = (\[.*?\]), EXTRA = (\[.*?\]);', source)
 if not match:
     raise SystemExit("sw.js: missing offline file lists")
 core, extra = (json.loads(group) for group in match.groups())
-extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html"))
+extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html", "get.html"))   # QA site ML-3: the download page too
 extra.append("/media/wifi-or-provider-poster.jpg")  # the small local poster, not the full MP4
 extra.extend(["/img/tile-isp.webp", "/img/tile-lab.webp"])  # the home page tiles' real pictures (28 Nov)
 extra.append("/blog-articles.css")

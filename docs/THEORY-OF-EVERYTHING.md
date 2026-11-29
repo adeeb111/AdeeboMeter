@@ -233,7 +233,7 @@ Drag through any day of history: the five dots at that minute, the numbers again
 The explanations (72 programs, 407 terms, 98 topics) are plain text in `knowledge/`, packed **gzip-compressed inside the exe** and unpacked only while the engineer view needs them. Every Learn topic is two lines, a picture (a step-by-step ladder) and one "if it goes wrong" line — from *the layers, in plain words* to *svchost*. **Inside Windows** shows who started whom, the boot chain, inside each svchost, and what starts with Windows.
 
 ### 5.17g The Toolbox (`FullView.Toolbox`, `PathTools`, `WhyFails`, `Toolkit`, `Protocols`, `RoutingTools`, `SysTools`, `WinEvidence`, `PcHealth`)
-232 tools an engineer reaches for, in six sections (Network · Devices · Traffic Lab · Engineer · Hardware nerds · Windows), by question or as one list, each with a made-up Example to look at first, each one a click and at most four boxes, each with a label that stays while you type and the time it takes. **Nothing runs until you press Run, and Stop always works.**
+242 tools an engineer reaches for, in six sections (Network · Devices · Traffic Lab · Engineer · Hardware nerds · Windows), by question or as one list, each with a made-up Example to look at first, each one a click and at most four boxes, each with a label that stays while you type and the time it takes. **Nothing runs until you press Run, and Stop always works.**
 - **Finding a tool:** six sections — **Network**, **Devices**, **Traffic Lab**, **Engineer**, **Hardware nerds** and **Windows** — each opening on a home page with a card per group and the tools you used last (this session only). **Quick buttons** on every Toolbox page go straight to SNMP, switch ports, MTR, port test, dig, HTTP & TLS, iperf3 and ping sweep. One search covers every section and ranks its results (*wifi* opens Wi-Fi roams, *nslookup* opens dig, *traceroute* opens MTR); the arrows, Enter, F1 (explains anything), Ctrl+C (copy the result) and Esc work from the keyboard. **SNMP is one tool with view buttons** (Overview · Interfaces · Traffic · CPU & memory · Neighbours · Sensors · Walk · MIBs, Ctrl+PageDown steps through them), and the device you typed carries across. The PC checks (memory, disk, crashes, leaks, battery…) moved to **Investigate › Health**, under *Look deeper*. They're grouped by the question you're asking:
   - **Path & routing:** MTU per hop (don't-fragment pings with rising TTL, a binary search per hop, *Next hop* searches only below the hop before; it names PPPoE, GRE, VPN and silent black holes), MTR (loss and delay per hop over minutes, with load sharing, reroutes, hidden tunnel hops and delay jumps flagged), the way back (reply-TTL per hop, Record Route, the command to run from the far end), which route Windows picks, your gateway (VRRP / HSRP / GLBP virtual address, takeovers on the timeline, a slow plug-in that points at spanning tree), IPv6 routers (rogue router advertisements), routing protocols on your segment (with Wireshark: OSPF, EIGRP, RIP, IS-IS, PIM, LDP, BFD, VRRP / HSRP, extra DHCP servers, spanning-tree changes, LLDP / CDP, DTP), who announces itself (mDNS, SSDP / UPnP, LLMNR, NetBIOS — and why LLMNR is a risk), IPv6 ping and trace with the path MTU Windows learned, IPv6 vs IPv4, overlapping networks, who carries my traffic (online lookups).
   - **Is it reachable?** port test (refused vs. silently dropped), TCP ping, HTTP and TLS inspector (every header, security headers explained, the whole chain with keys and signatures, revocation only when you press it), HTTP timing repeated (name · connect · lock · first byte · download), which proxy a URL uses, Teams UDP and NAT type, SSH banner, mail server (greeting, STARTTLS, certificate — never logs in), RADIUS Status-Server (the secret signs the request, is masked and never kept), TACACS+.
@@ -325,7 +325,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 
 ## 7. Security, in short
 
-- **No system shell, ever.** Tools are started by full System32 path with fixed arguments; user input is validated before it reaches anything. AdeeboShell (13.2) is AdeeboMeter's own interpreter: it never starts cmd, PowerShell or any other program (the one exception is File Explorer on AdeeboMeter's own folder, `open /data`), and it changes files only inside `/data`.
+- **No system shell, ever.** Tools are started by full System32 path with fixed arguments; user input is validated before it reaches anything. The Terminal (13.2) is AdeeboMeter's own interpreter: it never starts cmd, PowerShell or any other program (the one exception is File Explorer on AdeeboMeter's own folder, `open /data`), and it changes files only inside `/data`.
 - **Paths are fenced.** Capture files can only be written inside AdeeboMeter's own folder.
 - **No risky parsing.** No binary serializers, no XML parser (event data is read with simple patterns), no secrets in the code, no home-made crypto.
 - **TLS done right.** Only TLS 1.2/1.3; Windows validates certificates; nothing is sent over an untrusted connection.
@@ -374,10 +374,10 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 | `AdeeboMeter-crash.txt` | next to the exe | only after a crash; nothing is sent until you press *Send* in the report box (you see every line first) |
 | `fx.txt`, `bcpi.txt` | `%LOCALAPPDATA%\AdeeboMeter` | the last Bank of Canada rates and commodity index, so Trading opens without asking again |
 | `weather.txt` | `%LOCALAPPDATA%\AdeeboMeter` | only with weather on: the last day and the coming ones, about 2 KB - Remove deletes it |
-| `moments.txt`, `points.txt` | `%LOCALAPPDATA%\AdeeboMeter` | your best speed (for the "new record" moment) and your Adeebo Points |
-| `scripts\` | `%LOCALAPPDATA%\AdeeboMeter` (AdeeboShell's `/data/scripts`) | the ready-made scripts (written once - `.written` remembers them, so one you delete stays deleted) and your own |
-| `alltools.out.txt` | next to the exe | only after `alltools` in AdeeboShell: the whole transcript |
-| `AdeeboShell-session-<time>.txt` | Documents | only when you press *Save log* (or type `save`) in AdeeboShell; never over an earlier one |
+| `moments.txt`, `points.txt` | `%LOCALAPPDATA%\AdeeboMeter` | your best speed (for the "new record" moment) and your Points |
+| `scripts\` | `%LOCALAPPDATA%\AdeeboMeter` (the Terminal's `/data/scripts`) | the ready-made scripts (written once - `.written` remembers them, so one you delete stays deleted) and your own |
+| `alltools.out.txt` | next to the exe | only after `alltools` in the Terminal: the whole transcript |
+| `Terminal-session-<time>.txt` | Documents | only when you press *Save log* (or type `save`) in the Terminal; never over an earlier one |
 | `ISP-report-*.html/.csv`, `Letter-*.txt`, `Roast-*.png`, `Six-months-*.html` | `%LOCALAPPDATA%\AdeeboMeter` | only when you make that report |
 
 ---
@@ -479,7 +479,7 @@ from your faith, or *Common to all* when none is chosen.
 ```
    ┌ header: VIEW · 🌐 language · search · theme · phone · buddy · ⚙ · ⋯ ┐
    │ sidebar ── Home · Toolbox · Streaming · Sports · Markets · Gamer · History · Learn
-   │            MORE: Network story · Security · Check a destination · Calculators · AdeeboLab · AdeeboShell · Your phone
+   │            MORE: Network story · Security · Check a destination · Calculators · Network Lab · Terminal · Your phone
    │ footer  ── AdeeboMeter's own CPU and memory · or "⠹ waiting on …" (Busy)
    └ every page reachable by keyboard: Tab, arrows (SpatialMove / DB.Hop), Enter
 ```
@@ -490,9 +490,9 @@ Every text the app shows goes through `L.T("English")`. Each language is a plain
 table still needs and writes the `#coverage` line shown on the language card (it counts the screens' own text; Learn
 content reached through variables is not counted, and French still has some of it in English). Arabic text reads right
 to left; the window's layout itself is not mirrored. The switch happens at once; a restart finishes the screens that were already built.
-Engineering text that names commands and programs (AdeeboShell's hints, the "waiting on" note) stays English on purpose.
+Engineering text that names commands and programs (the Terminal's hints, the "waiting on" note) stays English on purpose.
 
-### 13.2 AdeeboShell (`FullView.Shell`, `FullView.ShellSys`, `ShellAwk`, `TermView`, `TermEditor`)
+### 13.2 Terminal, formerly AdeeboShell (`FullView.Shell`, `FullView.ShellSys`, `ShellAwk`, `TermView`, `TermEditor`)
 A Linux-style shell written inside AdeeboMeter - not a wrapper round cmd or PowerShell.
 
 ```
@@ -531,7 +531,7 @@ A Linux-style shell written inside AdeeboMeter - not a wrapper round cmd or Powe
 - **Scrollback.** 8,000 lines kept; a scroll bar; while you're scrolled up, new output, a shrinking live table or a
   resize keeps the same line in view (`anchorLine`), and the view only follows again when you type or scroll to the end.
 
-### 13.3 AdeeboLab (`docs/lab.html`, `LabLink`, `LabViews`, `BrowserStore`, `FullView.LabPage`)
+### 13.3 Network Lab, formerly AdeeboLab (`docs/lab.html`, `LabLink`, `LabViews`, `BrowserStore`, `FullView.LabPage`)
 The lab is one HTML page (`tools/lab/lab.src.html` + `glyphs.json`, built by `tools/lab/build.py` into `docs/lab.html`; the
 app ships the same file and the website serves it). `LabLink` opens it in its own Microsoft Edge window; `LabViews` hands
 over what AdeeboMeter measured (your LAN, your path, Wi-Fi around you, phone vs PC, VPN split) as a drawing.

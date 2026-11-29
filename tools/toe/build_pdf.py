@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]; DOCS = ROOT / "docs"
 VERSION = "1.1.6"
 html = (DOCS / "index.html").read_text(encoding="utf-8")
 html = re.sub(r"The Theory of Everything · version [0-9.]+", "The Theory of Everything · version " + VERSION, html)
-html = html.replace("100+ tools. Type what you need.", "232 tools. Type what you need.")
+html = html.replace("100+ tools. Type what you need.", "242 tools. Type what you need.")
 html = html.replace("<h3>No shell, ever</h3><p>Windows tools by full System32 path, fixed arguments, a timeout, inside a job object that dies with the app.</p>",
                     "<h3>No system shell, ever</h3><p>Windows tools by full System32 path, fixed arguments, a timeout, inside a job object that dies with the app. AdeeboShell is its own - it starts nothing.</p>")
 

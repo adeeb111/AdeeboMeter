@@ -280,17 +280,17 @@ self.addEventListener("fetch", e => {
   // a page that isn't kept says it's offline instead of showing a different page (AM-CG-334)
   if (r.mode === "navigate") {
     e.respondWith(caches.open(V).then(c => new Promise(done => {
-      const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);   // hunters15 LAB-ML2: a cache read that fails never leaves the page hanging
+      const t = setTimeout(() => { c.match(k).then(h => h && done(h), () => done(OFF())); }, 4000);   // hunters15 LAB-ML2 + QA site: a cache read that fails while the network hangs still ends the wait
       fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   // the page goes to the screen first, always; keeping a copy is a side job
         .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
-    })));
+    })).catch(() => fetch(r).catch(() => OFF())));   // no cache at all: the network, else the offline note
     return;
   }
   e.respondWith(caches.open(V).then(c => c.match(k).then(hit => {
-    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()); return res; });   // refresh what we keep, quietly
+    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()).catch(() => {}); return res; });   // refresh what we keep, quietly
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => Response.error());
-  })));
+  })).catch(() => fetch(r).catch(() => Response.error())));   // QA site: a cache that fails to open never fails the request
 });
 """ % (ver, json.dumps(['/' + x for x in core]), json.dumps(['/' + x for x in extra]))
 with open(os.path.join(root, 'docs/sw.js'), 'w', encoding='utf-8', newline='\n') as f: f.write(sw)
