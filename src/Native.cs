@@ -72,18 +72,23 @@ namespace AdeeboMeter
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         // a press or a wheel turn the unlocked widget caught, handed to the window under the pointer once the widget lets clicks
         // through again (posted to that window - never typed or clicked as new input). The button's release reaches it by itself.
-        public static void PassOn(int msg, int keys, int data)
+        // Returns the window it went to (zero: none), so a late release can follow the press there (widget L-2).
+        public static IntPtr PassOn(int msg, int keys, int data) { return PassOnTo(IntPtr.Zero, msg, keys, data); }
+        // to: the window that got the press - its release goes there too, wherever the pointer is now; zero: the window under it
+        public static IntPtr PassOnTo(IntPtr to, int msg, int keys, int data)
         {
             try
             {
-                var c = System.Windows.Forms.Cursor.Position; var p = new PTI { X = c.X, Y = c.Y }; IntPtr h = WindowFromPoint(p); if (h == IntPtr.Zero) return;
+                var c = System.Windows.Forms.Cursor.Position; var p = new PTI { X = c.X, Y = c.Y }; IntPtr h = to != IntPtr.Zero ? to : WindowFromPoint(p); if (h == IntPtr.Zero || !IsWindow(h)) return IntPtr.Zero;
                 bool wheel = msg == 0x020A || msg == 0x020E; if (!wheel) ScreenToClient(h, ref p);
                 var mk = System.Windows.Forms.Control.ModifierKeys; if ((mk & System.Windows.Forms.Keys.Control) != 0) keys |= 0x8; if ((mk & System.Windows.Forms.Keys.Shift) != 0) keys |= 0x4;   // Ctrl+wheel still zooms
                 long w = (wheel ? ((long)(short)data << 16) : ((long)(data & 0xFFFF) << 16)) | (uint)keys;
                 PostMessage(h, msg, new IntPtr(w), new IntPtr(((p.Y & 0xFFFF) << 16) | (p.X & 0xFFFF)));
+                return h;
             }
-            catch (EntryPointNotFoundException) { }
+            catch (EntryPointNotFoundException) { return IntPtr.Zero; }
         }
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SystemParametersInfo(uint action, uint param, out bool value, uint winIni);
         [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetDefaultDllDirectories(uint flags);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);

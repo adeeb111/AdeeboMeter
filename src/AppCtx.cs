@@ -89,11 +89,11 @@ namespace AdeeboMeter
             var miScreen = new ToolStripMenuItem(L.T("Widget on screen"));
             miScreen.DropDownOpening += delegate
             {
-                miScreen.DropDownItems.Clear(); int n = 0;
+                miScreen.DropDownItems.Clear(); int n = 0; var onScr = WidgetScreen();   // widget L-7: null with no screen at all
                 foreach (var sc2 in Screen.AllScreens)
                 {
                     n++; string dn = sc2.DeviceName;
-                    var it = new ToolStripMenuItem((sc2.Primary ? L.T("Main screen") : L.T("Screen ") + n) + "  (" + sc2.Bounds.Width + " x " + sc2.Bounds.Height + ")") { Checked = WidgetScreen().DeviceName == dn };
+                    var it = new ToolStripMenuItem((sc2.Primary ? L.T("Main screen") : L.T("Screen ") + n) + "  (" + sc2.Bounds.Width + " x " + sc2.Bounds.Height + ")") { Checked = onScr != null && onScr.DeviceName == dn };
                     it.Click += delegate { Cfg.WidgetScreen = Screen.AllScreens.Any(z => z.DeviceName == dn && z.Primary) ? "" : dn; SaveSettings(); drawnKey = ""; lastCover = DateTime.MinValue; };
                     miScreen.DropDownItems.Add(it);
                 }
@@ -131,7 +131,7 @@ namespace AdeeboMeter
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
             tray.Icon = Theme.MakeIcon(Math.Max(16, (int)(16 * sc)));
-            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu;
+            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = L.Reverse();
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
             tray.Visible = true;
             // Alerts: only when there's something to do; never at night (Settings) or while you present / play full screen.
@@ -180,9 +180,10 @@ namespace AdeeboMeter
                 {
                     bool mid = dragFrom != null; if (mid) CancelDrag(); Lock("button-" + e2.Button); widget.Capture = false;
                     Trace(mid ? "drag cancelled by " + e2.Button : "replay " + e2.Button);
-                    if (!mid) { var b = e2.Button; if (b == MouseButtons.Right) { Native.PassOn(0x0204, 0x0002, 0); UpLater(0x02, 0x0205, 0); } else if (b == MouseButtons.Middle) { Native.PassOn(0x0207, 0x0010, 0); UpLater(0x04, 0x0208, 0); } else if (b == MouseButtons.XButton1) { Native.PassOn(0x020B, 0x0020, 1); UpLater(0x05, 0x020C, 1); } else if (b == MouseButtons.XButton2) { Native.PassOn(0x020B, 0x0040, 2); UpLater(0x06, 0x020C, 2); } }
+                    if (!mid) { var b = e2.Button; if (b == MouseButtons.Right) UpLater(Native.PassOn(0x0204, 0x0002, 0), 0x02, 0x0205, 0); else if (b == MouseButtons.Middle) UpLater(Native.PassOn(0x0207, 0x0010, 0), 0x04, 0x0208, 0); else if (b == MouseButtons.XButton1) UpLater(Native.PassOn(0x020B, 0x0020, 1), 0x05, 0x020C, 1); else if (b == MouseButtons.XButton2) UpLater(Native.PassOn(0x020B, 0x0040, 2), 0x06, 0x020C, 2); }
                     return;
                 }
+                if (dragFrom != null && touchDrag) { Trace("mouse press ignored (touch drag)"); return; }   /* widget ML-1: a mouse press can't take over a finger's drag either */
                 Native.GetAsyncKeyState(0x01);   /* this press's "pressed since" is read here - a new one later means a new press (L-3) */
                 pressFg = Native.GetForegroundWindow();   // W-ML2: Alt+Tab between press and release means it wasn't a click
                 dragFrom = Cursor.Position; dragOrigin = widget.Placed.Location; dragging = false; dragGame = Corner.UseGamePos; moveTouched = Clock.Mono; touchDrag = false;
@@ -195,8 +196,8 @@ namespace AdeeboMeter
             widget.TouchDrag = p => { if (dragFrom == null || !touchDrag) return; int dx = p.X - dragFrom.Value.X, dy = p.Y - dragFrom.Value.Y; moveTouched = Clock.Mono; if (!dragging && Math.Abs(dx) + Math.Abs(dy) > 4 * Draw.Base) { dragging = true; if (detailWin.Placed.Width > 1) detailWin.Vanish(); } if (dragging) widget.MoveTo(dragOrigin.X + dx, dragOrigin.Y + dy); };
             widget.TouchUp = p => { if (!touchDrag) return; touchDrag = false; if (dragging) { dragFrom = null; SaveDrop(true); Lock("touch-drop"); } else { dragFrom = null; Lock("click"); Trace("open full (tap)"); OpenFull(); } };   // hunters14 CORE-ML2: a tap on the unlocked widget opens AdeeboMeter, like a click
             widget.MouseMove += (s2, e2) => WidgetDrag(); ResetWidget = ResetPos;
-            widget.MouseUp += (s2, e2) => WidgetDrop(true);
-            widget.MouseCaptureChanged += (s2, e2) => { if (dragFrom != null && Control.MouseButtons != MouseButtons.Left) WidgetDrop(false); };
+            widget.MouseUp += (s2, e2) => { if (!touchDrag) WidgetDrop(true); };   // ML-1: the finger's drag is the finger's to drop
+            widget.MouseCaptureChanged += (s2, e2) => { if (dragFrom != null && !touchDrag && Control.MouseButtons != MouseButtons.Left) WidgetDrop(false); };
 
             // Ctrl+Alt+A opens / closes the engineer view from anywhere
             try { hotkey = new HotKey(ToggleFull); if (!hotkey.Ok) Program.Log("Ctrl+Alt+A is taken by another app"); } catch (Exception e) { Program.Log("hotkey: " + e.Message); }
@@ -678,11 +679,20 @@ namespace AdeeboMeter
         void CancelDrag() { if (dragging) widget.MoveTo(dragOrigin.X, dragOrigin.Y); dragFrom = null; dragging = false; touchDrag = false; drawnKey = ""; }
         // test5: the app underneath got the right button's down but never its up (the real up still reached the widget), so a
         // context menu that opens on release never opened. The press is passed on at once; the release follows when that one
-        // button comes back up - only that button is read, every 15 ms, for at most 10 s
-        static void UpLater(int vk, int upMsg, int data)
+        // button comes back up - only that button is read, every 15 ms for 10 s, then every 250 ms for at most 10 minutes.
+        // to: the window that got the press - the release goes to it, never to whatever is under the cursor now (B2 L-2;
+        // widget L-2: a hold past 10 s still gets its release, so the app underneath doesn't think the button is held)
+        static void UpLater(IntPtr to, int vk, int upMsg, int data)
         {
+            if (to == IntPtr.Zero) return;   // the press went nowhere: no release to follow it
             var t = new System.Windows.Forms.Timer { Interval = 15 }; var sw = Stopwatch.StartNew();
-            t.Tick += (o, e) => { bool held = (Native.GetAsyncKeyState(vk) & 0x8000) != 0; if (held && sw.ElapsedMilliseconds < 10000) return; t.Stop(); t.Dispose(); if (held) { Trace("replay up given up (still held after 10 s)"); return; } /* B2 L-2: never an up sent to whatever is under the cursor now */ Native.PassOn(upMsg, 0, data); Trace("replay up " + upMsg.ToString("X", System.Globalization.CultureInfo.InvariantCulture)); };
+            t.Tick += (o, e) =>
+            {
+                bool held = (Native.GetAsyncKeyState(vk) & 0x8000) != 0;
+                if (held && sw.ElapsedMilliseconds < 600000) { if (t.Interval == 15 && sw.ElapsedMilliseconds >= 10000) t.Interval = 250; return; }
+                t.Stop(); t.Dispose(); if (held) { Trace("replay up given up (still held after 10 minutes)"); return; }
+                Native.PassOnTo(to, upMsg, 0, data); Trace("replay up " + upMsg.ToString("X", System.Globalization.CultureInfo.InvariantCulture));
+            };
             t.Start();
         }
         string hoverLine = ""; int hoverTipN;
@@ -766,11 +776,36 @@ namespace AdeeboMeter
                 }
             }
         }
+        // widget ML-3 / L-10: a language picked in the full view reaches the corner too - the widget draws its new words in
+        // fonts that have them (Barlow and Segoe UI have no Bengali or Chinese: boxes until a restart), and the tray menu's
+        // captions follow. The menu's words are turned back to English through the language they were made in.
+        ContextMenuStrip trayMenu; ToolStripMenuItem menuBold; string menuLang; Dictionary<string, string> menuBack;
+        void LanguageTick()
+        {
+            if (L.Code == menuLang || trayMenu == null) return;
+            menuLang = L.Code; Draw.UseLanguageFonts(); drawnKey = "";
+            var back = menuBack; menuBack = L.Reverse();
+            trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB;   // the menu's fonts too
+            RelabelItems(trayMenu.Items, back);
+        }
+        static void RelabelItems(ToolStripItemCollection items, Dictionary<string, string> back)
+        {
+            foreach (ToolStripItem it in items)
+            {
+                string en; if (!string.IsNullOrEmpty(it.Text)) it.Text = L.T(back.TryGetValue(it.Text, out en) ? en : it.Text);
+                var mi = it as ToolStripMenuItem; if (mi == null) continue;
+                if (mi.HasDropDownItems) mi.DropDown.Font = Draw.fBody;
+                if (!string.IsNullOrEmpty(mi.ShortcutKeyDisplayString) && back.TryGetValue(mi.ShortcutKeyDisplayString, out en)) mi.ShortcutKeyDisplayString = L.T(en);
+                else if (!string.IsNullOrEmpty(mi.ShortcutKeyDisplayString)) mi.ShortcutKeyDisplayString = L.T(mi.ShortcutKeyDisplayString);
+                RelabelItems(mi.DropDownItems, back);
+            }
+        }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); DpiTick();
+            StandbyTick(); TraceAsks(); RunnerTick(); DpiTick(); LanguageTick();
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
-            if (dragFrom != null && !touchDrag && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
+            // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
+            if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
             try
             {
                 uiTick++;
@@ -845,7 +880,7 @@ namespace AdeeboMeter
                 if (hovered && (!wasHovered || moveOn != hoverMoveOn))
                 {
                     hoverMoveOn = moveOn;
-                    if (!wasHovered) sinceLine = Corner.Since(M.Latest ?? new Snap());
+                    sinceLine = Corner.Since(M.Latest ?? new Snap());   // widget L-8: fresh on every re-pick, like the why line
                     string why = Corner.WhyLine();
                     hoverLine = moveOn ? moveLine : why != "" ? why : sinceLine != "" ? sinceLine : Cfg.WHint ? L.T(HoverTips[hoverTipN++ % HoverTips.Length]) : "";
                 }
