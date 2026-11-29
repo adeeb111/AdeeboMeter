@@ -105,6 +105,13 @@ namespace AdeeboMeter
             return f;
         }
 
+        // the strongest match; among equals the EARLIEST change - the newest one can't have started something that was already
+        // there. The Doctor's suspect uses this too, so the two pages never blame different changes (QA 29 Nov CORE-M1).
+        public static Finding Worst(IEnumerable<Finding> fs)
+        {
+            return fs.Where(f => f != null && (f.Lv == 1 || f.Lv == 2)).OrderByDescending(f => f.Lv).ThenByDescending(f => f.Stayed).ThenBy(f => f.C.T).FirstOrDefault();
+        }
+
         public static List<string[]> Run()
         {
             var rows = new List<string[]>();
@@ -120,8 +127,7 @@ namespace AdeeboMeter
             // one finding per day (several updates often land together)
             var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " and " + (gr.Count() - 3) + " more" : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
             var fs = byDay.Select(c => Compare(c, Day)).ToList();
-            // the strongest match; among equals the EARLIEST change - the newest one can't have started something that was already there
-            var worst = fs.Where(f => f.Lv == 1 || f.Lv == 2).OrderByDescending(f => f.Lv).ThenByDescending(f => f.Stayed).ThenBy(f => f.C.T).FirstOrDefault();
+            var worst = Worst(fs);
             int alsoStrong = worst != null && worst.Strong ? fs.Count(f => f.Strong && f != worst && Math.Abs((f.C.T.Date - worst.C.T.Date).TotalDays) <= 2) : 0;
             if (worst == null && fs.All(f => f.Lv == 3)) rows.Add(R(3, "Verdict", "not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install", "Come back in a few days.", "w"));   /* review 1.1.6 P3 #6 */
             else if (worst == null) rows.Add(R(0, "Verdict", "none of the " + byDay.Count + " install days changed your connection - ping and drops stayed the same before and after", "Compared with AdeeboMeter's History: three days before each install against three days after.", "w"));

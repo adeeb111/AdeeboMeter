@@ -26,6 +26,7 @@ namespace AdeeboMeter
             public Item Suspect; public string Why = "";
             public string WhyT; public int DataDays;   /* 28 Nov: Why with {0} in place of the day count - the page translates this one (Why stays English for reports) */
             public DateTime At = DateTime.Now; public int Snapshots;
+            public bool LogErr;   /* QA 29 Nov CORE-ML11: a Windows event log read failed, so the changes list may be short */
         }
 
         static string Dir { get { return Path.Combine(Program.DataDir, "doctor"); } }
@@ -68,8 +69,21 @@ namespace AdeeboMeter
                 add("Service", dn, start == 2 ? "automatic" : start == 3 ? "manual" : start == 4 ? "disabled" : "boot");
             });
             // scheduled tasks: the task folder lists the ones this user may read (no admin) - only names, never their contents
-            try { string tdir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\Tasks"); if (Directory.Exists(tdir)) foreach (var f in Directory.EnumerateFiles(tdir, "*", SearchOption.TopDirectoryOnly).Take(300)) add("Scheduled task", Path.GetFileName(f), "present"); }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            // - and the subfolders too, where nearly all of them live ("Microsoft\Windows\..."), one folder at a time so a folder
+            // this user can't read is skipped, not the rest (QA 29 Nov CORE-M2)
+            string tdir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\Tasks");
+            var tq = new Stack<string>(); tq.Push(tdir); int tasks = 0;
+            while (tq.Count > 0 && tasks < 5000)
+            {
+                string dir = tq.Pop();
+                try
+                {
+                    if (!Directory.Exists(dir)) continue;
+                    foreach (var f in Directory.EnumerateFiles(dir)) { if (++tasks > 5000) break; add("Scheduled task", f.Substring(tdir.Length).TrimStart('\\'), "present"); }
+                    foreach (var sub in Directory.EnumerateDirectories(dir)) tq.Push(sub);
+                }
+                catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)) throw; }
+            }
             l.Sort(StringComparer.OrdinalIgnoreCase);
             return l.Distinct().ToList();
         }
@@ -104,9 +118,17 @@ namespace AdeeboMeter
             var out1 = new List<string>(); if (a == null || b == null) return out1;
             Func<string, string> key = s => { int i = s.LastIndexOf(" | ", StringComparison.Ordinal); return i > 0 ? s.Substring(0, i) : s; };
             Func<string, string> val = s => { int i = s.LastIndexOf(" | ", StringComparison.Ordinal); return i > 0 ? s.Substring(i + 3) : ""; };
-            var ka = a.GroupBy(key).ToDictionary(g => g.Key, g => g.First()); var kb = b.GroupBy(key).ToDictionary(g => g.Key, g => g.First());
-            foreach (var kv in kb) { string old; if (!ka.TryGetValue(kv.Key, out old)) out1.Add("+ " + kv.Value); else if (val(old) != val(kv.Value)) out1.Add("~ " + kv.Key + " | " + val(old) + " -> " + val(kv.Value)); }
-            foreach (var kv in ka) if (!kb.ContainsKey(kv.Key)) out1.Add("- " + kv.Value);
+            // a key can carry several lines (an adapter with two routers): one value each way is a change, otherwise each line
+            // that came or went is listed (QA 29 Nov CORE-ML10 - only the first line used to be compared)
+            var ka = a.GroupBy(key).ToDictionary(g => g.Key, g => g.ToList()); var kb = b.GroupBy(key).ToDictionary(g => g.Key, g => g.ToList());
+            foreach (var kv in kb)
+            {
+                List<string> old; if (!ka.TryGetValue(kv.Key, out old)) { foreach (var s in kv.Value) out1.Add("+ " + s); continue; }
+                var gone = old.Where(s => !kv.Value.Contains(s)).ToList(); var came = kv.Value.Where(s => !old.Contains(s)).ToList();
+                if (gone.Count == 1 && came.Count == 1) out1.Add("~ " + kv.Key + " | " + val(gone[0]) + " -> " + val(came[0]));
+                else { foreach (var s in came) out1.Add("+ " + s); foreach (var s in gone) out1.Add("- " + s); }
+            }
+            foreach (var kv in ka) if (!kb.ContainsKey(kv.Key)) foreach (var s in kv.Value) out1.Add("- " + s);
             return out1.OrderBy(z => z.Substring(2), StringComparer.OrdinalIgnoreCase).ToList();
         }
         public static string Plain(string d)
@@ -124,17 +146,24 @@ namespace AdeeboMeter
             var r = new Result();
             for (int i = days - 1; i >= 0; i--) r.Days.Add(UpdateBreak.Day(DateTime.Today.AddDays(-i)));
             foreach (var c in UpdateBreak.Changes(days)) r.Changes.Add(new Item { T = c.T, Kind = c.Kind, What = c.What });
-            string err;
+            string err; bool logErr = UpdateBreak.LastErr != "";
             // restarts and crashes: 6005 the event log started (a boot), 6008 the shutdown before it wasn't clean, 41 power lost
             foreach (var e in EvLog.Recent("System", "EventID=6008 or EventID=41", days * 24, 40, out err)) r.Changes.Add(new Item { T = e.T, Kind = "crash", What = e.Id == 41 ? "the PC lost power or stopped responding" : "the PC didn't shut down cleanly" });
+            logErr |= !string.IsNullOrEmpty(err);
             int boots = 0; foreach (var e in EvLog.Recent("System", "EventID=6005", days * 24, 60, out err)) { boots++; if (boots <= 40) r.Changes.Add(new Item { T = e.T, Kind = "restart", What = "Windows started" }); }
+            logErr |= !string.IsNullOrEmpty(err);
             // hardware arriving or leaving (Kernel-PnP 410/430 configure, UserPnp 20003 driver for a new device)
             foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20003", days * 24, 40, out err)) r.Changes.Add(new Item { T = e.T, Kind = "hardware", What = "new device: " + Draw.Trunc(Regex.Replace(e.Text ?? "", @"\s+", " "), 90) });
+            logErr |= !string.IsNullOrEmpty(err); r.LogErr = logErr;
             // what the daily snapshots say changed, day to day
             var sd = SnapDays().Where(d => d >= DateTime.Today.AddDays(-days)).ToList(); r.Snapshots = sd.Count;
             for (int i = 1; i < sd.Count; i++)
             {
-                var diff = Diff(Load(sd[i - 1]), Load(sd[i]));
+                var prev = Load(sd[i - 1]); var diff = Diff(prev, Load(sd[i]));
+                // a snapshot from before the subfolders were listed (CORE-M2) has no "folder\task" lines: the day they first
+                // appear isn't a change on this PC
+                if (prev != null && !prev.Any(z => z.StartsWith("Scheduled task | ", StringComparison.Ordinal) && z.IndexOf('\\') >= 0))
+                    diff = diff.Where(z => !(z.StartsWith("+ Scheduled task | ", StringComparison.Ordinal) && z.IndexOf('\\') >= 0)).ToList();
                 foreach (var grp in diff.GroupBy(z => (z.Length > 2 ? z.Substring(2) : z).Split(new[] { " | " }, StringSplitOptions.None)[0]))
                 {
                     var list = grp.ToList(); string sec = grp.Key;
@@ -145,7 +174,8 @@ namespace AdeeboMeter
             // the suspect: a change after which things got worse, starting the day after (UpdateBreak's before/after rule). Restarts
             // are context, not suspects.
             foreach (var c in r.Changes.Where(z => z.Kind != "restart")) c.F = UpdateBreak.Compare(new UpdateBreak.Change { T = c.T, What = c.What, Kind = c.Kind }, UpdateBreak.Day);
-            r.Suspect = r.Changes.Where(c => c.F != null && c.F.Lv >= 1 && c.F.Step).OrderByDescending(c => c.F.Lv).ThenByDescending(c => c.F.Stayed).ThenByDescending(c => c.T).FirstOrDefault();
+            var worst = UpdateBreak.Worst(r.Changes.Where(c => c.F != null && c.F.Step).Select(c => c.F));   /* QA 29 Nov CORE-M1: the same pick as the Update Break tool - among equals the earliest */
+            r.Suspect = worst == null ? null : r.Changes.First(c => c.F == worst);
             int dataDays = r.Days.Count(d => !double.IsNaN(d.Ping)); r.DataDays = dataDays;
             const string fewDays = "Not enough history yet: {0} of the 4 days it needs. The Doctor compares a few days before and after a change.";
             if (Cfg.History && dataDays < 4) r.WhyT = fewDays;

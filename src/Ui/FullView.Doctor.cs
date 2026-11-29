@@ -14,7 +14,7 @@ namespace AdeeboMeter
     // two daily snapshots. The work runs off the window thread; the page draws what it has.
     sealed partial class FullView
     {
-        Panel doctorPage; DB doctorCanvas; Doctor.Result docRes; volatile bool docBusy; int docSince = 1; List<string> docDiff; string docDiffKey = "";
+        Panel doctorPage; DB doctorCanvas; Doctor.Result docRes; volatile bool docBusy; bool docFailed; int docSince = 1; List<string> docDiff; string docDiffKey = "";
         Panel BuildDoctorPage()
         {
             doctorPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
@@ -34,7 +34,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("doctor: " + e.Message); }
                 finally
                 {
-                    try { BeginInvoke((Action)delegate { docBusy = false; if (r != null) docRes = r; docDiffKey = ""; if (doctorCanvas != null && !doctorCanvas.IsDisposed) doctorCanvas.Invalidate(); }); }
+                    try { BeginInvoke((Action)delegate { docBusy = false; if (r != null) docRes = r; docFailed = r == null; docDiffKey = ""; if (doctorCanvas != null && !doctorCanvas.IsDisposed) doctorCanvas.Invalidate(); }); }
                     catch (InvalidOperationException) { docBusy = false; }
                 }
             }) { IsBackground = true, Name = "doctor" }.Start();
@@ -70,6 +70,13 @@ namespace AdeeboMeter
                 string intro = L.T("What changed on this PC (updates, drivers, apps, settings), next to how each day went. It names a suspect and shows why.");
                 float ih = Draw.Measure(intro, Draw.fBody, (int)w).Height; g.DrawString(intro, Draw.fBody, sub, new RectangleF(x, y, w, ih + 4)); y += ih + 16 * S;
                 var r = docRes;
+                if (r == null && docFailed && !docBusy)
+                {
+                    // the first look failed (QA 29 Nov CORE-ML2): say so, with a way to try again without leaving the page
+                    g.DrawString(L.T("Couldn't look through the changes this time."), Draw.fBody, muted, x, y);
+                    var rb = MkPill(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorShown(); });
+                    SetNeed(doctorCanvas, new Size(0, (int)(rb.Bottom + 30 * S))); return;
+                }
                 if (r == null) { g.DrawString(L.T(docBusy ? "Looking through two weeks of changes..." : "Opening..."), Draw.fBody, muted, x, y); SetNeed(doctorCanvas, new Size(0, (int)(y + 60 * S))); return; }
 
                 // ---- the suspect
@@ -130,7 +137,8 @@ namespace AdeeboMeter
                 // ---- the changes, newest first
                 {
                     g.DrawString(L.T("What changed"), Draw.fHead, ink, x, y); y += 30 * S;
-                    var list = r.Changes.Where(c => c.Kind != "restart").Take(40).ToList();
+                    var all = r.Changes.Where(c => c.Kind != "restart").ToList(); var list = all.Take(40).ToList();
+                    if (r.LogErr) { g.DrawString(L.T("Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += 38 * S; }   // QA 29 Nov CORE-ML11
                     if (list.Count == 0) { g.DrawString(L.T("No updates, drivers, hardware or settings changes in the last two weeks."), Draw.fBody, muted, x, y); y += 30 * S; }
                     using (var line = new Pen(Theme.Line2))
                         foreach (var c in list)
@@ -145,6 +153,7 @@ namespace AdeeboMeter
                             DateTime t = c.T; Act(doctorCanvas, new RectangleF(x, y, w, rh), delegate { DocOpenDay(t); }); Hint(doctorCanvas, new RectangleF(x, y, w, rh), "doctor.change");
                             y += rh; g.DrawLine(line, x, y, x + w, y);
                         }
+                    if (all.Count > list.Count) { g.DrawString(string.Format(L.T("...and {0} more"), all.Count - list.Count), Draw.fSmall, muted, x, y + 6 * S); y += 26 * S; }   // QA 29 Nov CORE-ML8
                     y += 22 * S;
                 }
 
