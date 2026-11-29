@@ -150,6 +150,8 @@ input.search:focus{box-shadow:0 0 0 1px var(--blue),0 0 0 4px color-mix(in srgb,
 [dir="rtl"] .tl{padding-left:0;padding-right:18px}[dir="rtl"] .tl:before{left:auto;right:5px}[dir="rtl"] .tl>div:before{left:auto;right:-17px}
 [dir="rtl"] .bars i:after{inset:0 0 0 auto}[dir="rtl"] .bars b{text-align:left}
 [dir="rtl"] .chev{display:inline-block;transform:scaleX(-1)}
+/* QA 1.1.7 phone L-10: the back arrows point back in Arabic too, and the companion's bubble points at its face */
+[dir="rtl"] .back svg{transform:scaleX(-1)}[dir="rtl"] .back{padding:0 0 0 6px}[dir="rtl"] .say2>span:last-child{border-radius:14px 14px 4px 14px}
 .pre{text-align:left;direction:ltr}
 /* review 24 Nov: the toggle keeps its look but takes a 44 px tall tap; the language picker shows its label at 320 px */
 .tog:before{content:"";position:absolute;inset:-6px -2px}
