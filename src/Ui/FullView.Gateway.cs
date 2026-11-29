@@ -195,7 +195,9 @@ namespace AdeeboMeter
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
             items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 75 ? 1 : 0 });
             var bar = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, bar, 12 * S, Theme.Soft);
-            LiveSpot(c, "now", bar);   // kept live on its own by NowTick, the page around it isn't redrawn
+            // kept live on its own by NowTick, the page around it isn't redrawn - and it draws itself (perf hunt M1: a narrow Invalidate
+            // still ran the whole page, Markets' fetches and Line Check included, whenever these numbers moved)
+            { bool paper = c == tradeCanvas; float lx = x, ly = y, lw = w; LiveSpot(c, "now", bar, paper ? Paper.Bg : c.BackColor, gg => { if (paper) SpotGround(gg, c); NowLine(gg, c, lx, ly, lw); }); }
             float cx = x + 12 * S;
             using (var mb = new SolidBrush(Theme.Sub)) { g.DrawString(Kit.Sent("NOW"), Draw.fTiny, mb, cx, y + 13 * S); cx += g.MeasureString(Kit.Sent("NOW"), Draw.fTiny).Width + 10 * S; }
             string hm = L.T("Home") + "  ›"; var hs = g.MeasureString(hm, Draw.fBodyB); var hr = new RectangleF(bar.Right - hs.Width - 16 * S, y, hs.Width + 8 * S, 40 * S);

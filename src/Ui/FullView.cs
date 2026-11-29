@@ -941,6 +941,9 @@ namespace AdeeboMeter
         {
             List<KeyValuePair<RectangleF, string>> h; if (hints.TryGetValue(c, out h)) h.Clear(); else hints[c] = new List<KeyValuePair<RectangleF, string>>();
             List<KeyValuePair<RectangleF, Action>> a; if (acts.TryGetValue(c, out a)) a.Clear(); else acts[c] = new List<KeyValuePair<RectangleF, Action>>();
+            // and its live spots: a paint that no longer draws one (Streaming showing a record, a card gone) must not leave its painter
+            // behind to draw the old card over the new page (perf hunt M1 - more spots paint themselves now)
+            if (!spotOnly) { Dictionary<string, RectangleF> ls; if (liveSpots.TryGetValue(c, out ls)) ls.Clear(); Dictionary<string, KeyValuePair<Color, Action<Graphics>>> lp; if (spotPainters.TryGetValue(c, out lp)) lp.Clear(); }
         }
         // Live spots (21 Nov, "narrow the redraw everywhere"): a painter marks where a live number is drawn; when only that
         // number changed, only that spot is redrawn instead of the whole page. Rects are stored like Act's (client coords at
@@ -963,6 +966,21 @@ namespace AdeeboMeter
             LiveSpot(c, id, r);
             Dictionary<string, KeyValuePair<Color, Action<Graphics>>> d; if (!spotPainters.TryGetValue(c, out d)) spotPainters[c] = d = new Dictionary<string, KeyValuePair<Color, Action<Graphics>>>(StringComparer.Ordinal);
             d[id] = new KeyValuePair<Color, Action<Graphics>>(bg, paint);
+        }
+        // a live card that paints itself (perf hunt M1, 29 Nov: Markets' broker card, Streaming's NOW STREAMING card, Gamer's cards
+        // and map): r is the card and its shadow, never the gap under it (RedrawSpots adds 3 px, and the next thing starts there).
+        // The painter draws the page's ground, then the card; one that came out another height (end) redraws the page instead.
+        void LiveCard(DB c, string id, RectangleF r, float end, Func<Graphics, float> paint)
+        {
+            bool paper = c == tradeCanvas;
+            LiveSpot(c, id, r, paper ? Paper.Bg : c.BackColor, gg => { if (paper) SpotGround(gg, c); if (Math.Abs(paint(gg) - end) > 0.5f) c.Invalidate(); });
+        }
+        // a spot's painter on a newspaper page (Markets): the paper under it first, as the page lays it - its fill, and on cream its
+        // dots, from the canvas's own corner
+        static void SpotGround(Graphics g, Control c)
+        {
+            var sp = ScrollOf(c); var st = g.Save(); g.TranslateTransform(-sp.X, -sp.Y);
+            Paper.Ground(g, new RectangleF(0, 0, c.ClientSize.Width, c.ClientSize.Height)); g.Restore(st);
         }
         // paint one spot now, double-buffered, straight onto the canvas; false: not possible now (the caller invalidates instead)
         bool PaintSpotNow(Control c, Rectangle area, Color bg, Action<Graphics> paint)

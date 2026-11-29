@@ -63,7 +63,7 @@ namespace AdeeboMeter
                     int tlv; Trading.Headline(out tlv); bool openNow = Trading.MarketOpen(Trading.EasternNow()) || Cfg.TradeCrypto;
                     if (!openNow || tlv == 0 || tlv == 2) y = PaintModeLine(g, !openNow ? "trade.closed" : tlv == 2 ? "trade.slow" : "trade.ok", null, tlv == 2, x, y, w);   // AM-CG-106: starting, stale or unknown says nothing, never "ok"
                 }
-                float by0 = y; y = PaintBrokerLive(g, x, y, w, true); LiveSpot(tradeCanvas, "tr.live", new RectangleF(x - 4 * S, by0, w + 8 * S, y - by0));   // a new broker sample redraws only this card (TradeTick)
+                float by0 = y; y = PaintBrokerLive(g, x, y, w, true); LiveCard(tradeCanvas, "tr.live", new RectangleF(x - 4 * S, by0, w + 8 * S, y - by0 - 14 * S), y, gg => PaintBrokerLive(gg, x, by0, w, true));   // a new broker sample redraws only this card (TradeTick); 22 px under it, its shadow takes 6
                 string hol = Markets.TodayNote(Trading.EasternNow());
                 if (hol != "") { var hr = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, hr, 12 * S, Theme.LvSoft(1)); using (var hb = new SolidBrush(Theme.LvText(1))) g.DrawString(hol, Draw.fBodyB, hb, hr.X + 14 * S, hr.Y + 8 * S); y = hr.Bottom + 14 * S; }
                 var past = WatchKit.Recent("trade").Take(10).ToList();

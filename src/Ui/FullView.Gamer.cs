@@ -136,11 +136,14 @@ namespace AdeeboMeter
 
                 // one card per monitored game, the one being played first
                 float liveY0 = y;
-                foreach (var gm in games.Where(z => mon.Contains(z.Id)).OrderBy(z => z.Id == playing ? 0 : 1))
-                    y = PaintGameCard(g, gm, gm.Id == playing, x, y, w);
+                var liveGames = games.Where(z => mon.Contains(z.Id)).OrderBy(z => z.Id == playing ? 0 : 1).ToList();
                 // the ping map: the game being played, else the first watched one
-                y = PaintPingMap(g, games.Where(z => mon.Contains(z.Id) && !z.Soon).OrderBy(z => z.Id == playing ? 0 : 1).FirstOrDefault(), x, y, w);
-                LiveSpot(gamerCanvas, "gm.live", new RectangleF(x - 4 * S, liveY0, w + 8 * S, y - liveY0));   // a new ping redraws only the cards and the map
+                var mapGame = liveGames.FirstOrDefault(z => !z.Soon);
+                Func<Graphics, float> paintLive = gg => { float ly = liveY0; foreach (var lg in liveGames) ly = PaintGameCard(gg, lg, lg.Id == playing, x, ly, w); return PaintPingMap(gg, mapGame, x, ly, w); };
+                y = paintLive(g);
+                // a new ping redraws only the cards and the map, and they draw themselves (perf hunt M1); the spot stops 6 px short of
+                // what's under them (a card leaves 14 under it, its shadow 6 of them; the map's note 16)
+                LiveCard(gamerCanvas, "gm.live", new RectangleF(x - 4 * S, liveY0, w + 8 * S, Math.Max(0, y - liveY0 - 6 * S)), y, paintLive);   // none watched: an empty spot, nothing to draw
 
                 // spikes and who caused them
                 List<Spike> sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Take(8).ToList();

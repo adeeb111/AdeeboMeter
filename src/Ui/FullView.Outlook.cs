@@ -30,16 +30,16 @@ namespace AdeeboMeter
             // 28 Nov (perf): the old key used the sample's object hash - new every second - so the whole page redrew every second.
             // Now the whole page when the minute or the slow data changes; otherwise only the two live cards (network, this PC)
             string k = DateTime.Now.Minute + "|" + System.Threading.Interlocked.Read(ref LineHours.Ver) + "|" + System.Threading.Interlocked.Read(ref Sports.Ver);
-            if (k != outlookKey || olLive.IsEmpty) { outlookKey = k; olLiveKey = ""; outlookCanvas.Invalidate(); return; }
+            if (k != outlookKey) { outlookKey = k; olLiveKey = ""; outlookCanvas.Invalidate(); return; }
             // 29 Nov: the two live cards only when a number on them changed - drawn every tick, they read 2.5 pages in 5 s idle
             // (the self-test's limit) on a quiet PC
             string lk; lock (M.L) { var h = M.NetPing.Values(30); lk = R0(M.GwPing.Avg(10)) + "|" + R0(M.NetPing.Avg(10)) + "|" + R0(M.Loss.Avg(20) * 1000) + "|" + R0(M.Cpu.Avg(10)) + "|" + R0(M.Mem.Last) + "|" + h.Length + "|" + (h.Length > 0 ? R0(h[h.Length - 1]) : ""); }
             lk += "|" + OlFree() + "|" + SystemInformation.PowerStatus.BatteryLifePercent.ToString(CultureInfo.InvariantCulture);
             if (lk == olLiveKey) return; olLiveKey = lk;
-            var lr = Rectangle.Round(olLive); lr.Inflate(2, 2); outlookCanvas.Invalidate(lr);
+            if (!RedrawSpots(outlookCanvas, "ol.live")) outlookCanvas.Invalidate();   // not painted yet: the page draws them
         }
         static string R0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
-        RectangleF olLive = RectangleF.Empty; string olLiveKey = "";   // the live cards on screen, from the last paint; what they showed
+        string olLiveKey = "";   // what the live cards showed
         void OlText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
         void OlTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
         RectangleF OlChip(Graphics g, string t, float right, float y, int lv)
@@ -87,29 +87,10 @@ namespace AdeeboMeter
                 foreach (var kv in new[] { new[] { L.T("Rain chance, next 24 h"), wet == null ? "-" : wet.Pop + "% " + L.T("around") + " " + wet.Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture) }, new[] { L.T("Humidity"), now.Hum < 0 ? "-" : now.Hum + "%" }, new[] { L.T("Wind"), double.IsNaN(now.Wind) ? "-" : now.Wind.ToString("0", CultureInfo.CurrentCulture) + " km/h" + (now.WindFrom >= 0 ? " " + L.T("from the") + " " + L.T(Compass(now.WindFrom)) : "") } })
                 { OlText(g, kv[0], Draw.fSmall, Theme.Muted, x + 20 * S, dy); OlTextR(g, kv[1], Draw.fBodyB, Theme.Ink, wr.Right - 20 * S, dy - 1 * S); dy += 26 * S; }
             }
-            // your network
-            var nr = new RectangleF(x + cw + 16 * S, y, cw, ch); Kit.Box(g, nr); float nx = nr.X;
-            double gw, net, loss; double[] hist; lock (M.L) { gw = M.GwPing.Avg(10); net = M.NetPing.Avg(10); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
-            int nlv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 60 ? 1 : 0;
-            OlText(g, L.T("Your network"), Draw.fName, Theme.Ink, nx + 20 * S, y + 16 * S); OlChip(g, nlv == 0 ? L.T("Steady") : nlv == 1 ? L.T("Busy") : nlv == 2 ? L.T("Unsteady") : L.T("Checking"), nr.Right - 20 * S, y + 16 * S, nlv);
-            float ny = y + 56 * S;
-            foreach (var kv in new[] { new[] { L.T("Router"), double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Internet"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Loss, recent"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" }, new[] { L.T("Drops this week"), LineHours.Drops7 < 0 ? (Cfg.History ? "..." : "-") : LineHours.Drops7 == 0 ? L.T("none") : LineHours.Drops7.ToString(CultureInfo.CurrentCulture) } })
-            { OlText(g, kv[0], Draw.fSmall, Theme.Muted, nx + 20 * S, ny); OlTextR(g, kv[1], Draw.fBodyB, Theme.Ink, nr.Right - 20 * S, ny - 1 * S); ny += 26 * S; }
-            Paper.Spark(g, new RectangleF(nx + 20 * S, ny + 6 * S, cw - 40 * S, 36 * S), hist, Theme.Blue, true);
-            // this PC
-            var cr = new RectangleF(x + 2 * (cw + 16 * S), y, cw, ch); Kit.Box(g, cr); float cx = cr.X;
-            { var u = RectangleF.Union(nr, cr); u.Offset(g.Transform.OffsetX, g.Transform.OffsetY); olLive = u; }   /* OutlookTick repaints only these */
-            double cpu, mem; lock (M.L) { cpu = M.Cpu.Avg(10); mem = M.Mem.Last; } var snap = M.Latest;
-            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 ? 1 : 0;
-            OlText(g, L.T("This PC"), Draw.fName, Theme.Ink, cx + 20 * S, y + 16 * S); OlChip(g, clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), cr.Right - 20 * S, y + 16 * S, clv);
-            float cy = y + 58 * S;
-            foreach (var bar in new[] { new object[] { "CPU", cpu }, new object[] { L.T("Memory"), mem } })
-            {
-                double v = (double)bar[1]; OlText(g, (string)bar[0], Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.CurrentCulture) + "%", Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S);
-                var tr = new RectangleF(cx + 20 * S, cy + 22 * S, cw - 40 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track); if (!double.IsNaN(v)) Theme.Fill(g, new RectangleF(tr.X, tr.Y, tr.Width * (float)Math.Min(1, v / 100), tr.Height), 3 * S, v > 85 ? Theme.Red : Theme.Blue); cy += 40 * S;
-            }
-            OlText(g, L.T("Disk"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, OlFree(), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); cy += 28 * S;
-            var pw = SystemInformation.PowerStatus; if (pw.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery && pw.BatteryLifePercent <= 1) { OlText(g, L.T("Battery"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, (pw.BatteryLifePercent * 100).ToString("0", CultureInfo.CurrentCulture) + "%" + (pw.PowerLineStatus == PowerLineStatus.Online ? ", " + L.T("plugged in") : ""), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); }
+            // your network | this PC: kept live on their own by OutlookTick (perf hunt M3: a spot that paints itself, not the whole
+            // Outlook for two cards) - only on the page itself; Home's copy is drawn with Home
+            int clv = PaintOlLive(g, x + cw + 16 * S, y, cw, ch);
+            if (oc == outlookCanvas) { float lx = x + cw + 16 * S, ly = y; LiveSpot(oc, "ol.live", new RectangleF(lx, ly, 2 * cw + 16 * S, ch), oc.BackColor, gg => PaintOlLive(gg, lx, ly, cw, ch)); }
             y += ch + 16 * S;
 
             // row 2: next 12 hours | three days
@@ -207,6 +188,33 @@ namespace AdeeboMeter
             }
             y = tr2.Bottom + 24 * S;
             return y;
+        }
+        // the Outlook's two live cards, your network then this PC, side by side from nx; returns this PC's level (the next-day rows use it)
+        int PaintOlLive(Graphics g, float nx, float y, float cw, float ch)
+        {
+            // your network
+            var nr = new RectangleF(nx, y, cw, ch); Kit.Box(g, nr);
+            double gw, net, loss; double[] hist; lock (M.L) { gw = M.GwPing.Avg(10); net = M.NetPing.Avg(10); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
+            int nlv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 60 ? 1 : 0;
+            OlText(g, L.T("Your network"), Draw.fName, Theme.Ink, nx + 20 * S, y + 16 * S); OlChip(g, nlv == 0 ? L.T("Steady") : nlv == 1 ? L.T("Busy") : nlv == 2 ? L.T("Unsteady") : L.T("Checking"), nr.Right - 20 * S, y + 16 * S, nlv);
+            float ny = y + 56 * S;
+            foreach (var kv in new[] { new[] { L.T("Router"), double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Internet"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Loss, recent"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" }, new[] { L.T("Drops this week"), LineHours.Drops7 < 0 ? (Cfg.History ? "..." : "-") : LineHours.Drops7 == 0 ? L.T("none") : LineHours.Drops7.ToString(CultureInfo.CurrentCulture) } })
+            { OlText(g, kv[0], Draw.fSmall, Theme.Muted, nx + 20 * S, ny); OlTextR(g, kv[1], Draw.fBodyB, Theme.Ink, nr.Right - 20 * S, ny - 1 * S); ny += 26 * S; }
+            Paper.Spark(g, new RectangleF(nx + 20 * S, ny + 6 * S, cw - 40 * S, 36 * S), hist, Theme.Blue, true);
+            // this PC
+            var cr = new RectangleF(nx + cw + 16 * S, y, cw, ch); Kit.Box(g, cr); float cx = cr.X;
+            double cpu, mem; lock (M.L) { cpu = M.Cpu.Avg(10); mem = M.Mem.Last; } var snap = M.Latest;
+            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 ? 1 : 0;
+            OlText(g, L.T("This PC"), Draw.fName, Theme.Ink, cx + 20 * S, y + 16 * S); OlChip(g, clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), cr.Right - 20 * S, y + 16 * S, clv);
+            float cy = y + 58 * S;
+            foreach (var bar in new[] { new object[] { "CPU", cpu }, new object[] { L.T("Memory"), mem } })
+            {
+                double v = (double)bar[1]; OlText(g, (string)bar[0], Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.CurrentCulture) + "%", Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S);
+                var tr = new RectangleF(cx + 20 * S, cy + 22 * S, cw - 40 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track); if (!double.IsNaN(v)) Theme.Fill(g, new RectangleF(tr.X, tr.Y, tr.Width * (float)Math.Min(1, v / 100), tr.Height), 3 * S, v > 85 ? Theme.Red : Theme.Blue); cy += 40 * S;
+            }
+            OlText(g, L.T("Disk"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, OlFree(), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); cy += 28 * S;
+            var pw = SystemInformation.PowerStatus; if (pw.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery && pw.BatteryLifePercent <= 1) { OlText(g, L.T("Battery"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, (pw.BatteryLifePercent * 100).ToString("0", CultureInfo.CurrentCulture) + "%" + (pw.PowerLineStatus == PowerLineStatus.Online ? ", " + L.T("plugged in") : ""), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); }
+            return clv;
         }
         // free space on the Windows drive (read at most once a minute)
         static string olFree = "-"; static DateTime olFreeAt = DateTime.MinValue;

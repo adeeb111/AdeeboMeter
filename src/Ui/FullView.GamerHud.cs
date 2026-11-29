@@ -84,7 +84,7 @@ namespace AdeeboMeter
                         g.DrawString(L.T(stats[i].Item1), Draw.fSmall, sub, new RectangleF(cx, y + 30 * S, sw - 10 * S, 20 * S), nw);
                         using (var vb = new SolidBrush(stats[i].Item3 == 1 || stats[i].Item3 == 2 ? Theme.LvText(stats[i].Item3) : Theme.Ink)) g.DrawString(stats[i].Item2, Draw.fTitle, vb, new RectangleF(cx, y + 50 * S, sw - 10 * S, 28 * S), nw);
                     }
-            LiveSpot(gamerCanvas, "gm.hud", r);
+            LiveSpot(gamerCanvas, "gm.hud", r, gamerCanvas.BackColor, gg => PaintGamerHud(gg, x, y, w));   // draws itself on the tick (perf hunt M1), not the whole page
             return y + h + 16 * S;
         }
     }
