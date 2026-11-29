@@ -274,7 +274,7 @@ textarea.in{resize:vertical;min-height:120px}
 <div id="web" hidden><div class="wbar"><button class="ibtn back" id="wback" aria-label="Atrás" data-i18n-label="Back"></button><img class="logo" src="/img/logo.svg" alt="" width="30" height="30" style="width:30px;height:30px"><b>AdeeboMeter</b><span id="wtitle" hidden></span><span class="phone-locale"><select data-language-picker aria-label="Idioma" hidden></select></span></div><div id="wload" class="mut" hidden style="padding:24px;text-align:center;color:var(--sub)"></div><iframe id="wframe" title="Página de AdeeboMeter" data-i18n-title="AdeeboMeter page"></iframe></div>
 <nav class="tabs"><div class="in" id="tabs"></div></nav>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/voice.js"></script><script src="/calc.js" defer></script><script src="/qr.js" defer></script>
+<script src="/voice.js" onerror="setTimeout(function () { var s = document.createElement('script'); s.src = '/voice.js?r=' + Date.now(); s.onload = function () { document.dispatchEvent(new Event('amvoiceready')); }; document.head.appendChild(s); }, 2000)"></script><script src="/calc.js" defer></script><script src="/qr.js" defer></script>
 <script>
 (function () {
   "use strict";
@@ -357,7 +357,22 @@ textarea.in{resize:vertical;min-height:120px}
     [/^(.+), here now$/, "{x}, here now", ["x"]], [/^(.+), away$/, "{x}, away", ["x"]], [/^Your router, (.+)$/, "Your router, {x}", ["x"]],
     [/^Link rate (.+) Mb\/s$/, "Link rate {v} Mb/s", ["v"]], [/^(.+) works; (.+) doesn't$/, "{a} works; {b} doesn't", ["a", "b"]],
     [/^(.+) is (\d+) ms quicker$/, "{a} is {n} ms quicker", ["a", "n"]], [/^Your PC asked this phone to run (.+)$/, "Your PC asked this phone to run {x}", ["x"]],
-    [/^(\d+) CHECKS$/, "{n} CHECKS", ["n"]], [/^🔒 encrypted · (.+) left$/, "🔒 encrypted · {t} left", ["t"]], [/^🔒 (.+) left$/, "🔒 {t} left", ["t"]]
+    [/^(\d+) CHECKS$/, "{n} CHECKS", ["n"]], [/^🔒 encrypted · (.+) left$/, "🔒 encrypted · {t} left", ["t"]], [/^🔒 (.+) left$/, "🔒 {t} left", ["t"]],
+    // QA 1.1.7 (phone ML-4, ML-7, ML-8, L-4): Activity today keeps its lines in English and they translate as they show
+    [/^🔒 (.+) left · screen stays on$/, "🔒 {t} left · screen stays on", ["t"]], [/^(\d+) h (\d+) min$/, "{h} h {m} min", ["h", "m"]], [/^Stop · (\d+) s left$/, "Stop · {n} s left", ["n"]],
+    [/^(\d+) ms, spread (\d+) ms$/, "{a} ms, spread {b} ms", ["a", "b"]], [/^(\d+) ms, spread (\d+) ms · Wi-Fi$/, "{a} ms, spread {b} ms · Wi-Fi", ["a", "b"]], [/^(\d+) ms, spread (\d+) ms · mobile data$/, "{a} ms, spread {b} ms · mobile data", ["a", "b"]],
+    [/^(.+): lowest delay (\d+) ms$/, "{g}: lowest delay {v} ms", ["g", "v"]], [/^(.+): lowest delay not measured$/, "{g}: lowest delay not measured", ["g"]], [/^(.+) · spread (\d+) ms$/, "{r} · spread {v} ms", ["r", "v"]],
+    [/^Streaming: (\d+) of (\d+) low, steady delay$/, "Streaming: {a} of {b} low, steady delay", ["a", "b"]], [/^Calls: (\d+) of (\d+) low, steady delay$/, "Calls: {a} of {b} low, steady delay", ["a", "b"]],
+    [/^(.+) was slower or jumpy$/, "{x} was slower or jumpy", ["x"]], [/^(.+) were slower or jumpy$/, "{x} were slower or jumpy", ["x"]], [/^Canada (.+) · US East (.+)$/, "Canada {a} · US East {b}", ["a", "b"]],
+    [/^(.+) is up from here$/, "{h} is up from here", ["h"]], [/^(.+) didn't answer from here$/, "{h} didn't answer from here", ["h"]], [/^(\d+) of (\d+) missed$/, "{a} of {b} missed", ["a", "b"]],
+    [/^Fastest DNS: (.+)$/, "Fastest DNS: {x}", ["x"]], [/^Nearest cloud region: (.+)$/, "Nearest cloud region: {x}", ["x"]],
+    [/^Watched (\d+) min: no dropouts$/, "Watched {m} min: no dropouts", ["m"]], [/^Watched (\d+) min: 1 dropout$/, "Watched {m} min: 1 dropout", ["m"]], [/^Watched (\d+) min: (\d+) dropouts$/, "Watched {m} min: {n} dropouts", ["m", "n"]],
+    [/^median (.+) · worst (.+)$/, "median {a} · worst {b}", ["a", "b"]], [/^Calls and games: (.+)$/, "Calls and games: {x}", ["x"]], [/^VPN leak check: (.+)$/, "VPN leak check: {x}", ["x"]], [/^Wi-Fi safety: (.+)$/, "Wi-Fi safety: {x}", ["x"]],
+    [/^Port (\d+) is open from the internet$/, "Port {n} is open from the internet", ["n"]], [/^Port (\d+) isn't reachable from the internet$/, "Port {n} isn't reachable from the internet", ["n"]],
+    [/^(.+): up from outside$/, "{h}: up from outside", ["h"]], [/^(.+): not reachable from outside$/, "{h}: not reachable from outside", ["h"]], [/^(.+): no answer from outside$/, "{h}: no answer from outside", ["h"]], [/^(.+): (.+) from outside$/, "{h}: {x} from outside", ["h", "x"]],
+    [/^(.+) is on 1 spam list$/, "{ip} is on 1 spam list", ["ip"]], [/^(.+) is on (\d+) spam lists$/, "{ip} is on {n} spam lists", ["ip", "n"]], [/^(.+) isn't on the (\d+) spam lists checked$/, "{ip} isn't on the {n} spam lists checked", ["ip", "n"]],
+    [/^Speed test: (.+) down, (.+) up$/, "Speed test: {a} down, {b} up", ["a", "b"]], [/^delay (\d+) ms$/, "delay {v} ms", ["v"]], [/^delay (\d+) ms · \+(\d+) ms when busy$/, "delay {v} ms · +{b} ms when busy", ["v", "b"]],
+    [/^(\d+) ms · (.+)$/, "{v} ms · {x}", ["v", "x"]]
   ];
   function trAny(key) {
     var t = tr(key); if (t !== key) return t;
@@ -504,11 +519,11 @@ textarea.in{resize:vertical;min-height:120px}
     var got = 0; peek.parts.forEach(function (x) { if (x) got++; });
     var a = '<div class="card"><h2>See a page on your PC</h2><div class="mini" style="grid-template-columns:repeat(3,1fr)">' + PEEKS.map(function (p) { return '<button class="' + (peek.pg === p[0] ? 'on' : '') + '" data-peek="' + p[0] + '"' + (peek.rid ? ' disabled' : '') + ' style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:16px">' + ic(PEEKI[p[0]] || "pc", 26) + '<span>' + p[1] + '</span></button>'; }).join("") + '</div>' +
       '<p style="color:var(--sub);font-size:13px;margin:10px 2px 0">A still picture, drawn out of sight on your PC - the window there doesn\'t move. Only AdeeboMeter, never the rest of your screen.</p></div>';
-    if (peek.rid) a += '<div class="card" style="display:flex;gap:10px;align-items:center"><span class="led warn"></span><div style="flex:1;font-weight:600">Drawing ' + esc((PEEKS.filter(function (p) { return p[0] === peek.pg; })[0] || [0, peek.pg])[1]) + ' on your PC' + (got ? ' · ' + got + ' pieces' : '...') + '</div></div>';
+    if (peek.rid) a += '<div class="card" style="display:flex;gap:10px;align-items:center"><span class="led warn"></span><div style="flex:1;font-weight:600">' + esc(trFormat(got ? "Drawing {p} on your PC · {n} pieces" : "Drawing {p} on your PC...", { p: tr((PEEKS.filter(function (p) { return p[0] === peek.pg; })[0] || [0, peek.pg])[1]), n: got })) + '</div></div>';   /* QA 1.1.7 phone ML-2 */
     if (peek.err) a += '<div class="card"><b>Couldn\'t show that page</b><p style="margin:6px 0 0;color:var(--sub)">' + esc(peek.err) + '</p></div>';
     if (peek.img) a += '<div class="card" style="padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px"><b>' + esc((PEEKS.filter(function (p) { return p[0] === peek.shown; })[0] || [0, ""])[1]) + '</b><span style="color:var(--sub);font-size:13px">' + new Date(peek.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + '</span></div>' +
       '<div class="peekbox' + (peek.big ? ' big' : '') + '" data-act="peekzoom"><img src="' + peek.img + '" alt="Your PC\'s AdeeboMeter ' + esc(peek.shown || "") + ' page"></div>' +
-      '<div class="btns" style="margin-top:10px"><button class="btn" data-peek="' + esc(peek.shown || peek.pg) + '"' + (peek.rid ? ' disabled' : '') + '>Refresh</button><button class="btn ghost" data-act="peekzoom">' + (peek.big ? 'Fit' : 'Zoom') + '</button></div></div>';
+      '<div class="btns" style="margin-top:10px"><button class="btn" data-peek="' + esc(peek.shown || peek.pg) + '"' + (peek.rid ? ' disabled' : '') + '>Refresh</button><button class="btn ghost" data-act="peekzoom">' + esc(tr(peek.big ? "Fit" : "Zoom")) + '</button></div></div>';
     return a;
   }
   var sq = Promise.resolve();
@@ -682,7 +697,7 @@ textarea.in{resize:vertical;min-height:120px}
         var rm = b64u(await hmac(P, te.encode("room|" + list[i][0] + "|" + list[i][1]))).slice(0, 22);
         if (await start(rm, P, true)) { reconnecting = false; draw(); return; }
       }
-      phase = "ended"; why = "Your PC didn't answer - it may be off or asleep, or AdeeboMeter isn't running there." + (Math.abs(off) > 120 ? " Also, this phone's clock is " + Math.round(Math.abs(off) / 60) + " minutes off - set it to automatic." : " If it's on, check that the PC's clock is set automatically.");
+      phase = "ended"; why = tr("Your PC didn't answer - it may be off or asleep, or AdeeboMeter isn't running there.") + " " + (Math.abs(off) > 120 ? trFormat("Also, this phone's clock is {n} minutes off - set it to automatic.", { n: Math.round(Math.abs(off) / 60) }) : tr("If it's on, check that the PC's clock is set automatically."));   /* QA 1.1.7 phone L-5: each sentence translates on its own */
     } catch (e) { phase = phase === "live" ? phase : "ended"; why = "Face ID / fingerprint was cancelled."; }
     reconnecting = false; draw();
   }
@@ -777,8 +792,8 @@ textarea.in{resize:vertical;min-height:120px}
   }
   function reportText() {
     var L = [], r = report; L.push(trFormat("AdeeboMeter report - {date}", {date:new Date(r.at).toLocaleString(document.documentElement.lang || undefined)}));
-    if (r.pc) { L.push("", "YOUR PC (" + (r.pc.title || "Full checkup") + ")"); (r.pc.rows || []).forEach(function (o) { if (+o[0] === -1) L.push("", String(o[1]).toUpperCase()); else if (o[1] || o[2]) L.push((+o[0] === 2 ? "✖ " : +o[0] === 1 ? "▲ " : +o[0] === 0 ? "✓ " : "· ") + o[1] + ": " + o[2] + (o[3] ? " - " + o[3] : "")); }); }
-    if (r.phone) { L.push("", "THIS PHONE"); phoneRows(r.phone).forEach(function (o) { L.push((+o[0] === 2 ? "✖ " : +o[0] === 1 ? "▲ " : +o[0] === 0 ? "✓ " : "· ") + o[1] + ": " + o[2] + (o[3] ? " - " + o[3] : "")); }); }
+    if (r.pc) { L.push("", tr("YOUR PC") + " (" + tr(r.pc.title || "Full checkup") + ")"); (r.pc.rows || []).forEach(function (o) { if (+o[0] === -1) L.push("", String(o[1]).toUpperCase()); else if (o[1] || o[2]) L.push((+o[0] === 2 ? "✖ " : +o[0] === 1 ? "▲ " : +o[0] === 0 ? "✓ " : "· ") + o[1] + ": " + o[2] + (o[3] ? " - " + o[3] : "")); }); }
+    if (r.phone) { L.push("", tr("THIS PHONE")); phoneRows(r.phone, true).forEach(function (o) { L.push((+o[0] === 2 ? "✖ " : +o[0] === 1 ? "▲ " : +o[0] === 0 ? "✓ " : "· ") + o[1] + ": " + o[2] + (o[3] ? " - " + o[3] : "")); }); }
     L.push("", tr("Made with AdeeboMeter - adeebometer.com"));
     return L.join("\n").replace(/\b(\d{1,3}\.){3}\d{1,3}\b/g, function (ip) { return /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(ip) ? ip : ip.replace(/\.\d+\.\d+$/, ".x.x"); })
       .replace(/(^|[^0-9a-z:])((?:[0-9a-f]{1,4}:){2,7}(?::?[0-9a-f]{1,4})*|(?:[0-9a-f]{1,4}:){1,7}:|::(?:[0-9a-f]{1,4}:?){1,7})(%\w+)?(?![0-9a-z:])/gi, function (m, pre, ip) { var n = ip.split(":").length - 1, v6 = (ip.indexOf("::") >= 0 && /[0-9a-f]{3,4}|::[0-9a-f]/i.test(ip)) || (n >= 5 && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(ip)); return !v6 || /^(fe80|fc|fd|::1$)/i.test(ip) ? m : pre + ip.split(":").slice(0, 2).join(":") + ":x:x::"; });   // public addresses masked, IPv4 and IPv6 (AM-CG-338)
@@ -813,9 +828,9 @@ textarea.in{resize:vertical;min-height:120px}
   function tile(go, icn, col, t, s, href) { return '<button class="tile" ' + (href ? 'data-web="' + href + '" data-title="' + t + '"' : 'data-go="' + go + '"') + '><span class="ic ' + col + '">' + ic(icn, 30) + '</span><b dir="auto">' + esc(tr(t)) + '</b><span dir="auto">' + esc(tr(s)) + '</span></button>'; }
   // Learn, Games, Live and Lock files open inside the app (the PC stays connected; Back returns here)
   var webHome = "", webFrom = "more";
-  function openWeb(url, title) { if (S.tab !== "web") webFrom = S.tab; webHome = url; $("wtitle").textContent = tr(title); var f = $("wframe"); if (f.getAttribute("src") !== url) { var wl = $("wload"); wl.textContent = tr(/learn/.test(url) ? "Loading lessons…" : /live/.test(url) ? "Loading live data…" : "Loading…"); wl.hidden = false; wl.onclick = null; f.setAttribute("src", url); clearTimeout(openWeb.t); openWeb.t = setTimeout(function () { if (wl.hidden) return; wl.textContent = tr("Still loading - check your connection, then tap here to try again."); wl.onclick = function () { wl.textContent = tr("Loading…"); f.setAttribute("src", "about:blank"); setTimeout(function () { f.setAttribute("src", url); }, 50); }; }, 12000); } S.tab = "web"; draw(); }   // hunters14 PHONE-L2: a hung page says so after 12 s, and a tap tries again
+  function openWeb(url, title) { if (S.tab !== "web") webFrom = S.tab; webHome = url; $("wtitle").textContent = tr(title); var f = $("wframe"); if (f.getAttribute("src") !== url) { var wl = $("wload"); wl.textContent = tr(/learn/.test(url) ? "Loading lessons…" : /live/.test(url) ? "Loading live data…" : "Loading…"); wl.hidden = false; wl.onclick = null; f.setAttribute("src", url); var arm = function () { clearTimeout(openWeb.t); openWeb.t = setTimeout(function () { if (wl.hidden) return; wl.textContent = tr("Still loading - check your connection, then tap here to try again."); wl.onclick = function () { wl.onclick = null; wl.textContent = tr("Loading…"); f.setAttribute("src", "about:blank"); setTimeout(function () { f.setAttribute("src", url); }, 50); arm(); }; }, 12000); }; arm(); }   /* DAY1-L8: every retry re-arms the 12 s notice */ S.tab = "web"; draw(); }   // hunters14 PHONE-L2: a hung page says so after 12 s, and a tap tries again
   function webBack() { var f = $("wframe"), p = ""; try { p = f.contentWindow.location.pathname; } catch (e) {} if (/^\/learn\/(?!index\.html$).+/.test(p)) { f.setAttribute("src", "/learn/"); return; } S.tab = webFrom === "web" ? "more" : webFrom; draw(); }
-  function rowBtn(attr, icn, col, t, s, right) { return '<button class="row" ' + attr + '>' + (icn ? '<span class="ic ' + col + '">' + ic(icn, 22) + '</span>' : '') + '<div class="tx"><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</div>' + (right == null ? '<span class="chev">' + ic("chev", 20) + '</span>' : right) + '</button>'; }
+  function rowBtn(attr, icn, col, t, s, right) { return '<button class="row" ' + attr + '>' + (icn ? '<span class="ic ' + col + '">' + ic(icn, 22) + '</span>' : '') + '<span class="tx"><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + (right == null ? '<span class="chev">' + ic("chev", 20) + '</span>' : right) + '</button>'; }
   function needPc(what) { return '<div class="card empty">' + ic("pc", 52) + '<b>' + esc(tr(phase === "ended" ? "Your PC isn't connected" : "Connect your PC")) + '</b><p>' + esc(tr(what)) + '</p><button class="btn" data-go="pair"><span data-i18n="How to connect">How to connect</span></button></div>'; }
 
   $("wback").innerHTML = ic("back", 26); $("wback").onclick = webBack;
@@ -981,7 +996,7 @@ textarea.in{resize:vertical;min-height:120px}
   function actList(n) {
     var L = DAY.d === today() ? DAY.act : [];
     if (!L.length) return n ? '' : '<div class="card empty"><b><span data-i18n="Nothing yet today">' + esc(tr("Nothing yet today")) + '</span></b><p><span data-i18n="Checks you run show here until midnight - on this phone only.">' + esc(tr("Checks you run show here until midnight - on this phone only.")) + '</span></p></div>';
-    return (n ? '<div class="hrow"><b>' + esc(tr("Activity today")) + '</b>' + (L.length > n ? '<button class="lnk" data-go="activity"><span data-i18n="See all">See all</span></button>' : '') + '</div>' : '') + '<div class="card list">' + L.slice(0, n || 30).map(function (x) { return '<button class="row" data-view="' + x.v + '"><span class="vdot sm ' + (x.l === 0 ? "ok" : x.l === 1 ? "warn" : x.l === 2 ? "bad" : "off") + '">' + ic(x.l === 0 ? "check" : x.l === 3 ? "clock" : "bang", 14) + '</span><div class="tx"><b>' + esc(x.h) + '</b><span>' + esc(x.s) + '</span></div><span style="color:var(--sub);font-size:13px">' + hm(x.t) + '</span></button>'; }).join("") + '</div>';
+    return (n ? '<div class="hrow"><b>' + esc(tr("Activity today")) + '</b>' + (L.length > n ? '<button class="lnk" data-go="activity"><span data-i18n="See all">See all</span></button>' : '') + '</div>' : '') + '<div class="card list">' + L.slice(0, n || 30).map(function (x) { return '<button class="row" data-view="' + x.v + '"><span class="vdot sm ' + (x.l === 0 ? "ok" : x.l === 1 ? "warn" : x.l === 2 ? "bad" : "off") + '">' + ic(x.l === 0 ? "check" : x.l === 3 ? "clock" : "bang", 14) + '</span><span class="tx"><b>' + esc(x.h) + '</b><span>' + esc(x.s) + '</span></span><span style="color:var(--sub);font-size:13px">' + hm(x.t) + '</span></button>'; }).join("") + '</div>';
   }
 
   // ---- the sheets: View, Companion, and Edit for games, services and call apps
@@ -1101,7 +1116,7 @@ textarea.in{resize:vertical;min-height:120px}
     a += '<div class="pcart"><svg viewBox="0 0 120 90" width="140" aria-hidden="true"><rect x="10" y="6" width="100" height="62" rx="7" fill="#0E2147" stroke="#CFE0FF" stroke-width="4"/><rect x="18" y="14" width="84" height="46" rx="3" fill="' + (on ? "#1F6FEB" : "#3A4A66") + '"/><path d="M18 50 Q50 30 102 40 L102 60 L18 60z" fill="#3B8BFF" opacity="' + (on ? ".6" : ".15") + '"/><rect x="46" y="70" width="28" height="8" fill="#CFE0FF"/><rect x="34" y="78" width="52" height="5" rx="2.5" fill="#CFE0FF"/></svg></div>';
     a += '<div class="acts"><button class="act main" data-act="checkup"' + (phase !== "live" || busy ? " disabled" : "") + '><i>' + ic("play", 24) + '</i>' + (busy ? "Running" : "Checkup") + '</button><button class="act" data-act="stop"' + (busy ? "" : " disabled") + '><i>' + ic("stop", 20) + '</i>Stop</button><button class="act" data-act="report"><i>' + ic("report", 22) + '</i>Report</button></div>';
     if (phase === "live") a += '<button class="btn ghost" data-act="bye" style="margin:0 0 14px">' + ic("stop", 18) + ' End session</button>';
-    if (busy) a += '<div class="card" style="display:flex;gap:10px;align-items:center"><span class="led warn"></span><div style="flex:1;font-weight:600">' + esc(V("busy", busy) || "Running " + busy + " on your PC...") + '</div></div>';
+    if (busy) a += '<div class="card" style="display:flex;gap:10px;align-items:center"><span class="led warn"></span><div style="flex:1;font-weight:600">' + esc(V("busy", busy) || trFormat("Running {x} on your PC...", { x: tr(busy) })) + '</div></div>';
     a += '<div class="seg">' + [["overview", "Overview"], ["checks", "Checks"], ["results", "Results" + (results.length ? " · " + results.length : "")], ["files", "Files"], ["peek", "Screen"]].map(function (k) { return '<button data-pct="' + k[0] + '" class="' + (t === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join("") + '</div>';
     if (t === "overview") {
       a += (wide() ? '<div class="two"><div>' : '') + '<div class="card"><h2 style="margin-bottom:12px"><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)">' + ic("pc", 20) + ' PC status</span><span class="badge' + (on ? '' : ' warn') + '">' + (on ? 'Online' : ago(age()) + ' ago') + '</span></h2>' +
@@ -1112,7 +1127,7 @@ textarea.in{resize:vertical;min-height:120px}
         area(hP, "var(--cyan)") + '</div>' + wifiCard(L);
       if (L.game) a += '<div class="card"><h2 style="margin:0 0 6px">' + ic("game", 18) + ' ' + esc(L.game.name) + '</h2><div style="font-size:15px">' + esc(L.game.srv) + ' · <b>' + (L.game.now != null ? Math.round(L.game.now) + " ms" : "–") + '</b> · ' + esc(L.game.grade) + '</div>' + area(L.game.hist || [], "var(--green)") + '</div>';
       if (L.stream && L.stream.on === "1") a += '<div class="card"><h2 style="margin:0 0 6px">📺 ' + esc(L.stream.what) + '</h2><div style="color:var(--sub)">' + (L.stream.dips ? L.stream.dips + " drops" + (L.stream.last ? " · last " + esc(L.stream.last) : "") : "Smooth so far") + '</div></div>';
-      a += (wide() ? '</div><div>' : '') + '<div class="card list">' + rowBtn('data-pct="checks"', "search", "c-blue bg-blue", "Run a check on your PC", "Ping, trace, ports, DNS, devices…") + rowBtn('data-pct="results"', "list", "c-blue bg-blue", "Results", results.length ? results.length + " this session, problems first" : "Your checks will show here") + rowBtn('data-pct="files"', "send", "c-blue bg-blue", "Files, text and clipboard", "Phone ⇄ PC, encrypted") + rowBtn('data-act="widget"', "chart", "c-blue bg-blue", "Widget mode", "Stand the phone by your screen") + '</div>' + (L.trade ? '<div class="card"><h2 style="margin:0 0 6px">' + ic("chart", 18) + ' ' + esc(L.trade.venue) + ' · ' + (L.trade.open === "1" ? "open" : "closed") + '</h2><div style="color:var(--sub)">' + esc(L.trade.head || "") + '</div></div>' : '') + (wide() ? '</div></div>' : '');
+      a += (wide() ? '</div><div>' : '') + '<div class="card list">' + rowBtn('data-pct="checks"', "search", "c-blue bg-blue", "Run a check on your PC", "Ping, trace, ports, DNS, devices…") + rowBtn('data-pct="results"', "list", "c-blue bg-blue", "Results", results.length ? results.length + " this session, problems first" : "Your checks will show here") + rowBtn('data-pct="files"', "send", "c-blue bg-blue", "Files, text and clipboard", "Phone ⇄ PC, encrypted") + rowBtn('data-act="widget"', "chart", "c-blue bg-blue", "Widget mode", "Stand the phone by your screen") + '</div>' + (L.trade ? '<div class="card"><h2 style="margin:0 0 6px">' + ic("chart", 18) + ' ' + esc(tr(L.trade.venue)) + ' · ' + esc(tr(L.trade.open === "1" ? "open" : "closed")) + '</h2><div style="color:var(--sub)">' + esc(L.trade.head || "") + '</div></div>' : '') + (wide() ? '</div></div>' : '');
     } else if (t === "checks") a += checksHtml();
     else if (t === "results") a += results.length ? results.map(resultCard).join("") : '<div class="card empty">' + ic("list", 44) + '<b>No results yet</b><p>Run a check and its answer shows here, problems first.</p><button class="btn" data-pct="checks">Run a check</button></div>';
     else if (t === "peek") a += peekHtml();
@@ -1149,7 +1164,7 @@ textarea.in{resize:vertical;min-height:120px}
     var a = '<div class="wgw"><div class="wgh">' + faceHtml(stale ? "speechless" : lv === 2 ? "sad" : lv === 1 ? "worried" : "happy") + '<b>' + (stale ? "NOT LIVE · no reading for " + ago(age()) : esc(L.head || L.chip || "Waiting for your PC...")) + '</b><button class="btn ghost" data-act="unwidget" style="width:auto;min-height:44px;padding:8px 14px">Done</button></div><div class="wgm">';
     a += '<div class="wgc"><div class="k">↓ Download</div><div class="v">' + bigv(L.down, "Mb/s") + '</div>' + area(hD, "var(--blue)") + '</div><div class="wgc"><div class="k">↑ Upload</div><div class="v">' + bigv(L.up, "Mb/s") + '</div>' + area(hU, "var(--purple)") + '</div>';
     if (g) a += '<div class="wgc full"><div class="k">🎮 ' + esc(g.name) + ' · ' + esc(g.srv) + ' · ' + esc(g.grade) + '</div><div class="v">' + bigv(g.now, "ms") + '</div>' + area(g.hist || [], "var(--green)") + '</div>';
-    else a += '<div class="wgc full"><div class="k">Ping' + (L.gw != null ? ' · router ' + Math.round(L.gw) + ' ms' : '') + (L.loss ? ' · ' + Math.round(L.loss * 10) / 10 + '% lost' : '') + '</div><div class="v" style="color:' + (lvOf(L.ping, 80, 200) === 0 ? "var(--green)" : lvOf(L.ping, 80, 200) === 1 ? "var(--amber)" : "var(--red)") + '">' + bigv(L.ping, "ms") + '</div>' + area(hP, "var(--cyan)") + '</div>';
+    else a += '<div class="wgc full"><div class="k">' + esc(tr("Ping") + (L.gw != null ? ' · ' + trFormat("router {v} ms", { v: Math.round(L.gw) }) : '') + (L.loss ? ' · ' + trFormat("{v}% lost", { v: Math.round(L.loss * 10) / 10 }) : '')) + '</div><div class="v" style="color:' + (lvOf(L.ping, 80, 200) === 0 ? "var(--green)" : lvOf(L.ping, 80, 200) === 1 ? "var(--amber)" : "var(--red)") + '">' + bigv(L.ping, "ms") + '</div>' + area(hP, "var(--cyan)") + '</div>';
     return a + '</div><div class="wgf"><span>' + esc(L.link || "") + (L.cpu != null ? ' · CPU ' + Math.round(L.cpu) + '%' : '') + '</span><span>🔒 ' + Math.floor(s / 60) + ':' + ("0" + s % 60).slice(-2) + ' left' + (wake ? ' · screen stays on' : '') + '</span></div></div>';
   };
   function keepAwake(on) {
@@ -1476,7 +1491,7 @@ textarea.in{resize:vertical;min-height:120px}
   function guideOf(id) { for (var i = 0; i < GUIDES.length; i++) if (GUIDES[i][0] === id) return GUIDES[i]; return null; }
   TOOLV.guide = function () {
     var g = guideOf(S.guide); if (!g) return TOOLV.isdown();
-    return hdr(g[1], esc(trFormat("{summary} · step by step", {summary:tr(g[2])})), "tools") + '<div class="card list">' + g[3].map(function (s, i) { return '<button class="row" data-step="' + esc(s[1]) + '"><span class="vdot sm off" style="font-weight:800">' + (i + 1) + '</span><div class="tx"><b>' + esc(s[0]) + '</b>' + (s[2] ? '<span>' + esc(s[2]) + '</span>' : '') + '</div>' + ic("chev", 18) + '</button>'; }).join("") + '</div><p class="fine">' + esc(tr("Each step opens a check on this phone; Back brings you here.")) + '</p>';
+    return hdr(g[1], esc(trFormat("{summary} · step by step", {summary:tr(g[2])})), "tools") + '<div class="card list">' + g[3].map(function (s, i) { return '<button class="row" data-step="' + esc(s[1]) + '"><span class="vdot sm off" style="font-weight:800">' + (i + 1) + '</span><span class="tx"><b>' + esc(s[0]) + '</b>' + (s[2] ? '<span>' + esc(s[2]) + '</span>' : '') + '</span>' + ic("chev", 18) + '</button>'; }).join("") + '</div><p class="fine">' + esc(tr("Each step opens a check on this phone; Back brings you here.")) + '</p>';
   };
   VIEWS.tool = function () { var f = TOOLV[S.tool]; return f ? f() + alsoPc(S.tool) : VIEWS.tools(); };
   function rowsCard(rows) { return '<div class="card">' + rowsHtml(rows) + '</div>'; }
@@ -1548,11 +1563,11 @@ textarea.in{resize:vertical;min-height:120px}
     var same = o.cmp.filter(function (c) { return c.same || c.near; }), comparable = o.cmp.filter(function (c) { return c.fam; }), diff = comparable.filter(function (c) { return !c.same && !c.near; });
     if (o.g.none) return [3, tr("can't test in this browser"), tr("It has no WebRTC, so calls can't leak an address here either.")];
     if (!o.g.v4 && !o.g.v6) return [3, tr("couldn't measure"), tr("No STUN server answered, so there was nothing to compare. It may be blocked here, or the servers were unreachable - try again, or on another network.")];
-    if (diff.length) return [2, tr("calls see a different address"), "Websites see one address, but calls (WebRTC) reveal " + diff[0].ip + (o.diffName ? " (" + o.diffName + (o.diffCc ? ", " + o.diffCc : "") + ")" : "") + tr(". If you are using a VPN, that's a leak: turn on the VPN's WebRTC protection, or use its app instead of a browser extension.")];
+    if (diff.length) return [2, tr("calls see a different address"), trFormat("Websites see one address, but calls (WebRTC) reveal {ip}", { ip: diff[0].ip + (o.diffName ? " (" + o.diffName + (o.diffCc ? ", " + o.diffCc : "") + ")" : "") }) + tr(". If you are using a VPN, that's a leak: turn on the VPN's WebRTC protection, or use its app instead of a browser extension.")];
     var exact = o.cmp.filter(function (c) { return c.same; });
-    if (exact.length) return [0, tr("same address everywhere"), "Calls and websites see the same " + (exact[0].ip.indexOf(":") >= 0 ? "IPv6" : "IPv4") + " address. If a VPN is on, it covers calls too."];
-    if (same.length) return [1, tr("a nearby address"), "Calls see " + same[0].ip + " - not the address websites see, but in the same network block. Usually the same provider (or VPN) handing out a neighbouring address; if your VPN should hide you, check that this block is the VPN's."];
-    if (!comparable.length) return [1, tr("couldn't compare"), "Calls used " + (o.g.v6 ? "IPv6" : "IPv4") + " but websites came over the other one, so the two can't be compared. Try again on another network."];
+    if (exact.length) return [0, tr("same address everywhere"), trFormat("Calls and websites see the same {fam} address. If a VPN is on, it covers calls too.", { fam: exact[0].ip.indexOf(":") >= 0 ? "IPv6" : "IPv4" })];
+    if (same.length) return [1, tr("a nearby address"), trFormat("Calls see {ip} - not the address websites see, but in the same network block. Usually the same provider (or VPN) handing out a neighbouring address; if your VPN should hide you, check that this block is the VPN's.", { ip: same[0].ip })];
+    if (!comparable.length) return [1, tr("couldn't compare"), trFormat("Calls used {fam} but websites came over the other one, so the two can't be compared. Try again on another network.", { fam: o.g.v6 ? "IPv6" : "IPv4" })];
     return [1, tr("couldn't compare"), tr("Our small server didn't answer. Try again in a moment.")];
   }
   TOOLV.vpnleak = function () {
@@ -1784,7 +1799,7 @@ textarea.in{resize:vertical;min-height:120px}
     var a = '<div class="card"><label class="k" for="hfile">' + esc(tr("A file on this phone")) + '</label><input type="file" id="hfile" class="in" style="padding:10px">' + (HASH.f ? '<p class="fine" style="margin:6px 0 0">Chosen: <b>' + esc(HASH.f.name) + '</b> · ' + fmtB(HASH.f.size) + '</p>' : '') + '<label class="k" for="htxt">' + esc(tr("…or some text")) + '</label><input class="in" id="htxt" data-hq="txt" value="' + esc(st.txt || "") + '" autocapitalize="off" autocorrect="off" spellcheck="false">' +
       '<label class="k" for="hwant">' + esc(tr("The hash it should have (optional)")) + '</label><input class="in" id="hwant" data-hq="want" value="' + esc(st.want || "") + '" placeholder="Paste from the download page" autocapitalize="off" autocorrect="off" spellcheck="false"></div>' + errBox("hash") + btn("hash", "Work it out");
     if (r) { var match = want ? Object.keys(r.h).filter(function (k) { return r.h[k] === want; })[0] : null;
-      a += '<div class="card vcard" style="margin-top:14px">' + stamp(r.at, esc(r.name)) + (want ? '<div class="vh">' + (match ? "✓ Matches (" + match + ")" : "✕ Doesn't match") + '</div><div style="color:var(--sub);font-size:14px">' + (match ? "The file is exactly what the publisher made." : tr("The file changed, is incomplete, or the hash is for another version or algorithm. Don't open it - download it again from the official page.")) + '</div>' : '') +
+      a += '<div class="card vcard" style="margin-top:14px">' + stamp(r.at, esc(r.name)) + (want ? '<div class="vh">' + (match ? esc(trFormat("✓ Matches ({alg})", { alg: match })) : "✕ Doesn't match") + '</div><div style="color:var(--sub);font-size:14px">' + (match ? "The file is exactly what the publisher made." : tr("The file changed, is incomplete, or the hash is for another version or algorithm. Don't open it - download it again from the official page.")) + '</div>' : '') +
         Object.keys(r.h).map(function (k) { return '<div class="k" style="margin-top:10px">' + k + (k === "SHA-1" ? " (old, only for matching)" : "") + '</div><div class="pre" style="word-break:break-all' + (r.h[k] === want ? ";outline:2px solid var(--green)" : "") + '">' + r.h[k] + '</div>'; }).join("") + '</div>'; }
     return hdr("Hash a file", "Check a download is exactly what it should be", "tools") + a + '<p class="fine">' + esc(tr("Worked out on this phone; the file never leaves it. MD5: on your PC.")) + '</p>';
   };
@@ -1806,7 +1821,7 @@ textarea.in{resize:vertical;min-height:120px}
       if (stopped()) return;
       J.R = AMJ.analyze(got.frames, got.cut); J.vid = !!vid;
       J.st = J.R.read ? "done" : "error";
-      if (!J.R.read) J.err = "No signal numbers found in " + (vid ? "that recording" : "those pictures") + tr(". Make sure the field test screen (") + (J.os === "ios" ? tr("Field Test › Dashboard") : tr("the service screen")) + ") was showing.";
+      if (!J.R.read) J.err = tr(vid ? "No signal numbers found in that recording" : "No signal numbers found in those pictures") + tr(". Make sure the field test screen (") + (J.os === "ios" ? tr("Field Test › Dashboard") : tr("the service screen")) + tr(") was showing.");
     } catch (e) { if (stopped()) return; var em = String(e && e.message || e); J.st = "error"; J.err = /load|importScripts|fetch/i.test(em) ? tr("Couldn't load the reader - it needs the internet the first time.") : "Couldn't read that: " + em; }
     draw();
   }
@@ -1894,7 +1909,7 @@ textarea.in{resize:vertical;min-height:120px}
     var hk = Object.keys(hours).filter(function (h) { return hours[h].length >= 2; }).map(function (h) { return [+h, medOf(hours[h])]; }).sort(function (a, b) { return a[1] - b[1]; });
     return { days: days, med: medOf(all), n: days.reduce(function (s, d) { return s + d.n; }, 0), bad: days.reduce(function (s, d) { return s + d.bad; }, 0), best: hk[0], worst: hk.length > 1 ? hk[hk.length - 1] : null, samples: all.length };
   }
-  function hh(h) { return (h % 12 || 12) + (h < 12 ? " am" : " pm"); }
+  function hh(h, en) { var lang = document.documentElement.lang || "en"; if (en || /^en/i.test(lang)) return (h % 12 || 12) + (h < 12 ? " am" : " pm"); try { return new Date(2000, 0, 1, h).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" }); } catch (e) { return h + ":00"; } }   // QA 1.1.7 phone L-9: the hour the way the page's language writes it
   TOOLV.week = function () {
     var w = weekSum(), mx = Math.max.apply(null, w.days.map(function (d) { return d.med || 0; }).concat([1])), a = '';
     if (!w.n) a += '<div class="card empty"><b>' + esc(tr("Nothing yet this week")) + '</b><p>' + esc(tr("Every check you run on this phone adds to it - My connection, Is it down, games, calls. Kept on this phone only, for 7 days.")) + '</p><button class="btn" data-act="phone2">' + ic("refresh", 18) + ' Check this phone now</button></div>';
@@ -2062,9 +2077,9 @@ textarea.in{resize:vertical;min-height:120px}
       else if (k === "isdown") { var h = hostOf(q); if (!h) { head = "Not a website name"; } else { var st = tst("isdown"); st.q = h; await runTool("isdown"); var x = st.res;
         if (!x || x.h !== h) head = "Couldn't check from this phone"; else { var up = x.t.n > 0; head = (up ? "Up from this phone" : "Not reachable from this phone") + (up ? " (" + x.t.med + " ms)" : "");
           var ty = navigator.connection && navigator.connection.type; rows = [[up ? (x.t.fail ? "1" : "0") : "2", "Reached it", x.t.n + " of " + (x.t.n + x.t.fail) + " tries", ""], [x.cf && ans(x.cf, "A").length ? "0" : "2", "Name lookup", x.cf && x.cf.Status === 3 ? "no such name" : ans(x.cf, "A").length + " address(es)", ""], ["3", tr("Phone connected over"), ty === "cellular" ? "mobile data" : ty === "wifi" ? "Wi-Fi" : tr("unknown (iPhone doesn't say)"), ""]]; } } }
-      else if (k === "week") { var w = weekSum(); head = w.n ? w.n + " " + tr("checks in 7 days") + (w.med != null ? " · typical " + w.med + " ms" : "") : "No checks on the phone this week";
+      else if (k === "week") { var w = weekSum(); head = w.n ? w.n + " " + tr("checks in 7 days") + (w.med != null ? " · " + trFormat("typical {v} ms", { v: w.med }) : "") : "No checks on the phone this week";
         rows = w.days.filter(function (d) { return d.n; }).map(function (d) { return [d.bad ? "2" : d.med == null ? "3" : d.med < 60 ? "0" : d.med < 150 ? "1" : "2", d.dn, (d.med == null ? "no timing" : d.med + " ms") + " · " + d.n + " check" + (d.n > 1 ? "s" : ""), d.bad ? "a check found real trouble" : ""]; });
-        if (w.best) rows.push(["3", "Best time", "around " + hh(w.best[0]), w.worst && w.worst[1] - w.best[1] >= 15 ? "slowest around " + hh(w.worst[0]) : ""]); }
+        if (w.best) rows.push(["3", "Best time", "around " + hh(w.best[0], true), w.worst && w.worst[1] - w.best[1] >= 15 ? "slowest around " + hh(w.worst[0], true) : ""]); }
     } catch (e) { head = head || "The check didn't finish on the phone"; }
     finally { ASKN--; }
     var flat = []; rows.slice(0, 40).forEach(function (x) { flat.push(String(x[0]), String(x[1] || ""), String(x[2] || ""), String(x[3] || "")); });
@@ -2133,7 +2148,7 @@ textarea.in{resize:vertical;min-height:120px}
     return hdr("Settings", "", S.tab === "settings" && S.from ? S.from : "more") +
       '<h2><span data-i18n="Language">Language</span></h2><div class="card langrow"><span class="ic k-tools">' + ic("globe", 22) + '</span><div class="tx"><b data-i18n="Language">Language</b><span data-i18n="Menus, tips and the companion">' + esc(tr("Menus, tips and the companion")) + '</span></div><span class="phone-locale"><select data-language-picker aria-label="Language" hidden></select></span></div><p class="locale-preview fine" data-i18n-preview data-i18n="Some content is still in English." hidden>' + esc(tr("Some content is still in English.")) + '</p><h2><span data-i18n="Detail level">' + esc(tr("Detail level")) + '</span></h2><div class="card"><div class="seg" style="box-shadow:none;margin:0;background:transparent;padding:0">' + Object.keys(M).map(function (m) { return '<button data-mode="' + m + '" class="' + (S.mode === m ? 'on' : '') + '">' + esc(tr(M[m][0])) + '</button>'; }).join("") + '</div><p style="color:var(--sub);font-size:14px;margin:10px 2px 0">' + esc(tr(M[S.mode][1])) + '</p></div>' +
       '<h2><span data-i18n="Look">Look</span></h2><div class="card"><p class="fine" style="margin:0 0 6px"><span data-i18n="The same themes as AdeeboMeter on your PC. Kept on this phone.">' + esc(tr("The same themes as AdeeboMeter on your PC. Kept on this phone.")) + '</span></p><div class="thg">' + LOOKS.map(function (l) { var on = S.theme === l[0] || (S.theme === "system" && l[0] === (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")); return '<button class="thb' + (on ? " on" : "") + '" data-look="' + l[0] + '" style="background:' + l[2] + '"><i style="background:' + l[3] + '"><u style="width:60%;background:' + l[4] + '"></u><u style="width:85%;background:' + l[5] + ';opacity:.6"></u><em style="background:' + l[6] + '"></em></i><b style="color:' + l[4] + '">' + l[1] + '</b></button>'; }).join("") + '</div>' +
-      '<div class="sw"><div class="tx"><b><span data-i18n="Match my phone">' + esc(tr("Match my phone")) + '</span></b><span><span data-i18n="Dark at night, Light by day">' + esc(tr("Dark at night, Light by day")) + '</span></span></div><button class="tog' + (S.theme === "system" ? ' on' : '') + '" data-look="' + (S.theme === "system" ? "dark" : "system") + '" aria-label="Match my phone"></button></div><div class="sw"><div class="tx"><b><span data-i18n="High contrast">' + esc(tr("High contrast")) + '</span></b></div><button class="tog' + (S.hc ? ' on' : '') + '" data-tog="hc" aria-label="High contrast"></button></div></div>' +
+      '<div class="sw"><div class="tx"><b><span data-i18n="Match my phone">' + esc(tr("Match my phone")) + '</span></b><span><span data-i18n="Dark at night, Light by day">' + esc(tr("Dark at night, Light by day")) + '</span></span></div><button class="tog' + (S.theme === "system" ? ' on' : '') + '" data-look="' + (S.theme === "system" ? rd("am-theme-was") || "dark" : "system") + '" aria-label="Match my phone"></button></div><div class="sw"><div class="tx"><b><span data-i18n="High contrast">' + esc(tr("High contrast")) + '</span></b></div><button class="tog' + (S.hc ? ' on' : '') + '" data-tog="hc" aria-label="High contrast"></button></div></div>' +
       thisPc() +
       '<p class="note"><span data-i18n="These choices are kept in this browser only.">' + esc(tr("These choices are kept in this browser only.")) + '</span></p>';
   };
@@ -2295,6 +2310,7 @@ textarea.in{resize:vertical;min-height:120px}
     document.documentElement.setAttribute("data-theme", th); if (pal) document.documentElement.setAttribute("data-pal", pal); else document.documentElement.removeAttribute("data-pal"); document.documentElement.setAttribute("data-contrast", S.hc ? "high" : "");
     view = S.tab === "widget" ? "widget" : S.tab;
     var f = VIEWS[S.tab] || VIEWS.home, keep = document.activeElement && document.activeElement.id, pos = keep && document.activeElement.selectionStart;
+    if (S.sheet && !sheetWas) sheetFrom = document.activeElement;   // QA 1.1.7 phone ML-9: the button that opened a sheet gets the keyboard back when it closes
     entrance(S.tab); morph($("app"), S.tab === "web" ? "" : f() + footHtml() + (S.tab === "home" ? sheetHtml() : "")); $("web").hidden = S.tab !== "web"; document.body.classList.toggle("inweb", S.tab === "web");
     var cur = TABOF[S.tab] || S.tab, TB = hasPc() ? TABS : TABS0, tkey = TB.map(function (t) { return t[0]; }).join() + (window.AdeeboMeterLocale ? window.AdeeboMeterLocale.code() : "en");
     if (S.tab === "web") cur = !hasPc() && /\/learn/.test(webHome) ? "@/learn/" : !hasPc() && /\/live/.test(webHome) ? "@/live.html" : "home";
@@ -2306,8 +2322,12 @@ textarea.in{resize:vertical;min-height:120px}
     var ph = $("pickhere"); if (ph && window.AMV) AMV.picker(ph);
     if (keep && $(keep)) { var e = $(keep); e.focus(); try { if (pos != null) e.setSelectionRange(pos, pos); } catch (x) {} }
     else if (S.sheet) { var sh = document.querySelector(".sheet"); if (sh && !sh.contains(document.activeElement)) { var fb = sh.querySelector("button:not([hidden]),select:not([hidden]),input"); if (fb) try { fb.focus({ preventScroll: true }); } catch (x) {} } }   // hunters10 ML-7: the keyboard goes into an open sheet
+    else if (sheetWas && sheetFrom && sheetFrom !== document.body && document.body.contains(sheetFrom)) try { sheetFrom.focus({ preventScroll: true }); } catch (x) {}
+    if (!S.sheet) sheetFrom = null; sheetWas = S.sheet;
   }
+  var sheetWas = "", sheetFrom = null;
   document.addEventListener("adeebometerlanguagechange", function () { keepDraft(); draw(); });
+  document.addEventListener("amvoiceready", function () { draw(); });   // QA 1.1.7 phone L-14: voice.js failed once and came in on the second try
   function closeSheet() { if (S.sheet === "view" && !S.view) { S.view = "everyday"; wr("am-view", "everyday"); } S.sheet = ""; }
   function go(t) { keepDraft(); if (S.sheet && t !== "home") closeSheet();   /* hunters10 ML-8: a sheet left open doesn't pop back on the next visit to Home */ if (t && t[0] === "@") { openWeb(t.slice(1), t.indexOf("live") >= 0 ? "Live" : "Learn"); return; }
     if (t === "tools" && S.fromGuide && S.tab !== "tools") { S.tab = "tool"; S.tool = "guide"; S.guide = S.fromGuide; S.fromGuide = ""; draw(); window.scrollTo(0, 0); return; }
@@ -2369,7 +2389,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (A("data-pct")) { S.pcTab = A("data-pct"); if (S.tab !== "pc") S.tab = "pc"; draw(); return; }
     if (A("data-dv")) { S.devView = A("data-dv"); draw(); return; }
     if (A("data-mode")) { S.mode = A("data-mode"); wr("am-mode", S.mode === "everyday" ? "" : S.mode); draw(); return; }
-    if (A("data-look")) { S.theme = A("data-look"); wr("am-theme", S.theme); draw(); return; }
+    if (A("data-look")) { if (A("data-look") === "system" && S.theme !== "system") wr("am-theme-was", S.theme); S.theme = A("data-look"); wr("am-theme", S.theme); draw(); return; }   // QA 1.1.7 phone L-11: "Match my phone" off goes back to the theme it replaced
     if (A("data-tog")) { var k = A("data-tog"); S[k] = !S[k]; if (k === "hc") wr("am-hc", S.hc ? "1" : ""); draw(); return; }
     if (A("data-grp")) { openG[A("data-grp")] = !openG[A("data-grp")]; draw(); return; }
     if (A("data-open")) { open = A("data-open"); S.tab = "pc"; S.pcTab = "checks"; draw(); window.scrollTo(0, 0); return; }
