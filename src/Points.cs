@@ -49,7 +49,21 @@ namespace AdeeboMeter
 
         public Points(string path) { file = path; Load(); }
         static Points me;
-        public static Points Me { get { if (me == null) me = new Points(Path.Combine(Program.DataDir, "points.txt")); return me; } }
+        public static Points Me { get { if (me == null) { me = new Points(Path.Combine(Program.DataDir, "points.txt")); me.KeepNetLab(); } return me; } }
+        // Learn's Labs tick for Network Lab: 1.1.7 added two Break it faults (firewall, duplex), so it needs all eight now. Anyone
+        // who had the six of 1.1.6 when this version first ran keeps the tick (kept.netlab). Checked once: the rule8 line says
+        // so, and six watched later on 1.1.7 don't count. Both lines are worth 0 and are not points keys.
+        internal static readonly string[] OldFaults = { "dns", "loss", "gateway", "mtu", "loop", "wifi" };
+        internal void KeepNetLab()
+        {
+            lock (k)
+            {
+                if (loadFailed || map.ContainsKey("kept.rule8")) return;
+                bool had = OldFaults.All(f => map.ContainsKey("nlab." + f));
+                map["kept.rule8"] = new Entry { First = DateTime.UtcNow, Pts = 0 }; if (had) map["kept.netlab"] = new Entry { First = DateTime.UtcNow, Pts = 0 };
+                if (!TrySave()) { map.Remove("kept.rule8"); map.Remove("kept.netlab"); }
+            }
+        }
 
         bool loadFailed;   // the file was there but couldn't be read (a scanner or OneDrive held it): never overwrite it from an empty map
         void Load()

@@ -11,6 +11,25 @@ namespace AdeeboMeter
     {
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            // lab ML-4 (Adeeb, 29 Nov): the Learn tick needs all eight faults now, but the six of 1.1.6 done before 1.1.7 keep it -
+            // and six watched after the first 1.1.7 start don't
+            T("lab: Network Lab tick kept from the six-fault rule", () =>
+            {
+                string f1 = Path.Combine(Path.GetTempPath(), "am-pts-" + Guid.NewGuid().ToString("N") + ".txt"), f2 = f1 + "2";
+                try
+                {
+                    var t0 = new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc);
+                    var old = new Points(f1); foreach (var id in Points.OldFaults) old.Award("nlab." + id, true, true, t0, t0);
+                    if (LabLink.AllSeen(old)) throw new InvalidOperationException("six faults count as all eight before the carry-over");
+                    old.KeepNetLab(); if (!LabLink.AllSeen(old)) throw new InvalidOperationException("a 1.1.6 earner lost the tick");
+                    var back = new Points(f1); back.KeepNetLab(); if (!LabLink.AllSeen(back)) throw new InvalidOperationException("the kept tick didn't survive a restart");
+                    if (back.Total != Points.OldFaults.Length * Points.Value("nlab.dns")) throw new InvalidOperationException("the carry-over lines changed the total: " + back.Total);
+                    var fresh = new Points(f2); fresh.KeepNetLab(); foreach (var id in Points.OldFaults) fresh.Award("nlab." + id, true, true, t0, t0);
+                    var fresh2 = new Points(f2); fresh2.KeepNetLab(); if (LabLink.AllSeen(fresh2)) throw new InvalidOperationException("six faults watched on 1.1.7 gave the tick");
+                    foreach (var fl in LabLink.Faults) fresh2.Award("nlab." + fl[0], true, true, t0, t0); if (!LabLink.AllSeen(fresh2)) throw new InvalidOperationException("all eight don't give the tick");
+                }
+                finally { foreach (var f in new[] { f1, f2 }) try { File.Delete(f); File.Delete(f + ".tmp"); } catch (IOException) { } }
+            });
             // lab ML-4: every Break it fault the lab page knows earns its points in the app - the two lists can't drift apart
             T("lab: app knows every Break it fault", () =>
             {

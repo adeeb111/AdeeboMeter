@@ -40,6 +40,8 @@ namespace AdeeboMeter
                                                      new[] { "mtu", "MTU black hole" }, new[] { "loop", "Routing loop" }, new[] { "wifi", "Busy Wi-Fi" },
                                                      new[] { "firewall", "Firewall rule" }, new[] { "duplex", "Duplex mismatch" } };   // lab ML-4: the D3 two - the lab's FAULTS has eight
         public static bool KnownFault(string key) { return key.StartsWith("nlab.", StringComparison.Ordinal) && Faults.Any(f => "nlab." + f[0] == key); }
+        // Learn's Labs tick: every fault watched, or the six of 1.1.6 already done before the two new ones came (Points.KeepNetLab)
+        public static bool AllSeen(Points p) { return p.Has("kept.netlab") || Faults.All(f => p.Has("nlab." + f[0])); }
 
         // the path from this PC to a server: router and internet from the monitor's own pings, the far end from its own check.
         // who: "game", "view" (watching a stream: the far end is the service's CDN server), "trade" (the far end is the broker's gateway; the exchange behind it), "stream" (the far end is the
