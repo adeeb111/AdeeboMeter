@@ -6021,3 +6021,27 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	s
 sizes and versions in order; lines around a match	tailles et versions dans l'ordre; les lignes autour d'une correspondance
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	comparer des fichiers, joindre des colonnes, tableaux, JSON; tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	accolades, [[ ]] avec motifs et =~, here-documents, alias
+Couldn't look through the changes this time.	Impossible de parcourir les changements cette fois-ci.
+Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	Impossible de lire le journal des événements de Windows : des mises à jour, pilotes, plantages et nouveaux matériels peuvent manquer ici.
+{0} couldn't be checked	{0} n'ont pas pu être vérifiés
+Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	Supprimer au moins {0} fichiers ({1}) de votre dossier temporaire, intouchés depuis une semaine ?
+Files in use or marked read-only are left alone. Apps make these again if they need them.	Les fichiers en cours d'utilisation ou en lecture seule sont laissés tels quels. Les applications les recréent au besoin.
+At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	Au moins {0} fichiers · {1} intouchés depuis une semaine dans votre dossier temporaire - le comptage s'est arrêté avant la fin.
+{0} read-only were left	{0} en lecture seule laissés
+Checking your PC...	Vérification de votre PC...
+Last call ({0}): {1}	Dernier appel ({0}) : {1}
+The internet was slow too ({0}).	Internet était lent aussi ({0}).
+the disk took {0} ms per request	le disque mettait {0} ms par requête
+memory was full	la mémoire était pleine
+CPU {0}%	processeur {0} %
+{0}% lost	{0} % perdus
+Your PC was the busy one at {0} ({1}).	C'était votre PC qui était occupé à {0} ({1}).
+Your PC was the busy one at {0} ({1}) - it wasn't the network.	C'était votre PC qui était occupé à {0} ({1}) - pas le réseau.
+The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	Le problème à {0} était près de chez vous - le routeur répondait en {1}, avec le Wi-Fi à {2} %.
+The trouble at {0} was close to you - the router took {1}.	Le problème à {0} était près de chez vous - le routeur répondait en {1}.
+Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	Votre côté allait bien à {0} (routeur {1}) ; c'est internet qui était lent ou coupait ({2}).
+At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	À {0}, internet était lent ou coupait ({1}) - le routeur n'était pas mesuré à ce moment-là, votre côté ne peut donc pas être mis hors de cause.
+At {0} the internet was slow or dropping ({1}).	À {0}, internet était lent ou coupait ({1}).
+No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	Aucun enregistrement à {0} - AdeeboMeter ne tournait pas ou l'historique était coupé. La mesure la plus proche, {1} : {2}
+({0} for the second time - the clocks went back) {1}	({0} pour la deuxième fois - on a reculé l'heure) {1}
+Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	Les paramètres sont dans le menu ⋯ en haut à droite : langue, thème, compagnon, widget du coin, heures calmes. Le widget ne prend jamais vos clics - pour le déplacer, posez la souris dessus jusqu'au contour en pointillé, puis faites glisser.
