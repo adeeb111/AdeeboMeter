@@ -66,6 +66,7 @@ if "--home-only" in sys.argv:
     files = [page for page in files if page == DOCS / "index.html"]
 localized = {"/" + p.relative_to(DOCS).as_posix() for p in files}
 localized.update(route[:-10] for route in list(localized) if route.endswith("index.html"))
+localized.add("/check.html")   # QA 1.1.7 (i18n): /check has a copy in every language (tools/checkpage.py), so a translated page links its own
 localized.update({"/learn/", "/", "/blog/", "/wifi-or-isp.html",
                   "/internet-speed-monitor.html", "/pc-monitoring.html", "/isp-report.html"})
 
@@ -273,6 +274,19 @@ for source in files:
                 rendered = rendered.replace("</nav>", " · " + english_link + "</nav>", 1)
             else:
                 rendered = re.sub(r"(<main[^>]*>)", lambda m: m[1] + '<nav class="language-links" aria-label="' + {"fr": "Langue", "es": "Idioma", "ar": "اللغة", "bn": "ভাষা", "zh": "语言"}[LANGUAGE] + '">' + english_link + "</nav>", rendered, count=1)
+    # QA 1.1.7 site L-16: the Learn index names its lesson count in every language (the number from the English page)
+    if relative == "learn/index.html":
+        count = re.search(r'<meta name="description" content="(\d+) short, free lessons', content)
+        if count:
+            n = count[1] if LANGUAGE != "bn" else count[1].translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+            learn_desc = {
+                "fr": "{} courtes leçons gratuites, chacune illustrée : réseaux, Wi-Fi, 5G, chiffrement, Windows, streaming et trading.",
+                "es": "{} lecciones cortas y gratis, con una imagen cada una: redes, Wi-Fi, 5G, cifrado, Windows, streaming y trading.",
+                "ar": "{} درسًا قصيرًا ومجانيًا، مع صورة لكل درس: الشبكات وWi-Fi و5G والتشفير وWindows والبث والتداول.",
+                "bn": "{}টি ছোট, বিনামূল্যের পাঠ, প্রতিটির সঙ্গে একটি ছবি: নেটওয়ার্ক, Wi-Fi, 5G, এনক্রিপশন, Windows, স্ট্রিমিং ও ট্রেডিং।",
+                "zh": "{} 节免费短课，配图和自测，了解网络、Wi-Fi、5G、加密、Windows、流媒体和交易连接的原理。"}[LANGUAGE].format(n)
+            rendered = re.sub(r'(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*',
+                              lambda m: m[1] + html.escape(learn_desc, quote=True), rendered)
     if relative in {"adeeboshell.html", "adeebolab-guide.html", "hall-of-fame.html", "app.html", "files.html", "live.html", "games.html"}:
         original_meta = re.search(r'<meta name="description" content="([^"]*)"', content)
         if original_meta:

@@ -1,6 +1,6 @@
 """Keep navigation concise and browser playgrounds discoverable after language builds."""
 from pathlib import Path
-import re,html
+import re,html,json
 DOCS=Path(__file__).resolve().parents[1]/'docs'
 labels={
 'en':['Mobile app','Files','Games','Live','Privacy','More to explore','Gaming','Streaming','Trading','ISP report','Hall of Fame','Poster'],
@@ -26,9 +26,14 @@ icons={
 'lab':'<rect x="3" y="3" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M6 8v10h9M6 12h12v4"/>'}
 def card(kind,title,text,color):
  return '<a class="v3card v3tile" data-playground="'+kind+'" href="/'+kind+'.html"><span class="v3top"><span class="v3chip" style="--k:var(--'+color+')"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[kind]+'</svg></span><b>'+title+'</b></span><span class="d">'+text+'</span></a>'
-cards=card('shell','Terminal Playground','Run commands. Create text files. Try simulated network checks. English · no installation.','green')+card('lab','Network Lab Playground','Draw a network. Break one thing. Follow the packet. English · no account.','blue')
+# QA 1.1.7 (site L-1/L-2): the playground cards and links in the page's language, from the site's dictionary (the
+# playgrounds themselves stay English, and the cards say so)
+_raw=(DOCS/'locale-messages.js').read_text(encoding='utf-8-sig'); MSG=json.loads(_raw[_raw.index('{'):_raw.rindex('}')+1])
+def tr(lang,text): return text if lang=='en' else MSG.get(lang,{}).get(text,text)
+def cards_for(lang): return card('shell',tr(lang,'Terminal Playground'),tr(lang,'Run commands. Create text files. Try simulated network checks. English · no installation.'),'green')+card('lab',tr(lang,'Lab Playground'),tr(lang,'Draw a network. Break one thing. Follow the packet. English · no account.'),'blue')
 for lang,l in labels.items():
  pre='' if lang=='en' else '/'+lang
+ cards=cards_for(lang)
  p=DOCS/(pre.strip('/')+'/' if pre else '')/'index.html'
  s=p.read_text(encoding='utf-8')
  # Six languages share one desktop row; compact screens retain a swipeable row.
@@ -46,7 +51,7 @@ for lang,l in labels.items():
  m=re.search(r'(<details class="navmore">.*?<div>)(.*?)(</div></details>)',s,re.S)
  if not m:raise SystemExit('Missing home More menu: '+str(p))
  narrow=''.join(re.findall(r'<a\b[^>]*class="nm-narrow"[^>]*>.*?</a>',m[2],re.S))
- menu=link(pre+'/app.html',l[0])+narrow+link('/shell.html','Terminal Playground')+link('/lab.html','Network Lab Playground')+link(pre+'/files.html',l[1])+link(pre+'/games.html',l[2])+link(pre+'/live.html',l[3])+link(pre+'/privacy.html',l[4])
+ menu=link(pre+'/app.html',l[0])+narrow+link('/shell.html',tr(lang,'Terminal Playground'))+link('/lab.html',tr(lang,'Lab Playground'))+link(pre+'/files.html',l[1])+link(pre+'/games.html',l[2])+link(pre+'/live.html',l[3])+link(pre+'/privacy.html',l[4])
  s=s[:m.start()]+m[1]+menu+m[3]+s[m.end():]
  s=re.sub(r'<a class="v3card v3tile" data-playground="(?:shell|lab)".*?</a>','',s,flags=re.S)
  if '<div class="v3four">' not in s:raise SystemExit('Missing browser cards: '+str(p))
@@ -61,4 +66,4 @@ for lang,l in labels.items():
  resources+='<li>'+link('/img/poster.png',l[11])+'</li></ul></section>'
  s=s.replace('</main>','<!--blog-resources:start-->'+resources+'<!--blog-resources:end-->\n</main>',1)
  p.write_text(s,encoding='utf-8',newline='\n')
-print('Updated 6 homepages and 6 Blog indexes; playground cards remain English.')
+print('Updated 6 homepages and 6 Blog indexes; playground cards in each language (the playgrounds stay English).')

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Network Lab — Network Playground: Draw, Save and Share | AdeeboMeter</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Lab — Network Playground: Draw, Save and Share | AdeeboMeter</title>
 <link rel="canonical" href="https://adeebometer.com/lab.html">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2222%22%20height%3D%2222%22%20rx%3D%226%22%20fill%3D%22%231155E0%22/%3E%3Cpath%20d%3D%22M6%2015a6%206%200%200%201%2012%200%22%20fill%3D%22none%22%20stroke%3D%22%235EF2B0%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M12%2015l3-4%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <meta name="description" content="Build network diagrams in your browser on phone or PC. Save project files, open a copy by QR code and try simulated faults. Free, no account or installation.">
@@ -35,7 +35,7 @@ button:disabled{opacity:.45;cursor:default}
 .menu{position:relative}.menu>div{position:absolute;right:0;top:42px;min-width:210px;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:20;box-shadow:0 14px 40px -14px rgba(0,0,0,.5)}
 .menu>div button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px}.menu>div button:hover{background:var(--card)}
 .menu>div small{display:block;color:var(--mute);padding:6px 10px 2px;font-size:11.5px;font-weight:700;letter-spacing:.04em}
-#wrap{position:absolute;top:56px;left:0;right:0;bottom:0;display:flex}
+#wrap{position:absolute;top:calc(56px + var(--sb, 0px));left:0;right:0;bottom:0;display:flex}
 #tools{width:150px;background:var(--bar);border-right:1px solid var(--line);overflow-y:auto;padding:8px 6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:start;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #tools::-webkit-scrollbar{width:8px}#tools::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}#tools::-webkit-scrollbar-track{background:transparent}
 #tools button{height:50px;border:1px solid transparent;border-radius:12px;background:none;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px}
@@ -67,7 +67,7 @@ body.break #hint,body.chal #hint,body.show #hint{display:none}
 #edit{position:absolute;display:none;z-index:30}#edit input{height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--card);padding:0 8px;width:190px}
 #zoom{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:4px}
 body.break #zoom{top:auto;bottom:80px}body.chal #zoom,body.show #zoom{top:auto;bottom:14px}
-#home{position:absolute;top:56px;left:0;right:0;bottom:0;background:var(--page);overflow-y:auto;z-index:15;display:none;padding:26px clamp(16px,4vw,48px) 40px}
+#home{position:absolute;top:calc(56px + var(--sb, 0px));left:0;right:0;bottom:0;background:var(--page);overflow-y:auto;z-index:15;display:none;padding:26px clamp(16px,4vw,48px) 40px}
 body.home #home{display:block}body.home #zoom,body.home #hint{display:none}
 #home h1{margin:0;font-size:26px}#home h1 b{color:var(--blue)}#home .lead{color:var(--sub);margin:4px 0 22px;max-width:720px}
 #home h2{font-size:15px;color:var(--sub);margin:26px 0 10px;font-weight:700}
@@ -90,18 +90,22 @@ body.home #home{display:block}body.home #zoom,body.home #hint{display:none}
  #tools button{flex:0 0 58px;height:50px}#tools hr{display:none}
  #side{width:auto;max-height:42%;border-left:0;border-top:1px solid var(--line)}
  body.break #wrap,body.chal #wrap,body.show #wrap{flex-direction:column}#say{right:16px;max-width:none}#hint{display:none}}
-#top{height:108px;display:block;padding:0 12px}.top-main,.top-actions{display:flex;align-items:center;gap:8px;min-height:54px}.top-main #name{flex:1;max-width:360px;min-width:40px}.top-actions #saved{margin-right:auto;max-width:40%;white-space:normal}.top-actions .sp{display:none}#wrap,#home{top:108px}
+#top{height:108px;display:block;padding:0 12px}.top-main,.top-actions{display:flex;align-items:center;gap:8px;min-height:54px}.top-main #name{flex:1;max-width:360px;min-width:40px}.top-actions #saved{margin-right:auto;max-width:40%;white-space:normal}.top-actions .sp{display:none}#wrap,#home{top:calc(108px + var(--sb, 0px))}
 .menu>div{box-shadow:none;max-height:70vh;overflow-y:auto}.menu>div button{min-height:44px}.tile:hover:not([aria-disabled="true"]),.tile:focus-visible{transform:none;box-shadow:none}.tile .x{display:grid}
 .save-note{max-width:720px;color:var(--sub);font-size:13px;line-height:1.6}#selectionTools{position:absolute;left:16px;top:14px;display:flex;gap:8px;background:var(--bar);padding:6px;border:1px solid var(--line);border-radius:12px}#selectionTools[hidden]{display:none}body.home #selectionTools,body.break #selectionTools{display:none}
 dialog{max-width:440px;width:calc(100% - 24px);max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--bar);color:var(--ink);padding:18px}dialog::backdrop{background:#0009}.dialog-head,.dialog-actions{display:flex;gap:10px;align-items:center;justify-content:space-between}.dialog-head h2{font-size:19px;margin:0}dialog p{color:var(--sub)}dialog label{font-size:13px}#shareLink{display:block;width:100%;resize:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 14px}#shareQR{max-width:340px;margin:12px auto}#shareQR svg{display:block;width:100%;height:auto}
-@media(max-width:760px){#top{padding:0 8px;overflow:visible}.top-main{gap:6px}.top-main .brand span{display:none}#name{font-size:14px;padding:5px 4px;width:60px}#saveProject,#fileBtn{padding:0 10px;height:44px}.top-actions{gap:5px;overflow-x:auto;min-height:54px}.top-actions #saved{display:block;min-width:100px;max-width:140px;font-size:11px}.top-actions #exBtn,.top-actions #getApp{display:none}.top-actions .b.i{min-width:36px}.seg button{padding:0 9px;height:38px}.menu>div{position:fixed;top:56px;right:8px;width:min(300px,calc(100vw - 16px))}#tools button{min-height:48px}#selectionTools{top:8px;left:8px}#say{max-height:32%;overflow:auto}#play{left:8px;right:8px;bottom:8px;gap:5px;flex-wrap:wrap}#play .b{padding:0 9px;min-height:40px}#play .bar{min-width:40px}#side{max-height:44%}#home{padding-top:22px}.tiles{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.dialog-actions{flex-wrap:wrap}}
+@media(max-width:760px){#top{padding:0 8px;overflow:visible}.top-main{gap:6px}.top-main .brand span{display:none}#name{font-size:14px;padding:5px 4px;width:60px}#saveProject,#fileBtn{padding:0 10px;height:44px}.top-actions{gap:5px;overflow-x:auto;min-height:54px}.top-actions #saved{display:block;min-width:100px;max-width:140px;font-size:11px}.top-actions #exBtn,.top-actions #getApp{display:none}.top-actions .b.i{min-width:36px}.seg button{padding:0 9px;height:38px}.menu>div{position:fixed;top:calc(56px + var(--sb, 0px));right:8px;width:min(300px,calc(100vw - 16px))}#tools button{min-height:48px}#selectionTools{top:8px;left:8px}#say{max-height:32%;overflow:auto}#play{left:8px;right:8px;bottom:8px;gap:5px;flex-wrap:wrap}#play .b{padding:0 9px;min-height:40px}#play .bar{min-width:40px}#side{max-height:44%}#home{padding-top:22px}.tiles{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.dialog-actions{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<!--sitebar (QA 1.1.7 site L-3): the website's bar, only when the page comes from the website - the app opens this file from
+    its data folder (file://) and keeps it bare. The CSS variable sb is the bar's height; the lab's own panels sit below it. -->
+<script>if (/^https?:$/.test(location.protocol)) document.write('<link rel="stylesheet" href="/sitebar.css"><nav class="sitebar" id="sitebar" aria-label="Site"></nav><script src="/site.js"><\/script>');</script>
+<script>(function () { var b = document.getElementById("sitebar"); if (!b) return; function fit() { document.documentElement.style.setProperty("--sb", b.offsetHeight + "px"); } fit(); addEventListener("load", fit); addEventListener("resize", fit); })();</script>
 <header id="top"><div class="top-main">
  <a class="brand" href="/" title="AdeeboMeter"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#1155E0"/><path d="M6 15a6 6 0 0 1 12 0" fill="none" stroke="#5EF2B0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 15l3-4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span>Adeebo<b>Meter</b></span></a>
- <button class="b i" id="homeBtn" title="Network Lab start page" aria-label="Start page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg></button>
+ <button class="b i" id="homeBtn" title="Lab start page" aria-label="Start page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg></button>
  <input id="name" aria-label="Drawing name" value="My network">
  <button class="b p" id="saveProject">Save project</button>
  <div class="menu"><button class="b" id="fileBtn" aria-haspopup="true" aria-expanded="false">Project</button><div id="fileMenu" hidden>
@@ -145,8 +149,8 @@ dialog{max-width:440px;width:calc(100% - 24px);max-height:90dvh;overflow:auto;bo
   <div id="showBox" class="box"></div>
  </aside>
 </div>
-<section id="home" aria-label="Network Lab start page">
- <h1>Network Lab Playground</h1>
+<section id="home" aria-label="Lab start page">
+ <h1>Lab Playground</h1>
  <p class="lead">Your network playground. Build a diagram on your phone or computer, then try a simulated fault. No account. No installation.</p>
  <p class="save-note">Projects are cached only in this browser. Save a project file to keep it, or use a QR code to open a copy on another device. Clearing browser data can remove cached diagrams.</p>
  <h2>Start</h2><div class="tiles" id="hStart"></div>
@@ -785,7 +789,7 @@ function renderHome(){ const C = COL();
   const vw = $("#hViews"); vw.textContent = ""; vw.hidden = $("#hViewsH").hidden = !AMV;
   VIEWS.forEach(([k, n, ic, sub]) => { const d = AMV && AMV[k];
     tile(vw, {icon: ic, col: k === "lan" ? C.green : k === "path" ? C.blue : k === "wifi" ? C.wifi : k === "phone" ? C.cell : C.purple, title: n, off: !d,
-      sub: !AMV ? "Open the Network Lab from AdeeboMeter to draw yours" : !d ? (k === "path" ? "Run a trace or MTR in AdeeboMeter first (mtr 1.1.1.1 in the Terminal)" : "Not available on this PC") : sub,
+      sub: !AMV ? "Open the Lab from AdeeboMeter to draw yours" : !d ? (k === "path" ? "Run a trace or MTR in AdeeboMeter first (mtr 1.1.1.1 in the Terminal)" : "Not available on this PC") : sub,
       go: () => openView(k)}); });
   const mine = files(), mb = $("#hMine"); mb.textContent = ""; $("#hMineH").hidden = mb.hidden = !mine.length;
   mine.forEach(f => tile(mb, {thumb: thumb(f.doc), title: f.name || "My network", sub: "edited " + ago(f.t), del: true, id: f.id, go: () => { const d = valid(f.doc); if (d) { d.fid = f.id; openDoc(d); } }}));
