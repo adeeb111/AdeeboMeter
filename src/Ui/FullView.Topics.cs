@@ -93,6 +93,19 @@ namespace AdeeboMeter
             foreach (var t in ids) if (!ToolTopics.ContainsKey(t)) bad.Add(t + ": no topic");
             foreach (var kv in ToolTopics) { if (!ids.Contains(kv.Key)) bad.Add(kv.Key + ": not a tool"); foreach (var tp in kv.Value.Split(' ')) if (!Topics.Any(z => z[0] == tp)) bad.Add(kv.Key + ": topic " + tp); }
             foreach (var tp in Topics) { if (!Glyphs.Has(tp[2])) bad.Add(tp[0] + ": no icon " + tp[2]); if (TopicTools(tp[0]).Count == 0) bad.Add(tp[0] + ": empty"); }
+            // 29 Nov: every tool row clickable (row, Open, Example) even when a repaint covers only a corner of the page
+            EnsureToolbox(); string keep = tbTopic;
+            using (var bmp = new Bitmap(64, 64)) using (var g = Graphics.FromImage(bmp))
+            {
+                g.SetClip(new RectangleF(0, 0, 4, 4));
+                foreach (var tp in Topics)
+                {
+                    tbTopic = tp[0]; Begin(tbCanvas); PaintTopics(g, 0, 0, 1200 * S);
+                    int want = Topics.Length + TopicTools(tp[0]).Count * 2, got = ActsInOrder(tbCanvas).Count;
+                    if (got < want) bad.Add(tp[0] + ": " + got + " clickable spots after a small repaint, want " + want + " or more");
+                }
+            }
+            tbTopic = keep; Begin(tbCanvas); tbCanvas.Invalidate();
             return string.Join("; ", bad);
         }
         static Color TopicColor(string h) { try { return ColorTranslator.FromHtml(h); } catch (Exception) { return Theme.Blue; } }
@@ -131,23 +144,26 @@ namespace AdeeboMeter
                 ry += 66 * S;
                 foreach (var t in list)
                 {
-                    var r = new RectangleF(rx, ry, rw, 52 * S);
+                    // 29 Nov (Adeeb: "most of them don't even open"): the clicks were registered only for rows inside the area
+                    // being repainted - after a hover card or the picture's animation redrew a strip, the other rows' Open and
+                    // Example did nothing. Every row is clickable now, drawn or not (like the question view), and the whole row
+                    // opens the tool; Open and Example are registered after it, so they win where they are.
+                    var r = new RectangleF(rx, ry, rw, 52 * S); string tid = t.Id;
+                    var os = g.MeasureString(L.T("Open"), Draw.fPill); var orr = new RectangleF(r.Right - os.Width - 34 * S, r.Y + 12 * S, os.Width + 20 * S, 28 * S);
+                    bool hasEx = Examples.Get(t.Id) != null; var es = hasEx ? g.MeasureString(L.T("Example"), Draw.fPill) : SizeF.Empty;
+                    var er = new RectangleF(orr.X - 10 * S - es.Width - 8 * S, r.Y + 16 * S, es.Width + 8 * S, 22 * S); float ex = hasEx ? er.X - 8 * S : orr.X - 10 * S;
+                    Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
+                    Act(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
+                    if (hasEx) Act(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); });
+                    Hint(tbCanvas, r, "tb." + tid);
                     if (!Kit.Off(g, r))
                     {
                         Theme.Fill(g, r, 10 * S, Theme.Soft);
                         var term = Explain.Term("tb." + t.Id); string tag = term != null ? term.Tag : "";
-                        var os = g.MeasureString(L.T("Open"), Draw.fPill); var orr = new RectangleF(r.Right - os.Width - 34 * S, r.Y + 12 * S, os.Width + 20 * S, 28 * S);
                         Theme.Fill(g, orr, 9 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Open"), Draw.fPill, wb, orr.X + 10 * S, orr.Y + (28 * S - os.Height) / 2);
-                        string tid = t.Id; Act(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
-                        float ex = orr.X - 10 * S;
-                        if (Examples.Get(t.Id) != null)
-                        {
-                            var es = g.MeasureString(L.T("Example"), Draw.fPill); var er = new RectangleF(ex - es.Width - 8 * S, r.Y + 16 * S, es.Width + 8 * S, 22 * S);
-                            g.DrawString(L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S); Act(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); }); ex = er.X - 8 * S;
-                        }
+                        if (hasEx) g.DrawString(L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S);
                         g.DrawString(t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title), Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, r.Y + (tag == "" ? 16 : 7) * S, ex - r.X - 20 * S, 22 * S), nowrap);
                         if (tag != "") g.DrawString(tag, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 28 * S, ex - r.X - 20 * S, 18 * S), nowrap);
-                        Hint(tbCanvas, r, "tb." + tid);
                     }
                     ry += 58 * S;
                 }

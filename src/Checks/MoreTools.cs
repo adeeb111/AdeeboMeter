@@ -37,7 +37,8 @@ namespace AdeeboMeter
             run.Status = "Looking at your temp folder..."; long tb = 0; int tn = 0; string temp = Path.GetTempPath(); var cut = DateTime.Now.AddDays(-7);
             try { foreach (var f in new DirectoryInfo(temp).EnumerateFiles("*", SearchOption.AllDirectories).Take(200000)) { if (run.Stop) break; try { if (f.LastWriteTime < cut) { tb += f.Length; tn++; } } catch (IOException) { } } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Storage settings › Temporary files does it for you (no admin)." : "", "ms-settings:storagepolicies"));
+            rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Open shows the folder - or let Windows do it (next line)." : "", "folder:Temp files"));   // Adeeb, 29 Nov: one click to the folder
+            rows.Add(Rf(3, "Windows' own cleaner", "Storage settings › Temporary files", "Cleans temp files, update leftovers and more for you - no admin.", "ms-settings:storagepolicies"));
             // recycle bin
             var rb = new RbInfo { Size = Marshal.SizeOf(typeof(RbInfo)) }; long rbb = -1;
             try { if (SHQueryRecycleBin(null, ref rb) == 0) rbb = rb.Bytes; } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }

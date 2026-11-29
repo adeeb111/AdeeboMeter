@@ -337,11 +337,12 @@ namespace AdeeboMeter
         // PC-069: where Windows really keeps Downloads (it can be moved), not just the usual place
         static string DownloadsDir(string profile) { IntPtr p; try { if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out p) == 0) { try { var s = Marshal.PtrToStringUni(p); if (!string.IsNullOrEmpty(s)) return s; } finally { Marshal.FreeCoTaskMem(p); } } } catch (EntryPointNotFoundException) { } return Path.Combine(profile, "Downloads"); }
         // where did my space go - the usual suspects, sized with a time limit (nothing is deleted)
-        public static List<string[]> Space(Action<string> progress)
+        // the places it measures: name, folder, what to do. Also what a "folder:<name>" link opens (Adeeb, 29 Nov: one click to the
+        // folder) - a link names the place, never carries the path, so a shared or exported result holds no user name
+        static string[][] Places()
         {
-            var found = new List<Tuple<long, string[]>>(); var deadline = DateTime.UtcNow.AddSeconds(20);
             string up = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), la = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ra = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            var places = new[] {
+            return new[] {
                 new[] { "Downloads", DownloadsDir(up), "Old installers and files you downloaded - safe to sort and delete what you don't need." },
                 new[] { "Temp files", Path.GetTempPath(), "Safe to clean: Settings > System > Storage > Temporary files." },
                 new[] { "Teams cache (classic)", Path.Combine(ra, "Microsoft", "Teams"), "Rebuilt by Teams; clearing it fixes many Teams glitches (quit Teams first)." },
@@ -351,6 +352,18 @@ namespace AdeeboMeter
                 new[] { "OneDrive (copies on this PC)", Environment.GetEnvironmentVariable("OneDrive") ?? "", "Right-click the OneDrive folder > Free up space - files stay in the cloud." },
                 new[] { "Windows Update leftovers", Path.Combine(win, "SoftwareDistribution", "Download"), "Settings > System > Storage > Temporary files > Windows Update Cleanup." },
                 new[] { "Previous Windows", Path.Combine(Path.GetPathRoot(win) ?? "C:\\", "Windows.old"), "The old Windows from the last big upgrade - Storage > Temporary files removes it." } };
+        }
+        // the folder a "folder:<name>" link opens - only these places, and only if it's there (new Teams: its own package folder)
+        public static string PlacePath(string name)
+        {
+            var pl = Places().FirstOrDefault(p => p[0] == name); if (pl == null || pl[1] == "" || !Directory.Exists(pl[1])) return null;
+            if (name == "Teams cache (new)") { try { var t = Directory.GetDirectories(pl[1], "MSTeams_*").FirstOrDefault(); if (t != null) return t; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            return pl[1];
+        }
+        public static List<string[]> Space(Action<string> progress)
+        {
+            var found = new List<Tuple<long, string[]>>(); var deadline = DateTime.UtcNow.AddSeconds(20);
+            var places = Places();
             var skipped = new List<string>(); bool anyCut = false;   // PC-070: places not (fully) measured are said, not taken as small
             foreach (var pl in places)
             {
@@ -360,7 +373,7 @@ namespace AdeeboMeter
                 bool cut; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut);
                 if (cut) anyCut = true;
                 if (b < 50L << 20) { if (cut) skipped.Add(pl[0]); continue; }
-                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : ""), (pl[2] + " AdeeboMeter never deletes anything.").Trim(), "w")));
+                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : ""), (pl[2] + " AdeeboMeter never deletes anything.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   // Open: the folder itself
             }
             var rows = found.OrderByDescending(x => x.Item1).Select(x => x.Item2).ToList();
             if (skipped.Count > 0) rows.Add(R(3, "Not fully measured", string.Join(", ", skipped) + " - the 20-second limit ran out first", "", "u"));

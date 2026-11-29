@@ -603,6 +603,12 @@ namespace AdeeboMeter
                     }
                     Theme.Apply(false);
                 });
+            T("folder links open only known places, by name", () =>
+            {
+                /* 29 Nov: Quick tidy and Where did my space go? open the folder - a link names a place, never carries a path */
+                if (PcHealth.PlacePath("Temp files") == null) throw new InvalidOperationException("the temp folder isn't found");
+                foreach (var bad in new[] { "C:\\Windows", "..", "", "temp files", "C:\\Windows\\notepad.exe" }) if (PcHealth.PlacePath(bad) != null) throw new InvalidOperationException("opened '" + bad + "'");
+            });
             T("a rebuild (zoom, screen scale) keeps what was typed", () =>
             {
                 // QA 28 Nov (AM-CG-117-001): Check's address, typed but not run, was gone after Ctrl + plus
