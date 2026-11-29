@@ -318,7 +318,8 @@ namespace AdeeboMeter
             sb.Append(",\n  \"rows\": [\n" + string.Join(",\n", ResRows().Select(o => "    { \"level\": " + Js(o[0]) + ", \"name\": " + Js(o[1]) + ", \"value\": " + Js(o[2]) + ", \"advice\": " + Js(o.Length > 3 ? o[3] : "") + " }").ToArray()) + "\n  ]\n}\n");
             return sb.ToString();
         }
-        internal static string Cv(string s) { s = s ?? ""; if (s.Length > 0 && "=+-@\t\r".IndexOf(s[0]) >= 0) s = "'" + s; return s.IndexOfAny(CsvSpecial) >= 0 || s.IndexOf(CsvSep) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s; }
+        // (QA 29 Nov, attack L-1: also after leading spaces or line breaks - Google Sheets trims them and then reads " =2+2" as a formula)
+        internal static string Cv(string s) { s = s ?? ""; string t0 = s.TrimStart(' ', '\n', '\u00a0'); if (s.Length > 0 && ("=+-@\t\r".IndexOf(s[0]) >= 0 || (t0.Length > 0 && "=+-@\t\r".IndexOf(t0[0]) >= 0))) s = "'" + s; return s.IndexOfAny(CsvSpecial) >= 0 || s.IndexOf(CsvSep) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s; }
         static readonly char[] CsvSpecial = { ',', ';', '"', '\n', '\r' };
         // Excel splits a double-clicked CSV on Windows' list separator: ',' in English, ';' in much of Europe
         internal static char CsvSep { get { var ls = CultureInfo.CurrentCulture.TextInfo.ListSeparator; return ls != null && ls.Length == 1 && ls[0] != '"' && !char.IsLetterOrDigit(ls[0]) ? ls[0] : ','; } }
