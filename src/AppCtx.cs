@@ -164,7 +164,7 @@ namespace AdeeboMeter
                 {
                     string note; using (var cr = new StreamReader(Crash.FilePath)) { var cb = new char[6000]; int cn = cr.ReadBlock(cb, 0, cb.Length); note = new string(cb, 0, cn); }   /* L-48: only what's shown is read */ File.Delete(Crash.FilePath + ".seen"); File.Move(Crash.FilePath, Crash.FilePath + ".seen");
                     var once = new System.Windows.Forms.Timer { Interval = 4000 };
-                    once.Tick += delegate { once.Stop(); once.Dispose(); BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, "AdeeboMeter closed unexpectedly last time", "Click here to report it - you'll see exactly what is sent before anything goes. No account needed.", ToolTipIcon.Warning); };
+                    once.Tick += delegate { once.Stop(); once.Dispose(); BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
                     once.Start();
                 }
             }
@@ -952,7 +952,7 @@ namespace AdeeboMeter
                         // the view already open, or Windows won't show a note (notifications off, Focus assist): the answer opens right away
                         bool open = full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized;
                         if (open || !Native.CanNotify()) { OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool("feltslow", true); return; }
-                        BalloonIs(null, "feltslow"); tray.ShowBalloonTip(10000, c.Who == "pc" ? "It's this PC" : c.Who == "internet" ? "It's the internet" : c.Who == "both" ? "This PC and the internet" : c.Who == "app" ? "Not the PC, not the internet" : c.Who == "notpc" ? "Not this PC" : "AdeeboMeter", Draw.Trunc(c.Text, 230), ToolTipIcon.Info);
+                        BalloonIs(null, "feltslow"); tray.ShowBalloonTip(10000, c.Who == "pc" ? L.T("It's this PC") : c.Who == "internet" ? L.T("It's the internet") : c.Who == "both" ? L.T("This PC and the internet") : c.Who == "app" ? L.T("Not the PC, not the internet") : c.Who == "notpc" ? L.T("Not this PC") : "AdeeboMeter", Draw.Trunc(c.Text, 230), ToolTipIcon.Info);   /* i18n ML-5 */
                     });
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("felt slow: " + e.Message); }

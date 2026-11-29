@@ -98,7 +98,7 @@ namespace AdeeboMeter
             rows.Add(R(s.Channels == 1 ? 1 : s.Channels == 0 ? 3 : 0, "Channels", s.Channels == 0 ? "not reported by Windows - can't tell" : s.Channels + (s.Channels == 1 ? " - single channel: half the memory speed" : s.Channels == 2 ? " - dual channel" : s.Channels == 3 ? " - triple channel" : " - quad channel or more"), s.Channels == 1 && !s.Soldered ? "Adding a second matching stick doubles memory speed - the integrated graphics gain the most." : "", "i"));
             double ceil = HwSpecs.RamCeilingGBs(s);
             if (!double.IsNaN(ceil)) rows.Add(R(3, "Ceiling", F(ceil) + " GB/s = " + s.Rams.Max(x => x.Mts) + " MT/s × 8 bytes × " + HwSpecs.ChText(s), "", "i"));
-            if (run != null) run.Status = "Measuring memory speed (1.5 s)...";
+            if (run != null) run.Status = L.T("Measuring memory speed (1.5 s)...");
             string mwhy; double got = HwTests.MemoryGBs(run, out mwhy);
             if (double.IsNaN(got)) { rows.Insert(0, R(mwhy == "stopped" ? 3 : 1, "Verdict", mwhy == "stopped" ? "Stopped - nothing was measured or kept." : "The memory test couldn't run: " + mwhy + ".", "", "u")); return rows; }   // PC-025/026
             rows.Add(R(!double.IsNaN(ceil) && got < ceil * 0.25 ? 1 : 0, "Measured", F(got) + " GB/s copying" + (double.IsNaN(ceil) ? "" : " · " + Pct(got, ceil) + " of the ceiling (50-70% is normal for a copy)") + Before("ram", got, 1), "", "m"));
@@ -188,7 +188,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var s = HwSpecs.Get();
             rows.Add(R(3, "Processor", (s.Cpu == "" ? "not reported" : s.Cpu) + " · " + s.Cores + " cores / " + s.Threads + " threads · rated " + (s.BaseMhz > 0 ? (s.BaseMhz / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "?"), "", "w"));
-            if (run != null) run.Status = "Running every core for 3 seconds...";
+            if (run != null) run.Status = L.T("Running every core for 3 seconds...");
             var r = HwTests.Cpu(run);
             if (r.Stopped) { rows.Insert(0, R(3, "Verdict", "Stopped - nothing was measured; the last full score is kept.", "", "u")); return rows; }
             Func<double, string> ghz = p => s.BaseMhz <= 0 || double.IsNaN(p) ? "" : " ≈ " + (s.BaseMhz * p / 100000).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz";
@@ -222,7 +222,7 @@ namespace AdeeboMeter
             // the disk can be the slowest part of a download: 1 Gbps internet = 125 MB/s. No speed test yet: no disk work either (PC-030)
             if (double.IsNaN(plan)) { rows.Insert(0, R(3, "Verdict", "Run a speed test first (Toolbox > Speed test); then this compares your plan with every part on the way to your files.", "", "u")); rows.Add(R(3, "How the link works", Explain("net", s), "", "i")); return rows; }
             double wr = HwTests.LastNum("disk", 1);   // the Windows drive's own result (downloads land there)
-            if (double.IsNaN(wr)) { if (run != null) run.Status = "Quick disk write test (256 MB)..."; var dr = HwTests.Disk("", false, run); wr = dr.WriteMBs; }
+            if (double.IsNaN(wr)) { if (run != null) run.Status = L.T("Quick disk write test (256 MB)..."); var dr = HwTests.Disk("", false, run); wr = dr.WriteMBs; }
             if (!double.IsNaN(wr)) rows.Add(R(!double.IsNaN(plan) && wr < plan / 8 ? 2 : 0, "Disk write speed", F(wr) + " MB/s = " + F(wr * 8) + " Mbps", !double.IsNaN(plan) && wr < plan / 8 ? "Downloads can't land faster than the disk writes: your disk, not your internet, is the limit." : "", "m"));
             string v; int lv = 0;
             double link = Math.Min(double.IsNaN(s.NicMbps) ? double.MaxValue : s.NicMbps, rate > 0 ? rate * 0.6 : double.MaxValue);

@@ -29,19 +29,19 @@ namespace AdeeboMeter
             if (a != null) { string no1 = Lab.NotOne(a); if (no1 != "" || a.IsIPv6Multicast) { rows.Add(R(2, "IPv6 address", no1 != "" ? no1 : a + " is a multicast group - every device in it would answer. Type one device.", "", "u")); return rows; } }   // round-4 #8 / review 1.1.6
             if (a == null) { rows.Add(R(2, "IPv6 address", "couldn't find an IPv6 address for " + target, HasV6() ? "The name may have no AAAA record." : "This PC has no public IPv6 address - your network or provider doesn't give one.", "m")); return rows; }
             run.SeriesUnit = "ms"; int ok = 0;
-            for (int i = 0; i < 10 && !run.Stop; i++) { var r = Icmp.Echo6(a, 32, 128, 2000); if (r.Status == Icmp.Ok) { ok++; run.Add(r.Rtt); } else run.Add(double.NaN); run.Status = "Ping " + (i + 1) + " / 10 to " + a; System.Threading.Thread.Sleep(300); }
+            for (int i = 0; i < 10 && !run.Stop; i++) { var r = Icmp.Echo6(a, 32, 128, 2000); if (r.Status == Icmp.Ok) { ok++; run.Add(r.Rtt); } else run.Add(double.NaN); run.Status = string.Format(L.T("Ping {0} / 10 to {1}"), (i + 1), a); System.Threading.Thread.Sleep(300); }
             var s = run.Copy().Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList();
             rows.Add(R(ok == 10 ? 0 : ok > 0 ? 1 : 2, "Ping " + a, ok + " of 10 answered" + (s.Count > 0 ? " · min " + s[0] + " ms · median " + s[s.Count / 2] + " ms" : ""), "", "m"));
             // IPv6 path MTU: routers never fragment IPv6 - they send "Packet Too Big" and Windows remembers the size per destination.
             // Three full-size pings make any router on the way say so; then Windows' own destination cache tells the size it learned.
             if (ok > 0 && !run.Stop)
             {
-                run.Status = "IPv6 path MTU..."; int big = 0, tooBig = 0; for (int i = 0; i < 3; i++) { var st = Icmp.Echo6(a, 1452, 128, 2000).Status; if (st == Icmp.Ok) big++; else if (st == Icmp.TooBig) tooBig++; }
+                run.Status = L.T("IPv6 path MTU..."); int big = 0, tooBig = 0; for (int i = 0; i < 3; i++) { var st = Icmp.Echo6(a, 1452, 128, 2000).Status; if (st == Icmp.Ok) big++; else if (st == Icmp.TooBig) tooBig++; }
                 int pmtu = PathMtu6(a);
                 if (pmtu > 0) rows.Add(R(pmtu < 1280 ? 2 : pmtu < 1500 ? 1 : 0, "Path MTU (IPv6)", pmtu + " bytes" + (tooBig > 0 ? " · a router answered Packet Too Big" : big == 0 ? " · full-size pings got no answer" : ""), pmtu < 1500 ? "Something on the way (a tunnel, PPPoE or a VPN) carries less than 1500 bytes. Fine as long as Packet Too Big messages get through - if they're blocked, big downloads stall." : "Full-size packets pass all the way.", "m"));
                 else rows.Add(R(big == 3 ? 0 : 1, "Path MTU (IPv6)", big == 3 ? "full-size (1500-byte) pings pass" : big + " of 3 full-size pings answered", big < 3 ? "Windows didn't record a smaller size. If small pings work and big ones don't, Packet Too Big messages are being dropped - a classic cause of stalled downloads over IPv6." : "", "m"));
             }
-            run.Status = "Tracing over IPv6...";
+            run.Status = L.T("Tracing over IPv6...");
             int silent = 0;
             for (int ttl = 1; ttl <= 30 && !run.Stop && silent < 5; ttl++)
             {

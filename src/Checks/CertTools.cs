@@ -181,7 +181,7 @@ namespace AdeeboMeter
                         {
                             if (run.Stop) { rows.Add(R(1, "Stopped", "stopped by you", "", "m")); return rows; }
                             s256.TransformBlock(buf, 0, n, null, 0); s1.TransformBlock(buf, 0, n, null, 0); m5.TransformBlock(buf, 0, n, null, 0); if (big) { s384.TransformBlock(buf, 0, n, null, 0); s512.TransformBlock(buf, 0, n, null, 0); } done += n;
-                            run.Status = "Reading " + (done * 100 / Math.Max(1, fi.Length)) + "%...";
+                            run.Status = string.Format(L.T("Reading {0}%..."), (done * 100 / Math.Max(1, fi.Length)));
                         }
                         s256.TransformFinalBlock(buf, 0, 0); s1.TransformFinalBlock(buf, 0, 0); m5.TransformFinalBlock(buf, 0, 0); if (big) { s384.TransformFinalBlock(buf, 0, 0); s512.TransformFinalBlock(buf, 0, 0); }
                     }
@@ -351,7 +351,7 @@ namespace AdeeboMeter
                         var m = Regex.Match(bs, "\"" + k + "\"\\s*:\\s*(\\d{9,13})(?!\\d)"); if (!m.Success) continue;
                         long n = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value.Length >= 12) n /= 1000;   // some issuers write milliseconds
                         var t = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(n).ToLocalTime();
-                        bool exp = k == "exp" && t < DateTime.Now; rows.Add(R(exp ? 1 : 3, k == "iat" ? "Issued" : k == "nbf" ? "Not before" : "Expires", t.ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture) + (exp ? " · EXPIRED" : ""), "", "m"));
+                        bool exp = k == "exp" && t < DateTime.Now; rows.Add(R(exp ? 1 : 3, L.T(k == "iat" ? "Issued" : k == "nbf" ? "Not before" : "Expires"), t.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + (exp ? " · " + L.T("EXPIRED") : ""), "", "m"));   /* i18n ML-7: names, date and EXPIRED in the app's language and region */
                     }
                     return rows;
                 }

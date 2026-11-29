@@ -67,7 +67,7 @@ namespace AdeeboMeter
             };
 
             // 1. this PC
-            step("Checking this PC...");
+            step(L.T("Checking this PC..."));
             r.Obs("w", cpu > 95 ? 2 : cpu > 80 ? 1 : 0, "1. This PC: processor", F(cpu, "% busy"));
             if (!double.IsNaN(mem)) r.Obs("w", mem > 95 ? 2 : mem > 88 ? 1 : 0, "1. This PC: memory", F(mem, "% in use"));
             // 1.1.5: the busiest app and a nearly full system drive - before anything gets blamed on the network
@@ -86,7 +86,7 @@ namespace AdeeboMeter
                 r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return;
             }
             // 2. the link
-            step("Checking the link...");
+            step(L.T("Checking the link..."));
             if ((nic == null || string.IsNullOrEmpty(adapter)) && !NetworkInterface.GetIsNetworkAvailable())
             {
                 r.Obs("w", 2, "2. The link", "no connected network adapter");
@@ -95,7 +95,7 @@ namespace AdeeboMeter
             }
             r.Obs("w", wifi && sig >= 0 && sig < 30 ? 1 : 0, "2. The link", (string.IsNullOrEmpty(adapter) ? "connected" : adapter) + (wifi ? (sig >= 0 ? " · signal " + sig + "%" : " · signal hidden by Windows") : ""));
             // 3. the router (re-test when stale or never answered)
-            step("Asking your router...");
+            step(L.T("Asking your router..."));
             IPAddress g; if (!IPAddress.TryParse((gws ?? "").Trim(), out g)) g = null;
             if (double.IsNaN(gw) && g != null) gw = PingNow(g, 3);
             double gwTcp = double.NaN;
@@ -105,7 +105,7 @@ namespace AdeeboMeter
             if (g != null) r.Obs("m", gwSilent ? 1 : gw > 15 ? 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
             if (g == null && !vpn) { r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
             // 4. the internet (ping, or TCP 443 when ping is blocked)
-            step("Testing the internet...");
+            step(L.T("Testing the internet..."));
             IPAddress t1; if (!IPAddress.TryParse((target ?? "").Trim(), out t1)) t1 = IPAddress.Parse("1.1.1.1");
             if (double.IsNaN(net)) net = PingNow(t1, 3);
             double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); }
@@ -115,7 +115,7 @@ namespace AdeeboMeter
             if (double.IsNaN(net) && double.IsNaN(netTcp))
             {
                 // before blaming the router or the provider: a hotel / airport sign-in page blocks everything until you sign in
-                step("Checking for a sign-in page..."); string sp, spErr; PortalTest(out sp, out spErr);
+                step(L.T("Checking for a sign-in page...")); string sp, spErr; PortalTest(out sp, out spErr);
                 if (sp != "" && sp != "no answer (a proxy may be required)")
                 {
                     r.Obs("m", 1, "The way in", "Windows' connectivity test got " + sp);
@@ -139,7 +139,7 @@ namespace AdeeboMeter
                 r.GoTab = "guide:slow"; r.GoLabel = "Run The internet is slow"; around(); return;
             }
             // 5. names
-            step("Asking your DNS server...");
+            step(L.T("Asking your DNS server..."));
             // every server Windows has (a dead primary with a working secondary is fine), then Windows' own resolver as the
             // last word - with DNS over HTTPS or a VPN's DNS rules, plain UDP 53 to the server can fail while apps resolve fine
             IPAddress ds = null; double dnsNow = double.NaN; string dnsErr = ""; bool viaWindows = false;
@@ -164,7 +164,7 @@ namespace AdeeboMeter
                 r.Next.Add("Disconnect and reconnect to get DNS again; or set a public DNS (1.1.1.1) in Settings › Network."); r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open"; around(); return;
             }
             // 6. the way in: Windows' own connectivity test (a sign-in page answers it with something else)
-            step("Checking for a sign-in page...");
+            step(L.T("Checking for a sign-in page..."));
             string portal, portalErr; PortalTest(out portal, out portalErr);
             bool portalOff = portalErr == "off";
             if (portalOff) { r.NotEst.Add("Whether a sign-in page stands in the way - the sign-in page check is off in Settings."); portalErr = ""; }

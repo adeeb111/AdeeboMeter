@@ -31,8 +31,8 @@ namespace AdeeboMeter
             ClientSize = new Size(Sc(980), Sc(640)); Padding = new Padding(Sc(18)); Draw.FitOnShow(this, true);
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Theme.Card, WrapContents = true, Padding = new Padding(0, 0, 0, Sc(8)) };
-            name = new RoundBox(Sc(300), Draw.fInput, "e.g. My game") { Label = "Game name" }; name.Box.Text = game.Name ?? ""; name.Box.MaxLength = 40;
-            exe = new RoundBox(Sc(380), Draw.fInput, "optional - e.g. VALORANT-Win64-Shipping") { Label = "Program that means it's running" }; exe.Box.Text = string.Join("; ", game.Exes); exe.Box.MaxLength = 200;
+            name = new RoundBox(Sc(300), Draw.fInput, "e.g. My game") { Label = L.T("Game name") }   /* i18n L-6: the label isn't translated by RoundBox, the cue is */; name.Box.Text = game.Name ?? ""; name.Box.MaxLength = 40;
+            exe = new RoundBox(Sc(380), Draw.fInput, "optional - e.g. VALORANT-Win64-Shipping") { Label = L.T("Program that means it's running") }; exe.Box.Text = string.Join("; ", game.Exes); exe.Box.MaxLength = 200;
             var pick = new PillButton("Pick from running programs...", PillButton.K.Chip) { Margin = new Padding(0, Sc(22), 0, 0) };
             pick.Click += delegate { PickRunning(pick); };
             top.Controls.Add(name); top.Controls.Add(exe); top.Controls.Add(pick);

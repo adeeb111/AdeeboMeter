@@ -169,7 +169,7 @@ namespace AdeeboMeter
             if (w1.Item1.Count == 0) { hc = false; w1 = walk("1.3.6.1.2.1.2.2.1.10", 0); w2 = walk("1.3.6.1.2.1.2.2.1.16", 0); }
             var in1 = w1.Item1; var out1 = w2.Item1; tIn1 = w1.Item2; tOut1 = w2.Item2;
             if (in1.Count == 0) return Fail(ep.ToString(), err == "" ? "no traffic counters (IF-MIB) on this device" : err, c);
-            for (int i = 0; i < 50 && !run.Stop; i++) { run.Status = "Measuring for 5 s..."; Thread.Sleep(100); }
+            for (int i = 0; i < 50 && !run.Stop; i++) { run.Status = AdeeboMeter.L.T("Measuring for 5 s..."); Thread.Sleep(100); }
             var w3 = walk(hc ? x + "6" : "1.3.6.1.2.1.2.2.1.10", 0); var w4 = walk(hc ? x + "10" : "1.3.6.1.2.1.2.2.1.16", 0);
             var in2 = w3.Item1; var out2 = w4.Item1; tIn2 = w3.Item2; tOut2 = w4.Item2; double secs = tIn2 - tIn1, secsOut = tOut2 - tOut1;
             ulong up2 = upNow(); bool restarted = up1 > 0 && up2 > 0 && up2 < up1;
@@ -286,7 +286,7 @@ namespace AdeeboMeter
         {
             IPEndPoint ep; string err; var c = Snmp.Cred.Parse(cred); var rows = new List<string[]>();
             if (!Target(dev, out ep, out err)) { rows.Add(R(2, "Device", err, "", "u")); return rows; }
-            run.Status = "Reading the MIB folder..."; MibIndex.EnsureBuilt(s => run.Status = s);
+            run.Status = AdeeboMeter.L.T("Reading the MIB folder..."); MibIndex.EnsureBuilt(s => run.Status = s);
             string b = MibIndex.ResolveName(what);
             if (b == null) { rows.Add(R(2, "OID", (what ?? "").Trim() == "" ? "type an OID (1.3.6.1.2.1.2.2) or a name from your MIBs (ifTable)" : "\"" + what + "\" isn't a number OID or a name in your MIB folder", "Search the MIB folder to find names.", "u")); return rows; }
             var idx = MibIndex.For(b);
@@ -380,7 +380,7 @@ namespace AdeeboMeter
         public static List<string[]> Search(string words, Toolkit.Run run)
         {
             var rows = new List<string[]>();
-            run.Status = "Reading the MIB folder..."; MibIndex.EnsureBuilt(s => run.Status = s);
+            run.Status = AdeeboMeter.L.T("Reading the MIB folder..."); MibIndex.EnsureBuilt(s => run.Status = s);
             int files = MibIndex.FileCount();
             rows.Add(new[] { "3", "MIB folder", files == 0 ? "empty - only the standard objects AdeeboMeter knows" : files + " MIB files", "Put your vendors' .mib files here (the whole set - they import each other). Read locally, never sent anywhere. Click to open the folder.", "w", "open:" + MibIndex.Folder });
             if ((words ?? "").Trim() == "") { rows.Add(R(3, "Search", "type what you're looking for: temperature, optic, fan, bgp, cpu...", "", "u")); return rows; }

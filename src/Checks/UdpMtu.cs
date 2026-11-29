@@ -55,7 +55,7 @@ namespace AdeeboMeter
                 };
                 try
                 {
-                    run.Status = "Checking the server answers...";
+                    run.Status = L.T("Checking the server answers...");
                     int gate = probe(p == 443 ? 1200 : 100);   /* QUIC: the first datagram must be at least 1200 bytes of UDP payload (RFC 9000 14.1) */
                     if (run.Stop) { rows.Add(R(1, "Stopped", "", "", "m")); return rows; }
                     if (gate == 2) { rows.Add(R(2, a + ":" + p, "refused - nothing listens on UDP " + p + " there", "", "m")); return rows; }
@@ -67,7 +67,7 @@ namespace AdeeboMeter
                     lo = p == 443 ? 1200 : 100;
                     while (hi - lo > 8 && !run.Stop)
                     {
-                        int mid = (lo + hi) / 2; run.Status = "Trying " + (mid + hdr) + " bytes...";
+                        int mid = (lo + hi) / 2; run.Status = string.Format(L.T("Trying {0} bytes..."), (mid + hdr));
                         int r = probe(mid); if (r == 1 || r == 2) lo = mid; else { hi = mid; if (r == -1) local = true; }
                     }
                 }

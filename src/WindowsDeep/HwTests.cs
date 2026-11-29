@@ -54,7 +54,7 @@ namespace AdeeboMeter
                 r.Path = System.IO.Path.Combine(dir, "AdeeboMeter-disktest-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".tmp");
                 // how busy the disk already is: a busy disk is reported as busy, not as slow. Windows' counters here are for all
                 // disks together, so with more than one disk nobody can say it was this one (PC-014)
-                if (run != null) run.Status = "Checking how busy the disk already is...";
+                if (run != null) run.Status = L.T("Checking how busy the disk already is...");
                 if (HwSpecs.Get().Disks.Count <= 1)
                 {
                     PcHealth.Sample(); Thread.Sleep(1000); var pv = PcHealth.Sample(); double idle; if (pv.TryGetValue("idle", out idle) && !double.IsNaN(idle)) r.BusyBefore = Math.Max(0, Math.Min(100, 100 - idle));
@@ -77,7 +77,7 @@ namespace AdeeboMeter
                         {
                             int n; if (!WriteFile(h, buf, Block, out n, IntPtr.Zero) || n != Block) return fail("writing stopped after " + (done >> 20) + " MB", Marshal.GetLastWin32Error());   // PC-015
                             done += n; double t = sw.Elapsed.TotalSeconds;
-                            if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / 1048576.0 / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = "Writing... " + (done >> 20) + " MB · " + HwSpecs.Fmt(r.WriteSeries.Last()) + " MB/s"; }
+                            if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / 1048576.0 / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = string.Format(L.T("Writing... {0} MB · {1} MB/s"), (done >> 20), HwSpecs.Fmt(r.WriteSeries.Last())); }
                         }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
                         if (!FlushFileBuffers(h)) return fail("finishing the write failed", Marshal.GetLastWin32Error());
@@ -91,14 +91,14 @@ namespace AdeeboMeter
                                 if (r.WriteSeries.Skip(i).Take(4).Average() < first * 0.45) { r.CliffMBs = r.WriteSeries.Skip(i).Average(); r.CliffGb = r.WriteBytes.Take(i).Sum() / 1073741824.0; break; }
                         }
                         // 2. reading it back, start to end - a failed read is a failure, not a slow disk (PC-016); Stop works here too (PC-017)
-                        if (run != null) run.Status = "Reading it back...";
+                        if (run != null) run.Status = L.T("Reading it back...");
                         long pos; if (!SetFilePointerEx(h, 0, out pos, 0)) return fail("couldn't go back to the start of the test file", Marshal.GetLastWin32Error());
                         sw.Restart(); long rd = 0;
                         while (rd < done && sw.Elapsed.TotalSeconds < (full ? 12 : 4) && !stop()) { int n; if (!ReadFile(h, buf, Block, out n, IntPtr.Zero) || n <= 0) return fail("reading back failed after " + (rd >> 20) + " MB", Marshal.GetLastWin32Error()); rd += n; }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
                         r.ReadMBs = rd / 1048576.0 / Math.Max(0.001, sw.Elapsed.TotalSeconds);
                         // 3. small random reads: how long one 4 KB request takes - a spinning disk can't hide its spin here
-                        if (run != null) run.Status = "Small random reads...";
+                        if (run != null) run.Status = L.T("Small random reads...");
                         var rng = new Random(11); var lat = new List<double>(); long blocks = Math.Max(1, done / 4096); var t0 = Stopwatch.StartNew();
                         for (int i = 0; i < (full ? 400 : 160) && t0.Elapsed.TotalSeconds < 5 && !stop(); i++)
                         {

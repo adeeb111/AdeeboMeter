@@ -176,7 +176,7 @@ namespace AdeeboMeter
                 o.Ignored.Count > 0 ? "Not understood and ignored: " + string.Join(" ", o.Ignored) + " (supported: -R -P -t -u -b -l -w -S -O -M -p -4 -6 --both)" : o.Tos > 0 ? "Windows usually ignores DSCP / TOS set by a program unless a QoS policy allows it - check with a capture." : "", "i"));
             foreach (var rev in o.Both ? new[] { false, true } : new[] { o.Reverse })
             {
-                run.Status = (rev ? "Download" : "Upload") + " test to " + host + "...";
+                run.Status = string.Format(rev ? L.T("Download test to {0}...") : L.T("Upload test to {0}..."), host);
                 try { rows.AddRange(IperfOne(host, o, rev, run)); }
                 catch (Exception e) { var ie = e is AggregateException && e.InnerException != null ? e.InnerException : e; rows.Add(R(2, rev ? "Download" : "Upload", "failed: " + Draw.Trunc(ie.Message.Replace("\r", " ").Replace("\n", " ").Trim(), 90), "Is  iperf3 -s  running there, and is TCP " + o.Port + " allowed through its firewall?", "u")); }
                 if (run.Stop) break;
@@ -196,7 +196,7 @@ namespace AdeeboMeter
             {
                 bool marked = i % 2 == 0; var sw = Stopwatch.StartNew();
                 var r = Icmp.Echo(dst, 64, 128, false, 1000, false, marked ? (byte)(d << 2) : (byte)0); double v = r.Status == Icmp.Ok ? Math.Max(r.Rtt, 0.5) : double.NaN;
-                (marked ? mk : pl).Add(v); if (marked) run.Add(v); run.Status = "Ping " + (i + 1) + " / " + n + (marked ? " (DSCP " + d + ")" : " (unmarked)");
+                (marked ? mk : pl).Add(v); if (marked) run.Add(v); run.Status = string.Format(L.T("Ping {0} / {1}{2}"), (i + 1), n, " " + (marked ? "(DSCP " + d + ")" : L.T("(unmarked)")));
                 int w = 500 - (int)sw.ElapsedMilliseconds; if (w > 0) Thread.Sleep(w);
             }
             Func<List<double>, string> sum = l => { var ok = l.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return ok.Count == 0 ? "no replies" : "median " + ok[ok.Count / 2] + " ms · " + (l.Count - ok.Count) + " of " + l.Count + " lost"; };
@@ -225,7 +225,7 @@ namespace AdeeboMeter
                 return l;
             };
             Func<List<double>, double> med = l => { var v = l.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return v.Count == 0 ? double.NaN : v[v.Count / 2]; };
-            run.Status = "Idle latency to " + dst + "...";
+            run.Status = string.Format(L.T("Idle latency to {0}..."), dst);
             double idle = med(pings(20, () => false));
             // the server doesn't answer pings: pinging somewhere else could measure a different path (lab server, split-tunnel VPN) - say so instead
             if (double.IsNaN(idle) && !typed) { rows.Add(R(1, "Bufferbloat grade", "inconclusive - " + srvHost + " doesn't answer pings", "Type a ping target that sits beyond the same link (for your internet line: e.g. 1.1.1.1) and run it again.", "i")); return rows; }
@@ -235,7 +235,7 @@ namespace AdeeboMeter
             foreach (bool down in new[] { true, false })
             {
                 if (run.Stop) break;
-                run.Status = (down ? "Download" : "Upload") + " load + ping...";
+                run.Status = down ? L.T("Download load + ping...") : L.T("Upload load + ping...");
                 bool done = false; List<double> during = null; var load = new Run();   // its own Run: iperf3's Mb/s stay out of this chart in ms
                 var pt = new Thread(() => { Thread.Sleep(1500); during = pings(400, () => { if (run.Stop) load.Stop = true; return done; }); }) { IsBackground = true, Name = "bloat ping" }; pt.Start();   // skip TCP's first second-and-a-half (slow start)
                 List<string[]> ip; try { ip = Iperf(server, (down ? "-R" : "") + " -t 10 -P 4", load); } finally { done = true; }
@@ -364,7 +364,7 @@ namespace AdeeboMeter
                             threads.Add(t); t.Start();
                         }
                         long prev = 0;
-                        for (int i = 0; i < secs && !run.Stop; i++) { Thread.Sleep(1000); long b = Interlocked.Read(ref bytes[0]); run.Add((b - prev) * 8 / 1e6); prev = b; if (i + 1 == o.Omit) atOmit = b; run.Status = (reverse ? "Download " : "Upload ") + (i + 1) + " / " + secs + " s"; }
+                        for (int i = 0; i < secs && !run.Stop; i++) { Thread.Sleep(1000); long b = Interlocked.Read(ref bytes[0]); run.Add((b - prev) * 8 / 1e6); prev = b; if (i + 1 == o.Omit) atOmit = b; run.Status = string.Format(reverse ? L.T("Download {0} / {1} s") : L.T("Upload {0} / {1} s"), i + 1, secs); }
                         var joinBy = DateTime.UtcNow.AddSeconds(5); foreach (var t in threads) t.Join(Math.Max(0, (int)(joinBy - DateTime.UtcNow).TotalMilliseconds));   // one deadline for all streams
                         sw.Stop();
                         cs.WriteByte(4);   // TEST_END
@@ -436,7 +436,7 @@ namespace AdeeboMeter
             for (int i = 0; i < n && !run.Stop; i++)
             {
                 var sw = Stopwatch.StartNew(); var r = Icmp.Echo(a, 32, 128, false, Math.Max(1000, iv * 3), false);
-                run.Add(r.Status == Icmp.Ok ? r.Rtt : double.NaN); run.Status = (i + 1) + " / " + n + " pings to " + a;
+                run.Add(r.Status == Icmp.Ok ? r.Rtt : double.NaN); run.Status = string.Format(L.T("{0} / {1} pings to {2}"), (i + 1), n, a);
                 int wait = iv - (int)sw.ElapsedMilliseconds; if (wait > 0) Thread.Sleep(wait);
             }
             var s = run.Copy(); var ok = s.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList();
@@ -839,7 +839,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             foreach (var c in Clouds)
             {
-                if (run.Stop) break; run.Status = "Timing " + c[0] + "...";
+                if (run.Stop) break; run.Status = string.Format(L.T("Timing {0}..."), c[0]);
                 double best = double.NaN; IPAddress a = null;
                 try { a = Dns.GetHostAddresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch { }
                 if (a != null) for (int i = 0; i < 3; i++) { double t = PathTools.Connect(a, 443, 3000); if (!double.IsNaN(t) && (double.IsNaN(best) || t < best)) best = t; }
@@ -878,7 +878,7 @@ namespace AdeeboMeter
                 var th = new Thread(() =>
                 {
                     for (int i = Interlocked.Increment(ref next); i < targets.Count && !run.Stop; i = Interlocked.Increment(ref next))
-                    { var r = Icmp.Echo(targets[i], 32, 64, false, 500, false); if (r.Status == Icmp.Ok) lock (up) up.Add(Tuple.Create(targets[i], r.Rtt)); int d = Interlocked.Increment(ref done); run.Status = d + " / " + targets.Count + " addresses"; }
+                    { var r = Icmp.Echo(targets[i], 32, 64, false, 500, false); if (r.Status == Icmp.Ok) lock (up) up.Add(Tuple.Create(targets[i], r.Rtt)); int d = Interlocked.Increment(ref done); run.Status = string.Format(L.T("{0} / {1} addresses"), d, targets.Count); }
                 }) { IsBackground = true, Name = "AdeeboMeter sweep" };
                 workers.Add(th); th.Start();
             }
@@ -1054,7 +1054,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var a = Icmp.Resolve4(target);
             if (a == null) { rows.Add(R(2, "Target", Icmp.Why(target, "couldn't find " + target + " (IPv4)"), "", "u")); return rows; }
-            run.Status = "Tracing to " + a + "...";
+            run.Status = string.Format(L.T("Tracing to {0}..."), a);
             var hops = PathTools.Trace(a, 30, () => run.Stop);
             foreach (var h in hops)
             {
@@ -1069,11 +1069,11 @@ namespace AdeeboMeter
                 int diffs = asym.Count(h => Math.Abs(PathTools.BackHops(h.ReplyTtl) - h.N) >= 3);
                 rows.Insert(0, R(diffs > 0 ? 1 : 0, "Reading the reply TTLs", diffs > 0 ? "From " + diffs + " hop(s) the replies come back over a clearly different number of routers - the way back is a different road." : "Replies come back over about as many routers as the way out - probably the same road.", "Each reply starts with a TTL of 64, 128 or 255 and loses one per router; what's left tells how far it travelled back.", "i"));
             }
-            run.Status = "Record Route...";
+            run.Status = L.T("Record Route...");
             rows.Add(R(3, "Record Route to " + a, "", "", "m")); rows.AddRange(PathTools.RecordRoute(a));
             var firstPublic = hops.FirstOrDefault(h => h.Ip != "" && Watch.IsPublic(h.Ip)); IPAddress fp;
             if (firstPublic != null && IPAddress.TryParse(firstPublic.Ip, out fp) && !fp.Equals(a)) { rows.Add(R(3, "Record Route to your provider (" + fp + ")", "", "", "m")); rows.AddRange(PathTools.RecordRoute(fp)); }
-            if (Online.On) { run.Status = "How the internet reaches you..."; rows.AddRange(Online.ReachMe()); }
+            if (Online.On) { run.Status = L.T("How the internet reaches you..."); rows.AddRange(Online.ReachMe()); }
             else rows.Add(R(3, "How the internet reaches you", "turn on Online lookups (Settings > Online lookups) to see the AS paths other networks use to reach you", "", "u"));
             string me = Online.On ? Online.MyIp() : "";
             rows.Add(R(3, "From the other side", "on a server you control:  mtr -rwc 20 " + (me != "" ? me : "<your public IP>") + "    or    tracepath " + (me != "" ? me : "<your public IP>"), "The only way to see every router on the way back is to trace from the far end toward you.", "i"));

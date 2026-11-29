@@ -938,7 +938,7 @@ in: october
 3|Usual delay|router 3 ms · internet 15 ms · loss 0.2%||m
 3|Data|182 GB down · 21 GB up|Counted from Windows' own counters, all networks.|w
 0|Best day|Wednesday 7 October||m
-1|Worst day|Sunday 18 October|Open it in the Time machine to see what happened.|m
+1|Worst day|Sunday 18 October|Open it in History to see what happened.|m
 3|Rush hour|Fridays 21:00-22:00 · router 19 ms|The slowest hour of the week on your own network.|m
 0|Compared with September|smoother - 1.3% rough minutes (was 2.1%), 41 outage minutes (was 95)||m
 

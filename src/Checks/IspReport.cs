@@ -74,13 +74,13 @@ namespace AdeeboMeter
             if (routes.Count == 0) { rows.Add(R(2, "Target", "the name doesn't resolve - check the spelling, or DNS is down (try What's wrong?)", "", "m")); return rows; }
 
             // 1. trace, then MTR on every route at the same time
-            run.Status = "Tracing the path..."; Func<bool> stop = () => run.Stop;
+            run.Status = L.T("Tracing the path..."); Func<bool> stop = () => run.Stop;
             foreach (var r in routes) { r.Hops = PathTools.Trace(r.Ip, 24, stop); if (run.Stop) return rows; }
-            run.Status = "Measuring every hop for " + min + " min (one probe a second each)...";
+            run.Status = string.Format(L.T("Measuring every hop for {0} min (one probe a second each)..."), min);
             var threads = routes.Select(r => new Thread(() => PathTools.Mtr(r.Ip, r.Hops, min * 60, stop, delegate { })) { IsBackground = true }).ToList();
             threads.ForEach(t => t.Start()); threads.ForEach(t => t.Join(min * 60 * 1000 + 30000));
             if (run.Stop) { rows.Add(R(3, "Stopped", "the report needs the full run - press Run again", "", "m")); return rows; }
-            run.Status = "Looking up router names...";
+            run.Status = L.T("Looking up router names...");
             var names = new Dictionary<string, string>();
             var look = routes.SelectMany(r => r.Hops).Where(h => h.Ip != "").Select(h => h.Ip).Distinct().Take(60)
                 .Select(ip => System.Threading.Tasks.Task.Factory.StartNew(() => { try { var h = Native.PtrName(ip); return Tuple.Create(ip, h != "" ? h : ip); } catch (SocketException) { return Tuple.Create(ip, ip); } catch (ArgumentException) { return Tuple.Create(ip, ip); } })).ToArray();
@@ -132,7 +132,7 @@ namespace AdeeboMeter
             var owners = new Dictionary<string, string>();
             if (Online.On)
             {
-                run.Status = "Looking up who owns each network (online lookups are on)...";
+                run.Status = L.T("Looking up who owns each network (online lookups are on)...");
                 foreach (var ip in main.Hops.Select(h => h.Ip).Where(Online.Shareable).Distinct().Take(30)) { var o = Online.Owner(ip); if (o.Asn != "") owners[ip] = "AS" + o.Asn + (o.Name != "" ? " " + o.Name : ""); }
             }
             rows.Add(R(-1, "HOP BY HOP", "loss at one hop that doesn't continue to the next ones is that router ignoring probes - not a problem" + (Online.On ? "" : " · turn on online lookups (Settings) to name who owns each network"), "", "m"));
@@ -184,7 +184,7 @@ namespace AdeeboMeter
             if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase) && Policy.NoOnline) rows.Add(R(3, "Public IP", "not asked - online lookups are turned off by your IT team", "", "u"));   // review 1.1.6 P2 #10
             else if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase))
             {
-                run.Status = "Asking Cloudflare for your public address (you said yes)...";
+                run.Status = L.T("Asking Cloudflare for your public address (you said yes)...");
                 string pub = PublicIp(); rows.Add(R(3, "Your public address", pub != "" ? pub : "couldn't get it", "Your provider can find your line by it. Leave it out if you'll post the report publicly.", "m"));
             }
             {
@@ -198,7 +198,7 @@ namespace AdeeboMeter
                 if (nl != null) rows.Add(R(int.Parse(nl[0], CultureInfo.InvariantCulture), "This PC's link", nl[2], nl[3], "w"));
                 else if (!double.IsNaN(hs.NicMbps)) rows.Add(R(0, "This PC's link", hs.NicKind + " at " + HwSpecs.Fmt(hs.NicMbps) + " Mbps - wide enough", "", "w"));
             }
-            run.Status = "Reading the cable modem (if it shows its levels)...";
+            run.Status = L.T("Reading the cable modem (if it shows its levels)...");
             foreach (var l in Modem()) rows.Add(l);
 
             // worst moments: spikes and outages

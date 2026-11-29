@@ -368,7 +368,7 @@ namespace AdeeboMeter
             if (sni.Any(ch => ch > 127)) { try { sni = new System.Globalization.IdnMapping().GetAscii(sni); } catch (ArgumentException) { } }   // bücher.de goes out as xn--bcher-kva.de, never "b?cher"
 
             // 1. Windows' own handshake - what every app on this PC gets: version, cipher, full validation, the name
-            run.Status = "TLS handshake with " + host + "...";
+            run.Status = string.Format(L.T("TLS handshake with {0}..."), host);
             SslPolicyErrors errs = SslPolicyErrors.None; X509Certificate2 cert = null; string proto = "", hsErr = ""; string[][] parts = null; double ms = double.NaN;
             using (var tc = all != null && all.Length > 1 ? Toolkit.Open(all, port, 8000) : Toolkit.Open(ip, port, 5000))
             {
@@ -386,7 +386,7 @@ namespace AdeeboMeter
                 }
             }
             // 2. a TLS 1.2 hello of our own: the certificates exactly as the server sends them, and the suite's real name
-            run.Status = "Reading the certificates the server sends...";
+            run.Status = L.T("Reading the certificates the server sends...");
             var h12 = ReadHello(ip, port, sni, 0x0303);
             bool legacy = false; Hello old = null;
             if (proto == "" && h12.Version == 0)

@@ -124,7 +124,7 @@ namespace AdeeboMeter
             hopsOut = null; var rows = new List<string[]>();
             if (target == "") { rows.Add(R4("2", "Destination", "type a site or address", "")); return rows; }
             var dst = Icmp.Resolve4(target); if (dst == null) { rows.Add(R4("2", "Destination", "couldn't find " + target, "")); return rows; }
-            run.Status = "Tracing..."; var hops = PathTools.Trace(dst, 30, () => run.Stop); if (hops == null || hops.Count == 0) { rows.Add(R4("2", "Path", "no route found", "")); return rows; }
+            run.Status = L.T("Tracing..."); var hops = PathTools.Trace(dst, 30, () => run.Stop); if (hops == null || hops.Count == 0) { rows.Add(R4("2", "Path", "no route found", "")); return rows; }
             int local; lock (M.L) local = M.PrimaryMtu; if (local < 576) local = 1500;
             foreach (var h in hops.Where(z => z.Ip != ""))
             {

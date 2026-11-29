@@ -42,7 +42,7 @@ namespace AdeeboMeter
             if (travelBusy) return;
             string input = travelBox.Box.Text.Trim(); if (input == "") input = destBox.Box.Text.Trim(); if (input == "") input = "github.com";
             travelBox.Box.Text = input;
-            var r = new DestResult { Input = input }; travelDest = r; travelBusy = true; travelStatus = "Following the packet to " + input + "..."; travelCanvas.Invalidate();
+            var r = new DestResult { Input = input }; travelDest = r; travelBusy = true; travelStatus = string.Format(AdeeboMeter.L.T("Following the packet to {0}..."), input);   /* i18n L-5 */ travelCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             {
                 try { DestCheck.Run(input, r, delegate { try { BeginInvoke((Action)travelCanvas.Invalidate); } catch { } }, M); routeTable = Routes.Read(); }
@@ -245,9 +245,9 @@ namespace AdeeboMeter
         {
             if (!LiveCapture.Available) return Lead(g, AdeeboMeter.L.T("Real packets need Wireshark (with Npcap). Everything else on this tab works without it."), x, y + 6 * S, w, true);
             string host = storyTarget != "" ? storyTarget : "github.com";
-            y = Lead(g, AdeeboMeter.L.T("Records 6 seconds of your PC's traffic to ") + host + " while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits.", x, y + 4 * S, w, false);
+            y = Lead(g, string.Format(AdeeboMeter.L.T("Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits."), host), x, y + 4 * S, w, false);
             var go = new RectangleF(x, y, 360 * S, 24 * S);
-            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : "Capture the real handshake with " + host + "  →", Draw.fBodyB, lb, go.X, go.Y);
+            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : string.Format(AdeeboMeter.L.T("Capture the real handshake with {0}"), host) + "  →", Draw.fBodyB, lb, go.X, go.Y);
             if (!travelBusy) Act(travelCanvas, go, delegate { CaptureReal(host); });
             y += 34 * S;
             if (realErr != "") y = Lead(g, realErr, x, y, w, true);
@@ -289,7 +289,7 @@ namespace AdeeboMeter
         void CaptureReal(string host)
         {
             if (travelBusy) return;
-            travelBusy = true; travelStatus = "Recording 6 seconds..."; realErr = ""; realPkts = null; realDecode = null; realSel = -1; travelCanvas.Invalidate();
+            travelBusy = true; travelStatus = L.T("Recording 6 seconds..."); realErr = ""; realPkts = null; realDecode = null; realSel = -1; travelCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             {
                 string err = "", file = ""; List<Packets.Pkt> pk = null; string h = host; int port = 443;
@@ -322,10 +322,10 @@ namespace AdeeboMeter
             if (!LiveCapture.Available) return Lead(g, AdeeboMeter.L.T("This needs Wireshark (with Npcap) - it listens to your PC's own traffic for 10 seconds."), x, y + 6 * S, w, true);
             y = Lead(g, AdeeboMeter.L.T("Listens to your PC's own traffic for 10 seconds and tells you what it's made of: modern or old protocols, IPv4 or IPv6, and the background chatter Windows sends to your local network. Nothing is kept."), x, y + 4 * S, w, false);
             var go = new RectangleF(x, y, 300 * S, 24 * S);
-            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : "Listen for 10 seconds  →", Draw.fBodyB, lb, go.X, go.Y);
+            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : L.T("Listen for 10 seconds") + "  →", Draw.fBodyB, lb, go.X, go.Y);
             if (!travelBusy) Act(travelCanvas, go, delegate
             {
-                travelBusy = true; travelStatus = "Listening..."; chatPkts = null; chatErr = ""; travelCanvas.Invalidate();
+                travelBusy = true; travelStatus = L.T("Listening..."); chatPkts = null; chatErr = ""; travelCanvas.Invalidate();
                 Task.Factory.StartNew(() =>
                 {
                     string err, file; var pk = Packets.Capture(M, "", 10, null, out file, out err);

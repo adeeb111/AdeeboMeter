@@ -346,7 +346,7 @@ namespace AdeeboMeter
             if (t == "" || t.Equals("code", StringComparison.OrdinalIgnoreCase))
             {
                 string code = NewCode(), outFile, tmpE = null;
-                run.Status = "Encrypting with a new code (the key takes a second to make)...";
+                run.Status = L.T("Encrypting with a new code (the key takes a second to make)...");
                 try
                 {
                     using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmpE)) EncryptCode(i, fi.Name, o, code, Iterations);
@@ -369,7 +369,7 @@ namespace AdeeboMeter
                 var list = ecs.ToList(); var who = names0.ToList();
                 if (selfCopy) { var me = EcKeys.All().FirstOrDefault(k => k.Here); if (me != null) { list.Add(Convert.FromBase64String(me.Pub)); who.Add("you (" + me.Name + ")"); } else { rows.Add(R(2, "Also for you", "you asked for a copy you can open, but there's no P-384 key of your own on this PC - nothing was made", "Make one with New key (P-384), or type no in Also for me to encrypt only for them.", "")); return rows; } }
                 string outEc, tmpE = null;
-                try { run.Status = "Encrypting for " + string.Join(", ", who) + " (EC P-384)..."; using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmpE)) EcKeys.Encrypt(i, fi.Name, o, list); outEc = FreeName(fi.DirectoryName, fi.Name + ".adeebo"); Keep(tmpE, outEc); }
+                try { run.Status = string.Format(L.T("Encrypting for {0} (EC P-384)..."), string.Join(", ", who)); using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmpE)) EcKeys.Encrypt(i, fi.Name, o, list); outEc = FreeName(fi.DirectoryName, fi.Name + ".adeebo"); Keep(tmpE, outEc); }
                 catch (OperationCanceledException) { Drop(tmpE); rows.Add(R(1, "Encrypt", "stopped - nothing was saved", "", "")); return rows; }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is CryptographicException)) throw; Drop(tmpE); rows.Add(R(2, "Encrypt", e.Message, "", "")); return rows; }
                 Program.Log("encrypted a file for " + list.Count + " P-384 recipient(s)");
@@ -390,7 +390,7 @@ namespace AdeeboMeter
             string outP7m = FreeName(fi.DirectoryName, fi.Name + ".p7m");
             try
             {
-                run.Status = "Encrypting for " + string.Join(", ", names) + "...";
+                run.Status = string.Format(L.T("Encrypting for {0}..."), string.Join(", ", names));
                 var env = new EnvelopedCms(new ContentInfo(File.ReadAllBytes(file)), new AlgorithmIdentifier(new Oid("2.16.840.1.101.3.4.1.42")));   // AES-256-CBC
                 var rc = new CmsRecipientCollection(); foreach (var c in certs) rc.Add(new CmsRecipient(SubjectIdentifierType.IssuerAndSerialNumber, c));
                 env.Encrypt(rc); WriteSafe(outP7m, env.Encode());
@@ -417,7 +417,7 @@ namespace AdeeboMeter
                 kind = EcKeys.IsMode2(h8) ? 2 : EcKeys.IsBackup(h8) ? 3 : h8.Take(6).SequenceEqual(Magic.Take(6)) && h8[6] == 1 && h8[7] == 1 ? 1 : 0;
                 if (EcKeys.IsMode2(h8))
                 {
-                    run.Status = "Looking for your P-384 key and checking the file..."; string name, used;
+                    run.Status = L.T("Looking for your P-384 key and checking the file..."); string name, used;
                     using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmp)) name = EcKeys.Decrypt(i, o, out used);
                     if (run.Stop) throw new OperationCanceledException();   // AM-CG-241: the last point Stop counts - nothing is kept after it
                     string dest = FreeName(fi.DirectoryName, name); Keep(tmp, dest); Zone(file, dest);
@@ -429,14 +429,14 @@ namespace AdeeboMeter
                 {
                     if (Clean(code).Length == 0) { rows.Add(R(2, "Recovery passphrase", "this is a key backup - type its recovery passphrase in the Code box", "", "")); return rows; }
                     // AM-CG-239: opening a backup only shows what's in it - adding a key to Windows is its own button, pressed after
-                    run.Status = "Checking the key backup..."; string fp, kn; using (var i = In(file, run)) kn = EcKeys.Peek(i, code, out fp);
+                    run.Status = L.T("Checking the key backup..."); string fp, kn; using (var i = In(file, run)) kn = EcKeys.Peek(i, code, out fp);
                     rows.Add(R(1, "This is a key backup", kn + " · EC P-384 · fingerprint " + fp, "Restoring adds this private key to Windows for your account: files encrypted to it open on this PC. Compare the fingerprint with the one you noted when you made it.", "w"));
                     rows.Add(new[] { "3", "Restore this key", "adds it to My keys - uses the passphrase in the Code box again", "", "w", "restorekey:" + file });
                 }
                 else if (h8.Take(6).SequenceEqual(Magic.Take(6)) && h8[6] == 1 && h8[7] == 1)   // the file's own first bytes decide, not its name
                 {
                     if (Clean(code).Length == 0) { rows.Add(R(2, "Code", "type the code you were given", "", "")); return rows; }
-                    run.Status = "Checking the file, then opening it..."; string name;
+                    run.Status = L.T("Checking the file, then opening it..."); string name;
                     using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmp)) name = DecryptCode(i, o, code);
                     if (run.Stop) throw new OperationCanceledException();
                     string dest = FreeName(fi.DirectoryName, name); Keep(tmp, dest); Zone(file, dest);
@@ -448,7 +448,7 @@ namespace AdeeboMeter
                 else
                 {
                     if (fi.Length > MaxCmsOpen) { rows.Add(R(2, "File", "bigger than 20 MB - too big to open as a .p7m here (it is decoded in memory)", "", "")); return rows; }
-                    run.Status = "Looking for your key and opening it...";
+                    run.Status = L.T("Looking for your key and opening it...");
                     var env = new EnvelopedCms(); env.Decode(File.ReadAllBytes(file)); env.Decrypt();   // Windows finds the matching private key in your store
                     string name = fi.Name.EndsWith(".p7m", StringComparison.OrdinalIgnoreCase) ? fi.Name.Substring(0, fi.Name.Length - 4) : fi.Name + ".opened";
                     string dest = FreeName(fi.DirectoryName, name); WriteSafe(dest, env.ContentInfo.Content); Zone(file, dest);

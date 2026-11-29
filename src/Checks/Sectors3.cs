@@ -212,7 +212,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    run.Status = "Connecting to OBS on this PC...";
+                    run.Status = L.T("Connecting to OBS on this PC...");
                     using (var cts = new CancellationTokenSource(6000)) { var ct = ws.ConnectAsync(new Uri("ws://127.0.0.1:" + p.ToString(CultureInfo.InvariantCulture)), cts.Token); while (!ct.Wait(100)) if (run.Stop) { cts.Cancel(); throw new OperationCanceledException(); } }
                     stage = "hello";
                     string hello = Recv(ws, run); if (!Op(hello, 0)) throw new InvalidDataException("not OBS");
@@ -226,7 +226,7 @@ namespace AdeeboMeter
                     }
                     Send(ws, "{\"op\":1,\"d\":{\"rpcVersion\":1" + (auth != "" ? ",\"authentication\":\"" + auth + "\"" : "") + ",\"eventSubscriptions\":0}}");
                     string id = Recv(ws, run); if (!Op(id, 2)) { rows.Add(R(2, "OBS", "refused the password", "Check it in OBS > Tools > WebSocket Server Settings > Show connect info.", "u")); return rows; }
-                    run.Status = "Reading OBS's stream and stats..."; stage = "ask";
+                    run.Status = L.T("Reading OBS's stream and stats..."); stage = "ask";
                     // AM-CG-151: the real time between the two readings, not an assumed 3 s
                     string s1 = Ask(ws, "GetStreamStatus", "1", run); var gap = System.Diagnostics.Stopwatch.StartNew(); string st1 = Ask(ws, "GetStats", "2", run); for (int w = 0; w < 30 && !run.Stop; w++) Thread.Sleep(100); string s2 = Ask(ws, "GetStreamStatus", "3", run); double secs = gap.Elapsed.TotalSeconds;
                     if (run.Stop) { rows.Add(R(3, "OBS link", "stopped", "", "i")); return rows; }

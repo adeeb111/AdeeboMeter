@@ -22,7 +22,7 @@ namespace AdeeboMeter
             Action<string> step = s => { r.Status = s; changed(); };
 
             // 1. this PC: the health checks
-            step("Checking this PC...");
+            step(L.T("Checking this PC..."));
             foreach (var h in HealthCheck.Run(m))
             {
                 int lv; int.TryParse(h[0], NumberStyles.Integer, CultureInfo.CurrentCulture, out lv);
@@ -32,12 +32,12 @@ namespace AdeeboMeter
             List<AppStat> top; lock (m.L) top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle").OrderByDescending(a => a.Cpu).Take(3).ToList();
             foreach (var a in top) r.Obs("w", a.Cpu > 60 ? 1 : 0, "1. This PC: busy app", a.Name + " - " + a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor, " + (a.Mem / 1048576) + " MB");
             // 2. what slows this PC (processes, memory pressure, disk, heat, drivers, frozen apps)
-            step("Looking at what slows this PC...");
+            step(L.T("Looking at what slows this PC..."));
             var pc = new GuideRun(); Pc(m, pc, delegate { });
             foreach (var o in pc.ObservedCopy()) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "2. " + o[2], o[3]);
             if (pc.Lv >= 1 && pc.Finding != "") found.Add(new KeyValuePair<int, string>(pc.Lv, pc.Finding));
             // 3. the network, every layer
-            step("Checking the network, layer by layer...");
+            step(L.T("Checking the network, layer by layer..."));
             var net = new GuideRun { Input = r.Input }; fullMode = true;
             try { Whats(m, net, changed); } finally { fullMode = false; }
             foreach (var o in net.ObservedCopy()) if (!o[2].StartsWith("1. This PC", StringComparison.Ordinal)) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "3. " + o[2], o[3]);
@@ -45,7 +45,7 @@ namespace AdeeboMeter
             // 4. the speed test - only when ticked (it moves up to 1 GB)
             if (CheckupSpeed)
             {
-                step("Speed test (download, then upload)...");
+                step(L.T("Speed test (download, then upload)..."));
                 var run = new Toolkit.Run { Deadline = DateTime.Now.AddSeconds(60) };
                 try
                 {

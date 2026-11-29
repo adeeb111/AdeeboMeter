@@ -32,10 +32,10 @@ namespace AdeeboMeter
             {
                 if (run.Stop) return rows;
                 var c = Security.All.FirstOrDefault(z => z.Id == id); if (c == null) continue;
-                run.Status = "Checking " + c.Title.ToLowerInvariant() + "...";
+                run.Status = string.Format(L.T("Checking {0}..."), c.Title.ToLowerInvariant());
                 rows.AddRange(Security.RunOne(c, m, null));
             }
-            run.Status = "Looking at your browsers...";
+            run.Status = L.T("Looking at your browsers...");
             string la = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             foreach (var b in Browsers)
             {
@@ -59,7 +59,7 @@ namespace AdeeboMeter
                 if (forced > 0) rows.Add(R(1, b[0] + ": extensions forced by policy", forced + " that you can't remove yourself", "Fine on a work or school PC. At home, an installer put them there - adware does this so they stay. Uninstall the program that came with them, then scan with Windows Security.", "windowsdefender://threat"));
                 if (ext > 0) rows.Add(R(ext > 15 ? 1 : 3, b[0] + ": extensions", ext + " installed", ext > 15 ? "That's a lot - each one can read the pages you visit. Remove the ones you don't use." : "", null));
             }
-            run.Status = "Looking at recent installs...";
+            run.Status = L.T("Looking at recent installs...");
             var recent = Recent(14);
             if (recent.Count > 0)
             {

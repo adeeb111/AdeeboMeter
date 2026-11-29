@@ -77,7 +77,7 @@ namespace AdeeboMeter
                 var whole = System.Diagnostics.Stopwatch.StartNew();
                 for (int i = 0; i < Samples && !run.Stop && whole.Elapsed.TotalSeconds < 45; i++)   // bug-hunt ML-53: slow servers can't stretch the 30-second run past 45 s
                 {
-                    var t0 = DateTime.UtcNow; run.Status = "Probe " + (i + 1) + " of " + Samples + " to " + servers.Count + " servers (" + nm + ")...";
+                    var t0 = DateTime.UtcNow; run.Status = string.Format(L.T("Probe {0} of {1} to {2} servers ({3})..."), (i + 1), Samples, servers.Count, nm);
                     foreach (var sv in servers) { string used; samples[sv.Name].Add(GamePing.Probe(sv, out used)); }
                     int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }

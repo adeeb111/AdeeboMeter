@@ -1546,7 +1546,7 @@ tag: AdeeboMeter timed this itself.
 what: A number AdeeboMeter produced with its own probe - a ping to your router, a DNS lookup, a TCP or TLS handshake it opened.
 how: Taken on this PC, at the time shown (turn on Details for the exact second).
 why: The strongest kind of evidence here: nobody else's word is involved.
-without: A single measurement is a moment, not a trend - the Time machine shows whether it was normal.
+without: A single measurement is a moment, not a trend - History shows whether it was normal.
 
 == ev.Windows-reported
 friendly: Windows-reported
@@ -1596,7 +1596,7 @@ tag: When you can't name the problem.
 what: Walks out from your PC layer by layer - this PC, the link, your router, the internet, names (DNS), the way in (sign-in pages, proxies) - and stops at the first broken one, with what happened around then.
 how: Uses what AdeeboMeter already measures; re-tests only what's stale: a few pings, a TCP connection when ping is blocked, one DNS question and Windows' own connectivity test.
 why: Most problems are one broken layer; finding which one tells you who can fix it.
-without: It checks right now - for problems that come and go, leave AdeeboMeter running and look at Time machine.
+without: It checks right now - for problems that come and go, leave AdeeboMeter running and look at History.
 
 == tb.manyports
 friendly: Many ports for one service

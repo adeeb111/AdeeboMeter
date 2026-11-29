@@ -46,7 +46,7 @@ namespace AdeeboMeter
             int n = Int(countIn, 20, 1, 500); run.SeriesUnit = "ms";
             for (int i = 0; i < n && !run.Stop; i++)
             {
-                var sw = Stopwatch.StartNew(); double t = PathTools.Connect(a, p, 2000); run.Add(t); run.Status = (i + 1) + " / " + n + " connects to " + a + ":" + p;
+                var sw = Stopwatch.StartNew(); double t = PathTools.Connect(a, p, 2000); run.Add(t); run.Status = string.Format(L.T("{0} / {1} connects to {2}:{3}"), (i + 1), n, a, p);
                 int wait = 1000 - (int)sw.ElapsedMilliseconds; if (wait > 0 && i < n - 1) Thread.Sleep(wait);
             }
             var s = run.Copy(); var ok = s.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); int lost = s.Count - ok.Count;
@@ -64,7 +64,7 @@ namespace AdeeboMeter
             for (int i = 0; i < n && !run.Stop; i++)
             {
                 if (DateTime.UtcNow > allBy) { rows.Add(R(1, "Stopped", "after 5 minutes - " + i + " of " + n + " requests done", "", "m")); break; }   // one deadline for the whole run
-                run.Status = "Request " + (i + 1) + " / " + n; var t = new double[5]; string status = "";
+                run.Status = string.Format(L.T("Request {0} / {1}"), (i + 1), n); var t = new double[5]; string status = "";
                 try
                 {
                     var sw = Stopwatch.StartNew(); var addrs = Dns.GetHostAddresses(u.Host); t[0] = sw.Elapsed.TotalMilliseconds;
@@ -520,7 +520,7 @@ namespace AdeeboMeter
                     }
                     catch (SocketException) { run.Add(double.NaN); }
                     if (res.Count == 0 || res.Last()[0] != i) { if (run.Count <= i) run.Add(double.NaN); }
-                    run.Status = (i + 1) + " / " + n + " packets to " + a + ":" + p;
+                    run.Status = string.Format(L.T("{0} / {1} packets to {2}:{3}"), (i + 1), n, a, p);
                     int wait = 100 - (int)sw.ElapsedMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }
             }

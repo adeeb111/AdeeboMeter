@@ -44,7 +44,7 @@ namespace AdeeboMeter
             if (months) p.Months = new Dictionary<DateTime, Period>();
             foreach (var d in History.Days().Where(d => d >= p.From && d <= p.To).OrderBy(d => d))
             {
-                if (run != null) { if (run.Stop) break; run.Status = "Reading " + d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + "..."; }
+                if (run != null) { if (run.Stop) break; run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture)); }
                 var day = History.Load(d); if (day.M.Count == 0) continue;
                 p.Days++; p.Minutes += day.M.Count;
                 int bad = day.M.Count(r => r[1] >= 2); p.BadMinutes += bad;
@@ -205,7 +205,7 @@ namespace AdeeboMeter
             var sum = new double[7, 24]; var n = new int[7, 24]; var bad = new int[7, 24];
             foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-27)))
             {
-                if (run != null && run.Stop) break; if (run != null) run.Status = "Reading " + d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + "...";
+                if (run != null && run.Stop) break; if (run != null) run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture));
                 foreach (var r in History.Load(d).M) { int h = Math.Min(23, (int)(r[0] / 3600)), dw = (int)d.DayOfWeek; if (!double.IsNaN(r[5])) { sum[dw, h] += r[5]; n[dw, h]++; } if (r[1] >= 2) bad[dw, h]++;   /* "rough" means a problem minute - the same rule as the month review */ }
             }
             var c = CultureInfo.CurrentCulture; int found = 0;
@@ -283,7 +283,7 @@ namespace AdeeboMeter
             if (Cfg.History)
                 foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-29)))
                 {
-                    if (run != null && run.Stop) break; if (run != null) run.Status = "Reading " + d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + "...";
+                    if (run != null && run.Stop) break; if (run != null) run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture));
                     var day = History.Load(d);
                     foreach (var e in day.E.Where(e => e.Kind == "speed")) { var mm = Regex.Match(e.Text, @":\s*([\d.,]+)\s*down"); double v; if (mm.Success && double.TryParse(mm.Groups[1].Value.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0) tests.Add(Tuple.Create(e.T, v)); }
                     foreach (var r in day.M) if (!double.IsNaN(r[4])) { int h = Math.Min(23, (int)(r[0] / 3600)); if (r[4] > hourPeak[h]) hourPeak[h] = r[4]; }
@@ -399,14 +399,14 @@ namespace AdeeboMeter
             bool gw6 = ups.Any(n => P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetworkV6)); if (gw6) score++;
             rows.Add(R(gw6 ? 0 : (addr ? 1 : 3), "An IPv6 router", gw6 ? "yes - Windows has an IPv6 default route" : "no", "", "w"));
             bool dns6 = false;
-            try { run.Status = "Asking your DNS server for an IPv6 address..."; dns6 = Dns.GetHostAddresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
+            try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Dns.GetHostAddresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
             if (dns6) score++;
             rows.Add(R(dns6 ? 0 : 1, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
             bool reach = false; string how = "";
             if (Policy.NoInternetCheck) how = "not tried: your IT team turned the internet check off";
             else if (gw6)
             {
-                run.Status = "Pinging an IPv6 address on the internet...";
+                run.Status = L.T("Pinging an IPv6 address on the internet...");
                 try { using (var p = new Ping()) { var r = p.Send(IPAddress.Parse("2606:4700:4700::1111"), 2000); reach = r.Status == IPStatus.Success; how = reach ? r.RoundtripTime + " ms to Cloudflare's IPv6 DNS" : "no answer"; } }
                 catch (PingException) { how = "no answer"; } catch (InvalidOperationException) { how = "no answer"; }
             }
@@ -451,13 +451,13 @@ namespace AdeeboMeter
             if (vpn != null && Props(vpn) == null) vpn = null;   // gone while asking
             if (vpn == null) { rows.Add(R(3, "VPN", "none connected", "Connect your VPN first, then run this - it checks what still leaves outside the tunnel.", "w")); return rows; }
             var phys = all.Where(n => !Monitor.IsVpn(n) && Props(n) != null && P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))).ToList();
-            IPAddress[] srv; try { run.Status = "Finding the STUN server..."; srv = Dns.GetHostAddresses("stun.cloudflare.com"); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
+            IPAddress[] srv; try { run.Status = L.T("Finding the STUN server..."); srv = Dns.GetHostAddresses("stun.cloudflare.com"); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
             var s4 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var s6 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             rows.Add(R(3, "VPN", vpn.Description, "", "w"));
             int leaks = 0, unknown = 0;
             if (s4 != null)
             {
-                run.Status = "Asking which address the internet sees...";
+                run.Status = L.T("Asking which address the internet sees...");
                 var viaDefault = StunVia(s4, 3478, null);
                 var physIp = phys.SelectMany(n => P(n).UnicastAddresses).Select(a => a.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
                 var viaPhys = physIp != null ? StunVia(s4, 3478, physIp) : null;
@@ -470,7 +470,7 @@ namespace AdeeboMeter
             bool v6Vpn = P(vpn).UnicastAddresses.Any(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal);
             if (v6Phys && !v6Vpn && s6 != null)
             {
-                run.Status = "Trying IPv6...";
+                run.Status = L.T("Trying IPv6...");
                 var six = StunVia(s6, 3478, null);
                 if (six != null) { leaks++; rows.Add(R(2, "IPv6 outside the tunnel", "IPv6 traffic leaves directly as " + six.Address, "Your VPN carries only IPv4. Sites that prefer IPv6 see your real address. Turn on the VPN's IPv6 protection, or turn IPv6 off on this adapter while you use it.", "m")); }
                 else { unknown++; rows.Add(R(1, "IPv6", "couldn't tell - the IPv6 STUN server didn't answer (blocked by the VPN, or just filtered)", "Not proof IPv6 is protected.", "m")); }

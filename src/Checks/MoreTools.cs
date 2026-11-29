@@ -34,7 +34,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             rows.Add(R(3, "How this works", "This check only looks - it deletes, ends and changes nothing (PC Care has the few safe fixes)", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
             // temp files older than a week
-            run.Status = "Looking at your temp folder..."; long tb = 0; int tn = 0; string temp = Path.GetTempPath(); var cut = DateTime.Now.AddDays(-7);
+            run.Status = L.T("Looking at your temp folder..."); long tb = 0; int tn = 0; string temp = Path.GetTempPath(); var cut = DateTime.Now.AddDays(-7);
             try { foreach (var f in new DirectoryInfo(temp).EnumerateFiles("*", SearchOption.AllDirectories).Take(200000)) { if (run.Stop) break; try { if (f.LastWriteTime < cut) { tb += f.Length; tn++; } } catch (IOException) { } } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Open shows the folder - or let Windows do it (next line)." : "", "folder:Temp files"));   // Adeeb, 29 Nov: one click to the folder
@@ -54,7 +54,7 @@ namespace AdeeboMeter
             int su = HwSpecs.StartupApps().Count;   // the tool run, 22 Nov: the same count as the Security checkup and Hardware (switched-off ones left out)
             rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
             // frozen or memory-hungry programs
-            run.Status = "Looking at running programs...";
+            run.Status = L.T("Looking at running programs...");
             var frozen = new List<string>(); string hog = ""; long hogB = 0;
             foreach (var p in Process.GetProcesses())
                 using (p)
@@ -178,7 +178,7 @@ namespace AdeeboMeter
             var res = new List<string[]>(); int open = 0;
             foreach (var p in ports)
             {
-                if (run.Stop) break; run.Status = "Port " + p + "..."; double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
+                if (run.Stop) break; run.Status = string.Format(L.T("Port {0}..."), p); double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
                 string n; PortName.TryGetValue(p, out n);
                 res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), st == "refused" ? "The host answered: nothing listens there." : st == "no answer" ? "Dropped on the way - usually a firewall." : "", "m"));
             }
