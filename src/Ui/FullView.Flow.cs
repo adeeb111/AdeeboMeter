@@ -20,6 +20,7 @@ namespace AdeeboMeter
         {
             public string Kind = "cmd", Text = "";   // cmd say wait repeat each if set note
             public List<FBlock> Kids = new List<FBlock>(), Else;
+            public bool Elif;   // QA 29 Nov: an If that came from elif - written back as elif while it is the only block of its If's else part
             public bool Box { get { return Kind == "repeat" || Kind == "each" || Kind == "if"; } }
         }
         Panel flowPanel, termPanel; DB flowCanvas; TextBox flowText; RoundBox flowName; List<FBlock> flow = new List<FBlock>(); FBlock flowSel; bool flowSync;
@@ -101,32 +102,46 @@ namespace AdeeboMeter
                 {
                     case "note": foreach (var ln in t.Split('\n')) sb.Append(pad).Append("# ").Append(ln.TrimEnd()).Append('\n'); break;
                     case "say": sb.Append(pad).Append("echo \"").Append(t.Replace("\"", "\\\"")).Append("\"\n"); break;
-                    case "wait": sb.Append(pad).Append("sleep ").Append(t.Trim() == "" ? "5" : t.Trim()).Append('\n'); break;
+                    case "wait": sb.Append(pad).Append("sleep ").Append(System.Text.RegularExpressions.Regex.IsMatch(t.Trim(), @"^\d+(\.\d+)?[smh]?$") ? t.Trim() : "5").Append('\n'); break;   // QA 29 Nov: a number, as Repeat - never "5; more commands"
                     case "set": sb.Append(pad).Append(t.Trim()).Append('\n'); break;
                     case "repeat":
                         { int n; if (!int.TryParse(t.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) n = 3; n = Math.Max(1, Math.Min(500, n));
                           sb.Append(pad).Append("for i in $(seq 1 ").Append(n).Append("); do\n").Append(FlowScript(b.Kids, ind + 1)).Append(pad).Append("done\n"); } break;
                     case "each": sb.Append(pad).Append("for ").Append(t.Trim() == "" ? "s in example.com" : t.Trim()).Append("; do\n").Append(FlowScript(b.Kids, ind + 1)).Append(pad).Append("done\n"); break;
                     case "if":
-                        sb.Append(pad).Append("if ").Append(t.Trim() == "" ? "ping 1.1.1.1 3" : t.Trim()).Append("; then\n").Append(FlowScript(b.Kids, ind + 1));
-                        if (b.Else != null) sb.Append(pad).Append("else\n").Append(FlowScript(b.Else, ind + 1));
-                        sb.Append(pad).Append("fi\n"); break;
+                        {
+                            sb.Append(pad).Append("if ").Append(t.Trim() == "" ? "ping 1.1.1.1 3" : t.Trim()).Append("; then\n").Append(FlowScript(b.Kids, ind + 1));
+                            var e = b;   // QA 29 Nov (M-3): if ... elif ... else ... fi, as it was written (an empty else part is left out - else fi is a syntax error)
+                            while (e.Else != null && e.Else.Count == 1 && e.Else[0].Kind == "if" && e.Else[0].Elif)
+                            {
+                                e = e.Else[0]; string et = (e.Text ?? "").Trim();
+                                sb.Append(pad).Append("elif ").Append(et == "" ? "ping 1.1.1.1 3" : et).Append("; then\n").Append(FlowScript(e.Kids, ind + 1));
+                            }
+                            if (e.Else != null && e.Else.Count > 0) sb.Append(pad).Append("else\n").Append(FlowScript(e.Else, ind + 1));
+                            sb.Append(pad).Append("fi\n"); break;
+                        }
                     default: sb.Append(pad).Append(t).Append('\n'); break;
                 }
             }
             return sb.ToString();
         }
+        // QA 29 Nov: boxes nest at most this deep (elif counts as one more) - the painter, the script writer and the block walks recurse once
+        // per level, and a StackOverflowException can't be caught. A deeper script is shown line by line, every line kept as written.
+        internal const int FlowMaxDepth = 24;
         internal static List<FBlock> FlowParse(string text)
         {
-            var root = new List<FBlock>(); var stack = new Stack<Tuple<FBlock, bool>>();   // the open box, and whether we're in its else part
+            var root = new List<FBlock>(); var stack = new Stack<Tuple<FBlock, bool, int>>();   // the open box, whether we're in its else part, and how deep it is
             Func<List<FBlock>> cur = () => stack.Count == 0 ? root : stack.Peek().Item2 ? stack.Peek().Item1.Else : stack.Peek().Item1.Kids;
-            FBlock lastNote = null;
-            foreach (var raw in (text ?? "").Replace("\r", "").Split('\n'))
+            Func<int> level = () => stack.Count == 0 ? 1 : stack.Peek().Item3 + 1;
+            FBlock lastNote = null; var lines = (text ?? "").Replace("\r", "").Split('\n');
+            foreach (var raw in lines)
             {
                 string ln = raw.Trim(); if (ln == "") { lastNote = null; continue; }
                 var mFor = System.Text.RegularExpressions.Regex.Match(ln, @"^for\s+(.+?)\s*;\s*do$");
                 var mSeq = System.Text.RegularExpressions.Regex.Match(ln, @"^for\s+\w+\s+in\s+\$\(seq\s+1\s+(\d+)\)\s*;\s*do$");
                 var mIf = System.Text.RegularExpressions.Regex.Match(ln, @"^if\s+(.+?)\s*;\s*then$");
+                var mElif = System.Text.RegularExpressions.Regex.Match(ln, @"^elif\s+(.+?)\s*;\s*then$");
+                if ((mSeq.Success || mFor.Success || mIf.Success) && level() > FlowMaxDepth || mElif.Success && stack.Count > 0 && stack.Peek().Item3 + 1 > FlowMaxDepth) return FlowFlatLines(lines);
                 if (ln.StartsWith("#", StringComparison.Ordinal))
                 {
                     string t = ln.TrimStart('#').Trim();
@@ -134,10 +149,12 @@ namespace AdeeboMeter
                     continue;
                 }
                 lastNote = null;
-                if (mSeq.Success) { var b = new FBlock { Kind = "repeat", Text = mSeq.Groups[1].Value }; cur().Add(b); stack.Push(Tuple.Create(b, false)); }
-                else if (mFor.Success) { var b = new FBlock { Kind = "each", Text = mFor.Groups[1].Value }; cur().Add(b); stack.Push(Tuple.Create(b, false)); }
-                else if (mIf.Success) { var b = new FBlock { Kind = "if", Text = mIf.Groups[1].Value }; cur().Add(b); stack.Push(Tuple.Create(b, false)); }
-                else if (ln == "else" && stack.Count > 0 && stack.Peek().Item1.Kind == "if") { var b = stack.Pop().Item1; b.Else = b.Else ?? new List<FBlock>(); stack.Push(Tuple.Create(b, true)); }
+                if (mSeq.Success) { var b = new FBlock { Kind = "repeat", Text = mSeq.Groups[1].Value }; int lv = level(); cur().Add(b); stack.Push(Tuple.Create(b, false, lv)); }
+                else if (mFor.Success) { var b = new FBlock { Kind = "each", Text = mFor.Groups[1].Value }; int lv = level(); cur().Add(b); stack.Push(Tuple.Create(b, false, lv)); }
+                else if (mIf.Success) { var b = new FBlock { Kind = "if", Text = mIf.Groups[1].Value }; int lv = level(); cur().Add(b); stack.Push(Tuple.Create(b, false, lv)); }
+                // elif: the If's else part holds one If (marked Elif), and that one is the open box now - the fi closes them all
+                else if (mElif.Success && stack.Count > 0 && stack.Peek().Item1.Kind == "if" && !stack.Peek().Item2) { var top = stack.Pop(); var b = new FBlock { Kind = "if", Text = mElif.Groups[1].Value, Elif = true }; top.Item1.Else = new List<FBlock> { b }; stack.Push(Tuple.Create(b, false, top.Item3 + 1)); }
+                else if (ln == "else" && stack.Count > 0 && stack.Peek().Item1.Kind == "if") { var top = stack.Pop(); var b = top.Item1; b.Else = b.Else ?? new List<FBlock>(); stack.Push(Tuple.Create(b, true, top.Item3)); }
                 else if ((ln == "done" || ln == "fi") && stack.Count > 0) stack.Pop();
                 else if (ln.StartsWith("echo ", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(ln, "^echo \"[^\"]*\"$")) cur().Add(new FBlock { Kind = "say", Text = ln.Substring(6, ln.Length - 7) });
                 else if (System.Text.RegularExpressions.Regex.IsMatch(ln, @"^sleep\s+[\d.]+$")) cur().Add(new FBlock { Kind = "wait", Text = ln.Substring(6).Trim() });
@@ -145,6 +162,13 @@ namespace AdeeboMeter
                 else cur().Add(new FBlock { Kind = "cmd", Text = ln });
             }
             return root;
+        }
+        // too deep for blocks: every line a command block of its own, as written - the script round-trips unchanged
+        static List<FBlock> FlowFlatLines(string[] lines)
+        {
+            string say = "(nested more than " + FlowMaxDepth + " deep - shown line by line)"; var l = new List<FBlock> { new FBlock { Kind = "note", Text = say } };
+            foreach (var raw in lines) { string ln = raw.Trim(); if (ln != "" && ln != "# " + say) l.Add(new FBlock { Kind = "cmd", Text = ln }); }
+            return l;
         }
         void FlowChanged()
         {
@@ -154,15 +178,21 @@ namespace AdeeboMeter
         void FlowLoad(string ready)
         {
             var r = ShReadyScripts.FirstOrDefault(z => z[0] == ready); string f = Path.Combine(Program.DataDir, "scripts", ready);
-            string text = File.Exists(f) ? SafeRead(f) : r != null ? r[2] : "";
+            string text = File.Exists(f) ? SafeRead(f) : r != null ? r[2] : ""; if (text == null) { term.Flash("over 512 KB - too big for Flow"); return; }
             flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(ready); flowSel = null; FlowChanged();
         }
-        void FlowLoadFile(string f) { flow = FlowParse(SafeRead(f)); flowName.Box.Text = Path.GetFileNameWithoutExtension(f); flowSel = null; FlowChanged(); }
-        static string SafeRead(string f) { try { return File.ReadAllText(f); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+        void FlowLoadFile(string f) { string text = SafeRead(f); if (text == null) { term.Flash("over 512 KB - too big for Flow"); return; } flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(f); flowSel = null; FlowChanged(); }
+        // (QA 29 Nov: at most 512 KB, as source - null when it's bigger)
+        static string SafeRead(string f) { try { if (new FileInfo(f).Length > 512 * 1024) return null; return File.ReadAllText(f); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
         string FlowSave()
         {
             string nm = System.Text.RegularExpressions.Regex.Replace(flowName.Box.Text.Trim(), @"[^A-Za-z0-9_.-]+", "-").Trim('-', '.'); if (nm == "") nm = "my-check";
-            try { string d = Path.Combine(Program.DataDir, "flows"); Directory.CreateDirectory(d); string f = Path.Combine(d, nm + ".sh"); File.WriteAllText(f, FlowScript(flow)); return "/data/flows/" + nm + ".sh"; }
+            try
+            {
+                string d = Path.Combine(Program.DataDir, "flows"); Directory.CreateDirectory(d); string f = Path.Combine(d, nm + ".sh");
+                if (!InData(f)) { term.Flash("couldn't save: /data/flows/" + nm + ".sh is a link or a name that isn't allowed"); return null; }   // QA 29 Nov: the shell's own fence - never through a link planted in /data
+                File.WriteAllText(f, FlowScript(flow)); return "/data/flows/" + nm + ".sh";
+            }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; term.Flash("couldn't save: " + e.Message); return null; }
         }
         void FlowRun()
@@ -187,9 +217,16 @@ namespace AdeeboMeter
             if (kind == "cmd") { FlowPickTool(b); return; }
             FlowInsert(b);
         }
+        // how deep a block sits (1 = at the top); 0 when it isn't in the flow
+        int FlowLevel(FBlock b)
+        {
+            var st = new Stack<KeyValuePair<List<FBlock>, int>>(); st.Push(new KeyValuePair<List<FBlock>, int>(flow, 1));
+            while (st.Count > 0) { var top = st.Pop(); foreach (var x in top.Key) { if (x == b) return top.Value; st.Push(new KeyValuePair<List<FBlock>, int>(x.Kids, top.Value + 1)); if (x.Else != null) st.Push(new KeyValuePair<List<FBlock>, int>(x.Else, top.Value + 1)); } }
+            return 0;
+        }
         void FlowInsert(FBlock b)
         {
-            if (flowSel != null && flowSel.Box) flowSel.Kids.Add(b);
+            if (flowSel != null && flowSel.Box && (!b.Box || FlowLevel(flowSel) < FlowMaxDepth)) flowSel.Kids.Add(b);   // QA 29 Nov: a box goes inside only while it stays within the depth cap
             else { var par = flowSel != null ? FlowParent(flowSel) : null; if (par != null) par.Insert(par.IndexOf(flowSel) + 1, b); else flow.Add(b); }
             flowSel = b; FlowChanged(); FlowStartEdit(b);
         }
@@ -292,12 +329,13 @@ namespace AdeeboMeter
                 y += h + 6 * S;
                 if (b.Box)
                 {
-                    float y0 = y; y = PaintFlowList(g, b.Kids, x + 28 * S, y, w - 28 * S, depth + 1);
+                    float ind = w > 320 * S ? 28 * S : 0;   // QA 29 Nov: deep down, the boxes stop stepping in - a width never goes below nothing
+                    float y0 = y; y = PaintFlowList(g, b.Kids, x + ind, y, w - ind, depth + 1);
                     if (b.Kids.Count == 0) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("(pick this block and add steps - they go inside)"), Draw.fSmall, mb, x + 30 * S, y + 2 * S); y += 24 * S; }
                     if (b.Else != null)
                     {
                         using (var eb = new SolidBrush(Kit.Ink(kd[2]))) g.DrawString(L.T("if it didn't work:"), Draw.fSmall, eb, x + 30 * S, y + 2 * S); y += 22 * S;
-                        y = PaintFlowList(g, b.Else, x + 28 * S, y, w - 28 * S, depth + 1);
+                        y = PaintFlowList(g, b.Else, x + ind, y, w - ind, depth + 1);
                     }
                     using (var gp = new Pen(Kit.Accent(kd[2]), 2 * S)) g.DrawLine(gp, x + 14 * S, y0 - 4 * S, x + 14 * S, y - 4 * S);
                 }
