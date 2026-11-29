@@ -19,6 +19,11 @@ extra.append("/blog-index.css")
 extra.append("/check.html")  # lab L-4: the home page's "check" tile works offline too (the translated ones are kept below)
 extra.extend("/blog/" + p.name for p in sorted((DOCS / "blog").glob("*.html")) if p.name != "index.html")
 for language in ("bn", "fr", "es", "ar", "zh"):
+    # QA 1.1.7 phone L-16 (Adeeb): a translated page installs the app with its own language's name, description and shortcuts
+    for p in sorted((DOCS / language).rglob("*.html")):
+        raw = p.read_bytes(); linked = raw.replace(b'<link rel="manifest" href="/manifest.webmanifest">', b'<link rel="manifest" href="/' + language.encode() + b'/manifest.webmanifest">')
+        if linked != raw: p.write_bytes(linked)
+    extra.append("/" + language + "/manifest.webmanifest")
     extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / language).rglob("*.html")))
 extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / "kb/voice/zh").glob("*.json")))
 extra = list(dict.fromkeys(path for path in extra if path not in core))

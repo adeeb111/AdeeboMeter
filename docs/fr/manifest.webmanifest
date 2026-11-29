@@ -1,0 +1,26 @@
+{
+  "name": "AdeeboMeter",
+  "short_name": "AdeeboMeter",
+  "lang": "fr-CA",
+  "dir": "ltr",
+  "description": "Découvrez comment fonctionne votre internet, jouez à des jeux réseau, suivez les marchés et les scores du jour, et surveillez votre PC depuis votre téléphone.",
+  "id": "/app.html",
+  "start_url": "/fr/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B1426",
+  "theme_color": "#1F6FEB",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    { "src": "/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Apprendre", "url": "/fr/learn/", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Jeux", "url": "/fr/games.html", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "En direct", "url": "/fr/live.html", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Me connecter à mon PC", "url": "/fr/app.html#scan", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

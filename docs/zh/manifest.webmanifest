@@ -1,0 +1,26 @@
+{
+  "name": "AdeeboMeter",
+  "short_name": "AdeeboMeter",
+  "lang": "zh-Hans",
+  "dir": "ltr",
+  "description": "了解你的网络如何运作，玩网络小游戏，查看今天的市场行情和比分，还能用手机查看你的电脑。",
+  "id": "/app.html",
+  "start_url": "/zh/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B1426",
+  "theme_color": "#1F6FEB",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    { "src": "/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "学习", "url": "/zh/learn/", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "游戏", "url": "/zh/games.html", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "实时信息", "url": "/zh/live.html", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "连接我的电脑", "url": "/zh/app.html#scan", "icons": [{ "src": "/img/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
