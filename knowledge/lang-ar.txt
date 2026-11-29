@@ -6190,7 +6190,6 @@ Testing the processor (3 seconds)...	جارٍ اختبار المعالج (3 ث�
 Testing {0}...	جارٍ اختبار {0}...
 The PC itself was fine: {0}.	الكمبيوتر نفسه كان بخير: {0}.
 The call is coming from inside the house: your own Wi-Fi or router.	المتّهم من داخل البيت: شبكة Wi-Fi أو الراوتر لديك.
-The internet was slow too ({0}).	والإنترنت كان بطيئًا أيضًا ({0}).
 The other {0}% did some damage.	أما الـ{0}% الباقية فأحدثت بعض الضرر.
 Things got worse starting the day after {0} ({1}): {2}	ساءت الأمور بدءًا من اليوم التالي لـ {0} ({1}): {2}
 This PC and the internet	هذا الكمبيوتر والإنترنت

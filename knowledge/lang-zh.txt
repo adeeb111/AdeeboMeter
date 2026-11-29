@@ -6182,7 +6182,6 @@ Testing the processor (3 seconds)...	正在测试处理器（3 秒）……
 Testing {0}...	正在测试 {0}……
 The PC itself was fine: {0}.	电脑本身没问题：{0}。
 The call is coming from inside the house: your own Wi-Fi or router.	内鬼就在家里：你自己的 Wi-Fi 或路由器。
-The internet was slow too ({0}).	互联网也很慢（{0}），双重暴击。
 The other {0}% did some damage.	剩下的 {0}% 可是没少祸害你。
 Things got worse starting the day after {0} ({1}): {2}	从 {0}（{1}）之后的第二天起情况变差：{2}
 This PC and the internet	这台电脑和互联网

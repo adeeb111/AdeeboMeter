@@ -6190,7 +6190,6 @@ Testing the processor (3 seconds)...	Probando el procesador (3 segundos)...
 Testing {0}...	Probando {0}...
 The PC itself was fine: {0}.	El PC en sí estaba bien: {0}.
 The call is coming from inside the house: your own Wi-Fi or router.	La amenaza viene de adentro de la casa: tu propio Wi-Fi o router.
-The internet was slow too ({0}).	Internet también iba lento ({0}).
 The other {0}% did some damage.	El otro {0}% hizo de las suyas.
 Things got worse starting the day after {0} ({1}): {2}	Las cosas empeoraron a partir del día después de {0} ({1}): {2}
 This PC and the internet	Este PC e internet

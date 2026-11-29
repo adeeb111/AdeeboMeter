@@ -6190,7 +6190,6 @@ Testing the processor (3 seconds)...	প্রসেসর পরীক্ষা
 Testing {0}...	{0} পরীক্ষা করা হচ্ছে...
 The PC itself was fine: {0}.	পিসি নিজে ঠিক ছিল: {0}।
 The call is coming from inside the house: your own Wi-Fi or router.	শত্রু ঘরেই: আপনার নিজের Wi-Fi বা রাউটার।
-The internet was slow too ({0}).	ইন্টারনেটও ধীর ছিল ({0})।
 The other {0}% did some damage.	বাকি {0}% কিন্তু ভালোই ঝামেলা করেছে।
 Things got worse starting the day after {0} ({1}): {2}	{0} ({1})-এর পরের দিন থেকে অবস্থা খারাপ হয়েছে: {2}
 This PC and the internet	এই পিসি ও ইন্টারনেট
