@@ -16,6 +16,9 @@ namespace AdeeboMeter
         Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = ""; bool sportsRan;
         RectangleF spLive = RectangleF.Empty;   // a running stream test's strip and progress card, from the last paint - the tick repaints only these
         void SpLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
+        // QA 1.1.7 CORE-L10: the team just removed with × (its old place, the Undo deadline, its row on the page)
+        string spGone; int spGoneAt; DateTime spGoneUntil; RectangleF spGoneR;
+        void SpGoneRepaint() { var rr = Rectangle.Round(spGoneR); rr.Offset(sportsCanvas.AutoScrollPosition); rr.Inflate(2, 2); sportsCanvas.Invalidate(rr); }
         static Font serifHead, serifLead, serifBody, serifSmall; static float serifAt;
         static void SerifFonts()
         {
@@ -40,6 +43,7 @@ namespace AdeeboMeter
             bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0;
             if ((tab == "sports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             SpReminder(); CasualTick();
+            if (spGone != null && DateTime.Now >= spGoneUntil) { spGone = null; if (tab == "sports" && sportsCanvas != null) sportsCanvas.Invalidate(); }   /* the Undo time is up: the rows below close the gap */
             if (tab != "sports" || sportsCanvas == null) return;
             long v = System.Threading.Interlocked.Read(ref Sports.Ver) * 1000003 + System.Threading.Interlocked.Read(ref LineHours.Ver); bool running = StreamCheck.Running;
             if (v != sportsVer || DateTime.Now.Minute != sportsMin || running != sportsRan || (running && spLive.IsEmpty)) { sportsVer = v; sportsMin = DateTime.Now.Minute; sportsRan = running; sportsCanvas.Invalidate(); }

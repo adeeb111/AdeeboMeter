@@ -6329,3 +6329,4 @@ not a site or address	সাইট বা ঠিকানা নয়
 That URL doesn't parse.	এই URL-টি বোঝা যাচ্ছে না।
 The port after ':' must be a number.	':'-এর পরের পোর্টটি অবশ্যই সংখ্যা হতে হবে।
 Ports go from 1 to 65535.	পোর্ট 1 থেকে 65535 পর্যন্ত হয়।
+{0} is no longer followed.	{0} আর অনুসরণ করা হচ্ছে না।

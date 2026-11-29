@@ -308,13 +308,31 @@ namespace AdeeboMeter
         {
             List<Sports.Game> games; lock (Sports.k) games = Sports.Games.ToList();
             var teams = Sports.Teams();
-            var r = new RectangleF(x, y, w, 110 * S + Math.Max(1, teams.Count) * 64 * S); Paper.Desk(g, r);
+            /* QA 1.1.7 CORE-L10: a team just removed with × keeps its row for a few seconds, with Undo */
+            int goneAt = spGone != null && DateTime.Now < spGoneUntil ? Math.Min(spGoneAt, teams.Count) : -1;
+            var r = new RectangleF(x, y, w, 110 * S + Math.Max(1, teams.Count + (goneAt >= 0 ? 1 : 0)) * 64 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "The Teams You Follow", L.T("their games come first everywhere: Overview, the corner, Streaming"));
             var fb = MkSpButton(g, "+ " + L.T("Follow a team..."), x + w - 16 * S - g.MeasureString("+ " + L.T("Follow a team..."), Draw.fBtn).Width - 28 * S, y + 12 * S, true); Act(sportsCanvas, fb, AskTeams);
             float ty = y + 62 * S;
-            if (teams.Count == 0) MkSpText(g, L.T("None yet: names or short codes work - Leafs, TOR, Arsenal, India."), Paper.Body, Paper.Ink, x + 16 * S, ty + 10 * S);
-            foreach (var t in teams)
+            if (teams.Count == 0 && goneAt < 0) MkSpText(g, L.T("None yet: names or short codes work - Leafs, TOR, Arsenal, India."), Paper.Body, Paper.Ink, x + 16 * S, ty + 10 * S);
+            for (int ti = 0; ti <= teams.Count; ti++)
             {
+                if (ti == goneAt)
+                {
+                    using (var lp = new Pen(Paper.Line2, 1)) g.DrawLine(lp, x + 12 * S, ty, x + w - 12 * S, ty);
+                    spGoneR = new RectangleF(x + 12 * S, ty + 1, w - 24 * S, 64 * S - 1);
+                    string gm = string.Format(CultureInfo.CurrentCulture, L.T("{0} is no longer followed."), spGone); MkSpText(g, gm, Paper.Body, Paper.Muted, x + 76 * S, ty + 22 * S);
+                    var us = g.MeasureString(L.T("Undo"), Paper.BodyB); var ur = new RectangleF(x + 76 * S + g.MeasureString(gm, Paper.Body).Width + 8 * S, ty + 16 * S, us.Width + 8 * S, 32 * S);
+                    MkSpText(g, L.T("Undo"), Paper.BodyB, Paper.Act, ur.X + 4 * S, ty + 22 * S);
+                    Act(sportsCanvas, ur, delegate
+                    {
+                        if (spGone == null) return; var l = Sports.Teams(); l.Insert(Math.Min(spGoneAt, l.Count), spGone);
+                        Cfg.SportTeams = string.Join(", ", l); Cfg.Save(); spGone = null; SpGoneRepaint();   /* the team is back in its old slot: only that row repaints */
+                    });
+                    ty += 64 * S;
+                }
+                if (ti == teams.Count) break;
+                var t = teams[ti];
                 using (var lp = new Pen(Paper.Line2, 1)) g.DrawLine(lp, x + 12 * S, ty, x + w - 12 * S, ty);
                 var bc = new RectangleF(x + 18 * S, ty + 10 * S, 44 * S, 44 * S); using (var b = new SolidBrush(TeamColor(t))) g.FillEllipse(b, bc); var cs = g.MeasureString(Code(t), Draw.fTiny); MkSpText(g, Code(t), Draw.fTiny, Color.White, bc.X + (bc.Width - cs.Width) / 2, bc.Y + (bc.Height - cs.Height) / 2);
                 MkSpText(g, t, Paper.Head3, Paper.Head, x + 76 * S, ty + 20 * S);
@@ -324,7 +342,15 @@ namespace AdeeboMeter
                 string b2 = soon != null ? L.T("Next:") + " " + soon.Home + " " + L.T("vs") + " " + soon.Away + (soon.StartUtc > DateTime.MinValue.AddDays(2) ? " · " + soon.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture) : "") : "";   // R2-158: no time is no time, not year 1
                 MkSpText(g, a, Paper.Body, live != null ? Paper.Down : Paper.Ink, x + w * 0.32f, ty + 12 * S); if (b2 != "") MkSpText(g, b2, Paper.Body, Paper.Ink, x + w * 0.32f, ty + 34 * S);
                 var xr = new RectangleF(x + w - 52 * S, ty + 16 * S, 32 * S, 32 * S); Theme.Fill(g, xr, 6 * S, Paper.DeskBg); Theme.Stroke(g, xr, 6 * S, Paper.Line, 1); MkSpText(g, "×", Paper.BodyB, Paper.Muted, xr.X + 11 * S, xr.Y + 6 * S);
-                string tt = t; Act(sportsCanvas, xr, delegate { Cfg.SportTeams = string.Join(", ", Sports.Teams().Where(z => !string.Equals(z, tt, StringComparison.OrdinalIgnoreCase))); Cfg.Save(); sportsCanvas.Invalidate(); });
+                string tt = t; var rowR = new RectangleF(x + 12 * S, ty + 1, w - 24 * S, 64 * S - 1);
+                Act(sportsCanvas, xr, delegate
+                {
+                    var l = Sports.Teams(); int at = l.FindIndex(z => string.Equals(z, tt, StringComparison.OrdinalIgnoreCase)); if (at < 0) return;
+                    bool moved = spGone != null; l.RemoveAt(at); Cfg.SportTeams = string.Join(", ", l); Cfg.Save();
+                    spGone = tt; spGoneAt = at; spGoneUntil = DateTime.Now.AddSeconds(6);
+                    if (moved) { sportsCanvas.Invalidate(); return; }   /* a second × while an Undo shows: the earlier row goes, so the rows move */
+                    spGoneR = rowR; SpGoneRepaint();   /* the row turns into "no longer followed - Undo" in place */
+                });
                 ty += 64 * S;
             }
             y = r.Bottom + 16 * S;

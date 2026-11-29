@@ -6341,3 +6341,4 @@ not a site or address	pas un site ni une adresse
 That URL doesn't parse.	Impossible d'analyser cette URL.
 The port after ':' must be a number.	Le port après « : » doit être un nombre.
 Ports go from 1 to 65535.	Les ports vont de 1 à 65535.
+{0} is no longer followed.	{0} n’est plus suivie.

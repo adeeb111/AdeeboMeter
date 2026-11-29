@@ -6329,3 +6329,4 @@ not a site or address	ليس موقعًا أو عنوانًا
 That URL doesn't parse.	تعذّر تحليل عنوان URL هذا.
 The port after ':' must be a number.	يجب أن يكون المنفذ بعد ':' رقمًا.
 Ports go from 1 to 65535.	تتراوح المنافذ من 1 إلى 65535.
+{0} is no longer followed.	لم تعد تتابع {0}.
