@@ -5928,3 +5928,9 @@ Their first hop	তাদের প্রথম হপ
 Your home	আপনার বাড়ি
 Free and open source under the GNU GPL v3: a shared copy keeps its source open. AdeeboMeter™ and its logo are Adeeb Khan's - a changed copy uses its own name.	GNU GPL v3 লাইসেন্সে বিনামূল্যে ও ওপেন সোর্স: শেয়ার করা কপির সোর্সও খোলা থাকে। AdeeboMeter™ ও এর লোগো Adeeb Khan-এর - বদলানো কপি নিজের নাম ব্যবহার করে।
 Sections	বিভাগ
+seen in that day's snapshot	সেদিনের সেভ করা তথ্যে দেখা গেছে
+Now: rain likely.	এখন: বৃষ্টির সম্ভাবনা।
+Now: dry, most likely.	এখন: সম্ভবত বৃষ্টি হবে না।
+Now: forecast unknown.	এখন: পূর্বাভাস জানা নেই।
+Turn on Weather in Settings to see the weather for your place.	আপনার এলাকার আবহাওয়া দেখতে সেটিংসে আবহাওয়া চালু করুন।
+(none in this run)	(এবার চালিয়ে কিছু পাওয়া যায়নি)

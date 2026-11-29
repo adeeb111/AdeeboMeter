@@ -18,7 +18,7 @@ namespace AdeeboMeter
     // hides is simply not in the snapshot. Everything stays on this PC, and only while History is on.
     static class Doctor
     {
-        public sealed class Item { public DateTime T; public string Kind = "", What = ""; public UpdateBreak.Finding F; }
+        public sealed class Item { public DateTime T; public string Kind = "", What = ""; public UpdateBreak.Finding F; public bool DayOnly; }   // DayOnly: a daily-snapshot difference - the day is known, the time isn't (QA AM-CG-117-010)
         public sealed class Result
         {
             public List<UpdateBreak.DayStat> Days = new List<UpdateBreak.DayStat>();
@@ -138,7 +138,7 @@ namespace AdeeboMeter
                 foreach (var grp in diff.GroupBy(z => (z.Length > 2 ? z.Substring(2) : z).Split(new[] { " | " }, StringSplitOptions.None)[0]))
                 {
                     var list = grp.ToList(); string sec = grp.Key;
-                    r.Changes.Add(new Item { T = sd[i].AddHours(12), Kind = "settings", What = list.Count == 1 ? Plain(list[0]) : sec + ": " + list.Count + " changes (" + Plain(list[0]) + "...)" });
+                    r.Changes.Add(new Item { T = sd[i], DayOnly = true, Kind = "settings", What = list.Count == 1 ? Plain(list[0]) : sec + ": " + list.Count + " changes (" + Plain(list[0]) + "...)" });
                 }
             }
             r.Changes = r.Changes.OrderByDescending(c => c.T).ToList();

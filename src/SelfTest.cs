@@ -618,6 +618,14 @@ namespace AdeeboMeter
                         if (FullView.StartDrafts != null) throw new InvalidOperationException("the carried text was left for the next window");
                     }
                     finally { fv.Close(); fv.Dispose(); Application.DoEvents(); }
+                    // QA 29 Nov (AM-CG-117-012): the open Toolbox tool and its boxes came back as the tool index
+                    var t1 = new FullView(icon, M); t1.WindowState = FormWindowState.Normal; t1.Opacity = 0; t1.ShowInTaskbar = false; t1.Show(); Application.DoEvents();
+                    string want;
+                    try { t1.TestTypeInTool("subnet", "10.1.2.3/22"); want = t1.TestToolState(); FullView.StartTab = t1.CurrentTab; FullView.StartDrafts = t1.Drafts(); }
+                    finally { t1.Close(); t1.Dispose(); Application.DoEvents(); }
+                    var t2 = new FullView(icon, M); t2.WindowState = FormWindowState.Normal; t2.Opacity = 0; t2.ShowInTaskbar = false; t2.Show(); Application.DoEvents();
+                    try { string got = t2.TestToolState(); if (!want.StartsWith("subnet [10.1.2.3/22]", StringComparison.Ordinal) || got != want) throw new InvalidOperationException("Toolbox before the rebuild: " + want + ", after: " + got); }
+                    finally { t2.Close(); t2.Dispose(); Application.DoEvents(); }
                 }
             });
             T("no leaks: open + close the view 30 times", () =>
@@ -1674,12 +1682,20 @@ namespace AdeeboMeter
                                         { float wd = fv.TestWidest(c); if (wd > c.ClientSize.Width + 4) bad.Add(at + ": " + c.Name + " runs past the window (something at " + Math.Round(wd) + " > " + c.ClientSize.Width + ")"); }
                                     }
                                     if (sz.Width != 1280 || dark) continue;   // idle redraw: once per page is enough
-                                    foreach (var c in cs) { c.Paints = 0; c.PaintArea = 0; }
-                                    pump(5000);
-                                    foreach (var c in cs)
+                                    // 29 Nov: a page that shows the time redraws whole once a minute (Outlook) - when that minute falls in
+                                    // the 5 s it went over (2.7) by chance. Over once: measured again; a page that keeps redrawing is over twice.
+                                    for (int tryN = 0; tryN < 2; tryN++)
                                     {
-                                        double full = c.PaintArea / Math.Max(1.0, (double)c.ClientSize.Width * c.ClientSize.Height);
-                                        if (full > 2.5) bad.Add(pg + ": " + c.Name + " redrew " + full.ToString("0.0", CultureInfo.InvariantCulture) + " whole pages in 5 s while idle (" + c.Paints + " paints)");
+                                        foreach (var c in cs) { c.Paints = 0; c.PaintArea = 0; }
+                                        pump(5000);
+                                        var over = new List<string>();
+                                        foreach (var c in cs)
+                                        {
+                                            double full = c.PaintArea / Math.Max(1.0, (double)c.ClientSize.Width * c.ClientSize.Height);
+                                            if (full > 2.5) over.Add(pg + ": " + c.Name + " redrew " + full.ToString("0.0", CultureInfo.InvariantCulture) + " whole pages in 5 s while idle (" + c.Paints + " paints)");
+                                        }
+                                        if (over.Count == 0) break;
+                                        if (tryN == 1) bad.AddRange(over);
                                     }
                                 }
                             }

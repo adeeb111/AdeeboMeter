@@ -395,7 +395,9 @@ namespace AdeeboMeter
         // tiles: one per port / door / site / folder / policy, grouped when the result groups them
         static float Tiles(Graphics g, float x, float y, float w, string st, string cap, List<string[]> tiles, string foot)
         {
-            if (tiles.Count == 0) tiles.Add(new[] { L.T("(run it to see them)"), "", "-1", "" });
+            // QA AM-CG-117-015: after a real run that found nothing (OBS not reachable) it said "(run it to see them)" - it did run
+            bool ran = st == "YOUR RESULT" || st == "YOUR NUMBERS";
+            if (tiles.Count == 0) tiles.Add(new[] { L.T(ran ? "(none in this run)" : "(run it to see them)"), "", "-1", "" });
             int moreT = tiles.Count - 18; tiles = tiles.Take(18).ToList(); if (moreT > 0) cap += "  ·  +" + moreT + " " + L.T("more");   // L-353
             var groups = tiles.Select(t => t[3]).Distinct().ToList(); int cols = 3; float tw = (w - 36 * S - (cols - 1) * 10 * S) / cols;
             int rowsN = groups.Sum(gr => (tiles.Count(t => t[3] == gr) + cols - 1) / cols); float h = 48 * S + rowsN * 62 * S + groups.Count(z => z != "") * 22 * S + 44 * S;

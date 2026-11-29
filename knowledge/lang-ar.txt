@@ -5928,3 +5928,9 @@ Their first hop	أول قفزة لديهم
 Your home	منزلك
 Free and open source under the GNU GPL v3: a shared copy keeps its source open. AdeeboMeter™ and its logo are Adeeb Khan's - a changed copy uses its own name.	مجاني ومفتوح المصدر برخصة GNU GPL v3: النسخة المُشارَكة تبقى شيفرتها مفتوحة. AdeeboMeter™ وشعاره ملك لـ Adeeb Khan - والنسخة المعدّلة تحمل اسمها الخاص.
 Sections	الأقسام
+seen in that day's snapshot	ظهر في صورة ذلك اليوم
+Now: rain likely.	الآن: مطر محتمل.
+Now: dry, most likely.	الآن: جاف على الأرجح.
+Now: forecast unknown.	الآن: التوقعات غير معروفة.
+Turn on Weather in Settings to see the weather for your place.	شغّل الطقس في الإعدادات لترى طقس منطقتك.
+(none in this run)	(لا شيء في هذا التشغيل)

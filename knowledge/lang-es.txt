@@ -5928,3 +5928,9 @@ Their first hop	Su primer salto
 Your home	Tu casa
 Free and open source under the GNU GPL v3: a shared copy keeps its source open. AdeeboMeter™ and its logo are Adeeb Khan's - a changed copy uses its own name.	Gratis y de código abierto con la licencia GNU GPL v3: una copia compartida mantiene su código abierto. AdeeboMeter™ y su logotipo son de Adeeb Khan: una copia modificada usa su propio nombre.
 Sections	Secciones
+seen in that day's snapshot	visto en la captura de ese día
+Now: rain likely.	Ahora: probable lluvia.
+Now: dry, most likely.	Ahora: seco, lo más probable.
+Now: forecast unknown.	Ahora: pronóstico desconocido.
+Turn on Weather in Settings to see the weather for your place.	Activa el Clima en Ajustes para ver el tiempo de tu zona.
+(none in this run)	(ninguno en esta ejecución)

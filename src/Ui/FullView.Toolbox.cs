@@ -781,7 +781,7 @@ namespace AdeeboMeter
             };
             tbSearch.Box.KeyDown += delegate(object s, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; var first = ScopedMatches().FirstOrDefault(); if (first != null) { OpenTool(first.Id); if (tab != "toolbox") return; var b0 = tbBoxes.FirstOrDefault(b => b != null); if (b0 != null) b0.Box.Focus(); } }
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; var first = ScopedMatches().FirstOrDefault(); if (first != null) { if (!tbBusy) tbSearch.Box.Text = ""; OpenTool(first.Id);   /* QA 29 Nov: like a click on it - a search left in the box kept the results list on screen */ if (tab != "toolbox") return; var b0 = tbBoxes.FirstOrDefault(b => b != null); if (b0 != null) b0.Box.Focus(); } }
                 else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; tbSearch.Box.Text = ""; }
                 else if (e.KeyCode == Keys.Down && EveryTool && tbCanvas.ArrowStep != null) { e.SuppressKeyPress = true; tbCanvas.Focus(); tbCanvas.ArrowStep(Keys.Down); }   // All tools: down from the box into the list
                 else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; tbList.Focus(); MoveTool(tbVisible.IndexOf(tbSel) < 0 ? 0 : 1); }

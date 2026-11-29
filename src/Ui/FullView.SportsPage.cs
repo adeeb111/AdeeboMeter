@@ -165,7 +165,7 @@ namespace AdeeboMeter
 
             // weather at kick-off (your place) | your network | this PC
             float tw = (w - 32 * S) / 3; DateTime ko = next == null ? DateTime.Now : next.State == "live" ? DateTime.Now : next.StartUtc.ToLocalTime();
-            float b1 = SpWeatherDesk(g, x, y, tw, ko), b2 = SpNetDesk(g, x + tw + 16 * S, y, tw), b3 = SpPcDesk(g, x + 2 * (tw + 16 * S), y, tw);
+            float b1 = SpWeatherDesk(g, x, y, tw, ko, next != null), b2 = SpNetDesk(g, x + tw + 16 * S, y, tw), b3 = SpPcDesk(g, x + 2 * (tw + 16 * S), y, tw);
             y = Math.Max(b1, Math.Max(b2, b3));
 
             // the stream: the link box, the last result
@@ -209,18 +209,20 @@ namespace AdeeboMeter
             if (primary) Theme.Fill(g, r, 6 * S, Paper.Navy); else { Theme.Fill(g, r, 6 * S, Paper.DeskBg); Theme.Stroke(g, r, 6 * S, Paper.Line, 1); }
             MkSpText(g, t, Draw.fBtn, primary ? Color.White : Paper.Ink, r.X + 14 * S, r.Y + (r.Height - s.Height) / 2); return r;
         }
-        float SpWeatherDesk(Graphics g, float x, float y, float w, DateTime at)
+        // match: a game is known. Without one it's the weather now, never "at kick-off" (QA AM-CG-117-014: scores off, no game,
+        // and it still said "At kick-off: dry, most likely")
+        float SpWeatherDesk(Graphics g, float x, float y, float w, DateTime at, bool match)
         {
             var r = new RectangleF(x, y, w, 196 * S); Paper.Desk(g, r);
-            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Weather at Kick-off", Cfg.WeatherOn && Cfg.WeatherPlace != "" ? "(" + Weather.PlaceName() + ")" : null);
+            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, match ? "Weather at Kick-off" : "Weather now", Cfg.WeatherOn && Cfg.WeatherPlace != "" ? "(" + Weather.PlaceName() + ")" : null);
             var h = Weather.HourAt(at.ToUniversalTime());
-            if (!Cfg.WeatherOn || h == null) { using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Turn on Weather in Settings to see the weather for your place at kick-off."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 56 * S, w - 32 * S, 80 * S)); return r.Bottom + 16 * S; }
+            if (!Cfg.WeatherOn || h == null) { using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T(match ? "Turn on Weather in Settings to see the weather for your place at kick-off." : "Turn on Weather in Settings to see the weather for your place."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 56 * S, w - 32 * S, 80 * S)); return r.Bottom + 16 * S; }
             Paper.WeatherGlyph(g, h.Code, new RectangleF(x + 16 * S, y + 58 * S, 64 * S, 64 * S), Weather.DayAt(h.Utc));
             MkSpText(g, Weather.Temp(h.Temp), Paper.Num, Paper.Head, x + 92 * S, y + 60 * S); MkSpText(g, L.T(Weather.Words(h.Code)), Paper.Body, Paper.Ink, x + 92 * S, y + 100 * S);
             float dx = x + w * 0.62f, dy = y + 60 * S;
             foreach (var kv in new[] { new[] { L.T("Rain:"), h.Pop < 0 ? "-" : h.Pop + "%" }, new[] { L.T("Wind:"), double.IsNaN(h.Wind) ? "-" : h.Wind.ToString("0", CultureInfo.CurrentCulture) + " km/h" }, new[] { L.T("Feels like:"), double.IsNaN(h.Feels) ? "-" : Weather.Temp(h.Feels) } }) { MkSpText(g, kv[0] + " " + kv[1], Paper.Small, Paper.Ink, dx, dy); dy += 22 * S; }
             var band = new RectangleF(x + 12 * S, r.Bottom - 44 * S, w - 24 * S, 32 * S); Theme.Fill(g, band, 4 * S, Paper.Soft);
-            MkSpText(g, h.Pop >= 50 ? L.T("At kick-off: rain likely.") : h.Pop >= 0 ? L.T("At kick-off: dry, most likely.") : L.T("At kick-off: forecast unknown."), Paper.Small, Paper.Ink, band.X + 10 * S, band.Y + 8 * S);
+            MkSpText(g, match ? (h.Pop >= 50 ? L.T("At kick-off: rain likely.") : h.Pop >= 0 ? L.T("At kick-off: dry, most likely.") : L.T("At kick-off: forecast unknown.")) : (h.Pop >= 50 ? L.T("Now: rain likely.") : h.Pop >= 0 ? L.T("Now: dry, most likely.") : L.T("Now: forecast unknown.")), Paper.Small, Paper.Ink, band.X + 10 * S, band.Y + 8 * S);
             return r.Bottom + 16 * S;
         }
         float SpNetDesk(Graphics g, float x, float y, float w)

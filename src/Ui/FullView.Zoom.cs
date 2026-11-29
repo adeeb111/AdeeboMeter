@@ -23,22 +23,41 @@ namespace AdeeboMeter
         // password boxes are never copied.
         public static Dictionary<string, string> StartDrafts;
         static TextBox BoxOf(object o) { var rb = o as RoundBox; var b = rb != null ? rb.Box : o as TextBox; return b == null || b.IsDisposed || b.UseSystemPasswordChar || b.PasswordChar != '\0' ? null : b; }
+        // QA AM-CG-117-012 (29 Nov): the Toolbox's work came back as the tool index - the open tool, its boxes (a pool, filled by
+        // position) and this session's results (each tool shows its last one when it opens) come along too.
+        sealed class ToolKeep { public string Sel, Target; public string[] Boxes; public Dictionary<string, PrevRun> Last, Prev; }
+        static ToolKeep startTool;
+        // everything a rebuild carries: the boxes' text (returned), and the Toolbox's state (kept for the new window)
         internal Dictionary<string, string> Drafts()
         {
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var f in typeof(FullView).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic))
             { var b = BoxOf(f.GetValue(this)); if (b != null && b.TextLength > 0) d[f.Name] = b.Text; }
+            startTool = new ToolKeep { Sel = toolboxPage != null && !tbHome ? tbSel : null, Target = tbTarget, Last = tbLast, Prev = tbPrev,
+                Boxes = tbPool.Select(rb => rb != null && tbBoxes.Contains(rb) && BoxOf(rb) != null ? rb.Box.Text : null).ToArray() };   // a calculator's boxes are hidden under its form - carried too
             return d;
         }
+        // the self-test's view of it: the open tool and what its boxes hold
+        internal void TestTypeInTool(string id, string text) { ShowTool(id, false); var b = tbBoxes.FirstOrDefault(x => x != null); if (b != null) b.Box.Text = text; }
+        internal string TestToolState() { return (toolboxPage != null && !tbHome ? tbSel : "-") + " " + string.Concat(tbBoxes.Select(b => b == null ? "[-]" : "[" + b.Box.Text + "]")); }
         void PutDrafts()
         {
-            var d = StartDrafts; StartDrafts = null; if (d == null) return;
+            var d = StartDrafts; StartDrafts = null; var ts = startTool; startTool = null; if (d == null) return;
             foreach (var kv in d)
             {
                 var f = typeof(FullView).GetField(kv.Key, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                 var b = f == null ? null : BoxOf(f.GetValue(this));
                 if (b != null && b.TextLength == 0) { b.Text = kv.Value; b.SelectionStart = b.TextLength; }
             }
+            if (ts == null) return;
+            foreach (var kv in ts.Last) tbLast[kv.Key] = kv.Value;
+            foreach (var kv in ts.Prev) tbPrev[kv.Key] = kv.Value;
+            if (tbTarget == "") tbTarget = ts.Target ?? "";
+            if (ts.Sel == null || tab != "toolbox") return;
+            SelectTool(ts.Sel);   // shows its last result from tbLast
+            for (int i = 0; i < tbPool.Length && i < ts.Boxes.Length; i++)
+                if (ts.Boxes[i] != null && tbPool[i] != null && tbBoxes.Contains(tbPool[i]) && BoxOf(tbPool[i]) != null) tbPool[i].Box.Text = ts.Boxes[i];
+            if (calcNow != null) { ReadBoxes(); CalcNow(); }   // a calculator: its form from the boxes, and the answer again (arithmetic only)
         }
         internal static readonly int[] Zooms = { 80, 90, 100, 110, 125, 150, 175 };
         void ZoomBy(int dir)

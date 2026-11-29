@@ -450,7 +450,18 @@ namespace AdeeboMeter
             if (tab != "replay" && replayBmp != null) { replayBmp.Dispose(); replayBmp = null; replayKey = ""; }
             // one layout pass for the whole switch, not one per page shown or hidden
             if (leftPane != null) leftPane.SuspendLayout();
-            try { ShowTab2(); FitBars(this); } finally { if (leftPane != null) leftPane.ResumeLayout(true); }
+            try { ShowTab2(); FitBars(this); QuietParents(this); } finally { if (leftPane != null) leftPane.ResumeLayout(true); }
+        }
+        // QA AM-CG-117-004 (29 Nov): a container with no name of its own was named by Windows after a nearby label (Home's read the
+        // live-capture text, Check's the feature search). Containers say nothing - the panels and controls inside carry the names.
+        // Pages built later are reached on the switch that builds them.
+        static void QuietParents(Control c)
+        {
+            foreach (Control k in c.Controls)
+            {
+                if (k is Panel && !(k is DB) && k.AccessibleName == null) { k.AccessibleName = ""; if (k.AccessibleDescription == null) k.AccessibleDescription = ""; }
+                if (k.HasChildren) QuietParents(k);
+            }
         }
         // Button bars and tab rows wrap onto a second line when they don't fit (a small screen, 175% scaling, French) instead
         // of cutting the last tabs off; each one grows to what it needs and never below its designed height.

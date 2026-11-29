@@ -5921,3 +5921,9 @@ Their first hop	他们的第一跳
 Your home	你的家
 Free and open source under the GNU GPL v3: a shared copy keeps its source open. AdeeboMeter™ and its logo are Adeeb Khan's - a changed copy uses its own name.	基于 GNU GPL v3 免费开源：分享的副本须保持源代码开放。AdeeboMeter™ 及其标志归 Adeeb Khan 所有 - 修改后的副本须使用自己的名称。
 Sections	栏目
+seen in that day's snapshot	在当天的快照中发现
+Now: rain likely.	现在：很可能下雨。
+Now: dry, most likely.	现在：大概率无雨。
+Now: forecast unknown.	现在：暂无预报。
+Turn on Weather in Settings to see the weather for your place.	在设置中开启天气，查看当地天气。
+(none in this run)	（本次运行未发现）

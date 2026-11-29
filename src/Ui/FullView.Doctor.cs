@@ -39,6 +39,12 @@ namespace AdeeboMeter
                 }
             }) { IsBackground = true, Name = "doctor" }.Start();
         }
+        // when a change happened - a daily-snapshot difference says the day it was seen, never an invented time (QA AM-CG-117-010)
+        static string DocWhen(Doctor.Item c, string fmt)
+        {
+            if (!c.DayOnly) return c.T.ToString(AdeeboMeter.Draw.Loc(fmt), CultureInfo.CurrentCulture);
+            return c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + L.T("seen in that day's snapshot");
+        }
         static string DocKind(string k)
         {
             return k == "update" ? "Windows update" : k == "app" ? "App update" : k == "driver" ? "Driver" : k == "hardware" ? "Hardware" : k == "crash" ? "Crash" : k == "restart" ? "Restart" : k == "settings" ? "Settings" : k;
@@ -70,7 +76,7 @@ namespace AdeeboMeter
                 {
                     var s = r.Suspect; int lv = s != null ? s.F.Lv : 3;
                     string head = s != null ? string.Format(L.T("Most likely: {0}"), s.What) : r.WhyT != null ? L.T(r.WhyT).Replace("{0}", r.DataDays.ToString(CultureInfo.CurrentCulture)) : L.T(r.Why);
-                    string detail = s != null ? s.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM, HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T(DocKind(s.Kind)) + " · " + s.F.Text : "";
+                    string detail = s != null ? DocWhen(s, "ddd d MMM, HH:mm") + " · " + L.T(DocKind(s.Kind)) + " · " + s.F.Text : "";
                     float hh = Draw.Measure(head, Draw.fHead, (int)(w - 40 * S)).Height, dh = detail != "" ? Draw.Measure(detail, Draw.fBody, (int)(w - 40 * S)).Height : 0;
                     var card = new RectangleF(x, y, w, 20 * S + hh + (dh > 0 ? 8 * S + dh : 0) + (s != null ? 52 * S : 20 * S));
                     Theme.Fill(g, card, 14 * S, s != null ? Theme.LvSoft(lv) : Theme.Soft); Theme.Stroke(g, card, 14 * S, s != null ? Theme.Lv(lv) : Theme.Line, 1);
@@ -131,7 +137,7 @@ namespace AdeeboMeter
                         {
                             float rh = 30 * S; bool f2 = c.F != null && c.F.Lv >= 1;
                             if (f2) rh += 20 * S;
-                            g.DrawString(c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);
+                            g.DrawString(c.DayOnly ? c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) : c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);   // a snapshot difference has no time - none is made up
                             string kn = L.T(DocKind(c.Kind)); var kr = new RectangleF(x + 150 * S, y + 5 * S, g.MeasureString(kn, Draw.fTiny).Width + 16 * S, 20 * S);
                             Theme.Fill(g, kr, 10 * S, Kit.Mix(DocKindColor(c.Kind), Theme.Card, 0.82f)); using (var kb = new SolidBrush(Kit.Mix(DocKindColor(c.Kind), Theme.Ink, 0.35f))) g.DrawString(kn, Draw.fTiny, kb, kr.X + 8 * S, kr.Y + 3 * S);
                             using (var tb = new SolidBrush(c == r.Suspect ? Theme.LvText(2) : Theme.Ink)) g.DrawString(c.What, c == r.Suspect ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(kr.Right + 10 * S, y + 5 * S, x + w - kr.Right - 10 * S, 22 * S), nowrap);
