@@ -30,7 +30,7 @@ namespace AdeeboMeter
     // Exercises every part once on this PC and writes AdeeboMeter-selftest.txt next to the exe.
     // Network use: pings to your gateway and one HEAD request to it on port 80 - nothing on the internet.
     [SuppressMessage("Performance", "CA1861", Justification = "one-shot self-test data")]
-    static class SelfTest
+    static partial class SelfTest
     {
         // the phone remote's ECDH against a WebCrypto vector - its own method so a missing CNG type (Wine) is caught as one
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -2559,6 +2559,7 @@ namespace AdeeboMeter
                 GC.Collect(); GC.WaitForPendingFinalizers();
                 using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
             });
+            AreaTests(T, sb, M);   // the QA-round checks, one file per area (SelfTest.Areas.cs)
             T("install: paths, settings line, icon", () =>
             {
                 if (!Setup.Under(Path.Combine(Setup.Base, "1.0"), Setup.Base) || Setup.Under(Path.GetTempPath(), Setup.Base)) throw new InvalidOperationException("Under()");
