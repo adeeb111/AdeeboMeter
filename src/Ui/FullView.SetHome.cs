@@ -113,7 +113,7 @@ namespace AdeeboMeter
         }
         // ---------- first run: four questions on Home, big cards, Skip any time (new installs only). The first one - what the
         // internet is for - shows only the pages that person needs (the rest stay one switch away in Settings › Navigation).
-        int setupStep { get { return Cfg.SetupStep; } set { Cfg.SetupStep = value; } }   /* kept in the settings file: closing mid-setup comes back to the same question */ readonly HashSet<string> setupUses = new HashSet<string>(StringComparer.Ordinal);
+        int setupStep { get { return Cfg.SetupStep; } set { Cfg.SetupStep = value; } }   /* kept in the settings file: closing mid-setup comes back to the same question */ readonly HashSet<string> setupUses = new HashSet<string>(Cfg.SetupUses.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);   // and its picks (QA 29 Nov CORE-ML3)
         internal static readonly string[][] SetupUses = {
             new[] { "calls", "Work calls", "Teams, Zoom, Meet - notices a call and watches closer", "dest" },
             new[] { "game", "Gaming", "Your game servers' ping and whose lag it is", "gamer" },
@@ -142,6 +142,8 @@ namespace AdeeboMeter
         float PaintWelcome(Graphics g, float x, float y, float w)
         {
             int st = Math.Max(0, Math.Min(3, Cfg.WelcomeStep)); var c = Welcome[st];
+            // Classic has no left side: there Settings is in the ⋯ menu (QA 29 Nov CORE-L8)
+            if (c[0] == "use-change" && Cfg.Layout != "sidebar") c = new[] { c[0], c[1], "Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." };
             float top = y, pad = 20 * S, tw = w - 2 * pad;
             float th = g.MeasureString(L.T(c[2]), Draw.fBody, (int)tw).Height;
             var card = new RectangleF(x, y, w, 150 * S + th);
@@ -240,7 +242,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T(u[1]), Draw.fHead, ink, r.X + 14 * S, r.Y + 11 * S);
                     g.DrawString(L.T(u[2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 38 * S, r.Width - 28 * S, 18 * S), sf);
                 }
-                string id = u[0]; Act(overviewCanvas, r, delegate { if (!setupUses.Remove(id)) setupUses.Add(id); overviewCanvas.Invalidate(); });
+                string id = u[0]; Act(overviewCanvas, r, delegate { if (!setupUses.Remove(id)) setupUses.Add(id); Cfg.SetupUses = string.Join(",", setupUses); Cfg.Save(); overviewCanvas.Invalidate(); });
             }
             y += ((SetupUses.Length + cols - 1) / cols) * (ch + 10 * S) + 6 * S;
             string go = setupUses.Count == 0 ? L.T("Show me everything") : L.T("Next"); var gs = g.MeasureString(go, Draw.fBodyB); var gr = new RectangleF(x + 18 * S, y, gs.Width + 36 * S, 36 * S);

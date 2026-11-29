@@ -377,8 +377,8 @@ namespace AdeeboMeter
                 y = PaintWeek(g, x, y, w); OvLap("week");
 
                 // today
-                string today = "Used today on this network: " + Usage.Mb(Usage.Today(Brain.NetKey));
-                string lastCall = ""; lock (Calls.Summaries) if (Calls.Summaries.Count > 0) lastCall = "Last call (" + Calls.Summaries[0][0] + "): " + Calls.Summaries[0][1];
+                string today = L.T("Used today on this network: ") + Usage.Mb(Usage.Today(Brain.NetKey));   // QA 29 Nov CORE-L1: both lines translated
+                string lastCall = ""; lock (Calls.Summaries) if (Calls.Summaries.Count > 0) lastCall = string.Format(L.T("Last call ({0}): {1}"), Calls.Summaries[0][0], Calls.Summaries[0][1]);
                 g.DrawString(Kit.Sent("TODAY"), Draw.fTiny, muted, x, y); y += 22 * S;
                 g.DrawString(today, Draw.fBody, sub, x, y); y += 24 * S;
                 if (lastCall != "") { float lh = Draw.Measure(lastCall, Draw.fBody, (int)w).Height; g.DrawString(lastCall, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 8 * S; }

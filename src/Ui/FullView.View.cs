@@ -189,7 +189,8 @@ namespace AdeeboMeter
             var ic = new RectangleF(card.X + 26 * S, card.Y + 30 * S, 48 * S, 48 * S); Theme.Fill(g, ic, 14 * S, Kit.Soft(look[0])); Kit.Icon(g, look[2], new RectangleF(ic.X + 12 * S, ic.Y + 12 * S, 24 * S, 24 * S), Kit.Accent(look[0]));
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Switching to ") + Views.NameOf(switchingTo) + "...", Draw.fTitle, ink, ic.Right + 18 * S, ic.Y + 8 * S);
             if (!string.IsNullOrEmpty(switchLine)) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(switchLine, Draw.fBody, sb, new RectangleF(card.X + 26 * S, card.Y + 100 * S, card.Width - 52 * S, 46 * S));
-            // the bar says "working" while the switch runs; once it failed, the line is the message and the bar goes
+            // the bar says "working" while the switch runs; once it failed, the line is the message and the bar goes. It is painted
+            // once and stays still on purpose: the switch runs on the window thread, so nothing could move it (QA 29 Nov CORE-L7)
             if (switchFailed) return;
             float t = 0; var track = new RectangleF(card.X + 26 * S, card.Bottom - 30 * S, card.Width - 52 * S, 5 * S);
             Theme.Fill(g, track, 2.5f * S, Theme.Track);

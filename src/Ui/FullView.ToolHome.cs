@@ -72,7 +72,7 @@ namespace AdeeboMeter
             toolboxPage.SuspendLayout();
             tbSplit.ColumnStyles[0].Width = q ? 0 : Sc(290); tbLeft.Visible = !q;
             foreach (var c in tbClassic) c.Visible = !q;
-            tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic; tbViewL.Selected = EveryTool;
+            tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic && !EveryTool; tbViewL.Selected = EveryTool;
             tbSearch.Width = TbSearchW(q);
             toolboxPage.ResumeLayout(true);
             // the bar with the search and the two views: laid out and painted again (it stayed blank when the Toolbox opened in Every tool)
@@ -85,7 +85,7 @@ namespace AdeeboMeter
         void SetTbView(string v)
         {
             if (tbBusy) return;
-            Cfg.TbView = v; Cfg.Save(); ApplyTbView();
+            navOwn = ""; Cfg.TbView = v; Cfg.Save(); ApplyTbView();
             tbSearch.Box.Text = ""; ShowQuestions(EveryTool ? "*" : "");
         }
         void ShowQuestions(string q)

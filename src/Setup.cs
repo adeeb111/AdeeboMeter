@@ -309,6 +309,8 @@ namespace AdeeboMeter
         readonly float S;
         readonly Font fTitle, fTag, fBody, fBtn, fSmall;
         readonly Dictionary<string, RectangleF> hot = new Dictionary<string, RectangleF>();
+        readonly List<string> hotOrder = new List<string>();   // the order they were painted - a Dictionary doesn't promise one (QA 29 Nov CORE-ML4)
+        void Hot(string key, RectangleF r) { if (!hot.ContainsKey(key)) hotOrder.Add(key); hot[key] = r; }
         string hover = "";
         string focus; bool kbd, autoTouched;   // hunters10 M-1: Tab/arrows move a focus ring over the painted buttons, Enter/Space press it
         public bool RunHere { get { return startHere; } }
@@ -361,7 +363,7 @@ namespace AdeeboMeter
             if (e.KeyCode == Keys.Escape && st != St.Working) Close();
             base.OnKeyDown(e);
         }
-        List<string> Order() { return hot.Keys.Where(k => k != "close").ToList(); }   // painting order: the switch, the main button, the second choice
+        List<string> Order() { return hotOrder.Where(k => k != "close").ToList(); }   // painting order: the switch, the main button, the second choice
         string Focused() { if (focus != null && hot.ContainsKey(focus)) return focus; return st == St.AskRemove ? "close2" : "main"; }   // removing: Enter keeps it unless you move to Remove
         protected override bool ProcessDialogKey(Keys keyData)
         {
@@ -383,7 +385,7 @@ namespace AdeeboMeter
 
         void Btn(Graphics g, string key, RectangleF r, string label, Color bg, Color fg, bool filled)
         {
-            hot[key] = r;
+            Hot(key, r);
             bool h = hover == key;
             if (filled) Theme.Fill(g, r, 10 * S, h ? ControlPaint.Dark(bg, 0.08f) : bg);
             else if (h) Theme.Fill(g, r, 10 * S, Theme.Soft);
@@ -398,7 +400,7 @@ namespace AdeeboMeter
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float W = ClientSize.Width, H = ClientSize.Height;
-            hot.Clear();
+            hot.Clear(); hotOrder.Clear();
             using (var bg = new SolidBrush(Theme.Card)) g.FillRectangle(bg, ClientRectangle);
             // a soft blue wash behind the logo
             using (var wash = new LinearGradientBrush(new RectangleF(0, 0, W, 190 * S), Theme.Dark ? Color.FromArgb(28, 31, 111, 235) : Theme.BlueSoft, Theme.Card, 90f))
@@ -406,7 +408,7 @@ namespace AdeeboMeter
             if (!Theme.Dark) using (var pen = new Pen(Theme.Line)) g.DrawRectangle(pen, 0, 0, W - 1, H - 1);
 
             // close
-            var xr = new RectangleF(W - 40 * S, 12 * S, 28 * S, 28 * S); hot["close"] = xr;
+            var xr = new RectangleF(W - 40 * S, 12 * S, 28 * S, 28 * S); Hot("close", xr);
             if (st != St.Working)
             {
                 if (hover == "close") Theme.Fill(g, xr, 8 * S, Theme.Soft);
@@ -434,7 +436,7 @@ namespace AdeeboMeter
                 }
                 y += 14 * S;
                 // Start with Windows - a switch
-                var sw = new RectangleF(W - 58 * S - 42 * S, y, 42 * S, 24 * S); hot["auto"] = new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S);
+                var sw = new RectangleF(W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
                 TextRenderer.DrawText(g, "Start with Windows", fBody, new Point((int)bx, (int)(y + 2 * S)), Theme.Ink, TextFormatFlags.NoPadding);
                 Theme.Fill(g, sw, 12 * S, autoStart ? Theme.Green : Theme.Rail);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, autoStart ? sw.Right - 21 * S : sw.X + 3 * S, sw.Y + 3 * S, 18 * S, 18 * S);
