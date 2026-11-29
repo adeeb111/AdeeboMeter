@@ -109,9 +109,13 @@ namespace AdeeboMeter
             bool wifi; string ssid, dns; lock (m.L) { wifi = m.AdapterKind.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0; ssid = m.Ssid; dns = m.DnsServer; }
 
             // finding in one line
+            // QA data ML-3: with a VPN on and a private first hop past the router, that hop is the tunnel's - the provider's own
+            // network carries the tunnel and can't be seen, so loss from there on is never put on the provider
+            IPAddress fa; bool viaTunnel = firstIsp >= 0 && vpnOn && IPAddress.TryParse(main.Hops[firstIsp].Ip, out fa) && Private(fa);
+            string place = LossPlace(start, firstIsp, gwIdx, vpnOn, viaTunnel);
             string finding;
-            if (start >= 0 && firstIsp >= 0 && start >= firstIsp) finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "), inside or past the provider's network, and carries through to the destination. The home network was clean.";
-            else if (start >= 0 && vpnOn && gwIdx < 0) finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") - inside the VPN tunnel or at its server. Try once with the VPN off: if the loss goes away, it's the VPN's side.";
+            if (place == "tunnel") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") - inside the VPN tunnel or at its server. Try once with the VPN off: if the loss goes away, it's the VPN's side.";
+            else if (place == "provider") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "), inside or past the provider's network, and carries through to the destination. The home network was clean.";
             else if (start >= 0) finding = "Loss starts at hop " + main.Hops[start].N + " - before the provider (" + (wifi ? "Wi-Fi or the router" : "the home network") + "). Fix the home side first.";
             else if (end != null && Loss(end) >= 1 && !silentEnd) finding = "Only the destination drops some probes - it rate-limits pings; the path itself is clean.";
             else if (silentEnd && end != null && Loss(end) >= 3) finding = "Can't tell: the last router that answers (hop " + end.N + ") loses " + Loss(end).ToString("0", CultureInfo.CurrentCulture) + "% and nothing past it answers pings.";   /* review 1.1.6 P3 #11 */
@@ -121,8 +125,7 @@ namespace AdeeboMeter
             // each part of the path
             rows.Add(R(-1, "EACH PART OF THE PATH", main.Label + " · " + main.Hops.Sum(h => h.Sent) + " probes", "", "m"));
             if (router != null) rows.Add(R(Shown(Loss(router), start >= 0 && router.N >= main.Hops[start].N), "Home router (hop " + router.N + ")", F(Avg(router), " ms") + " avg · worst " + F(router.Worst, " ms") + " · jitter " + F(router.Jit, " ms") + " · loss " + F(Loss(router), "%"), LossNote(Loss(router), start >= 0 && router.N >= main.Hops[start].N), "m"));
-            // bug-hunt ML-95: with a VPN on, a private first hop is the tunnel's far end, not the provider
-            IPAddress fa; bool viaTunnel = firstIsp >= 0 && vpnOn && IPAddress.TryParse(main.Hops[firstIsp].Ip, out fa) && Private(fa);
+            // bug-hunt ML-95: with a VPN on, a private first hop is the tunnel's far end, not the provider (viaTunnel, above)
             if (firstIsp >= 0) { var h = main.Hops[firstIsp]; rows.Add(R(Shown(Loss(h), start >= 0 && h.N >= main.Hops[start].N), (viaTunnel ? "First hop through the VPN tunnel (" : "Provider, first hop (") + h.N + ")", F(Avg(h), " ms") + " avg · worst " + F(h.Worst, " ms") + " · loss " + F(Loss(h), "%") + " · " + nm(h.Ip), LossNote(Loss(h), start >= 0 && h.N >= main.Hops[start].N), "m")); }
             if (start >= 0) { var h = main.Hops[start]; rows.Add(R(2, "Where loss starts (hop " + h.N + ")", F(Avg(h), " ms") + " avg · worst " + F(h.Worst, " ms") + " · loss " + F(Loss(h), "%") + " · " + nm(h.Ip), "", "m")); }
             if (end != null) rows.Add(R(Shown(Loss(end), start >= 0 && end.N >= main.Hops[start].N), (silentEnd ? "Last router that answers (hop " : "Destination (hop ") + end.N + ")", F(Avg(end), " ms") + " avg · worst " + F(end.Worst, " ms") + " · jitter " + F(end.Jit, " ms") + " · loss " + F(Loss(end), "%"), LossNote(Loss(end), start >= 0 && end.N >= main.Hops[start].N), "m"));
@@ -230,13 +233,14 @@ namespace AdeeboMeter
             foreach (var r in ruled) rows.Add(R(0, "Checked", r, "", "m"));
 
             // the message to paste, and the report file
-            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat), ssid);   // pasted into a support chat: no home addresses, no Wi-Fi name
+            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat, place), ssid);   // pasted into a support chat: no home addresses, no Wi-Fi name
             // 28 Nov (Adeeb): the message people actually send is a few words, in their own language; the detailed one stays for a network team
-            string msg = Short(heat, start >= 0 && firstIsp >= 0 && start >= firstIsp, ruled.Count > 0, wifi);
+            // QA data ML-2: "my PC and router were checked" only when both were - a DNS or Wi-Fi line isn't the router
+            string msg = Short(heat, place == "provider", ruled.Any(z => z.StartsWith("the home network", StringComparison.Ordinal)) && ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)), wifi, place == "tunnel");
             rows.Add(R(-1, "MESSAGE FOR YOUR PROVIDER'S SUPPORT CHAT", "click to copy", "", "i"));
             rows.Add(new[] { "3", "Message", msg, "", "i", "copy:" + msg });
             rows.Add(new[] { "3", "For their network team", full, "", "i", "copy:" + full });
-            string file = Save(rows, ssid, new Visual { Main = main, Routes = routes, Start = start, FirstIsp = firstIsp, GwIdx = gwIdx, Nm = nm, Owners = owners, Heat = heat, Wifi = wifi, Finding = finding, Ruled = ruled, Msg = msg, Minutes = min, Game = game });
+            string file = Save(rows, ssid, new Visual { Main = main, Routes = routes, Start = start, FirstIsp = firstIsp, GwIdx = gwIdx, Nm = nm, Owners = owners, Heat = heat, Wifi = wifi, Tunnel = place == "tunnel", Finding = finding, Ruled = ruled, Msg = msg, Minutes = min, Game = game });
             if (file != null) rows.Add(new[] { "0", "Report saved", Path.GetFileName(file) + " - open it in your browser and Print > Save as PDF to attach it", "", "m", "show:" + file });
             string csv = SaveCsv(routes, file);
             if (csv != null) rows.Add(new[] { "3", "Raw data", Path.GetFileName(csv) + " - every hop of every route, for a network engineer", "", "m", "show:" + csv });
@@ -293,7 +297,7 @@ namespace AdeeboMeter
                 var down = pwr.Where(v => v < 20).ToList(); var upP = pwr.Where(v => v >= 20).ToList(); pwr = down.Count > 0 ? down : pwr;
                 // ISP-L4: the published acceptable ranges (DOCSIS 3.0): downstream -15 to +15 dBmV, upstream 35 to 52 dBmV, SNR 30 dB or more
                 bool okSnr = snr.Count == 0 || snr.Min() >= 30, okPwr = (down.Count == 0 || (down.Min() >= -15 && down.Max() <= 15)) && (upP.Count == 0 || (upP.Min() >= 35 && upP.Max() <= 52)), okUnc = unc.Count == 0 || unc.Sum() < 10000;
-                r.Add(R(okSnr && okPwr && okUnc ? 0 : 1, "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "Levels are fine, but thousands of uncorrectable errors mean data was lost on the line - tell the provider." : "The line's signal is in the normal range.", "m"));
+                r.Add(R(okSnr && okPwr && okUnc ? 0 : 1, "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + (down.Count > 0 && upP.Count > 0 ? " · upstream " + upP.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + upP.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "") /* QA data L-2: the upstream number too, so it can be quoted */ + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "Levels are fine, but thousands of uncorrectable errors mean data was lost on the line - tell the provider." : "The line's signal is in the normal range.", "m"));
                 return r;
             }
             r.Add(R(3, "Cable modem", "not readable - fibre / DSL, a locked modem, or no modem page at 192.168.100.1", "", "m"));
@@ -323,16 +327,28 @@ namespace AdeeboMeter
             while (i < hours.Count) { int a = hours[i], b = a; while (i + 1 < hours.Count && hours[i + 1] == b + 1) { i++; b++; } parts.Add(a.ToString("00", CultureInfo.InvariantCulture) + ":00-" + ((b + 1) % 24).ToString("00", CultureInfo.InvariantCulture) + ":00"); i++; }
             return string.Join(", ", parts);
         }
+        // where the loss starts, for the finding and both messages: "tunnel" (a VPN's, past the router - the provider can't be
+        // seen), "provider", "home", or "" (no loss that carries on)
+        internal static string LossPlace(int start, int firstIsp, int gwIdx, bool vpnOn, bool viaTunnel)
+        {
+            if (start < 0) return "";
+            if (viaTunnel && start >= firstIsp) return "tunnel";
+            if (firstIsp >= 0 && start >= firstIsp) return "provider";
+            if (vpnOn && gwIdx < 0) return "tunnel";
+            return "home";
+        }
         // a few words in the app's language: what, when, that the home side is ruled out, the ask
-        internal static string Short(Dictionary<int, double> heat, bool inTheirs, bool homeChecked, bool wifi)
+        internal static string Short(Dictionary<int, double> heat, bool inTheirs, bool homeChecked, bool wifi) { return Short(heat, inTheirs, homeChecked, wifi, false); }
+        internal static string Short(Dictionary<int, double> heat, bool inTheirs, bool homeChecked, bool wifi, bool vpn)
         {
             var bad = heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
             string s = bad.Count > 0 ? string.Format(CultureInfo.CurrentCulture, L.T("Hi - my internet loses packets at {0} this week."), Runs(bad)) : L.T("Hi - my internet keeps losing packets.");
             if (inTheirs) s += " " + L.T("It starts inside your network, not in my home.");
+            else if (vpn) s += " " + L.T("I use a VPN, and the loss starts inside it - I'll test again with the VPN off.");
             else if (homeChecked && !wifi) s += " " + L.T("My PC and router were checked and are fine.");
             return s + " " + L.T("Could you check my line? I have a full report if you need it.");
         }
-        static string Message(string finding, List<Route> routes, Route main, int start, int firstIsp, bool wifi, Func<string, string> nm, Dictionary<int, double> heat)
+        static string Message(string finding, List<Route> routes, Route main, int start, int firstIsp, bool wifi, Func<string, string> nm, Dictionary<int, double> heat, string place)
         {
             var sb = new StringBuilder("Hi - ");
             var bad = heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
@@ -343,8 +359,9 @@ namespace AdeeboMeter
             bool routerFine = rt != null && Loss(rt) < 1 && !(start >= 0 && rt.N >= main.Hops[start].N);
             sb.Append(wifi ? "This was measured on Wi-Fi. " : routerFine ? "This was measured on a cable, with my router answering normally. " : "This was measured on a cable. ");
             if (start >= 0) sb.Append("The loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") and continues to the destination (" + main.Label + "). ");
+            if (place == "tunnel") sb.Append("This ran through a VPN and the loss starts inside its tunnel, so your network can't be seen in this trace - I'll repeat it with the VPN off. ");
             if (routes.Count > 1) { var e0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var e1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); bool r0 = StartOfLoss(routes[0].Hops) >= 0, r1 = StartOfLoss(routes[1].Hops) >= 0; if (e0 != null && e1 != null && r0 != r1) sb.Append("At the same time " + routes[1].Label + " had " + F(r1 ? Loss(e1) : 0, "%") + " loss against " + F(r0 ? Loss(e0) : 0, "%") + ". "); }
-            sb.Append(start >= 0 && firstIsp >= 0 && start >= firstIsp ? "Could your network team check that link, or route this traffic another way? " : "Could you check my line? ");
+            sb.Append(place == "provider" ? "Could your network team check that link, or route this traffic another way? " : "Could you check my line? ");
             sb.Append("I have the full report and raw data if you'd like them.");
             return sb.ToString();
         }

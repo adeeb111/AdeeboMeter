@@ -18,7 +18,7 @@ namespace AdeeboMeter
         sealed class Visual
         {
             public Route Main; public List<Route> Routes; public int Start, FirstIsp, GwIdx, Minutes; public Func<string, string> Nm; public Dictionary<string, string> Owners;
-            public Dictionary<int, double> Heat; public bool Wifi; public string Finding = "", Msg = ""; public List<string> Ruled; public Game Game;
+            public Dictionary<int, double> Heat; public bool Wifi, Tunnel; public string Finding = "", Msg = ""; public List<string> Ruled; public Game Game;
         }
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static string N0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(Inv); }
@@ -60,22 +60,23 @@ namespace AdeeboMeter
             // ISP-ML1: when both owners are known, owner decides - loss at the provider's 4th hop or later is still the provider's;
             // the 3-hop window is only the guess when ownership couldn't be looked up
             bool ownersKnown = from != null && isp != null && v.Owners.ContainsKey(from.Ip) && v.Owners.ContainsKey(isp.Ip);
-            bool lossInIsp = from != null && isp != null && from.N >= isp.N && (ownersKnown ? v.Owners[from.Ip] == v.Owners[isp.Ip] : v.Main.Hops.IndexOf(from) < v.FirstIsp + 3);
-            int il = isp == null ? -1 : lossInIsp ? 2 : 0;
+            bool lossInIsp = !v.Tunnel && from != null && isp != null && from.N >= isp.N && (ownersKnown ? v.Owners[from.Ip] == v.Owners[isp.Ip] : v.Main.Hops.IndexOf(from) < v.FirstIsp + 3);
+            int il = isp == null ? -1 : lossInIsp || (v.Tunnel && from != null) ? 2 : 0;   // QA data ML-3: with a VPN, the red stop is the tunnel, not the provider
             int el = end == null ? -1 : from != null ? 2 : Loss(end) >= 1 ? 1 : 0;
             var stops = new List<Tuple<string, string, string, int>> {
                 // ISP-L1 / DAY1-L7: a stop is coloured only by what was measured - "This PC" by the ruled-out check, Wi-Fi by its signal
                 Tuple.Create("This PC", "measured here", v.Ruled != null && v.Ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)) ? "not busy" : "", v.Ruled != null && v.Ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)) ? 0 : -1),
-                Tuple.Create(v.Wifi ? "Wi-Fi" : "Cable", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? "good signal" : "a cable test rules it out") : "Wi-Fi not involved", "", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? 0 : 1) : 0),
+                Tuple.Create(v.Wifi ? "Wi-Fi" : "Cable", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? "good signal" : "not ruled out yet") : "Wi-Fi not involved", "", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? 0 : 1) : 0),
                 Tuple.Create("Home router", router == null ? "not seen" : N1(Avg(router)) + " ms", router == null ? "" : "loss " + N1(Loss(router)) + "%" + (rl == 1 ? " · ignores probes" : ""), rl),
-                Tuple.Create("Provider", isp == null ? "not seen" : lossInIsp ? "loss starts, hop " + from.N : N1(Avg(isp)) + " ms", isp == null ? "" : lossInIsp ? v.Nm(from.Ip) : "first hop, loss " + N1(Loss(isp)) + "%", il),
+                Tuple.Create(v.Tunnel ? "VPN tunnel" : "Provider", isp == null ? "not seen" : lossInIsp || (v.Tunnel && from != null) ? "loss starts, hop " + from.N : N1(Avg(isp)) + " ms", isp == null ? "" : lossInIsp || (v.Tunnel && from != null) ? v.Nm(from.Ip) : "first hop, loss " + N1(Loss(isp)) + "%", il),
                 Tuple.Create(endSilent ? "Last answer" : "Destination", end == null ? "no answer" : N1(Avg(end)) + " ms", end == null ? "" : "loss " + N1(Loss(end)) + "%" + (from != null && !lossInIsp ? " · from hop " + from.N : ""), el) };
             sb.Append(StopsSvg(stops, X) + "</section>");
             if (v.Ruled.Count > 0) { sb.Append("<section><h2>Already ruled out</h2><ul class=\"ruled\">"); foreach (var r in v.Ruled) sb.Append("<li>" + Tick + X(r) + "</li>"); sb.Append("</ul></section>"); }
 
             // what we ask the provider to look at - written for the desk, from what was found
             var ask = new List<string>();
-            if (from != null && isp != null && from.N >= isp.N) ask.Add(("The link at hop") + " " + from.N + " (" + v.Nm(from.Ip) + ") " + ("and the hand-off after it - loss starts there and carries on to the destination."));
+            if (v.Tunnel) ask.Add(("This run went through a VPN and the loss starts inside its tunnel, so your network can't be seen in it - I'll repeat the test with the VPN off."));
+            else if (from != null && isp != null && from.N >= isp.N) ask.Add(("The link at hop") + " " + from.N + " (" + v.Nm(from.Ip) + ") " + ("and the hand-off after it - loss starts there and carries on to the destination."));
             var badHours = v.Heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
             if (badHours.Count > 0) ask.Add(("Load on the node or segment I'm on at") + " " + string.Join(", ", badHours.Select(h => h.ToString("00", Inv) + ":00")) + (badHours.All(h => h >= 17 && h <= 23) ? " - " + ("evenings only, which points to congestion") : ""));
             ask.Add(("Errors on my line and port (signal levels, uncorrectable errors, retrains) over the last 7 days."));
