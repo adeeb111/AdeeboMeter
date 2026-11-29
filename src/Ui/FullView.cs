@@ -526,16 +526,17 @@ namespace AdeeboMeter
             new[] { "pc", "My PC", "care", "health", "doctor", "procs", "conn", "link", "live", "security" },
             new[] { "toolbox", "Toolbox", "toolbox" },
             new[] { "shell", "Terminal", "shell" },   /* 28 Nov (Adeeb): the Terminal is its own entry, not inside Check */
+            new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
             new[] { "gamer", "Gamer", "gamer" },
             new[] { "outlook", "Outlook", "outlook" },
             new[] { "stream", "Streaming", "stream" },
             new[] { "sports", "Sports", "sports" },
             new[] { "trade", "Markets", "trade" },
             new[] { "time", "History", "replay", "changes", "travel" },
-            new[] { "learn", "Learn", "learn", "windows", "lab" } };
+            new[] { "learn", "Learn", "learn", "windows" } };
         // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
         // answer that needs a Toolbox tool, say) - only their tab is hidden
-        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "gamer", "stream", "trade", "sports", "learn" };   // 28 Nov: the groups, the Toolbox and the view pages
+        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "learn" };   // 28 Nov: the groups, the Toolbox and the view pages
         void ApplyMode()
         {
             if (tabs == null || navStrip == null) return;

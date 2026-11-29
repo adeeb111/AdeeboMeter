@@ -331,7 +331,7 @@ Keep any output with `> file.txt` (inside /data), for example `./network-check.s
 
 ## 15. AdeeboLab
 
-Draw your network, see the path a packet takes, then break one thing and watch where it fails (sidebar > MORE > **AdeeboLab**).
+Draw your network, see the path a packet takes, then break one thing and watch where it fails (sidebar > **Lab**; from 1.1.7 it is its own entry).
 A drawing opens in its own window (Microsoft Edge, which is part of Windows); everything stays on this PC.
 
 - **Start:** *New diagram* (an empty page), *Open a file* (a lab drawing someone sent you, .json), *Break it* (pick a fault -
@@ -424,7 +424,7 @@ switch off in Settings, all listed in *About > What leaves your PC*. No cloud, n
 | check everything about the connection in one go | AdeeboShell: `cd /data/scripts` then `./network-check.sh` |
 | run a script someone gave you | `open /data` and paste it into *scripts*, then `./its-name.sh` in AdeeboShell |
 | use the app without a mouse | Tab, the arrow keys and Enter; Ctrl+K to jump anywhere (see 4) |
-| draw your network and break it | sidebar > MORE > AdeeboLab |
+| draw your network and break it | sidebar > Lab |
 | switch language | the globe button beside VIEW |
 
 ---

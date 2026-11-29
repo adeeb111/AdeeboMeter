@@ -5679,7 +5679,7 @@ What AdeeboMeter does	AdeeboMeter 能做什么
 Changing things	更改设置
 When something's wrong	出问题时
 Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	五个圆点跟踪你从这台电脑到互联网的连接：这台电脑、Wi-Fi、路由器、运营商、互联网。绿色表示正常，琥珀色值得看一眼，红色就是问题所在。把鼠标停在角落小部件上即可看到。
-Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	主页告诉你正在发生什么。“检查”测试一个网站。“我的电脑”就是这台电脑：硬件、应用、连接、Wi-Fi。“历史”可回放任意一分钟。“工具箱”里有所有工具。找不到？按 Ctrl+K 输入即可。
+Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it.	主页告诉你正在发生什么。“检查”测试一个网站。“我的电脑”就是这台电脑：硬件、应用、连接、Wi-Fi。“历史”可回放任意一分钟。“工具箱”里有所有工具；“终端”和“实验室”各有自己的入口。找不到？按 Ctrl+K 输入即可。
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	设置在左侧底部：语言、主题、伙伴、角落小部件、免打扰时段。小部件从不接收点击——要移动它，把鼠标停在上面直到出现虚线框，再拖动。
 A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider.	红点会告诉你问题在哪。打开“出了什么问题？”用简单的话看下一步。如果问题反复出现，“给运营商的报告”会整理证据，并写好可以直接粘贴给运营商的消息。
 # 28 Nov 2026: Network Doctor
@@ -5822,7 +5822,7 @@ hardware, apps, connections, Wi-Fi	硬件、应用、连接、Wi-Fi
 replay any minute, what changed	回放任意一分钟，看看变了什么
 every tool, by question	所有工具，按问题分类
 Press Ctrl+K and type "hardware".	按 Ctrl+K，输入“硬件”。
-The Toolbox has every tool, sorted by the question you have ("is it me or the network?", "why is my game lagging?"). History keeps a day-by-day record you can replay. Learn (where you are now) explains how it all works. Settings is always at the bottom of the left side.	工具箱里有所有工具，按你的问题排序（“是我还是网络的问题？”“游戏为什么卡？”）。历史记录逐日保存，可以回放。学习（你现在所在的地方）解释一切如何运作。设置始终在左侧最下方。
+The Toolbox has every tool, sorted by the question you have ("is it me or the network?", "why is my game lagging?"). History keeps a day-by-day record you can replay. Learn (where you are now) explains how it all works. The Terminal runs every tool by typing, and the Lab lets you draw a network and break it - each has its own entry. Settings is always at the bottom of the left side.	工具箱里有所有工具，按你的问题排序（“是我还是网络的问题？”“游戏为什么卡？”）。历史记录逐日保存，可以回放。学习（你现在所在的地方）解释一切如何运作。“终端”用输入的方式运行每个工具，“实验室”让你画出网络再弄坏它——两者各有自己的入口。设置始终在左侧最下方。
 Language, theme, the buddy, the widget, quiet hours - all in Settings.	语言、主题、小伙伴、小部件、免打扰时段——全在设置里。
 Where do you change the language, the theme or the buddy?	在哪里更改语言、主题或小伙伴？
 The Toolbox	工具箱

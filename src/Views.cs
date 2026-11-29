@@ -46,16 +46,16 @@ namespace AdeeboMeter
             State s; string hideAll = "stream,trade,gamer,sports";
             switch (id)
             {
-                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,toolbox,shell,time,learn" }; Pace(s, "penny"); break;
-                case "gamer": s = new State { Hidden = "stream,trade,sports", Widget = "gamer", Nav = "home,check,pc,gamer,toolbox,shell,time,learn" }; Pace(s, "gamer"); break;
-                case "streamer": s = new State { Hidden = "trade,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,toolbox,shell,time,learn" }; Pace(s, "balanced"); break;
-                case "trader": s = new State { Hidden = "stream,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,trade,toolbox,shell,time,learn" }; Pace(s, "balanced"); break;
-                case "sports": s = new State { Hidden = "stream,trade,gamer", Widget = "sports", Nav = "home,check,pc,sports,toolbox,shell,time,learn" }; Pace(s, "balanced"); break;
-                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,check,pc,time,learn" }; Pace(s, "balanced"); break;
-                case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,gamer,stream,trade,sports,toolbox,shell,time,learn" }; Pace(s, "balanced"); break;
-                case "play-watch": s = new State { Hidden = "trade,sports", Widget = "auto", Nav = "home,check,pc,gamer,stream,toolbox,shell,time,learn" }; Pace(s, "gamer"); break;
-                case "play-trade": s = new State { Hidden = "stream,sports", Widget = "auto", Nav = "home,check,pc,gamer,trade,toolbox,shell,time,learn" }; Pace(s, "gamer"); break;
-                case "watch-trade": s = new State { Hidden = "gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,trade,toolbox,shell,time,learn" }; Pace(s, "balanced"); break;
+                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,toolbox,shell,lab,time,learn" }; Pace(s, "penny"); break;
+                case "gamer": s = new State { Hidden = "stream,trade,sports", Widget = "gamer", Nav = "home,check,pc,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "streamer": s = new State { Hidden = "trade,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "trader": s = new State { Hidden = "stream,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "sports": s = new State { Hidden = "stream,trade,gamer", Widget = "sports", Nav = "home,check,pc,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,time,learn" }; Pace(s, "balanced"); break;
+                case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,gamer,stream,trade,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "play-watch": s = new State { Hidden = "trade,sports", Widget = "auto", Nav = "home,check,pc,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "play-trade": s = new State { Hidden = "stream,sports", Widget = "auto", Nav = "home,check,pc,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "watch-trade": s = new State { Hidden = "gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
                 default: return null;
             }
             return s;

@@ -312,6 +312,10 @@ namespace AdeeboMeter
             Func<string, string> shellNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("shell")) { int ti = l.IndexOf("toolbox"); l.Insert(ti >= 0 ? ti + 1 : l.Count, "shell"); } return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavShell) { Cfg.Nav = shellNav(Cfg.Nav); Views.MigrateNav(shellNav); }
             Cfg.NavShell = true;
+            // 29 Nov (Adeeb: "make lab outside as Lab"): once, the Lab joins a saved bar right after the Terminal (or the Toolbox)
+            Func<string, string> labNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("lab")) { int ti = Math.Max(l.IndexOf("shell"), l.IndexOf("toolbox")); l.Insert(ti >= 0 ? ti + 1 : l.Count, "lab"); } return Cfg.NavClean(string.Join(",", l)); };
+            if (!first && !Cfg.NavLab) { Cfg.Nav = labNav(Cfg.Nav); Views.MigrateNav(labNav); }
+            Cfg.NavLab = true;
             if (!first && keys == 0) first = true;   // only what the installer wrote (autostart): this is a first start, not an upgrade
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
             bool pendingSetup = !first && !Cfg.SetupDone;

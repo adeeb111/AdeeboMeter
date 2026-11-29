@@ -11,6 +11,13 @@ namespace AdeeboMeter
     {
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            // 29 Nov (Adeeb: "make lab outside as Lab"): the Lab is its own bar entry - a saved bar keeps it, the default bar has it
+            T("lab: the Lab is its own bar entry", () =>
+            {
+                if (!Cfg.NavClean("home,toolbox,shell,lab,learn").Split(',').Contains("lab")) throw new InvalidOperationException("NavClean drops lab: " + Cfg.NavClean("home,toolbox,shell,lab,learn"));
+                if (!Cfg.NavClean("home,check,pc,toolbox,shell,lab,stream,sports,trade,gamer,time,learn").EndsWith(",learn", StringComparison.Ordinal)) throw new InvalidOperationException("the default bar lost an entry to the cap");
+                if (!Cfg.NavIds.Contains("lab")) throw new InvalidOperationException("lab isn't a bar entry");
+            });
             // lab ML-4 (Adeeb, 29 Nov): the Learn tick needs all eight faults now, but the six of 1.1.6 done before 1.1.7 keep it -
             // and six watched after the first 1.1.7 start don't
             T("lab: Network Lab tick kept from the six-fault rule", () =>

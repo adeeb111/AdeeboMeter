@@ -24,7 +24,7 @@ line: The left side groups the pages by what you're looking for. Can't find some
 breaks: The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.
 ladder: Home > You: what's happening now, and what's wrong | Check > You: one site, end to end | My PC > You: hardware, apps, connections, Wi-Fi | History > You: replay any minute, what changed | Toolbox > You: every tool, by question
 try: Press Ctrl+K and type "hardware".
-more: The Toolbox has every tool, sorted by the question you have ("is it me or the network?", "why is my game lagging?"). History keeps a day-by-day record you can replay. Learn (where you are now) explains how it all works. Settings is always at the bottom of the left side.
+more: The Toolbox has every tool, sorted by the question you have ("is it me or the network?", "why is my game lagging?"). History keeps a day-by-day record you can replay. Learn (where you are now) explains how it all works. The Terminal runs every tool by typing, and the Lab lets you draw a network and break it - each has its own entry. Settings is always at the bottom of the left side.
 
 == use-change
 title: Changing things

@@ -136,7 +136,7 @@ namespace AdeeboMeter
         // links to its Learn lesson. Once only (Settings › General › "Show the welcome again" brings it back).
         static readonly string[][] Welcome = {
             new[] { "use-what", "What AdeeboMeter does", "Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them." },
-            new[] { "use-around", "Getting around", "Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it." },
+            new[] { "use-around", "Getting around", "Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it." },
             new[] { "use-change", "Changing things", "Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." },
             new[] { "use-wrong", "When something's wrong", "A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider." } };
         float PaintWelcome(Graphics g, float x, float y, float w)
