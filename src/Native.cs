@@ -33,6 +33,34 @@ namespace AdeeboMeter
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   // the freeze watchdog: is a mouse button held right now
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();   // W-ML2: a press and release across Alt+Tab is not a click
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+        // ---- each screen's own scale (Adeeb, 28 Nov: text went soft after a scale change - Windows was stretching the window)
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
+        [StructLayout(LayoutKind.Sequential)] struct PT { public int x, y; }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(PT pt, uint flags);
+        [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr hmon, int type, out uint x, out uint y);
+        // Per-monitor v2 (Windows 10 1703+): Windows leaves the drawing to the app on every screen and every scale change, instead of
+        // stretching it like a picture; older Windows keep the old way (one scale, read at start)
+        public static bool PerMonitor;
+        public static void DpiAware()
+        {
+            try { if (SetProcessDpiAwarenessContext((IntPtr)(-4))) { PerMonitor = true; return; } } catch (EntryPointNotFoundException) { }
+            try { SetProcessDPIAware(); } catch { }
+        }
+        // the scale (1 = 96 dpi) of the screen at a point / of a window - the start-up scale when Windows can't say
+        public static float ScaleAt(Point p, float fallback)
+        {
+            if (!PerMonitor) return fallback;
+            try { uint x, y; var m = MonitorFromPoint(new PT { x = p.X, y = p.Y }, 2 /*nearest*/); if (m != IntPtr.Zero && GetDpiForMonitor(m, 0 /*effective*/, out x, out y) == 0 && x > 0) return x / 96f; }
+            catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
+            return fallback;
+        }
+        public static float ScaleOf(IntPtr hwnd, float fallback)
+        {
+            if (!PerMonitor || hwnd == IntPtr.Zero) return fallback;
+            try { uint d = GetDpiForWindow(hwnd); if (d > 0) return d / 96f; } catch (EntryPointNotFoundException) { }
+            return fallback;
+        }
         // ---- the corner widget's move mode (hunters13 widget input, 24 Nov)
         [StructLayout(LayoutKind.Sequential)] struct CURSORINFO { public int cbSize, flags; public IntPtr hCursor; public int x, y; }
         [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CURSORINFO ci);

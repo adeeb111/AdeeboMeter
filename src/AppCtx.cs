@@ -58,7 +58,8 @@ namespace AdeeboMeter
         public AppCtx()
         {
             float sc; using (var g = Graphics.FromHwnd(IntPtr.Zero)) sc = g.DpiX / 96f;
-            Draw.Init(sc); Draw.Base = sc;
+            Draw.Init(sc); Draw.Base = sc; Draw.ViewBase = sc;
+            Program.Log("screen scale " + sc.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (Native.PerMonitor ? ", follows each screen" : ", fixed at start (older Windows)"));
             appIcon = Theme.MakeIcon(32);
             marshal.CreateControl(); var h = marshal.Handle;
             settingsPath = Path.Combine(Program.WriteDir, "AdeeboMeter.settings");
@@ -456,6 +457,7 @@ namespace AdeeboMeter
             if (quitting) return;
             if (full == null || full.IsDisposed)
             {
+                Draw.ViewBase = Native.ScaleAt(Cursor.Position, Draw.Base);   // it opens on the screen under the pointer, drawn at that screen's scale
                 full = new FullView(appIcon, M);
                 full.FormClosed += delegate
                 {
@@ -735,9 +737,33 @@ namespace AdeeboMeter
             remoteRunner = null; Program.Log("phone: hidden window released after 3 quiet minutes");
             try { marshal.BeginInvoke((Action)FreeMemory); } catch (InvalidOperationException) { }
         }
+        // a screen's scale changed (Settings > Display, a dock or monitor plugged in or out) or the window went to a screen with
+        // another scale: draw again at the new one, sharp - before 28 Nov Windows stretched the old picture until a restart.
+        // Once a second, and never while a mouse button is held (a window dragged across screens is rebuilt once, where it's dropped).
+        DateTime dpiAt;
+        void DpiTick()
+        {
+            if (!Native.PerMonitor || (DateTime.UtcNow - dpiAt).TotalSeconds < 1 || Control.MouseButtons != MouseButtons.None) return;
+            dpiAt = DateTime.UtcNow;
+            var ws = WidgetScreen();
+            if (ws != null)
+            {
+                var c = ws.Bounds; float wb = Native.ScaleAt(new Point(c.X + c.Width / 2, c.Y + c.Height / 2), Draw.Base);
+                if (Math.Abs(wb - Draw.Base) > 0.01f) { Program.Log("screen scale: corner " + Draw.Base.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " -> " + wb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); Draw.Base = wb; drawnKey = ""; }
+            }
+            if (full != null && !full.IsDisposed && full.IsHandleCreated && full.WindowState != FormWindowState.Minimized)
+            {
+                float fb = Native.ScaleOf(full.Handle, Draw.ViewBase);
+                if (Math.Abs(fb - Draw.ViewBase) > 0.01f && FullView.ReopenAsked != null)
+                {
+                    Program.Log("screen scale: window " + Draw.ViewBase.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " -> " + fb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                    FullView.StartTab = full.CurrentTab; FullView.ReopenAsked();   /* the zoom's rebuild: same page, drawn at the new size */
+                }
+            }
+        }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick();
+            StandbyTick(); TraceAsks(); RunnerTick(); DpiTick();
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             if (dragFrom != null && !touchDrag && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
             try

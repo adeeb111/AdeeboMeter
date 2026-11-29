@@ -17,6 +17,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         public static Action ReopenAsked; public static string StartTab;
+        internal string CurrentTab { get { return tab; } }   // a screen-scale rebuild opens on the same page (AppCtx.DpiTick)
         internal static readonly int[] Zooms = { 80, 90, 100, 110, 125, 150, 175 };
         void ZoomBy(int dir)
         {

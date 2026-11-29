@@ -351,7 +351,8 @@ namespace AdeeboMeter
             // disposed font throws "Parameter is not valid" on its next paint. Zoom is 80-175 % in steps, so the sets stay few.
             fName = null; Init(s); sets[K(s)] = Grab();
         }
-        public static float ViewScale { get { return Base * Math.Max(80, Math.Min(175, Cfg.Zoom)) / 100f; } }
+        public static float ViewBase = 1;   // the scale of the screen the window is on (28 Nov: it can differ from the widget's screen)
+        public static float ViewScale { get { return ViewBase * Math.Max(80, Math.Min(175, Cfg.Zoom)) / 100f; } }
         public static Font fName, fHead, fBody, fBodyB, fMono, fMonoS, fTiny, fPill, fSmall, fBig, fTitle, fInput;
         static readonly Bitmap measureBmp = new Bitmap(1, 1);
         static Graphics measureG;

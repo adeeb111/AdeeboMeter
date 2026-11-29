@@ -225,7 +225,15 @@ namespace AdeeboMeter
         {
             if (Off(g, r)) return;
             float rad = CardRad; r = Crisp(r);
-            if (!Theme.HighContrast) Theme.Fill(g, new RectangleF(r.X, r.Y + 2 * S, r.Width, r.Height), rad, Color.FromArgb(Theme.Dark ? 90 : 20, 0, 0, 0));   // the lift: a crisp step under the card
+            if (!Theme.HighContrast)   // the lift: a crisp step under the card
+            {
+                // 28 Nov (perf, smooth on a low-end PC): the card covers all of the lift but its bottom edge - fill only that strip
+                // (the same picture for half the cost of a card); a see-through card colour still gets the whole lift
+                var lift = new RectangleF(r.X, r.Y + 2 * S, r.Width, r.Height); var st = Theme.Card.A == 255 ? g.Save() : null;
+                if (st != null) g.IntersectClip(new RectangleF(r.X - 1, r.Bottom - rad - 1, r.Width + 2, rad + 2 * S + 2));
+                Theme.Fill(g, lift, rad, Color.FromArgb(Theme.Dark ? 90 : 20, 0, 0, 0));
+                if (st != null) g.Restore(st);
+            }
             Theme.Fill(g, r, rad, Theme.Card);
             Theme.Stroke(g, Edge(r), rad, hot && accent != null ? Accent(accent) : Theme.Dark ? Theme.Line : Theme.Line2, hot ? 1.5f * S : 1);
             if (accent != null && Theme.Palette == "neon" && !Theme.HighContrast)   // Neon: the accent edge glows a little - two faint strokes, drawn once
