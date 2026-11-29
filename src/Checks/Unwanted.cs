@@ -21,8 +21,18 @@ namespace AdeeboMeter
         static readonly string[][] Browsers = {
             new[] { "Chrome", @"Google\Chrome\User Data", @"Google\Chrome" }, new[] { "Edge", @"Microsoft\Edge\User Data", @"Microsoft\Edge" },
             new[] { "Brave", @"BraveSoftware\Brave-Browser\User Data", @"BraveSoftware\Brave" } };
-        // search engines people choose on purpose - anything else set as the default is worth a look
+        // search engines people choose on purpose - anything else set as the default is worth a look. "google." is Google under
+        // any country domain (google.de, google.co.uk, google.com.br)
         static readonly string[] KnownSearch = { "google.", "bing.com", "duckduckgo.com", "yahoo.", "ecosia.org", "search.brave.com", "startpage.com", "qwant.com", "yandex.", "baidu.com", "naver.com", "seznam.cz", "you.com", "perplexity.ai", "kagi.com" };
+        // the host IS a known one or a part of it ("www.bing.com") - never a lookalike that only contains the name
+        // ("evilgoogle.com", "google.evil.com"; QA 29 Nov CORE-M4)
+        internal static bool KnownSearchHost(string host)
+        {
+            host = (host ?? "").ToLowerInvariant().TrimEnd('.'); if (host == "") return false;
+            foreach (var k in KnownSearch)
+                if (k.EndsWith(".", StringComparison.Ordinal) ? Regex.IsMatch(host, @"(^|\.)" + Regex.Escape(k) + @"(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$") : host == k || host.EndsWith("." + k, StringComparison.Ordinal)) return true;
+            return false;
+        }
 
         public static List<string[]> Check(Monitor m, Toolkit.Run run)
         {
@@ -41,15 +51,16 @@ namespace AdeeboMeter
             {
                 if (run.Stop) return rows;
                 string root = Path.Combine(la, b[1]); if (!Directory.Exists(root)) continue;
-                var notify = new List<string>(); var search = new List<string>(); int ext = 0;
+                var notify = new List<string>(); var search = new List<string>(); var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // by id: one extension in two profiles is one (QA 29 Nov CORE-L3)
                 foreach (var prof in Profiles(root))
                 {
                     var prefs = ReadJson(Path.Combine(prof, "Preferences")) as Dictionary<string, object>; if (prefs == null) continue;
                     foreach (var site in Allowed(Get(prefs, "profile", "content_settings", "exceptions", "notifications"))) if (!notify.Contains(site)) notify.Add(site);
                     var url = Get(prefs, "default_search_provider_data", "template_url_data", "url") as string; string host = Host(url);
-                    if (host != "" && !KnownSearch.Any(k => host.Contains(k)) && !search.Contains(host)) search.Add(host);
-                    try { string ed = Path.Combine(prof, "Extensions"); if (Directory.Exists(ed)) ext += Directory.GetDirectories(ed).Count(d => Path.GetFileName(d).Length == 32); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    if (host != "" && !KnownSearchHost(host) && !search.Contains(host)) search.Add(host);
+                    try { string ed = Path.Combine(prof, "Extensions"); if (Directory.Exists(ed)) foreach (var d in Directory.GetDirectories(ed)) if (Path.GetFileName(d).Length == 32) exts.Add(Path.GetFileName(d)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
+                int ext = exts.Count;
                 if (notify.Count > 0)
                     rows.Add(R(notify.Count >= 3 ? 1 : 3, b[0] + ": sites allowed to send notifications", notify.Count + " · " + string.Join(", ", notify.Take(4)) + (notify.Count > 4 ? ", ..." : ""),
                         "Pop-up ads in the corner of the screen usually come from these. In " + b[0] + ": Settings › Privacy › Site settings › Notifications - remove any you don't recognise.", null));
@@ -59,6 +70,13 @@ namespace AdeeboMeter
                 if (forced > 0) rows.Add(R(1, b[0] + ": extensions forced by policy", forced + " that you can't remove yourself", "Fine on a work or school PC. At home, an installer put them there - adware does this so they stay. Uninstall the program that came with them, then scan with Windows Security.", "windowsdefender://threat"));
                 if (ext > 0) rows.Add(R(ext > 15 ? 1 : 3, b[0] + ": extensions", ext + " installed", ext > 15 ? "That's a lot - each one can read the pages you visit. Remove the ones you don't use." : "", null));
             }
+            // Firefox keeps these in its own formats, not read here - said, so its silence isn't taken for a clean bill (QA 29 Nov CORE-ML5)
+            try
+            {
+                if (Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Mozilla\Firefox\Profiles")))
+                    rows.Add(R(3, "Firefox: not checked here", "only Chrome, Edge and Brave are read", "In Firefox: Settings › Privacy & Security › Permissions › Notifications, Settings › Search, and Add-ons and themes - remove what you don't recognise.", null));
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
             run.Status = "Looking at recent installs...";
             var recent = Recent(14);
             if (recent.Count > 0)
@@ -76,7 +94,7 @@ namespace AdeeboMeter
         static IEnumerable<string> Profiles(string root)
         {
             string[] dirs; try { dirs = Directory.GetDirectories(root); } catch (IOException) { yield break; } catch (UnauthorizedAccessException) { yield break; }
-            foreach (var d in dirs) { string n = Path.GetFileName(d); if (n == "Default" || n.StartsWith("Profile ", StringComparison.Ordinal)) yield return d; }
+            foreach (var d in dirs) { string n = Path.GetFileName(d); if (n == "Default" || n.StartsWith("Profile ", StringComparison.Ordinal) || n == "Guest Profile" || n == "System Profile") yield return d;   /* Guest and System too (QA 29 Nov CORE-ML5) */ }
         }
         // the browser keeps the file open: read it shared, and never a huge one
         static object ReadJson(string f)
@@ -105,13 +123,14 @@ namespace AdeeboMeter
             var mt = Regex.Match(url, @"^[a-z][a-z0-9+.-]*://(?:\[\*\.\])?([^/:?#{]+)", RegexOptions.IgnoreCase); return mt.Success ? mt.Groups[1].Value.ToLowerInvariant().TrimStart('.') : "";
         }
         // ExtensionInstallForcelist under the browser's policy key, for this user and for the PC
+        // - by extension id ("id;update url"), so one forced for both the user and the PC counts once (QA 29 Nov CORE-L4)
         static int Forced(string policy)
         {
-            int n = 0;
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
-                try { using (var k = hive.OpenSubKey(@"Software\Policies\" + policy + @"\ExtensionInstallForcelist")) if (k != null) n += k.GetValueNames().Length; }
+                try { using (var k = hive.OpenSubKey(@"Software\Policies\" + policy + @"\ExtensionInstallForcelist")) if (k != null) foreach (var n in k.GetValueNames()) { string v = Convert.ToString(k.GetValue(n), CultureInfo.InvariantCulture) ?? ""; v = v.Split(';')[0].Trim(); ids.Add(v != "" ? v : hive.Name + "\\" + n); } }
                 catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (IOException) { }
-            return n;
+            return ids.Count;
         }
         // programs Windows lists as installed, with the day they were installed (both registry views, this user and the PC)
         static List<Tuple<string, DateTime>> Recent(int days)
