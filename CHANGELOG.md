@@ -2,6 +2,40 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
+## 1.1.7 (2026-11-29)
+
+Simpler for people who aren't network engineers, and more for the ones who are: plain names and a grouped sidebar, a welcome and four "Using AdeeboMeter" lessons, PC Care, Network Doctor, Flow, a deeper Terminal, a bigger Lab of its own, markets for 16 countries and Chinese - 242 tools - plus the fixes from a 244-finding QA round. From 1.1.7 the code is under the GNU GPL v3.
+
+### New
+- Simpler: AdeeboShell is now **Terminal**, AdeeboLab the **Lab** (Network Lab), Adeebo Points **Points**, and Time machine **History**. The sidebar groups pages by what people look for - Home, Check, My PC, History, Learn - with the Toolbox, the Terminal, the Lab and the view pages as their own entries (a saved bar gets the Terminal and the Lab once). Home has four ready-made buttons: Check my PC, Check my connection, Check a website, Report for my ISP. Each reading on Home says in plain words what it means; the engineer numbers sit behind *Extra numbers for engineers*. The wordiest descriptions are cut to one or two sentences.
+- Welcome: new installs get four short cards after setup (what it does, getting around, changing things, when something's wrong), each with Skip. Settings › General › Welcome cards brings them back. Learn starts with four "Using AdeeboMeter" lessons, in the app and on the website.
+- PC Care (My PC, first page): eight cards that run the Toolbox's own PC tools when the page opens - Quick tidy, Windows Update, drivers and devices, crashes and hangs, disk, memory/disk/heat, battery, adware and unwanted programs. Quick fixes without admin rights: clean temp files a week old (it asks first), flush DNS, restart Explorer, reset the Store cache, and Windows' own pages for startup apps, uninstalling and a Security scan. Startup entries are changed only with Windows' own switches.
+- Check my PC (Toolbox › The PC, and Home): one verdict on this PC - what's inside, what holds it back, power plan, startup, disk health and SSD life, battery wear, crashes and failed services, what changed in 14 days. Every row opens the tool that digs deeper.
+- Network Doctor (My PC): what changed on this PC - Windows updates, drivers, new hardware, restarts and crashes, and a small daily snapshot of adapters, routes, DNS, proxy, hosts file, firewall profiles, apps, services, startup items and scheduled tasks - lined up with how each day went. It names one suspect with its evidence ("a suspect, not proof"), or says there isn't one. 30 days kept, only with History on.
+- Flow (Terminal's second tab): build a check from blocks (Tool, Say, Wait, Repeat, For each, If it works, Set, Note) with the script beside it; editing either one changes the other. Run goes through the Terminal's own fence.
+- Terminal, deeper Linux: `sort -h -V -c -R` and real `-k` keys, `find -exec -size -mtime -empty`, `xargs -n -I -0`, `grep -A -B -C -m -x -P -L`, `tac paste column fold comm diff split expr bc numfmt xxd od file cal` and a small `jq`, brace expansion, `[[ ]]` with `=~`, and here-documents. Fixed: `ping -c`, `dig +short`, `netstat -r`, `hostname -I`, `date -u`, `who`.
+- Lab: Break it has eight faults (firewall rule and duplex mismatch are new), each with what you'd notice and the tool that catches it. Also 8 scored Challenges, a Multicast theater (IGMP and PIM joins and prunes) and a Cellular scene (attach, data session, GTP tunnel, four ways to break it). People who had Learn's Labs tick from the six faults of 1.1.6 keep it.
+- New PC tools, read-only and without admin rights: the DLLs a program needs, handle and GDI counts with growth, environment variables and PATH, the USB tree with each device's power against its port's budget, PCIe links and a calculator, SSD endurance, disk latency per disk, monitor EDIDs, and battery capacity history.
+- Your market: Markets follows a country - 16 built in (Canada, United States, United Kingdom, Bangladesh, France, Mexico, Spain, Saudi Arabia, China, Germany, Japan, India, Brazil, Nigeria, Australia, Sweden) or Custom market. It is picked from the Windows region and changed on the Markets page or in Settings. Every rate is shown in your own currency. Your exchange's hours and holidays are worked out by rule, or from a published table; where neither exists the page says "not checked". Your index comes first, and the football leagues follow the country. Companies are shown as cards. The company picker has local names for India, Brazil, Australia and Sweden: share prices outside the US need a paid plan from the quote service.
+- Sports is its own view and can be hidden; a team removed with × can be brought back with Undo for a few seconds.
+- Chinese (Simplified): the app, the website and the phone page, on par with the other four languages.
+- Dates and times follow your Windows region. The text stays sharp after a screen-scale change, because the app follows each screen's scale itself.
+- Settings › General › Updates: Check now.
+- Website: phone visitors get "Send it to my PC" (share sheet, mail, calendar reminder or adeebometer.com/get). A checkup runs in any browser (/check, six languages): delay, jitter, speed, delay while busy, DNS and IPv6, and it says plainly what a browser can't see. There are browser Terminal and Lab playgrounds (English) and illustrated blog cards.
+- License: the GNU GPL v3 from 1.1.7; 1.1.6 and earlier stay MIT. The name and logo stay Adeeb Khan's ([NAME-AND-LOGO.md](NAME-AND-LOGO.md)).
+
+### Fixed
+- The 1.1.7 QA round: 244 findings, each checked in the code before it was changed. The fixes cover core pages, Terminal and Flow, markets and data, translations, Network Lab and the corner widget, the phone page, the website and speed.
+- Terminal and Flow: depth caps, regex timeouts, temporary files kept inside /data (never through a link), memory guards, `elif` in Flow, and Flow saves checked by the fence.
+- Translations: about 300 new lines in all five languages. Progress lines, the felt-slow and Windows Update verdicts, the roast and the import texts are now translated. A language switch keeps the phone's live session.
+- Markets and the widget: holiday-aware fetching, no tile for your own currency, honest currency tiles, early closes in London, Sydney and Madrid, and cross rates for keyless currencies. A sports league that fails keeps today's games.
+- ISP report: loss inside a VPN tunnel is never blamed on the provider. The short message is in the app's language, and the full detail stays for their network team.
+- PC Care and the Doctor: a failed check is never "fine", link-speed wobble is ignored, and failed log reads are said.
+- Lighter: the Classic tab row is one window; countdowns, live cards and Outlook repaint only what changed; the memory trim is quieter (99 MB budget); timers are disposed.
+- Website: the four "Using AdeeboMeter" lessons are on the site; 242 tools everywhere; each language has its own manifest; the offline cache never hangs; the Terminal and Lab playgrounds carry the site bar; the Games tile and page say the games are in English.
+- Hunters15 (the last check on 1.1.6): the widget can't be taken over mid-drag, one pop-up style, prices and companies, the ISP report, the website, the tester script and the relay.
+- Not in 1.1.7, by decision: voice packs for the website in Spanish, Arabic and Bengali; a translated Hall of Fame card; a translated 404 page. The Games quiz and order games stay English and are marked "English" on the translated sites.
+
 ## 1.1.6 (2026-11-24)
 
 Speaks five languages, a keyboard shell, AdeeboLab, newspaper pages for Markets, Sports and Outlook, a Gamer HUD and a calmer Home - 232 tools in six Toolbox sections - plus the fixes from two bug hunts, a security hunt and a shell review.

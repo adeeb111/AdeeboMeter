@@ -1,6 +1,6 @@
 # AdeeboMeter — The Theory of Everything
 
-*How every part of AdeeboMeter works, in plain words. Version 1.1.6.*
+*How every part of AdeeboMeter works, in plain words. Version 1.1.7.*
 
 ---
 
@@ -598,3 +598,73 @@ on the `rc-check` branch): every page in five languages with memory, handles, GD
 Windows Defender's scan of the exe, the self-test, every widget style at 100-200% in both themes, a sample ISP report, and
 a live run of the widget (hover, unlock, drag with the mouse and a finger, tap, tray › Move widget, right-click and wheel
 passed on), plus the website's pictures.
+
+## 14. What 1.1.7 added, part by part
+
+The goal of 1.1.7 was to make the app simpler. Every new feature sits behind a grouped sidebar, and nothing new was added to the first screen a new user sees.
+
+```
+   sidebar ── Home · Check · My PC · History · Learn        (groups: what people look for)
+              Toolbox · Terminal · Lab · Gamer · Streaming · Markets · Sports · Outlook   (their own entries)
+   My PC   ── PC Care · Network Doctor · Hardware & health · What's running · Connections · Wi-Fi · Live capture · Security
+   Home    ── verdict · plain words under each number · Check my PC · Check my connection · Check a website · Report for my ISP
+```
+
+### 14.1 Plain names and a grouped sidebar (`FullView.Nav`, `FullView.NavSet`, `FullView.SetHome`)
+AdeeboShell is now Terminal, AdeeboLab is the Network Lab ("Lab" on the bar), Adeebo Points is Points and Time machine is History. Web addresses and file names stay the same. The Terminal and the Lab are their own entries on the bar, after the Toolbox; a saved bar gets each of them once (`navshell`, `navlab`). A saved sidebar from an older version keeps working: each old entry maps to its group. Search finds a page by the words people type (*hardware*, *battery*, *terminal*) and says which group the page is in. New installs get four welcome cards after setup (`Welcome`); upgrades don't. Learn starts with four *Using AdeeboMeter* lessons (`use-*` in `knowledge/learn.txt`, also on the website).
+
+### 14.2 PC Care and Check my PC (`FullView.Care`, `CareFix`, `PcInside`)
+PC Care has eight cards. Each card is a Toolbox tool, run one after another when the page opens. Nothing runs in the background. The results are kept for 10 minutes, and only the card that changed is redrawn. The quick fixes need no admin rights:
+- Old temp files are cleaned only after asking, and only inside the temp folder. The cleanup never follows a link, and files in use are left alone.
+- The DNS cache can be flushed, Explorer and the Store cache reset, and Windows' own pages opened.
+- Startup entries are changed only with Windows' own switches, because a program that changes them itself is behaving like malware.
+
+The adware card looks for lookalike search domains, browser extensions (each counted once) and programs that install other programs. Check my PC is the used-laptop check turned to your own PC: verdict first, and each row opens the tool that digs deeper. A check that fails is never shown as "fine".
+
+### 14.3 Network Doctor (`Doctor`, `UpdateBreak`, `FullView.Doctor`)
+Once a day, at low priority, the Doctor takes a small snapshot ("Windows Git"): adapters, routers, DNS, proxy, the hosts file, firewall profiles, installed apps, services, startup items and scheduled task names. It needs no admin rights and no extra library. The snapshots are kept for 30 days, and only while History is on.
+
+The Doctor lines these up with Windows updates, drivers, new hardware, and restarts and crashes from the event log. It names a suspect with `UpdateBreak`'s rule: the change after which things got worse from the next day on. It says "a suspect, not proof". If there is no suspect, it says so, or that the problem looks like the line, or that there isn't enough history yet. Link-speed wobble is not counted as a change.
+
+### 14.4 Flow (`FullView.Flow`)
+Flow is the Terminal's second tab. You build a check from blocks: Tool, Say, Wait, Repeat, For each, If it works, Set and Note. The script beside the blocks changes with every block change, and typing in the script rebuilds the blocks; a line Flow doesn't know becomes a command block, kept as written. Run saves the flow to `/data/flows` and runs it through the Terminal's own runner and fence, so Flow adds no new way to run anything. The self-test checks that every ready-made script survives the trip script → blocks → script.
+
+### 14.5 The Terminal, deeper (`FullView.Shell*`, `ShellAwk`)
+The Terminal adds:
+- more options for `sort`, `find`, `xargs` and `grep`
+- `tac`, `paste`, `column`, `fold`, `comm`, `diff`, `split`, `expr`, `bc`, `numfmt`, `xxd`, `od`, `file`, `cal` and a small `jq`
+- brace expansion, `[[ ]]` with `=~` and `BASH_REMATCH`, and here-documents
+
+The QA round added limits:
+- caps on nesting depth
+- timeouts on regular expressions
+- temporary files only inside `/data`, refused when they are a link
+- a check for Ctrl+C and the 200 MB guard while awk reads a long input
+
+### 14.6 Network Lab additions (`docs/lab.html`, `LabLink`)
+Break it has eight faults: DNS, loss, gateway, MTU, loop, busy Wi-Fi, and the new firewall rule and duplex mismatch. Each fault says what you'd notice and which AdeeboMeter tool catches it. `LabLink.Faults` must match the page's own `FAULTS` list (the self-test reads it from the copy inside the exe).
+
+Learn's Labs tick needs all eight faults. A person who had all six of 1.1.6 when 1.1.7 first ran keeps the tick (`Points.KeepNetLab` writes `kept.rule8` and `kept.netlab`, both worth 0). Six faults watched later on 1.1.7 still need the other two.
+
+The lab also has 8 scored Challenges, a Multicast theater and a Cellular scene. On the website, the Lab and the Terminal playground carry the site bar at the top. The app opens the same `lab.html` from its data folder (`file://`) in its own Edge window; the bar is written only when the page comes over http(s), so there the page stays bare and loads nothing from outside.
+
+### 14.7 Your market (`MyMarket`, `MarketData`, `Markets`)
+Sixteen markets are built in, and Custom market covers every other country. Your market is picked from the Windows region and changed on the Markets page or in Settings. Your market decides:
+- the currency every rate is shown in. Two Bank of Canada series are crossed day by day; open.er-api.com gives the currencies the Bank doesn't publish, and the screen says so.
+- the exchange's hours and holidays. Holidays come from a rule where there is one (Easter, substitute days, Midsummer Eve) or from a published table. Past the table's end the page says "holidays not checked".
+- the index shown first, the widget's tiles and the football leagues.
+
+Prices come from your own key at Financial Modeling Prep, Finnhub or Twelve Data, and the code asks each one in turn. The company picker has local groups for India, Brazil, Australia and Sweden; these hold only tickers seen at Financial Modeling Prep. FMP's free plan prices only US shares, and the screen and these notes say so rather than promise more. Sports is its own view. A team removed with × keeps its row with an Undo link for six seconds, and only that row repaints.
+
+### 14.8 Lighter and sharper
+- The Classic tab row is one window (`NavStrip` in `Controls.cs`) instead of 8-12 buttons.
+- Countdowns, the live cards on Markets, Streaming, Gamer and Outlook, and the Sports and phone pages repaint only what changed.
+- Timers are disposed. Private bytes are read directly, and a quiet trim keeps the app inside the 99 MB budget.
+- The app follows each screen's scale itself (per-monitor v2), so text stays sharp after a scale change.
+- Dates and times follow the Windows region (`Draw.Loc`). Files, logs and parsing keep the invariant format.
+
+### 14.9 Testing 1.1.7
+1.1.7 was tested in three ways:
+- **The QA round.** A code-only bug hunt by ten hunters found 244 findings. Eight fixers checked each finding in the code and fixed it, or said why not, each in their own branch.
+- **New self-test checks.** Each area has its own file (`src/SelfTest.<Area>.cs`) with regression checks for the fixes, for example: every Break it fault earns points, the kept Network Lab tick, holiday calendars, the Flow round trip and the shell's depth caps.
+- **The usual gates.** These are `--selftest`, `--deeptest`, `--perf`, langcheck at 100 % in all five languages, and the site's source checks (`tools/ci_checks.py`).
