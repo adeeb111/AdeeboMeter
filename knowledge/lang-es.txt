@@ -6330,3 +6330,6 @@ That URL doesn't parse.	Esa URL no se puede interpretar.
 The port after ':' must be a number.	El puerto después de ':' debe ser un número.
 Ports go from 1 to 65535.	Los puertos van del 1 al 65535.
 {0} is no longer followed.	Ya no sigues a {0}.
+first address	primera dirección
+last address	última dirección
+the only address	la única dirección

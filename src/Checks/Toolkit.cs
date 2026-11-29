@@ -442,7 +442,10 @@ namespace AdeeboMeter
             var s = run.Copy(); var ok = s.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList();
             int lostN = s.Count - ok.Count, burst = 0, cur = 0; foreach (var x in s) { cur = double.IsNaN(x) ? cur + 1 : 0; burst = Math.Max(burst, cur); }
             double jit = 0; int pairs = 0; for (int i = 1; i < s.Count; i++) if (!double.IsNaN(s[i]) && !double.IsNaN(s[i - 1])) { jit += Math.Abs(s[i] - s[i - 1]); pairs++; } pairs = Math.Max(1, pairs);   /* divide by the pairs actually summed */ jit /= pairs;
-            double loss = s.Count > 0 ? 100.0 * lostN / s.Count : 0;
+            // release check RC-001: a run stopped early says so first, and one stopped before any ping measured nothing - never "0% lost"
+            if (s.Count == 0) { rows.Add(R(1, "Stopped", "stopped by you before the first ping - nothing was measured", "", "m")); return rows; }
+            if (s.Count < n) rows.Add(R(1, "Stopped", "stopped by you after " + s.Count + " of " + n + " pings - the figures below cover only those", "", "m"));
+            double loss = 100.0 * lostN / s.Count;
             rows.Add(R(loss > 2 ? 2 : loss > 0 ? 1 : 0, "Lost", lostN + " of " + s.Count + " (" + loss.ToString("0.#", CultureInfo.CurrentCulture) + "%)" + (burst > 1 ? " · longest gap " + burst + " in a row (" + (burst * iv / 1000.0).ToString("0.#", CultureInfo.CurrentCulture) + " s)" : ""), ok.Count == 0 && s.Count > 0 ? "Nothing answered at all - the address may be wrong or switched off, or it doesn't answer ping (many servers and firewalls don't). Try your router or 1.1.1.1 to see if the line itself is fine." : burst > 3 ? "Losses come in bursts - typical of Wi-Fi roaming, interference or a link flapping, not of a busy line." : "", "m"));
             if (ok.Count > 0)
             {

@@ -129,19 +129,50 @@ namespace AdeeboMeter
         // QA 29 Nov: boxes nest at most this deep (elif counts as one more) - the painter, the script writer and the block walks recurse once
         // per level, and a StackOverflowException can't be caught. A deeper script is shown line by line, every line kept as written.
         internal const int FlowMaxDepth = 24;
+        // release check RC-003/004/005: a script is shown as blocks only when the blocks write it back as it was. Anything the blocks
+        // can't hold (another loop variable, a count outside 1-500, while/until/case, a do on its own line...) would otherwise change
+        // the script's meaning on the next save or run - then it is shown line by line instead, every line unchanged.
         internal static List<FBlock> FlowParse(string text)
+        {
+            var l = FlowParseBlocks(text);
+            if (FlowCanon(FlowScript(l)) == FlowCanon(text)) return l;
+            return FlowFlatLines((text ?? "").Replace("\r", "").Split('\n'), "(this script uses shell the blocks can't hold - shown line by line, unchanged)");
+        }
+        // the same script, compared by its words: indentation, blank lines and spacing around ; don't count; a comment is its text
+        internal static string FlowCanon(string s)
+        {
+            var o = new List<string>();
+            foreach (var raw in (s ?? "").Replace("\r", "").Split('\n'))
+            {
+                string ln = raw.Trim(); if (ln == "") continue;
+                if (ln.StartsWith("#", StringComparison.Ordinal)) ln = "# " + ln.TrimStart('#').Trim();
+                o.Add(System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(ln, @"\s+", " "), @" ;", ";"));
+            }
+            return string.Join("\n", o);
+        }
+        static List<FBlock> FlowParseBlocks(string text)
         {
             var root = new List<FBlock>(); var stack = new Stack<Tuple<FBlock, bool, int>>();   // the open box, whether we're in its else part, and how deep it is
             Func<List<FBlock>> cur = () => stack.Count == 0 ? root : stack.Peek().Item2 ? stack.Peek().Item1.Else : stack.Peek().Item1.Kids;
             Func<int> level = () => stack.Count == 0 ? 1 : stack.Peek().Item3 + 1;
-            FBlock lastNote = null; var lines = (text ?? "").Replace("\r", "").Split('\n');
+            int opaque = 0; FBlock lastNote = null; var lines = (text ?? "").Replace("\r", "").Split('\n');
             foreach (var raw in lines)
             {
                 string ln = raw.Trim(); if (ln == "") { lastNote = null; continue; }
                 var mFor = System.Text.RegularExpressions.Regex.Match(ln, @"^for\s+(.+?)\s*;\s*do$");
-                var mSeq = System.Text.RegularExpressions.Regex.Match(ln, @"^for\s+\w+\s+in\s+\$\(seq\s+1\s+(\d+)\)\s*;\s*do$");
+                // RC-003/004: Repeat counts with i, 1 to 500 - any other variable or count stays the For as written
+                var mSeq = System.Text.RegularExpressions.Regex.Match(ln, @"^for\s+i\s+in\s+\$\(seq\s+1\s+([1-9]\d{0,2})\)\s*;\s*do$");
+                if (mSeq.Success && int.Parse(mSeq.Groups[1].Value, CultureInfo.InvariantCulture) > 500) mSeq = System.Text.RegularExpressions.Match.Empty;
                 var mIf = System.Text.RegularExpressions.Regex.Match(ln, @"^if\s+(.+?)\s*;\s*then$");
                 var mElif = System.Text.RegularExpressions.Regex.Match(ln, @"^elif\s+(.+?)\s*;\s*then$");
+                // RC-005: while / until / case / select have no block - kept as command lines, their own inner lines and closing done/esac
+                // included, so a done of theirs never closes the If or For around them
+                bool opens = System.Text.RegularExpressions.Regex.IsMatch(ln, @"^(while|until|case|select|for|if)\b"), closes = System.Text.RegularExpressions.Regex.IsMatch(ln, @"(^|;\s*)(done|fi|esac)\s*;?$");
+                if (opaque > 0 || System.Text.RegularExpressions.Regex.IsMatch(ln, @"^(while|until|case|select)\b"))
+                {
+                    opaque += (opens ? 1 : 0) - (closes ? 1 : 0); if (opaque < 0) opaque = 0;
+                    lastNote = null; cur().Add(new FBlock { Kind = "cmd", Text = ln }); continue;
+                }
                 if ((mSeq.Success || mFor.Success || mIf.Success) && level() > FlowMaxDepth || mElif.Success && stack.Count > 0 && stack.Peek().Item3 + 1 > FlowMaxDepth) return FlowFlatLines(lines);
                 if (ln.StartsWith("#", StringComparison.Ordinal))
                 {
@@ -165,10 +196,10 @@ namespace AdeeboMeter
             return root;
         }
         // too deep for blocks: every line a command block of its own, as written - the script round-trips unchanged
-        static List<FBlock> FlowFlatLines(string[] lines)
+        static List<FBlock> FlowFlatLines(string[] lines, string say = null)
         {
-            string say = "(nested more than " + FlowMaxDepth + " deep - shown line by line)"; var l = new List<FBlock> { new FBlock { Kind = "note", Text = say } };
-            foreach (var raw in lines) { string ln = raw.Trim(); if (ln != "" && ln != "# " + say) l.Add(new FBlock { Kind = "cmd", Text = ln }); }
+            say = say ?? "(nested more than " + FlowMaxDepth + " deep - shown line by line)"; var l = new List<FBlock> { new FBlock { Kind = "note", Text = say } };
+            foreach (var raw in lines) { string ln = raw.Trim(); if (ln != "" && !(ln.StartsWith("# (", StringComparison.Ordinal) && ln.EndsWith("line by line)", StringComparison.Ordinal) || ln.EndsWith("line by line, unchanged)", StringComparison.Ordinal))) l.Add(new FBlock { Kind = "cmd", Text = ln }); }
             return l;
         }
         void FlowChanged()

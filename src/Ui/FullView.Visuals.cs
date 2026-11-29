@@ -524,6 +524,9 @@ namespace AdeeboMeter
             {
                 if (V4Mask(a[0], out ip, out pre) && pre < 0) pre = 24; else { ip = 0xC0A80100u; pre = 24; guess = true; }   // nothing to go on yet: a home network as the picture
             }
+            // release check RC-002: a result the picture can't draw (an address refused, or IPv6) gets no picture - never the home-network
+            // illustration under a YOUR RESULT badge, with numbers that aren't the answer
+            if (guess && state == "YOUR RESULT") return y;
             uint mask = pre == 0 ? 0 : 0xFFFFFFFFu << (32 - pre), net = ip & mask, bc = net | ~mask; long size = 1L << (32 - pre);
             var r = VisCard(g, x, y, w, 220 * S, guess ? "HOW AN ADDRESS SPLITS - E.G. A HOME NETWORK" : "HOW " + V4(ip) + "/" + pre + " SPLITS", state);
             // the 32 bits
@@ -546,8 +549,9 @@ namespace AdeeboMeter
             Theme.Fill(g, rr, 7 * S, Theme.LvSoft(0)); Theme.Fill(g, new RectangleF(rr.X, ry, 10 * S, 14 * S), 5 * S, Theme.Blue); Theme.Fill(g, new RectangleF(rr.Right - 10 * S, ry, 10 * S, 14 * S), 5 * S, Theme.Orange);
             using (var sb = new SolidBrush(Theme.Sub)) using (var ib = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(V4(net) + "  " + L.T("network"), Draw.fSmall, sb, rr.X, ry + 18 * S);
-                string bl = L.T("broadcast") + "  " + V4(bc); var bs = g.MeasureString(bl, Draw.fSmall); g.DrawString(bl, Draw.fSmall, sb, rr.Right - bs.Width, ry + 18 * S);
+                // RC-002: a /31 (two ends of a link) and a /32 (one host) have no network or broadcast address - their ends are named as they are
+                g.DrawString(V4(net) + "  " + (pre == 32 ? L.T("the only address") : pre == 31 ? L.T("first address") : L.T("network")), Draw.fSmall, sb, rr.X, ry + 18 * S);
+                string bl = pre == 32 ? "" : (pre == 31 ? L.T("last address") : L.T("broadcast")) + "  " + V4(bc); var bs = g.MeasureString(bl, Draw.fSmall); g.DrawString(bl, Draw.fSmall, sb, rr.Right - bs.Width, ry + 18 * S);
                 string ul = pre <= 30 ? L.T("usable") + " " + V4(net + 1) + " - " + V4(bc - 1) + "  (" + Math.Max(0, size - 2).ToString("N0", CultureInfo.CurrentCulture) + ")" : L.T("point-to-point: every address usable");
                 using (var c = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(ul, Draw.fSmall, ib, new RectangleF(rr.X, ry + 36 * S, rw, 18 * S), c);
                 Action<string, string, Color> mark = (txt, label, col) =>

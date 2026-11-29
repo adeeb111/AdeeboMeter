@@ -6322,3 +6322,6 @@ That URL doesn't parse.	无法解析该 URL。
 The port after ':' must be a number.	':' 后的端口必须是数字。
 Ports go from 1 to 65535.	端口范围为 1 到 65535。
 {0} is no longer followed.	已不再关注 {0}。
+first address	第一个地址
+last address	最后一个地址
+the only address	唯一的地址
