@@ -742,6 +742,17 @@ namespace AdeeboMeter
             remoteRunner = null; Program.Log("phone: hidden window released after 3 quiet minutes");
             try { marshal.BeginInvoke((Action)FreeMemory); } catch (InvalidOperationException) { }
         }
+        // the 99 MB budget (perf hunt M4, 29 Nov): with only the corner showing nothing big should be held, so a corner over it gets
+        // the trim a closed view gets, looked at every 5 minutes - quietly, never a message. The open view is left alone (a capture,
+        // a shell pipeline or a report may need the room while it's being used); closing it trims anyway.
+        DateTime memAt; long memLogged;
+        void MemoryTick()
+        {
+            if (full != null || (DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
+            long mb = Native.PrivateBytes() >> 20; if (mb < 99) return;
+            if (mb > memLogged + 10) { memLogged = mb; Program.Log("memory: " + mb + " MB with the view closed - over the 99 MB budget, trimmed"); }
+            FreeMemory();
+        }
         // a screen's scale changed (Settings > Display, a dock or monitor plugged in or out) or the window went to a screen with
         // another scale: draw again at the new one, sharp - before 28 Nov Windows stretched the old picture until a restart.
         // Once a second, and never while a mouse button is held (a window dragged across screens is rebuilt once, where it's dropped).
@@ -768,7 +779,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); DpiTick();
+            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick();
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             if (dragFrom != null && !touchDrag && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
             try

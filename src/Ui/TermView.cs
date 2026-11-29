@@ -23,6 +23,8 @@ namespace AdeeboMeter
         sealed class Line { public readonly List<Seg> S = new List<Seg>(); public int Len; public string Text { get { var sb = new StringBuilder(); foreach (var s in S) sb.Append(s.T); return sb.ToString(); } } public void Add(Seg s) { S.Add(s); Len += s.T.Length; } }
         readonly List<Line> lines = new List<Line> { new Line() };
         const int MaxLines = 8000, MaxLine = 20000;
+        const long MaxChars = 4000000;   // perf hunt ML3 (29 Nov): and 4 million characters (8 MB) at most - 8,000 long lines were 320 MB
+        long held;                       // characters written since the last count (Trim counts them all again past MaxChars)
         int liveAt = -1;                 // first line of the live region (a running tool's table or status), or -1
         public List<Seg> PromptSegs = new List<Seg>();
         public string Input = ""; public int Caret; public bool ShowInput = true; public bool Secret;
@@ -61,14 +63,14 @@ namespace AdeeboMeter
                 var ln = lines[lines.Count - 1]; string t = parts[i];
                 if (t.Length == 0 || ln.Len > MaxLine) continue;
                 if (t.IndexOf('\t') >= 0) { var sb = new StringBuilder(); int col = ln.Len; foreach (char ch in t) { if (ch == '\t') { int n = 8 - (col % 8); sb.Append(' ', n); col += n; } else { sb.Append(ch); col++; } } t = sb.ToString(); }
-                if (ln.Len + t.Length > MaxLine) { int keep = Math.Max(0, MaxLine - ln.Len); ln.Add(new Seg(t.Substring(0, keep), c)); ln.Add(new Seg("  … (" + (t.Length - keep).ToString("N0") + " more characters on this line - not shown; > file keeps them all)", Color.FromArgb(125, 133, 144))); ln.Len = MaxLine + 1; continue; }
-                ln.Add(new Seg(t, c));
+                if (ln.Len + t.Length > MaxLine) { int keep = Math.Max(0, MaxLine - ln.Len); ln.Add(new Seg(t.Substring(0, keep), c)); ln.Add(new Seg("  … (" + (t.Length - keep).ToString("N0") + " more characters on this line - not shown; > file keeps them all)", Color.FromArgb(125, 133, 144))); ln.Len = MaxLine + 1; held += keep; continue; }
+                ln.Add(new Seg(t, c)); held += t.Length;
             }
             Trim(); Changed();
         }
         // hunters11 shell ML-7: Ctrl+L as in bash - the screen is cleared by scrolling, the scrollback stays (scroll up, Copy All, Save log)
         public void ClearScreen() { int n = VisibleRows - 1; if (!AtLineStart) n++; Write(new string('\n', Math.Max(1, n)), Color.Empty); scroll = 0; Invalidate(); }
-        public void Clear() { lines.Clear(); lines.Add(new Line()); liveAt = -1; scroll = 0; ClearSel(); ResetCache(); Changed(); }
+        public void Clear() { lines.Clear(); lines.Add(new Line()); liveAt = -1; held = 0; scroll = 0; ClearSel(); ResetCache(); Changed(); }
         // a live region: these lines replace the last live ones (a status line, a hop table) until EndLive
         // a passing status line ("running: ping 1.1.1.1 · 12 s"): shown only while nothing else is live and the line is empty,
         // gone the moment real output or a tool's own live table comes (1.1.6 test: a script into a file looked stuck)
@@ -90,9 +92,18 @@ namespace AdeeboMeter
         public bool AtLineStart { get { return lines[lines.Count - 1].Len == 0; } }
         void Trim()
         {
-            if (lines.Count <= MaxLines + 500) return;   // in batches, so the cache isn't thrown away on every line
-            int n = lines.Count - MaxLines; lines.RemoveRange(0, n);
-            var note = new Line(); note.Add(new Seg("… older lines dropped - the last " + MaxLines.ToString("N0") + " are kept here (> file keeps everything)", Color.FromArgb(125, 133, 144))); lines.Insert(0, note);
+            bool many = lines.Count > MaxLines + 500, big = held > MaxChars;
+            if (!many && !big) return;   // in batches, so the cache isn't thrown away on every line
+            int n = many ? lines.Count - MaxLines : 0;
+            if (big)
+            {   // long lines: drop from the top until three quarters of the character cap are left (never into a live table)
+                long total = 0; for (int i = n; i < lines.Count; i++) total += lines[i].Len;
+                int stop = (liveAt >= 0 ? liveAt : lines.Count) - 1;
+                while (total > MaxChars * 3 / 4 && n < stop) total -= lines[n++].Len;
+                held = total; if (n == 0) return;
+            }
+            lines.RemoveRange(0, n);
+            var note = new Line(); note.Add(new Seg("… older lines dropped - the last " + lines.Count.ToString("N0") + " are kept here (> file keeps everything)", Color.FromArgb(125, 133, 144))); lines.Insert(0, note);
             if (liveAt >= 0) liveAt = Math.Max(1, liveAt - n + 1); ClearSel(); ResetCache(); lastCount = -1;   // rows dropped at the top: the bottom-anchored scroll is already right
         }
         void Changed() { Invalidate(); }

@@ -754,7 +754,7 @@ namespace AdeeboMeter
                 {
                     var now = DateTime.UtcNow; var t = p.TotalProcessorTime; double el = (now - lastCpuAt).TotalSeconds;
                     if (el > 0.2 && lastCpuT != TimeSpan.Zero) selfCpu = (t - lastCpuT).TotalSeconds / el / Environment.ProcessorCount * 100;
-                    lastCpuT = t; lastCpuAt = now; selfMem = p.PrivateMemorySize64;
+                    lastCpuT = t; lastCpuAt = now; long pb = Native.PrivateBytes(); selfMem = pb >= 0 ? pb : p.PrivateMemorySize64;   // perf hunt M6: not the whole PC's process list every second
                 }
             }
             catch { }

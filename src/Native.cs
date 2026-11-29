@@ -95,6 +95,15 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFamilyName(ref int length, char[] name);
         [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll")] public static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+        // this process's private bytes, the number Process.PrivateMemorySize64 gives (perf hunt M6, 29 Nov): on .NET Framework that
+        // property reads every process and thread on the PC to find this one, and the footer asked once a second. -1: not known.
+        [StructLayout(LayoutKind.Sequential)] struct MemCounters { public uint cb, PageFaultCount; public UIntPtr PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage, QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage; }
+        [DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo")] static extern bool GetProcessMemoryInfo(IntPtr p, ref MemCounters c, uint cb);
+        public static long PrivateBytes()
+        {
+            try { var c = new MemCounters(); c.cb = (uint)Marshal.SizeOf(typeof(MemCounters)); return GetProcessMemoryInfo(GetCurrentProcess(), ref c, c.cb) ? (long)c.PrivateUsage.ToUInt64() : -1; }
+            catch (EntryPointNotFoundException) { return -1; }
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public sealed class MEMORYSTATUSEX
