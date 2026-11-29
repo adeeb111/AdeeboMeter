@@ -20,6 +20,7 @@
 <script src="/locale-surfaces.js"></script>
 <link rel="stylesheet" href="/sitebar.css">
 <meta property="og:locale" content="es_ES">
+<script type="application/ld+json" id="guide-faq-schema">{"@context":"https://schema.org","@type":"FAQPage","@id":"https://adeebometer.com/es/adeeboshell.html#faq","url":"https://adeebometer.com/es/adeeboshell.html","inLanguage":"es","mainEntity":[{"@type":"Question","name":"¿Puedel Terminal modificar mis archivos de Windows?","acceptedAnswer":{"@type":"Answer","text":"No. Las carpetas y unidades de Windows son de solo lectura en el Terminal. Los cambios en archivos se limitan a la carpeta /data de AdeeboMeter."}},{"@type":"Question","name":"¿Cómo detengo un comando del Terminal?","acceptedAnswer":{"@type":"Answer","text":"Pulsa Ctrl+C para detener el comando actual."}}]}</script>
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/adeeboshell.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/adeeboshell.html">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/adeeboshell.html">
@@ -28,14 +29,13 @@
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/adeeboshell.html">
 <link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/adeeboshell.html">
 <link rel="alternate" hreflang="x-default" href="https://adeebometer.com/adeeboshell.html">
-<script type="application/ld+json" id="guide-faq-schema">{"@context":"https://schema.org","@type":"FAQPage","@id":"https://adeebometer.com/es/adeeboshell.html#faq","url":"https://adeebometer.com/es/adeeboshell.html","inLanguage":"es","mainEntity":[{"@type":"Question","name":"¿Puedel Terminal modificar mis archivos de Windows?","acceptedAnswer":{"@type":"Answer","text":"No. Las carpetas y unidades de Windows son de solo lectura en el Terminal. Los cambios en archivos se limitan a la carpeta /data de AdeeboMeter."}},{"@type":"Question","name":"¿Cómo detengo un comando del Terminal?","acceptedAnswer":{"@type":"Answer","text":"Pulsa Ctrl+C para detener el comando actual."}}]}</script>
 </head>
 <body>
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/es/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>Tu red, un comando a la vez.</h1>
 <p class="dek">Abre Terminal dentro de AdeeboMeter. Consulta el estado actual, busca una herramienta y ejecuta la comprobación que necesitas.</p>
-<ul class="meta"><li>Windows 10 y 11</li><li>AdeeboMeter 1.1.6</li><li>3 min de lectura</li></ul>
+<ul class="meta"><li>Windows 10 y 11</li><li>AdeeboMeter 1.1.7</li><li>3 min de lectura</li></ul>
 <figure class="command-map" aria-labelledby="commands">
 <h2 id="commands">Tres comandos para empezar</h2>
 <div class="command-row command-status"><code dir="ltr">status</code><span>Consultar la conexión actual</span></div>
@@ -43,6 +43,7 @@
 <div class="command-row command-help"><code dir="ltr">help ping</code><span>Leer la ayuda antes de comprobar</span></div>
 <figcaption>Son comandos para escribir, no resultados de ejemplo. Las mediciones proceden de tu PC.</figcaption>
 </figure>
+<section class="summary"><h2>Prueba la Terminal en tu navegador</h2><p>Crea archivos de texto, usa tuberías y explora comprobaciones de red simuladas en el teléfono o el PC. Sin cuenta ni instalación. La versión del navegador usa datos de red de ejemplo.</p><p><a href="/shell.html">Abrir la Terminal de práctica</a></p></section>
 <h2>Haz tu primera comprobación</h2>
 <ol><li>Abre la ventana completa de AdeeboMeter y elige Terminal. Ctrl + ` lo abre desde otra página de la aplicación.</li><li>Escribe status y pulsa Intro. Consulta lo que la aplicación ha medido; una medición no disponible no confirma que todo esté bien.</li><li>Escribe ls /tools para explorar los grupos de herramientas. Usa help antes de probar un comando desconocido.</li></ol>
 <p>Tab completa un comando. Ctrl+C detiene el comando actual.</p>
@@ -52,7 +53,7 @@
 <details class="guide-detail" data-guide-faq><summary>¿Cómo detengo un comando del Terminal?</summary><p>Pulsa Ctrl+C para detener el comando actual.</p></details>
 <aside class="summary"><h2>Guarda una comparación útil</h2><p>Empieza con status. Repite la misma comprobación cuando aparezca el problema y guarda la hora y el destino junto al resultado.</p></aside>
 <p><span>¿Prefieres verlo en un dibujo?</span> <a href="/es/adeebolab-guide.html">Prueba un fallo simulado en el Laboratorio de red</a> <a href="/es/isp-report.html">o prepara un informe para tu proveedor</a>.</p>
-<section class="end"><h2>Abre Terminal en la aplicación gratuita para Windows</h2><p>La aplicación y sus herramientas son gratuitas. Sin anuncios ni permisos de administrador.</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.6/AdeeboMeter-1.1.6-win64.zip">Descargar para Windows gratis</a></section>
+<section class="end"><h2>Abre Terminal en la aplicación gratuita para Windows</h2><p>La aplicación y sus herramientas son gratuitas. Sin anuncios ni permisos de administrador.</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.7/AdeeboMeter-1.1.7-win64.zip">Descargar para Windows gratis</a></section>
 </main>
 </body>
 </html>
