@@ -113,7 +113,7 @@ namespace AdeeboMeter
                     try { File.WriteAllText(ErFile, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
                     Interlocked.Increment(ref MarketData.Ver);
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) ErNote = "Couldn't reach the rate service for the " + string.Join(", ", ExtraFx.Select(x => x[0]).Take(1)) + " just now."; Program.Log("er-api: " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) ErNote = "Couldn't reach the rate service (open.er-api.com) just now - its rates cover every currency the Bank of Canada doesn't publish.";   /* QA data L-1: not just the taka */ Program.Log("er-api: " + e.Message); }
                 finally { erBusy = false; MarketData.Done(done); }
             }) { IsBackground = true, Name = "markets-er" }.Start();
         }
@@ -188,6 +188,23 @@ namespace AdeeboMeter
                         if (exchange == "Riyadh" && ((d.Month == 2 && d.Day == 22) || (d.Month == 9 && d.Day == 23))) return d.Month == 2 ? "Founding Day" : "National Day";
                         return "";
                     }
+                default: return null;
+            }
+        }
+        // QA data ML-13 / L-16: the early closes outside New York and Toronto, from the exchanges' own calendars - the close in
+        // the exchange's time, or null on a full day. London: 12:30 on the last weekday before Christmas and New Year (LSE
+        // business days, 24/31 Dec 2026 and 22/29 Dec 2028). Sydney: 14:10 on 24 and 31 December (ASX Trade calendar 2026).
+        // Madrid: 14:00 on 24 and 31 December (BME session calendars 2025 and 2026). Paris's half-day hours weren't
+        // confirmed, so Paris keeps its full day rather than a guess.
+        public static TimeSpan? EarlyClose(string exchange, DateTime day)
+        {
+            var d = day.Date; if (d.Month != 12 || d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday) return null;
+            Func<int, DateTime> lastWeekday = dd => { var t = new DateTime(d.Year, 12, dd); while (t.DayOfWeek == DayOfWeek.Saturday || t.DayOfWeek == DayOfWeek.Sunday) t = t.AddDays(-1); return t; };
+            switch (exchange)
+            {
+                case "London": if (d == lastWeekday(24) || d == lastWeekday(31)) return new TimeSpan(12, 30, 0); return null;
+                case "Sydney": if (d.Day == 24 || d.Day == 31) return new TimeSpan(14, 10, 0); return null;
+                case "Madrid": if (d.Day == 24 || d.Day == 31) return new TimeSpan(14, 0, 0); return null;
                 default: return null;
             }
         }
