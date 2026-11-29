@@ -111,7 +111,12 @@ namespace AdeeboMeter
         {
             if (careFixing != "") return;
             string ask = null;
-            if (id == "temp") { var ts = careTemp; if (ts == null || ts.Files == 0) { SecFix("folder:Temp files"); return; } ask = string.Format(L.T("Delete {0} files ({1}) from your temp folder that haven't been touched for a week?"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes)) + "\n\n" + L.T("Files in use are left alone. Apps make these again if they need them."); }
+            if (id == "temp")
+            {
+                var ts = careTemp; if (ts == null && careBusy) return;   // still counting: the button says so and does nothing yet (QA 29 Nov CORE-M7)
+                if (ts == null || ts.Files == 0) { SecFix("folder:Temp files"); return; }
+                ask = string.Format(L.T(ts.Partial ? "Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?" : "Delete {0} files ({1}) from your temp folder that haven't been touched for a week?"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes)) + "\n\n" + L.T("Files in use or marked read-only are left alone. Apps make these again if they need them.");
+            }
             else if (id == "explorer") ask = L.T("Restart Windows Explorer?") + "\n\n" + L.T("The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.");
             else if (id == "store") ask = L.T("Reset the Microsoft Store's cache?") + "\n\n" + L.T("A black window shows for a moment, then the Store opens. Your apps and purchases stay.");
             else if (id == "startup") { SecFix("ms-settings:startupapps"); return; }
@@ -146,12 +151,13 @@ namespace AdeeboMeter
                 // ---- the summary line and Check again
                 Dictionary<string, List<string[]>> res; lock (careRes) res = new Dictionary<string, List<string[]>>(careRes);
                 int probs = res.Values.Count(r => CareLevel(r) == 2), looks = res.Values.Count(r => CareLevel(r) == 1);
+                int failed = res.Values.Count(r => CareLevel(r) == 3 && r.Any(o => o.Length > 1 && o[1] == "Couldn't check"));   // a check that failed is never "fine" (QA 29 Nov CORE-M3)
                 string sum = careBusy ? string.Format(L.T("Checking this PC... {0} of {1}"), Math.Min(res.Count + 1, CareCards.Length), CareCards.Length)
                     : res.Count == 0 ? L.T("Not checked yet")
-                    : probs + looks == 0 ? L.T("Everything looks fine")
-                    : string.Join(" · ", new[] { probs > 0 ? string.Format(L.T(probs == 1 ? "{0} problem" : "{0} problems"), probs) : "", looks > 0 ? string.Format(L.T("{0} worth a look"), looks) : "" }.Where(z => z != ""));
+                    : probs + looks + failed == 0 ? L.T("Everything looks fine")
+                    : string.Join(" · ", new[] { probs > 0 ? string.Format(L.T(probs == 1 ? "{0} problem" : "{0} problems"), probs) : "", looks > 0 ? string.Format(L.T("{0} worth a look"), looks) : "", failed > 0 ? string.Format(L.T("{0} couldn't be checked"), failed) : "" }.Where(z => z != ""));
                 if (!careBusy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
-                int slv = careBusy || res.Count == 0 ? 3 : probs > 0 ? 2 : looks > 0 ? 1 : 0;
+                int slv = careBusy || res.Count == 0 ? 3 : probs > 0 ? 2 : looks > 0 ? 1 : failed > 0 ? 3 : 0;
                 var sumR = new RectangleF(x, y, w, 34 * S); careRects["summary"] = sumR;
                 Draw.LvDot(g, slv, x, y + 10 * S, 12 * S, 12 * S);   // the dot carries the colour; the line stays readable ink - a count, not an alarm
                 g.DrawString(sum, Draw.fBodyB, slv == 3 ? sub : ink, new RectangleF(x + 22 * S, y + 6 * S, w - 200 * S, 24 * S), nowrap);
@@ -193,7 +199,7 @@ namespace AdeeboMeter
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;
                 g.DrawString(L.T("Safe, no admin rights, and the ones that change something ask first."), Draw.fSmall, muted, x, y); y += 26 * S;
                 var ts = careTemp;
-                string tempLine = ts == null ? L.T("Counting...") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T("{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));
+                string tempLine = ts == null ? L.T("Counting...") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T(ts.Partial ? "At least {0} files · {1} untouched for a week in your temp folder - the count stopped early." : "{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));   // Partial: QA 29 Nov CORE-L5
                 string su = ""; List<string[]> tidy; if (res.TryGetValue("tidy", out tidy)) { var o = tidy.FirstOrDefault(z => z.Length > 2 && z[1] == "Programs that start with Windows"); if (o != null) su = o[2]; }
                 var fixes = new[] {
                     new[] { "temp", "Clean old temp files", tempLine, ts != null && ts.Files == 0 ? "Open the folder" : "Clean up" },
@@ -222,23 +228,25 @@ namespace AdeeboMeter
         {
             foreach (var it in items)
             {
-                string id = it[0], btn = L.T(it[3]); bool busy = !admin && careFixing == id;
+                string id = it[0], btn = L.T(it[3]); bool counting = !admin && id == "temp" && careTemp == null && careBusy, busy = !admin && careFixing == id || counting;
                 var m = new KeyValuePair<int, string>(3, ""); bool has = false; if (!admin) lock (careRes) has = careMsg.TryGetValue(id, out m);
                 bool copied = admin && careCopied == id && (DateTime.Now - careCopiedAt).TotalSeconds < 4;
-                if (busy) btn = L.T("Working..."); else if (copied) btn = L.T("Copied");
-                float tw = w - 180 * S, dh = Draw.Measure(it[2], Draw.fSmall, (int)tw).Height, mh = has ? Draw.Measure(m.Value, Draw.fSmall, (int)tw).Height + 4 * S : 0;
+                if (counting) btn = L.T("Counting..."); else if (busy) btn = L.T("Working..."); else if (copied) btn = L.T("Copied");
+                var bs = g.MeasureString(btn, Draw.fPill); float brX = x + w - bs.Width - 36 * S;
+                bool folderLink = !admin && id == "temp" && careTemp != null && careTemp.Files > 0; float tw = w - 180 * S;
+                if (folderLink) tw = Math.Min(tw, brX - g.MeasureString(L.T("Open the folder"), Draw.fSmall).Width - 16 * S - x - 32 * S);   // narrowed BEFORE the text is measured, so the row grows instead of clipping (QA 29 Nov CORE-L9)
+                float dh = Draw.Measure(it[2], Draw.fSmall, (int)tw).Height, mh = has ? Draw.Measure(m.Value, Draw.fSmall, (int)tw).Height + 4 * S : 0;
                 float rh = Math.Max(64 * S, 40 * S + dh + mh + (admin && !id.StartsWith("ms-settings:", StringComparison.Ordinal) ? 20 * S : 0));   // a command gets its own line
                 var r = new RectangleF(x, y, w, rh); careRects["fix:" + id] = r;
-                var bs = g.MeasureString(btn, Draw.fPill); var br = new RectangleF(r.Right - bs.Width - 36 * S, r.Y + (rh - 32 * S) / 2, bs.Width + 20 * S, 32 * S);
+                var br = new RectangleF(brX, r.Y + (rh - 32 * S) / 2, bs.Width + 20 * S, 32 * S);
                 Action go = admin ? (id.StartsWith("ms-settings:", StringComparison.Ordinal) ? (Action)delegate { SecFix(id); } : delegate { try { Clipboard.SetText(id); careCopied = id; careCopiedAt = DateTime.Now; careCanvas.Invalidate(); var t = new System.Windows.Forms.Timer { Interval = 4100 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!careCanvas.IsDisposed) careCanvas.Invalidate(); }; t.Start(); } catch (Exception ce) { CopyFailed(ce); } })
                     : (Action)delegate { CareFixRun(id); };
                 if (!busy) { Act(careCanvas, br, go); careCanvas.Acc.Add(Tuple.Create(btn + " - " + L.T(it[1]), Rectangle.Round(br), go)); }
-                if (!admin && id == "temp" && careTemp != null && careTemp.Files > 0)
+                if (folderLink)
                 {   // the folder too, for a look first
                     var fs = g.MeasureString(L.T("Open the folder"), Draw.fSmall); var fr = new RectangleF(br.X - fs.Width - 16 * S, br.Y + (32 * S - fs.Height) / 2, fs.Width, fs.Height);
                     Action open = delegate { SecFix("folder:Temp files"); }; Act(careCanvas, fr, open); careCanvas.Acc.Add(Tuple.Create(L.T("Open the folder"), Rectangle.Round(fr), open));
                     if (!Kit.Off(g, r)) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Open the folder"), Draw.fSmall, lb, fr.X, fr.Y);
-                    tw = Math.Min(tw, fr.X - x - 32 * S);
                 }
                 if (!Kit.Off(g, r))
                 {
