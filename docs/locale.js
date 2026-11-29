@@ -120,6 +120,20 @@
   function change(value) {
     if (!known(value)) return;
     remember(value);
+    // QA 1.1.7 phone L-18 (Adeeb): the phone app switches language in place - a reload would drop the live PC session.
+    // The address moves to the language's own copy (no reload), so a later reload still opens in this language.
+    if (languageRoute === "/app.html" && /^https?:$/.test(location.protocol)) {
+      choice = value;
+      code = choice === "auto" ? preferred() : choice;
+      var next = routeLanguages.indexOf(code) >= 0 ? code : "en", prefix = next === "en" ? "" : "/" + next;
+      pageCode = next; pageLanguage = next === "en" ? "en" : tags[next] || next;
+      var here = new URL(location.href); here.pathname = prefix + languageRoute; here.searchParams.delete("lang"); query = null;
+      try { history.replaceState(history.state, "", here.href); } catch (_) {}
+      var manifest = document.querySelector('link[rel="manifest"]'); if (manifest) manifest.setAttribute("href", prefix + "/manifest.webmanifest");
+      apply();
+      document.dispatchEvent(new Event("adeebometerlanguagechange"));
+      return;
+    }
     var routed = /^\/(bn|fr|es|ar|zh)\//.exec(location.pathname);
     if (routed && value !== routed[1]) {
       var destination = new URL(location.href);
