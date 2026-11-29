@@ -325,7 +325,7 @@ namespace AdeeboMeter
             double[] r = null, first = null;
             Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DeviceId, Wear, PowerOnHours, Temperature, ReadErrorsUncorrected FROM MSFT_StorageReliabilityCounter", o =>
             {
-                var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]) }; if (first == null) first = v;
+                var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]), o["Wear"] != null ? 1 : 0 };   /* [4]: the drive reported Wear at all - 0% on a new drive is a reading (QA data L-3) */ if (first == null) first = v;
                 if (r == null && !string.IsNullOrEmpty(deviceId) && S(o["DeviceId"]) == deviceId) r = v;
             });
             return string.IsNullOrEmpty(deviceId) ? first : r;
