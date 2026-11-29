@@ -286,7 +286,7 @@ self.addEventListener("fetch", e => {
       const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);
       fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   // the page goes to the screen first, always; keeping a copy is a side job
         .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
-    })));
+    })).catch(() => fetch(r).catch(() => OFF())));   // no cache at all: the network, else the offline note
     return;
   }
   // lab ML-5: a cache read that fails is a miss - the file comes from the network, not a failed load

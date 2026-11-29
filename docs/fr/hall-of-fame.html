@@ -116,7 +116,7 @@ footer a{color:inherit}
   <table>
     <thead><tr><th>Activité</th><th>Points</th><th>Emplacement</th></tr></thead>
     <tbody>
-      <tr><td>Ouvrez l’ <b>Exemple</b>, puis lancez l’outil et obtenez un résultat</td><td class="pts">+2</td><td>Boîte à outils : 232 outils</td></tr>
+      <tr><td>Ouvrez l’ <b>Exemple</b>, puis lancez l’outil et obtenez un résultat</td><td class="pts">+2</td><td>Boîte à outils : 242 outils</td></tr>
       <tr><td>…tests longs : MTR, débit, iperf3, bufferbloat, rapport fournisseur, comparaison de jeux, MTU par saut</td><td class="pts">+4</td><td>Boîte à outils</td></tr>
       <tr><td>Relancez un outil marqué <b>rejouer</b> au moins 10 minutes après le premier essai pour comparer</td><td class="pts">+2</td><td>Outils : rapport fournisseur, comparaison de jeux, avant/après, certificats, MTR</td></tr>
       <tr><td>Lisez une leçon <b>Apprendre</b> jusqu’à la fin</td><td class="pts">+2</td><td>Apprendre : 98 sujets</td></tr>
@@ -217,17 +217,20 @@ footer a{color:inherit}
 (function () {
   var human = '', f = function (id) { return document.getElementById(id); }, send = f('h-send'), note = f('h-note');
   function ready() { send.disabled = !(f('h-name').value.trim() && f('h-points').value.trim() && f('h-date').value.trim() && f('h-code').value.trim() && human); }
+  // QA site L-18: the notes and the winners line in the page's language (locale.js), English if it isn't loaded
+  function tr(k) { return window.AdeeboMeterLocale ? window.AdeeboMeterLocale.t(k) : k; }
+  function trf(k, v) { return tr(k).replace(/\{(\w+)\}/g, function (m, n) { return Object.prototype.hasOwnProperty.call(v, n) ? v[n] : m; }); }
   window.hofHuman = function (t) { human = t; ready(); };
   // hunt-5: every try uses a new human check - one used (or lost with the network) can't be sent again; Send waits for the new one
   function fresh() { human = ''; try { turnstile.reset(); } catch (e) {} ready(); }
   ['h-name', 'h-points', 'h-date', 'h-code'].forEach(function (id) { f(id).addEventListener('input', ready); });
   send.addEventListener('click', function () {
-    send.disabled = true; note.textContent = 'Sending…';
+    send.disabled = true; note.textContent = tr('Sending…');
     var card = { name: f('h-name').value, points: f('h-points').value, date: f('h-date').value, code: f('h-code').value, where: f('h-where').value, handle: f('h-handle').value };
     fetch('https://adeebometer-relay.orkoadeeb.workers.dev/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'hof', from: 'site', card: card, turnstile: human }) })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-      .then(function (j) { note.textContent = j.ok ? 'Sent! If the code checks out, you\u2019re on this page in a couple of minutes.' : 'Couldn\u2019t send: ' + (j.why || 'try again in a minute') + '.'; fresh(); })
-      .catch(function () { note.textContent = 'Couldn\u2019t reach the server - try again in a moment.'; fresh(); });
+      .then(function (j) { note.textContent = j.ok ? tr('Sent! If the code checks out, you\u2019re on this page in a couple of minutes.') : trf('Couldn\u2019t send: {why}.', { why: j.why || tr('try again in a minute') }); fresh(); })
+      .catch(function () { note.textContent = tr('Couldn\u2019t reach the server \u2014 check your connection and try again.'); fresh(); });
   });
 })();
 (function () {
@@ -245,13 +248,16 @@ footer a{color:inherit}
     bluesky: { name: 'Bluesky', url: 'https://bsky.app/profile/', rx: /^[A-Za-z0-9.-]{3,253}$/ }
   };
   // the winners: read from hall-of-fame.json (same site), every field written as text - never as HTML
+  // QA site L-18: the notes and the winners line in the page's language (locale.js), English if it isn't loaded
+  function tr(k) { return window.AdeeboMeterLocale ? window.AdeeboMeterLocale.t(k) : k; }
+  function trf(k, v) { return tr(k).replace(/\{(\w+)\}/g, function (m, n) { return Object.prototype.hasOwnProperty.call(v, n) ? v[n] : m; }); }
   var grid = document.getElementById('grid'), count = document.getElementById('count');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   fetch('/hall-of-fame.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
     var all = (d && d.entries) || [], list = all.filter(function (w) { return !w.disputed; }), held = all.length - list.length;   // hunt-5: a disputed claim waits for review - not shown as a winner
     list = list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    if (!list.length) { count.textContent = ''; grid.appendChild(el('p', 'empty', 'No one yet - the first Adeebo Award is still out there. Will it be you?')); return; }
-    count.textContent = list.length + (list.length === 1 ? ' person has' : ' people have') + ' earned the Adeebo Award.' + (held ? ' (' + held + ' more ' + (held === 1 ? 'claim is' : 'claims are') + ' being reviewed.)' : '');
+    if (!list.length) { count.textContent = ''; grid.appendChild(el('p', 'empty', tr('No one yet - the first Adeebo Award is still out there. Will it be you?'))); return; }
+    count.textContent = trf(list.length === 1 ? '{n} person has earned the Adeebo Award.' : '{n} people have earned the Adeebo Award.', { n: list.length }) + (held ? trf(held === 1 ? ' ({n} more claim is being reviewed.)' : ' ({n} more claims are being reviewed.)', { n: held }) : '');
     list.forEach(function (w) {
       var c = el('div', 'winner');
       c.appendChild(el('div', 'k', '★ ADEEBO AWARD'));

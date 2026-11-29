@@ -42,16 +42,17 @@ nav.go a:active{transform:scale(.97)}
 (function () {
   var l = document.documentElement.getAttribute('data-lang') || 'en';
   var W = {
-    en: ['Your download is starting', 'AdeeboMeter for Windows 10 and 11 - free, no admin rights needed. If nothing happens, pick one:', 'Direct download (.zip)', 'Get AdeeboMeter on your PC', 'Open this link on your Windows PC - or send it there:', 'Send it to my PC'],
-    fr: ['Votre téléchargement commence', 'AdeeboMeter pour Windows 10 et 11 - gratuit, sans droits d’administrateur. Si rien ne se passe, choisissez :', 'Téléchargement direct (.zip)', 'AdeeboMeter sur votre PC', 'Ouvrez ce lien sur votre PC Windows - ou envoyez-le-y :', 'L’envoyer sur mon PC'],
-    es: ['Tu descarga está empezando', 'AdeeboMeter para Windows 10 y 11: gratis, sin permisos de administrador. Si no pasa nada, elige:', 'Descarga directa (.zip)', 'AdeeboMeter en tu PC', 'Abre este enlace en tu PC con Windows, o envíatelo allí:', 'Enviarlo a mi PC'],
-    ar: ['بدأ التنزيل', 'AdeeboMeter لنظامي Windows 10 و11 - مجاني ولا يحتاج صلاحيات المسؤول. إن لم يحدث شيء، اختر:', 'تنزيل مباشر (.zip)', 'AdeeboMeter على حاسوبك', 'افتح هذا الرابط على حاسوب Windows - أو أرسله إليه:', 'أرسله إلى حاسوبي'],
-    bn: ['আপনার ডাউনলোড শুরু হচ্ছে', 'Windows 10 ও 11-এর জন্য AdeeboMeter - বিনামূল্যে, অ্যাডমিন অনুমতি লাগে না। কিছু না হলে একটি বেছে নিন:', 'সরাসরি ডাউনলোড (.zip)', 'আপনার পিসিতে AdeeboMeter', 'এই লিংকটা আপনার Windows পিসিতে খুলুন - বা সেখানে পাঠান:', 'আমার পিসিতে পাঠান'],
-    zh: ['下载即将开始', '适用于 Windows 10 和 11 的 AdeeboMeter——免费，无需管理员权限。如果没有反应，请选择：', '直接下载（.zip）', '在电脑上使用 AdeeboMeter', '请在你的 Windows 电脑上打开此链接，或发送到电脑：', '发送到我的电脑']
+    en: ['Your download is starting', 'AdeeboMeter for Windows 10 and 11 - free, no admin rights needed. If nothing happens, pick one:', 'Direct download (.zip)', 'Get AdeeboMeter on your PC', 'Open this link on your Windows PC - or send it there:', 'Send it to my PC', 'Choose your download'],
+    fr: ['Votre téléchargement commence', 'AdeeboMeter pour Windows 10 et 11 - gratuit, sans droits d’administrateur. Si rien ne se passe, choisissez :', 'Téléchargement direct (.zip)', 'AdeeboMeter sur votre PC', 'Ouvrez ce lien sur votre PC Windows - ou envoyez-le-y :', 'L’envoyer sur mon PC', 'Choisissez votre téléchargement'],
+    es: ['Tu descarga está empezando', 'AdeeboMeter para Windows 10 y 11: gratis, sin permisos de administrador. Si no pasa nada, elige:', 'Descarga directa (.zip)', 'AdeeboMeter en tu PC', 'Abre este enlace en tu PC con Windows, o envíatelo allí:', 'Enviarlo a mi PC', 'Elige tu descarga'],
+    ar: ['بدأ التنزيل', 'AdeeboMeter لنظامي Windows 10 و11 - مجاني ولا يحتاج صلاحيات المسؤول. إن لم يحدث شيء، اختر:', 'تنزيل مباشر (.zip)', 'AdeeboMeter على حاسوبك', 'افتح هذا الرابط على حاسوب Windows - أو أرسله إليه:', 'أرسله إلى حاسوبي', 'اختر طريقة التنزيل'],
+    bn: ['আপনার ডাউনলোড শুরু হচ্ছে', 'Windows 10 ও 11-এর জন্য AdeeboMeter - বিনামূল্যে, অ্যাডমিন অনুমতি লাগে না। কিছু না হলে একটি বেছে নিন:', 'সরাসরি ডাউনলোড (.zip)', 'আপনার পিসিতে AdeeboMeter', 'এই লিংকটা আপনার Windows পিসিতে খুলুন - বা সেখানে পাঠান:', 'আমার পিসিতে পাঠান', 'ডাউনলোড বেছে নিন'],
+    zh: ['下载即将开始', '适用于 Windows 10 和 11 的 AdeeboMeter——免费，无需管理员权限。如果没有反应，请选择：', '直接下载（.zip）', '在电脑上使用 AdeeboMeter', '请在你的 Windows 电脑上打开此链接，或发送到电脑：', '发送到我的电脑', '请选择下载方式']
   }[l] || null;
   var $ = function (id) { return document.getElementById(id); };
   var phone = (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   var home = l === 'en' ? '/' : '/' + l + '/'; $('home').href = home;
+  if (W) document.title = W[3];   // QA site L-6: the tab title in the visitor's language too
   if (phone) {
     if (W) { $('t').textContent = W[3]; $('s').textContent = W[4]; }
     var st = $('store'); st.textContent = W ? W[5] : 'Send it to my PC'; st.removeAttribute('rel'); st.href = '#';
@@ -63,12 +64,14 @@ nav.go a:active{transform:scale(.97)}
   if (W) { $('t').textContent = W[0]; $('s').textContent = W[1]; $('zip').textContent = W[2]; }
   // the newest release's zip, straight away; GitHub's release page if that can't be read
   var go = function (u) { $('zip').href = u; location.href = u; };
+  // QA site L-7: when the newest zip can't be found, the heading stops promising a download and asks for a pick
+  var picked = function () { $('t').textContent = W ? W[6] : 'Choose your download'; };
   try {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 8000);
     fetch('https://api.github.com/repos/adeeb111/AdeeboMeter/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (rel) { var z = rel && rel.assets && rel.assets.filter(function (x) { return /-win64\.zip$/.test(x.name); })[0]; if (z) go(z.browser_download_url); })
-      .catch(function () {});
+      .then(function (rel) { var z = rel && rel.assets && rel.assets.filter(function (x) { return /-win64\.zip$/.test(x.name); })[0]; if (z) go(z.browser_download_url); else picked(); })
+      .catch(picked);
   } catch (e) {}
 })();
 </script>

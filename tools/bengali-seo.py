@@ -300,6 +300,14 @@ for source in files:
     lt = json.loads((ROOT / "tools/learn-tags.json").read_text(encoding="utf-8")).get(LANGUAGE, {}).get(Path(relative).stem) if relative.startswith("learn/") else None
     if lt:   # R2-202 / R2-203: the newest lessons' own one-line summary, translated
         rendered = re.sub(r'(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*', lambda m: m[1] + html.escape(lt, quote=True), rendered)
+    lesson_meta = re.search(r'<meta name="description" content="([^"]*)"', rendered) if relative.startswith("learn/") else None
+    if lesson_meta:   # QA site ML-7: a lesson's structured-data summary is the same translated line as its meta description (fr/ar/bn kept English)
+        def lesson_schema(match):
+            data = json.loads(match[1])
+            if data.get("@type") == "LearningResource" and "description" in data:
+                data["description"] = html.unescape(lesson_meta[1])
+            return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + '</script>'
+        rendered = re.sub(r'<script type="application/ld\+json">(.*?)</script>', lesson_schema, rendered, flags=re.S)
     stage(target, rendered.rstrip() + "\n")
     english = staged(source)
     english = re.sub(r'<link rel="alternate" hreflang="(?:en|bn|fr(?:-CA)?|es|ar|zh(?:-Hans)?|x-default)"[^>]*>\s*', "", english)
