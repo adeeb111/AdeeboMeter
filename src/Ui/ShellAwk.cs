@@ -48,6 +48,7 @@ namespace AdeeboMeter
                             foreach (var line in inp.Value)
                             {
                                 nr++; fnr++; SetRecord(line);
+                                if ((nr & 0x3FF) == 0) Watch(nr);   // QA 29 Nov: Ctrl+C and the memory guard on every 1024th line, even when no rule loops or prints
                                 try { foreach (var r in rules) if (r.Key == null || r.Key()) r.Value(); }
                                 catch (Next) { }
                             }
@@ -63,7 +64,18 @@ namespace AdeeboMeter
             catch (Brk) { throw new FormatException("break outside a loop"); }
             catch (Cont) { throw new FormatException("continue outside a loop"); }
         }
-        void Tick() { if (++steps > 20000000) throw new FormatException("stopped after 20 million steps (an endless loop?)"); if ((steps & 0xFFFF) == 0 && Cancelled != null && Cancelled()) throw new Exit { Code = 130 }; }
+        void Tick() { if (++steps > 20000000) throw new FormatException("stopped after 20 million steps (an endless loop?)"); if ((steps & 0xFFFF) == 0) Watch(steps); }
+        void Watch(long n)
+        {
+            if (Cancelled != null && Cancelled()) throw new Exit { Code = 130 };
+            if ((n & 0xFFFF) == 0 && GC.GetTotalMemory(false) > 200L * 1048576) throw new FormatException("the arrays hold over 200 MB - stopped to keep AdeeboMeter light (count fewer keys, or narrow the input with grep first)");
+        }
+        // QA 29 Nov: the parser nests at most 100 deep - ( ! - $ if while for ?: and a=b=c (a StackOverflowException can't be caught)
+        int depth;
+        void Deep() { if (++depth > 100) throw new FormatException("nested more than 100 deep"); }
+        // and a regex is built once, not per line (FS, split, match, sub, gsub)
+        readonly Dictionary<string, Regex> rxs = new Dictionary<string, Regex>(StringComparer.Ordinal);
+        Regex Rx(string s) { Regex r; if (rxs.TryGetValue(s, out r)) return r; if (rxs.Count > 64) rxs.Clear(); return rxs[s] = new Regex(s, RegexOptions.None, TimeSpan.FromSeconds(2)); }
 
         // ---------- values: strings that are numbers when they look like one
         static readonly Regex NumRx = new Regex(@"^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?", RegexOptions.CultureInvariant);
@@ -74,12 +86,12 @@ namespace AdeeboMeter
 
         // ---------- records and fields
         void SetRecord(string line) { f = new List<string> { line }; f.AddRange(Split(line, Var("FS"))); }
-        static IEnumerable<string> Split(string s, string fs)
+        IEnumerable<string> Split(string s, string fs)
         {
             if (fs == " ") return s.Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (s == "") return new string[0];
             if (fs.Length == 1 && fs != "\\") return s.Split(fs[0]);
-            return new Regex(fs, RegexOptions.None, TimeSpan.FromSeconds(2)).Split(s);
+            return Rx(fs).Split(s);
         }
         string Field(int i) { if (i < 0) throw new FormatException("a field number below 0"); return i < f.Count ? f[i] : ""; }
         void SetField(int i, string v)
@@ -169,7 +181,8 @@ namespace AdeeboMeter
             p++; return () => { foreach (var a in l) a(); };
         }
         Action Simple(Action a) { if (!(Peek().K == K.Sep || Is("}") || Peek().K == K.End)) throw new FormatException("unexpected '" + Peek().S + "'"); return a; }
-        Action Stmt()
+        Action Stmt() { Deep(); try { return Stmt0(); } finally { depth--; } }
+        Action Stmt0()
         {
             Tick();
             if (Is("{")) return Block();
@@ -222,7 +235,8 @@ namespace AdeeboMeter
 
         // ---------- expressions, lowest to highest: assignment, ?:, ||, &&, in, ~ !~, comparison, concatenation, + -, * / %, unary, ^, ++ --, $
         Func<string> Expr(bool gt) { return Assign(gt); }
-        Func<string> Assign(bool gt)
+        Func<string> Assign(bool gt) { Deep(); try { return Assign0(gt); } finally { depth--; } }
+        Func<string> Assign0(bool gt)
         {
             int save = p; var lv = TryLValue();
             if (lv != null && Peek().K == K.Op && new[] { "=", "+=", "-=", "*=", "/=", "%=", "^=" }.Contains(Peek().S) && !(Peek().S == "=" && Peek(1).S == "="))
@@ -237,19 +251,21 @@ namespace AdeeboMeter
             var c = Or(gt); if (!Is("?")) return c;
             p++; var a = Assign(gt); Expect(":"); var b = Assign(gt); return () => True(c()) ? a() : b();
         }
-        Func<string> Or(bool gt) { var l = And(gt); while (Is("||")) { p++; Nls(); var r = And(gt); var l0 = l; l = () => True(l0()) || True(r()) ? "1" : "0"; } return l; }
-        Func<string> And(bool gt) { var l = In(gt); while (Is("&&")) { p++; Nls(); var r = In(gt); var l0 = l; l = () => True(l0()) && True(r()) ? "1" : "0"; } return l; }
+        // QA 29 Nov: a || b || c ..., a && b ..., a b c ..., a + b ..., a * b ... run as a list - a long chain is a loop, not one
+        // closure inside the next (that recursed once per term when it ran)
+        Func<string> Or(bool gt) { var l = And(gt); if (!Is("||")) return l; var all = new List<Func<string>> { l }; while (Is("||")) { p++; Nls(); all.Add(And(gt)); } return () => { foreach (var x in all) if (True(x())) return "1"; return "0"; }; }
+        Func<string> And(bool gt) { var l = In(gt); if (!Is("&&")) return l; var all = new List<Func<string>> { l }; while (Is("&&")) { p++; Nls(); all.Add(In(gt)); } return () => { foreach (var x in all) if (!True(x())) return "0"; return "1"; }; }
         Func<string> In(bool gt)
         {
-            var l = Match(gt);
-            while (Is("in") && Peek(1).K == K.Id) { string an = Peek(1).S; p += 2; var l0 = l; l = () => Arr(an).ContainsKey(l0()) ? "1" : "0"; }
-            return l;
+            var l = Match(gt); int n = 0;
+            while (Is("in") && Peek(1).K == K.Id) { Deep(); n++; string an = Peek(1).S; p += 2; var l0 = l; l = () => Arr(an).ContainsKey(l0()) ? "1" : "0"; }
+            depth -= n; return l;
         }
         Func<string> Match(bool gt)
         {
-            var l = Cmp(gt);
-            while (Is("~") || Is("!~")) { bool neg = Peek().S == "!~"; p++; var r = ReOf(Cmp(gt)); var l0 = l; l = () => r().IsMatch(l0()) != neg ? "1" : "0"; }
-            return l;
+            var l = Cmp(gt); int n = 0;
+            while (Is("~") || Is("!~")) { Deep(); n++; bool neg = Peek().S == "!~"; p++; var r = ReOf(Cmp(gt)); var l0 = l; l = () => r().IsMatch(l0()) != neg ? "1" : "0"; }
+            depth -= n; return l;
         }
         Func<Regex> ReOf(Func<string> e) { var cache = new Dictionary<string, Regex>(); return () => { string s = e(); Regex r; if (!cache.TryGetValue(s, out r)) cache[s] = r = new Regex(s, RegexOptions.None, TimeSpan.FromSeconds(2)); return r; }; }
         Func<string> Cmp(bool gt)
@@ -274,22 +290,35 @@ namespace AdeeboMeter
         bool StartsValue() { var t = Peek(); return t.K == K.Num || t.K == K.Str || t.K == K.Re || (t.K == K.Id && t.S != "in" && t.S != "getline") || (t.K == K.Op && (t.S == "$" || t.S == "(" || t.S == "!" || t.S == "-" || t.S == "+" || t.S == "++" || t.S == "--")); }
         Func<string> Concat(bool gt)
         {
-            var l = Add();
-            while (StartsValue() && !(Peek().K == K.Op && (Peek().S == "-" || Peek().S == "+"))) { var r = Add(); var l0 = l; l = () => { string x = l0() + r(); if (x.Length > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped (review 1.1.6: memory budget)"); return x; }; }   // "a" "b" and $1 $2 join; a -1 stays a minus
-            return l;
+            var l = Add(); var all = new List<Func<string>> { l };
+            while (StartsValue() && !(Peek().K == K.Op && (Peek().S == "-" || Peek().S == "+"))) all.Add(Add());   // "a" "b" and $1 $2 join; a -1 stays a minus
+            if (all.Count == 1) return l;
+            return () => { var sb = new StringBuilder(all[0]()); for (int k = 1; k < all.Count; k++) { sb.Append(all[k]()); if (sb.Length > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped (review 1.1.6: memory budget)"); } return sb.ToString(); };
         }
-        Func<string> Add() { var l = Mul(); while (Is("+") || Is("-")) { string op = Peek().S; p++; var r = Mul(); var l0 = l; l = () => Str(op == "+" ? Num(l0()) + Num(r()) : Num(l0()) - Num(r())); } return l; }
+        Func<string> Add()
+        {
+            var l = Mul(); if (!Is("+") && !Is("-")) return l; var ops = new List<string>(); var rs = new List<Func<string>>();
+            while (Is("+") || Is("-")) { ops.Add(Peek().S); p++; rs.Add(Mul()); }
+            return () => { string v = l(); for (int k = 0; k < rs.Count; k++) { double a = Num(v); v = Str(ops[k] == "+" ? a + Num(rs[k]()) : a - Num(rs[k]())); } return v; };
+        }
         static double Div(double a, double b) { if (b == 0) throw new FormatException("division by zero"); return a / b; }
         static double Mod(double a, double b) { if (b == 0) throw new FormatException("division by zero in %"); return a % b; }
-        Func<string> Mul() { var l = Unary(); while (Is("*") || Is("/") || Is("%")) { string op = Peek().S; p++; var r = Unary(); var l0 = l; l = () => Str(op == "*" ? Num(l0()) * Num(r()) : op == "/" ? Div(Num(l0()), Num(r())) : Mod(Num(l0()), Num(r()))); } return l; }
+        Func<string> Mul()
+        {
+            var l = Unary(); if (!Is("*") && !Is("/") && !Is("%")) return l; var ops = new List<string>(); var rs = new List<Func<string>>();
+            while (Is("*") || Is("/") || Is("%")) { ops.Add(Peek().S); p++; rs.Add(Unary()); }
+            return () => { string v = l(); for (int k = 0; k < rs.Count; k++) { double a = Num(v), b = Num(rs[k]()); v = Str(ops[k] == "*" ? a * b : ops[k] == "/" ? Div(a, b) : Mod(a, b)); } return v; };
+        }
         Func<string> Unary()
         {
-            if (Is("!")) { p++; var e = Unary(); return () => True(e()) ? "0" : "1"; }
-            if (Is("-")) { p++; var e = Unary(); return () => Str(-Num(e())); }
-            if (Is("+")) { p++; var e = Unary(); return () => Str(Num(e())); }
+            if (Is("!") || Is("-") || Is("+"))
+            {
+                string op = Peek().S; p++; Deep(); var e = Unary(); depth--;
+                if (op == "!") return () => True(e()) ? "0" : "1"; if (op == "-") return () => Str(-Num(e())); return () => Str(Num(e()));
+            }
             return Pow();
         }
-        Func<string> Pow() { var l = Post(); if (Is("^")) { p++; var r = Unary(); var l0 = l; return () => Str(Math.Pow(Num(l0()), Num(r()))); } return l; }
+        Func<string> Pow() { var l = Post(); if (Is("^")) { p++; Deep(); var r = Unary(); depth--; var l0 = l; return () => Str(Math.Pow(Num(l0()), Num(r()))); } return l; }
         Func<string> Post()
         {
             if (Is("++") || Is("--")) { bool inc = Peek().S == "++"; p++; var lv = TryLValue(); if (lv == null) throw new FormatException("++/-- needs a variable"); return () => { string v = Str(Num(lv.Get()) + (inc ? 1 : -1)); lv.Set(v); return v; }; }
@@ -303,9 +332,9 @@ namespace AdeeboMeter
             int save = p; var t = Peek();
             if (t.K == K.Op && t.S == "$")
             {
-                p++; Func<string> idx;
+                p++; Func<string> idx; Deep();
                 if (Is("++") || Is("--") || Is("-")) { idx = Unary(); } else { int s2 = p; var lv = TryLValue(); idx = lv != null ? lv.Get : (Func<string>)null; if (idx == null) { p = s2; idx = Primary(); } }
-                var ix = idx; return new LV { Get = () => Field((int)Num(ix())), Set = v => SetField((int)Num(ix()), v) };
+                depth--; var ix = idx; return new LV { Get = () => Field((int)Num(ix())), Set = v => SetField((int)Num(ix()), v) };
             }
             if (t.K == K.Id && !Builtins.Contains(t.S) && !Keywords.Contains(t.S))
             {
@@ -352,11 +381,11 @@ namespace AdeeboMeter
                     case "atan2": return () => Str(Math.Atan2(Num(A(0)), Num(A(1))));
                     case "rand": return () => Str(rnd.NextDouble());
                     case "srand": return () => { double old = seed; seed = args.Count > 0 ? Num(A(0)) : Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds); rnd = new Random((int)(long)seed); return Str(old); };
-                    case "match": return () => { var m = new Regex(A(1), RegexOptions.None, TimeSpan.FromSeconds(2)).Match(A(0)); SetVar("RSTART", (m.Success ? m.Index + 1 : 0).ToString(CultureInfo.InvariantCulture)); SetVar("RLENGTH", (m.Success ? m.Length : -1).ToString(CultureInfo.InvariantCulture)); return m.Success ? (m.Index + 1).ToString(CultureInfo.InvariantCulture) : "0"; };
+                    case "match": return () => { var m = Rx(A(1)).Match(A(0)); SetVar("RSTART", (m.Success ? m.Index + 1 : 0).ToString(CultureInfo.InvariantCulture)); SetVar("RLENGTH", (m.Success ? m.Length : -1).ToString(CultureInfo.InvariantCulture)); return m.Success ? (m.Index + 1).ToString(CultureInfo.InvariantCulture) : "0"; };
                     case "sub": case "gsub":
                         {
                             var target = lvs.Count > 2 && lvs[2] != null ? lvs[2] : new LV { Get = () => Field(0), Set = v => SetField(0, v) }; bool all = fn == "gsub";
-                            return () => { var rx = new Regex(A(0), RegexOptions.None, TimeSpan.FromSeconds(2)); string rep = A(1), s = target.Get(); int n = 0; string res = rx.Replace(s, m => { n++; return rep.Replace("\\&", "\u0002").Replace("&", m.Value).Replace("\u0002", "&"); }, all ? -1 : 1); if (n > 0) target.Set(res); return n.ToString(CultureInfo.InvariantCulture); };
+                            return () => { var rx = Rx(A(0)); string rep = A(1), s = target.Get(); int n = 0; string res = rx.Replace(s, m => { n++; return rep.Replace("\\&", "\u0002").Replace("&", m.Value).Replace("\u0002", "&"); }, all ? -1 : 1); if (n > 0) target.Set(res); return n.ToString(CultureInfo.InvariantCulture); };
                         }
                 }
             }

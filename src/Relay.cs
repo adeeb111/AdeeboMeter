@@ -79,8 +79,10 @@ namespace AdeeboMeter
             var r = new Result(); body = body ?? "";
             // bug-hunt L-292: the "ok" field itself, read as JSON - never the words "ok":true anywhere in the text
             object okv; var d = AdeeboMeter.Json.Parse(body) as Dictionary<string, object>; r.Ok = d != null && d.TryGetValue("ok", out okv) && okv is bool && (bool)okv;
-            var n = System.Text.RegularExpressions.Regex.Match(body, "\"number\"\\s*:\\s*(\\d{1,9})"); if (n.Success) r.Number = int.Parse(n.Groups[1].Value, CultureInfo.InvariantCulture);
-            var w = System.Text.RegularExpressions.Regex.Match(body, "\"why\"\\s*:\\s*\"([^\"]{0,200})\""); if (w.Success) r.Why = w.Groups[1].Value;
+            // QA 29 Nov (attack L-2): "number" and "why" are read from the same parsed object - never a match anywhere in the text
+            object nv, wv;
+            if (d != null && d.TryGetValue("number", out nv) && nv is double && (double)nv >= 0 && (double)nv <= 999999999 && (double)nv == Math.Floor((double)nv)) r.Number = (int)(double)nv;
+            if (d != null && d.TryGetValue("why", out wv) && wv is string) r.Why = ((string)wv).Length > 200 ? ((string)wv).Substring(0, 200) : (string)wv;
             return r;
         }
 

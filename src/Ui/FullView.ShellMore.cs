@@ -178,7 +178,8 @@ namespace AdeeboMeter
             a = new List<string>(a); bool uni = a.Remove("-u") | a.Remove("--unified"), brief = a.Remove("-q") | a.Remove("--brief"), ic = a.Remove("-i"), ws = a.Remove("-w") | a.Remove("-b");
             var files = Files(a); if (files.Count != 2) { Err(c, "usage: diff [-u -q -i -w] file1 file2   (- is the pipe)"); return 2; }
             var x = InLines(new List<string> { files[0] }, c); var y = InLines(new List<string> { files[1] }, c); if (x == null || y == null) return 2;
-            if ((long)x.Count * y.Count > 25000000) { Err(c, "diff: those files are too long to compare here (" + x.Count + " × " + y.Count + " lines) - narrow them first (grep, head)"); return 2; }
+            // QA 29 Nov: 4 bytes a cell - 6 M cells is 24 MB, inside the app's budget (25 M was 100 MB)
+            if ((long)x.Count * y.Count > 6000000) { Err(c, "diff: those files are too long to compare here (" + x.Count + " × " + y.Count + " lines) - narrow them first (grep, head)"); return 2; }
             Func<string, string> norm = s => { if (ws) s = Regex.Replace(s, @"\s+", " ").Trim(); return ic ? s.ToLowerInvariant() : s; };
             var nx = x.Select(norm).ToArray(); var ny = y.Select(norm).ToArray(); int n = nx.Length, m = ny.Length;
             var L = new int[n + 1, m + 1];
@@ -246,7 +247,7 @@ namespace AdeeboMeter
         // expr: numbers + - * / %, comparisons, & |, length / substr / index, and STRING : REGEX
         int Expr(List<string> a, ShCtx c)
         {
-            int i = 0; Func<string> orE = null, andE = null, cmpE = null, addE = null, mulE = null, prim = null;
+            int i = 0, depth = 0; Func<string> orE = null, andE = null, cmpE = null, addE = null, mulE = null, prim = null;   // QA 29 Nov: ( at most 200 deep
             Func<string, bool> truthy = s => s != "" && s != "0";
             Func<string, long> num = s => { long v; if (!long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v)) throw new FormatException("non-integer argument: " + s); return v; };
             orE = () => { string v = andE(); while (i < a.Count && a[i] == "|") { i++; string r = andE(); v = truthy(v) ? v : truthy(r) ? r : "0"; } return v; };
@@ -268,7 +269,7 @@ namespace AdeeboMeter
                 while (i < a.Count && (a[i] == "*" || a[i] == "/" || a[i] == "%" || a[i] == ":"))
                 {
                     string op = a[i++]; string rs = prim();
-                    if (op == ":") { var m = Regex.Match(v, "^(?:" + BreToNet(rs) + ")"); v = !m.Success ? (Regex.IsMatch(rs, @"\\\(") ? "" : "0") : m.Groups.Count > 1 ? m.Groups[1].Value : m.Length.ToString(CultureInfo.InvariantCulture); continue; }
+                    if (op == ":") { var m = Regex.Match(v, "^(?:" + BreToNet(rs) + ")", RegexOptions.None, TimeSpan.FromSeconds(2)); v = !m.Success ? (Regex.IsMatch(rs, @"\\\(") ? "" : "0") : m.Groups.Count > 1 ? m.Groups[1].Value : m.Length.ToString(CultureInfo.InvariantCulture); continue; }
                     long r = num(rs); if ((op == "/" || op == "%") && r == 0) throw new FormatException("division by zero");
                     v = (op == "*" ? num(v) * r : op == "/" ? num(v) / r : num(v) % r).ToString(CultureInfo.InvariantCulture);
                 }
@@ -278,7 +279,7 @@ namespace AdeeboMeter
             {
                 if (i >= a.Count) throw new FormatException("missing argument");
                 string t = a[i++];
-                if (t == "(") { string v = orE(); if (i >= a.Count || a[i] != ")") throw new FormatException("a ( isn't closed"); i++; return v; }
+                if (t == "(") { if (++depth > 200) throw new FormatException("( nested more than 200 deep"); string v = orE(); depth--; if (i >= a.Count || a[i] != ")") throw new FormatException("a ( isn't closed"); i++; return v; }
                 if (t == "length" && i < a.Count) return a[i++].Length.ToString(CultureInfo.InvariantCulture);
                 if (t == "substr" && i + 2 < a.Count) { string s = a[i++]; int p = (int)num(a[i++]), l = (int)num(a[i++]); return p < 1 || p > s.Length ? "" : s.Substring(p - 1, Math.Max(0, Math.Min(l, s.Length - p + 1))); }
                 if (t == "index" && i + 1 < a.Count) { string s = a[i++], chars = a[i++]; int k = s.IndexOfAny(chars.ToCharArray()); return (k + 1).ToString(CultureInfo.InvariantCulture); }
@@ -286,6 +287,7 @@ namespace AdeeboMeter
             };
             try { string v = orE(); if (i < a.Count) throw new FormatException("syntax error near '" + a[i] + "'"); OL(c, v); return truthy(v) ? 0 : 1; }
             catch (FormatException e) { Err(c, "expr: " + e.Message); return 2; } catch (OverflowException) { Err(c, "expr: number too big"); return 2; }
+            catch (RegexMatchTimeoutException) { Err(c, "expr: the pattern took too long - stopped"); return 2; }
         }
         // bc: + - * / % ^, ( ), variables, scale=N (digits after the point - 0 by default, as bc), -l gives scale 20 and s c a l e sqrt
         int Bc(List<string> a, ShCtx c)
@@ -318,24 +320,25 @@ namespace AdeeboMeter
         }
         static decimal BcEval(string s, Dictionary<string, decimal> vars, int scale, bool math)
         {
-            int i = 0; Func<decimal> add = null, mul = null, pow = null, un = null, at = null;
+            int i = 0, depth = 0; Func<decimal> add = null, mul = null, pow = null, un = null, at = null;
+            Action deeper = () => { if (++depth > 200) throw new FormatException("( - or ^ nested more than 200 deep"); };   // QA 29 Nov: a StackOverflowException can't be caught, it ends the app
             Action ws = () => { while (i < s.Length && s[i] == ' ') i++; };
             Func<decimal, decimal> sc = v => BcTrunc(v, scale);
             add = () => { decimal v = mul(); ws(); while (i < s.Length && (s[i] == '+' || s[i] == '-')) { char o = s[i++]; decimal r = mul(); v = o == '+' ? v + r : v - r; ws(); } return v; };
             mul = () => { decimal v = pow(); ws(); while (i < s.Length && (s[i] == '*' || s[i] == '/' || s[i] == '%')) { char o = s[i++]; decimal r = pow(); if ((o == '/' || o == '%') && r == 0) throw new DivideByZeroException(); v = o == '*' ? v * r : o == '/' ? sc(v / r) : v - r * decimal.Truncate(v / r); ws(); } return v; };
-            pow = () => { decimal v = un(); ws(); if (i < s.Length && s[i] == '^') { i++; decimal e = pow(); if (e != decimal.Truncate(e)) throw new FormatException("the power must be a whole number"); decimal r = 1; int n = (int)Math.Abs(e); if (n > 1000) throw new OverflowException(); for (int k = 0; k < n; k++) r *= v; return e < 0 ? sc(1 / r) : r; } return v; };
-            un = () => { ws(); if (i < s.Length && s[i] == '-') { i++; return -un(); } if (i < s.Length && s[i] == '+') { i++; return un(); } return at(); };
+            pow = () => { decimal v = un(); ws(); if (i < s.Length && s[i] == '^') { i++; deeper(); decimal e = pow(); depth--; if (e != decimal.Truncate(e)) throw new FormatException("the power must be a whole number"); decimal r = 1; int n = (int)Math.Abs(e); if (n > 1000) throw new OverflowException(); for (int k = 0; k < n; k++) r *= v; return e < 0 ? sc(1 / r) : r; } return v; };
+            un = () => { ws(); if (i < s.Length && (s[i] == '-' || s[i] == '+')) { bool neg = s[i++] == '-'; deeper(); decimal u = un(); depth--; return neg ? -u : u; } return at(); };
             at = () =>
             {
                 ws(); if (i >= s.Length) throw new FormatException("an expression is missing");
-                if (s[i] == '(') { i++; decimal v = add(); ws(); if (i >= s.Length || s[i] != ')') throw new FormatException("a ( isn't closed"); i++; return v; }
+                if (s[i] == '(') { i++; deeper(); decimal v = add(); depth--; ws(); if (i >= s.Length || s[i] != ')') throw new FormatException("a ( isn't closed"); i++; return v; }
                 if (char.IsDigit(s[i]) || s[i] == '.') { int st = i; while (i < s.Length && (char.IsDigit(s[i]) || s[i] == '.')) i++; return decimal.Parse(s.Substring(st, i - st), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture); }
                 if (char.IsLetter(s[i]))
                 {
                     int st = i; while (i < s.Length && (char.IsLetterOrDigit(s[i]) || s[i] == '_')) i++; string name = s.Substring(st, i - st); ws();
                     if (i < s.Length && s[i] == '(')
                     {
-                        i++; decimal arg = add(); ws(); if (i >= s.Length || s[i] != ')') throw new FormatException("a ( isn't closed"); i++; double d = (double)arg;
+                        i++; deeper(); decimal arg = add(); depth--; ws(); if (i >= s.Length || s[i] != ')') throw new FormatException("a ( isn't closed"); i++; double d = (double)arg;
                         switch (name)
                         {
                             case "sqrt": if (arg < 0) throw new FormatException("square root of a negative number"); return sc((decimal)Math.Sqrt(d));
@@ -374,10 +377,13 @@ namespace AdeeboMeter
         {
             a = new List<string>(a); bool plain = a.Remove("-p") | a.Remove("-ps"); int cols, len; if (!int.TryParse(OptVal(a, "-c", plain ? "30" : "16"), out cols) || cols < 1) cols = 16; if (!int.TryParse(OptVal(a, "-l", "-1"), out len)) len = -1;
             var b = InBytes(Files(a), c); if (b == null) return 1; if (len >= 0 && len < b.Length) Array.Resize(ref b, len);
-            if (plain) { for (int i = 0; i < b.Length; i += cols) OL(c, string.Concat(b.Skip(i).Take(cols).Select(x => x.ToString("x2", CultureInfo.InvariantCulture)))); return 0; }
+            // QA 29 Nov: each row is copied out of the array - Skip(i) walked from the start every row on .NET Framework (quadratic)
+            Func<int, int, byte[]> rowAt = (i, n) => { var r = new byte[Math.Min(n, b.Length - i)]; Array.Copy(b, i, r, 0, r.Length); return r; };
+            if (plain) { for (int i = 0; i < b.Length; i += cols) { if (c.Job.Cancel) return 130; OL(c, string.Concat(rowAt(i, cols).Select(x => x.ToString("x2", CultureInfo.InvariantCulture)))); } return 0; }
             for (int i = 0; i < b.Length; i += cols)
             {
-                var row = b.Skip(i).Take(cols).ToArray(); var hex = new StringBuilder();
+                if (c.Job.Cancel) return 130;
+                var row = rowAt(i, cols); var hex = new StringBuilder();
                 for (int k = 0; k < cols; k++) { hex.Append(k < row.Length ? row[k].ToString("x2", CultureInfo.InvariantCulture) : "  "); if (hexdump || k % 2 == 1) hex.Append(' '); }
                 string asc = new string(row.Select(x => x >= 32 && x < 127 ? (char)x : '.').ToArray());
                 OL(c, (hexdump ? i.ToString("x8", CultureInfo.InvariantCulture) + "  " : i.ToString("x8", CultureInfo.InvariantCulture) + ": ") + hex + (hexdump ? " |" + asc + "|" : " " + asc));
@@ -391,7 +397,8 @@ namespace AdeeboMeter
             Func<int, string> ad = n => addr == "n" ? "" : (addr == "x" ? Convert.ToString(n, 16).PadLeft(7, '0') : addr == "d" ? n.ToString(CultureInfo.InvariantCulture).PadLeft(7, '0') : Convert.ToString(n, 8).PadLeft(7, '0'));
             for (int i = 0; i < b.Length; i += 16)
             {
-                var row = b.Skip(i).Take(16).ToArray(); var sb = new StringBuilder(ad(i));
+                if (c.Job.Cancel) return 130;
+                var row = new byte[Math.Min(16, b.Length - i)]; Array.Copy(b, i, row, 0, row.Length); var sb = new StringBuilder(ad(i));   // QA 29 Nov: not Skip(i) - quadratic on .NET Framework
                 if (chars) foreach (var x in row) sb.Append(x == 10 ? "  \\n" : x == 13 ? "  \\r" : x == 9 ? "  \\t" : x == 0 ? "  \\0" : x >= 32 && x < 127 ? "   " + (char)x : " " + Convert.ToString(x, 8).PadLeft(3, '0'));
                 else if (hex1) foreach (var x in row) sb.Append(" " + x.ToString("x2", CultureInfo.InvariantCulture));
                 else for (int k = 0; k < row.Length; k += 2) { int w = row[k] | (k + 1 < row.Length ? row[k + 1] << 8 : 0); sb.Append(" " + (hex2 ? w.ToString("x4", CultureInfo.InvariantCulture) : dec ? w.ToString(CultureInfo.InvariantCulture).PadLeft(5) : Convert.ToString(w, 8).PadLeft(6, '0'))); }
@@ -417,11 +424,18 @@ namespace AdeeboMeter
             }
             catch (FormatException e) { Err(c, "jq: " + e.Message); return 3; }
         }
+        [ThreadStatic] static int jqDepth;   // QA 29 Nov: map(map(...)) and select( ) at most 64 deep, as Json.Parse - a StackOverflowException ends the app
         static List<object> JqRun(string f, List<object> input)
         {
-            var stages = JqSplit(f, '|'); var cur = input;
-            foreach (var st in stages) { var nx = new List<object>(); foreach (var v in cur) nx.AddRange(JqOne(st.Trim(), v)); cur = nx; }
-            return cur;
+            if (jqDepth >= 64) throw new FormatException("filters nested more than 64 deep");
+            jqDepth++;
+            try
+            {
+                var stages = JqSplit(f, '|'); var cur = input;
+                foreach (var st in stages) { var nx = new List<object>(); foreach (var v in cur) nx.AddRange(JqOne(st.Trim(), v)); cur = nx; }
+                return cur;
+            }
+            finally { jqDepth--; }
         }
         static List<string> JqSplit(string f, char sep)
         {
@@ -530,6 +544,7 @@ namespace AdeeboMeter
         {
             ran = false; string text; lock (shAliases) if (!shAliases.TryGetValue(name, out text)) return 0;
             if (aliasBusy == null) aliasBusy = new HashSet<string>(); if (aliasBusy.Contains(name)) return 0;
+            if (aliasBusy.Count >= 40) { ran = true; Err(c, name + ": aliases nested 40 deep - stopped (a1 runs a2 runs a3 ...)"); return 1; }   // QA 29 Nov: a long chain can't overflow the stack
             ran = true; aliasBusy.Add(name);
             try { return ShRunText(text + (args.Count > 0 ? " " + string.Join(" ", args.Select(ShQuote)) : ""), c); }
             finally { aliasBusy.Remove(name); }
@@ -539,16 +554,17 @@ namespace AdeeboMeter
         int DblTest(List<string> a, ShCtx c)
         {
             if (a.Count == 0 || a[a.Count - 1] != "]]") { Err(c, "[[: missing ]]"); return 2; }
-            var t = a.Take(a.Count - 1).ToList(); int i = 0;
+            var t = a.Take(a.Count - 1).ToList(); int i = 0, depth = 0;   // QA 29 Nov: ( and ! at most 200 deep (a StackOverflowException ends the app)
+            Action deeper = () => { if (++depth > 200) throw new FormatException("( or ! nested more than 200 deep"); };
             Func<string, string> plain = s => s.StartsWith("\u0015", StringComparison.Ordinal) ? s.Substring(1) : s;
             Func<bool> orE = null, andE = null, notE = null, prim = null;
             orE = () => { bool v = andE(); while (i < t.Count && t[i] == "||") { i++; bool r = andE(); v = v || r; } return v; };
             andE = () => { bool v = notE(); while (i < t.Count && t[i] == "&&") { i++; bool r = notE(); v = v && r; } return v; };
-            notE = () => { if (i < t.Count && t[i] == "!") { i++; return !notE(); } return prim(); };
+            notE = () => { if (i < t.Count && t[i] == "!") { i++; deeper(); bool nv = !notE(); depth--; return nv; } return prim(); };
             prim = () =>
             {
                 if (i >= t.Count) throw new FormatException("an argument is missing");
-                if (t[i] == "(") { i++; bool v = orE(); if (i >= t.Count || t[i] != ")") throw new FormatException("a ( isn't closed"); i++; return v; }
+                if (t[i] == "(") { i++; deeper(); bool v = orE(); depth--; if (i >= t.Count || t[i] != ")") throw new FormatException("a ( isn't closed"); i++; return v; }
                 if (i + 2 < t.Count + 0 + 1 && i + 1 < t.Count && new[] { "==", "=", "!=", "=~", "<", ">" }.Contains(t[i + 1]) && i + 2 < t.Count)
                 {
                     string l = plain(t[i]), op = t[i + 1], rRaw = t[i + 2], r = plain(rRaw); bool quoted = rRaw.StartsWith("\u0015", StringComparison.Ordinal); i += 3;
@@ -559,7 +575,7 @@ namespace AdeeboMeter
                         return m.Success;
                     }
                     if (op == "<") return string.CompareOrdinal(l, r) < 0; if (op == ">") return string.CompareOrdinal(l, r) > 0;
-                    bool eq = quoted ? l == r : Regex.IsMatch(l, "^" + GlobRx(r) + "$", RegexOptions.Singleline);
+                    bool eq = quoted ? l == r : Regex.IsMatch(l, "^" + GlobRx(r) + "$", RegexOptions.Singleline, TimeSpan.FromSeconds(2));   // QA 29 Nov: a timeout, as =~ has
                     return op == "!=" ? !eq : eq;
                 }
                 // everything else: test's own primaries (unary -f -z ..., binary -eq -lt -nt ...)
@@ -569,11 +585,13 @@ namespace AdeeboMeter
             };
             try { bool v = orE(); if (i < t.Count) throw new FormatException("unexpected '" + plain(t[i]) + "'"); return v ? 0 : 1; }
             catch (FormatException e) { Err(c, "[[: " + e.Message); return 2; }
+            catch (RegexMatchTimeoutException) { Err(c, "[[: the pattern took too long - stopped"); return 2; }
         }
         int Cal(List<string> a, ShCtx c)
         {
             var now = DateTime.Today; int m = now.Month, y = now.Year, v;
-            var nums = a.Where(z => int.TryParse(z, out v)).Select(z => int.Parse(z, CultureInfo.InvariantCulture)).ToList();
+            var bad = a.FirstOrDefault(z => !int.TryParse(z, out v)); if (bad != null) { Err(c, "cal: " + bad + ": not a month or a year - usage: cal [month] [year]"); return 1; }   // QA 29 Nov: never dropped without a word
+            var nums = a.Select(z => int.Parse(z, CultureInfo.InvariantCulture)).ToList();
             if (nums.Count == 1) { if (nums[0] >= 1 && nums[0] <= 12) m = nums[0]; else y = nums[0]; } else if (nums.Count >= 2) { m = nums[0]; y = nums[1]; }
             if (m < 1 || m > 12 || y < 1 || y > 9999) { Err(c, "cal: usage: cal [month] [year]"); return 1; }
             var ci = CultureInfo.CurrentCulture; var first = new DateTime(y, m, 1); int fdow = (int)ci.DateTimeFormat.FirstDayOfWeek;
@@ -643,11 +661,11 @@ namespace AdeeboMeter
             a = new List<string>(a); int count, ttl, size; double interval, wait;
             string cs = OptVal(a, "-c", null); if (cs != null && (!int.TryParse(cs, out count) || count < 1)) { Err(c, "ping: -c needs a count"); return 2; } else count = cs == null ? (c.Out.Screen && !c.Script ? int.MaxValue : 4) : int.Parse(cs, CultureInfo.InvariantCulture);
             if (!double.TryParse(OptVal(a, "-i", "1"), NumberStyles.Float, CultureInfo.InvariantCulture, out interval) || interval < 0.2) { Err(c, "ping: -i is seconds, at least 0.2"); return 2; }
-            if (!double.TryParse(OptVal(a, "-W", "2"), NumberStyles.Float, CultureInfo.InvariantCulture, out wait) || wait <= 0) wait = 2;
+            if (!double.TryParse(OptVal(a, "-W", "2"), NumberStyles.Float, CultureInfo.InvariantCulture, out wait) || wait <= 0) wait = 2; wait = Math.Min(wait, 600);   // QA 29 Nov: wait * 1000 stays a whole number of ms
             if (!int.TryParse(OptVal(a, "-t", "64"), out ttl) || ttl < 1 || ttl > 255) ttl = 64; if (!int.TryParse(OptVal(a, "-s", "56"), out size) || size < 0 || size > 65000) size = 56;
             bool quiet = a.Remove("-q"), v6 = a.Remove("-6"); a.Remove("-4"); a.Remove("-n");
             var host = a.LastOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)); if (host == null) { Err(c, "usage: ping [-c count] [-i secs] [-W secs] [-s size] [-t ttl] [-q] [-4|-6] host"); return 2; }
-            IPAddress ip; if (!IPAddress.TryParse(host, out ip)) { try { ip = Dns.GetHostAddresses(host).FirstOrDefault(x => x.AddressFamily == (v6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? Dns.GetHostAddresses(host).FirstOrDefault(); } catch (SocketException) { ip = null; } }
+            IPAddress ip; if (!IPAddress.TryParse(host, out ip)) { try { var all = Dns.GetHostAddresses(host); ip = all.FirstOrDefault(x => x.AddressFamily == (v6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } }   // one lookup, not two
             if (ip == null) { Err(c, "ping: " + host + ": Name or service not known"); return 2; }
             OL(c, "PING " + host + " (" + ip + ") " + size + "(" + (size + 28) + ") bytes of data.");
             var times = new List<double>(); int sent = 0; var sw = Stopwatch.StartNew(); var buf = new byte[size]; for (int k = 0; k < size; k++) buf[k] = (byte)(k & 0xff);
@@ -680,7 +698,7 @@ namespace AdeeboMeter
                 else if (w == "-x") rev = true;
                 else if (DnsTypes.Contains(w.ToUpperInvariant()) && name != null || (DnsTypes.Contains(w.ToUpperInvariant()) && w == w.ToUpperInvariant())) type = w.ToUpperInvariant();
                 else if (w == "-t") continue;
-                else if (!w.StartsWith("-", StringComparison.Ordinal)) name = w;
+                else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); name = w; }   // QA 29 Nov: dig mx example.com - a type word first, then the name
             }
             if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig github.com MX   ·   dig -x 1.1.1.1"); return 2; }
             if (rev) type = "PTR";
@@ -728,7 +746,7 @@ namespace AdeeboMeter
             if (!fl.Contains('z')) { Err(c, "nc: only -z here (is the port open?) - the Terminal doesn't open raw connections to type into. e.g.  nc -zv example.com 443"); return 1; }
             if (pos.Count < 2) { Err(c, "usage: nc -zv host port[-port]"); return 2; }
             string host = pos[0]; var ports = new List<int>();
-            foreach (var spec in pos.Skip(1)) { var m = Regex.Match(spec, @"^(\d+)(?:-(\d+))?$"); if (!m.Success) { Err(c, "nc: " + spec + ": a port or a range like 20-25"); return 2; } int p0 = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), p1 = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : p0; for (int p = p0; p <= p1 && ports.Count <= 20; p++) ports.Add(p); }
+            foreach (var spec in pos.Skip(1)) { var m = Regex.Match(spec, @"^(\d{1,6})(?:-(\d{1,6}))?$"); if (!m.Success) { Err(c, "nc: " + spec + ": a port or a range like 20-25"); return 2; } int p0 = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), p1 = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : p0; if (p1 < p0) { Err(c, "nc: " + spec + ": a range runs low to high (" + p1 + "-" + p0 + ")"); return 2; } if (p0 < 1 || p1 > 65535) { Err(c, "nc: " + spec + ": ports are 1-65535"); return 2; }   /* QA 29 Nov: never an empty list or an overflow */ for (int p = p0; p <= p1 && ports.Count <= 20; p++) ports.Add(p); }
             if (ports.Count > 20 || ports.Any(p => p < 1 || p > 65535)) { Err(c, "nc: at most 20 ports (1-65535) - AdeeboMeter isn't a port scanner"); return 2; }
             int ok = 0;
             foreach (var p in ports)

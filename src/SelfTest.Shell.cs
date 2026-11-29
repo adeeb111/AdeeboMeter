@@ -1,0 +1,112 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace AdeeboMeter
+{
+    // QA round (29 Nov), the shell and Flow: the depth caps (a StackOverflowException can't be caught - it ends the app), Flow's
+    // elif and its depth cap, the editor's temp name inside the fence, and the small edge fixes. The deep inputs run on a thread with
+    // a 1 MB stack - what a background job (&) and parallel get - so a cap that is too high, or missing, shows here.
+    static partial class SelfTest
+    {
+        static partial void ShellTests(Action<string, Action> T, StringBuilder sb, Monitor M)
+        {
+            T("shell QA: deep nesting stops with a message (test [[ expr bc jq alias awk Flow)", () =>
+            {
+                var bad = new List<string>();
+                Func<string, int, string> rep = (s, n) => string.Join(" ", Enumerable.Repeat(s, n));
+                // Flow, no window needed: elif round-trips; a script nested 5000 deep is shown line by line and round-trips too
+                string el = "if ping a 3; then\n  echo \"one\"\nelif ping b 3; then\n  echo \"two\"\nelse\n  sleep 2\nfi\n";
+                var fe = FullView.FlowParse(el);
+                if (fe.Count != 1 || fe[0].Kind != "if" || fe[0].Else == null || fe[0].Else.Count != 1 || !fe[0].Else[0].Elif || fe[0].Else[0].Else == null || fe[0].Else[0].Else[0].Kind != "wait") bad.Add("flow: elif didn't become an If inside the If's else part");
+                if (FullView.FlowScript(fe) != el) bad.Add("flow: elif came back as \"" + FullView.FlowScript(fe).Replace("\n", "\\n") + "\"");
+                var deep = new StringBuilder(); for (int i = 0; i < 5000; i++) deep.Append("for x in a; do\n"); deep.Append("echo \"hi\"\n"); for (int i = 0; i < 5000; i++) deep.Append("done\n");
+                var fd = FullView.FlowParse(deep.ToString());
+                if (fd.Count == 0 || fd[0].Kind != "note" || fd.Skip(1).Any(b => b.Kind != "cmd")) bad.Add("flow: 5000 nested loops weren't shown line by line");
+                else { string s1 = FullView.FlowScript(fd), s2 = FullView.FlowScript(FullView.FlowParse(s1)); if (s1 != s2) bad.Add("flow: a too-deep script changes each time it is read back"); }
+                if (FullView.Cv(" =2+2")[0] != '\'' || FullView.Cv("\n@x").IndexOf('\'') < 0 || FullView.Cv("plain") != "plain") bad.Add("csv: a formula after a leading space isn't neutralised");
+                var rp = Relay.Parse("{\"ok\":true,\"x\":{\"number\":99,\"why\":\"fake\"},\"number\":7}");
+                if (!rp.Ok || rp.Number != 7 || rp.Why != "") bad.Add("relay: number/why read from inside another field (" + rp.Number + ", " + rp.Why + ")");
+
+                using (var icon = Theme.MakeIcon(16))
+                {
+                    var fv = new FullView(icon, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                    string outside = Path.Combine(Path.GetTempPath(), "am-qa-shell-" + Guid.NewGuid().ToString("N").Substring(0, 8)), victim = Path.Combine(outside, "victim.txt");
+                    string dfile = Path.Combine(Program.DataDir, "selftest-qa-sed.txt"), side = dfile + ".adeeboshell-save";
+                    try
+                    {
+                        // the cases run on a 1 MB stack; each one must answer with its cap's message, never overflow
+                        Exception died = null;
+                        var th = new Thread(() =>
+                        {
+                            try
+                            {
+                                var cases = new List<string[]> {
+                                    new[] { "[ " + rep("!", 50000) + " -n x ]", "nested more than 200 deep" },
+                                    new[] { "[[ " + rep("(", 50000) + " x == x " + rep(")", 50000) + " ]]", "nested more than 200 deep" },
+                                    new[] { "[[ " + rep("!", 50000) + " -n x ]]", "nested more than 200 deep" },
+                                    new[] { "expr " + rep("\\(", 30000) + " 1 " + rep("\\)", 30000), "nested more than 200 deep" },
+                                    new[] { "echo '" + new string('(', 50000) + "1" + new string(')', 50000) + "' | bc", "nested more than 200 deep" },
+                                    new[] { "bc <<< '" + new string('-', 50000) + "1'", "nested more than 200 deep" },
+                                    new[] { "echo 1 | jq '" + string.Concat(Enumerable.Repeat("select(", 3000)) + "." + new string(')', 3000) + "'", "nested more than 64 deep" },
+                                    new[] { "awk 'BEGIN { print " + new string('(', 20000) + "1" + new string(')', 20000) + " }'", "nested more than 100 deep" },
+                                    new[] { "awk 'BEGIN { print " + new string('!', 20000) + "1 }'", "nested more than 100 deep" },
+                                    new[] { "awk 'BEGIN { print 1" + string.Concat(Enumerable.Repeat("+1", 30000)) + " }'", "30001" },   // a long chain is a loop now, not 30000 closures deep
+                                    new[] { "alias " + string.Join(" ", Enumerable.Range(1, 300).Select(i => "qa" + i + "=qa" + (i + 1))) + " qa301='echo end'; qa1; echo $?", "aliases nested 40 deep" },
+                                    // the edge fixes (Low): a clear answer, never a wrapped number or a silent skip
+                                    new[] { "echo $((64#zzzzzzzzzzzzzzzzzzzzzzzz))", "too big" },
+                                    new[] { "echo $((07777777777777777777777777))", "too big" },
+                                    new[] { "x=$(seq 1 3 | head -n -2147483648); echo \"[$x]\"; seq 1 3 | tail -n -2147483648 | tr '\\n' ' '", "[]\n1 2 3" },
+                                    new[] { "echo a | cut -f 99999999999999999999; echo $?", "2" },
+                                    new[] { "cal foo; echo $?", "1" },
+                                    new[] { "nc -z localhost 90-80; echo $?", "2" },
+                                    new[] { "printf '' | xargs echo hi; x=$(printf '' | xargs -r echo no); echo \"[$x]\"", "hi\n[]" },
+                                    new[] { "cd /data; find . -maxdepth 1 -name nothing-here -exec echo pre-{} +; echo $?", "1" },
+                                    new[] { "x=$(printf '%1000000s' a); y=$x$x$x$x$x$x$x$x$x$x; echo ${#y}", "16 MB" },
+                                };
+                                foreach (var cs in cases)
+                                {
+                                    fv.TestShellReset(); int ex; string got;
+                                    try { got = fv.TestShell(cs[0], out ex).Trim(); } catch (Exception e) { if (e is OutOfMemoryException) throw; got = "threw " + e.GetType().Name + ": " + e.Message; }
+                                    if (!(cs[1].Contains("\n") || char.IsDigit(cs[1][0]) ? got.EndsWith(cs[1], StringComparison.Ordinal) : got.Contains(cs[1])))
+                                        bad.Add("\"" + (cs[0].Length > 60 ? cs[0].Substring(0, 60) + "..." : cs[0]) + "\" gave \"" + (got.Length > 160 ? got.Substring(0, 160) + "..." : got).Replace("\n", "\\n") + "\"");
+                                }
+                                int ex0; fv.TestShell("unalias " + string.Join(" ", Enumerable.Range(1, 301).Select(i => "qa" + i)) + " 2>/dev/null", out ex0);
+                            }
+                            catch (Exception e) { died = e; }
+                        }, 1024 * 1024) { IsBackground = true, Name = "selftest shell caps" };
+                        th.Start();
+                        var sw = System.Diagnostics.Stopwatch.StartNew(); while (th.IsAlive && sw.ElapsedMilliseconds < 60000) { Application.DoEvents(); Thread.Sleep(20); }
+                        if (th.IsAlive) bad.Add("the cases didn't finish in 60 s");
+                        if (died != null) bad.Add("a case threw " + died.GetType().Name + ": " + died.Message);
+                        sb.AppendLine("      caps checked in " + sw.ElapsedMilliseconds + " ms on a 1 MB stack");
+
+                        // sed -i (and the editor's save) write a temp name first - a hard link planted under it must not carry the write out of /data
+                        Directory.CreateDirectory(outside); File.WriteAllText(victim, "outside\n"); File.WriteAllText(dfile, "hi\n");
+                        bool linked = false;
+                        try { using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c mklink /H \"" + side + "\" \"" + victim + "\"") { UseShellExecute = false, CreateNoWindow = true })) p.WaitForExit(5000); linked = File.Exists(side); }
+                        catch (System.ComponentModel.Win32Exception) { }
+                        if (linked)
+                        {
+                            fv.TestShellReset(); int ex1; fv.TestShell("cd /data; sed -i s/hi/yo/ selftest-qa-sed.txt", out ex1);
+                            if (File.ReadAllText(victim) != "outside\n") bad.Add("sed -i wrote through a hard link planted at its temp name (outside /data)");
+                        }
+                        else sb.AppendLine("      (no hard link could be made here - the temp-name part wasn't tested)");
+                    }
+                    finally
+                    {
+                        fv.TestShellReset();
+                        try { if (File.Exists(side)) File.Delete(side); if (File.Exists(dfile)) File.Delete(dfile); if (Directory.Exists(outside)) Directory.Delete(outside, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                        fv.Close(); fv.Dispose(); Application.DoEvents();
+                    }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+        }
+    }
+}

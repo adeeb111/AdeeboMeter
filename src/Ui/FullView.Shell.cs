@@ -854,6 +854,7 @@ namespace AdeeboMeter
         // $VARS in the plain parts, $(command) run and its output put in (trailing newlines off), $((math)) worked out
         // review 1.1.6 (security #9): one expanded word is never bigger than what one command may print (8 M characters) -
         // a=$a$a doubling, or a huge ${x} - so no variable can grow past the app's memory budget
+        // (QA 29 Nov: checked as it grows - many $v of a big v never build the whole thing first)
         string Subst(string s, ShCtx c) { string r = Subst0(s, c); if (r.Length > ShMaxCap) throw new ShTooBig(); return r; }
         string Subst0(string s, ShCtx c)
         {
@@ -861,7 +862,13 @@ namespace AdeeboMeter
             while (i < s.Length)
             {
                 int a = s.IndexOfAny(new[] { '\u0005', '\u0007' }, i); string plain = a < 0 ? s.Substring(i) : s.Substring(i, a - i);
-                sb.Append(VarRx.Replace(plain, m => { string g = m.Groups[1].Value; return g.StartsWith("{", StringComparison.Ordinal) ? Param(g.Substring(1, g.Length - 2), c) : Var(g, c); }));
+                int at = 0;
+                for (var m = VarRx.Match(plain); m.Success; m = m.NextMatch())
+                {
+                    string g = m.Groups[1].Value; sb.Append(plain, at, m.Index - at).Append(g.StartsWith("{", StringComparison.Ordinal) ? Param(g.Substring(1, g.Length - 2), c) : Var(g, c)); at = m.Index + m.Length;
+                    if (sb.Length > ShMaxCap) throw new ShTooBig();
+                }
+                sb.Append(plain, at, plain.Length - at);
                 if (a < 0) break;
                 int e = s.IndexOf('\u0006', a); if (e < 0) e = s.Length;
                 string inner = s.Substring(a + 1, e - a - 1);
@@ -878,6 +885,7 @@ namespace AdeeboMeter
                     finally { substDepth--; loopDepth = saveLoop; }
                 }
                 else sb.Append(MathOf(MathPrep(inner, c), c).ToString(CultureInfo.InvariantCulture));
+                if (sb.Length > ShMaxCap) throw new ShTooBig();
                 i = e + 1;
             }
             return sb.ToString().Replace("\u0010", "");
@@ -1038,8 +1046,8 @@ namespace AdeeboMeter
                 long n;
                 if (t.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) { if (long.TryParse(t.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out n)) return n; throw new FormatException("$((" + e + ")): " + t + " is too big"); }
                 int hash = t.IndexOf('#');
-                if (hash > 0) { int b = int.Parse(t.Substring(0, hash), CultureInfo.InvariantCulture); if (b < 2 || b > 64) throw new FormatException("$((" + e + ")): base " + b + " (2 to 64)"); long v2 = 0; foreach (char ch in t.Substring(hash + 1)) { int d = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 10 : ch >= 'A' && ch <= 'Z' ? (b <= 36 ? ch - 'A' + 10 : ch - 'A' + 36) : ch == '@' ? 62 : 63; if (d >= b) throw new FormatException("$((" + e + ")): " + t + " - " + ch + " isn't a base-" + b + " digit"); v2 = v2 * b + d; } return v2; }
-                if (t.Length > 1 && t[0] == '0') { long v8 = 0; foreach (char ch in t) { if (ch > '7') throw new FormatException("$((" + e + ")): " + t + " - a number starting with 0 is octal (digits 0-7)"); v8 = v8 * 8 + (ch - '0'); } return v8; }
+                if (hash > 0) { int b = int.Parse(t.Substring(0, hash), CultureInfo.InvariantCulture); if (b < 2 || b > 64) throw new FormatException("$((" + e + ")): base " + b + " (2 to 64)"); long v2 = 0; foreach (char ch in t.Substring(hash + 1)) { int d = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 10 : ch >= 'A' && ch <= 'Z' ? (b <= 36 ? ch - 'A' + 10 : ch - 'A' + 36) : ch == '@' ? 62 : 63; if (d >= b) throw new FormatException("$((" + e + ")): " + t + " - " + ch + " isn't a base-" + b + " digit"); if (v2 > (long.MaxValue - d) / b) throw new FormatException("$((" + e + ")): " + t + " is too big"); v2 = v2 * b + d; }   /* QA 29 Nov: never wraps round */ return v2; }
+                if (t.Length > 1 && t[0] == '0') { long v8 = 0; foreach (char ch in t) { if (ch > '7') throw new FormatException("$((" + e + ")): " + t + " - a number starting with 0 is octal (digits 0-7)"); if (v8 > (long.MaxValue - (ch - '0')) / 8) throw new FormatException("$((" + e + ")): " + t + " is too big"); v8 = v8 * 8 + (ch - '0'); } return v8; }
                 if (long.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) return n;
                 throw new FormatException("$((" + e + ")): " + t + " is too big");
             };
@@ -1138,13 +1146,14 @@ namespace AdeeboMeter
                 return r;
             }
             string av = Abs(dirV == "" ? (pat.StartsWith("/", StringComparison.Ordinal) ? "/" : ".") : dirV);
-            var rx = new Regex("^" + GlobRx(name) + "$", RegexOptions.IgnoreCase);
-            Func<string, bool> ok = z => rx.IsMatch(z) && (name.StartsWith(".", StringComparison.Ordinal) || !z.StartsWith(".", StringComparison.Ordinal));
+            var rx = new Regex("^" + GlobRx(name) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));   // QA 29 Nov: a timeout - *a*a*a*b on a long name never hangs
+            Func<string, bool> ok = z => { try { return rx.IsMatch(z) && (name.StartsWith(".", StringComparison.Ordinal) || !z.StartsWith(".", StringComparison.Ordinal)); } catch (RegexMatchTimeoutException) { throw new FormatException(pat + ": the pattern took too long - stopped"); } };
             string pre = dirV == "" ? (pat.StartsWith("/", StringComparison.Ordinal) ? "/" : "") : dirV + "/";
             string real = Real(av);
             if (real == null) { bool known; foreach (var e in VirtualList(av, out known).Select(z => z[0]).Where(ok).OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) r.Add(pre + e); return r; }   // #58: /pages/*, /proc/*
             if (!Directory.Exists(real)) return r;
-            try { foreach (var e in Directory.EnumerateFileSystemEntries(real).Select(Path.GetFileName).Where(ok).OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) r.Add(pre + e); }
+            // QA 29 Nov: at most 100,000 names - a folder of millions can't build a word list without end
+            try { var names = Directory.EnumerateFileSystemEntries(real).Select(Path.GetFileName).Where(ok).Take(100001).ToList(); if (names.Count > 100000) throw new FormatException(pat + ": matches more than 100,000 names - narrow the pattern"); foreach (var e in names.OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) r.Add(pre + e); }
             catch (Exception ex) { if (!(ex is IOException || ex is UnauthorizedAccessException)) throw; }
             return r;
         }
@@ -1711,7 +1720,7 @@ namespace AdeeboMeter
                     if (v.Length < width) v = flags.Contains("-") ? v.PadRight(width) : flags.Contains("0") && k != 's' ? (v.StartsWith("-", StringComparison.Ordinal) ? "-" + v.Substring(1).PadLeft(width - 1, '0') : v.PadLeft(width, '0')) : v.PadLeft(width);
                     return v;
                 });
-                sb.Append(outp);
+                sb.Append(outp); if (sb.Length > 65536) { O(c, sb.ToString(), ShFg); sb.Clear(); }   // QA 29 Nov: out as it goes, so O()'s caps see it - never 100 MB held here first
                 if (ai == start) break;   // the format takes no arguments: once
             } while (ai < rest.Count);
             O(c, sb.ToString(), ShFg); return ex;
@@ -2029,12 +2038,12 @@ namespace AdeeboMeter
             {
                 string a = args[k]; string v = null;
                 if (a == "-n" && k + 1 < args.Count) v = args[++k]; else if (a.StartsWith("-n", StringComparison.Ordinal) && a.Length > 2) v = a.Substring(2); else if (Regex.IsMatch(a, @"^-\d+$")) v = a.Substring(1);
-                if (v != null) { if (v.StartsWith("+", StringComparison.Ordinal)) { fromStart = true; v = v.Substring(1); } if (!int.TryParse(v, out n)) { Err(c, (head ? "head" : "tail") + ": " + v + ": not a number"); return 1; } continue; }
+                if (v != null) { if (v.StartsWith("+", StringComparison.Ordinal)) { fromStart = true; v = v.Substring(1); } if (!int.TryParse(v, out n)) { Err(c, (head ? "head" : "tail") + ": " + v + ": not a number"); return 1; } if (n == int.MinValue) n++; continue; }   /* QA 29 Nov: -2147483648 can't be negated */
                 if ((a == "-c" && k + 1 < args.Count) || (a.StartsWith("-c", StringComparison.Ordinal) && a.Length > 2))   // round 6 D2-14: bytes
                 {
                     string cv = a == "-c" ? args[++k] : a.Substring(2); bool fromS = cv.StartsWith("+", StringComparison.Ordinal); long nb;
                     if (!long.TryParse(cv.TrimStart('+'), NumberStyles.Integer, CultureInfo.InvariantCulture, out nb)) { Err(c, (head ? "head" : "tail") + ": " + cv + ": not a number of bytes"); return 1; }
-                    bytesN = nb; bytesFromStart = fromS; continue;
+                    if (nb == long.MinValue) nb++; bytesN = nb; bytesFromStart = fromS; continue;
                 }
                 if (a == "-f") { Err(c, "tail -f: use  watch -n 2 tail " + string.Join(" ", args.Where(z => z != "-f")) + "  here"); return 1; }
                 files.Add(a);
@@ -2048,7 +2057,7 @@ namespace AdeeboMeter
                     string t = ReadAll(f, c); if (t == null) { ex = 1; continue; }
                     var by = Encoding.UTF8.GetBytes(t); long n2 = bytesN;
                     byte[] part = head ? (n2 >= 0 ? by.Take((int)Math.Min(by.Length, n2)).ToArray() : by.Take((int)Math.Max(0, by.Length + n2)).ToArray())
-                                      : bytesFromStart ? by.Skip((int)Math.Max(0, n2 - 1)).ToArray() : by.Skip((int)Math.Max(0, by.Length - Math.Abs(n2))).ToArray();
+                                      : bytesFromStart ? by.Skip((int)Math.Min(by.Length, Math.Max(0, n2 - 1))).ToArray() : by.Skip((int)Math.Max(0, by.Length - Math.Abs(n2))).ToArray();
                     O(c, Encoding.UTF8.GetString(part).Replace("\r", ""), ShFg);
                 }
                 return ex;
@@ -2175,7 +2184,7 @@ namespace AdeeboMeter
                 if (skipped.Count > 5) Err(c, "grep: " + (skipped.Count - 5) + " more folders couldn't be read - skipped");
                 if (capped) Err(c, "grep: stopped after " + Cap.ToString("N0") + " files - the search isn't complete (narrow it: a smaller folder, or --include=*.txt)");
             };
-            if ((incl.Count > 0 || excl.Count > 0) && files.Count > 0) { Func<string, List<string>, bool> any = (f, gl) => { string nm = f.Substring(f.LastIndexOf('/') + 1); return gl.Any(g => Regex.IsMatch(nm, "^" + GlobRx(g) + "$", RegexOptions.IgnoreCase)); }; files = files.Where(f => (incl.Count == 0 || any(f, incl)) && !any(f, excl)).ToList(); if (files.Count == 0) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } }   // --include / --exclude: by file name
+            if ((incl.Count > 0 || excl.Count > 0) && files.Count > 0) { Func<string, List<string>, bool> any = (f, gl) => { string nm = f.Substring(f.LastIndexOf('/') + 1); return gl.Any(g => Regex.IsMatch(nm, "^" + GlobRx(g) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1))); };   /* QA 29 Nov: a timeout, as every glob */ files = files.Where(f => (incl.Count == 0 || any(f, incl)) && !any(f, excl)).ToList(); if (files.Count == 0) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } }   // --include / --exclude: by file name
             if (files.Count == 0) { if (recurse) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } files.Add("-"); }
             bool prefix = !noNames && (names || recurse || files.Count > 1);   // #62: which file matched (always with -r, as GNU grep)
             int hits = 0, ex = 1;
@@ -2232,7 +2241,8 @@ namespace AdeeboMeter
                 {
                     if (!move) { File.Copy(src, to, true); continue; }
                     // #19: the existing file is replaced only once the new one is in place - never deleted first
-                    if (!sameVol) { string tmp = to + ".adeeboshell-part"; File.Copy(src, tmp, true); if (File.Exists(to)) File.Replace(tmp, to, null); else File.Move(tmp, to); File.Delete(src); }
+                    // QA 29 Nov: the part file is a name of its own - checked like any other, so a link planted under it can't carry the copy out of /data
+                    if (!sameVol) { string tmp = to + ".adeeboshell-part"; if (!InData(tmp)) { Err(c, "mv: " + p[p.Count - 1] + "/" + Path.GetFileName(tmp) + ReadOnlyNote); ex = 1; continue; } File.Copy(src, tmp, true); if (File.Exists(to)) File.Replace(tmp, to, null); else File.Move(tmp, to); File.Delete(src); }
                     else if (File.Exists(to)) File.Replace(src, to, null); else File.Move(src, to);
                     continue;
                 }
@@ -2297,6 +2307,8 @@ namespace AdeeboMeter
                 int end = ei + 1; while (end < args.Count && args[end] != ";" && args[end] != "\\;" && args[end] != "+") end++;
                 if (end >= args.Count || end == ei + 1) { Err(c, "find: -exec needs a command ending in \\; or +  (e.g. find . -name '*.log' -exec wc -l {} \\;)"); return 1; }
                 exec = args.GetRange(ei + 1, end - ei - 1); execAll = args[end] == "+"; args.RemoveRange(ei, end - ei + 1);
+                // QA 29 Nov: with + the names go in as words of their own, so {} inside a word (backup-{}) can't take them - GNU says so too
+                if (execAll && exec.Any(w => w != "{}" && w.Contains("{}"))) { Err(c, "find: with -exec ... +, {} must be a word of its own - use \\; to run once per file (find . -name '*.log' -exec cp {} backup-{} \\;)"); return 1; }
             }
             string start = args.Count > 0 && !args[0].StartsWith("-", StringComparison.Ordinal) ? args[0] : ".";
             Func<string, string> val = o => { int k = args.IndexOf(o); return k >= 0 && k + 1 < args.Count ? args[k + 1] : null; };
@@ -2304,8 +2316,8 @@ namespace AdeeboMeter
             string pat = val("-name") ?? val("-iname") ?? "*", type = val("-type") ?? ""; int maxDepth = int.MaxValue; if (val("-maxdepth") != null) int.TryParse(val("-maxdepth"), out maxDepth);
             string pathPat = val("-path") ?? val("-wholename"), size = val("-size"), mtime = val("-mtime"), mmin = val("-mmin"); bool empty = args.Contains("-empty");
             string real = Real(Abs(start)); if (real == null || !Directory.Exists(real)) { Err(c, "find: " + start + ": not a folder on a disk"); return 1; }
-            var rx = new Regex("^" + GlobRx(pat) + "$", ni >= 0 ? RegexOptions.None : RegexOptions.IgnoreCase); int n = 0, denied = 0;   /* hunt-5: -name is exact case, -iname isn't */
-            var prx = pathPat != null ? new Regex("^" + GlobRx(pathPat).Replace("[^/]*", ".*") + "$") : null;
+            var rx = new Regex("^" + GlobRx(pat) + "$", ni >= 0 ? RegexOptions.None : RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)); int n = 0, denied = 0, seen = 0; bool walkCapped = false;   /* hunt-5: -name is exact case, -iname isn't */
+            var prx = pathPat != null ? new Regex("^" + GlobRx(pathPat).Replace("[^/]*", ".*") + "$", RegexOptions.None, TimeSpan.FromSeconds(1)) : null;   // QA 29 Nov: both with a timeout
             // [+-]N: more than, less than, exactly - GNU's rule for -size, -mtime and -mmin
             Func<string, double, bool> cmp = (spec, v) => { if (spec == null) return true; double want; string s = spec.TrimStart('+', '-'); if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out want)) return false; return spec.StartsWith("+", StringComparison.Ordinal) ? v > want : spec.StartsWith("-", StringComparison.Ordinal) ? v < want : Math.Abs(v - want) < 0.5; };
             if (size != null && !Regex.IsMatch(size, @"^[+-]?\d+[ckMGb]?$")) { Err(c, "find: -size " + size + ": e.g. +1M, -100k, 512c"); return 1; }
@@ -2326,20 +2338,26 @@ namespace AdeeboMeter
             Action<string, bool> found = (shown, isD) => { n++; if (exec != null) hits.Add(shown); else OL(c, shown, isD ? ShBlue : ShFg); };
             /* hunters11 shell L-4: -type takes f, d or l; the start point is printed first, and -maxdepth 0 is just it */
             if (type != "" && type != "f" && type != "d" && type != "l") { Err(c, "find: -type " + type + ": this find knows f (file), d (folder) and l (link)"); return 1; }
-            if (type != "f" && type != "l" && rx.IsMatch(Path.GetFileName(real.TrimEnd('\\')) ?? "") && size == null && keep(real, true)) found(baseV == "" ? "/" : baseV, true);
-            if (maxDepth > 0)
-                while (stack.Count > 0 && n < 5000 && !c.Job.Cancel)
-                {
-                    var d = stack.Pop(); string[] fs, ds;
-                    try { fs = Directory.GetFiles(d.Key); ds = Directory.GetDirectories(d.Key); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; denied++; continue; }
-                    foreach (var x in ds.Concat(fs))
+            try
+            {
+                if (type != "f" && type != "l" && rx.IsMatch(Path.GetFileName(real.TrimEnd('\\')) ?? "") && size == null && keep(real, true)) found(baseV == "" ? "/" : baseV, true);
+                if (maxDepth > 0)
+                    while (stack.Count > 0 && n < 5000 && seen < 500000 && !c.Job.Cancel)   // QA 29 Nov: and at most 500,000 names looked at - a search that finds nothing ends too
                     {
-                        bool isD = Directory.Exists(x); if ((type == "f" && isD) || (type == "d" && !isD) || (type == "l" && !LinkAt(x))) continue;
-                        if (rx.IsMatch(Path.GetFileName(x)) && keep(x, isD)) found(baseV + x.Substring(real.TrimEnd('\\').Length).Replace('\\', '/'), isD);
+                        var d = stack.Pop(); string[] fs, ds;
+                        try { fs = Directory.GetFiles(d.Key); ds = Directory.GetDirectories(d.Key); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; denied++; continue; }
+                        seen += fs.Length + ds.Length;
+                        foreach (var x in ds.Concat(fs))
+                        {
+                            bool isD = Directory.Exists(x); if ((type == "f" && isD) || (type == "d" && !isD) || (type == "l" && !LinkAt(x))) continue;
+                            if (rx.IsMatch(Path.GetFileName(x)) && keep(x, isD)) found(baseV + x.Substring(real.TrimEnd('\\').Length).Replace('\\', '/'), isD);
+                        }
+                        if (d.Value + 1 < maxDepth) foreach (var x in ds.Reverse()) if (!IsLink(x)) stack.Push(new KeyValuePair<string, int>(x, d.Value + 1));   // #88: never round a junction
                     }
-                    if (d.Value + 1 < maxDepth) foreach (var x in ds.Reverse()) if (!IsLink(x)) stack.Push(new KeyValuePair<string, int>(x, d.Value + 1));   // #88: never round a junction
-                }
+            }
+            catch (RegexMatchTimeoutException) { Err(c, "find: the pattern took too long - stopped"); return 2; }
             if (n >= 5000) Err(c, "find: stopped at 5,000 results");
+            else if (seen >= 500000 && stack.Count > 0 && !c.Job.Cancel) { Err(c, "find: stopped after looking at 500,000 names - start lower down (find /mnt/c/Users/you ...) or add -maxdepth"); walkCapped = true; }
             if (denied > 0) Err(c, "find: " + denied + " folder" + (denied == 1 ? "" : "s") + " couldn't be read (no permission)");
             int worst = 0;
             if (exec != null && hits.Count > 0)
@@ -2351,7 +2369,7 @@ namespace AdeeboMeter
                     int rc = InSub(() => { try { return ShRunText(line, new ShCtx { Job = c.Job, Out = c.Out, Args = c.Args, Yes = c.Yes, Script = c.Script, Sub = true }); } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } });
                     if (rc != 0) worst = 1;
                 }
-            return denied > 0 ? 1 : worst;
+            return denied > 0 || walkCapped ? 1 : worst;
         }
         static string baseOf(string start) { return start.TrimEnd('/'); }
         int Stat(List<string> args, ShCtx c)
@@ -2370,15 +2388,16 @@ namespace AdeeboMeter
         // test / [ : ! ( ) -a -o, -z -n -f -d -e -s -r -w, = != < > (strings), -eq -ne -lt -le -gt -ge (numbers) - #52
         bool Test(List<string> a)
         {
-            int i = 0;
+            int i = 0, depth = 0;   // QA 29 Nov: ( and ! nest at most 200 deep - a StackOverflowException can't be caught, it ends the app
             Func<bool> orE = null, andE = null, notE = null, prim = null;
+            Action deeper = () => { if (++depth > 200) throw new FormatException("( or ! nested more than 200 deep"); };
             orE = () => { bool v = andE(); while (i < a.Count && a[i] == "-o") { i++; bool r = andE(); v = v || r; } return v; };
             andE = () => { bool v = notE(); while (i < a.Count && a[i] == "-a") { i++; bool r = notE(); v = v && r; } return v; };
-            notE = () => { if (i < a.Count && a[i] == "!" && i + 1 < a.Count) { i++; return !notE(); } return prim(); };
+            notE = () => { if (i < a.Count && a[i] == "!" && i + 1 < a.Count) { i++; deeper(); bool nv = !notE(); depth--; return nv; } return prim(); };
             prim = () =>
             {
                 if (i >= a.Count) throw new FormatException("an argument is missing");
-                if (a[i] == "(") { i++; bool v = orE(); if (i >= a.Count || a[i] != ")") throw new FormatException("a ( isn't closed"); i++; return v; }
+                if (a[i] == "(") { i++; deeper(); bool v = orE(); depth--; if (i >= a.Count || a[i] != ")") throw new FormatException("a ( isn't closed"); i++; return v; }
                 if (i + 2 < a.Count + 0 && i + 1 < a.Count && Regex.IsMatch(a[i + 1], "^(=|==|!=|<|>|-eq|-ne|-lt|-le|-gt|-ge|-nt|-ot)$") && i + 2 < a.Count)
                 {
                     string l = a[i], op = a[i + 1], r = a[i + 2]; i += 3;
@@ -2654,7 +2673,7 @@ namespace AdeeboMeter
             if (cmd.Count == 0 || items.Count == 0) { Err(c, "usage: parallel [-j N] [--yes] command {} ::: item item ...   (or: cat list.txt | parallel ping {} 4)"); return 2; }
             if (items.Count > 500) { Err(c, "parallel: " + items.Count + " items - 500 at most"); return 2; }
             if (!cmd.Any(z => z.Contains("{}"))) cmd.Add("{}");
-            var sem = new SemaphoreSlim(jobs); int doneN = 0, worst = 0, running = 0; var threads = new List<Thread>(); var outLock = new object();
+            var sem = new SemaphoreSlim(jobs); int doneN = 0, worst = 0, running = 0; var threads = new List<Thread>(); var outLock = new object(); bool letGo = false;
             var sw = System.Diagnostics.Stopwatch.StartNew(); var env = Env.Clone(); bool ok = c.Yes || yes; var cargs = c.Args;
             foreach (var it in items)
             {
@@ -2670,7 +2689,7 @@ namespace AdeeboMeter
                     catch (OutOfMemoryException) { GC.Collect(); lock (cap.Cap) cap.Cap.Append("ran out of memory - stopped\n"); ex = 2; }
                     catch (Exception e) { lock (cap.Cap) cap.Cap.Append("error: " + e.Message + "\n"); ex = 2; }
                     finally { Interlocked.Decrement(ref running); sem.Release(); }
-                    lock (outLock) { doneN++; worst = Math.Max(worst, ex); try { if (c.Out.Screen) OL(c, "── " + ShMasked(shown) + (ex == 0 ? "" : "   (exit " + ex + ")"), ex == 0 ? ShCyan : ShAmber); else if (ex != 0) ErrRaw(c, "parallel: " + shown + " (exit " + ex + ")\n", ShAmber); O(c, cap.Cap.ToString(), ShFg); } catch (ShTooBig) { } }   // 1.1.6 PC test: into a pipe or a file, only the jobs' own output - like GNU parallel
+                    lock (outLock) { if (letGo) return; doneN++; worst = Math.Max(worst, ex);   /* QA 29 Nov: a job still going after the 15 s give-up writes nothing into the next command */ try { if (c.Out.Screen) OL(c, "── " + ShMasked(shown) + (ex == 0 ? "" : "   (exit " + ex + ")"), ex == 0 ? ShCyan : ShAmber); else if (ex != 0) ErrRaw(c, "parallel: " + shown + " (exit " + ex + ")\n", ShAmber); O(c, cap.Cap.ToString(), ShFg); } catch (ShTooBig) { } }   // 1.1.6 PC test: into a pipe or a file, only the jobs' own output - like GNU parallel
                 }) { IsBackground = true, Name = "parallel" };
                 threads.Add(th); th.Start();
                 if (c.Out.Screen && !c.Job.Bg) Ui(delegate { term.Live(new List<List<TermView.Seg>> { new List<TermView.Seg> { new TermView.Seg("parallel  ", ShCyan), new TermView.Seg(doneN + " / " + items.Count + " done · " + running + " running · " + sw.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s", ShDim) } }); });
@@ -2679,7 +2698,7 @@ namespace AdeeboMeter
             {
                 Thread.Sleep(200);
                 if (c.Out.Screen && !c.Job.Bg) Ui(delegate { term.Live(new List<List<TermView.Seg>> { new List<TermView.Seg> { new TermView.Seg("parallel  ", ShCyan), new TermView.Seg(doneN + " / " + items.Count + " done · " + running + " running · " + sw.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s · Ctrl+C stops", ShDim) } }); });
-                if (c.Job.Cancel && (DateTime.UtcNow - c.Job.CancelAt).TotalSeconds > 15) break;
+                if (c.Job.Cancel && (DateTime.UtcNow - c.Job.CancelAt).TotalSeconds > 15) { lock (outLock) letGo = true; break; }
             }
             if (c.Out.Screen && !c.Job.Bg) Ui(delegate { term.EndLive(); });
             ErrRaw(c, "parallel: " + doneN + " of " + items.Count + " done in " + sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s" + (worst > 0 ? " · some failed" : "") + "\n", worst > 0 ? ShAmber : ShGreen);
@@ -2711,7 +2730,12 @@ namespace AdeeboMeter
                 OL(c, head, ShCyan); log.AppendLine(head);
                 var t0 = DateTime.UtcNow; cap.LastTee = t0.Ticks; string tid = t.Id;
                 if (c.Job == shFg) { shNow = "alltools [" + n + "/" + total + "] " + tid + " " + string.Join(" ", words); shNowAt = t0; }   // the passing status line names the tool while it is quiet
-                { int r = RunTool(t, words, new ShCtx { Job = c.Job, Out = cap, Yes = yes, Script = true }); ran++; if (r == 2) failed++;
+                // QA 29 Nov: each tool writes into its own buffer, held to the usual 16 MB, and is added to the transcript while it fits - a
+                // full transcript never stops the run or loses the file
+                { var tcap = new ShOut { Cap = new StringBuilder(), Job = c.Job, Tee = cap.Tee }; tcap.ErrCap = tcap.Cap; int r;
+                  try { r = RunTool(t, words, new ShCtx { Job = c.Job, Out = tcap, Yes = yes, Script = true }); } catch (ShTooBig e) { r = 2; Err(c, tid + ": " + e.Message); tcap.Cap.AppendLine(tid + ": " + e.Message); }
+                  if (log.Length + tcap.Cap.Length < ShMaxCap) log.Append(tcap.Cap); else log.AppendLine("   (its output is left out of this transcript - the transcript is full)");
+                  ran++; if (r == 2) failed++;
                   string done = (r == 0 ? "   ok" : r == 1 ? "   ok (found problems)" : "   FAILED") + "  ·  " + (DateTime.UtcNow - t0).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s  ·  " + n + " of " + total + " done, " + (int)(DateTime.UtcNow - all0).TotalMinutes + " min so far";
                   OL(c, done, r == 2 ? ShRed : ShDim); log.AppendLine(done); }
             }
@@ -2812,6 +2836,7 @@ namespace AdeeboMeter
             if (sh.Crlf) body = body.Replace("\n", "\r\n");
             var pre = sh.Bom ? sh.Enc.GetPreamble() : new byte[0]; var data = sh.Enc.GetBytes(body);
             string tmp = path + ".adeeboshell-save";
+            if (!InData(tmp)) throw new UnauthorizedAccessException(Path.GetFileName(tmp) + " (the save's own temporary file) is a link or a name that isn't allowed - nothing was written");   // QA 29 Nov: a link planted under the temp name can't carry the save out of /data
             using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { fs.Write(pre, 0, pre.Length); fs.Write(data, 0, data.Length); fs.Flush(true); }
             try { if (File.Exists(path)) File.Replace(tmp, path, null, true); else File.Move(tmp, path); }
             catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); }   // a drive that can't swap files (FAT, some shares): copied over, the original was only touched once the copy was whole
@@ -2857,7 +2882,7 @@ namespace AdeeboMeter
             else
             {
                 /* hunters11 shell L-5: several files page one after the other, each under its name */
-                var sb = new StringBuilder(); foreach (var f in files) { string t1 = ReadAll(f, c); if (t1 == null) continue; sb.Append("==> " + f + " <==\n").Append(t1); if (!t1.EndsWith("\n", StringComparison.Ordinal)) sb.Append('\n'); sb.Append('\n'); }
+                var sb = new StringBuilder(); foreach (var f in files) { string t1 = ReadAll(f, c); if (t1 == null) continue; if (sb.Length + t1.Length > ShMaxCap) { sb.Append("==> " + f + " and the files after it are left out - over 16 MB together (less them one at a time)\n"); break; }   /* QA 29 Nov */ sb.Append("==> " + f + " <==\n").Append(t1); if (!t1.EndsWith("\n", StringComparison.Ordinal)) sb.Append('\n'); sb.Append('\n'); }
                 text = sb.ToString(); name = files.Count + " files"; if (text == "") return 1;
             }
             var done = new ManualResetEvent(false); string title0 = null;
@@ -2926,7 +2951,9 @@ namespace AdeeboMeter
                 string d = Path.Combine(Program.DataDir, "scripts"); Directory.CreateDirectory(d);
                 string f1 = Path.Combine(d, "five-at-a-time.sh"), f2 = Path.Combine(d, "every-tool.sh"), f3 = Path.Combine(d, "health-check.sh");
                 // review D1-B4: a script you deleted stays deleted - each one is written once, and .written remembers it
-                string mark = Path.Combine(d, ".written"); var done = new HashSet<string>(File.Exists(mark) ? File.ReadAllLines(mark) : new string[0], StringComparer.OrdinalIgnoreCase);
+                string mark = Path.Combine(d, ".written");
+                if (!new[] { f1, f2, f3, mark }.Concat(ShReadyScripts.Select(r => Path.Combine(d, r[0]))).All(InData)) return;   // QA 29 Nov: never through a link planted in /data/scripts
+                var done = new HashSet<string>(File.Exists(mark) ? File.ReadAllLines(mark) : new string[0], StringComparer.OrdinalIgnoreCase);
                 string five = "# five-at-a-time.sh - ping five places together and merge the answers into one file\n# run it:  ./five-at-a-time.sh      edit it:  nano five-at-a-time.sh\n\nHOSTS=\"1.1.1.1 8.8.8.8 9.9.9.9 208.67.222.222 $GATEWAY\"\necho \"pinging: $HOSTS\"\nparallel -j 5 ping {} 10 ::: $HOSTS > merged.txt\necho \"merged into $PWD/merged.txt\"\ngrep -iE \"loss|average\" merged.txt\n";
                 // #92: an earlier version is replaced only when it's exactly as we wrote it - never one you changed
                 try { if (File.Exists(f1)) { string have = File.ReadAllText(f1), v2 = five.Replace("grep -iE \"loss|average\"", "grep -i \"loss|average\""), v1 = five.Replace("grep -iE \"loss|average\"", "grep -i \"loss\\|average\""); if (have == v1 || have == v2) File.WriteAllText(f1, five); } } catch (IOException) { }
@@ -2964,7 +2991,10 @@ namespace AdeeboMeter
         {
             string inp = term.Input; int caret = term.Caret; string before = inp.Substring(0, caret);
             // hunters11 L-23: a word also starts after ( and $( and `, and a command is completed after time, !, ( and $( too
-            int ws = before.LastIndexOfAny(new[] { ' ', '|', ';', '(', '`', '&' }) + 1; string word = before.Substring(ws);
+            // QA 29 Nov: inside a quote that isn't closed yet the word starts after the quote (spaces and all), and a single hit closes it
+            char qc = '\0'; int qAt = 0;
+            for (int k = 0; k < before.Length; k++) { char ch = before[k]; if (ch == '\\' && qc != '\'') { k++; continue; } if (qc == '\0') { if (ch == '"' || ch == '\'') { qc = ch; qAt = k + 1; } } else if (ch == qc) qc = '\0'; }
+            int ws = qc != '\0' ? qAt : before.LastIndexOfAny(new[] { ' ', '|', ';', '(', '`', '&' }) + 1; string word = before.Substring(ws);
             string head = before.Substring(0, ws).TrimEnd(); string prevCmd = Regex.Match(head, @"(?:^|[|;&(`]\s*)(\S+)[^|;&(`]*$").Groups[1].Value.ToLowerInvariant();
             bool firstWord = head == "" || Regex.IsMatch(head, @"([|;&(`]|(^|[|;&(`\s])(time|!|then|do|else))$");
             var pool = new List<string>(); bool pathMode = false;
@@ -2976,7 +3006,7 @@ namespace AdeeboMeter
             var hits = pool.Where(z => z.StartsWith(word, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(z => z, StringComparer.OrdinalIgnoreCase).ToList();
             if (hits.Count == 0) return;
             string common = hits[0]; foreach (var h in hits) { int k = 0; while (k < common.Length && k < h.Length && char.ToLowerInvariant(common[k]) == char.ToLowerInvariant(h[k])) k++; common = common.Substring(0, k); }
-            if (hits.Count == 1) { string add = hits[0] + (pathMode && hits[0].EndsWith("/", StringComparison.Ordinal) ? "" : " "); term.Input = inp.Substring(0, ws) + add + inp.Substring(caret); term.Caret = ws + add.Length; shTabTwice = false; term.Invalidate(); return; }
+            if (hits.Count == 1) { string add = hits[0] + (pathMode && hits[0].EndsWith("/", StringComparison.Ordinal) ? "" : (qc != '\0' ? qc.ToString() : "") + " "); term.Input = inp.Substring(0, ws) + add + inp.Substring(caret); term.Caret = ws + add.Length; shTabTwice = false; term.Invalidate(); return; }
             if (common.Length > word.Length) { term.Input = inp.Substring(0, ws) + common + inp.Substring(caret); term.Caret = ws + common.Length; term.Invalidate(); return; }
             if (!shTabTwice) { shTabTwice = true; return; }
             // twice: show them, like bash
