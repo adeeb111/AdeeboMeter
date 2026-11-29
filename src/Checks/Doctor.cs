@@ -18,7 +18,7 @@ namespace AdeeboMeter
     // hides is simply not in the snapshot. Everything stays on this PC, and only while History is on.
     static class Doctor
     {
-        public sealed class Item { public DateTime T; public string Kind = "", What = ""; public UpdateBreak.Finding F; public bool DayOnly; }   // DayOnly: a daily-snapshot difference - the day is known, the time isn't (QA AM-CG-117-010)
+        public sealed class Item { public DateTime T; public string Kind = "", What = ""; public UpdateBreak.Finding F; public bool DayOnly; public DateTime Since; }   // DayOnly: a daily-snapshot difference - the day is known, the time isn't (QA AM-CG-117-010); Since: the snapshot before it (the change landed after that one)
         public sealed class Result
         {
             public List<UpdateBreak.DayStat> Days = new List<UpdateBreak.DayStat>();
@@ -104,8 +104,11 @@ namespace AdeeboMeter
             var out1 = new List<string>(); if (a == null || b == null) return out1;
             Func<string, string> key = s => { int i = s.LastIndexOf(" | ", StringComparison.Ordinal); return i > 0 ? s.Substring(0, i) : s; };
             Func<string, string> val = s => { int i = s.LastIndexOf(" | ", StringComparison.Ordinal); return i > 0 ? s.Substring(i + 3) : ""; };
+            // QA data ML-4: an adapter's negotiated link speed (Wi-Fi steps 866 -> 433 Mb/s with the signal) isn't a setting
+            // anyone changed - adapters are compared without it
+            Func<string, string> cmp = s => s.StartsWith("Adapter | ", StringComparison.Ordinal) ? Regex.Replace(val(s), @" \d+ Mb/s$", "") : val(s);
             var ka = a.GroupBy(key).ToDictionary(g => g.Key, g => g.First()); var kb = b.GroupBy(key).ToDictionary(g => g.Key, g => g.First());
-            foreach (var kv in kb) { string old; if (!ka.TryGetValue(kv.Key, out old)) out1.Add("+ " + kv.Value); else if (val(old) != val(kv.Value)) out1.Add("~ " + kv.Key + " | " + val(old) + " -> " + val(kv.Value)); }
+            foreach (var kv in kb) { string old; if (!ka.TryGetValue(kv.Key, out old)) out1.Add("+ " + kv.Value); else if (cmp(old) != cmp(kv.Value)) out1.Add("~ " + kv.Key + " | " + val(old) + " -> " + val(kv.Value)); }
             foreach (var kv in ka) if (!kb.ContainsKey(kv.Key)) out1.Add("- " + kv.Value);
             return out1.OrderBy(z => z.Substring(2), StringComparer.OrdinalIgnoreCase).ToList();
         }
@@ -118,6 +121,14 @@ namespace AdeeboMeter
                  : sec + " changed: " + what + " - " + v;
         }
 
+        // of two readings of one change: the one with a step at it, else the stronger one, else the later day (as before)
+        internal static UpdateBreak.Finding Likelier(UpdateBreak.Finding early, UpdateBreak.Finding late)
+        {
+            if (early == null) return late; if (late == null) return early;
+            if (early.Step != late.Step) return early.Step ? early : late;
+            Func<UpdateBreak.Finding, int> lv = f => f.Lv == 1 || f.Lv == 2 ? f.Lv : f.Lv == 0 ? 0 : -1;
+            return lv(early) > lv(late) ? early : late;
+        }
         // ---------- everything put together, off the window thread
         public static Result Analyse(int days)
         {
@@ -138,13 +149,19 @@ namespace AdeeboMeter
                 foreach (var grp in diff.GroupBy(z => (z.Length > 2 ? z.Substring(2) : z).Split(new[] { " | " }, StringSplitOptions.None)[0]))
                 {
                     var list = grp.ToList(); string sec = grp.Key;
-                    r.Changes.Add(new Item { T = sd[i], DayOnly = true, Kind = "settings", What = list.Count == 1 ? Plain(list[0]) : sec + ": " + list.Count + " changes (" + Plain(list[0]) + "...)" });
+                    r.Changes.Add(new Item { T = sd[i], Since = sd[i - 1], DayOnly = true, Kind = "settings", What = list.Count == 1 ? Plain(list[0]) : sec + ": " + list.Count + " changes (" + Plain(list[0]) + "...)" });
                 }
             }
             r.Changes = r.Changes.OrderByDescending(c => c.T).ToList();
             // the suspect: a change after which things got worse, starting the day after (UpdateBreak's before/after rule). Restarts
             // are context, not suspects.
-            foreach (var c in r.Changes.Where(z => z.Kind != "restart")) c.F = UpdateBreak.Compare(new UpdateBreak.Change { T = c.T, What = c.What, Kind = c.Kind }, UpdateBreak.Day);
+            // QA data ML-5: a snapshot difference may have landed on the earlier snapshot's day (after it was taken) - both days are
+            // tried, and the one where things changed is kept
+            foreach (var c in r.Changes.Where(z => z.Kind != "restart"))
+            {
+                c.F = UpdateBreak.Compare(new UpdateBreak.Change { T = c.T, What = c.What, Kind = c.Kind }, UpdateBreak.Day);
+                if (c.Since != DateTime.MinValue) c.F = Likelier(UpdateBreak.Compare(new UpdateBreak.Change { T = c.Since, What = c.What, Kind = c.Kind }, UpdateBreak.Day), c.F);
+            }
             r.Suspect = r.Changes.Where(c => c.F != null && c.F.Lv >= 1 && c.F.Step).OrderByDescending(c => c.F.Lv).ThenByDescending(c => c.F.Stayed).ThenByDescending(c => c.T).FirstOrDefault();
             int dataDays = r.Days.Count(d => !double.IsNaN(d.Ping)); r.DataDays = dataDays;
             const string fewDays = "Not enough history yet: {0} of the 4 days it needs. The Doctor compares a few days before and after a change.";

@@ -286,8 +286,12 @@ namespace AdeeboMeter
                 case "sports":
                     {
                         var main = Corner.MatchGame(); List<Sports.Game> gs; lock (Sports.k) gs = Sports.Games.Where(Sports.Mine).ToList();
+                        // widget ML-4 (QA data ML-11): a league that couldn't be read is said on the card, as the markets card says why
+                        // its prices are old - one tile less for games, so the card keeps its size
+                        bool part = Sports.FromEspn && Sports.EspnMissing != "" && gs.Count > 0;
                         if (main != null) tiles.Add(GameTile(main, true));
-                        foreach (var g in gs.Where(z => main == null || Corner.PinKey(z) != Corner.PinKey(main)).OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.State == "done" ? -z.StartUtc.Ticks : z.StartUtc == DateTime.MinValue ? long.MaxValue : z.StartUtc.Ticks).Take(main == null ? 4 : 3)) tiles.Add(GameTile(g, false));
+                        foreach (var g in gs.Where(z => main == null || Corner.PinKey(z) != Corner.PinKey(main)).OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.State == "done" ? -z.StartUtc.Ticks : z.StartUtc == DateTime.MinValue ? long.MaxValue : z.StartUtc.Ticks).Take((main == null ? 4 : 3) - (part ? 1 : 0))) tiles.Add(GameTile(g, false));
+                        if (part && tiles.Count > 0) tiles.Add(new Tile { Label = L.T("A scores feed couldn't be read - the Sports page says which"), Lv = 1 });
                         if (tiles.Count == 0) tiles.Add(!Cfg.Sports ? new Tile { Label = L.T("Sports is off"), Sub = L.T("Sports is off - turn it on from the Sports page") } : new Tile { Label = Sports.Teams().Count == 0 ? L.T("No teams followed yet") : NoGames(), Sub = Sports.Teams().Count == 0 ? L.T("Add your teams on the Sports page") : NoGamesWhy() });   // lifecycle L-6; hunters12 data ML5: not fetched yet, or the feed failed, says so
                         return L.T("My teams");
                     }
@@ -365,6 +369,7 @@ namespace AdeeboMeter
         static string NoGamesWhy()
         {
             lock (Sports.k) foreach (var kv in Sports.Note) if (!kv.Key.StartsWith("news-", StringComparison.Ordinal) && kv.Value != "" && kv.Value != "nokey") return L.T("A scores feed couldn't be read - the Sports page says which");
+            if (Sports.FromEspn && Sports.EspnMissing != "") return L.T("A scores feed couldn't be read - the Sports page says which");   // QA data ML-11 / widget ML-4: one league missing isn't "no games"
             return "";
         }
         static Tile MarketTile(string sym, bool graph)

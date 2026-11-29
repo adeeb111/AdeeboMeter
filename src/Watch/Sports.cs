@@ -236,7 +236,7 @@ namespace AdeeboMeter
         // 1.1.7 (D7): which leagues follows your market (MyMarket.LeaguesOn) - its own first, then the classic six, plus any you turned on
         internal static List<Game> EspnFootball()
         {
-            var r = new List<Game>(); string dir = Path.Combine(Program.WriteDir, "espn"); Directory.CreateDirectory(dir); int ok = 0; var missing = new List<string>();
+            var r = new List<Game>(); string dir = Path.Combine(Program.WriteDir, "espn"); Directory.CreateDirectory(dir); int ok = 0; var missing = new List<string>(); bool keptAny = false;
             foreach (var lg in MyMarket.LeaguesOn())
             {
                 string f = Path.Combine(dir, lg[0] + ".json"), json = null;
@@ -257,11 +257,21 @@ namespace AdeeboMeter
                     }
                     r.AddRange(got); ok++;
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("espn " + lg[0] + ": " + e.Message); missing.Add(lg[1]); }
+                catch (Exception e)
+                {
+                    if (e is OutOfMemoryException) throw; Program.Log("espn " + lg[0] + ": " + e.Message); missing.Add(lg[1]);
+                    // QA data ML-11: a league that failed this time keeps what was on screen for it (today's games), not nothing
+                    List<Game> was; lock (k) was = Games.ToList(); var kept = Kept(was, lg[1], DateTime.Now); r.AddRange(kept); keptAny |= kept.Count > 0;
+                }
             }
             if (ok == 0) throw new InvalidDataException("ESPN's scoreboards couldn't be read");
-            EspnMissing = missing.Count > 0 ? "Not read this time: " + string.Join(", ", missing) + "." : "";   // R2-045: say which leagues are missing
+            EspnMissing = missing.Count > 0 ? "Not read this time: " + string.Join(", ", missing) + "." + (keptAny ? " What was already on screen for " + (missing.Count == 1 ? "it" : "them") + " is kept, from earlier." : "") : "";   // R2-045: say which leagues are missing
             FromEspn = true; return r;
+        }
+        // a league's games from the last good read, kept when it can't be read now: today's (your time), and any still live
+        internal static List<Game> Kept(List<Game> was, string league, DateTime nowLocal)
+        {
+            return was.Where(z => z.Sport == "football" && z.League == league && (z.State == "live" || (z.StartUtc != DateTime.MinValue && z.StartUtc.ToLocalTime().Date == nowLocal.Date))).ToList();
         }
         internal static List<Game> EspnFrom(string json, string league)
         {

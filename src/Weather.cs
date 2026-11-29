@@ -298,7 +298,7 @@ namespace AdeeboMeter
         }
         static bool Wet(int code) { return code >= 51 && code != 45 && code != 48; }
         // hunters12 data L6: rounded first, so -0.4 °C reads "0°C", never "-0°C"
-        static string Deg(double v) { double r = Math.Round(v); if (r == 0) r = 0; return r.ToString("0", CultureInfo.CurrentCulture); }
+        static string Deg(double v) { double r = Math.Round(v, MidpointRounding.AwayFromZero); if (r == 0) r = 0;   /* QA data L-9: 2.5 shows 3, not 2 (round-half-even) */ return r.ToString("0", CultureInfo.CurrentCulture); }
         public static string Temp(double c) { if (double.IsNaN(c)) return "-"; return Cfg.WeatherF ? Deg(c * 9 / 5 + 32) + "°F" : Deg(c) + "°C"; }
         public static string TempShort(double c) { if (double.IsNaN(c)) return "-"; return Deg(Cfg.WeatherF ? c * 9 / 5 + 32 : c) + "°"; }
         static string At(DateTime utc) { return utc.ToLocalTime().ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture).ToLowerInvariant(); }

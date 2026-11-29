@@ -309,13 +309,14 @@ namespace AdeeboMeter
             try { return TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById(x.Zone)); }
             catch (Exception e) { if (!(e is TimeZoneNotFoundException || e is InvalidTimeZoneException)) throw; return DateTime.MinValue; }
         }
-        // "open", "lunch", "closed" (weekends and, for New York and Toronto, their holidays and half days)
+        // "open", "lunch", "closed" (weekends, holidays and half days where they're known)
         public static string State(Exchange x, DateTime utc)
         {
             var t = LocalTo(x, utc); if (t == DateTime.MinValue) return "unknown";
             if (Weekend(x, t) || HolidayAt(x, t.Date)) return "closed";
             var close = x.Close;
             if (x.Name == "New York" || x.Name == "Toronto") close = Markets.Close(t.Date, x.Name == "New York" ? "us" : "ca");
+            else { var ec = MyMarket.EarlyClose(x.Name, t.Date); if (ec.HasValue) close = ec.Value; }   // QA data L-16
             var tod = t.TimeOfDay;
             if (tod < x.Open || tod >= close) return "closed";
             if (x.LunchTo > x.LunchFrom && tod >= x.LunchFrom && tod < x.LunchTo) return "lunch";
@@ -331,7 +332,7 @@ namespace AdeeboMeter
                 var d = t.Date.AddDays(add);
                 if (Weekend(x, d) || HolidayAt(x, d)) continue;
                 bool na = x.Name == "New York" || x.Name == "Toronto"; string venue = x.Name == "New York" ? "us" : "ca";
-                var close = na ? Markets.Close(d, venue) : x.Close;
+                var close = na ? Markets.Close(d, venue) : MyMarket.EarlyClose(x.Name, d) ?? x.Close;
                 if (add == 0 && t.TimeOfDay >= close) continue;
                 var o = TimeZoneInfo.ConvertTimeToUtc(d + x.Open, tz).ToLocalTime(); var c = TimeZoneInfo.ConvertTimeToUtc(d + close, tz).ToLocalTime();
                 return Tuple.Create(o, c);

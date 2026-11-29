@@ -533,7 +533,7 @@ namespace AdeeboMeter
             for (int i = 1; i < res.Count; i++) { int ds = (int)(res[i][0] - res[i - 1][0]); long drl = (long)(res[i][5] - res[i - 1][5]); if (drl < 0) drl += 4294967296L; int dr = (int)Math.Min(drl, int.MaxValue); if (dr > ds || dr < 1) jumped = true; if (ds > 1) { int miss = ds - 1, reflected = Math.Max(0, dr - 1); lostBack += Math.Min(miss, reflected); lostOut += miss - Math.Min(miss, reflected); } }
             if (stateless || jumped)
             {
-                rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · " + (sent - got) + " lost · which way unknown", stateless ? "This reflector is stateless (it echoes our own numbers), so a lost packet can't be told apart: out or back." : "The reflector's counter jumped (a restart, or shared with other tests), so the direction can't be worked out.", "m"));
+                rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · " + (sent - got) + " lost · which way unknown", stateless ? "The reflector's numbers match ours exactly. Either it echoes our own numbers (stateless), and a lost packet can't be told apart, or it counts for itself, and then every lost packet was lost on the way back. One test can't tell which." /* QA data ML-1: a counting reflector on a fresh session looks the same */ :"The reflector's counter jumped (a restart, or shared with other tests), so the direction can't be worked out.", "m"));
                 lostOut = lostBack = -1;
             }
             var rtt = res.Select(x => x[4]).OrderBy(x => x).ToList();

@@ -6009,3 +6009,7 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	s
 sizes and versions in order; lines around a match	tamaños y versiones en orden; las líneas alrededor de una coincidencia
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	comparar archivos, unir columnas, tablas, JSON; tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	llaves, [[ ]] con patrones y =~, here-documents, alias
+I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	Uso una VPN y la pérdida empieza dentro de ella - repetiré la prueba sin la VPN.
+Closes {0}	Cierra a las {0}
+{0} stronger	{0} más fuerte
+{0} weaker	{0} más débil

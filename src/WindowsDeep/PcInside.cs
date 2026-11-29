@@ -272,6 +272,9 @@ namespace AdeeboMeter
                     rows.Add(R(!there ? 1 : twice ? 1 : 0, "  " + p, !there ? "folder doesn't exist" : twice ? "already listed above" : ex != p ? ex : "ok", "", "w"));
                 }
             }
+            // QA data L-6: programs search the two together - the combined length is what the limit is about
+            string mp, up; int both = (mach.TryGetValue("Path", out mp) ? mp.Length : 0) + (user.TryGetValue("Path", out up) ? up.Length : 0) + 1;
+            if (both > 2047 && !(mp != null && mp.Length > 2047) && !(up != null && up.Length > 2047)) rows.Insert(0, R(1, "PATH together", N(both) + " characters, system and yours combined", "Over 2,047 characters: some older installers and tools cut PATH there.", "w"));
             rows.Insert(0, R(dead + dup > 0 ? 1 : 0, "PATH", dead + dup == 0 ? "every folder exists, none twice" : (dead > 0 ? dead + " missing folder" + (dead == 1 ? "" : "s") : "") + (dead > 0 && dup > 0 ? " · " : "") + (dup > 0 ? dup + " listed twice" : ""),
                 dead + dup > 0 ? "Harmless mostly - leftovers of removed programs - but each one is searched every time a program looks for a file. Edit it in Settings → System → About → Advanced system settings → Environment Variables." : "", "w"));
             // the rest: yours, then the system's; values that look like secrets are hidden
@@ -279,7 +282,8 @@ namespace AdeeboMeter
                 foreach (var kv in t.Item2.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Where(x => !x.Key.Equals("Path", StringComparison.OrdinalIgnoreCase)))
                     rows.Add(R(3, t.Item1 + ": " + kv.Key, LooksSecret(kv.Key) ? "hidden here - the name looks like a secret" : Draw.Trunc(kv.Value, 120), "", "w"));
             // set since AdeeboMeter started: programs started before a change keep the old value until they restart
-            var changed = user.Concat(mach).Where(kv => !kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase) && proc.ContainsKey(kv.Key) && Environment.ExpandEnvironmentVariables(kv.Value) != proc[kv.Key]).Select(kv => kv.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            // QA data L-7: a name in both scopes holds your value (yours wins), so it's compared with yours only
+            var changed = user.Concat(mach.Where(kv => !user.ContainsKey(kv.Key))).Where(kv => !kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase) && proc.ContainsKey(kv.Key) && Environment.ExpandEnvironmentVariables(kv.Value) != proc[kv.Key]).Select(kv => kv.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var added = user.Keys.Concat(mach.Keys).Where(k => !proc.ContainsKey(k)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (changed.Count + added.Count > 0) rows.Insert(1, R(1, "Changed since AdeeboMeter started", string.Join(", ", changed.Concat(added).Take(8)), "Programs that were already open still see the old value - restart them (or sign out and in) to pick up the change.", "w"));
             return rows;
@@ -293,7 +297,9 @@ namespace AdeeboMeter
             bool calc = int.TryParse((genIn ?? "").Trim().TrimEnd('.', '0').Trim('.'), out g) | int.TryParse((lanesIn ?? "").Trim().TrimStart('x', 'X'), out l);
             if (calc)
             {
-                if (g < 1 || g > 6) g = 3; if (l != 1 && l != 2 && l != 4 && l != 8 && l != 16) l = 4;
+                // QA data L-5: an input out of range is replaced - and the row says so, never a confident answer to another question
+                int gIn = g, lIn = l; if (g < 1 || g > 6) g = 3; if (l != 1 && l != 2 && l != 4 && l != 8 && l != 16) l = 4;
+                if (gIn != g || lIn != l) rows.Add(R(1, "Calculator", (gIn != g ? "PCIe generations go 1 to 6 - " + (genIn ?? "").Trim() + " isn't one, so 3.0 is shown" : "") + (gIn != g && lIn != l ? " · " : "") + (lIn != l ? "lanes come as x1, x2, x4, x8 or x16 - " + (lanesIn ?? "").Trim() + " isn't one, so x4 is shown" : ""), "", "i"));
                 double gb = LaneGBs(g) * l;
                 rows.Add(R(3, "PCIe " + g + ".0 x" + l, F(gb, "0.##") + " GB/s each way (" + F(gb * 8, "0.#") + " Gb/s)", "Real transfers land 5-15 % lower (packet overhead). Each generation doubles a lane; x16 is 16 lanes.", "i"));
                 foreach (var x in new[] { Tuple.Create("SATA SSD", 0.55), Tuple.Create("PCIe 3.0 NVMe SSD", 3.5), Tuple.Create("PCIe 4.0 NVMe SSD", 7.0), Tuple.Create("PCIe 5.0 NVMe SSD", 12.0), Tuple.Create("10 Gb/s network card", 1.25), Tuple.Create("25 Gb/s network card", 3.1) })
@@ -328,15 +334,17 @@ namespace AdeeboMeter
             try
             {
                 double bytes; using (var pc = new PerformanceCounter("PhysicalDisk", "Disk Write Bytes/sec", "_Total", true)) bytes = pc.RawValue;   // the raw value is every byte written since boot
-                days = Math.Max(0.25, (DateTime.Now - Booted()).TotalDays);
-                if (bytes > 0) gbDay = bytes / 1e9 / days;
+                // QA data L-4: the real time since the restart, for the label and the rate alike - only the first hour is held back
+                // (a few minutes of start-up writes isn't a daily pace)
+                days = (DateTime.Now - Booted()).TotalDays;
+                if (bytes > 0 && days >= 1 / 24.0) gbDay = bytes / 1e9 / days;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 ? 1 : 3, "Written lately", F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + F(days, "0.#") + " days ago)", gbDay > 100 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
-            if (wear != null && wear[0] > 0)
+            if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 ? 1 : 3, "Written lately", F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + (days < 1 ? F(days * 24, "0") + " hours ago)" : F(days, "0.#") + " days ago)"), gbDay > 100 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
+            if (wear != null && (wear[0] > 0 || (wear.Length > 4 && wear[4] > 0)))   // QA data L-3: a new drive's 0% is a reading, not "unreadable"
             {
                 double used = wear[0], poh = wear[1]; rows.Add(R(used > 80 ? 2 : used > 50 ? 1 : 0, "Life used", F(used, "0") + "% of its rated writes, by the drive's own count", "", "w"));
-                if (poh > 0 && used < 100) { double hoursLeft = poh * (100 - used) / used; rows.Add(R(3, "At this pace", "about " + F(hoursLeft / 24 / 365, "0.#") + " more years of power-on time (" + N((long)poh) + " hours so far)", "An estimate: it assumes you keep writing the way you have so far. Most drives are replaced for other reasons first.", "i")); }
+                if (poh > 0 && used > 0 && used < 100) { double hoursLeft = poh * (100 - used) / used; rows.Add(R(3, "At this pace", "about " + F(hoursLeft / 24 / 365, "0.#") + " more years of power-on time (" + N((long)poh) + " hours so far)", "An estimate: it assumes you keep writing the way you have so far. Most drives are replaced for other reasons first.", "i")); }
             }
             else rows.Add(R(3, "Life used", "the drive's own wear counter isn't readable here (Windows shows it only to admins, or the drive doesn't report it)", "", "u"));
             if (haveTbw && !double.IsNaN(gbDay) && gbDay > 0)
