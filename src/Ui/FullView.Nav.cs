@@ -26,6 +26,22 @@ namespace AdeeboMeter
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
+        // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
+        static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
+            { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
+            { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
+            { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" },
+            { "sportsCanvas", "sports" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
+            { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "deeperCanvas", "dest" }, { "healthCanvas", "health" },
+            { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
+            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" } };
+        static string PanelName(string n)
+        {
+            if (n == "sideNav") return L.T("Sections");
+            string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;
+            if (tabNames.TryGetValue(id, out t)) return L.T(t[0]);
+            return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : null;
+        }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }
         static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }

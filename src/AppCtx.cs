@@ -203,8 +203,10 @@ namespace AdeeboMeter
             miFull.ShortcutKeyDisplayString = hotkey != null && hotkey.Ok ? "Ctrl+Alt+A" : L.T("(Ctrl+Alt+A taken)");
 
             // Light / dark follows Windows and switches live
-            prefHandler = delegate
+            prefHandler = delegate(object ps, UserPreferenceChangedEventArgs pe)
             {
+                // the Windows region changed: .NET reads it again, so the dates on screen follow it without a restart (QA AM-CG-117-006)
+                if (pe.Category == UserPreferenceCategory.Locale) System.Globalization.CultureInfo.CurrentCulture.ClearCachedData();
                 // Windows may raise this on its own thread: the theme switch always happens on the UI thread
                 if (marshal.InvokeRequired) { try { marshal.BeginInvoke((Action)delegate { bool d2 = Program.WantDark(); if (d2 != Theme.Dark || Theme.ContrastChanged()) { Theme.Apply(d2); drawnKey = ""; if (full != null && !full.IsDisposed) full.ApplyTheme(); } }); } catch (InvalidOperationException) { } return; }
                 bool d = Program.WantDark();
@@ -452,12 +454,14 @@ namespace AdeeboMeter
             try { if (File.Exists(f)) { path = File.ReadAllText(f).Trim(); File.Delete(f); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (path != null && path.EndsWith(".adeebo", StringComparison.OrdinalIgnoreCase) && File.Exists(path) && full != null && !full.IsDisposed) full.OpenLocked(path);
         }
-        void OpenFull()
+        void OpenFull(float viewBase = 0)
         {
             if (quitting) return;
             if (full == null || full.IsDisposed)
             {
-                Draw.ViewBase = Native.ScaleAt(Cursor.Position, Draw.Base);   // it opens on the screen under the pointer, drawn at that screen's scale
+                // a new window opens on the screen under the pointer, drawn at that screen's scale; a rebuild keeps the old window's
+                // screen (QA 28 Nov: the pointer's screen made a window on another screen rebuild itself every second)
+                Draw.ViewBase = viewBase > 0 ? viewBase : Native.ScaleAt(Cursor.Position, Draw.Base);
                 full = new FullView(appIcon, M);
                 full.FormClosed += delegate
                 {
@@ -474,7 +478,8 @@ namespace AdeeboMeter
             {
                 // a new zoom: the window is built again at the new size, on the same page
                 if (full == null || full.IsDisposed) return;
-                var old = full; full = null; old.Close(); OpenFull();
+                var old = full; full = null; float vb = Native.ScaleOf(old.Handle, Draw.ViewBase);
+                FullView.StartDrafts = old.Drafts(); old.Close(); OpenFull(vb);   /* QA AM-CG-117-001: typed text comes along */
             }; if (full.WindowState == FormWindowState.Minimized) full.WindowState = FormWindowState.Maximized;
             full.Activate();
         }

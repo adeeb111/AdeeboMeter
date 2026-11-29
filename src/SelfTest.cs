@@ -603,6 +603,23 @@ namespace AdeeboMeter
                     }
                     Theme.Apply(false);
                 });
+            T("a rebuild (zoom, screen scale) keeps what was typed", () =>
+            {
+                // QA 28 Nov (AM-CG-117-001): Check's address, typed but not run, was gone after Ctrl + plus
+                using (var icon = Theme.MakeIcon(32))
+                {
+                    FullView.StartTab = "dest"; FullView.StartDrafts = new Dictionary<string, string> { { "destBox", "example.test" }, { "search", "dns" } };
+                    var fv = new FullView(icon, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                    try
+                    {
+                        var d = fv.Drafts(); string a, b;
+                        if (fv.CurrentTab != "dest" || !d.TryGetValue("destBox", out a) || a != "example.test" || !d.TryGetValue("search", out b) || b != "dns")
+                            throw new InvalidOperationException("after the rebuild: page " + fv.CurrentTab + ", boxes " + string.Join(", ", d.Select(kv => kv.Key + "=" + kv.Value)));
+                        if (FullView.StartDrafts != null) throw new InvalidOperationException("the carried text was left for the next window");
+                    }
+                    finally { fv.Close(); fv.Dispose(); Application.DoEvents(); }
+                }
+            });
             T("no leaks: open + close the view 30 times", () =>
             {
                 IntPtr me = Native.GetCurrentProcess();
@@ -637,22 +654,25 @@ namespace AdeeboMeter
                         int gdi2 = Native.GetGuiResources(me, 0), usr2 = Native.GetGuiResources(me, 1);
                         sb.AppendLine("      and 30 more: " + res() + "  (a leak keeps growing; a one-time cache doesn't)");
                         if (gdi2 - gdi1 <= 10 && usr2 - usr1 <= 10) return;
-                        // Find the culprit: 4 opens per variant, each visiting one page (or just the hover card).
-                        var variants = new[] { "open+close only", "no icon", "in taskbar", "link", "procs", "changes", "hover card" };
+                        // Find the culprit: 6 opens per variant, each visiting one page of the walk (or just the hover card, or the
+                        // guides). QA 28 Nov (AM-CG-117-007): a tester's walk grew ~13 GDI per open and only 3 pages were looked at -
+                        // every page of the walk is now, so the line that grows names it.
+                        var variants = new[] { "open+close only", "no icon", "in taskbar", "hover card", "guides" }.Concat(FullView.WalkPages).ToArray();
                         foreach (var vname in variants)
                         {
                             int g0 = Native.GetGuiResources(me, 0), u0 = Native.GetGuiResources(me, 1);
-                            for (int i = 0; i < 10; i++)
+                            for (int i = 0; i < 6; i++)
                             {
                                 var fv = new FullView(vname == "no icon" ? null : icon, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = vname == "in taskbar"; fv.Show(); Application.DoEvents();
                                 if (vname == "hover card") fv.TestPages(Array.Empty<string>(), true);
-                                else if (vname == "link" || vname == "procs" || vname == "changes") { fv.TestPages(new[] { vname }, false); Thread.Sleep(300); Application.DoEvents(); }
+                                else if (vname == "guides") fv.TestGuides();
+                                else if (FullView.WalkPages.Contains(vname)) { fv.TestPages(new[] { vname }, false); Thread.Sleep(300); Application.DoEvents(); }
                                 fv.Close(); fv.Dispose(); Application.DoEvents();
                             }
                             Thread.Sleep(1500); Application.DoEvents();   // let background page work finish
                             GC.Collect(); GC.WaitForPendingFinalizers(); Application.DoEvents();
                             int g1 = Native.GetGuiResources(me, 0) - g0, u1 = Native.GetGuiResources(me, 1) - u0;
-                            sb.AppendLine("      leak hunt · " + vname.PadRight(16) + " GDI " + (g1 >= 0 ? "+" : "") + g1 + "  USER " + (u1 >= 0 ? "+" : "") + u1 + "  (10 opens)");
+                            sb.AppendLine("      leak hunt · " + vname.PadRight(16) + " GDI " + (g1 >= 0 ? "+" : "") + g1 + "  USER " + (u1 >= 0 ? "+" : "") + u1 + "  (6 opens)");
                         }
                         throw new InvalidOperationException("handles grew by " + (gdi1 - gdi0) + " GDI / " + (usr1 - usr0) + " USER over 30 opens, and again by " + (gdi2 - gdi1) + " / " + (usr2 - usr1) + " over 30 more");
                     }
@@ -1148,6 +1168,14 @@ namespace AdeeboMeter
                         loc("en-GB", "ddd d MMM HH:mm", "ddd d MMM HH:mm"), loc("en-GB", "ddd, MMM d h:mm tt", "ddd d MMM HH:mm"), loc("fr-FR", "MMM d, yyyy", "d MMM yyyy"), loc("fr-FR", "h tt", "HH':00'"),
                         loc("en-US", "MMMM yyyy", "MMMM yyyy"), loc("en-GB", "MMMM yyyy", "MMMM yyyy") })
                         if (z != null) bad.Add("region dates: " + z);
+                    /* QA 28 Nov (AM-CG-117-005/006): year-first regions in their own order; a changed clock in the same region is followed */
+                    var t0 = new DateTime(2026, 11, 28, 17, 55, 0);
+                    Func<string, string, string, string> yf = (cul, day, time) => { var yc = new CultureInfo(cul, false); System.Threading.Thread.CurrentThread.CurrentCulture = yc; string got = t0.ToString(Draw.Loc("ddd, MMM d, yyyy h:mm tt"), yc); return got.StartsWith(day, StringComparison.Ordinal) && got.Contains(time) ? null : cul + " -> " + got + " (want " + day + " ... " + time + ")"; };
+                    foreach (var z in new[] { yf("ja-JP", "2026\u5e7411\u670828\u65e5", "17:55"), yf("zh-CN", "2026\u5e7411\u670828\u65e5", "17:55"), yf("ko-KR", "2026\ub144 11\uc6d4 28\uc77c", "5:55") })
+                        if (z != null) bad.Add("year-first dates: " + z);
+                    var cc = (CultureInfo)new CultureInfo("en-US", false).Clone(); System.Threading.Thread.CurrentThread.CurrentCulture = cc;
+                    string c12 = Draw.Loc("HH:mm"); cc.DateTimeFormat.ShortTimePattern = "HH:mm"; string c24 = Draw.Loc("HH:mm");
+                    if (c12 != "h:mm tt" || c24 != "HH:mm") bad.Add("a changed clock in the same region: " + c12 + " then " + c24 + " (want h:mm tt then HH:mm)");
                 }
                 finally { System.Threading.Thread.CurrentThread.CurrentCulture = cul0; }
                 var day0 = DateTime.Today.AddDays(-6); var c = new UpdateBreak.Change { T = day0.AddHours(3), What = "KB5046617", Kind = "update" };

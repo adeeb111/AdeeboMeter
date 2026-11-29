@@ -319,7 +319,7 @@ namespace AdeeboMeter
             foreach (var c in left.Controls.Cast<Control>().Where(c => c.Dock != DockStyle.Top)) c.TabIndex = 100 + ti++;
             pathPanel.Height = PathHeight; ApplyLayout(); ApplyMode();
             if (StartTab != null) { tab = StartTab; StartTab = null; }   // built again after a zoom: the same page
-            ShowTab();
+            ShowTab(); PutDrafts(); DB.NameFor = PanelName;
 
             timer = new System.Windows.Forms.Timer { Interval = 500 };
             timer.Tick += delegate { OnTimer(); };
@@ -901,13 +901,19 @@ namespace AdeeboMeter
         public int TestWalk()
         {
             int n = 0;
-            foreach (var t in new[] { "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" }) { tab = t; ShowTab(); Refresh(); Application.DoEvents(); n++; }   // R2-191: every page
+            foreach (var t in WalkPages) { tab = t; ShowTab(); Refresh(); Application.DoEvents(); n++; }   // R2-191: every page
             List<AppStat> l; lock (M.L) l = M.Apps;
             if (l.Count > 0) { tab = "procs"; ShowTab(); SelectProc(l[0]); Thread.Sleep(50); Application.DoEvents(); procInfo.Refresh(); }
             SetTipKey("path.DNS"); ShowTip(); Application.DoEvents(); SetTipKey(null);
-            foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }
-            ReplayAt(0.5); guideCanvas.Refresh(); replayCanvas.Refresh();
+            n += TestGuides();
             tab = "overview"; ShowTab();
+            return n;
+        }
+        internal static readonly string[] WalkPages = { "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
+        public int TestGuides()
+        {
+            int n = 0; foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }
+            ReplayAt(0.5); guideCanvas.Refresh(); replayCanvas.Refresh();
             return n;
         }
 

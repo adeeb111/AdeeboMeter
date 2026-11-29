@@ -272,19 +272,23 @@ namespace AdeeboMeter
         // Adeeb, 28 Nov: dates and times on screen follow the Windows region (Settings > Time & language > Region), not one
         // fixed style. A display format written either way ("ddd d MMM HH:mm" or "ddd, MMM d h:mm tt") comes out in the
         // region's clock (12 or 24 hours, from its short time) and its order (month first like en-US, day first like en-GB
-        // or fr-FR); year-first regions (Chinese, Japanese) keep the day-first form as before. Machine formats (files, logs,
-        // anything parsed back) use InvariantCulture and never come through here.
-        static readonly Dictionary<string, string> locFmt = new Dictionary<string, string>(); static string locFor;
+        // or fr-FR) - year-first regions (Japanese, Chinese, Korean) get their own month-day and year-month-day, the day name
+        // after (QA AM-CG-117-005). Machine formats (files, logs, anything parsed back) use InvariantCulture and never come
+        // through here. The cache is kept per region and its clock and date patterns (QA AM-CG-117-006: a changed clock in the
+        // same region kept the old one); AppCtx clears .NET's copy of the region when Windows says it changed.
+        static readonly Dictionary<string, string> locFmt = new Dictionary<string, string>(); static object locCi; static string locSt, locSd;
+        static readonly System.Text.RegularExpressions.Regex yFirst = new System.Text.RegularExpressions.Regex(
+            @"(?<![dMy])(?:(?:(?<wd>dddd?),? )?(?:(?<m>MMMM?) d(?<y>,? yyyy)?|d (?<m>MMMM?)(?<y> yyyy)?)|(?<my>MMMM? yyyy))(?![dMy])");
         public static string Loc(string f)
         {
             if (string.IsNullOrEmpty(f)) return f;
-            var ci = System.Globalization.CultureInfo.CurrentCulture; string r;
+            var ci = System.Globalization.CultureInfo.CurrentCulture; var d = ci.DateTimeFormat; string r;
             lock (locFmt)
             {
-                if (locFor != ci.Name) { locFmt.Clear(); locFor = ci.Name; }
+                if (!ReferenceEquals(locCi, ci) || locSt != d.ShortTimePattern || locSd != d.ShortDatePattern) { locFmt.Clear(); locCi = ci; locSt = d.ShortTimePattern; locSd = d.ShortDatePattern; }
                 if (locFmt.TryGetValue(f, out r)) return r;
             }
-            var d = ci.DateTimeFormat; string st = d.ShortTimePattern ?? "";
+            string st = d.ShortTimePattern ?? "";
             bool h12 = st.Contains("h") && !string.IsNullOrEmpty(d.AMDesignator);
             string s = f;
             if (h12)
@@ -310,7 +314,20 @@ namespace AdeeboMeter
                 s = sw(NoD + @"ddd d MMM(?!M)", "ddd, MMM d");
                 s = sw(NoD + @"\bd MMM(?!M)", "MMM d");
             }
-            else if (first == 'd' || first == 'y')
+            else if (first == 'y')
+            {
+                // one pass, so a region's own pattern put in is never matched again (Korean's month-day is "MMMM d'일'")
+                string md = d.MonthDayPattern ?? "M/d", ym = d.YearMonthPattern ?? "yyyy/M";
+                string ymd = System.Text.RegularExpressions.Regex.Replace(d.LongDatePattern ?? "", @"[\s,]*\bd{3,4}\b[\s,]*", " ").Trim();   // the day name comes from the format
+                if (ymd.IndexOf('y') < 0 || ymd.IndexOf('d') < 0) ymd = d.ShortDatePattern ?? "yyyy/M/d";
+                s = yFirst.Replace(s, m =>
+                {
+                    if (m.Groups["my"].Success) return ym;
+                    string core = m.Groups["y"].Success ? ymd : md, wd = m.Groups["wd"].Value;
+                    return wd == "" ? core : core + " (" + wd + ")";
+                });
+            }
+            else if (first == 'd')
             {
                 s = sw(@"dddd, MMMM d\b(?!d)", "dddd d MMMM");
                 s = sw(NoM + @"MMMM d, yyyy", "d MMMM yyyy");

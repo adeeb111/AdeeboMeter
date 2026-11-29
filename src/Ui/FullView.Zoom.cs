@@ -18,6 +18,28 @@ namespace AdeeboMeter
     {
         public static Action ReopenAsked; public static string StartTab;
         internal string CurrentTab { get { return tab; } }   // a screen-scale rebuild opens on the same page (AppCtx.DpiTick)
+        // QA AM-CG-117-001 (28 Nov): a rebuild (zoom, screen scale) lost what was typed but not run - an address on Check, a search.
+        // Every text box of the window is carried over by its field name; pages not built yet in the new window start empty, and
+        // password boxes are never copied.
+        public static Dictionary<string, string> StartDrafts;
+        static TextBox BoxOf(object o) { var rb = o as RoundBox; var b = rb != null ? rb.Box : o as TextBox; return b == null || b.IsDisposed || b.UseSystemPasswordChar || b.PasswordChar != '\0' ? null : b; }
+        internal Dictionary<string, string> Drafts()
+        {
+            var d = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var f in typeof(FullView).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic))
+            { var b = BoxOf(f.GetValue(this)); if (b != null && b.TextLength > 0) d[f.Name] = b.Text; }
+            return d;
+        }
+        void PutDrafts()
+        {
+            var d = StartDrafts; StartDrafts = null; if (d == null) return;
+            foreach (var kv in d)
+            {
+                var f = typeof(FullView).GetField(kv.Key, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var b = f == null ? null : BoxOf(f.GetValue(this));
+                if (b != null && b.TextLength == 0) { b.Text = kv.Value; b.SelectionStart = b.TextLength; }
+            }
+        }
         internal static readonly int[] Zooms = { 80, 90, 100, 110, 125, 150, 175 };
         void ZoomBy(int dir)
         {
