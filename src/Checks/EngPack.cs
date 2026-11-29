@@ -355,7 +355,7 @@ namespace AdeeboMeter
             if (!Games.ValidHost(d) || d.IndexOf('.') < 0) { rows.Add(R(2, "Domain", "type a mail domain - e.g. example.com (or an address: someone@example.com)", "", "")); return rows; }
             string ds; lock (m.L) ds = m.DnsServer; IPAddress dns; if (!IPAddress.TryParse((ds ?? "").Split(',')[0].Trim(), out dns)) dns = null;
             if (dns == null) { rows.Add(R(2, "DNS", "this PC has no DNS server to ask", "", "w")); return rows; }
-            run.Status = "Asking for " + d + "'s mail servers (MX)...";
+            run.Status = string.Format(L.T("Asking for {0}'s mail servers (MX)..."), d);
             var msg = Toolkit.Query(dns, d, 15, true);
             var mx = msg == null ? new List<string[]>() : msg.Rrs.Where(r => r.Type == "MX" && r.Section == 1).Select(r => r.Data.Split(' ')).Where(x => x.Length == 2).OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList();
             if (mx.Count > 0 && mx.Any(x => x[1].Trim('.') == "") && mx.Any(x => x[1].Trim('.') != "")) mx = mx.Where(x => x[1].Trim('.') != "").ToList();   // R2-140: a null MX beside a real one (against RFC 7505) - the real ones are tested
@@ -366,7 +366,7 @@ namespace AdeeboMeter
             foreach (var x in mx.Take(2))
             {
                 if (run.Stop) break;
-                string host = x[1].TrimEnd('.'); run.Status = "Talking to " + host + " on port 25 (stops before sending anything)...";
+                string host = x[1].TrimEnd('.'); run.Status = string.Format(L.T("Talking to {0} on port 25 (stops before sending anything)..."), host);
                 rows.Add(R(-1, host.ToUpperInvariant() + " · PORT 25", "", "", "m"));
                 var r = Protocols.Mail(host + ":25", run);
                 string got = HowFar(r);

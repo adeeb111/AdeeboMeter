@@ -892,7 +892,7 @@ textarea.in{resize:vertical;min-height:120px}
   var DAY = (function () { try { var j = JSON.parse(rd("am-day") || "null"); if (j && j.d === today()) return j; } catch (e) {} return { d: today(), act: [], game: {}, svc: {}, call: {}, trade: null }; })();
   function keepDay() { if (DAY.d !== today()) DAY = { d: today(), act: [], game: {}, svc: {}, call: {}, trade: null }; try { localStorage.setItem("am-day", JSON.stringify(DAY)); } catch (e) {} }
   function addAct(view, title, sub, lv) { if (DAY.d !== today()) keepDay(); try { weekAdd(addAct.med, lv); } catch (e) {} addAct.med = null; addAct.trouble = 0; DAY.act.unshift({ t: Date.now(), v: view, h: title, s: sub || "", l: lv }); DAY.act = DAY.act.slice(0, 30); keepDay(); }
-  function hm(t) { var d = new Date(t); return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function hm(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }   // i18n L-14: the phone's own clock style (12 or 24 hours), as the report time
 
   // time a few small requests to one place: the first one (name lookup, secure handshake) is left out
   async function timeHost(url, n) {

@@ -147,7 +147,7 @@ namespace AdeeboMeter
                 {
                     if (run.Stop) return rows;
                     string state = "";
-                    if (check) { run.Status = "Checking " + s.Label + "..."; var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = Head(s.Down); state = ok ? "answers · " + sw.ElapsedMilliseconds + " ms" : "no answer"; }
+                    if (check) { run.Status = string.Format(L.T("Checking {0}..."), s.Label); var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = Head(s.Down); state = ok ? "answers · " + sw.ElapsedMilliseconds + " ms" : "no answer"; }
                     rows.Add(new[] { check ? (state.StartsWith("answers", StringComparison.Ordinal) ? "0" : "2") : "3", s.Where, s.Id + (state != "" ? " · " + state : ""), "", "m", "copy:" + s.Id });
                 }
             }
@@ -196,7 +196,7 @@ IPAddress[] found;
                 // bug-hunt L-56: the same rule both ways - every IPv4 address the name gives must be on the internet (the test runs over IPv4)
                 var badV4 = found.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !Reachable(a)); if (badV4 != null) ip = badV4;
                 if (!Reachable(ip)) { res.Error = srv.Host + " points to a private address (" + ip + ") - a speed test only goes to a server on the internet"; return res; }
-                if (run != null) run.Status = "Ping to " + srv.Label + "...";
+                if (run != null) run.Status = string.Format(L.T("Ping to {0}..."), srv.Label);
                 Now = res; Stage = 1;
                 res.Idle = Ping(ip, 10, () => run != null && run.Stop);
                 // some providers' test-file servers have no HTTPS: then the file comes over plain HTTP (it's only test data, and
@@ -204,7 +204,7 @@ IPAddress[] found;
                 string downUrl = srv.Down;
                 if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl) && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP (this server has no HTTPS)"; }
                 long down = 0, up = 0; var pd = new List<double>(); string colo = "";
-                if (run != null) run.Status = "Downloading from " + srv.Label + " for " + Seconds + " s...";
+                if (run != null) run.Status = string.Format(L.T("Downloading from {0} for {1} s..."), srv.Label, Seconds);
                 Stage = 2; SetLive(double.NaN);
                 res.Down = Phase(downUrl, true, ip, run, pd, ref down, ref colo); res.LoadDown = Median(pd);
                 if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo);
@@ -219,7 +219,7 @@ IPAddress[] found;
                     if (up4.Length == 0 || up4.Any(a => !Reachable(a))) res.UpWhy = "the upload server " + (upU != null ? upU.Host : "") + " doesn't resolve to an internet address - upload skipped";
                     else
                     {
-                        if (run != null) run.Status = "Uploading to " + srv.Label + " for " + Seconds + " s...";
+                        if (run != null) run.Status = string.Format(L.T("Uploading to {0} for {1} s..."), srv.Label, Seconds);
                         Stage = 3; SetLive(double.NaN);
                         var pu = new List<double>(); string c2 = "";
                         res.Up = Phase(srv.Up, false, ip, run, pu, ref up, ref c2); res.LoadUp = Median(pu);

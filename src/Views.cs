@@ -124,8 +124,9 @@ namespace AdeeboMeter
         public static string Summary(State s)
         {
             if (s == null) return "";
-            var shown = new List<string>(); if (!Has(s.Hidden, "gamer")) shown.Add("Gamer Zone"); if (!Has(s.Hidden, "stream")) shown.Add("Streaming"); if (!Has(s.Hidden, "trade")) shown.Add("Trading");
-            return (shown.Count == 0 ? "PC and internet" : string.Join(", ", shown)) + " · " + (s.Preset == "custom" ? "your own pace" : s.Preset == "penny" ? "Penny" : s.Preset == "gamer" ? "Gamer pace" : "Balanced") + (s.Mode == "pro" ? " · every tool" : "");
+            // i18n ML-1: shown on your own view's card, in the app's language (the ready-made views' names and lines are table lines)
+            var shown = new List<string>(); if (!Has(s.Hidden, "gamer")) shown.Add(L.T("Gamer Zone")); if (!Has(s.Hidden, "stream")) shown.Add(L.T("Streaming")); if (!Has(s.Hidden, "trade")) shown.Add(L.T("Trading"));
+            return (shown.Count == 0 ? L.T("PC and internet") : string.Join(", ", shown)) + " · " + (s.Preset == "custom" ? L.T("your own pace") : s.Preset == "penny" ? L.T("Penny") : s.Preset == "gamer" ? L.T("Gamer pace") : L.T("Balanced")) + (s.Mode == "pro" ? " · " + L.T("every tool") : "");
         }
         static bool Has(string csv, string id) { return ("," + csv + ",").Contains("," + id + ","); }
 

@@ -42,10 +42,10 @@ namespace AdeeboMeter
             {
                 if (run.Stop) return rows;
                 var c = Security.All.FirstOrDefault(z => z.Id == id); if (c == null) continue;
-                run.Status = "Checking " + c.Title.ToLowerInvariant() + "...";
+                run.Status = string.Format(L.T("Checking {0}..."), c.Title.ToLowerInvariant());
                 rows.AddRange(Security.RunOne(c, m, null));
             }
-            run.Status = "Looking at your browsers...";
+            run.Status = L.T("Looking at your browsers...");
             string la = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             foreach (var b in Browsers)
             {
@@ -77,7 +77,7 @@ namespace AdeeboMeter
                     rows.Add(R(3, "Firefox: not checked here", "only Chrome, Edge and Brave are read", "In Firefox: Settings › Privacy & Security › Permissions › Notifications, Settings › Search, and Add-ons and themes - remove what you don't recognise.", null));
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            run.Status = "Looking at recent installs...";
+            run.Status = L.T("Looking at recent installs...");
             var recent = Recent(14);
             if (recent.Count > 0)
             {

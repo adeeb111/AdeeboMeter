@@ -85,7 +85,7 @@ namespace AdeeboMeter
 
         public static List<string[]> Run(Monitor m, Toolkit.Run run)
         {
-            var rows = new List<string[]>(); run.Status = "Looking for VPN and zero-trust clients...";
+            var rows = new List<string[]>(); run.Status = L.T("Looking for VPN and zero-trust clients...");
             var i = Detect();
             bool any = i.Products.Count > 0 || i.AdapterUp || i.Proxy != "" || i.Pac != "";
             if (!any) { rows.Add(R(0, "VPN or company proxy", "none - this PC goes straight to the internet", "", "w")); return rows; }
@@ -98,7 +98,7 @@ namespace AdeeboMeter
             double net = m.NetPing.Avg(6), gw = m.GwPing.Avg(6);
             if (i.AdapterUp && i.FarSide != null)
             {
-                run.Status = "Timing the tunnel (to " + i.FarSide + ")...";
+                run.Status = string.Format(L.T("Timing the tunnel (to {0})..."), i.FarSide);
                 double far = Median(i.FarSide, 7, () => run.Stop);
                 rows.Add(R(3, "-", "", "", "m"));
                 rows.Add(R(double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0, "Your router", double.IsNaN(gw) ? "-" : Math.Round(gw) + " ms", "", "m"));

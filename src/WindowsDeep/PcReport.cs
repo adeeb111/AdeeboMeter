@@ -38,7 +38,7 @@ namespace AdeeboMeter
             catch (TimeoutException e) { rows.Add(R(3, "This PC", e.Message, "", "u", "")); return rows; }
 
             // ---------- what it is
-            if (run != null) run.Status = "Reading what's inside...";
+            if (run != null) run.Status = L.T("Reading what's inside...");
             sec("WHAT'S INSIDE");
             add(3, "Model", (s.Maker + " " + s.Model).Trim(), "", "w", "tool:hwmap");
             add(3, "Processor", s.Cpu + (s.Cores > 0 ? " · " + s.Cores + " cores" : ""), "", "w", "tool:hwmap");
@@ -51,10 +51,10 @@ namespace AdeeboMeter
 
             // ---------- is it held back
             sec("SPEED - IS ANYTHING HOLDING IT BACK?");
-            if (run != null) run.Status = "Testing the processor (3 seconds)...";
+            if (run != null) run.Status = L.T("Testing the processor (3 seconds)...");
             take(Safe(() => HwTools.Cpu(run), "cpu"), "Processor", "tool:cpuheld");
             if (stop()) return Done(rows, issues, true);
-            if (run != null) run.Status = "Measuring memory...";
+            if (run != null) run.Status = L.T("Measuring memory...");
             take(Safe(() => HwTools.Ram(run), "ram"), "Memory", "tool:ramcheck");
             take(Safe(() => HwTools.Gpu(), "gpu"), "Graphics", "tool:gpucheck");
             List<string[]> hidden = null; try { hidden = HwTools.Hidden(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc hidden: " + e.Message); }
@@ -66,7 +66,7 @@ namespace AdeeboMeter
             if (stop()) return Done(rows, issues, true);
 
             // ---------- storage
-            if (run != null) run.Status = "Checking the disk...";
+            if (run != null) run.Status = L.T("Checking the disk...");
             sec("STORAGE");
             var on = hid("Windows is on"); if (on != null) add(Lv(on), "Windows is on", on[2], on[3], on[4], "tool:diskspeed");
             var fs = hid("Free space"); if (fs != null) add(Lv(fs), fs[1], fs[2], fs[3], fs[4], "tool:space");
@@ -88,14 +88,14 @@ namespace AdeeboMeter
             // ---------- battery
             if (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus != System.Windows.Forms.BatteryChargeStatus.NoSystemBattery)
             {
-                if (run != null) run.Status = "Reading the battery report...";
+                if (run != null) run.Status = L.T("Reading the battery report...");
                 sec("BATTERY");
                 try { foreach (var b in PcHealth.Battery().Where(x => x[1] != "Battery" || x[0] != "3").Take(6)) add(Lv(b), b[1], b[2], b[3], b[4], "tool:battery"); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc battery: " + e.Message); }
             }
 
             // ---------- stability
-            if (run != null) run.Status = "Reading Windows' logs...";
+            if (run != null) run.Status = L.T("Reading Windows' logs...");
             sec("STABILITY");
             var lr = hid("Last restart"); if (lr != null) add(Lv(lr), "Last restart", lr[2], lr[3], lr[4], "");
             var rp = hid("Restart waiting"); if (rp != null) add(Lv(rp), rp[1], rp[2], rp[3], rp[4], "tool:winupdate");
@@ -115,7 +115,7 @@ namespace AdeeboMeter
             if (stop()) return Done(rows, issues, true);
 
             // ---------- what changed lately (Network Doctor)
-            if (run != null) run.Status = "Lining up what changed...";
+            if (run != null) run.Status = L.T("Lining up what changed...");
             sec("WHAT CHANGED LATELY");
             try
             {
@@ -127,7 +127,7 @@ namespace AdeeboMeter
             if (UpdateBreak.Strong != "") add(1, "Windows update", UpdateBreak.Strong, "", "w", "tool:winupdate");
 
             // ---------- plugs: network link, USB power, screens
-            if (run != null) run.Status = "Checking the network link, USB and screens...";
+            if (run != null) run.Status = L.T("Checking the network link, USB and screens...");
             sec("CONNECTIONS");
             var nl = HwTools.NetLinkIssue(m, s);
             add(nl == null ? 0 : Lv(nl), nl == null ? "Network link" : nl[1], nl == null ? (s.NicKind == "" ? "nothing holding your internet back here" : s.NicKind + (s.NicMbps > 0 ? " · " + F(s.NicMbps) + " Mbps" : "") + " - not what's holding your internet back") : nl[2], nl == null ? "" : nl[3], "w", "tool:netcap");

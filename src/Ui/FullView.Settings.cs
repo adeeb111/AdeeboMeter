@@ -757,11 +757,11 @@ namespace AdeeboMeter
                         if (x.Key == "pinwatch" && x.Value == "1") { asks.Add(new[] { x.Key, AdeeboMeter.L.T("ping your pinned addresses in the background") }); continue; }   // SEC-03 (security hunt): background traffic is asked first
                         if (x.Key == "gmon" && x.Value.Trim() != "") { asks.Add(new[] { x.Key, AdeeboMeter.L.T("check these games' servers in the background: ") + (x.Value.Length > 60 ? x.Value.Substring(0, 60) + "..." : x.Value) }); continue; }
                         var ob = OutboundKeys.FirstOrDefault(o => o[0] == x.Key);
-                        if (ob != null) { if (x.Value == "1") asks.Add(new[] { x.Key, ob[1] + AdeeboMeter.L.T(" (contacts a server on its own)") }); }
+                        if (ob != null) { if (x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T(ob[1]) + AdeeboMeter.L.T(" (contacts a server on its own)") });   /* i18n ML-9: the consent items in the app's language */ }
                         else if (x.Key == "tradehost") asks.Add(new[] { x.Key, AdeeboMeter.L.T("watch a different broker address: ") + (x.Value.Length > 60 ? x.Value.Substring(0, 60) + "..." : x.Value) });
-                        else if (x.Key == "history2") asks.Add(new[] { x.Key, x.Value == "1" ? "keep a history of your connection" : "stop keeping history" });
-                        else if (x.Key == "histdays") { int hd; if (int.TryParse(x.Value, NumberStyles.None, CultureInfo.InvariantCulture, out hd) && Cfg.HistDayChoices.Contains(hd)) asks.Add(new[] { x.Key, "keep history for " + hd + " days" }); }   // bug-hunt L-162: only a real choice is shown (a bad one is ignored when loaded)
-                        else if (x.Key == "wplace") asks.Add(new[] { x.Key, "change the weather place" });
+                        else if (x.Key == "history2") asks.Add(new[] { x.Key, x.Value == "1" ? AdeeboMeter.L.T("keep a history of your connection") : AdeeboMeter.L.T("stop keeping history") });
+                        else if (x.Key == "histdays") { int hd; if (int.TryParse(x.Value, NumberStyles.None, CultureInfo.InvariantCulture, out hd) && Cfg.HistDayChoices.Contains(hd)) asks.Add(new[] { x.Key, string.Format(AdeeboMeter.L.T("keep history for {0} days"), hd) }); }   // bug-hunt L-162: only a real choice is shown (a bad one is ignored when loaded)
+                        else if (x.Key == "wplace") asks.Add(new[] { x.Key, AdeeboMeter.L.T("change the weather place") });
                         // review 1.1.6 U3 #2: a different weather server gets your place's coordinates; the internet check, the phone's
                         // waiting room and the sign-in page check each reach a server on their own - all asked first
                         else if (x.Key == "wapi" || x.Key == "wgeo") asks.Add(new[] { x.Key, AdeeboMeter.L.T("send your weather place to a different server: ") + Program.Plain(x.Value.Length > 60 ? x.Value.Substring(0, 60) + "..." : x.Value) });
@@ -780,7 +780,7 @@ namespace AdeeboMeter
                     if (asks.Count > 0)
                     {
                         var ans = AskCard.Show(this, AdeeboMeter.L.T("This file would also:") + "\n\n- " + string.Join("\n- ", asks.Select(o => AdeeboMeter.L.T(o[1])).ToArray()) + "\n\n" + AdeeboMeter.L.T("Yes: apply these too.  No: load the rest of the file without them.  Cancel: change nothing."), "AdeeboMeter", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-                        if (ans == DialogResult.Cancel) { settingsNote = "Nothing changed."; settingsCanvas.Invalidate(); return; }
+                        if (ans == DialogResult.Cancel) { settingsNote = AdeeboMeter.L.T("Nothing changed."); settingsCanvas.Invalidate(); return; }
                         if (ans != DialogResult.Yes) kv = kv.Where(x => !asks.Any(o => o[0] == x.Key)).ToList();
                     }
                     int n = 0; if (kv.Any(x => x.Key == "pin")) lock (Cfg.Pins) Cfg.Pins.Clear();   // pins are replaced only when the file has its own
@@ -799,7 +799,7 @@ namespace AdeeboMeter
                     Cfg.Save(); M.Nudge(); BuildPinBar();
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
                     L.Use(Cfg.Lang); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
-                    settingsNote = "Loaded " + n + AdeeboMeter.L.T(" settings.") + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
+                    settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
                 }
                 catch (Exception e) { settingsNote = AdeeboMeter.L.T("Couldn't read it: ") + e.Message; }
             }

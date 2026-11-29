@@ -29,7 +29,7 @@ namespace AdeeboMeter
                 var parts = new[] { "INTERFACES", "CPU AND MEMORY", "SENSORS", "NEIGHBOURS (LLDP)" };
                 for (int k = 0; k < parts.Length && !run.Stop; k++)
                 {
-                    run.Status = "Reading " + parts[k].ToLowerInvariant() + "...";
+                    run.Status = string.Format(AdeeboMeter.L.T("Reading {0}..."), parts[k].ToLowerInvariant());
                     rows.Add(R(4, parts[k], "", "", "m"));
                     rows.AddRange(k == 0 ? Interfaces(dev, cred, run) : k == 1 ? CpuMem(dev, cred, run) : k == 2 ? Sensors(dev, cred, run) : Lldp(dev, cred, run));
                 }

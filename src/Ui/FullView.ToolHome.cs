@@ -90,7 +90,7 @@ namespace AdeeboMeter
         }
         void ShowQuestions(string q)
         {
-            if (tbBusy) { if (tbRun0 != null) tbRun0.Status = "still running - press Stop first"; tbCanvas.Invalidate(); return; }
+            if (tbBusy) { if (tbRun0 != null) tbRun0.Status = L.T("still running - press Stop first"); tbCanvas.Invalidate(); return; }
             tbQ = q; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; tbHead.Visible = false; tbCanvas.AutoScrollPosition = Point.Empty;
             // Every tool: Back from a tool lands on the same spot of the same question
             if (EveryTool && idxBackQ != null && idxBackQ == q) { int by = idxBackY; idxBackQ = null; tbCanvas.Invalidate(); tbCanvas.Update(); tbCanvas.AutoScrollPosition = new Point(0, by); }

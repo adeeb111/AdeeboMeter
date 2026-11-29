@@ -179,7 +179,7 @@ namespace AdeeboMeter
                     }
                     catch (PingException) { lostB[b]++; }
                     catch (InvalidOperationException) { lostB[b]++; }
-                    run.Status = "Sent " + sent + " of " + n + (cmp ? (b == 0 ? " (marked)" : " (unmarked)") : "") + "..."; run.Add(okNow ? times[b].Last() : double.NaN);   // a lost packet is a gap in the chart, not the last reply again
+                    run.Status = string.Format(L.T("Sent {0} of {1}{2}..."), sent, n, (cmp ? " " + (b == 0 ? L.T("(marked)") : L.T("(unmarked)")) : "")); run.Add(okNow ? times[b].Last() : double.NaN);   // a lost packet is a gap in the chart, not the last reply again
                     int wait = gap - (int)sw.ElapsedMilliseconds; while (wait > 0 && !run.Stop && i < n - 1) { Thread.Sleep(Math.Min(wait, 100)); wait -= 100; }
                 }
             Func<int, string> line = k => I(sentB[k]) + " sent · " + I(times[k].Count) + " answered" + (times[k].Count > 0 ? " · " + times[k].Min() + " / " + (long)times[k].Average() + " / " + times[k].Max() + " ms (min / avg / max)" : "");
@@ -220,7 +220,7 @@ namespace AdeeboMeter
                 for (int i = 0; i < n && !run.Stop; i++)
                 {
                     try { u.Send(data, data.Length); sent++; } catch (SocketException) { refused++; }
-                    run.Status = "Sent " + sent + " of " + n + "...";
+                    run.Status = string.Format(L.T("Sent {0} of {1}..."), sent, n);
                     var until = DateTime.UtcNow.AddMilliseconds(i == n - 1 ? 1000 : MinGapMs);
                     while (DateTime.UtcNow < until && !run.Stop)
                     {

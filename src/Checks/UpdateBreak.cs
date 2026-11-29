@@ -30,7 +30,7 @@ namespace AdeeboMeter
                 string t = EvLog.Field(e.Xml, "updateTitle");
                 if (Defender(t)) continue;   // Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking
                 string app = StoreApp(t);   /* 28 Nov: Microsoft Store apps arrive through the same event - "9NKSQGP7F2NH-5319275A.WhatsAppDesktop" */
-                l.Add(new Change { T = e.T, What = app != null ? app + " (Microsoft Store app)" : t != "" ? Short(t) : "a Windows update", Kind = app != null ? "app" : "update" });
+                l.Add(new Change { T = e.T, What = app != null ? string.Format(L.T("{0} (Microsoft Store app)"), app) : t != "" ? Short(t) : L.T("a Windows update"),   /* i18n ML-4: what was installed, in the app's language */ Kind = app != null ? "app" : "update" });
             }
             if (!string.IsNullOrEmpty(err)) LastErr = err;   /* review 1.1.6 P3 #15 */
             foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20001", days * 24, 60, out err))
@@ -40,7 +40,7 @@ namespace AdeeboMeter
                 string text = Regex.Replace(e.Text ?? "", @"\s+", " ");
                 if (!Regex.IsMatch(text, @"status:?\s*0x0+\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(text, @"\b0x0+\.")) continue;   /* L-267: 0x00000000 too */
                 if (Regex.IsMatch(text, @"\b(USBSTOR|WPDBUSENUM|SWD\\WPDBUSENUM|HID|STORAGE|SCSI|USBPRINT|MONITOR|DISPLAY|BTHLEDEVICE|BTHENUM)\\", RegexOptions.IgnoreCase)) continue;
-                l.Add(new Change { T = e.T, What = "driver: " + Draw.Trunc(text, 90), Kind = "driver" });
+                l.Add(new Change { T = e.T, What = string.Format(L.T("driver: {0}"), Draw.Trunc(text, 90)), Kind = "driver" });
             }
             return l.OrderBy(c => c.T).ToList();
         }
@@ -81,7 +81,7 @@ namespace AdeeboMeter
             var f = new Finding { C = c }; var d0 = c.T.Date;
             var before = Enumerable.Range(1, 3).Select(i => day(d0.AddDays(-i))).Where(s => !double.IsNaN(s.Ping)).ToList();
             var after = Enumerable.Range(1, 3).Select(i => day(d0.AddDays(i))).Where(s => s.D <= DateTime.Today && !double.IsNaN(s.Ping)).ToList();
-            if (before.Count < 2 || after.Count < 1) { f.Text = "not enough History around it to compare (" + before.Count + " day(s) before, " + after.Count + " after)"; return f; }
+            if (before.Count < 2 || after.Count < 1) { f.Text = string.Format(L.T("not enough History around it to compare ({0} day(s) before, {1} after)"), before.Count, after.Count); return f; }
             f.PingBefore = Journey.Median(before.Select(s => s.Ping).ToList()); f.PingAfter = Journey.Median(after.Select(s => s.Ping).ToList());
             f.DropsBefore = before.Average(s => s.Drops); f.DropsAfter = after.Average(s => s.Drops);
             bool pingUp = f.PingAfter >= f.PingBefore * 2 && f.PingAfter - f.PingBefore >= 10, dropsUp = f.DropsAfter >= f.DropsBefore + 2;
@@ -99,9 +99,10 @@ namespace AdeeboMeter
             if (!f.Step && (pingUp || dropsUp)) { pingUp = false; dropsUp = false; someUp = true; }   // worse around then, but it didn't start with this change
             f.Lv = f.Strong ? 2 : pingUp || dropsUp || someUp ? 1 : 0;
             Func<double, string> ms = v => v.ToString("0", CultureInfo.CurrentCulture) + " ms"; Func<double, string> dr = v => v.ToString("0.#", CultureInfo.CurrentCulture);
-            string nums = "ping " + ms(f.PingBefore) + " → " + ms(f.PingAfter) + " · drops a day " + dr(f.DropsBefore) + " → " + dr(f.DropsAfter);
-            f.Text = f.Lv == 0 ? "no change after it - " + nums
-                   : (f.Strong ? "things got clearly worse starting the day after - " : f.Step ? "a little worse after it - " : "worse around then, but it didn't start with this change - ") + nums + (f.Stayed ? " - and it's still like that" : f.Strong ? " - since then it has settled" : "");
+            // i18n ML-4: the verdict in the app's language - each sentence is one table line with the numbers as {0}
+            string nums = string.Format(L.T("ping {0} → {1} · drops a day {2} → {3}"), ms(f.PingBefore), ms(f.PingAfter), dr(f.DropsBefore), dr(f.DropsAfter));
+            f.Text = f.Lv == 0 ? string.Format(L.T("no change after it - {0}"), nums)
+                   : string.Format(f.Strong ? L.T("things got clearly worse starting the day after - {0}") : f.Step ? L.T("a little worse after it - {0}") : L.T("worse around then, but it didn't start with this change - {0}"), nums) + (f.Stayed ? L.T(" - and it's still like that") : f.Strong ? L.T(" - since then it has settled") : "");
             return f;
         }
 
@@ -118,22 +119,22 @@ namespace AdeeboMeter
             var ch = Changes(14);
             if (!Cfg.History)
             {
-                rows.Add(R(1, "History is off", "AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.", "", "i"));
+                rows.Add(R(1, "History is off", L.T("AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed."), "", "i"));
                 foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), c.What, "", "w"));
                 return rows;
             }
-            if (ch.Count == 0 && LastErr != "") { rows.Add(R(3, "Verdict", "couldn't read the Windows event log, so this can't tell what was installed", LastErr, "w")); return rows; }
-            if (ch.Count == 0) { rows.Add(R(0, "Verdict", "nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update", "", "w")); return rows; }
+            if (ch.Count == 0 && LastErr != "") { rows.Add(R(3, "Verdict", L.T("couldn't read the Windows event log, so this can't tell what was installed"), LastErr, "w")); return rows; }
+            if (ch.Count == 0) { rows.Add(R(0, "Verdict", L.T("nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update"), "", "w")); return rows; }
             // one finding per day (several updates often land together)
-            var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " and " + (gr.Count() - 3) + " more" : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
+            var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
             var fs = byDay.Select(c => Compare(c, Day)).ToList();
             var worst = Worst(fs);
             int alsoStrong = worst != null && worst.Strong ? fs.Count(f => f.Strong && f != worst && Math.Abs((f.C.T.Date - worst.C.T.Date).TotalDays) <= 2) : 0;
-            if (worst == null && fs.All(f => f.Lv == 3)) rows.Add(R(3, "Verdict", "not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install", "Come back in a few days.", "w"));   /* review 1.1.6 P3 #6 */
-            else if (worst == null) rows.Add(R(0, "Verdict", "none of the " + byDay.Count + " install days changed your connection - ping and drops stayed the same before and after", "Compared with AdeeboMeter's History: three days before each install against three days after.", "w"));
-            else rows.Add(R(worst.Lv, "Verdict", (worst.Strong ? "Things got worse starting the day after " : "A small change after ") + worst.C.What + " (" + worst.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + "): " + worst.Text, (alsoStrong > 0 ? "Something else was installed within two days of it too, so it could be either. " : "") + "It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: " + (worst.C.Kind == "driver" ? "Device Manager › the device › Driver › Roll Back Driver." : "Settings › Windows Update › Update history › Uninstall updates.") + " If it gets better, that was it.", "w"));
-            foreach (var f in fs) rows.Add(R(f.Lv, f.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + (f.C.Kind == "driver" ? "driver" : "update"), f.C.What + " - " + f.Text, "", "w"));
-            rows.Add(R(3, "How", "Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.", "", "i"));
+            if (worst == null && fs.All(f => f.Lv == 3)) rows.Add(R(3, "Verdict", L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install"), L.T("Come back in a few days."), "w"));   /* review 1.1.6 P3 #6 */
+            else if (worst == null) rows.Add(R(0, "Verdict", string.Format(L.T("none of the {0} install days changed your connection - ping and drops stayed the same before and after"), byDay.Count), L.T("Compared with AdeeboMeter's History: three days before each install against three days after."), "w"));
+            else rows.Add(R(worst.Lv, "Verdict", string.Format(worst.Strong ? L.T("Things got worse starting the day after {0} ({1}): {2}") : L.T("A small change after {0} ({1}): {2}"), worst.C.What, worst.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), worst.Text), (alsoStrong > 0 ? L.T("Something else was installed within two days of it too, so it could be either.") + " " : "") + string.Format(L.T("It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: {0} If it gets better, that was it."), worst.C.Kind == "driver" ? L.T("Device Manager › the device › Driver › Roll Back Driver.") : L.T("Settings › Windows Update › Update history › Uninstall updates.")), "w"));
+            foreach (var f in fs) rows.Add(R(f.Lv, f.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + (f.C.Kind == "driver" ? L.T("driver") : L.T("update")), f.C.What + " - " + f.Text, "", "w"));
+            rows.Add(R(3, "How", L.T("Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out."), "", "i"));
             return rows;
         }
         // in the background, at most once an hour: the install days for the week heatmap, and a line for the Overview when a match is strong and still there
@@ -149,7 +150,7 @@ namespace AdeeboMeter
                     string s = "";
                     if (Cfg.History)
                         foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   // earliest first
-                        { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = "Your connection got worse the day after " + c.What + " installed (" + c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture) + ") and stayed that way"; break; } }
+                        { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = string.Format(L.T("Your connection got worse the day after {0} installed ({1}) and stayed that way"), c.What, c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture)); break; } }
                     Strong = s;
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("update break: " + e.Message); }

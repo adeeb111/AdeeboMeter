@@ -369,7 +369,7 @@ namespace AdeeboMeter
             {
                 if (pl[1] == "" || !Directory.Exists(pl[1])) continue;
                 if (DateTime.UtcNow > deadline) { skipped.Add(pl[0]); continue; }
-                progress("Measuring " + pl[0] + "...");
+                progress(string.Format(L.T("Measuring {0}..."), pl[0]));
                 bool cut; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut);
                 if (cut) anyCut = true;
                 if (b < 50L << 20) { if (cut) skipped.Add(pl[0]); continue; }

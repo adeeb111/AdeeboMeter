@@ -122,7 +122,7 @@ namespace AdeeboMeter
             }
             else add(3, "Connection", kind == "LAN" ? "a cable - no Wi-Fi to check" : kind, "");
             // 2. a sign-in page in the way (captive portal): Windows' own test address
-            run.Status = "Checking for a sign-in page...";
+            run.Status = L.T("Checking for a sign-in page...");
             try
             {
                 var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); req.Timeout = 5000; req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.Proxy = null; req.UserAgent = "AdeeboMeter";   // R2-11: set before the request goes out
@@ -136,7 +136,7 @@ namespace AdeeboMeter
             }
             catch (WebException e) { var hr = e.Response as HttpWebResponse; int code = hr != null ? (int)hr.StatusCode : 0; using (e.Response) { } if (code >= 300 && code < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first - open a browser and accept it", ""); else add(1, "Sign-in page", "couldn't reach the internet's test address (" + Draw.Trunc(e.Message, 60) + ")", ""); }
             // 3. DNS that lies: a name that can't exist must not get an answer
-            run.Status = "Checking DNS honesty...";
+            run.Status = L.T("Checking DNS honesty...");
             IPAddress dsrv; if (IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out dsrv))
             {
                 string fake = "adm-" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".example.com";
@@ -152,7 +152,7 @@ namespace AdeeboMeter
             else if (cat == "Public") add(0, "Windows treats it as", "a Public network - this PC stays hidden from other guests", "");
             try { int nb = Arp.Table().Count(e => e.Dynamic && e.Ip != gw); if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             // 5. someone reading HTTPS on the way
-            run.Status = "Checking for HTTPS inspection...";
+            run.Status = L.T("Checking for HTTPS inspection...");
             try
             {
                 System.Security.Cryptography.X509Certificates.X509Certificate seen = null; var errs = System.Net.Security.SslPolicyErrors.None;
@@ -210,7 +210,7 @@ namespace AdeeboMeter
             var res = new List<Tuple<string, double, double, int>>();   // name, typical cached, typical fresh, failures
             foreach (var s in servers)
             {
-                if (run.Stop) break; run.Status = "Asking " + s.Item1 + "...";
+                if (run.Stop) break; run.Status = string.Format(L.T("Asking {0}..."), s.Item1);
                 var cached = new List<double>(); var fresh = new List<double>(); var first = new List<double>(); int fail = 0;   // carry-over (round-2 ML51): new = the made-up names only - a popular name's first ask is usually cached already
                 for (int round = 0; round < 3; round++) foreach (var n in names)
                     {
@@ -349,7 +349,7 @@ namespace AdeeboMeter
             // who they are (asked the way devices ask each other) and how quick they answer right now - in parallel, about 3 s
             var here = new HashSet<string>(now.Where(e => e.Dynamic).Select(e => e.Mac));
             var hereIps = now.Where(e => e.Dynamic).Select(e => e.Ip).Distinct().ToList();
-            run.Status = "Asking the devices who they are...";
+            run.Status = L.T("Asking the devices who they are...");
             // bug-hunt L-98: the tasks fill their own variables; only what finished within the 8 s is used, so a late answer can't change the list mid-draw
             Dictionary<string, DevId.Info> idsT = null; Dictionary<string, string> dnsT = null; var pingT = new Dictionary<string, double>(); var pl = new object();
             var tid = System.Threading.Tasks.Task.Factory.StartNew(() => { try { idsT = DevId.Identify(() => run.Stop); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("devid: " + e.Message); } });

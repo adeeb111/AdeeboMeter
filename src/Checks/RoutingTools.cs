@@ -144,7 +144,7 @@ namespace AdeeboMeter
             if (!LiveCapture.Available) { rows.Add(R(3, "Needs packet capture", "Wireshark (tshark) and Npcap aren't installed on this PC", "Installing them usually needs admin - on a locked-down work PC this tool can't run. Everything else in Path & routing works without it.", "u")); return rows; }
             Guid g; if (!Guid.TryParse((id ?? "").Trim('{', '}'), out g)) { rows.Add(R(2, "Adapter", "no active wired or Wi-Fi adapter", "", "u")); return rows; }
             int secs; if (!int.TryParse((secsIn ?? "").Trim(), out secs)) secs = 60; secs = Math.Max(10, Math.Min(120, secs));
-            run.Status = "Listening for " + secs + " s (only " + (discovery ? "discovery and name" : "routing and switch control") + " traffic, nothing saved)...";
+            run.Status = string.Format(discovery ? L.T("Listening for {0} s (only discovery and name traffic, nothing saved)...") : L.T("Listening for {0} s (only routing and switch control traffic, nothing saved)..."), secs);
             string filter = discovery ? DiscFilter : Filter; var fields = discovery ? DiscFields : Fields;
             string ifc = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}";
             // in pieces of up to 15 s, so Stop is honoured within one piece (tshark itself can't be told to stop early)
@@ -157,7 +157,7 @@ namespace AdeeboMeter
                     int n = Math.Min(15, left); string part = go1(f, n); left -= n;
                     if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) return sb.Length == 0 ? part : sb.ToString();
                     sb.Append(part); if (!part.EndsWith("\n", StringComparison.Ordinal) && part != "") sb.Append('\n');
-                    run.Status = "Listening... " + (secs - left) + " of " + secs + " s";
+                    run.Status = string.Format(L.T("Listening... {0} of {1} s"), (secs - left), secs);
                 }
                 return sb.ToString();
             };

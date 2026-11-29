@@ -50,7 +50,7 @@ namespace AdeeboMeter
             int home = spikes.Count(z => z.Blame.StartsWith("your Wi-Fi", StringComparison.Ordinal) || z.Blame.StartsWith("your home", StringComparison.Ordinal)), isp = spikes.Count(z => z.Blame == "your provider"), unk = spikes.Count(z => z.Blame.StartsWith("not known", StringComparison.Ordinal)), far = spikes.Count - home - isp - unk;   // bug-hunt ML-50
             if (spikes.Count > 0) rows.Add(R(3, "Spikes this run", spikes.Count + " · " + home + " at home · " + isp + " at your provider · " + far + " past it" + (unk > 0 ? " · " + unk + " not known" : ""), "From the Gamer Zone's own pings while AdeeboMeter ran.", "m"));
             var ip = Resolve(srv); if (ip == null) { rows.Add(R(2, "Server", "couldn't find " + srv.Name, "", "m")); return rows; }
-            run.Status = "Tracing the way to " + srv.Name + "...";
+            run.Status = string.Format(L.T("Tracing the way to {0}..."), srv.Name);
             var hops = PathTools.Trace(ip, 20, () => run.Stop).Where(h => h.Ip != "").ToList();
             if (hops.Count == 0) { rows.Add(R(1, "Path", "no router on the way answered - can't tell", "", "m")); return rows; }
             // five pings per hop: where does the delay or the loss start, and does it carry on to the end?
@@ -58,7 +58,7 @@ namespace AdeeboMeter
             using (var p = new Ping())
                 foreach (var h in hops.Take(20))   // bug-hunt ML-49: every traced hop (the trace stops at 20), so the server's own leg is timed too
                 {
-                    if (run.Stop) break; run.Status = "Timing hop " + h.N + " of " + hops.Count + "...";
+                    if (run.Stop) break; run.Status = string.Format(L.T("Timing hop {0} of {1}..."), h.N, hops.Count);
                     var v = new List<double>(); IPAddress hip; if (!IPAddress.TryParse(h.Ip, out hip)) continue;
                     for (int i = 0; i < 5 && !run.Stop; i++) { try { var r = p.Send(hip, 1000); v.Add(r.Status == IPStatus.Success ? r.RoundtripTime : double.NaN); } catch (PingException) { v.Add(double.NaN); } Thread.Sleep(120); }
                     stats.Add(Tuple.Create(h, GameStat.Avg(v.ToArray()), GameStat.Loss(v.ToArray())));
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             bool busyNet = !double.IsNaN(s.Down) && s.Down > 20 || !double.IsNaN(s.Up) && s.Up > 5; if (busyNet) warn++;
             bool noTraffic = double.IsNaN(s.Down) && double.IsNaN(s.Up);
             rows.Add(R(noTraffic ? 3 : busyNet ? 1 : 0, "This PC's traffic", Pc0(s.Down) + " down · " + Pc0(s.Up) + " up (Mbps)", busyNet ? "Something is downloading or uploading - an upload hurts game ping most." : noTraffic ? "Not measured yet." : "Quiet.", "w"));
-            run.Status = "Looking for updaters and sync apps...";
+            run.Status = L.T("Looking for updaters and sync apps...");
             foreach (var u in Updaters)
             {
                 Process[] ps; try { ps = Process.GetProcessesByName(u[0]); } catch (InvalidOperationException) { continue; } catch (System.ComponentModel.Win32Exception) { continue; }   /* L-90 */
@@ -219,7 +219,7 @@ namespace AdeeboMeter
             using (var p = new Ping())
                 for (int i = 0; i < secs && !run.Stop && whole.ElapsedMilliseconds < secs * 1000L; i++)
                 {
-                    var sw = Stopwatch.StartNew(); run.Status = "Second " + (i + 1) + " of " + secs + "...";
+                    var sw = Stopwatch.StartNew(); run.Status = string.Format(L.T("Second {0} of {1}..."), (i + 1), secs);
                     try { var r = p.Send(ip, 900); con.Add(r.Status == IPStatus.Success ? r.RoundtripTime : double.NaN); } catch (PingException) { con.Add(double.NaN); }
                     gws.Add(m.GwPing.Last); nets.Add(m.NetPing.Last);
                     if (sip != null && i % 5 == 0) gms.Add(GamePing.Probe(srv, out err));

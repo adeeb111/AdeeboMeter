@@ -119,7 +119,7 @@ namespace AdeeboMeter
         static void Site(Monitor m, GuideRun r, Action changed)
         {
             string input = (r.Input ?? "").Trim(); if (input == "") input = "github.com";
-            r.Input = input; r.Status = "Checking " + input + " step by step..."; changed();
+            r.Input = input; r.Status = string.Format(L.T("Checking {0} step by step..."), input); changed();
             var d = new DestResult { Input = input };
             DestCheck.Run(input, d, delegate { changed(); }, m);
             string[] what = { "1. Name (DNS)", "2. Route", "3. Ping", "4. Door (TCP)", "5. Lock (TLS)", "6. Answer (HTTP)" };
@@ -163,7 +163,7 @@ namespace AdeeboMeter
         // ---------- calls freeze or sound robotic
         static void Calls(Monitor m, GuideRun r, Action changed)
         {
-            r.Status = "Running the pre-call check..."; changed();
+            r.Status = L.T("Running the pre-call check..."); changed();
             var pre = Tools.PreCall(m, delegate(string st) { r.Status = st; changed(); });
             double jit = m.NetPing.Jitter(20), loss = m.Latest.LossPct, up = m.Up.Avg(10);
             int nb; double bloat = Bloat.Extra(out nb);
@@ -267,7 +267,7 @@ namespace AdeeboMeter
         {
             string target = (r.Input ?? "").Trim(); bool vpn; lock (m.L) vpn = m.VpnUp;
             r.Obs("w", 3, "VPN", vpn ? "connected" : "not connected right now");
-            r.Status = "Looking for overlapping networks..."; changed();
+            r.Status = L.T("Looking for overlapping networks..."); changed();
             var ov = PathTools.Overlap(); var bad = ov.FirstOrDefault(x => x[0] == "2") ?? ov.FirstOrDefault(x => x[0] == "1");   // the worst overlap first
             r.Obs("w", bad != null ? int.Parse(bad[0], CultureInfo.InvariantCulture) : 0, "Overlapping networks", bad != null ? bad[2] : "none");
             var rules = WhyFails.DnsRules(); var hij = rules.First(); r.Obs(hij[4], int.Parse(hij[0], CultureInfo.InvariantCulture), "DNS for made-up names", hij[2]);
@@ -276,7 +276,7 @@ namespace AdeeboMeter
             if (target != "")
             {
                 var px = WhyFails.Proxy(target).FirstOrDefault(); if (px != null) r.Obs("w", 3, "Proxy for " + target, px[2]);
-                r.Status = "Testing " + target + "..."; changed();
+                r.Status = string.Format(L.T("Testing {0}..."), target); changed();
                 // "https://intranet.example.com/x", "host:8443" or a bare name: the port test gets host:port, the rest the host
                 string tgt = Toolkit.UrlToTarget(target, true), host = Toolkit.HostOnly(target);
                 string port = tgt.Contains(":") && !tgt.EndsWith("]", StringComparison.Ordinal) ? tgt : tgt + ":443"; var pt = WhyFails.Port(port).First();
@@ -286,7 +286,7 @@ namespace AdeeboMeter
                 var dst = Icmp.Resolve4(host);
                 if (dst != null)
                 {
-                    r.Status = "Checking the packet size on the way..."; changed();
+                    r.Status = L.T("Checking the packet size on the way..."); changed();
                     var hops = PathTools.Trace(dst, 20, () => false); var lastH = hops.LastOrDefault(h => h.Ip != "");
                     // bug-hunt ML-98: without the VPN up this is the direct path - a size problem there isn't the VPN's, so it's said so and never red here
                     if (lastH != null) { PathTools.MtuAt(dst, lastH, 1500); mtuHole = vpn && lastH.BlackHole; r.Obs("m", lastH.Mtu > 0 && lastH.Mtu < 1400 ? 1 : lastH.BlackHole ? (vpn ? 2 : 1) : lastH.Mtu <= 0 ? 3 : 0, vpn ? "Biggest packet that gets there" : "Biggest packet that gets there (direct, not through the VPN)", lastH.Mtu > 0 ? lastH.Mtu + " bytes - " + lastH.MtuNote : lastH.MtuNote); if (lastH.BlackHole) { verdict = "Big packets vanish on the way to " + target + " (an MTU black hole at " + lastH.Mtu + " bytes): small requests work, anything bigger hangs - pages half-load, file shares stall. The VPN or a firewall needs to lower the size (MSS clamping) - tell IT this number."; lv = 2; } }
@@ -309,15 +309,15 @@ namespace AdeeboMeter
         // ---------- my PC is slow
         static void Pc(Monitor m, GuideRun r, Action changed)
         {
-            r.Status = "Reading the PC's counters..."; changed();
+            r.Status = AdeeboMeter.L.T("Reading the PC's counters..."); changed();
             foreach (var row in PcHealth.Pressure(m)) r.Obs(row[4], int.Parse(row[0], CultureInfo.InvariantCulture), row[1], row[2]);
             double cpu = m.Cpu.Avg(10);
             r.Obs("w", cpu > 90 ? 2 : cpu > 75 ? 1 : 0, "Processor busy", cpu.ToString("0", CultureInfo.CurrentCulture) + "%");
-            r.Status = "Checking background jobs..."; changed();
+            r.Status = AdeeboMeter.L.T("Checking background jobs..."); changed();
             var bg = PcHealth.Background(); foreach (var row in bg.Where(x => x[0] != "0" || x[1] != "Background jobs").Take(4)) r.Obs(row[4], int.Parse(row[0], CultureInfo.InvariantCulture), row[1], row[2]);
             var hung = m.Events.Recent(300).Where(e => e.Kind == "pc" && e.T > DateTime.Now.AddHours(-2)).ToList();
             r.Obs("w", hung.Count > 0 ? 1 : 0, "Frozen windows (2 h)", hung.Count == 0 ? "none" : string.Join("; ", hung.Take(3).Select(e => e.Text)));
-            r.Status = "Quick disk test and the hidden reasons (restarts, errors, memory lanes)..."; changed();
+            r.Status = AdeeboMeter.L.T("Quick disk test and the hidden reasons (restarts, errors, memory lanes)..."); changed();
             var quick = new List<string[]>(); try { quick = HwTools.Quick(m, new Toolkit.Run { Deadline = DateTime.Now.AddSeconds(40) }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quick hw: " + e.Message); }
             foreach (var q in quick) r.Obs(q[4], int.Parse(q[0], CultureInfo.InvariantCulture), q[1], q[2] + (q[3] != "" ? " - " + q[3] : ""));
             var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now); if (cap.Pts.Count >= 3) r.Obs("m", cap.Who == "pc" || cap.Who == "both" ? cap.Lv : 0, "The last 2 minutes", cap.Who == "pc" || cap.Who == "both" ? cap.Cause : "quiet");

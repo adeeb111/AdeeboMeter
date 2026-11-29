@@ -59,7 +59,7 @@ Fan is loud or it's hot	المروحة صاخبة أو ساخنة
 Finish walk test	اختبار المشي النهائي
 Follow	اتبع
 Follow Windows	حسب إعدادات Windows
-Follow Windows switches light and dark with your Windows setting.	اتبع المفاتيح الضوئية والظلمة من Windows مع إعداد Windows الخاص بك.
+Follow Windows switches light and dark with your Windows setting.	«اتبع Windows» يبدّل بين الوضع الفاتح والداكن حسب إعداد Windows لديك.
 GAME	اللعبة
 Game ping in the background	قياس Ping للألعاب في الخلفية
 Gamer	الألعاب
@@ -71,7 +71,7 @@ HOW WOULD YOU LIKE ADEEBOMETER?	كيف تحبين "إدبوبوميتير"؟
 History	السجل
 History & data	السجل والبيانات
 Hover wait on the folded chip	مهلة التحويم فوق الشريط المطوي
-How long a row's Sniff button captures before opening Wireshark.	كم من الوقت يحتوي زر "الأنفاس" على صف قبل فتح "الشركة السلكية"
+How long a row's Sniff button captures before opening Wireshark.	كم من الوقت يلتقط زر «التقاط» في الصف قبل فتح Wireshark.
 How strongly the corner widget shows when you're not hovering it.	كم يظهر الوسيلة القوية عندما لا تتحرك
 How visible	الوضوح
 I have no internet	ليس لدي الإنترنت
@@ -95,7 +95,7 @@ Live capture	التقاط مباشر
 Live capture stops after	يتوقف الالتقاط المباشر بعد
 Looking inside Windows...	النظر داخل Windows...
 MEETING MODE · TEAMS CALL	وضع الاجتماع · دعوة الفريق
-Mark lag	تأخير العلامة
+Mark lag	علِّم لحظة التأخير
 Measure again  ↻	قياس مرة أخرى
 Mode	الوضع
 Monitor	مراقبة
@@ -149,7 +149,7 @@ Show game ping on the widget	اعرض ping اللعبة في الويدجت
 Sign-in page check	فحص صفحة تسجيل الدخول
 Simple	مبسّط
 Small	صغير
-Sniff	نتنة
+Sniff	التقاط
 Sniff records for	مدة تسجيل حركة الشبكة
 So they're never left on by mistake.	حتى لا تبقى مفعّلة بالخطأ.
 Start live capture	ابدأ الالتقاط المباشر
@@ -1186,7 +1186,7 @@ How long since a restart, and whether Windows is waiting for one	منذ متى �
 Memory and free disk space	الذاكرة والمساحة الحرة على القرص
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	محوّل الشبكة، وازدحام قنوات Wi-Fi، وإعدادات DNS وVPN والطاقة
 See your traffic, live	شاهد حركة المرور، على الهواء مباشرة
-Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.	اضغط على "بدء" وسأضع دماغ (وايرشارك) على حركة المرور الخاصة بك لا شيء يطير حتى تفعل.
+Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.	اضغط «بدء» وسأشغّل محرّك Wireshark على حركة مرورك. لا شيء يعمل قبل أن تضغط.
 Press Start live capture. Nothing runs until you do.	اضغط على البدء في التقاط المباشر لا شيء يعمل حتى تفعل.
 Which apps and conversations use the most traffic	أي التطبيقات والمحادثات تستخدم أكثر حركة المرور
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	جودة المكالمات (الفقد والتذبذب وMOS) وتحذيرات Wireshark نفسه
@@ -1455,7 +1455,7 @@ HOW THIS PC GOT	كيف حصلت هذه الحاسوب
 Headlines didn't load	العناوين الرئيسية لم تحملها
 Heat	الحرارة
 Hockey headlines aren't in BBC Sport's feeds - scores only.	عناوين الهوكي ليست في تغريدات بي بي سي الرياضة - فقط النتائج.
-Hop	قفز
+Hop	قفزة
 How this PC works - every part, live	كيف يعمل هذا الكمبيوتر - كل جزء، على الهواء مباشرة
 I'd like to join	أود الانضمام
 IN USE	قيد الاستخدام
@@ -1632,7 +1632,7 @@ Router Advertisement	إعلانات الراوتر
 Router Solicitation: any routers here?	طلبات الراوتر: أي راوتر هنا؟
 Run it to see how much the battery has worn.	إشغله لمعرفة كم من البطارية قد نفدت
 Run it to see your biggest folders as boxes.	إشغيله لترى أكبر مجلداتك كصناديق
-Run it while the game is open - each leg gets its own ping, jitter and loss.	إشغله بينما تكون اللعبة مفتوحة كل ساق تحصل على صعوبة، وقلق وخسارة خاصة بها
+Run it while the game is open - each leg gets its own ping, jitter and loss.	شغّله واللعبة مفتوحة - كل جزء من الطريق يحصل على زمن استجابة وتذبذب وفقدان حزم خاص به.
 Runs the checks that fit, then a report you can keep	يقوم بالتحقق من الموافقة، ثم تقرير يمكنك الاحتفاظ
 SCAN TO OPEN	إرسال المسح لفتح
 SHARE A DIAGNOSIS	مشاركة التشخيص
@@ -2530,7 +2530,7 @@ Speeds plus OK / Busy / Problem.	السرعات بالإضافة OK / مشغول
 Speeds plus the busiest apps.	السرعات بالإضافة إلى أكثر التطبيقات ازدحاماً
 The verdict, five dots, CPU, memory, speed.	الحكم، خمسة نقاط، CPU، الذاكرة، السرعة.
 Your game's ping, jitter, loss and grade.	زمن استجابة لعبتك والتذبذب والفقد والتقييم.
-Jitter, loss and delay for calls.	التركيز، الخسارة والتأخير في المكالمات.
+Jitter, loss and delay for calls.	التذبذب وفقدان الحزم والتأخير في المكالمات.
 Router, internet, DNS, retransmits (Pro).	راوتر، الإنترنت، DNS، إرسال إعادة الإرسال (Pro).
 Follows what you're doing.	يتبع ما تفعله
 Bits (Mb/s)	البيتات (Mb/s)
@@ -2554,7 +2554,7 @@ Light as a feather	خفيف كالريشة
 Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.	حول 70 التحققات الصغيرة في الدقيقة على متوازن (حوالي 8 على Penny) في الخلفية. الأدوات الثقيلة تعمل فقط عندما تكون هذه النافذة مفتوحة، و دائماً توقف من تلقاء نفسها.
 Leaves no trace	لا يترك أثر
 Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.	الإعدادات و سجل صغير يعيش بجوار exe (نسخة مثبتة تحتفظ بها في مجلد AppData الخاص بك). يتم حذف التقاطات عند الخروج لا يتم تسجيل عناوين النافذة ومحتوى المرور أبداً. التاريخ (بعد بضعة أيام، على هذا الكمبيوتر فقط) يعمل ما لم تطفئها - و تنقر واحدة تحذفها.
-Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	كل محادثة يقوم بها جهاز الكمبيوتر الخاص بك الآن - أي تطبيق، مع من، على أي منفذ، في أي حالة. الجدد تدخل، والغلق يزول. ضع الحالة لتعلم معناها، اضغط على "سنيف" على صف لتسجيل تلك المحادثة فقط لـ "وايرشارك".
+Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	كل محادثة يجريها حاسوبك الآن - أي تطبيق، ومع من، وعلى أي منفذ، وفي أي حالة. الجديدة تومض عند ظهورها، والمغلقة تتلاشى. مرّر المؤشر فوق حالة لتعرف معناها، واضغط «التقاط» على صف لتسجيل تلك المحادثة وحدها لـ Wireshark.
 Your Wi-Fi / cable	اتصال Wi-Fi أو الكابل
 Health check	فحص الجهاز
 How it travels	كيف تنتقل البيانات
@@ -2775,7 +2775,7 @@ ACK - connected	ACK - متصلة
 data	البيانات
 ACK - got it	(إيك) - فهمت
 Refresh a web page.	حدّث صفحة ويب.
-UDP - fast and fire-and-forget	UDP - سريع ورائح ونسيان
+UDP - fast and fire-and-forget	UDP - سريع، يُرسَل ولا ينتظر ردًّا
 No handshake, no resending - speed first.	لا ضغط يد ولا إعادة الرسائل - السرعة أولاً
 Why do games and calls usually use UDP?	لماذا الألعاب والمكالمات تستخدم عادة UDP؟
 Late data is useless, so speed beats resending	البيانات المتأخرة لا فائدة منها، لذا السرعة تتضرب إعادة الإرسال
@@ -3383,7 +3383,7 @@ The Wi-Fi signal	إشارة Wi-Fi
 The packet's payload	حمولة الحزمة المفيدة
 At the edge of a provider's network the packet gets a label; core routers just swap labels along a pre-built path (an LSP) without reading the IP address underneath.	في حافة شبكة مزود تحصل الحزمة على علامة؛ توجيهات الأساس فقط تبادل العلامات على طول مسار مبني مسبقًا (LSP) دون قراءة عنوان IP أسفل.
 Labels are handed out by LDP or, more and more, carried in the IGP itself (segment routing). A packet can carry a stack: an outer label for the path across the core and an inner label that says which customer or service it belongs to. That inner label is what makes VPNs, Ethernet services and traffic engineering possible on one shared network. The last-but-one router usually pops the outer label (penultimate hop popping) so the exit router only sees the service label. Traceroute through MPLS often shows hops with labels (ICMP extensions) - or hides them entirely when the provider tunnels them.	يتم توزيع العلامات بواسطة LDP أو، بشكل متزايد، يتم نقلها في IGP نفسها (التوجيه القطاعي). يمكن أن تحمل حزمة: علامة خارجية على المسار عبر النواة وملف داخلي يذكر أي عميل أو خدمة ينتمي إليها. هذا اللقب الداخلي هو ما يجعل شبكات VPN وخدمات Ethernet و هندسة حركة المرور ممكنة على شبكة مشتركة واحدة. يظهر الراوتر الأخير ولكن واحد عادةً اللباقة الخارجية (الظهور الخارجي) بحيث يرى الراوتر الخارجي فقط علامة الخدمة. غالباً ما يظهر المسار عبر MPLS المخططات التي تحمل علامات (موسعات ICMP) - أو يخفيها بالكامل عندما يقوم مقدم الطلب بتنيلها.
-Labels add 4 bytes each; if the core's MTU wasn't raised to carry them, big packets get dropped - an MTU black hole inside the provider.	وتضيف العلامات بايتز 4 لكل منها؛ إذا لم يتم رفع MTU للقوى لحملها، فإن الحزم الكبيرة تتساقط - ثقب أسود MTU داخل المقدم.
+Labels add 4 bytes each; if the core's MTU wasn't raised to carry them, big packets get dropped - an MTU black hole inside the provider.	كل علامة تضيف 4 بايتات؛ وإذا لم تُرفَع قيمة MTU في الشبكة الأساسية لتتسع لها، تُسقَط الحزم الكبيرة - ثقب MTU أسود داخل شبكة المزوّد.
 Customer router	راوتر العميل
 Provider edge PE1	راوتر حافة المزوّد PE1
 IP packet to 10.2.0.9	حزمة IP إلى 10.2.0.9
@@ -3505,7 +3505,7 @@ The 5G core's database	قاعدة بيانات جوهر 5G
 A Wi-Fi router	راوتر Wi-Fi
 eNodeB is the 4G base station, gNodeB the 5G one. They schedule the radio, measure your signal, hand you to a better cell, and connect to the core over S1 (4G) or N2 and N3 (5G).	eNodeB هي المحطة الأساسية في 4G، وgNodeB هي نظيرتها في 5G. تنظّمان الإرسال اللاسلكي، وتقيسان الإشارة، وتنقلان اتصالك إلى خلية أفضل، وتتصلان بالشبكة الأساسية عبر S1 في 4G أو N2 وN3 في 5G.
 Each cell broadcasts its identity; the phone measures signal strength (RSRP) and quality (RSRQ, SINR) and reports them, and the base station decides handovers - directly over the X2/Xn link to the neighbour cell when it can. A 5G gNodeB is often split: a radio unit on the mast, distributed and central units further back (CU/DU split, O-RAN). Early 5G is "non-standalone" (NSA): 5G radio added to a 4G eNodeB, still on the 4G core. "Standalone" (SA) uses the 5G core. RedCap is a lighter 5G for sensors and routers that don't need full speed.	تعلن كل خلية هويتها، ويقيس الهاتف قوة الإشارة RSRP وجودتها RSRQ وSINR ثم يرسل النتائج. تقرّر المحطة الأساسية تسليم الاتصال، مباشرة إلى الخلية المجاورة عبر X2/Xn إن أمكن. غالبًا تُقسّم gNodeB في 5G إلى وحدة راديوية على البرج ووحدات موزّعة ومركزية خلفها، وفق تقسيم CU/DU وO-RAN. أضافت شبكات 5G المبكرة غير المستقلة NSA اتصالًا 5G إلى eNodeB من 4G مع إبقاء الشبكة الأساسية 4G. تستخدم الشبكات المستقلة SA شبكة أساسية 5G. أما RedCap فهي نسخة أخف من 5G للحساسات والراوترات التي لا تحتاج إلى السرعة الكاملة.
-Good RSRP but poor SINR means interference or a busy cell, not distance. Constant handovers at a cell edge show up as short stalls and jitter.	إنّه معدل النتائج الجيدة لكن معدل الناتج السيئ يعني التداخل أو خلية مشغولة، وليس المسافة. التسليمات المستمرة في حافة الخلية تظهر كدفعات قصيرة والقلق.
+Good RSRP but poor SINR means interference or a busy cell, not distance. Constant handovers at a cell edge show up as short stalls and jitter.	قيمة RSRP جيدة مع SINR ضعيف تعني تداخلًا أو خلية مزدحمة، لا بُعد المسافة. والتسليم المتكرر عند حافة الخلية يظهر كتوقفات قصيرة وتذبذب.
 gNodeB	gNodeB
 random access - I'd like to talk	الوصول العشوائي - أود التحدث
 radio resources granted	الموارد الراديوية الممنوحة
@@ -5668,7 +5668,7 @@ Welcome cards	بطاقات الترحيب
 My PC	جهازي
 Hardware & health	العتاد والصحة
 Hardware	العتاد
-Shell	الطرفية
+Shell	سطر الأوامر
 Lab	المختبر
 plenty of room to spare	لديه متّسع كبير
 busy - things may feel slow	مشغول - قد تشعر بالبطء
@@ -5882,7 +5882,7 @@ Every drop, roam, DNS change and VPN flap in the last two hours, with the time.	
 Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.	اتصالك طبقة بعد طبقة: المسار، وعنوان جهاز التوجيه، وMTU، والمصافحة خطوة بخطوة، ومع Wireshark الحزم الحقيقية.
 Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.	أي برنامج شغّل أيّها، وما يشغّله كل svchost، وما يفعله برنامج الآن، وما يبدأ مع Windows.
 Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.	اضغط Ctrl+K في أي مكان للانتقال إلى صفحة أو برنامج أو مصطلح أو بروتوكول.
-Every connection your PC has right now: which app, with whom, on which port. Press Sniff on a row to record just that one for Wireshark.	كل اتصال لحاسوبك الآن: أي تطبيق، ومع من، وعلى أي منفذ. اضغط Sniff على سطر لتسجيل هذا الاتصال وحده لـ Wireshark.
+Every connection your PC has right now: which app, with whom, on which port. Press Sniff on a row to record just that one for Wireshark.	كل اتصال لحاسوبك الآن: أي تطبيق، ومع من، وعلى أي منفذ. اضغط «التقاط» على سطر لتسجيل هذا الاتصال وحده لـ Wireshark.
 Your Wi-Fi or cable: band, channel, signal, speed, security, who else shares the air, and how healthy the hop to your router is.	الواي فاي أو الكابل: النطاق، والقناة، والإشارة، والسرعة، والأمان، ومن يشاركك الأثير، ومدى سلامة الوصلة إلى جهاز التوجيه.
 A small face on the widget that shows how your network feels. It sleeps on the folded chip.	وجه صغير على الأداة يُظهر حال شبكتك. ينام على الشارة المطوية.
 What changed on this PC (updates, drivers, apps, settings), next to how each day went. It names a suspect and shows why.	ما تغيّر على هذا الحاسوب (التحديثات، والتعريفات، والتطبيقات، والإعدادات) بجانب كيف مرّ كل يوم. يسمّي مشتبهًا ويوضح السبب.
@@ -6038,3 +6038,295 @@ No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest
 ({0} for the second time - the clocks went back) {1}	({0} للمرة الثانية - أُرجعت الساعة) {1}
 Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	الإعدادات في القائمة ⋯ أعلى اليمين: اللغة والمظهر والرفيق وأداة الزاوية وساعات الهدوء. الأداة لا تأخذ نقراتك أبدًا - لتحريكها أبقِ الفأرة عليها حتى يظهر الإطار المنقّط ثم اسحبها.
 Couldn't reach the rate service - it tries again soon	تعذر الوصول إلى خدمة أسعار الصرف - ستحاول مجددًا قريبًا
+Chinese (Simplified)	الصينية (المبسطة)
+ - and it's still like that	 - ولا يزال كذلك
+ - since then it has settled	 - ثم استقر بعد ذلك
+(marked)	(مُعلَّمة)
+(unmarked)	(غير مُعلَّمة)
+({0} pages/s read back at worst)	(في أسوأ الحالات {0} صفحة/s تُقرأ من القرص)
+({0}% of what Windows promised programs)	({0}% مما وعد به Windows البرامج)
+A small change after {0} ({1}): {2}	تغيّر طفيف بعد {0} ({1}): {2}
+AdeeboMeter closed unexpectedly last time	أُغلق AdeeboMeter بشكل غير متوقع في المرة السابقة
+AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.	يحتاج AdeeboMeter إلى بضعة أيام من السجل للمقارنة بين ما قبل التثبيت وما بعده - فعّله من الإعدادات › السجل. حتى ذلك الحين، هذه فقط قائمة بما تم تثبيته.
+AdeeboMeter · measured on my PC, {0} · no data left my PC to make this	AdeeboMeter · قيس على هذا الكمبيوتر، {0} · لم تغادر أي بيانات هذا الكمبيوتر لإعداد هذا
+Asking Cloudflare for your public address (you said yes)...	جارٍ سؤال Cloudflare عن عنوانك العام (بموافقتك)...
+Asking for {0}'s mail servers (MX)...	جارٍ طلب خوادم البريد (MX) لـ {0}...
+Asking the devices who they are...	جارٍ سؤال الأجهزة عن هوياتها...
+Asking which address the internet sees...	جارٍ معرفة العنوان الذي يراه الإنترنت...
+Asking your DNS server for an IPv6 address...	جارٍ طلب عنوان IPv6 من خادم DNS...
+Asking your DNS server...	جارٍ سؤال خادم DNS...
+Asking your phone...	جارٍ سؤال هاتفك...
+Asking your router...	جارٍ سؤال الراوتر...
+Asking {0}...	جارٍ سؤال {0}...
+At {0}:	في {0}:
+Can't pin:	تعذّر التثبيت:
+Capture the real handshake with {0}	التقط المصافحة الحقيقية مع {0}
+Certificate...	الشهادة...
+Checking DNS honesty...	جارٍ التحقق من صدق DNS...
+Checking background jobs...	جارٍ فحص المهام في الخلفية...
+Checking for HTTPS inspection...	جارٍ التحقق من وجود اعتراض لـ HTTPS...
+Checking for a sign-in page...	جارٍ التحقق من وجود صفحة تسجيل دخول...
+Checking how busy the disk already is...	جارٍ التحقق من مدى انشغال القرص حاليًا...
+Checking the clock (time.windows.com)...	جارٍ التحقق من الساعة (time.windows.com)...
+Checking the disk...	جارٍ فحص القرص...
+Checking the file, then opening it...	جارٍ فحص الملف ثم فتحه...
+Checking the key backup...	جارٍ فحص النسخة الاحتياطية للمفتاح...
+Checking the link...	جارٍ فحص الرابط...
+Checking the network link, USB and screens...	جارٍ فحص اتصال الشبكة وUSB والشاشات...
+Checking the network, layer by layer...	جارٍ فحص الشبكة طبقةً طبقة...
+Checking the packet size on the way...	جارٍ فحص حجم الحزمة على طول المسار...
+Checking the server answers...	جارٍ فحص ردود الخادم...
+Checking this PC...	جارٍ فحص هذا الكمبيوتر...
+Checking what changed on this PC lately...	جارٍ فحص ما تغيّر على هذا الكمبيوتر مؤخرًا...
+Checking {0} step by step...	جارٍ فحص {0} خطوة بخطوة...
+Checking {0}...	جارٍ فحص {0}...
+Click here to report it - you'll see exactly what is sent before anything goes. No account needed.	انقر هنا للإبلاغ عنها - سترى بالضبط ما سيُرسل قبل إرسال أي شيء. لا حاجة إلى حساب.
+Collecting receipts...	جارٍ جمع الأدلة...
+Come back in a few days.	عُد بعد بضعة أيام.
+Compared with AdeeboMeter's History: three days before each install against three days after.	مقارنةً بسجل AdeeboMeter: ثلاثة أيام قبل كل تثبيت مقابل ثلاثة أيام بعده.
+Connecting to OBS on this PC...	جارٍ الاتصال بـ OBS على هذا الكمبيوتر...
+Counting again in {0} s - to see who grows	العدّ مجددًا بعد {0} s - لمعرفة من يكبر
+Counting handles...	جارٍ عدّ المقابض...
+DNS records...	سجلات DNS...
+Device Manager › the device › Driver › Roll Back Driver.	إدارة الأجهزة › الجهاز › برنامج التشغيل › إرجاع برنامج التشغيل.
+Download load + ping...	زمن الاستجابة أثناء التنزيل...
+Download test to {0}...	اختبار التنزيل مع {0}...
+Download {0} / {1} s	التنزيل {0} / {1} s
+Downloading from {0} for {1} s...	جارٍ التنزيل من {0} لمدة {1} s...
+EXPIRED	منتهي الصلاحية
+Encrypting for {0} (EC P-384)...	جارٍ التشفير لـ {0} (EC P-384)...
+Encrypting for {0}...	جارٍ التشفير لـ {0}...
+Encrypting with a new code (the key takes a second to make)...	جارٍ التشفير برمز جديد (إنشاء المفتاح يستغرق ثانية)...
+Finding the STUN server...	جارٍ البحث عن خادم STUN...
+Finding the worst day of the week...	جارٍ البحث عن أسوأ يوم في الأسبوع...
+Following the packet to {0}...	جارٍ تتبّع الحزمة إلى {0}...
+Game name	اسم اللعبة
+Gamer pace	وتيرة اللاعبين
+Honestly? Hard to roast. {0} is doing okay. For now.	بصراحة؟ يصعب السخرية منها. {0} بخير. حتى الآن.
+How the internet reaches you...	كيف يصل الإنترنت إليك...
+IPv6 path MTU...	MTU مسار IPv6...
+Idle latency to {0}...	زمن الاستجابة في وضع الخمول إلى {0}...
+It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: {0} If it gets better, that was it.	بدأ الأمر حينها - وهذا لا يثبت أنه السبب (قد يمر مزوّدك بأسبوع سيئ أيضًا). لاختبار ذلك: {0} إذا تحسّن الوضع، فهذا هو السبب.
+It's the internet	المشكلة في الإنترنت
+It's this PC	المشكلة في هذا الكمبيوتر
+Lining up what changed...	جارٍ ترتيب ما تغيّر...
+Listen for 10 seconds	استمع لمدة 10 ثوانٍ
+Listening for {0} s (only discovery and name traffic, nothing saved)...	جارٍ الاستماع لمدة {0} s (حركة الاكتشاف والأسماء فقط، دون حفظ أي شيء)...
+Listening for {0} s (only routing and switch control traffic, nothing saved)...	جارٍ الاستماع لمدة {0} s (حركة التوجيه والتحكم في المحوّلات فقط، دون حفظ أي شيء)...
+Listening to your connection... {0} s	جارٍ الاستماع إلى اتصالك... {0} s
+Listening... {0} of {1} s	جارٍ الاستماع... {0} من {1} s
+Loaded {0} settings.	تم تحميل {0} من الإعدادات.
+Looking at recent installs...	جارٍ فحص عمليات التثبيت الأخيرة...
+Looking at running programs...	جارٍ فحص البرامج قيد التشغيل...
+Looking at what slows this PC...	جارٍ البحث عمّا يبطئ هذا الكمبيوتر...
+Looking at your browsers...	جارٍ فحص متصفحاتك...
+Looking at your temp folder...	جارٍ فحص المجلد المؤقت...
+Looking for VPN and zero-trust clients...	جارٍ البحث عن برامج VPN وانعدام الثقة (zero-trust)...
+Looking for overlapping networks...	جارٍ البحث عن الشبكات المتداخلة...
+Looking for updaters and sync apps...	جارٍ البحث عن برامج التحديث وتطبيقات المزامنة...
+Looking for your P-384 key and checking the file...	جارٍ البحث عن مفتاح P-384 وفحص الملف...
+Looking for your key and opening it...	جارٍ البحث عن مفتاحك وفتحه...
+Looking up each network...	جارٍ الاستعلام عن كل شبكة...
+Looking up router names...	جارٍ الاستعلام عن أسماء الراوترات...
+Looking up who owns each network (online lookups are on)...	جارٍ معرفة مالك كل شبكة (الاستعلامات عبر الإنترنت مفعّلة)...
+Measuring every hop for {0} min (one probe a second each)...	جارٍ قياس كل قفزة لمدة {0} دقيقة (طلب فحص واحد كل ثانية لكل منها)...
+Measuring for 5 s...	جارٍ القياس لمدة 5 s...
+Measuring hop {0}...	جارٍ قياس القفزة {0}...
+Measuring memory speed (1.5 s)...	جارٍ قياس سرعة الذاكرة (1.5 s)...
+Measuring memory...	جارٍ قياس الذاكرة...
+Measuring this PC...	جارٍ قياس هذا الكمبيوتر...
+Measuring {0}...	جارٍ قياس {0}...
+My network got a {0} from AdeeboMeter.	حصلت شبكتي على {0} من AdeeboMeter.
+Not bad. Not legendary either.	ليست سيئة. لكنها ليست أسطورية أيضًا.
+Not enough of a record yet - AdeeboMeter keeps the last minutes once it has run for a little while. Press it again next time it feels slow.	لا يوجد سجل كافٍ بعد - يحتفظ AdeeboMeter بآخر الدقائق بعد أن يعمل لفترة قصيرة. اضغط عليه مجددًا في المرة القادمة التي تشعر فيها بالبطء.
+Not the PC, not the internet	ليس الكمبيوتر ولا الإنترنت
+Not this PC	ليس هذا الكمبيوتر
+Open ports...	المنافذ المفتوحة...
+PC and internet	الكمبيوتر والإنترنت
+Ping to {0}...	Ping إلى {0}...
+Ping {0} / 10 to {1}	Ping {0} / 10 إلى {1}
+Ping {0} / {1}{2}	Ping {0} / {1}{2}
+Pinging an IPv6 address on the internet...	جارٍ إرسال Ping إلى عنوان IPv6 على الإنترنت...
+Port {0}...	المنفذ {0}...
+Probe {0} of {1} to {2} servers ({3})...	طلب الفحص {0} من {1} إلى {2} من الخوادم ({3})...
+Probing every hop once a second... (the graph is the far end)	جارٍ فحص كل قفزة مرة كل ثانية... (الرسم البياني يمثّل الطرف البعيد)
+Program that means it's running	البرنامج الذي يدل على أنها قيد التشغيل
+Quick disk test and the hidden reasons (restarts, errors, memory lanes)...	اختبار سريع للقرص والأسباب الخفية (إعادات التشغيل والأخطاء وقنوات الذاكرة)...
+Quick disk write test (256 MB)...	اختبار كتابة سريع على القرص (256 MB)...
+Reading OBS's stream and stats...	جارٍ قراءة بث OBS وإحصاءاته...
+Reading Windows' logs...	جارٍ قراءة سجلات Windows...
+Reading it back...	جارٍ القراءة للتحقق...
+Reading the MIB folder...	جارٍ قراءة مجلد MIB...
+Reading the PC's counters...	جارٍ قراءة عدّادات الكمبيوتر...
+Reading the battery report...	جارٍ قراءة تقرير البطارية...
+Reading the cable modem (if it shows its levels)...	جارٍ قراءة مودم الكابل (إن كان يعرض مستوياته)...
+Reading the certificates the server sends...	جارٍ قراءة الشهادات التي يرسلها الخادم...
+Reading what's inside...	جارٍ قراءة المحتوى...
+Reading your MIB files (once): {0} of {1} - {2}	جارٍ قراءة ملفات MIB (مرة واحدة): {0} من {1} - {2}
+Reading {0} days of measurements...	جارٍ قراءة {0} يومًا من القياسات...
+Reading {0}%...	جارٍ القراءة {0}%...
+Reading {0}...	جارٍ قراءة {0}...
+Record Route...	Record Route...
+Recording 6 seconds...	جارٍ التسجيل لمدة 6 ثوانٍ...
+Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits.	يسجّل 6 ثوانٍ من حركة بيانات هذا الكمبيوتر إلى {0} بينما يفتح AdeeboMeter اتصالًا واحدًا به (المصافحة فقط - لا تُرسل أي بيانات)، ثم يعرض الحزم الحقيقية على شكل سُلّم. انقر أي حزمة لترى شرح كل طبقة فيها. يُحذف التسجيل عند إغلاق AdeeboMeter.
+Request {0} / {1}	الطلب {0} / {1}
+Router delay {0} ms. Your Wi-Fi is buffering its own thoughts.	تأخير الراوتر {0} ms. شبكة Wi-Fi عندك ما زالت تحمّل أفكارها.
+Router delay {0} ms. Your home network ate. No notes.	تأخير الراوتر {0} ms. شبكتك المنزلية أبدعت. لا تعليق.
+Running every core for 3 seconds...	جارٍ تشغيل كل الأنوية لمدة 3 ثوانٍ...
+Running the pre-call check...	جارٍ إجراء الفحص قبل المكالمة...
+Second {0} of {1}...	الثانية {0} من {1}...
+Sent {0} of {1}...	تم إرسال {0} من {1}...
+Sent {0} of {1}{2}...	تم إرسال {0} من {1}{2}...
+Settings › Windows Update › Update history › Uninstall updates.	الإعدادات › Windows Update › محفوظات التحديثات › إلغاء تثبيت التحديثات.
+Slowest: {0}. Everyone's online and so is your lag.	الأبطأ: {0}. الجميع متصلون... والتأخير عندك متصل أيضًا.
+Small random reads...	قراءات عشوائية صغيرة...
+Smooth {0}% of the time.	سلس {0}% من الوقت.
+Something else was installed within two days of it too, so it could be either.	تم تثبيت شيء آخر أيضًا خلال يومين منه، لذا قد يكون السبب أيًّا منهما.
+Speed test (download, then upload)...	اختبار السرعة (التنزيل ثم الرفع)...
+TLS handshake with {0}...	مصافحة TLS مع {0}...
+Talking to {0} on port 25 (stops before sending anything)...	جارٍ التواصل مع {0} على المنفذ 25 (يتوقف قبل إرسال أي شيء)...
+Testing the internet...	جارٍ اختبار الإنترنت...
+Testing the processor (3 seconds)...	جارٍ اختبار المعالج (3 ثوانٍ)...
+Testing {0}...	جارٍ اختبار {0}...
+The PC itself was fine: {0}.	الكمبيوتر نفسه كان بخير: {0}.
+The call is coming from inside the house: your own Wi-Fi or router.	المتّهم من داخل البيت: شبكة Wi-Fi أو الراوتر لديك.
+The internet was slow too ({0}).	والإنترنت كان بطيئًا أيضًا ({0}).
+The other {0}% did some damage.	أما الـ{0}% الباقية فأحدثت بعض الضرر.
+Things got worse starting the day after {0} ({1}): {2}	ساءت الأمور بدءًا من اليوم التالي لـ {0} ({1}): {2}
+This PC and the internet	هذا الكمبيوتر والإنترنت
+This PC's own counters weren't readable, so I can't clear the PC.	تعذّرت قراءة عدّادات هذا الكمبيوتر، لذا لا يمكنني تبرئة الكمبيوتر.
+Timing 10 connections to {0}...	جارٍ توقيت 10 اتصالات إلى {0}...
+Timing hop {0} of {1}...	جارٍ توقيت القفزة {0} من {1}...
+Timing the tunnel (to {0})...	جارٍ توقيت النفق (إلى {0})...
+Timing {0}'s ingest server...	جارٍ توقيت خادم الاستقبال لدى {0}...
+Timing {0}...	جارٍ توقيت {0}...
+Tracing over IPv6...	جارٍ التتبّع عبر IPv6...
+Tracing the way to {0}...	جارٍ تتبّع الطريق إلى {0}...
+Tracing to {0}...	جارٍ التتبّع إلى {0}...
+Tracing...	جارٍ التتبّع...
+Try: {0}.	جرّب: {0}.
+Trying IPv6...	جارٍ تجربة IPv6...
+Trying {0} bytes...	جارٍ تجربة {0} بايت...
+Trying {0} from this PC...	جارٍ تجربة {0} من هذا الكمبيوتر...
+Type the new name for {0}, then Save.	اكتب الاسم الجديد لـ {0}، ثم اضغط حفظ.
+Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.	متوسط زمن الاستجابة إلى الإنترنت وعدد الانقطاعات يوميًا من السجل، ثلاثة أيام قبل كل تثبيت مقابل ثلاثة أيام بعده. يُستبعد يوم التثبيت نفسه.
+Upload load + ping...	زمن الاستجابة أثناء الرفع...
+Upload test to {0}...	اختبار الرفع إلى {0}...
+Upload {0} / {1} s	الرفع {0} / {1} s
+Uploading to {0} for {1} s...	جارٍ الرفع إلى {0} لمدة {1} s...
+Watching the disks - {0} s left (use the PC normally)	جارٍ مراقبة الأقراص - متبقٍ {0} s (استخدم الكمبيوتر كالمعتاد)
+Windows swaps programs out to the disk and back	ينقل Windows البرامج إلى القرص ثم يعيدها
+Writing... {0} MB · {1} MB/s	جارٍ الكتابة... {0} MB · {1} MB/s
+Your connection got worse the day after {0} installed ({1}) and stayed that way	ساء اتصالك في اليوم التالي لتثبيت {0} ({1}) وبقي كذلك
+a Windows update	تحديث لـ Windows
+a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag	برنامج تشغيل أبقى المعالج مشغولًا ({0}% على المقاطعات) - تقطّع، وطقطقة في الصوت، وتأخر في الماوس
+a little worse after it - {0}	أسوأ قليلًا بعده - {0}
+and {0} more	و{0} أخرى
+both this PC and the internet.	هذا الكمبيوتر والإنترنت معًا.
+change the weather place	غيّر مكان الطقس
+close or pause that program	أغلق ذلك البرنامج أو أوقفه مؤقتًا
+close the heaviest app (Hardware nerds > Why is this PC struggling? shows how much each one frees), or add memory	أغلق التطبيق الأثقل (لعشاق العتاد > لماذا يعاني هذا الكمبيوتر؟ يبيّن كم يحرّر كل تطبيق)، أو أضف ذاكرة
+couldn't read the Windows event log, so this can't tell what was installed	تعذّرت قراءة سجل أحداث Windows، لذا لا يمكن معرفة ما تم تثبيته
+driver	برنامج تشغيل
+driver: {0}	برنامج التشغيل: {0}
+if it keeps happening, the Report for my ISP shows it with numbers	إذا تكرر الأمر، فإن تقرير لمزوّد الإنترنت يُظهره بالأرقام
+keep a history of your connection	احتفظ بسجل لاتصالك
+keep history for {0} days	احتفظ بالسجل لمدة {0} يومًا
+last {0} day	آخر {0} يوم
+last {0} days	آخر {0} أيام
+let it finish, or move that job to the night (Hardware nerds > Disk speed shows if the disk itself is slow)	دعه ينتهي، أو انقل تلك المهمة إلى الليل (لعشاق العتاد > سرعة القرص تُظهر إن كان القرص نفسه بطيئًا)
+memory was {0}% full	كانت الذاكرة ممتلئة بنسبة {0}%
+mostly {0}	غالبًا {0}
+move closer to the router or use a cable	اقترب من الراوتر أو استخدم كابلًا
+my network got roasted	شبكتي نالت نصيبها من السخرية
+no change after it - {0}	لا تغيير بعده - {0}
+none of the {0} install days changed your connection - ping and drops stayed the same before and after	لم يغيّر أي من أيام التثبيت الـ{0} اتصالك - بقي زمن الاستجابة والانقطاعات كما هي قبل وبعد
+not enough History around it to compare ({0} day(s) before, {1} after)	لا يوجد سجل كافٍ حوله للمقارنة ({0} يوم قبله، {1} بعده)
+not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install	لا يوجد سجل كافٍ بعد للمقارنة - يحتاج AdeeboMeter إلى نحو يومين قبل التثبيت ويوم بعده
+not sure	غير متأكد
+not this PC - the internet wasn't measured	ليس هذا الكمبيوتر - لم يُقَس الإنترنت
+not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.	ليس هذا الكمبيوتر - {0}. لم يُقَس الإنترنت (الفحوصات في الخلفية متوقفة)، لذا قد يكون السبب الإنترنت أو الموقع / التطبيق.
+not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work.	ليس هذا الكمبيوتر ولا الإنترنت - كلاهما كان بخير ({0}، {1}). الأرجح أن البطء من الموقع أو التطبيق نفسه - خوادمه، أو عمل التطبيق ذاته.
+nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update	لم يُثبَّت شيء خلال آخر 14 يومًا - إذا ساءت الأمور، فليس السبب Windows Update
+ping {0} → {1} · drops a day {2} → {3}	زمن الاستجابة {0} → {1} · الانقطاعات يوميًا {2} → {3}
+plug in, clear the vents, and pick Best performance in Settings > Power	صِل الشاحن، ونظّف فتحات التهوية، واختر أفضل أداء في الإعدادات > الطاقة
+processor {0}%, disk {1}% busy	المعالج {0}%، القرص مشغول {1}%
+still running - press Stop first	ما زال قيد التشغيل - اضغط إيقاف أولًا
+stop keeping history	أوقف الاحتفاظ بالسجل
+the disk was {0}% busy, up to {1} ms per request	كان القرص مشغولًا بنسبة {0}%، وحتى {1} ms لكل طلب
+the internet / your router	الإنترنت / الراوتر
+the internet answered in {0} ms	استجاب الإنترنت خلال {0} ms
+the internet beyond your router didn't answer ({0} lost replies)	الإنترنت خلف الراوتر لم يستجب ({0} ردود مفقودة)
+the internet beyond your router was slow or dropped replies ({0} ms)	الإنترنت خلف الراوتر كان بطيئًا أو أسقط ردودًا ({0} ms)
+the internet beyond your router was slow or dropped replies ({0} ms, {1} lost)	الإنترنت خلف الراوتر كان بطيئًا أو أسقط ردودًا ({0} ms، {1} مفقودة)
+the internet didn't answer at all ({0} lost replies)	لم يستجب الإنترنت إطلاقًا ({0} ردود مفقودة)
+the internet wasn't measured (the background checks are off)	لم يُقَس الإنترنت (الفحوصات في الخلفية متوقفة)
+the internet wasn't measured, the router answered in {0} ms	لم يُقَس الإنترنت، واستجاب الراوتر خلال {0} ms
+the internet, not this PC.	الإنترنت، وليس هذا الكمبيوتر.
+the internet.	الإنترنت.
+the last few minutes (turn on History for a week)	آخر بضع دقائق (فعّل السجل لمدة أسبوع)
+the last {0} day	آخر {0} يوم
+the last {0} days	آخر {0} أيام
+the processor was held back to {0}% of its speed (heat, battery saver or the power plan)	كان المعالج مقيّدًا عند {0}% من سرعته (الحرارة، أو موفّر البطارية، أو خطة الطاقة)
+the processor was maxed out ({0}%)	كان المعالج في أقصى طاقته ({0}%)
+the site or app itself	الموقع أو التطبيق نفسه
+things got clearly worse starting the day after - {0}	ساءت الأمور بوضوح بدءًا من اليوم التالي - {0}
+this PC	هذا الكمبيوتر
+this PC and the internet	هذا الكمبيوتر والإنترنت
+this PC, not the internet.	هذا الكمبيوتر، وليس الإنترنت.
+this PC.	هذا الكمبيوتر.
+try another site or app: if only this one is slow, it's on their side	جرّب موقعًا أو تطبيقًا آخر: إذا كان هذا وحده بطيئًا، فالمشكلة من جهتهم
+turn the background checks on (Settings) so next time the internet is measured too	فعّل الفحوصات في الخلفية (الإعدادات) ليُقاس الإنترنت أيضًا في المرة القادمة
+under a minute	أقل من دقيقة
+update	تحديث
+update the Wi-Fi, audio and graphics drivers	حدّث برامج تشغيل Wi-Fi والصوت والرسومات
+with {0} lost replies	مع {0} ردود مفقودة
+with {0} lost reply	مع {0} رد مفقود
+worse around then, but it didn't start with this change - {0}	أسوأ في تلك الفترة، لكن الأمر لم يبدأ مع هذا التغيير - {0}
+your own pace	وتيرتك الخاصة
+your router / Wi-Fi was slow to answer ({0} ms)	الراوتر / Wi-Fi لديك كان بطيئًا في الاستجابة ({0} ms)
+{0} (Microsoft Store app)	{0} (تطبيق من Microsoft Store)
+{0} / {1} addresses	{0} / {1} عنوان
+{0} / {1} connects to {2}:{3}	{0} / {1} اتصالات إلى {2}:{3}
+{0} / {1} packets to {2}:{3}	{0} / {1} حزمة إلى {2}:{3}
+{0} / {1} pings to {2}	{0} / {1} طلبات Ping إلى {2}
+{0} ms to the internet. Long-distance relationship energy.	{0} ms إلى الإنترنت. أجواء علاقة عن بُعد.
+{0} ms to the internet. Main character ping.	{0} ms إلى الإنترنت. زمن استجابة بطل الفيلم.
+{0} outage, {1} of pure silence. Even your group chat isn't that dead.	{0} انقطاع، و{1} من الصمت التام. حتى مجموعة الدردشة عندك ليست ميتة إلى هذا الحد.
+{0} outages, {1} of pure silence. Even your group chat isn't that dead.	{0} انقطاعات، و{1} من الصمت التام. حتى مجموعة الدردشة عندك ليست ميتة إلى هذا الحد.
+{0} should be paying you.	على {0} أن يدفع لك أجرًا.
+{0} values from {1}...	{0} قيمة من {1}...
+{0}% packet loss. Your packets are ghosting you.	فقدان الحزم {0}%. حزمك تختفي بلا وداع.
+{0}, but this PC's own counters (memory, disk) weren't readable for most of the 2 minutes - so I can't clear the PC. Press it again; if it keeps saying this, Windows' performance counters are switched off.	{0}، لكن عدّادات هذا الكمبيوتر (الذاكرة، القرص) لم تكن قابلة للقراءة معظم الدقيقتين - لذا لا يمكنني تبرئة الكمبيوتر. اضغط مجددًا؛ إذا استمر ظهور هذه الرسالة، فعدّادات الأداء في Windows معطّلة.
+Streamer	البث
+Trader	التداول
+Sports fan	عشاق الرياضة
+Gamer + Streamer	الألعاب + البث
+Gamer + Trader	الألعاب + التداول
+Streamer + Trader	البث + التداول
+Your PC and internet with the lightest checks. Speed + status in the corner.	الكمبيوتر والإنترنت بأخف الفحوصات. السرعة + الحالة في الزاوية.
+The Gamer Zone and the games you add, watched. Their ping in the corner.	منطقة الألعاب والألعاب التي تضيفها، تحت المراقبة. زمن استجابتها في الزاوية.
+Streaming quality and whose fault a dip was. Speed + status in the corner.	جودة البث ومن المسؤول عن أي هبوط. السرعة + الحالة في الزاوية.
+Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	خطك إلى وسيطك وتأخيره، في صفحة التداول. السرعة + الحالة في الزاوية.
+The teams you follow: live scores, what's next and the stream quality. The score in the corner.	الفرق التي تتابعها: النتائج المباشرة، والمباريات القادمة، وجودة البث. النتيجة في الزاوية.
+Tools first: Details on, the PC-to-internet strip, the engineer's card in the corner.	الأدوات أولًا: التفاصيل مفعّلة، وشريط الكمبيوتر إلى الإنترنت، وبطاقة المختصين في الزاوية.
+Every page up front - gaming, streaming and trading too. The corner follows what you're doing.	كل الصفحات في المقدمة - الألعاب والبث والتداول أيضًا. الزاوية تتبع ما تفعله.
+Your games and your streams. The corner follows what you're doing.	ألعابك وبثّك. الزاوية تتبع ما تفعله.
+Your games and your broker - or learning to trade. The corner follows what you're doing.	ألعابك ووسيطك - أو تعلّم التداول. الزاوية تتبع ما تفعله.
+Your streams and your broker. Speed + status in the corner.	بثّك ووسيطك. السرعة + الحالة في الزاوية.
+watch your broker in market hours	مراقبة وسيطك في ساعات السوق
+watch your broker around the clock	مراقبة وسيطك على مدار الساعة
+notice streams and check their server	رصد البث وفحص خادمه
+fetch the weather	جلب الطقس
+fetch sports scores and headlines	جلب نتائج المباريات والعناوين الرياضية
+Send	إرسال
+Saved list is full (5)	القائمة المحفوظة ممتلئة (5)
+Switch ports	منافذ المحوّل
+HTTP & TLS	HTTP و TLS
+Issued	تاريخ الإصدار
+Not before	غير صالح قبل
+Expires	تاريخ الانتهاء
+not a site or address	ليس موقعًا أو عنوانًا
+That URL doesn't parse.	تعذّر تحليل عنوان URL هذا.
+The port after ':' must be a number.	يجب أن يكون المنفذ بعد ':' رقمًا.
+Ports go from 1 to 65535.	تتراوح المنافذ من 1 إلى 65535.

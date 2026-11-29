@@ -115,7 +115,7 @@ namespace AdeeboMeter
             using (var p = new Ping())
                 for (int i = 0; i < 20; i++)
                 {
-                    progress("Listening to your connection... " + (20 - i) + " s");
+                    progress(string.Format(L.T("Listening to your connection... {0} s"), 20 - i));
                     var t0 = DateTime.UtcNow;
                     if (gw != "") try { var rp = p.Send(gw, 800); g.Add(rp.Status == IPStatus.Success ? Math.Max(1, rp.RoundtripTime) : double.NaN); } catch { g.Add(double.NaN); }
                     try { var rp = p.Send(tgt, 900); n.Add(rp.Status == IPStatus.Success ? Math.Max(1, rp.RoundtripTime) : double.NaN); } catch { n.Add(double.NaN); }
@@ -148,7 +148,7 @@ namespace AdeeboMeter
             var res = new List<Tuple<string, double, int>>();
             foreach (var s in servers)
             {
-                progress("Asking " + s[1] + "...");
+                progress(string.Format(L.T("Asking {0}..."), s[1]));
                 var times = new List<double>(); int fails = 0;
                 foreach (var name in Names)
                 {

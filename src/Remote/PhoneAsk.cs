@@ -26,7 +26,7 @@ namespace AdeeboMeter
             var a = new Answer(); var s = Remote.Now;
             if (s == null || s.St != Remote.State.Paired) { a.NoPhone = true; return a; }
             var got = new ManualResetEventSlim(false); string head = null; List<string[]> rows = null;
-            if (run != null) run.Status = "Asking your phone...";
+            if (run != null) run.Status = L.T("Asking your phone...");
             string rid; if (!s.AskPhone(k, q, (h, r) => { head = h; rows = r; got.Set(); }, out rid)) { a.NoPhone = true; return a; }
             var until = DateTime.UtcNow.AddSeconds(secs);
             while (!got.Wait(250))
@@ -74,7 +74,7 @@ namespace AdeeboMeter
         public static List<string[]> Vs(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>();
-            if (run != null) run.Status = "Measuring this PC...";
+            if (run != null) run.Status = L.T("Measuring this PC...");
             double[] pc = Policy.NoOnline ? null : Https(run);
             var a = Ask("check", "", run);
             if (a.NoPhone || a.NoAnswer || a.Stopped) { rows.AddRange(Missing(a)); if (pc != null) rows.Add(R(3, "This PC", Ms(pc[0]) + " to Cloudflare (7 web requests)", "", "i")); return rows; }
@@ -100,7 +100,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string h = (site ?? "").Trim();
             if (h == "") { rows.Add(R(2, "Website", "type one, e.g. netflix.com", "", "u")); return rows; }
-            if (run != null) run.Status = "Trying " + h + " from this PC...";
+            if (run != null) run.Status = string.Format(L.T("Trying {0} from this PC..."), h);
             bool pcUp = false; double ms = double.NaN; string pcWhy = "";
             if (Policy.NoOnline) pcWhy = "IT turned off online lookups on this PC";
             else

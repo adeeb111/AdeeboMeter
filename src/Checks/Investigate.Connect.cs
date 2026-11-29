@@ -25,7 +25,7 @@ namespace AdeeboMeter
             // 2. what changed, only when something is wrong
             if (r.Lv >= 1 && r.Lv <= 2)
             {
-                r.Status = "Checking what changed on this PC lately...";
+                r.Status = L.T("Checking what changed on this PC lately...");
                 try
                 {
                     var dr = Doctor.Analyse(14);

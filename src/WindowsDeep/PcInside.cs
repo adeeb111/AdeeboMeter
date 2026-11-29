@@ -230,8 +230,8 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var names = new Dictionary<int, string>();
             foreach (var p in Process.GetProcesses()) using (p) { try { names[p.Id] = p.ProcessName; } catch (InvalidOperationException) { } }
-            run.Status = "Counting handles..."; var a = Counts();
-            for (int i = 20; i > 0 && !run.Stop; i--) { run.Status = "Counting again in " + i + " s - to see who grows"; Thread.Sleep(1000); }
+            run.Status = L.T("Counting handles..."); var a = Counts();
+            for (int i = 20; i > 0 && !run.Stop; i--) { run.Status = string.Format(L.T("Counting again in {0} s - to see who grows"), i); Thread.Sleep(1000); }
             var b = Counts(); string nm;
             Func<int, string> name = pid => (names.TryGetValue(pid, out nm) ? nm : "process") + " (" + pid + ")";
             var grow = b.Where(kv => a.ContainsKey(kv.Key)).Select(kv => Tuple.Create(kv.Key, kv.Value[0] - a[kv.Key][0], kv.Value[1] >= 0 && a[kv.Key][1] >= 0 ? kv.Value[1] - a[kv.Key][1] : 0)).Where(t => t.Item2 > 50 || t.Item3 > 20).OrderByDescending(t => t.Item2 + t.Item3 * 5).Take(6).ToList();
@@ -378,7 +378,7 @@ namespace AdeeboMeter
                 run.SeriesUnit = "ms";
                 for (int s = 0; s < 30 && !run.Stop; s++)
                 {
-                    Thread.Sleep(1000); run.Status = "Watching the disks - " + (30 - s) + " s left (use the PC normally)"; double worst = 0;
+                    Thread.Sleep(1000); run.Status = string.Format(L.T("Watching the disks - {0} s left (use the PC normally)"), (30 - s)); double worst = 0;
                     for (int i = 0; i < cs.Count; i++)
                     {
                         double r = cs[i][0].NextValue() * 1000, w = cs[i][1].NextValue() * 1000, q = cs[i][2].NextValue(); rd[i].Add(r); wr[i].Add(w); qu[i].Add(q); worst = Math.Max(worst, Math.Max(r, w));

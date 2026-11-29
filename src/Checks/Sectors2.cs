@@ -26,16 +26,16 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string host; int port;
             if (!Split(target, 443, out host, out port)) { rows.Add(R(2, "Server", "type a host name or address, e.g. mail.example.com", "", "u")); return rows; }
-            run.Status = "DNS records..."; var now = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            run.Status = L.T("DNS records..."); var now = new SortedDictionary<string, string>(StringComparer.Ordinal);
             try { var a = Dns.GetHostAddresses(host); now["DNS A"] = string.Join(" ", a.Where(x => x.AddressFamily == AddressFamily.InterNetwork).Select(x => x.ToString()).OrderBy(x => x, StringComparer.Ordinal).ToArray()); now["DNS AAAA"] = string.Join(" ", a.Where(x => x.AddressFamily == AddressFamily.InterNetworkV6).Select(x => x.ToString()).OrderBy(x => x, StringComparer.Ordinal).ToArray()); }
             catch (SocketException) { now["DNS A"] = "(no answer)"; } catch (ArgumentException) { now["DNS A"] = "(not a name)"; }
             foreach (var t in MxNs) { if (run.Stop) return rows; var d = Toolkit.Dig(host, t, "", m).Where(r => r.Length > 2 && (r[1] == t || r[1].StartsWith(t + " ", StringComparison.Ordinal))).Select(r => System.Text.RegularExpressions.Regex.Replace(r[2].Split(DotS, StringSplitOptions.None)[0], @"\s*\(TTL[^)]*\)", "").Trim())   /* review 1.1.6 P3 #5: rows are "MX  example.com", and the TTL counts down */.OrderBy(x => x, StringComparer.Ordinal).ToArray(); if (d.Length > 0) now["DNS " + t] = string.Join(" ", d); }
-            run.Status = "Open ports..."; var open = new List<int>();
+            run.Status = L.T("Open ports..."); var open = new List<int>();
             foreach (var p in Watched.Concat(Watched.Contains(port) ? Enumerable.Empty<int>() : new[] { port })) { if (run.Stop) return rows; using (var c = Toolkit.Open(host, p, 2000)) if (c != null) open.Add(p); }
             now["Open ports"] = open.Count == 0 ? "(none of " + (Watched.Length + (Watched.Contains(port) ? 0 : 1)) + ")"   /* L-203: the ports really tried */ : string.Join(" ", open.Select(p => p.ToString(CultureInfo.InvariantCulture)).ToArray());
             // bug-hunt ML-103: the certificate on the port you named too (8443, 993, 636...), not only 443
             int certPort = open.Contains(port) && port != 22 && port != 25 && port != 80 && port != 53 ? port : open.Contains(443) ? 443 : -1;
-            if (certPort > 0) { run.Status = "Certificate..."; string iss, exp, fp; DateTime na0; Cert(host, certPort, out iss, out exp, out fp, out na0); if (iss != "") { now["Certificate issuer"] = iss; now["Certificate expires"] = exp; now["Certificate fingerprint"] = fp; } }
+            if (certPort > 0) { run.Status = L.T("Certificate..."); string iss, exp, fp; DateTime na0; Cert(host, certPort, out iss, out exp, out fp, out na0); if (iss != "") { now["Certificate issuer"] = iss; now["Certificate expires"] = exp; now["Certificate fingerprint"] = fp; } }
             if (open.Contains(22)) now["SSH banner"] = Banner(host, 22);
             if (open.Contains(25)) now["SMTP banner"] = Banner(host, 25);
 

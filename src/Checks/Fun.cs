@@ -23,7 +23,7 @@ namespace AdeeboMeter
         static string[] R(int lv, string name, string val, string adv, string ev, string act) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev, act }; }
         static string N1(double v) { return double.IsNaN(v) ? "-" : v.ToString("0.#", CultureInfo.CurrentCulture); }
         static string Hm(DateTime t) { return t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); }
-        static string Len(double min) { return min < 1 ? "under a minute" : min < 90 ? (int)Math.Round(min) + " min" : (min / 60).ToString("0.#", CultureInfo.CurrentCulture) + " h"; }
+        static string Len(double min) { return min < 1 ? L.T("under a minute") : min < 90 ? (int)Math.Round(min) + " min" : (min / 60).ToString("0.#", CultureInfo.CurrentCulture) + " h"; }
         static string Ssid(Monitor m) { lock (m.L) return m.Ssid ?? ""; }
         // R2-144: only the narrative callers (which add their own ".") drop one trailing full stop - an ellipsis stays, and the event
         // list and the letter keep theirs
@@ -65,7 +65,7 @@ namespace AdeeboMeter
             else if (w == "yesterday") day = DateTime.Today.AddDays(-1);
             else if (w != "" && DateTime.TryParse(w, c, DateTimeStyles.None, out day)) day = day.Date;
             else if (w != "") return new List<string[]> { R(1, "Which day?", "type today, yesterday or a date like 2026-11-03", "", "i") };
-            else if (Cfg.History) { run.Status = "Finding the worst day of the week..."; var p = OverTime.Sum(m, DateTime.Today.AddDays(-6), DateTime.Today, run, false); day = double.IsNaN(p.WorstScore) ? DateTime.Today : p.WorstDay.Date; }
+            else if (Cfg.History) { run.Status = L.T("Finding the worst day of the week..."); var p = OverTime.Sum(m, DateTime.Today.AddDays(-6), DateTime.Today, run, false); day = double.IsNaN(p.WorstScore) ? DateTime.Today : p.WorstDay.Date; }
             else day = DateTime.Today;
 
             var evs = Cfg.History ? History.EventsOf(day) : new List<Timeline.Ev>();
@@ -191,30 +191,31 @@ namespace AdeeboMeter
         }
         static List<string> Burns(Week w, string grade, string isp)
         {
-            var l = new List<string>(); string prov = string.IsNullOrEmpty(isp) ? "Your provider" : isp;
+            // i18n L-8: the burns are in the app's language (the picture's font follows them - Draw.FamFor)
+            var l = new List<string>(); string prov = string.IsNullOrEmpty(isp) ? L.T("Your provider") : isp;
             bool homeBad = (!double.IsNaN(w.Gw) && w.Gw > 15) || (w.Path != null && w.Path.Length > 1 && w.Path[1] >= 1 && w.Path[1] <= 2);   // the trouble is at home: never blame the provider for it
-            if (w.Outages > 0) l.Add(w.Outages + (w.Outages == 1 ? " outage" : " outages") + ", " + Len(w.OutMin) + " of pure silence. Even your group chat isn't that dead.");
-            if (!double.IsNaN(w.Gw) && w.Gw > 15) l.Add("Router delay " + N1(w.Gw) + " ms. Your Wi-Fi is buffering its own thoughts.");
-            else if (!double.IsNaN(w.Gw) && w.Gw < 3) l.Add("Router delay " + N1(w.Gw) + " ms. Your home network ate. No notes.");
-            if (!double.IsNaN(w.Loss) && w.Loss >= 1) l.Add(N1(w.Loss) + "% packet loss. Your packets are ghosting you.");
-            if (!double.IsNaN(w.Net) && w.Net > 80) l.Add(N1(w.Net) + " ms to the internet. Long-distance relationship energy.");
-            else if (!double.IsNaN(w.Net) && w.Net > 0 && w.Net < 20) l.Add(N1(w.Net) + " ms to the internet. Main character ping.");
-            if (w.Rush != "") l.Add("Slowest: " + w.Rush + ". Everyone's online and so is your lag.");
-            if (grade.StartsWith("A", StringComparison.Ordinal)) l.Add("Honestly? Hard to roast. " + prov + " is doing okay. For now.");
-            else if (grade == "F") l.Add(homeBad ? "The call is coming from inside the house: your own Wi-Fi or router." : prov + " should be paying you.");
-            if (l.Count < 3) l.Add("Smooth " + N1(w.Smooth) + "% of the time. " + (w.Smooth >= 99 ? "Not bad. Not legendary either." : "The other " + N1(100 - w.Smooth) + "% did some damage."));
+            if (w.Outages > 0) l.Add(string.Format(w.Outages == 1 ? L.T("{0} outage, {1} of pure silence. Even your group chat isn't that dead.") : L.T("{0} outages, {1} of pure silence. Even your group chat isn't that dead."), w.Outages, Len(w.OutMin)));
+            if (!double.IsNaN(w.Gw) && w.Gw > 15) l.Add(string.Format(L.T("Router delay {0} ms. Your Wi-Fi is buffering its own thoughts."), N1(w.Gw)));
+            else if (!double.IsNaN(w.Gw) && w.Gw < 3) l.Add(string.Format(L.T("Router delay {0} ms. Your home network ate. No notes."), N1(w.Gw)));
+            if (!double.IsNaN(w.Loss) && w.Loss >= 1) l.Add(string.Format(L.T("{0}% packet loss. Your packets are ghosting you."), N1(w.Loss)));
+            if (!double.IsNaN(w.Net) && w.Net > 80) l.Add(string.Format(L.T("{0} ms to the internet. Long-distance relationship energy."), N1(w.Net)));
+            else if (!double.IsNaN(w.Net) && w.Net > 0 && w.Net < 20) l.Add(string.Format(L.T("{0} ms to the internet. Main character ping."), N1(w.Net)));
+            if (w.Rush != "") l.Add(string.Format(L.T("Slowest: {0}. Everyone's online and so is your lag."), w.Rush));
+            if (grade.StartsWith("A", StringComparison.Ordinal)) l.Add(string.Format(L.T("Honestly? Hard to roast. {0} is doing okay. For now."), prov));
+            else if (grade == "F") l.Add(homeBad ? L.T("The call is coming from inside the house: your own Wi-Fi or router.") : string.Format(L.T("{0} should be paying you."), prov));
+            if (l.Count < 3) l.Add(string.Format(L.T("Smooth {0}% of the time."), N1(w.Smooth)) + " " + (w.Smooth >= 99 ? L.T("Not bad. Not legendary either.") : string.Format(L.T("The other {0}% did some damage."), N1(100 - w.Smooth))));
             return l.Take(4).ToList();
         }
 
         // ================================================================== roast my network: a picture to post
         public static List<string[]> Roast(Monitor m, Toolkit.Run run)
         {
-            run.Status = "Collecting receipts...";
+            run.Status = L.T("Collecting receipts...");
             var w = Measure(m, 7, run);
             // review 1.1.6 P2 #5: no grade from one moment - a roast needs a day of History, like the letter
             if (!w.History) return new List<string[]> { R(3, "Not enough to roast yet", "a roast needs at least a day of measurements", Cfg.History ? "History is on - come back after a day of normal use." : "Turn on History in Settings, then come back after a day.", "u") };
             string g = Grade(w); var burns = Burns(w, g, "");   // made to be posted: never the provider's name (it says where you live)
-            var rows = new List<string[]> { R(g.StartsWith("A", StringComparison.Ordinal) ? 0 : g == "F" || g == "D" ? 2 : 1, "Grade", g + (w.History ? " · the last " + w.Days + (w.Days == 1 ? " day" : " days") : " · the last few minutes (turn on History for a week)"), "", "m") };
+            var rows = new List<string[]> { R(g.StartsWith("A", StringComparison.Ordinal) ? 0 : g == "F" || g == "D" ? 2 : 1, "Grade", g + " · " + (w.History ? string.Format(w.Days == 1 ? L.T("the last {0} day") : L.T("the last {0} days"), w.Days) : L.T("the last few minutes (turn on History for a week)")), "", "m") };
             foreach (var b in burns) rows.Add(R(3, "", b, "", "m"));
             string file = null;
             try
@@ -226,22 +227,23 @@ namespace AdeeboMeter
                     gr.SmoothingMode = SmoothingMode.AntiAlias; gr.TextRenderingHint = Draw.ImageText; gr.TextContrast = Draw.Contrast;
                     using (var bg = new LinearGradientBrush(new Rectangle(0, 0, Z, Z), Color.FromArgb(24, 20, 48), Color.FromArgb(90, 24, 70), 45f)) gr.FillRectangle(bg, 0, 0, Z, Z);
                     Color gc = g.StartsWith("A", StringComparison.Ordinal) ? Color.FromArgb(70, 220, 120) : g == "B" || g == "C" ? Color.FromArgb(255, 196, 60) : Color.FromArgb(255, 90, 90);
-                    using (var f1 = new Font("Segoe UI", 54, FontStyle.Bold, GraphicsUnit.Pixel)) using (var wb = new SolidBrush(Color.White)) gr.DrawString("my network got roasted", f1, wb, 72, 70);
+                    using (var f1 = new Font(Draw.FamFor(L.T("my network got roasted"), "Segoe UI"), 54, FontStyle.Bold, GraphicsUnit.Pixel)) using (var wb = new SolidBrush(Color.White)) gr.DrawString(L.T("my network got roasted"), f1, wb, 72, 70);
                     using (var f2 = new Font("Segoe UI", 300, FontStyle.Bold, GraphicsUnit.Pixel)) using (var gb = new SolidBrush(gc)) gr.DrawString(g, f2, gb, 50, 130);
                     var face = new Snap(); face.Path = !w.History && w.Path != null ? w.Path : g.StartsWith("A", StringComparison.Ordinal) ? new[] { 0, 0, 0, 0, 0 } : g == "B" || g == "C" ? new[] { 0, 0, 1, 0, 0 } : new[] { 0, 0, 2, 0, 0 };
                     Draw.Buddy(gr, new RectangleF(Z - 400, 190, 300, 300), face, false, true);
                     float y = 560;
                     using (var f3 = new Font(Draw.FamFor(string.Concat(burns), "Segoe UI"), 38, FontStyle.Regular, GraphicsUnit.Pixel)) using (var tb = new SolidBrush(Color.FromArgb(240, 240, 250)))
                         foreach (var b in burns) { var sz = gr.MeasureString(b, f3, Z - 144); if (y + sz.Height > Z - 110) break; gr.DrawString(b, f3, tb, new RectangleF(72, y, Z - 144, sz.Height + 4)); y += sz.Height + 22; }
-                    using (var f4 = new Font("Segoe UI", 26, FontStyle.Regular, GraphicsUnit.Pixel)) using (var mb = new SolidBrush(Color.FromArgb(170, 170, 200)))
-                        gr.DrawString("AdeeboMeter · measured on my PC, " + (w.History ? "last " + w.Days + (w.Days == 1 ? " day" : " days") : "just now") + " · no data left my PC to make this", f4, mb, 72, Z - 80);
+                    string foot = string.Format(L.T("AdeeboMeter · measured on my PC, {0} · no data left my PC to make this"), w.History ? string.Format(w.Days == 1 ? L.T("last {0} day") : L.T("last {0} days"), w.Days) : L.T("just now"));
+                    using (var f4 = new Font(Draw.FamFor(foot, "Segoe UI"), 26, FontStyle.Regular, GraphicsUnit.Pixel)) using (var mb = new SolidBrush(Color.FromArgb(170, 170, 200)))
+                        gr.DrawString(foot, f4, mb, 72, Z - 80);
                     string f = Path.Combine(Dir(), "Roast-" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".png");
                     bmp.Save(f, ImageFormat.Png); file = f;
                 }
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.ExternalException)) throw; Program.Log("roast: " + e.Message); }
             if (file != null) rows.Add(R(0, "The picture", Path.GetFileName(file) + " - square, ready to post", "No Wi-Fi name, no addresses, no provider name - just the grade and the burns.", "m", "show:" + file));
-            rows.Add(R(3, "Copy as text", "for a chat", "", "m", "copy:My network got a " + g + " from AdeeboMeter.\n" + string.Join("\n", burns)));
+            rows.Add(R(3, "Copy as text", "for a chat", "", "m", "copy:" + string.Format(L.T("My network got a {0} from AdeeboMeter."), g) + "\n" + string.Join("\n", burns)));
             return rows;
         }
 
@@ -249,7 +251,7 @@ namespace AdeeboMeter
         public static List<string[]> Letter(Monitor m, string daysText, Toolkit.Run run)
         {
             int days; if (!int.TryParse((daysText ?? "").Trim(), out days)) days = 30; days = Math.Max(1, Math.Min(180, days));
-            run.Status = "Reading " + days + " days of measurements...";
+            run.Status = string.Format(L.T("Reading {0} days of measurements..."), days);
             var w = Measure(m, days, run);
             if (!w.History) return new List<string[]> { R(1, "Not enough history", "the letter needs at least a day of measurements", (Cfg.History ? "History is on - give it a day or two of normal use, then come back." : "Turn on History in Settings, use the PC for a day or two, then come back.") + " A letter without numbers is just a complaint.", "i") };
             string isp = string.IsNullOrEmpty(m.Isp) ? "" : m.Isp, c = isp == "" ? "Hello," : "Hello " + isp + " team,";

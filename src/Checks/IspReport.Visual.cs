@@ -230,7 +230,7 @@ namespace AdeeboMeter
             var sb = new StringBuilder(Svg(W, H, 12));
             for (int d = 0; d < 7; d++)
             {
-                sb.Append("<text x=\"0\" y=\"" + (d * ch + 15) + "\" fill=\"" + Sub + "\">" + DateTime.Today.AddDays(-6 + d).ToString("ddd", CultureInfo.InvariantCulture) + "</text>");
+                sb.Append("<text x=\"0\" y=\"" + (d * ch + 15) + "\" fill=\"" + Sub + "\">" + System.Security.SecurityElement.Escape(DateTime.Today.AddDays(-6 + d).ToString("ddd", CultureInfo.CurrentCulture)) + "</text>");   /* i18n L-13: the day names follow the region, as the header's date does */
                 for (int hr = 0; hr < 24; hr++) { int c = cells[d, hr]; double t = c == 0 ? 0 : 0.2 + 0.8 * c / mx; sb.Append("<rect x=\"" + (x0 + hr * (cw + 4)) + "\" y=\"" + (d * ch) + "\" width=\"" + cw + "\" height=\"" + (ch - 4) + "\" rx=\"3\" fill=\"" + (c == 0 ? Soft : "rgba(180,35,24," + t.ToString("0.00", Inv) + ")") + "\"><title>" + c + " rough minutes</title></rect>"); }
             }
             for (int hr = 0; hr < 24; hr += 3) sb.Append("<text x=\"" + (x0 + hr * (cw + 4) + cw / 2) + "\" y=\"" + (H - 4) + "\" text-anchor=\"middle\" fill=\"" + Mut + "\">" + hr.ToString("00", Inv) + ":00</text>");
