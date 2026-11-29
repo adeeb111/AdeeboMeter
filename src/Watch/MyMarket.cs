@@ -10,7 +10,7 @@ using System.Threading;
 namespace AdeeboMeter
 {
     // ================================================================== Your market (1.1.7, D7 - Adeeb, 25 Nov)
-    // The Markets page used to be Canada's. Now it follows a market: eleven built-in presets (one per app language plus the
+    // The Markets page used to be Canada's. Now it follows a market: sixteen built-in presets (one per app language plus the
     // biggest economies) that work with no key, and "Custom market" for every other country - your currency and exchange,
     // prices with your own key. Picked from the Windows region on first run, changed on the Markets page or in Settings.
     // Stored in this PC's settings; nothing is sent anywhere.
@@ -28,7 +28,13 @@ namespace AdeeboMeter
             new Preset { Id = "sa", Name = "Saudi Arabia", Region = "SA", Ccy = "SAR", Exchange = "Riyadh", Index = "^TASI.SR", Fx = "USD,EUR,GBP,INR,CNY,CAD", Widget = "^TASI.SR,FX:EUR,CLUSD", Leagues = "ksa.1" },
             new Preset { Id = "cn", Name = "China", Region = "CN", Ccy = "CNY", Exchange = "Shanghai", Index = "000001.SS", Fx = "USD,EUR,JPY,HKD,GBP,KRW", Widget = "000001.SS,FX:USD,GCUSD", Leagues = "chn.1" },
             new Preset { Id = "de", Name = "Germany", Region = "DE", Ccy = "EUR", Exchange = "Frankfurt", Index = "^GDAXI", Fx = "USD,GBP,CHF,PLN,JPY,CNY", Widget = "^GDAXI,FX:USD,GCUSD", Leagues = "ger.1,uefa.champions" },
-            new Preset { Id = "jp", Name = "Japan", Region = "JP", Ccy = "JPY", Exchange = "Tokyo", Index = "^N225", Fx = "USD,EUR,CNY,KRW,GBP,AUD", Widget = "^N225,FX:USD,GCUSD", Leagues = "jpn.1" } };
+            new Preset { Id = "jp", Name = "Japan", Region = "JP", Ccy = "JPY", Exchange = "Tokyo", Index = "^N225", Fx = "USD,EUR,CNY,KRW,GBP,AUD", Widget = "^N225,FX:USD,GCUSD", Leagues = "jpn.1" },
+            // 29 Nov (Adeeb): India, Brazil, Nigeria, Australia, Sweden. Lagos has no index the free plan carries (like Dhaka).
+            new Preset { Id = "in", Name = "India", Region = "IN", Ccy = "INR", Exchange = "Mumbai", Index = "^NSEI", Fx = "USD,EUR,GBP,AED,SGD,JPY", Widget = "^NSEI,FX:USD,GCUSD", Leagues = "ind.1,eng.1" },
+            new Preset { Id = "br", Name = "Brazil", Region = "BR", Ccy = "BRL", Exchange = "São Paulo", Index = "^BVSP", Fx = "USD,EUR,GBP,CNY,MXN,JPY", Widget = "^BVSP,FX:USD,GCUSD", Leagues = "bra.1" },
+            new Preset { Id = "ng", Name = "Nigeria", Region = "NG", Ccy = "NGN", Exchange = "Lagos", Index = "", Fx = "USD,GBP,EUR,CNY,ZAR,CAD", Widget = "FX:USD,FX:GBP,BZUSD", Leagues = "nga.1,eng.1" },
+            new Preset { Id = "au", Name = "Australia", Region = "AU", Ccy = "AUD", Exchange = "Sydney", Index = "^AXJO", Fx = "USD,EUR,GBP,JPY,CNY,NZD", Widget = "^AXJO,FX:USD,GCUSD", Leagues = "aus.1,eng.1" },
+            new Preset { Id = "se", Name = "Sweden", Region = "SE", Ccy = "SEK", Exchange = "Stockholm", Index = "^OMX", Fx = "EUR,USD,NOK,GBP,CHF,JPY", Widget = "^OMX,FX:EUR,GCUSD", Leagues = "swe.1,eng.1" } };
 
         // the Windows region's two letters -> a built-in market, or "custom"
         internal static string ForRegion(string iso2)
@@ -152,6 +158,28 @@ namespace AdeeboMeter
                     if (d == easter.AddDays(-3)) return "Holy Thursday"; if (d == easter.AddDays(-2)) return "Good Friday"; if (d == on(5, 1)) return "Labour Day"; if (d == on(9, 16)) return "Independence Day";
                     if (d == on(11, 2)) return "Day of the Dead"; if (d == Nth(y, 11, DayOfWeek.Monday, 3)) return "Revolution Day"; if (d == on(12, 12)) return "Our Lady of Guadalupe"; if (d == on(12, 25)) return "Christmas"; return "";
                 case "Tokyo": return Japan(d);
+                // B3: the national holidays (Black Consciousness Day is national since 2024), Carnival Monday and Tuesday, and
+                // no trading on 24 and 31 December
+                case "São Paulo":
+                    if (d == on(1, 1)) return "New Year's Day"; if (d == easter.AddDays(-48) || d == easter.AddDays(-47)) return "Carnival"; if (d == easter.AddDays(-2)) return "Good Friday";
+                    if (d == on(4, 21)) return "Tiradentes"; if (d == on(5, 1)) return "Labour Day"; if (d == easter.AddDays(60)) return "Corpus Christi"; if (d == on(9, 7)) return "Independence Day";
+                    if (d == on(10, 12)) return "Our Lady of Aparecida"; if (d == on(11, 2)) return "All Souls' Day"; if (d == on(11, 15)) return "Republic Day"; if (d == on(11, 20)) return "Black Consciousness Day";
+                    if (d == on(12, 24)) return "Christmas Eve"; if (d == on(12, 25)) return "Christmas"; if (d == on(12, 31)) return "New Year's Eve"; return "";
+                // ASX: a weekend New Year or Australia Day moves to Monday; Anzac Day doesn't; the King's Birthday is New South Wales'
+                case "Sydney":
+                    {
+                        if (d == Sub(on(1, 1))) return "New Year's Day"; if (d == Sub(on(1, 26))) return "Australia Day"; if (d == easter.AddDays(-2)) return "Good Friday"; if (d == easter.AddDays(1)) return "Easter Monday";
+                        if (d == on(4, 25)) return "Anzac Day"; if (d == Nth(y, 6, DayOfWeek.Monday, 2)) return "King's Birthday";
+                        DateTime x, b; Pair(y, out x, out b); if (d == x) return "Christmas"; if (d == b) return "Boxing Day"; return "";
+                    }
+                // Nasdaq Stockholm: closed on Midsummer Eve (the Friday between 19 and 25 June), Christmas Eve and New Year's Eve too
+                case "Stockholm":
+                    if (d == on(1, 1)) return "New Year's Day"; if (d == on(1, 6)) return "Epiphany"; if (d == easter.AddDays(-2)) return "Good Friday"; if (d == easter.AddDays(1)) return "Easter Monday";
+                    if (d == on(5, 1)) return "Labour Day"; if (d == easter.AddDays(39)) return "Ascension Day"; if (d == on(6, 6)) return "National Day";
+                    if (d.Month == 6 && d.Day >= 19 && d.Day <= 25 && d.DayOfWeek == DayOfWeek.Friday) return "Midsummer Eve";
+                    if (d == on(12, 24)) return "Christmas Eve"; if (d == on(12, 25)) return "Christmas"; if (d == on(12, 26)) return "Boxing Day"; if (d == on(12, 31)) return "New Year's Eve"; return "";
+                // Mumbai and Lagos: their holidays follow the moon and are published a year at a time - "not checked" (null) rather
+                // than a guess
                 case "Dhaka": case "Riyadh": case "Shanghai":
                     {
                         DateTime until; if (!Checked.TryGetValue(exchange, out until) || d > until) return null;
@@ -196,7 +224,8 @@ namespace AdeeboMeter
         // ---------- the football leagues ESPN scores with no key; your market's lead, then the classic six, then any you add
         public static readonly string[][] Leagues = {
             new[] { "eng.1", "Premier League" }, new[] { "esp.1", "LaLiga" }, new[] { "ger.1", "Bundesliga" }, new[] { "ita.1", "Serie A" }, new[] { "fra.1", "Ligue 1" }, new[] { "uefa.champions", "Champions League" },
-            new[] { "usa.1", "MLS" }, new[] { "mex.1", "Liga MX" }, new[] { "ksa.1", "Saudi Pro League" }, new[] { "chn.1", "Chinese Super League" }, new[] { "jpn.1", "J1 League" } };
+            new[] { "usa.1", "MLS" }, new[] { "mex.1", "Liga MX" }, new[] { "ksa.1", "Saudi Pro League" }, new[] { "chn.1", "Chinese Super League" }, new[] { "jpn.1", "J1 League" },
+            new[] { "ind.1", "Indian Super League" }, new[] { "bra.1", "Brasileirão" }, new[] { "nga.1", "Nigeria Premier Football League" }, new[] { "aus.1", "A-League Men" }, new[] { "swe.1", "Allsvenskan" } };   // 29 Nov: each checked on ESPN's scoreboard
         static readonly string[] Classic = { "eng.1", "esp.1", "ger.1", "ita.1", "uefa.champions", "usa.1" };
         // Cfg.SportLeagues: "+code" turns one on, "-code" turns one off - your picks survive a market change
         public static List<string[]> LeaguesOn()

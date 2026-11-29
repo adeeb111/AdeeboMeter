@@ -5991,3 +5991,8 @@ Settings › Apps › Installed apps - sort by install date to find what came al
 Scan for malware	扫描恶意软件
 Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	Windows 安全中心自带的扫描——能发现 AdeeboMeter 发现不了的东西。要彻底检查请用完全扫描。
 Adware and unwanted programs - the usual signs	广告软件和不需要的程序——常见迹象
+India	印度
+Brazil	巴西
+Nigeria	尼日利亚
+Australia	澳大利亚
+Sweden	瑞典

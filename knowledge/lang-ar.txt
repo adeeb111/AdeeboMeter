@@ -5998,3 +5998,8 @@ Settings › Apps › Installed apps - sort by install date to find what came al
 Scan for malware	افحص بحثًا عن البرمجيات الخبيثة
 Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	فحص أمان Windows نفسه - يجد ما لا يستطيع AdeeboMeter إيجاده. الفحص الكامل لنظرة شاملة.
 Adware and unwanted programs - the usual signs	برامج الإعلانات والبرامج غير المرغوبة - العلامات المعتادة
+India	الهند
+Brazil	البرازيل
+Nigeria	نيجيريا
+Australia	أستراليا
+Sweden	السويد

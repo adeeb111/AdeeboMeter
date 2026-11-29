@@ -298,7 +298,12 @@ namespace AdeeboMeter
             new Exchange { Name = "Mexico City", City = "Mexico City", Zone = "Central Standard Time (Mexico)", Ccy = "MXN", Open = new TimeSpan(8, 30, 0), Close = new TimeSpan(15, 0, 0) },
             new Exchange { Name = "Riyadh", City = "Riyadh", Zone = "Arab Standard Time", Ccy = "SAR", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(15, 0, 0), FriSat = true },
             new Exchange { Name = "Dhaka", City = "Dhaka", Zone = "Bangladesh Standard Time", Ccy = "BDT", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(14, 30, 0), FriSat = true },
-            new Exchange { Name = "Warsaw", City = "Warsaw", Zone = "Central European Standard Time", Ccy = "PLN", Open = new TimeSpan(9, 0, 0), Close = new TimeSpan(17, 0, 0) } };
+            new Exchange { Name = "Warsaw", City = "Warsaw", Zone = "Central European Standard Time", Ccy = "PLN", Open = new TimeSpan(9, 0, 0), Close = new TimeSpan(17, 0, 0) },
+            // 29 Nov (Adeeb: India, Brazil, Nigeria, Australia, Sweden) - Mumbai was already here
+            new Exchange { Name = "São Paulo", City = "São Paulo", Zone = "E. South America Standard Time", Ccy = "BRL", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(17, 0, 0) },
+            new Exchange { Name = "Lagos", City = "Lagos", Zone = "W. Central Africa Standard Time", Ccy = "NGN", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(14, 30, 0) },
+            new Exchange { Name = "Sydney", City = "Sydney", Zone = "AUS Eastern Standard Time", Ccy = "AUD", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(16, 0, 0) },
+            new Exchange { Name = "Stockholm", City = "Stockholm", Zone = "W. Europe Standard Time", Ccy = "SEK", Open = new TimeSpan(9, 0, 0), Close = new TimeSpan(17, 30, 0) } };
         public static DateTime LocalTo(Exchange x, DateTime utc)
         {
             try { return TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById(x.Zone)); }
@@ -345,7 +350,8 @@ namespace AdeeboMeter
             new[] { "^N225", "Nikkei 225 (Tokyo)", "Asia", "JPY", "Tokyo" }, new[] { "000001.SS", "Shanghai Composite", "Asia", "CNY", "Shanghai" },
             new[] { "^HSI", "Hang Seng (Hong Kong)", "Asia", "HKD", "Hong Kong" }, new[] { "^NSEI", "Nifty 50 (Mumbai)", "Asia", "INR", "Mumbai" },
             // 1.1.7 (D7): fetched and shown only when they're your market's own ("x") - the free plan's calls stay where they were
-            new[] { "^IBEX", "IBEX 35 (Madrid)", "Europe", "EUR", "Madrid", "x" }, new[] { "^MXX", "IPC (Mexico)", "Americas", "MXN", "Mexico City", "x" }, new[] { "^TASI.SR", "Tadawul All Share (Riyadh)", "Asia", "SAR", "Riyadh", "x" } };
+            new[] { "^IBEX", "IBEX 35 (Madrid)", "Europe", "EUR", "Madrid", "x" }, new[] { "^MXX", "IPC (Mexico)", "Americas", "MXN", "Mexico City", "x" }, new[] { "^TASI.SR", "Tadawul All Share (Riyadh)", "Asia", "SAR", "Riyadh", "x" },
+            new[] { "^BVSP", "Ibovespa (São Paulo)", "Americas", "BRL", "São Paulo", "x" }, new[] { "^AXJO", "S&P/ASX 200 (Sydney)", "Asia", "AUD", "Sydney", "x" }, new[] { "^OMX", "OMX Stockholm 30", "Europe", "SEK", "Stockholm", "x" } };
         public static IEnumerable<string[]> IndexShown { get { string home = MyMarket.Current.Index; return IndexList.Where(i => i.Length < 6 || i[0] == home).OrderBy(i => i[0] == home ? 0 : 1); } }
         public static readonly string[][] FuturesList = {   // symbol, name, unit
             new[] { "CLUSD", "WTI crude oil", "USD per barrel" }, new[] { "BZUSD", "Brent crude oil", "USD per barrel" }, new[] { "NGUSD", "Natural gas", "USD per MMBtu" },

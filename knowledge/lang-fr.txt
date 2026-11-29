@@ -6010,3 +6010,8 @@ Settings › Apps › Installed apps - sort by install date to find what came al
 Scan for malware	Rechercher des logiciels malveillants
 Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	L'analyse de Sécurité Windows - elle trouve ce qu'AdeeboMeter ne peut pas trouver. Analyse complète pour un examen approfondi.
 Adware and unwanted programs - the usual signs	Publiciels et programmes indésirables - les signes habituels
+India	Inde
+Brazil	Brésil
+Nigeria	Nigéria
+Australia	Australie
+Sweden	Suède

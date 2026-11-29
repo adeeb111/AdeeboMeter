@@ -5998,3 +5998,8 @@ Settings › Apps › Installed apps - sort by install date to find what came al
 Scan for malware	ম্যালওয়্যার স্ক্যান করুন
 Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	Windows Security-র নিজের স্ক্যান - AdeeboMeter যা পারে না তা খুঁজে পায়। ভালো করে দেখতে ফুল স্ক্যান।
 Adware and unwanted programs - the usual signs	অ্যাডওয়্যার ও অবাঞ্ছিত প্রোগ্রাম - সাধারণ লক্ষণগুলো
+India	ভারত
+Brazil	ব্রাজিল
+Nigeria	নাইজেরিয়া
+Australia	অস্ট্রেলিয়া
+Sweden	সুইডেন

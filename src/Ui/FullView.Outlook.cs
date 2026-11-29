@@ -30,10 +30,16 @@ namespace AdeeboMeter
             // 28 Nov (perf): the old key used the sample's object hash - new every second - so the whole page redrew every second.
             // Now the whole page when the minute or the slow data changes; otherwise only the two live cards (network, this PC)
             string k = DateTime.Now.Minute + "|" + System.Threading.Interlocked.Read(ref LineHours.Ver) + "|" + System.Threading.Interlocked.Read(ref Sports.Ver);
-            if (k != outlookKey || olLive.IsEmpty) { outlookKey = k; outlookCanvas.Invalidate(); return; }
+            if (k != outlookKey || olLive.IsEmpty) { outlookKey = k; olLiveKey = ""; outlookCanvas.Invalidate(); return; }
+            // 29 Nov: the two live cards only when a number on them changed - drawn every tick, they read 2.5 pages in 5 s idle
+            // (the self-test's limit) on a quiet PC
+            string lk; lock (M.L) { var h = M.NetPing.Values(30); lk = R0(M.GwPing.Avg(10)) + "|" + R0(M.NetPing.Avg(10)) + "|" + R0(M.Loss.Avg(20) * 1000) + "|" + R0(M.Cpu.Avg(10)) + "|" + R0(M.Mem.Last) + "|" + h.Length + "|" + (h.Length > 0 ? R0(h[h.Length - 1]) : ""); }
+            lk += "|" + OlFree() + "|" + SystemInformation.PowerStatus.BatteryLifePercent.ToString(CultureInfo.InvariantCulture);
+            if (lk == olLiveKey) return; olLiveKey = lk;
             var lr = Rectangle.Round(olLive); lr.Inflate(2, 2); outlookCanvas.Invalidate(lr);
         }
-        RectangleF olLive = RectangleF.Empty;   // the live cards on screen, from the last paint
+        static string R0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
+        RectangleF olLive = RectangleF.Empty; string olLiveKey = "";   // the live cards on screen, from the last paint; what they showed
         void OlText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
         void OlTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
         RectangleF OlChip(Graphics g, string t, float right, float y, int lv)
