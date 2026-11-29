@@ -75,7 +75,7 @@ namespace AdeeboMeter
             { "space", "hw" }, { "speedtest", "speed" }, { "srvchange", "web reports" }, { "ssh", "ports" }, { "stack", "calc packets" },
             { "stream", "calc media" }, { "stun", "media ports" }, { "subnet", "dhcp calc" }, { "svcfail", "windows" }, { "sweep", "lab" }, { "syslog", "lab" },
             { "tacacs", "auth" }, { "tcpping", "ports speed" }, { "tcpsend", "lab ports" }, { "tdm", "calc" }, { "teams", "media ports" },
-            { "therapy", "reports" }, { "tickrate", "calc media" }, { "tidy", "windows hw" }, { "timeline", "reports" }, { "timesrc", "time windows" },
+            { "therapy", "reports" }, { "tickrate", "calc media" }, { "tidy", "windows hw" }, { "unwanted", "windows web" }, { "timeline", "reports" }, { "timesrc", "time windows" },
             { "tonight", "media" }, { "tradelat", "calc media" }, { "tradetape", "media reports" }, { "trap", "lab snmp" }, { "twamp", "speed" },
             { "twopc", "reports" }, { "udpmtu", "route dns" }, { "udpsend", "lab" }, { "units", "calc" }, { "ups", "calc hw" }, { "uptime", "reports ports" },
             { "usb", "windows hw" }, { "v6routers", "dhcp route" }, { "v6split", "calc dhcp" }, { "vlsm", "calc dhcp" }, { "vpn", "vpn" },

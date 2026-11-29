@@ -764,6 +764,13 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 == tidy
 3|Temp files|3.1 GB in your Temp folder - Settings › System › Storage › Temporary files||w
 3|Downloads|8.4 GB, oldest from 2023||w
+== unwanted
+0|Antivirus|Microsoft Defender · on and up to date||w
+1|Chrome: sites allowed to send notifications|5 · example.com, example.net, example.org, ...|Pop-up ads in the corner of the screen usually come from these.|w
+1|Chrome: search engine|search.example.net|Not one of the usual ones - adware often swaps it.|w
+1|Installed in the last two weeks|4 · Example PDF Tool, Example Toolbar, Example Optimizer, Example Player|Several on the same day - free programs often bring others along.|w
+3|Scan with Windows Security|a real malware scan - it finds what this can't||w
+
 
 == pressure
 0|Memory|9.2 of 16 GB used||m

@@ -28,7 +28,7 @@ namespace AdeeboMeter
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
         // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
         static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
-            { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
+            { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
             { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
             { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" },
             { "sportsCanvas", "sports" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },

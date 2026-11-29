@@ -32,7 +32,7 @@ namespace AdeeboMeter
         public static List<string[]> Tidy(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>();
-            rows.Add(R(3, "How this works", "AdeeboMeter only looks - it deletes, ends and changes nothing", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
+            rows.Add(R(3, "How this works", "This check only looks - it deletes, ends and changes nothing (PC Care has the few safe fixes)", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
             // temp files older than a week
             run.Status = "Looking at your temp folder..."; long tb = 0; int tn = 0; string temp = Path.GetTempPath(); var cut = DateTime.Now.AddDays(-7);
             try { foreach (var f in new DirectoryInfo(temp).EnumerateFiles("*", SearchOption.AllDirectories).Take(200000)) { if (run.Stop) break; try { if (f.LastWriteTime < cut) { tb += f.Length; tn++; } } catch (IOException) { } } }

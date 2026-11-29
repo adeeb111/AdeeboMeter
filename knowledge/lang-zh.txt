@@ -5927,3 +5927,67 @@ Now: dry, most likely.	现在：大概率无雨。
 Now: forecast unknown.	现在：暂无预报。
 Turn on Weather in Settings to see the weather for your place.	在设置中开启天气，查看当地天气。
 (none in this run)	（本次运行未发现）
+PC Care	电脑养护
+Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	这台电脑状况如何，你能做些什么？打开此页面时才会检查——后台不运行任何东西。
+Checking this PC... {0} of {1}	正在检查这台电脑... 第 {0}/{1} 项
+Not checked yet	尚未检查
+Everything looks fine	一切正常
+{0} problem	{0} 个问题
+{0} problems	{0} 个问题
+{0} worth a look	{0} 项值得一看
+checked	检查于
+Check again	重新检查
+Waiting...	等待中...
+Nothing to do	无需处理
+(+{0} more)	（另有 {0} 项）
+Quick tidy	快速整理
+Drivers and devices	驱动和设备
+Quick fixes	快速修复
+Safe, no admin rights, and the ones that change something ask first.	安全，无需管理员权限；会改动东西的操作会先询问。
+Clean old temp files	清理旧的临时文件
+Counting...	正在统计...
+Nothing older than a week - nothing to clean.	没有超过一周的文件——无需清理。
+{0} files · {1} untouched for a week in your temp folder.	临时文件夹中有 {0} 个文件 · {1} 一周未动。
+Clean up	清理
+Open the folder	打开文件夹
+Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	删除临时文件夹中一周未动的 {0} 个文件（{1}）？
+Files in use are left alone. Apps make these again if they need them.	正在使用的文件不会动。应用需要时会重新生成。
+Freed {0} · {1} files deleted	已释放 {0} · 删除了 {1} 个文件
+{0} in use were left	{0} 个正在使用的文件未删除
+Flush the DNS cache	清除 DNS 缓存
+For a site that won't load after a network or DNS change - Windows looks names up fresh.	网络或 DNS 变更后网站打不开时——Windows 会重新查询域名。
+Flush	清除
+Done - Windows looks names up fresh from now on.	完成——从现在起 Windows 会重新查询域名。
+Windows didn't do it - type ipconfig /flushdns in a Terminal.	Windows 没有执行——请在终端中输入 ipconfig /flushdns。
+Restart Windows Explorer	重启 Windows 资源管理器
+For a frozen taskbar, Start menu or folder window. Your apps and files stay open.	任务栏、开始菜单或文件夹窗口卡住时使用。你的应用和文件保持打开。
+Restart Windows Explorer?	重启 Windows 资源管理器？
+The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.	任务栏会消失几秒，打开的文件夹窗口会关闭。你的应用和文件保持打开。
+Done - the taskbar and Start came back fresh.	完成——任务栏和开始菜单已重新加载。
+Explorer wasn't running - started it.	资源管理器没有运行——已启动。
+Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer.	资源管理器没有恢复——按 Ctrl+Shift+Esc，然后“运行新任务”：explorer。
+Reset the Microsoft Store	重置 Microsoft Store
+For Store apps that won't download or update. The Store opens when it's done.	Store 应用无法下载或更新时使用。完成后 Store 会打开。
+Reset the Microsoft Store's cache?	重置 Microsoft Store 的缓存？
+A black window shows for a moment, then the Store opens. Your apps and purchases stay.	会短暂出现一个黑色窗口，然后 Store 打开。你的应用和购买记录保留。
+Started - the Store opens by itself when it's done.	已开始——完成后 Store 会自动打开。
+This Windows has no Store reset (wsreset) - nothing done.	这个 Windows 没有 Store 重置（wsreset）——未做任何操作。
+Windows didn't start it.	Windows 没有启动它。
+Choose what starts with Windows	选择随 Windows 启动的应用
+Windows' own switches - turn off what you don't need at once.	Windows 自带的开关——关掉不需要立即启动的应用。
+Needs admin - AdeeboMeter doesn't run these	需要管理员权限——AdeeboMeter 不会运行这些
+Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.	复制命令，右键单击“开始”按钮，选择“终端(管理员)”，粘贴后按 Enter。
+Repair Windows system files	修复 Windows 系统文件
+Finds damaged Windows files and puts good copies back. Takes 10-20 minutes.	找出损坏的 Windows 文件并换回完好的副本。需要 10-20 分钟。
+Repair the Windows image	修复 Windows 映像
+When sfc says it couldn't fix everything: run this, then sfc again. Needs the internet.	sfc 提示无法全部修复时：先运行这个，再运行一次 sfc。需要联网。
+Reset the network	重置网络
+Settings › Network & internet › Advanced network settings › Network reset. Reinstalls the network adapters; restart after.	设置 › 网络和 Internet › 高级网络设置 › 网络重置。会重新安装网络适配器；之后请重启。
+Working...	处理中...
+That didn't work	没有成功
+Adware and unwanted programs	广告软件和不需要的程序
+Uninstall a program	卸载程序
+Settings › Apps › Installed apps - sort by install date to find what came along with something else.	设置 › 应用 › 已安装的应用——按安装日期排序，找出跟着别的程序一起装上的东西。
+Scan for malware	扫描恶意软件
+Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	Windows 安全中心自带的扫描——能发现 AdeeboMeter 发现不了的东西。要彻底检查请用完全扫描。
+Adware and unwanted programs - the usual signs	广告软件和不需要的程序——常见迹象

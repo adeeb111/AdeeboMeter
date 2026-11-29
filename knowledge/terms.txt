@@ -1707,6 +1707,16 @@ what: Finds old temp files, the Recycle Bin, low disk space, startup programs, f
 how: Reads only; deletes, ends and changes nothing. No registry cleaning, memory boosting or cache wiping - they don't help.
 why: Most "PC cleanup" is a few Windows screens you can use yourself.
 without: Storage settings › Storage Sense does the temp files automatically.
+== tb.unwanted
+friendly: Adware and unwanted programs
+cat: term
+close: -1
+tag: The usual signs - you decide.
+what: Looks for what adware leaves behind: sites allowed to send notifications, a swapped search engine, browser extensions forced by policy, a proxy or hosts-file change, odd startup programs, and programs installed in the last two weeks.
+how: Reads only - it isn't an antivirus and deletes nothing. Each line opens where you deal with it: Installed apps to uninstall, Windows Security for a real scan.
+why: "I installed one thing and now I see ads" is almost always one of these.
+without: Windows Security › Virus & threat protection › Full scan.
+
 
 == guide.slow
 friendly: The internet is slow
@@ -2466,7 +2476,7 @@ tag: The usual suspects, measured.
 what: Sizes Downloads, Temp, Teams and browser caches, OneDrive's local copies, Windows Update leftovers and the previous Windows, with a time limit.
 how: Sizes Downloads, Temp, Teams and browser caches, OneDrive's local copies, Windows Update leftovers and the previous Windows, with a time limit.
 why: Each comes with where to clean it safely.
-without: AdeeboMeter never deletes anything.
+without: This check deletes nothing - each place opens in one click, and PC Care can clean old temp files after asking.
 
 == tb.bg
 friendly: Background jobs

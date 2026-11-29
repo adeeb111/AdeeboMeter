@@ -5934,3 +5934,67 @@ Now: dry, most likely.	Ahora: seco, lo más probable.
 Now: forecast unknown.	Ahora: pronóstico desconocido.
 Turn on Weather in Settings to see the weather for your place.	Activa el Clima en Ajustes para ver el tiempo de tu zona.
 (none in this run)	(ninguno en esta ejecución)
+PC Care	Cuidado del PC
+Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	¿Este PC está bien y qué puedes hacer al respecto? Las comprobaciones se ejecutan al abrir esta página; nada se ejecuta en segundo plano.
+Checking this PC... {0} of {1}	Comprobando este PC... {0} de {1}
+Not checked yet	Aún sin comprobar
+Everything looks fine	Todo parece bien
+{0} problem	{0} problema
+{0} problems	{0} problemas
+{0} worth a look	{0} para revisar
+checked	comprobado
+Check again	Comprobar de nuevo
+Waiting...	Esperando...
+Nothing to do	Nada que hacer
+(+{0} more)	(+{0} más)
+Quick tidy	Limpieza rápida
+Drivers and devices	Controladores y dispositivos
+Quick fixes	Arreglos rápidos
+Safe, no admin rights, and the ones that change something ask first.	Seguros, sin permisos de administrador, y los que cambian algo preguntan primero.
+Clean old temp files	Limpiar archivos temporales antiguos
+Counting...	Contando...
+Nothing older than a week - nothing to clean.	Nada de hace más de una semana: nada que limpiar.
+{0} files · {1} untouched for a week in your temp folder.	{0} archivos · {1} sin tocar desde hace una semana en tu carpeta temporal.
+Clean up	Limpiar
+Open the folder	Abrir la carpeta
+Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	¿Eliminar {0} archivos ({1}) de tu carpeta temporal que no se han tocado en una semana?
+Files in use are left alone. Apps make these again if they need them.	Los archivos en uso no se tocan. Las apps los vuelven a crear si los necesitan.
+Freed {0} · {1} files deleted	{0} liberados · {1} archivos eliminados
+{0} in use were left	{0} en uso se dejaron
+Flush the DNS cache	Vaciar la caché DNS
+For a site that won't load after a network or DNS change - Windows looks names up fresh.	Para un sitio que no carga tras un cambio de red o DNS: Windows vuelve a buscar los nombres.
+Flush	Vaciar
+Done - Windows looks names up fresh from now on.	Hecho: Windows vuelve a buscar los nombres desde ahora.
+Windows didn't do it - type ipconfig /flushdns in a Terminal.	Windows no lo hizo: escribe ipconfig /flushdns en una Terminal.
+Restart Windows Explorer	Reiniciar el Explorador de Windows
+For a frozen taskbar, Start menu or folder window. Your apps and files stay open.	Para una barra de tareas, menú Inicio o ventana de carpeta congelados. Tus apps y archivos siguen abiertos.
+Restart Windows Explorer?	¿Reiniciar el Explorador de Windows?
+The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.	La barra de tareas desaparece unos segundos y se cierran las ventanas de carpetas. Tus apps y archivos siguen abiertos.
+Done - the taskbar and Start came back fresh.	Hecho: la barra de tareas e Inicio volvieron como nuevos.
+Explorer wasn't running - started it.	El Explorador no estaba en marcha: se ha iniciado.
+Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer.	El Explorador no volvió: pulsa Ctrl+Mayús+Esc y luego Ejecutar nueva tarea: explorer.
+Reset the Microsoft Store	Restablecer Microsoft Store
+For Store apps that won't download or update. The Store opens when it's done.	Para apps de la Store que no se descargan ni actualizan. La Store se abre al terminar.
+Reset the Microsoft Store's cache?	¿Restablecer la caché de Microsoft Store?
+A black window shows for a moment, then the Store opens. Your apps and purchases stay.	Aparece una ventana negra un momento y luego se abre la Store. Tus apps y compras se mantienen.
+Started - the Store opens by itself when it's done.	Iniciado: la Store se abre sola al terminar.
+This Windows has no Store reset (wsreset) - nothing done.	Este Windows no tiene restablecimiento de la Store (wsreset): no se hizo nada.
+Windows didn't start it.	Windows no lo inició.
+Choose what starts with Windows	Elegir qué se inicia con Windows
+Windows' own switches - turn off what you don't need at once.	Los interruptores de Windows: desactiva lo que no necesitas al momento.
+Needs admin - AdeeboMeter doesn't run these	Requiere administrador: AdeeboMeter no los ejecuta
+Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.	Copia el comando, haz clic derecho en el botón Inicio, elige Terminal (Administrador), pégalo y pulsa Intro.
+Repair Windows system files	Reparar los archivos de sistema de Windows
+Finds damaged Windows files and puts good copies back. Takes 10-20 minutes.	Encuentra archivos de Windows dañados y restaura copias buenas. Tarda 10-20 minutos.
+Repair the Windows image	Reparar la imagen de Windows
+When sfc says it couldn't fix everything: run this, then sfc again. Needs the internet.	Cuando sfc dice que no pudo arreglarlo todo: ejecuta esto y luego sfc otra vez. Necesita internet.
+Reset the network	Restablecer la red
+Settings › Network & internet › Advanced network settings › Network reset. Reinstalls the network adapters; restart after.	Configuración › Red e Internet › Configuración de red avanzada › Restablecimiento de red. Reinstala los adaptadores de red; reinicia después.
+Working...	Trabajando...
+That didn't work	No funcionó
+Adware and unwanted programs	Adware y programas no deseados
+Uninstall a program	Desinstalar un programa
+Settings › Apps › Installed apps - sort by install date to find what came along with something else.	Configuración › Aplicaciones › Aplicaciones instaladas: ordena por fecha de instalación para ver qué llegó junto con otra cosa.
+Scan for malware	Buscar malware
+Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	El análisis de Seguridad de Windows: encuentra lo que AdeeboMeter no puede. Análisis completo para una revisión a fondo.
+Adware and unwanted programs - the usual signs	Adware y programas no deseados: las señales habituales

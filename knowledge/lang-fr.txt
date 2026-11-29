@@ -5946,3 +5946,67 @@ Now: dry, most likely.	Maintenant : sec, fort probablement.
 Now: forecast unknown.	Maintenant : prévisions inconnues.
 Turn on Weather in Settings to see the weather for your place.	Activez la Météo dans Paramètres pour voir la météo de votre coin.
 (none in this run)	(aucun lors de cette exécution)
+PC Care	Soins du PC
+Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	Ce PC va-t-il bien, et que pouvez-vous y faire ? Les vérifications se lancent à l'ouverture de cette page - rien ne tourne en arrière-plan.
+Checking this PC... {0} of {1}	Vérification de ce PC... {0} sur {1}
+Not checked yet	Pas encore vérifié
+Everything looks fine	Tout semble en ordre
+{0} problem	{0} problème
+{0} problems	{0} problèmes
+{0} worth a look	{0} à regarder
+checked	vérifié
+Check again	Vérifier à nouveau
+Waiting...	En attente...
+Nothing to do	Rien à faire
+(+{0} more)	(+{0} de plus)
+Quick tidy	Rangement rapide
+Drivers and devices	Pilotes et appareils
+Quick fixes	Correctifs rapides
+Safe, no admin rights, and the ones that change something ask first.	Sans risque, sans droits d'administrateur, et ceux qui changent quelque chose demandent d'abord.
+Clean old temp files	Nettoyer les vieux fichiers temporaires
+Counting...	Comptage...
+Nothing older than a week - nothing to clean.	Rien de plus d'une semaine - rien à nettoyer.
+{0} files · {1} untouched for a week in your temp folder.	{0} fichiers · {1} intouchés depuis une semaine dans votre dossier temporaire.
+Clean up	Nettoyer
+Open the folder	Ouvrir le dossier
+Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	Supprimer {0} fichiers ({1}) de votre dossier temporaire, intouchés depuis une semaine ?
+Files in use are left alone. Apps make these again if they need them.	Les fichiers en cours d'utilisation sont laissés tels quels. Les applications les recréent au besoin.
+Freed {0} · {1} files deleted	{0} libérés · {1} fichiers supprimés
+{0} in use were left	{0} en cours d'utilisation laissés
+Flush the DNS cache	Vider le cache DNS
+For a site that won't load after a network or DNS change - Windows looks names up fresh.	Pour un site qui ne charge plus après un changement de réseau ou de DNS - Windows recherche les noms à nouveau.
+Flush	Vider
+Done - Windows looks names up fresh from now on.	Fait - Windows recherche les noms à nouveau dès maintenant.
+Windows didn't do it - type ipconfig /flushdns in a Terminal.	Windows ne l'a pas fait - tapez ipconfig /flushdns dans un Terminal.
+Restart Windows Explorer	Redémarrer l'Explorateur Windows
+For a frozen taskbar, Start menu or folder window. Your apps and files stay open.	Pour une barre des tâches, un menu Démarrer ou une fenêtre de dossier figés. Vos applications et fichiers restent ouverts.
+Restart Windows Explorer?	Redémarrer l'Explorateur Windows ?
+The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.	La barre des tâches disparaît quelques secondes et les fenêtres de dossier ouvertes se ferment. Vos applications et fichiers restent ouverts.
+Done - the taskbar and Start came back fresh.	Fait - la barre des tâches et Démarrer sont revenus à neuf.
+Explorer wasn't running - started it.	L'Explorateur ne tournait pas - il est lancé.
+Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer.	L'Explorateur n'est pas revenu - appuyez sur Ctrl+Maj+Échap, puis Exécuter une nouvelle tâche : explorer.
+Reset the Microsoft Store	Réinitialiser le Microsoft Store
+For Store apps that won't download or update. The Store opens when it's done.	Pour les applications du Store qui ne se téléchargent ou ne se mettent pas à jour. Le Store s'ouvre une fois terminé.
+Reset the Microsoft Store's cache?	Réinitialiser le cache du Microsoft Store ?
+A black window shows for a moment, then the Store opens. Your apps and purchases stay.	Une fenêtre noire apparaît un instant, puis le Store s'ouvre. Vos applications et achats restent.
+Started - the Store opens by itself when it's done.	Lancé - le Store s'ouvre tout seul une fois terminé.
+This Windows has no Store reset (wsreset) - nothing done.	Ce Windows n'a pas de réinitialisation du Store (wsreset) - rien n'a été fait.
+Windows didn't start it.	Windows ne l'a pas lancé.
+Choose what starts with Windows	Choisir ce qui démarre avec Windows
+Windows' own switches - turn off what you don't need at once.	Les interrupteurs de Windows - désactivez ce dont vous n'avez pas besoin tout de suite.
+Needs admin - AdeeboMeter doesn't run these	Droits d'administrateur requis - AdeeboMeter ne les lance pas
+Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.	Copiez la commande, faites un clic droit sur le bouton Démarrer, choisissez Terminal (admin), collez-la et appuyez sur Entrée.
+Repair Windows system files	Réparer les fichiers système de Windows
+Finds damaged Windows files and puts good copies back. Takes 10-20 minutes.	Trouve les fichiers Windows endommagés et remet de bonnes copies. Prend 10 à 20 minutes.
+Repair the Windows image	Réparer l'image de Windows
+When sfc says it couldn't fix everything: run this, then sfc again. Needs the internet.	Quand sfc dit qu'il n'a pas tout réparé : lancez ceci, puis sfc à nouveau. Internet requis.
+Reset the network	Réinitialiser le réseau
+Settings › Network & internet › Advanced network settings › Network reset. Reinstalls the network adapters; restart after.	Paramètres › Réseau et Internet › Paramètres réseau avancés › Réinitialisation du réseau. Réinstalle les cartes réseau ; redémarrez ensuite.
+Working...	En cours...
+That didn't work	Ça n'a pas marché
+Adware and unwanted programs	Publiciels et programmes indésirables
+Uninstall a program	Désinstaller un programme
+Settings › Apps › Installed apps - sort by install date to find what came along with something else.	Paramètres › Applications › Applications installées - triez par date d'installation pour trouver ce qui est arrivé avec autre chose.
+Scan for malware	Rechercher des logiciels malveillants
+Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	L'analyse de Sécurité Windows - elle trouve ce qu'AdeeboMeter ne peut pas trouver. Analyse complète pour un examen approfondi.
+Adware and unwanted programs - the usual signs	Publiciels et programmes indésirables - les signes habituels

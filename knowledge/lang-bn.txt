@@ -5934,3 +5934,67 @@ Now: dry, most likely.	এখন: সম্ভবত বৃষ্টি হব�
 Now: forecast unknown.	এখন: পূর্বাভাস জানা নেই।
 Turn on Weather in Settings to see the weather for your place.	আপনার এলাকার আবহাওয়া দেখতে সেটিংসে আবহাওয়া চালু করুন।
 (none in this run)	(এবার চালিয়ে কিছু পাওয়া যায়নি)
+PC Care	পিসি কেয়ার
+Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	এই পিসি কি ঠিক আছে, আর আপনি কী করতে পারেন? এই পেজ খুললে তবেই পরীক্ষা চলে - পেছনে কিছুই চলে না।
+Checking this PC... {0} of {1}	পিসি পরীক্ষা হচ্ছে... {1}টির মধ্যে {0}
+Not checked yet	এখনো পরীক্ষা হয়নি
+Everything looks fine	সব ঠিক আছে বলে মনে হচ্ছে
+{0} problem	{0}টি সমস্যা
+{0} problems	{0}টি সমস্যা
+{0} worth a look	{0}টি দেখে নেওয়ার মতো
+checked	পরীক্ষা হয়েছে
+Check again	আবার পরীক্ষা করুন
+Waiting...	অপেক্ষা করছে...
+Nothing to do	কিছু করার নেই
+(+{0} more)	(+আরও {0}টি)
+Quick tidy	দ্রুত গোছানো
+Drivers and devices	ড্রাইভার ও ডিভাইস
+Quick fixes	দ্রুত সমাধান
+Safe, no admin rights, and the ones that change something ask first.	নিরাপদ, অ্যাডমিন লাগে না, আর যেগুলো কিছু বদলায় সেগুলো আগে জিজ্ঞেস করে।
+Clean old temp files	পুরোনো টেম্প ফাইল পরিষ্কার করুন
+Counting...	গোনা হচ্ছে...
+Nothing older than a week - nothing to clean.	এক সপ্তাহের পুরোনো কিছু নেই - পরিষ্কার করার কিছু নেই।
+{0} files · {1} untouched for a week in your temp folder.	আপনার টেম্প ফোল্ডারে এক সপ্তাহ ধরে অব্যবহৃত {0}টি ফাইল · {1}।
+Clean up	পরিষ্কার করুন
+Open the folder	ফোল্ডার খুলুন
+Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	আপনার টেম্প ফোল্ডার থেকে এক সপ্তাহ ধরে অব্যবহৃত {0}টি ফাইল ({1}) মুছবেন?
+Files in use are left alone. Apps make these again if they need them.	চালু থাকা ফাইলে হাত দেওয়া হয় না। দরকার হলে অ্যাপগুলো এগুলো আবার বানায়।
+Freed {0} · {1} files deleted	{0} খালি হলো · {1}টি ফাইল মোছা হলো
+{0} in use were left	চালু থাকা {0}টি রাখা হলো
+Flush the DNS cache	DNS ক্যাশ খালি করুন
+For a site that won't load after a network or DNS change - Windows looks names up fresh.	নেটওয়ার্ক বা DNS বদলের পর কোনো সাইট না খুললে - Windows নামগুলো নতুন করে খোঁজে।
+Flush	খালি করুন
+Done - Windows looks names up fresh from now on.	হয়ে গেছে - এখন থেকে Windows নামগুলো নতুন করে খুঁজবে।
+Windows didn't do it - type ipconfig /flushdns in a Terminal.	Windows করেনি - টার্মিনালে ipconfig /flushdns লিখুন।
+Restart Windows Explorer	Windows Explorer আবার চালু করুন
+For a frozen taskbar, Start menu or folder window. Your apps and files stay open.	টাস্কবার, স্টার্ট মেনু বা ফোল্ডার উইন্ডো আটকে গেলে। আপনার অ্যাপ ও ফাইল খোলা থাকে।
+Restart Windows Explorer?	Windows Explorer আবার চালু করবেন?
+The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.	কয়েক সেকেন্ডের জন্য টাস্কবার উধাও হবে আর খোলা ফোল্ডার উইন্ডো বন্ধ হবে। আপনার অ্যাপ ও ফাইল খোলা থাকবে।
+Done - the taskbar and Start came back fresh.	হয়ে গেছে - টাস্কবার আর স্টার্ট নতুন করে ফিরে এসেছে।
+Explorer wasn't running - started it.	Explorer চলছিল না - চালু করা হলো।
+Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer.	Explorer ফেরেনি - Ctrl+Shift+Esc চাপুন, তারপর Run new task: explorer।
+Reset the Microsoft Store	Microsoft Store রিসেট করুন
+For Store apps that won't download or update. The Store opens when it's done.	স্টোরের অ্যাপ ডাউনলোড বা আপডেট না হলে। শেষ হলে স্টোর খুলবে।
+Reset the Microsoft Store's cache?	Microsoft Store-এর ক্যাশ রিসেট করবেন?
+A black window shows for a moment, then the Store opens. Your apps and purchases stay.	একটি কালো উইন্ডো এক মুহূর্ত দেখা যাবে, তারপর স্টোর খুলবে। আপনার অ্যাপ ও কেনাকাটা থাকবে।
+Started - the Store opens by itself when it's done.	শুরু হয়েছে - শেষ হলে স্টোর নিজেই খুলবে।
+This Windows has no Store reset (wsreset) - nothing done.	এই Windows-এ স্টোর রিসেট (wsreset) নেই - কিছু করা হয়নি।
+Windows didn't start it.	Windows এটি চালু করেনি।
+Choose what starts with Windows	Windows-এর সাথে কী চালু হবে বেছে নিন
+Windows' own switches - turn off what you don't need at once.	Windows-এর নিজের সুইচ - যা সাথে সাথে লাগে না তা বন্ধ করুন।
+Needs admin - AdeeboMeter doesn't run these	অ্যাডমিন লাগে - AdeeboMeter এগুলো চালায় না
+Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.	কমান্ডটি কপি করুন, স্টার্ট বাটনে রাইট-ক্লিক করে Terminal (Admin) বেছে নিন, পেস্ট করে Enter চাপুন।
+Repair Windows system files	Windows সিস্টেম ফাইল মেরামত করুন
+Finds damaged Windows files and puts good copies back. Takes 10-20 minutes.	ক্ষতিগ্রস্ত Windows ফাইল খুঁজে ভালো কপি ফিরিয়ে দেয়। ১০-২০ মিনিট লাগে।
+Repair the Windows image	Windows ইমেজ মেরামত করুন
+When sfc says it couldn't fix everything: run this, then sfc again. Needs the internet.	sfc সব ঠিক করতে না পারলে: এটি চালান, তারপর আবার sfc। ইন্টারনেট লাগবে।
+Reset the network	নেটওয়ার্ক রিসেট করুন
+Settings › Network & internet › Advanced network settings › Network reset. Reinstalls the network adapters; restart after.	সেটিংস › নেটওয়ার্ক ও ইন্টারনেট › অ্যাডভান্সড নেটওয়ার্ক সেটিংস › নেটওয়ার্ক রিসেট। নেটওয়ার্ক অ্যাডাপ্টার আবার ইনস্টল করে; পরে রিস্টার্ট করুন।
+Working...	কাজ চলছে...
+That didn't work	কাজ হয়নি
+Adware and unwanted programs	অ্যাডওয়্যার ও অবাঞ্ছিত প্রোগ্রাম
+Uninstall a program	একটি প্রোগ্রাম আনইনস্টল করুন
+Settings › Apps › Installed apps - sort by install date to find what came along with something else.	সেটিংস › অ্যাপস › ইনস্টল করা অ্যাপ - ইনস্টলের তারিখ ধরে সাজান, দেখুন কোনটা অন্য কিছুর সাথে এসেছে।
+Scan for malware	ম্যালওয়্যার স্ক্যান করুন
+Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	Windows Security-র নিজের স্ক্যান - AdeeboMeter যা পারে না তা খুঁজে পায়। ভালো করে দেখতে ফুল স্ক্যান।
+Adware and unwanted programs - the usual signs	অ্যাডওয়্যার ও অবাঞ্ছিত প্রোগ্রাম - সাধারণ লক্ষণগুলো

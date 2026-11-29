@@ -139,6 +139,7 @@ namespace AdeeboMeter
                 T("marketopen", "SPEED", "Market-open check (GO / HOLD)", "Broker - empty = the one on the Trading page", (a, r) => Sectors.MarketOpen(M, a[0], r)),
                 T("ispreport", "SPEED", "Report for my ISP", "A game you added, or a host / IP (empty = the game you play)|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
                 T("tidy", "THE PC", "Quick tidy (you do it, I show where)", null, (a, r) => MoreTools.Tidy(M, r)),
+                T("unwanted", "THE PC", "Adware and unwanted programs - the usual signs", null, (a, r) => Unwanted.Check(M, r)),   // PC Care, 29 Nov
                 T("keys", "KEYS", "My keys", null, (a, r) => CertKeys.MyKeys()),
                 T("newkey", "KEYS", "New key", "Name - e.g. Adeeb work|Purpose - files (default), server or client|Type for files - standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)", (a, r) => CertKeys.NewKey(a[0], a[1], a[2])),
                 T("csrmake", "KEYS", "Generate a CSR", "Key - one of My keys, or a new name to make one|Names - DNS names and IPs, e.g. vpn.example.com, 10.0.0.5|Subject (optional) - e.g. CN=vpn.example.com, O=Example", (a, r) => CertKeys.Csr(a[0], a[1], a[2])),
@@ -317,7 +318,7 @@ namespace AdeeboMeter
             new[] { "INSIDE WINDOWS", "dlls", "handles", "envvars" },
             new[] { "PARTS & LINKS", "usbtree", "pcie", "endurance", "disklat", "edid" },
             new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap", "laptop", "screentest", "keytest", "soundtest" },
-            new[] { "THE PC", "mypc", "usb", "winupdate", "tidy", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth" } };
+            new[] { "THE PC", "mypc", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth" } };
         static readonly Dictionary<string, string> GroupSection = new Dictionary<string, string> {
             { "PATH & ROUTING", "net" }, { "IS IT REACHABLE?", "net" }, { "SPEED & QUALITY", "net" }, { "NAMES & TIME", "net" }, { "COMPARE & WATCH", "net" }, { "GAMING", "net" }, { "OVER TIME", "net" }, { "PRIVACY & IPV6", "net" }, { "SHARE A DIAGNOSIS", "net" }, { "JUST FOR FUN", "net" }, { "NETWORK MATHS", "net" }, { "WIRELESS MATHS", "net" }, { "SERVERS & IT MATHS", "net" }, { "STREAMING & HOME MATHS", "net" }, { "VOICE & TDM MATHS", "net" }, { "MONEY & MARKETS MATHS", "net" }, { "COMMODITY MATHS", "net" }, { "GAMING MATHS", "net" },
             { "INSIDE WINDOWS", "pc" }, { "PARTS & LINKS", "hw" }, { "THIS PC AND YOUR PHONE", "net" } /* bug-hunt L-220: on purpose - they compare the two connections */, { "SWITCHES & ROUTERS (SNMP)", "dev" }, { "ON YOUR NETWORK", "dev" }, { "REMOTE ACCESS", "dev" }, { "BUILD A PACKET", "lab" }, { "TEST A COLLECTOR", "lab" }, { "LOAD & QUEUES", "lab" }, { "CERTIFICATES & HTTPS", "pc" }, { "KEYS & ENCRYPTION", "pc" }, { "WHY CAN'T IT JOIN?", "eng" }, { "REPLAY A CAPTURE", "eng" }, { "TRUST & MAIL", "eng" }, { "WINDOWS", "pc" }, { "THE PC", "health" }, { "HARDWARE NERDS", "hw" } };   // the PC checks live in Investigate › Health
@@ -692,6 +693,7 @@ namespace AdeeboMeter
                 case "snmpsnap": return "up to 3 minutes on a big switch";
                 case "mysites": return "a few seconds per pinned site";
                 case "tidy": return "up to a minute with a big temp folder";
+                case "unwanted": return "about 20 seconds";
                 case "manyports": return "up to 2 seconds per port";
                 case "allips": return "up to 2 seconds per address";
                 case "rdpcheck": case "ldapcheck": case "nbname": return "a few seconds";

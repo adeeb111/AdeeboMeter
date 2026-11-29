@@ -5934,3 +5934,67 @@ Now: dry, most likely.	الآن: جاف على الأرجح.
 Now: forecast unknown.	الآن: التوقعات غير معروفة.
 Turn on Weather in Settings to see the weather for your place.	شغّل الطقس في الإعدادات لترى طقس منطقتك.
 (none in this run)	(لا شيء في هذا التشغيل)
+PC Care	العناية بالكمبيوتر
+Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	هل هذا الكمبيوتر بخير، وماذا يمكنك أن تفعل؟ تعمل الفحوصات عند فتح هذه الصفحة - لا شيء يعمل في الخلفية.
+Checking this PC... {0} of {1}	جارٍ فحص هذا الكمبيوتر... {0} من {1}
+Not checked yet	لم يُفحص بعد
+Everything looks fine	كل شيء يبدو جيدًا
+{0} problem	{0} مشكلة
+{0} problems	{0} مشكلات
+{0} worth a look	{0} تستحق النظر
+checked	فُحص
+Check again	افحص مجددًا
+Waiting...	بالانتظار...
+Nothing to do	لا شيء لفعله
+(+{0} more)	(+{0} أخرى)
+Quick tidy	ترتيب سريع
+Drivers and devices	التعريفات والأجهزة
+Quick fixes	إصلاحات سريعة
+Safe, no admin rights, and the ones that change something ask first.	آمنة، بلا صلاحيات مسؤول، وما يغيّر شيئًا يسأل أولًا.
+Clean old temp files	تنظيف الملفات المؤقتة القديمة
+Counting...	جارٍ العدّ...
+Nothing older than a week - nothing to clean.	لا شيء أقدم من أسبوع - لا شيء للتنظيف.
+{0} files · {1} untouched for a week in your temp folder.	{0} ملفات · {1} لم تُمسّ منذ أسبوع في مجلدك المؤقت.
+Clean up	نظّف
+Open the folder	افتح المجلد
+Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	هل تحذف {0} ملفات ({1}) من مجلدك المؤقت لم تُمسّ منذ أسبوع؟
+Files in use are left alone. Apps make these again if they need them.	الملفات قيد الاستخدام تُترك كما هي. تعيد التطبيقات إنشاءها إن احتاجتها.
+Freed {0} · {1} files deleted	تحرّر {0} · حُذف {1} ملفات
+{0} in use were left	تُرك {0} قيد الاستخدام
+Flush the DNS cache	امسح ذاكرة DNS المؤقتة
+For a site that won't load after a network or DNS change - Windows looks names up fresh.	لموقع لا يفتح بعد تغيير في الشبكة أو DNS - يبحث Windows عن الأسماء من جديد.
+Flush	امسح
+Done - Windows looks names up fresh from now on.	تم - سيبحث Windows عن الأسماء من جديد من الآن.
+Windows didn't do it - type ipconfig /flushdns in a Terminal.	لم يفعلها Windows - اكتب ipconfig /flushdns في الطرفية.
+Restart Windows Explorer	أعد تشغيل مستكشف Windows
+For a frozen taskbar, Start menu or folder window. Your apps and files stay open.	لشريط مهام أو قائمة ابدأ أو نافذة مجلد متجمدة. تبقى تطبيقاتك وملفاتك مفتوحة.
+Restart Windows Explorer?	هل تعيد تشغيل مستكشف Windows؟
+The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.	يختفي شريط المهام لبضع ثوانٍ وتُغلق نوافذ المجلدات المفتوحة. تبقى تطبيقاتك وملفاتك مفتوحة.
+Done - the taskbar and Start came back fresh.	تم - عاد شريط المهام وقائمة ابدأ من جديد.
+Explorer wasn't running - started it.	لم يكن المستكشف يعمل - تم تشغيله.
+Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer.	لم يعد المستكشف - اضغط Ctrl+Shift+Esc ثم تشغيل مهمة جديدة: explorer.
+Reset the Microsoft Store	أعد ضبط Microsoft Store
+For Store apps that won't download or update. The Store opens when it's done.	لتطبيقات المتجر التي لا تُنزَّل أو تُحدَّث. يفتح المتجر عند الانتهاء.
+Reset the Microsoft Store's cache?	هل تعيد ضبط ذاكرة Microsoft Store المؤقتة؟
+A black window shows for a moment, then the Store opens. Your apps and purchases stay.	تظهر نافذة سوداء للحظة ثم يفتح المتجر. تبقى تطبيقاتك ومشترياتك.
+Started - the Store opens by itself when it's done.	بدأ - يفتح المتجر وحده عند الانتهاء.
+This Windows has no Store reset (wsreset) - nothing done.	لا يوجد في هذا الـ Windows إعادة ضبط للمتجر (wsreset) - لم يُفعل شيء.
+Windows didn't start it.	لم يشغّله Windows.
+Choose what starts with Windows	اختر ما يبدأ مع Windows
+Windows' own switches - turn off what you don't need at once.	مفاتيح Windows نفسها - أوقف ما لا تحتاجه فورًا.
+Needs admin - AdeeboMeter doesn't run these	تحتاج صلاحيات المسؤول - لا يشغّلها AdeeboMeter
+Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.	انسخ الأمر، وانقر بزر الماوس الأيمن على زر ابدأ، واختر Terminal (Admin)، والصقه واضغط Enter.
+Repair Windows system files	أصلح ملفات نظام Windows
+Finds damaged Windows files and puts good copies back. Takes 10-20 minutes.	يجد ملفات Windows التالفة ويعيد نسخًا سليمة. يستغرق 10-20 دقيقة.
+Repair the Windows image	أصلح صورة Windows
+When sfc says it couldn't fix everything: run this, then sfc again. Needs the internet.	عندما يقول sfc إنه لم يصلح كل شيء: شغّل هذا ثم sfc مرة أخرى. يحتاج الإنترنت.
+Reset the network	أعد ضبط الشبكة
+Settings › Network & internet › Advanced network settings › Network reset. Reinstalls the network adapters; restart after.	الإعدادات › الشبكة والإنترنت › إعدادات الشبكة المتقدمة › إعادة تعيين الشبكة. يعيد تثبيت محولات الشبكة؛ أعد التشغيل بعدها.
+Working...	جارٍ العمل...
+That didn't work	لم ينجح ذلك
+Adware and unwanted programs	برامج الإعلانات والبرامج غير المرغوبة
+Uninstall a program	إلغاء تثبيت برنامج
+Settings › Apps › Installed apps - sort by install date to find what came along with something else.	الإعدادات › التطبيقات › التطبيقات المثبتة - رتّب حسب تاريخ التثبيت لتجد ما جاء مع شيء آخر.
+Scan for malware	افحص بحثًا عن البرمجيات الخبيثة
+Windows Security's own scan - it finds what AdeeboMeter can't. Full scan for a thorough look.	فحص أمان Windows نفسه - يجد ما لا يستطيع AdeeboMeter إيجاده. الفحص الكامل لنظرة شاملة.
+Adware and unwanted programs - the usual signs	برامج الإعلانات والبرامج غير المرغوبة - العلامات المعتادة

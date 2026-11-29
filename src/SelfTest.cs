@@ -609,6 +609,44 @@ namespace AdeeboMeter
                 if (PcHealth.PlacePath("Temp files") == null) throw new InvalidOperationException("the temp folder isn't found");
                 foreach (var bad in new[] { "C:\\Windows", "..", "", "temp files", "C:\\Windows\\notepad.exe" }) if (PcHealth.PlacePath(bad) != null) throw new InvalidOperationException("opened '" + bad + "'");
             });
+            T("adware signs: a browser's notification sites and search engine are read right", () =>
+            {
+                /* 29 Nov: Chrome / Edge keep "https://site:443,*": {"setting": 1} - 1 allowed, 2 blocked */
+                var prefs = Json.Parse("{\"https://ads.example.com:443,*\":{\"setting\":1},\"https://news.example.net:443,*\":{\"setting\":2},\"https://446368341363694.webpush.example.org:443,*\":{\"setting\":1}}");
+                var got = Unwanted.Allowed(prefs).ToList(); var bad = new List<string>();
+                if (got.Count != 2 || !got.Contains("ads.example.com") || !got.Contains("webpush.example.org")) bad.Add("notification sites: " + string.Join(", ", got));
+                if (Unwanted.Host("https://search.example.net/search?q={searchTerms}") != "search.example.net" || Unwanted.Host("{google:baseURL}search") != "" || Unwanted.Host(null) != "") bad.Add("search host");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("PC Care temp cleanup: only old files, only inside the temp folder, never through a link", () =>
+            {
+                /* 29 Nov: run against a made-up temp folder (TMP pointed at it for this test), never the real one */
+                string box = Path.Combine(Path.GetTempPath(), "am-care-" + Guid.NewGuid().ToString("N")), tmp = Path.Combine(box, "temp"), outside = Path.Combine(box, "outside");
+                string tmp0 = Environment.GetEnvironmentVariable("TMP"), temp0 = Environment.GetEnvironmentVariable("TEMP");
+                var old = DateTime.Now.AddDays(-10); var bad = new List<string>();
+                Func<string, bool, string> mk = (f, aged) => { Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, "x"); if (aged) { File.SetLastWriteTime(f, old); File.SetLastAccessTime(f, old); } return f; };
+                try
+                {
+                    string a = mk(Path.Combine(tmp, "old.txt"), true), b = mk(Path.Combine(tmp, "sub", "old2.txt"), true), n = mk(Path.Combine(tmp, "new.txt"), false), o = mk(Path.Combine(outside, "keep.txt"), true);
+                    bool link = false;
+                    try { using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c mklink /J \"" + Path.Combine(tmp, "link") + "\" \"" + outside + "\"") { UseShellExecute = false, CreateNoWindow = true })) p.WaitForExit(5000); link = Directory.Exists(Path.Combine(tmp, "link")); }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    Environment.SetEnvironmentVariable("TMP", tmp); Environment.SetEnvironmentVariable("TEMP", tmp);
+                    var tsc = CareFix.ScanTemp(); if (tsc.Files != 2) bad.Add("counted " + tsc.Files + " old files, want 2");
+                    CareFix.CleanTemp();
+                    if (File.Exists(a) || File.Exists(b)) bad.Add("an old file stayed");
+                    if (!File.Exists(n)) bad.Add("a new file went");
+                    if (!File.Exists(o)) bad.Add("a file outside the temp folder went (through the link)");
+                    if (link && !Directory.Exists(Path.Combine(tmp, "link"))) bad.Add("the link itself went");
+                    if (!link) sb.AppendLine("      (no junction could be made here - the link part wasn't tested)");
+                }
+                finally
+                {
+                    Environment.SetEnvironmentVariable("TMP", tmp0); Environment.SetEnvironmentVariable("TEMP", temp0);
+                    try { string lk = Path.Combine(tmp, "link"); if (Directory.Exists(lk)) Directory.Delete(lk, false); Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("a rebuild (zoom, screen scale) keeps what was typed", () =>
             {
                 // QA 28 Nov (AM-CG-117-001): Check's address, typed but not run, was gone after Ctrl + plus
@@ -1668,7 +1706,7 @@ namespace AdeeboMeter
                             string shapeFile = System.IO.Path.Combine(Program.DataDir, "selftest-shape.txt");
                             try { if (!fv.TestShapeRoundTrip(shapeFile)) bad.Add("editor: saving changed the file's BOM, line endings, tabs or last line"); } finally { try { System.IO.File.Delete(shapeFile); } catch (System.IO.IOException) { } }
                         }
-                        var pages = new[] { "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   // bug-hunt R2-020: every page, settings/about/points/shell included
+                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   // bug-hunt R2-020: every page, settings/about/points/shell included
                         foreach (var dark in new[] { false, true })
                         {
                             Theme.Apply(dark); fv.Invalidate(true);
