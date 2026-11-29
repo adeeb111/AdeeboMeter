@@ -6002,3 +6002,7 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	�
 sizes and versions in order; lines around a match	按大小和版本排序；匹配行前后的内容
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	比较文件、合并列、表格、JSON；tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	花括号展开、带模式和 =~ 的 [[ ]]、here-document、别名
+I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	我在用 VPN，丢包从 VPN 内部开始 - 我会关掉 VPN 再测一次。
+Closes {0}	{0} 收盘
+{0} stronger	{0} 走强
+{0} weaker	{0} 走弱

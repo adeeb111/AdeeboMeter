@@ -6009,3 +6009,7 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	�
 sizes and versions in order; lines around a match	সাইজ ও ভার্সন ক্রমানুসারে; মিলের আশেপাশের লাইন
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	ফাইল তুলনা, কলাম জোড়া, টেবিল, JSON; tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	ব্রেস, প্যাটার্ন ও =~ সহ [[ ]], here-document, alias
+I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	আমি একটি VPN ব্যবহার করি, আর প্যাকেট হারানো শুরু হচ্ছে তার ভেতরেই - VPN বন্ধ করে আবার পরীক্ষা করব।
+Closes {0}	{0}-এ বন্ধ হয়
+{0} stronger	{0} শক্ত
+{0} weaker	{0} দুর্বল

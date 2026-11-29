@@ -6009,3 +6009,7 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	�
 sizes and versions in order; lines around a match	الأحجام والإصدارات بالترتيب؛ الأسطر حول التطابق
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	مقارنة الملفات، ضم الأعمدة، الجداول، JSON؛ tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	الأقواس، [[ ]] مع الأنماط و=~، here-documents، الأسماء المستعارة
+I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	أستخدم شبكة VPN، والفقد يبدأ داخلها - سأعيد الاختبار بعد إيقافها.
+Closes {0}	يُغلق {0}
+{0} stronger	{0} أقوى
+{0} weaker	{0} أضعف

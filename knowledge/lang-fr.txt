@@ -6021,3 +6021,7 @@ services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	s
 sizes and versions in order; lines around a match	tailles et versions dans l'ordre; les lignes autour d'une correspondance
 compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	comparer des fichiers, joindre des colonnes, tableaux, JSON; tac fold split bc expr numfmt xxd od file
 braces, [[ ]] with patterns and =~, here-documents, aliases	accolades, [[ ]] avec motifs et =~, here-documents, alias
+I use a VPN, and the loss starts inside it - I'll test again with the VPN off.	J'utilise un VPN et la perte commence à l'intérieur - je referai le test sans le VPN.
+Closes {0}	Ferme à {0}
+{0} stronger	{0} plus fort
+{0} weaker	{0} plus faible
