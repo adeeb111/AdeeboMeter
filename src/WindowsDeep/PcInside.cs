@@ -287,10 +287,16 @@ namespace AdeeboMeter
 
         // ---------------------------------------------------------------- PCIe links and the calculator
         internal static double LaneGBs(int gen) { switch (gen) { case 1: return 0.25; case 2: return 0.5; case 3: return 0.985; case 4: return 1.969; case 5: return 3.938; case 6: return 7.563; default: return 0; } }
+        // "4", "4.0", "4.00", "4," - the number before the point (lab L-5: "10" was read as 1 - trimming zeros ate its 0); 0: none
+        internal static int PcieGen(string s)
+        {
+            s = (s ?? "").Trim(); int dot = s.IndexOfAny(new[] { '.', ',' }); if (dot >= 0) s = s.Substring(0, dot);
+            int g; return int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out g) ? g : 0;
+        }
         public static List<string[]> Pcie(string genIn, string lanesIn)
         {
             var rows = new List<string[]>(); int g, l;
-            bool calc = int.TryParse((genIn ?? "").Trim().TrimEnd('.', '0').Trim('.'), out g) | int.TryParse((lanesIn ?? "").Trim().TrimStart('x', 'X'), out l);
+            g = PcieGen(genIn); bool calc = g > 0 | int.TryParse((lanesIn ?? "").Trim().TrimStart('x', 'X'), out l);
             if (calc)
             {
                 if (g < 1 || g > 6) g = 3; if (l != 1 && l != 2 && l != 4 && l != 8 && l != 16) l = 4;
@@ -328,11 +334,12 @@ namespace AdeeboMeter
             try
             {
                 double bytes; using (var pc = new PerformanceCounter("PhysicalDisk", "Disk Write Bytes/sec", "_Total", true)) bytes = pc.RawValue;   // the raw value is every byte written since boot
-                days = Math.Max(0.25, (DateTime.Now - Booted()).TotalDays);
-                if (bytes > 0) gbDay = bytes / 1e9 / days;
+                // lab L-6: the real time since the restart (it was floored at 6 hours); under an hour is too short to average
+                double up = (DateTime.Now - Booted()).TotalDays;
+                if (up >= 1 / 24.0) { days = up; if (bytes > 0) gbDay = bytes / 1e9 / days; }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 ? 1 : 3, "Written lately", F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + F(days, "0.#") + " days ago)", gbDay > 100 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
+            if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 ? 1 : 3, "Written lately", F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + (days < 1 ? F(days * 24, "0") + " hours ago)" : F(days, "0.#") + " days ago)"), gbDay > 100 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
             if (wear != null && wear[0] > 0)
             {
                 double used = wear[0], poh = wear[1]; rows.Add(R(used > 80 ? 2 : used > 50 ? 1 : 0, "Life used", F(used, "0") + "% of its rated writes, by the drive's own count", "", "w"));
@@ -340,7 +347,7 @@ namespace AdeeboMeter
             }
             else rows.Add(R(3, "Life used", "the drive's own wear counter isn't readable here (Windows shows it only to admins, or the drive doesn't report it)", "", "u"));
             if (haveTbw && !double.IsNaN(gbDay) && gbDay > 0)
-                rows.Add(R(3, "Rated " + F(tbw, "0") + " TBW", "about " + F(tbw * 1000 / gbDay / 365, "0") + " years at " + F(gbDay, "0.#") + " GB a day", "An estimate from your writes since the last restart and the rating you typed (TBW = terabytes written, from the spec sheet).", "i"));
+                rows.Add(R(3, "Rated " + F(tbw, "0") + " TBW", "about " + F(tbw * 1000 / gbDay / 365, "0") + " years at " + F(gbDay, "0.#") + " GB a day (all drives)", "An estimate from your writes since the last restart and the rating you typed (TBW = terabytes written, from the spec sheet). The pace counts every drive - if another drive does most of the writing, this one lasts longer.", "i"));
             else if (!haveTbw) rows.Add(R(3, "Rated endurance", "type the drive's TBW from its spec sheet (e.g. 600) to see how many years that is at your pace", "", "i"));
             return rows;
         }
