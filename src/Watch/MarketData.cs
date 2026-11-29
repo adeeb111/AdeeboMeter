@@ -373,10 +373,16 @@ namespace AdeeboMeter
             new[] { "SHOP.TO", "Shopify", "Canada", "Toronto" }, new[] { "RY.TO", "Royal Bank of Canada", "Canada", "Toronto" }, new[] { "TD.TO", "TD Bank", "Canada", "Toronto" },
             new[] { "BNS.TO", "Scotiabank", "Canada", "Toronto" }, new[] { "BMO.TO", "BMO", "Canada", "Toronto" }, new[] { "ENB.TO", "Enbridge", "Canada", "Toronto" },
             new[] { "CNR.TO", "CN Rail", "Canada", "Toronto" }, new[] { "BCE.TO", "BCE (Bell)", "Canada", "Toronto" }, new[] { "CSU.TO", "Constellation Software", "Canada", "Toronto" },
+            // QA 1.1.7 data ML-10 (Adeeb, 29 Nov): local names for the new markets - only tickers seen at Financial Modeling Prep (its
+            // free plan prices US shares only, so these need a paid plan, like the Canada ones). Lagos: none found there yet.
+            new[] { "TCS.NS", "TCS", "India", "Mumbai" }, new[] { "HDFCBANK.NS", "HDFC Bank", "India", "Mumbai" }, new[] { "INFY.NS", "Infosys", "India", "Mumbai" },
+            new[] { "ICICIBANK.NS", "ICICI Bank", "India", "Mumbai" }, new[] { "SBIN.NS", "State Bank of India", "India", "Mumbai" },
+            new[] { "PETR4.SA", "Petrobras", "Brazil", "São Paulo" }, new[] { "BHP.AX", "BHP", "Australia", "Sydney" },
+            new[] { "HM-B.ST", "H&M", "Sweden", "Stockholm" }, new[] { "ASSA-B.ST", "Assa Abloy", "Sweden", "Stockholm" },
             new[] { "^GSPC", "S&P 500", "Indexes", "New York" }, new[] { "^IXIC", "Nasdaq Composite", "Indexes", "New York" }, new[] { "^DJI", "Dow Jones", "Indexes", "New York" },
             new[] { "^GSPTSE", "S&P/TSX Composite", "Indexes", "Toronto" }, new[] { "^FTSE", "FTSE 100 (London)", "Indexes", "London" }, new[] { "^N225", "Nikkei 225 (Tokyo)", "Indexes", "Tokyo" },
             new[] { "BTCUSD", "Bitcoin", "Crypto", "24/7" }, new[] { "ETHUSD", "Ethereum", "Crypto", "24/7" }, new[] { "GCUSD", "Gold", "Commodities", "futures" }, new[] { "SIUSD", "Silver", "Commodities", "futures" }, new[] { "CLUSD", "WTI crude oil", "Commodities", "futures" } };
-        public static readonly string[] CompanyGroups = { "Popular", "AI and tech", "Canada", "Indexes", "Crypto", "Commodities" };
+        public static readonly string[] CompanyGroups = { "Popular", "AI and tech", "Canada", "India", "Brazil", "Australia", "Sweden", "Indexes", "Crypto", "Commodities" };
         // your list (Cfg.Follow): at most 20, in your order, junk dropped
         public static List<string> Follow() { return (Cfg.Follow ?? "").Split(',').Select(z => z.Trim()).Where(ValidSym).Distinct().Take(20).ToList(); }
         public static void SetFollow(IEnumerable<string> l) { Cfg.Follow = string.Join(",", l.Where(ValidSym).Distinct().Take(20)); Cfg.Save(); }
@@ -522,7 +528,7 @@ namespace AdeeboMeter
         {
             var ix = IndexList.FirstOrDefault(i => i[0] == sym); if (ix != null) return ix[4];
             string u = (sym ?? "").ToUpperInvariant();
-            foreach (var p in new[] { new[] { ".TO", "Toronto" }, new[] { ".V", "Toronto" }, new[] { ".NE", "Toronto" }, new[] { ".CN", "Toronto" }, new[] { ".L", "London" }, new[] { ".T", "Tokyo" }, new[] { ".SS", "Shanghai" }, new[] { ".SZ", "Shanghai" }, new[] { ".HK", "Hong Kong" }, new[] { ".NS", "Mumbai" }, new[] { ".BO", "Mumbai" }, new[] { ".DE", "Frankfurt" }, new[] { ".F", "Frankfurt" }, new[] { ".PA", "Paris" }, new[] { ".MC", "Madrid" }, new[] { ".MX", "Mexico City" }, new[] { ".SR", "Riyadh" }, new[] { ".WA", "Warsaw" } })
+            foreach (var p in new[] { new[] { ".TO", "Toronto" }, new[] { ".V", "Toronto" }, new[] { ".NE", "Toronto" }, new[] { ".CN", "Toronto" }, new[] { ".L", "London" }, new[] { ".T", "Tokyo" }, new[] { ".SS", "Shanghai" }, new[] { ".SZ", "Shanghai" }, new[] { ".HK", "Hong Kong" }, new[] { ".NS", "Mumbai" }, new[] { ".BO", "Mumbai" }, new[] { ".DE", "Frankfurt" }, new[] { ".F", "Frankfurt" }, new[] { ".PA", "Paris" }, new[] { ".MC", "Madrid" }, new[] { ".MX", "Mexico City" }, new[] { ".SR", "Riyadh" }, new[] { ".WA", "Warsaw" }, new[] { ".SA", "São Paulo" }, new[] { ".AX", "Sydney" }, new[] { ".ST", "Stockholm" } })
                 if (u.EndsWith(p[0], StringComparison.Ordinal)) return p[1];
             return "New York";
         }
