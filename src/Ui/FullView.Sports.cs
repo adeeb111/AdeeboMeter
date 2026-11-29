@@ -66,7 +66,9 @@ namespace AdeeboMeter
                     return cr.Bottom + 30 * S;
                 }
                 List<Sports.Game> games; List<Sports.Story> stories; Dictionary<string, string> notes; DateTime at;
-                lock (Sports.k) { games = Sports.Games.ToList(); stories = Sports.Stories.ToList(); notes = new Dictionary<string, string>(Sports.Note); at = Sports.FetchedAt; }
+                lock (Sports.k) { games = Sports.Games.ToList(); stories = Sports.Stories.ToList(); notes = new Dictionary<string, string>(Sports.Note); at = Sports.FetchedAt;
+                    // QA data L-15: a scores feed that failed this time keeps its older scores - "Updated" is when those came in
+                    foreach (var kv in Sports.Note) { DateTime fa; if (!kv.Key.StartsWith("news-", StringComparison.Ordinal) && kv.Value != "" && kv.Value != "nokey" && Sports.FeedAt.TryGetValue(kv.Key, out fa) && fa < at) at = fa; } }
                 if (at == DateTime.MinValue) { g.DrawString(L.T("Fetching today's scores and headlines..."), Draw.fBody, sub, x, y); return y + 60 * S; }
                 // your teams, first
                 var mine = games.Where(Sports.Mine).OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ToList();
@@ -107,7 +109,7 @@ namespace AdeeboMeter
                     if (sp == "football" && Sports.FromEspn && note == null)
                     {   // the free default: ESPN, once a day - and how to get live scores
                         g.DrawString(L.T("From ESPN's free scoreboards, updated once a day."), Draw.fSmall, sub, new RectangleF(cx, cy, colW, 20 * S)); cy += 22 * S;
-                        string em = Sports.EspnMissing; if (em != "") { using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(em, Draw.fSmall, ab, new RectangleF(cx, cy, colW, 36 * S)); cy += Draw.Measure(em, Draw.fSmall, (int)colW).Height + 4 * S; }   // R2-045
+                        string em = Sports.EspnMissing; if (em != "") { float eh = Draw.Measure(em, Draw.fSmall, (int)colW).Height; using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(em, Draw.fSmall, ab, new RectangleF(cx, cy, colW, eh + 2)); cy += eh + 4 * S; }   // R2-045
                         var ekr = MkSpButton(g, L.T("Live scores: add my key..."), cx, cy, false); string spk = sp; Act(sportsCanvas, ekr, delegate { AskSportKey(spk); }); cy += 48 * S;
                     }
                     if (note == "nokey")
