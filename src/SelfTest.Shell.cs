@@ -67,7 +67,7 @@ namespace AdeeboMeter
                                     new[] { "nc -z localhost 90-80; echo $?", "2" },
                                     new[] { "printf '' | xargs echo hi; x=$(printf '' | xargs -r echo no); echo \"[$x]\"", "hi\n[]" },
                                     new[] { "cd /data; find . -maxdepth 1 -name nothing-here -exec echo pre-{} +; echo $?", "1" },
-                                    new[] { "x=$(printf '%1000000s' a); y=$x$x$x$x$x$x$x$x$x$x; echo ${#y}", "16 MB" },
+                                    new[] { "x=$(printf '%1000000s' a); y=$x$x$x$x$x$x$x$x$x$x; echo ${#y}", "more than 16 MB" },
                                 };
                                 foreach (var cs in cases)
                                 {

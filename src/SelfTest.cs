@@ -1059,7 +1059,9 @@ namespace AdeeboMeter
             T("Widget presets and the corner ladder: symbols, readings, day plan, pinned game, tile cards draw", () =>
             {
                 var bad = new List<string>();
-                if (Corner.CleanSyms("aapl, shop.to ,^gspc, fx:usd, fx:zzz, bad sym!, msft") != "AAPL,SHOP.TO,^GSPC,FX:USD") bad.Add("symbols: " + Corner.CleanSyms("aapl, shop.to ,^gspc, fx:usd, fx:zzz, bad sym!, msft"));
+                string fxc = MyMarket.Home == "EUR" ? "GBP" : "EUR";   /* QA widget: your own currency never gets a rate tile, so the check uses another one */
+                if (Corner.CleanSyms("aapl, shop.to ,^gspc, fx:" + fxc.ToLowerInvariant() + ", fx:zzz, bad sym!, msft") != "AAPL,SHOP.TO,^GSPC,FX:" + fxc) bad.Add("symbols: " + Corner.CleanSyms("aapl, shop.to ,^gspc, fx:" + fxc.ToLowerInvariant() + ", fx:zzz, bad sym!, msft"));
+                if (Corner.CleanSyms("fx:" + MyMarket.Home) != "") bad.Add("home currency got a rate tile");
                 if (Corner.CleanMine("cpu,nope,cpu,ping") != "cpu,,,ping") bad.Add("readings: " + Corner.CleanMine("cpu,nope,cpu,ping"));   // hunters13 lifecycle ML-4: rows keep their places
                 { string km = Cfg.WMine; try { Cfg.WMine = "none"; if (Corner.SetMine(2, "cpu") != ",,cpu") bad.Add("row 3 landed elsewhere: " + Corner.SetMine(2, "cpu")); Cfg.WMine = "down,cpu"; if (Corner.SetMine(0, "cpu") != "cpu") bad.Add("a reading set twice: " + Corner.SetMine(0, "cpu")); Cfg.WMine = "down"; if (Corner.SetMine(0, null) != "none") bad.Add("the last row emptied"); } finally { Cfg.WMine = km; } }
                 if (string.Join("|", Corner.SplitBacks("match|a~~weather|1~~match|a")) != "match|a|weather|1") bad.Add("sent-away takeovers: " + string.Join("|", Corner.SplitBacks("match|a~~weather|1~~match|a")));   // hunters13 lifecycle ML-2

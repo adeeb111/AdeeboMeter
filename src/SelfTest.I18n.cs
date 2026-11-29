@@ -21,7 +21,7 @@ namespace AdeeboMeter
                     foreach (var kv in tb)
                     {
                         // a line used with string.Format: a stray brace or a lost {1} in a translation would throw (or drop a number) on screen
-                        var ph = System.Text.RegularExpressions.Regex.Matches(kv.Key, @"\{(\d)\}").Cast<System.Text.RegularExpressions.Match>().Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
+                        var ph = System.Text.RegularExpressions.Regex.Matches(kv.Key, @"\{(\d)(?:[,:][^}]*)?\}").Cast<System.Text.RegularExpressions.Match>().Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
                         if (ph.Count == 0) continue;
                         var args = Enumerable.Range(0, ph.Max() + 1).Select(i => (object)("#" + i + "#")).ToArray();
                         try { string s = string.Format(CultureInfo.InvariantCulture, kv.Value, args); foreach (int i in ph.Distinct()) if (s.IndexOf("#" + i + "#", StringComparison.Ordinal) < 0) bad.Add(lc + ": {" + i + "} lost in " + kv.Value); }
