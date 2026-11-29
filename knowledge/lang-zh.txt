@@ -5996,3 +5996,9 @@ Brazil	巴西
 Nigeria	尼日利亚
 Australia	澳大利亚
 Sweden	瑞典
+Linux's own ping, dig, port check, whois, openssl s_client, telnet	与 Linux 一样的 ping、dig、端口检查、whois、openssl s_client 和 telnet
+Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf	像 Linux 一样显示 Wi-Fi、网卡和 DNS；cat /etc/hosts、/etc/resolv.conf
+services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	服务和事件日志；lsusb lspci sensors vmstat iostat last hostnamectl
+sizes and versions in order; lines around a match	按大小和版本排序；匹配行前后的内容
+compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	比较文件、合并列、表格、JSON；tac fold split bc expr numfmt xxd od file
+braces, [[ ]] with patterns and =~, here-documents, aliases	花括号展开、带模式和 =~ 的 [[ ]]、here-document、别名

@@ -6003,3 +6003,9 @@ Brazil	Brasil
 Nigeria	Nigeria
 Australia	Australia
 Sweden	Suecia
+Linux's own ping, dig, port check, whois, openssl s_client, telnet	ping, dig, prueba de puerto, whois, openssl s_client y telnet como en Linux
+Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf	Wi-Fi, adaptadores y DNS como los muestra Linux; cat /etc/hosts, /etc/resolv.conf
+services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl	servicios y registro de eventos; lsusb lspci sensors vmstat iostat last hostnamectl
+sizes and versions in order; lines around a match	tamaños y versiones en orden; las líneas alrededor de una coincidencia
+compare files, join columns, tables, JSON; tac fold split bc expr numfmt xxd od file	comparar archivos, unir columnas, tablas, JSON; tac fold split bc expr numfmt xxd od file
+braces, [[ ]] with patterns and =~, here-documents, aliases	llaves, [[ ]] con patrones y =~, here-documents, alias

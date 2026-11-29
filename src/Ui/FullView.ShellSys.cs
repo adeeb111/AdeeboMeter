@@ -64,7 +64,7 @@ namespace AdeeboMeter
                 case "curl": case "wget": return Curl(cmd, a, c);
                 case "arp": return ToolAs("arp", new List<string>(), c, null);
             }
-            return int.MinValue;
+            return MoreCmd(cmd, a, c);   // 29 Nov: the deeper commands (FullView.ShellMore.cs)
         }
         int ToolAs(string id, List<string> args, ShCtx c, string note)
         {
@@ -157,7 +157,8 @@ namespace AdeeboMeter
         static DateTime BootTime() { try { return DateTime.Now - TimeSpan.FromMilliseconds(Native.GetTickCount64()); } catch (EntryPointNotFoundException) { return DateTime.Now; } }
 
         // ---------- sessions (who, w, uptime's user count) - #17: real sessions and real logon times, from Windows' own list
-        [DllImport("wtsapi32.dll")] static extern bool WTSEnumerateSessions(IntPtr server, int reserved, int version, out IntPtr info, out int count);
+        // 29 Nov: the W entry point here too - the default ANSI one gave station names as bytes, read as UTF-16 (who showed 潃獮汯e for Console)
+        [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "WTSEnumerateSessionsW")] static extern bool WTSEnumerateSessions(IntPtr server, int reserved, int version, out IntPtr info, out int count);
         // SH-S8: the Unicode entry point, always - without it .NET binds the ANSI one, whose names are bytes and whose WTSINFOA puts
         // LogonTime at 160, not 200. WTSINFOW: 8 ints (32) + WinStationName[32] (64) + Domain[17] (34) + UserName[21] (42) = 172,
         // padded to 176: ConnectTime 176, DisconnectTime 184, LastInputTime 192, LogonTime 200, CurrentTime 208 - 216 bytes
@@ -586,6 +587,7 @@ namespace AdeeboMeter
         int Ss(List<string> a, ShCtx c, bool netstat)
         {
             string fl = Flags(a);
+            if (netstat && fl.Contains('r')) return IpRoute(c);   // 29 Nov: netstat -r is the route table, not the connections
             bool listen = fl.Contains('l'), all = fl.Contains('a'), udpF = fl.Contains('u'), tcpF = fl.Contains('t'), proc = fl.Contains('p');
             bool tcp = tcpF || !udpF, udp = udpF || (!tcpF && (all || listen));
             var names = new Dictionary<int, string>(); foreach (var p in Process.GetProcesses()) using (p) try { names[p.Id] = p.ProcessName; } catch (InvalidOperationException) { }
@@ -836,7 +838,18 @@ namespace AdeeboMeter
         }
         int Xargs(List<string> a, ShCtx c)
         {
-            int per = 0, ni = a.IndexOf("-n"); if (ni >= 0 && ni + 1 < a.Count) { if (!int.TryParse(a[ni + 1], out per)) { Err(c, "xargs: -n needs a number"); return 2; } a.RemoveRange(ni, 2); }
+            // 29 Nov: GNU's options before the command - -n N / -nN, -I {} (one run per input line, {} replaced), -i, -0, -d X, -t, -r
+            int per = 0; string repl = null, delim = null; bool trace = false;
+            while (a.Count > 0 && a[0].Length > 1 && a[0].StartsWith("-", StringComparison.Ordinal))
+            {
+                string o = a[0]; string v = null;
+                if ((o == "-n" || o == "-I" || o == "-d") && a.Count > 1) { v = a[1]; a.RemoveRange(0, 2); }
+                else if (o.Length > 2 && (o.StartsWith("-n", StringComparison.Ordinal) || o.StartsWith("-I", StringComparison.Ordinal) || o.StartsWith("-d", StringComparison.Ordinal))) { v = o.Substring(2); o = o.Substring(0, 2); a.RemoveAt(0); }
+                else if (o == "-i" || o == "-0" || o == "--null" || o == "-t" || o == "--verbose" || o == "-r" || o == "--no-run-if-empty") a.RemoveAt(0);
+                else break;
+                if (o == "-n") { if (!int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out per) || per < 1) { Err(c, "xargs: -n needs a number"); return 2; } }
+                else if (o == "-I") repl = v; else if (o == "-i") repl = "{}"; else if (o == "-d") delim = v == "\\n" ? "\n" : v; else if (o == "-0" || o == "--null") delim = "\0"; else if (o == "-t" || o == "--verbose") trace = true;
+            }
             // round 6 D2-21: GNU's input rules - "a b" and 'a b' are one item, \ escapes the next character
             var items = new List<string>(); { var cur = new StringBuilder(); bool have = false; char q = '\0'; string inp = c.Stdin ?? "";
               for (int i = 0; i < inp.Length; i++) { char ch = inp[i];
@@ -847,12 +860,17 @@ namespace AdeeboMeter
                 cur.Append(ch); have = true; }
               if (q != '\0') { Err(c, "xargs: unmatched " + (q == '"' ? "double" : "single") + " quote"); return 1; }
               if (have) items.Add(cur.ToString()); }
+            // -I and -d read whole lines (or pieces between the delimiter), not blank-separated words
+            if (repl != null || delim != null) items = (c.Stdin ?? "").Split(new[] { delim ?? "\n" }, StringSplitOptions.None).Select(z => z.TrimEnd('\r')).Where(z => z != "").ToList();
             if (items.Count == 0) return 0;
             var cmd = a.Count == 0 ? new List<string> { "echo" } : a; int worst = 0;
+            if (repl != null) per = 1;
             foreach (var chunk in per > 0 ? items.Select((v, i) => new { v, i }).GroupBy(z => z.i / per).Select(g => g.Select(z => z.v).ToList()) : new[] { items })
             {
                 if (c.Job.Cancel) return 130;
-                var line = string.Join(" ", cmd.Concat(chunk).Select(ShQuote)); int rc = (InSub(() => { try { return ShRunText(line, new ShCtx { Job = c.Job, Out = c.Out, Args = c.Args, Yes = c.Yes, Script = c.Script, Sub = true }); } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } })); worst = rc == 0 ? worst : rc == 255 ? 124 : rc >= 126 ? Math.Max(worst, rc) : Math.Max(worst, 123);   /* round 6: GNU's 123 for a failed command; hunt-5: the command runs in its own copy - echo /data | xargs cd moves nothing */
+                var line = repl != null ? string.Join(" ", cmd.Select(w => ShQuote(w.Replace(repl, chunk[0])))) : string.Join(" ", cmd.Concat(chunk).Select(ShQuote));
+                if (trace) Err(c, line);
+                int rc = (InSub(() => { try { return ShRunText(line, new ShCtx { Job = c.Job, Out = c.Out, Args = c.Args, Yes = c.Yes, Script = c.Script, Sub = true }); } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } })); worst = rc == 0 ? worst : rc == 255 ? 124 : rc >= 126 ? Math.Max(worst, rc) : Math.Max(worst, 123);   /* round 6: GNU's 123 for a failed command; hunt-5: the command runs in its own copy - echo /data | xargs cd moves nothing */
             }
             return worst;
         }
