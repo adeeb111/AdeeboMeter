@@ -44,11 +44,11 @@
     var lang = language() === "zh" ? "zh" : "en";
     if (lang !== packLanguage) { packs = {}; sticky = {}; last = {}; packLanguage = lang; }
     return Promise.all(chain().map(function (id) { return packs[id] ? 0 : get("kb/voice/" + (lang === "zh" ? "zh/" : "") + id + ".json").then(function (p) { if (packLanguage === lang) packs[id] = p; }).catch(function () {}); }));
-  }); }   // failed packs are retried; a late response cannot replace another language
+  }); }   /* failed packs are retried; a late response cannot replace another language */
   document.addEventListener("adeebometerlanguagechange", function () { load().then(fire, function () {}); });
   if (typeof addEventListener === "function") addEventListener("online", function () { load().then(fire, function () {}); });
   function fire() { sticky = {}; fns.forEach(function (f) { try { f(); } catch (e) {} }); }
-  function save() { wr("am-voice", mine); wr("am-voice-chat", chat === "normal" ? "" : chat); wr("am-voice-addr", call === "neutral" ? "" : call); wr("am-voice-name", name); }   // FRESH-098: switching back to "My name" finds it again
+  function save() { wr("am-voice", mine); wr("am-voice-chat", chat === "normal" ? "" : chat); wr("am-voice-addr", call === "neutral" ? "" : call); wr("am-voice-name", name); }   /* FRESH-098: switching back to "My name" finds it again */
 
   // ---- the face: one small drawing, its look set by the moment (calm, happy, worried, sleepy, party, thinking)
   function faceSvg(look, size) {
@@ -76,7 +76,7 @@
     }
     return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true" style="flex:none;display:block"><circle cx="32" cy="35" r="25.5" fill="none" stroke="#1F6FEB" stroke-width="3.2"/>' + brow + '<g class="eyes">' + eyes + '</g>' + mouth + extra + '</svg>';
   }
-  function lookNow() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "sleepy" : "calm"; }   // FRESH-099: sleepy from 22:00, like the app
+  function lookNow() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "sleepy" : "calm"; }   /* FRESH-099: sleepy from 22:00, like the app */
 
   var AMV = {
     ready: null,
@@ -105,7 +105,7 @@
     state: function () { return { mine: mine, chat: chat, call: call, pc: pc }; },
     talk: function (c) { if (["face", "quiet", "normal", "chatty"].indexOf(c) >= 0) { chat = c; save(); fire(); } },
     set: function (id) { mine = id || null; save(); load().then(fire); },
-    follow: function (id) { id = id || null; if (id === pc) return; pc = id; load().then(fire); },   // the PC's voice, unless you picked one here; null when the PC goes (FRESH-096)
+    follow: function (id) { id = id || null; if (id === pc) return; pc = id; load().then(fire); },   /* the PC's voice, unless you picked one here; null when the PC goes (FRESH-096) */
     onchange: function (f) { fns.push(f); return function () { var i = fns.indexOf(f); if (i >= 0) fns.splice(i, 1); }; },
     // the choices, the same as the app's: voice, how chatty, what it calls you
     picker: function (el) {
@@ -128,7 +128,7 @@
         sc.onchange = function () { chat = sc.value; save(); fire(); };
         sa.onchange = function () { call = sa.value; sync(); save(); fire(); };
         sn.oninput = function () { name = sn.value.replace(/[<>{}]/g, "").slice(0, 24); save(); fire(); };
-        if (el._amvOff) el._amvOff();   // FRESH-097: mounting again replaces the old subscriber; a removed picker unsubscribes itself
+        if (el._amvOff) el._amvOff();   /* FRESH-097: mounting again replaces the old subscriber; a removed picker unsubscribes itself */
         var off = el._amvOff = AMV.onchange(function () { if (!el.isConnected) { off(); return; } sync(); });
       }).catch(function () {});
     }

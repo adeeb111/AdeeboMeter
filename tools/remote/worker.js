@@ -25,10 +25,10 @@
 // and RELAY in docs/remote.html.
 
 const ROOM = /^[A-Za-z0-9_-]{22}$/;
-const MAX_MSG = 64 * 1024, MAX_RATE = 40, LIFE_MS = 30 * 60 * 1000, WAIT_MS = 2 * 60 * 1000, LONG_WAIT_MS = 25 * 60 * 1000;   // long: a remembered phone's room
+const MAX_MSG = 64 * 1024, MAX_RATE = 40, LIFE_MS = 30 * 60 * 1000, WAIT_MS = 2 * 60 * 1000, LONG_WAIT_MS = 25 * 60 * 1000;   /* long: a remembered phone's room */
 const ORIGINS = ["https://adeebometer.com", "https://www.adeebometer.com"];
-const PER_MIN = { pc: 6, phone: 30 };   // hunt-5: a reconnect sweep near a slot edge tries 24 rooms - 20 cut off the neighbouring slot   // a minute from one address (best effort: counted per Cloudflare location, in memory)
-const PER_HOUR = { pc: 60, phone: 240 };  // bug-hunt L-242: and an hour - a steady 6 a minute all day isn't a person
+const PER_MIN = { pc: 6, phone: 30 };   /* hunt-5: a reconnect sweep near a slot edge tries 24 rooms - 20 cut off the neighbouring slot   // a minute from one address (best effort: counted per Cloudflare location, in memory) */
+const PER_HOUR = { pc: 60, phone: 240 };  /* bug-hunt L-242: and an hour - a steady 6 a minute all day isn't a person */
 const recent = new Map();
 
 function tooMany(ip, role) {
@@ -81,13 +81,13 @@ export class Room {
     // bug-hunt L-23: "finished" is also written down for 30 minutes, so a room that slept and woke can't be reused either
     if (this.done || await this.state.storage.get("done")) return new Response("expired", { status: 410 });
     const now = Date.now(), pc = this.side("pc"), phone = this.side("phone");
-    if (role === "pc" ? pc : phone) return new Response("taken", { status: 409 });   // one PC, one phone
+    if (role === "pc" ? pc : phone) return new Response("taken", { status: 409 });   /* one PC, one phone */
     if (role === "phone" && !pc) return new Response("no pc", { status: 404 });
     let alarm;
     if (role === "phone") {
       const r = this.info(pc);
       if (now - r.born > (r.long ? LONG_WAIT_MS : WAIT_MS)) return new Response("expired", { status: 410 });
-      r.born = now; pc.serializeAttachment(r);   // the 30 minutes start when the phone joins - for a code too (bug-hunt ML-110)
+      r.born = now; pc.serializeAttachment(r);   /* the 30 minutes start when the phone joins - for a code too (bug-hunt ML-110) */
       alarm = r.born + LIFE_MS;
     } else alarm = now + (long ? LONG_WAIT_MS : WAIT_MS);
     const [client, server] = Object.values(new WebSocketPair());
@@ -102,10 +102,10 @@ export class Room {
     if (this.done) return;
     const me = this.info(ws), now = Date.now();
     if (now - me.t > 1000) { me.t = now; me.n = 0; }
-    const size = typeof data === "string" ? new TextEncoder().encode(data).length : data.byteLength;   // L-25: bytes, not UTF-16 units
+    const size = typeof data === "string" ? new TextEncoder().encode(data).length : data.byteLength;   /* L-25: bytes, not UTF-16 units */
     const r = this.room(), live = !!this.side("phone");
     if (++me.n > MAX_RATE || size > MAX_MSG || !r || (live && now - r.born > LIFE_MS)) { await this.end(); return; }
-    try { ws.serializeAttachment(me); } catch (e) { await this.end(); return; }   // L-26: a lost count would let the rate check reset
+    try { ws.serializeAttachment(me); } catch (e) { await this.end(); return; }   /* L-26: a lost count would let the rate check reset */
     const o = this.side(me.role === "pc" ? "phone" : "pc");
     if (o) try { o.send(data); } catch (e) { await this.end(); }
   }
@@ -114,14 +114,14 @@ export class Room {
   async webSocketError() { await this.end(); }
 
   async alarm() {
-    if (await this.state.storage.get("done")) { try { await this.state.storage.deleteAll(); } catch (e) {} return; }   // the "finished" mark's 30 minutes are up
+    if (await this.state.storage.get("done")) { try { await this.state.storage.deleteAll(); } catch (e) {} return; }   /* the "finished" mark's 30 minutes are up */
     const r = this.room(), phone = this.side("phone");
     if (!r || !phone || Date.now() - r.born >= LIFE_MS - 1000) await this.end();
     else await this.state.storage.setAlarm(r.born + LIFE_MS);
   }
 
   async end() {
-    if (this.done) return;   // once: closing a socket twice can leave the other side never hearing it close
+    if (this.done) return;   /* once: closing a socket twice can leave the other side never hearing it close */
     this.done = true;
     for (const s of this.state.getWebSockets()) try { s.close(1000, "session over"); } catch (e) {}
     try { await this.state.storage.deleteAll(); } catch (e) {}

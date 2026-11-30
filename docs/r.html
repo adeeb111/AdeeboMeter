@@ -62,7 +62,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
   function toast(t) { var e = document.getElementById("toast"); e.textContent = t; e.className = "on"; setTimeout(function () { e.className = ""; }, 1800); }
   function n(v) { return v === "" || v == null ? NaN : parseFloat(v); }
   function f(v, d) { return isNaN(v) ? "–" : (Math.round(v * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).toString(); }
-  function ser(s, kind) { var out = []; for (var i = 0; i < (s || "").length; i++) { var c = s[i]; if (c === "-") { out.push(null); continue; } var k = A.indexOf(c); out.push(k < 0 ? NaN : kind === "loss" ? (k <= 50 ? k : 50 + (k - 50) * 50 / 13) : (k === 63 ? 1000 : (k / 2) * (k / 2))); } return out; }   // the top step is "1 s or more" (the PC caps there), never a made-up 992 ms
+  function ser(s, kind) { var out = []; for (var i = 0; i < (s || "").length; i++) { var c = s[i]; if (c === "-") { out.push(null); continue; } var k = A.indexOf(c); out.push(k < 0 ? NaN : kind === "loss" ? (k <= 50 ? k : 50 + (k - 50) * 50 / 13) : (k === 63 ? 1000 : (k / 2) * (k / 2))); } return out; }   /* the top step is "1 s or more" (the PC caps there), never a made-up 992 ms */
 
   var rawHash = (location.hash || "").replace(/^#/, "");
   if (rawHash.slice(0, 2) === "2!") { v2(rawHash); return; }
@@ -170,7 +170,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
   function copy() { copyText(ta.value, "Copied - paste it into the support chat"); }
   document.getElementById("copy").onclick = copy;
   document.getElementById("mail").onclick = function () { location.href = "mailto:?subject=" + encodeURIComponent("Internet problem - measured " + whenT) + "&body=" + encodeURIComponent(ta.value); };
-  document.getElementById("isp").onclick = function () { if (navigator.share) navigator.share({ title: "My internet problem", text: ta.value }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); }); else copy(); };   // R2-01: a failed share falls back to copying
+  document.getElementById("isp").onclick = function () { if (navigator.share) navigator.share({ title: "My internet problem", text: ta.value }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); }); else copy(); };   /* R2-01: a failed share falls back to copying */
   document.getElementById("share").onclick = function () { if (navigator.share) navigator.share({ title: "AdeeboMeter result", text: title, url: location.href }).catch(function (e) { if (!e || e.name !== "AbortError") copyText(location.href, "Couldn't share - link copied instead"); }); else copyText(location.href, "Link copied"); };
   document.getElementById("pdf").onclick = function () { window.print(); };
   document.getElementById("ai").onclick = function () { var q = "My Windows PC has a network problem. AdeeboMeter measured this:\n\n" + msg().split("\n").slice(2, -2).join("\n") + "\n\nWhat should I check next, step by step? Assume I can only use this PC's Windows settings and my phone."; copyText(q, "Copied - paste it into ChatGPT, Claude or Gemini"); };
@@ -183,7 +183,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
     var title = D(f[2]), cap = D(f[3]), kind = f[4] || "", A = f[5] || "", B = f[6] || "", R = f[7] || "";
     var items = function (x) { return x ? x.split("~").map(function (i) { return i.split(","); }) : []; };
     // R2-02: a link with nothing in it (cut short, or typed by hand) gets no Copy / Share / PDF of an empty result
-    if (!R && !B) {   // AM-CG-288: a title alone is no result
+    if (!R && !B) {   /* AM-CG-288: a title alone is no result */
      app.innerHTML = '<div class="brand"><img src="favicon.svg" width="22" height="22" alt="">AdeeboMeter</div><div class="card empty"><h1 style="font-size:20px">This link has no result in it</h1><p>It may have been cut short when it was copied. Scan the code on the PC again, or ask for a new link.</p></div>'; return; }
     var col = function (lv, back) { return lv == 2 ? "var(--red)" : lv == 1 ? "var(--amber)" : back ? "var(--green)" : "var(--blue)"; };
     var W = 600, svg = "";

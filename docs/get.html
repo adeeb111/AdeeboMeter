@@ -53,7 +53,7 @@ nav.go a:active{transform:scale(.97)}
   var $ = function (id) { return document.getElementById(id); };
   var phone = (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   var home = l === 'en' ? '/' : '/' + l + '/'; $('home').href = home;
-  if (W) document.title = W[3];   // QA site L-6: the tab title in the visitor's language too
+  if (W) document.title = W[3];   /* QA site L-6: the tab title in the visitor's language too */
   if (phone) {
     if (W) { $('t').textContent = W[3]; $('s').textContent = W[4]; }
     var st = $('store'); st.textContent = W ? W[5] : 'Send it to my PC'; st.removeAttribute('rel'); st.href = '#';

@@ -66,6 +66,18 @@ for f in sorted(glob.glob('src/**/*.cs', recursive=True)):
     for n in trailing_slashes(open(f, encoding='utf-8-sig', errors='replace').read()):
         bad.append('%s:%d: // comment after code - use /* ... */ (code added after a // is silently lost)' % (f, n))
 
+# 1c (30 Nov): the same rule for the website's JavaScript - no // comment after code in docs/*.js, inline <script>s,
+# the workers and the playground sources. Uses a real parser (acorn, via tools/js_trailing_comments.js) because JS has
+# regex literals and template strings. Skipped with a note if node or acorn isn't there.
+_js = ['docs/*.js', 'docs/**/*.html', 'tools/relay/worker.js', 'tools/remote/worker.js', 'tools/shell/*.js', 'tools/shell/shell.src.html', 'tools/lab/*.js', 'tools/lab/lab.src.html']
+_jsf = sorted(set(p for g in _js for p in glob.glob(g, recursive=True)))
+try:
+    _r = subprocess.run(['node', 'tools/js_trailing_comments.js'] + _jsf, capture_output=True, text=True, timeout=600)
+    if _r.returncode == 3: print('note: JS comment check skipped - ' + _r.stdout.strip())
+    elif _r.returncode != 0: bad.extend(l for l in _r.stdout.splitlines() if l.strip())
+except (OSError, subprocess.TimeoutExpired) as e:
+    print('note: JS comment check skipped - %s' % e)
+
 # 2 ---------------------------------------------------------------------------------------------------------------
 tmp = tempfile.mkdtemp()
 checked = [0]

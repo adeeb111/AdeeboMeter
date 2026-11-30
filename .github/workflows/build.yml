@@ -34,7 +34,10 @@ jobs:
           ref: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref }}
       - name: Source checks (swallowed code, site scripts parse, phone and PC agree)
         shell: pwsh
-        run: python tools/ci_checks.py
+        # acorn: a JavaScript parser for the website's "no // after code" check (exact version, never "latest")
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.0
+          python tools/ci_checks.py
       - name: Build and package (release.ps1)
         shell: pwsh
         # the one secret the build sees: the Hall of Fame key, so official award cards carry a claim code (see src/HallOfFame.cs).

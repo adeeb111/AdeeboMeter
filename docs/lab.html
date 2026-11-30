@@ -927,7 +927,7 @@ function openView(k){ const d = valid(AMV && AMV[k]); if (!d) return; d.measured
 
 /* ---------- go */
 if (location.protocol === "file:") { const br = document.querySelector("a.brand"); if (br) { br.removeAttribute("href"); br.style.cursor = "default"; } }   /* in the app's window "/" is the drive's root, not the website */
-if (location.protocol === "https:") { const ga = $("#getApp"); ga.hidden = false; ga.textContent = "Download AdeeboMeter"; ga.href = "/#install"; }   // hunters14 SITE-L1: on the website the Lab offers the app and the way back to the site; inside the app it doesn't
+if (location.protocol === "https:") { const ga = $("#getApp"); ga.hidden = false; ga.textContent = "Download AdeeboMeter"; ga.href = "/#install"; }   /* hunters14 SITE-L1: on the website the Lab offers the app and the way back to the site; inside the app it doesn't */
 try { const t = localStorage.getItem("am-theme"); if (t === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) {}
 if (!files().length) try { const d = valid(JSON.parse(store.get(KEY) || "null")); if (d && d.nodes.length) { d.fid = uid("f").slice(0, 21); keep(d); } } catch (e) {}   /* the one drawing kept before 1.1.6 becomes your first diagram */
 const qView = (location.search.match(/[?&]view=([a-z]+)/) || [])[1], qArg = (location.search.match(/[?&]arg=([A-Za-z0-9_-]{1,40})/) || [])[1], qBreak = /[?&]mode=break/.test(location.search), qPath = /^#path=/.test(location.hash);

@@ -32,7 +32,7 @@ export default {
       if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > 12000) { try { await rd.cancel(); } catch {} return out(413, { ok: false, why: "too long" }); } raw += dec.decode(value, { stream: true }); }
       raw += dec.decode(); }
     let m; try { m = JSON.parse(raw); } catch { return out(400, { ok: false, why: "not JSON" }); }
-    if (!m || typeof m !== "object" || Array.isArray(m)) return out(400, { ok: false, why: "not a report" });   // a record, before any field is read
+    if (!m || typeof m !== "object" || Array.isArray(m)) return out(400, { ok: false, why: "not a report" });   /* a record, before any field is read */
     for (const k of ["kind", "from", "title", "body", "version", "turnstile", "rid"]) if (m[k] !== undefined && typeof m[k] !== "string") return out(400, { ok: false, why: "bad field" });
     if (m.card !== undefined && (m.card === null || typeof m.card !== "object" || Array.isArray(m.card))) return out(400, { ok: false, why: "bad card" });
     const kind = Object.prototype.hasOwnProperty.call(KINDS, m.kind) ? m.kind : null;
@@ -69,25 +69,25 @@ export default {
     const clean = s => String(s || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
       .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<email>")
       .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, "<ip>")
-      .replace(/\b[0-9A-Fa-f]{2}([:-])[0-9A-Fa-f]{2}(\1[0-9A-Fa-f]{2}){4}\b/g, "<mac>")          // bug-hunt ML-30: 00:1a:2b:3c:4d:5e / 00-1A-2B-...
-      .replace(/\b[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\b/g, "<mac>")                  // and Cisco's 001a.2b3c.4d5e
-      .replace(/(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){0,7}:(?:[0-9A-Fa-f]{1,4}:?){0,7}(?:%[\w.-]+)?(?![\w:])/g, x => x.includes("::") && x.length > 2 ? "<ipv6>" : x)   // AM-CG-215: compressed / scoped IPv6
+      .replace(/\b[0-9A-Fa-f]{2}([:-])[0-9A-Fa-f]{2}(\1[0-9A-Fa-f]{2}){4}\b/g, "<mac>")          /* bug-hunt ML-30: 00:1a:2b:3c:4d:5e / 00-1A-2B-... */
+      .replace(/\b[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\b/g, "<mac>")                  /* and Cisco's 001a.2b3c.4d5e */
+      .replace(/(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){0,7}:(?:[0-9A-Fa-f]{1,4}:?){0,7}(?:%[\w.-]+)?(?![\w:])/g, x => x.includes("::") && x.length > 2 ? "<ipv6>" : x)   /* AM-CG-215: compressed / scoped IPv6 */
       .replace(/\b([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b/g, "<ipv6>")
-      .replace(/\\\\[\w.$-]+(?:\\[^\s"'<>|]*)?/g, "<path>")                     // \\server\share\...
-      .replace(/\b[A-Za-z]:\\[^\s"'<>|]+/g, "<path>")                              // any drive path
-      .replace(/@(?=\w)/g, "@​");   // no accidental @mentions of real GitHub users
+      .replace(/\\\\[\w.$-]+(?:\\[^\s"'<>|]*)?/g, "<path>")                     /* \\server\share\... */
+      .replace(/\b[A-Za-z]:\\[^\s"'<>|]+/g, "<path>")                              /* any drive path */
+      .replace(/@(?=\w)/g, "@​");   /* no accidental @mentions of real GitHub users */
     let title = clean(m.title).replace(/\s+/g, " ").trim().slice(0, 100), body = clean(m.body).slice(0, 8000);
     const version = clean(m.version).slice(0, 20);
     if (kind === "hof") {
       // the Hall of Fame check (hall-of-fame.yml) reads the same headings the issue form makes
       const f = m.card || {};
-      const one = (k, n) => clean(String(f[k] || "").replace(/[\u0000-\u001F]/g, "").replace(/\s+/g, " ").trim()).slice(0, n);   // R-L1: the scrubber too - this is a public issue
+      const one = (k, n) => clean(String(f[k] || "").replace(/[\u0000-\u001F]/g, "").replace(/\s+/g, " ").trim()).slice(0, n);   /* R-L1: the scrubber too - this is a public issue */
       body = ["### Name on the card", one("name", 40), "### Points on the card", one("points", 6), "### Date on the card", one("date", 10), "### Claim code", one("code", 30),
               "### Where people can find you (optional)", one("where", 12) || "_No response_", "### Your handle (optional)", one("handle", 40) || "_No response_"].join("\n\n");
       title = "[Hall of Fame] " + one("name", 40);
-      if (!one("name", 40) || !one("code", 30)) return out(400, { ok: false, why: "the card has no name or claim code" });   // R-L3
+      if (!one("name", 40) || !one("code", 30)) return out(400, { ok: false, why: "the card has no name or claim code" });   /* R-L3 */
     } else {
-      if (!title && !body.trim()) return out(400, { ok: false, why: "empty report" });   // R-L3: no blank issues
+      if (!title && !body.trim()) return out(400, { ok: false, why: "empty report" });   /* R-L3: no blank issues */
       if (!title) title = (kind === "bug" ? "Bug: " : "Feedback: ") + body.split("\n")[0].slice(0, 80);
       body = body + "\n\n---\nSent from " + (from === "app" ? "the app" + (version ? " " + version : "") : "adeebometer.com/report") + " through the relay - not checked by a person yet.";
     }

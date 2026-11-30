@@ -192,8 +192,8 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 (function(){
 "use strict";
 var API="https://adeebometer-live.orkoadeeb.workers.dev",$=function(i){return document.getElementById(i)};
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}   // SEC-07: ' too - feed links sit in href='...'
-function lnk(u){return /^https:\/\//i.test(String(u||""))?esc(u):"#"}   // only https links - never javascript: or data:
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}   /* SEC-07: ' too - feed links sit in href='...' */
+function lnk(u){return /^https:\/\//i.test(String(u||""))?esc(u):"#"}   /* only https links - never javascript: or data: */
 function j(p){return fetch(API+p,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function off(){return"<span class='err'>Not available right now.</span>"}
 // tabs

@@ -146,7 +146,7 @@ var lf=null,made=null;
 function sz(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
 $("lf").onchange=function(){lf=this.files[0]||null;$("lfn").textContent=lf?lf.name:"Choose a file to lock";$("lfs").textContent=lf?((lf.name.split(".").pop()||"file").toUpperCase()+" · "+sz(lf.size)):"Up to 100 MB on a phone";$("lb").disabled=!lf;$("lr").style.display="none";say("ls","")};
 $("lb").onclick=async function(){
-  if(!lf)return;var file=lf;if(file.size>MAX)return say("ls","That file is over "+Math.round(MAX/1048576)+" MB - lock it on your PC.",false);$("lf").disabled=true;   // AM-CG-378: this file, even if another is picked meanwhile
+  if(!lf)return;var file=lf;if(file.size>MAX)return say("ls","That file is over "+Math.round(MAX/1048576)+" MB - lock it on your PC.",false);$("lf").disabled=true;   /* AM-CG-378: this file, even if another is picked meanwhile */
   $("lb").disabled=true;say("ls","Locking…");
   try{
     var code=newCode(),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(16)),k=await keys(code,salt,ITER);

@@ -19,7 +19,8 @@ GitHub Pages) and phone page. Owner: Adeeb Khan. Start every session by reading 
 
 Language: **C# 5** - no `$"..."`, no `?.`, no `out var`, no `=>` properties. **A comment after code is always `/* ... */`,
 never `//`** - code later added after a `//` silently becomes comment (it happened five times). `tools/ci_checks.py` fails
-the build on any `//` after code; whole-line `//` comments are fine. Run `python3 tools/ci_checks.py` before committing.
+the build on any `//` after code - in C# and in the website's JavaScript (`docs/`, the workers, the playground sources;
+needs `npm install acorn`); whole-line `//` comments are fine. Run `python3 tools/ci_checks.py` before committing.
 
 Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/examples.txt` entry - the self-test checks both.
 

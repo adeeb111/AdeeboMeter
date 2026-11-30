@@ -320,7 +320,7 @@ textarea.in{resize:vertical;min-height:120px}
   var hD = [], hU = [], hP = [], wake = null, back = "home";
   function wide() { return matchMedia("(min-width:768px)").matches; }
   function age() { return liveAt ? Math.round((Date.now() - liveAt) / 1000) : 0; }
-  function isLive() { return phase === "live" && liveAt > 0 && age() <= 5; }   // AM-CG-342: no reading yet is not "live"
+  function isLive() { return phase === "live" && liveAt > 0 && age() <= 5; }   /* AM-CG-342: no reading yet is not "live" */
   function V(k, v) { return window.AMV ? AMV.line(k, v) : ""; }
 
   // ---------------------------------------------------------------- icons (one family of simple strokes)
@@ -405,7 +405,7 @@ textarea.in{resize:vertical;min-height:120px}
 
   // ---------------------------------------------------------------- the session (the same handshake as before)
   var hash = (location.hash || "").replace(/^#/, "").split(".");
-  if (location.hash) history.replaceState(null, "", location.pathname);   // the secret leaves the address bar at once
+  if (location.hash) history.replaceState(null, "", location.pathname);   /* the secret leaves the address bar at once */
   var room = "", secret = null;
   if (hash.length === 2 && /^[A-Za-z0-9_-]{22}$/.test(hash[0]) && /^[A-Za-z0-9_-]{43}$/.test(hash[1])) { room = hash[0]; secret = unb64u(hash[1]); }
   // a session: rm and sec are the code's (or, for a remembered PC, derived from its key). quiet = one of several rooms
@@ -416,7 +416,7 @@ textarea.in{resize:vertical;min-height:120px}
   // and the QR secret. Same words = your phone, nothing in the middle. Never sent - each side works them out. The list and
   // the recipe match src/Remote/RemoteWords.cs - change both together.
   var WORDS = "acorn amber anchor apple arrow atlas autumn bacon badge bagel ballad bamboo banjo barn basil beach beacon bear beaver bell berry bison blade blanket bloom boat bonfire boot bottle breeze brick bridge brook brush bucket bugle button cabin cactus cake camel camera candle canoe canyon carpet carrot castle cedar cello chalk cherry chess cider circle clock cloud clover coast cobalt cocoa comet compass copper coral cotton cougar crane crayon cricket crown crystal cup daisy delta desert diamond dolphin donkey dragon drum eagle echo elbow ember engine falcon feather fern ferry fiddle field fig flag flame flute forest fossil fox galaxy garden garlic gecko ginger glacier globe goat gold grape gravel guitar hammer harbor harp hazel helmet heron hill honey horse igloo island ivory jacket jaguar jasmine jelly jungle kayak kettle kite koala ladder lagoon lake lamp lantern lemon lily lime lion lizard llama lotus magnet mango maple marble meadow melon mint mirror moon moose mosaic moss museum nectar needle nest noodle oak oasis ocean olive onion orange orbit orchid otter owl paddle panda paper parrot peach peanut pearl pebble pepper piano pickle pigeon pillow pine planet plum pond popcorn potato prism puzzle quartz quill rabbit radar rainbow raven reef ribbon river robin rocket ruby saddle salmon sandal satin scarf shell silver sketch sled snow sofa spark spider spoon squash star stone storm sugar summit sunset swan tablet tango temple thunder tiger timber tomato topaz torch tower tulip tunnel turtle valley velvet violin volcano wagon walnut walrus water whale wheat willow window winter wolf yarn zebra zipper".split(" "), pcWords = "";
-  async function wordsOf(sec, phonePk, pcPk, v) { var h = new Uint8Array(await subtle.digest("SHA-256", cat2(te.encode(v >= 2 ? "adeebometer words v2" : "adeebometer words v1"), sec, phonePk, pcPk))); return Array.prototype.slice.call(h, 0, v >= 2 ? 6 : 4).map(function (i) { return WORDS[i]; }).join(" · "); }   // v2: six words (48 bits) - a 1.1.6 PC says so in its key message; a 1.1.5 PC stays on four
+  async function wordsOf(sec, phonePk, pcPk, v) { var h = new Uint8Array(await subtle.digest("SHA-256", cat2(te.encode(v >= 2 ? "adeebometer words v2" : "adeebometer words v1"), sec, phonePk, pcPk))); return Array.prototype.slice.call(h, 0, v >= 2 ? 6 : 4).map(function (i) { return WORDS[i]; }).join(" · "); }   /* v2: six words (48 bits) - a 1.1.6 PC says so in its key message; a 1.1.5 PC stays on four */
   function start(rm, sec, quiet) {
     return new Promise(function (done) {
       var settled = false, sock = null, q = Promise.resolve();
@@ -448,7 +448,7 @@ textarea.in{resize:vertical;min-height:120px}
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (!tx) {
           if (m.t === "no") { why = "The PC said no."; sock.close(); return; }
-          if (m.t === "key" && !keyPk) {   // the PC's key early, so both can show the matching words before you press Allow
+          if (m.t === "key" && !keyPk) {   /* the PC's key early, so both can show the matching words before you press Allow */
             var kp2 = unb64u(m.pk || "");
             if (kp2.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("key"), pk, kp2)))) { why = "This isn't your PC - its key wasn't signed with your code."; sock.close(); return; }
             // security recheck R-1: this page asked for six words - fewer is a downgrade, and a PC that signs the count (mac2) must sign 2
@@ -456,7 +456,7 @@ textarea.in{resize:vertical;min-height:120px}
             keyPk = kp2; pcWords = await wordsOf(sec, pk, kp2, 2); draw(); return;
           }
           if (m.t !== "ok") return;
-          if (!quiet && !keyPk) { why = "The PC skipped the matching words - the session was closed to be safe."; sock.close(); return; }   // review 1.1.6: a code session always shows the words first
+          if (!quiet && !keyPk) { why = "The PC skipped the matching words - the session was closed to be safe."; sock.close(); return; }   /* review 1.1.6: a code session always shows the words first */
           if (m.v && +m.v > PROTO) { why = "Your PC has a newer AdeeboMeter than this page. Close the app and open it again to update (it updates itself when it's online)."; if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update(); }); sock.close(); return; }
           var pcPk = unb64u(m.pk || "");
           if (pcPk.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("ok"), pk, pcPk)))) { why = "This isn't your PC - the answer wasn't signed with your key."; sock.close(); return; }
@@ -502,7 +502,7 @@ textarea.in{resize:vertical;min-height:120px}
   // changes). It arrives in sealed pieces, is put together here and kept only in this page's memory - never saved.
   // 21 Nov: a big icon on each, like the PC's pages
   var PEEKI = { overview: "home", link: "wifi", procs: "list", health: "cpu", changes: "report", travel: "map", toolbox: "tools", guide: "book", gamer: "game", stream: "play", trade: "chart", security: "lock", replay: "clock", dest: "search", learn: "bulb" };
-  var PEEKS = [["overview", "Home"], ["link", "Link"], ["procs", "Apps"], ["health", "Health"], ["changes", "Changes"], ["travel", "Network story"], ["toolbox", "Toolbox"], ["guide", "Guide"], ["gamer", "Gamer"], ["stream", "Streaming"], ["trade", "Markets"], ["security", "Security"], ["replay", "History"], ["dest", "Check a site"], ["learn", "Learn"]];   // 21 Nov: the PC already allowed History and Check; Learn added on both sides
+  var PEEKS = [["overview", "Home"], ["link", "Link"], ["procs", "Apps"], ["health", "Health"], ["changes", "Changes"], ["travel", "Network story"], ["toolbox", "Toolbox"], ["guide", "Guide"], ["gamer", "Gamer"], ["stream", "Streaming"], ["trade", "Markets"], ["security", "Security"], ["replay", "History"], ["dest", "Check a site"], ["learn", "Learn"]];   /* 21 Nov: the PC already allowed History and Check; Learn added on both sides */
   var peek = { pg: "overview", rid: "", parts: [], img: "", err: "", at: 0, big: false };
   function peekAsk(pg) { if (phase !== "live") return; peek.pg = pg; peek.rid = rid(); peek.parts = []; peek.err = ""; send({ t: "peek", rid: peek.rid, page: pg }); draw(); }
   function peekGot(c) {
@@ -526,7 +526,7 @@ textarea.in{resize:vertical;min-height:120px}
     return a;
   }
   var sq = Promise.resolve();
-  function send(o) { var p = sq.then(function () { return send1(o); }); sq = p.catch(function () {}); return p; }   // in order: each sealed message carries the next counter
+  function send(o) { var p = sq.then(function () { return send1(o); }); sq = p.catch(function () {}); return p; }   /* in order: each sealed message carries the next counter */
   async function send1(o) {
     if (!tx || !ws || ws.readyState !== 1) { busy = ""; toast("Not connected to your PC"); draw(); return false; }
     try { ws.send(JSON.stringify({ s: await tx.seal(JSON.stringify(o)) })); return true; } catch (e) { busy = ""; toast("Couldn't send - try again"); draw(); return false; }
@@ -545,7 +545,7 @@ textarea.in{resize:vertical;min-height:120px}
   function parseDevs(rows) {
     var out = [];
     rows.forEach(function (o) {
-      var val = String(o[2] || ""); if (!/^(\d+\.\d+\.\d+\.\d+|[0-9a-f]*:[0-9a-f:.]+(%\w+)?)  ·  /i.test(val)) return;   // IPv4 and IPv6 rows (AM-CG-340)
+      var val = String(o[2] || ""); if (!/^(\d+\.\d+\.\d+\.\d+|[0-9a-f]*:[0-9a-f:.]+(%\w+)?)  ·  /i.test(val)) return;   /* IPv4 and IPv6 rows (AM-CG-340) */
       var parts = val.split("  ·  "), adv = String(o[3] || ""), name = String(o[1] || ""), w = name.indexOf("★ ") === 0;
       var here = /here now/.test(val), m = /(\d+) ms/.exec(val), quiet = /doesn't answer ping/.test(val);
       var what = parts.length > 3 ? parts[1] : "", seen = (parts.filter(function (p) { return /here now|last seen/.test(p); })[0] || "");
@@ -578,7 +578,7 @@ textarea.in{resize:vertical;min-height:120px}
   async function sendFile(f) {
     if (outF) return toast("One file at a time");
     if (f.size > 200 * 1048576) return toast("Up to 200 MB at a time");
-    if (!f.size) return toast("That file is empty - nothing to send");   // AM-CG-371
+    if (!f.size) return toast("That file is empty - nothing to send");   /* AM-CG-371 */
     var o = outF = { id: b64u(crypto.getRandomValues(new Uint8Array(9))), name: f.name, size: f.size, acked: -1, sent: 0 }; xmsg = "Waiting for you to accept on the PC..."; draw();
     await send({ t: "fput", id: o.id, name: f.name, size: f.size });
     if (!await until(function () { return o.ok || o.no || o.cancel; }, 120000) || !o.ok) { xmsg = o.no ? "Not sent: " + (o.why || "the PC said no") + "." : "The PC didn't answer."; outF = null; draw(); return; }
@@ -587,7 +587,7 @@ textarea.in{resize:vertical;min-height:120px}
       var part = new Uint8Array(await f.slice(off, off + PIECE).arrayBuffer());
       if (!await send({ t: "fdat", id: o.id, n: n, d: b64(part) })) { outF = null; return; }
       o.sent += part.length; if (n % 10 === 0) { xmsg = "Sending " + f.name + "... " + Math.round(100 * o.sent / f.size) + "%"; draw(); }
-      await sleep(50);   // at most 20 pieces a second (the relay allows 40 for everything)
+      await sleep(50);   /* at most 20 pieces a second (the relay allows 40 for everything) */
     }
     // AM-CG-332: say "saved" only when the PC says so; if it never does, say that
     if (!await send({ t: "fend", id: o.id, n: n, size: f.size })) { xmsg = "Not finished - the connection dropped before the end."; outF = null; draw(); return; }
@@ -603,7 +603,7 @@ textarea.in{resize:vertical;min-height:120px}
     }
     if (c.t === "fput") {
       if (inF) { send({ t: "fno", id: c.id, why: "one at a time" }); return; }
-      var sz = +c.size; if (!(sz > 0) || sz > 100 * 1048576 || sz !== Math.floor(sz)) { send({ t: "fno", id: c.id, why: sz > 0 ? "too big for the phone (up to 100 MB)" : "empty or unknown size" }); return; }   // AM-CG-331
+      var sz = +c.size; if (!(sz > 0) || sz > 100 * 1048576 || sz !== Math.floor(sz)) { send({ t: "fno", id: c.id, why: sz > 0 ? "too big for the phone (up to 100 MB)" : "empty or unknown size" }); return; }   /* AM-CG-331 */
       inF = { id: c.id, name: String(c.name || "file").replace(/[\\/:*?"<>|]/g, "_").slice(0, 120), size: +c.size || 0, parts: [], next: 0, got: 0, asking: 1 }; draw(); return; }
     if (!inF || c.id !== inF.id) return;
     if (c.t === "fdat") {
@@ -617,13 +617,13 @@ textarea.in{resize:vertical;min-height:120px}
       inF.parts.push(u); inF.got += u.length; inF.next++; if (inF.next % 8 === 0) send({ t: "fack", id: inF.id, n: inF.next - 1 });
       if (inF.next % 10 === 0) draw(); return;
     }
-    if (c.t === "fend") { if (+c.n !== inF.next || inF.got !== inF.size) { toast("The file arrived incomplete"); inF = null; draw(); return; } inF.blob = new Blob(inF.parts); inF.parts = null; send({ t: "fgot", id: inF.id }); draw(); return; }   // tell the PC it arrived (AM-CG-369)
+    if (c.t === "fend") { if (+c.n !== inF.next || inF.got !== inF.size) { toast("The file arrived incomplete"); inF = null; draw(); return; } inF.blob = new Blob(inF.parts); inF.parts = null; send({ t: "fgot", id: inF.id }); draw(); return; }   /* tell the PC it arrived (AM-CG-369) */
     if (c.t === "fcancel") { inF = null; toast("The PC stopped sending"); draw(); }
   }
   // saving on the phone: the share sheet where it can take files (iPhone: Save to Files / Photos), else a download
   function saveIn() {
     if (!inF || !inF.blob) return; var f = new File([inF.blob], inF.name, { type: inF.blob.type || "application/octet-stream" });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== "AbortError") { dl(f); } }); return; }   // AM-CG-337
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== "AbortError") { dl(f); } }); return; }   /* AM-CG-337 */
     dl(f);
   }
   function dl(f) {
@@ -631,7 +631,7 @@ textarea.in{resize:vertical;min-height:120px}
   }  function xferCards() {
     var h = "";
     if (inF && inF.asking) h += '<div class="card verdict l1"><span class="badge">FROM YOUR PC</span><h1 style="font-size:18px">' + esc(inF.name) + ' · ' + size(inF.size) + '</h1><div class="btns" style="margin-top:10px"><button class="btn" data-fin="1">Accept</button><button class="btn ghost" data-fin="0">No</button></div></div>';
-    else if (inF && !inF.blob) h += '<div class="card"><h2>Receiving from your PC</h2>' + esc(inF.name) + ' · ' + Math.round(100 * inF.got / Math.max(1, inF.size)) + '%<button class="btn ghost" data-finstop="1" style="margin-top:10px">Stop</button></div>';   // AM-CG-373
+    else if (inF && !inF.blob) h += '<div class="card"><h2>Receiving from your PC</h2>' + esc(inF.name) + ' · ' + Math.round(100 * inF.got / Math.max(1, inF.size)) + '%<button class="btn ghost" data-finstop="1" style="margin-top:10px">Stop</button></div>';   /* AM-CG-373 */
     else if (inF && inF.blob) h += '<div class="card verdict l0"><span class="badge">ARRIVED</span><h1 style="font-size:18px">' + esc(inF.name) + ' · ' + size(inF.size) + '</h1><div class="btns" style="margin-top:10px"><button class="btn" data-fsave="1">Save</button><button class="btn ghost" data-fdrop="1">Close</button></div></div>';
     if (fromPc) { var url = /^https?:\/\/\S+$/.test(fromPc.trim()); h += '<div class="card"><h2>From your PC</h2><div style="overflow-wrap:anywhere;white-space:pre-wrap">' + esc(fromPc) + '</div><div class="btns" style="margin-top:10px"><button class="btn ghost" data-fcopy="1">Copy</button>' + (url ? '<button class="btn ghost" data-fopen="1">Open link</button>' : '<button class="btn ghost" data-fclose="1">Close</button>') + '</div></div>'; }
     return h;
@@ -642,7 +642,7 @@ textarea.in{resize:vertical;min-height:120px}
   // (a passkey with the PRF extension: the key is encrypted by a secret only Face ID / fingerprint can release. A browser
   // without PRF can't do that, so it isn't offered there - the QR code stays the way in; AM-CG-328). To reconnect: unlock P, then try
   // the rooms only P can name for this 25-minute slot; the PC waits in one of them. Forget deletes it on both sides.
-  var PROTO = 2;   // matches Remote.Proto on the PC
+  var PROTO = 2;   /* matches Remote.Proto on the PC */
   var REC = "am-pc";
   function recLoad() { try { var r = JSON.parse(rd(REC) || "null"); return r && r.prf === 1 && r.ct ? r : (r && wr(REC, ""), null); } catch (e) { return null; } }
   function bioOk() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create); }
@@ -689,7 +689,7 @@ textarea.in{resize:vertical;min-height:120px}
       var now = Date.now() / 1000, off = 0;
       try { var t0 = Date.now(), pr = await tfetch(LIVE + "/ping?c" + t0, 4000), pj = pr.ok ? await pr.json() : null; if (pj && pj.now) { off = (pj.now - (t0 + Date.now()) / 2) / 1000; if (Math.abs(off) > 20) now += off; } } catch (e) {}
       var slot = Math.floor(now / 1500), list = [], into = now - slot * 1500;
-      for (var k = 0; k < 12; k++) list.push([slot, k]);   // bug-hunt ML-112: the PC tries up to 12 rooms a slot
+      for (var k = 0; k < 12; k++) list.push([slot, k]);   /* bug-hunt ML-112: the PC tries up to 12 rooms a slot */
       if (into < 180) for (k = 0; k < 12; k++) list.push([slot - 1, k]);
       if (into > 1500 - 180) for (k = 0; k < 12; k++) list.push([slot + 1, k]);
       for (var i = 0; i < list.length; i++) {
@@ -795,7 +795,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (r.phone) { L.push("", tr("THIS PHONE")); phoneRows(r.phone, true).forEach(function (o) { L.push((+o[0] === 2 ? "✖ " : +o[0] === 1 ? "▲ " : +o[0] === 0 ? "✓ " : "· ") + o[1] + ": " + o[2] + (o[3] ? " - " + o[3] : "")); }); }
     L.push("", tr("Made with AdeeboMeter - adeebometer.com"));
     return L.join("\n").replace(/\b(\d{1,3}\.){3}\d{1,3}\b/g, function (ip) { return /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(ip) ? ip : ip.replace(/\.\d+\.\d+$/, ".x.x"); })
-      .replace(/(^|[^0-9a-z:])((?:[0-9a-f]{1,4}:){2,7}(?::?[0-9a-f]{1,4})*|(?:[0-9a-f]{1,4}:){1,7}:|::(?:[0-9a-f]{1,4}:?){1,7})(%\w+)?(?![0-9a-z:])/gi, function (m, pre, ip) { var n = ip.split(":").length - 1, v6 = (ip.indexOf("::") >= 0 && /[0-9a-f]{3,4}|::[0-9a-f]/i.test(ip)) || (n >= 5 && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(ip)); return !v6 || /^(fe80|fc|fd|::1$)/i.test(ip) ? m : pre + ip.split(":").slice(0, 2).join(":") + ":x:x::"; });   // public addresses masked, IPv4 and IPv6 (AM-CG-338)
+      .replace(/(^|[^0-9a-z:])((?:[0-9a-f]{1,4}:){2,7}(?::?[0-9a-f]{1,4})*|(?:[0-9a-f]{1,4}:){1,7}:|::(?:[0-9a-f]{1,4}:?){1,7})(%\w+)?(?![0-9a-z:])/gi, function (m, pre, ip) { var n = ip.split(":").length - 1, v6 = (ip.indexOf("::") >= 0 && /[0-9a-f]{3,4}|::[0-9a-f]/i.test(ip)) || (n >= 5 && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(ip)); return !v6 || /^(fe80|fc|fd|::1$)/i.test(ip) ? m : pre + ip.split(":").slice(0, 2).join(":") + ":x:x::"; });   /* public addresses masked, IPv4 and IPv6 (AM-CG-338) */
   }
 
   // ---------------------------------------------------------------- drawing helpers
@@ -827,7 +827,7 @@ textarea.in{resize:vertical;min-height:120px}
   function tile(go, icn, col, t, s, href) { return '<button class="tile" ' + (href ? 'data-web="' + href + '" data-title="' + t + '"' : 'data-go="' + go + '"') + '><span class="ic ' + col + '">' + ic(icn, 30) + '</span><b dir="auto">' + esc(tr(t)) + '</b><span dir="auto">' + esc(tr(s)) + '</span></button>'; }
   // Learn, Games, Live and Lock files open inside the app (the PC stays connected; Back returns here)
   var webHome = "", webFrom = "more";
-  function openWeb(url, title) { if (S.tab !== "web") webFrom = S.tab; webHome = url; $("wtitle").textContent = tr(title); var f = $("wframe"); if (f.getAttribute("src") !== url) { var wl = $("wload"); wl.textContent = tr(/learn/.test(url) ? "Loading lessons…" : /live/.test(url) ? "Loading live data…" : "Loading…"); wl.hidden = false; wl.onclick = null; f.setAttribute("src", url); var arm = function () { clearTimeout(openWeb.t); openWeb.t = setTimeout(function () { if (wl.hidden) return; wl.textContent = tr("Still loading - check your connection, then tap here to try again."); wl.onclick = function () { wl.onclick = null; wl.textContent = tr("Loading…"); f.setAttribute("src", "about:blank"); setTimeout(function () { f.setAttribute("src", url); }, 50); arm(); }; }, 12000); }; arm(); }   /* DAY1-L8: every retry re-arms the 12 s notice */ S.tab = "web"; draw(); }   // hunters14 PHONE-L2: a hung page says so after 12 s, and a tap tries again
+  function openWeb(url, title) { if (S.tab !== "web") webFrom = S.tab; webHome = url; $("wtitle").textContent = tr(title); var f = $("wframe"); if (f.getAttribute("src") !== url) { var wl = $("wload"); wl.textContent = tr(/learn/.test(url) ? "Loading lessons…" : /live/.test(url) ? "Loading live data…" : "Loading…"); wl.hidden = false; wl.onclick = null; f.setAttribute("src", url); var arm = function () { clearTimeout(openWeb.t); openWeb.t = setTimeout(function () { if (wl.hidden) return; wl.textContent = tr("Still loading - check your connection, then tap here to try again."); wl.onclick = function () { wl.onclick = null; wl.textContent = tr("Loading…"); f.setAttribute("src", "about:blank"); setTimeout(function () { f.setAttribute("src", url); }, 50); arm(); }; }, 12000); }; arm(); }   /* DAY1-L8: every retry re-arms the 12 s notice */ S.tab = "web"; draw(); }   /* hunters14 PHONE-L2: a hung page says so after 12 s, and a tap tries again */
   function webBack() { var f = $("wframe"), p = ""; try { p = f.contentWindow.location.pathname; } catch (e) {} if (/^\/learn\/(?!index\.html$).+/.test(p)) { f.setAttribute("src", "/learn/"); return; } S.tab = webFrom === "web" ? "more" : webFrom; draw(); }
   function rowBtn(attr, icn, col, t, s, right) { return '<button class="row" ' + attr + '>' + (icn ? '<span class="ic ' + col + '">' + ic(icn, 22) + '</span>' : '') + '<span class="tx"><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + (right == null ? '<span class="chev">' + ic("chev", 20) + '</span>' : right) + '</button>'; }
   function needPc(what) { return '<div class="card empty">' + ic("pc", 52) + '<b>' + esc(tr(phase === "ended" ? "Your PC isn't connected" : "Connect your PC")) + '</b><p>' + esc(tr(what)) + '</p><button class="btn" data-go="pair"><span data-i18n="How to connect">How to connect</span></button></div>'; }
@@ -891,7 +891,7 @@ textarea.in{resize:vertical;min-height:120px}
   var DAY = (function () { try { var j = JSON.parse(rd("am-day") || "null"); if (j && j.d === today()) return j; } catch (e) {} return { d: today(), act: [], game: {}, svc: {}, call: {}, trade: null }; })();
   function keepDay() { if (DAY.d !== today()) DAY = { d: today(), act: [], game: {}, svc: {}, call: {}, trade: null }; try { localStorage.setItem("am-day", JSON.stringify(DAY)); } catch (e) {} }
   function addAct(view, title, sub, lv) { if (DAY.d !== today()) keepDay(); try { weekAdd(addAct.med, lv); } catch (e) {} addAct.med = null; addAct.trouble = 0; DAY.act.unshift({ t: Date.now(), v: view, h: title, s: sub || "", l: lv }); DAY.act = DAY.act.slice(0, 30); keepDay(); }
-  function hm(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }   // i18n L-14: the phone's own clock style (12 or 24 hours), as the report time
+  function hm(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }   /* i18n L-14: the phone's own clock style (12 or 24 hours), as the report time */
 
   // time a few small requests to one place: the first one (name lookup, secure handshake) is left out
   async function timeHost(url, n) {
@@ -1043,7 +1043,7 @@ textarea.in{resize:vertical;min-height:120px}
   var sayT = { line: "", at: 0 }, sayRun = false;
   function sayTick() {
     var sp = document.querySelector('[data-say]'); if (!sp || !sayT.line) { sayRun = false; return; }
-    var line = sayT.line, dur = Math.min(600, line.length * 12), el = Date.now() - sayT.at;   // the same pace as say()
+    var line = sayT.line, dur = Math.min(600, line.length * 12), el = Date.now() - sayT.at;   /* the same pace as say() */
     if (el >= dur) { sp.textContent = line; sayRun = false; return; }
     sp.innerHTML = esc(line.slice(0, Math.ceil(line.length * el / dur))) + '<i class="caret">▏</i>'; requestAnimationFrame(sayTick);
   }
@@ -1217,9 +1217,9 @@ textarea.in{resize:vertical;min-height:120px}
     ["GAMING MATHS", "tickrate", "TickRate", "Ticks behind in a game", [["Server tick rate (Hz)", "64"], ["Your ping", "40"], ["Smoothing (ticks)", "2"]]]];
   function gname(g) { return g.replace(" MATHS", "").toLowerCase().replace(/\b(tdm|it|lte)\b/g, function (x) { return x.toUpperCase(); }).replace(/(^|\s)[a-z]/g, function (x) { return x.toUpperCase(); }); }
   function calcOf(id) { for (var i = 0; i < CALCS.length; i++) if (CALCS[i][1] === id) return CALCS[i]; return null; }
-  var CV = {};   // what's typed into each calculator, this visit only
+  var CV = {};   /* what's typed into each calculator, this visit only */
   function calcRows(c) {
-    if (!window.AMCALC) { if (!document.getElementById("calcRetry")) { var cs = document.createElement("script"); cs.id = "calcRetry"; cs.src = "/calc.js?r=" + Date.now(); cs.onload = function () { draw(); }; document.head.appendChild(cs); } return [["2", "Calculator", "still loading - if it doesn't appear in a few seconds, reload the page", ""]]; }   // hunters14 PHONE-L1: a failed load is fetched again once
+    if (!window.AMCALC) { if (!document.getElementById("calcRetry")) { var cs = document.createElement("script"); cs.id = "calcRetry"; cs.src = "/calc.js?r=" + Date.now(); cs.onload = function () { draw(); }; document.head.appendChild(cs); } return [["2", "Calculator", "still loading - if it doesn't appear in a few seconds, reload the page", ""]]; }   /* hunters14 PHONE-L1: a failed load is fetched again once */
     var v = CV[c[1]] || c[4].map(function (f) { return f[1]; }), args = c[5] ? c[5].map(function (k) { return v[k]; }) : v;
     try { return AMCALC.fn[c[2]].apply(null, args); } catch (e) { return [["2", "Calculator", "couldn't work that out - check the boxes", ""]]; }
   }
@@ -1228,13 +1228,13 @@ textarea.in{resize:vertical;min-height:120px}
     if (c[1] === "ports") return portsView();
     var v = CV[c[1]] || c[4].map(function (f) { return f[1]; });
     var fxNote = "";
-    if (c[1] === "fxconv" || c[1] === "perunit") { feedRates(); if (!Object.keys(AMCALC.rates.list).length) fxNote = feedRates.busy ? '<p class="fine">' + ic("refresh", 14) + ' Getting today\'s Bank of Canada rates…</p>' : feedRates.failed ? '<div class="card"><b>Couldn\'t get today\'s rates</b><p class="fine" style="margin:4px 0 10px">This phone needs the internet for the Bank of Canada\'s rates once a day.</p><button class="btn ghost" data-act="fxretry">' + ic("refresh", 18) + ' Try again</button></div>' : ""; }   // FRESH-090
+    if (c[1] === "fxconv" || c[1] === "perunit") { feedRates(); if (!Object.keys(AMCALC.rates.list).length) fxNote = feedRates.busy ? '<p class="fine">' + ic("refresh", 14) + ' Getting today\'s Bank of Canada rates…</p>' : feedRates.failed ? '<div class="card"><b>Couldn\'t get today\'s rates</b><p class="fine" style="margin:4px 0 10px">This phone needs the internet for the Bank of Canada\'s rates once a day.</p><button class="btn ghost" data-act="fxretry">' + ic("refresh", 18) + ' Try again</button></div>' : ""; }   /* FRESH-090 */
     return hdr(esc(c[3]), esc(gname(c[0])) + " · the same maths as the PC", "tools") +
       '<div class="card">' + c[4].map(function (f, k) { return '<label class="k" for="cin' + k + '">' + esc(f[0]) + '</label><input class="in" id="cin' + k + '" data-cin="' + k + '" value="' + esc(v[k] || "") + '" placeholder="' + esc(f[2] || f[1] || "") + '" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'; }).join("") +
       (c[1] === "stack" ? '<div class="mini" style="grid-template-columns:repeat(3,1fr);margin-top:2px">' + ["web", "game", "call", "dsl", "vpn", "office vpn"].map(function (p) { return '<button data-cpre="' + p + '">' + p + '</button>'; }).join("") + '</div>' : '') + '</div>' +
       fxNote + '<div class="card" id="cres">' + rowsHtml(calcRows(c)) + '</div><p class="fine">Pure arithmetic on this phone - nothing is sent anywhere.</p>';
   };
-  function feedRates() {   // the currency calculators use the day's Bank of Canada rates (fetched with Trading's numbers, once a day)
+  function feedRates() {   /* the currency calculators use the day's Bank of Canada rates (fetched with Trading's numbers, once a day) */
     // one day's table replaces the last one whole, so a rate missing today isn't shown under today's date (FRESH-089)
     var m = DAY.trade && DAY.trade.m; if (m && m.fx && m.fx.items && window.AMCALC) { var L = {}; m.fx.items.forEach(function (i) { if (i.v) L[i.c] = i.v; }); AMCALC.rates.list = L; AMCALC.rates.day = m.fx.date ? new Date(m.fx.date + "T12:00:00") : null; return; }
     if (feedRates.busy || feedRates.failed) return; feedRates.busy = 1;
@@ -1267,12 +1267,12 @@ textarea.in{resize:vertical;min-height:120px}
   function doh(which, name, type) { var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 6000), o = { cache: "no-store", headers: { accept: "application/dns-json" } }; if (c) o.signal = c.signal;
     return lim(fetch(DOH[which][1](name, type), o).then(function (r) { if (!r.ok) throw 0; return r.json(); }), 6000).then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); if (c) c.abort(); throw e; }); }
   function hostOf(s) { s = String(s || "").trim().replace(/^[a-z]+:\/\//i, "").replace(/[\/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
-    if (/[^\x00-\x7f]/.test(s)) { try { s = new URL("http://" + s).hostname; } catch (e) { return ""; } }   // AM-CG-396: münchen.de -> xn--mnchen-3ya.de
+    if (/[^\x00-\x7f]/.test(s)) { try { s = new URL("http://" + s).hostname; } catch (e) { return ""; } }   /* AM-CG-396: münchen.de -> xn--mnchen-3ya.de */
     s = s.toLowerCase(); if (s.length > 253 || s.indexOf(".") < 1) return "";
-    return s.split(".").every(function (l) { return /^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$/.test(l); }) ? s : "";   // AM-CG-397: no empty labels
+    return s.split(".").every(function (l) { return /^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$/.test(l); }) ? s : "";   /* AM-CG-397: no empty labels */
   }
   var TYPES = { 1: "A", 28: "AAAA", 15: "MX", 16: "TXT", 5: "CNAME", 2: "NS", 257: "CAA", 6: "SOA" };
-  var T = {};   // each tool's state: what was typed and its last answer (this visit only)
+  var T = {};   /* each tool's state: what was typed and its last answer (this visit only) */
   function tst(k) { return T[k] || (T[k] = {}); }
   async function runTool(k) {
     if (RUN2[k]) return run2(k);
@@ -1434,7 +1434,7 @@ textarea.in{resize:vertical;min-height:120px}
   var W = { on: false, pts: [], t0: 0, mins: 3, h: null, id: 0, busy: false, last: 0 };
   function watchTick() {
     if (!W.on || W.busy) return; var id = W.id, s0 = performance.now(), sent = Date.now(); W.busy = true;
-    if (W.last && sent - W.last > 6000) W.pts.push([W.last + 2000, undefined, sent - W.last - 2000]);   // a gap: no measurements were taken
+    if (W.last && sent - W.last > 6000) W.pts.push([W.last + 2000, undefined, sent - W.last - 2000]);   /* a gap: no measurements were taken */
     W.last = sent;
     lim(tfetch(LIVE + "/ping?w" + sent, 3000).then(function (r) { if (!r.ok) throw 0; return r.text(); }), 3500).then(function () { return Math.round(performance.now() - s0); }, function () { return null; })
       .then(function (v) { if (id !== W.id) return; W.busy = false; W.pts.push([sent, v]); if (Date.now() - W.t0 >= W.mins * 60000) watchStop(true); else if (S.tab === "tool" && S.tool === "watch") draw(); });
@@ -1517,7 +1517,7 @@ textarea.in{resize:vertical;min-height:120px}
       var fin = function () { if (done) return; done = true; try { pc.close(); } catch (e) {} res(out); };
       pc.onicecandidate = function (e) {
         if (!e.candidate) { fin(); return; }
-        var p = String(e.candidate.candidate || "").split(" ");   // candidate:f 1 udp prio IP PORT typ TYPE ...
+        var p = String(e.candidate.candidate || "").split(" ");   /* candidate:f 1 udp prio IP PORT typ TYPE ... */
         if (p.length > 7 && p[6] === "typ") out.c.push({ ip: p[4], port: +p[5], typ: p[7], proto: p[2].toLowerCase(), url: e.url || "" });
       };
       try { pc.createDataChannel("am"); pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(fin); } catch (e) { fin(); }
@@ -1714,7 +1714,7 @@ textarea.in{resize:vertical;min-height:120px}
     else if (nm === "EC" && alg[1] && alg[1].t === 6) bits = OIDN[a1oid(b, alg[1])] || a1oid(b, alg[1]);
     return (nm + " " + bits).trim();
   }
-  function a1exts(b, n) {   // SEQUENCE OF Extension
+  function a1exts(b, n) {   /* SEQUENCE OF Extension */
     var o = {}; a1k(b, n).forEach(function (x) { var k = a1k(b, x), oid = a1oid(b, k[0]), crit = k.length > 2 && k[1].t === 1 && b[k[1].s] !== 0, os = k[k.length - 1], inner = a1(b, os.s);
       try {
         if (oid === "2.5.29.17") o.san = a1k(b, inner).map(function (g) { return g.t === 0x82 ? a1str(b, g) : g.t === 0x87 ? (g.e - g.s === 4 ? Array.prototype.join.call(b.subarray(g.s, g.e), ".") : "IPv6 " + hexOf(b, g.s, g.e)) : g.t === 0x81 ? "email " + a1str(b, g) : g.t === 0x86 ? a1str(b, g) : ""; }).filter(Boolean);
@@ -1908,7 +1908,7 @@ textarea.in{resize:vertical;min-height:120px}
     var hk = Object.keys(hours).filter(function (h) { return hours[h].length >= 2; }).map(function (h) { return [+h, medOf(hours[h])]; }).sort(function (a, b) { return a[1] - b[1]; });
     return { days: days, med: medOf(all), n: days.reduce(function (s, d) { return s + d.n; }, 0), bad: days.reduce(function (s, d) { return s + d.bad; }, 0), best: hk[0], worst: hk.length > 1 ? hk[hk.length - 1] : null, samples: all.length };
   }
-  function hh(h, en) { var lang = document.documentElement.lang || "en"; if (en || /^en/i.test(lang)) return (h % 12 || 12) + (h < 12 ? " am" : " pm"); try { return new Date(2000, 0, 1, h).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" }); } catch (e) { return h + ":00"; } }   // QA 1.1.7 phone L-9: the hour the way the page's language writes it
+  function hh(h, en) { var lang = document.documentElement.lang || "en"; if (en || /^en/i.test(lang)) return (h % 12 || 12) + (h < 12 ? " am" : " pm"); try { return new Date(2000, 0, 1, h).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" }); } catch (e) { return h + ":00"; } }   /* QA 1.1.7 phone L-9: the hour the way the page's language writes it */
   TOOLV.week = function () {
     var w = weekSum(), mx = Math.max.apply(null, w.days.map(function (d) { return d.med || 0; }).concat([1])), a = '';
     if (!w.n) a += '<div class="card empty"><b>' + esc(tr("Nothing yet this week")) + '</b><p>' + esc(tr("Every check you run on this phone adds to it - My connection, Is it down, games, calls. Kept on this phone only, for 7 days.")) + '</p><button class="btn" data-act="phone2">' + ic("refresh", 18) + ' Check this phone now</button></div>';
@@ -1987,7 +1987,7 @@ textarea.in{resize:vertical;min-height:120px}
     var lat = pct(o.idle, 0.5); o.phase = "Download"; redraw();
     var pinging = true, pl = (async function () { while (pinging) { try { o.load.push(await spdPing()); } catch (e) {} await new Promise(function (z) { setTimeout(z, 250); }); } })();
     var DS = [[1e5, 1], [1e6, 3], [1e7, 3], [2.5e7, 3]];
-    try { for (var a = 0; a < DS.length; a++) for (var b = 0; b < DS[a][1]; b++) { if (used + DS[a][0] > budD || Date.now() - t0 > 20000) break; var m = await spdDown(DS[a][0], lat); used += DS[a][0]; o.down.push([DS[a][0], m]); o.dnow = m; redraw(); if (DS[a][0] * 8 / (m * 1e6) < 0.25 && a < DS.length - 1) break; } }   // a transfer over in a blink: on to the next size
+    try { for (var a = 0; a < DS.length; a++) for (var b = 0; b < DS[a][1]; b++) { if (used + DS[a][0] > budD || Date.now() - t0 > 20000) break; var m = await spdDown(DS[a][0], lat); used += DS[a][0]; o.down.push([DS[a][0], m]); o.dnow = m; redraw(); if (DS[a][0] * 8 / (m * 1e6) < 0.25 && a < DS.length - 1) break; } }   /* a transfer over in a blink: on to the next size */
     finally { pinging = false; await pl; }
     o.phase = "Upload"; redraw(); var usedU = 0, t1 = Date.now(), US = [[1e5, 1], [1e6, 3], [1e7, 2]];
     for (var c2 = 0; c2 < US.length; c2++) for (var d2 = 0; d2 < US[c2][1]; d2++) { if (usedU + US[c2][0] > budU || Date.now() - t1 > 15000) break; try { var mu = await spdUp(US[c2][0], lat); usedU += US[c2][0]; o.up.push([US[c2][0], mu]); o.unow = mu; redraw(); if (US[c2][0] * 8 / (mu * 1e6) < 0.25 && c2 < US.length - 1) break; } catch (e) { break; } }
@@ -2062,7 +2062,7 @@ textarea.in{resize:vertical;min-height:120px}
       else { var was = S.tool; S.tool = k; var got = screenRows(TOOLV[k]()); S.tool = was; head = got.head || (P ? P[2] : k); got.rows.slice(0, 40).forEach(function (x) { flat.push(String(x[0]), String(x[1] || ""), String(x[2] || ""), String(x[3] || "")); }); }
     } catch (e) { head = "The check didn't finish on the phone"; }
     finally { ASKN--; }
-    var upv = k === "isdown" && tst(k).res && tst(k).res.t ? (tst(k).res.t.n > 0 ? "1" : "0") : "";   // bug-hunt ML-119: the verdict itself, not only its sentence
+    var upv = k === "isdown" && tst(k).res && tst(k).res.t ? (tst(k).res.t.n > 0 ? "1" : "0") : "";   /* bug-hunt ML-119: the verdict itself, not only its sentence */
     send({ t: "pres", rid: rid, head: head, r: flat, up: upv });
   }
   async function answerAsk(c) {
@@ -2198,7 +2198,7 @@ textarea.in{resize:vertical;min-height:120px}
       if (r && r.data) scanGot(r.data);
     }, 180);
   }
-  document.addEventListener("visibilitychange", function () { if (document.hidden && scanSt) scanStop(); });   // the camera never stays on behind the app
+  document.addEventListener("visibilitychange", function () { if (document.hidden && scanSt) scanStop(); });   /* the camera never stays on behind the app */
   function scanStop() { clearInterval(scanT); scanT = 0; if (scanSt) { scanSt.getTracks().forEach(function (t) { t.stop(); }); scanSt = null; } var o = $("scanov"); if (o) { var v = $("scanv"); if (v) v.srcObject = null; o.hidden = true; } }
   function scanGot(text) {
     var h = String(text).split("#")[1] || "", p = h.split(".");
@@ -2220,7 +2220,7 @@ textarea.in{resize:vertical;min-height:120px}
   var LOOKS = [["dark", "Dark", "#111316", "#181B20", "#EEF1F5", "#A9B1BD", "#3B7BF5"], ["light", "Light", "#F1F3F6", "#FFFFFF", "#16191E", "#4B5360", "#1155E0"], ["neon", "Neon", "#07080D", "#10121A", "#EEF4FF", "#9AA2BA", "#00E5FF"],
     ["midnight", "Midnight", "#08142B", "#0E1F3D", "#E8F1FF", "#9DB0CF", "#3DE0C2"], ["sunset", "Sunset", "#1A1016", "#241720", "#FBEFF2", "#C9AEBA", "#FF7A59"], ["mint", "Mint", "#EEF7F4", "#FFFFFF", "#14302A", "#4F6A62", "#0E9C78"]];
   var TABS = [["home", "home", "Home"], ["devices", "wifi", "Devices"], ["pc", "pc", "PC"], ["tools", "tools", "Tools"], ["more", "more", "More"]];
-  var TABS0 = [["home", "home", "Home"], ["tools", "tools", "Tools"], ["@/learn/", "book", "Learn"], ["@/live.html", "chart", "Live data"], ["more", "more", "More"]];   // no PC: every tab works on its own
+  var TABS0 = [["home", "home", "Home"], ["tools", "tools", "Tools"], ["@/learn/", "book", "Learn"], ["@/live.html", "chart", "Live data"], ["more", "more", "More"]];   /* no PC: every tab works on its own */
   var TABOF = { tool: "tools", calc: "tools", addpc: "home", activity: "home", web: "more", settings: "more", companion: "more", how: "more", phone: "tools", walk: "home", report: "home", pair: "home", send: "pc", widget: "pc" };
   // a redraw changes only what changed (Adeeb, 16 Nov: "when my pc is connected phone screen flickers a lot" - every
   // live update from the PC used to rebuild the whole screen; now unchanged parts - pictures, the face, anything mid-animation - stay put)
@@ -2294,8 +2294,8 @@ textarea.in{resize:vertical;min-height:120px}
       if (x.nodeType === 3 || x.nodeType === 8) { if (x.nodeValue !== y.nodeValue) { x.nodeValue = y.nodeValue; }   /* numbers change in place - live data arrives every second, a bounce each time was noise (motion review, 23 Nov) */ continue; }
       if (x.nodeType !== 1) continue;
       if (x.isEqualNode(y)) continue;
-      if (x.hasAttribute("data-say")) { if (x.getAttribute("aria-label") !== y.getAttribute("aria-label")) a.replaceChild(y.cloneNode(true), x); continue; }   // the buddy's line types on its own clock
-      if (x.id === "pickhere") continue;   // filled by the view picker after each draw
+      if (x.hasAttribute("data-say")) { if (x.getAttribute("aria-label") !== y.getAttribute("aria-label")) a.replaceChild(y.cloneNode(true), x); continue; }   /* the buddy's line types on its own clock */
+      if (x.id === "pickhere") continue;   /* filled by the view picker after each draw */
       var at, j;
       for (j = x.attributes.length - 1; j >= 0; j--) { at = x.attributes[j].name; if (!y.hasAttribute(at)) x.removeAttribute(at); }
       for (j = 0; j < y.attributes.length; j++) { at = y.attributes[j]; if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value); }
@@ -2309,7 +2309,7 @@ textarea.in{resize:vertical;min-height:120px}
     document.documentElement.setAttribute("data-theme", th); if (pal) document.documentElement.setAttribute("data-pal", pal); else document.documentElement.removeAttribute("data-pal"); document.documentElement.setAttribute("data-contrast", S.hc ? "high" : "");
     view = S.tab === "widget" ? "widget" : S.tab;
     var f = VIEWS[S.tab] || VIEWS.home, keep = document.activeElement && document.activeElement.id, pos = keep && document.activeElement.selectionStart;
-    if (S.sheet && !sheetWas) sheetFrom = document.activeElement;   // QA 1.1.7 phone ML-9: the button that opened a sheet gets the keyboard back when it closes
+    if (S.sheet && !sheetWas) sheetFrom = document.activeElement;   /* QA 1.1.7 phone ML-9: the button that opened a sheet gets the keyboard back when it closes */
     entrance(S.tab); morph($("app"), S.tab === "web" ? "" : f() + footHtml() + (S.tab === "home" ? sheetHtml() : "")); $("web").hidden = S.tab !== "web"; document.body.classList.toggle("inweb", S.tab === "web");
     var cur = TABOF[S.tab] || S.tab, TB = hasPc() ? TABS : TABS0, tkey = TB.map(function (t) { return t[0]; }).join() + (window.AdeeboMeterLocale ? window.AdeeboMeterLocale.code() : "en");
     if (S.tab === "web") cur = !hasPc() && /\/learn/.test(webHome) ? "@/learn/" : !hasPc() && /\/live/.test(webHome) ? "@/live.html" : "home";
@@ -2320,13 +2320,13 @@ textarea.in{resize:vertical;min-height:120px}
     if ((S.sheet === "view" || S.tab === "settings" || S.tab === "web") && window.AdeeboMeterLocale) window.AdeeboMeterLocale.mountPickers();
     var ph = $("pickhere"); if (ph && window.AMV) AMV.picker(ph);
     if (keep && $(keep)) { var e = $(keep); e.focus(); try { if (pos != null) e.setSelectionRange(pos, pos); } catch (x) {} }
-    else if (S.sheet) { var sh = document.querySelector(".sheet"); if (sh && !sh.contains(document.activeElement)) { var fb = sh.querySelector("button:not([hidden]),select:not([hidden]),input"); if (fb) try { fb.focus({ preventScroll: true }); } catch (x) {} } }   // hunters10 ML-7: the keyboard goes into an open sheet
+    else if (S.sheet) { var sh = document.querySelector(".sheet"); if (sh && !sh.contains(document.activeElement)) { var fb = sh.querySelector("button:not([hidden]),select:not([hidden]),input"); if (fb) try { fb.focus({ preventScroll: true }); } catch (x) {} } }   /* hunters10 ML-7: the keyboard goes into an open sheet */
     else if (sheetWas && sheetFrom && sheetFrom !== document.body && document.body.contains(sheetFrom)) try { sheetFrom.focus({ preventScroll: true }); } catch (x) {}
     if (!S.sheet) sheetFrom = null; sheetWas = S.sheet;
   }
   var sheetWas = "", sheetFrom = null;
   document.addEventListener("adeebometerlanguagechange", function () { keepDraft(); draw(); });
-  document.addEventListener("amvoiceready", function () { draw(); });   // QA 1.1.7 phone L-14: voice.js failed once and came in on the second try
+  document.addEventListener("amvoiceready", function () { draw(); });   /* QA 1.1.7 phone L-14: voice.js failed once and came in on the second try */
   function closeSheet() { if (S.sheet === "view" && !S.view) { S.view = "everyday"; wr("am-view", "everyday"); } S.sheet = ""; }
   function go(t) { keepDraft(); if (S.sheet && t !== "home") closeSheet();   /* hunters10 ML-8: a sheet left open doesn't pop back on the next visit to Home */ if (t && t[0] === "@") { openWeb(t.slice(1), t.indexOf("live") >= 0 ? "Live" : "Learn"); return; }
     if (t === "tools" && S.fromGuide && S.tab !== "tools") { S.tab = "tool"; S.tool = "guide"; S.guide = S.fromGuide; S.fromGuide = ""; draw(); window.scrollTo(0, 0); return; }
@@ -2388,7 +2388,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (A("data-pct")) { S.pcTab = A("data-pct"); if (S.tab !== "pc") S.tab = "pc"; draw(); return; }
     if (A("data-dv")) { S.devView = A("data-dv"); draw(); return; }
     if (A("data-mode")) { S.mode = A("data-mode"); wr("am-mode", S.mode === "everyday" ? "" : S.mode); draw(); return; }
-    if (A("data-look")) { if (A("data-look") === "system" && S.theme !== "system") wr("am-theme-was", S.theme); S.theme = A("data-look"); wr("am-theme", S.theme); draw(); return; }   // QA 1.1.7 phone L-11: "Match my phone" off goes back to the theme it replaced
+    if (A("data-look")) { if (A("data-look") === "system" && S.theme !== "system") wr("am-theme-was", S.theme); S.theme = A("data-look"); wr("am-theme", S.theme); draw(); return; }   /* QA 1.1.7 phone L-11: "Match my phone" off goes back to the theme it replaced */
     if (A("data-tog")) { var k = A("data-tog"); S[k] = !S[k]; if (k === "hc") wr("am-hc", S.hc ? "1" : ""); draw(); return; }
     if (A("data-grp")) { openG[A("data-grp")] = !openG[A("data-grp")]; draw(); return; }
     if (A("data-open")) { open = A("data-open"); S.tab = "pc"; S.pcTab = "checks"; draw(); window.scrollTo(0, 0); return; }
@@ -2417,7 +2417,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (act === "fxretry") { feedRates.failed = 0; feedRates(); draw(); return; }
     if (act === "wkclear") { WEEK = { d: {} }; try { localStorage.removeItem("am-week"); } catch (e) {} draw(); return; }
     if (act === "clearfind") { findQ = ""; draw(); return; }
-    if (act === "bye") { if (confirm(tr("End the session with your PC?"))) { send({ t: "bye" }); setTimeout(function () { if (ws) try { ws.close(); } catch (e) {} }, 300); } return; }   // AM-CG-357
+    if (act === "bye") { if (confirm(tr("End the session with your PC?"))) { send({ t: "bye" }); setTimeout(function () { if (ws) try { ws.close(); } catch (e) {} }, 300); } return; }   /* AM-CG-357 */
     if (act === "install") { if (bip) { var b = bip; bip = null; b.prompt(); b.userChoice.then(function (r) { if (r && r.outcome === "accepted") inst = true; draw(); }, function () { draw(); }); } return; }
     if (act === "noinst") { store("am-noinst", "1"); draw(); return; }
     if (act === "reconnect") { reconnect(); return; }
@@ -2465,7 +2465,7 @@ textarea.in{resize:vertical;min-height:120px}
   });
   // the clock: stale readings show as not live, a check that never answers frees the buttons
   setInterval(function () {
-    if (report && report.state === "running" && report.sentAt && (phase !== "live" || Date.now() - report.sentAt > 420000)) { report.state = "done"; report.err = phase !== "live" ? "The session ended before your PC answered." : "Your PC didn't answer in 7 minutes."; draw(); }   // AM-CG-350
+    if (report && report.state === "running" && report.sentAt && (phase !== "live" || Date.now() - report.sentAt > 420000)) { report.state = "done"; report.err = phase !== "live" ? "The session ended before your PC answered." : "Your PC didn't answer in 7 minutes."; draw(); }   /* AM-CG-350 */
     if (busy && Date.now() - busyAt > 420000) { busy = ""; curRid = ""; toast("No answer from your PC - the check may still finish there"); draw(); }
     if (phase === "live" && liveAt && age() > 5 && (view === "home" || view === "widget" || view === "pc")) draw();
   }, 1000);
@@ -2474,7 +2474,7 @@ textarea.in{resize:vertical;min-height:120px}
 
   draw();
   if (!secret && hash[0] === "scan") S.tab = "pair";
-  if (!secret && !S.view && S.tab === "home") S.sheet = "view";   // the home-screen shortcut "Connect to my PC" (AM-CG-377)
+  if (!secret && !S.view && S.tab === "home") S.sheet = "view";   /* the home-screen shortcut "Connect to my PC" (AM-CG-377) */
   if (secret) start(room, secret, false).catch(function () { phase = "ended"; why = "This browser blocked the encryption - try Safari or Chrome."; draw(); });
 })();
 </script>

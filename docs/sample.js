@@ -10,7 +10,7 @@
     [].forEach.call(box.querySelectorAll("[data-k]"), function (e) { e.hidden = e.getAttribute("data-k") !== k; });
     [].forEach.call(document.querySelectorAll(".meter .acts button"), function (b) { b.setAttribute("aria-expanded", b === btn ? "true" : "false"); });
     clearTimeout(timer); box.hidden = false;
-    bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";   // the count starts again for each example
+    bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";   /* the count starts again for each example */
     requestAnimationFrame(function () { box.setAttribute("data-open", ""); });
     // from the keyboard, focus moves into the example (and the count waits while it is there); a mouse click leaves focus alone
     if (keys) shut.focus({ preventScroll: true });
@@ -20,7 +20,7 @@
     var had = box.contains(document.activeElement);
     box.removeAttribute("data-open");
     [].forEach.call(document.querySelectorAll(".meter .acts button"), function (b) { b.setAttribute("aria-expanded", "false"); });
-    timer = setTimeout(function () { box.hidden = true; }, 160);   // after the fade (140 ms)
+    timer = setTimeout(function () { box.hidden = true; }, 160);   /* after the fade (140 ms) */
     if (had && from) from.focus({ preventScroll: true });
   }
   [].forEach.call(document.querySelectorAll(".meter .acts button[data-sample]"), function (b) {

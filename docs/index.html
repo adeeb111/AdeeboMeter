@@ -1207,7 +1207,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
     if (stage.requestFullscreen) stage.requestFullscreen().then(function () { setTimeout(function () { stage.scrollLeft = i * stage.clientWidth; upd(); }, 80); }).catch(function () {});
   });
   document.addEventListener('fullscreenchange', function () { var i = cur(); setTimeout(function () { stage.scrollLeft = i * stage.clientWidth; }, 80); });
-  addEventListener('resize', function () { var i = cur(); stage.scrollLeft = i * stage.clientWidth; upd(); });   // also re-measures once the folded deck opens
+  addEventListener('resize', function () { var i = cur(); stage.scrollLeft = i * stage.clientWidth; upd(); });   /* also re-measures once the folded deck opens */
   upd();
 
   (function () { var d = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.querySelector('.theme').setAttribute('aria-pressed', d === 'dark' ? 'true' : 'false'); })();
@@ -1263,7 +1263,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
       .then(function (j) {
         if (j.ok) { note.textContent = feedbackText('Sent — thank you! Adeeb reads every one.'); title.value = ''; body.value = ''; env.value = ''; }
         else note.textContent = feedbackText('Couldn’t send: ') + (j.why || feedbackText('try again in a minute')) + '.';
-        fresh();   // round 6: every try uses a new human check - Send waits for it
+        fresh();   /* round 6: every try uses a new human check - Send waits for it */
       })
       .catch(function () { note.textContent = feedbackText('Couldn’t reach the server — check your connection and try again.'); fresh(); });
   function fresh() { human = ''; send.disabled = true; try { turnstile.reset(); } catch (e) {} if (typeof ready === 'function') ready(); }
@@ -1279,15 +1279,15 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
         if (!a) return;
         document.querySelectorAll('a.dl').forEach(function (el) { el.href = a.browser_download_url; });
         var v = (rel.tag_name || '').replace(/^v/, '');
-        if (v) document.querySelectorAll('.ver').forEach(function (el) { el.textContent = el.textContent.replace(/\d+(\.\d+){1,3}/, v); });   // keeps the word in the page's language
+        if (v) document.querySelectorAll('.ver').forEach(function (el) { el.textContent = el.textContent.replace(/\d+(\.\d+){1,3}/, v); });   /* keeps the word in the page's language */
         // "Check for updates" from inside the app opens this page with ?v=<your version>
         var mine = (new URLSearchParams(location.search)).get('v');
-        if (mine && !/^\d{1,3}(\.\d{1,4}){1,3}$/.test(mine)) mine = null;   // only a version number is ever shown back
+        if (mine && !/^\d{1,3}(\.\d{1,4}){1,3}$/.test(mine)) mine = null;   /* only a version number is ever shown back */
         if (mine && v) {
           var newer = v.split('.').map(Number).some(function (n, i, a) { var m = mine.split('.').map(Number); for (var j = 0; j < Math.max(a.length, m.length); j++) { var x = a[j] || 0, y = m[j] || 0; if (x !== y) return x > y; } return false; });
           var b = document.getElementById('update');
           var ahead = mine.split('.').map(Number).some(function (x, i, m) { var a = v.split('.').map(Number); for (var j = 0; j < Math.max(a.length, m.length); j++) { var p = m[j] || 0, q = a[j] || 0; if (p !== q) return p > q; } return false; });
-          var vals = { v: v, mine: mine }, F = window.AdeeboMeterLocale ? AdeeboMeterLocale.format : function (k, o) { return k.replace(/\{(\w+)\}/g, function (t, n) { return o[n]; }); };   // in the page's language
+          var vals = { v: v, mine: mine }, F = window.AdeeboMeterLocale ? AdeeboMeterLocale.format : function (k, o) { return k.replace(/\{(\w+)\}/g, function (t, n) { return o[n]; }); };   /* in the page's language */
           b.textContent = F(newer ? 'AdeeboMeter {v} is out - you have {mine}. Download it below and choose Update.' : ahead ? 'You\u2019re ahead - {mine} is newer than the latest release ({v}).' : 'You\u2019re up to date - {mine} is the latest version.', vals);
           b.className = 'upd ' + (newer ? 'new' : 'ok'); b.hidden = false;
           if (location.hash === '#update') window.scrollTo(0, 0);

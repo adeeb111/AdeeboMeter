@@ -11,7 +11,7 @@ function key(u) { let p = u.pathname; if (p.endsWith("/")) p += "index.html"; el
 const OFF = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font:17px system-ui;background:#0B1426;color:#EAF1FF;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><img src="/img/logo.svg" width="72" height="72" alt=""><h1>You’re offline</h1><p>This page isn’t kept on this phone. <a style="color:#7FB0FF" href="/app.html">Open the app</a> or <a style="color:#7FB0FF" href="/learn/">Learn</a> - they work offline.</p></div>', { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== "GET" || u.origin !== location.origin) return;           // other sites go straight to the network
+  if (r.method !== "GET" || u.origin !== location.origin) return;           /* other sites go straight to the network */
   const k = key(u);
   // pages: the network first (a fresh page after an update, AM-CG-335), the kept copy when offline or slow (4 s);
   // a page that isn't kept says it's offline instead of showing a different page (AM-CG-334)
@@ -21,14 +21,14 @@ self.addEventListener("fetch", e => {
       // after 4 s the kept copy, if there is one; none, or a cache read that fails, waits for the network as a page not kept
       // does - the fetch always ends, in a page or in the offline note (hunters15 LAB-ML2)
       const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);
-      fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   // the page goes to the screen first, always; keeping a copy is a side job
+      fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   /* the page goes to the screen first, always; keeping a copy is a side job */
         .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
-    })).catch(() => fetch(r).catch(() => OFF())));   // no cache at all: the network, else the offline note
+    })).catch(() => fetch(r).catch(() => OFF())));   /* no cache at all: the network, else the offline note */
     return;
   }
   // lab ML-5: a cache read that fails is a miss - the file comes from the network, not a failed load
   e.respondWith(caches.open(V).then(c => c.match(k).catch(() => undefined).then(hit => {
-    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()).catch(() => {}); return res; });   // refresh what we keep, quietly
+    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()).catch(() => {}); return res; });   /* refresh what we keep, quietly */
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => Response.error());
   }), () => fetch(r).catch(() => Response.error())));

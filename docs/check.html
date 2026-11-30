@@ -116,7 +116,7 @@ a{color:var(--blue)}
     h += card("up", T.s_up, n0(R.up) + " <small>Mb/s</small>", "", isNaN(R.up) ? T.fail : "");
     var vd = isNaN(R.down) ? "" : R.down >= 25 ? "4k" : R.down >= 8 ? "hd" : R.down >= 3 ? "sd" : "no";
     h += card("video", T.s_video, vd === "" ? "—" : vd === "4k" ? "4K" : vd === "hd" ? "HD" : vd === "sd" ? "SD" : "—", vd === "" ? "" : vd === "4k" || vd === "hd" ? "g" : vd === "sd" ? "o" : "b", vd === "" ? T.fail : T["vid_" + vd]);
-    var offline = isNaN(R.lat) && isNaN(R.down);   // nothing answered at all: no verdicts, just "couldn't measure"
+    var offline = isNaN(R.lat) && isNaN(R.down);   /* nothing answered at all: no verdicts, just "couldn't measure" */
     var dnsLv = isNaN(R.dns.ms) || offline ? "" : !R.dns.ok ? "b" : R.dns.ms < 80 ? "g" : R.dns.ms < 250 ? "o" : "b";
     h += card("dns", T.s_dns, isNaN(R.dns.ms) ? "—" : Math.round(R.dns.ms) + " <small>ms</small>", dnsLv, dnsLv === "" ? T.fail : dnsLv === "b" ? T.dns_b : T.dns_g);
     h += card("v6", T.s_v6, R.v6 ? "✓" : "—", R.v6 ? "g" : "", R.v6 ? T.v6_y : offline ? T.fail : T.v6_n);

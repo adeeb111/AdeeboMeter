@@ -237,7 +237,7 @@ footer a{color:inherit}
   var MAIL = 'HALL-OF-FAME-EMAIL';
   var m = document.getElementById('mail');
   if (MAIL.indexOf('@') > 0) m.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Adeebo Award - Hall of Fame');
-  else { m.style.display = 'none'; var rm = document.getElementById('rm-mail'); if (rm) rm.style.display = 'none'; }   // bug-hunt L-115: no address, no promise of one
+  else { m.style.display = 'none'; var rm = document.getElementById('rm-mail'); if (rm) rm.style.display = 'none'; }   /* bug-hunt L-115: no address, no promise of one */
 
   var SITES = {
     github: { name: 'GitHub', url: 'https://github.com/', rx: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/ },
@@ -253,7 +253,7 @@ footer a{color:inherit}
   var grid = document.getElementById('grid'), count = document.getElementById('count');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   fetch('/hall-of-fame.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
-    var all = (d && d.entries) || [], list = all.filter(function (w) { return !w.disputed; }), held = all.length - list.length;   // hunt-5: a disputed claim waits for review - not shown as a winner
+    var all = (d && d.entries) || [], list = all.filter(function (w) { return !w.disputed; }), held = all.length - list.length;   /* hunt-5: a disputed claim waits for review - not shown as a winner */
     list = list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
     if (!list.length) { count.textContent = ''; grid.appendChild(el('p', 'empty', tr('No one yet - the first Adeebo Award is still out there. Will it be you?'))); return; }
     count.textContent = trf(list.length === 1 ? '{n} person has earned the Adeebo Award.' : '{n} people have earned the Adeebo Award.', { n: list.length }) + (held ? trf(held === 1 ? ' ({n} more claim is being reviewed.)' : ' ({n} more claims are being reviewed.)', { n: held }) : '');
