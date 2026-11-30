@@ -38,7 +38,7 @@ namespace AdeeboMeter
         // SEC-12 (security hunt): the only Windows key names AdeeboMeter makes (Create below) - a planted index line naming another
         // program's key is skipped, so it's never used to decrypt, put in a backup, or deleted
         public static bool OwnKeyName(string n) { return n != null && System.Text.RegularExpressions.Regex.IsMatch(n, "^AdeeboMeter-[0-9a-f]{12}$"); }
-        public const int MaxKeys = 100;   // AM-CG-236: the index holds this many - Create refuses the next one instead of losing it
+        public const int MaxKeys = 100;   /* AM-CG-236: the index holds this many - Create refuses the next one instead of losing it */
         public static List<Key> All()
         {
             var l = new List<Key>();
@@ -51,7 +51,7 @@ namespace AdeeboMeter
                         // a damaged line is skipped: the public key must be a whole P-384 key (104 bytes of valid base64)
                         byte[] pub; try { pub = Convert.FromBase64String(p[3]); } catch (FormatException) { continue; }
                         if (pub.Length != 104 || p[1].Trim() == "" || p[2].Trim() == "") continue;
-                        if (!OwnKeyName(p[2])) continue;   // SEC-12: only our own key store names - never another program's key
+                        if (!OwnKeyName(p[2])) continue;   /* SEC-12: only our own key store names - never another program's key */
                         l.Add(new Key { Name = p[1], KeyName = p[2], Pub = p[3], Made = t });
                     }
             }
@@ -59,10 +59,10 @@ namespace AdeeboMeter
             return l;
         }
         // a name can come from a key backup someone else made: never a | or a line break in the index
-        public static string SafeName(string n) { return Program.Plain(new string((n ?? "").Where(c => c != '|' && !char.IsControl(c)).ToArray())).Trim(); }   // Plain: no right-to-left override or other format characters
+        public static string SafeName(string n) { return Program.Plain(new string((n ?? "").Where(c => c != '|' && !char.IsControl(c)).ToArray())).Trim(); }   /* Plain: no right-to-left override or other format characters */
         static void Save(List<Key> l)
         {
-            string tmp = IndexFile + ".tmp";   // written whole, then swapped in: a crash mid-write can't leave half a file
+            string tmp = IndexFile + ".tmp";   /* written whole, then swapped in: a crash mid-write can't leave half a file */
             File.WriteAllLines(tmp, l.Select(k => "ec|" + SafeName(k.Name) + "|" + SafeName(k.KeyName) + "|" + k.Pub + "|" + k.Made.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)));
             Program.ReplaceFile(tmp, IndexFile);
         }
@@ -171,7 +171,7 @@ namespace AdeeboMeter
                 var ephPub = take(el); var wrapped = take(64);
                 // a one-time key must be a P-384 ECDH public key ("ECK3", 48-byte X and Y) - anything else is a damaged or crafted file
                 if (ephPub[0] != 0x45 || ephPub[1] != 0x43 || ephPub[2] != 0x4B || ephPub[3] != 0x33 || ephPub[4] != 48 || ephPub[5] != 0 || ephPub[6] != 0 || ephPub[7] != 0) throw new CryptographicException("damaged header");
-                if (!OnP384(ephPub)) throw new CryptographicException("damaged header");   // bug-hunt ML-17: a point that isn't on the curve is a crafted file (invalid-curve attack)
+                if (!OnP384(ephPub)) throw new CryptographicException("damaged header");   /* bug-hunt ML-17: a point that isn't on the curve is a crafted file (invalid-curve attack) */
                 if (fileKey != null) continue;
                 // AM-CG-237: every entry for this key is tried - a stale entry whose Windows key is gone doesn't hide a restored copy
                 var k = mine.FirstOrDefault(m => KeyId(Convert.FromBase64String(m.Pub)).SequenceEqual(id) && CngKey.Exists(m.KeyName)); if (k == null) continue;
@@ -197,7 +197,7 @@ namespace AdeeboMeter
                 var payload = Encoding.UTF8.GetBytes(k.Name).Length.ToString(CultureInfo.InvariantCulture) + "|" + k.Name + "|";
                 byte[] body = null;
                 try { body = Encoding.UTF8.GetBytes(payload).Concat(priv).ToArray(); using (var o = new MemoryStream()) { FileCrypt.EncryptCode(new MemoryStream(body, false), "key", o, passphrase, FileCrypt.Iterations, Magic3); return o.ToArray(); } }
-                finally { if (body != null) Array.Clear(body, 0, body.Length); }   // AM-CG-243: cleared on every path, not only success
+                finally { if (body != null) Array.Clear(body, 0, body.Length); }   /* AM-CG-243: cleared on every path, not only success */
             }
             finally { Array.Clear(priv, 0, priv.Length); }
         }

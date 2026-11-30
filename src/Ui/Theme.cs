@@ -82,7 +82,7 @@ namespace AdeeboMeter
         public static string AppliedSig = "";
         public static string ContrastSig() { return SystemColors.Window.ToArgb() + "|" + SystemColors.WindowText.ToArgb() + "|" + SystemColors.Highlight.ToArgb() + "|" + SystemColors.HighlightText.ToArgb() + "|" + SystemColors.HotTrack.ToArgb(); }
         public static bool ContrastChanged() { return System.Windows.Forms.SystemInformation.HighContrast != AppliedContrast || (System.Windows.Forms.SystemInformation.HighContrast && ContrastSig() != AppliedSig); }
-        public static bool AppliedContrast;   // the high-contrast state the colours were made for (a change re-applies them)
+        public static bool AppliedContrast;   /* the high-contrast state the colours were made for (a change re-applies them) */
         public static void Apply(bool dark)
         {
             Dark = dark; AppliedContrast = SystemInformation.HighContrast; AppliedSig = ContrastSig();
@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 RowNew = C("#14271F"); RowGone = C("#3A1E1C"); RowSel = C("#1C2638"); RowHot = C("#1C1F24"); Grey = C("#4A5058");
                 lvText[0] = C("#5EF2B0"); lvText[1] = C("#FCD34D"); lvText[2] = C("#FF7A6B");
                 lvSoft[0] = C("#14271F"); lvSoft[1] = C("#3A2E14"); lvSoft[2] = C("#3A1E1C");
-                Green = C("#5EF2B0"); Amber = C("#FCD34D"); Red = C("#FF7A6B");   // the logo's gauge colours, as on the website and phone
+                Green = C("#5EF2B0"); Amber = C("#FCD34D"); Red = C("#FF7A6B");   /* the logo's gauge colours, as on the website and phone */
             }
             Blue = C("#1155E0"); BlueHot = C("#0D47BD"); Palette = "standard";
             // 1.1.5 themes on top of Light / Dark: their own background, cards, lines and main accent. Green, amber and red
@@ -128,7 +128,7 @@ namespace AdeeboMeter
             if (SystemInformation.HighContrast)
             {
                 Ink = Sub = SystemColors.WindowText; Muted = SystemColors.GrayText; Card = Soft = RowHot = SystemColors.Window; Bg = SystemColors.Control;
-                Line = Line2 = Rail = Track = SystemColors.WindowFrame; RowSel = SystemColors.Highlight; BlueDark = SystemColors.HotTrack; BlueSoft = SystemColors.Window;   // tinted panels: the window colour, so their text stays readable
+                Line = Line2 = Rail = Track = SystemColors.WindowFrame; RowSel = SystemColors.Highlight; BlueDark = SystemColors.HotTrack; BlueSoft = SystemColors.Window;   /* tinted panels: the window colour, so their text stays readable */
                 for (int i = 0; i < 4; i++) { lvText[i] = SystemColors.WindowText; lvSoft[i] = SystemColors.Window; }
             }
         }
@@ -318,7 +318,7 @@ namespace AdeeboMeter
             {
                 // one pass, so a region's own pattern put in is never matched again (Korean's month-day is "MMMM d'일'")
                 string md = d.MonthDayPattern ?? "M/d", ym = d.YearMonthPattern ?? "yyyy/M";
-                string ymd = System.Text.RegularExpressions.Regex.Replace(d.LongDatePattern ?? "", @"[\s,]*\bd{3,4}\b[\s,]*", " ").Trim();   // the day name comes from the format
+                string ymd = System.Text.RegularExpressions.Regex.Replace(d.LongDatePattern ?? "", @"[\s,]*\bd{3,4}\b[\s,]*", " ").Trim();   /* the day name comes from the format */
                 if (ymd.IndexOf('y') < 0 || ymd.IndexOf('d') < 0) ymd = d.ShortDatePattern ?? "yyyy/M/d";
                 s = yFirst.Replace(s, m =>
                 {
@@ -352,7 +352,7 @@ namespace AdeeboMeter
             }
         }
         public static float S = 1;
-        public static float Base = 1;   // the screen's own scale; the window adds its zoom on top (Cfg.Zoom), the corner widget never does
+        public static float Base = 1;   /* the screen's own scale; the window adds its zoom on top (Cfg.Zoom), the corner widget never does */
         // switch the drawing scale: each scale's fonts are made once and kept (at most three sets), so swapping is instant
         static readonly Dictionary<int, Font[]> sets = new Dictionary<int, Font[]>();
         static int K(float s) { return (int)Math.Round(s * 1000); }
@@ -368,12 +368,12 @@ namespace AdeeboMeter
             // disposed font throws "Parameter is not valid" on its next paint. Zoom is 80-175 % in steps, so the sets stay few.
             fName = null; Init(s); sets[K(s)] = Grab();
         }
-        public static float ViewBase = 1;   // the scale of the screen the window is on (28 Nov: it can differ from the widget's screen)
+        public static float ViewBase = 1;   /* the scale of the screen the window is on (28 Nov: it can differ from the widget's screen) */
         public static float ViewScale { get { return ViewBase * Math.Max(80, Math.Min(175, Cfg.Zoom)) / 100f; } }
         public static Font fName, fHead, fBody, fBodyB, fMono, fMonoS, fTiny, fPill, fSmall, fBig, fTitle, fInput;
         static readonly Bitmap measureBmp = new Bitmap(1, 1);
         static Graphics measureG;
-        public static Font fHero, fValue, fCardNum, fZ, fBtn;   // fBtn: buttons and tabs (Barlow Bold)   // fCardNum: the 26 px number on the Gamer / metric cards; fZ: the sleeping buddy's "z"
+        public static Font fHero, fValue, fCardNum, fZ, fBtn;   /* fBtn: buttons and tabs (Barlow Bold)   // fCardNum: the 26 px number on the Gamer / metric cards; fZ: the sleeping buddy's "z" */
         public static string Fam(params string[] names)
         {
             try
@@ -397,7 +397,7 @@ namespace AdeeboMeter
         public static FontStyle UiFamStyle = FontStyle.Regular, UiSemiStyle = FontStyle.Bold, UiDispStyle = FontStyle.Bold;
         static void LoadBrand()
         {
-            if (brand != null) return;   // once per process: a zoom change makes new sizes, not new copies of the font files
+            if (brand != null) return;   /* once per process: a zoom change makes new sizes, not new copies of the font files */
             try
             {
                 var asm = typeof(Draw).Assembly; var pfc = new System.Drawing.Text.PrivateFontCollection();
@@ -409,12 +409,12 @@ namespace AdeeboMeter
                         {
                             if (rs == null) { Program.Log("font " + w + ": not in the exe"); continue; }
                             byte[] data; using (var gz = new System.IO.Compression.GZipStream(rs, System.IO.Compression.CompressionMode.Decompress)) using (var ms = new MemoryStream()) { gz.CopyTo(ms); data = ms.ToArray(); }
-                            IntPtr mem = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, mem, data.Length);   // kept for the life of the process: GDI+ and GDI read the font from it
+                            IntPtr mem = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, mem, data.Length);   /* kept for the life of the process: GDI+ and GDI read the font from it */
                             pfc.AddMemoryFont(mem, data.Length);
-                            uint n; Native.AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out n);   // the same font for GDI (Windows text boxes and labels)
+                            uint n; Native.AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out n);   /* the same font for GDI (Windows text boxes and labels) */
                         }
                     }
-                    catch (Exception fe) { Program.Log("font " + w + ": " + fe.Message); }   // GDI+ reports a bad font file as OutOfMemoryException too
+                    catch (Exception fe) { Program.Log("font " + w + ": " + fe.Message); }   /* GDI+ reports a bad font file as OutOfMemoryException too */
                 brand = pfc;
                 foreach (var f in pfc.Families)
                 {
@@ -464,7 +464,7 @@ namespace AdeeboMeter
             if (!L.IsRtl && L.Code != "bn" && L.Code != "zh") return;
             // R2-079: the zoom cache may hold these very fonts - empty it first (fonts not in use now are let go), so a zoom back
             // never puts a disposed font in use
-            sets.Clear();   // fonts aren't disposed here: a window or button made earlier may still hold one (a disposed font throws on paint)
+            sets.Clear();   /* fonts aren't disposed here: a window or button made earlier may still hold one (a disposed font throws on paint) */
             fName = ArabicFont(fName); fHead = ArabicFont(fHead);
             fBody = ArabicFont(fBody); fBodyB = ArabicFont(fBodyB);
             fSmall = ArabicFont(fSmall); fTiny = ArabicFont(fTiny);
@@ -477,7 +477,7 @@ namespace AdeeboMeter
         {
             if (old == null) return old;
             var font = new Font(LangFamily, old.Size, old.Style, GraphicsUnit.Pixel);
-            return font;   // the old one stays valid for whoever holds it
+            return font;   /* the old one stays valid for whoever holds it */
         }
         public static void Init(float s)
         {
@@ -514,7 +514,7 @@ namespace AdeeboMeter
         public static void ClearMeasured() { lock (measureBmp) { measured.Clear(); measuredOrder.Clear(); } }
         public static SizeF Measure(string t, Font f, int width)
         {
-            t = t ?? ""; string key = f.Name + "|" + f.Size.ToString("R", CultureInfo.InvariantCulture) + "|" + (int)f.Style + "|" + width.ToString(CultureInfo.InvariantCulture) + "|" + t;   // the font's own name, size and style (its hash ignores the family)
+            t = t ?? ""; string key = f.Name + "|" + f.Size.ToString("R", CultureInfo.InvariantCulture) + "|" + (int)f.Style + "|" + width.ToString(CultureInfo.InvariantCulture) + "|" + t;   /* the font's own name, size and style (its hash ignores the family) */
             lock (measureBmp)
             {
                 SizeF sz; if (measured.TryGetValue(key, out sz)) return sz;
@@ -532,7 +532,7 @@ namespace AdeeboMeter
         public static string Trunc(string s, int n)
         {
             if (s == null) return ""; if (s.Length <= n) return s;
-            int cut = Math.Max(0, n - 1); if (cut > 0 && char.IsHighSurrogate(s[cut - 1])) cut--;   // never half an emoji
+            int cut = Math.Max(0, n - 1); if (cut > 0 && char.IsHighSurrogate(s[cut - 1])) cut--;   /* never half an emoji */
             return s.Substring(0, cut) + "…";
         }
         public static string MemStr(long b) { return b >= 1073741824 ? (b / 1073741824.0).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : (b / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB"; }
@@ -655,8 +655,8 @@ namespace AdeeboMeter
             string m = asleep ? "asleep" : re ?? BaseMood(s);
             string hm = asleep || forFile || re != null ? null : HourMark(s, DateTime.Now); if (hm != null) m = hm;
             string face = !forFile && re == null && (m == "smug" || m == "smile") ? SurpriseFace(DateTime.Today) : null;
-            if (!forFile && re == null) { string mf = Moments.FaceFor(s); if (mf != null) face = mf; }   // a moment (12 s) or the weather (2.5 min) wakes the folded chip too
-            if (face == null && re == null && Cfg.BuddyFace == "emoji" && !forFile) face = EmojiFor(m);   // a reaction is always the drawn round face   // a saved picture keeps the drawn face (no third-party artwork to credit inside a shared image)
+            if (!forFile && re == null) { string mf = Moments.FaceFor(s); if (mf != null) face = mf; }   /* a moment (12 s) or the weather (2.5 min) wakes the folded chip too */
+            if (face == null && re == null && Cfg.BuddyFace == "emoji" && !forFile) face = EmojiFor(m);   /* a reaction is always the drawn round face   // a saved picture keeps the drawn face (no third-party artwork to credit inside a shared image) */
             var em = face != null ? Emoji(face) : null;
             if (em != null)
             {
@@ -678,7 +678,7 @@ namespace AdeeboMeter
             using (var p = new Pen(ink, Math.Max(1f, 1.4f * u)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
             using (var b = new SolidBrush(ink))
             {
-                bool wink = m == "smug" && DateTime.Now.Second % 12 == 0;   // now and then - only seen while the card is open
+                bool wink = m == "smug" && DateTime.Now.Second % 12 == 0;   /* now and then - only seen while the card is open */
                 switch (m)
                 {
                     case "asleep":
@@ -687,19 +687,19 @@ namespace AdeeboMeter
                         using (var zb = new SolidBrush(body)) g.DrawString("z", fZ ?? fTiny, zb, r.Right - 4 * u, r.Y - 2 * u);
                         break;
                     case "smug":
-                        g.DrawLine(p, cx - ex - 1.5f * u, ey, cx - ex + 1.5f * u, ey);   // half-closed, pleased
+                        g.DrawLine(p, cx - ex - 1.5f * u, ey, cx - ex + 1.5f * u, ey);   /* half-closed, pleased */
                         if (wink) g.DrawLine(p, cx + ex - 1.5f * u, ey, cx + ex + 1.5f * u, ey); else g.FillEllipse(b, cx + ex - 1.2f * u, ey - 1.5f * u, 2.4f * u, 2.4f * u);
-                        g.DrawArc(p, cx - 4 * u, r.Y + 10 * u, 8 * u, 5 * u, 10, 140);   // a sideways smirk
+                        g.DrawArc(p, cx - 4 * u, r.Y + 10 * u, 8 * u, 5 * u, 10, 140);   /* a sideways smirk */
                         break;
                     case "worried":
                         g.FillEllipse(b, cx - ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u); g.FillEllipse(b, cx + ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u);
-                        g.DrawLine(p, cx - ex - 2 * u, ey - 3 * u, cx - ex + 1.5f * u, ey - 4 * u); g.DrawLine(p, cx + ex + 2 * u, ey - 3 * u, cx + ex - 1.5f * u, ey - 4 * u);   // brows up
+                        g.DrawLine(p, cx - ex - 2 * u, ey - 3 * u, cx - ex + 1.5f * u, ey - 4 * u); g.DrawLine(p, cx + ex + 2 * u, ey - 3 * u, cx + ex - 1.5f * u, ey - 4 * u);   /* brows up */
                         g.DrawLine(p, cx - 3 * u, r.Y + 14 * u, cx + 3 * u, r.Y + 14 * u);
                         break;
                     case "sweaty":
                         g.FillEllipse(b, cx - ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u); g.FillEllipse(b, cx + ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u);
                         g.DrawArc(p, cx - 3 * u, r.Y + 13 * u, 6 * u, 4 * u, 200, 140);
-                        using (var db = new SolidBrush(Color.FromArgb(210, body))) g.FillEllipse(db, r.X + 16 * u, r.Y + 3.2f * u, 2.2f * u, 3.2f * u);   // a drop of sweat
+                        using (var db = new SolidBrush(Color.FromArgb(210, body))) g.FillEllipse(db, r.X + 16 * u, r.Y + 3.2f * u, 2.2f * u, 3.2f * u);   /* a drop of sweat */
                         break;
                     case "dizzy":
                         foreach (var dx in new[] { -ex, ex }) { g.DrawLine(p, cx + dx - 1.5f * u, ey - 1.5f * u, cx + dx + 1.5f * u, ey + 1.5f * u); g.DrawLine(p, cx + dx - 1.5f * u, ey + 1.5f * u, cx + dx + 1.5f * u, ey - 1.5f * u); }
@@ -710,8 +710,8 @@ namespace AdeeboMeter
                     case "sparkle":
                     case "love":
                     case "blush":
-                        g.DrawArc(p, cx - ex - 1.6f * u, ey - 0.6f * u, 3.2f * u, 2.6f * u, 200, 140); g.DrawArc(p, cx + ex - 1.6f * u, ey - 0.6f * u, 3.2f * u, 2.6f * u, 200, 140);   // ^ ^
-                        g.DrawArc(p, cx - 4 * u, r.Y + 9.5f * u, 8 * u, 5.5f * u, 20, 140);   // a wide smile
+                        g.DrawArc(p, cx - ex - 1.6f * u, ey - 0.6f * u, 3.2f * u, 2.6f * u, 200, 140); g.DrawArc(p, cx + ex - 1.6f * u, ey - 0.6f * u, 3.2f * u, 2.6f * u, 200, 140);   /* ^ ^ */
+                        g.DrawArc(p, cx - 4 * u, r.Y + 9.5f * u, 8 * u, 5.5f * u, 20, 140);   /* a wide smile */
                         if (m == "blush") using (var cb = new SolidBrush(Color.FromArgb(110, body))) { g.FillEllipse(cb, cx - ex - 2.6f * u, ey + 2 * u, 3 * u, 1.8f * u); g.FillEllipse(cb, cx + ex - 0.4f * u, ey + 2 * u, 3 * u, 1.8f * u); }
                         if (m == "sparkle") Star(g, r.Right - 2.5f * u, r.Y + 2.5f * u, 2.6f * u, body);
                         if (m == "love") Heart(g, r.Right - 3 * u, r.Y + 1.5f * u, 3.2f * u, body);
@@ -719,35 +719,35 @@ namespace AdeeboMeter
                     case "sad":
                     case "tears":
                         g.FillEllipse(b, cx - ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u); g.FillEllipse(b, cx + ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u);
-                        g.DrawArc(p, cx - 3 * u, r.Y + 13.5f * u, 6 * u, 4 * u, 200, 140);   // a frown
+                        g.DrawArc(p, cx - 3 * u, r.Y + 13.5f * u, 6 * u, 4 * u, 200, 140);   /* a frown */
                         if (m == "tears") using (var tp = new Pen(Color.FromArgb(210, body), Math.Max(1f, 1.2f * u)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
                             { g.DrawLine(tp, cx - ex, ey + 2.2f * u, cx - ex, ey + 6.5f * u); g.DrawLine(tp, cx + ex, ey + 2.2f * u, cx + ex, ey + 6.5f * u); }
                         break;
                     case "gloom":
-                        g.DrawLine(p, cx - ex - 1.6f * u, ey + 0.5f * u, cx - ex + 1.6f * u, ey + 0.5f * u); g.DrawLine(p, cx + ex - 1.6f * u, ey + 0.5f * u, cx + ex + 1.6f * u, ey + 0.5f * u);   // heavy lids
+                        g.DrawLine(p, cx - ex - 1.6f * u, ey + 0.5f * u, cx - ex + 1.6f * u, ey + 0.5f * u); g.DrawLine(p, cx + ex - 1.6f * u, ey + 0.5f * u, cx + ex + 1.6f * u, ey + 0.5f * u);   /* heavy lids */
                         g.DrawLine(p, cx - 2.5f * u, r.Y + 14 * u, cx + 2.5f * u, r.Y + 14 * u);
                         using (var gp = new Pen(body, Math.Max(1f, 0.9f * u)) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash })
-                            for (int i = 0; i < 3; i++) g.DrawLine(gp, cx - 3 * u + i * 3 * u, r.Y - 3.5f * u, cx - 3 * u + i * 3 * u, r.Y + 0.5f * u);   // the cloud of gloom
+                            for (int i = 0; i < 3; i++) g.DrawLine(gp, cx - 3 * u + i * 3 * u, r.Y - 3.5f * u, cx - 3 * u + i * 3 * u, r.Y + 0.5f * u);   /* the cloud of gloom */
                         break;
                     case "angry":
                     case "shout":
-                        g.DrawLine(p, cx - ex - 2 * u, ey - 3.6f * u, cx - ex + 1.6f * u, ey - 2.4f * u); g.DrawLine(p, cx + ex + 2 * u, ey - 3.6f * u, cx + ex - 1.6f * u, ey - 2.4f * u);   // brows down
+                        g.DrawLine(p, cx - ex - 2 * u, ey - 3.6f * u, cx - ex + 1.6f * u, ey - 2.4f * u); g.DrawLine(p, cx + ex + 2 * u, ey - 3.6f * u, cx + ex - 1.6f * u, ey - 2.4f * u);   /* brows down */
                         g.FillEllipse(b, cx - ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u); g.FillEllipse(b, cx + ex - 1.2f * u, ey - u, 2.4f * u, 2.4f * u);
                         if (m == "shout") g.FillEllipse(b, cx - 2.2f * u, r.Y + 12 * u, 4.4f * u, 4 * u); else g.DrawLine(p, cx - 3 * u, r.Y + 14 * u, cx + 3 * u, r.Y + 14 * u);
-                        using (var ap = new Pen(body, Math.Max(1f, 1.1f * u)))   // the anger mark
+                        using (var ap = new Pen(body, Math.Max(1f, 1.1f * u)))   /* the anger mark */
                         { float ax = r.Right - 3 * u, ay = r.Y + 2 * u; g.DrawArc(ap, ax - 2 * u, ay - 2 * u, 2 * u, 2 * u, 0, 90); g.DrawArc(ap, ax, ay - 2 * u, 2 * u, 2 * u, 90, 90); g.DrawArc(ap, ax - 2 * u, ay, 2 * u, 2 * u, 270, 90); g.DrawArc(ap, ax, ay, 2 * u, 2 * u, 180, 90); }
                         break;
                     case "frustrated":
-                        foreach (var dx in new[] { -ex, ex }) { float sx = dx < 0 ? 1 : -1; g.DrawLine(p, cx + dx - 1.4f * u * sx, ey - 1.4f * u, cx + dx + 1.4f * u * sx, ey); g.DrawLine(p, cx + dx + 1.4f * u * sx, ey, cx + dx - 1.4f * u * sx, ey + 1.4f * u); }   // > <
+                        foreach (var dx in new[] { -ex, ex }) { float sx = dx < 0 ? 1 : -1; g.DrawLine(p, cx + dx - 1.4f * u * sx, ey - 1.4f * u, cx + dx + 1.4f * u * sx, ey); g.DrawLine(p, cx + dx + 1.4f * u * sx, ey, cx + dx - 1.4f * u * sx, ey + 1.4f * u); }   /* > < */
                         g.DrawLines(p, new[] { new PointF(cx - 3.5f * u, r.Y + 14 * u), new PointF(cx - 1.75f * u, r.Y + 13 * u), new PointF(cx, r.Y + 14 * u), new PointF(cx + 1.75f * u, r.Y + 13 * u), new PointF(cx + 3.5f * u, r.Y + 14 * u) });
                         break;
                     case "speechless":
                         g.FillEllipse(b, cx - ex - 0.9f * u, ey - 0.6f * u, 1.8f * u, 1.8f * u); g.FillEllipse(b, cx + ex - 0.9f * u, ey - 0.6f * u, 1.8f * u, 1.8f * u);
                         g.DrawLine(p, cx - 2 * u, r.Y + 14 * u, cx + 2 * u, r.Y + 14 * u);
-                        using (var db = new SolidBrush(body)) for (int i = 0; i < 3; i++) g.FillEllipse(db, r.Right - 6 * u + i * 2.4f * u, r.Y - 0.5f * u, 1.6f * u, 1.6f * u);   // ...
+                        using (var db = new SolidBrush(body)) for (int i = 0; i < 3; i++) g.FillEllipse(db, r.Right - 6 * u + i * 2.4f * u, r.Y - 0.5f * u, 1.6f * u, 1.6f * u);   /* ... */
                         break;
-                    default:   // betrayed: wide eyes, a wobbly frown, one tear (a hat, if any, is drawn after the switch)
-                        g.FillEllipse(b, cx - ex - 1.8f * u, ey - 1.8f * u, 3.6f * u, 3.6f * u); g.FillEllipse(b, cx + ex - 1.8f * u, ey - 1.8f * u, 3.6f * u, 3.6f * u);   // big wet eyes: dark, with a shine
+                    default:   /* betrayed: wide eyes, a wobbly frown, one tear (a hat, if any, is drawn after the switch) */
+                        g.FillEllipse(b, cx - ex - 1.8f * u, ey - 1.8f * u, 3.6f * u, 3.6f * u); g.FillEllipse(b, cx + ex - 1.8f * u, ey - 1.8f * u, 3.6f * u, 3.6f * u);   /* big wet eyes: dark, with a shine */
                         using (var hb = new SolidBrush(Color.FromArgb(235, Theme.Card))) { g.FillEllipse(hb, cx - ex - 0.2f * u, ey - 1.2f * u, 1.2f * u, 1.2f * u); g.FillEllipse(hb, cx + ex - 0.2f * u, ey - 1.2f * u, 1.2f * u, 1.2f * u); }
                         g.DrawArc(p, cx - 3.5f * u, r.Y + 13.5f * u, 7 * u, 4 * u, 200, 140);
                         using (var tb = new SolidBrush(Color.FromArgb(210, body))) g.FillEllipse(tb, cx - ex - 0.8f * u, ey + 3.2f * u, 1.6f * u, 2.6f * u);
@@ -794,7 +794,7 @@ namespace AdeeboMeter
                 var r = new RectangleF(0.5f, 0.5f, W - 1, H - 1);
                 Theme.Fill(g, r, H / 2f, Color.FromArgb(246, Theme.Card)); bool bad = (s.Level == 1 || s.Level == 2) && !s.Waiting; Theme.Stroke(g, r, H / 2f, bad ? Theme.Lv(s.Level) : Theme.Line, bad ? 1.5f : 1);   /* hunters12 display M-1: a problem shows on the folded strip, not only in its 8 px dot */
                 float x = 9 * S;
-                if (Cfg.Buddy) { Buddy(g, new RectangleF(x - 2 * S, (H - 20 * S) / 2, 20 * S, 20 * S), s, s.Level == 0 && !s.Call); x += 36 * S; }   // folded and all quiet: asleep
+                if (Cfg.Buddy) { Buddy(g, new RectangleF(x - 2 * S, (H - 20 * S) / 2, 20 * S, 20 * S), s, s.Level == 0 && !s.Call); x += 36 * S; }   /* folded and all quiet: asleep */
                 else
                 {
                     Theme.Logo(g, new RectangleF(x, (H - 16 * S) / 2, 16 * S, 16 * S), false); x += 22 * S;
@@ -817,7 +817,7 @@ namespace AdeeboMeter
         public static string Layout(bool call)
         {
             string st = Style; var gp = GamePing.Me.Playing;
-            if (st == "gamer" || (st == "auto" && gp != null && Cfg.GameWidget)) { if (GamerTarget() != null) return "gamer"; if (st == "gamer") return "everyday"; }   // AM-CG-213: auto goes on to the call check
+            if (st == "gamer" || (st == "auto" && gp != null && Cfg.GameWidget)) { if (GamerTarget() != null) return "gamer"; if (st == "gamer") return "everyday"; }   /* AM-CG-213: auto goes on to the call check */
             if (st == "calls" || (st == "auto" && call)) return "calls";
             if (st == "engineer") return Cfg.Simple ? "everyday" : "engineer";
             return "everyday";
@@ -833,18 +833,18 @@ namespace AdeeboMeter
         public static Bitmap GamerCard(Snap s, Dictionary<string, RectangleF> hits)
         {
             hits.Clear();
-            var t = GamerTarget(); if (t == null) return Draw.Card(s, hits);   // the game ended between choosing this card and drawing it
+            var t = GamerTarget(); if (t == null) return Draw.Card(s, hits);   /* the game ended between choosing this card and drawing it */
             var st = GamePing.Me.Stat(t.Item1.Id, t.Item2); var v = st.Window(60, 3600);
             double now = v.Length > 0 ? v[v.Length - 1] : double.NaN, avg = GameStat.Avg(v), jit = GameStat.Jitter(v), loss = GameStat.Loss(v);
             string grade = v.Length == 0 ? "Waiting" : GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss);
             Color gc = grade == "Competitive" ? Theme.Green : grade == "Casual" ? Theme.Amber : grade == "Laggy" ? Theme.Red : Theme.Grey;
-            Color gt = grade == "Competitive" ? Theme.LvText(0) : grade == "Casual" ? Theme.LvText(1) : grade == "Laggy" ? Theme.LvText(2) : Theme.Muted;   // H6-ML3: text in the grade's readable shade (4.5:1), the raw colour only for the wash and the graph
+            Color gt = grade == "Competitive" ? Theme.LvText(0) : grade == "Casual" ? Theme.LvText(1) : grade == "Laggy" ? Theme.LvText(2) : Theme.Muted;   /* H6-ML3: text in the grade's readable shade (4.5:1), the raw colour only for the wash and the graph */
             Spike last = null; lock (GamePing.Me.Spikes) last = GamePing.Me.Spikes.LastOrDefault(z => z.Game == t.Item1.Id && (DateTime.Now - z.T).TotalSeconds < 20);   /* hunters12 data L4: the latest spike */
             string head = last != null ? L.T("Spike") + " " + Math.Round(last.Ms) + " ms: " + L.T(last.Blame) + "." : t.Item1.Name + " · " + t.Item2.Name + (grade == "Competitive" ? L.T(" is steady.") : grade == "Casual" ? L.T(" is playable.") : grade == "Laggy" ? L.T(" is laggy.") : "...");
             string gradeW = L.T(grade);   /* review 1.1.6 U4 #3 */
             int W = (int)(264 * S); float pad = 12 * S, inner = W - 2 * pad;
             float headH = Measure(head, fHead, (int)inner).Height, wh = HintLineH(inner);
-            int H = (int)Math.Ceiling(pad + 24 * S + headH + wh + 8 * S + 46 * S + 30 * S + 20 * S + 14 * S + PathStripH + pad);   // test4 pictures: the strip's names under the dots were cut off
+            int H = (int)Math.Ceiling(pad + 24 * S + headH + wh + 8 * S + 46 * S + 30 * S + 20 * S + 14 * S + PathStripH + pad);   /* test4 pictures: the strip's names under the dots were cut off */
             var bmp = new Bitmap((int)Math.Ceiling(W * WidgetK), (int)Math.Ceiling(Math.Min(H, 900 * S) * WidgetK), PixelFormat.Format32bppArgb);   /* review 1.1.6 R5 N4: a card is never taller than 900 px, whatever the font metrics say */
             using (var g = PrepW(bmp)) using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             {
@@ -886,7 +886,7 @@ namespace AdeeboMeter
         {
             double jit = s.Jitter, loss = s.LossPct, ping = s.Ping;
             bool partial = double.IsNaN(jit) || double.IsNaN(loss);
-            int lv = double.IsNaN(ping) ? 3 : (jit > 30 || loss > 3 || ping > 250) ? 2 : (jit > 15 || loss > 1 || ping > 150) ? 1 : partial ? 3 : 0;   // AM-CG-208: missing jitter or loss is never "clear"
+            int lv = double.IsNaN(ping) ? 3 : (jit > 30 || loss > 3 || ping > 250) ? 2 : (jit > 15 || loss > 1 || ping > 150) ? 1 : partial ? 3 : 0;   /* AM-CG-208: missing jitter or loss is never "clear" */
             string grade = lv == 0 ? "LINE OK" : lv == 1 ? "SOME BREAKUP" : lv == 2 ? "CHOPPY" : "WAITING";
             string head = s.Call ? (lv == 0 ? "Your connection looks fine for calls (an estimate from the line - your call app's own numbers can differ)." : lv == 1 ? "Your connection may make calls break up now and then." : lv == 2 ? "Your connection will likely make calls choppy." : partial && !double.IsNaN(ping) ? "Not enough measured yet to judge calls (jitter or loss still missing)." : "Measuring your connection...") : "No call right now - this is how the line looks for one.";
             string vpnLine = s.PathLabel != null && s.PathLabel.Length > 2 && s.PathLabel[2] == "VPN" ? L.T("through the VPN") + " · " + (s.PathSub != null && s.PathSub.Length > 2 ? s.PathSub[2] : "") : "";
@@ -911,7 +911,7 @@ namespace AdeeboMeter
             Color gc = lv == 0 ? Theme.Green : lv == 1 ? Theme.Amber : lv == 2 ? Theme.Red : Theme.Grey;
             int W = (int)(264 * S); float pad = 12 * S, inner = W - 2 * pad;
             float headH = Measure(head, fHead, (int)inner).Height, wh = HintLineH(inner);
-            int H = (int)Math.Ceiling(pad + 24 * S + headH + wh + 8 * S + 46 * S + 30 * S + lines.Length * 18 * S + 4 * S + PathStripH + pad);   // L-147; test4: room for the names under the dots
+            int H = (int)Math.Ceiling(pad + 24 * S + headH + wh + 8 * S + 46 * S + 30 * S + lines.Length * 18 * S + 4 * S + PathStripH + pad);   /* L-147; test4: room for the names under the dots */
             var bmp = new Bitmap((int)Math.Ceiling(W * WidgetK), (int)Math.Ceiling(Math.Min(H, 900 * S) * WidgetK), PixelFormat.Format32bppArgb);   /* review 1.1.6 R5 N4: a card is never taller than 900 px, whatever the font metrics say */
             using (var g = PrepW(bmp)) using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             {
@@ -946,7 +946,7 @@ namespace AdeeboMeter
             if (WidgetK != 1f) foreach (var k in hits.Keys.ToList()) { var r = hits[k]; hits[k] = new RectangleF(r.X * WidgetK, r.Y * WidgetK, r.Width * WidgetK, r.Height * WidgetK); }
             return bmp;
         }
-        public static volatile bool CardHovered = true;   // set by the widget before it draws the card
+        public static volatile bool CardHovered = true;   /* set by the widget before it draws the card */
         // the hint line (24 Nov): where the second, grey fun line used to be - how to move the widget, by its settings; "" = none
         public static volatile string WidgetHint = "";
         static float HintLineH(float inner) { return string.IsNullOrEmpty(WidgetHint) ? 0 : Measure(WidgetHint, fSmall, (int)inner).Height + 18 * S; }
@@ -974,7 +974,7 @@ namespace AdeeboMeter
             // words, in the verdict's place and colour; Fun lines off, or nothing to say, it's the plain verdict ("All quiet")
             bool replay = ReferenceEquals(s, AppCtx.Rewind);   /* a replayed minute gets no quip: it would reset the outage and koan clocks */
             string quip = replay ? "" : Mood.Quip(s), season = replay ? "" : Mood.SeasonLine(s);
-            string head = s.Level == 2 && !s.Waiting ? s.Headline : quip != "" ? quip : season != "" ? season : s.Headline;   // hunters12 display L-1: a problem keeps the plain verdict
+            string head = s.Level == 2 && !s.Waiting ? s.Headline : quip != "" ? quip : season != "" ? season : s.Headline;   /* hunters12 display L-1: a problem keeps the plain verdict */
             float headH = Measure(head, fHead, (int)inner).Height, quipH = HintLineH(inner);
             float hintH = string.IsNullOrEmpty(s.Hint) ? 0 : Measure(L.T("Why: ") + s.Hint, fSmall, (int)inner).Height + 4 * S;
             string wtx = WeatherCardText();
@@ -992,16 +992,16 @@ namespace AdeeboMeter
                 Theme.Logo(g, new RectangleF(pad, y, 18 * S, 18 * S), false);
                 g.DrawString(L.T("AdeeboMeter"), fName, ink, pad + 24 * S, y + 1 * S);
                 float nw = Measure(L.T("AdeeboMeter"), fName, 0).Width;
-                Theme.Pill(g, s.Waiting ? L.T("Checking") : L.T(Word(s.Level)), fPill, pad + 24 * S + nw + 2 * S, y + 2 * S, s.Waiting ? 3 : s.Level, S);   // review 1.1.6 U4 #3, D1 #10
-                if (Cfg.Buddy) Buddy(g, new RectangleF(W - pad - 24 * S, y, 24 * S, 24 * S), s, false);   // the buddy, awake, in the corner of the card
-                else if (CardHovered) { string cd = s.Countdown + "s"; var cs = Measure(cd, fSmall, 0); g.DrawString(cd, fSmall, muted, W - pad - cs.Width, y + 2 * S); }   // the countdown only while you look: unhovered, the card isn't redrawn each second
+                Theme.Pill(g, s.Waiting ? L.T("Checking") : L.T(Word(s.Level)), fPill, pad + 24 * S + nw + 2 * S, y + 2 * S, s.Waiting ? 3 : s.Level, S);   /* review 1.1.6 U4 #3, D1 #10 */
+                if (Cfg.Buddy) Buddy(g, new RectangleF(W - pad - 24 * S, y, 24 * S, 24 * S), s, false);   /* the buddy, awake, in the corner of the card */
+                else if (CardHovered) { string cd = s.Countdown + "s"; var cs = Measure(cd, fSmall, 0); g.DrawString(cd, fSmall, muted, W - pad - cs.Width, y + 2 * S); }   /* the countdown only while you look: unhovered, the card isn't redrawn each second */
                 y += 24 * S;
                 using (var rsf = new StringFormat(L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0))   /* review 1.1.6 U4 #8: Arabic paragraphs read right to left */
                 {
                     using (var hb = new SolidBrush(s.Level == 0 ? Theme.Ink : Theme.LvText(s.Level))) g.DrawString(head, fHead, hb, new RectangleF(pad, y, inner, headH + 2), rsf);
                     y += headH;
                     if (hintH > 0) { using (var wb = new SolidBrush(Theme.Sub)) g.DrawString(AdeeboMeter.L.T("Why: ") + s.Hint, fSmall, wb, new RectangleF(pad, y + 4 * S, inner, hintH), rsf); y += hintH; }
-                    HintLine(g, pad, H, inner, quipH);   // the move hint (at the foot of the card), by the settings - after the verdict and its Why
+                    HintLine(g, pad, H, inner, quipH);   /* the move hint (at the foot of the card), by the settings - after the verdict and its Why */
                 }
                 y += 10 * S;
                 // 24 Nov (widget mockup): the same four readings as Home, in the same order - this PC, the router, the internet,
@@ -1038,7 +1038,7 @@ namespace AdeeboMeter
                     y += 44 * S;
                 }
                 y += 4 * S;
-                var gr = new RectangleF(pad, y, inner, 34 * S);   // the traffic graph under the readings (the speeds are in the Traffic row)
+                var gr = new RectangleF(pad, y, inner, 34 * S);   /* the traffic graph under the readings (the speeds are in the Traffic row) */
                 Theme.Fill(g, gr, 9 * S, Theme.Soft);
                 double cap = 1; foreach (var v in s.DownHist) if (!double.IsNaN(v) && v > cap) cap = v; foreach (var v in s.UpHist) if (!double.IsNaN(v) && v > cap) cap = v;
                 Theme.Spark(g, s.DownHist, gr, Theme.BlueLine, cap * 1.15, true);
@@ -1064,7 +1064,7 @@ namespace AdeeboMeter
             if (hits != null) hits[key] = new RectangleF(x - 4 * S, y - 2 * S, inner + 8 * S, 19 * S);
             int lv = double.IsNaN(v) ? 3 : v >= rl ? 2 : v >= yl ? 1 : 0;
             using (var b = new SolidBrush(Theme.Muted)) g.DrawString(label, fBody, b, x, y);
-            var ts = Measure(txt, fBodyB, 0);   // 23 Nov: numbers in Barlow's fixed-width digits, not monospace
+            var ts = Measure(txt, fBodyB, 0);   /* 23 Nov: numbers in Barlow's fixed-width digits, not monospace */
             float tw = Math.Max(44 * S, ts.Width + 6 * S);
             var tr = new RectangleF(x + 66 * S, y + 6 * S, Math.Max(10, inner - 66 * S - tw), 7 * S);
             Theme.Fill(g, tr, 3.5f * S, Theme.Track);

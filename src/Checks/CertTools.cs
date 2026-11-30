@@ -221,7 +221,7 @@ namespace AdeeboMeter
                 bool toPem = !t.Contains("-----BEGIN"); string src = input.Trim().Trim('"'), dir = Path.GetDirectoryName(src), stem = Path.GetFileNameWithoutExtension(src), ext = toPem ? ".pem" : ".der";
                 string outp = Path.Combine(dir, stem + ext); for (int i = 1; File.Exists(outp) && i < 100; i++) outp = Path.Combine(dir, stem + "-" + i + ext);
                 var bytes = toPem ? Encoding.ASCII.GetBytes("-----BEGIN CERTIFICATE-----\r\n" + Regex.Replace(Convert.ToBase64String(c.RawData), ".{64}", "$0\r\n").TrimEnd() + "\r\n-----END CERTIFICATE-----\r\n") : c.RawData;
-                try { SafeFile.WriteNew(outp, bytes); }   // bug-hunt ML-2
+                try { SafeFile.WriteNew(outp, bytes); }   /* bug-hunt ML-2 */
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Couldn't write", Draw.Trunc(e.Message, 90), "", "m")); return rows; }
                 rows.Add(new[] { "0", toPem ? "PEM (text) written" : "DER (binary) written", outp, (certs.Count > 1 ? "Only the first of " + certs.Count + " certificates. " : "") + "PEM is the text form (-----BEGIN CERTIFICATE-----), DER the binary one - same certificate. Click to show it in its folder.", "m", "show:" + outp });
             }
@@ -349,7 +349,7 @@ namespace AdeeboMeter
                     foreach (var k in new[] { "iat", "nbf", "exp" })
                     {
                         var m = Regex.Match(bs, "\"" + k + "\"\\s*:\\s*(\\d{9,13})(?!\\d)"); if (!m.Success) continue;
-                        long n = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value.Length >= 12) n /= 1000;   // some issuers write milliseconds
+                        long n = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value.Length >= 12) n /= 1000;   /* some issuers write milliseconds */
                         var t = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(n).ToLocalTime();
                         bool exp = k == "exp" && t < DateTime.Now; rows.Add(R(exp ? 1 : 3, L.T(k == "iat" ? "Issued" : k == "nbf" ? "Not before" : "Expires"), t.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + (exp ? " · " + L.T("EXPIRED") : ""), "", "m"));   /* i18n ML-7: names, date and EXPIRED in the app's language and region */
                     }

@@ -30,8 +30,8 @@ namespace AdeeboMeter
     static class Native
     {
         [DllImport("gdi32.dll")] public static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, out uint pcFonts);
-        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   // the freeze watchdog: is a mouse button held right now
-        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();   // W-ML2: a press and release across Alt+Tab is not a click
+        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   /* the freeze watchdog: is a mouse button held right now */
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();   /* W-ML2: a press and release across Alt+Tab is not a click */
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         // ---- each screen's own scale (Adeeb, 28 Nov: text went soft after a scale change - Windows was stretching the window)
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
@@ -81,7 +81,7 @@ namespace AdeeboMeter
             {
                 var c = System.Windows.Forms.Cursor.Position; var p = new PTI { X = c.X, Y = c.Y }; IntPtr h = to != IntPtr.Zero ? to : WindowFromPoint(p); if (h == IntPtr.Zero || !IsWindow(h)) return IntPtr.Zero;
                 bool wheel = msg == 0x020A || msg == 0x020E; if (!wheel) ScreenToClient(h, ref p);
-                var mk = System.Windows.Forms.Control.ModifierKeys; if ((mk & System.Windows.Forms.Keys.Control) != 0) keys |= 0x8; if ((mk & System.Windows.Forms.Keys.Shift) != 0) keys |= 0x4;   // Ctrl+wheel still zooms
+                var mk = System.Windows.Forms.Control.ModifierKeys; if ((mk & System.Windows.Forms.Keys.Control) != 0) keys |= 0x8; if ((mk & System.Windows.Forms.Keys.Shift) != 0) keys |= 0x4;   /* Ctrl+wheel still zooms */
                 long w = (wheel ? ((long)(short)data << 16) : ((long)(data & 0xFFFF) << 16)) | (uint)keys;
                 PostMessage(h, msg, new IntPtr(w), new IntPtr(((p.Y & 0xFFFF) << 16) | (p.X & 0xFFFF)));
                 return h;
@@ -146,7 +146,7 @@ namespace AdeeboMeter
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int idx);
-        [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int idx, int v);   // the widget takes clicks only while unlocked to move
+        [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int idx, int v);   /* the widget takes clicks only while unlocked to move */
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, [Out] char[] s, int n);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
@@ -217,7 +217,7 @@ namespace AdeeboMeter
                 {
                     var buf = new char[8];
                     int r = ToUnicodeEx((uint)key, 0, st, buf, buf.Length, 4 /*don't change the keyboard state*/, list[i]);
-                    if (r != 0) return true;   // a character, or a dead key that starts one
+                    if (r != 0) return true;   /* a character, or a dead key that starts one */
                 }
             }
             catch (EntryPointNotFoundException) { }
@@ -230,7 +230,7 @@ namespace AdeeboMeter
         // a presentation, a full-screen game or video: the corner widget steps aside (states 2 busy, 3 D3D full screen, 4 presenting)
         public static bool Presenting() { try { int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3 || s == 4); } catch (EntryPointNotFoundException) { return false; } }
         [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);   // 5 = OK to notify; else presenting / full screen / quiet
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);   /* 5 = OK to notify; else presenting / full screen / quiet */
         // Windows says it's fine to pop a notification now (not presenting, not full screen, not in Focus quiet time)
         public static bool CanNotify() { try { int s; return SHQueryUserNotificationState(out s) != 0 || s == 5; } catch (Exception e) { if (e is OutOfMemoryException) throw; return true; } }   /* L-296 */
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool QueryFullProcessImageName(IntPtr h, int flags, [Out] char[] name, ref int size);

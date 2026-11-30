@@ -36,10 +36,10 @@ namespace AdeeboMeter
             string lk; lock (M.L) { var h = M.NetPing.Values(30); lk = R0(M.GwPing.Avg(10)) + "|" + R0(M.NetPing.Avg(10)) + "|" + R0(M.Loss.Avg(20) * 1000) + "|" + R0(M.Cpu.Avg(10)) + "|" + R0(M.Mem.Last) + "|" + h.Length + "|" + (h.Length > 0 ? R0(h[h.Length - 1]) : ""); }
             lk += "|" + OlFree() + "|" + SystemInformation.PowerStatus.BatteryLifePercent.ToString(CultureInfo.InvariantCulture);
             if (lk == olLiveKey) return; olLiveKey = lk;
-            if (!RedrawSpots(outlookCanvas, "ol.live")) outlookCanvas.Invalidate();   // not painted yet: the page draws them
+            if (!RedrawSpots(outlookCanvas, "ol.live")) outlookCanvas.Invalidate();   /* not painted yet: the page draws them */
         }
         static string R0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
-        string olLiveKey = "";   // what the live cards showed
+        string olLiveKey = "";   /* what the live cards showed */
         void OlText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
         void OlTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
         RectangleF OlChip(Graphics g, string t, float right, float y, int lv)
@@ -67,7 +67,7 @@ namespace AdeeboMeter
             var ps = g.MeasureString(place, Draw.fBtn); var pr = new RectangleF(x + w - ps.Width - 40 * S - 120 * S, y + 8 * S, ps.Width + 40 * S, 40 * S); Kit.Box(g, pr, 10 * S);
             Kit.Icon(g, "dest", new RectangleF(pr.X + 10 * S, pr.Y + 11 * S, 18 * S, 18 * S), Theme.Blue); OlText(g, place, Draw.fBtn, Theme.Ink, pr.X + 32 * S, pr.Y + (pr.Height - ps.Height) / 2);
             Act(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Cfg.Save(); oc.Invalidate(); } });
-            DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   // hunt-5: when the forecast was fetched, not when this was painted
+            DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   /* hunt-5: when the forecast was fetched, not when this was painted */
             OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : "ddd t", CultureInfo.CurrentCulture) : L.T("Not fetched yet"), Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
             y += 86 * S;
 
@@ -126,12 +126,12 @@ namespace AdeeboMeter
             OlTextR(g, Cfg.History ? days + " " + L.T("days of History on this PC") : L.T("History is off"), Draw.fSmall, Theme.Muted, sr.Right - 20 * S, y + 20 * S);
             if (!Cfg.History) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 60 * S, lw3 - 40 * S, 60 * S));
             else if (byHour == null) OlText(g, L.T("Reading your history..."), Draw.fBody, Theme.Muted, x + 20 * S, y + 60 * S);
-            else if (days < 5) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Not enough history yet to show a pattern - ask again in a few days.") + " (" + days + " / 5)", Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 24 * S));   // R2-075: the same 5 days the rest of the page waits for
+            else if (days < 5) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Not enough history yet to show a pattern - ask again in a few days.") + " (" + days + " / 5)", Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 24 * S));   /* R2-075: the same 5 days the rest of the page waits for */
             else
             {
                 string words = LineHours.SlowWords(byHour, days);
                 using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(words ?? L.T("No hour stands out: your line is about as quick all day."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 24 * S));
-                var bars = new RectangleF(x + 20 * S, y + 76 * S, lw3 - 40 * S, 100 * S); double mx = byHour.Where(v => !double.IsNaN(v)).DefaultIfEmpty(1).Max();   // R2-176: the unused "worst hour" is gone
+                var bars = new RectangleF(x + 20 * S, y + 76 * S, lw3 - 40 * S, 100 * S); double mx = byHour.Where(v => !double.IsNaN(v)).DefaultIfEmpty(1).Max();   /* R2-176: the unused "worst hour" is gone */
                 float bw = bars.Width / 24;
                 for (int i = 0; i < 24; i++) { if (double.IsNaN(byHour[i])) continue; float bh = (float)(byHour[i] / mx) * bars.Height; Theme.Fill(g, new RectangleF(bars.X + i * bw + 1.5f * S, bars.Bottom - bh, bw - 3 * S, bh), 2 * S, byHour[i] >= mx * 0.8 ? Theme.Blue : Kit.Mix(Theme.Card, Theme.Blue, 0.4f)); }
                 for (int i = 0; i <= 24; i += 6) OlText(g, LineHours.Clock(i % 24), Draw.fTiny, Theme.Muted, Math.Min(bars.X + i * bw, bars.Right - 40 * S), bars.Bottom + 6 * S);
@@ -159,7 +159,7 @@ namespace AdeeboMeter
             y += 226 * S;
 
             // row 4: the next day, in short (each line says what it's based on)
-            var rows = new List<string[]>();   // label, chip level, chip, sentence, based on
+            var rows = new List<string[]>();   /* label, chip level, chip, sentence, based on */
             if (hours.Count > 0)
             {
                 var d24 = hours.Take(24).ToList(); var wetH = d24.Where(h => h.Pop >= 50).ToList();

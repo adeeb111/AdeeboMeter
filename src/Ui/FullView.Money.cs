@@ -26,7 +26,7 @@ namespace AdeeboMeter
                     case "bullbear": case "dip": case "recession":
                         {
                             // a made-up 20-year index: two bears, a few corrections
-                            double[] v = { 100, 112, 125, 121, 140, 158, 150, 103, 118, 140, 165, 180, 172, 196, 214, 200, 158, 190, 222, 250, 268 };   // bug-hunt ML-168: the second bear really is -21% (200 to 158)
+                            double[] v = { 100, 112, 125, 121, 140, 158, 150, 103, 118, 140, 165, 180, 172, 196, 214, 200, 158, 190, 222, 250, 268 };   /* bug-hunt ML-168: the second bear really is -21% (200 to 158) */
                             double max = v.Max() * 1.08, min = v.Min() * 0.85; Func<int, float> X = i => cx0 + cw * i / (v.Length - 1); Func<double, float> Y = q => cy0 + ch - (float)((q - min) / (max - min)) * ch;
                             if (pic == "recession") { var rr = new RectangleF(X(6), cy0, X(9) - X(6), ch); Theme.Fill(g, rr, 6 * S, Theme.LvSoft(2)); VTextC(g, L.T("recession"), Draw.fTiny, Theme.LvText(2), (X(6) + X(9)) / 2, cy0 + 2 * S, X(9) - X(6)); }
                             for (int i = 1; i < v.Length; i++)
@@ -144,8 +144,8 @@ namespace AdeeboMeter
                     yrPick = Array.IndexOf(YrPicks, z); int yr = yrAt;
                     double sold = YrStep(yr, yrPick, ref ySafe, ref yIdx); yForced += sold;
                     double ci = 0; YrStep(yr, 0, ref gCash, ref ci);
-                    YrStep(yr, 3, ref gPanicSafe, ref gPanicIdx); if (yr == 2) { gPanicSafe += gPanicIdx; gPanicIdx = 0; }   // the ghost sells everything at the bottom...
-                    if (yr == 5) { gPanicIdx += gPanicSafe; gPanicSafe = 0; }   // ...and buys back after the recovery
+                    YrStep(yr, 3, ref gPanicSafe, ref gPanicIdx); if (yr == 2) { gPanicSafe += gPanicIdx; gPanicIdx = 0; }   /* the ghost sells everything at the bottom... */
+                    if (yr == 5) { gPanicIdx += gPanicSafe; gPanicSafe = 0; }   /* ...and buys back after the recovery */
                     yrLast = L.T(YrNews[yr]) + "  " + L.T("The index") + " " + (YrReturn[yr] > 0 ? "+" : "") + YrReturn[yr].ToString("0", CultureInfo.CurrentCulture) + "%, " + L.T("prices") + " +" + YrInflation[yr].ToString("0", CultureInfo.CurrentCulture) + "%." + (sold > 0 ? "  " + L.T("Your safe money ran out: you had to sell") + " $" + sold.ToString("N0", CultureInfo.CurrentCulture) + " " + L.T("of index shares") + (YrReturn[yr] < 0 ? " " + L.T("- in a falling year.") : ".") : YrShock[yr] > 0 ? "  " + L.T("Paid from your safe money - nothing sold.") : "");
                     Revealed("game.years"); learnInfo.Invalidate();
                 });

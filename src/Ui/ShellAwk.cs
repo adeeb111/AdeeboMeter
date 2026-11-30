@@ -19,7 +19,7 @@ namespace AdeeboMeter
         readonly Dictionary<string, string> vars = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly Dictionary<string, Dictionary<string, string>> arrs = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         List<string> f = new List<string> { "" }; long nr, fnr; long steps;
-        internal bool BeginOnly { get { return rules.Count == 0 && ends.Count == 0; } }   // test6: awk 'BEGIN{...}' reads nothing (POSIX), so it never asks for input
+        internal bool BeginOnly { get { return rules.Count == 0 && ends.Count == 0; } }   /* test6: awk 'BEGIN{...}' reads nothing (POSIX), so it never asks for input */
         readonly List<Action> begins = new List<Action>(), ends = new List<Action>(); readonly List<KeyValuePair<Func<bool>, Action>> rules = new List<KeyValuePair<Func<bool>, Action>>();
         sealed class Next : Exception { } sealed class NextFile : Exception { } sealed class Exit : Exception { public int Code; } sealed class Brk : Exception { } sealed class Cont : Exception { }
         sealed class LV { public Func<string> Get; public Action<string> Set; }
@@ -48,7 +48,7 @@ namespace AdeeboMeter
                             foreach (var line in inp.Value)
                             {
                                 nr++; fnr++; SetRecord(line);
-                                if ((nr & 0x3FF) == 0) Watch(nr);   // QA 29 Nov: Ctrl+C and the memory guard on every 1024th line, even when no rule loops or prints
+                                if ((nr & 0x3FF) == 0) Watch(nr);   /* QA 29 Nov: Ctrl+C and the memory guard on every 1024th line, even when no rule loops or prints */
                                 try { foreach (var r in rules) if (r.Key == null || r.Key()) r.Value(); }
                                 catch (Next) { }
                             }
@@ -208,7 +208,7 @@ namespace AdeeboMeter
                 Func<string> init = Is(";") ? null : Expr(true); Expect(";"); Func<string> cond = Is(";") ? null : Expr(true); Expect(";"); Func<string> step = Is(")") ? null : Expr(true); Expect(")"); Nls(); var b2 = Stmt();
                 return () => { if (init != null) init(); while (cond == null || True(cond())) { Tick(); try { b2(); } catch (Brk) { break; } catch (Cont) { } if (step != null) step(); } };
             }
-            if (Is("nextfile")) { p++; return Simple(() => { throw new NextFile(); }); }   // round 6 D2-23
+            if (Is("nextfile")) { p++; return Simple(() => { throw new NextFile(); }); }   /* round 6 D2-23 */
             if (Is("next")) { p++; return Simple(() => { throw new Next(); }); }
             if (Is("exit")) { p++; var e = Peek().K == K.Sep || Is("}") || Peek().K == K.End ? null : Expr(true); return Simple(() => { throw new Exit { Code = e == null ? 0 : (int)Num(e()) }; }); }
             if (Is("break")) { p++; return Simple(() => { throw new Brk(); }); }
@@ -291,7 +291,7 @@ namespace AdeeboMeter
         Func<string> Concat(bool gt)
         {
             var l = Add(); var all = new List<Func<string>> { l };
-            while (StartsValue() && !(Peek().K == K.Op && (Peek().S == "-" || Peek().S == "+"))) all.Add(Add());   // "a" "b" and $1 $2 join; a -1 stays a minus
+            while (StartsValue() && !(Peek().K == K.Op && (Peek().S == "-" || Peek().S == "+"))) all.Add(Add());   /* "a" "b" and $1 $2 join; a -1 stays a minus */
             if (all.Count == 1) return l;
             return () => { var sb = new StringBuilder(all[0]()); for (int k = 1; k < all.Count; k++) { sb.Append(all[k]()); if (sb.Length > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped (review 1.1.6: memory budget)"); } return sb.ToString(); };
         }
@@ -347,7 +347,7 @@ namespace AdeeboMeter
         }
         static readonly HashSet<string> Keywords = new HashSet<string> { "BEGIN", "END", "if", "else", "while", "for", "do", "in", "next", "nextfile", "exit", "break", "continue", "delete", "print", "printf", "getline", "function", "return" };
         static readonly HashSet<string> Builtins = new HashSet<string> { "length", "substr", "index", "split", "tolower", "toupper", "sprintf", "int", "sqrt", "log", "exp", "sin", "cos", "atan2", "rand", "srand", "sub", "gsub", "match" };
-        Random rnd = new Random(0); double seed;   // like awk: the same numbers each run until srand() is called
+        Random rnd = new Random(0); double seed;   /* like awk: the same numbers each run until srand() is called */
         Func<string> Primary()
         {
             var t = Peek();
@@ -365,7 +365,7 @@ namespace AdeeboMeter
                 Func<int, string> A = i => i < args.Count ? args[i]() : "";
                 switch (fn)
                 {
-                    case "length": { string an = args.Count == 1 && toks[raw[0]].K == K.Id && toks[raw[0] + 1].S == ")" ? toks[raw[0]].S : null; return () => an != null && arrs.ContainsKey(an) ? Arr(an).Count.ToString(CultureInfo.InvariantCulture) : A(0).Length.ToString(CultureInfo.InvariantCulture); }   // an array is looked for when it runs, not when it's read
+                    case "length": { string an = args.Count == 1 && toks[raw[0]].K == K.Id && toks[raw[0] + 1].S == ")" ? toks[raw[0]].S : null; return () => an != null && arrs.ContainsKey(an) ? Arr(an).Count.ToString(CultureInfo.InvariantCulture) : A(0).Length.ToString(CultureInfo.InvariantCulture); }   /* an array is looked for when it runs, not when it's read */
                     case "substr": return () => { string s = A(0); double m = Math.Round(Num(A(1))), n = args.Count > 2 ? Math.Round(Num(A(2))) : double.MaxValue; double start = Math.Max(1, m), end = args.Count > 2 ? Math.Min(s.Length + 1, m + n) : s.Length + 1; return end <= start ? "" : s.Substring((int)start - 1, (int)(end - start)); };
                     case "index": return () => (A(0).IndexOf(A(1), StringComparison.Ordinal) + 1).ToString(CultureInfo.InvariantCulture);
                     case "split": { if (args.Count < 2 || toks[raw[1]].K != K.Id) throw new FormatException("split(s, array[, sep])"); string an = toks[raw[1]].S; return () => { var a = Arr(an); a.Clear(); var parts = Split(A(0), args.Count > 2 ? A(2) : Var("FS")).ToList(); for (int i = 0; i < parts.Count; i++) a[(i + 1).ToString(CultureInfo.InvariantCulture)] = parts[i]; return parts.Count.ToString(CultureInfo.InvariantCulture); }; }
@@ -392,7 +392,7 @@ namespace AdeeboMeter
             if (t.K == K.Id && Peek(1).S == "(" && !Keywords.Contains(t.S)) throw new FormatException(t.S + "(): not a function this awk knows");
             throw new FormatException("unexpected '" + (t.K == K.End ? "end of the program" : t.S) + "'");
         }
-        Func<string> RegexArg() { string s = Peek().S; p++; return () => s; }   // gsub(/re/, ...): the pattern itself, not "does $0 match"
+        Func<string> RegexArg() { string s = Peek().S; p++; return () => s; }   /* gsub(/re/, ...): the pattern itself, not "does $0 match" */
 
         // printf / sprintf: %s %d %i %f %e %g %x %X %o %c %% with flags, width (or *) and precision; the format is used once
         static string Printf(List<string> a)
@@ -403,7 +403,7 @@ namespace AdeeboMeter
                 char k = m.Groups[4].Value[0]; if (k == '%') return "%";
                 string fl = m.Groups[1].Value; int w = 0; if (m.Groups[2].Value == "*") w = (int)Num(ai < a.Count ? a[ai++] : "0"); else if (m.Groups[2].Success) int.TryParse(m.Groups[2].Value, out w);
                 int pr = -1; if (m.Groups[3].Value == "*") pr = (int)Num(ai < a.Count ? a[ai++] : "0"); else if (m.Groups[3].Success && !int.TryParse(m.Groups[3].Value, NumberStyles.None, CultureInfo.InvariantCulture, out pr)) pr = int.MaxValue; string v = ai < a.Count ? a[ai++] : "", r;
-                if (w > 1000000 || w < -1000000 || pr > 1000000) throw new FormatException("printf: a width or precision over 1,000,000 isn't done");   // review 1.1.6 (security #9)
+                if (w > 1000000 || w < -1000000 || pr > 1000000) throw new FormatException("printf: a width or precision over 1,000,000 isn't done");   /* review 1.1.6 (security #9) */
                 switch (k)
                 {
                     case 's': r = pr >= 0 && v.Length > pr ? v.Substring(0, pr) : v; break;
@@ -438,7 +438,7 @@ namespace AdeeboMeter
                 if (prog == null) prog = w; else files.Add(w);
             }
             if (prog == null) { Err(c, "usage: awk '{print $1}'  ·  awk -F, 'NR>1 {print $2, $5}'  ·  awk '{n[$1]++} END {for (k in n) print k, n[k]}'"); return 2; }
-            if (fs == "t" || fs == "\\t") fs = "\t";   // -F' ' is the default whitespace split (#74)
+            if (fs == "t" || fs == "\\t") fs = "\t";   /* -F' ' is the default whitespace split (#74) */
             ShellAwk awk;
             try { awk = new ShellAwk(prog, fs, pre); } catch (FormatException e) { Err(c, "awk: " + e.Message); return 2; } catch (ArgumentException e) { Err(c, "awk: a pattern isn't valid - " + e.Message); return 2; }
             var outp = new StringBuilder(); awk.Out = s => { outp.Append(s); if (outp.Length > 65536) { O(c, outp.ToString(), ShFg); outp.Clear(); } }; awk.Cancelled = () => c.Job.Cancel;

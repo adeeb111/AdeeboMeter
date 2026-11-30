@@ -65,8 +65,8 @@ namespace AdeeboMeter
             T("widget: unknown-holiday exchange stops asking on a quiet day", () =>
             {
                 var mum = MarketData.Exchanges.First(x => x.Name == "Mumbai"); var lon = MarketData.Exchanges.First(x => x.Name == "London");
-                var day = new DateTime(2026, 12, 2);   // a Wednesday; Mumbai's holidays are never "checked"
-                if (MyMarket.Holiday("Mumbai", day) != null) return;   // a table was added for Mumbai: State() decides, nothing to test here
+                var day = new DateTime(2026, 12, 2);   /* a Wednesday; Mumbai's holidays are never "checked" */
+                if (MyMarket.Holiday("Mumbai", day) != null) return;   /* a table was added for Mumbai: State() decides, nothing to test here */
                 // India Standard Time is UTC+5:30, no daylight time: 11:00 there is 05:30 UTC; the session opens 09:15
                 DateTime now = new DateTime(2026, 12, 2, 5, 30, 0, DateTimeKind.Utc), askedLate = new DateTime(2026, 12, 2, 4, 30, 0, DateTimeKind.Utc), askedEarly = new DateTime(2026, 12, 2, 3, 50, 0, DateTimeKind.Utc);
                 DateTime tradedYesterday = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc), tradedToday = new DateTime(2026, 12, 2, 3, 55, 0, DateTimeKind.Utc);
@@ -80,7 +80,7 @@ namespace AdeeboMeter
             T("widget: home currency is no FX tile", () =>
             {
                 string home = MyMarket.Home, other = home == "USD" ? "EUR" : "USD";
-                if (!MarketData.KnownFx(home)) return;   // nothing a person could type
+                if (!MarketData.KnownFx(home)) return;   /* nothing a person could type */
                 string got = Corner.CleanSyms("fx:" + home.ToLowerInvariant() + ",FX:" + other + ",AAPL");
                 if (got.Split(',').Contains("FX:" + home)) throw new InvalidOperationException("kept " + home + ": " + got);
                 if (!got.Split(',').Contains("FX:" + other) || !got.Split(',').Contains("AAPL")) throw new InvalidOperationException("dropped too much: " + got);

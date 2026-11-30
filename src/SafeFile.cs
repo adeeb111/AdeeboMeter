@@ -10,7 +10,7 @@ namespace AdeeboMeter
     // leaves half a certificate or key under its real name. Reads are capped so a huge file can't be pulled into memory.
     static class SafeFile
     {
-        public const int Cap = 1 << 20;   // 1 MB: far more than any certificate, key or recipient file
+        public const int Cap = 1 << 20;   /* 1 MB: far more than any certificate, key or recipient file */
         public static void WriteText(string path, string text) { WriteBytes(path, new UTF8Encoding(false).GetBytes(text)); }
         public static void WriteBytes(string path, byte[] data) { Write(path, data, true); }
         // like FileMode.CreateNew: an IOException if the name is already taken

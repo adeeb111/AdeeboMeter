@@ -33,7 +33,7 @@ namespace AdeeboMeter
         // Full checkup (1.1.5): from Home or the widget's menu; the report opens on What's wrong? like the other checks
         internal void StartCheckup()
         {
-            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   // bug-hunt L-327: said, not silent
+            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   /* bug-hunt L-327: said, not silent */
             Investigate.CheckupSpeed = checkupSpeed;
             tab = "guide"; ShowTab(); SyncNav(); StartGuide("full", false);
         }
@@ -44,8 +44,8 @@ namespace AdeeboMeter
         bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = !metered && Cfg.Preset != "penny"; checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
         bool CheckupMetered()
         {
-            if (Cfg.CapGB > 0) return true;   // a monthly cap set in Alerts: don't spend it without asking
-            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   // bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts
+            if (Cfg.CapGB > 0) return true;   /* a monthly cap set in Alerts: don't spend it without asking */
+            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
             catch (InvalidOperationException) { return false; }
         }
         float PaintCheckupCard(Graphics g, float x, float y, float w)
@@ -64,7 +64,7 @@ namespace AdeeboMeter
                 g.DrawString(running ? L.T("Running") + ": " + r.Status : L.T("This PC, its disks and apps, your Wi-Fi, router, internet and names - one report, biggest problem first."), Draw.fSmall, m, new RectangleF(tx, cr.Y + 38 * S, Math.Max(40 * S, tkx - 16 * S - tx), 18 * S), sf);
             }
             // the speed-test tick (off on a capped or mobile connection) and the button
-            var tk = new RectangleF(tkx, cr.Y + 26 * S, tkw, 22 * S);   // bug-hunt L-326: ends before the button starts
+            var tk = new RectangleF(tkx, cr.Y + 26 * S, tkw, 22 * S);   /* bug-hunt L-326: ends before the button starts */
             var box = new RectangleF(tk.X, tk.Y + 3 * S, 16 * S, 16 * S); Theme.Fill(g, box, 4 * S, checkupSpeed ? Kit.Accent("home") : Theme.Card); Theme.Stroke(g, box, 4 * S, checkupSpeed ? Kit.Accent("home") : Theme.Line, 1);
             if (checkupSpeed) Kit.Icon(g, "check", new RectangleF(box.X + 2 * S, box.Y + 2 * S, 12 * S, 12 * S), Color.White);
             using (var sb2 = new SolidBrush(Theme.Sub)) g.DrawString(tlab, Draw.fSmall, sb2, box.Right + 6 * S, tk.Y + 2 * S);
@@ -161,8 +161,8 @@ namespace AdeeboMeter
                     var bk = Kit.Back(g, "All problems", x, y, "home", false);
                     Act(guideCanvas, bk, delegate { if (!guideBusy) { guideRun = null; guideCase = null; guideCanvas.Invalidate(); } });
                     y += bk.Height + 14 * S;
-                    if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   // L-327: the "already running" note shows here too
-                    if (CaseShowing) y = PaintCaseHead(g, x, y, w);   // a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs)
+                    if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   /* L-327: the "already running" note shows here too */
+                    if (CaseShowing) y = PaintCaseHead(g, x, y, w);   /* a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs) */
                     // 24 Nov (the approved result mockup): what was checked and when, in plain words - no capitals
                     g.DrawString(r.Title + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input : "") + "  ·  " + (r.Done ? L.T("checked at") + " " + r.Started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : L.T("checking..."))), Draw.fSmall, sub, x, y);
                     y += 26 * S;
@@ -183,7 +183,7 @@ namespace AdeeboMeter
                     {
                         g.DrawString(L.T("What I measured"), Draw.fHead, ink, x, y); y += 28 * S;
                         float nameW = Math.Min(280 * S, w * 0.34f), pillW = Cfg.Details ? 170 * S : 120 * S;
-                        float ox = x, ow = w; x += 16 * S; w -= 32 * S;   // rows sit inside a raised card
+                        float ox = x, ow = w; x += 16 * S; w -= 32 * S;   /* rows sit inside a raised card */
                         float oh = 12 * S;
                         foreach (var o in obs) oh += Math.Max(30 * S, Draw.Measure(o[3], Draw.fBody, (int)(w - nameW - pillW - 30 * S)).Height + 12 * S);
                         Kit.Box(g, new RectangleF(ox, y, ow, oh + 6 * S)); y += 9 * S;
@@ -260,8 +260,8 @@ namespace AdeeboMeter
                                 else if (a == "Learn why") { string tp = guideCase.Topic; Act(guideCanvas, ar, delegate { GoTopic(tp); }); }
                                 else if (a == "It's fixed") Act(guideCanvas, ar, delegate { guideNote = L.T("Good. AdeeboMeter keeps watching - if it comes back, it'll tell you."); guideRun = null; guideCanvas.Invalidate(); });
                                 else if (a.StartsWith("Still", StringComparison.Ordinal)) Act(guideCanvas, ar, delegate { if (!guideBusy) StartGuide(r2.Id, false); });
-                                else if (a == "Open as script") Act(guideCanvas, ar, delegate { ShellPrefill(GuideScript(r2)); });   // Monitor -> Shell (FullView.Linked.cs)
-                                else if (a == "Open in Network Lab") Act(guideCanvas, ar, delegate { OpenLab(null, false, GuideLabView(r2.Id), false); });   // Monitor -> Lab
+                                else if (a == "Open as script") Act(guideCanvas, ar, delegate { ShellPrefill(GuideScript(r2)); });   /* Monitor -> Shell (FullView.Linked.cs) */
+                                else if (a == "Open in Network Lab") Act(guideCanvas, ar, delegate { OpenLab(null, false, GuideLabView(r2.Id), false); });   /* Monitor -> Lab */
                                 else Act(guideCanvas, ar, delegate { try { string ssid; lock (M.L) ssid = M.Ssid; Clipboard.SetText(GameSession.Redact(GuideText(r2), ssid)); guideCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } guideCanvas.Invalidate(); });
                                 lx += ar.Width + 10 * S;
                             }

@@ -45,7 +45,7 @@ namespace AdeeboMeter
                 l.Add(new PalItem { Group = grp, Title = title ?? "", Sub = sub ?? "", Icon = icon, Acc = acc, Pin = pin, Go = go, Words = ((title ?? "") + " " + L.T(title ?? "") + " " + (sub ?? "")).ToLowerInvariant() });
             foreach (var id in NavIds())
             {
-                if (Cfg.Off(id)) continue;   // a section first-run setup (or Settings) hid stays out of search too (review 24 Nov)
+                if (Cfg.Off(id)) continue;   /* a section first-run setup (or Settings) hid stays out of search too (review 24 Nov) */
                 string nid = id; add("Pages", L.T(NavName(id)), "", NavIcon(id), NavAccent(id), "nav:" + id, delegate { OpenNav(nid); });
             }
             foreach (var kv in tabNames)
@@ -92,16 +92,16 @@ namespace AdeeboMeter
             {
                 var l = toolHits(q); var sym = Cases.Match(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
-                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   // the words Home's old describe box knew ("laptop is hot", "disk is full")
+                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
             };
             if (openPal != null && !openPal.IsDisposed) { openPal.Activate(); return; }
             // not modal (Adeeb, 22 Nov: "search doesn't close unless I click on it"): a click anywhere else in the window closes it
             var pal = new Palette(items, hits, vocab, PinToMine); openPal = pal;
             pal.StartPosition = FormStartPosition.Manual;
-            var wa = Screen.FromControl(this).WorkingArea;   // bug-hunt L-157: kept on the screen, whatever the window's position
+            var wa = Screen.FromControl(this).WorkingArea;   /* bug-hunt L-157: kept on the screen, whatever the window's position */
             pal.Location = new Point(Math.Max(wa.Left, Math.Min(Left + (Width - pal.Width) / 2, wa.Right - pal.Width)), Math.Max(wa.Top, Math.Min(Top + Sc(90), wa.Bottom - pal.Height)));
-            pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; try { if (IsDisposed || Disposing || !IsHandleCreated) { pal.Dispose(); return; } BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; pal.Dispose(); } };   // R2-054: closing with the app
+            pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; try { if (IsDisposed || Disposing || !IsHandleCreated) { pal.Dispose(); return; } BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; pal.Dispose(); } };   /* R2-054: closing with the app */
             pal.Show(this);
         }
         Palette openPal;
@@ -188,7 +188,7 @@ namespace AdeeboMeter
                 if (e.KeyCode == Keys.Escape) Close();
                 else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Pick(); }
                 else if (e.KeyCode == Keys.P && e.Control) { e.SuppressKeyPress = true; PinSel(); }
-                else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; Step(1); }   // hunters10 L-4: suppressed, so a focused list doesn't move a second time
+                else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; Step(1); }   /* hunters10 L-4: suppressed, so a focused list doesn't move a second time */
                 else if (e.KeyCode == Keys.Up) { e.SuppressKeyPress = true; Step(-1); }
             };
             Deactivate += delegate { Close(); };
@@ -265,7 +265,7 @@ namespace AdeeboMeter
             foreach (var grp in FullView.SearchGroups)
             {
                 var gl = hits.Where(h => h.Group == grp).ToList(); if (gl.Count == 0) continue;
-                int cap = grp == "Tools" ? 8 : 5;   // bug-hunt L-156: "5 of 12" when more matched than are shown
+                int cap = grp == "Tools" ? 8 : 5;   /* bug-hunt L-156: "5 of 12" when more matched than are shown */
                 rows.Add(new PalItem { Header = true, Title = L.T(grp) + "  ·  " + (gl.Count > cap ? cap + " " + L.T("of") + " " + gl.Count : gl.Count.ToString(CultureInfo.CurrentCulture)), Acc = "" });
                 rows.AddRange(gl.Take(cap));
             }
@@ -298,7 +298,7 @@ namespace AdeeboMeter
         void Pick()
         {
             if (list.SelectedIndex < 0) return; var it = (PalItem)list.Items[list.SelectedIndex]; if (it.Header || it.Go == null) return;
-            if (it.Icon == "search") { it.Go(); return; }   // a recent search fills the box
+            if (it.Icon == "search") { it.Go(); return; }   /* a recent search fills the box */
             Remember(); Chosen = it.Go; Close();
         }
         void PinSel()

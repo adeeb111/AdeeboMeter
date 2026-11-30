@@ -56,7 +56,7 @@ namespace AdeeboMeter
             foreach (var s in game.Servers.Take(12)) AddLine(s);
             if (lines.Count == 0) AddLine(new GameServer { Name = "", Where = "", Host = "", Port = 0, Kind = "exact" });
             KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
-            Kit.Polish(this);   // B3 ML-3: the dark title bar and the shared dialog look, like every other pop-up
+            Kit.Polish(this);   /* B3 ML-3: the dark title bar and the shared dialog look, like every other pop-up */
         }
 
         void AddLine(GameServer s)
@@ -73,7 +73,7 @@ namespace AdeeboMeter
             l.Result = new Label { Location = new Point(Sc(828), Sc(14)), AutoSize = true, Font = Draw.fSmall, ForeColor = Theme.Muted, BackColor = Theme.Card };
             l.Remove = new PillButton("✕", PillButton.K.Chip) { Location = new Point(Sc(884), Sc(6)), AccessibleName = "Remove this server" };
             l.Remove.Click += delegate { lines.Remove(l); list.Controls.Remove(row); row.Dispose(); };
-            l.Host.Tag = s.Kind + "|" + s.Host;   // the kind, and the host it was loaded with (bug-hunt M-6)
+            l.Host.Tag = s.Kind + "|" + s.Host;   /* the kind, and the host it was loaded with (bug-hunt M-6) */
             row.Controls.AddRange(new Control[] { l.Name, l.Where, l.Host, l.How, l.Port, l.Result, l.Remove });
             lines.Add(l); list.Controls.Add(row);
         }
@@ -104,7 +104,7 @@ namespace AdeeboMeter
             if (problem == null && nm == "") problem = AdeeboMeter.L.T("Give the game a name.");
             var exes = exe.Box.Text.Split(';', ',').Select(ExeName).Where(z => z.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToArray();
             if (problem != null) { err.Text = problem; return; }
-            if (!isNew && Games.All.Any(x => x.Id != g.Id && string.Equals(x.Name, nm, StringComparison.OrdinalIgnoreCase))) { err.Text = AdeeboMeter.L.T("You already have a game called ") + nm + " - pick another name, or edit that one."; return; }   // bug-hunt ML-71: a rename can't take another game's name
+            if (!isNew && Games.All.Any(x => x.Id != g.Id && string.Equals(x.Name, nm, StringComparison.OrdinalIgnoreCase))) { err.Text = AdeeboMeter.L.T("You already have a game called ") + nm + " - pick another name, or edit that one."; return; }   /* bug-hunt ML-71: a rename can't take another game's name */
             if (isNew)
             {
                 if (Games.All.Any(x => string.Equals(x.Name, nm, StringComparison.OrdinalIgnoreCase))) { err.Text = AdeeboMeter.L.T("You already have a game called ") + nm + " - pick another name, or edit that one."; return; }
@@ -153,7 +153,7 @@ namespace AdeeboMeter
                     .Where(z => z != "" && !string.Equals(z, "AdeeboMeter", StringComparison.OrdinalIgnoreCase))
                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(z => z, StringComparer.OrdinalIgnoreCase).Take(40).ToList();
                 foreach (var n in names) { string pn = n; menu.Items.Add(pn, null, delegate
-                {   // bug-hunt L-118: added to the programs already listed (a game can have a launcher and the game itself), not instead of them
+                {   /* bug-hunt L-118: added to the programs already listed (a game can have a launcher and the game itself), not instead of them */
                     var have = exe.Box.Text.Split(';').Select(z => z.Trim()).Where(z => z != "").ToList();
                     if (!have.Any(z => string.Equals(z, pn, StringComparison.OrdinalIgnoreCase))) have.Add(pn);
                     exe.Box.Text = string.Join("; ", have.Take(4));
@@ -189,7 +189,7 @@ namespace AdeeboMeter
                     {
                         var f = raw.Split('|');
                         if (f[0] == "game" && f.Length >= 4 && name.Box.Text.Trim() == "") { string gn = f[2].Trim(); name.Box.Text = gn.Length > 40 ? gn.Substring(0, 40) : gn; }
-                        if (f[0] == "game" && f.Length >= 4 && exe.Box.Text.Trim() == "") exe.Box.Text = string.Join("; ", f[3].Split(';').Select(ExeName).Where(z => z.Length > 0).Take(4));   // bug-hunt ML-72: the programs come along too
+                        if (f[0] == "game" && f.Length >= 4 && exe.Box.Text.Trim() == "") exe.Box.Text = string.Join("; ", f[3].Split(';').Select(ExeName).Where(z => z.Length > 0).Take(4));   /* bug-hunt ML-72: the programs come along too */
                         if (f[0] != "server" || f.Length < 7) continue;
                         int port; string host = f[4].Trim();
                         if (!Games.ValidHost(host) || !int.TryParse(f[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out port) || port < -1 || port > 65535) { skipped++; continue; }

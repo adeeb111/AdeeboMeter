@@ -33,7 +33,7 @@ namespace AdeeboMeter
         readonly LayeredForm widget = new LayeredForm(), detailWin = new LayeredForm();
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer ui = new System.Windows.Forms.Timer();
-        public static volatile Snap Rewind; public static DateTime RewindUntil;   // History's minute, shown on the widget while you drag
+        public static volatile Snap Rewind; public static DateTime RewindUntil;   /* History's minute, shown on the widget while you drag */
         readonly Control marshal = new Control();
         readonly Icon appIcon;
         FullView full;
@@ -46,14 +46,14 @@ namespace AdeeboMeter
         bool moveOn, moveSpent, moveByTray, dragging, ghost, hoverMoveOn; IntPtr pressFg; Point? dragFrom; Point dragOrigin, lastCur;
         DateTime hoverSince = DateTime.MinValue, moveTouched;
         DateTime lastCover = DateTime.MinValue;
-        string hoverKey = ""; bool presenting; int uiTick, drawnVersion = -1; string drawnKey = "", lastChip = "", lastSpeed = "", lastOther = ""; int lastLevel = -1; DateTime speedAt = DateTime.MinValue, otherAt = DateTime.MinValue;   // the strip's two clocks (2 s / 5 s)
+        string hoverKey = ""; bool presenting; int uiTick, drawnVersion = -1; string drawnKey = "", lastChip = "", lastSpeed = "", lastOther = ""; int lastLevel = -1; DateTime speedAt = DateTime.MinValue, otherAt = DateTime.MinValue;   /* the strip's two clocks (2 s / 5 s) */
         ToolStripMenuItem miWidget, miBig;
         readonly string settingsPath;
         EventWaitHandle openEvt, ackEvt, quitEvt;
         HotKey hotkey; UserPreferenceChangedEventHandler prefHandler;
         readonly bool forcedByArgs = Program.ForceTheme >= 0;
-        static byte FADE { get { return (byte)Cfg.Fade; } }      // 30 % by default (Settings)
-        static int DWELL_MS { get { return Cfg.DwellMs; } }     // rest the mouse this long on the folded chip to open it
+        static byte FADE { get { return (byte)Cfg.Fade; } }      /* 30 % by default (Settings) */
+        static int DWELL_MS { get { return Cfg.DwellMs; } }     /* rest the mouse this long on the folded chip to open it */
 
         public AppCtx()
         {
@@ -67,7 +67,7 @@ namespace AdeeboMeter
             Cfg.ApplyPreset("balanced");
             LoadSettings(); ApplyAutoStart();
             Draw.UseLanguageFonts();
-            if (!Cfg.SidebarTried) Cfg.Layout = "sidebar";   // 1.1.5: the sidebar is the default look; whoever chose a layout keeps theirs (Classic is in ⋯ and Settings)
+            if (!Cfg.SidebarTried) Cfg.Layout = "sidebar";   /* 1.1.5: the sidebar is the default look; whoever chose a layout keeps theirs (Classic is in ⋯ and Settings) */
             Cfg.Save = SaveSettings; Cfg.SetTheme = SetTheme; Cfg.GetTheme = () => Program.ForceTheme;
             Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : autoStart;
             Theme.Apply(Program.WantDark());
@@ -89,7 +89,7 @@ namespace AdeeboMeter
             var miScreen = new ToolStripMenuItem(L.T("Widget on screen"));
             miScreen.DropDownOpening += delegate
             {
-                miScreen.DropDownItems.Clear(); int n = 0; var onScr = WidgetScreen();   // widget L-7: null with no screen at all
+                miScreen.DropDownItems.Clear(); int n = 0; var onScr = WidgetScreen();   /* widget L-7: null with no screen at all */
                 foreach (var sc2 in Screen.AllScreens)
                 {
                     n++; string dn = sc2.DeviceName;
@@ -99,7 +99,7 @@ namespace AdeeboMeter
                 }
             };
             miScreen.DropDownItems.Add("...");
-            var miStyle = new ToolStripMenuItem(L.T("Widget style"));   // the same eight as Settings > Widget, with pictures there
+            var miStyle = new ToolStripMenuItem(L.T("Widget style"));   /* the same eight as Settings > Widget, with pictures there */
             foreach (var st in new[] { new[] { "speed", "Speed only" }, new[] { "speedstatus", "Speed + status" }, new[] { "speedapps", "Speed + apps" }, null, new[] { "everyday", "Everyday" }, new[] { "gamer", "Gamer" }, new[] { "calls", "Calls" }, new[] { "engineer", "Engineer" }, new[] { "auto", "Auto" }, null, new[] { "markets", "Markets" }, new[] { "sports", "Sports" }, new[] { "data", "Data use" }, new[] { "weather", "Weather" }, new[] { "mine", "My widget" } })
             {
                 if (st == null) { miStyle.DropDownItems.Add(new ToolStripSeparator()); continue; }
@@ -114,7 +114,7 @@ namespace AdeeboMeter
             var miPhone = new ToolStripMenuItem(L.T("Your phone...")); miPhone.Click += delegate { OpenRemote(); };
             PhoneHub.Start = delegate { try { marshal.BeginInvoke((Action)OpenRemote); } catch (InvalidOperationException) { } };
             PhoneHub.Show = kind => { try { marshal.BeginInvoke((Action)ShowPhonePage); } catch (InvalidOperationException) { } };
-            try { slowKey = new HotKey(Keys.S, FeltSlow); if (!slowKey.Ok) Program.Log("Ctrl+Alt+S is taken by another app"); } catch (Exception e) { Program.Log("slow hotkey: " + e.Message); }   // taken = just the menu item
+            try { slowKey = new HotKey(Keys.S, FeltSlow); if (!slowKey.Ok) Program.Log("Ctrl+Alt+S is taken by another app"); } catch (Exception e) { Program.Log("slow hotkey: " + e.Message); }   /* taken = just the menu item */
             var miRemove = new ToolStripMenuItem(L.T("Uninstall AdeeboMeter..."));
             miRemove.Click += delegate { try { using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--uninstall") { UseShellExecute = false })) { } } catch (Exception e) { Program.Log("uninstall: " + e.Message); } };
             var miExit = new ToolStripMenuItem(L.T("Exit AdeeboMeter")) { Tag = "exit" }; miExit.Click += delegate { Quit(); };
@@ -140,7 +140,7 @@ namespace AdeeboMeter
             {
                 int hour = DateTime.Now.Hour;
                 if (Cfg.Quiet && (hour >= 22 || hour < 7)) return;
-                if (DateTime.UtcNow < Remote.MuteUntil) return;   // muted from the phone
+                if (DateTime.UtcNow < Remote.MuteUntil) return;   /* muted from the phone */
                 if (!Native.CanNotify()) return;
                 try { marshal.BeginInvoke((Action)delegate { if (quitting) return; BalloonIs(null, null); tray.ShowBalloonTip(8000, title, text, ToolTipIcon.Info); }); } catch { }
             };
@@ -154,7 +154,7 @@ namespace AdeeboMeter
                 if (balloonTool != null) { string t = balloonTool; balloonTool = null; OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool(t, true); return; }
                 OpenFull();
             };
-            Relay.Flush();   // reports written while offline go now
+            Relay.Flush();   /* reports written while offline go now */
             Task.Factory.StartNew(() => History.Tidy());
             Task.Factory.StartNew(() => { Remote.Sweep(); OverTime.SweepFriend(); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).
@@ -185,7 +185,7 @@ namespace AdeeboMeter
                 }
                 if (dragFrom != null && touchDrag) { Trace("mouse press ignored (touch drag)"); return; }   /* widget ML-1: a mouse press can't take over a finger's drag either */
                 Native.GetAsyncKeyState(0x01);   /* this press's "pressed since" is read here - a new one later means a new press (L-3) */
-                pressFg = Native.GetForegroundWindow();   // W-ML2: Alt+Tab between press and release means it wasn't a click
+                pressFg = Native.GetForegroundWindow();   /* W-ML2: Alt+Tab between press and release means it wasn't a click */
                 dragFrom = Cursor.Position; dragOrigin = widget.Placed.Location; dragging = false; dragGame = Corner.UseGamePos; moveTouched = Clock.Mono; touchDrag = false;
             };
             // hunters14 CORE-L1: the wheel mid-drag drops the widget where it is, then locks and scrolls the app underneath (it was swallowed)
@@ -194,9 +194,9 @@ namespace AdeeboMeter
             // a finger on the unlocked widget drags it (the tray's Move widget unlocks it for touch)
             widget.TouchGrab = p => { if (!moveOn || (dragFrom != null && !touchDrag)) return false;   /* B2 ML-1: a finger can't take over a mouse drag */ dragFrom = p; dragOrigin = widget.Placed.Location; dragging = false; dragGame = Corner.UseGamePos; moveTouched = Clock.Mono; touchDrag = true; Trace("touch grab"); return true; };
             widget.TouchDrag = p => { if (dragFrom == null || !touchDrag) return; int dx = p.X - dragFrom.Value.X, dy = p.Y - dragFrom.Value.Y; moveTouched = Clock.Mono; if (!dragging && Math.Abs(dx) + Math.Abs(dy) > 4 * Draw.Base) { dragging = true; if (detailWin.Placed.Width > 1) detailWin.Vanish(); } if (dragging) widget.MoveTo(dragOrigin.X + dx, dragOrigin.Y + dy); };
-            widget.TouchUp = p => { if (!touchDrag) return; touchDrag = false; if (dragging) { dragFrom = null; SaveDrop(true); Lock("touch-drop"); } else { dragFrom = null; Lock("click"); Trace("open full (tap)"); OpenFull(); } };   // hunters14 CORE-ML2: a tap on the unlocked widget opens AdeeboMeter, like a click
+            widget.TouchUp = p => { if (!touchDrag) return; touchDrag = false; if (dragging) { dragFrom = null; SaveDrop(true); Lock("touch-drop"); } else { dragFrom = null; Lock("click"); Trace("open full (tap)"); OpenFull(); } };   /* hunters14 CORE-ML2: a tap on the unlocked widget opens AdeeboMeter, like a click */
             widget.MouseMove += (s2, e2) => WidgetDrag(); ResetWidget = ResetPos;
-            widget.MouseUp += (s2, e2) => { if (!touchDrag) WidgetDrop(true); };   // ML-1: the finger's drag is the finger's to drop
+            widget.MouseUp += (s2, e2) => { if (!touchDrag) WidgetDrop(true); };   /* ML-1: the finger's drag is the finger's to drop */
             widget.MouseCaptureChanged += (s2, e2) => { if (dragFrom != null && !touchDrag && Control.MouseButtons != MouseButtons.Left) WidgetDrop(false); };
 
             // Ctrl+Alt+A opens / closes the engineer view from anywhere
@@ -223,7 +223,7 @@ namespace AdeeboMeter
             {
                 openEvt = new EventWaitHandle(false, EventResetMode.AutoReset, Single.OpenName);
                 ackEvt = new EventWaitHandle(false, EventResetMode.ManualReset, Single.AckName);
-                quitEvt = new EventWaitHandle(false, EventResetMode.AutoReset, Single.QuitName);   // an update or removal asks us to leave
+                quitEvt = new EventWaitHandle(false, EventResetMode.AutoReset, Single.QuitName);   /* an update or removal asks us to leave */
                 var t = new Thread(() =>
                 {
                     var both = new WaitHandle[] { openEvt, quitEvt };
@@ -231,7 +231,7 @@ namespace AdeeboMeter
                     {
                         try
                         {
-                            int w = WaitHandle.WaitAny(both, 30000);   // woken by either event; the timeout only re-checks quitting (a background thread ends with the app anyway)
+                            int w = WaitHandle.WaitAny(both, 30000);   /* woken by either event; the timeout only re-checks quitting (a background thread ends with the app anyway) */
                             if (quitting) break;
                             if (w == 0) marshal.BeginInvoke((Action)delegate { ackEvt.Set(); OpenFull(); OpenHandedFile(); });
                             else if (w == 1) { Program.Log("asked to quit (update or removal)"); marshal.BeginInvoke((Action)Quit); }
@@ -279,11 +279,11 @@ namespace AdeeboMeter
         // ---------- settings (written atomically: temp file + replace)
         void LoadSettings()
         {
-            bool first = !File.Exists(settingsPath); int keys = 0, parsed = 0; bool unreadable = false;   // keys: lines other than the installer's own "autostart"
+            bool first = !File.Exists(settingsPath); int keys = 0, parsed = 0; bool unreadable = false;   /* keys: lines other than the installer's own "autostart" */
             try
             {
                 if (!first)
-                    foreach (var line in SafeFile.ReadText(settingsPath).Split('\n').Select(x => x.TrimEnd('\r')))   // bug-hunt L-48: capped at 1 MB - a bigger one is treated as damaged
+                    foreach (var line in SafeFile.ReadText(settingsPath).Split('\n').Select(x => x.TrimEnd('\r')))   /* bug-hunt L-48: capped at 1 MB - a bigger one is treated as damaged */
                     {
                         int eq = line.IndexOf('='); if (eq <= 0) continue; parsed++;
                         var kv = new[] { line.Substring(0, eq), line.Substring(eq + 1) };
@@ -302,7 +302,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
             Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < 8) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
-            if (!first && !Cfg.NavSports) { Cfg.Nav = sportsNav(Cfg.Nav); Views.MigrateNav(sportsNav); }   // review 1.1.6 P1 #16: kept views too   // and Toolbox right after Home (Adeeb, 22 Nov) - once; Settings › Navigation can move it again
+            if (!first && !Cfg.NavSports) { Cfg.Nav = sportsNav(Cfg.Nav); Views.MigrateNav(sportsNav); }   /* review 1.1.6 P1 #16: kept views too   // and Toolbox right after Home (Adeeb, 22 Nov) - once; Settings › Navigation can move it again */
             Cfg.NavSports = true;
             // 28 Nov: once, Check and My PC join a saved bar right after Home (in kept views too) - nothing else moves
             Func<string, string> groupsNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); int at = Math.Min(1, l.Count); foreach (var gId in new[] { "pc", "check" }) if (!l.Contains(gId)) l.Insert(at, gId); return Cfg.NavClean(string.Join(",", l)); };
@@ -316,28 +316,28 @@ namespace AdeeboMeter
             Func<string, string> labNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("lab")) { int ti = Math.Max(l.IndexOf("shell"), l.IndexOf("toolbox")); l.Insert(ti >= 0 ? ti + 1 : l.Count, "lab"); } return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavLab) { Cfg.Nav = labNav(Cfg.Nav); Views.MigrateNav(labNav); }
             Cfg.NavLab = true;
-            if (!first && keys == 0) first = true;   // only what the installer wrote (autostart): this is a first start, not an upgrade
+            if (!first && keys == 0) first = true;   /* only what the installer wrote (autostart): this is a first start, not an upgrade */
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
             bool pendingSetup = !first && !Cfg.SetupDone;
-            if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   // 28 Nov: the welcome cards are for new installs only
+            if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   /* 28 Nov: the welcome cards are for new installs only */
             // review 1.1.6 D1 #9 (and Adeeb: "it should open on that language"): a first start speaks the Windows display language
             // when AdeeboMeter has it; the language button at the top switches back in one click
             if (first) { string ui = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; if (L.Languages.Any(z => z[0] == ui)) Cfg.Lang = ui; }
-            if (!first && !pendingSetup && Cfg.Mode == "") Cfg.Mode = "pro";   // upgrading: keep every tab it already had
+            if (!first && !pendingSetup && Cfg.Mode == "") Cfg.Mode = "pro";   /* upgrading: keep every tab it already had */
             // a named preset means its timings: an upgrade picks up what the preset is now. Your own mix ("custom") is kept; a named preset sets the game timings too.
-            if (Cfg.PresetSaved && Cfg.Preset != "custom") Cfg.ApplyPreset(Cfg.Preset);   // the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings
+            if (Cfg.PresetSaved && Cfg.Preset != "custom") Cfg.ApplyPreset(Cfg.Preset);   /* the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings */
             Policy.Load(); Policy.Apply();
-            L.Use(Cfg.Lang);   // an IT team's AdeeboMeter.policy wins over the user's settings (it can only switch things off)
+            L.Use(Cfg.Lang);   /* an IT team's AdeeboMeter.policy wins over the user's settings (it can only switch things off) */
             if (first) { Cfg.SetupDone = false; ApplyAutoStart(); SaveSettings(); }
             else if (!pendingSetup) { Views.EnsureStarted(); }
-            if (first) openFirst = true;   // review 1.1.6 D1 #15: the first start shows the window once, so the setup questions are seen   // 1.1.5 views: an upgrade keeps exactly what it had, as "My setup"   // a fresh install gets the 3-question setup on Home; an upgrade never does
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate { GameHistory.TidyNow(); });   // old game days go even when nothing writes new ones
+            if (first) openFirst = true;   /* review 1.1.6 D1 #15: the first start shows the window once, so the setup questions are seen   // 1.1.5 views: an upgrade keeps exactly what it had, as "My setup"   // a fresh install gets the 3-question setup on Home; an upgrade never does */
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { GameHistory.TidyNow(); });   /* old game days go even when nothing writes new ones */
         }
         void SaveSettings()
         {
             try
             {
-                Views.Remember();   // the view in use keeps what was just changed
+                Views.Remember();   /* the view in use keeps what was just changed */
                 string tmp = settingsPath + ".tmp";
                 File.WriteAllLines(tmp, new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()));
                 Program.ReplaceFile(tmp, settingsPath);
@@ -347,13 +347,13 @@ namespace AdeeboMeter
         const string OldName = "Ade" + "boMeter";
         void ApplyAutoStart()
         {
-            if (Program.Packaged) return;   // a Store copy starts through its package's startup entry (StoreStartup), never the Run key
+            if (Program.Packaged) return;   /* a Store copy starts through its package's startup entry (StoreStartup), never the Run key */
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
                 {
                     if (k == null) return;
-                    if (k.GetValue(OldName) != null) k.DeleteValue(OldName);   // the app used to be called AdeboMeter - don't start the old copy
+                    if (k.GetValue(OldName) != null) k.DeleteValue(OldName);   /* the app used to be called AdeboMeter - don't start the old copy */
                     // a copy only ever changes its own entry: a downloaded copy never takes over (or removes) the installed copy's
                     var cur = k.GetValue("AdeeboMeter") as string; string me = "\"" + Application.ExecutablePath + "\"";
                     bool installedOwns = cur != null && !Setup.RunningInstalled && Setup.Under(cur.Trim().Trim('"'), Setup.Base) && File.Exists(cur.Trim().Trim('"'));
@@ -423,20 +423,20 @@ namespace AdeeboMeter
         {
             if (quitting || Remote.Relay == "" || (DateTime.UtcNow - standbyAt).TotalSeconds < 15) return;
             standbyAt = DateTime.UtcNow;
-            if (!Cfg.PhoneStandby || Policy.NoRemote) { if (standby.Count > 0) StopStandby(); if (Policy.NoRemote && Remote.Now != null && Remote.Now.St != Remote.State.Ended) Remote.Now.End("turned off by your IT team"); return; }   // review 1.1.6: phone_remote = off (or online_lookups = off) ends it all   // bug-hunt ML-111: your switch on the Phone page
-            var now = Remote.Now; if (now != null && now.St != Remote.State.Ended && now.Known == null) { StopStandby(); return; }   // a code session is open
-            if (now != null && now.Known != null && now.St == Remote.State.Paired) return;                                       // a remembered phone is connected
+            if (!Cfg.PhoneStandby || Policy.NoRemote) { if (standby.Count > 0) StopStandby(); if (Policy.NoRemote && Remote.Now != null && Remote.Now.St != Remote.State.Ended) Remote.Now.End("turned off by your IT team"); return; }   /* review 1.1.6: phone_remote = off (or online_lookups = off) ends it all   // bug-hunt ML-111: your switch on the Phone page */
+            var now = Remote.Now; if (now != null && now.St != Remote.State.Ended && now.Known == null) { StopStandby(); return; }   /* a code session is open */
+            if (now != null && now.Known != null && now.St == Remote.State.Paired) return;                                       /* a remembered phone is connected */
             List<RemotePhones.P> phones; try { phones = RemotePhones.All(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phones: " + e.Message); return; }
             foreach (var id in standby.Keys.Where(k => phones.All(p => p.Id != k)).ToList()) { standby[id].End("forgotten"); standby.Remove(id); }
-            if (phones.Count == 0) return;   // round 6 TA6-1: no remembered phone, no waiting room - and no hourly clock check either
+            if (phones.Count == 0) return;   /* round 6 TA6-1: no remembered phone, no waiting room - and no hourly clock check either */
             long slot = RemotePhones.Slot;
             foreach (var p in phones)
             {
                 Remote s; standby.TryGetValue(p.Id, out s);
                 if (s != null && s.St != Remote.State.Ended && s.Slot == slot) continue;
-                int next = s != null && s.Slot == slot ? s.Attempt + 1 : 0;      // a room that closed (used, or timed out) can't be reused
+                int next = s != null && s.Slot == slot ? s.Attempt + 1 : 0;      /* a room that closed (used, or timed out) can't be reused */
                 if (s != null && s.St != Remote.State.Ended) s.End("a new room");
-                if (next > 11) continue;                                      // wait for the next slot (bug-hunt ML-112: 12 tries a slot, one every 15 s at most - 3 minutes of room changes, not 75 s)
+                if (next > 11) continue;                                      /* wait for the next slot (bug-hunt ML-112: 12 tries a slot, one every 15 s at most - 3 minutes of room changes, not 75 s) */
                 var r = Remote.Standby(M, p, slot, next); Wire(r); standby[p.Id] = r;
             }
         }
@@ -449,7 +449,7 @@ namespace AdeeboMeter
             var cur = Remote.Now; if (cur != null && cur.Known == null && cur.St != Remote.State.Ended) { r.End("another phone is linked with a code"); return; }
             Remote.Now = r;
             foreach (var s in standby.Values) if (s != r && s.St != Remote.State.Ended) s.End("another phone connected");
-            PhoneHub.Fire();   // the link button turns green with the phone's name; Your phone has End
+            PhoneHub.Fire();   /* the link button turns green with the phone's name; Your phone has End */
             try { BalloonIs(null, null); tray.ShowBalloonTip(5000, "AdeeboMeter", r.PhoneName + " " + L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), ToolTipIcon.Info); } catch (InvalidOperationException) { }
         }
         // a locked file double-clicked while AdeeboMeter already ran: the new copy left its path here and asked us to open
@@ -493,7 +493,7 @@ namespace AdeeboMeter
         {
             Program.ForceTheme = choice; SaveSettings();
             bool d = Program.WantDark();
-            Theme.Apply(d); drawnKey = ""; if (full != null && !full.IsDisposed) full.ApplyTheme();   // always: Neon and Midnight are both dark but not the same
+            Theme.Apply(d); drawnKey = ""; if (full != null && !full.IsDisposed) full.ApplyTheme();   /* always: Neon and Midnight are both dark but not the same */
         }
 
         void ToggleFull()
@@ -502,12 +502,12 @@ namespace AdeeboMeter
             else OpenFull();
         }
 
-        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;   // locked: the lock screen is up
+        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;   /* locked: the lock screen is up */
         void OnScreens(object s, EventArgs e) { drawnKey = ""; lastCover = DateTime.MinValue; }
         void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
         void OnSession(object s, Microsoft.Win32.SessionSwitchEventArgs e)
         {
-            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect) locked = true;   // the lock screen: the widget rests
+            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect) locked = true;   /* the lock screen: the widget rests */
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) locked = false;
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) { drawnKey = ""; lastCover = DateTime.MinValue; } }
         // logoff or shutdown: no live capture left on disk (a Quit may never come)
@@ -519,7 +519,7 @@ namespace AdeeboMeter
             // bug-hunt ML-38: at most 3 s for the UI thread - a blocked one doesn't stop the cleanup below
             try { if (marshal.InvokeRequired) { var ar = marshal.BeginInvoke(stop); if (!ar.AsyncWaitHandle.WaitOne(3000)) Program.Log("session end: the window didn't answer - cleaning up without it"); } else stop(); } catch (InvalidOperationException ex) { Program.Log("session end: " + ex.Message); }
             Program.CleanCaptures();
-            try { Usage.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("session end: usage " + ex.Message); }   // Windows ends us after this: keep the last minutes of data used
+            try { Usage.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("session end: usage " + ex.Message); }   /* Windows ends us after this: keep the last minutes of data used */
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr h);
@@ -541,7 +541,7 @@ namespace AdeeboMeter
             if (!quitting && full != null && !full.IsDisposed && full.IsHandleCreated && !IsWindowEnabled(full.Handle)) { quitTries = 0; Program.Log("quit: a dialog is still open - quit abandoned"); try { System.IO.File.WriteAllText(System.IO.Path.Combine(Program.DataDir, "quit-busy.txt"), DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture)); } catch (Exception e) { if (e is OutOfMemoryException) throw; } try { full.Activate(); } catch (InvalidOperationException) { } return; }   /* round 6 H6-L12: the copy waiting to take over is told why */
             if (quitWait != null) { quitWait.Stop(); quitWait.Dispose(); quitWait = null; }
             Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
-            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   // static events: always let go
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   /* static events: always let go */
             if (quitting) return;
             quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save();
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
@@ -549,7 +549,7 @@ namespace AdeeboMeter
             if (hotkey != null) hotkey.Dispose(); if (slowKey != null) slowKey.Dispose();
             tray.Visible = false; tray.Dispose();
             // a dialog open over the view (Save, Export, Ctrl+K) goes first, so nothing runs on a disposed view when it returns
-            if (full != null && !full.IsDisposed) { foreach (var f in Application.OpenForms.Cast<Form>().Where(f => f != full && f.Modal).ToList()) try { f.Close(); } catch (InvalidOperationException) { } var fv = full; fv.Close(); fv.Dispose(); }   // AM-CG-101: closing clears 'full' (FormClosed) - dispose the one we held
+            if (full != null && !full.IsDisposed) { foreach (var f in Application.OpenForms.Cast<Form>().Where(f => f != full && f.Modal).ToList()) try { f.Close(); } catch (InvalidOperationException) { } var fv = full; fv.Close(); fv.Dispose(); }   /* AM-CG-101: closing clears 'full' (FormClosed) - dispose the one we held */
             widget.Dispose(); detailWin.Dispose();
             Program.CleanCaptures();
             ExitThread();
@@ -614,14 +614,14 @@ namespace AdeeboMeter
         void Lock(string why)
         {
             if (moveOn) Trace("lock " + why);
-            if (dragging) SaveDrop();   // L-4: the full view opening, a presentation or the lock screen mid-drag keeps the drag
+            if (dragging) SaveDrop();   /* L-4: the full view opening, a presentation or the lock screen mid-drag keeps the drag */
             dragFrom = null; dragging = false; touchDrag = false; moveByTray = false; hoverSince = DateTime.MinValue; ctrlSince = DateTime.MinValue;
             if (!moveOn) return;
             moveOn = false; widget.SetClickThrough(true); drawnKey = "";
         }
         // back to the default: the bottom-right corner of the main screen - and the gaming spot back to "same as usual" (M-5)
         public void ResetPos() { Lock(); Cfg.WPos = ""; Cfg.WidgetScreen = ""; Cfg.WPosGame = ""; SaveSettings(); drawnKey = ""; lastCover = DateTime.MinValue; }
-        public static Action ResetWidget;   // Settings > Widget position > Reset
+        public static Action ResetWidget;   /* Settings > Widget position > Reset */
         // each tick near the widget. Unlocking:
         //  - resting: the mouse came onto it by moving (a finger tap teleports the cursor - M-2) and has then stayed still for
         //    2.5 s (moving across the card to read it restarts the wait - M-1);
@@ -649,12 +649,12 @@ namespace AdeeboMeter
                 bool buttons = (Control.MouseButtons & (MouseButtons.Right | MouseButtons.Middle)) != 0;
                 bool tray = moveByTray && (Clock.Mono - trayUnlockAt).TotalSeconds < 15;
                 bool gone = !tray && (Clock.Mono - onItAt).TotalMilliseconds > 350, idle = (Clock.Mono - moveTouched).TotalSeconds > 8 && !tray;
-                if (dragFrom == null && (gone || idle || buttons)) { Lock(gone ? "gone" : idle ? "idle" : "buttons"); moveSpent = onIt; }   // locked while resting on it: not again until you leave
+                if (dragFrom == null && (gone || idle || buttons)) { Lock(gone ? "gone" : idle ? "idle" : "buttons"); moveSpent = onIt; }   /* locked while resting on it: not again until you leave */
                 else { hovered = true; return; }
             }
             if (!onIt) { hoverSince = DateTime.MinValue; moveSpent = false; }
             var ghostR = widget.Placed; ghostR.Inflate((int)(24 * Draw.Base), (int)(24 * Draw.Base));
-            bool g = Cfg.WHideNear && !covered && widget.Placed.Width > 1 && ghostR.Contains(cur);   // ML-2: a covered corner still opens by resting on it
+            bool g = Cfg.WHideNear && !covered && widget.Placed.Width > 1 && ghostR.Contains(cur);   /* ML-2: a covered corner still opens by resting on it */
             // test3 (24 Nov, Adeeb): no "hold Ctrl" - telling Ctrl alone from Ctrl+C meant watching every key, which is what a
             // keylogger does, and Defender's heuristics took the build for one. Rest on it, or tray › Move widget.
             if (g != ghost) { ghost = g; drawnKey = ""; }
@@ -663,8 +663,8 @@ namespace AdeeboMeter
             // own double-click box, 4 px each way, so a slight tremor or a drifting trackpoint still counts (L-5)
             if (onIt && hovered && !moveSpent && arrivedByMouse && Control.MouseButtons == MouseButtons.None)
             {
-                if (hoverSince == DateTime.MinValue || !Still(cur, restAt, Draw.Base)) { hoverSince = DateTime.UtcNow; restAt = cur; }   // moving: the wait starts again
-                else if ((DateTime.UtcNow - hoverSince).TotalMilliseconds >= 2500) { Unlock("rest"); hovered = true; }   // 24 Nov: 2.5 s of rest (was 1.5) - moving is never an accident
+                if (hoverSince == DateTime.MinValue || !Still(cur, restAt, Draw.Base)) { hoverSince = DateTime.UtcNow; restAt = cur; }   /* moving: the wait starts again */
+                else if ((DateTime.UtcNow - hoverSince).TotalMilliseconds >= 2500) { Unlock("rest"); hovered = true; }   /* 24 Nov: 2.5 s of rest (was 1.5) - moving is never an accident */
             }
             else hoverSince = DateTime.MinValue;
         }
@@ -675,7 +675,7 @@ namespace AdeeboMeter
             // hunters14 CORE-ML1: a re-press may have been made in another app - it ends a drag in progress, but never counts as a click.
             // B2 L-1: RePressed() stays ungated on purpose - it is what notices a release-and-press between two moves
             if (Control.MouseButtons != MouseButtons.Left || RePressed()) { WidgetDrop(false); return; }
-            if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); return; }   // ML-6: Esc puts it back - and ends move mode (hunters13 ML-3)
+            if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); return; }   /* ML-6: Esc puts it back - and ends move mode (hunters13 ML-3) */
             var c = Cursor.Position; int dx = c.X - dragFrom.Value.X, dy = c.Y - dragFrom.Value.Y; moveTouched = Clock.Mono;
             if (!dragging && Math.Abs(dx) + Math.Abs(dy) > 4 * Draw.Base) { dragging = true; Trace("drag start"); if (detailWin.Placed.Width > 1) detailWin.Vanish(); }
             if (dragging) widget.MoveTo(dragOrigin.X + dx, dragOrigin.Y + dy);
@@ -688,7 +688,7 @@ namespace AdeeboMeter
         // widget L-2: a hold past 10 s still gets its release, so the app underneath doesn't think the button is held)
         static void UpLater(IntPtr to, int vk, int upMsg, int data)
         {
-            if (to == IntPtr.Zero) return;   // the press went nowhere: no release to follow it
+            if (to == IntPtr.Zero) return;   /* the press went nowhere: no release to follow it */
             var t = new System.Windows.Forms.Timer { Interval = 15 }; var sw = Stopwatch.StartNew();
             t.Tick += (o, e) =>
             {
@@ -724,7 +724,7 @@ namespace AdeeboMeter
             var r = widget.Placed; var scr = Screen.FromRectangle(r);
             Cfg.WidgetScreen = scr.Primary ? "" : scr.DeviceName;
             string pos = WidgetPos.From(r, scr.WorkingArea, Draw.Base);
-            if (dragGame) Cfg.WPosGame = pos == "" ? "br|0|0" : pos;   // dragged while gaming: the gaming corner
+            if (dragGame) Cfg.WPosGame = pos == "" ? "br|0|0" : pos;   /* dragged while gaming: the gaming corner */
             else Cfg.WPos = pos;
             Trace("drag saved " + (pos == "" ? "default" : pos) + " at " + r.X + " " + r.Y);
             SaveSettings(); drawnKey = ""; lastCover = DateTime.MinValue;
@@ -800,7 +800,7 @@ namespace AdeeboMeter
             if (L.Code == menuLang || trayMenu == null) return;
             menuLang = L.Code; Draw.UseLanguageFonts(); drawnKey = "";
             var back = menuBack; menuBack = L.Reverse();
-            trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB;   // the menu's fonts too
+            trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB;   /* the menu's fonts too */
             RelabelItems(trayMenu.Items, back);
         }
         static void RelabelItems(ToolStripItemCollection items, Dictionary<string, string> back)
@@ -824,29 +824,29 @@ namespace AdeeboMeter
             try
             {
                 uiTick++;
-                if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   // looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs)
-                var wscr = WidgetScreen();   // bug-hunt L-49: asked once per tick - a screen unplugged between two calls can't null the second
-                if (wscr == null) { Lock(); hovered = false; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = 1000; return; }   // no screen: nothing to draw on, nothing to log
+                if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
+                var wscr = WidgetScreen();   /* bug-hunt L-49: asked once per tick - a screen unplugged between two calls can't null the second */
+                if (wscr == null) { Lock(); hovered = false; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = 1000; return; }   /* no screen: nothing to draw on, nothing to log */
                 // the view hides the widget only when it's open on the widget's own screen (on two screens it may be elsewhere or buried)
                 bool viewUp = full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized && Screen.FromControl(full).DeviceName == wscr.DeviceName && Form.ActiveForm == full;
-                if ((Clock.Mono - lastTop).TotalSeconds > 30) { lastTop = Clock.Mono; widget.ClaimTop(); }   // every 30 s: claim the top layer back - no redraw
+                if ((Clock.Mono - lastTop).TotalSeconds > 30) { lastTop = Clock.Mono; widget.ClaimTop(); }   /* every 30 s: claim the top layer back - no redraw */
                 // 24 Nov: the ladder ticks even while the widget is hidden (a game closing while the full view is open still gets its recap)
                 { var cs = M.Latest; if (cs != null) Corner.Tick(cs); }
                 if ((Clock.Mono - presentAt).TotalMilliseconds >= 450) { presentAt = Clock.Mono; presenting = Native.Presenting() && !(Cfg.GameWidget && GameFinder.PlayingInFront()); }   /* 24 Nov: a game you added, in front (borderless): the widget stays over it. hunters12 ML-7: twice a second by the clock, not every 8th tick */
                 // hunters12 ML-8: the feeds keep your corner's numbers fresh while the full view is open too
                 try { Corner.Feeds(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("feeds: " + e.Message); }
-                if (!widgetOn || viewUp || presenting || locked) { if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } /* hunters12 data ML2: a hover cut short by the view still counts as a look */ Lock(); hovered = false; revealed = false; dwell = 0; dwellStart = DateTime.MinValue; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = !widgetOn || locked ? 2000 : 500; return; }   // hidden or locked: nothing to draw, a slow tick only
+                if (!widgetOn || viewUp || presenting || locked) { if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } /* hunters12 data ML2: a hover cut short by the view still counts as a look */ Lock(); hovered = false; revealed = false; dwell = 0; dwellStart = DateTime.MinValue; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = !widgetOn || locked ? 2000 : 500; return; }   /* hidden or locked: nothing to draw, a slow tick only */
                 // 24 Nov: the ladder (a game, a match, the weather, the day plan) and the feeds for what may show
                 { if (Corner.Effective != lastEff) { if (lastEff != null) fadeAt = Clock.Mono; lastEff = Corner.Effective; drawnKey = ""; } }
                 // Poll fast only when the mouse is near the corner; otherwise 4 times a second is plenty.
                 var near = Zone(); near.Inflate((int)(120 * Draw.Base), (int)(120 * Draw.Base));
-                int want = near.Contains(Cursor.Position) || hovered || dwell > 0 ? 50 : Cfg.Preset == "penny" ? 1000 : 500;   // the mouse far away: twice a second, once on Penny
+                int want = near.Contains(Cursor.Position) || hovered || dwell > 0 ? 50 : Cfg.Preset == "penny" ? 1000 : 500;   /* the mouse far away: twice a second, once on Penny */
                 if (moveOn || Fading) want = 50;
                 if (ui.Interval != want) ui.Interval = want;
-                if (dragFrom != null && !touchDrag && (Control.MouseButtons != MouseButtons.Left || (dragging && RePressed()))) { if (dragging) WidgetDrop(false); else dragFrom = null; }   // ML-3: the button came up somewhere else (Alt+Tab, UAC) - the drag ends here; a new press is a new click (L-3)
-                if (dragging) { if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); } return; }   // the window follows the mouse by itself; drawn again on the drop
-                if (dragFrom != null) return;   // pressed, not moved yet: not drawn again, so the press point and the window agree (hunters13 L-2)
-                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 ? 800 : 2000) && !hovered)   // AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size
+                if (dragFrom != null && !touchDrag && (Control.MouseButtons != MouseButtons.Left || (dragging && RePressed()))) { if (dragging) WidgetDrop(false); else dragFrom = null; }   /* ML-3: the button came up somewhere else (Alt+Tab, UAC) - the drag ends here; a new press is a new click (L-3) */
+                if (dragging) { if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); } return; }   /* the window follows the mouse by itself; drawn again on the drop */
+                if (dragFrom != null) return;   /* pressed, not moved yet: not drawn again, so the press point and the window agree (hunters13 L-2) */
+                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 ? 800 : 2000) && !hovered)   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
                 {
                     lastCover = Clock.Mono;
                     bool c = WindowOver(Zone());
@@ -856,10 +856,10 @@ namespace AdeeboMeter
                 if (hovered)
                 {
                     if (foldedAt.Width > 1) zone = Rectangle.Union(zone, foldedAt);
-                    if (detailWin.Placed.Width > 1) zone = Rectangle.Union(zone, detailWin.Placed);   // and the corridor to it (the union spans the gap)
+                    if (detailWin.Placed.Width > 1) zone = Rectangle.Union(zone, detailWin.Placed);   /* and the corridor to it (the union spans the gap) */
                 }
                 bool inside = zone.Contains(cur);
-                if (inside) insideAt = Clock.Mono; else if (hovered && (Clock.Mono - insideAt).TotalMilliseconds < 350) inside = true;   // grace: no fold on a passing wobble
+                if (inside) insideAt = Clock.Mono; else if (hovered && (Clock.Mono - insideAt).TotalMilliseconds < 350) inside = true;   /* grace: no fold on a passing wobble */
                 if (covered)
                 {
                     if (inside)
@@ -895,7 +895,7 @@ namespace AdeeboMeter
                 if (hovered && (!wasHovered || moveOn != hoverMoveOn))
                 {
                     hoverMoveOn = moveOn;
-                    sinceLine = Corner.Since(M.Latest ?? new Snap());   // widget L-8: fresh on every re-pick, like the why line
+                    sinceLine = Corner.Since(M.Latest ?? new Snap());   /* widget L-8: fresh on every re-pick, like the why line */
                     string why = Corner.WhyLine();
                     hoverLine = moveOn ? moveLine : why != "" ? why : sinceLine != "" ? sinceLine : Cfg.WHint ? L.T(HoverTips[hoverTipN++ % HoverTips.Length]) : "";
                 }
@@ -903,7 +903,7 @@ namespace AdeeboMeter
                 wasHovered = hovered;
                 var lines = new List<string>();
                 if (hovered) { if (hoverLine != "") lines.Add(hoverLine); }
-                else if (moveOn) lines.Add(moveLine);   // moved from the tray, the mouse elsewhere (the move line shows even with tips off: it's how to use it)
+                else if (moveOn) lines.Add(moveLine);   /* moved from the tray, the mouse elsewhere (the move line shows even with tips off: it's how to use it) */
                 string wh = string.Join("\n", lines);
                 if (wh != Draw.WidgetHint) { Draw.WidgetHint = wh; drawnKey = ""; }
                 M.HoverOpen = hovered;
@@ -911,7 +911,7 @@ namespace AdeeboMeter
                 if (hovered && !moveOn) foreach (var kv in hits) { var r = kv.Value; if (new RectangleF(widget.Placed.X + r.X, widget.Placed.Y + r.Y, r.Width, r.Height).Contains(cur)) { key = kv.Key; break; } }
                 hoverKey = key;
                 var rw = Rewind; if (rw != null && Clock.Mono > RewindUntil) { Rewind = null; rw = null; }
-                Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (s.Level == 0 && !s.Call));   // a speed widget stays a strip until you hover it
+                Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (s.Level == 0 && !s.Call));   /* a speed widget stays a strip until you hover it */
                 string state = compact + "|" + hovered + "|" + key + "|" + Corner.Effective + "|" + FadeStep + "|" + TileVer() + "|" + covered + "|" + ((int)(dwell * 20)) + "|" + Voice.Serious + "|" + Cfg.BigWidget + "|" + Mood.Name + "|" + Cfg.WidgetStyle + "|" + Cfg.WDir + "|" + moveOn + "|" + ghost + "|" + Cfg.WPos + "|" + Cfg.WidgetScreen + "|" + Cfg.WUnits + "|" + Cfg.WGraph + "|" + Theme.Palette + "|" + Theme.Dark + "|" + (Cfg.Buddy ? Draw.BuddyMood(s) : "") + "|" + (rw != null ? rw.Chip : "") + "|" + Moments.FaceFor(s);   /* a moment's face shows and goes */
                 bool fresh = M.Version != drawnVersion;
                 // The folded chip redraws only when its words or colour change; the open card once a second while you look at it,
@@ -929,19 +929,19 @@ namespace AdeeboMeter
 
         void Render(Snap s, bool compact)
         {
-            float keep = Draw.S; Draw.Use(Draw.Base);   // the corner widget is drawn at the screen's own scale - the window's zoom isn't for it
+            float keep = Draw.S; Draw.Use(Draw.Base);   /* the corner widget is drawn at the screen's own scale - the window's zoom isn't for it */
             try { RenderAt(s, compact); } finally { Draw.Use(keep); }
         }
         string traceKey = "";
         void RenderAt(Snap s, bool compact)
         {
-            var ws0 = WidgetScreen(); if (ws0 == null) return;   // L-49
+            var ws0 = WidgetScreen(); if (ws0 == null) return;   /* L-49 */
             var wa = ws0.WorkingArea;
             using (var bmp = compact ? Draw.Chip(s, dwell) : Draw.Card(s, hits))
             {
                 if (compact) hits.Clear();
                 if (moveOn) Outline(bmp);
-                var at = WidgetPos.At(wa, bmp.Width, bmp.Height, Draw.S);   // AM-CG-201: inside the work area
+                var at = WidgetPos.At(wa, bmp.Width, bmp.Height, Draw.S);   /* AM-CG-201: inside the work area */
                 byte a0 = ghost ? (byte)0 : hovered ? (byte)255 : FADE; widget.Present(bmp, (byte)(a0 * FadeK), at.X, at.Y);
                 if (Program.WidgetTrace) { string tk = widget.Placed + "|" + compact + "|" + hovered + "|" + moveOn + "|" + covered + "|" + Corner.Effective; if (tk != traceKey) { traceKey = tk; var p = widget.Placed; Trace("rect " + p.X + " " + p.Y + " " + p.Width + " " + p.Height + " folded=" + compact + " open=" + hovered + " unlocked=" + moveOn + " covered=" + covered + " style=" + Corner.Effective + " alpha=" + a0 + " clickthrough=" + !widget.TakesClicks); } }
             }
@@ -961,7 +961,7 @@ namespace AdeeboMeter
                 }
             else if (detailWin.Placed.Width > 1) detailWin.Vanish();
             string tip = "AdeeboMeter - " + s.Chip.ToLowerInvariant();
-            if (tip.Length > 63) tip = tip.Substring(0, 63);   // Windows keeps 63 characters: compare what it holds, or it is rewritten every second
+            if (tip.Length > 63) tip = tip.Substring(0, 63);   /* Windows keeps 63 characters: compare what it holds, or it is rewritten every second */
             if (tray.Text != tip) tray.Text = tip;
         }
 
@@ -975,8 +975,8 @@ namespace AdeeboMeter
             {
                 if (hw == me1 || hw == me2 || !Native.IsWindowVisible(hw) || Native.IsIconic(hw)) return true;
                 int ex = Native.GetWindowLong(hw, -20);
-                if ((ex & 0x80) != 0) return true;                          // tool windows: tooltips, menus, toasts
-                if ((ex & 0x20) != 0 && (ex & 0x80000) != 0) return true;   // click-through overlays like us
+                if ((ex & 0x80) != 0) return true;                          /* tool windows: tooltips, menus, toasts */
+                if ((ex & 0x20) != 0 && (ex & 0x80000) != 0) return true;   /* click-through overlays like us */
                 int cloaked; if (Native.DwmGetWindowAttribute(hw, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
                 int cn = Native.GetClassName(hw, clsBuf, clsBuf.Length); string cls = cn > 0 ? new string(clsBuf, 0, cn) : "";
                 if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "NotifyIconOverflowWindow" || cls == "TopLevelWindowForOverflowXamlIsland" || cls == "XamlExplorerHostIslandWindow") return true;
@@ -1016,7 +1016,7 @@ namespace AdeeboMeter
     {
         static readonly string[] Corners = { "br", "bl", "tr", "tl" };
         public static string Clean(string v) { return Clean(v, false); }
-        public static string Clean(string v, bool keepDefault)   // keepDefault: the gaming corner can be bottom right on purpose ("" there = same as usual)
+        public static string Clean(string v, bool keepDefault)   /* keepDefault: the gaming corner can be bottom right on purpose ("" there = same as usual) */
         {
             var p = (v ?? "").Split('|'); int dx, dy;
             if (p.Length != 3 || Array.IndexOf(Corners, p[0]) < 0 || !int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out dx) || !int.TryParse(p[2], NumberStyles.None, CultureInfo.InvariantCulture, out dy)) return "";

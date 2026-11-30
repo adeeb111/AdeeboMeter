@@ -18,7 +18,7 @@ namespace AdeeboMeter
             new[] { "detective", "Packet detective", "One packet in the conversation is wrong. Spot it.", "10 puzzles" },
             new[] { "ports", "Port quick-fire", "Ten questions, sixty seconds: which port does it use?", "8 right to win" },
             new[] { "addr", "Address quick-fire", "Private, public, loopback, CGNAT? Ten addresses, sixty seconds.", "8 right to win" },
-            new[] { "heist", "Break the Adeebo Award", "Mallory the hacker tries ten ways to fake an award card. Will each one work?", "9 right to win" },   // hunt-5: the rule is HeistWin (9)
+            new[] { "heist", "Break the Adeebo Award", "Mallory the hacker tries ten ways to fake an award card. Will each one work?", "9 right to win" },   /* hunt-5: the rule is HeistWin (9) */
             new[] { "outage", "Survive the outage", "Eight broken networks, fifteen seconds each. Read the dots, call the cause. Faster scores more.", "6 right to win" },
             new[] { "years", "Ten years of money", "Ten made-up years: crashes, a recession, inflation, surprise bills. Where does your money go each year?", "finish all ten" },
             new[] { "dungeon", "The packet dungeon", "Eight rooms, from the cable to the vault. Three hearts. Each room you clear leaves a scroll.", "reach the treasure" } };
@@ -78,7 +78,7 @@ namespace AdeeboMeter
             new[] { "She types <script>alert(1)</script> as her name, hoping the website runs it.", "0", "Names are cleaned to letters, digits and a few marks before anything else, and the page shows every field as plain text - never as code." },
             new[] { "She edits the points file on her own PC to 500, then makes a card the normal way.", "1", "This one works - honestly. AdeeboMeter is offline and your points live on your PC, so the code proves the card came out of AdeeboMeter unchanged, not that every point was earned. That's why the Hall of Fame is for fun, not prizes." },
             new[] { "She takes the official AdeeboMeter apart with a decompiler, looking for the key.", "1", "With enough patience, yes: an app that makes codes offline has to carry its key somewhere inside. The code stops the easy cheats - an edited picture, a copied card - not a determined expert with time to spare." } };
-        public const int HeistWin = 9;   // finding 14: "It fails" ten times gets 8 - spotting the two that work is the test
+        public const int HeistWin = 9;   /* finding 14: "It fails" ten times gets 8 - spotting the two that work is the test */
         static string[] Shuffle(Random r, IEnumerable<string> s) { return s.OrderBy(x => r.Next()).ToArray(); }
 
         // ================================================================== escape room
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             var nets = new[] { 0, 1, 10, 50, 68, 178 };
             var room = new Room { F = f, Rnd = r, Net = nets[r.Next(nets.Length)], Pc = 20 + r.Next(170), Gw = r.Next(3) == 0 ? 254 : 1, Base = 9 + r.Next(25) };
             room.Rogue = room.Gw == 1 ? 66 + r.Next(30) : 100 + r.Next(30);
-            while (room.Rogue == room.Pc) room.Rogue++;   // never the PC's own address
+            while (room.Rogue == room.Pc) room.Rogue++;   /* never the PC's own address */
             room.PcMac = Mac(r, "3c:52:82"); room.GwMac = Mac(r, "f4:f2:6d"); room.RogueMac = Mac(r, "b8:27:eb");
             var others = Faults.Where(z => z.Id != f.Id).OrderBy(z => r.Next()).Take(4).Select(z => z.Name).ToList(); others.Add(f.Name);
             room.FaultChoices = Shuffle(r, others); room.FixChoices = Shuffle(r, f.WrongFixes.Concat(new[] { f.Fix }));
@@ -135,7 +135,7 @@ namespace AdeeboMeter
                 bool lan = target.StartsWith("192.168.", StringComparison.Ordinal);
                 if (id == "apipa") return "PING: transmit failed. General failure.";
                 if (id == "gateway" && !lan) return "Request timed out.\nRequest timed out.\nRequest timed out.\nRequest timed out.\nPackets: Sent = 4, Received = 0, Lost = 4 (100% loss)";
-                if (id == "wifi") return pings(lan ? 40 + r.Next(60) : m.Base + 70 + r.Next(80), 0.3, lan);   // finding 31: TTL from the hops, not the time
+                if (id == "wifi") return pings(lan ? 40 + r.Next(60) : m.Base + 70 + r.Next(80), 0.3, lan);   /* finding 31: TTL from the hops, not the time */
                 if (id == "dupip") return pings(lan ? 2 : m.Base, 0.45, lan);
                 return pings(lan ? 1 + r.Next(3) : m.Base, 0, lan);
             };
@@ -283,7 +283,7 @@ namespace AdeeboMeter
             new[] { "IMAP over TLS", "993" }, new[] { "NTP (the clock)", "123" }, new[] { "a DHCP server", "67" }, new[] { "SNMP queries", "161" }, new[] { "SNMP traps", "162" }, new[] { "LDAP", "389" },
             new[] { "Windows file sharing (SMB)", "445" }, new[] { "RADIUS sign-in", "1812" }, new[] { "syslog", "514" }, new[] { "TACACS+", "49" }, new[] { "BGP", "179" }, new[] { "Telnet", "23" },
             new[] { "an iperf3 server", "5201" }, new[] { "STUN (calls finding their public address)", "3478" }, new[] { "FTP (control)", "21" }, new[] { "mail between servers (SMTP)", "25" }, new[] { "Kerberos", "88" }, new[] { "MySQL", "3306" } };
-        public sealed class Quick { public string Kind; public List<string[]> Q = new List<string[]>(); public int At, Right; public long StartMs; public string Last = ""; }   // Q: question, right, a, b, c, d
+        public sealed class Quick { public string Kind; public List<string[]> Q = new List<string[]>(); public int At, Right; public long StartMs; public string Last = ""; }   /* Q: question, right, a, b, c, d */
         public static Quick NewQuick(string kind, int seed)
         {
             var r = new Random(seed); var q = new Quick { Kind = kind, StartMs = Mono.ElapsedMilliseconds };
@@ -321,7 +321,7 @@ namespace AdeeboMeter
         // the quick-fire rule: 8 of 10 within 60 s
         // AM-CG-251: a monotonic clock (changing the PC's clock can't add time), and an answer after the minute doesn't count
         public static readonly System.Diagnostics.Stopwatch Mono = System.Diagnostics.Stopwatch.StartNew();
-        public static bool Won(Quick q) { return q.Right >= 8; }   // eight right within the minute wins - Answer refuses anything after it
+        public static bool Won(Quick q) { return q.Right >= 8; }   /* eight right within the minute wins - Answer refuses anything after it */
         public static int SecondsLeft(Quick q) { long el = Math.Max(0, Mono.ElapsedMilliseconds - q.StartMs); return (int)Math.Max(0, Math.Min(60, 60 - el / 1000)); }
         public static bool Answer(Quick q, bool right) { if (SecondsLeft(q) == 0 || q.At >= q.Q.Count) return false; if (right) q.Right++; q.At++; return true; }
     }

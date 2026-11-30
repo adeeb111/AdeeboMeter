@@ -27,7 +27,7 @@ namespace AdeeboMeter
 
         public static List<string[]> Run(Monitor m, Toolkit.Run run)
         {
-            var rows = new List<string[]>(); var issues = new List<Tuple<int, string, string>>();   // level, what, the tool that helps
+            var rows = new List<string[]>(); var issues = new List<Tuple<int, string, string>>();   /* level, what, the tool that helps */
             Func<bool> stop = () => run != null && run.Stop;
             Action<string> sec = t => rows.Add(R(-1, t, "", "", "", ""));
             Action<int, string, string, string, string, string> add = (lv, name, val, adv, ev, act) =>

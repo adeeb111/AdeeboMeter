@@ -15,11 +15,11 @@ namespace AdeeboMeter
     {
         const double PerChar = 28, MaxMs = 2000;
         static readonly Dictionary<string, KeyValuePair<string, DateTime>> seen = new Dictionary<string, KeyValuePair<string, DateTime>>(StringComparer.Ordinal);
-        static readonly Dictionary<Control, Rectangle> wake = new Dictionary<Control, Rectangle>();   // the control, and the part of it the typing is in (Empty: the whole control)
+        static readonly Dictionary<Control, Rectangle> wake = new Dictionary<Control, Rectangle>();   /* the control, and the part of it the typing is in (Empty: the whole control) */
         static readonly Dictionary<string, DateTime> changed = new Dictionary<string, DateTime>(StringComparer.Ordinal);
-        const double Calm = 15;   // seconds a slot must stay unchanged before its next new line types again
+        const double Calm = 15;   /* seconds a slot must stay unchanged before its next new line types again */
         static Timer t;
-        public static bool Hold;   // screen peek: draw every line whole, so a still picture never shows half a sentence
+        public static bool Hold;   /* screen peek: draw every line whole, so a still picture never shows half a sentence */
         public static bool On { get { return Motion.On; } }
         // what to draw now for this slot's text (UI thread only)
         public static string Show(string slot, string text, Control c) { return Show(slot, text, c, RectangleF.Empty); }

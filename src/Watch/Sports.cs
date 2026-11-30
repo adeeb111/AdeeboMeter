@@ -20,13 +20,13 @@ namespace AdeeboMeter
     // settings file, so an exported settings file never carries them.
     static class Sports
     {
-        internal sealed class Game { public string Sport = "", League = "", Home = "", Away = "", HomeScore = "", AwayScore = "", State = "", Detail = "", HomeAlso = "", AwayAlso = ""; public DateTime StartUtc; }   // *Also: the full names, for matching what people type
+        internal sealed class Game { public string Sport = "", League = "", Home = "", Away = "", HomeScore = "", AwayScore = "", State = "", Detail = "", HomeAlso = "", AwayAlso = ""; public DateTime StartUtc; }   /* *Also: the full names, for matching what people type */
         internal sealed class Story { public string Sport = "", Title = "", Summary = "", Link = ""; public DateTime When; }
         internal static readonly object k = new object();
         internal static List<Game> Games = new List<Game>(); internal static List<Story> Stories = new List<Story>();
-        internal static readonly Dictionary<string, string> Note = new Dictionary<string, string>();   // sport -> why nothing shows ("no key", "limit reached", an error)
-        internal static DateTime FetchedAt = DateTime.MinValue; static int busy; static int keyGen;   // bug-hunt L-67: taken with one atomic step
-        internal static readonly Dictionary<string, DateTime> FeedAt = new Dictionary<string, DateTime>();   // AM-CG-278: when each feed last came in
+        internal static readonly Dictionary<string, string> Note = new Dictionary<string, string>();   /* sport -> why nothing shows ("no key", "limit reached", an error) */
+        internal static DateTime FetchedAt = DateTime.MinValue; static int busy; static int keyGen;   /* bug-hunt L-67: taken with one atomic step */
+        internal static readonly Dictionary<string, DateTime> FeedAt = new Dictionary<string, DateTime>();   /* AM-CG-278: when each feed last came in */
         internal static long Ver;
         public static readonly string[] Kinds = { "football", "cricket", "hockey" };
         public static string Name(string sport) { return sport == "football" ? "Football" : sport == "cricket" ? "Cricket" : sport == "hockey" ? "Hockey" : "Sport"; }
@@ -102,7 +102,7 @@ namespace AdeeboMeter
             }
         }
         // one followed team in one game (My Teams' rows)
-        static readonly Dictionary<string, Regex> teamRx = new Dictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);   // R2-053: one per team, kept
+        static readonly Dictionary<string, Regex> teamRx = new Dictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);   /* R2-053: one per team, kept */
         internal static bool TeamIn(string team, Game g)
         {
             Regex rx; lock (teamRx) if (!teamRx.TryGetValue(team ?? "", out rx)) { if (teamRx.Count > 64) teamRx.Clear(); teamRx[team ?? ""] = rx = new Regex(@"(?<![\p{L}\p{N}])" + Regex.Escape(team ?? "") + @"(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant); }
@@ -113,11 +113,11 @@ namespace AdeeboMeter
 
         // ---------- cricket's free key: 100 calls a day - stop at 90 so a busy day never runs it dry
         static string HitsFile { get { return Path.Combine(Program.DataDir, "sporthits.txt"); } }
-        static int HitsToday() { try { var l = File.Exists(HitsFile) ? File.ReadAllText(HitsFile).Trim().Split(' ') : Array.Empty<string>(); int n; return l.Length == 2 && l[0] == DateTime.UtcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture) && int.TryParse(l[1], out n) ? n : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 90; } }   // P4 #5: an unreadable file never ends the app (and counts as used up)
+        static int HitsToday() { try { var l = File.Exists(HitsFile) ? File.ReadAllText(HitsFile).Trim().Split(' ') : Array.Empty<string>(); int n; return l.Length == 2 && l[0] == DateTime.UtcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture) && int.TryParse(l[1], out n) ? n : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 90; } }   /* P4 #5: an unreadable file never ends the app (and counts as used up) */
         static void Hit() { try { File.WriteAllText(HitsFile, DateTime.UtcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + " " + (HitsToday() + 1).ToString(CultureInfo.InvariantCulture)); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 
         // ---------- fetching: one background pass for every sport and the headlines, at most every 5 minutes
-        public static void LeaguesChanged() { lock (k) FetchedAt = DateTime.MinValue; }   // 1.1.7 (D7): a league turned on or off is fetched now
+        public static void LeaguesChanged() { lock (k) FetchedAt = DateTime.MinValue; }   /* 1.1.7 (D7): a league turned on or off is fetched now */
         public static bool Due { get { lock (k) return (DateTime.UtcNow - FetchedAt).TotalMinutes >= EveryMin; } }
         // 24 Nov (Adeeb): your keys, your pace - every 5 minutes (free keys), 2 or 1 (a paid key); the widget follows it during a game
         public static int EveryMin { get { return Cfg.SportsEvery == "1" ? 1 : Cfg.SportsEvery == "2" ? 2 : 5; } }
@@ -176,7 +176,7 @@ namespace AdeeboMeter
                 {
                     lock (k)
                     {
-                        if (gen != keyGen) return;   // the key changed while this ran - this answer is for the old one
+                        if (gen != keyGen) return;   /* the key changed while this ran - this answer is for the old one */
                         if (note == null) { Note.Remove(feed); FeedAt[feed] = DateTime.UtcNow; } else Note[feed] = note;
                         if (gs != null) Games = Games.Where(z => z.Sport != feed).Concat(gs).ToList();
                         if (ss != null) { string sp = feed.Substring(5); Stories = Stories.Where(z => z.Sport != sp).Concat(ss).ToList(); }
@@ -189,7 +189,7 @@ namespace AdeeboMeter
                     sport("hockey", Hockey);
                     // no key of your own: ESPN's free scoreboards (no key, read once a day - the page says so); your own key turns ESPN off
                     if (Key("football") == "") sport("football", EspnFootball); else { FromEspn = false; sport("football", () => Football(Key("football"))); }   /* bug-hunt R2-010: a failure keeps what was on screen, with the real reason; hunt-5 H-1: the else was inside the comment - a key turned football off */
-                    if (background && !live) { }   // the kick-off pass: no cricket key calls
+                    if (background && !live) { }   /* the kick-off pass: no cricket key calls */
                     else if (Key("cricket") == "") publish("cricket", new List<Game>(), null, NoKey("cricket"));
                     else if (HitsToday() >= 90 && !PaidPace) publish("cricket", null, null, "Today's 90 calls are used (your free key allows 100) - scores come back after midnight UTC.");
                     else sport("cricket", () => Cricket(Key("cricket")));
@@ -201,7 +201,7 @@ namespace AdeeboMeter
                     }
                     lock (k) if (gen == keyGen) FetchedAt = DateTime.UtcNow;
                 }
-                finally { Interlocked.Exchange(ref busy, 0); MarketData.Done(done); }   // bug-hunt M-3
+                finally { Interlocked.Exchange(ref busy, 0); MarketData.Done(done); }   /* bug-hunt M-3 */
             }) { IsBackground = true, Name = "sports" }.Start();
         }
         static string Why(Exception e) { return e is WebException ? "couldn't reach it (" + ((WebException)e).Status + ")" : "its answer couldn't be read"; }
@@ -217,12 +217,12 @@ namespace AdeeboMeter
         internal static List<Game> HockeyFrom(string json)
         {
             var r = new List<Game>(); var root = D(Json.Parse(json)); var list = A(V(root, "games"));
-            if (list == null) throw new InvalidDataException("no games list in the NHL's answer");   // AM-CG-276: a changed feed isn't "no games today"
+            if (list == null) throw new InvalidDataException("no games list in the NHL's answer");   /* AM-CG-276: a changed feed isn't "no games today" */
             foreach (var o in list)
             {
                 var g = D(o); if (g == null) continue; var h = D(V(g, "homeTeam")); var a = D(V(g, "awayTeam")); string st = Sv(g, "gameState");
                 var x = new Game { Sport = "hockey", League = "NHL", Home = Sv(h, "abbrev"), Away = Sv(a, "abbrev"), HomeAlso = Sv(D(V(h, "placeName")), "default") + " " + Sv(D(V(h, "name")), "default") + " " + Sv(D(V(h, "commonName")), "default"), AwayAlso = Sv(D(V(a, "placeName")), "default") + " " + Sv(D(V(a, "name")), "default") + " " + Sv(D(V(a, "commonName")), "default"), HomeScore = Sv(h, "score"), AwayScore = Sv(a, "score"), StartUtc = Utc(Sv(g, "startTimeUTC")) };
-                x.State = st == "LIVE" || st == "CRIT" ? "live" : st == "FINAL" || st == "OFF" ? "done" : st == "FUT" || st == "PRE" || st == "" ? "soon" : "off";   // AM-CG-282: anything else (postponed...) says what it is
+                x.State = st == "LIVE" || st == "CRIT" ? "live" : st == "FINAL" || st == "OFF" ? "done" : st == "FUT" || st == "PRE" || st == "" ? "soon" : "off";   /* AM-CG-282: anything else (postponed...) says what it is */
                 var pd = D(V(g, "periodDescriptor")); var clock = D(V(g, "clock")); string per = Sv(pd, "number");
                 x.Detail = x.State == "live" ? (per != "" ? "P" + per : "") + (Sv(clock, "timeRemaining") != "" ? " · " + Sv(clock, "timeRemaining") : "") + (Sv(clock, "inIntermission") == "True" ? " · break" : "") : x.State == "done" ? "Final" + (Sv(pd, "periodType") == "OT" ? " (OT)" : Sv(pd, "periodType") == "SO" ? " (SO)" : "") : "";
                 if (x.State == "off") x.Detail = st.ToLowerInvariant();
@@ -245,15 +245,15 @@ namespace AdeeboMeter
                     // once a calendar day (R2-011): a file from yesterday is refetched in the morning, not 24 hours later
                     bool fresh = File.Exists(f) && File.GetLastWriteTime(f).Date == DateTime.Now.Date;
                     List<Game> got = null;
-                    if (fresh) { try { got = EspnFrom(File.ReadAllText(f), lg[1]); } catch (InvalidDataException) { got = null; } catch (FormatException) { got = null; } catch (ArgumentException) { got = null; } }   // R2-044: a bad cached file is fetched again, not kept for a day
+                    if (fresh) { try { got = EspnFrom(File.ReadAllText(f), lg[1]); } catch (InvalidDataException) { got = null; } catch (FormatException) { got = null; } catch (ArgumentException) { got = null; } }   /* R2-044: a bad cached file is fetched again, not kept for a day */
                     // hunters12 data H1: the day's copy is good for fixtures, not for a score - while a game in it is live (or its kick-off
                     // has passed), it's read again at the scores' pace, so a 15:00 match never shows its 09:00 score under "Live"
                     if (got != null && (DateTime.Now - File.GetLastWriteTime(f)).TotalMinutes >= EveryMin && got.Any(z => z.State == "live" || (z.State == "soon" && z.StartUtc != DateTime.MinValue && z.StartUtc <= DateTime.UtcNow))) got = null;
                     if (got == null)
                     {
                         json = Get("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lg[0] + "/scoreboard", null, null);
-                        got = EspnFrom(json, lg[1]);   // parsed before it's kept: an error page never poisons the cache
-                        string tmp = f + ".tmp"; File.WriteAllText(tmp, json); if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);   // whole or not at all
+                        got = EspnFrom(json, lg[1]);   /* parsed before it's kept: an error page never poisons the cache */
+                        string tmp = f + ".tmp"; File.WriteAllText(tmp, json); if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);   /* whole or not at all */
                     }
                     r.AddRange(got); ok++;
                 }
@@ -265,7 +265,7 @@ namespace AdeeboMeter
                 }
             }
             if (ok == 0) throw new InvalidDataException("ESPN's scoreboards couldn't be read");
-            EspnMissing = missing.Count > 0 ? "Not read this time: " + string.Join(", ", missing) + "." + (keptAny ? " What was already on screen for " + (missing.Count == 1 ? "it" : "them") + " is kept, from earlier." : "") : "";   // R2-045: say which leagues are missing
+            EspnMissing = missing.Count > 0 ? "Not read this time: " + string.Join(", ", missing) + "." + (keptAny ? " What was already on screen for " + (missing.Count == 1 ? "it" : "them") + " is kept, from earlier." : "") : "";   /* R2-045: say which leagues are missing */
             FromEspn = true; return r;
         }
         // a league's games from the last good read, kept when it can't be read now: today's (your time), and any still live
@@ -305,7 +305,7 @@ namespace AdeeboMeter
                 x.State = st == "IN_PLAY" || st == "PAUSED" || st == "LIVE" ? "live" : st == "FINISHED" || st == "AWARDED" ? "done" : st == "POSTPONED" || st == "CANCELLED" || st == "SUSPENDED" ? "off" : "soon";
                 string min = Sv(m, "minute");   /* hunters12 data L5: the minute, when the key's plan sends it */
                 x.Detail = st == "PAUSED" ? "half time" : st == "AWARDED" ? "awarded" : x.State == "done" ? "FT" : x.State == "off" ? st.ToLowerInvariant() : x.State == "live" && min != "" ? min + "'" : "";
-                if (x.Home != "" && x.Away != "") r.Add(x);   // bug-hunt L-83: a match needs both sides
+                if (x.Home != "" && x.Away != "") r.Add(x);   /* bug-hunt L-83: a match needs both sides */
             }
             return r;
         }
@@ -370,9 +370,9 @@ namespace AdeeboMeter
             {
                 int open = s.IndexOf("<" + t, i, StringComparison.OrdinalIgnoreCase); if (open < 0) yield break;
                 int after = open + 1 + t.Length; if (after >= s.Length) yield break;
-                char nc = s[after]; if (nc != '>' && nc != '/' && !char.IsWhiteSpace(nc)) { i = after; continue; }   // <items> isn't <item>
+                char nc = s[after]; if (nc != '>' && nc != '/' && !char.IsWhiteSpace(nc)) { i = after; continue; }   /* <items> isn't <item> */
                 int gt = s.IndexOf('>', after); if (gt < 0) yield break;
-                if (s[gt - 1] == '/') { i = gt + 1; continue; }   // <link/>
+                if (s[gt - 1] == '/') { i = gt + 1; continue; }   /* <link/> */
                 int j = gt + 1; bool found = false;
                 while (j < s.Length)
                 {

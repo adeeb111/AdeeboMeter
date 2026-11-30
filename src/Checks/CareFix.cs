@@ -15,7 +15,7 @@ namespace AdeeboMeter
     static class CareFix
     {
         // ---------- temp files: only the user's own temp folder, only files untouched for a week, never through a link
-        public sealed class TempScan { public int Files; public long Bytes; public bool Partial; }   // Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5)
+        public sealed class TempScan { public int Files; public long Bytes; public bool Partial; }   /* Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5) */
         static readonly TimeSpan TempAge = TimeSpan.FromDays(7);
         // every old file under the temp folder - a folder that is a link or junction is never entered (it could point anywhere)
         static IEnumerable<FileInfo> OldTemp(DateTime cut, DateTime deadline) { return OldTemp(cut, deadline, null); }
@@ -31,13 +31,13 @@ namespace AdeeboMeter
                 foreach (var it in items)
                 {
                     seen++;
-                    if ((it.Attributes & FileAttributes.ReparsePoint) != 0) continue;   // a link: not followed, not deleted
+                    if ((it.Attributes & FileAttributes.ReparsePoint) != 0) continue;   /* a link: not followed, not deleted */
                     if (!it.FullName.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
                     var sub = it as DirectoryInfo; if (sub != null) { stack.Add(sub); continue; }
                     var f = it as FileInfo; if (f != null && f.LastWriteTime < cut && f.LastAccessTime < cut) yield return f;
                 }
             }
-            if (scan != null && stack.Count > 0) scan.Partial = true;   // stopped with folders still to look in
+            if (scan != null && stack.Count > 0) scan.Partial = true;   /* stopped with folders still to look in */
         }
         public static TempScan ScanTemp()
         {
@@ -64,7 +64,7 @@ namespace AdeeboMeter
                     try { foreach (var s in Directory.GetDirectories(d)) { if ((File.GetAttributes(s) & FileAttributes.ReparsePoint) != 0) continue; dirs.Add(s); stack.Add(s); } }
                     catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
-                foreach (var d in dirs.OrderByDescending(z => z.Length))   // deepest first
+                foreach (var d in dirs.OrderByDescending(z => z.Length))   /* deepest first */
                     try { if (Directory.GetLastWriteTime(d) < cut && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d, false); }
                     catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
@@ -73,7 +73,7 @@ namespace AdeeboMeter
             return string.Format(L.T("Freed {0} · {1} files deleted"), Size(freed), done.ToString("N0", CultureInfo.CurrentCulture)) + (kept > 0 ? " · " + string.Format(L.T("{0} in use were left"), kept.ToString("N0", CultureInfo.CurrentCulture)) : "")
                  + (ro > 0 ? " · " + string.Format(L.T("{0} read-only were left"), ro.ToString("N0", CultureInfo.CurrentCulture)) : "");
         }
-        public static string Size(long b) { return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : b >= 1L << 20 ? (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB" : (b / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB"; }   // under 1 MB in KB, never "0 MB" (QA 29 Nov CORE-ML1)
+        public static string Size(long b) { return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : b >= 1L << 20 ? (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB" : (b / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB"; }   /* under 1 MB in KB, never "0 MB" (QA 29 Nov CORE-ML1) */
 
         // ---------- the DNS cache: Windows forgets the names it remembered and asks again (works without admin)
         [DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")] static extern bool DnsFlush();
@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 using (p)
                     try { if (p.SessionId != me) continue; p.Kill(); p.WaitForExit(4000); ended++; }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
-            Thread.Sleep(1500);   // Windows usually starts it again by itself
+            Thread.Sleep(1500);   /* Windows usually starts it again by itself */
             bool back = false;
             foreach (var p in Process.GetProcessesByName("explorer")) using (p) try { if (p.SessionId == me) back = true; } catch (InvalidOperationException) { }
             if (!back)

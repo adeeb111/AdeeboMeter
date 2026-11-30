@@ -111,7 +111,7 @@ namespace AdeeboMeter
             var d = replayData; if (d.M.Count == 0) return;
             double sec = Math.Max(0, Math.Min(1, f)) * 86400; int best = 0; double bd = double.MaxValue;
             for (int i = 0; i < d.M.Count; i++) { double dd = Math.Abs(d.M[i][0] - sec); if (dd < bd) { bd = dd; best = i; } }
-            double gap = bd > 180 ? sec : -1;   // AM-CG-264: more than 3 minutes from any reading: say so, don't pass the nearest off as that time
+            double gap = bd > 180 ? sec : -1;   /* AM-CG-264: more than 3 minutes from any reading: say so, don't pass the nearest off as that time */
             if (best != replayIdx || gap != replayGap) { replayIdx = best; replayGap = gap; replayCanvas.Invalidate(); }
         }
         void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; replayGap = -1; replayIdx = Math.Max(0, Math.Min(d.M.Count - 1, replayIdx + by)); replayCanvas.Invalidate(); }
@@ -125,7 +125,7 @@ namespace AdeeboMeter
             return -1;
         }
 
-        static double Median(History.Day d, int col) { var v = d.M.Select(r => r[col]).Where(x => !double.IsNaN(x) && x >= 0).OrderBy(x => x).ToList(); return v.Count == 0 ? double.NaN : v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2; }   // AM-CG-263: an even count averages the two middle values
+        static double Median(History.Day d, int col) { var v = d.M.Select(r => r[col]).Where(x => !double.IsNaN(x) && x >= 0).OrderBy(x => x).ToList(); return v.Count == 0 ? double.NaN : v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2; }   /* AM-CG-263: an even count averages the two middle values */
 
         void PaintReplay(Graphics g)
         {
@@ -224,8 +224,8 @@ namespace AdeeboMeter
                 Theme.Fill(g, replayTrack, 3 * S, Theme.Track);
                 Theme.Fill(g, new RectangleF(px, y + 8 * S, cxr - px, 6 * S), 3 * S, Theme.Blue);
                 using (var kb = new SolidBrush(Theme.Card)) using (var kp = new Pen(Theme.Blue, 2.5f * S)) { g.FillEllipse(kb, cxr - 9 * S, y + 2 * S, 18 * S, 18 * S); g.DrawEllipse(kp, cxr - 9 * S, y + 2 * S, 18 * S, 18 * S); }
-                knobAt = new PointF(cxr, y + 11 * S);   // review L-9: a new device or a Wi-Fi hop bursts from the minute on the slider
-                Hint(replayCanvas, new RectangleF(px, y - 4 * S, Math.Max(60 * S, cxr - px - 14 * S), 30 * S), "replay.SLIDER");   // review L-12: its ? sits left of the knob, never on it
+                knobAt = new PointF(cxr, y + 11 * S);   /* review L-9: a new device or a Wi-Fi hop bursts from the minute on the slider */
+                Hint(replayCanvas, new RectangleF(px, y - 4 * S, Math.Max(60 * S, cxr - px - 14 * S), 30 * S), "replay.SLIDER");   /* review L-12: its ? sits left of the knob, never on it */
                 y += 32 * S;
                 // step buttons, and the minute shown at the right
                 cx = x;
@@ -238,7 +238,7 @@ namespace AdeeboMeter
                 foreach (var b in steps)
                 {
                     string t = b.Item1; int by = b.Item2; var ts = g.MeasureString(t, Draw.fSmall); var br = new RectangleF(cx, y, ts.Width + 20 * S, 30 * S);
-                    bool off = (by == -999 && prevP < 0) || (by == 999 && nextP < 0);   // no problem that way: shown off, not a button that does nothing
+                    bool off = (by == -999 && prevP < 0) || (by == 999 && nextP < 0);   /* no problem that way: shown off, not a button that does nothing */
                     Theme.Fill(g, br, 8 * S, off ? Theme.Soft : Theme.Card); if (!off) Theme.Stroke(g, br, 8 * S, Theme.Line, 1);
                     using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, cx + 10 * S, y + (30 * S - ts.Height) / 2);
                     if (off) { }
@@ -269,7 +269,7 @@ namespace AdeeboMeter
                 snapAt.Headline = Voice.P("Time travelling: ", "Replaying ") + at.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture); snapAt.Chip = "« " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
                 // the widget on the desktop travels with you while you drag (and for a few seconds after), then comes back to now
                 if (!replayExample && (replayDrag || (rewindIdx >= 0 && replayIdx != rewindIdx))) { AppCtx.Rewind = snapAt; AppCtx.RewindUntil = Clock.Mono.AddSeconds(5); }
-                rewindIdx = replayIdx;   // opening the page isn't time travel - only moving the cursor is
+                rewindIdx = replayIdx;   /* opening the page isn't time travel - only moving the cursor is */
                 // crossing a new device or a Wi-Fi hop: a burst of dots
                 if (replayIdx != sparkIdx)
                 {
@@ -280,7 +280,7 @@ namespace AdeeboMeter
                 // in plain words
                 // AM-CG-265: only what was measured is vouched for, and more than one cause can be named
                 bool known = !double.IsNaN(gw) && !double.IsNaN(net);
-                string hh = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);   // QA 29 Nov CORE-L2: every verdict below goes through L.T
+                string hh = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);   /* QA 29 Nov CORE-L2: every verdict below goes through L.T */
                 string also = pcLv >= 1 && (netLv == 1 || netLv == 2) ? " " + string.Format(L.T("The internet was slow too ({0})."), ms(net)) : "";
                 string busyWhy = pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : pf0 > 300 ? L.T("memory was full") : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
                 string netDet = ms(net) + (double.IsNaN(loss) ? "" : ", " + string.Format(L.T("{0}% lost"), loss.ToString("0.#", CultureInfo.CurrentCulture)));
@@ -296,7 +296,7 @@ namespace AdeeboMeter
                 {
                     float mY = y, ix = x + 20 * S, iw = w - 40 * S, th = 80 * S;
                     float plh = Draw.Measure(plain, Draw.fBig, (int)iw).Height;
-                    Func<double, string, string> dayOf = (m0, u) => double.IsNaN(m0) ? "" : L.T("usually") + " " + m0.ToString("0", CultureInfo.CurrentCulture) + u;   // review L-4: the day's middle value, said as such
+                    Func<double, string, string> dayOf = (m0, u) => double.IsNaN(m0) ? "" : L.T("usually") + " " + m0.ToString("0", CultureInfo.CurrentCulture) + u;   /* review L-4: the day's middle value, said as such */
                     var tiles = new[] {
                         new[] { "This PC", double.IsNaN(cpu) ? L.T("not measured") : cpu.ToString("0", CultureInfo.CurrentCulture) + "% " + Kit.Sent("CPU"), dayOf(replayMed[2], "%"), pcLv.ToString(CultureInfo.InvariantCulture), "path.PC" },
                         new[] { "Your router", L.T(ms(gw)), dayOf(replayMed[5], " ms"), lanLv.ToString(CultureInfo.InvariantCulture), "path.LAN" },
@@ -311,7 +311,7 @@ namespace AdeeboMeter
                     PaintReadings(g, replayCanvas, tiles, ix, mY + 18 * S + plh + 14 * S, iw, cols, th);
                     y = mr.Bottom + 14 * S;
                 }
-                if (replayIdx >= 0 && replayIdx < data.M.Count) y = PaintTmPins(g, x, y, w, at, data.M[replayIdx], netName);   // pin this minute, compare a pin with now (FullView.TimePins.cs)
+                if (replayIdx >= 0 && replayIdx < data.M.Count) y = PaintTmPins(g, x, y, w, at, data.M[replayIdx], netName);   /* pin this minute, compare a pin with now (FullView.TimePins.cs) */
 
                 // every number with where it came from - for engineers (Details on); the readings above cover everyone else
                 if (Cfg.Details)

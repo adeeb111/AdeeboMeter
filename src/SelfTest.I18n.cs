@@ -29,7 +29,7 @@ namespace AdeeboMeter
                     }
                     // ML-1: the view picker's names and lines are table lines (reached through Views.BuiltIn, so langcheck can't see them)
                     foreach (var v in Views.BuiltIn) for (int i = 1; i <= 2; i++) { string t; if (!tb.TryGetValue(v[i], out t) || t.Trim() == "") bad.Add(lc + ": view text not translated: " + v[i]); }
-                    if (lc == "ar") { string sn; if (tb.TryGetValue("Sniff", out sn) && sn == "نتنة") bad.Add("ar: Sniff is 'stinking' again"); }   // ML-8
+                    if (lc == "ar") { string sn; if (tb.TryGetValue("Sniff", out sn) && sn == "نتنة") bad.Add("ar: Sniff is 'stinking' again"); }   /* ML-8 */
                 }
                 // ML-4 / ML-5 / ML-6: the verdicts and a progress line come out in the app's language
                 string was = L.Code;

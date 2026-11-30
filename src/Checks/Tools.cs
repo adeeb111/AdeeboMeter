@@ -36,7 +36,7 @@ namespace AdeeboMeter
                 int n = Marshal.ReadInt32(buf);
                 for (int i = 0; i < n && i < 5000; i++)
                 {
-                    IntPtr r = buf + 4 + i * 56;   // MIB_IPFORWARDROW: 14 DWORDs
+                    IntPtr r = buf + 4 + i * 56;   /* MIB_IPFORWARDROW: 14 DWORDs */
                     Func<int, uint> D = o => (uint)IPAddress.NetworkToHostOrder(Marshal.ReadInt32(r, o));
                     var row = new R { Dest = D(0), Mask = D(4), IfIndex = Marshal.ReadInt32(r, 16), Metric = Marshal.ReadInt32(r, 36) };
                     uint hop = D(12); row.OnLink = hop == 0 || Marshal.ReadInt32(r, 20) == 3; row.Gateway = row.OnLink ? "on this network" : Ip(hop);

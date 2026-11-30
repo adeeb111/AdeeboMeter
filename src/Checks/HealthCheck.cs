@@ -33,7 +33,7 @@ namespace AdeeboMeter
         static double UptimeDays() { try { return GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { return (uint)Environment.TickCount / 86400000.0; } }
         public static List<string[]> Run(Monitor m)
         {
-            var rows = new List<string[]>(); // level, name, value, advice
+            var rows = new List<string[]>(); /* level, name, value, advice */
             Action<int, string, string, string> add = delegate(int l, string n, string v, string a) { rows.Add(new[] { l.ToString(CultureInfo.CurrentCulture), n, v, a }); };
             try
             {

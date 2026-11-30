@@ -15,18 +15,18 @@ namespace AdeeboMeter
     // by whoever shows it (AppCtx). Never information for its own sake.
     static class Alerts
     {
-        public static Action<string, string> Show = delegate { }; public static Func<bool> CanShow;     // (title, text) - set by AppCtx
+        public static Action<string, string> Show = delegate { }; public static Func<bool> CanShow;     /* (title, text) - set by AppCtx */
         static readonly Dictionary<string, DateTime> last = new Dictionary<string, DateTime>();
         static bool inetDownSaid;
         public static bool Raise(string kind, string text, int cooldownMin)
         {
             if (!Cfg.Alerts) return false;
-            if (CanShow != null && !CanShow()) return false;   // round 6: a balloon that can't be shown now (quiet hours, muted, full screen) doesn't use up its cooldown
+            if (CanShow != null && !CanShow()) return false;   /* round 6: a balloon that can't be shown now (quiet hours, muted, full screen) doesn't use up its cooldown */
             lock (last)
             {
                 DateTime t; if (last.TryGetValue(kind, out t) && (DateTime.UtcNow - t).TotalMinutes < cooldownMin) return false;
                 last[kind] = DateTime.UtcNow;
-                if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   // bug-hunt L-55: a day-old cooldown is over anyway
+                if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   /* bug-hunt L-55: a day-old cooldown is over anyway */
             }
             try { Show("AdeeboMeter", text); } catch { }
             return true;
@@ -41,7 +41,7 @@ namespace AdeeboMeter
             }
             else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ Raise("arp", "Your router's hardware address changed on the same network - possible spoofing. Use the VPN until you know why.", 60);
             else if (e.Kind == "inet" && e.Lv == 2) inetDownSaid |= Raise("inet", Monitor.GwAnswering ? "The internet went quiet. Your router still answers - it's your provider or the line, not your PC." : "The internet went quiet, and your router isn't answering either - check the Wi-Fi or cable first, then the router.", 20);
-            else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; Raise("inetback", e.Text + ". Every outage is listed in History.", 1); } }   // round 6: "back" only follows a "went quiet" that was shown
+            else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; Raise("inetback", e.Text + ". Every outage is listed in History.", 1); } }   /* round 6: "back" only follows a "went quiet" that was shown */
         }
     }
 
@@ -54,7 +54,7 @@ namespace AdeeboMeter
         sealed class S { public DateTime T; public double Gw, Net, Down, Up; public int Sig, Rate; }
         static readonly List<S> rows = new List<S>(); static readonly List<Timeline.Ev> evs = new List<Timeline.Ev>();
         static bool inCall; static DateTime started;
-        public static readonly List<string[]> Summaries = new List<string[]>();   // { when, sentence, level } newest first, max 10
+        public static readonly List<string[]> Summaries = new List<string[]>();   /* { when, sentence, level } newest first, max 10 */
         static readonly object k = new object();
         public static void Second(Monitor m, bool call, double gw, double net, int sig, int rate, double down, double up)
         {
@@ -72,7 +72,7 @@ namespace AdeeboMeter
         static void Summarise()
         {
             if (rows.Count < 20) return;
-            var mins = Math.Max(1, (int)Math.Round((DateTime.Now - started).TotalMinutes));   // never a "0-minute call"
+            var mins = Math.Max(1, (int)Math.Round((DateTime.Now - started).TotalMinutes));   /* never a "0-minute call" */
             // loss only when the internet check really ran: with it off (Settings or policy) every sample is empty, which says nothing
             bool checking = Cfg.NetSec > 0 && !Policy.NoInternetCheck && rows.Any(r => !double.IsNaN(r.Net));
             var lost = rows.Count(r => double.IsNaN(r.Net)); double lossPct = checking ? 100.0 * lost / rows.Count : 0;
@@ -88,7 +88,7 @@ namespace AdeeboMeter
             else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - the trouble was past your router (provider or VPN)."; }
             else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
             else s = "Your " + mins + "-minute call at " + when + " had a clean network the whole way.";
-            lock (Summaries)   // readers lock the list itself (History page, Investigate) - so must the writer
+            lock (Summaries)   /* readers lock the list itself (History page, Investigate) - so must the writer */
             {
                 Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
                 if (Summaries.Count > 10) Summaries.RemoveAt(Summaries.Count - 1);
@@ -154,14 +154,14 @@ namespace AdeeboMeter
                 foreach (var g in list.Where(c => c.State == "ESTABLISHED" && IsPublic(c.RemoteIp)).GroupBy(c => c.Pid))
                 {
                     string path = Native.ExePath(g.Key); if (path == "") continue;
-                    if (g.Key == Program.MyPid) continue;   // 22 Nov: AdeeboMeter warned about itself (a test build has no publisher yet)
+                    if (g.Key == Program.MyPid) continue;   /* 22 Nov: AdeeboMeter warned about itself (a test build has no publisher yet) */
                     var c0 = g.First();
                     // versioned folders (Teams, Discord, updaters: "app-1.0.9", "MSTeams_24123.1.2_x64") are the same app after an update
                     string key = Unversioned(path); DateTime was; if (key != path && seen.TryGetValue(path, out was) && !seen.ContainsKey(key)) seen[key] = was;
-                    bool known = seen.ContainsKey(key) || seen.ContainsKey(path); string realPath = path; path = key;   // facts come from the real file: the key has a * in it
+                    bool known = seen.ContainsKey(key) || seen.ContainsKey(path); string realPath = path; path = key;   /* facts come from the real file: the key has a * in it */
                     if (!known)
                     {
-                        if (seen.Count > 2000) { foreach (var old in seen.OrderBy(x => x.Value).Take(200).Select(x => x.Key).ToList()) { seen.Remove(old); night.Remove(old); } }   // capped: the oldest go
+                        if (seen.Count > 2000) { foreach (var old in seen.OrderBy(x => x.Value).Take(200).Select(x => x.Key).ToList()) { seen.Remove(old); night.Remove(old); } }   /* capped: the oldest go */
                         seen[path] = DateTime.UtcNow; changed = true;
                         string[] facts = Explain.FileFacts(realPath); string where = Explain.Where(realPath);
                         bool odd = where == "downloads" || where == "temp" || path.IndexOf("\\Downloads\\", StringComparison.OrdinalIgnoreCase) >= 0 || path.IndexOf("\\Temp\\", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -199,7 +199,7 @@ namespace AdeeboMeter
         public static bool IsPublic(string ip)
         {
             IPAddress a; if (string.IsNullOrEmpty(ip) || !IPAddress.TryParse(ip, out a)) return false;
-            if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && a.IsIPv4MappedToIPv6) a = a.MapToIPv4();   // ::ffff:192.168.1.1 is 192.168.1.1
+            if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && a.IsIPv4MappedToIPv6) a = a.MapToIPv4();   /* ::ffff:192.168.1.1 is 192.168.1.1 */
             if (IPAddress.IsLoopback(a) || a.Equals(IPAddress.IPv6Any) || a.Equals(IPAddress.IPv6None)) return false;
             var b = a.GetAddressBytes();
             if (b.Length == 4) return !(b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] >= 64 && b[1] < 128) || b[0] >= 224 || b[0] == 0);
@@ -211,8 +211,8 @@ namespace AdeeboMeter
     static class Devices
     {
         static Dictionary<string, HashSet<string>> known; static readonly object k = new object();
-        public static readonly List<string[]> Joined = new List<string[]>();   // { when, network, ip, mac, note }
-        public static DateTime QuietUntil = DateTime.MinValue;   // after a ping sweep: learn what it found, without "new device" alerts
+        public static readonly List<string[]> Joined = new List<string[]>();   /* { when, network, ip, mac, note } */
+        public static DateTime QuietUntil = DateTime.MinValue;   /* after a ping sweep: learn what it found, without "new device" alerts */
         static Dictionary<string, DateTime> netSince;
         // Every new device is listed (What changed) and in Devices on this network - never announced.
         public static void Check(Monitor m)
@@ -229,14 +229,14 @@ namespace AdeeboMeter
                 if (netSince == null) { netSince = new Dictionary<string, DateTime>(); foreach (var r in Store.Read("device-nets.txt")) { DateTime t; if (r.Length > 1 && DateTime.TryParse(r[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t)) netSince[r[0]] = t; } }
                 HashSet<string> set; bool first = !known.TryGetValue(key, out set); if (first) known[key] = set = new HashSet<string>();
                 DateTime since; if (!netSince.TryGetValue(key, out since)) { since = DateTime.Now; netSince[key] = since; Store.Write("device-nets.txt", netSince.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture) }).ToList()); }
-                bool quiet = first || DateTime.UtcNow < QuietUntil || (DateTime.Now - since).TotalHours < 24;   // learning: the first day on a network, and after a ping sweep
+                bool quiet = first || DateTime.UtcNow < QuietUntil || (DateTime.Now - since).TotalHours < 24;   /* learning: the first day on a network, and after a ping sweep */
                 bool changed = false; int newHere = 0;
                 foreach (var e in table.Where(x => x.Dynamic && x.Ip != gw))
                 {
                     if (!set.Add(e.Mac)) continue;
                     changed = true;
-                    if (first) continue;   // the first visit to a network is its baseline, not a list of "new" devices
-                    if (++newHere > 10) continue;   // after a sweep: ten listed, the rest counted below
+                    if (first) continue;   /* the first visit to a network is its baseline, not a list of "new" devices */
+                    if (++newHere > 10) continue;   /* after a sweep: ten listed, the rest counted below */
                     // always listed in What changed and on the timeline; the learning period only holds back the pop-up
                     bool rnd = Arp.Randomised(e.Mac);
                     string note = rnd ? "uses a private (random) hardware address - phones and laptops change it, so it may not be new" : "hardware address " + e.Mac;
@@ -258,16 +258,16 @@ namespace AdeeboMeter
     // ================================================================== watch a pinned destination all day (opt-in)
     static class Pinned
     {
-        public static readonly Ring Ms = new Ring(2880);   // 24 h at one ping per 30 s (NaN = no answer)
+        public static readonly Ring Ms = new Ring(2880);   /* 24 h at one ping per 30 s (NaN = no answer) */
         public static volatile string Host = ""; static DateTime last = DateTime.MinValue; static volatile bool busy;
         public static void Tick()
         {
-            string pin; lock (Cfg.Pins) pin = Cfg.Pins.FirstOrDefault();   // bug-hunt L-52: under the lock the list's comment asks for
+            string pin; lock (Cfg.Pins) pin = Cfg.Pins.FirstOrDefault();   /* bug-hunt L-52: under the lock the list's comment asks for */
             if (!Cfg.PinWatch || pin == null) { Host = ""; return; }
             if ((Clock.Mono - last).TotalSeconds < 30 || busy) return;
             last = Clock.Mono; busy = true; string h; int port; bool tls; string err;
             if (!DestCheck.Parse(pin, out h, out port, out tls, out err)) { busy = false; return; }
-            if (h != Host) { Host = h; Ms.Clear(); }   // bug-hunt L-53: a new destination starts a new day's line
+            if (h != Host) { Host = h; Ms.Clear(); }   /* bug-hunt L-53: a new destination starts a new day's line */
             Task.Factory.StartNew(() => { try { Ms.Add(Monitor.PingMs(h)); } finally { busy = false; } });
         }
     }
@@ -287,7 +287,7 @@ namespace AdeeboMeter
             if (s == null) return "";
             string user = Environment.UserName, home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrEmpty(home)) s = s.Replace(home, "%USERPROFILE%");
-            if (!string.IsNullOrEmpty(user) && user.Length > 2) s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z0-9])" + System.Text.RegularExpressions.Regex.Escape(user) + @"(?![A-Za-z0-9])", "<user>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);   // bug-hunt L-54: the name as a word, not inside others
+            if (!string.IsNullOrEmpty(user) && user.Length > 2) s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z0-9])" + System.Text.RegularExpressions.Regex.Escape(user) + @"(?![A-Za-z0-9])", "<user>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);   /* bug-hunt L-54: the name as a word, not inside others */
             // any other folder (D:\Clients\..., a share, OneDrive): only the file's own name is kept
             // (folder names with spaces too: everything up to the last backslash on the line, stopping only at a quote or a colon)
             s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z])([A-Za-z]:\\|\\\\|%USERPROFILE%\\)[^""'<>|:*?\r\n]*\\", "<folder>\\");
@@ -304,14 +304,14 @@ namespace AdeeboMeter
             string host = u.Host.ToLowerInvariant();
             if (host == "github.com") return seg.Length >= 2 && seg[0] == "adeeb111" && string.Equals(seg[1], "AdeeboMeter", StringComparison.OrdinalIgnoreCase);
             if (host == "adeeb111.github.io") return seg.Length >= 1 && seg[0] == "AdeeboMeter";
-            if (host == "adeebometer.com" || host == "www.adeebometer.com") return true;   // our own website
-            if (host == "www.bbc.co.uk" || host == "www.bbc.com") return seg.Length >= 1 && seg[0] == "sport";   // AM-CG-271: BBC Sport stories on the Sports page, nothing else at the BBC
-            if (host == "paypal.me") return u.Query == "" && u.Fragment == "" && seg.Length >= 1 && seg[0] == "adeeb1111" && (seg.Length == 1 || (seg.Length == 2 && Array.IndexOf(Donations, seg[1]) >= 0));   // exactly the five buttons
+            if (host == "adeebometer.com" || host == "www.adeebometer.com") return true;   /* our own website */
+            if (host == "www.bbc.co.uk" || host == "www.bbc.com") return seg.Length >= 1 && seg[0] == "sport";   /* AM-CG-271: BBC Sport stories on the Sports page, nothing else at the BBC */
+            if (host == "paypal.me") return u.Query == "" && u.Fragment == "" && seg.Length >= 1 && seg[0] == "adeeb1111" && (seg.Length == 1 || (seg.Length == 2 && Array.IndexOf(Donations, seg[1]) >= 0));   /* exactly the five buttons */
             return false;
         }
         public static void OpenUrl(string url)
         {
-            if (!Allowed(url)) return;   // only our own pages
+            if (!Allowed(url)) return;   /* only our own pages */
             try { using (Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })) { } } catch (Exception e) { Program.Log("open: " + e.Message); }
         }
     }

@@ -242,7 +242,7 @@ namespace AdeeboMeter
         public static readonly string[][] Leagues = {
             new[] { "eng.1", "Premier League" }, new[] { "esp.1", "LaLiga" }, new[] { "ger.1", "Bundesliga" }, new[] { "ita.1", "Serie A" }, new[] { "fra.1", "Ligue 1" }, new[] { "uefa.champions", "Champions League" },
             new[] { "usa.1", "MLS" }, new[] { "mex.1", "Liga MX" }, new[] { "ksa.1", "Saudi Pro League" }, new[] { "chn.1", "Chinese Super League" }, new[] { "jpn.1", "J1 League" },
-            new[] { "ind.1", "Indian Super League" }, new[] { "bra.1", "Brasileirão" }, new[] { "nga.1", "Nigeria Premier Football League" }, new[] { "aus.1", "A-League Men" }, new[] { "swe.1", "Allsvenskan" } };   // 29 Nov: each checked on ESPN's scoreboard
+            new[] { "ind.1", "Indian Super League" }, new[] { "bra.1", "Brasileirão" }, new[] { "nga.1", "Nigeria Premier Football League" }, new[] { "aus.1", "A-League Men" }, new[] { "swe.1", "Allsvenskan" } };   /* 29 Nov: each checked on ESPN's scoreboard */
         static readonly string[] Classic = { "eng.1", "esp.1", "ger.1", "ita.1", "uefa.champions", "usa.1" };
         // Cfg.SportLeagues: "+code" turns one on, "-code" turns one off - your picks survive a market change
         public static List<string[]> LeaguesOn()

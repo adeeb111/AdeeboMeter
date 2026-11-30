@@ -46,7 +46,7 @@ namespace AdeeboMeter
         // crash or a killed app is deleted the first time a transfer starts in this run
         static string Staging { get { return Path.Combine(Program.DataDir, "incoming"); } }
         static int swept;
-        internal static void Sweep()   // bug-hunt L-40: also run once at start, so a crashed transfer's leftover doesn't wait for the next one
+        internal static void Sweep()   /* bug-hunt L-40: also run once at start, so a crashed transfer's leftover doesn't wait for the next one */
         {
             if (Interlocked.Exchange(ref swept, 1) != 0) return;
             // bug-hunt L-255: what couldn't be deleted is logged (it's tried again next start)
@@ -105,7 +105,7 @@ namespace AdeeboMeter
                         byte[] d; try { d = Convert.FromBase64String(c.S("d") ?? ""); } catch (FormatException) { Drop(f, "a piece was damaged"); return; }
                         if (n != f.Next || d.Length == 0 || d.Length > Piece || f.Got + d.Length > f.Size) { Drop(f, "pieces arrived out of order"); return; }
                         try { f.Fs.Write(d, 0, d.Length); } catch (IOException e) { Drop(f, "the disk refused it: " + e.Message); return; }
-                        catch (ObjectDisposedException) { return; }   // bug-hunt ML-15: the transfer was dropped meanwhile - only it ends, not the session
+                        catch (ObjectDisposedException) { return; }   /* bug-hunt ML-15: the transfer was dropped meanwhile - only it ends, not the session */
                         f.Got += d.Length; f.Next++;
                         if (f.Next % 8 == 0) Seal("{\"t\":\"fack\",\"id\":\"" + J(id) + "\",\"n\":" + (f.Next - 1).ToString(CultureInfo.InvariantCulture) + "}");
                         return;
@@ -203,7 +203,7 @@ namespace AdeeboMeter
                             if (o.Cancel || St != State.Paired) { say(L.T("Stopped.")); return; }
                             Seal("{\"t\":\"fdat\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"d\":\"" + Convert.ToBase64String(buf, 0, r) + "\"}");
                             n++; sent += r; if (n % 20 == 0) say(L.T("Sending...") + " " + (100 * sent / fi.Length) + "%");
-                            Thread.Sleep(50);   // at most 20 pieces a second: the relay allows 40 a second for everything
+                            Thread.Sleep(50);   /* at most 20 pieces a second: the relay allows 40 a second for everything */
                         }
                     }
                     Seal("{\"t\":\"fend\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"size\":" + sent.ToString(CultureInfo.InvariantCulture) + "}");

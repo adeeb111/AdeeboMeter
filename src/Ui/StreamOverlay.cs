@@ -23,7 +23,7 @@ namespace AdeeboMeter
         static StreamOverlay open;
         readonly Monitor M; readonly Timer tick = new Timer { Interval = 1000 };
         bool green, png; Point down; byte[] lastPng; string lastKey = "";
-        readonly Font f1 = new Font(L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Segoe UI", 9f), f2 = new Font(L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Segoe UI Semibold", 20f);   // made once, not on every paint
+        readonly Font f1 = new Font(L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Segoe UI", 9f), f2 = new Font(L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Segoe UI Semibold", 20f);   /* made once, not on every paint */
         static int Sc(float v) { return (int)(v * Draw.S); }
         public static string PngPath { get { return Path.Combine(Program.DataDir, "overlay.png"); } }
 
@@ -65,7 +65,7 @@ namespace AdeeboMeter
             FormClosed += delegate { Cfg.OverlayAt = Location.X.ToString(CultureInfo.InvariantCulture) + "," + Location.Y.ToString(CultureInfo.InvariantCulture); Cfg.Save(); tick.Stop(); tick.Dispose(); menu.Dispose(); f1.Dispose(); f2.Dispose(); if (open == this) open = null; };
         }
         // what to show: the game you're playing (its best server), else the internet check
-        void Series(out string title, out double[] v, out int step)   // step: seconds between samples
+        void Series(out string title, out double[] v, out int step)   /* step: seconds between samples */
         {
             var gp = GamePing.Me; string id = gp.Playing;
             var game = id != null ? Games.All.FirstOrDefault(z => z.Id == id) : null;
@@ -114,7 +114,7 @@ namespace AdeeboMeter
                         PointF? lr = null; int roff = 60 - rv.Length * rstep;
                         for (int i = 0; i < rv.Length; i++) { if (double.IsNaN(rv[i])) { lr = null; continue; } var pt = new PointF(gr.X + (roff + (i + 1) * rstep - 1) * dx, gr.Bottom - (float)(Math.Min(rv[i], max) / max) * gr.Height); if (lr != null) g.DrawLine(rp, lr.Value, pt); lr = pt; }
                     }
-                if (routerOn) using (var lf = new SolidBrush(Color.FromArgb(170, 200, 210, 220))) g.DrawString(AdeeboMeter.L.T("- - router"), f1, lf, gr.Right - 64, gr.Y - 12);   // bug-hunt L-108: only with its line
+                if (routerOn) using (var lf = new SolidBrush(Color.FromArgb(170, 200, 210, 220))) g.DrawString(AdeeboMeter.L.T("- - router"), f1, lf, gr.Right - 64, gr.Y - 12);   /* bug-hunt L-108: only with its line */
                 using (var pen = new Pen(Color.FromArgb(120, 170, 255), 2f)) using (var red = new SolidBrush(Color.FromArgb(240, 80, 80)))
                 {
                     PointF? last = null; int off = 60 - v.Length * step;

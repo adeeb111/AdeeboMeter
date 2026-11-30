@@ -17,7 +17,7 @@ namespace AdeeboMeter
         static readonly Color[] Lane = { Theme.C("#1F6FEB"), Theme.C("#2DA44E"), Theme.C("#8250DF"), Theme.C("#E36209"), Theme.C("#BF3989"), Theme.C("#1B7C83"), Theme.C("#9A6700"), Theme.C("#57606A") };
         // the form as it stands for what's on screen (an Example's own inputs when one shows)
         CalcSpec VSpec() { var sp = SpecOf(tbSel); if (sp != null) FillSpec(sp, VisIn()); return sp; }
-        static double NV(CF f) { if (f == null) return double.NaN; var m = numRx.Match((f.Text ?? "").Replace(",", "")); double v; return m.Success && double.TryParse(m.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }   // the first number: "$151.00 (+0.67%...)" -> 151
+        static double NV(CF f) { if (f == null) return double.NaN; var m = numRx.Match((f.Text ?? "").Replace(",", "")); double v; return m.Success && double.TryParse(m.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }   /* the first number: "$151.00 (+0.67%...)" -> 151 */
         static string Opt(CF f) { return f == null || f.Opts.Length == 0 ? "" : f.Opts[Math.Max(0, Math.Min(f.Sel, f.Opts.Length - 1))]; }
         string Big(string name) { var r = VRow(name); return r == null ? "" : r[2]; }
         static void VText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
@@ -103,7 +103,7 @@ namespace AdeeboMeter
             var r = VisCard(g, x, y, w, 196 * S, "ONE FRAME EVERY 125 µs - 8,000 A SECOND", st);
             float x0 = r.X + 18 * S, len = r.Width - 36 * S, cw = Math.Max(14 * S, Math.Min(28 * S, (len - 20 * S) / (slots + (e1 ? 0 : 1)))), fw = cw * (slots + (e1 ? 0 : 1)) + 10 * S, ty = r.Y + 60 * S;
             // which slots are yours: from 1 up, skipping framing (0) and signalling (16) on E1
-            var mine = new HashSet<int>(); for (int s = e1 ? 1 : 0; mine.Count < n && s < slots; s++) { if (e1 && s == 16 && n <= 30) continue; mine.Add(s); }   // bug-hunt ML-177: T1 has no framing slot - its 24 channels are 0-23 (the F bit sits in front)
+            var mine = new HashSet<int>(); for (int s = e1 ? 1 : 0; mine.Count < n && s < slots; s++) { if (e1 && s == 16 && n <= 30) continue; mine.Add(s); }   /* bug-hunt ML-177: T1 has no framing slot - its 24 channels are 0-23 (the F bit sits in front) */
             var old = g.Clip; g.SetClip(new RectangleF(x0, ty - 4 * S, len, 50 * S));
             float off = (float)(AnimT * 40 * S) % fw;
             using (var wb = new SolidBrush(Color.White)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
@@ -152,14 +152,14 @@ namespace AdeeboMeter
                 {
                     double v = k.Counts[i] * PlanNeeds[k.Tokens[i]][dir]; if (v <= 0) continue; float sw = (float)(bw * v / scale);
                     var seg = new RectangleF(cx, y0 + 4 * S, Math.Max(2, sw - 2 * S), ph - 8 * S); Theme.Fill(g, seg, 5 * S, Lane[i]);
-                    var old = g.Clip; g.SetClip(seg);   // the flow moving along
+                    var old = g.Clip; g.SetClip(seg);   /* the flow moving along */
                     using (var wb = new SolidBrush(Color.FromArgb(70, Color.White))) for (float d = 0; d < sw + 16 * S - 1; d += 16 * S) g.FillRectangle(wb, cx + Wrap(d + (float)(t * 40 * S), sw + 16 * S) - 8 * S, seg.Y, 6 * S, seg.Height);
                     g.Clip = old;
                     if (sw > 50 * S) VTextC(g, k.Counts[i] + " " + L.T(k.Names[i]), Draw.fTiny, Color.White, cx + sw / 2, y0 + 7 * S, sw);
                     cx += sw;
                 }
                 if (need > cap) { var over = new RectangleF(pipe.Right, y0 - 2 * S, cx - pipe.Right, ph + 4 * S); using (var hb = new HatchBrush(HatchStyle.WideUpwardDiagonal, Theme.Red, Color.Transparent)) g.FillRectangle(hb, over); }
-                int lv = need > cap ? 2 : need * 1.5 > cap ? 1 : 0;   // bug-hunt L-341: "plenty" only with a third spare, as the foot says
+                int lv = need > cap ? 2 : need * 1.5 > cap ? 1 : 0;   /* bug-hunt L-341: "plenty" only with a third spare, as the foot says */
                 VText(g, need.ToString("0.#", CultureInfo.CurrentCulture) + " " + L.T("of") + " " + cap.ToString("0", CultureInfo.CurrentCulture) + " Mb/s" + (lv == 2 ? " - " + L.T("too much at once") : lv == 1 ? " - " + L.T("tight") : " - " + L.T("plenty of room")), Draw.fSmall, Theme.LvText(lv), bx, y0 + ph + 4 * S);
                 y0 += 70 * S;
             }
@@ -267,7 +267,7 @@ namespace AdeeboMeter
                 for (int row = 0; row < 4; row++)
                 {
                     string kind = "d";
-                    if (lvl == "1") kind = dk == 0 ? "d" : "m";   // bug-hunt ML-180: RAID 1 over 3+ disks is one copy and the rest mirrors
+                    if (lvl == "1") kind = dk == 0 ? "d" : "m";   /* bug-hunt ML-180: RAID 1 over 3+ disks is one copy and the rest mirrors */
                     else if (lvl == "10") kind = dk % 2 == 1 ? "m" : "d";
                     else if (lvl == "5") kind = dk == (n - 1 - row % n + n) % n ? "p" : "d";
                     else if (lvl == "6") kind = dk == (n - 1 - row % n + n) % n || dk == (n - 2 - row % n + 2 * n) % n ? "p" : "d";
@@ -352,7 +352,7 @@ namespace AdeeboMeter
             double at = 0; int k = 0, noFit = 0;
             foreach (var n in need)
             {
-                int p = 32; while (p > 0 && Math.Pow(2, 32 - p) - (p <= 30 ? 2 : 0) < n) p--; double size = Math.Pow(2, 32 - p); if (at + size > total) { noFit++; continue; }   // bug-hunt L-337: counted below, not just dropped
+                int p = 32; while (p > 0 && Math.Pow(2, 32 - p) - (p <= 30 ? 2 : 0) < n) p--; double size = Math.Pow(2, 32 - p); if (at + size > total) { noFit++; continue; }   /* bug-hunt L-337: counted below, not just dropped */
                 float sx = bx + (float)(bw * at / total), sw = (float)(bw * size / total); Theme.Fill(g, new RectangleF(sx + 1 * S, by, Math.Max(2, sw - 2 * S), 34 * S), 4 * S, Lane[k % Lane.Length]);
                 if (sw > 34 * S) VTextC(g, "/" + p, Draw.fSmall, Color.White, sx + sw / 2, by + 9 * S, sw); at += size; k++;
             }
@@ -454,7 +454,7 @@ namespace AdeeboMeter
             var r = VisCard(g, x, y, w, 150 * S, "WHAT YOU GET - AND WHAT THE BANK KEEPS", st);
             float bx = r.X + 150 * S, bw = r.Width - 300 * S, by = r.Y + 52 * S;
             VText(g, L.T("Official rate"), Draw.fBodyB, Theme.Ink, r.X + 18 * S, by + 2 * S); Theme.Fill(g, new RectangleF(bx, by, bw, 22 * S), 6 * S, Theme.Blue);
-            mk = Math.Max(0, Math.Min(100, mk));   // bug-hunt L-336: the tool refuses outside 0-100 - the picture never draws a bar backwards
+            mk = Math.Max(0, Math.Min(100, mk));   /* bug-hunt L-336: the tool refuses outside 0-100 - the picture never draws a bar backwards */
             float kw = (float)(bw * (1 - mk / 100));
             VText(g, L.T("At a bank"), Draw.fBodyB, Theme.Ink, r.X + 18 * S, by + 36 * S); Theme.Fill(g, new RectangleF(bx, by + 34 * S, kw, 22 * S), 6 * S, Theme.Green); Theme.Fill(g, new RectangleF(bx + kw, by + 34 * S, bw - kw, 22 * S), 3 * S, Theme.Red);
             using (var kf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) using (var kb = new SolidBrush(Theme.LvText(2))) g.DrawString(mk.ToString("0.##", CultureInfo.CurrentCulture) + "% " + L.T("kept"), Draw.fSmall, kb, new RectangleF(bx + bw + 8 * S, by + 37 * S, r.Right - (bx + bw + 8 * S) - 8 * S, 20 * S), kf);

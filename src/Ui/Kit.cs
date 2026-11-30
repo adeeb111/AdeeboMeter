@@ -46,7 +46,7 @@ namespace AdeeboMeter
         {
             foreach (Control c in parent.Controls)
             {
-                if (c is RoundBox) continue;   // B3 ML-4: it draws its own rounded border - a square one inside it looked doubled
+                if (c is RoundBox) continue;   /* B3 ML-4: it draws its own rounded border - a square one inside it looked doubled */
                 var mc = c as MonthCalendar;
                 if (mc != null)
                 {
@@ -137,7 +137,7 @@ namespace AdeeboMeter
         };
         public static Color Accent(string id)
         {
-            Color c; if (id != null && Accents.TryGetValue(id, out c)) return Theme.HighContrast ? SystemColors.HotTrack : id == "home" ? Theme.Blue : Theme.Palette == "neon" ? Mix(c, Color.White, 0.22f) : c;   // home follows the theme's own accent; Neon lifts every accent
+            Color c; if (id != null && Accents.TryGetValue(id, out c)) return Theme.HighContrast ? SystemColors.HotTrack : id == "home" ? Theme.Blue : Theme.Palette == "neon" ? Mix(c, Color.White, 0.22f) : c;   /* home follows the theme's own accent; Neon lifts every accent */
             return Theme.HighContrast ? SystemColors.HotTrack : Theme.Blue;
         }
         // the soft wash of an accent behind a selected tab, a chip, a tile's icon: mixed into the card colour, so it works on
@@ -225,7 +225,7 @@ namespace AdeeboMeter
         {
             if (Off(g, r)) return;
             float rad = CardRad; r = Crisp(r);
-            if (!Theme.HighContrast)   // the lift: a crisp step under the card
+            if (!Theme.HighContrast)   /* the lift: a crisp step under the card */
             {
                 // 28 Nov (perf, smooth on a low-end PC): the card covers all of the lift but its bottom edge - fill only that strip
                 // (the same picture for half the cost of a card); a see-through card colour still gets the whole lift
@@ -236,7 +236,7 @@ namespace AdeeboMeter
             }
             Theme.Fill(g, r, rad, Theme.Card);
             Theme.Stroke(g, Edge(r), rad, hot && accent != null ? Accent(accent) : Theme.Dark ? Theme.Line : Theme.Line2, hot ? 1.5f * S : 1);
-            if (accent != null && Theme.Palette == "neon" && !Theme.HighContrast)   // Neon: the accent edge glows a little - two faint strokes, drawn once
+            if (accent != null && Theme.Palette == "neon" && !Theme.HighContrast)   /* Neon: the accent edge glows a little - two faint strokes, drawn once */
             {
                 using (var p = Theme.Round(new RectangleF(r.X - 1.5f * S, r.Y - 1.5f * S, r.Width + 3 * S, r.Height + 3 * S), rad + 1.5f * S)) using (var pen = new Pen(Color.FromArgb(40, Accent(accent)), 3 * S)) g.DrawPath(pen, p);
                 Theme.Stroke(g, r, rad, Color.FromArgb(150, Accent(accent)), 1);
@@ -326,10 +326,10 @@ namespace AdeeboMeter
                 {
                     case "home": g.DrawLines(p, new[] { new PointF(X(4), Y(11)), new PointF(X(12), Y(4)), new PointF(X(20), Y(11)) }); g.DrawLines(p, new[] { new PointF(X(6), Y(9.5f)), new PointF(X(6), Y(20)), new PointF(X(18), Y(20)), new PointF(X(18), Y(9.5f)) }); g.DrawRectangle(p, X(10), Y(14), 4 * u, 6 * u); break;
                     case "tool": g.DrawLine(p, X(5), Y(19), X(14), Y(10)); g.DrawArc(p, X(12), Y(3), 9 * u, 9 * u, 100, 290); break;
-                    case "lab": g.DrawRectangle(p, X(3), Y(3), 6 * u, 5 * u); g.DrawRectangle(p, X(15), Y(16), 6 * u, 5 * u); g.DrawLines(p, new[] { new PointF(X(6), Y(8)), new PointF(X(6), Y(18)), new PointF(X(15), Y(18)) }); g.DrawLines(p, new[] { new PointF(X(6), Y(12)), new PointF(X(18), Y(12)), new PointF(X(18), Y(16)) }); break;   // 29 Nov: the Lab's own entry - two devices and their links (the website's Lab card)
-                    case "shell": g.DrawRectangle(p, X(3), Y(5), 18 * u, 14 * u); g.DrawLines(p, new[] { new PointF(X(7), Y(9.5f)), new PointF(X(10), Y(12)), new PointF(X(7), Y(14.5f)) }); g.DrawLine(p, X(12), Y(15), X(17), Y(15)); break;   // 28 Nov: the Terminal's own entry - a window with a >_ prompt
+                    case "lab": g.DrawRectangle(p, X(3), Y(3), 6 * u, 5 * u); g.DrawRectangle(p, X(15), Y(16), 6 * u, 5 * u); g.DrawLines(p, new[] { new PointF(X(6), Y(8)), new PointF(X(6), Y(18)), new PointF(X(15), Y(18)) }); g.DrawLines(p, new[] { new PointF(X(6), Y(12)), new PointF(X(18), Y(12)), new PointF(X(18), Y(16)) }); break;   /* 29 Nov: the Lab's own entry - two devices and their links (the website's Lab card) */
+                    case "shell": g.DrawRectangle(p, X(3), Y(5), 18 * u, 14 * u); g.DrawLines(p, new[] { new PointF(X(7), Y(9.5f)), new PointF(X(10), Y(12)), new PointF(X(7), Y(14.5f)) }); g.DrawLine(p, X(12), Y(15), X(17), Y(15)); break;   /* 28 Nov: the Terminal's own entry - a window with a >_ prompt */
                     case "game": g.DrawArc(p, X(3), Y(7), 18 * u, 11 * u, 0, 360); g.DrawLine(p, X(8), Y(10.5f), X(8), Y(14.5f)); g.DrawLine(p, X(6), Y(12.5f), X(10), Y(12.5f)); g.FillEllipse(b, X(15), Y(10), 2 * u, 2 * u); g.FillEllipse(b, X(17), Y(13), 2 * u, 2 * u); break;
-                    case "outlook": g.DrawEllipse(p, X(3), Y(3), 9 * u, 9 * u); g.DrawLines(p, new[] { new PointF(X(9), Y(20)), new PointF(X(19), Y(20)) }); g.DrawArc(p, X(13), Y(11), 8 * u, 9 * u, 180, 270); g.DrawArc(p, X(7), Y(13), 8 * u, 7 * u, 90, 180); break;   // a sun behind a cloud (1.1.6 Outlook)
+                    case "outlook": g.DrawEllipse(p, X(3), Y(3), 9 * u, 9 * u); g.DrawLines(p, new[] { new PointF(X(9), Y(20)), new PointF(X(19), Y(20)) }); g.DrawArc(p, X(13), Y(11), 8 * u, 9 * u, 180, 270); g.DrawArc(p, X(7), Y(13), 8 * u, 7 * u, 90, 180); break;   /* a sun behind a cloud (1.1.6 Outlook) */
                     case "time": g.DrawEllipse(p, X(4), Y(4), 16 * u, 16 * u); g.DrawLines(p, new[] { new PointF(X(12), Y(8)), new PointF(X(12), Y(12)), new PointF(X(15), Y(14)) }); break;
                     case "learn": g.DrawLines(p, new[] { new PointF(X(2), Y(9)), new PointF(X(12), Y(5)), new PointF(X(22), Y(9)), new PointF(X(12), Y(13)), new PointF(X(2), Y(9)) }); g.DrawArc(p, X(6), Y(8), 12 * u, 10 * u, 0, 180); break;
                     case "more": for (int i = 0; i < 3; i++) g.FillEllipse(b, X(5 + i * 6), Y(10.5f), 3 * u, 3 * u); break;

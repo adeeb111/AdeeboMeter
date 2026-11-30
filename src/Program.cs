@@ -51,7 +51,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyVersion(AdeeboMeter.Program.FileVersion)]
 [assembly: System.Reflection.AssemblyFileVersion(AdeeboMeter.Program.FileVersion)]
 [assembly: System.Reflection.AssemblyInformationalVersion(AdeeboMeter.Program.Version)]
-[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]   // web requests use Windows' TLS 1.2 / 1.3 defaults
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]   /* web requests use Windows' TLS 1.2 / 1.3 defaults */
 
 namespace AdeeboMeter
 {
@@ -67,7 +67,7 @@ namespace AdeeboMeter
     static class Program
     {
         public static string Dir;
-        public static readonly DateTime Started = DateTime.Now;   // the greeting lines speak for the first minute
+        public static readonly DateTime Started = DateTime.Now;   /* the greeting lines speak for the first minute */
         // Installed from the Microsoft Store (an MSIX package): its own folder is read-only and Windows / the Store install,
         // update, start and remove it - so settings and reports go to AppData and the self-install / Run key are left alone.
         public static bool Packaged;
@@ -105,7 +105,7 @@ namespace AdeeboMeter
         public static bool CanWrite(string dir)
         {
             if (string.IsNullOrEmpty(dir)) return false;
-            if (dir.Length > 200) return false;   // a deep folder: the settings, log and their .tmp files would pass Windows' 260-character limit
+            if (dir.Length > 200) return false;   /* a deep folder: the settings, log and their .tmp files would pass Windows' 260-character limit */
             try { string f = Path.Combine(dir, ".adeebometer-write-test-" + Guid.NewGuid().ToString("N")); File.WriteAllText(f, ""); File.Delete(f); return true; }
             catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException || e is System.Security.SecurityException) return false; throw; }
         }
@@ -115,16 +115,16 @@ namespace AdeeboMeter
             catch (EntryPointNotFoundException) { return false; }
         }
         public const string Version = "1.1.7";
-        public const string FileVersion = "1.1.7.0";   // Windows wants four numbers - keep it in step with Version (the self-test checks)
-        public static bool DllSafety, IsWine;   // true once DLLs can only come from System32
+        public const string FileVersion = "1.1.7.0";   /* Windows wants four numbers - keep it in step with Version (the self-test checks) */
+        public static bool DllSafety, IsWine;   /* true once DLLs can only come from System32 */
         public const string Tagline = "Know what's wrong. Show anyone.";
         public static int ForceTheme = -1;
-        public static bool Restarted;   // started by the Restart button: open the big window again once running
+        public static bool Restarted;   /* started by the Restart button: open the big window again once running */
         public static int StartViewMs = 1500;
-        public static int TourHoldMs = 5000, TourCount;   // --view tour: seconds on each finished result (--hold), how many tools (--count)
+        public static int TourHoldMs = 5000, TourCount;   /* --view tour: seconds on each finished result (--hold), how many tools (--count) */
         public static readonly int MyPid = System.Diagnostics.Process.GetCurrentProcess().Id;
-        public static string StartView, StartTip, StartDest, StartFile;   // StartFile: a locked .adeebo file to open (bug-hunt ML-127)   // debug: --view <page> [--tip <key>] [--dest <host>] opens the engineer view there (used for screenshots)   // -1 follow Windows, 0 light, 1 dark
-        public static bool WantDark() { return ForceTheme >= 2 && ForceTheme < Theme.Palettes.Length + 2 ? Theme.PaletteDark[ForceTheme - 2] : ForceTheme >= 0 ? ForceTheme == 1 : Theme.SystemDark(); }   // 0 light, 1 dark, 2+ the named themes
+        public static string StartView, StartTip, StartDest, StartFile;   /* StartFile: a locked .adeebo file to open (bug-hunt ML-127)   // debug: --view <page> [--tip <key>] [--dest <host>] opens the engineer view there (used for screenshots)   // -1 follow Windows, 0 light, 1 dark */
+        public static bool WantDark() { return ForceTheme >= 2 && ForceTheme < Theme.Palettes.Length + 2 ? Theme.PaletteDark[ForceTheme - 2] : ForceTheme >= 0 ? ForceTheme == 1 : Theme.SystemDark(); }   /* 0 light, 1 dark, 2+ the named themes */
 
         // ReDoS guard: every Regex made without its own timeout (Regex.IsMatch, new Regex(...)) gets this one. Normal matches take
         // microseconds; a pattern that backtracks without end on odd input (a network reply, a file in the Terminal) stops here
@@ -150,7 +150,7 @@ namespace AdeeboMeter
             if (args.Any(a => string.Equals(a, "--dark", StringComparison.OrdinalIgnoreCase))) ForceTheme = 1;
             if (args.Any(a => string.Equals(a, "--light", StringComparison.OrdinalIgnoreCase))) ForceTheme = 0;
             if (args.Any(a => string.Equals(a, "--selftest", StringComparison.OrdinalIgnoreCase))) return SelfTest.Run();
-            WidgetTrace = args.Any(a => string.Equals(a, "--widget-trace", StringComparison.OrdinalIgnoreCase));   // the test script: move mode's steps to widget-trace.txt
+            WidgetTrace = args.Any(a => string.Equals(a, "--widget-trace", StringComparison.OrdinalIgnoreCase));   /* the test script: move mode's steps to widget-trace.txt */
             int wg = Array.FindIndex(args, a => string.Equals(a, "--widget-gallery", StringComparison.OrdinalIgnoreCase)); if (wg >= 0 && wg + 1 < args.Length) return SelfTest.Gallery(args[wg + 1]);
             if (args.Any(a => string.Equals(a, "--perf", StringComparison.OrdinalIgnoreCase))) return SelfTest.Perf();
             int ri = Array.FindIndex(args, a => string.Equals(a, "--report", StringComparison.OrdinalIgnoreCase));
@@ -216,7 +216,7 @@ namespace AdeeboMeter
             }
             if (!created)
             {
-                if (StartFile != null) try { File.WriteAllText(Path.Combine(DataDir, "open-file.txt"), StartFile); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   // the running copy picks it up when asked to open
+                if (StartFile != null) try { File.WriteAllText(Path.Combine(DataDir, "open-file.txt"), StartFile); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the running copy picks it up when asked to open */
                 if (Single.AskRunningToOpen()) return 0;
                 // round 6 H6-L12: the running copy gave up stepping aside because a dialog of yours is open - it isn't stuck
                 try
@@ -236,9 +236,9 @@ namespace AdeeboMeter
             // release check 24 Nov: the first paint of Home took 250-750 ms cold and 20-40 ms warm - .NET compiling the drawing code
             // on first use. Multicore JIT remembers what start-up compiles and does it ahead on a spare core next time (a few KB
             // file beside the settings; method names only)
-            System.Threading.ThreadPool.QueueUserWorkItem(_ => { try { TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time"); } catch (Exception) { } });   // read once off the window's thread (Home's market hours)
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => { try { TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time"); } catch (Exception) { } });   /* read once off the window's thread (Home's market hours) */
             try { System.Runtime.ProfileOptimization.SetProfileRoot(WriteDir); System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-start.jit"); } catch (Exception e) { Log("jit profile: " + e.Message); }
-            TouchPan.Install();   // a finger drag scrolls the pages (Touch.cs)
+            TouchPan.Install();   /* a finger drag scrolls the pages (Touch.cs) */
             Application.Run(new AppCtx());
             Log("Exit");
             GC.KeepAlive(mtx);
@@ -256,8 +256,8 @@ namespace AdeeboMeter
             if (!File.Exists(dst)) { File.Move(tmp, dst); return; }
             try { File.Replace(tmp, dst, null); return; }
             catch (IOException) { } catch (PlatformNotSupportedException) { }
-            string bak = dst + ".bak"; if (File.Exists(bak)) { try { File.Delete(bak); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; bak = dst + "." + Guid.NewGuid().ToString("N").Substring(0, 6) + ".bak"; } }   // bug-hunt ML-37: a locked old .bak doesn't stop the save
-            File.Move(dst, bak);   // if this fails, nothing moved: the old file stays and the error goes up
+            string bak = dst + ".bak"; if (File.Exists(bak)) { try { File.Delete(bak); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; bak = dst + "." + Guid.NewGuid().ToString("N").Substring(0, 6) + ".bak"; } }   /* bug-hunt ML-37: a locked old .bak doesn't stop the save */
+            File.Move(dst, bak);   /* if this fails, nothing moved: the old file stays and the error goes up */
             try { File.Move(tmp, dst); }
             catch (Exception) { try { if (!File.Exists(dst)) File.Move(bak, dst); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
             try { File.Delete(bak); } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -307,7 +307,7 @@ namespace AdeeboMeter
             {
                 // portable / test copy: an empty file named AdeeboMeter.portable next to the exe keeps all data in a "data"
                 // folder beside it - a second copy (a USB stick, a test build) never mixes with the installed one's history
-                string d = Portable && DirWritable ? Path.Combine(Dir ?? "", "data") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter");   // a portable copy on read-only media falls back too
+                string d = Portable && DirWritable ? Path.Combine(Dir ?? "", "data") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter");   /* a portable copy on read-only media falls back too */
                 try { Directory.CreateDirectory(d); } catch { }
                 return d;
             }
@@ -321,7 +321,7 @@ namespace AdeeboMeter
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("capture path outside the capture folder");
             return full;
         }
-        public static volatile string LastCapture = "";   // the newest capture this session - "Keep this capture" copies it out before exit deletes it
+        public static volatile string LastCapture = "";   /* the newest capture this session - "Keep this capture" copies it out before exit deletes it */
         // every capture left from before - the ring, sniff folders, journeys - even after a crash, a kill, a power cut or a
         // logoff (full-payload traffic must not sit on disk). Runs at start and when Windows is ending the session.
         public static void CleanCaptures()
@@ -343,34 +343,34 @@ namespace AdeeboMeter
         public static volatile int GwSec = 2, NetSec = 15, WifiSec = 30, AppsSec = 5;   /* Wi-Fi every 30 s with the window closed (every 10 s while it is open) - one quick Wi-Fi service query each (netsh only as a fallback) */ /* Balanced (Adeeb, 2026-11-12: Balanced takes the old Engineer timings, Penny is the light plan). The internet check is on from a fresh install (Adeeb, 2026-11-09): it pings 1.1.1.1 / 8.8.8.8 - outbound only, nothing is ever accepted; 0 in Settings turns it fully off */
         public static volatile bool Call = true;
         // engineer view (only while it's open)
-        public static volatile string WPos = "";   // where the widget sits: "corner|dx|dy" (tl tr bl br, 96-DPI pixels in from that corner); "" = bottom right, the default
+        public static volatile string WPos = "";   /* where the widget sits: "corner|dx|dy" (tl tr bl br, 96-DPI pixels in from that corner); "" = bottom right, the default */
         // 24 Nov: the widget's presets and takeovers (WidgetPlus.cs)
         public static volatile string WSyms = "^GSPC,FX:USD,GCUSD", WMine = "down,ping,weather,market1", WSportKinds = "", WPinGame = "", WPlan = "m=;w=;e=;n=", WPosGame = "", SportsEvery = "5", WHeld = "", WBack = "";
         public static volatile bool WRainSoon, WSince = true;
-        public static bool WHideNear, WHint = true;   // WHint: the blue "how to move it" line on the card   // fade fully when the mouse comes near (off by default; Ctrl or the tray still unlock it to move)
-        public static volatile string WidgetScreen = "";   // the screen the widget sits on ("" = the main screen); falls back to the main one if it's gone
+        public static bool WHideNear, WHint = true;   /* WHint: the blue "how to move it" line on the card   // fade fully when the mouse comes near (off by default; Ctrl or the tray still unlock it to move) */
+        public static volatile string WidgetScreen = "";   /* the screen the widget sits on ("" = the main screen); falls back to the main one if it's gone */
         // 23 Nov: a problem hidden on Home - "kind|mode|value|level|yyyyMMdd" (mode: day or while); HideNever: kinds never shown on Home
         public static string HideProblem = "", HideNever = "";
-        public static int SetupStep;   // review 24 Nov (L-6): which first-run question to come back to if the window closed mid-setup
-        public static string SetupUses = "";   // QA 29 Nov CORE-ML3: the first question's picks ("calls,game"), kept with the step
-        public static volatile bool IpNames = true, Portal = true, SeenTip, Details, BigWidget;   // BigWidget: the corner widget drawn 1.3x   // Details: the engineer toggle - raw values, sources and times on every finding
+        public static int SetupStep;   /* review 24 Nov (L-6): which first-run question to come back to if the window closed mid-setup */
+        public static string SetupUses = "";   /* QA 29 Nov CORE-ML3: the first question's picks ("calls,game"), kept with the step */
+        public static volatile bool IpNames = true, Portal = true, SeenTip, Details, BigWidget;   /* BigWidget: the corner widget drawn 1.3x   // Details: the engineer toggle - raw values, sources and times on every finding */
         // history on by default (kept HistoryDays, rolling), alerts with quiet hours, watch-and-suggest, data cap, pinned watch
         public static volatile bool History = true, Alerts = true, Quiet = true, Watch = true, PinWatch;
-        public static volatile bool Streams;   // AM-CG-133: off until turned on (Streaming page)
+        public static volatile bool Streams;   /* AM-CG-133: off until turned on (Streaming page) */
         // whole sections someone doesn't want: hidden from the bar and More, and their background work stops
         public static volatile string View = "";
         public static volatile string Corner = "moments";
         // Weather (Adeeb, 14 Nov): off until you turn it on; the place is one you typed (never located); "lat;lon;name"
-        public static volatile bool WeatherOn, WeatherF, WWeather;   /* WWeather: the widget shows it only if you ask (Adeeb, 24 Nov) */ public static volatile string WeatherPlace = "", WeatherAcc = "normal", WeatherGeo = "", WeatherApi = "";   // WeatherGeo/Api: another server than Open-Meteo's (24 Nov); empty = Open-Meteo
-        public static volatile int Zoom = 100;   // the window's zoom in percent (80-175): Ctrl + / Ctrl - / Ctrl 0, Ctrl+wheel, right-click   // how the corner behaves: quiet (never changes by itself) / moments / view (Moments.cs)   // the view in use (Views.cs): everyday / gamer / streamer / trader / engineer / my-N
-        public static volatile string HiddenSecs = ""; public static readonly string[] Hideable = { "stream", "trade", "gamer", "sports" };   // 28 Nov: Sports too - its own view
+        public static volatile bool WeatherOn, WeatherF, WWeather;   /* WWeather: the widget shows it only if you ask (Adeeb, 24 Nov) */ public static volatile string WeatherPlace = "", WeatherAcc = "normal", WeatherGeo = "", WeatherApi = "";   /* WeatherGeo/Api: another server than Open-Meteo's (24 Nov); empty = Open-Meteo */
+        public static volatile int Zoom = 100;   /* the window's zoom in percent (80-175): Ctrl + / Ctrl - / Ctrl 0, Ctrl+wheel, right-click   // how the corner behaves: quiet (never changes by itself) / moments / view (Moments.cs)   // the view in use (Views.cs): everyday / gamer / streamer / trader / engineer / my-N */
+        public static volatile string HiddenSecs = ""; public static readonly string[] Hideable = { "stream", "trade", "gamer", "sports" };   /* 28 Nov: Sports too - its own view */
         public static bool Off(string sec) { return ("," + HiddenSecs + ",").Contains("," + sec + ","); }
         static readonly char[] CommaOnly = { ',' };
         public static void SetOff(string sec, bool off) { var l = HiddenSecs.Split(CommaOnly, StringSplitOptions.RemoveEmptyEntries).Where(z => z != sec && Hideable.Contains(z)).ToList(); if (off) l.Add(sec); HiddenSecs = string.Join(",", l); }
         // Trading: the live broker panel is opt-in (a check every 2 s in market hours); end-of-day currencies on by default
-        public static volatile bool TradeLive, TradeCrypto, TradeAlert = true, TradeFx, TradeEvening, Sports; public static volatile string TradeVenue = "both", SportTeams = "", FxList = MarketData.DefaultFx, Market = "", MarketCcy = "", MarketEx = "", SportLeagues = "", Paper = "app"; /* Paper: "app" (24 Nov, the app's own look) or the newspaper - "cream", "white", "theme" */ public static volatile bool KickoffRemind, CasualFriday, CasualMoves, PhoneStandby = true; /* 1.1.6: the markets page's currencies; the Sports/Markets paper (cream, theme, white); reminders off until ticked */ public static volatile string TradeHost = "", TradeMode = "active";   // Streaming: notice a stream (by its server names) and keep an eye on it while it plays
+        public static volatile bool TradeLive, TradeCrypto, TradeAlert = true, TradeFx, TradeEvening, Sports; public static volatile string TradeVenue = "both", SportTeams = "", FxList = MarketData.DefaultFx, Market = "", MarketCcy = "", MarketEx = "", SportLeagues = "", Paper = "app"; /* Paper: "app" (24 Nov, the app's own look) or the newspaper - "cream", "white", "theme" */ public static volatile bool KickoffRemind, CasualFriday, CasualMoves, PhoneStandby = true; /* 1.1.6: the markets page's currencies; the Sports/Markets paper (cream, theme, white); reminders off until ticked */ public static volatile string TradeHost = "", TradeMode = "active";   /* Streaming: notice a stream (by its server names) and keep an eye on it while it plays */
         /* hunt-5: DevAlerts, LineAlertOpen and StreamLinks removed - nothing used them */
-        public static volatile int HistoryDays = 3, CapGB, OnlineMin = 30;   // OnlineMin: online lookups switch themselves off after this
+        public static volatile int HistoryDays = 3, CapGB, OnlineMin = 30;   /* OnlineMin: online lookups switch themselves off after this */
         public static volatile int LiveMin = 15, SniffSec = 30;
         // widget
         public static volatile int Fade = 77, DwellMs = 800; public static string Follow = "";
@@ -378,23 +378,23 @@ namespace AdeeboMeter
         // to up to GameBgServers servers; every second while a game is open (GameFast); history kept GameDays
         public static string GameIds = "";
         public static volatile int GameBgSec = 30, GameBgServers = 3, GameDays = 14;
-        public static volatile bool GameFast = true, GameAuto = true, GameWidget = true, Buddy = true; public static int OutageBest; public static volatile string BuddyHat = "";   // Buddy: the widget shows a little face that feels what the network feels
+        public static volatile bool GameFast = true, GameAuto = true, GameWidget = true, Buddy = true; public static int OutageBest; public static volatile string BuddyHat = "";   /* Buddy: the widget shows a little face that feels what the network feels */
         public static volatile string WidgetStyle = "auto";
         // Simple (the dots, What's wrong?, speed, history, Gamer Zone) or Pro (every tab). "" = not chosen yet (a new install:
         // shown as Simple with the choice on the home page); an upgrade from 1.1.4 keeps Pro - nothing it had disappears
         // navigation (PLAN 11.11): the tabs on the bar in order (the rest are under More), Classic tabs or the Sidebar, the
         // right-hand strip open or slim, the user's own tabs ("name=item;item" separated by "|"), the one-time Sidebar card seen
-        public static volatile string Nav = "home,check,pc,toolbox,shell,lab,stream,sports,trade,gamer,time,learn", Layout = "sidebar", MyTabs = "", Searches = "", BuddyFace = "drawn", WUnits = "bits", WDir = "both", FmpEvery = "15";   // the speed widget: Mb/s or MB/s; both directions, download or upload
-        public static volatile int WelcomeStep = -1;   // 28 Nov: the four welcome cards on Home - -1 not in the file yet, 0-3 the card shown, 4 done
-        public static volatile bool WGraph = true, WTotal = true, SetupDone = true;   // SetupDone: false only on a fresh install until the 3 questions are answered or skipped   // Searches: the last few "Search anything" words, newest first, "|" between
+        public static volatile string Nav = "home,check,pc,toolbox,shell,lab,stream,sports,trade,gamer,time,learn", Layout = "sidebar", MyTabs = "", Searches = "", BuddyFace = "drawn", WUnits = "bits", WDir = "both", FmpEvery = "15";   /* the speed widget: Mb/s or MB/s; both directions, download or upload */
+        public static volatile int WelcomeStep = -1;   /* 28 Nov: the four welcome cards on Home - -1 not in the file yet, 0-3 the card shown, 4 done */
+        public static volatile bool WGraph = true, WTotal = true, SetupDone = true;   /* SetupDone: false only on a fresh install until the 3 questions are answered or skipped   // Searches: the last few "Search anything" words, newest first, "|" between */
         public static volatile bool SideOpen = true, SidebarTried; static bool mood2Seen;
-        public static volatile string TbPins = "";   // your own Toolbox pins (Every tool), tool ids, up to 12
-        public static volatile string Mode = "", Lang = "en", TbView = "list", LearnView = "goal", OverlayAt = "";   /* OverlayAt: where the stream overlay was left ("x,y") */   // TbView: the Toolbox by question ("q") or the classic list ("list")   // Lang: the UI language (L.Languages)
-        public static volatile bool Points = true;   // points (Settings): on from day 1; off hides the button and pauses earning, the total is kept
-        public static volatile string SpeedServer = "auto";   // the speed test's server: "auto" (Cloudflare, nearest) or an id from the list
-        public static bool Simple { get { return Mode != "pro"; } }   // auto (follows what you are doing) / everyday / gamer
+        public static volatile string TbPins = "";   /* your own Toolbox pins (Every tool), tool ids, up to 12 */
+        public static volatile string Mode = "", Lang = "en", TbView = "list", LearnView = "goal", OverlayAt = "";   /* OverlayAt: where the stream overlay was left ("x,y") */   /* TbView: the Toolbox by question ("q") or the classic list ("list")   // Lang: the UI language (L.Languages) */
+        public static volatile bool Points = true;   /* points (Settings): on from day 1; off hides the button and pauses earning, the total is kept */
+        public static volatile string SpeedServer = "auto";   /* the speed test's server: "auto" (Cloudflare, nearest) or an id from the list */
+        public static bool Simple { get { return Mode != "pro"; } }   /* auto (follows what you are doing) / everyday / gamer */
         public static string Preset = "balanced";
-        public static readonly List<string> Pins = new List<string>();   // saved destinations, max 5. Changed on the UI thread under lock (Pins); readers on other threads copy it under the same lock
+        public static readonly List<string> Pins = new List<string>();   /* saved destinations, max 5. Changed on the UI thread under lock (Pins); readers on other threads copy it under the same lock */
         public static Action Save = delegate { };
         public static Action<int> SetTheme = delegate { }; public static Func<int> GetTheme = () => -1;
         public static Action<bool> SetAutoStart = delegate { }; public static Func<bool> GetAutoStart = () => false;
@@ -418,11 +418,11 @@ namespace AdeeboMeter
         // game pings in the background, per minute, once a game is watched (more while one is played) - shown next to the checks
         public static int GameJobsPerMinute() { return Games.Monitored().Count == 0 || GameBgSec <= 0 ? 0 : GameBgServers * 60 / GameBgSec; }
         public static int GameJobsForPreset(string p) { return p == "penny" ? 3 * 60 / 60 : p == "gamer" ? 5 * 60 / 10 : 3 * 60 / 30; }
-        public static bool PresetSaved;   // the settings file named a preset (an old file without one keeps its own intervals)
+        public static bool PresetSaved;   /* the settings file named a preset (an old file without one keeps its own intervals) */
         public static int JobsForPreset(string p)
         {
             if (p == "penny") return JobsPerMinute(30, 300, 120, 30, 60);
-            return JobsPerMinute(2, 15, p == "gamer" ? 10 : 30, 5, 10);   // Balanced checks Wi-Fi every 30 s, Gamer every 10 s
+            return JobsPerMinute(2, 15, p == "gamer" ? 10 : 30, 5, 10);   /* Balanced checks Wi-Fi every 30 s, Gamer every 10 s */
         }
         public static IEnumerable<string> Lines()
         {
@@ -433,7 +433,7 @@ namespace AdeeboMeter
             yield return "wscreen=" + WidgetScreen; yield return "wpos=" + WPos; yield return "whidenear=" + (WHideNear ? 1 : 0); yield return "whint=" + (WHint ? 1 : 0); yield return "wsyms=" + WSyms; yield return "wmine=" + WMine; yield return "wsports=" + WSportKinds; yield return "wpin=" + WPinGame; yield return "wplan=" + WPlan; yield return "wposgame=" + WPosGame; yield return "sportsevery=" + SportsEvery; yield return "wrain=" + (WRainSoon ? 1 : 0); yield return "wsince=" + (WSince ? 1 : 0); yield return "wheld=" + WHeld; yield return "wback=" + WBack;
             yield return "gmon=" + Policy.Keep("gmon", GameIds); yield return "gbg=" + GameBgSec; yield return "gsrv=" + GameBgServers; yield return "gdays=" + GameDays;
             yield return "gfast=" + (GameFast ? 1 : 0); yield return "buddy=" + (Buddy ? 1 : 0); yield return "outagebest=" + OutageBest; yield return "hat=" + BuddyHat; yield return "gauto=" + (GameAuto ? 1 : 0); yield return "gwidget=" + (GameWidget ? 1 : 0); yield return "wstyle=" + WidgetStyle; yield return "mode=" + Policy.Keep("mode", Mode); yield return "lang=" + Lang; yield return "tbview2=" + TbView; yield return "tbpins=" + TbPins; yield return "lview=" + LearnView; yield return "ovat=" + OverlayAt; yield return "speedsrv=" + SpeedServer; yield return "points=" + (Points ? 1 : 0);
-            yield return "fmpevery=" + FmpEvery;   // 21 Nov: how often your FMP key is asked (60, 15, 5 or 1 minutes; 5 and 1 need a paid plan)
+            yield return "fmpevery=" + FmpEvery;   /* 21 Nov: how often your FMP key is asked (60, 15, 5 or 1 minutes; 5 and 1 need a paid plan) */
             yield return "nav=" + Nav; yield return "navsports=1"; yield return "navgroups=1"; yield return "navshell=1"; yield return "navlab=1"; yield return "welcome=" + Math.Max(0, WelcomeStep).ToString(CultureInfo.InvariantCulture); yield return "layout=" + Layout; yield return "sideopen=" + (SideOpen ? 1 : 0); yield return "mytabs=" + MyTabs; yield return "sbtried=" + (SidebarTried ? 1 : 0); yield return "searches=" + Searches; yield return "mood2=" + AdeeboMeter.Lines.Mood; yield return "persona=" + AdeeboMeter.Lines.Persona; yield return "addr=" + AdeeboMeter.Lines.Addr; yield return "addrname=" + AdeeboMeter.Lines.Name; yield return "chatty=" + AdeeboMeter.Lines.Chat; yield return "faith=" + AdeeboMeter.Lines.Faith; yield return "faithlast=" + AdeeboMeter.Lines.LastFaith; yield return "bface=" + BuddyFace; yield return "wunits=" + WUnits; yield return "wdir=" + WDir; yield return "wgraph=" + (WGraph ? 1 : 0); yield return "wtotal=" + (WTotal ? 1 : 0); yield return "setupdone=" + (SetupDone ? 1 : 0);
             yield return "livemin=" + LiveMin; yield return "sniffsec=" + SniffSec; yield return "fade=" + Fade; yield return "dwell2=" + DwellMs; yield return "follow=" + (Follow ?? "");
             string[] pins; lock (Pins) pins = Pins.ToArray();
@@ -441,10 +441,10 @@ namespace AdeeboMeter
             yield return "setupuses=" + SetupUses;
         }
         public static readonly int[] OnlineChoices = { 5, 15, 30, 60, 120, 180 }, HistDayChoices = { 1, 3, 7, 14, 30, 60, 90, 180 }, CapChoices = { 0, 10, 25, 50, 100, 250, 500 };
-        public static readonly HashSet<string> Known = new HashSet<string> { "market", "marketccy", "marketex", "leagues", "wpos", "whidenear", "whint", "wsyms", "wmine", "wsports", "wpin", "wplan", "wposgame", "sportsevery", "wrain", "wsince", "wheld", "wback", "navsports", "navgroups", "navshell", "navlab", "welcome", "tbview2", "fmpevery", "streams", "streams2", "faithlast", "hidden", "tradelive", "tradecrypto", "tradealert", "tradefx", "tradefx2", "tradevenue", "sports", "sportteams", "tradeeve", "view", "views", "corner", "weather", "wplace", "wacc", "wtempf", "wweather", "zoom", "tradehost", "trademode", "nav", "layout", "sideopen", "mytabs", "sbtried", "searches", "mood2", "persona", "addr", "addrname", "chatty", "faith", "bface", "wunits", "wdir", "wgraph", "wtotal", "setupdone", "mood", "crlrev", "buddy", "hat", "outagebest", "ovat", "lview", "preset", "gw", "net", "wifi", "apps", "call", "ipnames", "portal", "seentip", "details", "bigwidget", "wscreen", "history2", "histdays", "alerts", "quiet", "devalerts", "watch", "capgb", "onlinemin", "pinwatch", "livemin", "sniffsec", "fade", "dwell", "dwell2", "follow", "pin", "gmon", "gbg", "gsrv", "gdays", "gfast", "gauto", "gwidget", "wstyle", "mode", "lang", "tbview", "tbpins", "speedsrv", "points", "autostart", "widget", "serious", "theme", "fxlist", "paper", "kickremind", "phonestandby", "linealert", "casualfri", "casualmoves", "hideprob", "hidenever", "setupstep", "wgeo", "wapi", "setupuses" };   // 1.1.6: Markets and Sports
+        public static readonly HashSet<string> Known = new HashSet<string> { "market", "marketccy", "marketex", "leagues", "wpos", "whidenear", "whint", "wsyms", "wmine", "wsports", "wpin", "wplan", "wposgame", "sportsevery", "wrain", "wsince", "wheld", "wback", "navsports", "navgroups", "navshell", "navlab", "welcome", "tbview2", "fmpevery", "streams", "streams2", "faithlast", "hidden", "tradelive", "tradecrypto", "tradealert", "tradefx", "tradefx2", "tradevenue", "sports", "sportteams", "tradeeve", "view", "views", "corner", "weather", "wplace", "wacc", "wtempf", "wweather", "zoom", "tradehost", "trademode", "nav", "layout", "sideopen", "mytabs", "sbtried", "searches", "mood2", "persona", "addr", "addrname", "chatty", "faith", "bface", "wunits", "wdir", "wgraph", "wtotal", "setupdone", "mood", "crlrev", "buddy", "hat", "outagebest", "ovat", "lview", "preset", "gw", "net", "wifi", "apps", "call", "ipnames", "portal", "seentip", "details", "bigwidget", "wscreen", "history2", "histdays", "alerts", "quiet", "devalerts", "watch", "capgb", "onlinemin", "pinwatch", "livemin", "sniffsec", "fade", "dwell", "dwell2", "follow", "pin", "gmon", "gbg", "gsrv", "gdays", "gfast", "gauto", "gwidget", "wstyle", "mode", "lang", "tbview", "tbpins", "speedsrv", "points", "autostart", "widget", "serious", "theme", "fxlist", "paper", "kickremind", "phonestandby", "linealert", "casualfri", "casualmoves", "hideprob", "hidenever", "setupstep", "wgeo", "wapi", "setupuses" };   /* 1.1.6: Markets and Sports */
         // the bar: known section ids only, no repeats, Home always first, at most 7 (the rest go to More by themselves)
-        public static readonly string[] NavIds = { "home", "check", "pc", "toolbox", "shell", "lab", "stream", "sports", "trade", "gamer", "time", "learn", "calc" };   // 28 Nov: grouped (Check, My PC); the pages that were their own entries live in those groups   // 22 Nov: Outlook is on Home, Reports in the Toolbox ("Make a report") - not pages of their own
-        public static bool NavSports, NavGroups, NavShell, NavLab;   /* NavLab: the Lab joined a saved bar once (29 Nov) */   // NavShell: the Terminal joined a saved bar once (28 Nov)   // NavGroups: Check and My PC joined a saved bar once (28 Nov)   // Sports became its own page (22 Nov): added once after Streaming in a saved bar
+        public static readonly string[] NavIds = { "home", "check", "pc", "toolbox", "shell", "lab", "stream", "sports", "trade", "gamer", "time", "learn", "calc" };   /* 28 Nov: grouped (Check, My PC); the pages that were their own entries live in those groups   // 22 Nov: Outlook is on Home, Reports in the Toolbox ("Make a report") - not pages of their own */
+        public static bool NavSports, NavGroups, NavShell, NavLab;   /* NavLab: the Lab joined a saved bar once (29 Nov) */   /* NavShell: the Terminal joined a saved bar once (28 Nov)   // NavGroups: Check and My PC joined a saved bar once (28 Nov)   // Sports became its own page (22 Nov): added once after Streaming in a saved bar */
         public static string NavClean(string v)
         {
             var l = new List<string> { "home" };
@@ -483,25 +483,25 @@ namespace AdeeboMeter
                 case "apps": AppsSec = Pick(v, 5, 5, 10, 30, 0); break;
                 case "call": Call = v == "1"; break;
                 case "ipnames": IpNames = v == "1"; break;
-                case "streams2": Streams = v == "1"; break;   // (the old "streams" key was on by default and is ignored)
+                case "streams2": Streams = v == "1"; break;   /* (the old "streams" key was on by default and is ignored) */
                 case "hidden": HiddenSecs = string.Join(",", (v ?? "").Split(',').Where(z => Hideable.Contains(z)).Distinct()); break;
                 case "tradelive": TradeLive = v == "1"; break;
                 case "tradecrypto": TradeCrypto = v == "1"; break;
                 case "tradealert": TradeAlert = v != "0"; break;
-                case "tradefx2": TradeFx = v == "1"; break;   // 1.1.5 r4: off until turned on (the old "tradefx" key was on by default and is ignored)
+                case "tradefx2": TradeFx = v == "1"; break;   /* 1.1.5 r4: off until turned on (the old "tradefx" key was on by default and is ignored) */
                 case "tradevenue": TradeVenue = v == "us" || v == "ca" ? v : "both"; break;
                 case "sports": Sports = v == "1"; break;
                 case "sportteams": SportTeams = v.Length > 300 ? v.Substring(0, 300) : v; break;
                 case "tradeeve": TradeEvening = v == "1"; break;
                 case "fxlist": FxList = v.Length > 200 ? v.Substring(0, 200) : v; break;
-                case "market": Market = v.Length > 10 ? "" : v; break;   // 1.1.7 (D7): your market - an id, "custom", or empty (from the Windows region)
+                case "market": Market = v.Length > 10 ? "" : v; break;   /* 1.1.7 (D7): your market - an id, "custom", or empty (from the Windows region) */
                 case "marketccy": MarketCcy = v.Length == 3 ? v.ToUpperInvariant() : ""; break;
                 case "marketex": MarketEx = v.Length > 30 ? "" : v; break;
-                case "leagues": SportLeagues = v.Length > 300 ? v.Substring(0, 300) : v; break;   // R2-150: capped like its neighbours
+                case "leagues": SportLeagues = v.Length > 300 ? v.Substring(0, 300) : v; break;   /* R2-150: capped like its neighbours */
                 case "paper": Paper = v == "white" || v == "theme" || v == "cream" ? v : "app"; break;
                 case "kickremind": KickoffRemind = v == "1"; break;
                 case "phonestandby": PhoneStandby = v != "0"; break;
-                case "linealert": break;   // hunt-5: a 1.1.5 setting nothing reads any more - an old file still loads
+                case "linealert": break;   /* hunt-5: a 1.1.5 setting nothing reads any more - an old file still loads */
                 case "casualfri": CasualFriday = v == "1"; break;
                 case "casualmoves": CasualMoves = v == "1"; break;
                 case "view": View = v.Length <= 24 && (Views.IsBuiltIn(v) || v.StartsWith("my-", StringComparison.Ordinal)) ? v : ""; break;
@@ -517,7 +517,7 @@ namespace AdeeboMeter
                 case "zoom": { int z; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out z)) Zoom = Math.Max(80, Math.Min(175, z)); } break;
                 case "tradehost": TradeHost = CleanHost(v); break;
                 case "trademode": TradeMode = v == "casual" ? "casual" : "active"; break;
-                case "mood": if (Array.IndexOf(Mood.Ids, v) >= 0) { Mood.Name = v; if (!mood2Seen) AdeeboMeter.Lines.Mood = v == "sarcastic" ? "roast" : v == "anxious" ? "emo" : v == "brutal" ? "bossy" : "chill"; } break;   // a 1.1.4 voice carries over to the closest 1.1.5 mood
+                case "mood": if (Array.IndexOf(Mood.Ids, v) >= 0) { Mood.Name = v; if (!mood2Seen) AdeeboMeter.Lines.Mood = v == "sarcastic" ? "roast" : v == "anxious" ? "emo" : v == "brutal" ? "bossy" : "chill"; } break;   /* a 1.1.4 voice carries over to the closest 1.1.5 mood */
                 case "crlrev": CertCfg.Revocation = v == "1"; break;
                 case "details": Details = v == "1"; break;
                 case "bigwidget": BigWidget = v == "1"; break;
@@ -542,11 +542,11 @@ namespace AdeeboMeter
                 case "hidenever": HideNever = v; break;
                 case "setupuses": SetupUses = string.Join(",", v.Split(',').Where(z => z != "" && z.Length < 20)); break;
                 case "setupstep": { int ss; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ss)) SetupStep = Math.Max(0, Math.Min(3, ss)); } break;
-                case "history2": History = v == "1"; break;     // (the old "history" key from the first preview is ignored: history is on by default)
+                case "history2": History = v == "1"; break;     /* (the old "history" key from the first preview is ignored: history is on by default) */
                 case "histdays": HistoryDays = Pick(v, 3, HistDayChoices); break;
                 case "alerts": Alerts = v != "0"; break;
                 case "quiet": Quiet = v != "0"; break;
-                case "devalerts": break;   // hunt-5: its pop-ups were removed - read and ignored
+                case "devalerts": break;   /* hunt-5: its pop-ups were removed - read and ignored */
                 case "watch": Watch = v != "0"; break;
                 case "capgb": CapGB = Pick(v, 0, CapChoices); break;
                 case "onlinemin": OnlineMin = Pick(v, 30, OnlineChoices); break;
@@ -563,7 +563,7 @@ namespace AdeeboMeter
                 case "gwidget": GameWidget = v != "0"; break;
                 case "points": Points = v == "1"; break;
                 case "speedsrv": SpeedServer = System.Text.RegularExpressions.Regex.IsMatch(v ?? "", "^[a-z0-9-]{1,40}$") ? v : "auto"; break;
-                case "tbview": break;   // before 22 Nov 2026: everyone starts again on All tools ("tbview2")
+                case "tbview": break;   /* before 22 Nov 2026: everyone starts again on All tools ("tbview2") */
                 case "tbview2": TbView = v == "list" ? "list" : v == "topic" ? "topic" : "q"; break;
                 case "tbpins": TbPins = string.Join(",", (v ?? "").Split(',').Select(s => s.Trim()).Where(s => System.Text.RegularExpressions.Regex.IsMatch(s, "^[a-z0-9]{1,24}$")).Distinct().Take(12)); break;
                 case "nav": Nav = NavClean(v); break;
@@ -574,14 +574,14 @@ namespace AdeeboMeter
                 case "welcome": { int ws; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ws)) WelcomeStep = Math.Max(0, Math.Min(4, ws)); } break;
                 case "layout": Layout = v == "sidebar" ? "sidebar" : "classic"; break;
                 case "sideopen": SideOpen = v != "0"; break;
-                case "mytabs": MyTabs = v.Length > 2000 ? "" : Program.Plain(v); break;   // SEC-14: no bidi/format characters in tab names
+                case "mytabs": MyTabs = v.Length > 2000 ? "" : Program.Plain(v); break;   /* SEC-14: no bidi/format characters in tab names */
                 case "sbtried": SidebarTried = v == "1"; break;
                 case "searches": Searches = v.Length > 400 ? "" : v; break;
                 // the companion (1.1.5): mood, who talks, how to address you, how chatty - each checked against its list
                 case "mood2": if (Array.IndexOf(AdeeboMeter.Lines.Moods, v) >= 0) { AdeeboMeter.Lines.Mood = v; mood2Seen = true; } break;
                 case "persona": if (AdeeboMeter.Lines.PersonaKnown(v)) AdeeboMeter.Lines.Persona = v; break;
                 case "addr": if (Array.IndexOf(AdeeboMeter.Lines.Addrs, v) >= 0) AdeeboMeter.Lines.Addr = v; break;
-                case "addrname": AdeeboMeter.Lines.Name = new string(Program.Plain(v).Take(24).ToArray()).Trim(); break;   // SEC-14: every bidi control, isolates too
+                case "addrname": AdeeboMeter.Lines.Name = new string(Program.Plain(v).Take(24).ToArray()).Trim(); break;   /* SEC-14: every bidi control, isolates too */
                 case "chatty": if (Array.IndexOf(AdeeboMeter.Lines.Chatty, v) >= 0) AdeeboMeter.Lines.Chat = v; break;
                 case "fmpevery": FmpEvery = v == "60" || v == "5" || v == "1" ? v : "15"; break;
                 case "wunits": WUnits = v == "bytes" ? "bytes" : "bits"; break;
@@ -600,8 +600,8 @@ namespace AdeeboMeter
                 case "livemin": LiveMin = Pick(v, 15, 5, 15, 30); break;
                 case "sniffsec": SniffSec = Pick(v, 30, 30, 60); break;
                 case "fade": Fade = Pick(v, 77, 51, 77, 128, 191, 255); break;
-                case "follow": Follow = v ?? ""; break;   // 24 Nov: the companies you follow on the Markets page
-                case "dwell2": DwellMs = Pick(v, 800, 450, 800, 1200); break;   // 24 Nov: a new key - everyone starts at 0.8 s (the old "dwell" was 0.45 s and only for the folded chip)
+                case "follow": Follow = v ?? ""; break;   /* 24 Nov: the companies you follow on the Markets page */
+                case "dwell2": DwellMs = Pick(v, 800, 450, 800, 1200); break;   /* 24 Nov: a new key - everyone starts at 0.8 s (the old "dwell" was 0.45 s and only for the folded chip) */
                 case "pin":
                     string h; int pt; bool t; string e;
                     if (Pins.Count < 5 && DestCheck.Parse(v, out h, out pt, out t, out e) && !Pins.Contains(v, StringComparer.OrdinalIgnoreCase)) lock (Pins) Pins.Add(v.Trim());
@@ -686,7 +686,7 @@ namespace AdeeboMeter
                     {
                         h = Native.CreateJobObject(IntPtr.Zero, null);
                         var info = new Native.JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
-                        info.BasicLimitInformation.LimitFlags = 0x2000; // KILL_ON_JOB_CLOSE
+                        info.BasicLimitInformation.LimitFlags = 0x2000; /* KILL_ON_JOB_CLOSE */
                         int len = Marshal.SizeOf(typeof(Native.JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
                         IntPtr buf = Marshal.AllocHGlobal(len);
                         try { Marshal.StructureToPtr(info, buf, false); Native.SetInformationJobObject(h, 9, buf, (uint)len); }
@@ -717,34 +717,34 @@ namespace AdeeboMeter
         // Runs a fixed program with fixed arguments (never through cmd or PowerShell) and returns its output.
         // review 22 Nov: output is capped (a runaway helper - tshark on a busy capture - can't fill the 64 MB budget), a timed-out
         // helper is killed and reaped, and the caller can tell "timed out" from "printed nothing"
-        public const int MaxOutput = 8 * 1024 * 1024;   // characters kept; the rest is read and dropped so the helper never blocks on a full pipe
-        public static string Run(string exe, string args, int timeoutMs) { bool to; string o = Run(exe, args, timeoutMs, out to); if (to) { Program.Log("helper timed out after " + timeoutMs + " ms: " + System.IO.Path.GetFileName(exe) + " " + (args ?? "").Split(' ')[0]); LastTimedOut = true; } else LastTimedOut = false; return o; }   // R2-138: said in the log, and readable right after the call
+        public const int MaxOutput = 8 * 1024 * 1024;   /* characters kept; the rest is read and dropped so the helper never blocks on a full pipe */
+        public static string Run(string exe, string args, int timeoutMs) { bool to; string o = Run(exe, args, timeoutMs, out to); if (to) { Program.Log("helper timed out after " + timeoutMs + " ms: " + System.IO.Path.GetFileName(exe) + " " + (args ?? "").Split(' ')[0]); LastTimedOut = true; } else LastTimedOut = false; return o; }   /* R2-138: said in the log, and readable right after the call */
         [ThreadStatic] public static bool LastTimedOut;
         public static string Run(string exe, string args, int timeoutMs, out bool timedOut)
         {
             timedOut = false;
             var psi = new ProcessStartInfo(exe, args);
             psi.UseShellExecute = false; psi.RedirectStandardOutput = true; psi.RedirectStandardError = true; psi.CreateNoWindow = true;
-            psi.WorkingDirectory = Path.GetDirectoryName(exe);   // never the folder AdeeboMeter runs from (Downloads): a child could load a planted DLL from there
-            if (Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase)) { psi.StandardOutputEncoding = System.Text.Encoding.UTF8; psi.StandardErrorEncoding = System.Text.Encoding.UTF8; }   // tshark writes UTF-8 (→, names); Windows' own tools write the console code page
+            psi.WorkingDirectory = Path.GetDirectoryName(exe);   /* never the folder AdeeboMeter runs from (Downloads): a child could load a planted DLL from there */
+            if (Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase)) { psi.StandardOutputEncoding = System.Text.Encoding.UTF8; psi.StandardErrorEncoding = System.Text.Encoding.UTF8; }   /* tshark writes UTF-8 (→, names); Windows' own tools write the console code page */
             else if (Path.GetFileName(exe).Equals("netsh.exe", StringComparison.OrdinalIgnoreCase))
-                try { psi.StandardOutputEncoding = System.Text.Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage); } catch (ArgumentException) { } catch (NotSupportedException) { }   // netsh: the OEM page (a Wi-Fi name with é), not ANSI
+                try { psi.StandardOutputEncoding = System.Text.Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage); } catch (ArgumentException) { } catch (NotSupportedException) { }   /* netsh: the OEM page (a Wi-Fi name with é), not ANSI */
             var bz = Busy.Begin(Busy.Label(exe, args));
             try {
             using (var p = Process.Start(psi))
             {
                 Add(p);
                 var t = Drain(p.StandardOutput, MaxOutput);
-                var et = Drain(p.StandardError, 64 * 1024);   // bug-hunt L-72: drained and observed - kept now, never left unwatched
+                var et = Drain(p.StandardError, 64 * 1024);   /* bug-hunt L-72: drained and observed - kept now, never left unwatched */
                 if (!p.WaitForExit(timeoutMs))
                 {
                     timedOut = true;
                     try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
-                    try { p.WaitForExit(3000); } catch (InvalidOperationException) { }   // reaped, so its pipes close and the readers end
+                    try { p.WaitForExit(3000); } catch (InvalidOperationException) { }   /* reaped, so its pipes close and the readers end */
                     t.Wait(1000); et.Wait(1000); return "";
                 }
-                p.WaitForExit();   // the redirected streams reach their end
-                bool done = t.Wait(10000); et.Wait(1000);   // L-72: a long output gets time to finish, not 1 s
+                p.WaitForExit();   /* the redirected streams reach their end */
+                bool done = t.Wait(10000); et.Wait(1000);   /* L-72: a long output gets time to finish, not 1 s */
                 return done ? t.Result : "";
             }
             } finally { bz.End(); }
@@ -786,9 +786,9 @@ namespace AdeeboMeter
     static class Voice
     {
         public static volatile bool Serious;
-        public static string P(string fun, string plain) { return L.T(Serious ? plain : fun); }   // 24 Nov: in your language (the English when a line has no translation yet)
+        public static string P(string fun, string plain) { return L.T(Serious ? plain : fun); }   /* 24 Nov: in your language (the English when a line has no translation yet) */
         public static string Red(string fun, string plain) { return L.T(plain); }
-        public static string ByLevel(int level, string fun, string plain) { return level >= 2 ? L.T(plain) : P(fun, plain); }   // a real problem is never a joke - the plain words, whatever the voice
+        public static string ByLevel(int level, string fun, string plain) { return level >= 2 ? L.T(plain) : P(fun, plain); }   /* a real problem is never a joke - the plain words, whatever the voice */
         public static string Greet()
         {
             int h = DateTime.Now.Hour;

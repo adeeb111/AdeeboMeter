@@ -48,7 +48,7 @@ namespace AdeeboMeter
 
         // ---------- fonts (built for the current scale; rebuilt when it changes)
         static float fontsAt = -1; static string fontsLang = ""; static bool fontsApp;
-        public static Font Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS;   // Num: figures in Inter (lining digits - the serif's old-style digits are hard to read in tables)
+        public static Font Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS;   /* Num: figures in Inter (lining digits - the serif's old-style digits are hard to read in tables) */
         public static void Fonts()
         {
             if (fontsAt == S && fontsLang == L.Code && fontsApp == App) return;
@@ -96,7 +96,7 @@ namespace AdeeboMeter
         public static float Masthead(Graphics g, float x, float y, float w, string title, string edition, string left1, string left2, bool compact)
         {
             Fonts();
-            if (App) return y;   // the app look: no masthead - the page starts with its tabs
+            if (App) return y;   /* the app look: no masthead - the page starts with its tabs */
             using (var head = new SolidBrush(Head)) using (var ink = new SolidBrush(Ink))
             {
                 var mf = compact ? MastSmall : Mast; var ms = g.MeasureString(title, mf); float h = ms.Height;
@@ -113,7 +113,7 @@ namespace AdeeboMeter
                 foreach (var ln in new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture), Edition() }) rightW = Math.Max(rightW, g.MeasureString(ln, Body).Width);
                 float gapR = (x + w) - (tx + ms.Width + 10 * S + lw) - 14 * S;
                 string side = left1; float sideW = Math.Max(g.MeasureString("AdeeboMeter", Head2).Width, Math.Max(g.MeasureString(left1, Small).Width, g.MeasureString(left2, Small).Width));
-                if (sideW > gapL) { int cut = left1.LastIndexOf(" · ", StringComparison.Ordinal); side = cut > 0 ? left1.Substring(0, cut) + "\n" + left1.Substring(cut + 3) : left1; sideW = g.MeasureString("AdeeboMeter", Head2).Width; foreach (var part in (side + "\n" + left2).Split('\n')) sideW = Math.Max(sideW, g.MeasureString(part, Small).Width); }   // the last item on its own line before giving up (three lines still sit inside the masthead)
+                if (sideW > gapL) { int cut = left1.LastIndexOf(" · ", StringComparison.Ordinal); side = cut > 0 ? left1.Substring(0, cut) + "\n" + left1.Substring(cut + 3) : left1; sideW = g.MeasureString("AdeeboMeter", Head2).Width; foreach (var part in (side + "\n" + left2).Split('\n')) sideW = Math.Max(sideW, g.MeasureString(part, Small).Width); }   /* the last item on its own line before giving up (three lines still sit inside the masthead) */
                 bool room = sideW <= gapL && rightW <= gapR;
                 Laurel(g, new RectangleF(tx - lw - 10 * S, y + 2 * S, lw, h + 30 * S), false); Laurel(g, new RectangleF(tx + ms.Width + 10 * S, y + 2 * S, lw, h + 30 * S), true);
                 g.DrawString(title, mf, head, tx, y);
@@ -161,7 +161,7 @@ namespace AdeeboMeter
                     foreach (var t in tabs)
                     {
                         string label = Cased(L.T(t[1])); var ls = g.MeasureString(label, BodyB); var r = new RectangleF(ax, y, ls.Width + 24 * S, th);
-                        if (ax > x && r.Right > x + w) { using (var pl0 = new Pen(Theme.Line, 1)) g.DrawLine(pl0, x, y + th, x + w, y + th); ax = x; y += th; r = new RectangleF(ax, y, ls.Width + 24 * S, th); }   // review L-7: a rule under every row
+                        if (ax > x && r.Right > x + w) { using (var pl0 = new Pen(Theme.Line, 1)) g.DrawLine(pl0, x, y + th, x + w, y + th); ax = x; y += th; r = new RectangleF(ax, y, ls.Width + 24 * S, th); }   /* review L-7: a rule under every row */
                         bool on = t[0] == current, hl = t.Length > 2 && t[2] == "hl";
                         g.DrawString(label, BodyB, on ? ink : hl ? bl : sub, r.X + 12 * S, r.Y + (th - ls.Height) / 2);
                         if (on) Theme.Fill(g, new RectangleF(r.X + 8 * S, r.Bottom - 3 * S, r.Width - 16 * S, 2.5f * S), 1.25f * S, Theme.Blue);
@@ -206,7 +206,7 @@ namespace AdeeboMeter
         public static void Desk(Graphics g, RectangleF r)
         {
             if (Kit.Off(g, r)) return;
-            if (App) { Kit.Box(g, r, 14 * S); return; }   // the app look: a card like every other page's
+            if (App) { Kit.Box(g, r, 14 * S); return; }   /* the app look: a card like every other page's */
             Theme.Fill(g, r, 6 * S, DeskBg);
             using (var p = new Pen(Line, 1)) Theme.Stroke(g, r, 6 * S, Line, 1);
             using (var pr = new Pen(Red, 2 * S)) g.DrawLine(pr, r.X + 3 * S, r.Y + 1 * S, r.Right - 3 * S, r.Y + 1 * S);
@@ -243,7 +243,7 @@ namespace AdeeboMeter
         }
         public static float Ribbon(Graphics g, string text, float x, float y)
         {
-            Fonts(); if (App) return y;   // no label above a heading in the app look
+            Fonts(); if (App) return y;   /* no label above a heading in the app look */
             var s = g.MeasureString(text, BodyB); float h = s.Height + 6 * S, w = s.Width + 34 * S;
             using (var b = new SolidBrush(Red)) g.FillPolygon(b, new[] { new PointF(x, y), new PointF(x + w, y), new PointF(x + w - 14 * S, y + h), new PointF(x, y + h) });
             using (var wb = new SolidBrush(Color.White)) g.DrawString(text, BodyB, wb, x + 10 * S, y + 3 * S);
@@ -341,14 +341,14 @@ namespace AdeeboMeter
                 using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(button, Draw.fBtn, bb, br0.X + 14 * S, br0.Y + (38 * S - bs0.Height) / 2); hits.Button = br0;
                 var dl0 = L.T("Details") + " ›"; var dz0 = g.MeasureString(dl0, Draw.fSmall); hits.Details = new RectangleF(br0.X - dz0.Width - 18 * S, br0.Y, dz0.Width + 8 * S, br0.Height);
                 float tx0 = r.X + 40 * S, tw0 = hits.Details.X - tx0 - 12 * S;
-                if (tw0 < 160 * S) { hits.Details = RectangleF.Empty; tw0 = br0.X - tx0 - 12 * S; }   // review L-6: narrow - the answer keeps its room, Details goes
+                if (tw0 < 160 * S) { hits.Details = RectangleF.Empty; tw0 = br0.X - tx0 - 12 * S; }   /* review L-6: narrow - the answer keeps its room, Details goes */
                 else using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(dl0, Draw.fSmall, lb, hits.Details.X + 4 * S, br0.Y + (br0.Height - dz0.Height) / 2);
                 tw0 = Math.Max(40 * S, tw0);
                 Draw.LvDot(g, lv < 0 || lv > 2 ? 3 : lv, r.X + 20 * S, r.Y + 24 * S, 9 * S, 9 * S);
                 using (var ib = new SolidBrush(Theme.Ink)) using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 {
                     g.DrawString(verdict, Draw.fBig, ib, new RectangleF(tx0, r.Y + 14 * S, tw0, 30 * S), nf);
-                    g.DrawString((string.IsNullOrEmpty(label) ? "" : Kit.Sent(label) + "  ·  ") + sub + (string.IsNullOrEmpty(tip) ? "" : "  ·  " + tip), Draw.fSmall, sb, new RectangleF(tx0, r.Y + 48 * S, tw0, 20 * S), nf);   // review L-6: which check this is
+                    g.DrawString((string.IsNullOrEmpty(label) ? "" : Kit.Sent(label) + "  ·  ") + sub + (string.IsNullOrEmpty(tip) ? "" : "  ·  " + tip), Draw.fSmall, sb, new RectangleF(tx0, r.Y + 48 * S, tw0, 20 * S), nf);   /* review L-6: which check this is */
                 }
                 return y + h + 14 * S;
             }

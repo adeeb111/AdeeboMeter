@@ -59,7 +59,7 @@ namespace AdeeboMeter
             if (page == "mine") return curMine;
             string s = SecOf(page); return s == "" ? "" : s;
         }
-        string curMine = "", navOwn = "";   // navOwn: Calculators or Reports opened from the bar - shown as their own page
+        string curMine = "", navOwn = "";   /* navOwn: Calculators or Reports opened from the bar - shown as their own page */
         // Review-1: a search left in the box kept covering Calculators and Reports - each destination opens clean
         void ClearTbSearch() { if (tbSearch != null && tbSearch.Box.Text != "") tbSearch.Box.Text = ""; tbFilter = ""; }
         internal void OpenNav(string id)
@@ -83,13 +83,13 @@ namespace AdeeboMeter
         }
 
         // ---------- Classic: the tab row
-        NavStrip navStrip; NavStrip.Item moreItem;   // 28 Nov: one window for the whole row (Controls.cs NavStrip), not a button window per tab
+        NavStrip navStrip; NavStrip.Item moreItem;   /* 28 Nov: one window for the whole row (Controls.cs NavStrip), not a button window per tab */
         void BuildNavBar()
         {
             tabs.SuspendLayout();
             if (navStrip == null)
             {
-                foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   // search lives in the top line now
+                foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   /* search lives in the top line now */
                 navStrip = new NavStrip();
                 navStrip.Pick = it => { if (it.Id == "more") { var r = navStrip.BoundsOf(it); ShowMoreMenu(navStrip, new Point(r.X, r.Bottom)); } else OpenNav(it.Id); };
                 tabs.Controls.Add(navStrip);
@@ -167,7 +167,7 @@ namespace AdeeboMeter
             // 23 Nov: no search box here - the top bar's search (Ctrl K) is the one way to search everything
             // too many tabs for the height (short screen, 150-200 % scaling): rows get compact, and what still doesn't fit
             // goes behind a "More..." row that opens the same menu as the top bar's More - nothing is ever cut off unreachable
-            var bar = NavBar().ToList(); var more = NavMore().ToList(); float room = r.Height - y - 6 * S - 18 * S - 4 * S - 44 * S - 40 * S;   // 44: Settings always has its row at the bottom; 40: Your phone above it
+            var bar = NavBar().ToList(); var more = NavMore().ToList(); float room = r.Height - y - 6 * S - 18 * S - 4 * S - 44 * S - 40 * S;   /* 44: Settings always has its row at the bottom; 40: Your phone above it */
             // 22 Nov (Adeeb: "make it tighter when all is enabled"): tighter rows to start with, and they shrink until everything fits
             // (40/34 px down to 30/28); only past that does the rest go behind "More..."
             float bigH = 40, smallH = 34;
@@ -177,7 +177,7 @@ namespace AdeeboMeter
             Action<string, bool> row = (id, small) =>
             {
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
-                if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   // the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1)
+                if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
                 Kit.Icon(g, NavIcon(id), new RectangleF(x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                 using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub)) g.DrawString(L.T(NavName(id)), small ? Draw.fBody : Draw.fBtn, b, x + 42 * S, y + (h - (small ? Draw.fBody : Draw.fBtn).GetHeight(g)) / 2);
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(L.T(NavName(id)), Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
@@ -252,7 +252,7 @@ namespace AdeeboMeter
         {
             if (heartSeen || heartGlowAt != DateTime.MinValue || sideNav == null || !sideNav.Visible || WindowState == FormWindowState.Minimized || !Visible) return;
             heartOpenSec += 0.5; if (heartOpenSec < HeartAfterSec) return;
-            if (!Motion.On) { heartSeen = true; return; }   // no pulse when Windows animations are off or in Penny
+            if (!Motion.On) { heartSeen = true; return; }   /* no pulse when Windows animations are off or in Penny */
             heartGlowAt = DateTime.Now;
             heartTimer = new System.Windows.Forms.Timer { Interval = 33 };
             heartTimer.Tick += delegate
@@ -267,7 +267,7 @@ namespace AdeeboMeter
         {
             if (heartGlowAt == DateTime.MinValue || heartSeen || Theme.HighContrast) return;
             double t = (DateTime.Now - heartGlowAt).TotalSeconds / HeartGlowSec; if (t < 0 || t > 1) return;
-            float ph = (float)((t * 3) % 1.0);   // three pulses
+            float ph = (float)((t * 3) % 1.0);   /* three pulses */
             float k = 1 + ph * 0.55f; int a = (int)(150 * (1 - ph) * (t > 0.9 ? (1 - t) * 10 : 1));
             var c = new RectangleF(hr.X + hr.Width / 2 - hr.Width * k / 2, hr.Y + hr.Height / 2 - hr.Height * k / 2, hr.Width * k, hr.Height * k);
             using (var b = new SolidBrush(Color.FromArgb(Math.Max(0, Math.Min(255, a / 3)), 0xE6, 0x49, 0x80))) g.FillEllipse(b, c);
@@ -308,7 +308,7 @@ namespace AdeeboMeter
             var card = new RectangleF(4 * S, 0, r.Width - 8 * S, Math.Min(r.Height - 4 * S, 330 * S));
             Kit.Card(g, card, null, false);
             float y = card.Y + 14 * S, cx = card.X + card.Width / 2;
-            Kit.Icon(g, "back", new RectangleF(cx - 8 * S, y, 16 * S, 16 * S), Theme.Muted);   // opens the panel again
+            Kit.Icon(g, "back", new RectangleF(cx - 8 * S, y, 16 * S, 16 * S), Theme.Muted);   /* opens the panel again */
             Act(side, new RectangleF(card.X, card.Y, card.Width, 34 * S), delegate { Cfg.SideOpen = true; Cfg.Save(); SizeSide(); side.Invalidate(); });
             Hint(side, new RectangleF(card.X, card.Y, card.Width, 34 * S), "side.open");
             y += 34 * S;
@@ -356,7 +356,7 @@ namespace AdeeboMeter
             }
             PaintVerdict(g, pathPanel, x + 10 * S, r.Height / 2f, r.Width - (onlineChip.Visible ? onlineChip.Width + 40 * S : 20 * S));
         }
-        static int PathHeight { get { return Sc(58); } }   // 24 Nov (Adeeb: "details feel spamming"): the big path strip repeated Home's card - the status strip only, always
+        static int PathHeight { get { return Sc(58); } }   /* 24 Nov (Adeeb: "details feel spamming"): the big path strip repeated Home's card - the status strip only, always */
         void OpenSettingsAt(string sec)
         {
             tab = "settings"; ShowTab(); SyncNav();
@@ -418,7 +418,7 @@ namespace AdeeboMeter
                 string title, icon, acc; Action go = MineTarget(it, out title, out icon, out acc); if (go == null) continue;
                 var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 12 * S), cw, ch);
                 Kit.Tile(g, r, icon, title, null, acc, false, -1); Act(mineCanvas, r, go);
-                var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   // unpin
+                var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   /* unpin */
                 using (var m = new SolidBrush(Theme.Muted)) g.DrawString("×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
                 string item = it; Act(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); });
                 i++;

@@ -37,6 +37,35 @@ for f in glob.glob('src/**/*.cs', recursive=True):
         elif tail.search(com):   # 30 Nov: a call at the END of a comment, after some words (ThemeScrollbars in ApplyTheme)
             bad.append('%s:%d: a call ends this // comment - swallowed?: %s' % (f, n, com.strip()[-120:]))
 
+# 1b (30 Nov, after the fifth swallowed call): no // comment after code at all. Code added to the end of such a line
+# silently becomes comment. Comments after code are /* ... */, which has an end, so anything after it still runs.
+# Whole-line // comments are fine. The scan follows @"..." strings across lines (a certificate in one holds "//").
+def trailing_slashes(t):
+    hits = []; inverb = False
+    for n, line in enumerate(t.split('\n'), 1):
+        i, L, ins, verb, code = 0, len(line), ('"' if inverb else None), inverb, False
+        while i < L:
+            c = line[i]
+            if ins:
+                if c == '\\' and not verb: i += 2; continue
+                if c == ins:
+                    if verb and line[i + 1:i + 2] == '"': i += 2; continue
+                    ins, verb = None, False
+                i += 1; continue
+            if line.startswith('//', i):
+                if code: hits.append(n)
+                break
+            if line.startswith('/*', i):
+                j = line.find('*/', i + 2); i = L if j < 0 else j + 2; continue
+            if c in '"\'': ins, verb = c, i > 0 and line[i - 1] == '@'
+            if not c.isspace(): code = True
+            i += 1
+        inverb = ins == '"' and verb
+    return hits
+for f in sorted(glob.glob('src/**/*.cs', recursive=True)):
+    for n in trailing_slashes(open(f, encoding='utf-8-sig', errors='replace').read()):
+        bad.append('%s:%d: // comment after code - use /* ... */ (code added after a // is silently lost)' % (f, n))
+
 # 2 ---------------------------------------------------------------------------------------------------------------
 tmp = tempfile.mkdtemp()
 checked = [0]

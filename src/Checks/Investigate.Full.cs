@@ -13,12 +13,12 @@ namespace AdeeboMeter
     static partial class Investigate
     {
         [ThreadStatic] static bool fullMode;
-        public static volatile bool CheckupSpeed = true;   // the Home tick; the caller turns it off on a capped or mobile connection
+        public static volatile bool CheckupSpeed = true;   /* the Home tick; the caller turns it off on a capped or mobile connection */
 
         static void Full(Monitor m, GuideRun r, Action changed)
         {
             r.Title = "Full checkup";
-            var found = new List<KeyValuePair<int, string>>();   // level, finding - ranked at the end
+            var found = new List<KeyValuePair<int, string>>();   /* level, finding - ranked at the end */
             Action<string> step = s => { r.Status = s; changed(); };
 
             // 1. this PC: the health checks

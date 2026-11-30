@@ -19,8 +19,8 @@ namespace AdeeboMeter
     {
         public static readonly object k = new object();
         public static long Ver;
-        public static WatchKit.Session Day;                 // today's broker session (saved when the market closes)
-        public static List<WatchKit.Sample> Samples = new List<WatchKit.Sample>();   // the last 10 minutes
+        public static WatchKit.Session Day;                 /* today's broker session (saved when the market closes) */
+        public static List<WatchKit.Sample> Samples = new List<WatchKit.Sample>();   /* the last 10 minutes */
         static WatchKit.DipMaker maker = new WatchKit.DipMaker();
         static Thread thread; static volatile bool running; static volatile bool stopAll; static readonly ManualResetEvent wake = new ManualResetEvent(false);
         // AM-CG-121: Stop and app exit wake the watch at once, so it saves the day's recording instead of being cut off mid-sleep
@@ -46,7 +46,7 @@ namespace AdeeboMeter
         static DateTime UsEastern(DateTime utc)
         {
             Func<int, int, int, DateTime> nthSun = (y, mo, n) => { var d = new DateTime(y, mo, 1); while (d.DayOfWeek != DayOfWeek.Sunday) d = d.AddDays(1); return d.AddDays(7 * (n - 1)); };
-            var std = utc.AddHours(-5); var start = nthSun(std.Year, 3, 2).AddHours(2); var end = nthSun(std.Year, 11, 1).AddHours(1);   // end: 2 am daylight is 1 am standard
+            var std = utc.AddHours(-5); var start = nthSun(std.Year, 3, 2).AddHours(2); var end = nthSun(std.Year, 11, 1).AddHours(1);   /* end: 2 am daylight is 1 am standard */
             return std >= start && std < end ? utc.AddHours(-4) : std;
         }
         // open if either the US (NYSE/Nasdaq) or the Toronto exchange is: a Canadian broker trades both
@@ -79,7 +79,7 @@ namespace AdeeboMeter
         }
         static void Step(Monitor m)
         {
-            string host = Cfg.TradeHost, hn; int port; if (!Lab.Split(host, 443, out hn, out port)) { hn = host; port = 443; }   // the port you typed is the one tried
+            string host = Cfg.TradeHost, hn; int port; if (!Lab.Split(host, 443, out hn, out port)) { hn = host; port = 443; }   /* the port you typed is the one tried */
             if (resolvedFor != host || (DateTime.UtcNow - resolvedAt).TotalMinutes > (hostIp == null ? 1 : 10))   /* review 1.1.6 P4 #10: a failed or refused name is asked again after a minute, not every round */
             {
                 resolvedFor = host; resolvedAt = DateTime.UtcNow; IPAddress ip;
@@ -101,7 +101,7 @@ namespace AdeeboMeter
                 if (Day == null) return;
                 // crypto runs past midnight and the user can change broker mid-day: each day and each broker is its own record
                 if (Day.Start.Date != DateTime.Today || Day.Far != host) { Close(); Day = new WatchKit.Session { Mode = "trade", What = host, Via = "", Far = host, Start = DateTime.Now, End = DateTime.Now }; }
-                Samples.Add(s); while (Samples.Count > 600 / Sec) Samples.RemoveAt(0);   // the last 10 minutes
+                Samples.Add(s); while (Samples.Count > 600 / Sec) Samples.RemoveAt(0);   /* the last 10 minutes */
                 var farOk = Samples.Where(z => !double.IsNaN(z.Far)).Select(z => z.Far).ToList(); double normal = Streams.Median(farOk);
                 // the trader's own rule: over 100 ms to the broker, or a lost reply, is a moment to wait
                 string blame = WatchKit.Judge(s, normal);
@@ -123,7 +123,7 @@ namespace AdeeboMeter
         {
             if (Day == null) return;
             var d = maker.Close(FarName); if (d != null) Day.Dips.Add(d);
-            if (Day.Length.TotalMinutes >= 5) lock (unsaved) unsaved.Add(Day);   // bug-hunt L-62: written by Flush, after lock k is let go
+            if (Day.Length.TotalMinutes >= 5) lock (unsaved) unsaved.Add(Day);   /* bug-hunt L-62: written by Flush, after lock k is let go */
             Moments.BrokerDay(Day.Length.TotalHours, Day.Dips.Count, Streams.Median(Samples.Where(x => !double.IsNaN(x.Far)).Select(x => x.Far).ToList()));
             Day = null; Samples.Clear(); sessionFar.Clear();
         }
@@ -151,7 +151,7 @@ namespace AdeeboMeter
 
         // ---------- currencies, end of day: the Bank of Canada's daily rates (official, free, no key)
         // One fetch a day, after the Bank publishes (about 16:30 Eastern), only while the Trading page is open.
-        public static string[] Fx { get { return MarketData.MyFx().Concat(new[] { "USD" }).Where(MarketData.Boc).Distinct().ToArray(); } }   // 1.1.7: the Bank's own list only, USD always (your market's home currency is left out of MyFx)   // 1.1.6: the person's own list (Markets › Currencies › Add)
+        public static string[] Fx { get { return MarketData.MyFx().Concat(new[] { "USD" }).Where(MarketData.Boc).Distinct().ToArray(); } }   /* 1.1.7: the Bank's own list only, USD always (your market's home currency is left out of MyFx)   // 1.1.6: the person's own list (Markets › Currencies › Add) */
         public sealed class Rate { public string Code; public DateTime Day; public double Cad, Prev = double.NaN; }
         public static List<Rate> Rates = new List<Rate>(); public static string FxNote = ""; static volatile bool fxBusy; static bool fxLoaded; static DateTime fxTried = DateTime.MinValue;
         static string FxFile { get { return Path.Combine(Program.DataDir, "fx.txt"); } }
@@ -159,7 +159,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                if (fxLoaded) return; fxLoaded = true;   // once per run: after that the fetches keep them fresh
+                if (fxLoaded) return; fxLoaded = true;   /* once per run: after that the fetches keep them fresh */
                 try { if (Rates.Count == 0 && File.Exists(FxFile)) Rates = ParseFx(File.ReadAllText(FxFile)); if (Indexes.Count == 0 && File.Exists(IdxFile)) Indexes = ParseIdx(File.ReadAllText(IdxFile)); }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             }
@@ -170,7 +170,7 @@ namespace AdeeboMeter
             {
                 var et = EasternNow(); var want = et.TimeOfDay >= new TimeSpan(16, 45, 0) ? et.Date : et.Date.AddDays(-1);
                 while (want.DayOfWeek == DayOfWeek.Saturday || want.DayOfWeek == DayOfWeek.Sunday) want = want.AddDays(-1);
-                return Rates.Count == 0 || Rates.Min(r => r.Day) < want || Fx.Any(c => !Rates.Any(r => r.Code == c));   // a newly added currency is "stale" until fetched   // AM-CG-111: one stale currency makes the set stale - a fresh one can't hide it
+                return Rates.Count == 0 || Rates.Min(r => r.Day) < want || Fx.Any(c => !Rates.Any(r => r.Code == c));   /* a newly added currency is "stale" until fetched   // AM-CG-111: one stale currency makes the set stale - a fresh one can't hide it */
             }
         }
         // the day's numbers, both from the Bank of Canada in one short visit: the rates when they're stale, and the weekly
@@ -207,10 +207,10 @@ namespace AdeeboMeter
                         }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("commodities: " + e.Message); }
                 }
-                finally { fxBusy = false; MarketData.Done(done); }   // bug-hunt M-4: a closing window can't crash the app from here
+                finally { fxBusy = false; MarketData.Done(done); }   /* bug-hunt M-4: a closing window can't crash the app from here */
             }) { IsBackground = true, Name = "fx" }.Start();
         }
-        static string Get(string url) { return HttpSmall.Get(url, 200); }   // AM-CG-127: capped while reading
+        static string Get(string url) { return HttpSmall.Get(url, 200); }   /* AM-CG-127: capped while reading */
         static void Keep(string file, string body) { try { SafeFile.WriteText(file, body); }   /* L-60: temp file, then replace */ catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; } }
 
         // ---------- the evening line (opt-in): for an hour and a half after work the folded widget shows the day's close
@@ -228,8 +228,8 @@ namespace AdeeboMeter
             var usd = rates.FirstOrDefault(r => r.Code == "USD"); var en = idx.FirstOrDefault(i => i.Code == "ENER");
             if (usd == null && en == null) return null;
             // AM-CG-126: the Bank's figure is a daily average, not a close - and an older one carries its date
-            if (usd != null && (today - usd.Day).TotalDays > 4) usd = null;   // over a long weekend's age: too old for a "today" line
-            if (en != null && (today - en.Day).TotalDays > 13) en = null;   // hunters13 data L6: the weekly index is late by a week at most - older isn't "this week"
+            if (usd != null && (today - usd.Day).TotalDays > 4) usd = null;   /* over a long weekend's age: too old for a "today" line */
+            if (en != null && (today - en.Day).TotalDays > 13) en = null;   /* hunters13 data L6: the weekly index is late by a week at most - older isn't "this week" */
             if (usd == null && en == null) return null;
             var parts = new List<string> { usd != null ? (usd.Day == today ? L.T("Daily avg") : L.T("Daily avg") + " " + usd.Day.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture)) : L.T("Week of") + " " + en.Day.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) };
             if (usd != null) parts.Add("US$ " + usd.Cad.ToString("0.0000", CultureInfo.CurrentCulture) + Arrow(double.IsNaN(usd.Prev) || usd.Prev <= 0 ? double.NaN : (usd.Cad - usd.Prev) / usd.Prev * 100, "0.00"));
@@ -242,7 +242,7 @@ namespace AdeeboMeter
         // An index, not a price per barrel: what matters is the change - this week against last, and over four weeks.
         public static readonly string[] Idx = { "ENER", "MTLS", "FOPR", "AGRI", "BCPI" };
         public static readonly Dictionary<string, string> IdxNames = new Dictionary<string, string> { { "ENER", "Energy" }, { "MTLS", "Metals and minerals" }, { "FOPR", "Forestry" }, { "AGRI", "Farm goods" }, { "BCPI", "All commodities" } };
-        public sealed class Index { public string Code; public DateTime Day; public double[] V; }   // V: oldest to newest (up to 5 weeks)
+        public sealed class Index { public string Code; public DateTime Day; public double[] V; }   /* V: oldest to newest (up to 5 weeks) */
         public static List<Index> Indexes = new List<Index>(); static DateTime idxTried = DateTime.MinValue;
         static string IdxFile { get { return Path.Combine(Program.DataDir, "bcpi.txt"); } }
         // the Bank posts each week (dated Wednesday) about a week later

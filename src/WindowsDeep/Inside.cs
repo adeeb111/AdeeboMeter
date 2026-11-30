@@ -69,7 +69,7 @@ namespace AdeeboMeter
         {
             string n = (p.Name ?? "").ToLowerInvariant(); P par; by.TryGetValue(p.Parent, out par);
             string pn = par != null ? par.Name.ToLowerInvariant() : "";
-            string where; if (startup != null && startup.TryGetValue(n, out where)) return "It's set to start with Windows (added in " + where + ") - that's the likely start; it can also have been opened by hand.";   // PC-063: the setting, not proof of this launch
+            string where; if (startup != null && startup.TryGetValue(n, out where)) return "It's set to start with Windows (added in " + where + ") - that's the likely start; it can also have been opened by hand.";   /* PC-063: the setting, not proof of this launch */
             if (pn == "services.exe") return "A Windows service - started by the Service Control Manager (services.exe).";
             if (pn == "svchost.exe") return "Started by a Windows service (svchost) - often a scheduled task or a background helper.";
             if (pn == "explorer.exe") return "You started it (Start menu, taskbar, a shortcut or a double-click) - Explorer is its parent.";
@@ -116,7 +116,7 @@ namespace AdeeboMeter
                 {
                     resume = 0;
                     if (!EnumServicesStatusEx(sc, 0, 0x30, 3, buf, need + 4096, out need, out count, ref resume, null)) return r;
-                    int sz = IntPtr.Size == 8 ? 56 : 44;   // ENUM_SERVICE_STATUS_PROCESS: two string pointers + SERVICE_STATUS_PROCESS (9 DWORDs), padded to pointer size
+                    int sz = IntPtr.Size == 8 ? 56 : 44;   /* ENUM_SERVICE_STATUS_PROCESS: two string pointers + SERVICE_STATUS_PROCESS (9 DWORDs), padded to pointer size */
                     for (int i = 0; i < count; i++)
                     {
                         IntPtr e = buf + i * sz;
@@ -154,7 +154,7 @@ namespace AdeeboMeter
     // ---------- what starts with Windows, and who put it there (read-only)
     static class Startup
     {
-        public sealed class Item { public string Name = "", Command = "", Where = "", Exe = "", Bucket = ""; public bool User, Off; public string Key { get { return (User ? "U" : "M") + "|" + Bucket + "|" + Name; } } }   // PC-055: scope, list and name
+        public sealed class Item { public string Name = "", Command = "", Where = "", Exe = "", Bucket = ""; public bool User, Off; public string Key { get { return (User ? "U" : "M") + "|" + Bucket + "|" + Name; } } }   /* PC-055: scope, list and name */
         public static List<Item> List()
         {
             var r = new List<Item>();
@@ -199,7 +199,7 @@ namespace AdeeboMeter
             if (string.IsNullOrEmpty(cmd)) return "";
             // PC-064: unquoted, the program ends at ".exe" followed by a space or the end - not at a folder called "x.exe.backup"
             cmd = cmd.Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            string exe = cmd.StartsWith("\"", StringComparison.Ordinal) ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : me.Success ? me.Groups[1].Value : cmd.Split(' ')[0];   // unquoted "C:\Program Files\...\x.exe -s": up to the .exe
+            string exe = cmd.StartsWith("\"", StringComparison.Ordinal) ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : me.Success ? me.Groups[1].Value : cmd.Split(' ')[0];   /* unquoted "C:\Program Files\...\x.exe -s": up to the .exe */
             // a stray quote or tab in a Run value must not hide it (and every entry after it): take the last part by hand
             exe = exe.Trim('"', ' ', '\t'); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
             return cut >= 0 ? exe.Substring(cut + 1) : exe;
@@ -208,7 +208,7 @@ namespace AdeeboMeter
         public static Dictionary<string, string> ByExe()
         {
             var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var it in List()) if (it.Exe != "" && !it.Off && !d.ContainsKey(it.Exe.ToLowerInvariant())) d[it.Exe.ToLowerInvariant()] = it.Where;   // PC-063: a switched-off entry didn't start anything
+            foreach (var it in List()) if (it.Exe != "" && !it.Off && !d.ContainsKey(it.Exe.ToLowerInvariant())) d[it.Exe.ToLowerInvariant()] = it.Where;   /* PC-063: a switched-off entry didn't start anything */
             return d;
         }
     }

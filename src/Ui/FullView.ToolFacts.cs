@@ -88,6 +88,6 @@ namespace AdeeboMeter
                 new[] { "SENDS", ToolSends(t) } };
             return c;
         }
-        static List<Tool> toolsStatic;   // set when the Toolbox's list is built, for the tip
+        static List<Tool> toolsStatic;   /* set when the Toolbox's list is built, for the tip */
     }
 }

@@ -35,7 +35,7 @@ namespace AdeeboMeter
                 Controls.Add(viewSheet);
                 Resize += delegate { if (viewSheet.Visible) viewSheet.Bounds = new Rectangle(0, header.Bottom, ClientSize.Width, Math.Max(Sc(200), ClientSize.Height - header.Bottom)); };
             }
-            switchingTo = null; SetTipKey(null);   // Review-2: the View button's tooltip stayed over the Gamer card
+            switchingTo = null; SetTipKey(null);   /* Review-2: the View button's tooltip stayed over the Gamer card */
             viewSheet.BackColor = Theme.Bg;
             viewSheet.Bounds = new Rectangle(0, header.Bottom, ClientSize.Width, Math.Max(Sc(200), ClientSize.Height - header.Bottom));
             viewSheet.AutoScrollPosition = Point.Empty; viewSheet.Visible = true; viewSheet.BringToFront(); viewSheet.Focus(); viewSheet.Invalidate();
@@ -48,8 +48,8 @@ namespace AdeeboMeter
             Begin(viewSheet);
             g.TranslateTransform(viewSheet.AutoScrollPosition.X, viewSheet.AutoScrollPosition.Y);
             float W = viewSheet.ClientSize.Width, w = Math.Min(W - 48 * S, 1080 * S), x = (W - w) / 2, y = 26 * S;
-            Act(viewSheet, new RectangleF(0, 0, W, Math.Max(viewSheet.ClientSize.Height, 4000 * S)), delegate { if (switchingTo == null) HideViewSheet(); });   // outside the cards: close
-            if (switchingTo != null) { PaintSwitching(g, x, w); Need(viewSheet, 10); return; }   // no scroll bar behind the switching card
+            Act(viewSheet, new RectangleF(0, 0, W, Math.Max(viewSheet.ClientSize.Height, 4000 * S)), delegate { if (switchingTo == null) HideViewSheet(); });   /* outside the cards: close */
+            if (switchingTo != null) { PaintSwitching(g, x, w); Need(viewSheet, 10); return; }   /* no scroll bar behind the switching card */
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
                 g.DrawString(L.T("Choose your view"), Draw.fTitle, ink, x, y);
@@ -100,7 +100,7 @@ namespace AdeeboMeter
             var ic = new RectangleF(cx, cy, 38 * S, 38 * S); Theme.Fill(g, ic, 12 * S, Kit.Soft(a1)); Kit.Icon(g, look[2], new RectangleF(ic.X + 9 * S, ic.Y + 9 * S, 20 * S, 20 * S), Kit.Accent(a1));
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(v[1]), Draw.fHead, ink, cx + 50 * S, cy + 1 * S);
             using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisWord })
-                g.DrawString(L.T(v[2]), Draw.fSmall, sb, new RectangleF(cx + 50 * S, cy + 24 * S, r.Right - cx - 68 * S, 34 * S), nf);   // two lines at most
+                g.DrawString(L.T(v[2]), Draw.fSmall, sb, new RectangleF(cx + 50 * S, cy + 24 * S, r.Right - cx - 68 * S, 34 * S), nf);   /* two lines at most */
             if (cur)
             {
                 string t = Kit.Sent("IN USE"); var ts = g.MeasureString(t, Draw.fTiny); var tr = new RectangleF(r.Right - ts.Width - 30 * S, r.Y + 16 * S, ts.Width + 14 * S, 20 * S);
@@ -132,7 +132,7 @@ namespace AdeeboMeter
         {
             // Review-2: the pages in the bar, as the sidebar shows them - not a guess from what's hidden
             var pages = (s.Nav ?? "").Split(',').Where(p => p != "").Select(p => L.T(NavName(p))).ToList();
-            if (pages.Count == 0)   // a view that leaves the bar as it is: Home, its activity pages, Learn
+            if (pages.Count == 0)   /* a view that leaves the bar as it is: Home, its activity pages, Learn */
             {
                 pages.Add(L.T("Home"));
                 foreach (var p in new[] { new[] { "gamer", "Gamer Zone" }, new[] { "stream", "Streaming" }, new[] { "trade", "Markets" } }) if (!("," + s.Hidden + ",").Contains("," + p[0] + ",")) pages.Add(L.T(p[1]));
@@ -148,11 +148,11 @@ namespace AdeeboMeter
         void StartSwitch(string id) { if (id == Cfg.View) { HideViewSheet(); return; } RunSwitch(id, false); }
         void RunSwitch(string id, bool reset)
         {
-            if (switchingTo != null) return;   // one at a time
+            if (switchingTo != null) return;   /* one at a time */
             switchingTo = id; switchFailed = false; SetTipKey(null);
             string name = Views.NameOf(id);
             try { switchLine = Lines.Steady("view.switch", name) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; switchLine = ""; }
-            viewSheet.AutoScrollPosition = Point.Empty; viewSheet.Invalidate(); viewSheet.Update();   // the "switching" screen shows before the work starts
+            viewSheet.AutoScrollPosition = Point.Empty; viewSheet.Invalidate(); viewSheet.Update();   /* the "switching" screen shows before the work starts */
             BeginInvoke((Action)delegate
             {
                 var before = Views.Current(); string beforeId = Cfg.View, err = null;
@@ -207,7 +207,7 @@ namespace AdeeboMeter
         void AfterView()
         {
             SyncViewBtn();
-            ApplyLayout(); ApplyMode();   // the bar is rebuilt first, then Simple's filter
+            ApplyLayout(); ApplyMode();   /* the bar is rebuilt first, then Simple's filter */
             if (detailsBtn.On != Cfg.Details) { detailsBtn.On = Cfg.Details; if (pathPanel != null) pathPanel.Height = PathHeight; }
             if (M != null) M.Nudge();
             string sec = SecOf(tab); if (sec != "" && Cfg.Off(sec)) { tab = "overview"; ShowTab(); }

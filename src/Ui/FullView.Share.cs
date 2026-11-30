@@ -31,7 +31,7 @@ namespace AdeeboMeter
         {
             var s = M.Latest; var now = DateTime.Now; var c = CultureInfo.InvariantCulture;
             var mins = Cases.Minutes(now.AddMinutes(-30), now); var wifi = mins.Wifi.Where(z => !double.IsNaN(z) && z > 0).ToList();
-            string kindNow; lock (M.L) kindNow = M.AdapterKind ?? ""; string link = kindNow.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0 ? "w" : kindNow == "LAN" ? "c" : "";   // the connection now, not the last 30 minutes
+            string kindNow; lock (M.L) kindNow = M.AdapterKind ?? ""; string link = kindNow.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0 ? "w" : kindNow == "LAN" ? "c" : "";   /* the connection now, not the last 30 minutes */
             var lv = new StringBuilder().Append(Math.Max(0, Math.Min(3, s.Level))); for (int i = 0; i < 5; i++) lv.Append(i < s.Path.Length ? Math.Max(0, Math.Min(3, s.Path[i])) : 3);
             int outs = 0; try { outs = Outages.Last(M, 1).Count; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             string nums = string.Join(",", new[] { QrNum(s.GwMs, 0), QrNum(s.Ping, 0), QrNum(s.Jitter, 1), QrNum(s.LossPct, 1), QrNum(s.DnsMs, 0), QrNum(s.Down, 1), QrNum(s.Up, 1), QrNum(s.Cpu, 0), QrNum(s.Mem, 0), link == "w" && wifi.Count > 0 ? QrNum(wifi[wifi.Count - 1], 0) : "", outs.ToString(c), link });
@@ -59,7 +59,7 @@ namespace AdeeboMeter
         void ShowQr(string text)
         {
             var m = Qr.Encode(text); if (m == null) return;
-            int px = Math.Max(4, (int)(6 * S)); var wa = Screen.FromControl(this).WorkingArea; int fit = (Math.Min(wa.Width, wa.Height) - Sc(140)) / (m.GetLength(0) + 8); if (fit >= 2 && fit < px) px = fit;   // a dense code on a small screen still fits
+            int px = Math.Max(4, (int)(6 * S)); var wa = Screen.FromControl(this).WorkingArea; int fit = (Math.Min(wa.Width, wa.Height) - Sc(140)) / (m.GetLength(0) + 8); if (fit >= 2 && fit < px) px = fit;   /* a dense code on a small screen still fits */
             string what = tbSel != null ? ToolName() : L.T("your result");
             // drawn like the rest of the app: its colours (light or dark), its fonts, its rounded cards. The code itself always
             // sits on white with a quiet margin - phone cameras need dark squares on light to read it.
@@ -102,7 +102,7 @@ namespace AdeeboMeter
                 };
                 f.Controls.Add(canvas);
                 f.KeyPreview = true; f.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape || e.KeyCode == Keys.Enter) f.Close(); };
-                Kit.Polish(f); f.BackColor = Theme.Bg; f.ShowDialog(this);   // B3 L-4: one colour behind the card and the button row
+                Kit.Polish(f); f.BackColor = Theme.Bg; f.ShowDialog(this);   /* B3 L-4: one colour behind the card and the button row */
             }
         }
     }

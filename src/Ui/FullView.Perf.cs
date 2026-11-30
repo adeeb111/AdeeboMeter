@@ -28,7 +28,7 @@ namespace AdeeboMeter
                         var times = new List<string>();
                         foreach (var t in tabNames.Keys.ToList())
                         {
-                            tab = t; ShowTab(); Application.DoEvents(); leftPane.Refresh();   // first paint: caches, fonts, layout
+                            tab = t; ShowTab(); Application.DoEvents(); leftPane.Refresh();   /* first paint: caches, fonts, layout */
                             double best = double.MaxValue;
                             for (int i = 0; i < 3; i++) { var sw = Stopwatch.StartNew(); leftPane.Refresh(); best = Math.Min(best, sw.Elapsed.TotalMilliseconds); }
                             // 22 Nov (Adeeb's PC: security 59 ms once, 24-29 ms in the other three layouts): a short burst elsewhere on the PC
@@ -47,7 +47,7 @@ namespace AdeeboMeter
         // --perf (23 Nov, Adeeb's PC: 50-150 ms pages that drew in 25 ms on 22 Nov): where a page's draw time goes. A sampler
         // stops the window thread every ~2 ms while the page is drawn again and again, and counts the AdeeboMeter method it was in
         // and what that method had called (DrawString, MeasureString, a LINQ step...) - the top ones per page, for the slow pages.
-        #pragma warning disable 618   // Thread.Suspend / StackTrace(Thread): obsolete, still the only way in .NET Framework, fine for a diagnostic run
+        #pragma warning disable 618   /* Thread.Suspend / StackTrace(Thread): obsolete, still the only way in .NET Framework, fine for a diagnostic run */
         internal string PerfProfile(double overMs)
         {
             var log = new StringBuilder(); string layout0 = Cfg.Layout; int theme0 = Cfg.GetTheme(); var ui = System.Threading.Thread.CurrentThread;
@@ -121,9 +121,9 @@ namespace AdeeboMeter
         // block the window thread for 3.5 s: the card must appear (its own thread), then go once the window answers
         internal static string FreezeCheck(StringBuilder log)
         {
-            var until = DateTime.UtcNow.AddSeconds(2.5); while (DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }   // a pong, so the watchdog knows where the window is
+            var until = DateTime.UtcNow.AddSeconds(2.5); while (DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }   /* a pong, so the watchdog knows where the window is */
             int before = FreezeCard.Shown;
-            System.Threading.Thread.Sleep(3500);   // the window thread is "stuck"
+            System.Threading.Thread.Sleep(3500);   /* the window thread is "stuck" */
             bool shown = FreezeCard.Shown > before;
             until = DateTime.UtcNow.AddSeconds(2.5); while (DateTime.UtcNow < until && FreezeCard.Visible) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }
             log.AppendLine("      freeze card: " + (shown ? "appeared" : "did NOT appear") + ", " + (FreezeCard.Visible ? "still showing" : "gone after the window answered"));

@@ -73,13 +73,13 @@ namespace AdeeboMeter
                         i.Pac = Convert.ToString(k.GetValue("AutoConfigURL", ""), CultureInfo.InvariantCulture);
                     }
             }
-            catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }   // bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }   /* bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check */
             return i;
         }
         static double Ms(IPAddress ip)
         {
             var r = Icmp.Echo(ip, 32, 64, false, 1500, false); if (r.Status == Icmp.Ok && r.Rtt >= 0) return Math.Max(0.5, r.Rtt);
-            double t = GamePing.TcpMs(ip, 53, 1500); return t;   // DNS servers usually answer TCP 53 when they ignore ping
+            double t = GamePing.TcpMs(ip, 53, 1500); return t;   /* DNS servers usually answer TCP 53 when they ignore ping */
         }
         public static double Median(IPAddress ip, int n, Func<bool> stop) { var l = new List<double>(); for (int k = 0; k < n && !stop(); k++) { double v = Ms(ip); if (!double.IsNaN(v)) l.Add(v); System.Threading.Thread.Sleep(200); } return l.Count == 0 ? double.NaN : l.OrderBy(x => x).ElementAt(l.Count / 2); }
 
@@ -113,7 +113,7 @@ namespace AdeeboMeter
         // where the time goes: router → tunnel → internet
         public static string Verdict(double gw, double far, double net, bool full)
         {
-            if (double.IsNaN(far) || double.IsNaN(gw)) return "";   // bug-hunt L-268: without the router's time the LAN can't be taken out - say nothing rather than blame the tunnel
+            if (double.IsNaN(far) || double.IsNaN(gw)) return "";   /* bug-hunt L-268: without the router's time the LAN can't be taken out - say nothing rather than blame the tunnel */
             double tunnel = Math.Max(0, far - gw);
             if (tunnel >= 40 && (double.IsNaN(net) || tunnel >= net * 0.5)) return "Your VPN is the slow part: " + Math.Round(tunnel) + " ms just to reach its far side" + (full ? " - and with a full tunnel every site pays it." : ".") + " Try a nearer VPN gateway if your client offers a choice, or ask IT about split tunnelling for internet sites.";
             if (tunnel < 20) return "The tunnel itself is quick (" + Math.Round(tunnel) + " ms) - if things are slow, the delay is past the VPN, at the company's internet exit or the site.";

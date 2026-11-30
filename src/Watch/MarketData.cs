@@ -55,7 +55,7 @@ namespace AdeeboMeter
         }
         public static bool RemoveFx(string code)
         {
-            var l = MyFx(); if (!l.Remove(code) || l.Count == 0) return false;   // the list never goes empty: the page needs something to show
+            var l = MyFx(); if (!l.Remove(code) || l.Count == 0) return false;   /* the list never goes empty: the page needs something to show */
             Cfg.FxList = string.Join(",", l); Cfg.Save(); return true;
         }
         // the picker's search: code or name, start of a word first
@@ -83,7 +83,7 @@ namespace AdeeboMeter
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || double.IsNaN(x) || Math.Abs(x) > 1e7) continue;
                     Series s; if (!r.TryGetValue(v.Groups[1].Value, out s)) r[v.Groups[1].Value] = s = new Series { Code = v.Groups[1].Value };
-                    if (s.D.Count > 0 && d <= s.LastDay) { if (d == s.LastDay) continue; }   // one value a day; out-of-order rows are sorted below
+                    if (s.D.Count > 0 && d <= s.LastDay) { if (d == s.LastDay) continue; }   /* one value a day; out-of-order rows are sorted below */
                     s.D.Add(d); s.V.Add(x);
                 }
             }
@@ -148,7 +148,7 @@ namespace AdeeboMeter
             if (what == "BCPI") return s.LastDay < DateTime.Today.AddDays(-12);
             var et = Trading.EasternNow(); var want = et.TimeOfDay >= new TimeSpan(16, 45, 0) ? et.Date : et.Date.AddDays(-1);
             while (want.DayOfWeek == DayOfWeek.Saturday || want.DayOfWeek == DayOfWeek.Sunday) want = want.AddDays(-1);
-            return s.LastDay < (what.StartsWith("FX", StringComparison.Ordinal) ? want : want.AddDays(-3));   /* review 1.1.6 P4 #3: a rate is stale once it is older than the last business day (the tried clock limits holiday refetches) */ // a Bank holiday or two is not "stale"; anything older is
+            return s.LastDay < (what.StartsWith("FX", StringComparison.Ordinal) ? want : want.AddDays(-3));   /* review 1.1.6 P4 #3: a rate is stale once it is older than the last business day (the tried clock limits holiday refetches) */ /* a Bank holiday or two is not "stale"; anything older is */
         }
         static readonly HashSet<string> emptyRead = new HashSet<string>(StringComparer.Ordinal);
         public static void Load(string what)
@@ -158,7 +158,7 @@ namespace AdeeboMeter
             {
                 var f = HistFile(what.Replace(":", "-")); if (!File.Exists(f)) return;
                 var fi = new FileInfo(f); string sig = f + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks;
-                lock (k) if (emptyRead.Contains(sig)) return;   // R2-043: a kept file that held no series is read once, not on every paint
+                lock (k) if (emptyRead.Contains(sig)) return;   /* R2-043: a kept file that held no series is read once, not on every paint */
                 if (fi.Length < 4 * 1024 * 1024) Take(what, ParseValet(File.ReadAllText(f)));
                 lock (k) if (!(what == "BCPI" ? hist.ContainsKey("ENER") : what == "CANADA" ? hist.ContainsKey("V39079") : hist.ContainsKey(what))) emptyRead.Add(sig);
             }
@@ -167,7 +167,7 @@ namespace AdeeboMeter
         // fetch in the background when stale; done() runs on that thread (callers marshal to the UI, guarded - see Done())
         public static void Fetch(string what, Action done)
         {
-            if (what.StartsWith("FX:", StringComparison.Ordinal) && !Boc(what.Substring(3))) return;   // CAD itself and the keyless extras: FetchFx
+            if (what.StartsWith("FX:", StringComparison.Ordinal) && !Boc(what.Substring(3))) return;   /* CAD itself and the keyless extras: FetchFx */
             Load(what);
             if (Policy.NoOnline || !Stale(what)) return;
             lock (k)
@@ -251,7 +251,7 @@ namespace AdeeboMeter
         // a in CAD over b in CAD on b's days (a null side is the Canadian dollar itself, worth 1)
         internal static Series CrossSeries(Series a, Series b, string code)
         {
-            var bb = b; if (bb == null) return a;   // home is the Canadian dollar: the Bank's series as it is
+            var bb = b; if (bb == null) return a;   /* home is the Canadian dollar: the Bank's series as it is */
             if (bb.Count == 0 || (a != null && a.Count == 0)) return null;
             var r = new Series { Code = code }; int j = 0;
             for (int i = 0; i < bb.Count; i++)
@@ -279,7 +279,7 @@ namespace AdeeboMeter
         }
 
         // ---------- the world's exchanges (regular hours, local time) - holidays are known only for New York and Toronto (Markets.cs)
-        public sealed class Exchange { public string Name, City, Zone, Ccy; public TimeSpan Open, Close, LunchFrom, LunchTo; public bool FriSat; }   // FriSat: the weekend is Friday and Saturday (Dhaka, Riyadh)
+        public sealed class Exchange { public string Name, City, Zone, Ccy; public TimeSpan Open, Close, LunchFrom, LunchTo; public bool FriSat; }   /* FriSat: the weekend is Friday and Saturday (Dhaka, Riyadh) */
         public static bool Weekend(Exchange x, DateTime local) { var d = local.DayOfWeek; return x.FriSat ? d == DayOfWeek.Friday || d == DayOfWeek.Saturday : d == DayOfWeek.Saturday || d == DayOfWeek.Sunday; }
         // a closed day: New York and Toronto from their rules (Markets.cs), the others from MyMarket's rules and tables
         static bool HolidayAt(Exchange x, DateTime localDay) { if (x.Name == "New York" || x.Name == "Toronto") return Markets.Holiday(localDay, x.Name == "New York" ? "us" : "ca") != null; return !string.IsNullOrEmpty(MyMarket.Holiday(x.Name, localDay)); }
@@ -316,7 +316,7 @@ namespace AdeeboMeter
             if (Weekend(x, t) || HolidayAt(x, t.Date)) return "closed";
             var close = x.Close;
             if (x.Name == "New York" || x.Name == "Toronto") close = Markets.Close(t.Date, x.Name == "New York" ? "us" : "ca");
-            else { var ec = MyMarket.EarlyClose(x.Name, t.Date); if (ec.HasValue) close = ec.Value; }   // QA data L-16
+            else { var ec = MyMarket.EarlyClose(x.Name, t.Date); if (ec.HasValue) close = ec.Value; }   /* QA data L-16 */
             var tod = t.TimeOfDay;
             if (tod < x.Open || tod >= close) return "closed";
             if (x.LunchTo > x.LunchFrom && tod >= x.LunchFrom && tod < x.LunchTo) return "lunch";
@@ -342,8 +342,8 @@ namespace AdeeboMeter
 
         // ---------- index levels and futures: only with the person's own Financial Modeling Prep key (kept encrypted with the
         // sports keys). 250 calls a day on the free plan: one call per symbol, every 15 minutes at most, stops at 230.
-        public sealed class Quote { public string Sym, Name, Region, Ccy, Unit = ""; public double Price = double.NaN, Pct = double.NaN, WeekPct = double.NaN, Lo = double.NaN, Hi = double.NaN; public DateTime When; }   // Lo/Hi: the day's range (1.1.7 company cards)
-        public static readonly string[][] IndexList = {   // symbol, name, region, currency, exchange
+        public sealed class Quote { public string Sym, Name, Region, Ccy, Unit = ""; public double Price = double.NaN, Pct = double.NaN, WeekPct = double.NaN, Lo = double.NaN, Hi = double.NaN; public DateTime When; }   /* Lo/Hi: the day's range (1.1.7 company cards) */
+        public static readonly string[][] IndexList = {   /* symbol, name, region, currency, exchange */
             new[] { "^GSPC", "S&P 500", "Americas", "USD", "New York" }, new[] { "^IXIC", "Nasdaq Composite", "Americas", "USD", "New York" },
             new[] { "^DJI", "Dow Jones", "Americas", "USD", "New York" }, new[] { "^GSPTSE", "S&P/TSX Composite", "Americas", "CAD", "Toronto" },
             new[] { "^FTSE", "FTSE 100 (London)", "Europe", "GBP", "London" }, new[] { "^GDAXI", "DAX (Frankfurt)", "Europe", "EUR", "Frankfurt" },
@@ -354,12 +354,12 @@ namespace AdeeboMeter
             new[] { "^IBEX", "IBEX 35 (Madrid)", "Europe", "EUR", "Madrid", "x" }, new[] { "^MXX", "IPC (Mexico)", "Americas", "MXN", "Mexico City", "x" }, new[] { "^TASI.SR", "Tadawul All Share (Riyadh)", "Asia", "SAR", "Riyadh", "x" },
             new[] { "^BVSP", "Ibovespa (São Paulo)", "Americas", "BRL", "São Paulo", "x" }, new[] { "^AXJO", "S&P/ASX 200 (Sydney)", "Asia", "AUD", "Sydney", "x" }, new[] { "^OMX", "OMX Stockholm 30", "Europe", "SEK", "Stockholm", "x" } };
         public static IEnumerable<string[]> IndexShown { get { string home = MyMarket.Current.Index; return IndexList.Where(i => i.Length < 6 || i[0] == home).OrderBy(i => i[0] == home ? 0 : 1); } }
-        public static readonly string[][] FuturesList = {   // symbol, name, unit
+        public static readonly string[][] FuturesList = {   /* symbol, name, unit */
             new[] { "CLUSD", "WTI crude oil", "USD per barrel" }, new[] { "BZUSD", "Brent crude oil", "USD per barrel" }, new[] { "NGUSD", "Natural gas", "USD per MMBtu" },
             new[] { "GCUSD", "Gold", "USD per ounce" }, new[] { "SIUSD", "Silver", "USD per ounce" }, new[] { "HGUSD", "Copper", "USD per pound" } };
         public static Dictionary<string, Quote> Quotes = new Dictionary<string, Quote>(); public static string QuoteNote = "";
-        static volatile bool qBusy; static readonly DateTime[] qTried = { DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue };   /* [3]: your companies */   // R2-066: the indexes and the futures each keep their own clock
-        public static void QuoteKeyChanged() { qTried[0] = qTried[1] = qTried[2] = qTried[3] = DateTime.MinValue; }   // R2-067: a new key is tried at once
+        static volatile bool qBusy; static readonly DateTime[] qTried = { DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue };   /* [3]: your companies */   /* R2-066: the indexes and the futures each keep their own clock */
+        public static void QuoteKeyChanged() { qTried[0] = qTried[1] = qTried[2] = qTried[3] = DateTime.MinValue; }   /* R2-067: a new key is tried at once */
         // ---------- companies to follow (24 Nov, Adeeb: "how do I even add Anthropic, Google, Meta?"): well-known names to pick from,
         // by group - ticker, name, group, exchange. A name with "-" as its ticker has no public shares (it is shown, and says so).
         public static readonly string[][] Companies = {
@@ -424,7 +424,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { if (!(e is System.Net.WebException || e is IOException)) throw; Program.Log("search: " + e.GetType().Name); }
-            foreach (var r in res) if (string.IsNullOrEmpty(r[2])) r[2] = Venue(r[0]);   // PX-L2: the exchange column is never empty
+            foreach (var r in res) if (string.IsNullOrEmpty(r[2])) r[2] = Venue(r[0]);   /* PX-L2: the exchange column is never empty */
             return res.Where(r => ValidSym(r[0])).GroupBy(r => r[0]).Select(gr => gr.First()).Take(15).ToList();
         }
         // the price services, in the order they're asked: key name, name, where to get a free key, what the free plan gives
@@ -438,7 +438,7 @@ namespace AdeeboMeter
         internal static bool Covers(string prov, string sym)
         {
             if (prov == "fmp") return true;
-            bool plain = Regex.IsMatch(sym ?? "", "^[A-Z]{1,5}(\\.[AB])?$") && !FuturesList.Any(f => f[0] == sym);   // PX-L1: BRK.B, BF.A - share classes, still New York
+            bool plain = Regex.IsMatch(sym ?? "", "^[A-Z]{1,5}(\\.[AB])?$") && !FuturesList.Any(f => f[0] == sym);   /* PX-L1: BRK.B, BF.A - share classes, still New York */
             if (prov == "finnhub") return plain;
             return plain || sym == "BTCUSD" || sym == "ETHUSD";
         }
@@ -459,7 +459,7 @@ namespace AdeeboMeter
         public static Quote ParseFinnhub(string json, string sym)
         {
             double price = JNum(json, "c"), pct = JNum(json, "dp"), ts = JNum(json, "t");
-            if (double.IsNaN(price) || price <= 0 || price > 1e7) return null;   // Finnhub answers 0 for a symbol it doesn't know
+            if (double.IsNaN(price) || price <= 0 || price > 1e7) return null;   /* Finnhub answers 0 for a symbol it doesn't know */
             var fq = Named(new Quote { Sym = sym, Price = price, Pct = Math.Abs(pct) < 1000 ? pct : double.NaN, When = !double.IsNaN(ts) && ts > 946684800 && ts < 4102444800 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(ts) : DateTime.UtcNow }, json);
             Range(fq, JNum(json, "l"), JNum(json, "h")); return fq;
         }
@@ -470,14 +470,14 @@ namespace AdeeboMeter
             double price = JNum(json, "close"), pct = JNum(json, "percent_change"), ts = JNum(json, "timestamp");
             if (double.IsNaN(price) || price <= 0 || price > 1e7) return null;
             var q = Named(new Quote { Sym = sym, Price = price, Pct = Math.Abs(pct) < 1000 ? pct : double.NaN, When = !double.IsNaN(ts) && ts > 946684800 && ts < 4102444800 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(ts) : DateTime.UtcNow }, json);
-            var cc = Regex.Match(json ?? "", "\"currency\"\\s*:\\s*\"([A-Z]{3})\""); if (cc.Success) q.Ccy = cc.Groups[1].Value;   // PX-ML7
+            var cc = Regex.Match(json ?? "", "\"currency\"\\s*:\\s*\"([A-Z]{3})\""); if (cc.Success) q.Ccy = cc.Groups[1].Value;   /* PX-ML7 */
             Range(q, JNum(json, "low"), JNum(json, "high"));
             return q;
         }
         // 21 Nov (Adeeb): your own key, your own speed - every hour, 15 minutes (the free plan's pace), 5 minutes or every minute (paid)
         public static int EveryMin { get { int m; return int.TryParse(Cfg.FmpEvery, out m) && m >= 1 ? m : 15; } }
         public static bool FreePace { get { return EveryMin >= 15; } }
-        static string CallsFile(string prov) { return Path.Combine(Program.DataDir, prov == "fmp" ? "mk-calls.txt" : "mk-calls-" + prov + ".txt"); }   // FMP keeps its old file
+        static string CallsFile(string prov) { return Path.Combine(Program.DataDir, prov == "fmp" ? "mk-calls.txt" : "mk-calls-" + prov + ".txt"); }   /* FMP keeps its old file */
         static int CallsToday() { return CallsToday("fmp"); }
         static int CallsToday(string prov)
         {
@@ -490,7 +490,7 @@ namespace AdeeboMeter
         public static void FetchQuotes(bool futures, Action done) { FetchList(futures ? 1 : 0, futures ? FuturesList.Select(f => f[0]).ToList() : IndexShown.Select(f => f[0]).ToList(), done); }
         // the corner widget's own symbols (24 Nov): any the person typed (AAPL, SHOP.TO) plus the listed ones, at the key's pace
         public static int CallsUsedToday { get { return CallsToday(); } }
-        public static readonly Dictionary<string, List<double>> Hist = new Dictionary<string, List<double>>();   // the widget's little graph: the last 40 prices seen
+        public static readonly Dictionary<string, List<double>> Hist = new Dictionary<string, List<double>>();   /* the widget's little graph: the last 40 prices seen */
         public static void FetchWidget(List<string> syms, Action done) { if (syms.Count > 0) FetchList(2, syms.Take(6).ToList(), done); }
         // hunters13 data M1: symbols the service answered without a price today (a typo, delisted, a wrong suffix): after two, the
         // widget stops asking for it until tomorrow (UTC) and says so - the good symbols keep their calls
@@ -502,14 +502,14 @@ namespace AdeeboMeter
         public static bool OpenNow(string sym, DateTime utc)
         {
             if (string.IsNullOrEmpty(sym) || sym.StartsWith("FX:", StringComparison.Ordinal)) return false;
-            if (sym == "BTCUSD" || sym == "ETHUSD") return true;   // PX-ML9: crypto trades around the clock
+            if (sym == "BTCUSD" || sym == "ETHUSD") return true;   /* PX-ML9: crypto trades around the clock */
             if (FuturesList.Any(f => f[0] == sym))
             {
                 var et = Trading.EasternNow(); var t = et.TimeOfDay; var d = et.DayOfWeek;
                 if (d == DayOfWeek.Saturday) return false; if (d == DayOfWeek.Sunday) return t >= new TimeSpan(18, 0, 0); if (d == DayOfWeek.Friday) return t < new TimeSpan(17, 0, 0);
                 return t < new TimeSpan(17, 0, 0) || t >= new TimeSpan(18, 0, 0);
             }
-            string v = Venue(sym); var x = Exchanges.FirstOrDefault(e => e.Name == v); if (x == null || State(x, utc) != "open") return false;   // hunters14 CORE-L2: a lunch break is not open for fetching (the price can't change)
+            string v = Venue(sym); var x = Exchanges.FirstOrDefault(e => e.Name == v); if (x == null || State(x, utc) != "open") return false;   /* hunters14 CORE-L2: a lunch break is not open for fetching (the price can't change) */
             // widget ML-2: where today's holidays aren't known (Mumbai and Lagos always, a table past its end) the price says it
             Quote q; DateTime at; lock (k) { Quotes.TryGetValue(sym, out q); fetchedAt.TryGetValue(sym, out at); }
             return q == null || !QuietDay(x, utc, q.When, at);
@@ -520,7 +520,7 @@ namespace AdeeboMeter
         internal static bool QuietDay(Exchange x, DateTime utc, DateTime tradeUtc, DateTime fetchedUtc)
         {
             if (x.Name == "New York" || x.Name == "Toronto" || fetchedUtc == DateTime.MinValue || tradeUtc == DateTime.MinValue) return false;
-            var t = LocalTo(x, utc); if (t == DateTime.MinValue || MyMarket.Holiday(x.Name, t.Date) != null) return false;   // known: State already said
+            var t = LocalTo(x, utc); if (t == DateTime.MinValue || MyMarket.Holiday(x.Name, t.Date) != null) return false;   /* known: State already said */
             DateTime open = t.Date + x.Open, asked = LocalTo(x, fetchedUtc), traded = LocalTo(x, tradeUtc);
             return asked >= open.AddMinutes(30) && asked.Date == t.Date && traded < open;
         }
@@ -552,7 +552,7 @@ namespace AdeeboMeter
             DateTime at; lock (k) fetchedAt.TryGetValue(sym, out at);
             if ((DateTime.UtcNow - at).TotalMinutes < EveryMin) return false;
             if (OpenNow(sym, DateTime.UtcNow)) return true;
-            return (DateTime.UtcNow - at).TotalHours >= 12;   // closed: one look for the closing price, then rest until it opens
+            return (DateTime.UtcNow - at).TotalHours >= 12;   /* closed: one look for the closing price, then rest until it opens */
         }
         static void FetchList(int qi, List<string> list, Action done)
         {
@@ -563,8 +563,8 @@ namespace AdeeboMeter
             new Thread(() =>
             {
                 int got = 0, unreached = 0; bool capped = false, limited = false, badKey = false;
-                var dead = new HashSet<string>();   // PX-ML6: a service that failed this round isn't asked again this round
-                var fails = new Dictionary<string, int>();   // PX-ML3: failures counted per service, not per round
+                var dead = new HashSet<string>();   /* PX-ML6: a service that failed this round isn't asked again this round */
+                var fails = new Dictionary<string, int>();   /* PX-ML3: failures counted per service, not per round */
                 try
                 {
                     foreach (var sym in todo)
@@ -592,7 +592,7 @@ namespace AdeeboMeter
                         if (!tried) { if (!Providers.Any(pv => Sports.Key(pv[0]) != "" && Covers(pv[0], sym))) continue; unreached++; if (unreached >= 3 && got == 0) break; continue; }
                         lock (k) fetchedAt[sym] = DateTime.UtcNow;
                         if (q == null) { if (qi == 2) lock (k) { NoQuoteDay(); int n; noQuote.TryGetValue(sym, out n); noQuote[sym] = n + 1; } continue; }
-                        if (string.IsNullOrEmpty(q.Ccy)) { var ex = Exchanges.FirstOrDefault(e => e.Name == Venue(sym)); q.Ccy = sym.EndsWith("USD", StringComparison.Ordinal) ? "USD" : ex != null ? ex.Ccy : "USD"; }   // PX-ML7
+                        if (string.IsNullOrEmpty(q.Ccy)) { var ex = Exchanges.FirstOrDefault(e => e.Name == Venue(sym)); q.Ccy = sym.EndsWith("USD", StringComparison.Ordinal) ? "USD" : ex != null ? ex.Ccy : "USD"; }   /* PX-ML7 */
                         if (qi == 2) lock (k) noQuote.Remove(sym);
                         lock (k) { Quotes[sym] = q; Ver++; List<double> h; if (!Hist.TryGetValue(sym, out h)) Hist[sym] = h = new List<double>(); if (h.Count == 0 || h[h.Count - 1] != q.Price) h.Add(q.Price); if (h.Count > 40) h.RemoveAt(0); } got++;
                     }
@@ -606,7 +606,7 @@ namespace AdeeboMeter
                 catch (Exception e)
                 {
                     if (e is OutOfMemoryException) throw;
-                    lock (k) QuoteNote = "Couldn't reach the quote service just now - it tries again in " + EveryMin + " minutes.";   // R2-172
+                    lock (k) QuoteNote = "Couldn't reach the quote service just now - it tries again in " + EveryMin + " minutes.";   /* R2-172 */
                     Program.Log("quotes: " + e.GetType().Name);
                 }
                 finally { qBusy = false; Done(done); }
@@ -624,7 +624,7 @@ namespace AdeeboMeter
             var ix = IndexList.FirstOrDefault(i => i[0] == sym); var fu = FuturesList.FirstOrDefault(f => f[0] == sym);
             if (ix != null) { q.Name = ix[1]; q.Region = ix[2]; q.Ccy = ix[3]; }
             if (fu != null) { q.Name = fu[1]; q.Unit = fu[2]; q.Ccy = "USD"; }
-            if (ix == null && fu == null) { var nm = Regex.Match(json, "\"name\"\\s*:\\s*\"([^\"]{1,60})\""); q.Name = nm.Success ? nm.Groups[1].Value : sym; }   // a typed symbol: the company's name
+            if (ix == null && fu == null) { var nm = Regex.Match(json, "\"name\"\\s*:\\s*\"([^\"]{1,60})\""); q.Name = nm.Success ? nm.Groups[1].Value : sym; }   /* a typed symbol: the company's name */
             Range(q, num("dayLow"), num("dayHigh"));
             return q;
         }

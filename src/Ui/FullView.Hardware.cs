@@ -82,7 +82,7 @@ namespace AdeeboMeter
             for (int i = 0; i < have.Count; i++)
             {
                 var t = have[i]; var b = new RectangleF(r.X + 18 * S + i * (bw + 26 * S), r.Y + 44 * S, bw, bh);
-                Theme.Fill(g, b, 10 * S, Theme.Soft);   // no bar down the side - the heading carries the colour (24 Nov)
+                Theme.Fill(g, b, 10 * S, Theme.Soft);   /* no bar down the side - the heading carries the colour (24 Nov) */
                 VText(g, Kit.Sent(t.Item2), Draw.fTiny, t.Item3, b.X + 12 * S, b.Y + 8 * S);
                 string txt = idle ? (i == 0 ? L.T("what is full or busy - memory, processor, disk, drivers") : i == 1 ? L.T("what that does to every click") : i == 2 ? L.T("the numbers behind the feeling") : L.T("the reason it's full: the apps, too little memory, a leak, heat")) : RV(t.Item1);
                 using (var sb = new SolidBrush(Theme.Ink)) g.DrawString(Cut(txt, 260), Draw.fSmall, sb, new RectangleF(b.X + 12 * S, b.Y + 26 * S, b.Width - 20 * S, b.Height - 30 * S));
@@ -235,7 +235,7 @@ namespace AdeeboMeter
         // ---------- graphics: own memory vs borrowed, the link's lanes, what runs on which card
         float GpuPic(Graphics g, float x, float y, float w, string st)
         {
-            var rows = VisRows(); var cards = new List<Tuple<string, string, string, string, List<string>>>();   // name, memory, use, link, apps
+            var rows = VisRows(); var cards = new List<Tuple<string, string, string, string, List<string>>>();   /* name, memory, use, link, apps */
             Tuple<string, string, string, string, List<string>> cur = null;
             foreach (var o in rows)
             {
@@ -284,7 +284,7 @@ namespace AdeeboMeter
             {
                 float cx = r.X + 18 * S + (c % cols) * (cs + 6 * S), cy = r.Y + 48 * S + (c / cols) * (cs + 10 * S);
                 Theme.Fill(g, new RectangleF(cx, cy, cs, cs), 4 * S, Theme.Soft);
-                int per = c < htCores ? 2 : 1;   // bug-hunt L-280: a hybrid CPU (6 two-thread cores + 8 one-thread ones) drawn as it is
+                int per = c < htCores ? 2 : 1;   /* bug-hunt L-280: a hybrid CPU (6 two-thread cores + 8 one-thread ones) drawn as it is */
                 for (int t = 0; t < per; t++) { bool on = rnd.NextDouble() * 100 < (double.IsNaN(load) ? 20 : load); Theme.Fill(g, new RectangleF(cx + 3 * S + t * (cs - 6 * S) / per, cy + 3 * S, (cs - 6 * S) / per - 2 * S, cs - 6 * S), 2 * S, on ? Theme.Green : Theme.Line); }
             }
             VText(g, htCores > 0 && htCores < cores ? L.T("each square is a core; split ones run two threads, whole ones one - lit = working now") : htCores == 0 ? L.T("each square is a core with one thread - lit = working now") : L.T("each square is a core; its halves are its two threads - lit = working now"), Draw.fTiny, Theme.Sub, r.X + 18 * S, r.Y + 48 * S + ((int)Math.Ceiling(Math.Min(32, cores) / cols)) * (cs + 10 * S));
@@ -410,8 +410,8 @@ namespace AdeeboMeter
             public bool Away; public RectangleF Done;
             protected override void WndProc(ref Message m)
             {
-                if (m.Msg == 0x112 && ((long)m.WParam & 0xFFF0) == 0xF100) return;   // SC_KEYMENU: Alt / F10 menu mode
-                if ((m.Msg == 0x101 || m.Msg == 0x105) && (int)m.WParam == 0x2C) { Hit.Add("PrtSc"); Presses++; Invalidate(); }   // Print Screen only sends key-up
+                if (m.Msg == 0x112 && ((long)m.WParam & 0xFFF0) == 0xF100) return;   /* SC_KEYMENU: Alt / F10 menu mode */
+                if ((m.Msg == 0x101 || m.Msg == 0x105) && (int)m.WParam == 0x2C) { Hit.Add("PrtSc"); Presses++; Invalidate(); }   /* Print Screen only sends key-up */
                 base.WndProc(ref m);
             }
             [DllImport("user32.dll")] static extern short GetKeyState(int k);
@@ -423,7 +423,7 @@ namespace AdeeboMeter
                     if (code == Keys.ShiftKey) code = ((long)msg.LParam >> 16 & 0xFF) == 0x36 ? Keys.RShiftKey : Keys.LShiftKey;
                     if (code == Keys.ControlKey) code = ext ? Keys.RControlKey : Keys.LControlKey; if (code == Keys.Menu) code = ext ? Keys.RMenu : Keys.LMenu;
                     if (code == Keys.Escape && Hit.Contains("Esc")) { Close(); return true; }
-                    if (keyData == (Keys.Alt | Keys.F4)) { Close(); return true; }   // hunters10 ML-6: Alt+F4 closes it, as everywhere
+                    if (keyData == (Keys.Alt | Keys.F4)) { Close(); return true; }   /* hunters10 ML-6: Alt+F4 closes it, as everywhere */
                     Hit.Add(KeyName(keyData, code)); Presses++; Invalidate(); return true;
                 }
                 return base.ProcessCmdKey(ref msg, keyData);

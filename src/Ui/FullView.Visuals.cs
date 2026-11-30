@@ -133,7 +133,7 @@ namespace AdeeboMeter
                     default: return InWave3(tbSel) ? Wave3(g, x, y, w, st) : CalcPicture(g, x, y, w, st);
                 }
             }
-            catch (Exception e) { visFail = tbSel + ": " + e.GetType().Name + " " + e.Message; Program.Log("tool picture " + visFail); }   // a picture never breaks the page
+            catch (Exception e) { visFail = tbSel + ": " + e.GetType().Name + " " + e.Message; Program.Log("tool picture " + visFail); }   /* a picture never breaks the page */
             return y;
         }
 
@@ -146,8 +146,8 @@ namespace AdeeboMeter
             string[] a;
             if (VisEx()) { var ex = Examples.Get(tbSel); a = ex == null ? null : ex.In; }
             else a = tbRows != null && tbShown != null ? tbShown : Inputs();
-            var t = Tools2().FirstOrDefault(z => z.Id == tbSel);   // secret boxes (passwords, communities, shared secrets) never reach a picture, a phone link or an export
-            if (a != null && t != null && t.Id == "httpreq") { a = (string[])a.Clone(); Redact(t.Id, a); }   // review 1.1.6 U3 #3: before a run too
+            var t = Tools2().FirstOrDefault(z => z.Id == tbSel);   /* secret boxes (passwords, communities, shared secrets) never reach a picture, a phone link or an export */
+            if (a != null && t != null && t.Id == "httpreq") { a = (string[])a.Clone(); Redact(t.Id, a); }   /* review 1.1.6 U3 #3: before a run too */
             var r = new string[4]; for (int i = 0; i < 4; i++) r[i] = a != null && i < a.Length && a[i] != null && !(t != null && i < t.Inputs.Length && SecretInput(t.Inputs[i])) ? ShareCell(a[i].Trim()) : ""; return r;
         }
         // the result rows without the example banner and table lines
@@ -302,7 +302,7 @@ namespace AdeeboMeter
             {
                 string outName = file.EndsWith(".adeebo", StringComparison.OrdinalIgnoreCase) ? file : file + (code ? ".adeebo" : ".p7m");
                 var er = VRow("Encrypted"); if (er != null) { string v = er[2]; int k = v.IndexOf(" - ", StringComparison.Ordinal); outName = k > 0 ? v.Substring(0, k) : v; }
-                bool p7 = outName.EndsWith(".p7m", StringComparison.OrdinalIgnoreCase);   // AM-CG-235: a standard .p7m has no seal - the picture says so
+                bool p7 = outName.EndsWith(".p7m", StringComparison.OrdinalIgnoreCase);   /* AM-CG-235: a standard .p7m has no seal - the picture says so */
                 stops = new[] { new[] { "doc", file, L.T("stays as it is") }, new[] { "lock", L.T("Locked"), p7 ? L.T("AES-256, no seal (standard .p7m)") : "AES-256 + a seal (HMAC)" }, new[] { "doc", outName, L.T("send it any way - email, USB, cloud") }, new[] { "devices", code ? L.T("The other person") : a[1], L.T("opens it in AdeeboMeter") } };
             }
             else
@@ -435,7 +435,7 @@ namespace AdeeboMeter
         }
 
         // ================================================================== speed test: two dials and the lag under load
-        static float SpeedFrac(double mbps) { return (float)Math.Max(0, Math.Min(1, Math.Log10(Math.Max(1, mbps)) / 3.0)); }   // 1 to 1000 Mb/s
+        static float SpeedFrac(double mbps) { return (float)Math.Max(0, Math.Min(1, Math.Log10(Math.Max(1, mbps)) / 3.0)); }   /* 1 to 1000 Mb/s */
         static void VGauge(Graphics g, float cx, float cy, float rad, double v, Color c, string title)
         {
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -522,7 +522,7 @@ namespace AdeeboMeter
             var nr = VRow("Network");
             if (!(V4Mask(a[0], out ip, out pre) && pre >= 0) && !(nr != null && V4Mask(nr[2].Split(' ')[0], out ip, out pre) && pre >= 0))
             {
-                if (V4Mask(a[0], out ip, out pre) && pre < 0) pre = 24; else { ip = 0xC0A80100u; pre = 24; guess = true; }   // nothing to go on yet: a home network as the picture
+                if (V4Mask(a[0], out ip, out pre) && pre < 0) pre = 24; else { ip = 0xC0A80100u; pre = 24; guess = true; }   /* nothing to go on yet: a home network as the picture */
             }
             // release check RC-002: a result the picture can't draw (an address refused, or IPv6) gets no picture - never the home-network
             // illustration under a YOUR RESULT badge, with numbers that aren't the answer
@@ -626,7 +626,7 @@ namespace AdeeboMeter
             VNode(g, bx, cy, 17 * S, "devices", Theme.Blue, true); VLabel(g, bx, cy + 24 * S, step - 6 * S, L.T("This PC"), "", Theme.Sub);
             for (int i = 0; i < show.Count; i++)
             {
-                var h = show[i]; float cx = bx + step * (i + 1); bool up = i % 2 == 1 && step < 110 * S;   // crowded: every other label above
+                var h = show[i]; float cx = bx + step * (i + 1); bool up = i % 2 == 1 && step < 110 * S;   /* crowded: every other label above */
                 bool silent = h.Ip == "" && h.N != "…";
                 Color c = idle ? Theme.Muted : silent ? Theme.Line : h.Lv == 3 ? Theme.Blue : VLv(h.Lv);
                 if (h.N == "…") { using (var mb = new SolidBrush(Theme.Muted)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString("• • •", Draw.fBodyB, mb, new RectangleF(cx - 30 * S, cy - 10 * S, 60 * S, 20 * S), cf); }

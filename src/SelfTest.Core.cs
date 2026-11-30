@@ -52,7 +52,7 @@ namespace AdeeboMeter
                 var day = new DateTime(2026, 11, 1); int n = 0;
                 Func<int, int, KeyValuePair<int, Timeline.Ev>> ev = (lv, sec) => new KeyValuePair<int, Timeline.Ev>(n++, new Timeline.Ev { T = day.AddSeconds(sec), Lv = lv, Kind = "x", Text = "" });
                 var probs = new List<KeyValuePair<int, Timeline.Ev>>(); var rest = new List<KeyValuePair<int, Timeline.Ev>>();
-                for (int i = 0; i < 2000; i++) rest.Add(ev(0, 60000 + i));   // the newest 2,000 of a long day (the queue keeps only these)
+                for (int i = 0; i < 2000; i++) rest.Add(ev(0, 60000 + i));   /* the newest 2,000 of a long day (the queue keeps only these) */
                 probs.Add(ev(2, 70000));
                 var l = History.TrimEvents(probs, rest);
                 if (l.Count != 2000 || l.Count(z => z.Lv >= 2) != 1) throw new InvalidOperationException("kept " + l.Count + ", problems " + l.Count(z => z.Lv >= 2));

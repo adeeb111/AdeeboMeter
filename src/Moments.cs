@@ -27,14 +27,14 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (!seenLoaded) LoadSeen();
-                DateTime last; if (shown.TryGetValue(kind, out last) && last.Date == DateTime.Today) return false;   // once a day per kind
+                DateTime last; if (shown.TryGetValue(kind, out last) && last.Date == DateTime.Today) return false;   /* once a day per kind */
                 shown[kind] = DateTime.Now; SaveSeen(); face = emoji; line = text; until = DateTime.UtcNow.AddSeconds(12);
             }
             Program.Log("moment: " + kind);
             return true;
         }
         // the face to draw now (null = the usual one): not during a call or a problem
-        public static string FaceFor(Snap s) { return s == null || s.Call || s.Level > 0 ? null : Face ?? Weather.Face(DateTime.UtcNow); }   // then the weather: 2.5 min three times an hour
+        public static string FaceFor(Snap s) { return s == null || s.Call || s.Level > 0 ? null : Face ?? Weather.Face(DateTime.UtcNow); }   /* then the weather: 2.5 min three times an hour */
 
         // ---------- the moments
         // a game session ended clean: 15 minutes or more, at most 2 spiky seconds
@@ -70,7 +70,7 @@ namespace AdeeboMeter
         public static void Speed(double downMbps)
         {
             if (double.IsNaN(downMbps) || downMbps <= 0) return;
-            double best = Best(); if (downMbps <= best * 1.02) return;   // bug-hunt L-123: a first result is always above 0, so it's saved below
+            double best = Best(); if (downMbps <= best * 1.02) return;   /* bug-hunt L-123: a first result is always above 0, so it's saved below */
             SaveBest(downMbps);
             if (best > 0) Fire("speed", "1f929", L.T("New record: ") + downMbps.ToString("0", CultureInfo.CurrentCulture) + L.T(" Mb/s down (was ") + best.ToString("0", CultureInfo.CurrentCulture) + ").");
         }

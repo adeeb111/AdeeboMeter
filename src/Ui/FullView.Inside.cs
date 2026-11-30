@@ -24,7 +24,7 @@ namespace AdeeboMeter
         Panel BuildInsidePage()
         {
             insidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, Sc(8)), WrapContents = true };   // PC-051: modes wrap onto a second row on a narrow window
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, Sc(8)), WrapContents = true };   /* PC-051: modes wrap onto a second row on a narrow window */
             insideSearch = new RoundBox(Sc(240), Draw.fBody, "Find a process");
             insideSearch.Box.TextChanged += delegate { insideList.AutoScrollPosition = Point.Empty; insideList.Invalidate(); };
             bar.Controls.Add(insideSearch);
@@ -57,7 +57,7 @@ namespace AdeeboMeter
                 {
                     var roots = ProcTree.Snapshot(out by); rows = new List<KeyValuePair<ProcTree.P, int>>();
                     Action<ProcTree.P, int> walk = null;
-                    var seen = new HashSet<int>();   // PC-053: every process is listed however deep; only the indent is capped (when drawn)
+                    var seen = new HashSet<int>();   /* PC-053: every process is listed however deep; only the indent is capped (when drawn) */
                     walk = delegate(ProcTree.P p, int d) { if (!seen.Add(p.Pid)) return; rows.Add(new KeyValuePair<ProcTree.P, int>(p, d)); foreach (var k in p.Kids.OrderBy(k => k.Name, StringComparer.OrdinalIgnoreCase)) walk(k, d + 1); };
                     foreach (var r in roots.OrderBy(r => r.Orphan).ThenBy(r => r.Pid)) walk(r, 0);
                     sv = Svc.List(); st = Startup.List(); sbe = Startup.ByExe();
@@ -75,12 +75,12 @@ namespace AdeeboMeter
             if (insideMode == "tree" && treeRows != null)
                 foreach (var kv in treeRows) { var p = kv.Key; if (hit(p.Name)) r.Add(new[] { "pid:" + p.Pid, p.Name, "PID " + p.Pid + (p.Kids.Count > 0 ? " · started " + p.Kids.Count : ""), q == "" ? kv.Value.ToString(CultureInfo.InvariantCulture) : "0" }); }
             else if (insideMode == "boot")
-                foreach (var n in BootOrder) { if (hit(n)) r.Add(new[] { "boot:" + n, n + ".exe", BootWhen(n), "0" }); }   // PC-052
+                foreach (var n in BootOrder) { if (hit(n)) r.Add(new[] { "boot:" + n, n + ".exe", BootWhen(n), "0" }); }   /* PC-052 */
             else if (insideMode == "services" && svcs != null)
                 foreach (var gr in svcs.Where(s => s.Pid > 0).GroupBy(s => s.Pid).OrderByDescending(g => g.Count()))
                 {
                     ProcTree.P hp; string host = treeBy != null && treeBy.TryGetValue(gr.Key, out hp) ? hp.Name : "?";
-                    if (!host.StartsWith("svchost", StringComparison.OrdinalIgnoreCase)) continue;   // PC-054: this view is svchost - other service hosts are in "Who started whom"
+                    if (!host.StartsWith("svchost", StringComparison.OrdinalIgnoreCase)) continue;   /* PC-054: this view is svchost - other service hosts are in "Who started whom" */
                     if (hit(host) || gr.Any(s => hit(s.Name) || hit(s.Display))) r.Add(new[] { "svc:" + gr.Key, host + "  ·  PID " + gr.Key, string.Join(", ", gr.Select(s => s.Name).Take(4)) + (gr.Count() > 4 ? " +" + (gr.Count() - 4) : ""), "0" });
                 }
             else if (insideMode == "startup" && startups != null)
@@ -120,7 +120,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 for (int i = 0; i < items.Count; i++)
                 {
-                    if (i < first || i > last) { y += rh; continue; }   // draw only what's on screen
+                    if (i < first || i > last) { y += rh; continue; }   /* draw only what's on screen */
                     var it = items[i]; int depth = int.Parse(it[3], CultureInfo.InvariantCulture); float ix = x + Math.Min(depth, 12) * 16 * S;
                     var rr = new RectangleF(0, y, insideList.ClientSize.Width, rh);
                     if (it[0] == insideSelKey) Theme.Fill(g, rr, 8 * S, Theme.RowSel);
@@ -146,7 +146,7 @@ namespace AdeeboMeter
         // what it's doing right now: CPU over one second, memory, disk, connections, window, services
         void MeasureNow()
         {
-            int pid = insideSelPid; if (pid <= 0) return; int gen = ++measureGen;   // PC-059: only the newest measurement may answer
+            int pid = insideSelPid; if (pid <= 0) return; int gen = ++measureGen;   /* PC-059: only the newest measurement may answer */
             Task.Factory.StartNew(() =>
             {
                 var r = new List<string>();
@@ -156,7 +156,7 @@ namespace AdeeboMeter
                     {
                         TimeSpan t0 = TimeSpan.Zero; bool cpuOk = true; try { t0 = p.TotalProcessorTime; } catch { cpuOk = false; }
                         var io0 = ProcIo.Of(pid); var clock = Stopwatch.StartNew(); System.Threading.Thread.Sleep(1000); p.Refresh();
-                        double secs = Math.Max(0.001, clock.Elapsed.TotalSeconds);   // PC-056: per second of what really passed
+                        double secs = Math.Max(0.001, clock.Elapsed.TotalSeconds);   /* PC-056: per second of what really passed */
                         string cpu = "hidden by Windows"; if (cpuOk) try { cpu = ((p.TotalProcessorTime - t0).TotalSeconds / secs * 100 / Environment.ProcessorCount).ToString("0.0", CultureInfo.CurrentCulture) + "%"; } catch { }
                         string mem = "hidden"; try { mem = (p.WorkingSet64 / 1048576).ToString(CultureInfo.CurrentCulture) + " MB"; } catch { }
                         var io1 = ProcIo.Of(pid);
@@ -170,7 +170,7 @@ namespace AdeeboMeter
                         r.AddRange(new[] { cpu, mem, disk, conns, win, threads });
                     }
                 }
-                catch (ArgumentException) { r.Clear(); r.Add("gone"); }   // PC-060: only "no such process" means it exited
+                catch (ArgumentException) { r.Clear(); r.Add("gone"); }   /* PC-060: only "no such process" means it exited */
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r.Clear(); bool alive = false; try { using (Process.GetProcessById(pid)) alive = true; } catch (ArgumentException) { } catch (InvalidOperationException) { } r.Add(alive ? "unavailable: " + Draw.Trunc(e.Message, 60) : "gone"); }
                 try { BeginInvoke((Action)delegate { if (insideSelPid == pid && gen == measureGen) { insideNow = r.ToArray(); insideNowAt = DateTime.Now; insideInfo.Invalidate(); } }); } catch { }
             });
@@ -198,7 +198,7 @@ namespace AdeeboMeter
                 if (s != null)
                 {
                     y = Title2(g, s.Name, x, y, w);
-                    Explain.Entry e = null; try { e = Explain.Find(Path.GetFileNameWithoutExtension(s.Exe)); } catch (ArgumentException) { }   // an odd character in a Run value can't break the page
+                    Explain.Entry e = null; try { e = Explain.Find(Path.GetFileNameWithoutExtension(s.Exe)); } catch (ArgumentException) { }   /* an odd character in a Run value can't break the page */
                     y = InfoCardOn(insideInfo, g, "WHY IT STARTS", new List<string[]> { new[] { "Added in", s.Where, "3" }, new[] { "Runs", s.Command, "3" }, TurnOff }, null, x, y, w);
                     if (e != null) y = ExplainPaint.Paint(g, e, x, y, w, false);
                 }
@@ -214,7 +214,7 @@ namespace AdeeboMeter
                 var chain = new List<string>(); var cur = p; int guard = 0;
                 while (cur != null && guard++ < 12) { chain.Insert(0, cur.Name); ProcTree.P up; cur = treeBy.TryGetValue(cur.Parent, out up) && up.Pid != cur.Pid ? up : null; }
                 var rows = new List<string[]> { new[] { "Family line", string.Join("  →  ", chain), "3" }, new[] { "Why it started", ProcTree.WhyStarted(p, treeBy, startupByExe), "3" } };
-                string path; if (!exePathCache.TryGetValue(p.Pid, out path)) { path = Native.ExePath(p.Pid); if (exePathCache.Count > 500) exePathCache.Clear(); exePathCache[p.Pid] = path; }   // once per process, not per repaint
+                string path; if (!exePathCache.TryGetValue(p.Pid, out path)) { path = Native.ExePath(p.Pid); if (exePathCache.Count > 500) exePathCache.Clear(); exePathCache[p.Pid] = path; }   /* once per process, not per repaint */
                 rows.Add(new[] { "Runs from", path != "" ? path : "hidden - Windows keeps system processes to itself for normal users", "3" });
                 if (p.Kids.Count > 0) rows.Add(new[] { "It started", string.Join(", ", p.Kids.Select(k => k.Name).Distinct().Take(8)) + (p.Kids.Count > 8 ? " ..." : ""), "3" });
                 var hosted = svcs == null ? new List<Svc.S>() : svcs.Where(s => s.Pid == p.Pid).ToList();
@@ -270,8 +270,8 @@ namespace AdeeboMeter
             // two lines and a picture - people who want the textbook will read it elsewhere
             if (t["line"] != "" && !SaysSame(t["tag"], t["line"])) y = Lead2(g, t["line"], x, y, w);
             if (t["ladder"] != "") { y += 6 * S; y = DrawKnowledgeLadder(g, host, t["ladder"], x, y, w); }
-            if (t["pic"] != "") y = MoneyPic(g, t["pic"], x, y, w);   // the money topics draw their own picture (FullView.Money.cs)
-            if (t["more"] != "")   // the deeper topics (provider networks, the mobile core): how it works, a paragraph
+            if (t["pic"] != "") y = MoneyPic(g, t["pic"], x, y, w);   /* the money topics draw their own picture (FullView.Money.cs) */
+            if (t["more"] != "")   /* the deeper topics (provider networks, the mobile core): how it works, a paragraph */
             {
                 y += 8 * S; using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("HOW IT WORKS"), Draw.fTiny, mb, x, y); y += 20 * S;
                 y = Lead2(g, t["more"], x, y, w);

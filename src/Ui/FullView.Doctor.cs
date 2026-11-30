@@ -138,14 +138,14 @@ namespace AdeeboMeter
                 {
                     g.DrawString(L.T("What changed"), Draw.fHead, ink, x, y); y += 30 * S;
                     var all = r.Changes.Where(c => c.Kind != "restart").ToList(); var list = all.Take(40).ToList();
-                    if (r.LogErr) { g.DrawString(L.T("Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += 38 * S; }   // QA 29 Nov CORE-ML11
+                    if (r.LogErr) { g.DrawString(L.T("Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += 38 * S; }   /* QA 29 Nov CORE-ML11 */
                     if (list.Count == 0) { g.DrawString(L.T("No updates, drivers, hardware or settings changes in the last two weeks."), Draw.fBody, muted, x, y); y += 30 * S; }
                     using (var line = new Pen(Theme.Line2))
                         foreach (var c in list)
                         {
                             float rh = 30 * S; bool f2 = c.F != null && c.F.Lv >= 1;
                             if (f2) rh += 20 * S;
-                            g.DrawString(c.DayOnly ? c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) : c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);   // a snapshot difference has no time - none is made up
+                            g.DrawString(c.DayOnly ? c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) : c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);   /* a snapshot difference has no time - none is made up */
                             string kn = L.T(DocKind(c.Kind)); var kr = new RectangleF(x + 150 * S, y + 5 * S, g.MeasureString(kn, Draw.fTiny).Width + 16 * S, 20 * S);
                             Theme.Fill(g, kr, 10 * S, Kit.Mix(DocKindColor(c.Kind), Theme.Card, 0.82f)); using (var kb = new SolidBrush(Kit.Mix(DocKindColor(c.Kind), Theme.Ink, 0.35f))) g.DrawString(kn, Draw.fTiny, kb, kr.X + 8 * S, kr.Y + 3 * S);
                             using (var tb = new SolidBrush(c == r.Suspect ? Theme.LvText(2) : Theme.Ink)) g.DrawString(c.What, c == r.Suspect ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(kr.Right + 10 * S, y + 5 * S, x + w - kr.Right - 10 * S, 22 * S), nowrap);
@@ -153,7 +153,7 @@ namespace AdeeboMeter
                             DateTime t = c.T; Act(doctorCanvas, new RectangleF(x, y, w, rh), delegate { DocOpenDay(t); }); Hint(doctorCanvas, new RectangleF(x, y, w, rh), "doctor.change");
                             y += rh; g.DrawLine(line, x, y, x + w, y);
                         }
-                    if (all.Count > list.Count) { g.DrawString(string.Format(L.T("...and {0} more"), all.Count - list.Count), Draw.fSmall, muted, x, y + 6 * S); y += 26 * S; }   // QA 29 Nov CORE-ML8
+                    if (all.Count > list.Count) { g.DrawString(string.Format(L.T("...and {0} more"), all.Count - list.Count), Draw.fSmall, muted, x, y + 6 * S); y += 26 * S; }   /* QA 29 Nov CORE-ML8 */
                     y += 22 * S;
                 }
 

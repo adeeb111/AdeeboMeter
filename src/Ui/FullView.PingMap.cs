@@ -45,7 +45,7 @@ namespace AdeeboMeter
             y = SetHead(g, Kit.Sent("PING MAP") + " · " + gm.Name.ToUpperInvariant(), x, y, w);
             float mw = Math.Min(w, 760 * S), mh = mw / 2.2f; var map = new RectangleF(x, y, mw, mh);
             Theme.Fill(g, map, 12 * S, Theme.Soft);
-            Func<float, float, PointF> P = (lon, lat) => new PointF(map.X + (lon + 180) / 360f * map.Width, map.Y + (78 - lat) / 140f * map.Height);   // 78N to 62S
+            Func<float, float, PointF> P = (lon, lat) => new PointF(map.X + (lon + 180) / 360f * map.Width, map.Y + (78 - lat) / 140f * map.Height);   /* 78N to 62S */
             var old = g.Clip; g.SetClip(map);
             using (var land = new SolidBrush(Theme.Dark ? Color.FromArgb(48, 255, 255, 255) : Color.FromArgb(24, 0, 0, 0)))
                 foreach (var l in Lands) { var pts = new PointF[l.Length / 2]; for (int i = 0; i < pts.Length; i++) pts[i] = P(l[2 * i], l[2 * i + 1]); g.FillPolygon(land, pts); }

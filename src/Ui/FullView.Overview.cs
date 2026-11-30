@@ -26,7 +26,7 @@ namespace AdeeboMeter
         void FindClosestSpeed()
         {
             if (SpeedTest.Busy || speedFinding) return;
-            if (Policy.NoSpeed) { speedErr = L.T("Speed tests are turned off by your IT team."); overviewCanvas.Invalidate(); return; }   // the policy covers this too: it pings every server
+            if (Policy.NoSpeed) { speedErr = L.T("Speed tests are turned off by your IT team."); overviewCanvas.Invalidate(); return; }   /* the policy covers this too: it pings every server */
             speedFinding = true; speedErr = ""; speedNote = ""; overviewCanvas.Invalidate();
             new System.Threading.Thread(() =>
             {
@@ -35,7 +35,7 @@ namespace AdeeboMeter
                 {
                     try
                     {
-                        var ip = System.Net.Dns.GetHostAddresses(sv.Host).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (ip == null || !SpeedTest.Reachable(ip)) continue;   // never into this PC or the LAN
+                        var ip = System.Net.Dns.GetHostAddresses(sv.Host).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
                         var r = Icmp.Echo(ip, 32, 64, false, 800, false); double ms = r.Status == Icmp.Ok && r.Rtt >= 0 ? r.Rtt : GamePing.TcpMs(ip, 443, 800);
                         if (!double.IsNaN(ms) && ms < bestMs) { bestMs = ms; best = sv.Id; }
                     }
@@ -129,7 +129,7 @@ namespace AdeeboMeter
         // ---------- the four checks people ask for most, one tap each (28 Nov)
         static readonly string[][] Quick = {
             new[] { "run:mypc", "pc", "Check my PC", "Speed, disk, battery, stability - one report" },
-            new[] { "checkup", "wifi", "Check my connection", "Wi-Fi, router, provider, names - where it breaks" },   // 28 Nov: the full checkup - the card that did it is gone from Home
+            new[] { "checkup", "wifi", "Check my connection", "Wi-Fi, router, provider, names - where it breaks" },   /* 28 Nov: the full checkup - the card that did it is gone from Home */
             new[] { "dest", "internet", "Check a website", "One site or app, end to end" },
             new[] { "tool:ispreport", "mail", "Report for my ISP", "Proof your provider can't brush off" } };
         float PaintQuickChecks(Graphics g, float x, float y, float w)
@@ -164,7 +164,7 @@ namespace AdeeboMeter
                 for (int i = 1; i < p.Length && i - 1 < tbBoxes.Count; i++) if (tbBoxes[i - 1] != null) tbBoxes[i - 1].Box.Text = p[i];
                 if (go.StartsWith("run:", StringComparison.Ordinal) && !tbBusy) StartTool();
             }
-            else if (go != "") { tab = go; ShowTab(); SyncNav(); }   // any page by its id (doctor, health, dest...)
+            else if (go != "") { tab = go; ShowTab(); SyncNav(); }   /* any page by its id (doctor, health, dest...) */
         }
 
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute
@@ -256,7 +256,7 @@ namespace AdeeboMeter
         }
         void PaintOverview1(Graphics g)
         {
-            symRect = null;   // set again where the tiles are drawn; a page without them gets no hover
+            symRect = null;   /* set again where the tiles are drawn; a page without them gets no hover */
             g.TranslateTransform(overviewCanvas.AutoScrollPosition.X, overviewCanvas.AutoScrollPosition.Y);
             float x = 18 * S, y = 16 * S, w = overviewCanvas.ClientSize.Width - 36 * S;
             Begin(overviewCanvas);
@@ -267,7 +267,7 @@ namespace AdeeboMeter
                 // never shown again (PLAN 11.7d)
                 // first open: the setup card alone, nothing else competing with it (23 Nov)
                 if (!Cfg.SetupDone) { y = PaintSetup(g, x, y, w); SetNeed(overviewCanvas, new Size(0, (int)(y + 20 * S))); return; }
-                if (Cfg.WelcomeStep >= 0 && Cfg.WelcomeStep < 4) y = PaintWelcome(g, x, y, w);   // 28 Nov: four short cards, once, after setup
+                if (Cfg.WelcomeStep >= 0 && Cfg.WelcomeStep < 4) y = PaintWelcome(g, x, y, w);   /* 28 Nov: four short cards, once, after setup */
                 if (!Cfg.SidebarTried && Cfg.Layout == "sidebar")
                 {
                     // hunters10 (display ML-1): the buttons are measured first and the question wraps into the room left, the card growing to fit -
@@ -303,7 +303,7 @@ namespace AdeeboMeter
                     float aw = problem || hid ? PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, true) : 0;
                     float hw0 = Math.Max(120 * S, iw - aw - (aw > 0 ? 16 * S : 0));
                     float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
-                    string wx = WeatherLine();   // the internet weather, one sentence - worked out off the paint, at most every 30 s
+                    string wx = WeatherLine();   /* the internet weather, one sentence - worked out off the paint, at most every 30 s */
                     float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)iw).Height + 4 * S : 0;
                     int cols = iw > 700 * S ? 5 : 3; float tw = iw / cols, th = 80 * S;
                     float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;
@@ -311,7 +311,7 @@ namespace AdeeboMeter
                     Kit.Box(g, vr, 14 * S);
                     if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), problem ? s.Level : 0);
                     if (problem || hid) PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, false);
-                    using (var hb = new SolidBrush(Theme.Ink)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6));   // ink: the gauge and the reading carry the colour
+                    using (var hb = new SolidBrush(Theme.Ink)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6));   /* ink: the gauge and the reading carry the colour */
                     if (wx != "") { g.DrawString(wx, Draw.fBody, sub, new RectangleF(ix, y + 21 * S + hh, hw0, wh)); Hint(overviewCanvas, new RectangleF(ix, y + 21 * S + hh, hw0, wh), "ov.WEATHER"); }
                     using (var dl = new Pen(Theme.Line2)) g.DrawLine(dl, ix, y + 15 * S + hh + 6 * S + wh + 4 * S, ix + iw, y + 15 * S + hh + 6 * S + wh + 4 * S);
                     float ty = y + 15 * S + hh + 6 * S + wh + 10 * S;
@@ -324,9 +324,9 @@ namespace AdeeboMeter
                     y += vr.Height + 18 * S; OvLap("verdict");
                 }
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
-                y = PaintQuickChecks(g, x, y, w); OvLap("quick");   // 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP
+                y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it
-                y = PaintFrontDoor(g, x, y, w); OvLap("front");   // the problem tiles (FullView.Case.cs)
+                y = PaintFrontDoor(g, x, y, w); OvLap("front");   /* the problem tiles (FullView.Case.cs) */
 
                 // first open: Simple or Pro (asked once; Settings › General › Mode changes it)
                 if (Cfg.Mode == "")
@@ -348,7 +348,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T("You can switch any time in Settings › General."), Draw.fSmall, muted, x, y); y += 30 * S;
                 }
 
-                y = PaintSpeedCard(g, x, y, w); OvLap("speed");   // the speed test: a gauge, the last result and the server (FullView.Speed.cs)
+                y = PaintSpeedCard(g, x, y, w); OvLap("speed");   /* the speed test: a gauge, the last result and the server (FullView.Speed.cs) */
                 string normal = Baseline.Normal(Brain.NetKey);
                 if (normal != "") { g.DrawString(normal, Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += Draw.Measure(normal, Draw.fSmall, (int)w).Height + 8 * S; }
                 if (Cfg.Details)
@@ -377,7 +377,7 @@ namespace AdeeboMeter
                 y = PaintWeek(g, x, y, w); OvLap("week");
 
                 // today
-                string today = L.T("Used today on this network: ") + Usage.Mb(Usage.Today(Brain.NetKey));   // QA 29 Nov CORE-L1: both lines translated
+                string today = L.T("Used today on this network: ") + Usage.Mb(Usage.Today(Brain.NetKey));   /* QA 29 Nov CORE-L1: both lines translated */
                 string lastCall = ""; lock (Calls.Summaries) if (Calls.Summaries.Count > 0) lastCall = string.Format(L.T("Last call ({0}): {1}"), Calls.Summaries[0][0], Calls.Summaries[0][1]);
                 g.DrawString(Kit.Sent("TODAY"), Draw.fTiny, muted, x, y); y += 22 * S;
                 g.DrawString(today, Draw.fBody, sub, x, y); y += 24 * S;
@@ -385,7 +385,7 @@ namespace AdeeboMeter
                 y += 14 * S;
 
                 // where things live: big-icon tiles with a live line (FullView.Gateway.cs)
-                y = PaintOutlookBody(g, overviewCanvas, x, y, w, false) + 10 * S; OvLap("outlook");   // the Outlook lives on Home now (22 Nov)
+                y = PaintOutlookBody(g, overviewCanvas, x, y, w, false) + 10 * S; OvLap("outlook");   /* the Outlook lives on Home now (22 Nov) */
                 y = PaintGateway(g, x, y, w); OvLap("gateway");
                 g.DrawString(L.T("Ctrl+K jumps to anything.   Extra numbers for engineers: Settings > General."), Draw.fSmall, muted, x, y); y += 30 * S;
             }

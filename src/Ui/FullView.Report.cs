@@ -51,7 +51,7 @@ namespace AdeeboMeter
                                 else { status.Text = L.T("Couldn't send: ") + r.Why; send.Enabled = true; }
                             });
                         }
-                        catch (InvalidOperationException) { }   // the box was closed meanwhile: the result only goes to the log
+                        catch (InvalidOperationException) { }   /* the box was closed meanwhile: the result only goes to the log */
                         Program.Log("report: " + (r.Ok ? "sent #" + r.Number : r.Queued ? "queued" : "not sent (" + r.Why + ")"));
                     });
                 };
@@ -74,7 +74,7 @@ namespace AdeeboMeter
             }
         }
         // the Hall of Fame card, sent the same way (the check runs by itself and the issue closes on a match)
-        bool cardSending;   // hunt-5: one card at a time - repeat clicks while it's on its way don't send copies
+        bool cardSending;   /* hunt-5: one card at a time - repeat clicks while it's on its way don't send copies */
         void SendCard()
         {
             if (cardSending) { pointsFlash = L.T("Sending your card..."); pointsFlashUntil = DateTime.Now.AddSeconds(5); pointsCanvas.Invalidate(); return; }
@@ -98,7 +98,7 @@ namespace AdeeboMeter
                     catch (InvalidOperationException) { cardSending = false; }
                 });
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; cardSending = false; pointsFlash = L.T("Couldn't send the card: ") + e.Message; pointsFlashUntil = DateTime.Now.AddSeconds(10); pointsCanvas.Invalidate(); }   // round 6: a send that throws never leaves "Sending..." stuck
+            catch (Exception e) { if (e is OutOfMemoryException) throw; cardSending = false; pointsFlash = L.T("Couldn't send the card: ") + e.Message; pointsFlashUntil = DateTime.Now.AddSeconds(10); pointsCanvas.Invalidate(); }   /* round 6: a send that throws never leaves "Sending..." stuck */
         }
     }
 }

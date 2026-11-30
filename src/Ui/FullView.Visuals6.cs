@@ -30,7 +30,7 @@ namespace AdeeboMeter
                 // ---------------------------------------------------------------- when: a timeline
                 case "timeline": case "winupdate": case "changed": case "usb":
                     {
-                        var ev = new List<string[]>();   // when, what, level
+                        var ev = new List<string[]>();   /* when, what, level */
                         // bug-hunt ML-222: the times are in the row names - "18:40", "Mon 9 Nov 18:40 (after)" (Picks.Timeline); "Installed / Windows Update / Driver Mon 9 Nov" (PcHealth.Changes)
                         if (tbSel == "timeline") foreach (var o in res.Where(o => o.Length > 2 && Regex.IsMatch(o[1], @"\d{1,2}:\d{2}(\s+\(after\))?$") && o[1] != "The break")) ev.Add(new[] { Regex.Replace(o[1], @"\s+\(after\)$", ""), o[2], Lv(o).ToString(CultureInfo.InvariantCulture) });
                         else if (tbSel == "winupdate") foreach (var o in res.Where(o => o[1].Contains(" · ")).Reverse()) ev.Add(new[] { P(o[1], 0), P(o[1], 1) + ": " + Regex.Replace(o[2], @"\s*-\s*(things|no change).*$", ""), Lv(o).ToString(CultureInfo.InvariantCulture), Regex.Match(o[2], @"ping\s*[0-9.]+\s*ms\s*→\s*[0-9.]+\s*ms").Value });
@@ -146,7 +146,7 @@ namespace AdeeboMeter
                     return QrPic(g, x, y, w, st);
 
                 // ---------------------------------------------------------------- side by side
-                default:   // certconv, certcmp, beforeafter, twopc
+                default:   /* certconv, certcmp, beforeafter, twopc */
                     return TwoCols(g, x, y, w, st);
             }
         }
@@ -157,7 +157,7 @@ namespace AdeeboMeter
         {
             bool trade = tbSel == "tradetape"; var s = st == "EXAMPLE" ? null : Sectors.PickSession(trade ? "trade" : "stream", VisIn()[0]);
             if (s == null || s.Line.Count < 2)
-            {   // no recorded session here (the Example, or nothing yet): the moments from the rows, on a timeline
+            {   /* no recorded session here (the Example, or nothing yet): the moments from the rows, on a timeline */
                 var ev = Res().Where(o => System.Text.RegularExpressions.Regex.IsMatch(o[1], @"^\d{1,2}:\d{2}")).Select(o => new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture) }).ToList();
                 return Timeline(g, x, y, w, st, trade ? "THE SESSION, SLOW MOMENT BY SLOW MOMENT" : "THE STREAM, DROP BY DROP", ev, Or(RV(trade ? "Slow moments" : "Drops"), "Each moment with who caused it - your PC, the Wi-Fi, home, the provider or the far end."));
             }
@@ -186,8 +186,8 @@ namespace AdeeboMeter
         // things in the order they happened, on one line: red = it broke, amber = the likeliest cause; a cursor walks it
         static float Timeline(Graphics g, float x, float y, float w, string st, string cap, List<string[]> ev, string foot)
         {
-            if (ev.Count == 0) { ev = new List<string[]> { new[] { "18:14", L.T("a change"), "1" }, new[] { "18:40", L.T("it broke"), "2" }, new[] { "18:47", L.T("back"), "0" } }; cap += "  ·  " + Kit.Sent("EXAMPLE - NO DATED EVENTS IN THIS RESULT"); }   // bug-hunt L-358
-            int moreE = ev.Count - 7; ev = ev.Take(7).ToList(); if (moreE > 0) cap += "  ·  +" + moreE + " " + L.T("more");   // bug-hunt L-353
+            if (ev.Count == 0) { ev = new List<string[]> { new[] { "18:14", L.T("a change"), "1" }, new[] { "18:40", L.T("it broke"), "2" }, new[] { "18:47", L.T("back"), "0" } }; cap += "  ·  " + Kit.Sent("EXAMPLE - NO DATED EVENTS IN THIS RESULT"); }   /* bug-hunt L-358 */
+            int moreE = ev.Count - 7; ev = ev.Take(7).ToList(); if (moreE > 0) cap += "  ·  +" + moreE + " " + L.T("more");   /* bug-hunt L-353 */
             var r = VisCard(g, x, y, w, 90 * S + ev.Count * 34 * S + 44 * S, cap, st);
             float lx = r.X + 110 * S, top = r.Y + 48 * S; var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var p = new Pen(Theme.Line, 3 * S)) g.DrawLine(p, lx, top, lx, top + (ev.Count - 1) * 34 * S + 8 * S);
@@ -208,7 +208,7 @@ namespace AdeeboMeter
         static float Bars(Graphics g, float x, float y, float w, string st, string cap, List<Tuple<string, double, string, int>> bars, string unit, double mark, string foot)
         {
             PhoneB = Tuple.Create(cap, unit, bars.ToList()); PhoneKind = "b";
-            bars = bars.Where(b => !double.IsNaN(b.Item2)).ToList(); int moreB = bars.Count - 10; bars = bars.Take(10).ToList(); if (moreB > 0) cap += "  ·  +" + moreB + " " + L.T("more");   // bug-hunt L-353
+            bars = bars.Where(b => !double.IsNaN(b.Item2)).ToList(); int moreB = bars.Count - 10; bars = bars.Take(10).ToList(); if (moreB > 0) cap += "  ·  +" + moreB + " " + L.T("more");   /* bug-hunt L-353 */
             if (bars.Count == 0) bars = new List<Tuple<string, double, string, int>> { Tuple.Create(L.T("(run it to see)"), 0.0, "", -1) };
             var r = VisCard(g, x, y, w, 56 * S + bars.Count * 34 * S + 50 * S, cap, st);
             float nx = r.X + 18 * S, bx = r.X + 180 * S, bw = r.Width - 180 * S - 230 * S, by = r.Y + 46 * S; double max = Math.Max(bars.Max(b => b.Item2), double.IsNaN(mark) ? 0 : mark) * 1.08; if (max <= 0) max = 1;
@@ -229,7 +229,7 @@ namespace AdeeboMeter
         static float Gauges(Graphics g, float x, float y, float w, string st, string cap, List<Tuple<string, double, string, int>> gs, string foot)
         {
             if (gs.Count == 0) gs = new List<Tuple<string, double, string, int>> { Tuple.Create(L.T("Memory"), double.NaN, "", -1), Tuple.Create(L.T("Disk"), double.NaN, "", -1), Tuple.Create(L.T("Heat"), double.NaN, "", -1) };
-            int gmax = w > 640 * S ? 6 : 4, moreG = gs.Count - gmax; gs = gs.Take(gmax).ToList(); if (moreG > 0) cap += "  ·  +" + moreG + " " + L.T("more");   // bug-hunt L-357/L-353: all six pressures on a wide window
+            int gmax = w > 640 * S ? 6 : 4, moreG = gs.Count - gmax; gs = gs.Take(gmax).ToList(); if (moreG > 0) cap += "  ·  +" + moreG + " " + L.T("more");   /* bug-hunt L-357/L-353: all six pressures on a wide window */
             var r = VisCard(g, x, y, w, 230 * S, cap, st); float cw = (r.Width - 36 * S) / gs.Count;
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
             for (int i = 0; i < gs.Count; i++)
@@ -309,7 +309,7 @@ namespace AdeeboMeter
             return r.Bottom + 14 * S;
         }
         // the QR code itself, big, right in the tool - no extra click - with what the phone will show
-        string qrKey = "", qrLink = ""; Bitmap qrBmp; DateTime qrAt;   // the link is rebuilt at most every 30 s (it reads History)
+        string qrKey = "", qrLink = ""; Bitmap qrBmp; DateTime qrAt;   /* the link is rebuilt at most every 30 s (it reads History) */
         float QrPic(Graphics g, float x, float y, float w, string st)
         {
             if ((DateTime.Now - qrAt).TotalSeconds > 30 || qrLink == "") { qrLink = QrLink(); qrAt = DateTime.Now; } string link = qrLink, key = link;
@@ -344,7 +344,7 @@ namespace AdeeboMeter
         // two runs, two PCs, two chains, two formats: side by side, the differences marked
         float TwoCols(Graphics g, float x, float y, float w, string st)
         {
-            var res = Res(); string la, lb, cap; var rows = new List<string[]>();   // what, left, right, level
+            var res = Res(); string la, lb, cap; var rows = new List<string[]>();   /* what, left, right, level */
             switch (tbSel)
             {
                 case "certconv": la = "PEM (text)"; lb = "DER (binary)"; cap = "THE SAME CERTIFICATE, TWO WAYS OF WRITING IT"; rows.Add(new[] { L.T("file"), System.IO.Path.GetFileName(Or(VisIn()[0], "server.crt")), Or(System.IO.Path.GetFileName(Or(Res().Where(o => o.Length > 2 && o[1].EndsWith(" written", StringComparison.Ordinal)).Select(o => o[2]).FirstOrDefault(), "").Trim()), "server.der")   /* L-356: CertTools names the row "PEM (text) written" / "DER (binary) written" */, "0" }); rows.Add(new[] { L.T("looks like"), "-----BEGIN CERTIFICATE-----", "30 82 01 E8 30 82 …", "-1" }); rows.Add(new[] { L.T("inside"), L.T("the same certificate"), L.T("the same certificate"), "0" }); break;
@@ -371,7 +371,7 @@ namespace AdeeboMeter
                         if (rows.Count == 0 && head != null) rows.Add(new[] { L.T("every row"), "=", "=", "0" });
                     }
                     break;
-                default:   // beforeafter
+                default:   /* beforeafter */
                     {
                         // bug-hunt ML-230: MoreTools.Snapshot - a first run is "Saved \"name\"" and the settings; a second run is "\"before\" -> \"after\"", what changed ("a  ->  b") and the rest "(same)"
                         var saved = res.FirstOrDefault(o => o.Length > 2 && o[1].StartsWith("Saved \"", StringComparison.Ordinal)); var cmp = res.FirstOrDefault(o => o.Length > 2 && o[1].Contains("\" -> \""));
@@ -388,7 +388,7 @@ namespace AdeeboMeter
                     break;
             }
             if (rows.Count == 0) rows.Add(new[] { L.T("(run it to compare)"), "", "", "-1" });
-            int moreR = rows.Count - 7; rows = rows.Take(7).ToList(); if (moreR > 0) cap += "  ·  +" + moreR + " " + L.T("more");   // L-353
+            int moreR = rows.Count - 7; rows = rows.Take(7).ToList(); if (moreR > 0) cap += "  ·  +" + moreR + " " + L.T("more");   /* L-353 */
             var r = VisCard(g, x, y, w, 80 * S + rows.Count * 34 * S + 44 * S, cap, st);
             float kx = r.X + 18 * S, ax = r.X + 160 * S, cw = (r.Right - ax - 30 * S) / 2, ty = r.Y + 44 * S;
             Theme.Fill(g, new RectangleF(ax, ty, cw - 8 * S, 24 * S), 6 * S, Theme.Soft); Theme.Fill(g, new RectangleF(ax + cw, ty, cw - 8 * S, 24 * S), 6 * S, Theme.Soft);

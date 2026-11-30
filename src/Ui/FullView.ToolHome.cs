@@ -26,13 +26,13 @@ namespace AdeeboMeter
             new[] { "win", "Windows", "WINDOWS", "winev|certs|fw" },
             new[] { "lab", "Build test traffic", "BUILD A PACKET|TEST A COLLECTOR|LOAD & QUEUES", "icmpb|udpsend|iperf" },
             new[] { "pc", "Is it this PC?", "THE PC|THIS PC AND YOUR PHONE|INSIDE WINDOWS", "phonevs|usb|winupdate" },
-            new[] { "hw", "Hardware nerds", "HARDWARE NERDS|PARTS & LINKS", "feltslow|hwmap|diskspeed" },   // the PC's own checks: on no other card
-            new[] { "calc", "Work it out", "NETWORK MATHS|WIRELESS MATHS|SERVERS & IT MATHS|STREAMING & HOME MATHS|VOICE & TDM MATHS|MONEY & MARKETS MATHS|COMMODITY MATHS|GAMING MATHS", "subnet|plan|stream" },   // pure arithmetic, nothing sent
+            new[] { "hw", "Hardware nerds", "HARDWARE NERDS|PARTS & LINKS", "feltslow|hwmap|diskspeed" },   /* the PC's own checks: on no other card */
+            new[] { "calc", "Work it out", "NETWORK MATHS|WIRELESS MATHS|SERVERS & IT MATHS|STREAMING & HOME MATHS|VOICE & TDM MATHS|MONEY & MARKETS MATHS|COMMODITY MATHS|GAMING MATHS", "subnet|plan|stream" },   /* pure arithmetic, nothing sent */
             new[] { "game", "Is it my game?", "GAMING", "prematch|gpn|tonight" },
             new[] { "time", "How has my network been?", "OVER TIME|PRIVACY & IPV6", "month|rushhour|vpnleak" },
-            new[] { "report", "Make a report", "SHARE A DIAGNOSIS", "ispreport|qr|friend" },   // More > Reports opens this
+            new[] { "report", "Make a report", "SHARE A DIAGNOSIS", "ispreport|qr|friend" },   /* More > Reports opens this */
             new[] { "fun", "Make it fun", "JUST FOR FUN", "roast|therapy|letter" } };
-        string tbQ = "";   // the question page open ("" = all questions)
+        string tbQ = "";   /* the question page open ("" = all questions) */
         // each question's colour and icon (PLAN 11.3) - the same on its card, its tools' pages and their back buttons
         static readonly Dictionary<string, string[]> QLook = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
@@ -49,7 +49,7 @@ namespace AdeeboMeter
         static bool ByQuestion { get { return true; } }
 
         string idxListKey; List<Tool> idxRows; string idxTitle, idxCount; List<IGrouping<string, Tool>> idxGroups;
-        static readonly Dictionary<string, string> qOfGroup = new Dictionary<string, string>();   // a group's question, worked out once (perf, 24 Nov)
+        static readonly Dictionary<string, string> qOfGroup = new Dictionary<string, string>();   /* a group's question, worked out once (perf, 24 Nov) */
         static string QuestionOf(Tool t)
         {
             string q, gk = t.Group ?? ""; lock (qOfGroup) if (qOfGroup.TryGetValue(gk, out q)) return q;
@@ -156,7 +156,7 @@ namespace AdeeboMeter
                 // search, and its points: "+2" not tried yet, a tick once earned
                 Func<Tool, RectangleF, string, float> toolRow = (t, r, where) =>
                 {
-                    if (Kit.Off(g, r)) { string id0 = t.Id; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   // scrolled away: clickable, not drawn
+                    if (Kit.Off(g, r)) { string id0 = t.Id; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   /* scrolled away: clickable, not drawn */
                     string q = QuestionOf(t), acc = QAccent(q);
                     Theme.Fill(g, r, 10 * S, Theme.Soft);
                     string title = t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title);
@@ -173,7 +173,7 @@ namespace AdeeboMeter
                             px = pr.X - 10 * S;
                         }
                     }
-                    if (tbLast.ContainsKey(t.Id)) { using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, px - 6 * S, r.Y + (r.Height - 6 * S) / 2, 6 * S, 6 * S); px -= 14 * S; }   // run this session
+                    if (tbLast.ContainsKey(t.Id)) { using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, px - 6 * S, r.Y + (r.Height - 6 * S) / 2, 6 * S, 6 * S); px -= 14 * S; }   /* run this session */
                     float ty = r.Y + (r.Height - (where != "" ? 36 * S : 18 * S)) / 2;
                     g.DrawString(title, Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, ty, px - r.X - 20 * S, 22 * S), nowrap);
                     if (where != "") g.DrawString(where, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, ty + 20 * S, px - r.X - 20 * S, 18 * S), nowrap);
@@ -248,7 +248,7 @@ namespace AdeeboMeter
                     float ch = 62 * S + feat.Count * 50 * S + 34 * S; var r = new RectangleF(x + col * (cw + gap), rowY, cw, ch);
                     string acc = QAccent(qd[0]);
                     Kit.Card(g, r, acc, false);
-                    bool big = BigIcon(g, "q:" + qd[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc));   // 1.1.6: big icons (FullView.Gateway.cs)
+                    bool big = BigIcon(g, "q:" + qd[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc));   /* 1.1.6: big icons (FullView.Gateway.cs) */
                     if (!big) { using (var rb = new SolidBrush(Kit.Soft(acc))) g.FillEllipse(rb, r.X + 14 * S, r.Y + 16 * S, 32 * S, 32 * S); Kit.Icon(g, QIcon(qd[0]), new RectangleF(r.X + 22 * S, r.Y + 24 * S, 16 * S, 16 * S), Kit.Accent(acc)); }
                     g.DrawString(L.T(qd[1]), Draw.fHead, ink, new RectangleF(r.X + (big ? 66 : 54) * S, r.Y + 21 * S, r.Width - (big ? 142 : 130) * S, 26 * S), nowrap);
                     string cnt = all.Count.ToString(CultureInfo.CurrentCulture); var cs = g.MeasureString(cnt, Draw.fTiny);

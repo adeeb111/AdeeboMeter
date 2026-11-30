@@ -24,10 +24,10 @@ namespace AdeeboMeter
     {
         // the relay's address, set when it's deployed (tools/remote). Empty: the feature says it isn't set up.
         public static readonly string Relay = "wss://adeebometer-remote.orkoadeeb.workers.dev";
-        public const string Page = "https://adeebometer.com/app#";   // the phone app (remote.html forwards there for older codes)
+        public const string Page = "https://adeebometer.com/app#";   /* the phone app (remote.html forwards there for older codes) */
         public const int Minutes = 30;
-        public static volatile Remote Now;                       // the one session, or null
-        public static DateTime MuteUntil = DateTime.MinValue;   // "mute alerts for an hour" from the phone
+        public static volatile Remote Now;                       /* the one session, or null */
+        public static DateTime MuteUntil = DateTime.MinValue;   /* "mute alerts for an hour" from the phone */
 
         // what the phone may start: network checks that read, measure or test - nothing that sends crafted traffic on
         // your LAN, touches keys or files, or changes the PC
@@ -37,12 +37,12 @@ namespace AdeeboMeter
         public volatile State St = State.Connecting; public volatile string Why = "";
         public readonly string Room, Link; public DateTime Started = DateTime.UtcNow; public string PhoneName = "";
         readonly byte[] secret, auth; readonly ClientWebSocket ws = new ClientWebSocket(); readonly CancellationTokenSource cts = new CancellationTokenSource();
-        readonly Monitor M; IDisposable mine;   // the one-time key (an ECDiffieHellmanCng) - held as IDisposable so the class loads where CNG is missing (Wine)
+        readonly Monitor M; IDisposable mine;   /* the one-time key (an ECDiffieHellmanCng) - held as IDisposable so the class loads where CNG is missing (Wine) */
         RemoteCrypto.Lane tx, rx; byte[] phonePk; readonly object sendLock = new object();
         System.Threading.Timer tick;
 
         // the PC side hooks: ask "Allow?" on the UI thread, run a check, note a change for the window and the widget
-        public volatile string Words = "";   // the matching words while a phone is asking; "" = it's an older phone page that can't show them
+        public volatile string Words = "";   /* the matching words while a phone is asking; "" = it's an older phone page that can't show them */
         public Func<string, bool> Ask; public Func<string, bool> CanRun; public Func<List<string>> Catalog; public Action<string, string[], Toolkit.Run, Action<string, List<string[]>, List<string[]>>> RunTool; public Action Changed; public Action FeltSlow;
         // AM-CG-319/320: one check at a time from the phone, tagged with the phone's request id, stoppable from the phone
         volatile Toolkit.Run op; volatile string opRid = "";
@@ -78,20 +78,20 @@ namespace AdeeboMeter
         {
             var r = new Remote(m, p, slot, attempt);
             if (Relay == "") { r.St = State.Ended; r.Why = "The phone relay isn't set up yet."; return r; }
-            if (Policy.NoRemote) { r.St = State.Ended; r.Why = "Your IT team turned the phone link off (AdeeboMeter.policy)."; return r; }   // review 1.1.6 (security #3)
+            if (Policy.NoRemote) { r.St = State.Ended; r.Why = "Your IT team turned the phone link off (AdeeboMeter.policy)."; return r; }   /* review 1.1.6 (security #3) */
             Task.Factory.StartNew(r.Run, TaskCreationOptions.LongRunning);
             return r;
         }
         public Func<string, bool> AskRemember;
-        public Func<string, byte[]> Peek;   // screen peek: page -> JPEG (AppCtx draws it off-screen)
-        int peekBusy; DateTime peekAt = DateTime.MinValue;   // bug-hunt ML-16
+        public Func<string, byte[]> Peek;   /* screen peek: page -> JPEG (AppCtx draws it off-screen) */
+        int peekBusy; DateTime peekAt = DateTime.MinValue;   /* bug-hunt ML-16 */
         public static readonly HashSet<string> PeekPages = new HashSet<string> { "overview", "link", "procs", "health", "changes", "travel", "toolbox", "guide", "gamer", "stream", "trade", "dest", "security", "replay", "learn" };
         public static Remote Start(Monitor m)
         {
-            var old = Now; if (old != null) Task.Factory.StartNew(() => old.End("a new session started"));   // bug-hunt L-232: its goodbye (up to 2 s) never holds the window
+            var old = Now; if (old != null) Task.Factory.StartNew(() => old.End("a new session started"));   /* bug-hunt L-232: its goodbye (up to 2 s) never holds the window */
             var r = new Remote(m); Now = r; PhoneHub.NewSession();
             if (Relay == "") { r.St = State.Ended; r.Why = "The phone relay isn't set up yet."; return r; }
-            if (Policy.NoRemote) { r.St = State.Ended; r.Why = "Your IT team turned the phone link off (AdeeboMeter.policy)."; return r; }   // review 1.1.6 (security #3)
+            if (Policy.NoRemote) { r.St = State.Ended; r.Why = "Your IT team turned the phone link off (AdeeboMeter.policy)."; return r; }   /* review 1.1.6 (security #3) */
             Task.Factory.StartNew(r.Run, TaskCreationOptions.LongRunning);
             return r;
         }
@@ -125,20 +125,20 @@ namespace AdeeboMeter
             catch (Exception e)
             {
                 if (e is OutOfMemoryException) throw;
-                bool ours = St == State.Ended;   // bug-hunt L-222: our own End() cancelling the read isn't worth a log line
+                bool ours = St == State.Ended;   /* bug-hunt L-222: our own End() cancelling the read isn't worth a log line */
                 // bug-hunt L-233: Windows without the encryption the link needs (CNG) says so, not "connection lost"
                 bool noCng = e is PlatformNotSupportedException || e is System.Security.Cryptography.CryptographicException || (e is AggregateException && ((AggregateException)e).InnerException is PlatformNotSupportedException);
-                if (!ours) { End(noCng ? "this Windows can't do the encryption the phone link needs (CNG is missing or turned off)" : St == State.Connecting ? "couldn't reach the relay - check this PC's internet connection" : "connection lost"); Program.Log("remote: " + e.Message); }   // review 1.1.6 D1 #2
+                if (!ours) { End(noCng ? "this Windows can't do the encryption the phone link needs (CNG is missing or turned off)" : St == State.Connecting ? "couldn't reach the relay - check this PC's internet connection" : "connection lost"); Program.Log("remote: " + e.Message); }   /* review 1.1.6 D1 #2 */
             }
         }
 
         void Got(string msg)
         {
-            var j = Msg.Of(msg); if (j == null) { if (St == State.Paired) Program.Log("remote: a message that isn't JSON - ignored, like an unsealed one"); return; }   // bug-hunt L-258: logged, as ML-24's unsealed ones are
+            var j = Msg.Of(msg); if (j == null) { if (St == State.Paired) Program.Log("remote: a message that isn't JSON - ignored, like an unsealed one"); return; }   /* bug-hunt L-258: logged, as ML-24's unsealed ones are */
             if (St == State.Waiting && j.S("t") == "hi")
             {
                 byte[] pk, mac; try { pk = RemoteCrypto.Unb64u(j.S("pk")); mac = RemoteCrypto.Unb64u(j.S("mac")); } catch (FormatException) { return; }
-                if (pk.Length != 65 || !RemoteCrypto.Same(mac, RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("hi"), pk))) return;   // didn't scan this QR
+                if (pk.Length != 65 || !RemoteCrypto.Same(mac, RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("hi"), pk))) return;   /* didn't scan this QR */
                 // security recheck R-1/R-3: a page that signs its flags and name too (mac2) has them checked - a relay can't strip w2 to get four words, or rename the phone
                 if (j.S("mac2") != null) { byte[] mac2; try { mac2 = RemoteCrypto.Unb64u(j.S("mac2")); } catch (FormatException) { return; } if (!RemoteCrypto.Same(mac2, RemoteCrypto.Hmac(auth, Encoding.UTF8.GetBytes("hi2|" + (j.S("w") ?? "") + "|" + (j.S("w2") ?? "") + "|" + (j.S("dev") ?? "")), pk))) return; }
                 var me = new ECDiffieHellmanCng(256); mine = me; var myPk = RemoteCrypto.Raw(me); phonePk = pk;
@@ -151,20 +151,20 @@ namespace AdeeboMeter
                 if (Known == null && (j.S("w") != "1" || j.S("w2") != "1" || j.S("mac2") == null)) { me.Dispose(); mine = null; Send("{\"t\":\"no\"}"); End("the phone's page is out of date - reload it on the phone and scan again"); return; }
                 if (Known == null && j.S("w") == "1")
                 {
-                    int wv = j.S("w2") == "1" ? 2 : 1;   // bug-hunt H-1: six words when the phone page knows them
+                    int wv = j.S("w2") == "1" ? 2 : 1;   /* bug-hunt H-1: six words when the phone page knows them */
                     Words = RemoteWords.Of(secret, pk, myPk, wv);
                     Send("{\"t\":\"key\",\"wv\":" + wv + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("key"), pk, myPk)) + "\",\"mac2\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("key2|" + wv), pk, myPk)) + "\"}");   /* R-1: mac2 covers the word count too */
                 }
                 St = State.Asking; if (Known == null) PhoneName = Clip(j.S("dev"), 40); else { string dv = Clip(j.S("dev") ?? "", 40).Trim(); if (dv != "" && dv != PhoneName) { PhoneName = dv; RemotePhones.Rename(Known.Id, dv); } }   /* L-240: a remembered phone's new name is kept */ Note();
                 // bug-hunt L-235 (by design): what the phone sends while the question is open waits behind it and runs only after Allow -
                 // the same phone, the same yes; a No ends the session and none of it runs
-                bool yes = Known != null || (Ask != null && Ask(PhoneName));   // a remembered phone proved its key: you already said yes
+                bool yes = Known != null || (Ask != null && Ask(PhoneName));   /* a remembered phone proved its key: you already said yes */
                 if (!yes || St != State.Asking) { me.Dispose(); mine = null; Send("{\"t\":\"no\"}"); End("you said no"); return; }
                 var z = RemoteCrypto.SharedHash(me, pk);
                 tx = new RemoteCrypto.Lane(secret, z, 1); rx = new RemoteCrypto.Lane(secret, z, 2);
                 Send("{\"t\":\"ok\",\"v\":" + Proto.ToString(CultureInfo.InvariantCulture) + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok"), pk, myPk)) + "\"}");
-                mine.Dispose(); mine = null;   // the one-time private key goes as soon as the session keys exist
-                Started = DateTime.UtcNow;   // the 30 minutes run from pairing (bug-hunt ML-110 - the relay starts its clock at the same moment)
+                mine.Dispose(); mine = null;   /* the one-time private key goes as soon as the session keys exist */
+                Started = DateTime.UtcNow;   /* the 30 minutes run from pairing (bug-hunt ML-110 - the relay starts its clock at the same moment) */
                 St = State.Paired; Note(); SendLive(); try { var cat = Catalog != null ? Catalog() : null; if (cat != null) foreach (var part in cat) Seal(part); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote catalog: " + e.Message); } return;
             }
             if (St != State.Paired || rx == null) return;
@@ -182,7 +182,7 @@ namespace AdeeboMeter
                         if (id != "feltslow" && (CanRun == null || !CanRun(id))) { Seal("{\"t\":\"err\",\"rid\":\"" + rid + "\",\"msg\":\"That check can't be started from the phone.\"}"); return; }
                         if (id == "feltslow") { if (FeltSlow != null) FeltSlow(); Seal("{\"t\":\"note\",\"msg\":\"Marked: felt slow. The answer is on the PC.\"}"); return; }
                         var inl = c.A("in") ?? new List<string>();
-                        if (inl.Count > 4 || inl.Any(x => (x ?? "").Length > 200)) { Seal("{\"t\":\"err\",\"rid\":\"" + rid + "\",\"msg\":\"A box is too long (200 characters at most) - nothing was run.\"}"); return; }   // AM-CG-364
+                        if (inl.Count > 4 || inl.Any(x => (x ?? "").Length > 200)) { Seal("{\"t\":\"err\",\"rid\":\"" + rid + "\",\"msg\":\"A box is too long (200 characters at most) - nothing was run.\"}"); return; }   /* AM-CG-364 */
                         var a = inl.ToArray();
                         if (op != null) { Seal("{\"t\":\"err\",\"rid\":\"" + rid + "\",\"msg\":\"A check is still running on the PC - stop it first or wait for it.\"}"); return; }
                         var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) }; op = run; opRid = rid;
@@ -232,14 +232,14 @@ namespace AdeeboMeter
                         Seal("{\"t\":\"remembered\",\"id\":\"" + p.Id + "\",\"key\":\"" + RemoteCrypto.B64u(p.Key) + "\",\"pc\":\"" + J(Clip(Environment.MachineName, 40)) + "\"}");
                     });
                     return;
-                case "forget": { string id = Clip(c.S("id") ?? "", 24); bool gone = id.Length > 0 && RemotePhones.Remove(id); Seal("{\"t\":\"forgot\",\"id\":\"" + J(id) + "\",\"ok\":" + (gone ? "true" : "false") + "}"); return; }   // AM-CG-329: only the phone it names, and say whether it was here
+                case "forget": { string id = Clip(c.S("id") ?? "", 24); bool gone = id.Length > 0 && RemotePhones.Remove(id); Seal("{\"t\":\"forgot\",\"id\":\"" + J(id) + "\",\"ok\":" + (gone ? "true" : "false") + "}"); return; }   /* AM-CG-329: only the phone it names, and say whether it was here */
                 // the phone's answer to an ask: rows come flat (level, name, value, advice, ...) - only text, clipped, at most 40
                 case "pres":
                     {
                         Action<string, List<string[]>> d; if (!asks.TryRemove(c.S("rid") ?? "", out d)) return;
                         var f = c.A("r") ?? new List<string>(); var rows = new List<string[]>();
                         for (int i = 0; i + 3 < f.Count && rows.Count < 40; i += 4) { string lv = f[i] == "0" || f[i] == "1" || f[i] == "2" ? f[i] : "3"; rows.Add(new[] { lv, Clip(f[i + 1], 80), Clip(f[i + 2], 300), Clip(f[i + 3], 300), "i" }); }
-                        string up = c.S("up"); if (up == "1" || up == "0") rows.Insert(0, new[] { "3", "\u0001up", up, "", "i" });   // bug-hunt ML-119
+                        string up = c.S("up"); if (up == "1" || up == "0") rows.Insert(0, new[] { "3", "\u0001up", up, "", "i" });   /* bug-hunt ML-119 */
                         try { d(Clip(c.S("head") ?? "", 160), rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote ask: " + e.Message); }
                         return;
                     }
@@ -247,7 +247,7 @@ namespace AdeeboMeter
             }
         }
 
-        int ticking;   // bug-hunt L-231: a slow tick (a big send) is never overlapped by the next one
+        int ticking;   /* bug-hunt L-231: a slow tick (a big send) is never overlapped by the next one */
         void Tick()
         {
             if (Interlocked.CompareExchange(ref ticking, 1, 0) != 0) return;
@@ -271,7 +271,7 @@ namespace AdeeboMeter
             Str(sb, "head", s.Headline); Str(sb, "chip", s.Chip); Str(sb, "who", AdeeboMeter.Lines.Who());   /* the PC's companion: the phone talks the same way unless told otherwise */ Num(sb, "left", Left.TotalSeconds);
             string wifi, ssid, ch, speed; int sig, rate; bool hw, blocked; lock (M.L) { wifi = M.AdapterKind; hw = M.HasWifi; ssid = M.Ssid; ch = M.WifiChannel; sig = M.WifiSignal; rate = M.RxRate; blocked = M.WifiBlocked; speed = M.LinkSpeed; }
             Str(sb, "link", wifi); Str(sb, "speed", speed); Num(sb, "disk", s.Disk);
-            string gwip; lock (M.L) gwip = M.Gateway ?? ""; Str(sb, "gwip", gwip);   // the map draws the real router (AM-CG-347)
+            string gwip; lock (M.L) gwip = M.Gateway ?? ""; Str(sb, "gwip", gwip);   /* the map draws the real router (AM-CG-347) */
             // the PC's Wi-Fi as Windows reports it (a phone's browser can't see any of this); empty when Windows hides it (location off)
             if (hw) { sb.Append(",\"wifi\":{"); Str(sb, "ssid", ssid, true); Num(sb, "sig", sig < 0 ? double.NaN : sig); Str(sb, "ch", ch); Num(sb, "rate", rate < 0 ? double.NaN : rate); sb.Append(",\"hidden\":").Append(blocked ? 1 : 0).Append('}'); }
             try { Game(sb); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
@@ -312,7 +312,7 @@ namespace AdeeboMeter
         void SendMarkets()
         {
             if (!Cfg.TradeFx) { Seal("{\"t\":\"mkt\",\"off\":1}"); return; }
-            try { Trading.LoadFx(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }   // the saved copy only - nothing is fetched for the phone
+            try { Trading.LoadFx(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* the saved copy only - nothing is fetched for the phone */
             List<Trading.Rate> rates; List<Trading.Index> idx; lock (Trading.k) { rates = Trading.Rates.ToList(); idx = Trading.Indexes.ToList(); }
             var sb = new StringBuilder("{\"t\":\"mkt\",\"rates\":[");
             sb.Append(string.Join(",", rates.Select(r => "[\"" + J(r.Code) + "\",\"" + J(FxName(r.Code)) + "\"," + N4(r.Cad) + "," + N4(r.Prev) + ",\"" + r.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\"]").ToArray()));
@@ -354,7 +354,7 @@ namespace AdeeboMeter
                 if (i >= 200 || Encoding.UTF8.GetByteCount(sb.ToString()) + Encoding.UTF8.GetByteCount(item) + 300 > room) { left = all.Count - i; break; }
                 if (!first) sb.Append(','); first = false; sb.Append(item);
             }
-            if (left > 0) { if (!first) sb.Append(','); sb.Append("[\"3\",\"More than fits\",\"").Append(first ? "None of the " + left + " rows fit on the phone" : left + " more rows didn't fit on the phone").Append("\",\"To see every row, run this check on the PC itself.\"]"); }   // AM-CG-363: it wasn't kept on the PC
+            if (left > 0) { if (!first) sb.Append(','); sb.Append("[\"3\",\"More than fits\",\"").Append(first ? "None of the " + left + " rows fit on the phone" : left + " more rows didn't fit on the phone").Append("\",\"To see every row, run this check on the PC itself.\"]"); }   /* AM-CG-363: it wasn't kept on the PC */
             sb.Append(']').Append(hb).Append('}'); Seal(sb.ToString());
         }
 
@@ -398,8 +398,8 @@ namespace AdeeboMeter
         {
             if (St == State.Ended) return;
             if (St == State.Paired) Seal("{\"t\":\"bye\"}");
-            var o = op; if (o != null) o.Stop = true;   // AM-CG-367: a check started from the phone stops with the session
-            St = State.Ended; Why = why ?? ""; if (Known == null) LastWhy = Why;   // review 1.1.6 D1 #2: the page still says why after the session is gone
+            var o = op; if (o != null) o.Stop = true;   /* AM-CG-367: a check started from the phone stops with the session */
+            St = State.Ended; Why = why ?? ""; if (Known == null) LastWhy = Why;   /* review 1.1.6 D1 #2: the page still says why after the session is gone */
             var t = tick; tick = null; if (t != null) t.Dispose();
             try { if (ws.State == WebSocketState.Open) ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None).Wait(2000); } catch (AggregateException) { } catch (ObjectDisposedException) { } catch (InvalidOperationException) { }
             try { cts.Cancel(); } catch (ObjectDisposedException) { }

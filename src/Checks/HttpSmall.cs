@@ -25,7 +25,7 @@ namespace AdeeboMeter
                 if (code < 300 || code >= 400 || loc == null) return r;
                 r.Close(); Uri next;
                 if (!Uri.TryCreate(u, loc, out next) || !string.Equals(next.Host, host, StringComparison.OrdinalIgnoreCase) || (secure && next.Scheme != "https") || (next.Scheme != "https" && next.Scheme != "http"))
-                    throw new InvalidDataException("the site redirected somewhere else (" + (next != null ? next.Host : "?") + ") - not followed");   // bug-hunt L-39, before the request now
+                    throw new InvalidDataException("the site redirected somewhere else (" + (next != null ? next.Host : "?") + ") - not followed");   /* bug-hunt L-39, before the request now */
                 u = next;
             }
             throw new InvalidDataException("too many redirects");
@@ -65,7 +65,7 @@ namespace AdeeboMeter
                     case WebExceptionStatus.ConnectFailure: return "the connection was refused or blocked";
                     default: return we.Status.ToString();
                 }
-            if (e is InvalidDataException) return e.Message;   // our own reasons ("redirected somewhere else", "answer too large") - not just the type (24 Nov: the weather search said only "InvalidDataException")
+            if (e is InvalidDataException) return e.Message;   /* our own reasons ("redirected somewhere else", "answer too large") - not just the type (24 Nov: the weather search said only "InvalidDataException") */
             return e.GetType().Name;
         }
     }

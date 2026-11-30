@@ -104,7 +104,7 @@ namespace AdeeboMeter
     // A small "what changed" log: only changes are recorded, kept for 2 hours (max 300 lines), in memory only.
     sealed class Timeline
     {
-        public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; }   // T for showing the time; Mono for "how long ago"
+        public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; }   /* T for showing the time; Mono for "how long ago" */
         readonly List<Ev> list = new List<Ev>(); readonly object k = new object();
         public void Add(int lv, string kind, string text)
         {
@@ -117,7 +117,7 @@ namespace AdeeboMeter
                 var cut = mono.AddHours(-2); list.RemoveAll(e => e.Mono < cut);
                 if (list.Count > 300) list.RemoveRange(0, list.Count - 300);
             }
-            History.Event(lv, kind, text);   // bug-hunt L-73: the file is written after the list's lock is let go
+            History.Event(lv, kind, text);   /* bug-hunt L-73: the file is written after the list's lock is let go */
             var ev = new Ev { T = DateTime.Now, Lv = lv, Kind = kind, Text = text };
             try { Alerts.OnEvent(ev); Calls.OnEvent(ev); } catch { }
         }
@@ -126,7 +126,7 @@ namespace AdeeboMeter
         /* Callers that measured on Clock.Mono pass the span, so a clock or DST change can't stretch or shrink it */
         public static string Ago(TimeSpan d)
         {
-            if (d < TimeSpan.Zero) d = TimeSpan.Zero;   // never "-59 min"
+            if (d < TimeSpan.Zero) d = TimeSpan.Zero;   /* never "-59 min" */
             return d.TotalSeconds < 60 ? ((int)d.TotalSeconds) + " s" : d.TotalMinutes < 60 ? ((int)d.TotalMinutes) + " min" : ((int)d.TotalHours) + " h " + d.Minutes + " min";
         }
     }
@@ -136,13 +136,13 @@ namespace AdeeboMeter
         public string Hint = "";
         public List<Timeline.Ev> Recent = new List<Timeline.Ev>();
         // review 1.1.6 D1 #1/#10: a snapshot starts as "checking" - no green verdict, no 0 ms, until something was measured
-        public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Offline;   // Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline)
+        public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Offline;   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
         public int[] Path = { 3, 3, 3, 3, 3 };
         public string[] PathLabel = { "PC", "LAN", "ISP", "DNS", "Internet" }, PathMain = new string[5], PathSub = new string[5];
         public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
-        public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   // NetHist: the internet check, last 60
+        public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   /* NetHist: the internet check, last 60 */
         public double GwMs = double.NaN;
-        public bool Call; public double TodayDown, TodayUp;   // bytes since midnight (while AdeeboMeter ran)
+        public bool Call; public double TodayDown, TodayUp;   /* bytes since midnight (while AdeeboMeter ran) */
         public string MemText = "", DiskText = "";
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();
         public List<string[]> Health = new List<string[]>();

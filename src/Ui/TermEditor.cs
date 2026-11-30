@@ -16,12 +16,12 @@ namespace AdeeboMeter
     // .sh files are coloured: comments, keywords, strings, $variables, and AdeeboMeter's own commands and tools.
     sealed class TermEditor
     {
-        public readonly bool Vim; public string Path, Shown;   // Shown: the name in the bar (as typed in the shell)
-        public bool ReadOnly;    // less: the same screen, nothing can change - q leaves (shell scrutiny #65)
-        string saved = "";       // the text as last read or written: undoing back to it isn't "modified" (#90)
-        public bool UsesTabs;    // the file had tabs: they stay tabs, and Tab types one (#18)
-        public Func<string, string, string> Save;               // (path, text) -> null when saved, else why not
-        public Action Closed; public HashSet<string> Words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // commands + tools to colour
+        public readonly bool Vim; public string Path, Shown;   /* Shown: the name in the bar (as typed in the shell) */
+        public bool ReadOnly;    /* less: the same screen, nothing can change - q leaves (shell scrutiny #65) */
+        string saved = "";       /* the text as last read or written: undoing back to it isn't "modified" (#90) */
+        public bool UsesTabs;    /* the file had tabs: they stay tabs, and Tab types one (#18) */
+        public Func<string, string, string> Save;               /* (path, text) -> null when saved, else why not */
+        public Action Closed; public HashSet<string> Words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* commands + tools to colour */
         List<string> buf = new List<string> { "" }; int r, c, left, want = -1; bool dirty, numbers;
         string mode = "NORMAL", cmdLine = "", msg = "", search = "", pending = "", count = "", cut = "", yank = ""; bool yankLines;
         bool askSave, askName; readonly List<string[]> undo = new List<string[]>();
@@ -89,7 +89,7 @@ namespace AdeeboMeter
             if (askName || mode == "FIND") { cmdLine += ch; return; }
             Snap1(); Ins(ch.ToString());
         }
-        DateTime lastSnap; void Snap1() { if ((DateTime.UtcNow - lastSnap).TotalSeconds > 1.5) Snap(); lastSnap = DateTime.UtcNow; }   // typing groups into one undo step
+        DateTime lastSnap; void Snap1() { if ((DateTime.UtcNow - lastSnap).TotalSeconds > 1.5) Snap(); lastSnap = DateTime.UtcNow; }   /* typing groups into one undo step */
         bool Common(KeyEventArgs e)
         {
             switch (e.KeyCode)
@@ -193,7 +193,7 @@ namespace AdeeboMeter
             if (Common(e)) { count = ""; return; }
             if (k == Keys.Enter) { Move(Count); Hz(Indent(Ln)); count = ""; e.Handled = true; return; }
             if (k == Keys.Back) { if (c > 0) Hz(c - 1); e.Handled = true; return; }
-            if (k == Keys.Delete) { if (c < Ln.Length) { Snap(); Ln = Ln.Remove(c, 1); dirty = true; Clamp(); } e.Handled = true; return; }   // like vim: never joins the next line
+            if (k == Keys.Delete) { if (c < Ln.Length) { Snap(); Ln = Ln.Remove(c, 1); dirty = true; Clamp(); } e.Handled = true; return; }   /* like vim: never joins the next line */
         }
         static int Indent(string s) { return Regex.Match(s, @"^\s*").Length; }
         void VimChar(char ch)
@@ -245,7 +245,7 @@ namespace AdeeboMeter
                 case 'J': if (r < buf.Count - 1) { Snap(); c = Ln.Length; Ln = Ln.TrimEnd() + " " + buf[r + 1].TrimStart(); buf.RemoveAt(r + 1); dirty = true; } break;
                 case 'p': case 'P':
                     if (yank == "") break;
-                    if ((long)yank.Length * n + buf.Sum(z => (long)z.Length + 1) > EdMax) { msg = "the file would pass 5 MB - not pasted"; break; }   // review 1.1.6 (security #10): the result is capped, not just the count
+                    if ((long)yank.Length * n + buf.Sum(z => (long)z.Length + 1) > EdMax) { msg = "the file would pass 5 MB - not pasted"; break; }   /* review 1.1.6 (security #10): the result is capped, not just the count */
                     Snap(); dirty = true;
                     if (yankLines) { int at = ch == 'p' ? r + 1 : r; var ls = yank.Split('\n'); for (int i = 0; i < n; i++) buf.InsertRange(at, ls); r = at; Hz(Indent(Ln)); }
                     else { int at = ch == 'p' && Ln.Length > 0 ? c + 1 : c; Ln = Ln.Insert(Math.Min(at, Ln.Length), string.Concat(Enumerable.Repeat(yank, n))); c = at + yank.Length * n - 1; Clamp(); }
@@ -295,7 +295,7 @@ namespace AdeeboMeter
             bool g = p.Length > 3 && p[3].Contains("g"); Regex rx; try { rx = new Regex(p[1], p.Length > 3 && p[3].Contains("i") ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(1)); } catch (ArgumentException) { msg = "E486: bad pattern"; return; }
             Snap(); int n = 0; var keep = buf.ToList();
             try { for (int i = all ? 0 : r; i <= (all ? buf.Count - 1 : r); i++) buf[i] = g ? rx.Replace(buf[i], z => { n++; return p[2]; }) : rx.Replace(buf[i], z => { n++; return p[2]; }, 1); }
-            catch (RegexMatchTimeoutException) { buf = keep; msg = "E363: pattern took too long - nothing changed"; return; }   // shell scrutiny #50: never freezes the window
+            catch (RegexMatchTimeoutException) { buf = keep; msg = "E363: pattern took too long - nothing changed"; return; }   /* shell scrutiny #50: never freezes the window */
             if (n > 0) dirty = true; msg = n + " substitution" + (n == 1 ? "" : "s"); Clamp();
         }
 
@@ -344,7 +344,7 @@ namespace AdeeboMeter
             Func<int, float> Y = row => top + row * chh;
             TextFormatFlags tf = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping;
             if (!Vim)
-            {   // nano's title bar: reversed
+            {   /* nano's title bar: reversed */
                 using (var b = new SolidBrush(BarBg)) g.FillRectangle(b, pad - 4, Y(0), cols * cw + 8, chh);
                 string title = "  Terminal nano", name = Path == null ? "New Buffer" : Shown, right = dirty ? "Modified  " : "";
                 TextRenderer.DrawText(g, title, mono, new Point((int)pad, (int)Y(0)), BarFg, tf);
@@ -357,7 +357,7 @@ namespace AdeeboMeter
                 int li = top0 + i; float y = Y(head + i);
                 if (li >= buf.Count) { if (Vim) TextRenderer.DrawText(g, "~", mono, new Point((int)pad, (int)y), Accent, tf); continue; }
                 if (gutter > 0) TextRenderer.DrawText(g, (li + 1).ToString().PadLeft(gutter - 1), mono, new Point((int)pad, (int)y), Dim, tf);
-                string line = buf[li].Replace('\t', '→'); int col = 0;   // a tab is one cell here, shown as →, and saved as a tab
+                string line = buf[li].Replace('\t', '→'); int col = 0;   /* a tab is one cell here, shown as →, and saved as a tab */
                 foreach (var sg in sh ? Colour(line) : new List<TermView.Seg> { new TermView.Seg(line, Fg) })
                 {
                     string t = sg.T; int a = Math.Max(0, left - col), b = Math.Min(t.Length, left + tcols - col);

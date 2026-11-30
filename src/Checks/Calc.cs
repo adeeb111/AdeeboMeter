@@ -58,14 +58,14 @@ namespace AdeeboMeter
         // parses "tcp ipv4 wireguard pppoe ethernet" (top to bottom; "mpls x2" repeats); error = the word it didn't know
         public static List<Layer> Parse(string text, out string error)
         {
-            error = null; string t = System.Text.RegularExpressions.Regex.Replace((text ?? "").Trim().ToLowerInvariant(), @"\s+", " ");   // bug-hunt L-100: "office  vpn" is "office vpn"
+            error = null; string t = System.Text.RegularExpressions.Regex.Replace((text ?? "").Trim().ToLowerInvariant(), @"\s+", " ");   /* bug-hunt L-100: "office  vpn" is "office vpn" */
             foreach (var p in Presets) if (t == p[0]) t = p[1];
             if (t == "") t = "tcp ipv4 ethernet";
             var list = new List<Layer>(); var words = t.Split(new[] { ' ', ',', '>', '/', '+', '|' }, StringSplitOptions.RemoveEmptyEntries);
             for (int i = 0; i < words.Length; i++)
             {
                 string w = words[i]; if (w == "over" || w == "on" || w == "in") continue;
-                var m = Regex.Match(w, @"^x([0-9]+)$"); if (m.Success && list.Count > 0) { int n; if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out n) || n < 2 || n > 8) { error = w; return list; } for (int k = 1; k < n; k++) list.Add(list[list.Count - 1]); continue; }   // FRESH-042: x9 is refused, not quietly x8
+                var m = Regex.Match(w, @"^x([0-9]+)$"); if (m.Success && list.Count > 0) { int n; if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out n) || n < 2 || n > 8) { error = w; return list; } for (int k = 1; k < n; k++) list.Add(list[list.Count - 1]); continue; }   /* FRESH-042: x9 is refused, not quietly x8 */
                 string key; if (Alias.TryGetValue(w, out key)) w = key;
                 var l = Known.FirstOrDefault(x => x.Key == w);
                 if (l == null) { error = w; return list; }
@@ -81,28 +81,28 @@ namespace AdeeboMeter
             if (err != null) { rows.Add(R(2, "Layers", "\"" + err + "\" isn't a layer I know - try: " + string.Join(", ", Known.Select(k => k.Key)) + ", or a preset: " + string.Join(", ", Presets.Select(p => p[0])), "", "u")); return rows; }
             int mtu = 1500; if (!string.IsNullOrWhiteSpace(mtuText) && ((mtu = IntText(mtuText)) < 576 || mtu > 9216)) { rows.Add(R(2, "MTU", "type a link MTU between 576 and 9216 (1500 = normal Ethernet)", "", "u")); return rows; }
             int payload = -1; if (!string.IsNullOrWhiteSpace(payloadText) && (payload = IntText(payloadText)) < 0) { rows.Add(R(2, "Payload", "type the data size in bytes, e.g. 1400", "", "u")); return rows; }
-            if (payload > 1000000000) { rows.Add(R(2, "Payload", "1,000,000,000 bytes (1 GB) at most", "", "u")); return rows; }   // bug-hunt ML-59: no overflow into a negative size
+            if (payload > 1000000000) { rows.Add(R(2, "Payload", "1,000,000,000 bytes (1 GB) at most", "", "u")); return rows; }   /* bug-hunt ML-59: no overflow into a negative size */
             int ips = st.Count(x => x.Kind == "i"); if (ips > 1) rows.Add(R(1, "Layers", ips + " IP layers - both are counted inside the MTU. A tunnel's outer IP belongs to the tunnel layer (gre, ipsec, vxlan...), which already carries it.", "", "u")); if (ips == 0) { rows.Add(R(2, "Layers", "add an IP layer (ipv4 or ipv6) - the MTU is counted against it", "", "u")); return rows; }
-            var trans = st.Where(x => x.Key == "tcp" || x.Key == "udp" || x.Key == "icmp").Select(x => x.Key).Distinct().ToList();   // FRESH-041: one transport per packet
+            var trans = st.Where(x => x.Key == "tcp" || x.Key == "udp" || x.Key == "icmp").Select(x => x.Key).Distinct().ToList();   /* FRESH-041: one transport per packet */
             if (trans.Count > 1 || st.Count(x => x.Key == "tcp" || x.Key == "udp" || x.Key == "icmp") > 1) { rows.Add(R(2, "Layers", "one transport per packet - pick tcp, udp or icmp, not " + string.Join(" and ", trans.Count > 1 ? trans : new List<string> { trans[0], trans[0] }), "", "u")); return rows; }
-            if (st.Any(x => x.Key == "quic") && !st.Any(x => x.Key == "udp")) { rows.Add(R(2, "Layers", "QUIC rides on UDP - add udp under it, e.g. quic udp ipv4 ethernet", "", "u")); return rows; }   // FRESH-067
+            if (st.Any(x => x.Key == "quic") && !st.Any(x => x.Key == "udp")) { rows.Add(R(2, "Layers", "QUIC rides on UDP - add udp under it, e.g. quic udp ipv4 ethernet", "", "u")); return rows; }   /* FRESH-067 */
             int pay = st.Where(x => x.Kind == "p").Sum(x => x.Bytes), ip = st.Where(x => x.Kind == "i").Sum(x => x.Bytes), tun = st.Where(x => x.Kind == "t").Sum(x => x.Bytes), shim = st.Where(x => x.Kind == "l").Sum(x => x.Bytes), frame = st.Where(x => x.Kind == "f").Sum(x => x.Bytes);
             bool approx = st.Any(x => x.Approx && x.Kind != "r"); string ap = approx ? "~" : "";
-            int innerMtu = mtu - shim - tun;          // what the inner IP packet may be
-            int maxData = innerMtu - ip - pay;        // data per packet without splitting
+            int innerMtu = mtu - shim - tun;          /* what the inner IP packet may be */
+            int maxData = innerMtu - ip - pay;        /* data per packet without splitting */
             rows.Add(R(3, "Stack", string.Join(" > ", st.Select(x => x.Name)), "Top is what the app sends; bottom is what goes on the wire.", "i"));
             foreach (var x in st) rows.Add(R(3, "  " + x.Name, (x.Approx ? "~" : "") + x.Bytes + " bytes" + (x.Kind == "f" ? " (outside the MTU)" : x.Kind == "r" ? " per record, not per packet" : ""), x.Note, "i"));
-            if (st.Any(x => x.Key == "ipv6") && innerMtu < 1280) rows.Add(R(2, "IPv6 minimum", (tun + shim > 0 ? "the inner MTU is " : "an MTU of ") + innerMtu + " - IPv6 needs every link to carry 1280 bytes, so IPv6 won't work here", "RFC 8200: links below 1280 must split and rejoin packets underneath IPv6.", "i"));   // FRESH-040
+            if (st.Any(x => x.Key == "ipv6") && innerMtu < 1280) rows.Add(R(2, "IPv6 minimum", (tun + shim > 0 ? "the inner MTU is " : "an MTU of ") + innerMtu + " - IPv6 needs every link to carry 1280 bytes, so IPv6 won't work here", "RFC 8200: links below 1280 must split and rejoin packets underneath IPv6.", "i"));   /* FRESH-040 */
             if (maxData <= 0) { rows.Add(R(2, "Fits?", "the headers alone are bigger than an MTU of " + mtu, "", "i")); return rows; }
             bool tcp = st.Any(x => x.Key == "tcp");
             rows.Add(R(0, tcp ? "Biggest segment (MSS)" : "Biggest data per packet", ap + I(maxData) + " bytes", tcp ? "What TCP should advertise so nothing splits: link MTU " + mtu + " - " + (shim + tun > 0 ? (shim + tun) + " tunnel/PPPoE - " : "") + ip + " IP - " + pay + " above." : "", "i"));
             if (tun + shim > 0) rows.Add(R(1, "Set the inner MTU to", ap + I(innerMtu), "The tunnel (or PPPoE) eats " + ap + (tun + shim) + " bytes of the " + mtu + " - set the VPN adapter's MTU to this, or big packets split or vanish.", "i"));
-            if (tun + shim > 0 && tcp) rows.Add(R(3, "Router MSS clamp",   /* bug-hunt L-99: only when TCP is in the stack */ ap + I(innerMtu - ip - 20), "For TCP through it: the inner MTU less " + ip + " IP and 20 TCP - a clamp set to the MTU is " + (ip + 20) + " bytes too big.", "i"));   // FRESH-068
+            if (tun + shim > 0 && tcp) rows.Add(R(3, "Router MSS clamp",   /* bug-hunt L-99: only when TCP is in the stack */ ap + I(innerMtu - ip - 20), "For TCP through it: the inner MTU less " + ip + " IP and 20 TCP - a clamp set to the MTU is " + (ip + 20) + " bytes too big.", "i"));   /* FRESH-068 */
             int wire = mtu + frame;
             int full = maxData + pay + ip + tun + shim + frame; double eff = 100.0 * maxData / Math.Max(1, full + (st.Any(x => x.Key == "ethernet") ? 20 : 0));
             rows.Add(R(3, "Frame on the wire", ap + I(wire) + " bytes" + (st.Any(x => x.Key == "ethernet") ? " (+20 preamble and gap)" : ""), "", "i"));
             rows.Add(R(3, "Efficiency", ap + F(eff, "0.0") + "% of the line carries your data at full size", "Small packets carry far less: a 100-byte game update is mostly headers.", "i"));
-            int rec = st.Where(x => x.Kind == "r").Sum(x => x.Bytes); int pw = payload < 0 ? payload : payload + rec * Math.Max(1, (payload + 16383) / 16384);   // FRESH-044: the record goes round the data first
+            int rec = st.Where(x => x.Kind == "r").Sum(x => x.Bytes); int pw = payload < 0 ? payload : payload + rec * Math.Max(1, (payload + 16383) / 16384);   /* FRESH-044: the record goes round the data first */
             string recNote = pw > payload && payload >= 0 ? "TLS adds " + (pw - payload) + " bytes (record header and tag) before TCP splits it." : "";
             if (payload >= 0)
             {
@@ -137,10 +137,10 @@ namespace AdeeboMeter
             ulong at = start; long used = 0; bool full = false;
             foreach (var x in order)
             {
-                int p = 32; while (p > 0 && (1L << (32 - p)) - (p <= 30 ? 2 : 0) < x.n) p--;   // /31 and /32 have no network/broadcast
-                if (x.n <= 2) p = 30;   // one or two hosts: a /30, so there is a gateway and a host (a /31 works on point-to-point links)
+                int p = 32; while (p > 0 && (1L << (32 - p)) - (p <= 30 ? 2 : 0) < x.n) p--;   /* /31 and /32 have no network/broadcast */
+                if (x.n <= 2) p = 30;   /* one or two hosts: a /30, so there is a gateway and a host (a /31 works on point-to-point links) */
                 ulong size = 1UL << (32 - p);
-                ulong a = at % size != 0 ? at + size - at % size : at;   // its boundary - kept only if it fits, so smaller ones can still use the room
+                ulong a = at % size != 0 ? at + size - at % size : at;   /* its boundary - kept only if it fits, so smaller ones can still use the room */
                 if (a + size > end) { rows.Add(R(2, "Subnet " + (x.i + 1) + " (" + I(x.n) + " hosts)", "doesn't fit - not enough room left in the block", "", "i")); full = true; continue; }
                 at = a;
                 uint net = (uint)at, bc = (uint)(at + size - 1);
@@ -171,7 +171,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); double bytes = Size(sizeText), bps = Speed(speedText), secs = Time(timeText);
             if (double.IsNaN(bytes) && !string.IsNullOrWhiteSpace(sizeText)) { rows.Add(R(2, "Size", "type e.g. 4.7 GB, 300 MB or 1.2 TB (in bytes - \"Gb\" is gigabits; and write 1000 or 1,000, not 1.000)", "", "u")); return rows; }
             if (double.IsNaN(bps) && !string.IsNullOrWhiteSpace(speedText)) { rows.Add(R(2, "Speed", "type e.g. 100 Mbps, 1 Gbps or 12 MB/s", "", "u")); return rows; }
-            if (bps > 1e15) { rows.Add(R(2, "Speed", "up to 1,000,000 Gbps (1 Pbps) - that's faster than any link today", "", "u")); return rows; }   // carry-over: past this the packet count overflows a whole number
+            if (bps > 1e15) { rows.Add(R(2, "Speed", "up to 1,000,000 Gbps (1 Pbps) - that's faster than any link today", "", "u")); return rows; }   /* carry-over: past this the packet count overflows a whole number */
             if (double.IsNaN(secs) && !string.IsNullOrWhiteSpace(timeText)) { rows.Add(R(2, "Time", "type e.g. 90 s, 10 min or 2 h", "", "u")); return rows; }
             int have = (double.IsNaN(bytes) ? 0 : 1) + (double.IsNaN(bps) ? 0 : 1) + (double.IsNaN(secs) ? 0 : 1);
             if (have == 0) { rows.Add(R(2, "Input", "type a size and a speed (how long?), a size and a time (how fast?), or just a speed (conversions)", "", "u")); return rows; }
@@ -182,7 +182,7 @@ namespace AdeeboMeter
                 double t = bytes * 8 / bps;
                 rows.Add(R(0, "Time", Dur(t) + " at the full " + Bits(bps), "", "i"));
                 rows.Add(R(3, "Realistic", Dur(t / 0.94) + " - TCP and IP headers take about 5-6%; Wi-Fi usually gets half to two thirds of its link rate", "", "i"));
-                bool off = Math.Abs(secs - t) > t * 0.1 + 1e-9;   // FRESH-050: 10% either way, at any size
+                bool off = Math.Abs(secs - t) > t * 0.1 + 1e-9;   /* FRESH-050: 10% either way, at any size */
                 if (!double.IsNaN(secs)) rows.Add(R(off ? 1 : 3, "Your time", Dur(secs) + (off ? " doesn't fit the size and speed (" + Dur(t) + ") - the size and speed were used" : " fits the size and speed"), "", "i"));
             }
             else if (!double.IsNaN(bytes) && !double.IsNaN(secs) && secs > 0)
@@ -200,21 +200,21 @@ namespace AdeeboMeter
         static double Parse2(string t, out string unit)
         {
             unit = ""; var m = Num.Match(t ?? ""); if (!m.Success) return double.NaN; unit = m.Groups[2].Value; string n = m.Groups[1].Value;
-            if (Regex.IsMatch(n, @"^[0-9]{1,3}\.[0-9]{3}$")) return double.NaN;   // "1.000" - one, or a thousand written the European way? Not guessed: refused
+            if (Regex.IsMatch(n, @"^[0-9]{1,3}\.[0-9]{3}$")) return double.NaN;   /* "1.000" - one, or a thousand written the European way? Not guessed: refused */
             n = Regex.IsMatch(n, @"^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$") ? n.Replace(",", "") : n.Replace(',', '.');
             double v; return double.TryParse(n, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out v) && !double.IsInfinity(v) ? v : double.NaN;
         }
         static double Size(string t)
         {
             if (string.IsNullOrWhiteSpace(t)) return double.NaN; string u; double v = Parse2(t, out u); if (double.IsNaN(v)) return v;
-            if (u.Length >= 2 && u.EndsWith("b", StringComparison.Ordinal) && char.IsUpper(u[0]) && u.Length == 2) return double.NaN;   // "Gb", "Mb": bits - a size is in bytes (GB, MB)
+            if (u.Length >= 2 && u.EndsWith("b", StringComparison.Ordinal) && char.IsUpper(u[0]) && u.Length == 2) return double.NaN;   /* "Gb", "Mb": bits - a size is in bytes (GB, MB) */
             switch (u.ToLowerInvariant()) { case "": case "b": case "bytes": return v; case "kb": return v * 1e3; case "mb": return v * 1e6; case "gb": return v * 1e9; case "tb": return v * 1e12; case "kib": return v * 1024; case "mib": return v * 1048576; case "gib": return v * 1073741824.0; case "tib": return v * 1099511627776.0; default: return double.NaN; }
         }
         static double Speed(string t)
         {
             if (string.IsNullOrWhiteSpace(t)) return double.NaN; string u; double v = Parse2(t, out u); if (double.IsNaN(v)) return v;
             string k = u.Replace("/s", "ps"); if (k == "") return v * 1e6;
-            if (k.Length >= 3 && k == k.ToUpperInvariant()) k = k.ToLowerInvariant();   // carry-over: all capitals (MBPS, GBPS, MBIT) can't say bits from bytes - read as bits, the way speeds are sold   // a bare number is Mbps, how ISPs sell it
+            if (k.Length >= 3 && k == k.ToUpperInvariant()) k = k.ToLowerInvariant();   /* carry-over: all capitals (MBPS, GBPS, MBIT) can't say bits from bytes - read as bits, the way speeds are sold   // a bare number is Mbps, how ISPs sell it */
             switch (k) { case "bps": return v; case "kbps": case "Kbps": case "kbit": case "kbitps": case "Kbit": case "Kbitps": return v * 1e3; case "Tbps": case "tbps": case "Tbit": case "Tbitps": return v * 1e12; case "Mb": return v * 1e6; case "Gb": return v * 1e9; case "Mbps": case "mbps": case "Mbit": case "mbit": case "Mbitps": case "mbitps": return v * 1e6; case "Gbps": case "gbps": case "Gbit": case "gbit": case "Gbitps": case "gbitps": return v * 1e9; case "Bps": return v * 8; case "KBps": case "kBps": return v * 8e3; case "MBps": return v * 8e6; case "GBps": return v * 8e9; case "KiBps": return v * 8 * 1024; case "MiBps": return v * 8 * 1048576; case "GiBps": return v * 8 * 1073741824.0; default: return double.NaN; }
         }
         static double Time(string t)
@@ -235,7 +235,7 @@ namespace AdeeboMeter
             rows.Add(R(3, "Read as", from, "", "i"));
             rows.Add(R(0, "Decimal", v.ToString(CultureInfo.InvariantCulture), "", "i"));
             rows.Add(R(0, "Hex", "0x" + v.ToString("X", CultureInfo.InvariantCulture), "", "i"));
-            string bin = Convert.ToString(unchecked((long)v), 2);   // a negative long prints its 64-bit pattern - exactly v's bits
+            string bin = Convert.ToString(unchecked((long)v), 2);   /* a negative long prints its 64-bit pattern - exactly v's bits */
             int width = bin.Length <= 8 ? 8 : bin.Length <= 16 ? 16 : bin.Length <= 32 ? 32 : bin.Length <= 48 ? 48 : 64; bin = bin.PadLeft(width, '0');
             rows.Add(R(0, "Binary", string.Join(" ", Enumerable.Range(0, width / 8).Select(i => bin.Substring(i * 8, 8))), width + " bits shown; " + Need(v) + " needed", "i"));
             if (v <= uint.MaxValue)
@@ -264,9 +264,9 @@ namespace AdeeboMeter
             if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) { from = "hex"; return ulong.TryParse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v); }
             if (s.EndsWith("h", StringComparison.OrdinalIgnoreCase) && s.Length > 1) { from = "hex"; return ulong.TryParse(s.Substring(0, s.Length - 1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v); }
             // binary only when it says so (0b... or ...b): "100000000" is one hundred million, not 256
-            if (s.StartsWith("0b", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(s, "^[01]+[bB]$")) { bool pre = s.StartsWith("0b", StringComparison.OrdinalIgnoreCase); string bits = pre ? s.Substring(2) : s.Substring(0, s.Length - 1); if (bits.Length == 0 || !Regex.IsMatch(bits, "^[01]+$")) return false; bits = bits.TrimStart('0'); if (bits == "") bits = "0"; if (bits.Length > 64) return false;   // FRESH-048: padding isn't width
+            if (s.StartsWith("0b", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(s, "^[01]+[bB]$")) { bool pre = s.StartsWith("0b", StringComparison.OrdinalIgnoreCase); string bits = pre ? s.Substring(2) : s.Substring(0, s.Length - 1); if (bits.Length == 0 || !Regex.IsMatch(bits, "^[01]+$")) return false; bits = bits.TrimStart('0'); if (bits == "") bits = "0"; if (bits.Length > 64) return false;   /* FRESH-048: padding isn't width */
                 from = pre ? "binary" : "binary (it ends in b - for hex, type 0x" + s + ")"; v = Convert.ToUInt64(bits, 2); return true; }
-            if (Regex.IsMatch(s, @"^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)$") && ulong.TryParse(s.Replace(",", ""), NumberStyles.None, CultureInfo.InvariantCulture, out v)) { from = "decimal"; return true; }   // FRESH-047: "1,,2" isn't 12
+            if (Regex.IsMatch(s, @"^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)$") && ulong.TryParse(s.Replace(",", ""), NumberStyles.None, CultureInfo.InvariantCulture, out v)) { from = "decimal"; return true; }   /* FRESH-047: "1,,2" isn't 12 */
             if (Regex.IsMatch(s, "^[0-9a-fA-F]+$") && s.Length <= 16) { from = "hex (it has letters)"; return ulong.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v); }
             return false;
         }

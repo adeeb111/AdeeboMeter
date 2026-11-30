@@ -18,9 +18,9 @@ namespace AdeeboMeter
     {
         internal sealed class FBlock
         {
-            public string Kind = "cmd", Text = "";   // cmd say wait repeat each if set note
+            public string Kind = "cmd", Text = "";   /* cmd say wait repeat each if set note */
             public List<FBlock> Kids = new List<FBlock>(), Else;
-            public bool Elif;   // QA 29 Nov: an If that came from elif - written back as elif while it is the only block of its If's else part
+            public bool Elif;   /* QA 29 Nov: an If that came from elif - written back as elif while it is the only block of its If's else part */
             public bool Box { get { return Kind == "repeat" || Kind == "each" || Kind == "if"; } }
         }
         Panel flowPanel, termPanel; DB flowCanvas; TextBox flowText; RoundBox flowName; List<FBlock> flow = new List<FBlock>(); FBlock flowSel; bool flowSync;
@@ -69,8 +69,8 @@ namespace AdeeboMeter
             flowCanvas.KeyDown += FlowKey; flowCanvas.MouseDown += delegate { flowCanvas.Focus(); };
             flowText = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Both, WordWrap = false, AcceptsTab = true, Font = FlowMono, BackColor = ShBg, ForeColor = ShFg, BorderStyle = BorderStyle.None };
             var ttimer = new Timer { Interval = 500 }; ttimer.Tick += delegate { ttimer.Stop(); if (flowCanvas.IsDisposed || flowText.IsDisposed) return; if (!flowSync) { flow = FlowParse(flowText.Text); flowSel = null; flowCanvas.Invalidate(); } };
-            flowCanvas.Disposed += delegate { ttimer.Stop(); ttimer.Dispose(); };   // perf hunt L1: goes with the page, not to the finalizer
-            flowText.TextChanged += delegate { if (flowSync) return; ttimer.Stop(); ttimer.Start(); };   // typing in the script: the blocks follow half a second later
+            flowCanvas.Disposed += delegate { ttimer.Stop(); ttimer.Dispose(); };   /* perf hunt L1: goes with the page, not to the finalizer */
+            flowText.TextChanged += delegate { if (flowSync) return; ttimer.Stop(); ttimer.Start(); };   /* typing in the script: the blocks follow half a second later */
             var right = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Padding = new Padding(Sc(10)) }; right.Controls.Add(flowText);
             var rhead = new Label { Dock = DockStyle.Top, Height = Sc(26), Text = L.T("The same flow as a Terminal script - edit either side"), ForeColor = ShDim, BackColor = ShBg, Font = Draw.fSmall }; right.Controls.Add(rhead);
             split.Controls.Add(flowCanvas, 0, 0); split.Controls.Add(right, 1, 0);
@@ -103,7 +103,7 @@ namespace AdeeboMeter
                 {
                     case "note": foreach (var ln in t.Split('\n')) sb.Append(pad).Append("# ").Append(ln.TrimEnd()).Append('\n'); break;
                     case "say": sb.Append(pad).Append("echo \"").Append(t.Replace("\"", "\\\"")).Append("\"\n"); break;
-                    case "wait": sb.Append(pad).Append("sleep ").Append(System.Text.RegularExpressions.Regex.IsMatch(t.Trim(), @"^\d+(\.\d+)?[smh]?$") ? t.Trim() : "5").Append('\n'); break;   // QA 29 Nov: a number, as Repeat - never "5; more commands"
+                    case "wait": sb.Append(pad).Append("sleep ").Append(System.Text.RegularExpressions.Regex.IsMatch(t.Trim(), @"^\d+(\.\d+)?[smh]?$") ? t.Trim() : "5").Append('\n'); break;   /* QA 29 Nov: a number, as Repeat - never "5; more commands" */
                     case "set": sb.Append(pad).Append(t.Trim()).Append('\n'); break;
                     case "repeat":
                         { int n; if (!int.TryParse(t.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) n = 3; n = Math.Max(1, Math.Min(500, n));
@@ -112,7 +112,7 @@ namespace AdeeboMeter
                     case "if":
                         {
                             sb.Append(pad).Append("if ").Append(t.Trim() == "" ? "ping 1.1.1.1 3" : t.Trim()).Append("; then\n").Append(FlowScript(b.Kids, ind + 1));
-                            var e = b;   // QA 29 Nov (M-3): if ... elif ... else ... fi, as it was written (an empty else part is left out - else fi is a syntax error)
+                            var e = b;   /* QA 29 Nov (M-3): if ... elif ... else ... fi, as it was written (an empty else part is left out - else fi is a syntax error) */
                             while (e.Else != null && e.Else.Count == 1 && e.Else[0].Kind == "if" && e.Else[0].Elif)
                             {
                                 e = e.Else[0]; string et = (e.Text ?? "").Trim();
@@ -152,7 +152,7 @@ namespace AdeeboMeter
         }
         static List<FBlock> FlowParseBlocks(string text)
         {
-            var root = new List<FBlock>(); var stack = new Stack<Tuple<FBlock, bool, int>>();   // the open box, whether we're in its else part, and how deep it is
+            var root = new List<FBlock>(); var stack = new Stack<Tuple<FBlock, bool, int>>();   /* the open box, whether we're in its else part, and how deep it is */
             Func<List<FBlock>> cur = () => stack.Count == 0 ? root : stack.Peek().Item2 ? stack.Peek().Item1.Else : stack.Peek().Item1.Kids;
             Func<int> level = () => stack.Count == 0 ? 1 : stack.Peek().Item3 + 1;
             int opaque = 0; FBlock lastNote = null; var lines = (text ?? "").Replace("\r", "").Split('\n');
@@ -222,7 +222,7 @@ namespace AdeeboMeter
             try
             {
                 string d = Path.Combine(Program.DataDir, "flows"); Directory.CreateDirectory(d); string f = Path.Combine(d, nm + ".sh");
-                if (!InData(f)) { term.Flash("couldn't save: /data/flows/" + nm + ".sh is a link or a name that isn't allowed"); return null; }   // QA 29 Nov: the shell's own fence - never through a link planted in /data
+                if (!InData(f)) { term.Flash("couldn't save: /data/flows/" + nm + ".sh is a link or a name that isn't allowed"); return null; }   /* QA 29 Nov: the shell's own fence - never through a link planted in /data */
                 File.WriteAllText(f, FlowScript(flow)); return "/data/flows/" + nm + ".sh";
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; term.Flash("couldn't save: " + e.Message); return null; }
@@ -232,7 +232,7 @@ namespace AdeeboMeter
             string f = FlowSave(); if (f == null) return;
             ShowFlow(false);
             if (shFg != null) { term.Flash("something is still running - Ctrl+C stops it, then Run again"); return; }
-            ShSubmit("cd /data/flows && ./" + Path.GetFileName(f));   // the shell's own runner and fence: nothing new runs here
+            ShSubmit("cd /data/flows && ./" + Path.GetFileName(f));   /* the shell's own runner and fence: nothing new runs here */
         }
 
         // ---------- the block list
@@ -258,7 +258,7 @@ namespace AdeeboMeter
         }
         void FlowInsert(FBlock b)
         {
-            if (flowSel != null && flowSel.Box && (!b.Box || FlowLevel(flowSel) < FlowMaxDepth)) flowSel.Kids.Add(b);   // QA 29 Nov: a box goes inside only while it stays within the depth cap
+            if (flowSel != null && flowSel.Box && (!b.Box || FlowLevel(flowSel) < FlowMaxDepth)) flowSel.Kids.Add(b);   /* QA 29 Nov: a box goes inside only while it stays within the depth cap */
             else { var par = flowSel != null ? FlowParent(flowSel) : null; if (par != null) par.Insert(par.IndexOf(flowSel) + 1, b); else flow.Add(b); }
             flowSel = b; FlowChanged(); FlowStartEdit(b);
         }
@@ -361,7 +361,7 @@ namespace AdeeboMeter
                 y += h + 6 * S;
                 if (b.Box)
                 {
-                    float ind = w > 320 * S ? 28 * S : 0;   // QA 29 Nov: deep down, the boxes stop stepping in - a width never goes below nothing
+                    float ind = w > 320 * S ? 28 * S : 0;   /* QA 29 Nov: deep down, the boxes stop stepping in - a width never goes below nothing */
                     float y0 = y; y = PaintFlowList(g, b.Kids, x + ind, y, w - ind, depth + 1);
                     if (b.Kids.Count == 0) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("(pick this block and add steps - they go inside)"), Draw.fSmall, mb, x + 30 * S, y + 2 * S); y += 24 * S; }
                     if (b.Else != null)

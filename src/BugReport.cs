@@ -67,8 +67,8 @@ namespace AdeeboMeter
             if (!string.IsNullOrEmpty(user) && user.Length == 1) s = Regex.Replace(s, @"(?<=\b(?:user|username|account|signed in as)[ :=]+)" + Regex.Escape(user) + @"\b", "<user>", RegexOptions.IgnoreCase);
             if (!string.IsNullOrEmpty(pc) && pc.Length == 1) s = Regex.Replace(s, @"(?<=\b(?:pc|computer|machine|host)[ :=]+)" + Regex.Escape(pc) + @"\b|(?<=\\\\)" + Regex.Escape(pc) + @"(?=\\)", "<pc>", RegexOptions.IgnoreCase);
             s = email.Replace(s, "<email>"); s = mac.Replace(s, "<mac>"); s = mac12.Replace(s, "<mac>"); s = unc.Replace(s, "<path>"); s = anyPath.Replace(s, m => m.Value.StartsWith("<", StringComparison.Ordinal) ? m.Value : "<path>");
-            s = ipv6.Replace(s, "<ipv6>"); s = ipv6short.Replace(s, m => m.Value.Contains("::") && m.Value.Length > 2 ? "<ipv6>" : m.Value); s = ipv4.Replace(s, m => VersionBefore(s, m.Index) ? m.Value : "<ip>");   // bug-hunt L-290: "version 1.1.5.0" stays a version
-            s = host.Replace(s, m => NotHost.Contains(m.Groups[1].Value) || OkHosts.Contains(m.Value) || CodeName(m.Value) ? m.Value : "<host>");   // "System.IO" stays, "nas.home.lan" goes
+            s = ipv6.Replace(s, "<ipv6>"); s = ipv6short.Replace(s, m => m.Value.Contains("::") && m.Value.Length > 2 ? "<ipv6>" : m.Value); s = ipv4.Replace(s, m => VersionBefore(s, m.Index) ? m.Value : "<ip>");   /* bug-hunt L-290: "version 1.1.5.0" stays a version */
+            s = host.Replace(s, m => NotHost.Contains(m.Groups[1].Value) || OkHosts.Contains(m.Value) || CodeName(m.Value) ? m.Value : "<host>");   /* "System.IO" stays, "nas.home.lan" goes */
             return s;
         }
         // bug-hunt ML-165: only code names stay (System.IO, Microsoft.Win32, AdeeboMeter.Remote) - "Jane.Smith" or "Office.Laptop" go

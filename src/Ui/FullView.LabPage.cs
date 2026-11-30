@@ -76,9 +76,9 @@ namespace AdeeboMeter
                     var fi = new FileInfo(dlg.FileName); if (fi.Length > 2000000) { labNote = L.T("That file is over 2 MB - too big for a lab drawing."); labCanvas.Invalidate(); return; }
                     string t = File.ReadAllText(dlg.FileName).Trim();
                     var d = AdeeboMeter.Json.ParseWhole(t) as Dictionary<string, object>; int many = 0;
-                    if (d != null && d.ContainsKey("diagrams") && d["diagrams"] is List<object>) { var all = (List<object>)d["diagrams"]; many = all.Count; d = all.Count > 0 ? all[0] as Dictionary<string, object> : null; }   // a saved copy of all diagrams: the first one
+                    if (d != null && d.ContainsKey("diagrams") && d["diagrams"] is List<object>) { var all = (List<object>)d["diagrams"]; many = all.Count; d = all.Count > 0 ? all[0] as Dictionary<string, object> : null; }   /* a saved copy of all diagrams: the first one */
                     if (d == null || !(d.ContainsKey("nodes") && d["nodes"] is List<object>)) { labNote = L.T("That file isn't a lab drawing."); labCanvas.Invalidate(); return; }
-                    labNote = many > 1 ? L.T("That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.") : null; OpenLab(null, false, "open", false, null, AdeeboMeter.Json.Write(d));   // finding 1: the parsed drawing written back, never the file's own text
+                    labNote = many > 1 ? L.T("That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.") : null; OpenLab(null, false, "open", false, null, AdeeboMeter.Json.Write(d));   /* finding 1: the parsed drawing written back, never the file's own text */
                 }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is FormatException || e is InvalidDataException)) throw; labNote = L.T("Couldn't read that file:") + " " + e.Message; labCanvas.Invalidate(); }
             }
@@ -138,7 +138,7 @@ namespace AdeeboMeter
                     using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(L.T(t[1]), Draw.fBodyB, tb, new RectangleF(r.X + 14 * S, r.Y + 60 * S, r.Width - 22 * S, 20 * S), nf);
                     g.DrawString(off ? L.T("Run a trace or MTR first") : L.T(t[2]), Draw.fSmall, mut, new RectangleF(r.X + 14 * S, r.Y + 82 * S, r.Width - 22 * S, r.Bottom - (r.Y + 82 * S) - 6 * S));
                     string v = t[0]; if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
-                    if (v == "lan")   // ask the devices their names first (about 8 s)
+                    if (v == "lan")   /* ask the devices their names first (about 8 s) */
                     {
                         string at = L.T("ask them") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + 16 * S, asz.Width, asz.Height);
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);

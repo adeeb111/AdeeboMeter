@@ -51,13 +51,13 @@ namespace AdeeboMeter
             if (sec == "Companion") return Voice.Serious ? L.T("Plain - no jokes") : L.T(Lines.MoodName(Lines.Mood)) + " · " + L.T(Lines.PersonaName(Lines.Persona));
             // Review-1: "Sidebar · Off" read as the sidebar being off - the layout, then how many pages are hidden
             if (sec == "Navigation") { int hid = items.Count(i => i.Sec == sec && i.Label.StartsWith("Show ", StringComparison.Ordinal) && i.Cur() == 1); return L.T("Layout") + ": " + L.T(Cfg.Layout == "sidebar" ? "Sidebar" : "Classic") + (hid > 0 ? " · " + hid + " " + L.T(hid == 1 ? "page hidden" : "pages hidden") : ""); }
-            var l = items.Where(i => i.Sec == sec).Take(2).Select(i => { int c = i.Cur(); return c >= 0 && c < i.Opts.Length ? L.T(i.Label) + ": " + L.T(i.Opts[c]) : ""; }).Where(t => t != "").ToList();   // "Alerts: On", not a bare "On" - General too (bug-hunt L-334: "View: Everyday · Language: English")
+            var l = items.Where(i => i.Sec == sec).Take(2).Select(i => { int c = i.Cur(); return c >= 0 && c < i.Opts.Length ? L.T(i.Label) + ": " + L.T(i.Opts[c]) : ""; }).Where(t => t != "").ToList();   /* "Alerts: On", not a bare "On" - General too (bug-hunt L-334: "View: Everyday · Language: English") */
             return string.Join(" · ", l);
         }
         float PaintSettingsHome(Graphics g, float x, float y, float w, List<SetItem> items)
         {
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Settings"), Draw.fTitle, ink, x, y); y += 34 * S;
-            int cols = w > 900 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 108 * S; int k = 0;   // Review-1: room for a two-line summary
+            int cols = w > 900 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 108 * S; int k = 0;   /* Review-1: room for a two-line summary */
             foreach (var sec in SetSections)
             {
                 var look = SetQLookOf(sec); var r = new RectangleF(x + (k % cols) * (cw + 12 * S), y + (k / cols) * (ch + 12 * S), cw, ch); k++;
@@ -113,7 +113,7 @@ namespace AdeeboMeter
         }
         // ---------- first run: four questions on Home, big cards, Skip any time (new installs only). The first one - what the
         // internet is for - shows only the pages that person needs (the rest stay one switch away in Settings › Navigation).
-        int setupStep { get { return Cfg.SetupStep; } set { Cfg.SetupStep = value; } }   /* kept in the settings file: closing mid-setup comes back to the same question */ readonly HashSet<string> setupUses = new HashSet<string>(Cfg.SetupUses.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);   // and its picks (QA 29 Nov CORE-ML3)
+        int setupStep { get { return Cfg.SetupStep; } set { Cfg.SetupStep = value; } }   /* kept in the settings file: closing mid-setup comes back to the same question */ readonly HashSet<string> setupUses = new HashSet<string>(Cfg.SetupUses.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);   /* and its picks (QA 29 Nov CORE-ML3) */
         internal static readonly string[][] SetupUses = {
             new[] { "calls", "Work calls", "Teams, Zoom, Meet - notices a call and watches closer", "dest" },
             new[] { "game", "Gaming", "Your game servers' ping and whose lag it is", "gamer" },
@@ -124,7 +124,7 @@ namespace AdeeboMeter
         // what the first answer does: the sections that fit, calls on if chosen, every tool for troubleshooters
         internal static void ApplyUses(ICollection<string> uses, Action<string> setMode)
         {
-            if (uses.Count == 0) return;   // nothing picked: leave everything shown
+            if (uses.Count == 0) return;   /* nothing picked: leave everything shown */
             Cfg.SetOff("stream", !uses.Contains("stream")); Cfg.SetOff("trade", !uses.Contains("trade")); Cfg.SetOff("gamer", !uses.Contains("game"));
             if (uses.Contains("calls")) Cfg.Call = true;
             if (uses.Contains("fix") && setMode != null) setMode("pro");
@@ -190,7 +190,7 @@ namespace AdeeboMeter
             using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Step {0} of 4"), st + 2), Draw.fTiny, m, x + 18 * S, y);
             string sk = L.T("Skip"); var ss = g.MeasureString(sk, Draw.fBodyB); var skr = new RectangleF(x + w - ss.Width - 20 * S, y - 4 * S, ss.Width + 4, 24 * S);
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sk, Draw.fBodyB, b, skr.X, skr.Y);
-            Act(overviewCanvas, skr, delegate { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; Cfg.Save(); overviewCanvas.Invalidate(); });   // no fifth question after the four (review 24 Nov)
+            Act(overviewCanvas, skr, delegate { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; Cfg.Save(); overviewCanvas.Invalidate(); });   /* no fifth question after the four (review 24 Nov) */
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(qs[st]), Draw.fTitle, ink, x + 18 * S, y); y += 38 * S;
             var o = opts[st]; int cols = Math.Min(o.Length, w > 760 * S ? 4 : 2); float cw = (w - 36 * S - (cols - 1) * 10 * S) / cols, ch = st == 0 ? 112 * S : 70 * S;
@@ -211,7 +211,7 @@ namespace AdeeboMeter
                     if (step == 0) Cfg.WidgetStyle = id;
                     else if (step == 1) { Cfg.ApplyPreset(id); Policy.Apply(); M.Nudge(); }
                     else { if (id == "plain") Voice.Serious = true; else { Voice.Serious = false; Lines.Persona = id; Lines.Mood = "chill"; } }
-                    if (step == 2) { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; } else { setupStep = step + 2; Cfg.Save(); }   // Simple unless step 1 chose Troubleshooting: no fifth question
+                    if (step == 2) { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; } else { setupStep = step + 2; Cfg.Save(); }   /* Simple unless step 1 chose Troubleshooting: no fifth question */
                     Cfg.Save(); Invalidate(true);
                 });
             }

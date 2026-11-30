@@ -32,7 +32,7 @@ namespace AdeeboMeter
             var v = new Dictionary<string, double>();
             lock (k)
             {
-                if (pc == null && (DateTime.UtcNow - pcBrokenAt).TotalSeconds > 60)   // PC-044: tried again a minute later - Windows' counters can come back
+                if (pc == null && (DateTime.UtcNow - pcBrokenAt).TotalSeconds > 60)   /* PC-044: tried again a minute later - Windows' counters can come back */
                 {
                     pc = new Dictionary<string, PerformanceCounter>();
                     foreach (var w in Wanted) try { var c = new PerformanceCounter(w[1], w[2], w[3], true); c.NextValue(); pc[w[0]] = c; } catch (Exception e) { Program.Log("counter " + w[2] + ": " + e.Message); }
@@ -78,7 +78,7 @@ namespace AdeeboMeter
                         if (!wanted(i2.InstanceName) || !d1.Contains(i2.InstanceName)) continue;
                         var mm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (!mm.Success || !int.TryParse(mm.Groups[1].Value, out pid)) continue;
                         double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                        double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   // bug-hunt ML-161: never over 100% of the card
+                        double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
                     }
                 foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8))
                 { string name = "pid " + kv.Key; try { using (var p = Process.GetProcessById(kv.Key)) name = p.ProcessName; } catch { } rows.Add(R(kv.Value > 60 ? 1 : 0, name, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w")); }
@@ -97,7 +97,7 @@ namespace AdeeboMeter
         [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, int cmd);
         // PC-045: a frozen program is remembered by pid, name and start time, so an exit or a reused pid isn't told as "recovered"
         sealed class Hung { public DateTime Since, Started; public string Name = "A program"; }
-        static DateTime StartOf(int pid) { try { using (var p = Process.GetProcessById(pid)) return p.StartTime; } catch (ArgumentException) { return DateTime.MinValue; } catch (InvalidOperationException) { return DateTime.MinValue; } catch (System.ComponentModel.Win32Exception) { return DateTime.MaxValue; } catch (NotSupportedException) { return DateTime.MaxValue; } }   // MaxValue: running, but its start time can't be read (an elevated program) - bug-hunt ML-162
+        static DateTime StartOf(int pid) { try { using (var p = Process.GetProcessById(pid)) return p.StartTime; } catch (ArgumentException) { return DateTime.MinValue; } catch (InvalidOperationException) { return DateTime.MinValue; } catch (System.ComponentModel.Win32Exception) { return DateTime.MaxValue; } catch (NotSupportedException) { return DateTime.MaxValue; } }   /* MaxValue: running, but its start time can't be read (an elevated program) - bug-hunt ML-162 */
         static readonly Dictionary<int, Hung> hungSince = new Dictionary<int, Hung>();
         public static void HungTick(Monitor m)
         {
@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 foreach (int pid in now) if (!hungSince.ContainsKey(pid)) { var h = new Hung { Since = DateTime.Now, Started = StartOf(pid) }; try { using (var p = Process.GetProcessById(pid)) h.Name = p.ProcessName; } catch (ArgumentException) { } catch (InvalidOperationException) { } hungSince[pid] = h; }
                 foreach (var pid in hungSince.Keys.ToList())
                 {
-                    var h = hungSince[pid]; var st = StartOf(pid); bool same = st != DateTime.MinValue && (st == h.Started || st == DateTime.MaxValue || h.Started == DateTime.MaxValue);   // unreadable but still running counts as the same program
+                    var h = hungSince[pid]; var st = StartOf(pid); bool same = st != DateTime.MinValue && (st == h.Started || st == DateTime.MaxValue || h.Started == DateTime.MaxValue);   /* unreadable but still running counts as the same program */
                     if (now.Contains(pid) && same) continue;
                     var secs = (DateTime.Now - h.Since).TotalSeconds; hungSince.Remove(pid);
                     if (secs >= 8) m.Events.Add(1, "pc", h.Name + (same ? " stopped responding for " + secs.ToString("0", CultureInfo.CurrentCulture) + " s" : " stopped responding and closed (after about " + secs.ToString("0", CultureInfo.CurrentCulture) + " s)"));
@@ -235,7 +235,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>();
             if (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus == System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) { rows.Add(R(3, "Battery", "this PC has no battery", "", "w")); return rows; }
-            string f = Path.Combine(Path.GetTempPath(), "adeebometer-battery-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".xml");   // its own name: two runs at once don't delete each other's
+            string f = Path.Combine(Path.GetTempPath(), "adeebometer-battery-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".xml");   /* its own name: two runs at once don't delete each other's */
             try
             {
                 Job.Run(Job.Sys("powercfg.exe"), "/batteryreport /xml /output \"" + f + "\"", 20000);
@@ -253,7 +253,7 @@ namespace AdeeboMeter
                     rows.Add(R(h < 60 ? 2 : h < 80 ? 1 : 0, "Battery health" + tag, h.ToString("0", CultureInfo.CurrentCulture) + "% of its design capacity (" + (full / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " of " + (des / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Wh)", h < 80 ? "Worn - it lasts noticeably less than when new. Below about 60% a replacement makes sense." : "", "w"));
                     if (!double.IsNaN(cyc) && cyc > 0) rows.Add(R(3, "Charge cycles" + tag, cyc.ToString("0", CultureInfo.CurrentCulture), "", "w"));
                 }
-                rows.AddRange(PcInside.WearRows(PcInside.CapacityHistory(x)));   // 1.1.7 (D6): the report's own weekly record
+                rows.AddRange(PcInside.WearRows(PcInside.CapacityHistory(x)));   /* 1.1.7 (D6): the report's own weekly record */
             }
             catch (Exception e) { rows.Add(R(3, "Battery", "couldn't read: " + Draw.Trunc(e.Message, 60), "", "u")); }
             finally { try { File.Delete(f); } catch { } }
@@ -262,7 +262,7 @@ namespace AdeeboMeter
 
         // ---------- disk: who reads / writes most over the last hour (sampled every minute by Brain), health, space
         static readonly Dictionary<string, long> lastIo = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        static readonly List<Dictionary<string, long>> ioMin = new List<Dictionary<string, long>>();   // bytes per program per minute, last 60
+        static readonly List<Dictionary<string, long>> ioMin = new List<Dictionary<string, long>>();   /* bytes per program per minute, last 60 */
         public static void IoTick()
         {
             var cur = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
@@ -289,11 +289,11 @@ namespace AdeeboMeter
             foreach (var kv in tot.OrderByDescending(x => x.Value).Take(6).Where(x => x.Value > 10L << 20))
                 rows.Add(R(kv.Value > 5L << 30 ? 1 : 3, "Busy: " + kv.Key, Gb(kv.Value) + " read + written in the last " + mins.Count + " min", "", "w"));
             if (mins.Count == 0) rows.Add(R(3, "Who uses the disk", "still collecting - one sample a minute", "", "u"));
-            else rows.Add(R(3, "How it's counted", "one look a minute at the programs running then - one that starts, works and closes between two looks isn't counted", "", "i"));   // PC-065
+            else rows.Add(R(3, "How it's counted", "one look a minute at the programs running then - one that starts, works and closes between two looks isn't counted", "", "i"));   /* PC-065 */
             try
             {
                 var scope = new System.Management.ManagementScope(@"\\.\root\Microsoft\Windows\Storage", new System.Management.ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) });
-                using (var s = new System.Management.ManagementObjectSearcher(scope, new System.Management.ObjectQuery("SELECT FriendlyName, MediaType, HealthStatus, Size FROM MSFT_PhysicalDisk"), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10), ReturnImmediately = true, Rewindable = false }))   // a sleeping USB disk or a broken WMI can't hang it forever
+                using (var s = new System.Management.ManagementObjectSearcher(scope, new System.Management.ObjectQuery("SELECT FriendlyName, MediaType, HealthStatus, Size FROM MSFT_PhysicalDisk"), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10), ReturnImmediately = true, Rewindable = false }))   /* a sleeping USB disk or a broken WMI can't hang it forever */
                     foreach (System.Management.ManagementObject d in s.Get())
                         using (d)
                         {
@@ -301,7 +301,7 @@ namespace AdeeboMeter
                             rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Gb(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture)) + " · Windows says: " + (hs == 0 ? "healthy" : hs == 1 ? "warning" : hs == 2 ? "unhealthy" : "unknown"), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
                         }
             }
-            catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   // PC-066
+            catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */
                 rows.Add(R(3, "Disk health", denied ? "Windows keeps this to admins here" : "Windows' storage service didn't answer (" + Draw.Trunc(e.Message, 40) + ") - try again in a minute", "", "u")); }
             foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
             {
@@ -317,7 +317,7 @@ namespace AdeeboMeter
             {
                 string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var rows = Store.Read("space.txt").Where(r => r.Length >= 3 && string.CompareOrdinal(r[0], DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0 && r[0] != day).ToList();
-                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady)) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   // PC-068: which volume, not only its letter
+                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady)) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   /* PC-068: which volume, not only its letter */
                 Store.Write("space.txt", rows);
             }
             catch (Exception e) { Program.Log("space: " + e.Message); }
@@ -327,7 +327,7 @@ namespace AdeeboMeter
             string id = VolId(drive), from = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var r = Store.Read("space.txt").Where(x => x.Length >= 4 && x[1] == drive && x[3] == id && id != "" && string.CompareOrdinal(x[0], from) >= 0).OrderBy(x => x[0]).ToList();
             var week = r.FirstOrDefault();
-            if (week == null || r.Count < 2 || week[0] == r.Last()[0]) return "";   // PC-067: two different days inside the week, or no trend
+            if (week == null || r.Count < 2 || week[0] == r.Last()[0]) return "";   /* PC-067: two different days inside the week, or no trend */
             double d = Store.D(r.Last()[2]) - Store.D(week[2]);
             return Math.Abs(d) < 1 ? " · steady this week" : d < 0 ? " · lost " + (-d).ToString("0", CultureInfo.CurrentCulture) + " GB since " + week[0].Substring(5) : " · gained " + d.ToString("0", CultureInfo.CurrentCulture) + " GB since " + week[0].Substring(5);
         }
@@ -364,7 +364,7 @@ namespace AdeeboMeter
         {
             var found = new List<Tuple<long, string[]>>(); var deadline = DateTime.UtcNow.AddSeconds(20);
             var places = Places();
-            var skipped = new List<string>(); bool anyCut = false;   // PC-070: places not (fully) measured are said, not taken as small
+            var skipped = new List<string>(); bool anyCut = false;   /* PC-070: places not (fully) measured are said, not taken as small */
             foreach (var pl in places)
             {
                 if (pl[1] == "" || !Directory.Exists(pl[1])) continue;
@@ -373,7 +373,7 @@ namespace AdeeboMeter
                 bool cut; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut);
                 if (cut) anyCut = true;
                 if (b < 50L << 20) { if (cut) skipped.Add(pl[0]); continue; }
-                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : ""), (pl[2] + " This check deletes nothing.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   // Open: the folder itself
+                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : ""), (pl[2] + " This check deletes nothing.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   /* Open: the folder itself */
             }
             var rows = found.OrderByDescending(x => x.Item1).Select(x => x.Item2).ToList();
             if (skipped.Count > 0) rows.Add(R(3, "Not fully measured", string.Join(", ", skipped) + " - the 20-second limit ran out first", "", "u"));
@@ -382,7 +382,7 @@ namespace AdeeboMeter
         }
         static long Size(string dir, DateTime deadline, string onlySub, out bool cut)
         {
-            long t = 0; cut = false; var stack = new List<string> { dir };   // a plain list used as a stack
+            long t = 0; cut = false; var stack = new List<string> { dir };   /* a plain list used as a stack */
             while (stack.Count > 0)
             {
                 if (DateTime.UtcNow > deadline) { cut = true; break; }
@@ -391,7 +391,7 @@ namespace AdeeboMeter
                 {
                     var di = new DirectoryInfo(d);
                     if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir) continue;
-                    foreach (var f in di.EnumerateFiles()) try { if ((f.Attributes & (FileAttributes)0x400000) == 0) t += f.Length; } catch { }   // skip cloud-only files (RECALL_ON_DATA_ACCESS)
+                    foreach (var f in di.EnumerateFiles()) try { if ((f.Attributes & (FileAttributes)0x400000) == 0) t += f.Length; } catch { }   /* skip cloud-only files (RECALL_ON_DATA_ACCESS) */
                     foreach (var s in di.EnumerateDirectories()) if (onlySub == null || d != dir || s.Name.StartsWith(onlySub, StringComparison.OrdinalIgnoreCase)) stack.Add(s.FullName);
                 }
                 catch { }

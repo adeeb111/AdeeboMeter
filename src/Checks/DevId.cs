@@ -54,7 +54,7 @@ namespace AdeeboMeter
         static void Mdns(Action<string, Action<Info>> add, Func<bool> stop)
         {
             var q = new List<byte> { 0, 0, 0, 0, 0, (byte)Types.Length, 0, 0, 0, 0, 0, 0 };
-            foreach (var t in Types) { foreach (var part in (t + ".local").Split('.')) { q.Add((byte)part.Length); q.AddRange(Encoding.ASCII.GetBytes(part)); } q.AddRange(new byte[] { 0, 0, 12, 0x80, 1 }); }   // PTR, IN, unicast reply
+            foreach (var t in Types) { foreach (var part in (t + ".local").Split('.')) { q.Add((byte)part.Length); q.AddRange(Encoding.ASCII.GetBytes(part)); } q.AddRange(new byte[] { 0, 0, 12, 0x80, 1 }); }   /* PTR, IN, unicast reply */
             using (var u = new UdpClient(new IPEndPoint(IPAddress.Any, 0)))
             {
                 u.Client.ReceiveTimeout = 400; var to = new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353);
@@ -62,7 +62,7 @@ namespace AdeeboMeter
                 var until = DateTime.UtcNow.AddMilliseconds(2600); bool again = false;
                 while (DateTime.UtcNow < until && !stop())
                 {
-                    if (!again && DateTime.UtcNow > until.AddMilliseconds(-1600)) { again = true; try { u.Send(q.ToArray(), q.Count, to); } catch (SocketException) { } }   // one repeat: Wi-Fi drops multicast
+                    if (!again && DateTime.UtcNow > until.AddMilliseconds(-1600)) { again = true; try { u.Send(q.ToArray(), q.Count, to); } catch (SocketException) { } }   /* one repeat: Wi-Fi drops multicast */
                     IPEndPoint from = null; byte[] b;
                     try { b = u.Receive(ref from); } catch (SocketException) { continue; }
                     if (from == null || !Lan(from.Address)) continue;
@@ -86,10 +86,10 @@ namespace AdeeboMeter
                     string v; string svc = owner.ToLowerInvariant();
                     add(ip, x =>
                     {
-                        if (kv.TryGetValue("fn", out v) && v != "") x.Name = Clean(v);                     // Chromecast / Google TV: its friendly name
-                        if (x.Model == "" && kv.TryGetValue("md", out v)) x.Model = Clean(v);              // model (Chromecast, HomeKit, Apple)
+                        if (kv.TryGetValue("fn", out v) && v != "") x.Name = Clean(v);                     /* Chromecast / Google TV: its friendly name */
+                        if (x.Model == "" && kv.TryGetValue("md", out v)) x.Model = Clean(v);              /* model (Chromecast, HomeKit, Apple) */
                         if (x.Model == "" && kv.TryGetValue("model", out v)) x.Model = Clean(v);
-                        if (x.Model == "" && kv.TryGetValue("ty", out v)) x.Model = Clean(v);              // printers: "HP LaserJet M404"
+                        if (x.Model == "" && kv.TryGetValue("ty", out v)) x.Model = Clean(v);              /* printers: "HP LaserJet M404" */
                         if (x.Maker == "" && kv.TryGetValue("usb_MFG", out v)) x.Maker = Clean(v);
                         if (x.Kind == "") x.Kind = KindOf(svc); x.Via = Via(x.Via, "Bonjour");
                     });

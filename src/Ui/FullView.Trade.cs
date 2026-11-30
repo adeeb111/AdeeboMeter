@@ -32,7 +32,7 @@ namespace AdeeboMeter
             string ver = System.Threading.Interlocked.Read(ref Trading.Ver).ToString(CultureInfo.InvariantCulture);
             string k = tlv + "|" + (day == null ? "-" : day.Start.Ticks + ":" + day.Dips.Count) + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Trading.Rates) + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Trading.Indexes) + "|" + Trading.FxNote + "|" + System.Threading.Interlocked.Read(ref WatchKit.CacheVer) + "|" + System.Threading.Interlocked.Read(ref MarketData.Ver) + "|" + DateTime.Now.Minute + "|" + Cfg.TradeLive + "|" + StreamCheck.Running + "|" + mkTab;
             if (k != tradeKey) { tradeKey = k; tradeVer = ver; tradeCanvas.Invalidate(); }
-            else if (ver != tradeVer) { tradeVer = ver; if (mkTab == "line" && !RedrawSpots(tradeCanvas, "tr.live")) tradeCanvas.Invalidate(); }   // other tabs show no per-sample numbers (the NOW line keeps itself live)
+            else if (ver != tradeVer) { tradeVer = ver; if (mkTab == "line" && !RedrawSpots(tradeCanvas, "tr.live")) tradeCanvas.Invalidate(); }   /* other tabs show no per-sample numbers (the NOW line keeps itself live) */
         }
         // a few brokers' public web addresses to start from; the user can type any other
         static readonly string[][] Brokers = {
@@ -61,9 +61,9 @@ namespace AdeeboMeter
                 if (Cfg.TradeLive && Cfg.TradeHost != "")
                 {
                     int tlv; Trading.Headline(out tlv); bool openNow = Trading.MarketOpen(Trading.EasternNow()) || Cfg.TradeCrypto;
-                    if (!openNow || tlv == 0 || tlv == 2) y = PaintModeLine(g, !openNow ? "trade.closed" : tlv == 2 ? "trade.slow" : "trade.ok", null, tlv == 2, x, y, w);   // AM-CG-106: starting, stale or unknown says nothing, never "ok"
+                    if (!openNow || tlv == 0 || tlv == 2) y = PaintModeLine(g, !openNow ? "trade.closed" : tlv == 2 ? "trade.slow" : "trade.ok", null, tlv == 2, x, y, w);   /* AM-CG-106: starting, stale or unknown says nothing, never "ok" */
                 }
-                float by0 = y; y = PaintBrokerLive(g, x, y, w, true); LiveCard(tradeCanvas, "tr.live", new RectangleF(x - 4 * S, by0, w + 8 * S, y - by0 - 14 * S), y, gg => PaintBrokerLive(gg, x, by0, w, true));   // a new broker sample redraws only this card (TradeTick); 22 px under it, its shadow takes 6
+                float by0 = y; y = PaintBrokerLive(g, x, y, w, true); LiveCard(tradeCanvas, "tr.live", new RectangleF(x - 4 * S, by0, w + 8 * S, y - by0 - 14 * S), y, gg => PaintBrokerLive(gg, x, by0, w, true));   /* a new broker sample redraws only this card (TradeTick); 22 px under it, its shadow takes 6 */
                 string hol = Markets.TodayNote(Trading.EasternNow());
                 if (hol != "") { var hr = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, hr, 12 * S, Theme.LvSoft(1)); using (var hb = new SolidBrush(Theme.LvText(1))) g.DrawString(hol, Draw.fBodyB, hb, hr.X + 14 * S, hr.Y + 8 * S); y = hr.Bottom + 14 * S; }
                 var past = WatchKit.Recent("trade").Take(10).ToList();
@@ -77,7 +77,7 @@ namespace AdeeboMeter
                         g.DrawString(BrokerName(s.Far) + " · " + L.T("usual ") + Ms(s.FarNormal) + " ms", Draw.fBodyB, ink, x + 120 * S, y + 8 * S);
                         string tt = s.Dips.Count == 0 ? L.T("no slow moments") : s.Dips.Count + L.T(" slow moments · ") + string.Join(" · ", s.Tally().Where(kv => kv.Value > 0).Select(kv => WatchKit.BlameName(kv.Key, Trading.FarName).ToLowerInvariant() + " " + kv.Value));
                         var ts = g.MeasureString(tt, Draw.fSmall); var p = new RectangleF(x + w - ts.Width - 34 * S, y + 6 * S, ts.Width + 18 * S, 22 * S);
-                        if (s.Dips.Count > 0) { var ss0 = s; var ivs = g.MeasureString(L.T("Investigate this ›"), Draw.fBodyB); InvLink(g, tradeCanvas, p.X - ivs.Width - 16 * S, y + 7 * S, "trade", "trade", BrokerName(ss0.Far) + " " + ss0.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + ": " + tt, ss0.Start, ss0.End > ss0.Start ? ss0.End : ss0.Start.AddHours(7)); }   // a side door
+                        if (s.Dips.Count > 0) { var ss0 = s; var ivs = g.MeasureString(L.T("Investigate this ›"), Draw.fBodyB); InvLink(g, tradeCanvas, p.X - ivs.Width - 16 * S, y + 7 * S, "trade", "trade", BrokerName(ss0.Far) + " " + ss0.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + ": " + tt, ss0.Start, ss0.End > ss0.Start ? ss0.End : ss0.Start.AddHours(7)); }   /* a side door */
                         Theme.Fill(g, p, 11 * S, Theme.LvSoft(s.Dips.Count == 0 ? 0 : 1)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count == 0 ? 0 : 1))) g.DrawString(tt, Draw.fSmall, pb, p.X + 9 * S, p.Y + (22 * S - ts.Height) / 2);
                         y += rh;
                     }
@@ -117,8 +117,8 @@ namespace AdeeboMeter
                     return bottom + 22 * S;
                 }
                 int lv; string head = Trading.Headline(out lv); var et = Trading.EasternNow(); bool open = Trading.MarketOpen(et);
-                List<WatchKit.Sample> samples; WatchKit.Session day; lock (Trading.k) { samples = Trading.Samples.ToList(); day = Trading.Day == null ? null : Trading.Day.Copy(); }   // AM-CG-131: a copy, read while the watch adds
-                bool live = samples.Count > 0 && (DateTime.Now - samples.Last().T).TotalSeconds < Math.Max(15, Trading.Sec * 3);   // AM-CG-116: fresh for three rounds of the watch, whatever its pace
+                List<WatchKit.Sample> samples; WatchKit.Session day; lock (Trading.k) { samples = Trading.Samples.ToList(); day = Trading.Day == null ? null : Trading.Day.Copy(); }   /* AM-CG-131: a copy, read while the watch adds */
+                bool live = samples.Count > 0 && (DateTime.Now - samples.Last().T).TotalSeconds < Math.Max(15, Trading.Sec * 3);   /* AM-CG-116: fresh for three rounds of the watch, whatever its pace */
                 float hh = big ? 324 * S : 144 * S; var c2 = new RectangleF(x, y, w, hh);   /* 24 Nov: + room for the Market: row under the tag (it ran into the tiles) */ Kit.Box(g, c2); if (live) Theme.Stroke(g, c2, 16 * S, Theme.Lv(lv), 2);
                 float cx2 = x + 22 * S, cy2 = y + 18 * S;
                 Draw.LvDot(g, live ? lv : 3, cx2, cy2 + 8 * S, 14 * S, 14 * S);
@@ -143,13 +143,13 @@ namespace AdeeboMeter
                 {
                     var far = samples.Where(z => !double.IsNaN(z.Far)).Select(z => z.Far).ToList(); var last = samples.LastOrDefault();
                     double jit = far.Count >= 3 ? Enumerable.Range(1, far.Count - 1).Average(i => Math.Abs(far[i] - far[i - 1])) : double.NaN;
-                    int per = Math.Max(1, 60 / Trading.Sec); var lastMin = samples.Skip(Math.Max(0, samples.Count - per)).Where(z => !z.NoProbe).ToList(); int lost = lastMin.Count(z => z.FarLost); int n = lastMin.Count;   // AM-CG-117: a round that couldn't try isn't a reply
+                    int per = Math.Max(1, 60 / Trading.Sec); var lastMin = samples.Skip(Math.Max(0, samples.Count - per)).Where(z => !z.NoProbe).ToList(); int lost = lastMin.Count(z => z.FarLost); int n = lastMin.Count;   /* AM-CG-117: a round that couldn't try isn't a reply */
                     var lastDip = day != null && day.Dips.Count > 0 ? day.Dips.Last() : null;
                     string[][] tiles = {
                         new[] { "BROKER DELAY", last == null || double.IsNaN(last.Far) ? "-" : Ms(last.Far) + " ms", day == null || double.IsNaN(day.FarNormal) ? "" : L.T("usual ") + Ms(day.FarNormal) },
                         new[] { "JITTER", double.IsNaN(jit) ? "-" : Ms(jit) + " ms", double.IsNaN(jit) ? "" : jit < 10 ? L.T("steady") : L.T("jumpy") },
                         new[] { "LOSS (1 MIN)", n == 0 ? "-" : (lost * 100 / n).ToString(CultureInfo.CurrentCulture) + "%", n == 0 ? L.T("not measured") : lost == 0 ? L.T("no drops") : lost + L.T(" lost") },
-                        new[] { "YOUR ROUTER", last == null ? "-" : last.RouterLost ? L.T("no reply") : double.IsNaN(last.Router) ? "-" : Ms(last.Router) + " ms", last == null ? "" : last.Wifi ? (last.Signal >= 0 ? "Wi-Fi " + last.Signal + "%" : L.T("Wi-Fi, signal hidden")) : L.T("cable") },   // AM-CG-129: Wi-Fi with location off is still Wi-Fi
+                        new[] { "YOUR ROUTER", last == null ? "-" : last.RouterLost ? L.T("no reply") : double.IsNaN(last.Router) ? "-" : Ms(last.Router) + " ms", last == null ? "" : last.Wifi ? (last.Signal >= 0 ? "Wi-Fi " + last.Signal + "%" : L.T("Wi-Fi, signal hidden")) : L.T("cable") },   /* AM-CG-129: Wi-Fi with location off is still Wi-Fi */
                         new[] { "LAST HICCUP", lastDip == null ? "-" : lastDip.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), lastDip == null ? L.T("none today") : WatchKit.BlameName(lastDip.Blame, Trading.FarName) } };
                     float tw = (w - 44 * S - 4 * 10 * S) / 5;
                     for (int i = 0; i < 5; i++)
@@ -175,7 +175,7 @@ namespace AdeeboMeter
                 {
                     string one = day == null ? L.T("No checks yet today.") : day.Dips.Count == 0 ? L.T("Fine all session so far.") : L.T("Slow moments today: ") + day.Dips.Count + " · " + L.T("last at ") + day.Dips.Last().T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + day.Dips.Last().Evidence;
                     g.DrawString(one, Draw.fBody, sub, new RectangleF(cx2, cy2, w - 44 * S, 40 * S));
-                    if (day != null && day.Dips.Count > 0 && Cfg.History) { var lt = day.Dips.Last().T; Act(tradeCanvas, new RectangleF(cx2, cy2, w - 44 * S, 40 * S), delegate { OpenTimeAt(lt, L.T("Markets") + " - " + L.T("slow moment")); }); }   // the last slow moment in History
+                    if (day != null && day.Dips.Count > 0 && Cfg.History) { var lt = day.Dips.Last().T; Act(tradeCanvas, new RectangleF(cx2, cy2, w - 44 * S, 40 * S), delegate { OpenTimeAt(lt, L.T("Markets") + " - " + L.T("slow moment")); }); }   /* the last slow moment in History */
                 }
                 // switches: alerts, crypto 24/7, stop
                 float bx = cx2, by = c2.Bottom - 44 * S;
@@ -185,7 +185,7 @@ namespace AdeeboMeter
                     var ts = g.MeasureString(L.T(sw[1]), Draw.fSmall); var r = new RectangleF(bx, by, ts.Width + 22 * S, 28 * S); Theme.Fill(g, r, 14 * S, Theme.Soft);
                     g.DrawString(L.T(sw[1]), Draw.fSmall, ink, r.X + 11 * S, r.Y + (28 * S - ts.Height) / 2); bx = r.Right + 8 * S;
                     string id = sw[0];
-                    if (id == "path")   // 1.1.6: this PC to the broker and on to the exchange, in the Network Lab
+                    if (id == "path")   /* 1.1.6: this PC to the broker and on to the exchange, in the Network Lab */
                     {
                         var farV = samples.Where(z => !double.IsNaN(z.Far)).Select(z => z.Far).ToList(); double farMs = farV.Count > 0 ? farV.Min() : double.NaN; string host = Cfg.TradeHost;
                         string bname = (Brokers.FirstOrDefault(b => b[1] == host) ?? new[] { "Broker" })[0] + " gateway";

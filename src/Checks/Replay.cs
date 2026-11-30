@@ -39,7 +39,7 @@ namespace AdeeboMeter
             if (b == null || b.Length < 240 || b[236] != 99 || b[237] != 130 || b[238] != 83 || b[239] != 99) return null;
             var d = new Dhcp { T = t, Xid = (uint)(b[4] << 24 | b[5] << 16 | b[6] << 8 | b[7]) };
             d.Your = new IPAddress(new[] { b[16], b[17], b[18], b[19] }).ToString(); var gi = new IPAddress(new[] { b[24], b[25], b[26], b[27] }); if (!gi.Equals(IPAddress.Any)) d.Relay = gi.ToString();
-            int hlen = b[2] >= 1 && b[2] <= 16 ? b[2] : 6;   // the hardware address length the packet says (6 on Ethernet)
+            int hlen = b[2] >= 1 && b[2] <= 16 ? b[2] : 6;   /* the hardware address length the packet says (6 on Ethernet) */
             d.Client = string.Join(":", Enumerable.Range(28, hlen).Select(i => b[i].ToString("x2", CultureInfo.InvariantCulture)));
             for (int p = 240; p < b.Length;)
             {
@@ -183,7 +183,7 @@ namespace AdeeboMeter
             var p = k.Payload; int o = 8;
             try
             {
-                if (!k.V6 && p.Length >= o + 20 && (p[o] >> 4) == 4 && (p[o] & 15) >= 5)   // a real IPv4 header is at least 20 bytes (IHL 5)
+                if (!k.V6 && p.Length >= o + 20 && (p[o] >> 4) == 4 && (p[o] & 15) >= 5)   /* a real IPv4 header is at least 20 bytes (IHL 5) */
                 {
                     int ihl = (p[o] & 15) * 4, proto = p[o + 9]; var dst = new IPAddress(new[] { p[o + 16], p[o + 17], p[o + 18], p[o + 19] });
                     string port = (proto == 6 || proto == 17) && p.Length >= o + ihl + 4 ? ":" + (p[o + ihl + 2] << 8 | p[o + ihl + 3]) : "";
@@ -279,7 +279,7 @@ namespace AdeeboMeter
         }
         internal static List<string[]> IcmpRowsFromPackets(List<Pcap.Pkt> pk, List<string[]> rows)
         {
-            foreach (var k in pk.Where(k => (k.Proto == 1 || k.Proto == 58) && k.Payload != null && k.Payload.Length >= 8))   // type, code, checksum and the 4-byte field (MTU) - a shorter one is cut off
+            foreach (var k in pk.Where(k => (k.Proto == 1 || k.Proto == 58) && k.Payload != null && k.Payload.Length >= 8))   /* type, code, checksum and the 4-byte field (MTU) - a shorter one is cut off */
                 rows.Add(R(1, (k.V6 ? "ICMPv6 " : "ICMP ") + k.Payload[0] + "/" + k.Payload[1] + " from " + k.Src, Explain(k.V6, k.Payload[0], k.Payload[1]) + (!k.V6 && k.Payload[0] == 3 && k.Payload[1] == 4 ? " · MTU " + (k.Payload[6] << 8 | k.Payload[7]) : ""), Inner(k) != "" ? "About: " + Inner(k) : "", "p"));
             return rows;
         }
@@ -332,7 +332,7 @@ namespace AdeeboMeter
                     w.Add(0, Pcap.Eth("33:33:00:00:00:01", rt, 0x86dd, Pcap.Ip6Icmp("fe80::1", "ff02::1", 255, 134, 0, Ra(1800, false, "2001:db8:1::", "2001:db8:1::53"))));
                     w.Add(3, Pcap.Eth("33:33:00:00:00:01", rogue, 0x86dd, Pcap.Ip6Icmp("fe80::bad:1", "ff02::1", 255, 134, 0, Ra(9000, false, "fd00:bad::", ""))));
                     w.Add(200, Pcap.Eth("33:33:00:00:00:01", rt, 0x86dd, Pcap.Ip6Icmp("fe80::1", "ff02::1", 255, 134, 0, Ra(1800, false, "2001:db8:1::", "2001:db8:1::53")))); break;
-                default:   // icmp-errors
+                default:   /* icmp-errors */
                     var orig = Pcap.Ip4("192.0.2.50", "198.51.100.10", 6, 64, new byte[] { 0xc3, 0x50, 0x01, 0xbb, 0, 0, 0, 1 });
                     w.Add(0, Pcap.Eth(pc, rt, 0x0800, Pcap.Ip4("192.0.2.1", "192.0.2.50", 1, 255, Pcap.Icmp4(3, 4, new byte[] { 0, 0, 0x05, 0x78 }.Concat(orig.Take(28)).ToArray()))));
                     var udp = Pcap.Ip4("192.0.2.50", "198.51.100.53", 17, 64, Pcap.Udp(50000, 5353, new byte[4]));

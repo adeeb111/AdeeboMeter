@@ -38,7 +38,7 @@ namespace AdeeboMeter
         // Break it's faults - the page's ids; watching one to the end earns nlab.<id> once (read back from the lab's profile)
         public static readonly string[][] Faults = { new[] { "dns", "DNS times out" }, new[] { "loss", "Packet loss" }, new[] { "gateway", "Wrong gateway" },
                                                      new[] { "mtu", "MTU black hole" }, new[] { "loop", "Routing loop" }, new[] { "wifi", "Busy Wi-Fi" },
-                                                     new[] { "firewall", "Firewall rule" }, new[] { "duplex", "Duplex mismatch" } };   // lab ML-4: the D3 two - the lab's FAULTS has eight
+                                                     new[] { "firewall", "Firewall rule" }, new[] { "duplex", "Duplex mismatch" } };   /* lab ML-4: the D3 two - the lab's FAULTS has eight */
         public static bool KnownFault(string key) { return key.StartsWith("nlab.", StringComparison.Ordinal) && Faults.Any(f => "nlab." + f[0] == key); }
         // Learn's Labs tick: every fault watched, or the six of 1.1.6 already done before the two new ones came (Points.KeepNetLab)
         public static bool AllSeen(Points p) { return p.Has("kept.netlab") || Faults.All(f => p.Has("nlab." + f[0])); }
@@ -119,7 +119,7 @@ namespace AdeeboMeter
         static string Str(string v)
         {
             var sb = new StringBuilder("\"");
-            string cut = v ?? ""; if (cut.Length > 80) cut = cut.Substring(0, char.IsHighSurrogate(cut[79]) ? 79 : 80);   // finding 21: never half an emoji
+            string cut = v ?? ""; if (cut.Length > 80) cut = cut.Substring(0, char.IsHighSurrogate(cut[79]) ? 79 : 80);   /* finding 21: never half an emoji */
             foreach (char c in cut)
                 if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < ' ') sb.Append(' '); else sb.Append(c);
             return sb.Append('"').ToString();
@@ -199,14 +199,14 @@ namespace AdeeboMeter
                 string v; var ls = BrowserStore.LocalStorage(Profile, "adeebometer-lab:"); if (!ls.TryGetValue("adeebometer-lab:files", out v)) return r;
                 var arr = Json.Parse(v) as List<object>; if (arr == null) return r;
                 foreach (var o in arr.Take(40))
-                    try   // finding 12: one bad entry is skipped, not the rest of the list with it
+                    try   /* finding 12: one bad entry is skipped, not the rest of the list with it */
                 {
                     var d = o as Dictionary<string, object>; if (d == null) continue; object id, nm, t;
                     if (!d.TryGetValue("id", out id) || id == null) continue; d.TryGetValue("name", out nm); d.TryGetValue("t", out t);
                     double ms; string when = t != null && double.TryParse(Convert.ToString(t, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ms) ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(ms).ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), System.Globalization.CultureInfo.CurrentCulture) : "";
                     r.Add(new[] { Convert.ToString(id, System.Globalization.CultureInfo.InvariantCulture), Convert.ToString(nm ?? "My network", System.Globalization.CultureInfo.InvariantCulture), when });
                 }
-                    catch (ArgumentOutOfRangeException) { }   // a time out of range (a hand-edited or corrupt index)
+                    catch (ArgumentOutOfRangeException) { }   /* a time out of range (a hand-edited or corrupt index) */
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab diagrams: " + e.Message); }
             return r;
@@ -271,7 +271,7 @@ namespace AdeeboMeter
             if (!string.IsNullOrEmpty(arg) && System.Text.RegularExpressions.Regex.IsMatch(arg, "^[A-Za-z0-9_-]{1,40}$")) q.Add("arg=" + arg);
             string url = new Uri(page).AbsoluteUri + (q.Count > 0 ? "?" + string.Join("&", q) : "");
             if (json != null) url += "#path=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(json)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            if (url.Length > 30000) return "This path is too big to hand over.";   // finding 39: checked before the open window is closed
+            if (url.Length > 30000) return "This path is too big to hand over.";   /* finding 39: checked before the open window is closed */
             string edge = Edge(), profile = Profile;
             if (edge != null) CloseOpenWindows();
             try
@@ -280,13 +280,13 @@ namespace AdeeboMeter
                 {
                     var psi = new ProcessStartInfo(edge, "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --disable-sync") { UseShellExecute = false };
                     var p = Process.Start(psi);
-                    if (p == null) { Program.Log("lab open: Edge didn't start"); return "Edge didn't start - try again, or open lab.html from the data folder's lab folder."; }   // R2-115: never a silent nothing
-                    p.EnableRaisingEvents = true; p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } };   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   // Edge writes its storage out as the window closes
+                    if (p == null) { Program.Log("lab open: Edge didn't start"); return "Edge didn't start - try again, or open lab.html from the data folder's lab folder."; }   /* R2-115: never a silent nothing */
+                    p.EnableRaisingEvents = true; p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } };   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */
                     return null;
                 }
-                using (Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })) { }   // no Edge: the default browser, without the path (a file link loses the #)
+                using (Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })) { }   /* no Edge: the default browser, without the path (a file link loses the #) */
                 // finding 40: say what's lost - the chosen drawing, and that what's drawn or solved there stays in that browser
-                return "Edge wasn't found, so the lab opened in your browser as a plain page" + (json != null || !string.IsNullOrEmpty(view) || breakIt ? ", without the drawing you picked" : "") + ". Drawings and faults done there stay in that browser - AdeeboMeter can't list them or give points for them.";   // R2-116
+                return "Edge wasn't found, so the lab opened in your browser as a plain page" + (json != null || !string.IsNullOrEmpty(view) || breakIt ? ", without the drawing you picked" : "") + ". Drawings and faults done there stay in that browser - AdeeboMeter can't list them or give points for them.";   /* R2-116 */
             }
             catch (System.ComponentModel.Win32Exception e) { Program.Log("lab open: " + e.Message); return "The lab couldn't be opened: " + e.Message; }
         }

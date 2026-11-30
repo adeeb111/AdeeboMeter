@@ -36,14 +36,14 @@ namespace AdeeboMeter
             id = id ?? ""; if (NoEarn.Contains(id)) return 0;
             if (id.StartsWith("path.", StringComparison.Ordinal)) return 10;
             if (id.StartsWith("lab.", StringComparison.Ordinal)) return 4;
-            if (id.StartsWith("game.", StringComparison.Ordinal)) return LearnGames.Pts(id);   // Learn › Games: first solve of each scenario
+            if (id.StartsWith("game.", StringComparison.Ordinal)) return LearnGames.Pts(id);   /* Learn › Games: first solve of each scenario */
             if (id == "quiz.5" || id == "journey.explain") return 3;
             if (id == "quiz.10") return 5;
             return Big.Contains(id) ? 4 : 2;
         }
         public static string Next(int total, out int left) { foreach (var x in Ranks) { int at = int.Parse(x[0], CultureInfo.InvariantCulture); if (total < at) { left = at - total; return x[1]; } } left = 0; return ""; }
 
-        sealed class Entry { public DateTime First, Again; public int Pts = 1; public long Tick; }   // Pts: what it was worth when earned - kept as the record only (bug-hunt L-116: totals use today's values, see Total). Tick: ms since Windows started, at the first award (the replay wait survives a restart)
+        sealed class Entry { public DateTime First, Again; public int Pts = 1; public long Tick; }   /* Pts: what it was worth when earned - kept as the record only (bug-hunt L-116: totals use today's values, see Total). Tick: ms since Windows started, at the first award (the replay wait survives a restart) */
         readonly Dictionary<string, DateTime> firstMono = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         readonly string file; readonly Dictionary<string, Entry> map = new Dictionary<string, Entry>(StringComparer.Ordinal); readonly object k = new object();
 
@@ -65,14 +65,14 @@ namespace AdeeboMeter
             }
         }
 
-        bool loadFailed;   // the file was there but couldn't be read (a scanner or OneDrive held it): never overwrite it from an empty map
+        bool loadFailed;   /* the file was there but couldn't be read (a scanner or OneDrive held it): never overwrite it from an empty map */
         void Load()
         {
             loadFailed = false;
             try
             {
                 if (!File.Exists(file)) return;
-                foreach (var line in File.ReadLines(file).Take(5000).Select(l => l.Length > 400 ? l.Substring(0, 400) : l))   // carry-over: bounded - a few hundred entries is a full file; a huge or damaged one can't eat memory
+                foreach (var line in File.ReadLines(file).Take(5000).Select(l => l.Length > 400 ? l.Substring(0, 400) : l))   /* carry-over: bounded - a few hundred entries is a full file; a huge or damaged one can't eat memory */
                 {
                     var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") continue;
                     long a, b; var e = new Entry();
@@ -89,18 +89,18 @@ namespace AdeeboMeter
         }
         void Save()
         {
-            if (loadFailed) { Load(); if (loadFailed) return; }   // read what's saved first (merged with today's award), or wait for next time
+            if (loadFailed) { Load(); if (loadFailed) return; }   /* read what's saved first (merged with today's award), or wait for next time */
             var lines = map.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "|" + kv.Value.First.Ticks.ToString(CultureInfo.InvariantCulture) + "|" + (kv.Value.Again == default(DateTime) ? "-" : kv.Value.Again.Ticks.ToString(CultureInfo.InvariantCulture)) + "|" + kv.Value.Pts.ToString(CultureInfo.InvariantCulture) + "|" + kv.Value.Tick.ToString(CultureInfo.InvariantCulture));
             string tmp = file + ".tmp";
             File.WriteAllLines(tmp, lines);
-            Program.ReplaceFile(tmp, file);   // never a half-written file
+            Program.ReplaceFile(tmp, file);   /* never a half-written file */
         }
 
         // counted by today's values, so points earned before 1.1.5 move up with everyone else's
         // Only items AdeeboMeter can really award count (a line typed into points.txt for something that doesn't exist
         // counts 0), the replay bonus only for the replay tools, and never more than everything there is to earn.
         public int Total { get { lock (k) return Math.Min(Max, map.Where(kv => Known(kv.Key)).Sum(kv => Value(kv.Key) + (kv.Value.Again != default(DateTime) && Replay.Contains(kv.Key) ? ReplayPts : 0))); } }
-        public const int Max = 1200;   // a little above everything there is (about 1,020 with Hardware nerds - the self-test fails if it grows past this): a file saying more was edited by hand
+        public const int Max = 1200;   /* a little above everything there is (about 1,020 with Hardware nerds - the self-test fails if it grows past this): a file saying more was edited by hand */
         static readonly Dictionary<string, bool> known = new Dictionary<string, bool>(StringComparer.Ordinal);
         // tools that were removed: points already earned with them stay earned (a total never drops on an update)
         static readonly HashSet<string> Retired = new HashSet<string>(StringComparer.Ordinal) { "finddev" };
@@ -130,7 +130,7 @@ namespace AdeeboMeter
         // a real run of a tool finished with results. opened = its Example was opened first. Returns the points awarded (0 when nothing new).
         public int Award(string id, bool opened, bool earning, DateTime nowUtc) { return Award(id, opened, earning, nowUtc, Clock.Mono, BootMs()); }
         // mono: the steady clock (the self-test passes its own)
-        public int Award(string id, bool opened, bool earning, DateTime nowUtc, DateTime mono) { return Award(id, opened, earning, nowUtc, mono, (mono.Ticks / 10000) & 0xFFFFFFFFL); }   // the self-test's own clocks
+        public int Award(string id, bool opened, bool earning, DateTime nowUtc, DateTime mono) { return Award(id, opened, earning, nowUtc, mono, (mono.Ticks / 10000) & 0xFFFFFFFFL); }   /* the self-test's own clocks */
         internal int Award(string id, bool opened, bool earning, DateTime nowUtc, DateTime mono, long boot)
         {
             if (!earning || string.IsNullOrEmpty(id) || NoEarn.Contains(id)) return 0;

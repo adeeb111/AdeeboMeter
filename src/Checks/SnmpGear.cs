@@ -14,7 +14,7 @@ namespace AdeeboMeter
     {
         static long Sn(Snmp.Vb v) { if (v == null || !Snmp.HasNum(v)) return -2; long n = v.Type == 2 && (v.Raw[0] & 0x80) != 0 ? -1 : 0; foreach (var b in v.Raw) n = n << 8 | b; return n; }
         static string I(long n) { return n.ToString(CultureInfo.InvariantCulture); }
-        static void More(List<string[]> rows, int total, int cap, string what) { if (total > cap) rows.Add(R(3, "Shown", "the first " + cap + " of " + total + " " + what, "", "m")); }   // a capped table says so
+        static void More(List<string[]> rows, int total, int cap, string what) { if (total > cap) rows.Add(R(3, "Shown", "the first " + cap + " of " + total + " " + what, "", "m")); }   /* a capped table says so */
 
         // ---------- Snapshot: overview, interfaces, CPU and memory, sensors, neighbours - one run, one deadline, one Copy / Save
         public static List<string[]> Snapshot(string dev, string cred, Toolkit.Run run)
@@ -115,7 +115,7 @@ namespace AdeeboMeter
                 if (hits.Count == 0) { rows.Add(R(1, mac, "not in this switch's MAC table (" + all.Count + " entries)", "Switches forget a MAC after about 5 minutes of silence - ping the device, then run this again. Or it's behind another switch.", "m")); return rows; }
                 foreach (var h in hits)
                 {
-                    int n; bool counted = perPort.TryGetValue(h.Port, out n); if (!counted) n = 1;   // bug-hunt L-273: found by a direct lookup, the port's count is unknown
+                    int n; bool counted = perPort.TryGetValue(h.Port, out n); if (!counted) n = 1;   /* bug-hunt L-273: found by a direct lookup, the port's count is unknown */
                     rows.Add(R(n > 3 ? 1 : 0, mac, "on " + portName(h.Port) + (h.Vlan != "" ? " · VLAN " + h.Vlan : ""), n > 3 ? "That port carries " + n + " MACs - it's an uplink to another switch or access point. Run this on that switch to get the real port." : counted ? "The only device (or one of a few) on that port - this is where it's plugged in." : "Found by asking for it directly (it wasn't in the part of the table read), so how many devices share that port isn't known.", "m"));
                 }
                 return rows;
@@ -158,7 +158,7 @@ namespace AdeeboMeter
             Missing(rows);
             Table(rows, new[] { "VLAN", "Name", "Untagged", "Tagged" }, list.Take(500).Select(r => new[] { r.i, r.Name, r.Un.Count == 0 ? "-" : r.Un.Count + ": " + string.Join(", ", r.Un), r.Tg.Count == 0 ? "-" : r.Tg.Count + ": " + string.Join(", ", r.Tg) }).ToList(), list.Take(500).Select(r => r.Empty).ToList());
             More(rows, list.Count, 500, "VLANs");
-            foreach (var r in list.Take(500)) rows.Add(new[] { "8", "", "VLAN " + r.i + " " + r.Name + "  untagged: " + string.Join(", ", r.Un) + "  tagged: " + string.Join(", ", r.Tg), "", "" });   // every port - for Copy as text only
+            foreach (var r in list.Take(500)) rows.Add(new[] { "8", "", "VLAN " + r.i + " " + r.Name + "  untagged: " + string.Join(", ", r.Un) + "  tagged: " + string.Join(", ", r.Tg), "", "" });   /* every port - for Copy as text only */
             if (pvid.Count > 0)
             {
                 rows.Add(R(4, "Native VLAN per port (PVID)", pvid.Count + " ports", "Untagged traffic arriving on the port lands in this VLAN. A PVID that isn't one of the port's untagged VLANs is usually a mistake.", "m"));
@@ -249,7 +249,7 @@ namespace AdeeboMeter
             if (shown.Count == 0) { var lone0 = list.Where(r => r.St != "n/a").ToList(); rows.Add(R(lone0.Count > 0 ? 1 : 3, ep.ToString(), "LACP is offered but no port is in a bundle" + (lone0.Count > 0 ? " - " + lone0.Count + " port" + (lone0.Count == 1 ? "" : "s") + " run LACP without joining one: " + string.Join(", ", lone0.Take(20).Select(r => ifn(r.i))) : ""), "", "m")); return rows; }
             int nBad = shown.Count(r => r.Bad || r.Odd);
             rows.Add(R(nBad > 0 ? 1 : 0, ep.ToString(), shown.Select(r => r.Lag).Distinct().Count() + " LAGs · " + shown.Count + " members · " + nBad + " not right", "A member that isn't in sync, collecting and distributing carries no traffic. A partner different from the other members means that cable goes to a different switch.", "m"));
-            var lone = list.Where(r => r.Lag == "-" && r.St != "n/a").ToList();   // LACP on, but in no bundle: exactly what an admin looks for
+            var lone = list.Where(r => r.Lag == "-" && r.St != "n/a").ToList();   /* LACP on, but in no bundle: exactly what an admin looks for */
             if (lone.Count > 0) rows.Add(R(1, "Not in any bundle", lone.Count + " port" + (lone.Count == 1 ? "" : "s") + " run LACP but joined no LAG: " + string.Join(", ", lone.Take(20).Select(r => ifn(r.i))) + (lone.Count > 20 ? " ..." : ""), "Usually the other end isn't set up for LACP on that port, or it's in another bundle there.", "m"));
             Missing(rows);
             Table(rows, new[] { "LAG", "Member", "State", "Partner" }, shown.Take(500).Select(r => new[] { r.Lag, ifn(r.i), r.St + (r.Odd ? " · DIFFERENT PARTNER" : ""), r.Ps }).ToList(), shown.Take(500).Select(r => r.Bad || r.Odd).ToList());
@@ -288,7 +288,7 @@ namespace AdeeboMeter
             var max = Col(ep, c, s + "8", run, out err); var lvl = Col(ep, c, s + "9", run, out err);
             foreach (var k in sd.Keys.OrderBy(z => z, Comparer<string>.Create(IdxCmp)).Take(30))
             {
-                long mx = Sn(V(max, k)), lv = Sn(V(lvl, k));   // -3 some left, -2 unknown, -1 other; missing reads as -2
+                long mx = Sn(V(max, k)), lv = Sn(V(lvl, k));   /* -3 some left, -2 unknown, -1 other; missing reads as -2 */
                 string val; int lvS = 3;
                 if (lv == -3) val = "some left"; else if (lv == -2 || lv == -1 || lv < -3) val = "level unknown"; else if (mx > 0) { long pct = lv * 100 / mx; val = I(pct) + "%"; lvS = pct <= 5 ? 2 : pct <= 15 ? 1 : 0; } else val = "n/a";
                 rows.Add(R(lvS, S(sd, k, "", null), val, "", "m"));
@@ -300,7 +300,7 @@ namespace AdeeboMeter
 
         // ---------- UPS (UPS-MIB, and APC's own when that isn't offered): on mains or battery, charge, minutes left, load
         static Snmp.Vb G(List<Snmp.Vb> v, int i) { return v != null && i < v.Count && !v[i].End ? v[i] : null; }
-        static long Gl(List<Snmp.Vb> v, int i) { var x = G(v, i); return x == null || !Snmp.HasNum(x) ? -1 : Snmp.Signed(x); }   // NULL / missing / odd: n/a, never 0
+        static long Gl(List<Snmp.Vb> v, int i) { var x = G(v, i); return x == null || !Snmp.HasNum(x) ? -1 : Snmp.Signed(x); }   /* NULL / missing / odd: n/a, never 0 */
         public static List<string[]> Ups(string dev, string cred, Toolkit.Run run)
         {
             IPEndPoint ep; string err; var c = Snmp.Cred.Parse(cred); var rows = new List<string[]>();

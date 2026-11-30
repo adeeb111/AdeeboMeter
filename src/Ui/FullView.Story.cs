@@ -16,8 +16,8 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         List<Conn> connSnap = new List<Conn>();
-        bool storyAllApps;   // the app chips: the busiest seven, or every app with an internet connection
-        string storyApp, storyTarget = "", storyIp = "", storyNote = ""; int storyPort, storyLocal, storyBox = -1; bool storyUdp;   // storyUdp: kept from the connection, so a closed one still knows (bug-hunt ML-75)
+        bool storyAllApps;   /* the app chips: the busiest seven, or every app with an internet connection */
+        string storyApp, storyTarget = "", storyIp = "", storyNote = ""; int storyPort, storyLocal, storyBox = -1; bool storyUdp;   /* storyUdp: kept from the connection, so a closed one still knows (bug-hunt ML-75) */
 
         // an IPv6 address keeps its two ends (2607:f8b0:…:200e) - the middle is what a box can lose; names are cut as before
         static string ShortIp(string s, int max)
@@ -42,7 +42,7 @@ namespace AdeeboMeter
         {
             storyBox = -1;
             storyIp = c.RemoteIp; storyPort = c.RemotePort; storyLocal = c.LocalPort; storyNote = c.RemoteIp.Contains(":") ? "The app talks over IPv6: the route card covers IPv4 only - the trace still runs." : ""; /* bug-hunt ML-234 */ storyUdp = (c.Proto ?? "").StartsWith("UDP", StringComparison.Ordinal);
-            string h = c.Host != "" ? c.Host : c.RemoteIp.Contains(":") ? "[" + c.RemoteIp + "]" : c.RemoteIp;   // AM-CG-261: an IPv6 address with a port is written [addr]:port
+            string h = c.Host != "" ? c.Host : c.RemoteIp.Contains(":") ? "[" + c.RemoteIp + "]" : c.RemoteIp;   /* AM-CG-261: an IPv6 address with a port is written [addr]:port */
             storyTarget = h + (c.RemotePort != 443 ? ":" + c.RemotePort : "");
             travelBox.Box.Text = ""; travelDest = null; realPkts = null; realDecode = null; realErr = "";
             travelCanvas.Invalidate();
@@ -63,7 +63,7 @@ namespace AdeeboMeter
             // apps using the internet right now
             var apps = connSnap.Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && c.Proc != "" && c.Proc.IndexOf('(') < 0).GroupBy(c => c.Proc).OrderByDescending(gr => gr.Count()).Select(gr => gr.Key).ToList();
             int moreApps = storyAllApps ? 0 : Math.Max(0, apps.Count - 7); if (!storyAllApps) apps = apps.Take(7).ToList();
-            if (storyApp != null && !apps.Contains(storyApp) && connSnap.Any(c => c.Proc == storyApp)) apps.Add(storyApp);   // the one you picked stays visible
+            if (storyApp != null && !apps.Contains(storyApp) && connSnap.Any(c => c.Proc == storyApp)) apps.Add(storyApp);   /* the one you picked stays visible */
             if (storyApp == null && storyTarget == "" && apps.Count > 0) StoryPick(apps[0]);
             // 24 Nov (Adeeb: "Network story page looks same old"): the page in cards like every other one - what to follow,
             // the way there, the timing and the packet's labels - with room between them
@@ -73,13 +73,13 @@ namespace AdeeboMeter
             float cx = x;
             foreach (var a in apps)
             {
-                string an = a.Length > 28 ? a.Substring(0, 27) + "…" : a; var ts = g.MeasureString(an, Draw.fBody); if (cx > x && cx + ts.Width + 24 * S > x + w) { cx = x; y += 40 * S; }   // AM-CG-262: wraps, never silently drops an app
+                string an = a.Length > 28 ? a.Substring(0, 27) + "…" : a; var ts = g.MeasureString(an, Draw.fBody); if (cx > x && cx + ts.Width + 24 * S > x + w) { cx = x; y += 40 * S; }   /* AM-CG-262: wraps, never silently drops an app */
                 var cr = new RectangleF(cx, y, ts.Width + 24 * S, 30 * S);
                 bool on = a == storyApp; Theme.Fill(g, cr, 15 * S, on ? Theme.Blue : Theme.Soft);
                 using (var tb = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(an, Draw.fBody, tb, cx + 12 * S, y + (30 * S - ts.Height) / 2);
                 string aa = a; Act(travelCanvas, cr, delegate { StoryPick(aa); }); cx += cr.Width + 8 * S;
             }
-            if (moreApps > 0 || storyAllApps)   // every app, not only the busiest seven
+            if (moreApps > 0 || storyAllApps)   /* every app, not only the busiest seven */
             {
                 string mt = storyAllApps ? L.T("Fewer") : "+" + moreApps + " " + L.T("more"); var ms0 = g.MeasureString(mt, Draw.fBody);
                 if (cx > x && cx + ms0.Width + 24 * S > x + w) { cx = x; y += 40 * S; }
@@ -254,7 +254,7 @@ namespace AdeeboMeter
                     bx += pw;
                 }
                 y += barH + 12 * S;
-                float lx = x;   // legend under the bar, so tiny steps stay readable
+                float lx = x;   /* legend under the bar, so tiny steps stay readable */
                 foreach (var p in parts)
                 {
                     string t = p.Item1 + "  " + ms(p.Item2); var ts = g.MeasureString(t, Draw.fSmall);

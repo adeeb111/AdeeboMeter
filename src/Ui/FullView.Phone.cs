@@ -23,7 +23,7 @@ namespace AdeeboMeter
         Panel phonePage; DB phoneCanvas; LinkPill linkBtn; Timer phoneTick; Action phoneWatch;
         Bitmap phoneQr; string phoneQrFor = "";
         DateTime phoneCopied = DateTime.MinValue;
-        RectangleF phLive = RectangleF.Empty;   // the countdown lines on screen, from the last paint - the 1 s tick repaints only these
+        RectangleF phLive = RectangleF.Empty;   /* the countdown lines on screen, from the last paint - the 1 s tick repaints only these */
         void PhLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); phLive = phLive.IsEmpty ? r : RectangleF.Union(phLive, r); }
 
         // ---- screen peek: draw one of AdeeboMeter's pages off-screen (this is the hidden copy of the window the phone uses, so the
@@ -76,7 +76,7 @@ namespace AdeeboMeter
             {
                 g.SetClip(clip); g.TranslateTransform(at.X, at.Y);
                 bool native = c is TextBoxBase || c is ListBox || c is ComboBox || c is WebBrowser || c is DataGridView || c is ListView || c is TreeView
-                    || c is Label || c is ButtonBase;   // labels and buttons draw text with GDI (TextRenderer), which ignores the offset: in the phone picture they landed top-left (screenshots 21 Nov)
+                    || c is Label || c is ButtonBase;   /* labels and buttons draw text with GDI (TextRenderer), which ignores the offset: in the phone picture they landed top-left (screenshots 21 Nov) */
                 if (native)
                 {
                     try { using (var b = new Bitmap(Math.Max(1, c.Width), Math.Max(1, c.Height))) { c.DrawToBitmap(b, new Rectangle(0, 0, b.Width, b.Height)); g.DrawImageUnscaled(b, 0, 0); } }
@@ -128,7 +128,7 @@ namespace AdeeboMeter
         }
 
         // ---- painting helpers: a button, a card title
-        RectangleF PhBtn(Graphics g, float x, float y, string t, int kind, Action a)   // kind 0 plain, 1 blue, 2 red, 3 green
+        RectangleF PhBtn(Graphics g, float x, float y, string t, int kind, Action a)   /* kind 0 plain, 1 blue, 2 red, 3 green */
         {
             var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(x, y, ts.Width + 32 * S, 40 * S);
             Color bg = kind == 1 ? Theme.Blue : kind == 2 ? Theme.Red : kind == 3 ? Theme.Green : Theme.Soft;

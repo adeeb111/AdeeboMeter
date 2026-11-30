@@ -23,15 +23,15 @@ namespace AdeeboMeter
         sealed class Line { public readonly List<Seg> S = new List<Seg>(); public int Len; public string Text { get { var sb = new StringBuilder(); foreach (var s in S) sb.Append(s.T); return sb.ToString(); } } public void Add(Seg s) { S.Add(s); Len += s.T.Length; } }
         readonly List<Line> lines = new List<Line> { new Line() };
         const int MaxLines = 8000, MaxLine = 20000;
-        const long MaxChars = 4000000;   // perf hunt ML3 (29 Nov): and 4 million characters (8 MB) at most - 8,000 long lines were 320 MB
-        long held;                       // characters written since the last count (Trim counts them all again past MaxChars)
-        int liveAt = -1;                 // first line of the live region (a running tool's table or status), or -1
+        const long MaxChars = 4000000;   /* perf hunt ML3 (29 Nov): and 4 million characters (8 MB) at most - 8,000 long lines were 320 MB */
+        long held;                       /* characters written since the last count (Trim counts them all again past MaxChars) */
+        int liveAt = -1;                 /* first line of the live region (a running tool's table or status), or -1 */
         public List<Seg> PromptSegs = new List<Seg>();
         public string Input = ""; public int Caret; public bool ShowInput = true; public bool Secret;
         public Color Bg = Color.FromArgb(12, 16, 22), Fg = Color.FromArgb(201, 209, 217), CaretColor = Color.FromArgb(63, 230, 120), SelColor = Color.FromArgb(70, 88, 166, 255);
         public string Title = "";
-        public TermEditor Editor;   // nano / vim / less: while set, it owns the screen and the keys
-        Font mono; float cw, chh; int scroll;   // scroll: visual rows up from the bottom (0 = following the output)
+        public TermEditor Editor;   /* nano / vim / less: while set, it owns the screen and the keys */
+        Font mono; float cw, chh; int scroll;   /* scroll: visual rows up from the bottom (0 = following the output) */
         readonly Timer blink; bool caretOn = true; DateTime typedAt;
         Point selA = new Point(-1, -1), selB = new Point(-1, -1); bool selecting;
         public event KeyEventHandler TermKey; public event KeyPressEventHandler TermChar;
@@ -54,7 +54,7 @@ namespace AdeeboMeter
         public void Write(string s, Color c)
         {
             if (string.IsNullOrEmpty(s)) return;
-            if (statusOn) EndLive();   // the passing "what I'm doing" line steps aside for real output
+            if (statusOn) EndLive();   /* the passing "what I'm doing" line steps aside for real output */
             LastWrite = DateTime.UtcNow;
             var parts = s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             for (int i = 0; i < parts.Length; i++)
@@ -93,10 +93,10 @@ namespace AdeeboMeter
         void Trim()
         {
             bool many = lines.Count > MaxLines + 500, big = held > MaxChars;
-            if (!many && !big) return;   // in batches, so the cache isn't thrown away on every line
+            if (!many && !big) return;   /* in batches, so the cache isn't thrown away on every line */
             int n = many ? lines.Count - MaxLines : 0;
             if (big)
-            {   // long lines: drop from the top until three quarters of the character cap are left (never into a live table)
+            {   /* long lines: drop from the top until three quarters of the character cap are left (never into a live table) */
                 long total = 0; for (int i = n; i < lines.Count; i++) total += lines[i].Len;
                 int stop = (liveAt >= 0 ? liveAt : lines.Count) - 1;
                 while (total > MaxChars * 3 / 4 && n < stop) total -= lines[n++].Len;
@@ -104,7 +104,7 @@ namespace AdeeboMeter
             }
             lines.RemoveRange(0, n);
             var note = new Line(); note.Add(new Seg("… older lines dropped - the last " + lines.Count.ToString("N0") + " are kept here (> file keeps everything)", Color.FromArgb(125, 133, 144))); lines.Insert(0, note);
-            if (liveAt >= 0) liveAt = Math.Max(1, liveAt - n + 1); ClearSel(); ResetCache(); lastCount = -1;   // rows dropped at the top: the bottom-anchored scroll is already right
+            if (liveAt >= 0) liveAt = Math.Max(1, liveAt - n + 1); ClearSel(); ResetCache(); lastCount = -1;   /* rows dropped at the top: the bottom-anchored scroll is already right */
         }
         void Changed() { Invalidate(); }
         public string AllText() { return string.Join("\n", lines.Select(l => l.Text)); }
@@ -112,7 +112,7 @@ namespace AdeeboMeter
         // ---------- layout: every logical line wrapped into rows of Cols characters; all but the last line cached
         int Cols { get { return Math.Max(10, (int)((ClientSize.Width - 2 * Pad) / cw)); } }
         float Pad { get { return 14 * Draw.S; } }
-        float TopY { get { return 40 * Draw.S; } }   // the window bar
+        float TopY { get { return 40 * Draw.S; } }   /* the window bar */
         sealed class Row { public List<Seg> S = new List<Seg>(); public int Line, From; public bool IsInput; }
         readonly List<Row> cache = new List<Row>(); int cachedLines, cacheCols = -1;
         List<Row> tail = new List<Row>();
@@ -168,13 +168,13 @@ namespace AdeeboMeter
             bool rewrap = scroll > 0 && anchorLine >= 0 && Cols != cacheCols && cacheCols > 0;
             int count = Relayout(), vis = VisibleRows;
             if (rewrap)
-            {   // review UI-2: a narrower or wider window rewraps every line - keep the same line at the top instead of a row count
+            {   /* review UI-2: a narrower or wider window rewraps every line - keep the same line at the top instead of a row count */
                 int idx = -1; for (int r = 0; r < count; r++) { var rw = RowAt(r); if (rw.Line > anchorLine || (rw.Line == anchorLine && rw.From > anchorFrom)) break; if (rw.Line == anchorLine) idx = r; }
                 if (idx >= 0) scroll = Math.Max(0, count - vis - idx); lastCount = count;
             }
-            if (dragging) lastCount = count;   // review UI-7: while the thumb is held, the mouse decides where you are
+            if (dragging) lastCount = count;   /* review UI-7: while the thumb is held, the mouse decides where you are */
             // scrolled up: new output must not drag what you're reading away (1.1.6 test - alltools' stream made scrolling back impossible)
-            if (scroll > 0 && lastCount >= 0 && count != lastCount) scroll = Math.Max(0, scroll + count - lastCount); lastCount = count;   // grows or shrinks (a status line or live table going away): the same rows stay on screen
+            if (scroll > 0 && lastCount >= 0 && count != lastCount) scroll = Math.Max(0, scroll + count - lastCount); lastCount = count;   /* grows or shrinks (a status line or live table going away): the same rows stay on screen */
             int maxScroll = Math.Max(0, count - vis); if (scroll > maxScroll) scroll = maxScroll;
             int first = Math.Max(0, count - vis - scroll), cols = Cols;
             if (scroll > 0 && first < count) { var ar = RowAt(first); anchorLine = ar.Line; anchorFrom = ar.From; } else anchorLine = -1;
@@ -243,7 +243,7 @@ namespace AdeeboMeter
         public void Flash(string s) { barFlash = s ?? ""; barFlashAt = DateTime.UtcNow; Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); var t = new Timer { Interval = 2600 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); }; t.Start(); }
         void PaintBarButtons(Graphics g)
         {
-            float S = Draw.S, x = ClientSize.Width - 14 * S; var labels = new[] { SelRange() != null ? "Copy selection" : "Copy all", "Save log" };   // review UI-3: no selection-sized string on every blink
+            float S = Draw.S, x = ClientSize.Width - 14 * S; var labels = new[] { SelRange() != null ? "Copy selection" : "Copy all", "Save log" };   /* review UI-3: no selection-sized string on every blink */
             for (int i = labels.Length - 1; i >= 0; i--)
             {
                 var sz = g.MeasureString(labels[i], Draw.fSmall); var r = new RectangleF(x - sz.Width - 16 * S, 5 * S, sz.Width + 16 * S, 20 * S); x = r.X - 8 * S; barBtns[i] = r;
@@ -261,7 +261,7 @@ namespace AdeeboMeter
         RectangleF Thumb(int count, int vis)
         {
             if (count <= vis) return RectangleF.Empty;
-            var t = Track(); float h = Math.Min(t.Height, Math.Max(28 * Draw.S, t.Height * vis / count)), top = count - vis - scroll;   // review UI-11: never taller than its track
+            var t = Track(); float h = Math.Min(t.Height, Math.Max(28 * Draw.S, t.Height * vis / count)), top = count - vis - scroll;   /* review UI-11: never taller than its track */
             return new RectangleF(t.X, t.Y + (t.Height - h) * top / (count - vis), t.Width, h);
         }
         void DragTo(float y)
@@ -281,9 +281,9 @@ namespace AdeeboMeter
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus();
-            if (e.Button == MouseButtons.Left && e.Y < 30 * Draw.S) { if (barBtns[0].Contains(e.Location) && CopyAll != null) CopyAll(); else if (barBtns[1].Contains(e.Location) && SaveLog != null) SaveLog(); return; }   // review UI-4: the buttons work while nano / vim / less own the screen too
+            if (e.Button == MouseButtons.Left && e.Y < 30 * Draw.S) { if (barBtns[0].Contains(e.Location) && CopyAll != null) CopyAll(); else if (barBtns[1].Contains(e.Location) && SaveLog != null) SaveLog(); return; }   /* review UI-4: the buttons work while nano / vim / less own the screen too */
             if (Editor != null) return;
-            if (e.Button == MouseButtons.Right) { if (SelectedText() != "") { Copy(); } else if (Paste != null && !TouchPan.Finger()) Paste(); return; }   // hunters10 touch ML-7: a finger's press-and-hold (often an accident while reading) never pastes
+            if (e.Button == MouseButtons.Right) { if (SelectedText() != "") { Copy(); } else if (Paste != null && !TouchPan.Finger()) Paste(); return; }   /* hunters10 touch ML-7: a finger's press-and-hold (often an accident while reading) never pastes */
             if (e.Button == MouseButtons.Left && OnBar(e.Location))
             {
                 int count = Relayout(), vis = VisibleRows; var th = Thumb(count, vis); if (th.Height <= 0) return;
@@ -293,7 +293,7 @@ namespace AdeeboMeter
             }
             if (e.Button == MouseButtons.Left) { selA = selB = CellAt(e.Location); selecting = true; Capture = true; Invalidate(); }
         }
-        protected override void OnMouseMove(MouseEventArgs e) { if (dragging) { DragTo(e.Y); return; } Cursor = OnBar(e.Location) ? Cursors.Default : Cursors.IBeam; if (selecting) { int rows0 = Relayout(), vis0 = VisibleRows; if (e.Y < TopY && scroll < rows0 - vis0) scroll++; else if (e.Y > ClientSize.Height - 4 && scroll > 0) scroll--; selB = CellAt(e.Location); Invalidate(); } }   // review UI-9: dragging past the edge scrolls, so more than a screenful can be selected
+        protected override void OnMouseMove(MouseEventArgs e) { if (dragging) { DragTo(e.Y); return; } Cursor = OnBar(e.Location) ? Cursors.Default : Cursors.IBeam; if (selecting) { int rows0 = Relayout(), vis0 = VisibleRows; if (e.Y < TopY && scroll < rows0 - vis0) scroll++; else if (e.Y > ClientSize.Height - 4 && scroll > 0) scroll--; selB = CellAt(e.Location); Invalidate(); } }   /* review UI-9: dragging past the edge scrolls, so more than a screenful can be selected */
         protected override void OnMouseUp(MouseEventArgs e) { if (dragging) { dragging = false; Capture = false; Invalidate(); return; } if (selecting) { selecting = false; Capture = false; if (selA == selB) ClearSel(); Invalidate(); } }
         public Action Paste;
         public void ClearSel() { selA = selB = new Point(-1, -1); }

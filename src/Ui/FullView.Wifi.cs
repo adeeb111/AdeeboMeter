@@ -16,7 +16,7 @@ namespace AdeeboMeter
         WifiAdvisor.Extra linkExtra;
         // ---------- walk test: only runs while you record a spot (20 pings to your own router in 10 s)
         sealed class Spot { public string Room; public double Avg, Jitter, Loss; public long Speed; public int Signal; }
-        readonly List<Spot> spots = new List<Spot>(); FlowLayoutPanel walkBar; RoundBox walkRoom; PillButton walkRec; Label walkStatus; volatile bool walking; string walkRename;   // set while a room is being renamed
+        readonly List<Spot> spots = new List<Spot>(); FlowLayoutPanel walkBar; RoundBox walkRoom; PillButton walkRec; Label walkStatus; volatile bool walking; string walkRename;   /* set while a room is being renamed */
 
         // bug-hunt ML-84: the rooms you recorded are kept (walk.txt), so a walk survives closing the window
         bool spotsLoaded;

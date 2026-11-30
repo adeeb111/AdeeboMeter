@@ -14,7 +14,7 @@ namespace AdeeboMeter
             get
             {
                 if (Cfg.Preset == "penny") return false;
-                if ((DateTime.UtcNow - at).TotalSeconds < 10) return cached;   // read at most every 10 s - paints ask often
+                if ((DateTime.UtcNow - at).TotalSeconds < 10) return cached;   /* read at most every 10 s - paints ask often */
                 at = DateTime.UtcNow;
                 try { bool v; if (Native.SystemParametersInfo(0x1042, 0, out v, 0)) cached = v; } catch (EntryPointNotFoundException) { cached = true; } catch (DllNotFoundException) { cached = true; }
                 return cached;

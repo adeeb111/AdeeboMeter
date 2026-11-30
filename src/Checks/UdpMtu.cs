@@ -23,7 +23,7 @@ namespace AdeeboMeter
         public static List<string[]> Run(string target, string port, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string h = (target ?? "").Trim(); int p;
-            if ((port ?? "").Trim() == "") p = 443; else if (!int.TryParse(port.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out p)) p = -1;   // "abc" is an error, not 443
+            if ((port ?? "").Trim() == "") p = 443; else if (!int.TryParse(port.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out p)) p = -1;   /* "abc" is an error, not 443 */
             if (p != 443 && p != 53) { rows.Add(R(2, "Port", "443 (a QUIC server - most big websites) or 53 (a DNS server)", "", "")); return rows; }
             if (h == "") h = p == 53 ? "1.1.1.1" : "cloudflare.com";
             if (!Games.ValidHost(h)) { rows.Add(R(2, "Target", "a host name or an IP", "", "")); return rows; }
@@ -31,13 +31,13 @@ namespace AdeeboMeter
             if (a.AddressFamily != AddressFamily.InterNetwork) { rows.Add(R(2, "Target", "IPv4 only for now - type an IPv4 address", "", "")); return rows; }
             string notOne = Lab.NotOne(a); if (notOne != "") { rows.Add(R(2, "Target", notOne, "This test talks to one server only - never to a whole network.", "")); return rows; }
             Program.Log("udp mtu to " + a + ":" + p);
-            int hdr = 28;   // IPv4 20 + UDP 8
+            int hdr = 28;   /* IPv4 20 + UDP 8 */
             int lo = 0, hi = 1500 - hdr, tries = 0; bool local = false;
             // the smallest first: if even that gets no answer, the server doesn't speak the protocol (or UDP is blocked)
             using (var u = new UdpClient(AddressFamily.InterNetwork))
             {
                 u.Client.DontFragment = true; u.Client.ReceiveTimeout = 700; u.Connect(a, p);
-                Func<int, int> probe = size =>   // 1 answered, 0 no answer, -1 refused locally (too big for this PC's own link)
+                Func<int, int> probe = size =>   /* 1 answered, 0 no answer, -1 refused locally (too big for this PC's own link) */
                 {
                     for (int t = 0; t < 2 && !run.Stop; t++)
                     {
@@ -87,9 +87,9 @@ namespace AdeeboMeter
         public static byte[] Quic(int size)
         {
             var b = new byte[Math.Max(size, 30)]; var rnd = Rnd; lock (rnd) {
-            b[0] = (byte)(0xC0 | rnd.Next(16)); b[1] = 0x1a; b[2] = 0x2a; b[3] = 0x3a; b[4] = 0x4a;   // version 0x?a?a?a?a is reserved for this
-            b[5] = 8; for (int i = 0; i < 8; i++) b[6 + i] = (byte)rnd.Next(256);    // destination connection id
-            b[14] = 8; for (int i = 0; i < 8; i++) b[15 + i] = (byte)rnd.Next(256);  // source connection id; the rest is zero padding
+            b[0] = (byte)(0xC0 | rnd.Next(16)); b[1] = 0x1a; b[2] = 0x2a; b[3] = 0x3a; b[4] = 0x4a;   /* version 0x?a?a?a?a is reserved for this */
+            b[5] = 8; for (int i = 0; i < 8; i++) b[6 + i] = (byte)rnd.Next(256);    /* destination connection id */
+            b[14] = 8; for (int i = 0; i < 8; i++) b[15 + i] = (byte)rnd.Next(256);  /* source connection id; the rest is zero padding */
             }
             return b;
         }
@@ -106,8 +106,8 @@ namespace AdeeboMeter
         public static byte[] DnsPad(int size)
         {
             var idb = new byte[2]; using (var rng = new System.Security.Cryptography.RNGCryptoServiceProvider()) rng.GetBytes(idb); var id = (ushort)(idb[0] << 8 | idb[1]);   /* L-17: an unguessable query id */
-            var head = new List<byte> { (byte)(id >> 8), (byte)id, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 1 };   // RD, 1 question, 1 additional; "." NS IN
-            var opt = new List<byte> { 0, 0, 41, 0x10, 0x00, 0, 0, 0, 0 };   // root, OPT, UDP size 4096, no flags
+            var head = new List<byte> { (byte)(id >> 8), (byte)id, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 1 };   /* RD, 1 question, 1 additional; "." NS IN */
+            var opt = new List<byte> { 0, 0, 41, 0x10, 0x00, 0, 0, 0, 0 };   /* root, OPT, UDP size 4096, no flags */
             int pad = Math.Max(0, size - head.Count - opt.Count - 2 - 4);
             opt.Add((byte)((pad + 4) >> 8)); opt.Add((byte)(pad + 4));
             opt.AddRange(new byte[] { 0, 12, (byte)(pad >> 8), (byte)pad }); opt.AddRange(new byte[pad]);

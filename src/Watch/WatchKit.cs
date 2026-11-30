@@ -27,7 +27,7 @@ namespace AdeeboMeter
         {
             public string Mode = "", What = "", Via = "", Far = ""; public DateTime Start, End; public double AvgDown = double.NaN, FarNormal = double.NaN;
             public List<Dip> Dips = new List<Dip>();
-            public List<float[]> Line = new List<float[]>();   // one point a minute: minute index, download Mb/s, far ms (NaN as -1)
+            public List<float[]> Line = new List<float[]>();   /* one point a minute: minute index, download Mb/s, far ms (NaN as -1) */
             public TimeSpan Length { get { return End - Start; } }
             // a reader's own copy, taken under the writer's lock - never a list that grows while it's read (AM-CG-131/148)
             public Session Copy() { return new Session { Mode = Mode, What = What, Via = Via, Far = Far, Start = Start, End = End, AvgDown = AvgDown, FarNormal = FarNormal, Dips = Dips.ToList(), Line = Line.Select(p => (float[])p.Clone()).ToList() }; }
@@ -95,10 +95,10 @@ namespace AdeeboMeter
                 Dip done = null;
                 if (blame != null)
                 {
-                    if (run.Count > 0 && ((s.T - lastBad).TotalSeconds > gapSec * 2.5 || s.T < lastBad)) done = Close(farName);   // bug-hunt L-79: the clock going back closes the dip too
+                    if (run.Count > 0 && ((s.T - lastBad).TotalSeconds > gapSec * 2.5 || s.T < lastBad)) done = Close(farName);   /* bug-hunt L-79: the clock going back closes the dip too */
                     run.Add(Tuple.Create(s, blame)); lastBad = s.T;
                 }
-                else if (run.Count > 0 && ((s.T - lastBad).TotalSeconds > gapSec * 2.5 || s.T < lastBad)) done = Close(farName);   // bug-hunt L-79: the clock going back closes the dip too
+                else if (run.Count > 0 && ((s.T - lastBad).TotalSeconds > gapSec * 2.5 || s.T < lastBad)) done = Close(farName);   /* bug-hunt L-79: the clock going back closes the dip too */
                 return done;
             }
             public Dip Close(string farName)
@@ -133,9 +133,9 @@ namespace AdeeboMeter
             var f = line.Split('\t'); if (f.Length < 11 || f[0] != "1") return null;
             DateTime a, b;
             if (!DateTime.TryParse(f[5], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a) || !DateTime.TryParse(f[6], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out b)) return null;
-            if (b < a) return null;   // bug-hunt L-81: a record can't end before it starts
+            if (b < a) return null;   /* bug-hunt L-81: a record can't end before it starts */
             var s = new Session { Mode = f[1], What = f[2], Via = f[3], Far = f[4], Start = a, End = b, AvgDown = P(f[7]), FarNormal = P(f[8]) };
-            foreach (var d in f[9].Split(Semi, StringSplitOptions.RemoveEmptyEntries).Take(2000))   // bug-hunt L-80: capped, like the file's lines
+            foreach (var d in f[9].Split(Semi, StringSplitOptions.RemoveEmptyEntries).Take(2000))   /* bug-hunt L-80: capped, like the file's lines */
             {
                 var p = d.Split('|'); DateTime t; int secs;
                 if (p.Length < 4 || !DateTime.TryParse(p[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || !int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out secs) || secs < 0) continue;
@@ -159,7 +159,7 @@ namespace AdeeboMeter
         }
         static readonly object fileLock = new object();
         static List<Session> cache; static DateTime cacheAt; static volatile bool reading; public static long CacheVer;
-        public static void Drop() { lock (k) cacheAt = DateTime.MinValue; }   // stale, but the old list stays to show until the new one is read
+        public static void Drop() { lock (k) cacheAt = DateTime.MinValue; }   /* stale, but the old list stays to show until the new one is read */
         // the last 90 days, newest first. Bug-hunt H-4: the pages ask on every paint, so the files (up to 4 x 5,000 lines) are
         // read on a background thread when the minute-old copy is stale - a paint only ever gets the copy it already has.
         // Until the first read lands that copy is empty; CacheVer moves when a new one is ready (the pages repaint on it).
@@ -181,7 +181,7 @@ namespace AdeeboMeter
                             whole = true;
                         }
                         catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("watch read: " + e.Message); }
-                        finally { lock (k) { if (whole || cache == null) { cache = l.OrderByDescending(s => s.Start).ToList(); CacheVer++; } cacheAt = whole ? DateTime.UtcNow : DateTime.UtcNow.AddSeconds(-50); reading = false; } }   // R2-148: a read that failed partway keeps the last whole list and tries again in 10 s
+                        finally { lock (k) { if (whole || cache == null) { cache = l.OrderByDescending(s => s.Start).ToList(); CacheVer++; } cacheAt = whole ? DateTime.UtcNow : DateTime.UtcNow.AddSeconds(-50); reading = false; } }   /* R2-148: a read that failed partway keeps the last whole list and tries again in 10 s */
                     }) { IsBackground = true, Name = "watch-read" }.Start();
                 }
                 return cache == null ? new List<Session>() : cache.Where(s => mode == null || s.Mode == mode).ToList();

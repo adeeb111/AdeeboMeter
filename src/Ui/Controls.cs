@@ -36,7 +36,7 @@ namespace AdeeboMeter
         void ITouchEnd.TouchEnd(Point screen) { if (TouchUp != null) TouchUp(screen); }
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == 0x020E) { var h = HWheel; if (h != null) h((short)((m.WParam.ToInt64() >> 16) & 0xFFFF)); m.Result = IntPtr.Zero; return; }   // WM_MOUSEHWHEEL: a sideways scroll (L-7)
+            if (m.Msg == 0x020E) { var h = HWheel; if (h != null) h((short)((m.WParam.ToInt64() >> 16) & 0xFFFF)); m.Result = IntPtr.Zero; return; }   /* WM_MOUSEHWHEEL: a sideways scroll (L-7) */
             base.WndProc(ref m);
         }
         public LayeredForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; }
@@ -48,7 +48,7 @@ namespace AdeeboMeter
         // never in a screen share or recording: the hover card lists your apps by name (Windows 10 2004+; older ignore it)
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); try { if (!Native.SetWindowDisplayAffinity(Handle, 0x11 /*WDA_EXCLUDEFROMCAPTURE*/)) Program.Log("widget: capture exclusion not available"); } catch (EntryPointNotFoundException) { } }
         public Rectangle Placed { get; private set; }
-        public static volatile bool HoldTop;   // the tray menu is open: don't climb over it
+        public static volatile bool HoldTop;   /* the tray menu is open: don't climb over it */
         DateTime failLogged, lastTop;
         public void Present(Bitmap bmp, byte alpha, int x, int y)
         {
@@ -110,12 +110,12 @@ namespace AdeeboMeter
         void ITouchDrag.DragTo(Point screen) { if (TouchDrag != null) TouchDrag(PointToClient(screen)); }
         // the self-test's paint counter (21 Nov sitting test): how often and how much of this canvas was redrawn
         public int Paints; public long PaintArea;
-        public long LastFullPaintMs;   // how long the last paint of (nearly) the whole panel took - decides whether a wheel notch glides
+        public long LastFullPaintMs;   /* how long the last paint of (nearly) the whole panel took - decides whether a wheel notch glides */
         // R2-15: painted buttons named for screen readers and UI automation - the painter lists them (name, place, action)
         // each time it draws, and the panel reports them as buttons a reader can find and press
         public readonly List<Tuple<string, Rectangle, Action>> Acc = new List<Tuple<string, Rectangle, Action>>();
         protected override AccessibleObject CreateAccessibilityInstance() { return new DbAcc(this); }
-        public static Func<string, string> NameFor;   // FullView: a panel's readable name from its Name ("learnInfo" -> Learn)
+        public static Func<string, string> NameFor;   /* FullView: a panel's readable name from its Name ("learnInfo" -> Learn) */
         sealed class DbAcc : ControlAccessibleObject
         {
             readonly DB o; public DbAcc(DB owner) : base(owner) { o = owner; }
@@ -144,7 +144,7 @@ namespace AdeeboMeter
         protected override bool IsInputKey(Keys k) { var c = k & Keys.KeyCode; bool arrow = c == Keys.Up || c == Keys.Down || c == Keys.Left || c == Keys.Right; return keyNav && (c == Keys.Up || c == Keys.Down || c == Keys.PageUp || c == Keys.PageDown || c == Keys.Home || c == Keys.End || c == Keys.Enter) || (ArrowStep != null && arrow) || base.IsInputKey(k); }
         // arrow keys move between the painted tiles and links (Adeeb, 22 Nov: "the keyboard doesn't move between them")
         public Func<Keys, bool> ArrowStep;
-        public static Func<Control, Keys, bool> Hop;   // FullView's spatial move between controls (1.1.6 test day: "can't go side to side")
+        public static Func<Control, Keys, bool> Hop;   /* FullView's spatial move between controls (1.1.6 test day: "can't go side to side") */
         protected override void OnKeyDown(KeyEventArgs e)
         {
             var c = e.KeyCode;
@@ -156,7 +156,7 @@ namespace AdeeboMeter
             }
             base.OnKeyDown(e);
         }
-        protected override void OnMouseDown(MouseEventArgs e) { if ((keyNav || ArrowStep != null) && !Focused) Focus(); base.OnMouseDown(e); }   // a click on a page lets the arrow keys work there next
+        protected override void OnMouseDown(MouseEventArgs e) { if ((keyNav || ArrowStep != null) && !Focused) Focus(); base.OnMouseDown(e); }   /* a click on a page lets the arrow keys work there next */
         // Painted buttons and links reached from the keyboard: Tab / Shift+Tab step through them (then on to the next control),
         // Enter or Space presses the marked one. FullView supplies the steps; the mark is drawn after the page paints.
         Func<bool, bool> tabStep; public Action Press; public Func<RectangleF> Mark;
@@ -195,13 +195,13 @@ namespace AdeeboMeter
         {
             if (IsDisposed || glideTo < 0) { if (glide != null) glide.Stop(); return; }
             int cur = -AutoScrollPosition.Y, d = glideTo - cur;
-            if (cur != glideAt) { glideTo = -1; glide.Stop(); return; }   // the page jumped elsewhere meanwhile (a click, a new page): stop
+            if (cur != glideAt) { glideTo = -1; glide.Stop(); return; }   /* the page jumped elsewhere meanwhile (a click, a new page): stop */
             double t = glideClock == null ? 1 : Math.Min(1.0, glideClock.Elapsed.TotalMilliseconds / 130.0);
             if (t >= 1 || Math.Abs(d) <= 2) { AutoScrollPosition = new Point(-AutoScrollPosition.X, glideTo); glideTo = -1; glideAt = -1; glide.Stop(); return; }
-            double ease = 1 - Math.Pow(1 - t, 3);   // quick start, soft landing
-            int next = glideFrom + (int)Math.Round((glideTo - glideFrom) * ease); if (next == cur) return;   // nothing to move yet: no paint
+            double ease = 1 - Math.Pow(1 - t, 3);   /* quick start, soft landing */
+            int next = glideFrom + (int)Math.Round((glideTo - glideFrom) * ease); if (next == cur) return;   /* nothing to move yet: no paint */
             AutoScrollPosition = new Point(-AutoScrollPosition.X, next); glideAt = -AutoScrollPosition.Y;
-            if (glideAt == cur) { glideTo = -1; glide.Stop(); }   // the edge: nowhere further to go
+            if (glideAt == cur) { glideTo = -1; glide.Stop(); }   /* the edge: nowhere further to go */
         }
         protected override void Dispose(bool disposing) { if (disposing && glide != null) { glide.Stop(); glide.Dispose(); glide = null; } base.Dispose(disposing); }
         public void Announce(string name) { AccessibleName = name; AccessibilityNotifyClients(AccessibleEvents.NameChange, -1); AccessibilityNotifyClients(AccessibleEvents.Focus, -1); }
@@ -213,7 +213,7 @@ namespace AdeeboMeter
             Paints++; PaintArea += (long)e.ClipRectangle.Width * e.ClipRectangle.Height;
             UiActivity.Doing = "drawing " + Name; var sw = System.Diagnostics.Stopwatch.StartNew(); base.OnPaint(e); sw.Stop();
             if ((long)e.ClipRectangle.Width * e.ClipRectangle.Height * 2 >= (long)Math.Max(1, ClientSize.Width) * Math.Max(1, ClientSize.Height)) LastFullPaintMs = sw.ElapsedMilliseconds;
-            if (Focused && Mark != null) { var r = Mark(); if (r.Width > 0) { e.Graphics.ResetTransform(); var sm = e.Graphics.SmoothingMode; e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; Theme.Stroke(e.Graphics, RectangleF.Inflate(r, 2, 2), 12 * Draw.S, Theme.Blue, 2 * Draw.S); e.Graphics.SmoothingMode = sm; } }   // the keyboard's place: an outline in the accent colour, like a hovered tile
+            if (Focused && Mark != null) { var r = Mark(); if (r.Width > 0) { e.Graphics.ResetTransform(); var sm = e.Graphics.SmoothingMode; e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; Theme.Stroke(e.Graphics, RectangleF.Inflate(r, 2, 2), 12 * Draw.S, Theme.Blue, 2 * Draw.S); e.Graphics.SmoothingMode = sm; } }   /* the keyboard's place: an outline in the accent colour, like a hovered tile */
             string pn = Name ?? "";
             if (sw.ElapsedMilliseconds > 40)
             {
@@ -237,14 +237,14 @@ namespace AdeeboMeter
         public void SetBadge(string b, int lv) { b = b ?? ""; if (b == badge && lv == badgeLv) return; badge = b; badgeLv = lv; Fit(); Invalidate(); }
         int BadgeW { get { return badge == "" ? 0 : (int)Draw.Measure(badge, Draw.fTiny, 0).Width + (int)(16 * Draw.S); } }
         void Fit() { if (Font == null) return; var sz = Draw.Measure(Text, Font, 0); Width = (int)Math.Ceiling(sz.Width) + (int)((Kind == K.Chip ? 22 : 30) * Draw.S) + BadgeW; }
-        public override string Text { get { return base.Text; } set { base.Text = L.T(value); } }   // every caption goes through the language table
+        public override string Text { get { return base.Text; } set { base.Text = L.T(value); } }   /* every caption goes through the language table */
         public PillButton(string text, K kind)
         {
             Kind = kind; Text = text;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true);
             Font = kind == K.Chip ? Draw.fBody : Draw.fBtn;
             Cursor = Cursors.Hand; TabStop = true; BackColor = Theme.Card;
-            var sz = Draw.Measure(Text, Font, 0);   // the translated caption, not the English
+            var sz = Draw.Measure(Text, Font, 0);   /* the translated caption, not the English */
             float S = Draw.S;
             Size = new Size((int)Math.Ceiling(sz.Width) + (int)((kind == K.Chip ? 22 : 30) * S), (int)((kind == K.Tab ? 42 : kind == K.Primary ? 36 : 30) * S));
             Margin = new Padding(0, 0, (int)((kind == K.Tab ? 2 : 6) * S), 0);
@@ -264,7 +264,7 @@ namespace AdeeboMeter
         bool held;
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { e.Handled = true; if (!held) { held = true; OnClick(EventArgs.Empty); } } base.OnKeyDown(e); }
         protected override void OnKeyUp(KeyEventArgs e) { held = false; base.OnKeyUp(e); }
-        protected override void OnTextChanged(EventArgs e) { Fit(); Invalidate(); AccessibleName = Text; AccessibilityNotifyClients(AccessibleEvents.NameChange, -1); base.OnTextChanged(e); }   // "Start live capture" -> "Stop" is announced
+        protected override void OnTextChanged(EventArgs e) { Fit(); Invalidate(); AccessibleName = Text; AccessibilityNotifyClients(AccessibleEvents.NameChange, -1); base.OnTextChanged(e); }   /* "Start live capture" -> "Stop" is announced */
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
@@ -445,12 +445,12 @@ namespace AdeeboMeter
             // calm: a soft grey pill with no hard edge; the blue magnifier is what catches the eye
             Theme.Fill(g, r, h / 2, hot || Focused ? Kit.Soft("home") : Theme.Soft);
             if (hot || Focused) Theme.Stroke(g, r, h / 2, Kit.Accent("home"), 1.5f * S);
-            if (Width < 100 * S) { Kit.Icon(g, "search", new RectangleF((Width - 16 * S) / 2, (Height - 16 * S) / 2, 16 * S, 16 * S), Kit.Accent("home")); return; }   // narrow: the magnifier alone
+            if (Width < 100 * S) { Kit.Icon(g, "search", new RectangleF((Width - 16 * S) / 2, (Height - 16 * S) / 2, 16 * S, 16 * S), Kit.Accent("home")); return; }   /* narrow: the magnifier alone */
             Kit.Icon(g, "search", new RectangleF(12 * S, (Height - 16 * S) / 2, 16 * S, 16 * S), Kit.Accent("home"));
             string k = "Ctrl K"; var ks = g.MeasureString(k, Draw.fTiny);
             using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap, LineAlignment = StringAlignment.Center })
             {
-                if (L.RunsRtl(L.T("Search tools, pages, problems"))) sf.FormatFlags |= StringFormatFlags.DirectionRightToLeft;   // review 1.1.6 D1 #16: Arabic keeps its first word, the ellipsis goes at its end
+                if (L.RunsRtl(L.T("Search tools, pages, problems"))) sf.FormatFlags |= StringFormatFlags.DirectionRightToLeft;   /* review 1.1.6 D1 #16: Arabic keeps its first word, the ellipsis goes at its end */
                 g.DrawString(L.T("Search tools, pages, problems"), Draw.fBody, m, new RectangleF(34 * S, 0, Width - 60 * S - ks.Width, Height), sf);
                 var kr = new RectangleF(Width - ks.Width - 22 * S, (Height - 18 * S) / 2, ks.Width + 8 * S, 18 * S);
                 Theme.Fill(g, kr, 4 * S, Theme.Card); Theme.Stroke(g, kr, 4 * S, Theme.Line, 1); g.DrawString(k, Draw.fTiny, m, kr.X + 4 * S, kr.Y + 2 * S);
@@ -493,7 +493,7 @@ namespace AdeeboMeter
     sealed class RoundBox : Panel
     {
         public readonly TextBox Box = new TextBox(); readonly Label cueLbl;
-        public string Cue { get { return cueLbl.Text; } set { cueLbl.Text = value; if (string.IsNullOrEmpty(Box.AccessibleName) || Box.AccessibleName == lastCueName) { Box.AccessibleName = value; lastCueName = value; } } }   // a screen reader says the hint, not just "edit"
+        public string Cue { get { return cueLbl.Text; } set { cueLbl.Text = value; if (string.IsNullOrEmpty(Box.AccessibleName) || Box.AccessibleName == lastCueName) { Box.AccessibleName = value; lastCueName = value; } } }   /* a screen reader says the hint, not just "edit" */
         string lastCueName;
         // Label: a name drawn above the box that stays while you type (the cue inside disappears)
         string label = "";
@@ -514,10 +514,10 @@ namespace AdeeboMeter
             DoubleBuffered = true; BackColor = Theme.Card;
             Size = new Size(width, (int)(36 * S)); Margin = new Padding(0, 0, (int)(10 * S), 0);
             Box.BorderStyle = BorderStyle.None; Box.Font = font;
-            Padding = new Padding((int)(12 * S), Math.Max(2, (int)((36 * S - Box.PreferredHeight) / 2) + 1), (int)(12 * S), (int)(3 * S));   // a bottom gap: the hint label must never paint over the border
+            Padding = new Padding((int)(12 * S), Math.Max(2, (int)((36 * S - Box.PreferredHeight) / 2) + 1), (int)(12 * S), (int)(3 * S));   /* a bottom gap: the hint label must never paint over the border */
             Box.Dock = DockStyle.Fill; Box.BackColor = Theme.Card; Box.ForeColor = Theme.Ink;
             Box.GotFocus += delegate { Invalidate(); }; Box.LostFocus += delegate { Invalidate(); };
-            cueLbl = new Label { Text = cue, Dock = DockStyle.Fill, Font = font, ForeColor = Theme.Muted, BackColor = Theme.Card, AutoSize = false, AutoEllipsis = true, Cursor = Cursors.IBeam, UseMnemonic = false };   // one line, never half a second line
+            cueLbl = new Label { Text = cue, Dock = DockStyle.Fill, Font = font, ForeColor = Theme.Muted, BackColor = Theme.Card, AutoSize = false, AutoEllipsis = true, Cursor = Cursors.IBeam, UseMnemonic = false };   /* one line, never half a second line */
             cueLbl.Click += delegate { Box.Focus(); };
             Controls.Add(cueLbl); Controls.Add(Box); cueLbl.BringToFront();
             Action sync = delegate { cueLbl.Visible = !Box.Focused && Box.TextLength == 0; };
@@ -531,7 +531,7 @@ namespace AdeeboMeter
             float lh = label != "" ? 18 * Draw.S : 0;
             if (lh > 0) using (var lb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(label, Draw.fSmall, lb, new RectangleF(2, 0, Width - 4, lh), nf);
             var r = new RectangleF(0.5f, 0.5f + lh, Width - 2, Height - 2 - lh);
-            Theme.Fill(g, r, Kit.RMd * Draw.S, Theme.Card);   // fields: md on the shared corner scale
+            Theme.Fill(g, r, Kit.RMd * Draw.S, Theme.Card);   /* fields: md on the shared corner scale */
             Theme.Stroke(g, r, Kit.RMd * Draw.S, Box.Focused ? Theme.Blue : Theme.Line, Box.Focused ? 2 : 1);
         }
     }
@@ -544,11 +544,11 @@ namespace AdeeboMeter
         List<Row> view = new List<Row>();
         readonly VScrollBar sb = new VScrollBar();
         int hover = -1; string selKey;
-        public string Filter = "All", Query = ""; public bool ShowIdle; public volatile bool ReadFailed;   // review 1.1.6 D1 #17: Windows didn't hand over the table
+        public string Filter = "All", Query = ""; public bool ShowIdle; public volatile bool ReadFailed;   /* review 1.1.6 D1 #17: Windows didn't hand over the table */
         public bool CanSniff;
         public event Action<Conn> SniffRequested, JourneyRequested;
         public event Action Changed;
-        public event Action<string> HoverKey;   // "state.<STATE>" while the pointer is on the hovered row's ?, null otherwise
+        public event Action<string> HoverKey;   /* "state.<STATE>" while the pointer is on the hovered row's ?, null otherwise */
         string lastKey; RectangleF stateBadge; string stateBadgeKey;
         public RectangleF BadgeAt { get { return stateBadge; } }
         string KeyAt(Point p)
@@ -668,7 +668,7 @@ namespace AdeeboMeter
                     else if (c.Key == selKey) bg = Theme.RowSel;
                     else if (i == hover) bg = Theme.RowHot;
                     using (var b = new SolidBrush(Theme.Card)) g.FillRectangle(b, 0, y, w, RowH);
-                    if (bg != Theme.Card) Theme.Fill(g, new RectangleF(4 * S, y + 2 * S, w - 8 * S, RowH - 4 * S), 10 * S, bg);   // rounded row tint
+                    if (bg != Theme.Card) Theme.Fill(g, new RectangleF(4 * S, y + 2 * S, w - 8 * S, RowH - 4 * S), 10 * S, bg);   /* rounded row tint */
                     else if (i + 1 < view.Count) g.DrawLine(line, x0, y + RowH - 1, w - x0, y + RowH - 1);
                     x = x0; float cy = y + RowH / 2f;
                     // grouped by app (24 Nov mockup): the badge and the name on an app's first row, with how many it has; its
@@ -699,7 +699,7 @@ namespace AdeeboMeter
                     x += cols[4] + 8 * S;
                     g.DrawString(Age(r, now), Draw.fMonoS, sub, x, cy - 7 * S);
                     x += cols[5] + 8 * S;
-                    if (i != hover && c.Key != selKey) continue;   // row actions only on the hovered or selected row
+                    if (i != hover && c.Key != selKey) continue;   /* row actions only on the hovered or selected row */
                     bool can = CanSniff && c.State != "BOUND";
                     bool jn = Journeyable(c); var jr = new RectangleF(x, cy - 13 * S, 66 * S, 26 * S);
                     Theme.Fill(g, jr, 13 * S, jn ? Theme.BlueSoft : Theme.Line2);
@@ -876,13 +876,13 @@ namespace AdeeboMeter
             using (var kb = new SolidBrush(Theme.Dark ? Theme.C("#0F1622") : Color.White)) g.FillEllipse(kb, kx, ky, k, k);
             float cx = kx + k / 2, cy = ky + k / 2;
             if (!Theme.Dark)
-            {   // sun
+            {   /* sun */
                 using (var sun = new SolidBrush(Theme.C("#F5A524"))) g.FillEllipse(sun, cx - k * 0.2f, cy - k * 0.2f, k * 0.4f, k * 0.4f);
                 using (var ray = new Pen(Theme.C("#F5A524"), 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; g.DrawLine(ray, cx + (float)Math.Cos(a) * k * 0.3f, cy + (float)Math.Sin(a) * k * 0.3f, cx + (float)Math.Cos(a) * k * 0.4f, cy + (float)Math.Sin(a) * k * 0.4f); }
             }
             else
-            {   // moon: a disc with a bite taken out
+            {   /* moon: a disc with a bite taken out */
                 using (var moon = new SolidBrush(Theme.C("#C9D5FF"))) g.FillEllipse(moon, cx - k * 0.3f, cy - k * 0.3f, k * 0.6f, k * 0.6f);
                 using (var bite = new SolidBrush(Theme.C("#0F1622"))) g.FillEllipse(bite, cx - k * 0.12f, cy - k * 0.38f, k * 0.56f, k * 0.56f);
             }
@@ -926,7 +926,7 @@ namespace AdeeboMeter
             int x = at.X + (int)(18 * S), y = at.Y + (int)(22 * S);
             if (x + w > wa.Right) x = Math.Max(wa.Left, at.X - w - (int)(12 * S));
             if (y + h > wa.Bottom) y = Math.Max(wa.Top, at.Y - h - (int)(12 * S));
-            h = Math.Min(h, wa.Height); if (y + h > wa.Bottom) y = wa.Bottom - h;   // a tip taller than the room left: as much as fits, never off the screen
+            h = Math.Min(h, wa.Height); if (y + h > wa.Bottom) y = wa.Bottom - h;   /* a tip taller than the room left: as much as fits, never off the screen */
             BackColor = Theme.Card;
             Bounds = new Rectangle(x, y, w, h);
             if (!Visible) { Owner = owner; Show(); }

@@ -51,7 +51,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) return rows;
                 string root = Path.Combine(la, b[1]); if (!Directory.Exists(root)) continue;
-                var notify = new List<string>(); var search = new List<string>(); var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // by id: one extension in two profiles is one (QA 29 Nov CORE-L3)
+                var notify = new List<string>(); var search = new List<string>(); var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* by id: one extension in two profiles is one (QA 29 Nov CORE-L3) */
                 foreach (var prof in Profiles(root))
                 {
                     var prefs = ReadJson(Path.Combine(prof, "Preferences")) as Dictionary<string, object>; if (prefs == null) continue;
@@ -114,7 +114,7 @@ namespace AdeeboMeter
             foreach (var kv in d)
             {
                 var v = kv.Value as Dictionary<string, object>; object st; if (v == null || !v.TryGetValue("setting", out st) || !(st is double) || (double)st != 1) continue;
-                string h = Host(kv.Key.Split(',')[0]); h = Regex.Replace(h, @"^[0-9a-f]{8,}\.", ""); if (h != "") yield return h;   // "446368341363694.webpush.example.com": the made-up first part says nothing
+                string h = Host(kv.Key.Split(',')[0]); h = Regex.Replace(h, @"^[0-9a-f]{8,}\.", ""); if (h != "") yield return h;   /* "446368341363694.webpush.example.com": the made-up first part says nothing */
             }
         }
         internal static string Host(string url)
@@ -147,7 +147,7 @@ namespace AdeeboMeter
                                     {
                                         if (e == null) continue;
                                         string dn = Convert.ToString(e.GetValue("DisplayName"), CultureInfo.InvariantCulture), d = Convert.ToString(e.GetValue("InstallDate"), CultureInfo.InvariantCulture);
-                                        var sc = e.GetValue("SystemComponent"); if (string.IsNullOrWhiteSpace(dn) || (sc is int && (int)sc == 1)) continue;   // Windows' own parts are hidden from Installed apps too
+                                        var sc = e.GetValue("SystemComponent"); if (string.IsNullOrWhiteSpace(dn) || (sc is int && (int)sc == 1)) continue;   /* Windows' own parts are hidden from Installed apps too */
                                         DateTime dt; if (!DateTime.TryParseExact(d ?? "", "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) || dt < cut) continue;
                                         if (seen.Add(dn.Trim())) l.Add(Tuple.Create(dn.Trim(), dt));
                                     }

@@ -40,7 +40,7 @@ namespace AdeeboMeter
         // P-256 public keys travel as 65 bytes (0x04 | X | Y), the form a browser's WebCrypto uses
         public static byte[] Raw(ECDiffieHellmanCng k)
         {
-            var blob = k.PublicKey.ToByteArray();   // "ECK1" | 32 | X | Y
+            var blob = k.PublicKey.ToByteArray();   /* "ECK1" | 32 | X | Y */
             var raw = new byte[65]; raw[0] = 4; Buffer.BlockCopy(blob, 8, raw, 1, 64); return raw;
         }
         public static byte[] SharedHash(ECDiffieHellmanCng mine, byte[] theirRaw)
@@ -50,7 +50,7 @@ namespace AdeeboMeter
             using (var their = CngKey.Import(blob, CngKeyBlobFormat.EccPublicBlob))
             {
                 mine.KeyDerivationFunction = ECDiffieHellmanKeyDerivationFunction.Hash; mine.HashAlgorithm = CngAlgorithm.Sha256; mine.SecretPrepend = null; mine.SecretAppend = null;
-                return mine.DeriveKeyMaterial(their);   // SHA-256 of the shared secret
+                return mine.DeriveKeyMaterial(their);   /* SHA-256 of the shared secret */
             }
         }
 

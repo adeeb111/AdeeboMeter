@@ -65,7 +65,7 @@ namespace AdeeboMeter
                 var ts = g.MeasureString("AdeeboMeter", Draw.fBig); var tf = StringFormat.GenericTypographic;
                 float aw = g.MeasureString("Adeebo", Draw.fBig, PointF.Empty, tf).Width;
                 float ty = cy - ts.Height / 2, tx = x + (ts.Width - g.MeasureString("AdeeboMeter", Draw.fBig, PointF.Empty, tf).Width) / 2;
-                g.DrawString("Adeebo", Draw.fBig, b, tx, ty, tf); g.DrawString("Meter", Draw.fBig, mb, tx + aw, ty, tf);   // review 1.1.6 D1 #12: the product name is never translated
+                g.DrawString("Adeebo", Draw.fBig, b, tx, ty, tf); g.DrawString("Meter", Draw.fBig, mb, tx + aw, ty, tf);   /* review 1.1.6 D1 #12: the product name is never translated */
             }
             // 23 Nov: the companion's face moved into the ⋯ menu - the top line keeps the logo and the controls
         }
@@ -172,7 +172,7 @@ namespace AdeeboMeter
         float SideHealthH() { return 16 * S + 22 * S + snap.Health.Count * 24 * S + 8 * S; }
         int SideTopRows(float room)
         {
-            int fit = (int)((room - 16 * S - 18 * S - 8 * S) / (20 * S));   // fewer rows on short / high-DPI screens instead of clipping
+            int fit = (int)((room - 16 * S - 18 * S - 8 * S) / (20 * S));   /* fewer rows on short / high-DPI screens instead of clipping */
             return Math.Max(0, Math.Min(Math.Min(6, fit), Math.Max(snap.TopMem.Count, snap.TopCpu.Count)));
         }
         void PaintSideHealth(Graphics g, RectangleF c1)
@@ -227,7 +227,7 @@ namespace AdeeboMeter
             }
         }
 
-        static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   // DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path
+        static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   /* DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)
         {
@@ -313,7 +313,7 @@ namespace AdeeboMeter
             {
                 int per = Math.Max(1, (int)(w / (300 * S))); float cw = (w - (per - 1) * 12 * S) / per, inner = cw - 28 * S;
                 // each row: name and value on one line when they fit, otherwise the value gets its own (wrapping) line - nothing is cut
-                var rowHs = new Dictionary<string[], float>();   // bug-hunt ML-138: each row measured once per paint, not twice
+                var rowHs = new Dictionary<string[], float>();   /* bug-hunt ML-138: each row measured once per paint, not twice */
                 Func<string[], float> rowH0 = row =>
                 {
                     string rn = row[0], rv = row.Length > 1 ? row[1] : "";
@@ -425,7 +425,7 @@ namespace AdeeboMeter
             var evs = histDay == null ? M.Events.Recent(300) : (histData != null ? histData.E : new List<Timeline.Ev>());
             if (histDay != null && histData != null)
             {
-                float ch = 196 * S; string key = histDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(histData) + "|" + histData.M.Count;   // a reload of the same day (Today again) is new data
+                float ch = 196 * S; string key = histDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(histData) + "|" + histData.M.Count;   /* a reload of the same day (Today again) is new data */
                 if (histBmp == null || histKey != key)
                 {
                     if (histBmp != null) histBmp.Dispose();

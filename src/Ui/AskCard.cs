@@ -17,7 +17,7 @@ namespace AdeeboMeter
         public static DialogResult Show(IWin32Window owner, string text, string caption, MessageBoxButtons b, MessageBoxIcon i, MessageBoxDefaultButton d)
         {
             try { using (var a = new AskCard(text, caption, b, i, d)) { var o = owner as Control; if (o != null && (o.IsDisposed || !o.IsHandleCreated)) owner = null; return owner != null ? a.ShowDialog(owner) : a.ShowDialog(); } }
-            catch (Exception e) { if (e is OutOfMemoryException || e is StackOverflowException) throw; Program.Log("ask card: " + e.Message); return MessageBox.Show(owner, text, caption, b, i, d); }   // never lose the question
+            catch (Exception e) { if (e is OutOfMemoryException || e is StackOverflowException) throw; Program.Log("ask card: " + e.Message); return MessageBox.Show(owner, text, caption, b, i, d); }   /* never lose the question */
         }
 
         readonly string msg, cap; readonly MessageBoxIcon icon; readonly List<PillButton> btns = new List<PillButton>(); DialogResult esc;
@@ -30,7 +30,7 @@ namespace AdeeboMeter
             var answers = b == MessageBoxButtons.YesNo ? new[] { DialogResult.Yes, DialogResult.No } : b == MessageBoxButtons.YesNoCancel ? new[] { DialogResult.Yes, DialogResult.No, DialogResult.Cancel }
                         : b == MessageBoxButtons.OKCancel ? new[] { DialogResult.OK, DialogResult.Cancel } : b == MessageBoxButtons.RetryCancel ? new[] { DialogResult.Retry, DialogResult.Cancel }
                         : b == MessageBoxButtons.AbortRetryIgnore ? new[] { DialogResult.Abort, DialogResult.Retry, DialogResult.Ignore } : new[] { DialogResult.OK };
-            esc = answers.Length == 1 ? answers[0] : Array.IndexOf(answers, DialogResult.Cancel) >= 0 ? DialogResult.Cancel : Array.IndexOf(answers, DialogResult.Abort) >= 0 ? DialogResult.Abort : answers[answers.Length - 1];   // R2-160: Esc is the safe answer - Abort, never Ignore
+            esc = answers.Length == 1 ? answers[0] : Array.IndexOf(answers, DialogResult.Cancel) >= 0 ? DialogResult.Cancel : Array.IndexOf(answers, DialogResult.Abort) >= 0 ? DialogResult.Abort : answers[answers.Length - 1];   /* R2-160: Esc is the safe answer - Abort, never Ignore */
             int def = d == MessageBoxDefaultButton.Button2 ? 1 : d == MessageBoxDefaultButton.Button3 ? 2 : 0; if (def >= answers.Length) def = 0;
             for (int k = 0; k < answers.Length; k++)
             {
@@ -38,7 +38,7 @@ namespace AdeeboMeter
                 pb.Click += delegate { DialogResult = r; Close(); }; pb.Tag = r; btns.Add(pb); Controls.Add(pb);
             }
             // size: the message wraps at about 440 px; the card fits it
-            int w = (int)(520 * S); float tw = w - 104 * S;   // R2-052: the width OnPaint draws at (82 left, 22 right)
+            int w = (int)(520 * S); float tw = w - 104 * S;   /* R2-052: the width OnPaint draws at (82 left, 22 right) */
             float th = Draw.Measure(msg, Draw.fBody, (int)tw).Height, ch = cap == "" ? 0 : Draw.Measure(cap, Draw.fHead, (int)tw).Height + 6 * S;
             int bh = btns.Count > 0 ? btns[0].PreferredSize.Height : (int)(36 * S);
             int h = (int)(28 * S + ch + Math.Max(th, 44 * S) + 26 * S + bh + 22 * S);
@@ -61,7 +61,7 @@ namespace AdeeboMeter
             using (var p = Theme.Round(new RectangleF(0, 0, w, h), 16 * S)) Region = new Region(p);
             Shown += delegate { if (def < btns.Count) btns[def].Focus(); };
         }
-        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   // CS_DROPSHADOW
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   /* CS_DROPSHADOW */
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) { DialogResult = esc; Close(); e.Handled = true; return; }

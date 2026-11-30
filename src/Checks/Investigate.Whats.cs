@@ -27,7 +27,7 @@ namespace AdeeboMeter
         static void PortalTest(out string portal, out string portalErr)
         {
             portal = ""; portalErr = "";
-            if (!Cfg.Portal || Policy.NoOnline) { portalErr = "off"; return; }   // review 1.1.6 P2 #10: the IT switch covers it too   // Settings › Sign-in page check is off: nothing is sent
+            if (!Cfg.Portal || Policy.NoOnline) { portalErr = "off"; return; }   /* review 1.1.6 P2 #10: the IT switch covers it too   // Settings › Sign-in page check is off: nothing is sent */
             try
             {
                 var q = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); q.Timeout = 5000; q.ReadWriteTimeout = 5000; q.AllowAutoRedirect = false;
@@ -80,7 +80,7 @@ namespace AdeeboMeter
                     if (free < 5) r.Next.Add("Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."); }
             }
             catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
-            if ((cpu > 95 || mem > 95) && !fullMode)   // in a full checkup it notes this and still checks the network
+            if ((cpu > 95 || mem > 95) && !fullMode)   /* in a full checkup it notes this and still checks the network */
             {
                 r.Conclude(1, "This PC itself is overloaded (" + (cpu > 95 ? "processor " + F(cpu, "%") : "memory " + F(mem, "%")) + ") - that makes everything slow, including the network, before the network is even involved.");
                 r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return;
@@ -101,7 +101,7 @@ namespace AdeeboMeter
             double gwTcp = double.NaN;
             if (double.IsNaN(gw) && g != null) foreach (var p in new[] { 53, 80, 443 }) { gwTcp = TcpReach(g, p, 800); if (!double.IsNaN(gwTcp)) break; }
             if (g == null) r.Obs("w", vpn ? 3 : 2, "3. Your router", vpn ? "no local router (the VPN carries everything)" : "no default gateway - Windows has no way out");
-            bool gwSilent = g != null && double.IsNaN(gw) && double.IsNaN(gwTcp);   // judged after the internet test: many routers just ignore ping and TCP
+            bool gwSilent = g != null && double.IsNaN(gw) && double.IsNaN(gwTcp);   /* judged after the internet test: many routers just ignore ping and TCP */
             if (g != null) r.Obs("m", gwSilent ? 1 : gw > 15 ? 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
             if (g == null && !vpn) { r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
             // 4. the internet (ping, or TCP 443 when ping is blocked)
@@ -109,7 +109,7 @@ namespace AdeeboMeter
             IPAddress t1; if (!IPAddress.TryParse((target ?? "").Trim(), out t1)) t1 = IPAddress.Parse("1.1.1.1");
             if (double.IsNaN(net)) net = PingNow(t1, 3);
             double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); }
-            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : net > 150 || (!double.IsNaN(loss) && loss > 1) ? 1 : 0, "4. The internet",   // the same lines as The internet is slow: over 150 ms, or more than 1% lost (calls stutter from 2%)
+            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : net > 150 || (!double.IsNaN(loss) && loss > 1) ? 1 : 0, "4. The internet",   /* the same lines as The internet is slow: over 150 ms, or more than 1% lost (calls stutter from 2%) */
                 !double.IsNaN(net) ? F(net, " ms") + (!double.IsNaN(loss) ? " · " + loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
             if (double.IsNaN(net) && double.IsNaN(netTcp))
@@ -130,7 +130,7 @@ namespace AdeeboMeter
                 r.Next.Add(wifi ? "Move closer, or turn Wi-Fi off and on." : "Check the cable and the router's lights."); r.Next.Add("Restart the router if nothing else on this network works either.");
                 r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return;
             }
-            if (gwSilent && !(double.IsNaN(net) && double.IsNaN(netTcp))) r.Relevel("3. Your router", 3);   // bug-hunt ML-94: the internet answers through it - not amber
+            if (gwSilent && !(double.IsNaN(net) && double.IsNaN(netTcp))) r.Relevel("3. Your router", 3);   /* bug-hunt ML-94: the internet answers through it - not amber */
             if (gwSilent) r.Obs("i", 3, "Your router is quiet", "it ignores ping and TCP from this PC, but traffic passes through it - that's a setting on the router, not a fault");
             if (double.IsNaN(net) && double.IsNaN(netTcp))
             {
@@ -175,13 +175,13 @@ namespace AdeeboMeter
                 r.Conclude(1, "Everything up to the internet works, but web traffic is intercepted (" + portal + ") - a hotel / airport sign-in page, or a proxy that needs you to sign in.");
                 r.Next.Add("Open any http:// site in the browser to get the sign-in page."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
             }
-            if (portalErr != "")   // the web test itself couldn't connect while everything else works: not "all clear"
+            if (portalErr != "")   /* the web test itself couldn't connect while everything else works: not "all clear" */
             {
                 r.Conclude(1, "Your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet and names work - but Windows' own web test couldn't connect (" + portalErr + "). Web traffic may need a proxy here, or something blocks plain web requests.");
                 r.Next.Add("Open any http:// site in the browser: a sign-in page or a proxy prompt would show there."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
             }
             // nothing broken - but something slow or weak is still worth saying, never "all clear"
-            var weak = r.ObservedCopy().Where(o => o[1] == "1" && o[2].Length > 2 && char.IsDigit(o[2][0]) && !(gwSilent && o[2].StartsWith("3. Your router", StringComparison.Ordinal))).ToList();   // a router that only ignores ping, with the internet working, isn't "weak"
+            var weak = r.ObservedCopy().Where(o => o[1] == "1" && o[2].Length > 2 && char.IsDigit(o[2][0]) && !(gwSilent && o[2].StartsWith("3. Your router", StringComparison.Ordinal))).ToList();   /* a router that only ignores ping, with the internet working, isn't "weak" */
             if (weak.Count > 0)
             {
                 var w = weak[0]; r.Conclude(1, "Nothing is broken, but " + w[2].Substring(3).ToLowerInvariant() + " is weak: " + w[3] + ". That's where to look if things feel slow or unreliable.");

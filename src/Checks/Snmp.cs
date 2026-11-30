@@ -22,7 +22,7 @@ namespace AdeeboMeter
         public sealed class Vb { public string Oid = ""; public byte Type; public byte[] Raw = Array.Empty<byte>(); public bool End { get { return Type >= 0x80 && Type <= 0x82; } } }
         public sealed class Cred
         {
-            public int Version = 2; public string Community = "public", User = "", AuthPass = "", PrivPass = ""; public string AuthAlg = "sha";   // md5 | sha | sha256
+            public int Version = 2; public string Community = "public", User = "", AuthPass = "", PrivPass = ""; public string AuthAlg = "sha";   /* md5 | sha | sha256 */
             public bool Auth { get { return AuthPass != ""; } }
             public bool Priv { get { return PrivPass != ""; } }
             // the localized keys, kept on this object only - it already holds the passwords and lives for one walk, so nothing is kept longer.
@@ -37,7 +37,7 @@ namespace AdeeboMeter
                 if (priv) { if (kPriv == null) kPriv = Localize(PrivPass, eid, AuthAlg); return kPriv; }
                 if (kAuth == null) kAuth = Localize(AuthPass, eid, AuthAlg); return kAuth;
             }
-            public string Bad = "";   // set when the text can't be used as typed - the request is refused, nothing is sent
+            public string Bad = "";   /* set when the text can't be used as typed - the request is refused, nothing is sent */
             // a ':' can't be part of the user or auth password (it separates them); the privacy password may contain one
             // "public"  ·  "v3:user"  ·  "v3:user:authpass"  ·  "v3:user:authpass:privpass"  ·  "v3-md5:..." / "v3-sha256:..."
             public static Cred Parse(string s)
@@ -58,7 +58,7 @@ namespace AdeeboMeter
                 var p = m.Groups[2].Value.Split(new[] { ':' }, 3);
                 c.User = p[0]; if (p.Length > 1) c.AuthPass = p[1]; if (p.Length > 2) c.PrivPass = p[2];
                 if (c.User == "") c.Bad = "v3 needs a user name: v3:user[:authpass[:privpass]]";
-                else if (c.Priv && !c.Auth) c.Bad = "privacy needs an auth password too: v3:user:authpass:privpass";   // never quietly send it unprotected
+                else if (c.Priv && !c.Auth) c.Bad = "privacy needs an auth password too: v3:user:authpass:privpass";   /* never quietly send it unprotected */
                 return c;
             }
             public string Label() { return Version == 2 ? "v2c" : "v3 " + (Priv ? "auth + privacy (" + AuthAlg.ToUpperInvariant() + ", AES-128)" : Auth ? "auth (" + AuthAlg.ToUpperInvariant() + ")" : "no auth"); }
@@ -100,7 +100,7 @@ namespace AdeeboMeter
 
         // ================================================================== messages
         sealed class Engine { public byte[] Id = Array.Empty<byte>(); public int Boots, Time; public DateTime At; }
-        static readonly Dictionary<string, Engine> engines = new Dictionary<string, Engine>();   // v3 engine per device, this session only
+        static readonly Dictionary<string, Engine> engines = new Dictionary<string, Engine>();   /* v3 engine per device, this session only */
         static int nextId = Environment.TickCount & 0x7FFFFFFF;
 
         static byte[] Pdu(byte type, int reqId, int a, int b, IEnumerable<string> oids)
@@ -156,7 +156,7 @@ namespace AdeeboMeter
             reply = Exchange(ep, Message3(c, e, pdu, id), 3000, r => { string pe; Parse3(r, c, e0, id, out pe); if (Stray(pe)) { skip3 = pe; return false; } return true; }, out ref3);
             if (reply == null) { error = skip3 != "" ? skip3 : "no answer in 3 s"; return null; }
             var vbs = Parse3(reply, c, e, id, out error);
-            if (error.IndexOf("time window", StringComparison.Ordinal) >= 0)   // the device restarted or our clock drifted: learn its time again, once
+            if (error.IndexOf("time window", StringComparison.Ordinal) >= 0)   /* the device restarted or our clock drifted: learn its time again, once */
             {
                 e = Discover(ep, out error); if (e == null) return null; lock (engines) engines[ek] = e;
                 reply = Exchange(ep, Message3(c, e, pdu, id), 3000); if (reply == null) { error = "no answer in 3 s"; return null; }
@@ -172,7 +172,7 @@ namespace AdeeboMeter
             int p = hl, end = hl + len;
             if (!T(r, p, end, out tag, out hl, out len) || tag != 2 || ReadInt(r, p + hl, len) != 1) { error = "not an SNMP v2c reply"; return null; }
             p += hl + len; if (!T(r, p, end, out tag, out hl, out len) || tag != 4) { error = "not an SNMP reply"; return null; }
-            var want = Encoding.UTF8.GetBytes(community ?? "");   // the bytes we sent, compared as bytes ("café" too)
+            var want = Encoding.UTF8.GetBytes(community ?? "");   /* the bytes we sent, compared as bytes ("café" too) */
             if (len != want.Length || !r.Skip(p + hl).Take(len).SequenceEqual(want)) { error = "a reply for a different community"; return null; }
             p += hl + len;
             return ReadPdu(r, p, end, id, out error);
@@ -238,7 +238,7 @@ namespace AdeeboMeter
             if (r == null) { error = "no answer to SNMPv3 discovery in 3 s"; return null; }
             int tag, hl, len, p; byte[] usmB; int rid;
             if (!Head3(r, out p, out usmB, out rid)) { error = "not an SNMPv3 reply"; return null; }
-            if (rid != id || !ReportAt(r, p)) { error = "an SNMPv3 discovery reply that doesn't answer our request"; return null; }   // only our own Report teaches us the engine
+            if (rid != id || !ReportAt(r, p)) { error = "an SNMPv3 discovery reply that doesn't answer our request"; return null; }   /* only our own Report teaches us the engine */
             var e = new Engine { At = DateTime.UtcNow };
             int q = 0; if (!T(usmB, 0, usmB.Length, out tag, out hl, out len) || tag != 0x30) { error = "a broken v3 reply"; return null; }
             q = hl; if (!T(usmB, q, usmB.Length, out tag, out hl, out len) || tag != 4) { error = "a broken v3 reply"; return null; }
@@ -298,7 +298,7 @@ namespace AdeeboMeter
             if (c.Auth)
             {
                 // a signed request needs a signed answer: right length, MAC checked at its parsed place, inside the 150 s window
-                if (f[4].Length == 0 && isReport) { }   // unsigned reports (unknown user, wrong time...) are read below as errors, never as data
+                if (f[4].Length == 0 && isReport) { }   /* unsigned reports (unknown user, wrong time...) are read below as errors, never as data */
                 else if (f[4].Length != AuthLen(c)) { error = "a reply whose signature has the wrong length for " + c.AuthAlg.ToUpperInvariant() + " - check the algorithm"; return null; }
                 else
                 {
@@ -311,8 +311,8 @@ namespace AdeeboMeter
             }
             else if (!isReport && f[4].Length != 0) { error = "a signed reply to an unsigned request"; return null; }
             byte[] scoped; int sstart;
-            if (c.Priv && tag != 4 && !isReport) { error = "an unencrypted reply to an encrypted request - refused"; return null; }   // privacy can't be dropped by the device
-            if (tag == 4)   // encrypted
+            if (c.Priv && tag != 4 && !isReport) { error = "an unencrypted reply to an encrypted request - refused"; return null; }   /* privacy can't be dropped by the device */
+            if (tag == 4)   /* encrypted */
             {
                 if (!c.Priv) { error = "an encrypted reply, but no privacy password was given"; return null; }
                 var enc = r.Skip(p + hl).Take(len).ToArray();
@@ -352,7 +352,7 @@ namespace AdeeboMeter
                     ku = h.ComputeHash(buf); mid = Cat(ku, engineId, ku);
                     return h.ComputeHash(mid);
                 }
-                finally { Array.Clear(buf, 0, buf.Length); Array.Clear(pw, 0, pw.Length); if (ku != null) Array.Clear(ku, 0, ku.Length); if (mid != null) Array.Clear(mid, 0, mid.Length); }   // bug-hunt ML-11: no copies of the password left behind
+                finally { Array.Clear(buf, 0, buf.Length); Array.Clear(pw, 0, pw.Length); if (ku != null) Array.Clear(ku, 0, ku.Length); if (mid != null) Array.Clear(mid, 0, mid.Length); }   /* bug-hunt ML-11: no copies of the password left behind */
             }
         }
         [SuppressMessage("Security", "CA5350", Justification = "SNMPv3 USM: HMAC-SHA-96 (RFC 3414)")]
@@ -385,7 +385,7 @@ namespace AdeeboMeter
             while (all.Count < max)
             {
                 if (run != null && run.Stop) { error = "stopped by you - " + all.Count + " values so far"; return all.Count > 0 ? all : null; }
-                if (DateTime.UtcNow > deadline) { error = "stopped at this view's time limit - " + all.Count + " values so far"; return all.Count > 0 ? all : null; }   // a slow device can't keep a walk going for an hour
+                if (DateTime.UtcNow > deadline) { error = "stopped at this view's time limit - " + all.Count + " values so far"; return all.Count > 0 ? all : null; }   /* a slow device can't keep a walk going for an hour */
                 var vbs = Request(ep, c, 0xA5, 0, 25, new[] { cur }, out error);
                 if (vbs == null) return all.Count > 0 ? all : null;
                 bool moved = false;
@@ -396,7 +396,7 @@ namespace AdeeboMeter
                     // every answer must come after the last one (compared number by number): an agent that loops or goes
                     // backwards would repeat data forever and look like a clean finish
                     if (OidCompare(v.Oid, cur) <= 0) { error = "the device's answers stopped moving forward (OID not increasing at " + v.Oid + ") - " + all.Count + " values so far"; return all.Count > 0 ? all : null; }
-                    if (v.Raw.Length > 4096) v.Raw = v.Raw.Take(4096).ToArray();   // one value: 4 KB is plenty to show
+                    if (v.Raw.Length > 4096) v.Raw = v.Raw.Take(4096).ToArray();   /* one value: 4 KB is plenty to show */
                     kept += v.Raw.Length + v.Oid.Length; if (kept > 4 << 20) { error = "stopped at 4 MB of answers - " + all.Count + " values so far"; return all; }
                     all.Add(v); cur = v.Oid; moved = true; if (all.Count >= max) break;
                 }
@@ -464,7 +464,7 @@ namespace AdeeboMeter
             if (v == null || v.Raw == null || v.Raw.Length == 0) return false;
             int n = v.Raw.Length, max = v.Type == 2 ? 8 : v.Type == 0x46 ? 9 : v.Type == 0x41 || v.Type == 0x42 || v.Type == 0x43 ? 5 : 0;
             if (max == 0 || n > max) return false;
-            return n < max || v.Type == 2 || v.Raw[0] == 0;   // the one extra byte of an unsigned type is only ever a leading zero
+            return n < max || v.Type == 2 || v.Raw[0] == 0;   /* the one extra byte of an unsigned type is only ever a leading zero */
         }
         // INTEGER is signed (a sensor precision of -2 is -2, not 254)
         public static long Signed(Vb v) { if (!HasNum(v)) return 0; long n = v.Type == 2 && (v.Raw[0] & 0x80) != 0 ? -1 : 0; foreach (var b in v.Raw) n = n << 8 | b; return n; }
@@ -590,14 +590,14 @@ namespace AdeeboMeter
                 if (File.Exists(IndexFile))
                     foreach (var l in File.ReadLines(IndexFile).Skip(1)) { var p = l.Split('\t'); if (p.Length > 1 && string.Equals(p[1], s, StringComparison.OrdinalIgnoreCase)) return p[0]; }
             }
-            catch (IOException ex) { Program.Log("mib index: " + ex.Message); }   // being rebuilt right now - the built-in names still work
+            catch (IOException ex) { Program.Log("mib index: " + ex.Message); }   /* being rebuilt right now - the built-in names still work */
             return null;
         }
         static string FirstLine(string f) { using (var r = new StreamReader(f)) return r.ReadLine() ?? ""; }
         static IEnumerable<FileInfo> MibFiles()
         {
             if (!Directory.Exists(Folder)) return Array.Empty<FileInfo>();
-            return new DirectoryInfo(Folder).GetFiles().Where(f => f.Length > 0 && f.Length < 8000000 && (f.Extension == "" || ".mib .my .txt .smi .mib2".Split(' ').Contains(f.Extension.ToLowerInvariant()))).OrderBy(f => f.Name).Take(2000).TakeWhileTotal(200000000);   // 2,000 files and 200 MB at most
+            return new DirectoryInfo(Folder).GetFiles().Where(f => f.Length > 0 && f.Length < 8000000 && (f.Extension == "" || ".mib .my .txt .smi .mib2".Split(' ').Contains(f.Extension.ToLowerInvariant()))).OrderBy(f => f.Name).Take(2000).TakeWhileTotal(200000000);   /* 2,000 files and 200 MB at most */
         }
         static string Signature()
         {
@@ -656,7 +656,7 @@ namespace AdeeboMeter
         // MIB texts -> index lines: OID, name, table OID (for a column), enums, description
         public static List<string> BuildLines(IEnumerable<string> texts)
         {
-            var defs = new Dictionary<string, Raw>(); var tcs = new Dictionary<string, object>();   // TC name -> enum dict or the type it refines
+            var defs = new Dictionary<string, Raw>(); var tcs = new Dictionary<string, object>();   /* TC name -> enum dict or the type it refines */
             foreach (var raw in texts)
             {
                 string t = StripComments(raw ?? "");

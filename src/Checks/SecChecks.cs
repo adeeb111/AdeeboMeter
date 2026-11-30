@@ -193,7 +193,7 @@ namespace AdeeboMeter
             // bug-hunt L-31: every connected adapter, not just the main one - NetBIOS on any of them answers
             bool nb = false; int nbO = 2; NetworkInterface[] nics; try { nics = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; }
             foreach (var nic in nics.Where(x => x.OperationalStatus == OperationalStatus.Up && x.NetworkInterfaceType != NetworkInterfaceType.Loopback && x.NetworkInterfaceType != NetworkInterfaceType.Tunnel))
-            { int o = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\Tcpip_" + nic.Id, "NetbiosOptions", 0); if (o != 2) { nb = true; if (nbO != 1) nbO = o; } }   // 0: the DHCP server decides
+            { int o = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\Tcpip_" + nic.Id, "NetbiosOptions", 0); if (o != 2) { nb = true; if (nbO != 1) nbO = o; } }   /* 0: the DHCP server decides */
             var on = new List<string>(); if (llmnr) on.Add("LLMNR"); if (nb) on.Add(nbO == 0 ? "NetBIOS (as the DHCP server says - usually on)" : "NetBIOS"); if (mdns) on.Add("mDNS");
             return One(on.Count == 0 ? 0 : 3, "Name broadcasts", on.Count == 0 ? "LLMNR, NetBIOS and mDNS all off" : string.Join(", ", on) + " on · this PC answers to \"" + Environment.MachineName + "\" on the local network", on.Count == 0 ? "" : "Handy at home; on public Wi-Fi an attacker can answer these name questions falsely and catch sign-in attempts. Companies often turn LLMNR and NetBIOS off by policy.", "ncpa.cpl");
         }
@@ -218,7 +218,7 @@ namespace AdeeboMeter
         static List<string[]> Roots(Monitor m, List<string> s)
         {
             var mine = new List<X509Certificate2>(); var lm = new HashSet<string>(); var lmHits = new List<string>();
-            try   // bug-hunt L-29: the user-store certificates are let go however this ends
+            try   /* bug-hunt L-29: the user-store certificates are let go however this ends */
             {
                 try
                 {
@@ -268,7 +268,7 @@ namespace AdeeboMeter
         }
         static List<string[]> Startup(Monitor m, List<string> s)
         {
-            var items = new List<Tuple<string, string>>(); var offSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // switched off in Task Manager
+            var items = new List<Tuple<string, string>>(); var offSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* switched off in Task Manager */
             // the 64-bit Run keys, and LM's 32-bit one (WOW6432Node) where 32-bit programs register themselves
             foreach (var hv in new[] { Tuple.Create(CU, RegistryView.Registry64), Tuple.Create(LM, RegistryView.Registry64), Tuple.Create(LM, RegistryView.Registry32) } /* HKCU isn't split for 32-bit apps: one view, or every entry counts twice */)
                 try { using (var b = RegistryKey.OpenBaseKey(hv.Item1, hv.Item2)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k != null) foreach (var n in k.GetValueNames()) { items.Add(Tuple.Create(n, Convert.ToString(k.GetValue(n), CultureInfo.InvariantCulture) ?? "")); if (HwSpecs.Disabled(hv.Item1 == CU ? Registry.CurrentUser : Registry.LocalMachine, hv.Item1 == LM && hv.Item2 == RegistryView.Registry32 ? "Run32" : "Run", n)) offSet.Add(n); } }
@@ -276,14 +276,14 @@ namespace AdeeboMeter
             foreach (var d in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) })
                 try { if (Directory.Exists(d)) foreach (var f in Directory.GetFiles(d).Where(f => !f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase))) { items.Add(Tuple.Create(Path.GetFileName(f), f)); if (HwSpecs.Disabled(d == Environment.GetFolderPath(Environment.SpecialFolder.Startup) ? Registry.CurrentUser : Registry.LocalMachine, "StartupFolder", Path.GetFileName(f))) offSet.Add(Path.GetFileName(f)); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
             var unsigned = new List<string>(); int winOwn = 0;
-            foreach (var it in items.Where(z => !offSet.Contains(z.Item1)))   // R2-039: only what really starts - the unsigned tally included the switched-off ones
+            foreach (var it in items.Where(z => !offSet.Contains(z.Item1)))   /* R2-039: only what really starts - the unsigned tally included the switched-off ones */
             {
                 string exe = StartExe(it.Item2); if (exe == null) continue;
                 if (string.Equals(Path.GetFileName(exe), "AdeeboMeter.exe", StringComparison.OrdinalIgnoreCase)) continue;   /* this app: unsigned, and you chose to start it */
                 string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); if (win != "" && exe.StartsWith(win.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) { winOwn++; continue; }   /* Windows' own (catalog-signed, which this check can't read) */
                 try { using (X509Certificate.CreateFromSignedFile(exe)) { } } catch (System.Security.Cryptography.CryptographicException) { unsigned.Add(it.Item1 + " (" + Path.GetFileName(exe) + ")"); }
             }
-            int off = items.Select(x => x.Item1).Where(offSet.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Count(), on = items.Select(x => x.Item1).Where(n => !offSet.Contains(n)).Distinct(StringComparer.OrdinalIgnoreCase).Count();   // R2-039: both counts from one list   // the tool run, 22 Nov: counted the ones switched off in Task Manager too (13 here, 15 there) - one count everywhere now
+            int off = items.Select(x => x.Item1).Where(offSet.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Count(), on = items.Select(x => x.Item1).Where(n => !offSet.Contains(n)).Distinct(StringComparer.OrdinalIgnoreCase).Count();   /* R2-039: both counts from one list   // the tool run, 22 Nov: counted the ones switched off in Task Manager too (13 here, 15 there) - one count everywhere now */
             return One(unsigned.Count == 0 ? 0 : 1, "Programs that start with Windows", on + " start automatically" + (off > 0 ? " (" + off + " more switched off in Task Manager)" : "") + (unsigned.Count > 0 ? " · " + unsigned.Count + " without a publisher's signature: " + string.Join(", ", unsigned.Take(5)) : " · the .exe programs outside the Windows folder are signed" + (winOwn > 0 ? " (" + winOwn + " in the Windows folder weren't checked - Windows signs those in a way this check can't read)" : ""))   /* bug-hunt ML-106 */, unsigned.Count > 0 ? "Unsigned isn't proof of harm (small tools often aren't signed), but malware usually isn't signed either. Turn off any you don't recognise in Startup apps." : "", "ms-settings:startupapps");
         }
         // the program a Run / Startup entry starts: "quoted path", C:\Program Files\app.exe unquoted (the longest
@@ -298,7 +298,7 @@ namespace AdeeboMeter
                 int end = at + 4; if (end < c.Length && !char.IsWhiteSpace(c[end])) continue;
                 string f = c.Substring(0, end); if (f.IndexOfAny(Path.GetInvalidPathChars()) >= 0) break;
                 if (f.IndexOf('\\') < 0) { foreach (var d in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';').Concat(new[] { Environment.SystemDirectory })) { try { if (d.Trim() != "" && File.Exists(Path.Combine(d.Trim(), f))) { best = Path.Combine(d.Trim(), f); break; } } catch (ArgumentException) { } } if (best != null) break; continue; }
-                if (File.Exists(f)) best = f;   // keep going: a longer one ("C:\a b.exe c.exe") wins
+                if (File.Exists(f)) best = f;   /* keep going: a longer one ("C:\a b.exe c.exe") wins */
             }
             return best;
         }
@@ -311,7 +311,7 @@ namespace AdeeboMeter
             {
                 var c = Regex.Matches(l, "\"((?:[^\"]|\"\")*)\"").Cast<Match>().Select(x => x.Groups[1].Value.Replace("\"\"", "\"")).ToList(); if (c.Count < 9 || c[1] == "TaskName") continue; n++;   /* L-34: "" inside a field is one quote */
                 if (c.Count > 11 && Regex.IsMatch(c[11], "^(Disabled|Deaktiviert|Désactivé|Desactivado|Disabilitato|Desabilitado|Uitgeschakeld|Wyłączone|Отключено|無効|已禁用|사용 안 함)", RegexOptions.IgnoreCase)) continue;   /* L-34: a disabled task doesn't run */
-                string run = Environment.ExpandEnvironmentVariables(c[8]).ToLowerInvariant();   // %TEMP%\x.exe is still Temp
+                string run = Environment.ExpandEnvironmentVariables(c[8]).ToLowerInvariant();   /* %TEMP%\x.exe is still Temp */
                 if (Regex.IsMatch(run, @"\\(temp|downloads)\\|\\appdata\\roaming\\[^\\]+\.exe|\\users\\public\\") && !bad.Contains(c[1])) bad.Add(c[1]);
             }
             return One(bad.Count == 0 ? 0 : 1, "Scheduled tasks", bad.Count == 0 ? "none run from Temp, Downloads or other folders anyone can write to" : bad.Count + " run from a folder anyone can write to: " + string.Join(", ", bad.Take(4)), bad.Count > 0 ? "A common trick to keep malware running. Check them in Task Scheduler; delete any you don't recognise." : "", "taskschd.msc");
@@ -544,7 +544,7 @@ namespace AdeeboMeter
                     using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { pe0 = e; if (cert != null) got = new X509Certificate2(cert); return true; }))
                     {
                         var t = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(host, null, proto, false));
-                        if (!t.Wait(8000)) { c.Close(); try { t.Wait(1000); } catch (AggregateException) { } err = "no TLS answer"; if (got != null) got.Dispose(); return null; }   /* bug-hunt ML-32 */   // close first: the stuck handshake ends before the stream is disposed
+                        if (!t.Wait(8000)) { c.Close(); try { t.Wait(1000); } catch (AggregateException) { } err = "no TLS answer"; if (got != null) got.Dispose(); return null; }   /* bug-hunt ML-32 */   /* close first: the stuck handshake ends before the stream is disposed */
                     }
                 }
             }
@@ -558,7 +558,7 @@ namespace AdeeboMeter
             {
                 string err; System.Net.Security.SslPolicyErrors trust; var c = SiteCert(h, SslProtocols.Tls12 | (SslProtocols)12288, out err, out trust);
                 if (c == null) return R(3, "Certificate · " + h, "couldn't check - " + Draw.Trunc(err, 60), "", null);
-                if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) return R(2, "Certificate · " + h, (trust.HasFlag(System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch) ? "for another name (" + Regex.Match(c.Subject, "CN=([^,]+)").Groups[1].Value + ")" : "not trusted by Windows") + " - visitors get a warning", "Fix the certificate on the server (the right name, and the whole chain).", null); }   // review 1.1.6 P3 #9
+                if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) return R(2, "Certificate · " + h, (trust.HasFlag(System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch) ? "for another name (" + Regex.Match(c.Subject, "CN=([^,]+)").Groups[1].Value + ")" : "not trusted by Windows") + " - visitors get a warning", "Fix the certificate on the server (the right name, and the whole chain).", null); }   /* review 1.1.6 P3 #9 */
                 using (c) { int d = DateTime.Now > c.NotAfter ? -1 : (int)(c.NotAfter - DateTime.Now).TotalDays; /* expired is expired, even 12 hours ago */ return R(d < 0 ? 2 : d < 14 ? 2 : d < 30 ? 1 : 0, "Certificate · " + h, d < 0 ? "EXPIRED " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : d + (d == 1 ? " day left (" : " days left (") + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")", d < 30 ? "Renew it before visitors get a warning." : "", null); }
             });
         }
@@ -569,7 +569,7 @@ namespace AdeeboMeter
             {
                 string e1, e2; var a = SiteCert(h, SslProtocols.Tls, out e1); var b = SiteCert(h, (SslProtocols)768, out e2);   /* L-36: both versions are tried, so both are named */
                 bool old = a != null || b != null; if (a != null) a.Dispose(); if (b != null) b.Dispose();
-                if (!old) { string e3; var c12 = SiteCert(h, SslProtocols.Tls12, out e3); if (c12 == null) return R(3, "Old TLS · " + h, "couldn't check - the site didn't answer over TLS at all (" + Draw.Trunc(e3, 50) + ")", "", null); c12.Dispose(); }   // unreachable isn't "refused"
+                if (!old) { string e3; var c12 = SiteCert(h, SslProtocols.Tls12, out e3); if (c12 == null) return R(3, "Old TLS · " + h, "couldn't check - the site didn't answer over TLS at all (" + Draw.Trunc(e3, 50) + ")", "", null); c12.Dispose(); }   /* unreachable isn't "refused" */
                 return R(old ? 1 : 0, "Old TLS · " + h, old ? "TLS " + (a != null && b != null ? "1.0 and 1.1" : a != null ? "1.0" : "1.1") + " still accepted" : "TLS 1.0 / 1.1 refused (or turned off on this PC)", old ? "Browsers dropped TLS 1.0 and 1.1 in 2020; servers should too." : "", null);
             });
         }
@@ -579,7 +579,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    var q = (HttpWebRequest)WebRequest.Create("https://" + h + "/"); q.Timeout = 10000; q.Method = "GET"; q.UserAgent = "AdeeboMeter/" + Program.Version; q.AllowAutoRedirect = false;   // bug-hunt M-1: this site's own answer, never the one it redirects to
+                    var q = (HttpWebRequest)WebRequest.Create("https://" + h + "/"); q.Timeout = 10000; q.Method = "GET"; q.UserAgent = "AdeeboMeter/" + Program.Version; q.AllowAutoRedirect = false;   /* bug-hunt M-1: this site's own answer, never the one it redirects to */
                     HttpWebResponse r; try { r = (HttpWebResponse)q.GetResponse(); } catch (WebException e) { r = e.Response as HttpWebResponse; if (r == null) return R(3, "Security headers · " + h, "couldn't load https://" + h, "", null); }
                     using (r)
                     {
@@ -604,17 +604,17 @@ namespace AdeeboMeter
                 bool noAnswer = false;
                 Func<string, List<string>> txt = n => { var r = Toolkit.Query(srv, n, 16, true); if (r == null) { noAnswer = true; return new List<string>(); } return r.Rrs.Where(x => x.Section == 1 && x.Type == "TXT").Select(x => x.Data).ToList(); };
                 var spf = txt(d).FirstOrDefault(x => x.IndexOf("v=spf1", StringComparison.OrdinalIgnoreCase) >= 0); if (spf != null) spf = spf.ToLowerInvariant();   /* L-195: mechanisms aren't case-sensitive ("-ALL") */ var dm = txt("_dmarc." + d).FirstOrDefault(x => x.IndexOf("v=DMARC1", StringComparison.OrdinalIgnoreCase) >= 0);
-                string pol = dm != null ? Regex.Match(dm, @"(?:^|;)\s*p\s*=\s*(\w+)", RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant() : "";   // p=, never the sp= / np= in front of it
-                bool spfDmNo = noAnswer; noAnswer = false;   // only SPF and DMARC must answer: a slow DKIM selector just means "not found"
-                string dk = Selectors.FirstOrDefault(sel => txt(sel + "._domainkey." + d).Any(x => Regex.IsMatch(x, @"(?:^|;)\s*p\s*=\s*[A-Za-z0-9+/]")));   // an empty p= is a revoked key (RFC 6376)
+                string pol = dm != null ? Regex.Match(dm, @"(?:^|;)\s*p\s*=\s*(\w+)", RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant() : "";   /* p=, never the sp= / np= in front of it */
+                bool spfDmNo = noAnswer; noAnswer = false;   /* only SPF and DMARC must answer: a slow DKIM selector just means "not found" */
+                string dk = Selectors.FirstOrDefault(sel => txt(sel + "._domainkey." + d).Any(x => Regex.IsMatch(x, @"(?:^|;)\s*p\s*=\s*[A-Za-z0-9+/]")));   /* an empty p= is a revoked key (RFC 6376) */
                 noAnswer = spfDmNo;
                 if (noAnswer) return R(3, "Mail protection · " + d, "couldn't check - your DNS server didn't answer every question", "", null);
                 var miss = new List<string>(); if (spf == null) miss.Add("SPF"); if (dm == null) miss.Add("DMARC");
                 string val = (spf != null ? "SPF " + (spf.Contains("-all") ? "strict (-all)" : spf.Contains("~all") ? "soft (~all)" : "set") : "no SPF") + " · " + (dm != null ? "DMARC p=" + pol : "no DMARC") + " · " + (dk != null ? "DKIM found (" + dk + ")" : "DKIM not found under common selectors");
-                bool plusAll = spf != null && Regex.IsMatch(spf, @"(^|\s)\+all\b");   // "+all": anyone on the internet may send as this domain
+                bool plusAll = spf != null && Regex.IsMatch(spf, @"(^|\s)\+all\b");   /* "+all": anyone on the internet may send as this domain */
                 if (plusAll) val = val.Replace("SPF set", "SPF +all (lets anyone send)");
                 if (dm != null && pol == "") val = val.Replace("DMARC p=", "DMARC without a policy (no p=)");
-                int lv = miss.Count > 0 ? (miss.Count == 2 ? 2 : 1) : pol == "none" || pol == "" || plusAll ? 1 : 0;   // no p= at all is invalid (RFC 7489): not protection
+                int lv = miss.Count > 0 ? (miss.Count == 2 ? 2 : 1) : pol == "none" || pol == "" || plusAll ? 1 : 0;   /* no p= at all is invalid (RFC 7489): not protection */
                 return R(lv, "Mail protection · " + d, val, lv == 0 ? "" : "Without SPF and DMARC (p=quarantine or reject) anyone can send email that looks like it's from " + d + ". Your mail provider's admin page has the records to add.", null);
             });
         }

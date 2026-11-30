@@ -25,11 +25,11 @@ namespace AdeeboMeter
                 if (char.IsLetter(c)) return (c >= '\u0600' && c <= '\u08ff');
             return false;
         }
-        static Dictionary<string, string> map;   // null = English
+        static Dictionary<string, string> map;   /* null = English */
         public static string Code = "en";
         public static void Use(string code)
         {
-            Code = Languages.Any(l => l[0] == code) ? code : "en"; map = null; Lines.LangChanged();   // the buddy speaks the new language too
+            Code = Languages.Any(l => l[0] == code) ? code : "en"; map = null; Lines.LangChanged();   /* the buddy speaks the new language too */
             if (Code == "en") return;
             try { map = Parse(Knowledge.RawText("lang-" + Code)); if (LastBad > 0) Program.Log("language " + Code + ": " + LastBad + " line(s) without a tab skipped"); if (map.Count == 0) { Program.Log("language " + Code + ": the table is empty - English"); map = null; Code = "en"; } }
             catch (Exception e) { if (!Recoverable(e)) throw; Program.Log("language " + Code + ": " + e.Message); Code = "en"; }
@@ -45,7 +45,7 @@ namespace AdeeboMeter
             foreach (var raw in (text ?? "").Split('\n'))
             {
                 string line = raw.TrimEnd('\r'); if (line.Length == 0 || line[0] == '#') continue;
-                int tab = line.IndexOf('\t'); if (tab <= 0) { bad++; continue; }   // R2-177: counted, and logged by Use
+                int tab = line.IndexOf('\t'); if (tab <= 0) { bad++; continue; }   /* R2-177: counted, and logged by Use */
                 string k = line.Substring(0, tab); if (d.ContainsKey(k)) { dup.Add(k); continue; }
                 d[k] = line.Substring(tab + 1);
             }
@@ -73,14 +73,14 @@ namespace AdeeboMeter
             lock (others)
             {
                 Dictionary<string, string> d; if (others.TryGetValue(code, out d)) return d;
-                others.Clear();   // bug-hunt R2-178: one other table at a time - hovering the picker doesn't pin every language in memory
+                others.Clear();   /* bug-hunt R2-178: one other table at a time - hovering the picker doesn't pin every language in memory */
                 try { d = Parse(Knowledge.RawText("lang-" + code)); } catch (Exception e) { if (!Recoverable(e)) throw; d = new Dictionary<string, string>(); }
                 others[code] = d; return d;
             }
         }
         public static string In(string code, string en) { var m = Table(code); string v; return m != null && en != null && m.TryGetValue(en, out v) && v.Trim().Length > 0 ? v : en; }
         // how much of the app is translated - the "#coverage NN" line tools/langcheck.py keeps in the table; -1 when it isn't there
-        static readonly Dictionary<string, int> coverage = new Dictionary<string, int>(StringComparer.Ordinal);   // R2-078: read once per language, not per repaint
+        static readonly Dictionary<string, int> coverage = new Dictionary<string, int>(StringComparer.Ordinal);   /* R2-078: read once per language, not per repaint */
         public static int Coverage(string code)
         {
             if (code == "en") return 100;

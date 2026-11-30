@@ -16,7 +16,7 @@ namespace AdeeboMeter
         Panel securityPage; DB secCanvas; RoundBox secSite; PillButton secRun;
         readonly Dictionary<string, List<string[]>> secRes = new Dictionary<string, List<string[]>>();
         volatile bool secBusy; volatile string secNow = ""; DateTime secAt; volatile bool secStop; DateTime secCopied;
-        readonly HashSet<string> secOpen = new HashSet<string>(StringComparer.Ordinal);   // the groups opened to show every check
+        readonly HashSet<string> secOpen = new HashSet<string>(StringComparer.Ordinal);   /* the groups opened to show every check */
         static readonly string[][] SecGroups = { new[] { "pc", "THIS PC" }, new[] { "net", "YOUR NETWORK" }, new[] { "sites", "YOUR SITES" } };
 
         Panel BuildSecurityPage()

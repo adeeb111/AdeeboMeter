@@ -24,7 +24,7 @@ namespace AdeeboMeter
                 using (var tv = new TermView(f))
                 {
                     string row = new string('x', 19000) + "\n";
-                    for (int i = 0; i < 320; i++) tv.Write(row, Color.White);   // 6 million characters in 320 long lines
+                    for (int i = 0; i < 320; i++) tv.Write(row, Color.White);   /* 6 million characters in 320 long lines */
                     int n = tv.AllText().Length;
                     if (n > 4100000) throw new InvalidOperationException(n + " characters kept");
                     if (n < 1000000) throw new InvalidOperationException("only " + n + " characters kept - too much dropped");

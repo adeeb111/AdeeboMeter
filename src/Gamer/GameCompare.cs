@@ -16,7 +16,7 @@ namespace AdeeboMeter
     // A run from another PC comes over as one line you copy there and paste here. Up to 4 runs per game, in game-compare.txt.
     static class GameCompare
     {
-        public sealed class RunRow { public string Server; public double Avg, P95, Jit, Loss; public int N; }   // round 6 H6-L8: N - probes the row rests on (0 = an older run, not known)
+        public sealed class RunRow { public string Server; public double Avg, P95, Jit, Loss; public int N; }   /* round 6 H6-L8: N - probes the row rests on (0 = an older run, not known) */
         public sealed class Saved { public string Game, Name; public DateTime T; public List<RunRow> Rows = new List<RunRow>(); }
         public const int Samples = 30, MaxRuns = 4;
         static string FilePath { get { return Path.Combine(Program.DataDir, "game-compare.txt"); } }
@@ -68,14 +68,14 @@ namespace AdeeboMeter
             else
             {
                 if (!Games.Monitored().Contains(game.Id)) { rows.Add(R(2, game.Name, "click it in the Gamer Zone first - that's your OK to contact its servers", "", "u")); return rows; }
-                if (nm == "") { string ak; lock (m.L) ak = m.AdapterKind; nm = ak == "Wi-Fi" ? "Wi-Fi" : ak == "LAN" ? "Cable" : ak == "" ? "Run" : ak; }   // bug-hunt L-94: "Cable" only for a cable
+                if (nm == "") { string ak; lock (m.L) ak = m.AdapterKind; nm = ak == "Wi-Fi" ? "Wi-Fi" : ak == "LAN" ? "Cable" : ak == "" ? "Run" : ak; }   /* bug-hunt L-94: "Cable" only for a cable */
                 var distinct = game.Servers.GroupBy(z => z.Name).Select(gr => gr.First()).ToList();
                 if (distinct.Count == 0) { rows.Add(R(2, game.Name, "no servers to compare - add one in the Gamer Zone first", "", "u")); return rows; }
                 if (distinct.Count > 8) rows.Add(R(3, "Regions left out", string.Join(", ", distinct.Skip(8).Select(z => z.Name)), "Eight regions fit in one 30-second run - these weren't measured.", "i"));
                 var servers = distinct.Take(8).ToList(); /* two servers with the same (cut) name: measured once, never a crash */ var s = new Saved { Game = game.Id, Name = Clean(nm), T = DateTime.Now };
                 var samples = servers.ToDictionary(z => z.Name, z => new List<double>());
                 var whole = System.Diagnostics.Stopwatch.StartNew();
-                for (int i = 0; i < Samples && !run.Stop && whole.Elapsed.TotalSeconds < 45; i++)   // bug-hunt ML-53: slow servers can't stretch the 30-second run past 45 s
+                for (int i = 0; i < Samples && !run.Stop && whole.Elapsed.TotalSeconds < 45; i++)   /* bug-hunt ML-53: slow servers can't stretch the 30-second run past 45 s */
                 {
                     var t0 = DateTime.UtcNow; run.Status = string.Format(L.T("Probe {0} of {1} to {2} servers ({3})..."), (i + 1), Samples, servers.Count, nm);
                     foreach (var sv in servers) { string used; samples[sv.Name].Add(GamePing.Probe(sv, out used)); }
@@ -104,7 +104,7 @@ namespace AdeeboMeter
         // compares the two newest runs on what a gamer feels: jitter and loss first, then the average
         public static string Verdict(Saved a, Saved b)
         {
-            var both = new HashSet<string>(a.Rows.Select(r => r.Server).Intersect(b.Rows.Select(r => r.Server)));   // like with like: only the servers both runs measured
+            var both = new HashSet<string>(a.Rows.Select(r => r.Server).Intersect(b.Rows.Select(r => r.Server)));   /* like with like: only the servers both runs measured */
             bool sameSet = both.Count == a.Rows.Count && both.Count == b.Rows.Count; if (both.Count == 0) return "These runs measured different servers - nothing to compare.";
             Func<Saved, Func<RunRow, double>, double> mean = (s, f) => { var v = s.Rows.Where(r => both.Contains(r.Server)).Select(f).Where(x => !double.IsNaN(x)).ToList(); return v.Count == 0 ? double.NaN : v.Average(); };
             double ja = mean(a, r => r.Jit), jb = mean(b, r => r.Jit), la = mean(a, r => r.Loss), lb = mean(b, r => r.Loss), aa = mean(a, r => r.Avg), ab = mean(b, r => r.Avg);
@@ -112,7 +112,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(la) && !double.IsNaN(lb) && Math.Abs(la - lb) >= 0.5) bits.Add((la < lb ? a.Name : b.Name) + " loses fewer packets (" + Math.Min(la, lb).ToString("0.#", CultureInfo.InvariantCulture) + "% vs " + Math.Max(la, lb).ToString("0.#", CultureInfo.InvariantCulture) + "%)");
             if (!double.IsNaN(ja) && !double.IsNaN(jb) && Math.Abs(ja - jb) >= 3) bits.Add((ja < jb ? a.Name : b.Name) + " is steadier (jitter " + F(Math.Min(ja, jb)) + " vs " + F(Math.Max(ja, jb)) + " ms)");
             if (!double.IsNaN(aa) && !double.IsNaN(ab) && Math.Abs(aa - ab) >= 3) bits.Add((aa < ab ? a.Name : b.Name) + " is " + F(Math.Abs(aa - ab)) + " ms quicker on average");
-            if (double.IsNaN(aa) && double.IsNaN(ab) && double.IsNaN(la) && double.IsNaN(lb)) return "Neither run got an answer from these servers - nothing to compare.";   // bug-hunt ML-54
+            if (double.IsNaN(aa) && double.IsNaN(ab) && double.IsNaN(la) && double.IsNaN(lb)) return "Neither run got an answer from these servers - nothing to compare.";   /* bug-hunt ML-54 */
             // a run cut short by slow servers (45 s cap) rests on a few probes: its numbers are noise, and the verdict says so
             int na = a.Rows.Where(r => both.Contains(r.Server) && r.N > 0).Select(r => r.N).DefaultIfEmpty(Samples).Min(), nb = b.Rows.Where(r => both.Contains(r.Server) && r.N > 0).Select(r => r.N).DefaultIfEmpty(Samples).Min();
             if (Math.Min(na, nb) < 10) return "Too few probes to compare fairly (" + (na < nb ? a.Name : b.Name) + " got only " + Math.Min(na, nb) + " of " + Samples + " - some servers answered slowly). Run it again.";

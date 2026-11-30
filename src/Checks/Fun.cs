@@ -28,7 +28,7 @@ namespace AdeeboMeter
         // R2-144: only the narrative callers (which add their own ".") drop one trailing full stop - an ellipsis stays, and the event
         // list and the letter keep theirs
         static string Clean(string t, string ssid) { return GameSession.Redact(t ?? "", ssid).TrimEnd(); }
-        static string CleanNoStop(string t, string ssid) { string c = Clean(t, ssid); return c.EndsWith(".", StringComparison.Ordinal) && !c.EndsWith("..", StringComparison.Ordinal) ? c.Substring(0, c.Length - 1) : c; }   // the tool run, 22 Nov: the callers add their own full stop ("the most.. In total")   // the Wi-Fi name and addresses never go into a file meant for sharing
+        static string CleanNoStop(string t, string ssid) { string c = Clean(t, ssid); return c.EndsWith(".", StringComparison.Ordinal) && !c.EndsWith("..", StringComparison.Ordinal) ? c.Substring(0, c.Length - 1) : c; }   /* the tool run, 22 Nov: the callers add their own full stop ("the most.. In total")   // the Wi-Fi name and addresses never go into a file meant for sharing */
 
         static string Dir() { string d = Path.Combine(Program.DataDir, "reports"); Directory.CreateDirectory(d); return d; }
         static string Write(string name, string text)
@@ -42,9 +42,9 @@ namespace AdeeboMeter
         {
             switch (e.Kind)
             {
-                case "wifi": case "lan": case "gw": case "net": return 1;   // "net": this PC's own address, gateway or router changed
+                case "wifi": case "lan": case "gw": case "net": return 1;   /* "net": this PC's own address, gateway or router changed */
                 case "dns": return 3; case "inet": return 2;
-                case "verdict":   // the headline: which part it names
+                case "verdict":   /* the headline: which part it names */
                     {
                         string t = e.Text.ToLowerInvariant();
                         if (t.Contains("dns")) return 3;
@@ -78,7 +78,7 @@ namespace AdeeboMeter
             foreach (var e in evs)
             {
                 if (e.Lv >= 1) { if (cur == null || (e.T - lastBad).TotalMinutes > 20) { cur = new List<Timeline.Ev>(); spells.Add(cur); } cur.Add(e); lastBad = e.T; }
-                else if (cur != null && (e.T - lastBad).TotalMinutes <= 20) cur.Add(e);   // the "back to normal" belongs to the story
+                else if (cur != null && (e.T - lastBad).TotalMinutes <= 20) cur.Add(e);   /* the "back to normal" belongs to the story */
             }
             string dayName = day == DateTime.Today ? "today" : day == DateTime.Today.AddDays(-1) ? "yesterday" : day.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c);
             bool isToday = day == DateTime.Today, isYest = day == DateTime.Today.AddDays(-1);
@@ -102,7 +102,7 @@ namespace AdeeboMeter
             string when = isToday ? (early ? "early this morning" : part == "night" ? "tonight" : "this " + part) : isYest ? (early ? "early yesterday morning" : part == "night" ? "last night" : "yesterday " + part) : dayName + " " + (early ? "early morning" : part);
 
             // the story, in five short chapters: each has a mood for its picture
-            var ch = new List<string[]>();   // {title, text, buddy mood}
+            var ch = new List<string[]>();   /* {title, text, buddy mood} */
             ch.Add(new[] { Voice.P("Let's talk about it", "When"), Voice.P("Let's talk about " + when + ". " + (healed != null ? "You're safe now. The packets are flowing. Take a breath." : "It may not be over yet - but let's talk it through."), "From " + Hm(from) + " to " + Hm(to) + " " + dayName + "."), healed != null ? "smug" : "worried" });
             ch.Add(new[] { Voice.P("How it started", "First sign"), Voice.P("At " + Hm(bad[0].T) + " something felt off. " + CleanNoStop(bad[0].Text, ssid) + ". It seemed small. It always seems small.", Hm(bad[0].T) + ": " + CleanNoStop(bad[0].Text, ssid) + "."), "worried" });
             ch.Add(new[] { Voice.P("The low point", "Worst moment"), Voice.P((low == bad[0] ? "It didn't get better from there. " : "Then, at " + Hm(low.T) + ": " + CleanNoStop(low.Text, ssid) + ". ") + (outs.Count > 0 ? "The internet went quiet " + (outs.Count == 1 ? "once" : outs.Count + " times") + " - " + Len(outMin) + " with nothing. " : "") + (bad.Count > 2 ? "In total " + bad.Count + " things went wrong in " + Len((to - from).TotalMinutes) + ". " : "") + "It's okay to feel things about this.", Hm(low.T) + ": " + CleanNoStop(low.Text, ssid) + ". " + bad.Count + " problems in " + Len((to - from).TotalMinutes) + (outs.Count > 0 ? "; " + outs.Count + " outage(s), " + Len(outMin) + " in total." : ".")), blame == 1 ? "dizzy" : blame == 0 ? "sweaty" : "betrayed" });
@@ -165,7 +165,7 @@ namespace AdeeboMeter
             if (Cfg.History)
             {
                 var p = OverTime.Sum(m, DateTime.Today.AddDays(-(days - 1)), DateTime.Today, run, false);
-                if (p.Minutes >= 24 * 60)   // 1.1.6 test day: two hours graded the line F and the letter claimed "134 h of trouble a month" - a day at least before judging
+                if (p.Minutes >= 24 * 60)   /* 1.1.6 test day: two hours graded the line F and the letter claimed "134 h of trouble a month" - a day at least before judging */
                 {
                     w.History = true; w.Days = p.Days; w.Smooth = 100.0 * (p.Minutes - p.BadMinutes) / p.Minutes; w.Gw = p.GwAvg; w.Net = p.NetAvg; w.Loss = p.LossAvg; w.Outages = p.OutageCount; w.OutMin = p.OutageMin; w.Speeds = p.Speeds;
                     if (!double.IsNaN(p.WorstScore)) w.WorstDay = p.WorstDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), CultureInfo.CurrentCulture);
@@ -173,9 +173,9 @@ namespace AdeeboMeter
                     return w;
                 }
             }
-            var s = m.Latest;   // no History yet: the last few minutes, said honestly
+            var s = m.Latest;   /* no History yet: the last few minutes, said honestly */
             w.Smooth = s.Level >= 2 ? 90 : s.Level == 1 ? 98 : 99.9; w.Loss = s.LossPct; w.Gw = double.NaN;
-            w.Net = s.Path.Length > 4 && s.Path[4] == 0 && s.Ping > 0 ? s.Ping : double.NaN;   // a ping figure only when the internet really answers - never praise a dead line
+            w.Net = s.Path.Length > 4 && s.Path[4] == 0 && s.Ping > 0 ? s.Ping : double.NaN;   /* a ping figure only when the internet really answers - never praise a dead line */
             w.Path = (int[])s.Path.Clone();
             return w;
         }
@@ -193,7 +193,7 @@ namespace AdeeboMeter
         {
             // i18n L-8: the burns are in the app's language (the picture's font follows them - Draw.FamFor)
             var l = new List<string>(); string prov = string.IsNullOrEmpty(isp) ? L.T("Your provider") : isp;
-            bool homeBad = (!double.IsNaN(w.Gw) && w.Gw > 15) || (w.Path != null && w.Path.Length > 1 && w.Path[1] >= 1 && w.Path[1] <= 2);   // the trouble is at home: never blame the provider for it
+            bool homeBad = (!double.IsNaN(w.Gw) && w.Gw > 15) || (w.Path != null && w.Path.Length > 1 && w.Path[1] >= 1 && w.Path[1] <= 2);   /* the trouble is at home: never blame the provider for it */
             if (w.Outages > 0) l.Add(string.Format(w.Outages == 1 ? L.T("{0} outage, {1} of pure silence. Even your group chat isn't that dead.") : L.T("{0} outages, {1} of pure silence. Even your group chat isn't that dead."), w.Outages, Len(w.OutMin)));
             if (!double.IsNaN(w.Gw) && w.Gw > 15) l.Add(string.Format(L.T("Router delay {0} ms. Your Wi-Fi is buffering its own thoughts."), N1(w.Gw)));
             else if (!double.IsNaN(w.Gw) && w.Gw < 3) l.Add(string.Format(L.T("Router delay {0} ms. Your home network ate. No notes."), N1(w.Gw)));
@@ -214,7 +214,7 @@ namespace AdeeboMeter
             var w = Measure(m, 7, run);
             // review 1.1.6 P2 #5: no grade from one moment - a roast needs a day of History, like the letter
             if (!w.History) return new List<string[]> { R(3, "Not enough to roast yet", "a roast needs at least a day of measurements", Cfg.History ? "History is on - come back after a day of normal use." : "Turn on History in Settings, then come back after a day.", "u") };
-            string g = Grade(w); var burns = Burns(w, g, "");   // made to be posted: never the provider's name (it says where you live)
+            string g = Grade(w); var burns = Burns(w, g, "");   /* made to be posted: never the provider's name (it says where you live) */
             var rows = new List<string[]> { R(g.StartsWith("A", StringComparison.Ordinal) ? 0 : g == "F" || g == "D" ? 2 : 1, "Grade", g + " · " + (w.History ? string.Format(w.Days == 1 ? L.T("the last {0} day") : L.T("the last {0} days"), w.Days) : L.T("the last few minutes (turn on History for a week)")), "", "m") };
             foreach (var b in burns) rows.Add(R(3, "", b, "", "m"));
             string file = null;
@@ -256,7 +256,7 @@ namespace AdeeboMeter
             if (!w.History) return new List<string[]> { R(1, "Not enough history", "the letter needs at least a day of measurements", (Cfg.History ? "History is on - give it a day or two of normal use, then come back." : "Turn on History in Settings, use the PC for a day or two, then come back.") + " A letter without numbers is just a complaint.", "i") };
             string isp = string.IsNullOrEmpty(m.Isp) ? "" : m.Isp, c = isp == "" ? "Hello," : "Hello " + isp + " team,";
             double lostH = w.OutMin / 60.0, roughMonth = (100 - w.Smooth) / 100 * 24 * 30;
-            bool home = !double.IsNaN(w.Gw) && w.Gw > 15;   // our own network was slow too: say so - the letter never lies
+            bool home = !double.IsNaN(w.Gw) && w.Gw > 15;   /* our own network was slow too: say so - the letter never lies */
             var sb = new StringBuilder();
             sb.Append("Subject: My connection over the last " + days + " days, measured\n\n" + c + "\n\n");
             sb.Append(Voice.P("I really like the internet. I'd like to use it more often. ", ""));

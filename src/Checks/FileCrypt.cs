@@ -26,8 +26,8 @@ namespace AdeeboMeter
     {
         static readonly byte[] Magic = { (byte)'A', (byte)'D', (byte)'E', (byte)'E', (byte)'B', (byte)'O', 1, 1 };
         public const int Iterations = 600000, HeaderLen = 8 + 4 + 16 + 16, MacLen = 32;
-        public const long MaxBytes = 4L * 1024 * 1024 * 1024, MaxCms = 12L * 1024 * 1024, MaxCmsOpen = 20L * 1024 * 1024;   /* carry-over (100-bug #141): peak memory is ~5x the file to lock and ~3-4x to open - these keep it under the 80 MB budget */   // a standard .p7m is built in memory (.NET has no streaming CMS; about four copies at once): made up to 12 MB; one someone sends is opened up to 20 MB; .adeebo streams up to 4 GB
-        const string Alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";   // no 0/O, 1/I/L - easy to read out on the phone
+        public const long MaxBytes = 4L * 1024 * 1024 * 1024, MaxCms = 12L * 1024 * 1024, MaxCmsOpen = 20L * 1024 * 1024;   /* carry-over (100-bug #141): peak memory is ~5x the file to lock and ~3-4x to open - these keep it under the 80 MB budget */   /* a standard .p7m is built in memory (.NET has no streaming CMS; about four copies at once): made up to 12 MB; one someone sends is opened up to 20 MB; .adeebo streams up to 4 GB */
+        const string Alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";   /* no 0/O, 1/I/L - easy to read out on the phone */
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
         // 24 characters from 31 = about 119 bits, shown as six groups of four
@@ -35,7 +35,7 @@ namespace AdeeboMeter
         {
             var sb = new StringBuilder(); var b = new byte[1];
             using (var g = RandomNumberGenerator.Create())
-                while (sb.Length < 24) { g.GetBytes(b); if (b[0] < 248) sb.Append(Alphabet[b[0] % 31]); }   // 248 = 8 x 31: no bias
+                while (sb.Length < 24) { g.GetBytes(b); if (b[0] < 248) sb.Append(Alphabet[b[0] % 31]); }   /* 248 = 8 x 31: no bias */
             return string.Join("-", Enumerable.Range(0, 6).Select(i => sb.ToString(i * 4, 4)));
         }
         // the AES key and the HMAC key, from the code
@@ -117,7 +117,7 @@ namespace AdeeboMeter
             if (input.Length < HeaderLen + 16 + MacLen) throw new CryptographicException("not an AdeeboMeter encrypted file");
             var head = new byte[HeaderLen]; ReadAll(input, head);
             for (int i = 0; i < magic.Length; i++) if (head[i] != magic[i]) throw new CryptographicException(i < 6 ? "not an AdeeboMeter encrypted file" : i == 7 ? "not this kind of .adeebo file" : "made by a newer AdeeboMeter - update to open it");
-            int iter = head[8] << 24 | head[9] << 16 | head[10] << 8 | head[11]; if (iter < 100000 || iter > 2000000) throw new CryptographicException("damaged header");   // we write 600,000; a crafted file can't make opening grind for minutes
+            int iter = head[8] << 24 | head[9] << 16 | head[10] << 8 | head[11]; if (iter < 100000 || iter > 2000000) throw new CryptographicException("damaged header");   /* we write 600,000; a crafted file can't make opening grind for minutes */
             var salt = head.Skip(12).Take(16).ToArray(); var iv = head.Skip(28).Take(16).ToArray();
             byte[] ek, mk; Keys(code, salt, iter, out ek, out mk);
             try { return Open(input, output, head, ek, mk, iv); }
@@ -164,13 +164,13 @@ namespace AdeeboMeter
                     }
                 }
                 catch (OperationCanceledException) { throw; }
-                catch (Exception e) { bad = e; }   // whatever the decryptor does with bytes that don't check out (bad padding: some runtimes throw ArgumentException) - the tag decides what to say
-                lim.Drain();   // whatever the decryptor didn't read still counts for the tag
+                catch (Exception e) { bad = e; }   /* whatever the decryptor does with bytes that don't check out (bad padding: some runtimes throw ArgumentException) - the tag decides what to say */
+                lim.Drain();   /* whatever the decryptor didn't read still counts for the tag */
                 hmac.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 var tag = new byte[MacLen]; ReadAll(input, tag);
-                int diff = 0; for (int i = 0; i < MacLen; i++) diff |= tag[i] ^ hmac.Hash[i];   // constant time
+                int diff = 0; for (int i = 0; i < MacLen; i++) diff |= tag[i] ^ hmac.Hash[i];   /* constant time */
                 if (diff != 0) throw new CryptographicException("wrong code or key, or the file was changed or damaged");
-                if (bad is IOException || bad is UnauthorizedAccessException) throw new IOException(bad.Message, bad);   // the file checked out; writing the result failed (a full disk)
+                if (bad is IOException || bad is UnauthorizedAccessException) throw new IOException(bad.Message, bad);   /* the file checked out; writing the result failed (a full disk) */
                 if (bad != null) throw new CryptographicException("damaged", bad);
                 return name;
             }
@@ -195,7 +195,7 @@ namespace AdeeboMeter
         static FileStream Temp(string dir, out string tmp)
         {
             tmp = Path.Combine(dir, "." + Guid.NewGuid().ToString("N") + ".part");
-            if (!Track(tmp, true)) throw new IOException("couldn't note the temporary file in AdeeboMeter's data folder - nothing was written");   // written down first: if AdeeboMeter is killed mid-way, the next start removes it
+            if (!Track(tmp, true)) throw new IOException("couldn't note the temporary file in AdeeboMeter's data folder - nothing was written");   /* written down first: if AdeeboMeter is killed mid-way, the next start removes it */
             // only your account can read it while it's in progress (AM-CG-231); once kept, it takes the folder's normal permissions
             var fsec = new System.Security.AccessControl.FileSecurity(); fsec.SetAccessRuleProtection(true, false);
             using (var me = System.Security.Principal.WindowsIdentity.GetCurrent()) fsec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(me.User, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
@@ -219,7 +219,7 @@ namespace AdeeboMeter
                 var s = File.GetAccessControl(dest); s.SetAccessRuleProtection(false, false);
                 foreach (System.Security.AccessControl.FileSystemAccessRule r in s.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier))) s.RemoveAccessRuleSpecific(r);
                 File.SetAccessControl(dest, s);
-            }   // back to the folder's own permissions
+            }   /* back to the folder's own permissions */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is PlatformNotSupportedException || e is System.Security.AccessControl.PrivilegeNotHeldException)) throw; Program.Log("keep permissions: " + e.Message); }
         }
         // AM-CG-232: a file that came from the internet (it carries Windows' "downloaded" mark) passes the mark on to what's
@@ -284,7 +284,7 @@ namespace AdeeboMeter
                 {
                     if (!File.Exists(PartsFile)) return;
                     foreach (var p in File.ReadAllLines(PartsFile).Take(200))
-                        if (Path.IsPathRooted(p) && PartName.IsMatch(Path.GetFileName(p)) && File.Exists(p))   // only our own hidden .<32 hex>.part files, full paths
+                        if (Path.IsPathRooted(p) && PartName.IsMatch(Path.GetFileName(p)) && File.Exists(p))   /* only our own hidden .<32 hex>.part files, full paths */
                             try { File.SetAttributes(p, FileAttributes.Normal); File.Delete(p); Program.Log("removed a leftover decrypt temp file: " + p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                     File.Delete(PartsFile);
                 }
@@ -311,7 +311,7 @@ namespace AdeeboMeter
             public override long Seek(long off, SeekOrigin so) { throw new NotSupportedException(); }
             public override void SetLength(long v) { throw new NotSupportedException(); }
             public override void Write(byte[] b, int off, int n) { throw new NotSupportedException(); }
-            protected override void Dispose(bool disposing) { base.Dispose(disposing); }   // leaves the file open for its owner
+            protected override void Dispose(bool disposing) { base.Dispose(disposing); }   /* leaves the file open for its owner */
         }
         static void ReadAll(Stream s, byte[] b) { int got = 0; while (got < b.Length) { int n = s.Read(b, got, b.Length - got); if (n <= 0) throw new CryptographicException("file is cut short"); got += n; } }
         // a file name that can't escape the folder or overwrite something: name only, safe characters, and " (2)" if taken
@@ -321,8 +321,8 @@ namespace AdeeboMeter
             // the name inside an encrypted file comes from someone else: keep only its last part, only valid characters,
             // never a device name (CON, NUL, COM1...) and never longer than 120 characters
             string n = name ?? ""; int cut = Math.Max(n.LastIndexOf('\\'), n.LastIndexOf('/')); if (cut >= 0) n = n.Substring(cut + 1);
-            var bad = Path.GetInvalidFileNameChars(); n = new string(n.Where(c => !bad.Contains(c) && !char.IsControl(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format).ToArray()).Trim().TrimStart('.').TrimEnd('.', ' ');   // Format: right-to-left overrides that make "x.exe" look like "x.pdf"
-            if (n.Length > 120) { string ext = Path.GetExtension(n); if (ext.Length > 60) ext = ""; n = n.Substring(0, 120 - ext.Length).TrimEnd('.', ' ') + ext; }   // AM-CG-242: the type (up to 60 characters) survives a shortened name
+            var bad = Path.GetInvalidFileNameChars(); n = new string(n.Where(c => !bad.Contains(c) && !char.IsControl(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format).ToArray()).Trim().TrimStart('.').TrimEnd('.', ' ');   /* Format: right-to-left overrides that make "x.exe" look like "x.pdf" */
+            if (n.Length > 120) { string ext = Path.GetExtension(n); if (ext.Length > 60) ext = ""; n = n.Substring(0, 120 - ext.Length).TrimEnd('.', ' ') + ext; }   /* AM-CG-242: the type (up to 60 characters) survives a shortened name */
             string stem = n.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
             if (n == "" || Reserved.Contains(stem)) n = "opened-file" + (n == "" ? "" : "-" + n);
             string p = Path.Combine(dir, n); int i = 2;
@@ -391,11 +391,11 @@ namespace AdeeboMeter
             try
             {
                 run.Status = string.Format(L.T("Encrypting for {0}..."), string.Join(", ", names));
-                var env = new EnvelopedCms(new ContentInfo(File.ReadAllBytes(file)), new AlgorithmIdentifier(new Oid("2.16.840.1.101.3.4.1.42")));   // AES-256-CBC
+                var env = new EnvelopedCms(new ContentInfo(File.ReadAllBytes(file)), new AlgorithmIdentifier(new Oid("2.16.840.1.101.3.4.1.42")));   /* AES-256-CBC */
                 var rc = new CmsRecipientCollection(); foreach (var c in certs) rc.Add(new CmsRecipient(SubjectIdentifierType.IssuerAndSerialNumber, c));
                 env.Encrypt(rc); WriteSafe(outP7m, env.Encode());
             }
-            catch (OutOfMemoryException) { rows.Add(R(2, "Encrypt", "not enough free memory to build a standard .p7m of this file - nothing was saved", "Use a code, or a P-384 key: .adeebo files stream instead of loading whole.", "")); return rows; }   // carry-over (100-bug #141)
+            catch (OutOfMemoryException) { rows.Add(R(2, "Encrypt", "not enough free memory to build a standard .p7m of this file - nothing was saved", "Use a code, or a P-384 key: .adeebo files stream instead of loading whole.", "")); return rows; }   /* carry-over (100-bug #141) */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is CryptographicException)) throw; rows.Add(R(2, "Encrypt", e.Message, "Recipients need an RSA certificate.", "")); return rows; }
             finally { foreach (var c in certs) c.Dispose(); }
             Program.Log("encrypted a file for " + names.Count + " recipient(s)");
@@ -409,7 +409,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string file = FileArg(fileIn);
             if (file != "" && NetPath.Is(file)) { rows.Add(R(2, "File", "network paths (\\\\server\\share) aren't read - copy the file to this PC first", "", "")); return rows; }
             if (file == "" || !File.Exists(file)) { rows.Add(R(2, "File", file == "" ? "type or paste the path of the .adeebo or .p7m file" : "not found: " + file, "", "")); return rows; }
-            var fi = new FileInfo(file); string tmp = null; int kind = 0;   // 1 code, 2 P-384 recipients, 3 key backup, 0 anything else (a .p7m)
+            var fi = new FileInfo(file); string tmp = null; int kind = 0;   /* 1 code, 2 P-384 recipients, 3 key backup, 0 anything else (a .p7m) */
             if (fi.Length > MaxBytes + 1024 * 1024) { rows.Add(R(2, "File", "bigger than any file AdeeboMeter makes (4 GB) - not opened", "", "")); return rows; }
             try
             {
@@ -419,9 +419,9 @@ namespace AdeeboMeter
                 {
                     run.Status = L.T("Looking for your P-384 key and checking the file..."); string name, used;
                     using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmp)) name = EcKeys.Decrypt(i, o, out used);
-                    if (run.Stop) throw new OperationCanceledException();   // AM-CG-241: the last point Stop counts - nothing is kept after it
+                    if (run.Stop) throw new OperationCanceledException();   /* AM-CG-241: the last point Stop counts - nothing is kept after it */
                     string dest = FreeName(fi.DirectoryName, name); Keep(tmp, dest); Zone(file, dest);
-                    rows.Add(R(1, "Who sent it", "not proven", "Anyone who has your public key can make a file for you - the check proves it arrived intact, not who made it.", ""));   // AM-CG-228: first, before the file
+                    rows.Add(R(1, "Who sent it", "not proven", "Anyone who has your public key can make a file for you - the check proves it arrived intact, not who made it.", ""));   /* AM-CG-228: first, before the file */
                     rows.Add(new[] { "0", "Opened", Path.GetFileName(dest) + " - with your key " + used + "; not changed or damaged since it was encrypted", "", "m", "show:" + dest });
                     if (Risky(dest)) rows.Add(R(1, "It's a program", Path.GetExtension(dest) + " - it runs when opened", "Only open it if you were expecting a program from this person.", ""));
                 }
@@ -433,7 +433,7 @@ namespace AdeeboMeter
                     rows.Add(R(1, "This is a key backup", kn + " · EC P-384 · fingerprint " + fp, "Restoring adds this private key to Windows for your account: files encrypted to it open on this PC. Compare the fingerprint with the one you noted when you made it.", "w"));
                     rows.Add(new[] { "3", "Restore this key", "adds it to My keys - uses the passphrase in the Code box again", "", "w", "restorekey:" + file });
                 }
-                else if (h8.Take(6).SequenceEqual(Magic.Take(6)) && h8[6] == 1 && h8[7] == 1)   // the file's own first bytes decide, not its name
+                else if (h8.Take(6).SequenceEqual(Magic.Take(6)) && h8[6] == 1 && h8[7] == 1)   /* the file's own first bytes decide, not its name */
                 {
                     if (Clean(code).Length == 0) { rows.Add(R(2, "Code", "type the code you were given", "", "")); return rows; }
                     run.Status = L.T("Checking the file, then opening it..."); string name;
@@ -449,7 +449,7 @@ namespace AdeeboMeter
                 {
                     if (fi.Length > MaxCmsOpen) { rows.Add(R(2, "File", "bigger than 20 MB - too big to open as a .p7m here (it is decoded in memory)", "", "")); return rows; }
                     run.Status = L.T("Looking for your key and opening it...");
-                    var env = new EnvelopedCms(); env.Decode(File.ReadAllBytes(file)); env.Decrypt();   // Windows finds the matching private key in your store
+                    var env = new EnvelopedCms(); env.Decode(File.ReadAllBytes(file)); env.Decrypt();   /* Windows finds the matching private key in your store */
                     string name = fi.Name.EndsWith(".p7m", StringComparison.OrdinalIgnoreCase) ? fi.Name.Substring(0, fi.Name.Length - 4) : fi.Name + ".opened";
                     string dest = FreeName(fi.DirectoryName, name); WriteSafe(dest, env.ContentInfo.Content); Zone(file, dest);
                     rows.Add(new[] { "0", "Opened", Path.GetFileName(dest), "", "m", "show:" + dest });
@@ -462,7 +462,7 @@ namespace AdeeboMeter
                 rows.Add(R(2, "Couldn't open it", e.Message.IndexOf("wrong code", StringComparison.Ordinal) >= 0 ? "wrong code - or the file was changed or damaged on the way" : e.Message, kind == 1 ? "Nothing was opened or written. Check the code (letters and numbers only; dashes don't matter)." : kind == 2 ? "Nothing was opened or written. If it was made for you, ask the sender to make it again - it may have been damaged on the way." : kind == 3 ? "Check the recovery passphrase (letters and numbers; dashes don't matter)." : "This file wasn't made for any of your keys - ask the sender to encrypt it for your public key.", ""));
             }
             catch (OperationCanceledException) { rows.Add(R(1, "Open", "stopped - nothing was saved", "", "")); }
-            catch (OutOfMemoryException) { rows.Add(R(2, "Open", "not enough free memory to open this .p7m - nothing was saved", "Close other programs and try again.", "")); }   // carry-over (100-bug #141)
+            catch (OutOfMemoryException) { rows.Add(R(2, "Open", "not enough free memory to open this .p7m - nothing was saved", "Close other programs and try again.", "")); }   /* carry-over (100-bug #141) */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Open", e.Message, "", "")); }
             finally { Drop(tmp); }
             return rows;

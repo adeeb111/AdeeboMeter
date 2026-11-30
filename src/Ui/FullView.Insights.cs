@@ -31,7 +31,7 @@ namespace AdeeboMeter
         float PaintInsights(Graphics g, float x, float y, float w)
         {
             // ---- the week at a glance (from history; rebuilt at most every 10 minutes, drawn once into an image)
-            if (Cfg.History && !weekBusy && ((weekLv == null && (DateTime.UtcNow - weekAt).TotalMinutes > 1) || (DateTime.UtcNow - weekAt).TotalMinutes > 10))   // a failed read waits a minute, never a read per paint
+            if (Cfg.History && !weekBusy && ((weekLv == null && (DateTime.UtcNow - weekAt).TotalMinutes > 1) || (DateTime.UtcNow - weekAt).TotalMinutes > 10))   /* a failed read waits a minute, never a read per paint */
             {
                 weekBusy = true;
                 Task.Factory.StartNew(() => { double[,] gw = null; int[,] lv = null; string[,] wy = null; try { lv = History.Week(out gw, out wy); } catch (Exception e) { Program.Log("week: " + e.Message); } try { BeginInvoke((Action)delegate { weekLv = lv; weekGw = gw; weekWhy = wy; weekAt = DateTime.UtcNow; weekBusy = false; weekKey = ""; changesCanvas.Invalidate(); }); } catch { weekBusy = false; } });
@@ -57,7 +57,7 @@ namespace AdeeboMeter
                     var sq = new RectangleF(x + lw + h * cw, y + d * rh, cw, rh); Hint(changesCanvas, sq, weekWhy != null && weekWhy[d, h] != null ? "hour:" + d + ":" + h : "hist.WEEK");
                     if (weekLv[d, h] < 0) continue;
                     var day = DateTime.Today.AddDays(d - 6); double at = (h + 0.5) / 24.0;
-                    Act(changesCanvas, sq, delegate { replayDay = day; replayData = null; tab = "replay"; ShowTab(); ReplayAt(at); });   // click a square: replay that hour
+                    Act(changesCanvas, sq, delegate { replayDay = day; replayData = null; tab = "replay"; ShowTab(); ReplayAt(at); });   /* click a square: replay that hour */
                 }
                 y += hh;
             }
@@ -81,7 +81,7 @@ namespace AdeeboMeter
             y = InfoCard(g, "DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT", rows, "hist.USAGE", x, y, w);
 
             // ---- after your calls (memory only)
-            List<string[]> calls; lock (Calls.Summaries) calls = Calls.Summaries.ToList();   // a copy: a call can end while this paints
+            List<string[]> calls; lock (Calls.Summaries) calls = Calls.Summaries.ToList();   /* a copy: a call can end while this paints */
             if (calls.Count > 0)
                 y = InfoCard(g, "AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED", calls.Select(c => new[] { c[0], c[1], c[2] }).ToList(), "hist.CALLS", x, y, w);
             // ---- watch and suggest
@@ -102,7 +102,7 @@ namespace AdeeboMeter
                 {
                     var dd = DateTime.Today.AddDays(d - 6);
                     g.DrawString(dd.ToString(AdeeboMeter.Draw.Loc("ddd d"), CultureInfo.CurrentCulture), Draw.fSmall, mb, 0, d * rh + 3 * S);
-                    if (UpdateBreak.ChangeDays.Contains(dd)) using (var ub = new SolidBrush(Theme.Blue)) g.FillEllipse(ub, lw - 12 * S, d * rh + 7 * S, 7 * S, 7 * S);   // something was installed that day
+                    if (UpdateBreak.ChangeDays.Contains(dd)) using (var ub = new SolidBrush(Theme.Blue)) g.FillEllipse(ub, lw - 12 * S, d * rh + 7 * S, 7 * S, 7 * S);   /* something was installed that day */
                     for (int h = 0; h < 24; h++)
                     {
                         int l = weekLv[d, h];

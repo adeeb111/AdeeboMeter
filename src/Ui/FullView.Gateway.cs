@@ -13,7 +13,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         // ---------- History at a minute
-        string replayFrom = "", replayBack = "";   // "Opened from Home - nas.local:445 down" and the page to go back to
+        string replayFrom = "", replayBack = "";   /* "Opened from Home - nas.local:445 down" and the page to go back to */
         internal void OpenTimeAt(DateTime t, string from)
         {
             replayFrom = from ?? ""; replayBack = tab;
@@ -45,7 +45,7 @@ namespace AdeeboMeter
                 new object[] { "cpe", L.T("Router"), LvMs(M.GwPing, gw, 15, 50) },
                 new object[] { "internet", L.T("Internet"), LvMs(M.NetPing, net, 80, 150) },
                 new object[] { "dns", L.T("Names"), double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0 } };
-            Func<double, string> msT = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";   // the stops below say "not yet" while nothing was measured (U1 #3)
+            Func<double, string> msT = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";   /* the stops below say "not yet" while nothing was measured (U1 #3) */
             double cpu = snap.Cpu;
             var vals = new[] { double.IsNaN(cpu) ? "" : "CPU " + (Math.Round(cpu / 10) * 10).ToString("0", CultureInfo.CurrentCulture) + "%", link, M.GwPing.Values(6).Length == 0 ? L.T("not yet") : msT(gw), M.NetPing.Values(6).Length == 0 ? L.T("not yet") : msT(net), double.IsNaN(dns) ? "" : msT(dns) };
             float ic = 34 * S, gap = Math.Min(110 * S, (w - stops.Length * ic) / (stops.Length - 1));
@@ -53,7 +53,7 @@ namespace AdeeboMeter
             {
                 float ix = x + i * (ic + gap); int lv = (int)stops[i][2];
                 Color col = lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink;
-                if (i > 0)   // the link into this stop takes its colour: where the path goes amber or red is where it hurts
+                if (i > 0)   /* the link into this stop takes its colour: where the path goes amber or red is where it hurts */
                     using (var p = new Pen(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Line, (lv == 1 || lv == 2 ? 3 : 2) * S))
                     {
                         if (lv == 2) p.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
@@ -180,7 +180,7 @@ namespace AdeeboMeter
             Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture);
             string k = tab + "|" + r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + sig + "|" + r(M.Cpu.Avg(3));
             if (k == nowKey) return; bool same = nowKey.StartsWith(tab + "|", StringComparison.Ordinal); nowKey = k;
-            if (same) RedrawSpots(c, "now");   // a page not painted yet has no spot: it draws the line when it paints
+            if (same) RedrawSpots(c, "now");   /* a page not painted yet has no spot: it draws the line when it paints */
         }
         // ---------- the NOW line on Streaming and Markets (back 24 Nov, Adeeb: their only live network numbers; Gamer has its HUD): your end of the path in one row, Home one click away
         float NowLine(Graphics g, Control c, float x, float y, float w)
@@ -189,7 +189,7 @@ namespace AdeeboMeter
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), cpu = M.Cpu.Avg(3);
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var items = new List<object[]> {
-                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), LvMs(M.GwPing, gw, 15, 50) },   // hunters10: "not yet" like Home's DNS tile
+                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), LvMs(M.GwPing, gw, 15, 50) },   /* hunters10: "not yet" like Home's DNS tile */
                 new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), LvMs(M.NetPing, net, 80, 150) } };
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig >= 0 && sig < 40 ? 1 : 0 });
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
@@ -204,7 +204,7 @@ namespace AdeeboMeter
             foreach (var it in items)
             {
                 int lv = (int)it[2]; string t = (string)it[1]; var ts = g.MeasureString(t, Draw.fBody);
-                if (cx + 44 * S + ts.Width > hr.X) break;   // a narrow window keeps what fits, Home always shows
+                if (cx + 44 * S + ts.Width > hr.X) break;   /* a narrow window keeps what fits, Home always shows */
                 Glyphs.Draw(g, (string)it[0], new RectangleF(cx, y + 9 * S, 22 * S, 22 * S), lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub, 1.7f);
                 Draw.LvDot(g, lv, cx + 26 * S, y + 16 * S, 8 * S, 8 * S);
                 using (var tb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(t, Draw.fBody, tb, cx + 38 * S, y + (40 * S - ts.Height) / 2);

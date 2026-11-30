@@ -17,8 +17,9 @@ GitHub Pages) and phone page. Owner: Adeeb Khan. Start every session by reading 
 - `timeout 300 bash session-tools/runmono.sh /tmp/am48.exe` - ~25 checks always fail under Mono
   (`session-tools/mono-baseline.txt`); only lines under `new:` are real failures. Mono can't show what Windows paints.
 
-Language: **C# 5** - no `$"..."`, no `?.`, no `out var`, no `=>` properties. Never put a `//` comment mid-line before
-code (it has swallowed code many times) - use `/* */`.
+Language: **C# 5** - no `$"..."`, no `?.`, no `out var`, no `=>` properties. **A comment after code is always `/* ... */`,
+never `//`** - code later added after a `//` silently becomes comment (it happened five times). `tools/ci_checks.py` fails
+the build on any `//` after code; whole-line `//` comments are fine. Run `python3 tools/ci_checks.py` before committing.
 
 Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/examples.txt` entry - the self-test checks both.
 

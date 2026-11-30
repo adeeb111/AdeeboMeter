@@ -13,7 +13,7 @@ namespace AdeeboMeter
     {
         static void Connect(string id, Monitor m, GuideRun r)
         {
-            if (id == "pc" || id == "full") return;   // those read the PC themselves
+            if (id == "pc" || id == "full") return;   /* those read the PC themselves */
             // 1. this PC
             bool hasPc = r.ObservedCopy().Any(o => o[2].StartsWith("This PC", StringComparison.Ordinal) || o[2].StartsWith("Your PC", StringComparison.Ordinal));
             if (!hasPc)

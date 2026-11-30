@@ -46,7 +46,7 @@ namespace AdeeboMeter
             var s = snap; float h = 112 * S; var r = new RectangleF(x, y, w, h);
             Kit.Box(g, r, 14 * S);
             double ping = s.Ping;
-            bool none = M.NetPing.Values(6).Length == 0;   // review 1.1.6 U1 #2: nothing measured yet (or the internet check is off) is grey, never "no connection"
+            bool none = M.NetPing.Values(6).Length == 0;   /* review 1.1.6 U1 #2: nothing measured yet (or the internet check is off) is grey, never "no connection" */
             int plv = none ? 3 : double.IsNaN(ping) ? 2 : ping < 40 ? 0 : ping < 80 ? 1 : 2;
             string kind; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; }
             string bg = HudBackground(); bool busy = !double.IsNaN(s.Down) && s.Down > 20 || !double.IsNaN(s.Up) && s.Up > 5;
@@ -84,7 +84,7 @@ namespace AdeeboMeter
                         g.DrawString(L.T(stats[i].Item1), Draw.fSmall, sub, new RectangleF(cx, y + 30 * S, sw - 10 * S, 20 * S), nw);
                         using (var vb = new SolidBrush(stats[i].Item3 == 1 || stats[i].Item3 == 2 ? Theme.LvText(stats[i].Item3) : Theme.Ink)) g.DrawString(stats[i].Item2, Draw.fTitle, vb, new RectangleF(cx, y + 50 * S, sw - 10 * S, 28 * S), nw);
                     }
-            LiveSpot(gamerCanvas, "gm.hud", r, gamerCanvas.BackColor, gg => PaintGamerHud(gg, x, y, w));   // draws itself on the tick (perf hunt M1), not the whole page
+            LiveSpot(gamerCanvas, "gm.hud", r, gamerCanvas.BackColor, gg => PaintGamerHud(gg, x, y, w));   /* draws itself on the tick (perf hunt M1), not the whole page */
             return y + h + 16 * S;
         }
     }

@@ -31,7 +31,7 @@ namespace AdeeboMeter
             var nw = Streams.Now; string ver = System.Threading.Interlocked.Read(ref Streams.Ver).ToString(CultureInfo.InvariantCulture);
             string k = (nw == null || nw.S == null ? "-" : nw.S.Start.Ticks + ":" + nw.S.Dips.Count) + "|" + System.Threading.Interlocked.Read(ref WatchKit.CacheVer) + "|" + DateTime.Now.Minute + "|" + SpeedTest.Busy + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
             if (k != streamKey) { streamKey = k; streamVer = ver; streamCanvas.Invalidate(); }
-            else if (ver != streamVer) { streamVer = ver; if (streamSel == "" && (nw == null || !RedrawSpots(streamCanvas, "st.now"))) streamCanvas.Invalidate(); }   // a record open shows no per-sample numbers (the NOW line keeps itself live)
+            else if (ver != streamVer) { streamVer = ver; if (streamSel == "" && (nw == null || !RedrawSpots(streamCanvas, "st.now"))) streamCanvas.Invalidate(); }   /* a record open shows no per-sample numbers (the NOW line keeps itself live) */
         }
         static string Dur(TimeSpan t) { return t.TotalHours >= 1 ? ((int)t.TotalHours).ToString(CultureInfo.InvariantCulture) + " h " + t.Minutes.ToString("00", CultureInfo.InvariantCulture) + " min" : Math.Max(1, (int)t.TotalMinutes).ToString(CultureInfo.InvariantCulture) + " min"; }
         static string TallyText(WatchKit.Session s)
@@ -47,7 +47,7 @@ namespace AdeeboMeter
             Begin(streamCanvas);
             float x = 18 * S, y = 16 * S, w = streamCanvas.ClientSize.Width - 36 * S;
             y = TryThis(g, streamCanvas, "stream", x, y, w, false);
-            y = NowLine(g, streamCanvas, x, y, w);   // back 24 Nov (Adeeb): the router ping and a busy PC are what spoil a stream
+            y = NowLine(g, streamCanvas, x, y, w);   /* back 24 Nov (Adeeb): the router ping and a busy PC are what spoil a stream */
             var all = WatchKit.Recent("stream");
             if (streamSel != "")
             {
@@ -73,7 +73,7 @@ namespace AdeeboMeter
                     g.DrawString(lead, Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 20 * S + hh, tw, lh + 4));
                     var tbr = new RectangleF(x + w - 20 * S - tbr0.Width, y + (cardH - 38 * S) / 2, tbr0.Width, 38 * S);
                     if (!Cfg.Streams)
-                    {   // switched off: the card's one button turns it on (was a second "switched off" card under this one)
+                    {   /* switched off: the card's one button turns it on (was a second "switched off" card under this one) */
                         Theme.Fill(g, tbr, 10 * S, Theme.Blue);
                         using (var bb = new SolidBrush(Theme.OnBlue)) g.DrawString(tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
                         Act(streamCanvas, tbr, delegate { Cfg.Streams = true; Cfg.Save(); streamCanvas.Invalidate(); });
@@ -98,7 +98,7 @@ namespace AdeeboMeter
                 if (streamNote != "") { using (var nb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(streamNote, Draw.fSmall, nb, x, y); y += 22 * S; }
                 if (!Cfg.Streams)
                 {
-                    Need(streamCanvas, y + 20 * S); return;   // the top card already says it's off and carries Turn it on
+                    Need(streamCanvas, y + 20 * S); return;   /* the top card already says it's off and carries Turn it on */
                 }
                 {
                     WatchKit.Session ns = null; lock (Streams.k) if (Streams.Now != null && Streams.Now.S != null) ns = Streams.Now.S.Copy();
@@ -107,7 +107,7 @@ namespace AdeeboMeter
                     else y = PaintModeLine(g, ns != null ? "stream.on" : "stream.none", ns != null ? ns.What : null, false, x, y, w);
                 }
                 if (stream4k) y = PaintStream4K(g, x, y, w);
-                float sy0 = y; y = PaintStreamNow(g, x, y, w); LiveCard(streamCanvas, "st.now", new RectangleF(x - 4 * S, sy0, w + 8 * S, y - sy0 - 14 * S), y, gg => PaintStreamNow(gg, x, sy0, w));   // a new sample redraws only this card (StreamTick); 22 px under it, its shadow takes 6
+                float sy0 = y; y = PaintStreamNow(g, x, y, w); LiveCard(streamCanvas, "st.now", new RectangleF(x - 4 * S, sy0, w + 8 * S, y - sy0 - 14 * S), y, gg => PaintStreamNow(gg, x, sy0, w));   /* a new sample redraws only this card (StreamTick); 22 px under it, its shadow takes 6 */
                 // the records
                 if (all.Count > 0)
                 {
@@ -214,7 +214,7 @@ namespace AdeeboMeter
                 g.DrawString(Kit.Sent("CAN I STREAM 4K RIGHT NOW?"), Draw.fTiny, muted, cx, cy); cy += 20 * S;
                 if (busy || res == null) { g.DrawString(busy ? speedRun.Status : L.T("Starting the speed test..."), Draw.fBody, sub, cx, cy); return card.Bottom + 18 * S; }
                 if (res.Error != "") { g.DrawString(L.T("The speed test didn't finish: ") + res.Error, Draw.fBody, sub, cx, cy); return card.Bottom + 18 * S; }
-                double age = (DateTime.Now - res.T).TotalMinutes;   // AM-CG-149: a test from earlier (or another network) isn't "right now"
+                double age = (DateTime.Now - res.T).TotalMinutes;   /* AM-CG-149: a test from earlier (or another network) isn't "right now" */
                 if (age > 15) { g.DrawString(L.T("The last speed test was ") + Dur(DateTime.Now - res.T) + L.T(" ago - too old to say what you can stream right now. Press the button for a fresh one."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 40 * S)); return card.Bottom + 18 * S; }
                 var v = Streams.Verdict4K(res.Down, gw, sig, wifi);
                 g.DrawString(L.T("Download ") + res.Down.ToString("0", CultureInfo.CurrentCulture) + " Mb/s · " + res.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fName, ink, cx, cy); cy += 30 * S;
@@ -334,7 +334,7 @@ namespace AdeeboMeter
                         {
                             var d = s.Dips[i]; float rh = Math.Max(36 * S, Draw.Measure(d.Evidence, Draw.fBody, (int)(w - 420 * S)).Height + 16 * S);
                             g.DrawString(d.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fBodyB, ink, x + 18 * S, y + 9 * S);
-                            if (Cfg.History)   // the dip's minute in History (FullView.Gateway.cs)
+                            if (Cfg.History)   /* the dip's minute in History (FullView.Gateway.cs) */
                             {
                                 var dt = d.T; string what = s.What; var tr0 = new RectangleF(x + w - 150 * S, y + 9 * S, 64 * S, 20 * S);
                                 using (var bl = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Replay") + " ›", Draw.fSmall, bl, tr0.X, tr0.Y + 2 * S);
@@ -366,7 +366,7 @@ namespace AdeeboMeter
         {
             var t = s.Tally(); int home = t["pc"] + t["wifi"] + t["home"];
             var parts = t.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).Select(kv => kv.Value + " " + WatchKit.BlameName(kv.Key, farName).ToLowerInvariant());
-            string lead = home == 0 && t["unsure"] == 0 ? L.T("no dip was on your home network. ") : home == 0 ? L.T("no dip was clearly on your home network (some couldn't be pinned on anyone). ") : "";   // AM-CG-140: absence of blame isn't proof
+            string lead = home == 0 && t["unsure"] == 0 ? L.T("no dip was on your home network. ") : home == 0 ? L.T("no dip was clearly on your home network (some couldn't be pinned on anyone). ") : "";   /* AM-CG-140: absence of blame isn't proof */
             return lead + L.T("The dips: ") + string.Join(", ", parts) + ".";
         }
         static string RecordText(WatchKit.Session s)

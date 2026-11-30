@@ -16,16 +16,16 @@ namespace AdeeboMeter
         public const int Days = 7;
         static string File { get { return Store.PathOf("air.txt"); } }
         static readonly object k = new object(); static DateTime lastHour = DateTime.MinValue, lastTry = DateTime.MinValue;
-        public sealed class Row { public DateTime T; public string Bssid = "", Ssid = "", Band = "", Sec = ""; public int Channel, Width, Rssi; public bool Mine, Same; }   // Mine = the access point this PC was connected to; Same = another one with your network's name (mesh, extender)
+        public sealed class Row { public DateTime T; public string Bssid = "", Ssid = "", Band = "", Sec = ""; public int Channel, Width, Rssi; public bool Mine, Same; }   /* Mine = the access point this PC was connected to; Same = another one with your network's name (mesh, extender) */
 
         public static void Record(Monitor m)
         {
-            if (!Cfg.History) { Clear(); return; }   // History off: nothing is kept - an old log goes within the hour (the next hourly tick)
+            if (!Cfg.History) { Clear(); return; }   /* History off: nothing is kept - an old log goes within the hour (the next hourly tick) */
             var hour = DateTime.Now.Date.AddHours(DateTime.Now.Hour); if (hour == lastHour || (Clock.Mono - lastTry).TotalMinutes < 5) return;
             bool wifi; string myB, mySsid; lock (m.L) { wifi = m.HasWifi && m.AdapterKind == "Wi-Fi"; myB = (m.Bssid ?? "").Replace('-', ':'); mySsid = m.Ssid ?? ""; }
             if (!wifi) return;
-            string err; var bss = WlanApi.List(false, out err); if (bss.Count == 0) return;   // location off, or nothing heard: write nothing
-            lastTry = Clock.Mono;   // bug-hunt L-113: the hour counts as done only once it's written; a failed write tries again in 5 minutes
+            string err; var bss = WlanApi.List(false, out err); if (bss.Count == 0) return;   /* location off, or nothing heard: write nothing */
+            lastTry = Clock.Mono;   /* bug-hunt L-113: the hour counts as done only once it's written; a failed write tries again in 5 minutes */
             var lines = bss.Where(b => b.Channel > 0).OrderByDescending(b => b.Rssi).Take(40).Select(b => string.Join("\t", hour.ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture), b.Bssid, (b.Ssid ?? "").Replace('\t', ' '), b.Band, b.Channel.ToString(CultureInfo.InvariantCulture), b.Width.ToString(CultureInfo.InvariantCulture), b.Rssi.ToString(CultureInfo.InvariantCulture), b.Sec, string.Equals(b.Bssid, myB, StringComparison.OrdinalIgnoreCase) ? "1" : WifiAdvisor.SameNet(myB, mySsid, b.Bssid, b.Ssid) ? "2" : "0")).ToList();
             lock (k)
             {
@@ -70,7 +70,7 @@ namespace AdeeboMeter
         }
         static void Block(int ch, int width, string band, out int lo, out int hi)
         {
-            int span = width >= 320 ? 64 : width >= 160 ? 32 : width >= 80 ? 16 : width >= 40 ? 8 : 4;   /* L-277: Wi-Fi 7's 320 MHz */   // in channel numbers (one 20 MHz channel = 4)
+            int span = width >= 320 ? 64 : width >= 160 ? 32 : width >= 80 ? 16 : width >= 40 ? 8 : 4;   /* L-277: Wi-Fi 7's 320 MHz */   /* in channel numbers (one 20 MHz channel = 4) */
             int anchor = band.StartsWith("6", StringComparison.Ordinal) ? 1 : ch >= 149 ? 149 : 36;
             if (ch < anchor) { lo = hi = ch; return; }
             lo = anchor + (ch - anchor) / span * span; hi = lo + span - 4;
@@ -123,7 +123,7 @@ namespace AdeeboMeter
                 w.Crowding[d] = onMine.Where(n => !n.Mine && !n.Same).Sum(n => Math.Pow(Pct((int)n.RssiByDay[d]) / 100, 2)) * 100;
             }
             // the quietest channel all week, among the usual ones for the band - judged at your own width
-            int[] cand = w.MyBand.StartsWith("2.4", StringComparison.Ordinal) ? new[] { 1, 6, 11 } : w.MyBand.StartsWith("5", StringComparison.Ordinal) ? (w.MyWidth >= 80 ? new[] { 36, 52, 100, 116, 149 } : w.MyWidth >= 40 ? new[] { 36, 44, 52, 60, 100, 108, 149, 157 } : new[] { 36, 40, 44, 48, 149, 153, 157, 161 }) : w.MyBand.StartsWith("6", StringComparison.Ordinal) ? new[] { 5, 21, 37, 53, 69, 85, 101, 117, 133, 149, 165, 181, 197, 213, 229 } : Array.Empty<int>();   // bug-hunt ML-69: 6 GHz's preferred scanning channels (PSC)
+            int[] cand = w.MyBand.StartsWith("2.4", StringComparison.Ordinal) ? new[] { 1, 6, 11 } : w.MyBand.StartsWith("5", StringComparison.Ordinal) ? (w.MyWidth >= 80 ? new[] { 36, 52, 100, 116, 149 } : w.MyWidth >= 40 ? new[] { 36, 44, 52, 60, 100, 108, 149, 157 } : new[] { 36, 40, 44, 48, 149, 153, 157, 161 }) : w.MyBand.StartsWith("6", StringComparison.Ordinal) ? new[] { 5, 21, 37, 53, 69, 85, 101, 117, 133, 149, 165, 181, 197, 213, 229 } : Array.Empty<int>();   /* bug-hunt ML-69: 6 GHz's preferred scanning channels (PSC) */
             // 5 GHz: 149+ and the radar (DFS) channels only when they're already in use around here - proof they're allowed (as Least crowded does)
             if (w.MyBand.StartsWith("5", StringComparison.Ordinal))
             {

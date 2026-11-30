@@ -24,7 +24,7 @@ namespace AdeeboMeter
             if (!Watch.IsPublic(ip.ToString())) return false;
             if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4(); var b = ip.GetAddressBytes();
             if (b.Length == 4) return !((b[0] == 192 && b[1] == 0 && b[2] == 2) || (b[0] == 198 && b[1] == 51 && b[2] == 100) || (b[0] == 203 && b[1] == 0 && b[2] == 113) || (b[0] == 198 && (b[1] == 18 || b[1] == 19)));
-            return !(b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0d && b[3] == 0xb8);   // 2001:db8::/32
+            return !(b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0d && b[3] == 0xb8);   /* 2001:db8::/32 */
         }
         public const int MaxDownMB = 400, MaxUpMB = 100, Seconds = 8;
         public sealed class Server
@@ -34,7 +34,7 @@ namespace AdeeboMeter
             public string Label { get { return Provider + (Where != "" ? " · " + Where : ""); } }
         }
         public sealed class Result { public DateTime T; public string Server = "", Where = ""; public double Down = double.NaN, Up = double.NaN, Idle = double.NaN, LoadDown = double.NaN, LoadUp = double.NaN, MB; public bool NoUpload; public string UpWhy = ""; public string Grade = "", Error = ""; }
-        public static Result Last;   // shown on the home page until the app closes (and kept in the day's events)
+        public static Result Last;   /* shown on the home page until the app closes (and kept in the day's events) */
         public static volatile bool Busy;
         // what the home page's gauge shows while a test runs: the stage (1 ping, 2 download, 3 upload; 0 none), the rate over the
         // last second, and the result so far (its download once that part is done)
@@ -71,7 +71,7 @@ namespace AdeeboMeter
                         var p = line.Split('|'); if (p.Length < 5 || p[0] != "server") continue;
                         var s = new Server { Id = Clean(p[1], 40).ToLowerInvariant(), Provider = Clean(p[2], 40), Where = Clean(p[3], 40), Down = p[4].Trim(), Up = p.Length > 5 ? p[5].Trim() : "" };
                         if (s.Id == "" || !SafeUrl(s.Down) || (s.Up != "" && !SafeUrl(s.Up))) continue;
-                        if (l.Any(x => x.Id == s.Id)) continue;   // a file adds servers; it can't replace a built-in one (or change what "auto" means)
+                        if (l.Any(x => x.Id == s.Id)) continue;   /* a file adds servers; it can't replace a built-in one (or change what "auto" means) */
                         l.Add(s);
                     }
             }
@@ -112,7 +112,7 @@ namespace AdeeboMeter
         {
             if (double.IsNaN(idle) || double.IsNaN(loaded)) return "";
             double worst = Math.Max(0, loaded - idle);
-            return worst < 5 ? "A+" : worst < 30 ? "A" : worst < 60 ? "B" : worst < 200 ? "C" : worst < 400 ? "D" : "F";   // the same scale as Latency under load
+            return worst < 5 ? "A+" : worst < 30 ? "A" : worst < 60 ? "B" : worst < 200 ? "C" : worst < 400 ? "D" : "F";   /* the same scale as Latency under load */
         }
 
         // ---------- Toolbox: run one test, or "list" / "check" the servers
@@ -182,7 +182,7 @@ namespace AdeeboMeter
         {
             var res = new Result { T = DateTime.Now, Server = srv.Label };
             if (Policy.NoSpeed) { res.Error = "turned off by your IT team (AdeeboMeter.policy)"; return res; }
-            if (System.Threading.Interlocked.CompareExchange(ref busyN, 1, 0) != 0) { res.Error = "a speed test is already running"; return res; }   // bug-hunt ML-36: check and set in one step
+            if (System.Threading.Interlocked.CompareExchange(ref busyN, 1, 0) != 0) { res.Error = "a speed test is already running"; return res; }   /* bug-hunt ML-36: check and set in one step */
             Busy = true;
             try
             {
@@ -229,7 +229,7 @@ IPAddress[] found;
                 else res.NoUpload = true;
                 res.MB = (down + up) / 1e6;
                 if (double.IsNaN(res.Down)) { res.Error = srv.Label + " didn't send its test file (" + srv.Host + ")"; return res; }
-                res.Grade = GradeOf(res.Idle, double.IsNaN(res.LoadDown) ? res.LoadUp : double.IsNaN(res.LoadUp) ? res.LoadDown : Math.Max(res.LoadDown, res.LoadUp));   // nothing measured: no grade
+                res.Grade = GradeOf(res.Idle, double.IsNaN(res.LoadDown) ? res.LoadUp : double.IsNaN(res.LoadUp) ? res.LoadDown : Math.Max(res.LoadDown, res.LoadUp));   /* nothing measured: no grade */
                 Last = res; Moments.Speed(res.Down);
                 History.Event(0, "speed", "Speed test to " + srv.Label + ": " + Mbps(res.Down) + " down" + (res.NoUpload ? "" : " / " + Mbps(res.Up) + " up") + " Mbps · ping " + (double.IsNaN(res.Idle) ? "-" : Math.Round(res.Idle).ToString(CultureInfo.InvariantCulture)) + " ms" + (res.Grade != "" ? " · under load " + res.Grade : ""));
                 Program.Log("speed test " + srv.Id + " " + Mbps(res.Down) + "/" + Mbps(res.Up) + " Mbps, " + Math.Round(res.MB) + " MB");
@@ -256,7 +256,7 @@ IPAddress[] found;
         {
             var l = new List<double>();
             for (int i = 0; i < n && !stop(); i++) { double v = One(ip); if (!double.IsNaN(v)) l.Add(v); Thread.Sleep(150); }
-            return l.Count == 0 ? double.NaN : l.OrderBy(x => x).Skip(l.Count > 2 ? 1 : 0).First();   // second best: one lucky reply doesn't count
+            return l.Count == 0 ? double.NaN : l.OrderBy(x => x).Skip(l.Count > 2 ? 1 : 0).First();   /* second best: one lucky reply doesn't count */
         }
         // several connections at once for Seconds, each repeating requests; the first second is left out (TCP ramping up)
         static double Phase(string url, bool download, IPAddress ip, Toolkit.Run run, List<double> pings, ref long total, ref string colo)
@@ -266,7 +266,7 @@ IPAddress[] found;
             // over 850 Mb/s used to reach the cap inside the warm-up, measure nothing, and say the upload didn't take
             Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Stop);
             int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0; string seenColo = "";
-            var live = new HttpWebRequest[streams];   // carry-over (round-2 L52): each stream's request in flight, so the end of the test can abort a stalled one
+            var live = new HttpWebRequest[streams];   /* carry-over (round-2 L52): each stream's request in flight, so the end of the test can abort a stalled one */
             // .NET allows 2 connections per server by default - the other streams would just queue
             try { var sp = ServicePointManager.FindServicePoint(new Uri(url)); if (sp.ConnectionLimit < streams + 1) sp.ConnectionLimit = streams + 1; } catch (UriFormatException) { }
             for (int i = 0; i < streams; i++)
@@ -288,12 +288,12 @@ IPAddress[] found;
                             }
                             else using (var resp = (HttpWebResponse)req.GetResponse()) using (var s = resp.GetResponseStream())
                             {
-                                if (resp.StatusCode != HttpStatusCode.OK && resp.StatusCode != HttpStatusCode.PartialContent) throw new WebException("answered " + (int)resp.StatusCode + ", not the test file");   // a redirect's few hundred bytes are not a speed
+                                if (resp.StatusCode != HttpStatusCode.OK && resp.StatusCode != HttpStatusCode.PartialContent) throw new WebException("answered " + (int)resp.StatusCode + ", not the test file");   /* a redirect's few hundred bytes are not a speed */
                                 string ray = resp.Headers["CF-Ray"] ?? ""; int dash = ray.LastIndexOf('-'); if (dash > 0 && ray.Length - dash == 4) seenColo = ray.Substring(dash + 1).ToUpperInvariant();
                                 int n; while (!done() && (n = s.Read(buf, 0, buf.Length)) > 0) { Interlocked.Add(ref bytes, n); if (sw.Elapsed.TotalSeconds >= 1) Interlocked.Add(ref counted, n); }
                             }
                         }
-                        catch (Exception e)   // a background thread: nothing may escape it (a bad URL, a protocol error...)
+                        catch (Exception e)   /* a background thread: nothing may escape it (a bad URL, a protocol error...) */
                         {
                             if (e is OutOfMemoryException || e is ThreadAbortException) throw;
                             if (Interlocked.Increment(ref fails) > 6) return; Thread.Sleep(200);
@@ -313,10 +313,10 @@ IPAddress[] found;
                 long nb = Interlocked.Read(ref bytes); double nt = sw.Elapsed.TotalSeconds;
                 if (nt - lastT > 0.1) { double r = (nb - lastB) * 8 / 1e6 / (nt - lastT); shown = double.IsNaN(shown) ? r : shown * 0.6 + r * 0.4; SetLive(shown); lastB = nb; lastT = nt; }
             }
-            double el = sw.Elapsed.TotalSeconds, secs = el - 1;   /* hunt-5: the real window - no 0.5 s floor skewing a short fast one */   // the measured window ends here, not after waiting for the threads
+            double el = sw.Elapsed.TotalSeconds, secs = el - 1;   /* hunt-5: the real window - no 0.5 s floor skewing a short fast one */   /* the measured window ends here, not after waiting for the threads */
             long c = Interlocked.Read(ref counted);
             foreach (var t in th) t.Join(3000);
-            lock (live) foreach (var rq in live) if (rq != null) try { rq.Abort(); } catch (Exception) { }   // a stream stalled in a read ends now, not 8+ s later
+            lock (live) foreach (var rq in live) if (rq != null) try { rq.Abort(); } catch (Exception) { }   /* a stream stalled in a read ends now, not 8+ s later */
             foreach (var t in th) t.Join(9000);   /* a stream stuck in a read (8 s timeout) ends before the next test may start */ total = Interlocked.Read(ref bytes); if (seenColo != "") colo = seenColo;
             if (c > 0 && secs >= 0.05) return c * 8 / 1e6 / secs;
             long all = total; return all > 0 && el >= 0.2 ? all * 8 / 1e6 / el : double.NaN;   /* finished inside the warm-up: the whole run, ramp-up and all (a little low, never zero) */

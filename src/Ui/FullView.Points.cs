@@ -61,7 +61,7 @@ namespace AdeeboMeter
                 l.Add(new PtItem
                 {
                     Key = id, Title = t.Title, Tag = term != null ? term.Tag : "", Group = sec == "health" ? "The PC" : SectionName(sec), Replay = Points.Replay.Contains(id), Value = Points.Value(id),
-                    Go = delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); SelectTool(id); ShowExample(); }   // THE PC tools too: their Example first, never a whole-disk scan straight away
+                    Go = delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); SelectTool(id); ShowExample(); }   /* THE PC tools too: their Example first, never a whole-disk scan straight away */
                 });
             }
             foreach (var t in Knowledge.Learn())
@@ -163,7 +163,7 @@ namespace AdeeboMeter
             new PathDef { Id = "gamer", Title = "Gamer", Tag = "ping, jitter and lag - where every millisecond goes", Keys = new[] { "learn.udp", "learn.speed-vs-delay", "learn.streaming-vs-calls", "page.gamer", "ping", "lag", "bloat", "gamecompare", "lab.bloat", "lab.jitter", "lab.game" } },
             new PathDef { Id = "engineer", Title = "Network engineer", Tag = "TCP, MTU, routing and subnets - from the packets up", Keys = new[] { "learn.tcp", "learn.mtu", "learn.nat", "learn.ipv6", "learn.bgp", "mtr", "mtu", "subnet", "vlsm", "lab.tcp", "lab.mtu", "lab.route", "quiz.10", "journey.explain" } },
         };
-        public static IEnumerable<string> PathKeys { get { return Paths.SelectMany(p => p.Keys); } }   // the self-test checks every one exists
+        public static IEnumerable<string> PathKeys { get { return Paths.SelectMany(p => p.Keys); } }   /* the self-test checks every one exists */
         // is this a points key something on the Points page can earn? (the self-test runs every path step through it)
         public static bool PtKeyKnown(string k)
         {
@@ -172,7 +172,7 @@ namespace AdeeboMeter
             if (k.StartsWith("lab.", StringComparison.Ordinal)) return LabGoals.ContainsKey(k.Substring(4)) && k != "lab.quiz";
             if (k.StartsWith("page.", StringComparison.Ordinal)) return PtPages.Any(p => p[0] == k);
             if (k.StartsWith("game.", StringComparison.Ordinal)) return LearnGames.Known(k);
-            if (k.StartsWith("nlab.", StringComparison.Ordinal)) return LabLink.KnownFault(k);   // 1.1.6 Network Lab: Break it, one fault watched to the end
+            if (k.StartsWith("nlab.", StringComparison.Ordinal)) return LabLink.KnownFault(k);   /* 1.1.6 Network Lab: Break it, one fault watched to the end */
             if (k == "quiz.5" || k == "quiz.10" || k == "journey.explain") return true;
             if (k.StartsWith("path.", StringComparison.Ordinal)) return Paths.Any(p => "path." + p.Id == k);
             return Explain.Term("tb." + k) != null && Points.Value(k) > 0;
@@ -211,7 +211,7 @@ namespace AdeeboMeter
         {
             // bug-hunt ML-77: the Adeebo page opens from the ⋯ menu; the old header button was made but never placed, so it's gone
             if (dotsBtn == null) return;
-            bool dot = DateTime.Now < pointsFlashUntil; if (dotsBtn.Dot != dot) { dotsBtn.Dot = dot; dotsBtn.Invalidate(); }   // points just earned: a gold dot on the ⋯ button
+            bool dot = DateTime.Now < pointsFlashUntil; if (dotsBtn.Dot != dot) { dotsBtn.Dot = dot; dotsBtn.Invalidate(); }   /* points just earned: a gold dot on the ⋯ button */
         }
         // "first use" means doing something there - a click or a key on the page - not just opening the tab
         readonly HashSet<string> useWatched = new HashSet<string>();
@@ -254,7 +254,7 @@ namespace AdeeboMeter
         {
             var groups = PtAll().Where(i => i.Group != "").GroupBy(i => i.Group).ToList(); if (groups.Count == 0) return y;
             using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fTiny, muted, x, y); y += 22 * S;
-            float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0;   // two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk)
+            float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0;   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
                 foreach (var gr in groups)
@@ -276,7 +276,7 @@ namespace AdeeboMeter
         void PaintPoints(Graphics g)
         {
             g.TranslateTransform(pointsCanvas.AutoScrollPosition.X, pointsCanvas.AutoScrollPosition.Y); Begin(pointsCanvas);
-            CheckPaths();   // a path finished before 1.1.5 (or in another window) is paid the first time this page is drawn
+            CheckPaths();   /* a path finished before 1.1.5 (or in another window) is paid the first time this page is drawn */
             float x = 24 * S, y = 8 * S, w = pointsCanvas.ClientSize.Width - 48 * S;
             float top = -pointsCanvas.AutoScrollPosition.Y, bottom = top + pointsCanvas.ClientSize.Height;
             int total = Points.Me.Total, left; string rank = Points.Rank(total), next = Points.Next(total, out left);

@@ -18,12 +18,12 @@ namespace AdeeboMeter
         {
             public double T; public string SrcMac = "";
             public IPAddress Src, Dst; public int Proto = -1, SrcPort, DstPort, Ttl;
-            public byte[] Payload = Array.Empty<byte>();   // UDP payload, or the ICMP / ICMPv6 message (type, code, checksum, rest)
+            public byte[] Payload = Array.Empty<byte>();   /* UDP payload, or the ICMP / ICMPv6 message (type, code, checksum, rest) */
             public bool V6;
             // for the packet journey: absolute time (s since 1970), size on the wire, IP length, DSCP and the TCP header
             public double Abs; public int Len, IpLen, Dscp = -1, Flags, Win, PayLen; public uint Seq, Ack;
         }
-        public const int Eapol = -2;   // Proto for 802.1X frames (no IP header; Payload = the EAPOL header and body)
+        public const int Eapol = -2;   /* Proto for 802.1X frames (no IP header; Payload = the EAPOL header and body) */
         public const long MaxBytes = 64L * 1024 * 1024; public const int MaxPackets = 50000;   /* kept packets, not read ones: 50k decoded packets is about 50 MB of memory */
 
         public static List<Pkt> Read(string path, out string error)
@@ -72,7 +72,7 @@ namespace AdeeboMeter
             while (p + 16 <= b.Length && list.Count < MaxPackets)
             {
                 double t = U32(b, p, le) + U32(b, p + 4, le) / (ns ? 1e9 : 1e6); long incl = U32(b, p + 8, le); int orig = (int)Math.Min(int.MaxValue, U32(b, p + 12, le));
-                p += 16; if (p + incl > b.Length) break;   // the record's real length moves us on; only the decode is capped
+                p += 16; if (p + incl > b.Length) break;   /* the record's real length moves us on; only the decode is capped */
                 if (t0 < 0) t0 = t;
                 var k = Decode(b, p, (int)Math.Min(incl, 262144L), link); if (k != null) { k.Abs = t; k.Len = orig; } if (keep(k)) { k.T = t - t0; list.Add(k); }
                 p += (int)incl;
@@ -85,7 +85,7 @@ namespace AdeeboMeter
             {
                 uint type = U32(b, p, le);
                 if (type == 0x0A0D0D0A) { if (p + 12 > b.Length) break; le = U32(b, p + 8, true) == 0x1A2B3C4D; links.Clear(); perSec.Clear(); }
-                int blen = (int)U32(b, p + 4, le); if (blen < 12 || blen % 4 != 0 || (long)p + blen > b.Length) break;   // 64-bit sums: a crafted length near 2 GB must not wrap around
+                int blen = (int)U32(b, p + 4, le); if (blen < 12 || blen % 4 != 0 || (long)p + blen > b.Length) break;   /* 64-bit sums: a crafted length near 2 GB must not wrap around */
                 if (type == 1 && blen >= 20)
                 {
                     // the interface's time unit (option 9, if_tsresol): microseconds unless it says otherwise - Linux dumpcap
@@ -142,7 +142,7 @@ namespace AdeeboMeter
             else if (link == 113) { if (len < 16) return null; et = b[o + 14] << 8 | b[o + 15]; ip = o + 16; }
             else if (link == 276) { if (len < 20) return null; et = b[o] << 8 | b[o + 1]; ip = o + 20; }
             else return null;
-            if (et == 0x888e) return new Pkt { SrcMac = mac, Proto = Eapol, Payload = Sub(b, ip, end - ip) };   // 802.1X (EAP over LAN)
+            if (et == 0x888e) return new Pkt { SrcMac = mac, Proto = Eapol, Payload = Sub(b, ip, end - ip) };   /* 802.1X (EAP over LAN) */
             Pkt k = et == 0x0800 ? V4(b, ip, end) : et == 0x86dd ? V6(b, ip, end) : null;
             if (k != null) k.SrcMac = mac;
             return k;
@@ -153,7 +153,7 @@ namespace AdeeboMeter
             int ihl = (b[o] & 15) * 4, tot = b[o + 2] << 8 | b[o + 3]; if (ihl < 20 || o + ihl > end) return null;
             int stop = Math.Min(end, o + Math.Max(tot, ihl));
             var k = new Pkt { Proto = b[o + 9], Ttl = b[o + 8], Src = new IPAddress(Sub(b, o + 12, 4)), Dst = new IPAddress(Sub(b, o + 16, 4)), IpLen = tot, Dscp = b[o + 1] >> 2 };
-            if (((b[o + 6] & 0x1F) << 8 | b[o + 7]) != 0) return k;   // a later fragment: no transport header in it
+            if (((b[o + 6] & 0x1F) << 8 | b[o + 7]) != 0) return k;   /* a later fragment: no transport header in it */
             L4(k, b, o + ihl, stop, o); return k;
         }
         static Pkt V6(byte[] b, int o, int end)

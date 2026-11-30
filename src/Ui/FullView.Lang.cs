@@ -18,7 +18,7 @@ namespace AdeeboMeter
     {
         LangButton langBtn; PillButton restartBtn; bool restartShown; DB langSheet; LangFilter langFilter; string langHover, langDebug; int langKey = -1; bool langArrow;
         static string runLang;
-        static readonly Dictionary<string, Bitmap> langArt = new Dictionary<string, Bitmap>();   // the tile patterns, drawn once   // the language this run started in: a different one now = a restart finishes the switch
+        static readonly Dictionary<string, Bitmap> langArt = new Dictionary<string, Bitmap>();   /* the tile patterns, drawn once   // the language this run started in: a different one now = a restart finishes the switch */
 
         // per language: greeting, English name, two colours, the pattern on its tile
         static readonly Dictionary<string, string[]> LangLook = new Dictionary<string, string[]>
@@ -64,13 +64,13 @@ namespace AdeeboMeter
             if (restartBtn == null) return;
             bool need = runLang != null && L.Code != runLang;
             restartBtn.Text = "Restart";
-            bool was = restartShown; restartShown = need; restartBtn.Visible = need; if (was != need) PlaceTop();   // set every time: Visible reads false while the window opens
+            bool was = restartShown; restartShown = need; restartBtn.Visible = need; if (was != need) PlaceTop();   /* set every time: Visible reads false while the window opens */
         }
         // called by both pickers (the top button and Settings)
         internal void PickLanguage(string code)
         {
             if (!L.Languages.Any(l => l[0] == code)) return;
-            var back = L.Reverse();   // the old language's words, before it goes
+            var back = L.Reverse();   /* the old language's words, before it goes */
             Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang);
             Relabel(this, back);
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);
@@ -89,7 +89,7 @@ namespace AdeeboMeter
             try
             {
                 using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false })) { }
-                using (var q = EventWaitHandle.OpenExisting(Single.QuitName)) q.Set();   // the same polite "please leave" an update uses
+                using (var q = EventWaitHandle.OpenExisting(Single.QuitName)) q.Set();   /* the same polite "please leave" an update uses */
                 Program.Log("restart asked (language " + L.Code + ")");
             }
             catch (Exception e)
@@ -126,7 +126,7 @@ namespace AdeeboMeter
                 {
                     int n = L.Languages.Length; if (langKey < 0) langKey = Math.Max(0, Array.FindIndex(L.Languages, l => l[0] == L.Code));
                     bool rtl = L.IsRtl;
-                    int cols = LangCols(langSheet.Width);   // R2-213: Up / Down move a row, Left / Right a tile
+                    int cols = LangCols(langSheet.Width);   /* R2-213: Up / Down move a row, Left / Right a tile */
                     if (e.KeyCode == Keys.Down) { if (langKey + cols < n) langKey += cols; }
                     else if (e.KeyCode == Keys.Up) { if (langKey - cols >= 0) langKey -= cols; }
                     else if (e.KeyCode == Keys.Right) { langKey = (langKey + 1) % n;   /* review 1.1.6 U2 #7: the grid isn't mirrored, so neither are the arrows */ }
@@ -159,7 +159,7 @@ namespace AdeeboMeter
             langSheet.Visible = false; langBtn.Selected = false; langHover = null;
             if (langFilter != null) Application.RemoveMessageFilter(langFilter);
         }
-        int langColsMin;   // R2-096: on a short window, more columns so every tile fits (no row is cut off)
+        int langColsMin;   /* R2-096: on a short window, more columns so every tile fits (no row is cut off) */
         int LangCols(float w) { int n = L.Languages.Length; int c = w >= 860 * S ? n : w >= 520 * S ? 3 : 2; return Math.Min(n, Math.Max(c, langColsMin)); }
         void PlaceLangSheet()
         {
@@ -231,7 +231,7 @@ namespace AdeeboMeter
                 using (var lg = new LinearGradientBrush(pr, Hex(look[2], Theme.Dark ? 40 : 22), Hex(look[3], Theme.Dark ? 40 : 22), 0f)) using (var path = Theme.Round(pr, 14 * S)) g.FillPath(lg, path);
                 float cx = pr.X + 18 * S;
                 string k = hov != null && hov != L.Code ? Kit.Sent("PREVIEW OF") + " " + NativeName(pv) : Kit.Sent("POINT AT A LANGUAGE TO PREVIEW IT");
-                var kf = LangFont(L.Code == "bn" || pv == "bn" ? "bn" : L.Code == "zh" || pv == "zh" ? "zh" : L.Code == "ar" || pv == "ar" ? "ar" : "en", 10.5f * S, true);   // 28 Nov: Chinese too - Segoe UI has no CJK, GDI+ would draw boxes
+                var kf = LangFont(L.Code == "bn" || pv == "bn" ? "bn" : L.Code == "zh" || pv == "zh" ? "zh" : L.Code == "ar" || pv == "ar" ? "ar" : "en", 10.5f * S, true);   /* 28 Nov: Chinese too - Segoe UI has no CJK, GDI+ would draw boxes */
                 using (var kb = new SolidBrush(Kit.Mix(Hex(look[2], 255), Theme.Ink, Theme.Dark ? 0.35f : 0.1f))) { var ks = g.MeasureString(k, kf); g.DrawString(k, kf, kb, cx, pr.Y + (pr.Height - ks.Height) / 2); cx += ks.Width + 14 * S; }
                 if (hov != null && hov != L.Code)
                 {
@@ -262,7 +262,7 @@ namespace AdeeboMeter
             // 24 Nov (Adeeb: "like the website's calm one"): plain tiles - no pattern, no gradient; the chosen one has the blue edge and tick
             if (cur) Theme.Stroke(g, r, 16 * S, Theme.Blue, 2 * S);
             else Theme.Stroke(g, r, 16 * S, hot ? Kit.Mix(Theme.Blue, Theme.Card, 0.4f) : Theme.Line, hot ? 1.5f * S : 1);
-            if (cur)   // the tick
+            if (cur)   /* the tick */
             {
                 var tk = new RectangleF(r.X + 14 * S, r.Y + 14 * S, 26 * S, 26 * S);
                 using (var tb = new SolidBrush(Theme.Blue)) g.FillEllipse(tb, tk);
@@ -274,7 +274,7 @@ namespace AdeeboMeter
             {
                 // "Welcome" in its own script, in its own two colours
                 float gpx = (code == "bn" ? 28 : 27) * S; var gf = LangFont(code, gpx, true);
-                while (gpx > 15 * S && g.MeasureString(look[0], gf).Width > pw) { gpx -= 1.5f * S; gf = LangFont(code, gpx, true); }   // a narrow tile: the greeting shrinks, never cut
+                while (gpx > 15 * S && g.MeasureString(look[0], gf).Width > pw) { gpx -= 1.5f * S; gf = LangFont(code, gpx, true); }   /* a narrow tile: the greeting shrinks, never cut */
                 var gr = new RectangleF(px, y, pw, gf.GetHeight(g) + 4 * S);
                 using (var gb = new SolidBrush(Theme.Ink)) g.DrawString(look[0], gf, gb, gr, sf);
                 y = gr.Bottom + 6 * S;
@@ -288,7 +288,7 @@ namespace AdeeboMeter
             using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(code == "en" ? L.T("Complete") : pct >= 0 ? pct + "% " + L.T("translated") : L.T("Partly translated"), Draw.fSmall, sb, px, by - 20 * S);
             var track = new RectangleF(px, by, pw, 6 * S); Theme.Fill(g, track, 3 * S, Theme.Line);
             if (pct > 0) { var fill = new RectangleF(px, by, Math.Max(6 * S, pw * Math.Min(100, pct) / 100f), 6 * S); using (var lg = new SolidBrush(Theme.Blue)) using (var path = Theme.Round(fill, 3 * S)) g.FillPath(lg, path); }
-            if (hot && langKey >= 0) Theme.Stroke(g, new RectangleF(r.X - 3 * S, r.Y - 3 * S, r.Width + 6 * S, r.Height + 6 * S), 19 * S, Theme.BlueDark, 2);   // keyboard focus
+            if (hot && langKey >= 0) Theme.Stroke(g, new RectangleF(r.X - 3 * S, r.Y - 3 * S, r.Width + 6 * S, r.Height + 6 * S), 19 * S, Theme.BlueDark, 2);   /* keyboard focus */
         }
 
         // the patterns: drawn, never a flag (a language isn't a country)
@@ -324,7 +324,7 @@ namespace AdeeboMeter
                                 using (var path = new GraphicsPath()) { path.AddLine(ax, box.Bottom - 6 * S, ax, top + rr); path.AddArc(ax, top, 2 * rr, 2 * rr, 180, 180); path.AddLine(ax + 2 * rr, top + rr, ax + 2 * rr, box.Bottom - 6 * S); g.DrawPath(p, path); }
                             }
                         break;
-                    default:   // petals
+                    default:   /* petals */
                         var st = g.Save();
                         for (int d = 0; d < 180; d += 30)
                         {

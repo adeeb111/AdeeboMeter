@@ -15,7 +15,7 @@ namespace AdeeboMeter
     // "find the closest", then each provider's cities as chips. Still only when the button is pressed - never by itself.
     sealed partial class FullView
     {
-        RectangleF gaugeRect; float gaugeShown; Timer gaugeAnim;   // gaugeShown: where the needle is, 0..1 of the scale
+        RectangleF gaugeRect; float gaugeShown; Timer gaugeAnim;   /* gaugeShown: where the needle is, 0..1 of the scale */
         static readonly double[] GaugeMarks = { 0, 5, 10, 25, 50, 100, 250, 500, 1000 };
 
         // a speed to a point on the scale: equal steps between the marks, so 20 Mb/s and 900 Mb/s both read well
@@ -46,14 +46,14 @@ namespace AdeeboMeter
             var last = SpeedTest.Last; bool busy = SpeedTest.Busy; var cur = SpeedTest.Now ?? last;
             bool narrow = w < 640 * S;
             float gw = narrow ? Math.Min(w - 40 * S, 300 * S) : 280 * S, gh = 196 * S;
-            float rightH = 22 * S + 74 * S + 16 * S + 40 * S + 12 * S + 20 * S;   // title, stats, button row, status
+            float rightH = 22 * S + 74 * S + 16 * S + 40 * S + 12 * S + 20 * S;   /* title, stats, button row, status */
             float H = 20 * S + (narrow ? gh + 12 * S + rightH : Math.Max(gh, rightH + 8 * S)) + 18 * S;
             var cr = new RectangleF(x, y, w, H); Kit.Box(g, cr);
 
             // the gauge
             gaugeRect = narrow ? new RectangleF(x + (w - gw) / 2, y + 16 * S, gw, gh) : new RectangleF(x + 18 * S, y + 16 * S, gw, gh);
             string lab; double v = GaugeValue(out lab); float want = GaugeFrac(v);
-            if (!busy && gaugeAnim == null) gaugeShown = want;   // nothing moving: straight to it
+            if (!busy && gaugeAnim == null) gaugeShown = want;   /* nothing moving: straight to it */
             DrawGauge(g, gaugeRect, gaugeShown, v, lab, busy);
             Hint(overviewCanvas, gaugeRect, "tb.speedtest");
             if (busy || Math.Abs(gaugeShown - want) > 0.002f) GaugeAnimate();
@@ -74,7 +74,7 @@ namespace AdeeboMeter
                     new[] { "Download", cur != null ? mb(cur.Down) : "-", "Mb/s", busy && SpeedTest.Stage == 2 ? "1" : "" },
                     new[] { "Upload", cur == null ? "-" : cur.NoUpload ? L.T("n/a") : mb(cur.Up), cur != null && cur.NoUpload ? L.T("this server: download only") : "Mb/s", busy && SpeedTest.Stage == 3 ? "1" : "" },
                     new[] { "Ping", cur == null || double.IsNaN(cur.Idle) ? "-" : Math.Round(cur.Idle).ToString(CultureInfo.CurrentCulture), "ms", busy && SpeedTest.Stage == 1 ? "1" : "" },
-                    new[] { "When busy", cur != null && cur.Grade != "" ? cur.Grade : "-", cur != null && cur.Grade != "" ? L.T("lag under load") : L.T("run a test to see"), "" } };   // hunters10 L-5: before a test the dash says why
+                    new[] { "When busy", cur != null && cur.Grade != "" ? cur.Grade : "-", cur != null && cur.Grade != "" ? L.T("lag under load") : L.T("run a test to see"), "" } };   /* hunters10 L-5: before a test the dash says why */
                 float sw = (rw - 3 * 8 * S) / 4, sh = 66 * S;
                 for (int i = 0; i < 4; i++)
                 {
@@ -194,7 +194,7 @@ namespace AdeeboMeter
             SpeedPicker.Show(this, at, Cfg.SpeedServer, id =>
             {
                 if (id == "find") { FindClosestSpeed(); return; }
-                if (id == "add") { tab = "toolbox"; ShowTab(); EnsureToolbox(); if (tbBusy) { BusyNote(); return; } OpenTool("speedtest"); if (tbSel == "speedtest" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = L.T("list"); return; }   // never into a running tool's boxes
+                if (id == "add") { tab = "toolbox"; ShowTab(); EnsureToolbox(); if (tbBusy) { BusyNote(); return; } OpenTool("speedtest"); if (tbSel == "speedtest" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = L.T("list"); return; }   /* never into a running tool's boxes */
                 Cfg.SpeedServer = id == "cloudflare" ? "auto" : id; Cfg.Save(); speedErr = ""; speedNote = ""; overviewCanvas.Invalidate();
             });
         }
@@ -229,9 +229,9 @@ namespace AdeeboMeter
             ClientSize = new Size((int)(460 * S), (int)Math.Ceiling(Measure()));
             using (var pth = Theme.Round(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height), 14 * S)) Region = new Region(pth);
         }
-        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   // CS_DROPSHADOW
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   /* CS_DROPSHADOW */
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!done) { done = true; BeginInvoke((Action)Close); } }
-        protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (open == this) open = null; }   // a modeless form disposes itself on Close
+        protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (open == this) open = null; }   /* a modeless form disposes itself on Close */
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Escape) { e.Handled = true; done = true; Close(); } base.OnKeyDown(e); }
         protected override void OnMouseMove(MouseEventArgs e) { string h = ""; foreach (var x in hits) if (x.R.Contains(e.Location)) { h = x.Id; break; } if (h != hot) { hot = h; Cursor = h != "" ? Cursors.Hand : Cursors.Default; Invalidate(); } }
         protected override void OnMouseLeave(EventArgs e) { if (hot != "") { hot = ""; Invalidate(); } }

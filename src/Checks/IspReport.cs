@@ -67,7 +67,7 @@ namespace AdeeboMeter
             }
             // this report measures IPv4 (the hop probes are IPv4 ICMP): an IPv6 address, or a name with only IPv6 ones, says so
             if (routes.Count > 0 && routes[0].Ip == null && routes[0].V6Only) { rows.Add(R(3, "Target", routes[0].Host + " has only IPv6 addresses - this report measures the IPv4 path only", "", "u")); return rows; }
-            foreach (var r in routes.Skip(1).Where(r => r.Ip == null && r.V6Only)) rows.Add(R(3, r.Label, r.Host + " has only IPv6 addresses - left out (this report measures the IPv4 path)", "", "m"));   // bug-hunt ML-107: said, not silently dropped
+            foreach (var r in routes.Skip(1).Where(r => r.Ip == null && r.V6Only)) rows.Add(R(3, r.Label, r.Host + " has only IPv6 addresses - left out (this report measures the IPv4 path)", "", "m"));   /* bug-hunt ML-107: said, not silently dropped */
             routes.RemoveAll(r => r.Ip == null);
             // review 1.1.6 P2 #2: one device only - never minutes of probes to a broadcast or multicast address
             foreach (var r in routes.ToList()) { string why = Lab.NotOne(r.Ip); if (why != "") { rows.Add(R(2, r.Label, why, "", "u")); routes.Remove(r); } }
@@ -151,13 +151,13 @@ namespace AdeeboMeter
                 rows.Add(R(-1, "SAME TIME, TWO ROUTES", "", "", "m"));
                 foreach (var r in routes)
                 {
-                    var e = r.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); int s = StartOfLoss(r.Hops);   // the last hop that answered - a silent tail hop isn't "100% loss"
+                    var e = r.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); int s = StartOfLoss(r.Hops);   /* the last hop that answered - a silent tail hop isn't "100% loss" */
                     string handoff = HandOff(r.Hops, nm);
                     rows.Add(R(e == null ? 3 : s >= 0 ? Lv(Loss(e)) : 0, r.Label, (e == null ? "doesn't answer ping" : F(Avg(e), " ms") + " avg · loss " + F(s >= 0 ? Loss(e) : 0, "%") + (r.Hops.Any(h => h.Reached && h.Lost < h.Sent) ? "" : " (up to hop " + e.N + " - the end doesn't answer ping)")) + (handoff != "" ? " · leaves the provider at " + handoff : "") + (s >= 0 ? " · loss from hop " + r.Hops[s].N : ""), "", "m"));
                 }
                 var a0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var a1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);
                 string h0 = HandOff(routes[0].Hops, nm), h1 = HandOff(routes[1].Hops, nm);
-                bool real0 = StartOfLoss(routes[0].Hops) >= 0, real1 = StartOfLoss(routes[1].Hops) >= 0;   // only loss that carries on counts - not a router ignoring pings
+                bool real0 = StartOfLoss(routes[0].Hops) >= 0, real1 = StartOfLoss(routes[1].Hops) >= 0;   /* only loss that carries on counts - not a router ignoring pings */
                 if (a0 != null && a1 != null && h0 != "" && h1 != "" && h0 != h1 && real0 != real1)
                     rows.Add(R(1, "What it means", "Only the route that leaves at " + (real0 ? h0 : h1) + " loses packets - the problem is on that hand-off, not your line. Your provider can steer that traffic another way.", "", "i"));
                 else rows.Add(R(3, "What it means", h0 == h1 && h0 != "" ? "Both routes leave the provider at the same place, so this comparison can't single out a hand-off." : "No clear difference between the routes in this run.", "", "i"));
@@ -184,7 +184,7 @@ namespace AdeeboMeter
             var spd = SpeedTest.Last;
             if (spd != null && (DateTime.Now - spd.T).TotalHours < 24) rows.Add(R(spd.Grade == "" || spd.Grade.StartsWith("A", StringComparison.Ordinal) ? 0 : spd.Grade == "B" ? 1 : 2, "Speed and queueing", SpeedTest.Mbps(spd.Down) + " down" + (spd.NoUpload ? "" : " / " + SpeedTest.Mbps(spd.Up) + " up") + " Mbps · ping " + F(spd.Idle, " ms") + " idle, " + (double.IsNaN(spd.LoadDown) && double.IsNaN(spd.LoadUp) ? "-" : F(Math.Max(double.IsNaN(spd.LoadDown) ? 0 : spd.LoadDown, double.IsNaN(spd.LoadUp) ? 0 : spd.LoadUp), " ms")) + " busy · grade " + (spd.Grade == "" ? "-" : spd.Grade) + " · " + spd.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM, HH:mm"), CultureInfo.CurrentCulture) + " to " + spd.Server, spd.Grade != "" && !spd.Grade.StartsWith("A", StringComparison.Ordinal) ? "The delay grows a lot when the line is full (bufferbloat) - that is the router's queue, usually fixed with Smart Queue / SQM on the router, not by the provider." : "", "m"));
             else rows.Add(R(3, "Speed and queueing", "not measured today - press Test my speed on the home page, then make the report again", "", "u"));
-            if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase) && Policy.NoOnline) rows.Add(R(3, "Public IP", "not asked - online lookups are turned off by your IT team", "", "u"));   // review 1.1.6 P2 #10
+            if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase) && Policy.NoOnline) rows.Add(R(3, "Public IP", "not asked - online lookups are turned off by your IT team", "", "u"));   /* review 1.1.6 P2 #10 */
             else if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase))
             {
                 run.Status = L.T("Asking Cloudflare for your public address (you said yes)...");
@@ -221,7 +221,7 @@ namespace AdeeboMeter
 
             // what's already ruled out - the first things a support desk asks you to check
             var ruled = new List<string>();
-            var hop1 = router;   // carry-over: the real home router, not whichever hop came first
+            var hop1 = router;   /* carry-over: the real home router, not whichever hop came first */
             if (hop1 != null && hop1.Sent > 0 && Loss(hop1) < 1 && Avg(hop1) < 10) ruled.Add("the home network - the router answered every probe, in " + F(Avg(hop1), " ms"));
             int sig; lock (m.L) sig = m.WifiSignal;
             if (wifi && sig >= 60) ruled.Add("Wi-Fi signal (" + sig + "%)"); else if (!wifi) ruled.Add("Wi-Fi - measured on a cable");
@@ -233,7 +233,7 @@ namespace AdeeboMeter
             foreach (var r in ruled) rows.Add(R(0, "Checked", r, "", "m"));
 
             // the message to paste, and the report file
-            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat, place), ssid);   // pasted into a support chat: no home addresses, no Wi-Fi name
+            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat, place), ssid);   /* pasted into a support chat: no home addresses, no Wi-Fi name */
             // 28 Nov (Adeeb): the message people actually send is a few words, in their own language; the detailed one stays for a network team
             // QA data ML-2: "my PC and router were checked" only when both were - a DNS or Wi-Fi line isn't the router
             string msg = Short(heat, place == "provider", ruled.Any(z => z.StartsWith("the home network", StringComparison.Ordinal)) && ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)), wifi, place == "tunnel");
@@ -247,7 +247,7 @@ namespace AdeeboMeter
             return rows;
         }
         // loss at a hop that doesn't carry on is that router ignoring probes: amber at most, never red
-        static int Shown(double loss, bool real) { int l = Lv(loss); return real || l == 0 ? l : 3; }   // release check 24 Nov: loss that stops at that hop is a router ignoring probes - said, not coloured (a report for the provider said "loss 47%" in amber on the home router)
+        static int Shown(double loss, bool real) { int l = Lv(loss); return real || l == 0 ? l : 3; }   /* release check 24 Nov: loss that stops at that hop is a router ignoring probes - said, not coloured (a report for the provider said "loss 47%" in amber on the home router) */
         static int Lv(double loss) { return double.IsNaN(loss) ? 3 : loss >= 3 ? 2 : loss >= 1 ? 1 : 0; }
         // the first hop whose loss carries on to the end (the same rule as MtrVerdict)
         public static int StartOfLoss(List<PathTools.Hop> hops) { return PathTools.LossStart(hops); }
@@ -355,7 +355,7 @@ namespace AdeeboMeter
             // ISP-ML3: the bad hours exactly, as runs (18:00-20:00, 22:00-23:00) - never one span that claims the clean hours in between
             if (bad.Count > 0) sb.Append("I see packet loss " + (bad.All(h => h >= 17 && h <= 23) ? "in the evenings (" : "at (") + Runs(bad) + ") over the last week. ");
             var gw = firstIsp > 0 ? main.Hops.Take(firstIsp).FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent) : null;
-            var rt = gw;   // "my router answering normally" only when the router itself was seen (carry-over: not the provider's first hop)
+            var rt = gw;   /* "my router answering normally" only when the router itself was seen (carry-over: not the provider's first hop) */
             bool routerFine = rt != null && Loss(rt) < 1 && !(start >= 0 && rt.N >= main.Hops[start].N);
             sb.Append(wifi ? "This was measured on Wi-Fi. " : routerFine ? "This was measured on a cable, with my router answering normally. " : "This was measured on a cable. ");
             if (start >= 0) sb.Append("The loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") and continues to the destination (" + main.Label + "). ");

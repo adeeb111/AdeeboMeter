@@ -57,7 +57,7 @@ namespace AdeeboMeter
             at = DateTime.MinValue; string s = w.Trim().ToLowerInvariant(); DateTime day = DateTime.Today;
             if (s.StartsWith("yesterday", StringComparison.Ordinal)) { day = day.AddDays(-1); s = s.Substring(9).Trim(); }
             else if (s.StartsWith("today", StringComparison.Ordinal)) s = s.Substring(5).Trim();
-            var m = Regex.Match(s, @"^([0-9]{1,2})(?:[:h.]([0-9]{2}))?$"); TimeSpan ts;   // "18:40", "18h40", or a bare hour "9"
+            var m = Regex.Match(s, @"^([0-9]{1,2})(?:[:h.]([0-9]{2}))?$"); TimeSpan ts;   /* "18:40", "18h40", or a bare hour "9" */
             if (m.Success) { int h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), mi = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0; if (h > 23 || mi > 59) return false; at = day.AddHours(h).AddMinutes(mi); if (at > DateTime.Now.AddMinutes(5) && day == DateTime.Today) at = at.AddDays(-1); return true; }
             DateTime full; if (DateTime.TryParse(w, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out full) || DateTime.TryParse(w, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out full)) { at = full; return at <= DateTime.Now.AddMinutes(5); }
             // a time of day only ("18:40:30") - never "9" read as nine days, and never in the future
@@ -125,10 +125,10 @@ namespace AdeeboMeter
             run.Status = L.T("Checking for a sign-in page...");
             try
             {
-                var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); req.Timeout = 5000; req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.Proxy = null; req.UserAgent = "AdeeboMeter";   // R2-11: set before the request goes out
+                var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); req.Timeout = 5000; req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.Proxy = null; req.UserAgent = "AdeeboMeter";   /* R2-11: set before the request goes out */
                 using (var resp = (HttpWebResponse)req.GetResponse()) using (var sr = new System.IO.StreamReader(resp.GetResponseStream()))
                 {
-                    var cb = new char[200]; int got = sr.ReadBlock(cb, 0, cb.Length); string body = new string(cb, 0, got);   // 200 characters at most: a portal that streams forever can't fill memory
+                    var cb = new char[200]; int got = sr.ReadBlock(cb, 0, cb.Length); string body = new string(cb, 0, got);   /* 200 characters at most: a portal that streams forever can't fill memory */
                     if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first (" + Draw.Trunc(resp.Headers["Location"] ?? "", 60) + ") - open a browser and accept it; until then apps can't get out", "");
                     else if (body.Trim() == "Microsoft Connect Test") add(0, "Sign-in page", "none in the way - you're through to the internet", "");
                     else add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", "");
@@ -187,7 +187,7 @@ namespace AdeeboMeter
                     if (k != null) foreach (var s in k.GetSubKeyNames()) using (var p = k.OpenSubKey(s))
                             {
                                 if (p == null || !string.Equals(Convert.ToString(p.GetValue("ProfileName", ""), CultureInfo.InvariantCulture), name, StringComparison.Ordinal)) continue;
-                                var b = p.GetValue("DateLastConnected") as byte[]; long when = 0;   // a SYSTEMTIME: year, month, weekday, day, hour, minute, second
+                                var b = p.GetValue("DateLastConnected") as byte[]; long when = 0;   /* a SYSTEMTIME: year, month, weekday, day, hour, minute, second */
                                 if (b != null && b.Length >= 14) foreach (int at in new[] { 0, 2, 6, 8, 10, 12 }) when = when * 100 + ((b[at] | b[at + 1] << 8) % (at == 0 ? 10000 : 100));   /* review 1.1.6 P3 #7: was *10000 per field, overflowed */
                                 if (when > bestWhen) { bestWhen = when; best = Convert.ToInt32(p.GetValue("Category", -1), CultureInfo.InvariantCulture); }
                             }
@@ -207,14 +207,14 @@ namespace AdeeboMeter
             foreach (var p in new[] { new[] { "Cloudflare", "1.1.1.1" }, new[] { "Google", "8.8.8.8" }, new[] { "Quad9", "9.9.9.9" } }) { var a = IPAddress.Parse(p[1]); if (!servers.Any(s => s.Item2.Equals(a))) servers.Add(Tuple.Create(p[0] + " (" + p[1] + ")", a)); }
             foreach (var x in (extra ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(3)) { IPAddress a; if (!IPAddress.TryParse(x, out a)) { rows.Add(R(1, "Extra server", "\"" + x + "\" isn't an IP address - left out, the others race", "", "u")); continue; } if (!servers.Any(s => s.Item2.Equals(a))) servers.Add(Tuple.Create(x, a)); }
             string[] names = { "www.google.com", "www.microsoft.com", "www.wikipedia.org", "outlook.office.com", "www.amazon.com", "www.youtube.com" };
-            var res = new List<Tuple<string, double, double, int>>();   // name, typical cached, typical fresh, failures
+            var res = new List<Tuple<string, double, double, int>>();   /* name, typical cached, typical fresh, failures */
             foreach (var s in servers)
             {
                 if (run.Stop) break; run.Status = string.Format(L.T("Asking {0}..."), s.Item1);
-                var cached = new List<double>(); var fresh = new List<double>(); var first = new List<double>(); int fail = 0;   // carry-over (round-2 ML51): new = the made-up names only - a popular name's first ask is usually cached already
+                var cached = new List<double>(); var fresh = new List<double>(); var first = new List<double>(); int fail = 0;   /* carry-over (round-2 ML51): new = the made-up names only - a popular name's first ask is usually cached already */
                 for (int round = 0; round < 3; round++) foreach (var n in names)
                     {
-                        if (run.Stop || (fail >= 3 && cached.Count + first.Count == 0)) break;   // blocked here: three silences and it's out of the race, not another minute of waiting
+                        if (run.Stop || (fail >= 3 && cached.Count + first.Count == 0)) break;   /* blocked here: three silences and it's out of the race, not another minute of waiting */
                         var q = Toolkit.Query(s.Item2, n, 1, true); if (q == null) fail++; else (round == 0 ? first : cached).Add(q.Ms);
                     }
                 if (cached.Count == 0) cached.AddRange(first);
@@ -295,7 +295,7 @@ namespace AdeeboMeter
         {
             var res = new List<LanDev>(); string net = Brain.NetKey, gw; lock (m.L) gw = m.Gateway;
             if (net == "" || net == "offline") return res;
-            if (identify) { var run = new Toolkit.Run(); Inventory(m, "", "", run); }   // fills the cache (and the kept list) the usual way
+            if (identify) { var run = new Toolkit.Run(); Inventory(m, "", "", run); }   /* fills the cache (and the kept list) the usual way */
             List<Arp.Entry> now; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); }
             if (!identify) SeeDevices(net, now, gw);
             var here = new HashSet<string>(now.Where(e => e.Dynamic).Select(e => e.Mac));
@@ -329,7 +329,7 @@ namespace AdeeboMeter
             {
                 if (l != "")
                 {
-                    var mm = Regex.Match(l, @"^([0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}|\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4}){2,7})\s*=\s*(.{0,40})$");   // bug-hunt L-197: an IPv6 address too
+                    var mm = Regex.Match(l, @"^([0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}|\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4}){2,7})\s*=\s*(.{0,40})$");   /* bug-hunt L-197: an IPv6 address too */
                     if (!mm.Success) { rows.Add(R(2, "Label", "type it as  aa:bb:cc:dd:ee:ff = Living room TV  or  192.168.1.20 = Printer  or  fe80::1 = Router  (empty after = removes the label)", "", "u")); return rows; }
                     string key = mm.Groups[1].Value.ToLowerInvariant().Replace('-', ':'); var it = inv.FirstOrDefault(x => x.Net == net && (string.Equals(x.Mac.Replace('-', ':'), key, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Ip, key, StringComparison.OrdinalIgnoreCase)));
                     if (it == null) { rows.Add(R(2, "Label", key + " isn't in the list for this network", "", "u")); return rows; }
@@ -357,9 +357,9 @@ namespace AdeeboMeter
             var tpg = System.Threading.Tasks.Task.Factory.StartNew(() => System.Threading.Tasks.Parallel.ForEach(hereIps.Take(64), new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 16 }, ip => { double v = Monitor.PingMs(ip); lock (pl) pingT[ip] = v; }));
             System.Threading.Tasks.Task.WaitAll(new[] { tid, tdn, tpg }, 8000);
             var ids = tid.IsCompleted && idsT != null ? idsT : new Dictionary<string, DevId.Info>(); var dns = tdn.IsCompleted && dnsT != null ? dnsT : new Dictionary<string, string>();
-            Dictionary<string, double> ping; lock (pl) ping = new Dictionary<string, double>(pingT);   // a copy - a late ping can't change it mid-draw
-            lock (ik) { lastIds = ids; lastDns = dns; lastPing = ping; lastAt = DateTime.Now; }   // Network Lab's See my LAN draws from these without asking again
-            if (hereIps.Count > 64) rows.Add(R(3, "Pinged", "the first 64 of " + hereIps.Count + " devices here now", "A ping each for the rest would flood a big network - the others show as seen, without a time.", "i"));   // bug-hunt L-97
+            Dictionary<string, double> ping; lock (pl) ping = new Dictionary<string, double>(pingT);   /* a copy - a late ping can't change it mid-draw */
+            lock (ik) { lastIds = ids; lastDns = dns; lastPing = ping; lastAt = DateTime.Now; }   /* Network Lab's See my LAN draws from these without asking again */
+            if (hereIps.Count > 64) rows.Add(R(3, "Pinged", "the first 64 of " + hereIps.Count + " devices here now", "A ping each for the rest would flood a big network - the others show as seen, without a time.", "i"));   /* bug-hunt L-97 */
             lock (ik)
             {
                 var mine = inv.Where(x => x.Net == net).OrderByDescending(x => x.Watch).ThenByDescending(x => here.Contains(x.Mac)).ThenByDescending(x => x.Last).ToList();
@@ -370,7 +370,7 @@ namespace AdeeboMeter
                 {
                     string maker = Toolkit.Vendor(d.Mac).Trim('(', ')'); bool now2 = here.Contains(d.Mac); DevId.Info id; ids.TryGetValue(d.Ip, out id); string rd; dns.TryGetValue(d.Ip, out rd);
                     if (id != null && id.Maker != "") maker = id.Maker;
-                    string name = d.Label != "" ? d.Label : id != null && id.Name != "" ? id.Name : d.Ip == gw ? "Your router" : !string.IsNullOrEmpty(rd) ? rd : maker != "" && !maker.StartsWith("random", StringComparison.Ordinal) ? maker + " device" : Arp.Randomised(d.Mac) ? "Private address" : "Unknown device";   // the tool run, 22 Nov: "10.0.0.180: 10.0.0.180"
+                    string name = d.Label != "" ? d.Label : id != null && id.Name != "" ? id.Name : d.Ip == gw ? "Your router" : !string.IsNullOrEmpty(rd) ? rd : maker != "" && !maker.StartsWith("random", StringComparison.Ordinal) ? maker + " device" : Arp.Randomised(d.Mac) ? "Private address" : "Unknown device";   /* the tool run, 22 Nov: "10.0.0.180: 10.0.0.180" */
                     double ms = double.NaN; bool pinged = now2 && ping.TryGetValue(d.Ip, out ms);
                     var w = d.Watch ? DevWatch.Get(d.Mac) : null;
                     string what = string.Join(" · ", new[] { id != null ? id.Kind : "", id != null ? id.Model : "", maker != name && maker != "" ? maker : "" }.Where(z => z != "").Distinct());
@@ -419,7 +419,7 @@ namespace AdeeboMeter
         public static string Weather(Monitor m)
         {
             double net = m.NetPing.Avg(10); var v = m.NetPing.Values(30).Where(x => !double.IsNaN(x)).ToList(); double jit = v.Count > 2 ? v.Zip(v.Skip(1), (a, b) => Math.Abs(a - b)).Average() : double.NaN;
-            var recent = Outages.Last(m, 2).ToList(); var today = recent.Where(o => o.From.Date == DateTime.Today).ToList(); var now = recent.FirstOrDefault(o => o.Ongoing);   // bug-hunt ML-55: an outage that began before midnight is still an outage
+            var recent = Outages.Last(m, 2).ToList(); var today = recent.Where(o => o.From.Date == DateTime.Today).ToList(); var now = recent.FirstOrDefault(o => o.Ongoing);   /* bug-hunt ML-55: an outage that began before midnight is still an outage */
             /* 28 Nov: Home's line, in the app's language - each piece a whole phrase with {0} where the number goes */
             Func<string, string, string> f1 = (t, a) => L.T(t).Replace("{0}", a);
             if (now != null) return f1("Stormy: the internet has been out since {0}.", now.From.ToString(now.From.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture));

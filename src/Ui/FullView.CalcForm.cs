@@ -19,11 +19,11 @@ namespace AdeeboMeter
         // one field of a calculator's form
         sealed class CF
         {
-            public char Kind;          // n number (+unit), c choice, s stepper, k counts, l list, t text (+presets)
-            public int Map;            // which input box it writes into
+            public char Kind;          /* n number (+unit), c choice, s stepper, k counts, l list, t text (+presets) */
+            public int Map;            /* which input box it writes into */
             public string Label = "", Glue = " ", Cue = "";
             public string[] Units = Array.Empty<string>(), Opts = Array.Empty<string>(), Names = Array.Empty<string>(), Tokens = Array.Empty<string>(), Presets = Array.Empty<string>();
-            public string Show = "";   // a unit shown beside the box but not written (the engine wants the bare number)
+            public string Show = "";   /* a unit shown beside the box but not written (the engine wants the bare number) */
             public string Text = ""; public int Unit, Sel, Step, Min, Max = 99, Width = 86; public int[] Counts = Array.Empty<int>(); public List<string> Items = new List<string>();
             public CF G(string glue) { Glue = glue; return this; }
             public CF W(int w) { Width = w; return this; }
@@ -131,8 +131,8 @@ namespace AdeeboMeter
                         case 's': { int n; if (nth < nums.Count && int.TryParse(nums[nth], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) f.Step = Math.Max(f.Min, Math.Min(f.Max, n)); nth++; break; }
                         case 'n':
                             if (v == "") { f.Text = ""; break; }
-                            if (nth < nums.Count) f.Text = nums[nth].Replace(',', '.'); if (f.Glue == "-") f.Text = f.Text.TrimStart('-');   // "20-70": the dash is a range, not a minus
-                            { int bu = -1, bl = 0; for (int u = 0; u < f.Units.Length; u++) if (f.Units[u].Length > bl && Regex.IsMatch(v, @"(?<![A-Za-z])" + Regex.Escape(f.Units[u]) + @"(?![A-Za-z])", RegexOptions.IgnoreCase)) { bu = u; bl = f.Units[u].Length; } if (bu >= 0) f.Unit = bu; }   // bug-hunt ML-175: the whole unit ("5 mi" is miles, not metres)
+                            if (nth < nums.Count) f.Text = nums[nth].Replace(',', '.'); if (f.Glue == "-") f.Text = f.Text.TrimStart('-');   /* "20-70": the dash is a range, not a minus */
+                            { int bu = -1, bl = 0; for (int u = 0; u < f.Units.Length; u++) if (f.Units[u].Length > bl && Regex.IsMatch(v, @"(?<![A-Za-z])" + Regex.Escape(f.Units[u]) + @"(?![A-Za-z])", RegexOptions.IgnoreCase)) { bu = u; bl = f.Units[u].Length; } if (bu >= 0) f.Unit = bu; }   /* bug-hunt ML-175: the whole unit ("5 mi" is miles, not metres) */
                             nth++; break;
                     }
                 }
@@ -153,7 +153,7 @@ namespace AdeeboMeter
             foreach (Control c in calcHost.Controls.Cast<Control>().ToList()) { calcHost.Controls.Remove(c); c.Dispose(); }
             calcNow = SpecOf(id); calcTouched = false;
             if (calcNow == null) { calcHost.Visible = false; calcHost.ResumeLayout(); return; }
-            calcHost.MaximumSize = new Size(Math.Max(Sc(200), Math.Min(Math.Max(Sc(500), tbBar.ClientSize.Width - Sc(260)), tbBar.ClientSize.Width - Sc(16))), 0);   // bug-hunt L-335: never wider than the bar itself
+            calcHost.MaximumSize = new Size(Math.Max(Sc(200), Math.Min(Math.Max(Sc(500), tbBar.ClientSize.Width - Sc(260)), tbBar.ClientSize.Width - Sc(16))), 0);   /* bug-hunt L-335: never wider than the bar itself */
             foreach (var f in calcNow.F) calcHost.Controls.Add(FieldUi(f));
             calcHost.Visible = true; calcHost.ResumeLayout(true);
             foreach (var rb in tbPool) rb.Visible = false;
@@ -277,14 +277,14 @@ namespace AdeeboMeter
         }
 
         // ---------- motion: only the picture's rectangle, only while you can see it
-        RectangleF visRect;   // where the picture was drawn (page coordinates)
+        RectangleF visRect;   /* where the picture was drawn (page coordinates) */
         // Adeeb, 22 Nov: "play once, then pause at least 45 s - it's distracting". The pictures' clock runs for AnimPlay seconds
         // after a tool opens, then holds still for AnimHold, then plays again. While it holds, nothing repaints.
         const double AnimPlay = 8, AnimHold = 50;
         static int animStart = Environment.TickCount;
         static double AnimSince { get { return (double)unchecked(Environment.TickCount - animStart) / 1000.0; } }
         static double AnimT { get { double e = Math.Max(0, AnimSince), p = e % (AnimPlay + AnimHold); return Math.Floor(e / (AnimPlay + AnimHold)) * AnimPlay + Math.Min(p, AnimPlay); } }
-        static bool AnimHolding { get { return Math.Max(0, AnimSince) % (AnimPlay + AnimHold) > AnimPlay + 0.3; } }   // the last frame drawn, then still
+        static bool AnimHolding { get { return Math.Max(0, AnimSince) % (AnimPlay + AnimHold) > AnimPlay + 0.3; } }   /* the last frame drawn, then still */
         static void AnimRestart() { animStart = Environment.TickCount; }
         static readonly HashSet<string> Animated = new HashSet<string> { "cellular", "wifirate", "tdm", "plan", "bandwidth", "backup", "bdp", "jitterbuf", "ups", "tradelat", "tickrate" };
         static bool WindowsAnimates() { try { return Motion.On; } catch (Exception e) { if (e is OutOfMemoryException) throw; return true; } }
@@ -294,7 +294,7 @@ namespace AdeeboMeter
             if (!on) { animTimer.Stop(); return; }   /* review 1.1.6 U1 #13: no 20 ticks a second on pages with nothing moving - EnsureAnim starts it again */
             if (AnimHolding) return;
             var r = new Rectangle((int)visRect.X + tbCanvas.AutoScrollPosition.X, (int)visRect.Y + tbCanvas.AutoScrollPosition.Y, (int)visRect.Width + 1, (int)visRect.Height + 1);
-            if (r.Bottom < 0 || r.Top > tbCanvas.ClientSize.Height) return;   // scrolled away
+            if (r.Bottom < 0 || r.Top > tbCanvas.ClientSize.Height) return;   /* scrolled away */
             tbCanvas.Invalidate(r);
         }
         void EnsureAnim()

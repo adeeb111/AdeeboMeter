@@ -14,27 +14,27 @@ namespace AdeeboMeter
     // (.csv.gz, ~15 KB a day) and only opened when you look at them. Every night anything older than your setting goes.
     static class History
     {
-        public static string Dir { get { return Path.Combine(Program.DataDir, "history"); } }   // a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history
+        public static string Dir { get { return Path.Combine(Program.DataDir, "history"); } }   /* a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history */
         static readonly object k = new object(); static DateTime lastPrune = DateTime.MinValue; static readonly char[] CommaSep = { ',' };
         static string Name(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         static string FileFor(DateTime d, string kind) { return Path.Combine(Dir, Name(d) + (kind == "ev" ? "-events" : "") + ".csv"); }
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
 
         // One minute. Columns: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up, network
-        static readonly TimeSpan OneDay = TimeSpan.FromDays(1);   // a time of day outside 0-24 h is a damaged line: skipped, never a crash
-        public const int Cols = 15;   // numeric columns after the time (index 1..14 in Day.M rows; index 0 is seconds of day)
+        static readonly TimeSpan OneDay = TimeSpan.FromDays(1);   /* a time of day outside 0-24 h is a damaged line: skipped, never a crash */
+        public const int Cols = 15;   /* numeric columns after the time (index 1..14 in Day.M rows; index 0 is seconds of day) */
         public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults)
         {
             if (!Cfg.History) return;
             var sb = new StringBuilder(t.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             for (int i = 0; i < Cols - 1; i++) sb.Append(',').Append(i < v.Length ? N(v[i]) : "");
-            sb.Append(',').Append((net ?? "").Replace(',', ' ')).Append(',').Append(N(diskMs)).Append(',').Append(N(faults));   // the PC: disk ms per request, pages read back from disk per second
-            sb.Append(',').Append(((int)TimeZoneInfo.Local.GetUtcOffset(t).TotalMinutes).ToString(CultureInfo.InvariantCulture));   // AM-CG-269: the UTC offset, so the hour the clocks go back is told apart
+            sb.Append(',').Append((net ?? "").Replace(',', ' ')).Append(',').Append(N(diskMs)).Append(',').Append(N(faults));   /* the PC: disk ms per request, pages read back from disk per second */
+            sb.Append(',').Append(((int)TimeZoneInfo.Local.GetUtcOffset(t).TotalMinutes).ToString(CultureInfo.InvariantCulture));   /* AM-CG-269: the UTC offset, so the hour the clocks go back is told apart */
             Write(FileFor(t, "m"), sb.ToString());
         }
         public static void Event(int lv, string kind, string text)
         {
-            if (Report.Active) return;   // --report writes only the file it was asked for
+            if (Report.Active) return;   /* --report writes only the file it was asked for */
             if (!Cfg.History) return;
             Write(FileFor(DateTime.Now, "ev"), DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
         }
@@ -45,7 +45,7 @@ namespace AdeeboMeter
                 try
                 {
                     Directory.CreateDirectory(Dir); File.AppendAllText(file, line + "\r\n");
-                    if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   // never on the 1-second sampler
+                    if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
                 catch (Exception e) { Program.Log("history: " + e.Message); }
             }
@@ -89,13 +89,13 @@ namespace AdeeboMeter
                                 using (var dst = File.Create(tmp))
                                 using (var z = new GZipStream(dst, CompressionLevel.Optimal))
                                 {
-                                    if (File.Exists(gz)) using (var old = File.OpenRead(gz)) using (var oz = new GZipStream(old, CompressionMode.Decompress)) CopyCapped(oz, z, 64L << 20);   // bug-hunt L-265: a day is a few MB - a bigger one isn't ours
+                                    if (File.Exists(gz)) using (var old = File.OpenRead(gz)) using (var oz = new GZipStream(old, CompressionMode.Decompress)) CopyCapped(oz, z, 64L << 20);   /* bug-hunt L-265: a day is a few MB - a bigger one isn't ours */
                                     using (var src = File.OpenRead(packing)) src.CopyTo(z);
                                 }
                                 Program.ReplaceFile(tmp, gz); merged = true;
                                 File.Delete(packing);
                             }
-                            finally { if (!merged && File.Exists(packing) && !File.Exists(f)) File.Move(packing, f); }   // not merged: the day goes back as it was
+                            finally { if (!merged && File.Exists(packing) && !File.Exists(f)) File.Move(packing, f); }   /* not merged: the day goes back as it was */
                         }
                     }
                     // one damaged day never stops the others: it's left as it is (its temp file removed), the rest go on
@@ -153,7 +153,7 @@ namespace AdeeboMeter
         {
             // the whole day is read, one line at a time (QA 29 Nov CORE-ML12: it used to stop at 20,000 lines, so a very busy day
             // lost its evening before the trim below could keep it); only the newest 2,000 problems and 2,000 others are held
-            var probs = new Queue<KeyValuePair<int, Timeline.Ev>>(); var rest = new Queue<KeyValuePair<int, Timeline.Ev>>(); int seen = 0;   // with its line number: the file's order is kept
+            var probs = new Queue<KeyValuePair<int, Timeline.Ev>>(); var rest = new Queue<KeyValuePair<int, Timeline.Ev>>(); int seen = 0;   /* with its line number: the file's order is kept */
             try
             {
                 EachLine(FileFor(d, "ev"), 1000000, line =>
@@ -187,7 +187,7 @@ namespace AdeeboMeter
                     day.M.Add(row); day.Net.Add(f.Length > Cols ? f[Cols] : ""); day.Pc.Add(new[] { f.Length > Cols + 1 ? P(f[Cols + 1]) : double.NaN, f.Length > Cols + 2 ? P(f[Cols + 2]) : double.NaN });
                     int off; day.Off.Add(f.Length > Cols + 3 && int.TryParse(f[Cols + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out off) && off > -900 && off < 900 ? off : int.MinValue);
                 }
-                day.E.AddRange(EventsOf(d));   // review 1.1.6 P1 #12: the whole day, trimmed to the problems and the newest - never just the morning
+                day.E.AddRange(EventsOf(d));   /* review 1.1.6 P1 #12: the whole day, trimmed to the problems and the newest - never just the morning */
             }
             catch (Exception e) { Program.Log("history load: " + e.Message); }
             day.E.Reverse();

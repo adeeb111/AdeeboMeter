@@ -12,9 +12,9 @@ namespace AdeeboMeter
     // the real network. A one-second timer runs only while a timed game is on screen.
     sealed partial class FullView
     {
-        LearnGames.Room room; readonly List<string> roomOut = new List<string>(); long roomStartMs; int roomHints, roomMiss, roomStage; string roomMsg = "";   // stage: 0 looking, 1 fault found, 2 escaped, 3 out of time / wrong
+        LearnGames.Room room; readonly List<string> roomOut = new List<string>(); long roomStartMs; int roomHints, roomMiss, roomStage; string roomMsg = "";   /* stage: 0 looking, 1 fault found, 2 escaped, 3 out of time / wrong */
         LearnGames.Case thief; int thiefClues = 1; string thiefPick = "";
-        int detIdx; int detPick = -1; string thiefLast; List<int> detOrder;   // finding 34: the detective's puzzles in a new order each time round
+        int detIdx; int detPick = -1; string thiefLast; List<int> detOrder;   /* finding 34: the detective's puzzles in a new order each time round */
         int DetAt() { if (detOrder == null) detOrder = Enumerable.Range(0, LearnGames.Detective.Length).OrderBy(i => GameRnd.Next()).ToList(); return detOrder[detIdx % LearnGames.Detective.Length]; }
         LearnGames.Quick quick; string quickMsg = "", quickEarn;
         static readonly StringFormat GameNoWrap = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter };
@@ -23,7 +23,7 @@ namespace AdeeboMeter
         System.Windows.Forms.Timer gameTimer;
         static readonly Random GameRnd = new Random();
 
-        DateTime gameAway = DateTime.MinValue;   // when the game page was left with a clock running: the clock waits for you
+        DateTime gameAway = DateTime.MinValue;   /* when the game page was left with a clock running: the clock waits for you */
         // like Check yourself: right first time earns - an answer you were just shown doesn't
         // A game pays only for a run that started before any of its answers were shown. The first answer a run reveals marks the
         // game "tried" on disk at once (leaving mid-game, or restarting the app, can't wipe it); that same run may still earn.
@@ -31,7 +31,7 @@ namespace AdeeboMeter
         readonly HashSet<string> cleanRuns = new HashSet<string>();
         string EarnFirst(string key) { return Points.Me.Tried(key) && !cleanRuns.Contains(key) ? "" : EarnPts(key, true, true); }
         void Revealed(string key) { if (cleanRuns.Contains(key) || Points.Me.Has(key)) return; if (!Points.Me.Tried(key)) cleanRuns.Add(key); Points.Me.MarkTried(key); }
-        void NewRun(string key) { cleanRuns.Remove(key); gameAway = DateTime.MinValue; }   // bug-hunt L-174: a fresh run's clock starts clean - time away from an earlier one isn't added
+        void NewRun(string key) { cleanRuns.Remove(key); gameAway = DateTime.MinValue; }   /* bug-hunt L-174: a fresh run's clock starts clean - time away from an earlier one isn't added */
         long quickAway;
         void GameTick(bool on)
         {
@@ -49,7 +49,7 @@ namespace AdeeboMeter
             return y;
         }
         static string GamePrefix(string id) { return id == "room" ? "game.room." : id == "thief" ? "game.thief." : id == "detective" ? "game.detective." : id == "heist" ? "game.heist" : id == "outage" ? "game.outage" : id == "dungeon" ? "game.dungeon" : id == "years" ? "game.years" : LearnRounds.Is(id) ? "game.rounds." + id : "game.quick." + id; }
-        float Option(Graphics g, RectangleF r, string text, int state, Action a)   // state: 0 open, 1 right, 2 wrong, 3 dimmed
+        float Option(Graphics g, RectangleF r, string text, int state, Action a)   /* state: 0 open, 1 right, 2 wrong, 3 dimmed */
         {
             Theme.Fill(g, r, 10 * S, state == 1 ? Theme.LvSoft(0) : state == 2 ? Theme.LvSoft(2) : Theme.Soft);
             if (state == 1) Theme.Stroke(g, r, 10 * S, Theme.Green, 2);
@@ -95,7 +95,7 @@ namespace AdeeboMeter
         void NewRoom()
         {
             var open = LearnGames.Faults.Where(f => !Points.Me.Has("game.room." + f.Id)).ToList(); if (open.Count == 0) open = LearnGames.Faults.ToList();
-            if (room != null && open.Count > 1) open.RemoveAll(f => f.Id == room.F.Id);   // finding 34: never the same room twice in a row
+            if (room != null && open.Count > 1) open.RemoveAll(f => f.Id == room.F.Id);   /* finding 34: never the same room twice in a row */
             var f0 = open[GameRnd.Next(open.Count)]; room = LearnGames.NewRoom(GameRnd.Next(), f0.Id);
             roomOut.Clear(); roomOut.Add(L.T("Your PC can't get to example.com. Everything below is a simulation - run the commands and find out why.")); roomStartMs = LearnGames.Mono.ElapsedMilliseconds; roomHints = 0; roomMiss = 0; roomStage = 0; roomMsg = "";
         }
@@ -260,7 +260,7 @@ namespace AdeeboMeter
             return y;
         }
         int heistIdx, heistPick = -1, heistRight; string heistEarn; static readonly string[] HeistOpts = { "It works", "It fails" };
-        List<int> heistOrder; string[] heistOpts = HeistOpts; int heistOptsAt = -1;   // finding 14: the attacks in a new order, the two answers swapped at random
+        List<int> heistOrder; string[] heistOpts = HeistOpts; int heistOptsAt = -1;   /* finding 14: the attacks in a new order, the two answers swapped at random */
         float PaintHeist(Graphics g, float x, float y, float w)
         {
             GameTick(false);
@@ -319,7 +319,7 @@ namespace AdeeboMeter
             }
             var o = LearnGames.Outage[outOrder[outAt]];
             int left = Math.Max(0, LearnGames.OutageSecs - (int)((LearnGames.Mono.ElapsedMilliseconds - outStartMs) / 1000));
-            if (left == 0 && outPick < 0) { outPick = 99; Revealed("game.outage"); }   // out of time: counts as wrong (and the answer shows)
+            if (left == 0 && outPick < 0) { outPick = 99; Revealed("game.outage"); }   /* out of time: counts as wrong (and the answer shows) */
             GameTick(outPick < 0);
             using (var mb = new SolidBrush(left <= 5 && outPick < 0 ? Theme.LvText(2) : Theme.Ink)) g.DrawString((outPick < 0 ? left + " s" : L.T("Done")) + "  ·  " + (outAt + 1) + " / " + outOrder.Count + "  ·  " + outScore, Draw.fHead, mb, x, y);
             y += 40 * S;
@@ -360,13 +360,13 @@ namespace AdeeboMeter
                 Theme.Fill(g, r, 6 * S, i < dunRoom ? Theme.LvSoft(0) : i == dunRoom ? Theme.Blue : Theme.Soft);
                 using (var tb = new SolidBrush(i == dunRoom ? Theme.OnBlue : Theme.Ink)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(i < dunRoom ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture), Draw.fBodyB, tb, r, c);
             }
-            float hx = x + LearnGames.Dungeon.Length * (sq + 8 * S) + 10 * S;   // hearts: full ones red, lost ones grey (one glyph - the outline heart is missing from some fonts)
+            float hx = x + LearnGames.Dungeon.Length * (sq + 8 * S) + 10 * S;   /* hearts: full ones red, lost ones grey (one glyph - the outline heart is missing from some fonts) */
             float hy = y, below = 0;
-            if (hx + LearnGames.DungeonHearts * (30 * S) > x + w) { hx = x; hy = y + sq + 6 * S; below = 22 * S + 6 * S; }   // bug-hunt L-107: no room beside the rooms - the hearts go under them
+            if (hx + LearnGames.DungeonHearts * (30 * S) > x + w) { hx = x; hy = y + sq + 6 * S; below = 22 * S + 6 * S; }   /* bug-hunt L-107: no room beside the rooms - the hearts go under them */
             for (int i = 0; i < LearnGames.DungeonHearts; i++)
                 using (var hb = new SolidBrush(i < dunHearts ? Theme.Red : Theme.Track))
                 {
-                    float hs = 22 * S, h0 = hx + i * (hs + 8 * S), v0 = below > 0 ? hy : y + (sq - hs) / 2;   // drawn, not a font glyph: the same size on every PC
+                    float hs = 22 * S, h0 = hx + i * (hs + 8 * S), v0 = below > 0 ? hy : y + (sq - hs) / 2;   /* drawn, not a font glyph: the same size on every PC */
                     g.FillEllipse(hb, h0, v0, hs * 0.55f, hs * 0.55f); g.FillEllipse(hb, h0 + hs * 0.45f, v0, hs * 0.55f, hs * 0.55f);
                     g.FillPolygon(hb, new[] { new PointF(h0 + hs * 0.02f, v0 + hs * 0.36f), new PointF(h0 + hs * 0.98f, v0 + hs * 0.36f), new PointF(h0 + hs / 2, v0 + hs * 0.95f) });
                 }

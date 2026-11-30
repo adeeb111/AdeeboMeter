@@ -31,17 +31,17 @@ namespace AdeeboMeter
             }
             buddyMore = false; buddyHover = "";
             SizeBuddySheet();
-            buddySheet.BackColor = header.BackColor; buddySheet.Visible = true; buddySheet.BringToFront(); buddySheet.Focus(); buddySheet.Invalidate();   // hunters10 M-3: the keyboard goes where the sheet is
+            buddySheet.BackColor = header.BackColor; buddySheet.Visible = true; buddySheet.BringToFront(); buddySheet.Focus(); buddySheet.Invalidate();   /* hunters10 M-3: the keyboard goes where the sheet is */
             if (buddyFilter == null) buddyFilter = new PopFilter(this, () => buddySheet, () => RectangleToScreen(new Rectangle(dotsBtn.Left - Sc(52), header.Top, Sc(48), header.Height)), HideBuddySheet);
             Application.AddMessageFilter(buddyFilter);
         }
         void SizeBuddySheet()
         {
             int rows = 3 + (buddyMore ? (Lines.Personas.Length - Lines.Featured + 2) / 3 : 0);
-            int w = Math.Min(Sc(720), ClientSize.Width - Sc(24)), h = Sc(240) + (Lines.Faith != "off" ? Sc(130) : 0) + rows * Sc(68);   // + the words-of-comfort bar   // the bubble, the moods, the voices, the footer
-            int right = dotsBtn.Right;   // under the ⋯ menu button
+            int w = Math.Min(Sc(720), ClientSize.Width - Sc(24)), h = Sc(240) + (Lines.Faith != "off" ? Sc(130) : 0) + rows * Sc(68);   /* + the words-of-comfort bar   // the bubble, the moods, the voices, the footer */
+            int right = dotsBtn.Right;   /* under the ⋯ menu button */
             buddySheet.Bounds = new Rectangle(Math.Max(Sc(12), right - w), header.Bottom + Sc(6), w, Math.Min(h, ClientSize.Height - header.Bottom - Sc(20)));
-            buddySheet.AutoScroll = true; buddySheet.AutoScrollMinSize = new Size(0, h > buddySheet.Height ? h : 0);   // AM-CG-178
+            buddySheet.AutoScroll = true; buddySheet.AutoScrollMinSize = new Size(0, h > buddySheet.Height ? h : 0);   /* AM-CG-178 */
         }
         void HideBuddySheet()
         {
@@ -82,7 +82,7 @@ namespace AdeeboMeter
             using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, plain ? k.X + 2 * S : k.Right - 20 * S, k.Y + 2 * S, 18 * S, 18 * S);
             Act(buddySheet, fr, delegate { Voice.Serious = !Voice.Serious; Cfg.Save(); Invalidate(true); buddySheet.Invalidate(); });
             y += 76 * S;
-            if (Lines.Faith != "off") y = PaintComfortBar(g, x, y, w) + 14 * S;   // Adeeb, 22 Nov: no religion choice on show by default - it lives in Settings › Companion; the bar only appears once you turned it on there
+            if (Lines.Faith != "off") y = PaintComfortBar(g, x, y, w) + 14 * S;   /* Adeeb, 22 Nov: no religion choice on show by default - it lives in Settings › Companion; the bar only appears once you turned it on there */
 
             // moods: chips with their faces
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("MOOD - HOW IT FEELS ABOUT THINGS"), Draw.fTiny, mb, x, y); y += 20 * S;
@@ -117,7 +117,7 @@ namespace AdeeboMeter
                 string letter = id == "surprise" ? "?" : L.T(Lines.PersonaName(id)).Substring(0, 1).ToUpperInvariant();
                 using (var lb = new SolidBrush(Color.White)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(letter, Draw.fTiny, lb, bd, sf);
                 using (var tb = new SolidBrush(Theme.Ink)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(Lines.PersonaName(id)), Draw.fBodyB, tb, new RectangleF(bd.Right + 8 * S, r.Y + 12 * S, r.Right - bd.Right - 8 * S - (on ? g.MeasureString(Kit.Sent("IN USE"), Draw.fTiny).Width + 30 * S : 8 * S), 20 * S), tf);   // AM-CG-179
+                    g.DrawString(L.T(Lines.PersonaName(id)), Draw.fBodyB, tb, new RectangleF(bd.Right + 8 * S, r.Y + 12 * S, r.Right - bd.Right - 8 * S - (on ? g.MeasureString(Kit.Sent("IN USE"), Draw.fTiny).Width + 30 * S : 8 * S), 20 * S), tf);   /* AM-CG-179 */
                 if (on) { string iu = Kit.Sent("IN USE"); var iz = g.MeasureString(iu, Draw.fTiny); var ir = new RectangleF(r.Right - iz.Width - 22 * S, r.Y + 11 * S, iz.Width + 12 * S, 18 * S); Theme.Fill(g, ir, 6 * S, c); using (var wb = new SolidBrush(Color.White)) g.DrawString(iu, Draw.fTiny, wb, ir.X + 6 * S, ir.Y + (18 * S - iz.Height) / 2); }
                 string sample = id == "surprise" ? L.T("A different voice every day") : "“" + (Lines.SteadyAs("all.good", null, id) ?? "") + "”";
                 using (var sb = new SolidBrush(Theme.Sub)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(sample, Draw.fSmall, sb, new RectangleF(r.X + 14 * S, r.Y + 37 * S, r.Width - 26 * S, 18 * S), sf);
@@ -144,7 +144,7 @@ namespace AdeeboMeter
         {
             bool on = Lines.Faith != "off"; Color warm = Color.FromArgb(Theme.Dark ? 0x3A : 0xFF, Theme.Dark ? 0x30 : 0xF6, Theme.Dark ? 0x1C : 0xE0);
             int chipRows = 1; { float mx = x + 14 * S + g.MeasureString(Kit.Sent("WORDS OF COMFORT"), Draw.fTiny).Width + 60 * S; for (int i = 1; i < Lines.Faiths.Length; i++) { float cw0 = g.MeasureString(L.T(Lines.FaithNames[i]), Draw.fSmall).Width + 24 * S; if (mx + cw0 > x + w - 10 * S) { chipRows++; mx = x + 14 * S; } mx += cw0; } }
-            var bar = new RectangleF(x, y, w, 88 * S + chipRows * 30 * S); Theme.Fill(g, bar, 14 * S, on ? warm : Theme.Soft);   /* AM-CG-179: as tall as its chips need */ if (on) Theme.Stroke(g, bar, 14 * S, Theme.Amber, 1);   // room for two rows of faiths
+            var bar = new RectangleF(x, y, w, 88 * S + chipRows * 30 * S); Theme.Fill(g, bar, 14 * S, on ? warm : Theme.Soft);   /* AM-CG-179: as tall as its chips need */ if (on) Theme.Stroke(g, bar, 14 * S, Theme.Amber, 1);   /* room for two rows of faiths */
             float bx = bar.X + 14 * S, by = bar.Y + 10 * S;
             using (var hb = new SolidBrush(on ? (Theme.Dark ? Color.FromArgb(0xF2, 0xC9, 0x6B) : Color.FromArgb(0x8A, 0x5A, 0x00)) : Theme.Muted)) g.DrawString(Kit.Sent("WORDS OF COMFORT"), Draw.fTiny, hb, bx, by + 3 * S);
             // the switch: on picks the last faith chosen (what they share, if none)
@@ -156,7 +156,7 @@ namespace AdeeboMeter
             for (int i = 1; i < Lines.Faiths.Length; i++)
             {
                 string id = Lines.Faiths[i], nm = L.T(Lines.FaithNames[i]); bool sel = Lines.Faith == id; var ts = g.MeasureString(nm, Draw.fSmall);
-                var r = new RectangleF(cx, by - 2 * S, ts.Width + 18 * S, 24 * S); if (r.Right > bar.Right - 10 * S) { cx = bx; by += 30 * S; r = new RectangleF(cx, by - 2 * S, r.Width, r.Height); }   // the rest on a second row
+                var r = new RectangleF(cx, by - 2 * S, ts.Width + 18 * S, 24 * S); if (r.Right > bar.Right - 10 * S) { cx = bx; by += 30 * S; r = new RectangleF(cx, by - 2 * S, r.Width, r.Height); }   /* the rest on a second row */
                 Theme.Fill(g, r, 12 * S, sel ? Theme.Amber : Theme.Card); if (!sel) Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
                 using (var tb = new SolidBrush(sel ? Color.White : Theme.Sub)) g.DrawString(nm, Draw.fSmall, tb, r.X + 9 * S, r.Y + (24 * S - ts.Height) / 2);
                 Act(buddySheet, r, delegate { Lines.Faith = id; Lines.LastFaith = id; Cfg.Save(); Invalidate(true); buddySheet.Invalidate(); });

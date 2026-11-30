@@ -14,7 +14,7 @@ namespace AdeeboMeter
     {
         static readonly object k = new object();
         public sealed class Slot { public DateTime Day; public double Ms = double.NaN, Loss = double.NaN; public int Minutes; }
-        public static int Drops7 = -1;   // internet drops in the last 7 days (from History's events), -1 until read
+        public static int Drops7 = -1;   /* internet drops in the last 7 days (from History's events), -1 until read */
         static double[] byHour; static int daysUsed; static DateTime hourAt = DateTime.MinValue; static volatile bool busyH;
         static readonly Dictionary<string, Tuple<DateTime, List<Slot>>> slots = new Dictionary<string, Tuple<DateTime, List<Slot>>>(); static readonly HashSet<string> busyS = new HashSet<string>();
         public static long Ver;

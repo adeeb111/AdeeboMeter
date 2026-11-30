@@ -19,10 +19,10 @@ namespace AdeeboMeter
             int xr = header.Width - Sc(20);
             xr -= backBtn.Width; backBtn.Location = new Point(xr, my(backBtn)); xr -= Sc(12);
             xr -= dotsBtn.Width; dotsBtn.Location = new Point(xr, my(dotsBtn)); xr -= Sc(8);
-            gearBtn.Visible = false;   // 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic)
+            gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
             // hidden for good, whatever Visible reads: it reads false while the window is still opening, so "if (x.Visible) x.Visible = false"
             // never ran and the buttons showed up later at their first position, over the logo (24 Nov, Adeeb's screenshot)
-            if (linkBtn != null) linkBtn.Visible = false;   // Your phone: in the ⋯ menu and the side bar
+            if (linkBtn != null) linkBtn.Visible = false;   /* Your phone: in the ⋯ menu and the side bar */
             xr -= themeSw.Width; themeSw.Location = new Point(xr, my(themeSw)); xr -= Sc(12);
             /* 1.1.6 (Adeeb): the language is always in sight at the top - a wrong pick is one click from undone */
             if (langBtn != null) { xr -= langBtn.Width; langBtn.Location = new Point(xr, my(langBtn)); langBtn.Visible = true; xr -= Sc(18); } else xr -= Sc(6);
@@ -30,9 +30,9 @@ namespace AdeeboMeter
             viewBtn.Location = new Point(xl, my(viewBtn)); xl = viewBtn.Right + Sc(20);
             if (restartBtn != null && restartShown) { restartBtn.Location = new Point(xl - Sc(10), my(restartBtn)); xl = restartBtn.Right + Sc(20); }
             int room = xr - xl;
-            bool show = room >= Sc(40);   // the one search, in both layouts (the side bar's own box is gone)
+            bool show = room >= Sc(40);   /* the one search, in both layouts (the side bar's own box is gone) */
             headSearch.Visible = show;
-            int sw = room >= Sc(140) ? Math.Min(Sc(300), room) : Sc(36);   // bug-hunt ML-78: a usable box down to 140 px; only narrower than that the icon alone
+            int sw = room >= Sc(140) ? Math.Min(Sc(300), room) : Sc(36);   /* bug-hunt ML-78: a usable box down to 140 px; only narrower than that the icon alone */
             headSearch.Size = new Size(sw, Sc(36)); headSearch.Location = new Point(xr - sw, (header.Height - headSearch.Height) / 2);
             header.Invalidate();
         }
@@ -59,7 +59,7 @@ namespace AdeeboMeter
             var at = PointToClient(dotsBtn.Parent.PointToScreen(new Point(dotsBtn.Right, dotsBtn.Bottom)));
             topMenu.Bounds = new Rectangle(Math.Max(Sc(8), at.X - w + Sc(6)), at.Y + Sc(6), w, h);
             topMenu.BackColor = header.BackColor;
-            topMenu.Visible = true; topMenu.BringToFront(); topMenu.Focus(); topMenu.Invalidate();   // hunters10 M-3
+            topMenu.Visible = true; topMenu.BringToFront(); topMenu.Focus(); topMenu.Invalidate();   /* hunters10 M-3 */
             dotsBtn.Selected = true;
             if (topFilter == null) topFilter = new TopMenuFilter(this);
             Application.AddMessageFilter(topFilter);
@@ -76,7 +76,7 @@ namespace AdeeboMeter
             readonly FullView v; public TopMenuFilter(FullView v) { this.v = v; }
             public bool PreFilterMessage(ref Message m)
             {
-                if (m.Msg != 0x201 && m.Msg != 0x204 && m.Msg != 0xA1) return false;   // left / right button down, title bar
+                if (m.Msg != 0x201 && m.Msg != 0x204 && m.Msg != 0xA1) return false;   /* left / right button down, title bar */
                 try
                 {
                     if (v.IsDisposed || v.topMenu == null || !v.topMenu.Visible) return false;

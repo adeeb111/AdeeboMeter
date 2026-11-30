@@ -37,7 +37,7 @@ namespace AdeeboMeter
             if (!string.IsNullOrEmpty(from)) { int at = tourList.FindIndex(t => t.Id == from); if (at >= 0) tourI = at; else Program.Log("tour: no tool called \"" + from + "\" - starting from the first"); }
             if (Program.TourCount > 0) tourList = tourList.Skip(tourI).Take(Program.TourCount).ToList(); else tourList = tourList.Skip(tourI).ToList();
             tourI = 0; tourStep = 0;
-            tourCsv = new StringBuilder("n,start,clock,tool,title,shown\r\n");   // start: from the tour's start; clock: the time of day, to line up with a recording file
+            tourCsv = new StringBuilder("n,start,clock,tool,title,shown\r\n");   /* start: from the tour's start; clock: the time of day, to line up with a recording file */
             tourClock = Stopwatch.StartNew(); tourStepClock = Stopwatch.StartNew();
             Program.Log("tour: " + tourList.Count + " tools, " + Program.TourHoldMs / 1000 + " s on each result");
             tourT = new System.Windows.Forms.Timer { Interval = 50 };
@@ -62,33 +62,33 @@ namespace AdeeboMeter
             var t = tourList[tourI]; long ms = tourStepClock.ElapsedMilliseconds;
             switch (tourStep)
             {
-                case 0:   // open the tool and note where its chapter starts
+                case 0:   /* open the tool and note where its chapter starts */
                     SelectTool(t.Id);
                     tourReal = t.Do != null && !ByHand.Contains(t.Id) && !t.Inputs.Any(SecretInput);
                     var at = tourClock.Elapsed;
                     tourCsv.Append((tourI + 1).ToString(CultureInfo.InvariantCulture)).Append(',').Append(((int)at.TotalHours).ToString("00", CultureInfo.InvariantCulture)).Append(at.ToString(@"\:mm\:ss", CultureInfo.InvariantCulture)).Append(',').Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(',')
                            .Append(Csv(t.Id)).Append(',').Append(Csv(AdeeboMeter.L.T(t.Title))).Append(',').Append(tourReal ? "run" : t.Do == null ? "worked out" : "example").Append("\r\n");
                     Next(); break;
-                case 1:   // a moment on the empty tool, then its example's inputs in the boxes
+                case 1:   /* a moment on the empty tool, then its example's inputs in the boxes */
                     if (ms < 1500) break;
                     if (Examples.Get(t.Id) != null && t.Inputs.Length > 0) FillExample(t.Id);
-                    if (t.Do == null) { tourPos = 0; tourStep = 4; tourStepClock.Restart(); break; }   // a calculator: filling it is the result
+                    if (t.Do == null) { tourPos = 0; tourStep = 4; tourStepClock.Restart(); break; }   /* a calculator: filling it is the result */
                     Next(); break;
-                case 2:   // run it for real, or show its example result
+                case 2:   /* run it for real, or show its example result */
                     if (ms < 900) break;
                     if (tourReal) { StartTool(); Next(); }
                     else { ShowExample(); tourPos = 0; tourStep = 4; tourStepClock.Restart(); }
                     break;
-                case 3:   // wait for the run; a slow one is asked to stop at 60 s
+                case 3:   /* wait for the run; a slow one is asked to stop at 60 s */
                     if (tbBusy && ms > 60000 && tbRun0 != null) tbRun0.Stop = true;
                     if (tbBusy && ms < 75000) break;
                     tourPos = 0; Next(); break;
-                case 4:   // a second on the top of the result, then scroll to its end at a reading pace
+                case 4:   /* a second on the top of the result, then scroll to its end at a reading pace */
                     if (ms < 1200) break;
                     int max = Math.Max(0, tbCanvas.DisplayRectangle.Height - tbCanvas.ClientSize.Height);
                     if (tourPos < max) { tourPos = Math.Min(max, tourPos + Sc(12)); tbCanvas.AutoScrollPosition = new Point(0, tourPos); tbCanvas.Invalidate(); break; }
                     Next(); break;
-                default:  // hold the finished result, then the next tool from its top
+                default:  /* hold the finished result, then the next tool from its top */
                     if (ms < Program.TourHoldMs) break;
                     tbCanvas.AutoScrollPosition = Point.Empty; tourI++; tourStep = 0; tourStepClock.Restart(); break;
             }

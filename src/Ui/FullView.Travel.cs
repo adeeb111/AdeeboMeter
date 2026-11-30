@@ -33,7 +33,7 @@ namespace AdeeboMeter
             bar.Controls.Add(travelBox); bar.Controls.Add(travelGo);
             travelCanvas = new DB { Name = "travelCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             travelCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); if (JLaneOnly(e)) return; PaintTravel(e.Graphics); }; Wire(travelCanvas);
-            travelPage.Controls.Add(travelCanvas); travelPage.Controls.Add(bar);   // the five mode buttons are gone - the boxes lead to each part
+            travelPage.Controls.Add(travelCanvas); travelPage.Controls.Add(bar);   /* the five mode buttons are gone - the boxes lead to each part */
             return travelPage;
         }
 
@@ -129,7 +129,7 @@ namespace AdeeboMeter
             {
                 int a = int.Parse(st[0], CultureInfo.InvariantCulture), b = int.Parse(st[1], CultureInfo.InvariantCulture);
                 float x1 = x + a * colW + colW / 2, x2 = x + b * colW + colW / 2;
-                if (a == b)   // a step on its own side ("hash the file I got"): a small loop, the words beside it
+                if (a == b)   /* a step on its own side ("hash the file I got"): a small loop, the words beside it */
                 {
                     using (var p = new Pen(Theme.Muted, 2 * S)) { p.CustomEndCap = Cap45; g.DrawLines(p, new[] { new PointF(x1, sy - 8 * S), new PointF(x1 + 14 * S, sy - 8 * S), new PointF(x1 + 14 * S, sy), new PointF(x1 + 3 * S, sy) }); }
                     using (var sub = new SolidBrush(Theme.Sub)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) {
@@ -164,7 +164,7 @@ namespace AdeeboMeter
                 rows.Add(new[] { "Windows' own pick", pick > 0 && nic.TryGetValue(pick, out ni) ? ni.Name + (Monitor.IsVpn(ni) ? " (VPN)" : "") : "-", "3" });
                 y = InfoCardOn(travelCanvas, g, "WHICH ROUTE WINS FOR " + ask, rows, "travel.WINS", x, y, w);
             }
-            int shownRoutes = routeTable.Count(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF);   // bug-hunt L-362: "the first 60" when there are more
+            int shownRoutes = routeTable.Count(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF);   /* bug-hunt L-362: "the first 60" when there are more */
             y = Head(g, AdeeboMeter.L.T("ACTIVE ROUTES (IPv4)  ·  ") + routeTable.Count + (shownRoutes > 60 ? "  ·  " + AdeeboMeter.L.T("the first") + " 60 " + AdeeboMeter.L.T("shown") : ""), x, y, w, "travel.ROUTES");
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             {

@@ -56,7 +56,7 @@ namespace AdeeboMeter
                                     new[] { "echo 1 | jq '" + string.Concat(Enumerable.Repeat("select(", 3000)) + "." + new string(')', 3000) + "'", "nested more than 64 deep" },
                                     new[] { "awk 'BEGIN { print " + new string('(', 20000) + "1" + new string(')', 20000) + " }'", "nested more than 100 deep" },
                                     new[] { "awk 'BEGIN { print " + new string('!', 20000) + "1 }'", "nested more than 100 deep" },
-                                    new[] { "awk 'BEGIN { print 1" + string.Concat(Enumerable.Repeat("+1", 30000)) + " }'", "30001" },   // a long chain is a loop now, not 30000 closures deep
+                                    new[] { "awk 'BEGIN { print 1" + string.Concat(Enumerable.Repeat("+1", 30000)) + " }'", "30001" },   /* a long chain is a loop now, not 30000 closures deep */
                                     new[] { "alias " + string.Join(" ", Enumerable.Range(1, 300).Select(i => "qa" + i + "=qa" + (i + 1))) + " qa301='echo end'; qa1; echo $?", "aliases nested 40 deep" },
                                     // the edge fixes (Low): a clear answer, never a wrapped number or a silent skip
                                     new[] { "echo $((64#zzzzzzzzzzzzzzzzzzzzzzzz))", "too big" },

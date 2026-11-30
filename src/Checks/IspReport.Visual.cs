@@ -61,7 +61,7 @@ namespace AdeeboMeter
             // the 3-hop window is only the guess when ownership couldn't be looked up
             bool ownersKnown = from != null && isp != null && v.Owners.ContainsKey(from.Ip) && v.Owners.ContainsKey(isp.Ip);
             bool lossInIsp = !v.Tunnel && from != null && isp != null && from.N >= isp.N && (ownersKnown ? v.Owners[from.Ip] == v.Owners[isp.Ip] : v.Main.Hops.IndexOf(from) < v.FirstIsp + 3);
-            int il = isp == null ? -1 : lossInIsp || (v.Tunnel && from != null) ? 2 : 0;   // QA data ML-3: with a VPN, the red stop is the tunnel, not the provider
+            int il = isp == null ? -1 : lossInIsp || (v.Tunnel && from != null) ? 2 : 0;   /* QA data ML-3: with a VPN, the red stop is the tunnel, not the provider */
             int el = end == null ? -1 : from != null ? 2 : Loss(end) >= 1 ? 1 : 0;
             var stops = new List<Tuple<string, string, string, int>> {
                 // ISP-L1 / DAY1-L7: a stop is coloured only by what was measured - "This PC" by the ruled-out check, Wi-Fi by its signal
@@ -141,7 +141,7 @@ namespace AdeeboMeter
         // the hop ladder: whose stretch each hop is (home / provider / beyond), avg bar + worst whisker, loss % (red only where it carries on)
         static string PathSvg(Visual v, List<PathTools.Hop> hops, Func<string, string> X)
         {
-            hops = hops.Take(20).ToList(); int W = 860, rowH = 32,   // R2-16: room for "12.5% lost" and the zone name side by side
+            hops = hops.Take(20).ToList(); int W = 860, rowH = 32,   /* R2-16: room for "12.5% lost" and the zone name side by side */
             top = 4, H = top + hops.Count * rowH + 26, lx = 330, bw = 300;
             double max = Math.Max(20, hops.Select(h => double.IsNaN(h.Worst) ? Avg(h) : Math.Min(h.Worst, Avg(h) * 4 + 20)).Where(z => !double.IsNaN(z)).DefaultIfEmpty(20).Max() * 1.1);
             var sb = new StringBuilder(Svg(W, H, 13));
@@ -179,7 +179,7 @@ namespace AdeeboMeter
             Func<PathTools.Hop, List<double>> H = h => { if (h == null) return null; lock (h.Hist) return h.Hist.ToList(); };
             if (router != null) rows.Add(Tuple.Create(("Home router"), H(router)));
             if (isp != null && isp != router) rows.Add(Tuple.Create(("Provider, first hop"), H(isp)));
-            if (from != null && from != isp && from != router && from != end) rows.Add(Tuple.Create(("Loss starts, hop") + " " + from.N, H(from)));   // ISP-ML2: the hop where it begins
+            if (from != null && from != isp && from != router && from != end) rows.Add(Tuple.Create(("Loss starts, hop") + " " + from.N, H(from)));   /* ISP-ML2: the hop where it begins */
             if (end != null && end != isp && end != router) rows.Add(Tuple.Create(("Destination"), H(end)));
             rows = rows.Where(r => r.Item2 != null && r.Item2.Count > 2).ToList(); if (rows.Count == 0) return "";
             int W = 860, lx = 170, rx = 150, rowH = 34, n = rows.Max(r => r.Item2.Count); double cw = (W - lx - rx) / (double)n;

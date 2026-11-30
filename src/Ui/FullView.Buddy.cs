@@ -11,7 +11,7 @@ namespace AdeeboMeter
 {
     partial class FullView
     {
-        string buddyFor; string buddyText = "";   // the rows (or run) the line was picked for: one pick per result, not per repaint
+        string buddyFor; string buddyText = "";   /* the rows (or run) the line was picked for: one pick per result, not per repaint */
         // a mode's buddy line (Streaming, Trading): one steady line for the state it's in; quiet when the buddy is quiet
         float PaintModeLine(Graphics g, string key, string v, bool problem, float x, float y, float w)
         {
@@ -39,7 +39,7 @@ namespace AdeeboMeter
             }
             else if (tbRows != null && !Examples.IsExample(tbRows))
             {
-                string k1 = "rows|" + tbSel + "|" + tbRows.GetHashCode() + "|" + Lines.Who() + "|" + Lines.Chat + "|" + Voice.Serious;   // AM-CG-180
+                string k1 = "rows|" + tbSel + "|" + tbRows.GetHashCode() + "|" + Lines.Who() + "|" + Lines.Chat + "|" + Voice.Serious;   /* AM-CG-180 */
                 if (buddyFor != k1)
                 {
                     buddyFor = k1; string v; string key = VerdictKey(tbSel, tbRows, Inputs(), out v);
@@ -106,7 +106,7 @@ namespace AdeeboMeter
                 case "port": case "tcpping":
                     {
                         v = target != "" ? target : null; if (worst >= 2) return "port.closed";
-                        bool open = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[2], @"\bopen\b|answered|\d+(\.\d+)?\s*ms", RegexOptions.IgnoreCase));   // AM-CG-168: positive evidence only
+                        bool open = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[2], @"\bopen\b|answered|\d+(\.\d+)?\s*ms", RegexOptions.IgnoreCase));   /* AM-CG-168: positive evidence only */
                         return open ? "port.open" : null;
                     }
                 case "mtr":
@@ -114,7 +114,7 @@ namespace AdeeboMeter
                       if (worst >= 1 && lossy != null) { var m = Regex.Match(lossy[1], @"\d+"); v = m.Success ? m.Value : null; return "mtr.lossy"; }
                       return worst == 0 ? "mtr.clean" : null; }
                 case "mtu": case "udpmtu":
-                    {   // bug-hunt L-148: the number from the row that IS the MTU (biggest packet / MTU), never the first number anywhere
+                    {   /* bug-hunt L-148: the number from the row that IS the MTU (biggest packet / MTU), never the first number anywhere */
                         if (worst == 0) return null;
                         var mr = rows.FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], "biggest|MTU|largest", RegexOptions.IgnoreCase) && Regex.IsMatch(o[2], @"\b\d{3,4}\s*bytes\b"));
                         var m = mr != null ? Regex.Match(mr[2], @"\b(\d{3,4})\s*bytes\b") : Match.Empty; v = m.Success ? m.Groups[1].Value : null; return "mtu.small";
@@ -124,7 +124,7 @@ namespace AdeeboMeter
                 case "http": case "certlive": case "https": case "chain":
                     { var ex = rows.FirstOrDefault(o => o.Length > 2 && o[0] == "2" && o[2].IndexOf("expired", StringComparison.OrdinalIgnoreCase) >= 0);
                       if (ex != null) { var m = Regex.Match(ex[2], @"\d{4}-\d{2}-\d{2}|\d{1,2} \w+ \d{4}"); v = m.Success ? m.Value : null; return "cert.expired"; }
-                      bool certSeen = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[1] + " " + o[2], "certificate|TLS|expires", RegexOptions.IgnoreCase));   // AM-CG-187
+                      bool certSeen = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[1] + " " + o[2], "certificate|TLS|expires", RegexOptions.IgnoreCase));   /* AM-CG-187 */
                       return worst == 0 && certSeen ? "cert.ok" : null; }
                 case "inventory": case "arp": case "sweep": { int n = rows.Count(o => o.Length > 2 && o[0] != "-1" && Regex.IsMatch(o[1], @"\d+\.\d+\.\d+\.\d+|[0-9a-f]{2}[:-][0-9a-f]{2}", RegexOptions.IgnoreCase)); if (n == 0) return null; v = n.ToString(CultureInfo.CurrentCulture); return "devices.found"; }
                 case "encrypt": return worst == 0 ? "encrypt.done" : null;
@@ -137,10 +137,10 @@ namespace AdeeboMeter
             return null;
         }
         // Settings > Companion: a live preview, then "Talk like..." as tiles - Surprise me first, the featured ones, the rest
-        string[] factsUndo;   // what Just the facts changed, until Undo or a restart
+        string[] factsUndo;   /* what Just the facts changed, until Undo or a restart */
         float PaintCompanion(Graphics g, float x, float y, float w)
         {
-            string who = Lines.Who(), sample = Voice.Serious ? "" : !Lines.Speaks("state") ? L.T("(face only - the buddy shows its face but says nothing)") : Lines.Steady("all.good", null);   // AM-CG-181
+            string who = Lines.Who(), sample = Voice.Serious ? "" : !Lines.Speaks("state") ? L.T("(face only - the buddy shows its face but says nothing)") : Lines.Steady("all.good", null);   /* AM-CG-181 */
             string cf = Lines.Faith != "off" && !Voice.Serious ? Lines.Comfort() : ""; if (cf != "" && Lines.Speaks("idle")) sample += "   ·   " + cf;
             var pr = new RectangleF(x, y, Math.Min(w, 620 * S), 54 * S); Theme.Fill(g, pr, 12 * S, Kit.Soft("mine"));
             Kit.Icon(g, "mood", new RectangleF(pr.X + 14 * S, pr.Y + 17 * S, 20 * S, 20 * S), Kit.Accent("mine"));
@@ -238,7 +238,7 @@ namespace AdeeboMeter
         {
             // bug-hunt L-146: "example" or live is decided now, not by the last picture drawn - live numbers replace the example at once
             var snapNow = snap; bool exampleNow = snapNow == null || double.IsNaN(snapNow.Down) || snapNow.DownHist == null || snapNow.DownHist.Length < 5;
-            string key = exampleNow + "|" + Theme.Dark + "|" + Theme.Palette + "|" + Cfg.BigWidget + "|" + Draw.S + "|" + Cfg.WUnits + Cfg.WDir + Cfg.WGraph + Cfg.WTotal + Cfg.Buddy + Cfg.BuddyFace + Lines.Mood + Lines.Persona + Voice.Serious + "|" + Cfg.WSyms + "|" + Cfg.WMine + "|" + Cfg.WSportKinds + "|" + Cfg.WPinGame + "|" + Cfg.WPlan;   // AM-CG-200; hunters12 L-7: the new presets' choices too
+            string key = exampleNow + "|" + Theme.Dark + "|" + Theme.Palette + "|" + Cfg.BigWidget + "|" + Draw.S + "|" + Cfg.WUnits + Cfg.WDir + Cfg.WGraph + Cfg.WTotal + Cfg.Buddy + Cfg.BuddyFace + Lines.Mood + Lines.Persona + Voice.Serious + "|" + Cfg.WSyms + "|" + Cfg.WMine + "|" + Cfg.WSportKinds + "|" + Cfg.WPinGame + "|" + Cfg.WPlan;   /* AM-CG-200; hunters12 L-7: the new presets' choices too */
             if (key != wpicsKey || (DateTime.Now - wpicsAt).TotalSeconds > 10) { foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear(); wpicsKey = key; wpicsAt = DateTime.Now; }
             Bitmap bm; string k = style + (card ? "|c" : "|s");
             if (!wpics.TryGetValue(k, out bm)) { try { bm = Draw.Preview(PreviewSnap(), style, card); } catch (Exception e) { Program.Log("widget preview " + style + ": " + e.Message); bm = null; } wpics[k] = bm; }

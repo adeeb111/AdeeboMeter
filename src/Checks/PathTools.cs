@@ -16,7 +16,7 @@ namespace AdeeboMeter
     static class PathTools
     {
         static string[] Row(params string[] a) { return a; }
-        public sealed class Hop { public int N; public string Ip = ""; public long Rtt = -1; public int ReplyTtl = -1, Mtu = -1; public string MtuNote = "", Owner = ""; public bool Reached, BlackHole, Said; public int Sent, Lost, Switches; public string Cur = ""; public DateTime SwitchedAt; public readonly List<string> Seen = new List<string>(); public double Sum, Best = double.NaN, Worst = double.NaN, Last = double.NaN, Jit; public readonly List<double> Hist = new List<double>(); }   // Hist: one value a round (NaN = lost), for the graph and the recording
+        public sealed class Hop { public int N; public string Ip = ""; public long Rtt = -1; public int ReplyTtl = -1, Mtu = -1; public string MtuNote = "", Owner = ""; public bool Reached, BlackHole, Said; public int Sent, Lost, Switches; public string Cur = ""; public DateTime SwitchedAt; public readonly List<string> Seen = new List<string>(); public double Sum, Best = double.NaN, Worst = double.NaN, Last = double.NaN, Jit; public readonly List<double> Hist = new List<double>(); }   /* Hist: one value a round (NaN = lost), for the graph and the recording */
         public static string F(double v) { return double.IsNaN(v) || v < 0 ? "-" : v.ToString("0", CultureInfo.CurrentCulture); }
 
         // ---------- trace (ICMP, 2 tries per hop)
@@ -33,7 +33,7 @@ namespace AdeeboMeter
                 }
                 hops.Add(h);
                 if (h.Reached) break;
-                if (hops.Count >= 6 && hops.Skip(hops.Count - 5).All(x => x.Ip == "")) { hops.RemoveRange(hops.Count - 4, 4); break; }   // 5 silent hops in a row: the rest won't answer either
+                if (hops.Count >= 6 && hops.Skip(hops.Count - 5).All(x => x.Ip == "")) { hops.RemoveRange(hops.Count - 4, 4); break; }   /* 5 silent hops in a row: the rest won't answer either */
             }
             return hops;
         }
@@ -54,7 +54,7 @@ namespace AdeeboMeter
                     if (r.Status == Icmp.TtlExpired || r.Status == Icmp.Ok) return 1;
                     if (r.Status == Icmp.TooBig) { h.Said = true; return 0; }
                 }
-                return -1;   // silence
+                return -1;   /* silence */
             };
             hi = Math.Max(576, Math.Min(9216, hi));
             int top = probe(hi); if (top == 1) { h.Mtu = hi; h.MtuNote = hi > 1500 ? "jumbo frames - " + hi + " bytes get through" : hi >= 1500 ? "full size" : "same as before"; return; }
@@ -138,7 +138,7 @@ namespace AdeeboMeter
             {
                 var h = hops[i]; if (!Answers(hops, i)) continue; double l = LossOf(h); if (l < 3) continue;
                 var later = Enumerable.Range(i + 1, Math.Max(0, hops.Count - i - 1)).Where(j => Answers(hops, j)).Select(j => hops[j]).ToList();
-                if (later.Count == 0) continue;   // loss only at the last hop that answers (the destination too) is that box rate-limiting pings - it has to carry on to count
+                if (later.Count == 0) continue;   /* loss only at the last hop that answers (the destination too) is that box rate-limiting pings - it has to carry on to count */
                 // a lightly lossy hop before an outage isn't where the outage starts - the first dark hop is
                 if (l < 50 && later.Any(x => x.Lost >= x.Sent)) continue;
                 if (later.All(x => LossOf(x) >= l * 0.6)) return i;
@@ -232,8 +232,8 @@ namespace AdeeboMeter
             bool found = false;
             for (int i = 0; i < nets.Count; i++) for (int j = i + 1; j < nets.Count; j++)
                 {
-                    uint m = Math.Min(nets[i].Item3, nets[j].Item3);   // the wider mask
-                    if (nets[i].Item1 == nets[j].Item1) continue;   // two addresses on one adapter aren't an overlap
+                    uint m = Math.Min(nets[i].Item3, nets[j].Item3);   /* the wider mask */
+                    if (nets[i].Item1 == nets[j].Item1) continue;   /* two addresses on one adapter aren't an overlap */
                     if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && !nets[i].Item4 && !nets[j].Item4)   /* review 1.1.6 P3 #13: two LAN adapters on one router is normal */
                         rows.Insert(0, new[] { "3", "Same network twice", nets[i].Item1 + " and " + nets[j].Item1 + " are both on " + Routes.Ip(nets[i].Item2) + " - normal when a laptop has Wi-Fi and a cable to the same router", "Windows sends traffic over the faster one.", "i" });
                     else if ((nets[i].Item2 & m) == (nets[j].Item2 & m))

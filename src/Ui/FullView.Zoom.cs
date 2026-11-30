@@ -17,7 +17,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         public static Action ReopenAsked; public static string StartTab;
-        internal string CurrentTab { get { return tab; } }   // a screen-scale rebuild opens on the same page (AppCtx.DpiTick)
+        internal string CurrentTab { get { return tab; } }   /* a screen-scale rebuild opens on the same page (AppCtx.DpiTick) */
         // QA AM-CG-117-001 (28 Nov): a rebuild (zoom, screen scale) lost what was typed but not run - an address on Check, a search.
         // Every text box of the window is carried over by its field name; pages not built yet in the new window start empty, and
         // password boxes are never copied.
@@ -34,7 +34,7 @@ namespace AdeeboMeter
             foreach (var f in typeof(FullView).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic))
             { var b = BoxOf(f.GetValue(this)); if (b != null && b.TextLength > 0) d[f.Name] = b.Text; }
             startTool = new ToolKeep { Sel = toolboxPage != null && !tbHome ? tbSel : null, Target = tbTarget, Last = tbLast, Prev = tbPrev,
-                Boxes = tbPool.Select(rb => rb != null && tbBoxes.Contains(rb) && BoxOf(rb) != null ? rb.Box.Text : null).ToArray() };   // a calculator's boxes are hidden under its form - carried too
+                Boxes = tbPool.Select(rb => rb != null && tbBoxes.Contains(rb) && BoxOf(rb) != null ? rb.Box.Text : null).ToArray() };   /* a calculator's boxes are hidden under its form - carried too */
             return d;
         }
         // the self-test's view of it: the open tool and what its boxes hold
@@ -54,10 +54,10 @@ namespace AdeeboMeter
             foreach (var kv in ts.Prev) tbPrev[kv.Key] = kv.Value;
             if (tbTarget == "") tbTarget = ts.Target ?? "";
             if (ts.Sel == null || tab != "toolbox") return;
-            SelectTool(ts.Sel);   // shows its last result from tbLast
+            SelectTool(ts.Sel);   /* shows its last result from tbLast */
             for (int i = 0; i < tbPool.Length && i < ts.Boxes.Length; i++)
                 if (ts.Boxes[i] != null && tbPool[i] != null && tbBoxes.Contains(tbPool[i]) && BoxOf(tbPool[i]) != null) tbPool[i].Box.Text = ts.Boxes[i];
-            if (calcNow != null) { ReadBoxes(); CalcNow(); }   // a calculator: its form from the boxes, and the answer again (arithmetic only)
+            if (calcNow != null) { ReadBoxes(); CalcNow(); }   /* a calculator: its form from the boxes, and the answer again (arithmetic only) */
         }
         internal static readonly int[] Zooms = { 80, 90, 100, 110, 125, 150, 175 };
         void ZoomBy(int dir)
@@ -74,20 +74,20 @@ namespace AdeeboMeter
             Cfg.Zoom = z; Cfg.Save(); StartTab = tab;
             Program.Log("zoom " + z + "%");
             if (zoomPending) return; zoomPending = true;   /* review 1.1.6 U4 #7: one rebuild for a burst of steps - it opens at the latest Cfg.Zoom */
-            var a = ReopenAsked; BeginInvoke(a);   // after this click is done: the window closes and comes back at the new size
+            var a = ReopenAsked; BeginInvoke(a);   /* after this click is done: the window closes and comes back at the new size */
         }
         bool IsPopup(Control c) { return c == viewSheet || c == topMenu || c == buddySheet || c == pageMenu; }
 
         // ---------- the right-click menu: a small card at the mouse
         DB pageMenu; PopFilter pageFilter; readonly List<string[]> pageItems = new List<string[]>(); readonly List<Action> pageActs = new List<Action>();
-        internal void TouchZoom(int d) { ZoomBy(d); }   // a pinch (Touch.cs)
+        internal void TouchZoom(int d) { ZoomBy(d); }   /* a pinch (Touch.cs) */
         void PageMenu(Control on, Point at)
         {
             pageItems.Clear(); pageActs.Clear();
             Action<string, string, Action> add = (t, k, a) => { pageItems.Add(new[] { t, k }); pageActs.Add(a); };
             add(L.T("Zoom in"), "Ctrl +", () => ZoomBy(1));
             add(L.T("Zoom out"), "Ctrl -", () => ZoomBy(-1));
-            add(L.T("Actual size") + (Cfg.Zoom != 100 ? "  (" + L.T("now") + " " + Cfg.Zoom + "%)" : ""), "Ctrl 0", () => ZoomTo(100));   // bug-hunt L-177: "now 125%" - the size you're at, not what this item gives
+            add(L.T("Actual size") + (Cfg.Zoom != 100 ? "  (" + L.T("now") + " " + Cfg.Zoom + "%)" : ""), "Ctrl 0", () => ZoomTo(100));   /* bug-hunt L-177: "now 125%" - the size you're at, not what this item gives */
             add("-", "", null);
             add(L.T("Search"), "Ctrl K", OpenPalette);
             add(L.T("Refresh readings"), "", () => { if (M != null) M.Nudge(); RefreshConns(true); Invalidate(true); });
@@ -105,7 +105,7 @@ namespace AdeeboMeter
             int w = Sc(270), h = Sc(16); foreach (var it in pageItems) h += it[0] == "-" ? Sc(11) : Sc(34);
             var p = PointToClient(on.PointToScreen(at));
             pageMenu.Bounds = new Rectangle(Math.Max(0, Math.Min(p.X, ClientSize.Width - w - Sc(6))), Math.Max(0, Math.Min(p.Y, ClientSize.Height - h - Sc(6))), w, h);
-            pageMenu.BackColor = header.BackColor; pageMenu.Visible = true; pageMenu.BringToFront(); pageMenu.Focus(); pageMenu.Invalidate();   // hunters10 M-3
+            pageMenu.BackColor = header.BackColor; pageMenu.Visible = true; pageMenu.BringToFront(); pageMenu.Focus(); pageMenu.Invalidate();   /* hunters10 M-3 */
             if (pageFilter == null) pageFilter = new PopFilter(this, () => pageMenu, () => Rectangle.Empty, HidePageMenu);
             Application.AddMessageFilter(pageFilter);
         }

@@ -9,7 +9,7 @@ using System.Net;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-#pragma warning disable CA1861   // the steppers' value lists: small, built only while a lab is painted
+#pragma warning disable CA1861   /* the steppers' value lists: small, built only while a lab is painted */
 namespace AdeeboMeter
 {
     // Learn › Labs: play with how networks behave, fed with this PC's own numbers wherever there are some.
@@ -34,7 +34,7 @@ namespace AdeeboMeter
         readonly Dictionary<string, double> labV = new Dictionary<string, double>(); readonly Dictionary<string, string> labS = new Dictionary<string, string>();
         double LV(string k, double d) { double v; return labV.TryGetValue(k, out v) ? v : d; }
         string LS(string k, string d) { string v; return labS.TryGetValue(k, out v) ? v : d; }
-        Control labHost; Form labWin; System.Windows.Forms.Timer labTimer; int labShown = -1;   // TCP: rounds drawn so far while playing (-1 = all)
+        Control labHost; Form labWin; System.Windows.Forms.Timer labTimer; int labShown = -1;   /* TCP: rounds drawn so far while playing (-1 = all) */
         readonly Dictionary<int, string> tcpEvents = new Dictionary<int, string>();
         List<string[]> labDns; bool labBusy, labNatBusy;   /* finding 11: the DNS walk and the NAT trace each have their own */ string labCg = ""; bool labCgOk; int quizSeed = Environment.TickCount & 0xFFFF, quizRight, quizAll; string quizPick = ""; int quizStreak;
 
@@ -46,13 +46,13 @@ namespace AdeeboMeter
             if (learnInfo != null && learnPage.Visible && learnSel == "lab:tcp") { any = true; if (!RedrawSpots(learnInfo, "lab.play")) learnInfo.Invalidate(); }
             if (!any) LabRefresh();
         }
-        void LabRefresh() { if (labHost != null && !labHost.IsDisposed) labHost.Invalidate(); if (learnInfo != null && learnPage.Visible && learnSel.StartsWith("lab:", StringComparison.Ordinal)) learnInfo.Invalidate(); }   // both: a change can come from either window
+        void LabRefresh() { if (labHost != null && !labHost.IsDisposed) labHost.Invalidate(); if (learnInfo != null && learnPage.Visible && learnSel.StartsWith("lab:", StringComparison.Ordinal)) learnInfo.Invalidate(); }   /* both: a change can come from either window */
 
         float PaintLabList(Graphics g, float x, float y, float w, Brush ink, Brush muted, StringFormat nowrap, Func<string, bool> hit)
         {
             var list = Labs.Where(l => hit(l[1]) || hit(l[2]) || hit("lab")).ToList(); if (list.Count == 0) return y;
             g.DrawString(Kit.Sent("LABS - PLAY WITH IT"), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S;
-            if (hit("Network Lab") || hit("AdeeboLab") || hit("lab") || hit("break") || hit("path")) y = LearnRow(g, "lab:netlab", L.T("Network Lab"), L.T("Draw your network, see the path, break one thing."), x, y, w, ink, muted, nowrap);   // 1.1.6
+            if (hit("Network Lab") || hit("AdeeboLab") || hit("lab") || hit("break") || hit("path")) y = LearnRow(g, "lab:netlab", L.T("Network Lab"), L.T("Draw your network, see the path, break one thing."), x, y, w, ink, muted, nowrap);   /* 1.1.6 */
             foreach (var l in list) y = LearnRow(g, "lab:" + l[0], L.T(l[1]), L.T(l[2]), x, y, w, ink, muted, nowrap);
             return y + 8 * S;
         }
@@ -190,7 +190,7 @@ namespace AdeeboMeter
                         if (!fits && LS("u.df", "on") == "on" && LS("u.icmp", "says") == "silent") { mtuHole = true; return false; }
                         return mtuHole && way != "none" && (fits || LS("u.icmp", "says") == "says");
                     }
-                case "route": return routeTable != null && routeSeen.Count >= 3;   // finding 22: counted when you choose one, not when the page paints
+                case "route": return routeTable != null && routeSeen.Count >= 3;   /* finding 22: counted when you choose one, not when the page paints */
                 case "game": return LV("g.ping", 30) >= 30 && LabSim.GameBudget(LV("g.ping", 30), (int)LV("g.tick", 64), LV("g.interp", 2), (int)LV("g.fps", 144), LV("g.disp", 8)).Sum() < 60;
                 case "qos": return LabSim.VoiceWaitMs("fifo", LV("q.link", 10), (int)LV("q.burst", 50)) < 10;
             }
@@ -249,7 +249,7 @@ namespace AdeeboMeter
             var main = tcpSimMain; var other = tcpSimOther;
             double bdp = LabSim.Bdp(LV("tcp.mbps", 100), LV("tcp.rtt", 40)), cap = LabSim.CapPackets(LV("tcp.mbps", 100), LV("tcp.rtt", 40), LV("tcp.buf", 1));
             int shown = labShown < 0 ? rounds : Math.Min(rounds, labShown + 1);
-            var real = LabSim.LastRealCwnd; double realStep = LabSim.LastRealRttMs > 0 ? LabSim.LastRealRttMs / LV("tcp.rtt", 40) : 1;   // finding 7: one real point is one of the capture's round trips - put it where it belongs on the sim's axis
+            var real = LabSim.LastRealCwnd; double realStep = LabSim.LastRealRttMs > 0 ? LabSim.LastRealRttMs / LV("tcp.rtt", 40) : 1;   /* finding 7: one real point is one of the capture's round trips - put it where it belongs on the sim's axis */
             double realMax = real != null ? real.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Max() : 0;
             double ymax = Math.Max(Math.Max(cap * 1.15, realMax), Math.Max(main.Max(s => s.Cwnd), other != null ? other.Max(s => s.Cwnd) : 0)) * 1.05;
             var plot = new RectangleF(x + 46 * S, y, w - 56 * S, Math.Max(260 * S, Math.Min(460 * S, w * 0.38f)));
@@ -321,7 +321,7 @@ namespace AdeeboMeter
         float LabMathis(Control h, Graphics g, float x, float y, float w)
         {
             double myRtt = M.NetPing.Avg(30); long lossN, lossK; lock (M.L) { lossN = M.NetTries; lossK = M.NetLostN; } double myLoss = lossN > 0 ? 100.0 * lossK / lossN : double.NaN;
-            bool lossEnough = lossN >= 100 && lossK >= 3;   // 20 probes are 5% steps; a few lost pings are often just a router saying no to ping
+            bool lossEnough = lossN >= 100 && lossK >= 3;   /* 20 probes are 5% steps; a few lost pings are often just a router saying no to ping */
             float cx = x;
             cx += Stepper(h, g, "m.rtt", "Round trip", new double[] { 5, 10, 20, 40, 80, 150, 300 }, 40, v => N0(v) + " ms", cx, y);
             cx += Stepper(h, g, "m.loss", "Loss", new double[] { 0.001, 0.01, 0.05, 0.1, 0.5, 1, 2, 5 }, 1, v => v.ToString("0.###", CultureInfo.CurrentCulture) + "%", cx, y);
@@ -427,7 +427,7 @@ namespace AdeeboMeter
             string name = LS("d.name", "www.wikipedia.org"); float cx = x;
             cx += Choice(h, g, "d.name", "Name", new[] { new[] { "www.wikipedia.org", "wikipedia.org" }, new[] { "github.com", "github.com" }, new[] { "outlook.office.com", "outlook.office.com" } }, "www.wikipedia.org", cx, y);
             y += 60 * S;
-            string zone = name.Split('.').Length > 2 ? name.Substring(name.IndexOf('.') + 1) : name;   // github.com's own servers, not "com" twice
+            string zone = name.Split('.').Length > 2 ? name.Substring(name.IndexOf('.') + 1) : name;   /* github.com's own servers, not "com" twice */
             string[] actors = { "This PC", "Your DNS server", "Root (.)", "." + name.Split('.').Last() + " servers", zone + " servers" };
             var steps = new List<string[]> {
                 new[] { "0", "1", "Where is " + name + "? (if Windows remembers, it stops here)", "" }, new[] { "1", "2", "Where is " + name + "?", "" }, new[] { "2", "1", "Don't know - ask the ." + name.Split('.').Last() + " servers", "" },
@@ -469,13 +469,13 @@ namespace AdeeboMeter
                     string res; bool ok = false;
                     try
                     {
-                        var all = PathTools.Trace(IPAddress.Parse("1.1.1.1"), 5, () => false).ToList();   // hop positions kept: a silent router is still hop 1
+                        var all = PathTools.Trace(IPAddress.Parse("1.1.1.1"), 5, () => false).ToList();   /* hop positions kept: a silent router is still hop 1 */
                         var hops = all.Where(z => z.Ip != "").ToList();
                         Func<string, bool> cg = ip => { IPAddress a; if (!IPAddress.TryParse(ip, out a)) return false; var b = a.GetAddressBytes(); return b.Length == 4 && b[0] == 100 && b[1] >= 64 && b[1] < 128; };
                         Func<string, bool> priv = ip => !Watch.IsPublic(ip) && !cg(ip);
                         var after = all.Skip(1).Take(3).Where(z => z.Ip != "").ToList();
                         res = after.Any(z => cg(z.Ip)) ? "CGNAT: a hop right after your router uses 100.64-100.127 - your provider shares one public address between customers. Port forwarding can't work; ask them for a public IP (often free or a few dollars)." : after.Take(1).Any(z => priv(z.Ip)) ? "Possibly double NAT: the hop after your router has a private address (" + after[0].Ip + "). That's often a modem-router in front of your own router (then bridge mode, or forwarding on both, fixes port forwarding) - but some providers number their own first router privately too. If your router's settings page shows a private WAN address, it's double NAT." : hops.Count == 0 ? "No hop answered - couldn't tell." : !after.Any(z => Watch.IsPublic(z.Ip)) ? "Only your own router answered - the hops after it stayed silent, so this can't tell. Your router's settings page shows its WAN address: 100.64-100.127 means CGNAT, a private one means double NAT." : "Neither: your router's next hop is your provider's public network - port forwarding on your router is all you'd need.";
-                        ok = after.Any(z => Watch.IsPublic(z.Ip) || cg(z.Ip) || priv(z.Ip));   // finding 4: the challenge counts only when a hop past the router answered
+                        ok = after.Any(z => Watch.IsPublic(z.Ip) || cg(z.Ip) || priv(z.Ip));   /* finding 4: the challenge counts only when a hop past the router answered */
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; res = "Couldn't trace: " + e.Message; }
                     try { BeginInvoke((Action)delegate { labNatBusy = false; labCg = res; labCgOk = ok; LabRefresh(); }); } catch (InvalidOperationException) { labNatBusy = false; }

@@ -69,7 +69,7 @@ namespace AdeeboMeter
             var t = Knowledge.Learn();
             switch (card)
             {
-                case "labs": all = Labs.Length + 1; return (LabLink.AllSeen(Points.Me) ? 1 : 0) + Labs.Count(   /* review 1.1.6 U2 #10: Network Lab counts too */l => l[0] == "quiz" ? Points.Me.Has("quiz.10") : Points.Me.Has("lab." + l[0]));   // the same tick as the Labs page
+                case "labs": all = Labs.Length + 1; return (LabLink.AllSeen(Points.Me) ? 1 : 0) + Labs.Count(   /* review 1.1.6 U2 #10: Network Lab counts too */l => l[0] == "quiz" ? Points.Me.Has("quiz.10") : Points.Me.Has("lab." + l[0]));   /* the same tick as the Labs page */
                 case "games": { var k = LearnGames.Keys().ToList(); all = k.Count; return k.Count(Points.Me.Has); }
                 case "check": { var c = t.Where(x => x["check"] != "").ToList(); all = c.Count; return c.Count(x => Points.Me.Has("check." + x.Id)); }
                 case "paths": all = Paths.Length; return Paths.Count(p => Points.Me.Has("path." + p.Id));
@@ -89,7 +89,7 @@ namespace AdeeboMeter
                 // an icon card with a progress ring (PLAN 11.5)
                 string acc = c[0] == "games" ? "gamer" : c[0] == "labs" ? "toolbox" : "learn", icon; if (!LearnIcons.TryGetValue(c[0], out icon)) icon = "learn";
                 Kit.Card(g, r, acc, false);
-                if (!BigIcon(g, "l:" + c[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc)))   // 1.1.6: big icons (FullView.Gateway.cs)
+                if (!BigIcon(g, "l:" + c[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc)))   /* 1.1.6: big icons (FullView.Gateway.cs) */
                 {
                     using (var cb = new SolidBrush(Kit.Soft(acc))) g.FillEllipse(cb, r.X + 14 * S, r.Y + 16 * S, 34 * S, 34 * S);
                     Kit.Icon(g, icon, new RectangleF(r.X + 22 * S, r.Y + 24 * S, 18 * S, 18 * S), Kit.Accent(acc));
@@ -112,7 +112,7 @@ namespace AdeeboMeter
             return y;
         }
         // one card's page: its items as tiles, ✓ on the ones done
-        static List<string[]> LearnItems(string card)   // key, title, tag, done ("1" / "")
+        static List<string[]> LearnItems(string card)   /* key, title, tag, done ("1" / "") */
         {
             var l = new List<string[]>();
             switch (card)

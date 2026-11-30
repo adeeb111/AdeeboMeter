@@ -69,7 +69,7 @@ namespace AdeeboMeter
                         who = new[] { L.T("This PC"), srv };
                         if (stat) { s.Add(X(0, 0, L.T("(no DHCP - the address is set by hand)"), "", double.NaN)); cap = Kit.Sent("THIS PC'S ADDRESS IS FIXED"); foot = "A fixed address never asks a DHCP server - nothing to renew."; break; }
                         s.Add(Bc(0, 1, L.T("Discover: can anyone give me an address?"), L.T("broadcast to everyone · UDP 68 → 67")));
-                        if (ran && ip == "") { s.Add(Rd(X(1, 0, L.T("(no Offer)"), Cut(Or(addr, L.T("no address from DHCP")), 60), double.NaN), 2)); cap = Kit.Sent("NO ADDRESS FROM DHCP"); foot = "No DHCP answer: wrong VLAN, a missing relay, or the server is down."; break; }   // R2-210
+                        if (ran && ip == "") { s.Add(Rd(X(1, 0, L.T("(no Offer)"), Cut(Or(addr, L.T("no address from DHCP")), 60), double.NaN), 2)); cap = Kit.Sent("NO ADDRESS FROM DHCP"); foot = "No DHCP answer: wrong VLAN, a missing relay, or the server is down."; break; }   /* R2-210 */
                         if (self) { s.Add(Rd(X(1, 0, L.T("(no Offer)"), L.T("no DHCP server answered - Windows made up a 169.254 address"), double.NaN), 2)); cap = Kit.Sent("NO ADDRESS FROM DHCP"); foot = "No DHCP answer: wrong VLAN, a missing relay, or the server is down."; break; }
                         s.Add(X(1, 0, L.T("Offer") + ": " + ip, Cut(Or((gw != "" ? L.T("gateway") + " " + gw + " · " : "") + (dns != "" ? "DNS " + dns : ""), L.T("with a mask, a gateway and DNS servers")), 70), double.NaN));
                         s.Add(X(0, 1, L.T("Request: yes please,") + " " + ip, L.T("still broadcast - other servers learn it's taken"), double.NaN));
@@ -125,7 +125,7 @@ namespace AdeeboMeter
                         if (none) s.Add(X(0, 0, L.T("nobody else answered for it"), Cut(RV("Address conflicts"), 60), double.NaN));
                         else if (clash)
                         {
-                            if (events.Count == 0) events = res.Where(o => Regex.IsMatch(o[1], @"^\d{1,2} \w{3}")).Take(3).ToList();   // R2-211: the real events, even when no MAC was in them - never an invented one
+                            if (events.Count == 0) events = res.Where(o => Regex.IsMatch(o[1], @"^\d{1,2} \w{3}")).Take(3).ToList();   /* R2-211: the real events, even when no MAC was in them - never an invented one */
                             if (events.Count == 0 && !ran) events.Add(new[] { "2", L.T("one day"), "00-00-5E-00-53-12" });
                             foreach (var e in events) { s.Add(Rd(X(1, 0, L.T("me!") + " " + Or(Regex.Match(e[2], @"([0-9A-Fa-f]{2}[-:]){5}[0-9A-Fa-f]{2}").Value, L.T("(a device)")), e[1] + " - " + L.T("another device answers for YOUR address"), double.NaN), 2)); }
                             s.Add(Rd(X(0, 1, L.T("conflict - Windows warns and may stop using it"), Cut(Or(RV("Address conflicts"), ""), 60), double.NaN), RLv("Address conflicts")));
@@ -136,7 +136,7 @@ namespace AdeeboMeter
                         foot = clash ? "Give the other device an address outside the router's DHCP range, or a reservation." : "ARP turns an IP address into a MAC address - only on your own network; beyond the router it's the router's job.";
                     }
                     break;
-                default:   // httptime
+                default:   /* httptime */
                     {
                         var a = VisIn(); string host = a[0] != "" ? Regex.Replace(a[0], @"^[a-z]+://", "", RegexOptions.IgnoreCase).Split('/', ':')[0] : "example.com"; string tries = a.Length > 1 && a[1] != "" ? a[1] : "5";
                         string tot = RV("Total"); double dns = RowMs(RV("DNS")), con = RowMs(RV("Connect")), tls = RowMs(RV("TLS")), fb = RowMs(RV("First byte"));
@@ -163,7 +163,7 @@ namespace AdeeboMeter
                 // ---------------------------------------------------------------- roads: hop by hop
                 case "owners": case "gpn":
                     {
-                        var hops = new List<Tuple<string, string, double, string, int>>();   // hop label, address, ms, owner (band), level
+                        var hops = new List<Tuple<string, string, double, string, int>>();   /* hop label, address, ms, owner (band), level */
                         // bug-hunt M-30: the owners tool (Online.PathOwners) names its rows "hop N" with "ip · ASnnn Name · N ms  ← handover" as the value
                         if (tbSel == "owners")
                             foreach (var o in res.Where(o => o[1].StartsWith("hop ", StringComparison.Ordinal)))
@@ -220,7 +220,7 @@ namespace AdeeboMeter
                 // ---------------------------------------------------------------- doors and tiles
                 case "manyports": case "mysites": case "listen": case "shares": case "gpo":
                     {
-                        var tiles = new List<string[]>();   // title, detail, level, group
+                        var tiles = new List<string[]>();   /* title, detail, level, group */
                         if (tbSel == "manyports") foreach (var o in res.Skip(1)) tiles.Add(new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture), "" });
                         else if (tbSel == "mysites") foreach (var o in res) tiles.Add(new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture), "" });
                         else if (tbSel == "listen") foreach (var o in res.Where(o => o.Length > 2 && o[2].StartsWith("TCP ", StringComparison.Ordinal))) { bool all = o[2].Contains("every network"); tiles.Add(new[] { o[1], o[2], all ? "1" : "-1", all ? L.T("open to the network") : L.T("one address only") }); }   /* bug-hunt ML-214: SysTools.Listening names rows by program, "TCP 445, 139 · every network" */
@@ -308,7 +308,7 @@ namespace AdeeboMeter
                         cap = "WINDOWS FIREWALL AND " + app.ToUpperInvariant(); foot = "Rules are per network type: Private, Domain, Public. An app allowed on Private is still blocked on café Wi-Fi (Public).";
                     }
                     break;
-                default:   // hosts
+                default:   /* hosts */
                     {
                         string name = Or(VisIn()[0], "example.com"), hf = RV("Hosts file"); var ents = res.Where(o => o.Length > 2 && (o[1] == "Entry" || o[1] == "Pins your site")).ToList(); var hit = ents.FirstOrDefault(o => o[1] == "Pins your site");   /* bug-hunt ML-220: WhyFails.Hosts' rows are "Entry" and "Pins your site", the line as the value */
                         who = new[] { L.T("This PC"), L.T("hosts file"), L.T("DNS cache"), L.T("DNS server") };
@@ -327,7 +327,7 @@ namespace AdeeboMeter
         static float HopRoad(Graphics g, float x, float y, float w, string st, string cap, List<Tuple<string, string, double, string, int>> hops, string foot)
         {
             PhoneP = Tuple.Create(cap, hops.ToList()); PhoneKind = "p";
-            int moreH = hops.Count - 10; hops = hops.Take(10).ToList(); if (moreH > 0) cap += "  ·  +" + moreH + " " + L.T("more hops");   // bug-hunt L-353: what's left out is counted
+            int moreH = hops.Count - 10; hops = hops.Take(10).ToList(); if (moreH > 0) cap += "  ·  +" + moreH + " " + L.T("more hops");   /* bug-hunt L-353: what's left out is counted */
             bool hasMs = hops.Any(h => !double.IsNaN(h.Item3)); var r = VisCard(g, x, y, w, (hasMs ? 250 : 190) * S, cap, st);
             float x0 = r.X + 50 * S, x1 = r.Right - 50 * S, cy = r.Y + (hasMs ? 120 : 64) * S, step = (x1 - x0) / Math.Max(1, hops.Count - 1);
             double max = hasMs ? hops.Where(h => !double.IsNaN(h.Item3)).Max(h => h.Item3) : 1; if (max <= 0) max = 1;
@@ -376,7 +376,7 @@ namespace AdeeboMeter
         static float Stairs(Graphics g, float x, float y, float w, string st, string cap, List<string[]> steps, string foot)
         {
             if (steps.Count == 0) steps = new List<string[]> { new[] { "0", L.T("1. Link"), "" }, new[] { "0", L.T("2. Sign-in"), "" }, new[] { "0", L.T("3. Address"), "" }, new[] { "0", L.T("4. Router"), "" } };
-            int moreS = steps.Count - 6; steps = steps.Take(6).ToList(); if (moreS > 0) cap += "  ·  +" + moreS + " " + L.T("more");   // L-353
+            int moreS = steps.Count - 6; steps = steps.Take(6).ToList(); if (moreS > 0) cap += "  ·  +" + moreS + " " + L.T("more");   /* L-353 */
             var r = VisCard(g, x, y, w, 70 * S + steps.Count * 40 * S + 44 * S, cap, st);
             int stop = steps.FindIndex(o => Lv(o) == 2); float sx = r.X + 24 * S, sw = (r.Width - 48 * S) * 0.32f, top = r.Y + 44 * S, n = steps.Count;
             bool live = WindowsAnimates(); float climb = live ? Wrap((float)AnimT * 0.8f, n + 1.5f) : n;
@@ -398,7 +398,7 @@ namespace AdeeboMeter
             // QA AM-CG-117-015: after a real run that found nothing (OBS not reachable) it said "(run it to see them)" - it did run
             bool ran = st == "YOUR RESULT" || st == "YOUR NUMBERS";
             if (tiles.Count == 0) tiles.Add(new[] { L.T(ran ? "(none in this run)" : "(run it to see them)"), "", "-1", "" });
-            int moreT = tiles.Count - 18; tiles = tiles.Take(18).ToList(); if (moreT > 0) cap += "  ·  +" + moreT + " " + L.T("more");   // L-353
+            int moreT = tiles.Count - 18; tiles = tiles.Take(18).ToList(); if (moreT > 0) cap += "  ·  +" + moreT + " " + L.T("more");   /* L-353 */
             var groups = tiles.Select(t => t[3]).Distinct().ToList(); int cols = 3; float tw = (w - 36 * S - (cols - 1) * 10 * S) / cols;
             int rowsN = groups.Sum(gr => (tiles.Count(t => t[3] == gr) + cols - 1) / cols); float h = 48 * S + rowsN * 62 * S + groups.Count(z => z != "") * 22 * S + 44 * S;
             var r = VisCard(g, x, y, w, h, cap, st); float ty = r.Y + 42 * S;

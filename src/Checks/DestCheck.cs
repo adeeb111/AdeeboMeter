@@ -71,7 +71,7 @@ namespace AdeeboMeter
             }
             else
             {
-                var m6 = Regex.Match(s, @"^\[([0-9A-Fa-f:.]+(?:%\w+)?)\](?::([0-9]{1,5}))?$");   // [fe80::1%12]:8443 keeps its zone and its port
+                var m6 = Regex.Match(s, @"^\[([0-9A-Fa-f:.]+(?:%\w+)?)\](?::([0-9]{1,5}))?$");   /* [fe80::1%12]:8443 keeps its zone and its port */
                 IPAddress ip;
                 if (m6.Success) { host = m6.Groups[1].Value; if (m6.Groups[2].Success) port = int.Parse(m6.Groups[2].Value, CultureInfo.InvariantCulture); }
                 // a bare IPv4 must be written out in full: 1.2.3, 0x7f.1 or 4294967295 aren't what anyone means
@@ -89,7 +89,7 @@ namespace AdeeboMeter
             }
             IPAddress tmp;
             if (port < 1 || port > 65535) { err = "Ports go from 1 to 65535."; return false; }
-            if (host.Length > 1 && host.EndsWith(".", StringComparison.Ordinal) && !host.EndsWith("..", StringComparison.Ordinal)) host = host.Substring(0, host.Length - 1);   // "example.com." is a full name too
+            if (host.Length > 1 && host.EndsWith(".", StringComparison.Ordinal) && !host.EndsWith("..", StringComparison.Ordinal)) host = host.Substring(0, host.Length - 1);   /* "example.com." is a full name too */
             // all-number names ("1.2.3", "4294967295", "01.02.03.04", "0x7f.1") are read by Windows as a different IP than they
             // look like - so they're not accepted as names: type the address in full
             if (!Regex.IsMatch(host, @"^[0-9]{1,3}(\.[0-9]{1,3}){3}$") && Regex.IsMatch(host, @"^(0x[0-9a-fA-F]+|[0-9]+)(\.(0x[0-9a-fA-F]+|[0-9]+))*$")) { err = "Write an IP address out in full (four numbers, e.g. 10.0.0.1) - " + host + " would be read as a different address."; return false; }
@@ -121,7 +121,7 @@ namespace AdeeboMeter
             string resp = null, why = "";
             try
             {
-                Task<IPAddress[]> dns;   // async (no thread held while Windows waits) and shared: a retry while one is pending joins it
+                Task<IPAddress[]> dns;   /* async (no thread held while Windows waits) and shared: a retry while one is pending joins it */
                 lock (PortalK) { if (portalDns == null || portalDns.IsCompleted) portalDns = Dns.GetHostAddressesAsync(NcsiHost); dns = portalDns; }
                 if (!dns.Wait(4000)) why = "no DNS answer";
                 else
@@ -137,7 +137,7 @@ namespace AdeeboMeter
                             var req = Encoding.ASCII.GetBytes("GET /connecttest.txt HTTP/1.1\r\nHost: " + NcsiHost + "\r\nUser-Agent: AdeeboMeter\r\nConnection: close\r\n\r\n");
                             sock.Send(req);
                             var buf = new byte[4096]; int got = 0, n;
-                            var total = Stopwatch.StartNew();   // 6 s in all: a page that drips a byte at a time can't hold the check for hours
+                            var total = Stopwatch.StartNew();   /* 6 s in all: a page that drips a byte at a time can't hold the check for hours */
                             try { while (got < buf.Length && total.ElapsedMilliseconds < 6000 && (n = sock.Receive(buf, got, buf.Length - got, SocketFlags.None)) > 0) got += n; } catch (SocketException) { }
                             resp = Encoding.ASCII.GetString(buf, 0, got);
                         }
@@ -145,7 +145,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { why = e is SocketException ? ((SocketException)e).SocketErrorCode.ToString() : "failed"; }
-            string where; int kind = ClassifyPortal(resp, out where);   // 0 open, 1 portal, 2 can't tell
+            string where; int kind = ClassifyPortal(resp, out where);   /* 0 open, 1 portal, 2 can't tell */
             if (resp == null) kind = 2;
             r.AddCard("SIGN-IN PAGE (CAPTIVE PORTAL)", new List<string[]> {
                 PortalAsked,
@@ -168,7 +168,7 @@ namespace AdeeboMeter
             if (!m.Success) return 2;
             int status = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
             string body = head.Length > 1 ? head[1].Trim() : "";
-            if (status == 200 && body.IndexOf(NcsiBody, StringComparison.Ordinal) >= 0 && body.Length < NcsiBody.Length + 64) return 0;   // a proxy may re-send it chunked ("16\r\nMicrosoft Connect Test\r\n0")
+            if (status == 200 && body.IndexOf(NcsiBody, StringComparison.Ordinal) >= 0 && body.Length < NcsiBody.Length + 64) return 0;   /* a proxy may re-send it chunked ("16\r\nMicrosoft Connect Test\r\n0") */
             if (status >= 300 && status < 400)
             {
                 foreach (var l in lines)
@@ -178,7 +178,7 @@ namespace AdeeboMeter
                     }
                 return 1;
             }
-            if (status == 200 || status == 511) return 1;   // page replaced, or "network authentication required"
+            if (status == 200 || status == 511) return 1;   /* page replaced, or "network authentication required" */
             return 2;
         }
 
@@ -229,7 +229,7 @@ namespace AdeeboMeter
                     u.Connect(target, port); localIp = ((IPEndPoint)u.LocalEndPoint).Address.ToString();
                     foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
                         try { foreach (var ua in n.GetIPProperties().UnicastAddresses) if (ua.Address.ToString() == localIp) { via = n.Name; viaVpn = Monitor.IsVpn(n); } }
-                        catch (NetworkInformationException) { }   // one adapter that can't be read never undoes a route that worked
+                        catch (NetworkInformationException) { }   /* one adapter that can't be read never undoes a route that worked */
                 }
                 step(1, 0, viaVpn ? "VPN" : Draw.Trunc(via, 14));
             }
@@ -294,7 +294,7 @@ namespace AdeeboMeter
                 else if (tlsUntrusted || tErr == "")
                 {
                     string proto = tlsUntrusted ? "-" : ProtoName(ssl.SslProtocol);
-                    int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   // expired an hour ago is -1, not 0
+                    int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   /* expired an hour ago is -1, not 0 */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
                     if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert);
                     step(4, tlsUntrusted ? 2 : days < 14 ? 1 : 0, tlsUntrusted ? "untrusted" : proto + " · " + sw.Elapsed.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture) + " ms");
@@ -319,18 +319,18 @@ namespace AdeeboMeter
                 else
                 {
                     // handshake refused before any certificate: most often the server only speaks TLS 1.0 / 1.1
-                    tlsLegacy = cert == null && (tCode == unchecked((int)0x80090331) || tCode == unchecked((int)0x80090302) || tCode == unchecked((int)0x80090326) || tErr.IndexOf("algorithm", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("protocol", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("handshake", StringComparison.OrdinalIgnoreCase) >= 0);   // Windows' own error codes (any language): no common algorithm / unsupported / illegal message; the words are only a fallback
+                    tlsLegacy = cert == null && (tCode == unchecked((int)0x80090331) || tCode == unchecked((int)0x80090302) || tCode == unchecked((int)0x80090326) || tErr.IndexOf("algorithm", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("protocol", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("handshake", StringComparison.OrdinalIgnoreCase) >= 0);   /* Windows' own error codes (any language): no common algorithm / unsupported / illegal message; the words are only a fallback */
                     tlsFailed = true; step(4, 2, tlsLegacy ? "legacy TLS?" : "failed");
                     r.AddCard("TLS", new List<string[]> { new[] { "Error", Draw.Trunc(tErr, 40), "2" }, new[] { "Offered by AdeeboMeter", Tls13Client() ? "TLS 1.2, 1.3" : "TLS 1.2" } });
                     try { ssl.Dispose(); } catch { } stream = Stream.Null;
                 }
-                if (cert != null) cert.Dispose();   // bug-hunt ML-13: read for the cards above, then let go
+                if (cert != null) cert.Dispose();   /* bug-hunt ML-13: read for the cards above, then let go */
             }
             else step(4, 3, "not TLS");
 
             // 6. HTTP (one HEAD request, nothing else sent)
             int status = 0;
-            bool webPort = port == 80 || port == 8080 || port == 443 || port == 8443;   // DNS over TLS (853), LDAPS, mail: no HTTP to ask - a HEAD would only hang
+            bool webPort = port == 80 || port == 8080 || port == 443 || port == 8443;   /* DNS over TLS (853), LDAPS, mail: no HTTP to ask - a HEAD would only hang */
             if (!webPort && tls && stream != Stream.Null) step(5, 3, "not a web port - no HTTP asked");
             if (webPort && stream != Stream.Null && stream.CanWrite)
             {
@@ -386,9 +386,9 @@ namespace AdeeboMeter
                 if (DfPing(target, 1472)) mtu = 1500;
                 else
                 {
-                    int lo = 1172, hi = 1471; if (!DfPing(target, lo)) { lo = 548; hi = 1171; if (!DfPing(target, lo)) lo = -1; }   // 1172 failed: the answer is below it
+                    int lo = 1172, hi = 1471; if (!DfPing(target, lo)) { lo = 548; hi = 1171; if (!DfPing(target, lo)) lo = -1; }   /* 1172 failed: the answer is below it */
                     if (lo > 0) { for (int i = 0; i < 11 && lo < hi; i++) { int mid = (lo + hi + 1) / 2; if (DfPing(target, mid)) lo = mid; else hi = mid - 1; } mtu = lo + 28; }
-                    else mtu = -1;   // no don't-fragment ping passed at any size: unknown, not 576
+                    else mtu = -1;   /* no don't-fragment ping passed at any size: unknown, not 576 */
                 }
                 int lmtu; lock (m.L) lmtu = viaVpn && m.VpnMtu > 0 ? m.VpnMtu : m.PrimaryMtu;
                 step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1500 ? 1 : 0, mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
@@ -482,7 +482,7 @@ namespace AdeeboMeter
         {
             if (string.IsNullOrEmpty(ptr)) return null;
             var labels = ptr.ToLowerInvariant().Split(LabelSplit);
-            foreach (var l in labels.Take(Math.Max(0, labels.Length - 2)))   // skip the domain itself
+            foreach (var l in labels.Take(Math.Max(0, labels.Length - 2)))   /* skip the domain itself */
             {
                 string t = Regex.Replace(l, @"[0-9]+$", "");
                 foreach (var c in Cities) if (t == c[0]) return c[1];
@@ -544,7 +544,7 @@ namespace AdeeboMeter
             bool blocked = mine.Count > 0 && mine.All(ip => ip == "0.0.0.0" || ip.StartsWith("127.", StringComparison.Ordinal)) && pubIps.Count > 0;
             bool missing = mine.Count == 0 && pubIps.Count > 0;
             bool same = mine.Intersect(pubIps).Any();
-            bool v6only = mine.Count == 0 && pubIps.Count == 0 && !pubNx;   // only IPv6 addresses (AAAA): this second opinion compares IPv4 answers
+            bool v6only = mine.Count == 0 && pubIps.Count == 0 && !pubNx;   /* only IPv6 addresses (AAAA): this second opinion compares IPv4 answers */
             string verdict = v6only ? "no IPv4 address on either side - an IPv6-only name, nothing to compare" : blocked || missing ? "your DNS blocks this name" : pubNx ? "public DNS doesn't know it (internal name?)" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
             r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver (1.1.1.1)", pubNx ? "no such name" : string.Join(", ", pubIps.Take(3))), Row("Verdict", verdict, v6only ? "3" : blocked || missing ? "2" : same || pubNx ? "0" : "1") });
             var f = r.Findings ?? new List<string[]>();
@@ -555,7 +555,7 @@ namespace AdeeboMeter
 
         public static void Story(DestResult r, IPAddress target, List<Tuple<string, double, int>> hops, int last, string localIp, bool viaVpn, int mtu, string tcpErr, double tcpMs, double tcpFailMs, double pingAvg, int port, Dictionary<string, string> names = null, List<int> multi = null)
         {
-            var seg = new List<string[]>(); var find = new List<string[]>(r.Findings ?? new List<string[]>());   // keep what earlier steps found (DNS)
+            var seg = new List<string[]>(); var find = new List<string[]>(r.Findings ?? new List<string[]>());   /* keep what earlier steps found (DNS) */
             int upto = last >= 0 ? last : Math.Min(hops.Count, 15) - 1;
             while (upto >= 0 && hops[upto].Item1 == null) upto--;
             var answered = hops.Take(upto + 1).Where(h => h.Item1 != null).Select(h => h.Item1).ToList();
@@ -591,7 +591,7 @@ namespace AdeeboMeter
                 }
                 curCount++; curEnd = h.Item2; string cty = CityOf(name); if (curCity == null) curCity = cty; else if (cty != null) curCityEnd = cty;
                 if (prevMs > 0 && h.Item2 - prevMs > bigJump) { bigJump = h.Item2 - prevMs; bigFrom = (i) + ""; bigTo = (i + 1) + ""; }
-                prevMs = h.Item2;   // the previous hop, not the slowest so far: each jump is measured where it happens
+                prevMs = h.Item2;   /* the previous hop, not the slowest so far: each jump is measured where it happens */
             }
             flush();
             if (last < 0) seg.Add(Row("Destination", "didn't answer the trace", "dest", ""));
@@ -654,7 +654,7 @@ namespace AdeeboMeter
             if (v == 12288) return "TLS 1.3"; if (v == 3072) return "TLS 1.2"; if (v == 768) return "TLS 1.1"; if (v == 192) return "TLS 1.0";
             return p.ToString();
         }
-        static void Finish(DestResult r, int level, string verdict) { r.Verdict = verdict; r.Level = level; r.Running = -1; }   // Run() marks it done
+        static void Finish(DestResult r, int level, string verdict) { r.Verdict = verdict; r.Level = level; r.Running = -1; }   /* Run() marks it done */
 
         static void Who(DestResult r, Monitor m, List<IPAddress> addrs)
         {

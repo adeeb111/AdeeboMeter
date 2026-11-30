@@ -17,8 +17,8 @@ namespace AdeeboMeter
     // time AdeeboMeter starts online (at most 3 kept, each at most 7 days).
     static class Relay
     {
-        public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   // tools/relay/worker.js on Cloudflare
-        public static bool Ready { get { return !Policy.NoOnline; } }   // bug-hunt L-294: Url is a constant - only the policy decides
+        public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   /* tools/relay/worker.js on Cloudflare */
+        public static bool Ready { get { return !Policy.NoOnline; } }   /* bug-hunt L-294: Url is a constant - only the policy decides */
         public sealed class Result { public bool Ok, Queued; public int Number; public string Why = ""; }
 
         // one JSON object, built by hand (no library): kind bug / feedback / hof
@@ -28,7 +28,7 @@ namespace AdeeboMeter
             Action<string, string> put = (k, v) => { if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(k).Append("\":\"").Append(Esc(v)).Append('"'); };
             put("kind", kind); put("from", "app"); put("version", Program.Version);
             put("title", title ?? ""); put("body", body ?? "");
-            put("rid", Guid.NewGuid().ToString("N").Substring(0, 24));   // hunters15 R-ML1: kept in the outbox copy, so a resend is recognised, not filed twice
+            put("rid", Guid.NewGuid().ToString("N").Substring(0, 24));   /* hunters15 R-ML1: kept in the outbox copy, so a resend is recognised, not filed twice */
             if (card != null) { sb.Append(",\"card\":{"); bool first = true; foreach (var kv in card) { if (!first) sb.Append(','); first = false; sb.Append('"').Append(Esc(kv.Key)).Append("\":\"").Append(Esc(kv.Value)).Append('"'); } sb.Append('}'); }
             return sb.Append('}').ToString();
         }
@@ -46,7 +46,7 @@ namespace AdeeboMeter
                 Result r;
                 try { r = Post(json); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message }; }
-                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(BugReport.Scrub(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   // cleaned before it touches the disk
+                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(BugReport.Scrub(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
                 if (done != null) done(r);
             }) { IsBackground = true, Name = "relay" }.Start();
         }
@@ -66,7 +66,7 @@ namespace AdeeboMeter
             catch (WebException e)
             {
                 var hr = e.Response as HttpWebResponse;
-                if (hr == null) return new Result { Why = "offline" };   // no answer at all: try again later
+                if (hr == null) return new Result { Why = "offline" };   /* no answer at all: try again later */
                 string body = ""; try { using (var rd = new StreamReader(hr.GetResponseStream())) body = Head(rd); } catch (IOException) { }
                 var r = Parse(body); if (r.Why == "") r.Why = "the relay said " + (int)hr.StatusCode; return r;
             }
@@ -98,7 +98,7 @@ namespace AdeeboMeter
                 Directory.CreateDirectory(Box);
                 var old = new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.LastWriteTimeUtc).ToList();
                 while (old.Count >= 3) { old[0].Delete(); old.RemoveAt(0); }
-                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + ".json"), json);   // bug-hunt L-293: never a half-written report
+                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + ".json"), json);   /* bug-hunt L-293: never a half-written report */
                 return true;
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
@@ -118,7 +118,7 @@ namespace AdeeboMeter
                     {
                         if ((DateTime.UtcNow - f.LastWriteTimeUtc).TotalDays > 7) { f.Delete(); continue; }
                         var r = Post(File.ReadAllText(f.FullName));
-                        if (r.Why == "offline" || Retryable(r.Why)) return;   // still no internet, or the relay busy for a moment (bug-hunt M-24): next time
+                        if (r.Why == "offline" || Retryable(r.Why)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
                         if (r.Ok) { f.Delete(); Program.Log("outbox: sent #" + r.Number); continue; }
                         // hunt-5: refused for good - kept in outbox\not-sent (with the reason) and said once, not deleted in silence:
                         // a Hall of Fame card's claim lives only in this file

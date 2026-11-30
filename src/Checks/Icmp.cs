@@ -23,7 +23,7 @@ namespace AdeeboMeter
 
         // size = payload bytes (IP packet = size + 28). rr = ask every router to write its address (9 slots).
         // review 22 Nov: the size goes to Windows as an unsigned 16-bit number (it was cast to a signed short, so 32,768+ went in negative)
-        public const int MaxPayload = 65500;   // what Windows sends at most (the Ping tool says so too)
+        public const int MaxPayload = 65500;   /* what Windows sends at most (the Ping tool says so too) */
         public static Res Echo(IPAddress dest, int size, int ttl, bool df, int timeoutMs, bool rr) { return Echo(dest, size, ttl, df, timeoutMs, rr, 0); }
         // tos = the whole TOS byte (DSCP << 2). Windows may clear it on the way out unless a QoS policy allows it - only a capture proves it left marked.
         public static Res Echo(IPAddress dest, int size, int ttl, bool df, int timeoutMs, bool rr, byte tos)
@@ -39,7 +39,7 @@ namespace AdeeboMeter
                 var o = new IpOpt { Ttl = (byte)Math.Max(1, Math.Min(255, ttl)), Tos = tos, Flags = (byte)(df ? 2 : 0) };
                 if (rr)
                 {
-                    var rrb = new byte[40]; rrb[0] = 7; rrb[1] = 39; rrb[2] = 4;   // Record Route: type, length, pointer, then 9 empty slots
+                    var rrb = new byte[40]; rrb[0] = 7; rrb[1] = 39; rrb[2] = 4;   /* Record Route: type, length, pointer, then 9 empty slots */
                     opts = Marshal.AllocHGlobal(rrb.Length); Marshal.Copy(rrb, 0, opts, rrb.Length);
                     o.OptionsData = opts; o.OptionsSize = 40;
                 }
@@ -49,7 +49,7 @@ namespace AdeeboMeter
                 if (n == 0) { int e = Marshal.GetLastWin32Error(); r.Status = e >= 11000 && e < 11100 ? e : TimedOut; return r; }
                 r.From = new IPAddress((uint)Marshal.ReadInt32(buf, 0) & 0xFFFFFFFFL).ToString();
                 r.Status = Marshal.ReadInt32(buf, 4); r.Rtt = (uint)Marshal.ReadInt32(buf, 8);
-                int oo = 16 + IntPtr.Size;   // the IP_OPTION_INFORMATION inside the reply
+                int oo = 16 + IntPtr.Size;   /* the IP_OPTION_INFORMATION inside the reply */
                 r.ReplyTtl = Marshal.ReadByte(buf, oo);
                 int osz = Marshal.ReadByte(buf, oo + 3); IntPtr od = Marshal.ReadIntPtr(buf, oo + 4 + (IntPtr.Size == 8 ? 4 : 0));
                 if (rr && osz >= 3 && od != IntPtr.Zero)
@@ -87,7 +87,7 @@ namespace AdeeboMeter
                 var o = new IpOpt { Ttl = (byte)Math.Max(1, Math.Min(255, ttl)) };
                 int size2 = 36 + data.Length + 8 + 64 + 256; buf = Marshal.AllocHGlobal(size2);
                 int n = Icmp6SendEcho2(h, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, src, dst, data, (ushort)data.Length, ref o, buf, size2, timeoutMs);
-                if (n == 0) { int e = Marshal.GetLastWin32Error(); r.Status = e >= 11000 && e < 11100 ? e : TimedOut; return r; }   // no reply in the buffer to read
+                if (n == 0) { int e = Marshal.GetLastWin32Error(); r.Status = e >= 11000 && e < 11100 ? e : TimedOut; return r; }   /* no reply in the buffer to read */
                 var a = new byte[16]; Marshal.Copy(buf + 8, a, 0, 16);   /* hunt-5 M-1: SOCKADDR_IN6 - family 2, port 2, flowinfo 4, then the address at 8 */ r.From = new IPAddress(a).ToString();
                 r.Status = Marshal.ReadInt32(buf, 28); r.Rtt = (uint)Marshal.ReadInt32(buf, 32);
                 return r;
@@ -110,7 +110,7 @@ namespace AdeeboMeter
         public static IPAddress Resolve4(string host)
         {
             why = "";
-            IPAddress a; string h = Toolkit.HostOnly(host);   // a URL first, then name:port - "https://x" must not become "https"
+            IPAddress a; string h = Toolkit.HostOnly(host);   /* a URL first, then name:port - "https://x" must not become "https" */
             // numbers only (or 0x...): four plain numbers, no leading zeros - "010.0.0.1" is 8.0.0.1 to Windows, "4294967295" is 255.255.255.255
             if (OddV4(h))
             { why = h + " isn't four plain numbers (like 192.168.1.10) - leading zeros, hex or short forms are read as a different address"; return null; }

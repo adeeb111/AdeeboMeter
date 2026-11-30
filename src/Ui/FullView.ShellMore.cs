@@ -56,7 +56,7 @@ namespace AdeeboMeter
                 case "file": return FileType(a, c);
                 // ping host N [ms] (no flags, a count after the host) is the Toolbox's sustained ping, as before - scripts use it; flags or a host alone: Linux's ping
                 case "ping": if (a.Count >= 2 && a.All(z => !z.StartsWith("-", StringComparison.Ordinal)) && Regex.IsMatch(a[1], @"^\d+$")) return ToolAs("ping", a, c, null); return Ping(a, c);
-                case "mtr": { var pos = Files(a); var h = pos.FirstOrDefault(z => !Regex.IsMatch(z, @"^\d+$")); if (h == null) { Err(c, "usage: mtr <host> [minutes]"); return 2; } var mins = pos.FirstOrDefault(z => Regex.IsMatch(z, @"^\d+$") && a.IndexOf(z) > 0 && a[a.IndexOf(z) - 1] != "-c"); return ToolAs("mtr", mins != null ? new List<string> { h, mins } : new List<string> { h }, c, null); }   // -c N (Linux's count) is dropped; a plain number after the host is minutes, as the tool takes
+                case "mtr": { var pos = Files(a); var h = pos.FirstOrDefault(z => !Regex.IsMatch(z, @"^\d+$")); if (h == null) { Err(c, "usage: mtr <host> [minutes]"); return 2; } var mins = pos.FirstOrDefault(z => Regex.IsMatch(z, @"^\d+$") && a.IndexOf(z) > 0 && a[a.IndexOf(z) - 1] != "-c"); return ToolAs("mtr", mins != null ? new List<string> { h, mins } : new List<string> { h }, c, null); }   /* -c N (Linux's count) is dropped; a plain number after the host is minutes, as the tool takes */
                 case "dig": return Dig(a, c);
                 case "whois": return Whois(a, c);
                 case "nc": case "netcat": case "ncat": return Nc(a, c);
@@ -160,7 +160,7 @@ namespace AdeeboMeter
         }
         int Comm(List<string> a, ShCtx c)
         {
-            string fl = string.Concat(a.Where(z => Regex.IsMatch(z, @"^-[123]+$")).Select(z => z.Substring(1))); var files = a.Where(z => !Regex.IsMatch(z, @"^-[123]+$")).ToList();   // -12 is flags here, not a number
+            string fl = string.Concat(a.Where(z => Regex.IsMatch(z, @"^-[123]+$")).Select(z => z.Substring(1))); var files = a.Where(z => !Regex.IsMatch(z, @"^-[123]+$")).ToList();   /* -12 is flags here, not a number */
             if (files.Count != 2) { Err(c, "usage: comm [-123] file1 file2   (both sorted)"); return 2; }
             var x = InLines(new List<string> { files[0] }, c); var y = InLines(new List<string> { files[1] }, c); if (x == null || y == null) return 1;
             bool s1 = fl.Contains('1'), s2 = fl.Contains('2'), s3 = fl.Contains('3'); int i = 0, j = 0;
@@ -247,7 +247,7 @@ namespace AdeeboMeter
         // expr: numbers + - * / %, comparisons, & |, length / substr / index, and STRING : REGEX
         int Expr(List<string> a, ShCtx c)
         {
-            int i = 0, depth = 0; Func<string> orE = null, andE = null, cmpE = null, addE = null, mulE = null, prim = null;   // QA 29 Nov: ( at most 200 deep
+            int i = 0, depth = 0; Func<string> orE = null, andE = null, cmpE = null, addE = null, mulE = null, prim = null;   /* QA 29 Nov: ( at most 200 deep */
             Func<string, bool> truthy = s => s != "" && s != "0";
             Func<string, long> num = s => { long v; if (!long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v)) throw new FormatException("non-integer argument: " + s); return v; };
             orE = () => { string v = andE(); while (i < a.Count && a[i] == "|") { i++; string r = andE(); v = truthy(v) ? v : truthy(r) ? r : "0"; } return v; };
@@ -321,7 +321,7 @@ namespace AdeeboMeter
         static decimal BcEval(string s, Dictionary<string, decimal> vars, int scale, bool math)
         {
             int i = 0, depth = 0; Func<decimal> add = null, mul = null, pow = null, un = null, at = null;
-            Action deeper = () => { if (++depth > 200) throw new FormatException("( - or ^ nested more than 200 deep"); };   // QA 29 Nov: a StackOverflowException can't be caught, it ends the app
+            Action deeper = () => { if (++depth > 200) throw new FormatException("( - or ^ nested more than 200 deep"); };   /* QA 29 Nov: a StackOverflowException can't be caught, it ends the app */
             Action ws = () => { while (i < s.Length && s[i] == ' ') i++; };
             Func<decimal, decimal> sc = v => BcTrunc(v, scale);
             add = () => { decimal v = mul(); ws(); while (i < s.Length && (s[i] == '+' || s[i] == '-')) { char o = s[i++]; decimal r = mul(); v = o == '+' ? v + r : v - r; ws(); } return v; };
@@ -398,7 +398,7 @@ namespace AdeeboMeter
             for (int i = 0; i < b.Length; i += 16)
             {
                 if (c.Job.Cancel) return 130;
-                var row = new byte[Math.Min(16, b.Length - i)]; Array.Copy(b, i, row, 0, row.Length); var sb = new StringBuilder(ad(i));   // QA 29 Nov: not Skip(i) - quadratic on .NET Framework
+                var row = new byte[Math.Min(16, b.Length - i)]; Array.Copy(b, i, row, 0, row.Length); var sb = new StringBuilder(ad(i));   /* QA 29 Nov: not Skip(i) - quadratic on .NET Framework */
                 if (chars) foreach (var x in row) sb.Append(x == 10 ? "  \\n" : x == 13 ? "  \\r" : x == 9 ? "  \\t" : x == 0 ? "  \\0" : x >= 32 && x < 127 ? "   " + (char)x : " " + Convert.ToString(x, 8).PadLeft(3, '0'));
                 else if (hex1) foreach (var x in row) sb.Append(" " + x.ToString("x2", CultureInfo.InvariantCulture));
                 else for (int k = 0; k < row.Length; k += 2) { int w = row[k] | (k + 1 < row.Length ? row[k + 1] << 8 : 0); sb.Append(" " + (hex2 ? w.ToString("x4", CultureInfo.InvariantCulture) : dec ? w.ToString(CultureInfo.InvariantCulture).PadLeft(5) : Convert.ToString(w, 8).PadLeft(6, '0'))); }
@@ -424,7 +424,7 @@ namespace AdeeboMeter
             }
             catch (FormatException e) { Err(c, "jq: " + e.Message); return 3; }
         }
-        [ThreadStatic] static int jqDepth;   // QA 29 Nov: map(map(...)) and select( ) at most 64 deep, as Json.Parse - a StackOverflowException ends the app
+        [ThreadStatic] static int jqDepth;   /* QA 29 Nov: map(map(...)) and select( ) at most 64 deep, as Json.Parse - a StackOverflowException ends the app */
         static List<object> JqRun(string f, List<object> input)
         {
             if (jqDepth >= 64) throw new FormatException("filters nested more than 64 deep");
@@ -525,7 +525,7 @@ namespace AdeeboMeter
 
         // ================================================================== the shell: [[ ]], alias
         [ThreadStatic] static HashSet<string> aliasBusy;
-        static readonly Dictionary<string, string> shAliases = new Dictionary<string, string>(StringComparer.Ordinal);   // this session only
+        static readonly Dictionary<string, string> shAliases = new Dictionary<string, string>(StringComparer.Ordinal);   /* this session only */
         int Alias(List<string> a, ShCtx c)
         {
             if (a.Count == 0) { List<KeyValuePair<string, string>> all; lock (shAliases) all = shAliases.OrderBy(k => k.Key, StringComparer.Ordinal).ToList(); foreach (var kv in all) OL(c, "alias " + kv.Key + "='" + kv.Value.Replace("'", "'\\''") + "'"); return 0; }
@@ -544,7 +544,7 @@ namespace AdeeboMeter
         {
             ran = false; string text; lock (shAliases) if (!shAliases.TryGetValue(name, out text)) return 0;
             if (aliasBusy == null) aliasBusy = new HashSet<string>(); if (aliasBusy.Contains(name)) return 0;
-            if (aliasBusy.Count >= 40) { ran = true; Err(c, name + ": aliases nested 40 deep - stopped (a1 runs a2 runs a3 ...)"); return 1; }   // QA 29 Nov: a long chain can't overflow the stack
+            if (aliasBusy.Count >= 40) { ran = true; Err(c, name + ": aliases nested 40 deep - stopped (a1 runs a2 runs a3 ...)"); return 1; }   /* QA 29 Nov: a long chain can't overflow the stack */
             ran = true; aliasBusy.Add(name);
             try { return ShRunText(text + (args.Count > 0 ? " " + string.Join(" ", args.Select(ShQuote)) : ""), c); }
             finally { aliasBusy.Remove(name); }
@@ -554,7 +554,7 @@ namespace AdeeboMeter
         int DblTest(List<string> a, ShCtx c)
         {
             if (a.Count == 0 || a[a.Count - 1] != "]]") { Err(c, "[[: missing ]]"); return 2; }
-            var t = a.Take(a.Count - 1).ToList(); int i = 0, depth = 0;   // QA 29 Nov: ( and ! at most 200 deep (a StackOverflowException ends the app)
+            var t = a.Take(a.Count - 1).ToList(); int i = 0, depth = 0;   /* QA 29 Nov: ( and ! at most 200 deep (a StackOverflowException ends the app) */
             Action deeper = () => { if (++depth > 200) throw new FormatException("( or ! nested more than 200 deep"); };
             Func<string, string> plain = s => s.StartsWith("\u0015", StringComparison.Ordinal) ? s.Substring(1) : s;
             Func<bool> orE = null, andE = null, notE = null, prim = null;
@@ -575,7 +575,7 @@ namespace AdeeboMeter
                         return m.Success;
                     }
                     if (op == "<") return string.CompareOrdinal(l, r) < 0; if (op == ">") return string.CompareOrdinal(l, r) > 0;
-                    bool eq = quoted ? l == r : Regex.IsMatch(l, "^" + GlobRx(r) + "$", RegexOptions.Singleline, TimeSpan.FromSeconds(2));   // QA 29 Nov: a timeout, as =~ has
+                    bool eq = quoted ? l == r : Regex.IsMatch(l, "^" + GlobRx(r) + "$", RegexOptions.Singleline, TimeSpan.FromSeconds(2));   /* QA 29 Nov: a timeout, as =~ has */
                     return op == "!=" ? !eq : eq;
                 }
                 // everything else: test's own primaries (unary -f -z ..., binary -eq -lt -nt ...)
@@ -590,7 +590,7 @@ namespace AdeeboMeter
         int Cal(List<string> a, ShCtx c)
         {
             var now = DateTime.Today; int m = now.Month, y = now.Year, v;
-            var bad = a.FirstOrDefault(z => !int.TryParse(z, out v)); if (bad != null) { Err(c, "cal: " + bad + ": not a month or a year - usage: cal [month] [year]"); return 1; }   // QA 29 Nov: never dropped without a word
+            var bad = a.FirstOrDefault(z => !int.TryParse(z, out v)); if (bad != null) { Err(c, "cal: " + bad + ": not a month or a year - usage: cal [month] [year]"); return 1; }   /* QA 29 Nov: never dropped without a word */
             var nums = a.Select(z => int.Parse(z, CultureInfo.InvariantCulture)).ToList();
             if (nums.Count == 1) { if (nums[0] >= 1 && nums[0] <= 12) m = nums[0]; else y = nums[0]; } else if (nums.Count >= 2) { m = nums[0]; y = nums[1]; }
             if (m < 1 || m > 12 || y < 1 || y > 9999) { Err(c, "cal: usage: cal [month] [year]"); return 1; }
@@ -661,11 +661,11 @@ namespace AdeeboMeter
             a = new List<string>(a); int count, ttl, size; double interval, wait;
             string cs = OptVal(a, "-c", null); if (cs != null && (!int.TryParse(cs, out count) || count < 1)) { Err(c, "ping: -c needs a count"); return 2; } else count = cs == null ? (c.Out.Screen && !c.Script ? int.MaxValue : 4) : int.Parse(cs, CultureInfo.InvariantCulture);
             if (!double.TryParse(OptVal(a, "-i", "1"), NumberStyles.Float, CultureInfo.InvariantCulture, out interval) || interval < 0.2) { Err(c, "ping: -i is seconds, at least 0.2"); return 2; }
-            if (!double.TryParse(OptVal(a, "-W", "2"), NumberStyles.Float, CultureInfo.InvariantCulture, out wait) || wait <= 0) wait = 2; wait = Math.Min(wait, 600);   // QA 29 Nov: wait * 1000 stays a whole number of ms
+            if (!double.TryParse(OptVal(a, "-W", "2"), NumberStyles.Float, CultureInfo.InvariantCulture, out wait) || wait <= 0) wait = 2; wait = Math.Min(wait, 600);   /* QA 29 Nov: wait * 1000 stays a whole number of ms */
             if (!int.TryParse(OptVal(a, "-t", "64"), out ttl) || ttl < 1 || ttl > 255) ttl = 64; if (!int.TryParse(OptVal(a, "-s", "56"), out size) || size < 0 || size > 65000) size = 56;
             bool quiet = a.Remove("-q"), v6 = a.Remove("-6"); a.Remove("-4"); a.Remove("-n");
             var host = a.LastOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)); if (host == null) { Err(c, "usage: ping [-c count] [-i secs] [-W secs] [-s size] [-t ttl] [-q] [-4|-6] host"); return 2; }
-            IPAddress ip; if (!IPAddress.TryParse(host, out ip)) { try { var all = Dns.GetHostAddresses(host); ip = all.FirstOrDefault(x => x.AddressFamily == (v6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } }   // one lookup, not two
+            IPAddress ip; if (!IPAddress.TryParse(host, out ip)) { try { var all = Dns.GetHostAddresses(host); ip = all.FirstOrDefault(x => x.AddressFamily == (v6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } }   /* one lookup, not two */
             if (ip == null) { Err(c, "ping: " + host + ": Name or service not known"); return 2; }
             OL(c, "PING " + host + " (" + ip + ") " + size + "(" + (size + 28) + ") bytes of data.");
             var times = new List<double>(); int sent = 0; var sw = Stopwatch.StartNew(); var buf = new byte[size]; for (int k = 0; k < size; k++) buf[k] = (byte)(k & 0xff);
@@ -694,18 +694,18 @@ namespace AdeeboMeter
             {
                 if (w.StartsWith("@", StringComparison.Ordinal)) server = w.Substring(1);
                 else if (w == "+short") shortOut = true;
-                else if (w.StartsWith("+", StringComparison.Ordinal)) continue;   // +noall +answer +trace...: the tool shows the answer anyway
+                else if (w.StartsWith("+", StringComparison.Ordinal)) continue;   /* +noall +answer +trace...: the tool shows the answer anyway */
                 else if (w == "-x") rev = true;
                 else if (DnsTypes.Contains(w.ToUpperInvariant()) && name != null || (DnsTypes.Contains(w.ToUpperInvariant()) && w == w.ToUpperInvariant())) type = w.ToUpperInvariant();
                 else if (w == "-t") continue;
-                else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); name = w; }   // QA 29 Nov: dig mx example.com - a type word first, then the name
+                else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); name = w; }   /* QA 29 Nov: dig mx example.com - a type word first, then the name */
             }
             if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig github.com MX   ·   dig -x 1.1.1.1"); return 2; }
             if (rev) type = "PTR";
             if (shortOut && server == "" && (type == "" || type == "A" || type == "AAAA"))
             {
                 try { foreach (var ip in Dns.GetHostAddresses(name).Where(x => type == "AAAA" ? x.AddressFamily == AddressFamily.InterNetworkV6 : x.AddressFamily == AddressFamily.InterNetwork)) OL(c, ip.ToString()); return 0; }
-                catch (SocketException) { return 0; }   // +short prints nothing when there's no answer, as dig does
+                catch (SocketException) { return 0; }   /* +short prints nothing when there's no answer, as dig does */
             }
             return ToolAs("dig", new List<string> { name, type == "" ? "A" : type, server }, c, null);
         }
@@ -989,7 +989,7 @@ namespace AdeeboMeter
             string pr = OptVal(a, "-p", OptVal(a, "--priority", OptVal(a, "-l", OptVal(a, "--level", null)))), unit = OptVal(a, "-u", OptVal(a, "--unit", null)), since = OptVal(a, "--since", OptVal(a, "-S", null));
             bool rev = a.Remove("-r") | a.Remove("--reverse"), boot = a.Remove("-b") | a.Remove("--boot"), kern = a.Remove("-k") | a.Remove("--dmesg");
             double hours = 24 * 7;
-            if (boot) hours = (uint)Environment.TickCount / 3600000.0 + 0.05;   // uint: the count wraps negative after 25 days
+            if (boot) hours = (uint)Environment.TickCount / 3600000.0 + 0.05;   /* uint: the count wraps negative after 25 days */
             if (since != null) { var sm = Regex.Match(since, @"^(\d+)\s*(h|hour|hours|d|day|days|m|min|minutes)?(\s+ago)?$"); if (since == "today") hours = (DateTime.Now - DateTime.Today).TotalHours; else if (since == "yesterday") hours = (DateTime.Now - DateTime.Today.AddDays(-1)).TotalHours; else if (sm.Success) { double v = double.Parse(sm.Groups[1].Value, CultureInfo.InvariantCulture); string u = sm.Groups[2].Value; hours = u.StartsWith("d", StringComparison.Ordinal) ? v * 24 : u.StartsWith("m", StringComparison.Ordinal) ? v / 60 : v; } else { Err(c, "journalctl: --since today, yesterday, 2h, 3d or 30m"); return 2; } }
             int maxLevel = 5; if (pr != null) { var pm = Regex.Match(pr.ToLowerInvariant(), @"^(emerg|alert|crit|err|error|warning|warn|notice|info|debug|[0-7])"); if (!pm.Success) { Err(c, "journalctl: -p err, warning, info (or 0-7)"); return 2; } string p = pm.Value; int lv = p.Length == 1 ? int.Parse(p, CultureInfo.InvariantCulture) : p.StartsWith("em", StringComparison.Ordinal) || p == "alert" || p == "crit" ? 2 : p.StartsWith("err", StringComparison.Ordinal) ? 3 : p.StartsWith("warn", StringComparison.Ordinal) ? 4 : 6; maxLevel = lv <= 2 ? 1 : lv == 3 ? 2 : lv == 4 ? 3 : 5; }
             string cond = maxLevel < 5 ? "(Level>=1 and Level<=" + maxLevel + ")" : "";

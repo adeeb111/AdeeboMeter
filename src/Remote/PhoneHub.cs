@@ -13,8 +13,8 @@ namespace AdeeboMeter
     // The relay thread asks and waits here; the page answers. No answer in 90 s = No, the safe side.
     static class PhoneHub
     {
-        public static Action Start;            // AppCtx: a new code session, the page shown
-        public static Action<string> Show;     // AppCtx: open the main window at the page (a phone is asking)
+        public static Action Start;            /* AppCtx: a new code session, the page shown */
+        public static Action<string> Show;     /* AppCtx: open the main window at the page (a phone is asking) */
         static readonly object k = new object();
         static readonly List<Action> watchers = new List<Action>();
         public static void Watch(Action a) { lock (k) watchers.Add(a); }
@@ -60,8 +60,8 @@ namespace AdeeboMeter
         static readonly List<Got> inbox = new List<Got>();
         public static List<Got> Inbox { get { lock (k) return inbox.ToList(); } }
         public static void Add(Got g) { lock (k) { inbox.Insert(0, g); if (inbox.Count > 5) inbox.RemoveAt(inbox.Count - 1);   /* bug-hunt L-237: holds what the page shows */ } Fire(); }
-        public static volatile string Xfer = "";   // "Sending report.pdf - 40%"
-        public static volatile bool AutoClip;      // text from the phone onto this PC's clipboard - off unless ticked, this run only
+        public static volatile string Xfer = "";   /* "Sending report.pdf - 40%" */
+        public static volatile bool AutoClip;      /* text from the phone onto this PC's clipboard - off unless ticked, this run only */
 
         // ---- the link button's look: off / waiting / asking / linked
         public static string StateOf(out string label)

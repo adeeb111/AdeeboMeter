@@ -67,9 +67,9 @@ namespace AdeeboMeter
             string s = OneSlash(input); IPAddress ip;
             if (s.IndexOf("://", StringComparison.Ordinal) > 0) { Uri u; return Uri.TryCreate(s, UriKind.Absolute, out u) && u.Host != "" ? u.Host.Trim('[', ']') : s; }
             int slash = s.IndexOf('/'); if (slash > 0) s = s.Substring(0, slash);
-            if (IPAddress.TryParse(s.Trim('[', ']'), out ip)) return s.Trim('[', ']');            // an IPv6 address keeps its colons
+            if (IPAddress.TryParse(s.Trim('[', ']'), out ip)) return s.Trim('[', ']');            /* an IPv6 address keeps its colons */
             if (s.StartsWith("[", StringComparison.Ordinal)) { int e = s.IndexOf(']'); if (e > 1) return s.Substring(1, e - 1); }
-            int c = s.LastIndexOf(':'); if (c > 0 && s.IndexOf(':') == c) s = s.Substring(0, c);   // name:port
+            int c = s.LastIndexOf(':'); if (c > 0 && s.IndexOf(':') == c) s = s.Substring(0, c);   /* name:port */
             return s;
         }
         // "https:/example.com" (one slash, a common slip) is the URL that was meant - never the host "https"
@@ -145,13 +145,13 @@ namespace AdeeboMeter
                     case "-t": case "--time": if (int.TryParse(v, out n)) { o.Secs = Math.Max(1, Math.Min(120, n)); i++; } break;
                     case "-o": case "--omit": if (int.TryParse(v, out n)) { o.Omit = Math.Max(0, Math.Min(10, n)); i++; } break;
                     case "-m": case "--set-mss": if (int.TryParse(v, out n)) { o.Mss = Math.Max(0, Math.Min(9000, n)); i++; } break;
-                    case "-b": case "--bitrate": case "--bandwidth": { long r = size(v); if (r > 0) { o.Rate = Math.Min(r, 10000000000L); i++; } break; }   // at most 10 Gb/s - a typo can't flood the link
+                    case "-b": case "--bitrate": case "--bandwidth": { long r = size(v); if (r > 0) { o.Rate = Math.Min(r, 10000000000L); i++; } break; }   /* at most 10 Gb/s - a typo can't flood the link */
                     case "-l": case "--length": { long r = size(v); if (r > 0) { o.Len = Math.Min(r, 1 << 20); i++; } break; }
                     case "-w": case "--window": { long r = size(v); if (r > 0) { o.Window = Math.Min(r, 16 << 20); i++; } break; }
                     case "--tos": if (v.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? int.TryParse(v.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out n) : int.TryParse(v, out n)) { o.Tos = n & 255; i++; } break;
                     default:
                         var m = System.Text.RegularExpressions.Regex.Match(a, @"^(\d+)m$");
-                        long mr; if (m.Success && o.Udp && long.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out mr) && mr > 0 && mr <= 10000) o.Rate = mr * 1000000; else o.Ignored.Add(t[i]);   // same 10 Gb/s cap as -b
+                        long mr; if (m.Success && o.Udp && long.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out mr) && mr > 0 && mr <= 10000) o.Rate = mr * 1000000; else o.Ignored.Add(t[i]);   /* same 10 Gb/s cap as -b */
                         break;
                 }
             }
@@ -160,7 +160,7 @@ namespace AdeeboMeter
         static List<string[]> LabOff() { return new List<string[]> { R(2, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy: traffic_lab = off)", "", "u") }; }
         public static List<string[]> Iperf(string server, string options, Run run)
         {
-            if (Policy.NoLab) return LabOff();   // traffic_lab = off covers the whole Traffic Lab section, these too
+            if (Policy.NoLab) return LabOff();   /* traffic_lab = off covers the whole Traffic Lab section, these too */
             var rows = new List<string[]>(); string host = (server ?? "").Trim();
             // -P is parallel and -p is the port: switch() lower-cases, so read -P separately
             var raw = (options ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -187,7 +187,7 @@ namespace AdeeboMeter
         public static readonly Dictionary<string, int> Dscp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { { "EF", 46 }, { "AF41", 34 }, { "AF42", 36 }, { "AF31", 26 }, { "AF21", 18 }, { "AF11", 10 }, { "CS1", 8 }, { "CS2", 16 }, { "CS3", 24 }, { "CS4", 32 }, { "CS5", 40 }, { "CS6", 48 }, { "CS7", 56 }, { "BE", 0 } };
         public static List<string[]> DscpPing(string target, string dscp, string count, Run run)
         {
-            if (Policy.NoLab) return LabOff();   // traffic_lab = off covers the whole Traffic Lab section, these too
+            if (Policy.NoLab) return LabOff();   /* traffic_lab = off covers the whole Traffic Lab section, these too */
             var rows = new List<string[]>(); var dst = Icmp.Resolve4(target); if (dst == null) { rows.Add(R(2, "Target", Icmp.Why(target, "couldn't find " + target + " (IPv4)"), "", "u")); return rows; }
             int d; string dn = (dscp ?? "").Trim(); if (!Dscp.TryGetValue(dn, out d) && !(int.TryParse(dn, out d) && d >= 0 && d <= 63)) { rows.Add(R(2, "DSCP", "use a name (EF, AF41, CS6...) or 0-63", "", "u")); return rows; }
             int n; if (!int.TryParse(count, out n)) n = 20; n = Math.Max(2, Math.Min(200, n));
@@ -201,7 +201,7 @@ namespace AdeeboMeter
             }
             Func<List<double>, string> sum = l => { var ok = l.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return ok.Count == 0 ? "no replies" : "median " + ok[ok.Count / 2] + " ms · " + (l.Count - ok.Count) + " of " + l.Count + " lost"; };
             string name = Dscp.FirstOrDefault(x => x.Value == d).Key;
-            bool none = mk.Count + pl.Count > 0 && mk.All(double.IsNaN) && pl.All(double.IsNaN);   // R2-141: stopped after one ping counts too   // tool-run 22 Nov: "no replies" was marked ok
+            bool none = mk.Count + pl.Count > 0 && mk.All(double.IsNaN) && pl.All(double.IsNaN);   /* R2-141: stopped after one ping counts too   // tool-run 22 Nov: "no replies" was marked ok */
             rows.Add(R(none ? 2 : mk.Count(double.IsNaN) > pl.Count(double.IsNaN) + 1 ? 1 : 0, "DSCP " + d + (name != null ? " (" + name + ")" : ""), sum(mk), none ? "Nothing answered, marked or not - the target is off, wrong, or doesn't answer ping. Try your router or 1.1.1.1 first." : "", "m"));
             rows.Add(R(none ? 2 : pl.Count == 0 ? 3 : 0, "Unmarked (0)", pl.Count == 0 ? "not sent - stopped first" : sum(pl), "", "m"));
             rows.Add(R(3, "Was it really marked?", "only a capture can say", "Windows clears the marking a program asks for unless a QoS policy (Group Policy > Policy-based QoS) allows it. To check: Live capture with filter  icmp , look at the DSCP field of the request. Marked pings that are dropped while unmarked ones pass mean something on the way polices that class.", "i"));
@@ -211,7 +211,7 @@ namespace AdeeboMeter
         // ---------- latency under load (bufferbloat): ping while your own iperf3 server fills the line, one direction at a time
         public static List<string[]> Loaded(string server, string target, Run run)
         {
-            if (Policy.NoLab) return LabOff();   // traffic_lab = off covers the whole Traffic Lab section, these too
+            if (Policy.NoLab) return LabOff();   /* traffic_lab = off covers the whole Traffic Lab section, these too */
             var rows = new List<string[]>(); if ((server ?? "").Trim() == "") { rows.Add(R(2, "Server", "type your iperf3 server", "It has to be on the far side of the link you want to test - for your internet line, a server out on the internet (iperf3 -s).", "u")); return rows; }
             // ping target: the one you typed; otherwise the iperf3 server itself (its queue is the one being filled), or 1.1.1.1 if it doesn't answer pings
             bool typed = !string.IsNullOrWhiteSpace(target);
@@ -236,13 +236,13 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break;
                 run.Status = down ? L.T("Download load + ping...") : L.T("Upload load + ping...");
-                bool done = false; List<double> during = null; var load = new Run();   // its own Run: iperf3's Mb/s stay out of this chart in ms
-                var pt = new Thread(() => { Thread.Sleep(1500); during = pings(400, () => { if (run.Stop) load.Stop = true; return done; }); }) { IsBackground = true, Name = "bloat ping" }; pt.Start();   // skip TCP's first second-and-a-half (slow start)
+                bool done = false; List<double> during = null; var load = new Run();   /* its own Run: iperf3's Mb/s stay out of this chart in ms */
+                var pt = new Thread(() => { Thread.Sleep(1500); during = pings(400, () => { if (run.Stop) load.Stop = true; return done; }); }) { IsBackground = true, Name = "bloat ping" }; pt.Start();   /* skip TCP's first second-and-a-half (slow start) */
                 List<string[]> ip; try { ip = Iperf(server, (down ? "-R" : "") + " -t 10 -P 4", load); } finally { done = true; }
                 pt.Join(3000);
-                List<double> got = pt.IsAlive ? null : during;   // a ping thread that hasn't finished is never read while it writes
+                List<double> got = pt.IsAlive ? null : during;   /* a ping thread that hasn't finished is never read while it writes */
                 string want = down ? "Download" : "Upload";
-                var thr = ip.FirstOrDefault(x => x[0] == "0" && x[1].StartsWith(want, StringComparison.Ordinal) && x[2].Contains("Mb/s"));   // IsAlive below is what keeps the list safe
+                var thr = ip.FirstOrDefault(x => x[0] == "0" && x[1].StartsWith(want, StringComparison.Ordinal) && x[2].Contains("Mb/s"));   /* IsAlive below is what keeps the list safe */
                 if (thr == null)
                 {
                     // no load, no verdict: pings on an idle line would grade it A for nothing
@@ -251,7 +251,7 @@ namespace AdeeboMeter
                     continue;
                 }
                 int sent = got != null ? got.Count : 0, okN = got != null ? got.Count(x => !double.IsNaN(x)) : 0;
-                double ld = okN >= Math.Max(5, sent / 2) ? med(got) : double.NaN, add = ld - idle;   // under half the pings back: no delay figure is trustworthy
+                double ld = okN >= Math.Max(5, sent / 2) ? med(got) : double.NaN, add = ld - idle;   /* under half the pings back: no delay figure is trustworthy */
                 if (!double.IsNaN(add)) worst = Math.Max(worst, add); else lost = true;
                 string lossTxt = sent > 0 ? " · " + (sent - okN) + " of " + sent + " pings lost" : "";
                 rows.Add(R(double.IsNaN(add) ? 2 : add > 200 ? 2 : add > 60 ? 1 : 0, "During " + want.ToLowerInvariant(), (double.IsNaN(ld) ? "too few pings came back to measure" : ld.ToString("0", CultureInfo.CurrentCulture) + " ms (+" + Math.Max(0, add).ToString("0", CultureInfo.CurrentCulture) + " ms)") + lossTxt + " · " + thr[2], "", "m"));
@@ -288,12 +288,12 @@ namespace AdeeboMeter
                 for (; ; )
                 {
                     int st = cs.ReadByte(); if (st < 0) throw new InvalidOperationException("server closed the connection");
-                    if (st == 9)   // PARAM_EXCHANGE
+                    if (st == 9)   /* PARAM_EXCHANGE */
                     {
                         string js = "{" + (udp ? "\"udp\":true,\"bandwidth\":" + udpRate + "," : "\"tcp\":true,") + "\"len\":" + len + "," + (o.Window > 0 ? "\"window\":" + o.Window + "," : "") + (o.Mss > 0 ? "\"MSS\":" + o.Mss + "," : "") + (o.Tos > 0 ? "\"TOS\":" + o.Tos + "," : "") + "\"omit\":" + o.Omit + ",\"time\":" + o.Secs + ",\"num\":0,\"blockcount\":0,\"parallel\":" + par + (reverse ? ",\"reverse\":true" : "") + ",\"pacing_timer\":1000,\"client_version\":\"3.16\"}";
                         SendJson(cs, js);
                     }
-                    else if (st == 10)   // CREATE_STREAMS - once only: a server that asks again must not make us open socket after socket
+                    else if (st == 10)   /* CREATE_STREAMS - once only: a server that asks again must not make us open socket after socket */
                     {
                         if (streams.Count > 0) throw new InvalidOperationException("the server asked for its streams twice - stopped (that isn't how iperf3 behaves)");
                         for (int i = 0; i < par; i++)
@@ -302,9 +302,9 @@ namespace AdeeboMeter
                             {
                                 if (run.Stop) break;
                                 var s = new Socket(addr.AddressFamily, SocketType.Dgram, ProtocolType.Udp); Tune(s, o); s.Connect(addr, port); s.ReceiveTimeout = 3000;
-                                s.Send(new byte[] { 0x39, 0x38, 0x37, 0x36 });   // UDP_CONNECT_MSG 0x36373839, sent in the server's (little-endian) byte order
+                                s.Send(new byte[] { 0x39, 0x38, 0x37, 0x36 });   /* UDP_CONNECT_MSG 0x36373839, sent in the server's (little-endian) byte order */
                                 var rb = new byte[4]; int rn; try { rn = s.Receive(rb); } catch (SocketException) { throw new InvalidOperationException("UDP to the server is blocked (no reply on UDP " + port + ")"); }
-                                bool okReply = rn == 4 && ((rb[0] == 0x36 && rb[1] == 0x37 && rb[2] == 0x38 && rb[3] == 0x39) || (rb[0] == 0xB1 && rb[1] == 0x68 && rb[2] == 0xDE && rb[3] == 0x3A));   // UDP_CONNECT_REPLY 0x39383736, or the legacy 987654321
+                                bool okReply = rn == 4 && ((rb[0] == 0x36 && rb[1] == 0x37 && rb[2] == 0x38 && rb[3] == 0x39) || (rb[0] == 0xB1 && rb[1] == 0x68 && rb[2] == 0xDE && rb[3] == 0x3A));   /* UDP_CONNECT_REPLY 0x39383736, or the legacy 987654321 */
                                 if (!okReply) throw new InvalidOperationException("the server answered the UDP setup with something unexpected");
                                 lock (streams) streams.Add(s);
                             }
@@ -317,8 +317,8 @@ namespace AdeeboMeter
                             }
                         }
                     }
-                    else if (st == 1) { }   // TEST_START
-                    else if (st == 2)   // TEST_RUNNING: go
+                    else if (st == 1) { }   /* TEST_START */
+                    else if (st == 2)   /* TEST_RUNNING: go */
                     {
                         if (sw.IsRunning) throw new InvalidOperationException("the server started the test twice - stopped");
                         sw.Start(); var end = DateTime.UtcNow.AddSeconds(secs);
@@ -328,7 +328,7 @@ namespace AdeeboMeter
                             var t = new Thread(() =>
                             {
                                 var buf = new byte[len]; long seq = 0; var pace = Stopwatch.StartNew(); double perStream = udpRate / 8.0 / streams.Count;
-                                long myMax = 0, myPk = 0, myLost = 0; double myJit = 0, myLast = double.NaN;   // each stream counts its own sequence numbers (iperf3 does too)
+                                long myMax = 0, myPk = 0, myLost = 0; double myJit = 0, myLast = double.NaN;   /* each stream counts its own sequence numbers (iperf3 does too) */
                                 try
                                 {
                                     s.ReceiveTimeout = 2000;
@@ -346,7 +346,7 @@ namespace AdeeboMeter
                                         }
                                         else
                                         {
-                                            int n; try { n = s.Receive(buf); } catch (SocketException se) { if (se.SocketErrorCode == SocketError.TimedOut) continue; break; }   // only the 2 s timeout means "wait more" - a reset stream ends here
+                                            int n; try { n = s.Receive(buf); } catch (SocketException se) { if (se.SocketErrorCode == SocketError.TimedOut) continue; break; }   /* only the 2 s timeout means "wait more" - a reset stream ends here */
                                             if (n <= 0) break; Interlocked.Add(ref bytes[0], n);
                                             if (udp && n >= 12)
                                             {
@@ -365,11 +365,11 @@ namespace AdeeboMeter
                         }
                         long prev = 0;
                         for (int i = 0; i < secs && !run.Stop; i++) { Thread.Sleep(1000); long b = Interlocked.Read(ref bytes[0]); run.Add((b - prev) * 8 / 1e6); prev = b; if (i + 1 == o.Omit) atOmit = b; run.Status = string.Format(reverse ? L.T("Download {0} / {1} s") : L.T("Upload {0} / {1} s"), i + 1, secs); }
-                        var joinBy = DateTime.UtcNow.AddSeconds(5); foreach (var t in threads) t.Join(Math.Max(0, (int)(joinBy - DateTime.UtcNow).TotalMilliseconds));   // one deadline for all streams
+                        var joinBy = DateTime.UtcNow.AddSeconds(5); foreach (var t in threads) t.Join(Math.Max(0, (int)(joinBy - DateTime.UtcNow).TotalMilliseconds));   /* one deadline for all streams */
                         sw.Stop();
-                        cs.WriteByte(4);   // TEST_END
+                        cs.WriteByte(4);   /* TEST_END */
                     }
-                    else if (st == 13)   // EXCHANGE_RESULTS
+                    else if (st == 13)   /* EXCHANGE_RESULTS */
                     {
                         var sb = new StringBuilder("{\"cpu_util_total\":0,\"cpu_util_user\":0,\"cpu_util_system\":0,\"sender_has_retransmits\":-1,\"streams\":[");
                         // stream ids 1, 3, 4, 5...: the same numbering iperf3 itself uses (id 2 is skipped on purpose - it matches what the server expects)
@@ -397,7 +397,7 @@ namespace AdeeboMeter
                             rows.Add(R(lossPct > 2 ? 2 : lossPct > 0.5 ? 1 : 0, "UDP loss / jitter", lossPct.ToString("0.##", CultureInfo.CurrentCulture) + "% lost · jitter " + jms.ToString("0.0", CultureInfo.CurrentCulture) + " ms at " + (udpRate / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s", lossPct > 0.5 ? "Loss at this rate means the path can't carry it cleanly - lower the rate to find what it can (e.g. mode 'udp 20m')." : "Clean at this rate.", "m"));
                         }
                     }
-                    else if (st == 14) { cs.WriteByte(16); break; }   // DISPLAY_RESULTS -> IPERF_DONE
+                    else if (st == 14) { cs.WriteByte(16); break; }   /* DISPLAY_RESULTS -> IPERF_DONE */
                     else if (st == 255 || st == 254) throw new InvalidOperationException(st == 255 ? "the server refused (busy with another test?)" : "server error");
                     else if (st == 11 || st == 15) throw new InvalidOperationException("server ended the test");
                 }
@@ -411,7 +411,7 @@ namespace AdeeboMeter
         {
             if (o.Window > 0) { s.SendBufferSize = (int)o.Window; s.ReceiveBufferSize = (int)o.Window; }
             if (o.Tos > 0 && s.AddressFamily == AddressFamily.InterNetwork) try { s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService, o.Tos); } catch (SocketException) { }
-            if (o.Tos > 0 && s.AddressFamily == AddressFamily.InterNetworkV6) try { s.SetSocketOption(SocketOptionLevel.IPv6, (SocketOptionName)39, o.Tos); } catch (SocketException) { }   // IPV6_TCLASS: the same marking over IPv6 (Windows may still need a QoS policy to send it)
+            if (o.Tos > 0 && s.AddressFamily == AddressFamily.InterNetworkV6) try { s.SetSocketOption(SocketOptionLevel.IPv6, (SocketOptionName)39, o.Tos); } catch (SocketException) { }   /* IPV6_TCLASS: the same marking over IPv6 (Windows may still need a QoS policy to send it) */
         }
         static string Explain(double mbps)
         {
@@ -498,7 +498,7 @@ namespace AdeeboMeter
             }
             object srv2 = srvName;
             rows.Add(R(msg.Rcode == 0 ? 0 : msg.Rcode == 3 ? 1 : 2, "Status", (msg.Rcode == 0 ? "NOERROR" : msg.Rcode == 3 ? "NXDOMAIN - the name doesn't exist" : msg.Rcode == 2 ? "SERVFAIL - the server couldn't get an answer" : "error " + msg.Rcode) + " from " + srv2 + " in " + msg.Ms + " ms" + (msg.Aa ? " · authoritative" : "") + (msg.Ad ? " · DNSSEC validated (AD)" : ""), msg.Rcode == 2 ? "Often a DNSSEC failure or the domain's own servers being down." : "", "m"));
-            foreach (var r in msg.Rrs.Where(x => x.Section == 1)) rows.Add(R(3, r.Type + "  " + r.Name, (NullMx(r) ? "0 .   - a \"null MX\": this domain accepts no mail (RFC 7505)" : r.Data) + "   (TTL " + r.Ttl + " s)", "", "m"));   // the tool run, 22 Nov: a null MX printed as "0 " with nothing after it
+            foreach (var r in msg.Rrs.Where(x => x.Section == 1)) rows.Add(R(3, r.Type + "  " + r.Name, (NullMx(r) ? "0 .   - a \"null MX\": this domain accepts no mail (RFC 7505)" : r.Data) + "   (TTL " + r.Ttl + " s)", "", "m"));   /* the tool run, 22 Nov: a null MX printed as "0 " with nothing after it */
             if (!msg.Rrs.Any(x => x.Section == 1) && msg.Rcode == 0) rows.Add(R(1, "Answer", "no " + type + " records for this name", "", "m"));
             foreach (var r in msg.Rrs.Where(x => x.Section == 2).Take(4)) rows.Add(R(3, "authority  " + r.Type, r.Name + " → " + r.Data, "", "m"));
             return rows;
@@ -520,7 +520,7 @@ namespace AdeeboMeter
                 if (ns.Count == 0) { rows.Add(R(1, "step " + (step + 1), sname + " gave no referral", "", "m")); break; }
                 string zone = msg.Rrs.First(x => x.Section == 2 && x.Type == "NS").Name;
                 rows.Add(R(3, "step " + (step + 1), sname + " (" + msg.Ms + " ms) says: ask the servers for " + (zone == "" ? "." : zone) + " - " + string.Join(", ", ns.Take(3)), step == 0 ? "The root servers only know who runs each top-level domain." : "", "m"));
-                var glue = msg.Rrs.Where(x => x.Section == 3 && (x.Type == "A" || x.Type == "AAAA") && ns.Contains(x.Name, StringComparer.OrdinalIgnoreCase)).OrderBy(x => x.Type == "A" ? 0 : 1).FirstOrDefault();   // IPv6-only glue is glue too
+                var glue = msg.Rrs.Where(x => x.Section == 3 && (x.Type == "A" || x.Type == "AAAA") && ns.Contains(x.Name, StringComparer.OrdinalIgnoreCase)).OrderBy(x => x.Type == "A" ? 0 : 1).FirstOrDefault();   /* IPv6-only glue is glue too */
                 IPAddress next = null; if (glue != null && !IPAddress.TryParse(glue.Data, out next)) next = null;
                 if (next == null) try { var na = Dns.GetHostAddresses(ns[0]); next = na.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? na.FirstOrDefault(); } catch { }
                 if (next == null) { rows.Add(R(1, "next", "couldn't find the address of " + ns[0], "", "m")); break; }
@@ -537,23 +537,23 @@ namespace AdeeboMeter
             {
                 using (var u = new UdpClient(server.AddressFamily))
                 {
-                    u.Client.ReceiveTimeout = 3000; u.Connect(server, 53); u.Send(q.ToArray(), q.Count);   // connected: only the server we asked can answer
+                    u.Client.ReceiveTimeout = 3000; u.Connect(server, 53); u.Send(q.ToArray(), q.Count);   /* connected: only the server we asked can answer */
                     var from = Toolkit.AnyEp(u); resp = u.Receive(ref from);
                     if (resp.Length < 12 || resp[0] != id[0] || resp[1] != id[1]) return null;
                 }
-                if ((resp[2] & 2) != 0)   // truncated: ask again over TCP
+                if ((resp[2] & 2) != 0)   /* truncated: ask again over TCP */
                     using (var tc = new TcpClient(server.AddressFamily))
                     {
                         if (!tc.ConnectAsync(server, 53).Wait(3000)) return null; var s = tc.GetStream(); s.ReadTimeout = 3000;
                         var l = new[] { (byte)(q.Count >> 8), (byte)q.Count }; s.Write(l, 0, 2); s.Write(q.ToArray(), 0, q.Count);
-                        var lb = ReadN(s, 2, sw, 8000); resp = ReadN(s, lb[0] << 8 | lb[1], sw, 8000);   // 8 s in all for the whole question - a dripping server can't hold dig
+                        var lb = ReadN(s, 2, sw, 8000); resp = ReadN(s, lb[0] << 8 | lb[1], sw, 8000);   /* 8 s in all for the whole question - a dripping server can't hold dig */
                         if (resp == null || resp.Length < 12 || resp[0] != id[0] || resp[1] != id[1]) return null;
                     }
             }
             catch (SocketException) { return null; }
             catch (InvalidOperationException) { return null; }
-            catch (System.IO.IOException) { return null; }   // the TCP retry cut off
-            catch (AggregateException) { return null; }   // the TCP retry refused
+            catch (System.IO.IOException) { return null; }   /* the TCP retry cut off */
+            catch (AggregateException) { return null; }   /* the TCP retry refused */
             return Parse(resp, sw.ElapsedMilliseconds, server.ToString());
         }
         // ip -> the reverse name: 4.3.2.1.in-addr.arpa, or 32 nibbles .ip6.arpa
@@ -567,10 +567,10 @@ namespace AdeeboMeter
         static byte[] Question(string name, int type, bool rd, byte[] id)
         {
             var q = new List<byte> { id[0], id[1], (byte)(rd ? 1 : 0), 0, 0, 1, 0, 0, 0, 0, 0, 1 };
-            if (name.Any(ch => ch > 127)) try { name = new IdnMapping().GetAscii(name); } catch (ArgumentException) { return null; }   // bücher.de -> xn--bcher-kva.de, never "b?cher"
+            if (name.Any(ch => ch > 127)) try { name = new IdnMapping().GetAscii(name); } catch (ArgumentException) { return null; }   /* bücher.de -> xn--bcher-kva.de, never "b?cher" */
             foreach (var label in name.Split('.')) { var b = Encoding.ASCII.GetBytes(label); if (b.Length == 0 || b.Length > 63) return null; q.Add((byte)b.Length); q.AddRange(b); }
             q.Add(0); q.Add((byte)(type >> 8)); q.Add((byte)type); q.Add(0); q.Add(1);
-            q.AddRange(new byte[] { 0, 0, 41, 0x10, 0, 0, 0, 0x80, 0, 0, 0 });   // EDNS0, 4096 bytes, DO bit
+            q.AddRange(new byte[] { 0, 0, 41, 0x10, 0, 0, 0, 0x80, 0, 0, 0 });   /* EDNS0, 4096 bytes, DO bit */
             return q.ToArray();
         }
         // DNS over HTTPS: the wire question POSTed as application/dns-message; id 0 as RFC 8484 asks; answer capped at 64 KB
@@ -632,7 +632,7 @@ namespace AdeeboMeter
                         if (d + len > resp.Length) break;
                         r.Type = Types.FirstOrDefault(x => x.Value == ty).Key ?? (ty == 41 ? "OPT" : ty == 46 ? "RRSIG" : "type" + ty);
                         int need = ty == 1 ? 4 : ty == 28 ? 16 : ty == 15 ? 3 : ty == 33 ? 7 : ty == 257 ? 2 : ty == 43 ? 5 : ty == 48 ? 5 : ty == 44 ? 3 : ty == 52 ? 4 : ty == 64 || ty == 65 ? 3 : 0;
-                        if (len < need) { r.Data = "(short record - " + len + " bytes)"; p = d + len; if (ty != 41) msg.Rrs.Add(r); continue; }   // one bad record never loses the rest
+                        if (len < need) { r.Data = "(short record - " + len + " bytes)"; p = d + len; if (ty != 41) msg.Rrs.Add(r); continue; }   /* one bad record never loses the rest */
                         switch (ty)
                         {
                             case 1: r.Data = new IPAddress(new[] { resp[d], resp[d + 1], resp[d + 2], resp[d + 3] }).ToString(); break;
@@ -645,7 +645,7 @@ namespace AdeeboMeter
                             case 257: { int tl = Math.Min(resp[d + 1], len - 2); r.Data = (resp[d] != 0 ? "critical " : "") + Encoding.ASCII.GetString(resp, d + 2, tl) + " \"" + Encoding.ASCII.GetString(resp, d + 2 + tl, len - 2 - tl) + "\""; break; }
                             case 43: r.Data = "key tag " + (resp[d] << 8 | resp[d + 1]) + " " + Alg(resp[d + 2]) + " digest " + (resp[d + 3] == 2 ? "SHA-256" : resp[d + 3] == 4 ? "SHA-384" : resp[d + 3] == 1 ? "SHA-1" : "type " + resp[d + 3]) + " " + Hex(resp, d + 4, len - 4); break;
                             case 48: { int fl = resp[d] << 8 | resp[d + 1]; uint ac = 0; for (int i2 = 0; i2 < len; i2++) ac += (i2 & 1) != 0 ? resp[d + i2] : (uint)(resp[d + i2] << 8); ac += ac >> 16 & 0xFFFF;
-                                    r.Data = ((fl & 1) != 0 ? "KSK (signs the keys)" : "ZSK (signs the records)") + " · " + Alg(resp[d + 3]) + " · key tag " + (ac & 0xFFFF) + " · " + (len - 4) + "-byte key"; break; }   // key tag: RFC 4034 appendix B
+                                    r.Data = ((fl & 1) != 0 ? "KSK (signs the keys)" : "ZSK (signs the records)") + " · " + Alg(resp[d + 3]) + " · key tag " + (ac & 0xFFFF) + " · " + (len - 4) + "-byte key"; break; }   /* key tag: RFC 4034 appendix B */
                             case 44: r.Data = (resp[d] == 1 ? "RSA" : resp[d] == 3 ? "ECDSA" : resp[d] == 4 ? "Ed25519" : "alg " + resp[d]) + " " + (resp[d + 1] == 2 ? "SHA-256" : resp[d + 1] == 1 ? "SHA-1" : "fp " + resp[d + 1]) + " " + Hex(resp, d + 2, len - 2); break;
                             case 52: r.Data = "usage " + resp[d] + (resp[d] == 3 ? " (this exact cert)" : resp[d] == 2 ? " (this CA)" : "") + " · selector " + (resp[d + 1] == 1 ? "public key" : "full cert") + " · " + (resp[d + 2] == 1 ? "SHA-256" : resp[d + 2] == 2 ? "SHA-512" : "exact") + " " + Hex(resp, d + 3, len - 3); break;
                             case 64: case 65: r.Data = Svcb(resp, d, len); break;
@@ -666,7 +666,7 @@ namespace AdeeboMeter
                 int l = b[pos];
                 if (l == 0) { pos++; break; }
                 if ((l & 0xC0) == 0xC0) { if (pos + 1 >= b.Length) { pos = b.Length; break; } if (!jumped) p = pos + 2; pos = (l & 0x3F) << 8 | b[pos + 1]; jumped = true; jumps++; continue; }
-                if (pos + 1 + l > b.Length) { parts.Add("(cut)"); pos = b.Length; break; }   // a name cut short ends the name, never the whole answer
+                if (pos + 1 + l > b.Length) { parts.Add("(cut)"); pos = b.Length; break; }   /* a name cut short ends the name, never the whole answer */
                 parts.Add(Encoding.ASCII.GetString(b, pos + 1, l)); pos += l + 1;
             }
             if (!jumped) p = pos;
@@ -748,7 +748,7 @@ namespace AdeeboMeter
         public static List<string[]> Revocation(string host, int port, string sni)
         {
             if (Policy.NoOnline || !CertCfg.Revocation) return new List<string[]> { R(3, "Revocation", "not checked - revocation checks are off", "", "m") };
-            sni = string.IsNullOrEmpty(sni) ? host : sni;   // the name the inspector asked for - the same certificate the rows above described
+            sni = string.IsNullOrEmpty(sni) ? host : sni;   /* the name the inspector asked for - the same certificate the rows above described */
             var rows = new List<string[]>(); X509Certificate2 cert = null;
             try
             {
@@ -861,12 +861,12 @@ namespace AdeeboMeter
             if (company && !string.Equals((confirm ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase))
             { rows.Add(R(1, "Company network?", "this PC is on a company domain or VPN", "Sweeping a company network can trip the security team's alarms. Tick \"This is my own network, or I'm allowed to scan it\" above and press Run if you're sure (home networks are fine).", "i")); return rows; }
             if (nic == null) { rows.Add(R(2, "Network", "no active adapter", "", "u")); return rows; }
-            Devices.QuietUntil = DateTime.UtcNow.AddMinutes(10);   // the sweep fills the ARP table - those devices were already there, they didn't just join
+            Devices.QuietUntil = DateTime.UtcNow.AddMinutes(10);   /* the sweep fills the ARP table - those devices were already there, they didn't just join */
             var u = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(x => x.Address.AddressFamily == AddressFamily.InterNetwork && x.IPv4Mask != null);
             if (u == null) { rows.Add(R(2, "Network", "no IPv4 address", "", "u")); return rows; }
             var ip = u.Address.GetAddressBytes(); var mask = u.IPv4Mask.GetAddressBytes();
             var targets = new List<IPAddress>();
-            bool wide = mask[2] != 255;   // bigger than a /24: sweep only my own /24
+            bool wide = mask[2] != 255;   /* bigger than a /24: sweep only my own /24 */
             for (int i = 1; i < 255; i++)
             {
                 var b = new[] { ip[0], ip[1], ip[2], (byte)i };
@@ -885,12 +885,12 @@ namespace AdeeboMeter
                 }) { IsBackground = true, Name = "AdeeboMeter sweep" };
                 workers.Add(th); th.Start();
             }
-            var allBy = DateTime.UtcNow.AddSeconds(90); foreach (var th in workers) th.Join(Math.Max(0, (int)(allBy - DateTime.UtcNow).TotalMilliseconds));   // one deadline for the whole sweep
+            var allBy = DateTime.UtcNow.AddSeconds(90); foreach (var th in workers) th.Join(Math.Max(0, (int)(allBy - DateTime.UtcNow).TotalMilliseconds));   /* one deadline for the whole sweep */
             var arp = new Dictionary<string, string>(); try { foreach (var a in Arp.Table()) arp[a.Ip] = a.Mac; } catch (Exception e) { Program.Log("sweep arp: " + e.Message); }
             foreach (var x in up.OrderBy(x => BitConverter.ToUInt32(x.Item1.GetAddressBytes().Reverse().ToArray(), 0)))
             {
                 string mac; arp.TryGetValue(x.Item1.ToString(), out mac); bool me = x.Item1.ToString() == u.Address.ToString();
-                if (mac == null && me) mac = OwnMac(u.Address);   // the PC isn't in its own ARP table: its adapter's address (release check: the row was blank)
+                if (mac == null && me) mac = OwnMac(u.Address);   /* the PC isn't in its own ARP table: its adapter's address (release check: the row was blank) */
                 rows.Add(R(3, x.Item1.ToString(), ((mac != null ? mac + "  " + Vendor(mac) : "") + (me ? "  (this PC)" : "")).Trim() + " · " + x.Item2 + " ms", "", "m"));
             }
             rows.Insert(0, R(0, "Answered", up.Count + " of " + targets.Count + (wide ? " (your /24 only - the network is bigger)" : ""), "Devices that ignore ping (many phones, printers in sleep) don't show - the ARP table on Your Wi-Fi may know more.", "m"));
@@ -928,7 +928,7 @@ namespace AdeeboMeter
         public static List<string[]> Wake(string macIn) { return Wake(macIn, ""); }
         public static List<string[]> Wake(string macIn, string secureOn)
         {
-            if (Policy.NoLab) return LabOff();   // traffic_lab = off covers the whole Traffic Lab section, these too
+            if (Policy.NoLab) return LabOff();   /* traffic_lab = off covers the whole Traffic Lab section, these too */
             var rows = new List<string[]>(); string hex = new string((macIn ?? "").Where(Uri.IsHexDigit).ToArray());
             if (hex.Length != 12) { rows.Add(R(2, "Hardware address", "type the PC's MAC, e.g. 3C:84:6A:12:34:56", "Your Wi-Fi > devices on your network lists the ones your PC has seen.", "u")); return rows; }
             var mac = Enumerable.Range(0, 6).Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray();
@@ -947,7 +947,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string s = (input ?? "").Trim(); int prefix = -1;
             if (s == "" && m != null)
-            {   // empty = this PC's own address, mask and gateway - read from the adapter, nothing sent
+            {   /* empty = this PC's own address, mask and gateway - read from the adapter, nothing sent */
                 NetworkInterface nic; string gwNow; lock (m.L) { nic = m.Primary; gwNow = m.Gateway; }
                 UnicastIPAddressInformation u = null; try { if (nic != null) u = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(x => x.Address.AddressFamily == AddressFamily.InterNetwork && x.IPv4Mask != null); } catch (NetworkInformationException) { }
                 if (u == null) { rows.Add(R(2, "This PC", "no IPv4 address on the active adapter - type one, e.g. 10.1.2.3/22", "", "u")); return rows; }
@@ -992,7 +992,7 @@ namespace AdeeboMeter
             IPAddress q;
             if (!string.IsNullOrWhiteSpace(inside))
             {
-                if (Icmp.OddV4(inside.Trim())) rows.Add(R(1, "Inside?", "\"" + inside.Trim() + "\" - write it as four plain numbers, no leading zeros (Windows reads 010 as 8)", "", "u"));   // FRESH-039: the same rule as the address
+                if (Icmp.OddV4(inside.Trim())) rows.Add(R(1, "Inside?", "\"" + inside.Trim() + "\" - write it as four plain numbers, no leading zeros (Windows reads 010 as 8)", "", "u"));   /* FRESH-039: the same rule as the address */
                 else if (!IPAddress.TryParse(inside.Trim(), out q)) rows.Add(R(1, "Inside?", "\"" + inside.Trim() + "\" isn't an IP address - type one like " + (ip.AddressFamily == AddressFamily.InterNetwork ? "10.1.2.50" : "2001:db8::50"), "", "u"));
                 else if (q.AddressFamily != ip.AddressFamily) rows.Add(R(1, q + " inside?", "can't be - it's IPv" + (q.AddressFamily == AddressFamily.InterNetwork ? "4" : "6") + " and this network is IPv" + (ip.AddressFamily == AddressFamily.InterNetwork ? "4" : "6"), "", "i"));
                 else { var qb = q.GetAddressBytes(); bool inNet = qb.Select((x, i) => (byte)(x & mask[i])).SequenceEqual(net); rows.Add(R(inNet ? 0 : 1, q + " inside?", inNet ? "yes" : "no", "", "i")); }
@@ -1014,19 +1014,19 @@ namespace AdeeboMeter
             int gp = -1; string gPart = g; var gs = g.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); int gsl = g.IndexOf('/');
             if (gsl > 0) { gPart = g.Substring(0, gsl); if (!int.TryParse(g.Substring(gsl + 1), NumberStyles.None, CultureInfo.InvariantCulture, out gp)) gp = -2; }
             else if (gs.Length == 2) { gPart = gs[0]; IPAddress gm; if (IPAddress.TryParse(gs[1], out gm) && gm.AddressFamily == ip.AddressFamily) { gp = MaskBits(gm.GetAddressBytes()); var mb = gm.GetAddressBytes(); var want = new byte[mb.Length]; for (int i = 0; i < gp; i++) want[i / 8] |= (byte)(0x80 >> (i % 8)); if (!mb.SequenceEqual(want)) gp = -2; } else gp = -2; }
-            IPAddress gw; int zone = gPart.IndexOf('%'); string zs = zone > 0 ? gPart.Substring(zone) : ""; if (zone > 0) gPart = gPart.Substring(0, zone);   // FRESH-060: fe80::1%Office keeps its %Office
+            IPAddress gw; int zone = gPart.IndexOf('%'); string zs = zone > 0 ? gPart.Substring(zone) : ""; if (zone > 0) gPart = gPart.Substring(0, zone);   /* FRESH-060: fe80::1%Office keeps its %Office */
             if (!IPAddress.TryParse(gPart, out gw) || (gw.AddressFamily == AddressFamily.InterNetwork && gPart.Count(ch => ch == '.') != 3) || gp == -2 || gp > bits)
             { rows.Add(R(2, "Gateway", "\"" + g + "\" isn't an address (with an optional /prefix or mask)", "", "u")); return rows; }
             if (gw.AddressFamily != ip.AddressFamily) { rows.Add(R(2, "Gateway", "an IPv" + (v4 ? "6" : "4") + " gateway for an IPv" + (v4 ? "4" : "6") + " address - each family needs its own", "", "u")); return rows; }
             var gb = gw.GetAddressBytes(); bool inNet = gb.Select((x, i) => (byte)(x & mask[i])).SequenceEqual(net);
-            if (v4 ? gb[0] >= 224 : gb[0] == 0xff) { rows.Add(R(2, "Gateway", "Will not work: " + gw + " is a " + (v4 && gb[0] >= 240 ? "reserved or broadcast" : "multicast") + " address - a gateway has to be one router's own address", "", "i")); return rows; }   // FRESH-062
-            if (v4 && prefix <= 30 && (hb.SequenceEqual(net) || hb.SequenceEqual(bc))) { rows.Add(R(2, "Address", ip + " is the " + (hb.SequenceEqual(net) ? "network" : "broadcast") + " address of " + new IPAddress(net) + "/" + prefix + " - a host can't use it; give it one from the usable range first", "", "i")); return rows; }   // FRESH-063
+            if (v4 ? gb[0] >= 224 : gb[0] == 0xff) { rows.Add(R(2, "Gateway", "Will not work: " + gw + " is a " + (v4 && gb[0] >= 240 ? "reserved or broadcast" : "multicast") + " address - a gateway has to be one router's own address", "", "i")); return rows; }   /* FRESH-062 */
+            if (v4 && prefix <= 30 && (hb.SequenceEqual(net) || hb.SequenceEqual(bc))) { rows.Add(R(2, "Address", ip + " is the " + (hb.SequenceEqual(net) ? "network" : "broadcast") + " address of " + new IPAddress(net) + "/" + prefix + " - a host can't use it; give it one from the usable range first", "", "i")); return rows; }   /* FRESH-063 */
             if (gw.Equals(ip)) { rows.Add(R(2, "Gateway", "Will not work: the gateway is this host's own address - it would send to itself. Use the router's address.", "", "i")); return rows; }
             if (!v4)
             {
                 if (gw.IsIPv6LinkLocal) rows.Add(R(0, "Gateway", gw + zs + " - link-local, the normal IPv6 way (learned from router adverts, always on-link)", "", "i"));
                 else if (!inNet) rows.Add(R(1, "Gateway", gw + " is outside " + new IPAddress(net) + "/" + prefix + " - it only works if a route says it's on-link; routers usually give a link-local (fe80::) gateway", "", "i"));
-                else if (gp >= 0 && gp != prefix) rows.Add(R(1, "Gateway", gw + " is inside the prefix, but it was written as /" + gp + " and the host's prefix is /" + prefix + " - a gateway is just an address; check which prefix is really on this link", "", "i"));   // FRESH-059
+                else if (gp >= 0 && gp != prefix) rows.Add(R(1, "Gateway", gw + " is inside the prefix, but it was written as /" + gp + " and the host's prefix is /" + prefix + " - a gateway is just an address; check which prefix is really on this link", "", "i"));   /* FRESH-059 */
                 else rows.Add(R(0, "Gateway", gw + " is inside the prefix", "", "i"));
                 return rows;
             }

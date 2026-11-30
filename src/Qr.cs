@@ -86,14 +86,14 @@ namespace AdeeboMeter
             {
                 Mask(m, fn, size, k); Format(m, fn, size, k, set);
                 long sc = Penalty(m, size); if (sc < bestScore) { bestScore = sc; best = k; }
-                Mask(m, fn, size, k);   // the mask is its own undo
+                Mask(m, fn, size, k);   /* the mask is its own undo */
             }
             Mask(m, fn, size, best); Format(m, fn, size, best, set);
             return m;
         }
         static void Format(bool[,] m, bool[,] fn, int size, int mask, Action<int, int, bool> set)
         {
-            int data = 1 << 3 | mask;   // level L = 01
+            int data = 1 << 3 | mask;   /* level L = 01 */
             int rem = data; for (int i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
             int bits = (data << 10 | rem) ^ 0x5412; Func<int, bool> bit = i => ((bits >> i) & 1) != 0;
             for (int i = 0; i <= 5; i++) set(8, i, bit(i));
@@ -135,7 +135,7 @@ namespace AdeeboMeter
                     for (int b = 0; b + 6 < size; b++)
                         if (line[b] && !line[b + 1] && line[b + 2] && line[b + 3] && line[b + 4] && !line[b + 5] && line[b + 6])
                         {
-                            Func<int, bool> light = i => i < 0 || i >= size || !line[i];   // outside the symbol is the quiet zone - light, as the spec counts it
+                            Func<int, bool> light = i => i < 0 || i >= size || !line[i];   /* outside the symbol is the quiet zone - light, as the spec counts it */
                             bool before = light(b - 1) && light(b - 2) && light(b - 3) && light(b - 4), after = light(b + 7) && light(b + 8) && light(b + 9) && light(b + 10);
                             if (before || after) p += 40;
                         }

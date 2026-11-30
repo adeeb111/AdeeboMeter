@@ -44,7 +44,7 @@ namespace AdeeboMeter
             else
             {
                 string h; int pt; bool tl; string err = "";
-                if (Cfg.Pins.Count >= 5 || !DestCheck.Parse(t, out h, out pt, out tl, out err)) { SyncPinBtn(); if (Cfg.Pins.Count < 5) pinBtn.Text = L.T("Can't pin:") + " " + Draw.Trunc(L.T(string.IsNullOrEmpty(err) ? "not a site or address" : err), 34); return; }   // bug-hunt L-331: says why (i18n L-10: in the app's language)
+                if (Cfg.Pins.Count >= 5 || !DestCheck.Parse(t, out h, out pt, out tl, out err)) { SyncPinBtn(); if (Cfg.Pins.Count < 5) pinBtn.Text = L.T("Can't pin:") + " " + Draw.Trunc(L.T(string.IsNullOrEmpty(err) ? "not a site or address" : err), 34); return; }   /* bug-hunt L-331: says why (i18n L-10: in the app's language) */
                 lock (Cfg.Pins) Cfg.Pins.Add(t);
             }
             Cfg.Save(); BuildPinBar(); SyncPinBtn();
@@ -52,7 +52,7 @@ namespace AdeeboMeter
         void BuildPinBar()
         {
             pinBar.SuspendLayout();
-            foreach (Control c in pinBar.Controls.Cast<Control>().ToList()) { pinBar.Controls.Remove(c); c.Dispose(); }   // no leaked handles
+            foreach (Control c in pinBar.Controls.Cast<Control>().ToList()) { pinBar.Controls.Remove(c); c.Dispose(); }   /* no leaked handles */
             if (Cfg.Pins.Count > 0)
             {
                 pinBar.Controls.Add(new Label { Text = AdeeboMeter.Kit.Sent("SAVED"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Card, Margin = new Padding(0, Sc(10), Sc(8), 0) });

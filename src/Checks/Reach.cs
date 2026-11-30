@@ -58,7 +58,7 @@ namespace AdeeboMeter
                 }
                 catch (ArgumentException) { skipped.Add(n); }
             }
-            if (Encoding.UTF8.GetByteCount(body ?? "") > 65536) { rows.Add(R(2, "Body", "64 KB at most", "", "u")); return rows; }   // bytes on the wire, not characters
+            if (Encoding.UTF8.GetByteCount(body ?? "") > 65536) { rows.Add(R(2, "Body", "64 KB at most", "", "u")); return rows; }   /* bytes on the wire, not characters */
             var data = Encoding.UTF8.GetBytes(body ?? "");
             if (data.Length > 0 && (m == "GET" || m == "HEAD")) rows.Add(R(1, "Body", "not sent - a " + m + " request has no body (use POST or PUT)", "", "u"));
             var sw = Stopwatch.StartNew(); HttpWebResponse r = null;
@@ -97,7 +97,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string h; int port;
             if (!Lab.Split(server, 3478, out h, out port)) { rows.Add(R(2, "Server", "type a STUN server - e.g. stun.example.com:3478", "Teams, Zoom and most VoIP providers run one; your own SBC or PBX may too.", "u")); return rows; }
             var a = Lab.Addr(h); if (a == null) { rows.Add(R(2, "Server", "couldn't find " + h, "", "m")); return rows; }
-            var tid = new byte[12]; using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(tid);   // never two calls with one ID
+            var tid = new byte[12]; using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(tid);   /* never two calls with one ID */
             var req = new byte[20]; req[1] = 1; req[4] = 0x21; req[5] = 0x12; req[6] = 0xA4; req[7] = 0x42; Array.Copy(tid, 0, req, 8, 12);
             bool bad = false;
             using (var u = new UdpClient(a.AddressFamily))
@@ -108,7 +108,7 @@ namespace AdeeboMeter
                     var sw = Stopwatch.StartNew(); u.Send(req, req.Length); byte[] r;
                     try { var ep = Toolkit.AnyEp(u); r = u.Receive(ref ep); } catch (SocketException) { continue; }
                     IPEndPoint mapped = ParseStun(r, tid);
-                    if (mapped == null) { bad = true; continue; }   // a stray or malformed datagram: the other tries still count
+                    if (mapped == null) { bad = true; continue; }   /* a stray or malformed datagram: the other tries still count */
                     rows.Add(R(0, "The internet sees you as", mapped.ToString(), "From " + a + ":" + port + " in " + sw.ElapsedMilliseconds + " ms.", "m"));
                     rows.Add(R(3, "Your side", "UDP port " + local + (mapped.Port == local ? " - kept the same through NAT" : " - changed to " + mapped.Port + " by NAT"), mapped.Port == local ? "A NAT that keeps ports is friendlier to calls." : "Normal for most routers; calls still work when the NAT keeps the same mapping for each destination - the Teams UDP test checks that.", "m"));
                     return rows;
@@ -131,7 +131,7 @@ namespace AdeeboMeter
             if (r[4] != 0x21 || r[5] != 0x12 || r[6] != 0xA4 || r[7] != 0x42) return null;   /* L-18: the magic cookie, as the other STUN parsers check */
             for (int k = 0; k < 12; k++) if (r[8 + k] != tid[k]) return null;
             int p = 20, end = 20 + (r[2] << 8 | r[3]); IPEndPoint plain = null;
-            if (end > r.Length || (end & 3) != 0) return null;   // R2-145: the same rule as Protocols.StunMapped - a message longer than the datagram, or not in 4-byte steps, isn't STUN
+            if (end > r.Length || (end & 3) != 0) return null;   /* R2-145: the same rule as Protocols.StunMapped - a message longer than the datagram, or not in 4-byte steps, isn't STUN */
             while (p + 4 <= end)
             {
                 int ty = r[p] << 8 | r[p + 1], len = r[p + 2] << 8 | r[p + 3], v = p + 4; if (v + len > end) break;
@@ -141,7 +141,7 @@ namespace AdeeboMeter
                     if (ty == 0x0020) { port ^= 0x2112; ip[0] ^= 0x21; ip[1] ^= 0x12; ip[2] ^= 0xA4; ip[3] ^= 0x42; return new IPEndPoint(new IPAddress(ip), port); }
                     plain = new IPEndPoint(new IPAddress(ip), port);
                 }
-                else if ((ty == 0x0020 || ty == 0x0001) && len >= 20 && r[v + 1] == 2)   // IPv6 (RFC 5389 15.2: XORed with the cookie and the transaction id)
+                else if ((ty == 0x0020 || ty == 0x0001) && len >= 20 && r[v + 1] == 2)   /* IPv6 (RFC 5389 15.2: XORed with the cookie and the transaction id) */
                 {
                     int port = r[v + 2] << 8 | r[v + 3]; var ip = new byte[16]; Array.Copy(r, v + 4, ip, 0, 16);
                     if (ty == 0x0020) { port ^= 0x2112; var key = new byte[] { 0x21, 0x12, 0xA4, 0x42 }.Concat(tid.Take(12)).ToArray(); for (int k = 0; k < 16; k++) ip[k] ^= key[k]; return new IPEndPoint(new IPAddress(ip), port); }
@@ -183,7 +183,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); IPAddress a;
             if (Icmp.OddV4((ipIn ?? "").Trim()) || !IPAddress.TryParse((ipIn ?? "").Trim(), out a)) { rows.Add(R(2, "IP", "type the device's IP address - e.g. 192.168.1.23", "", "u")); return rows; }
-            { string no1 = Lab.NotOne(a); if (no1 != "" || a.IsIPv6Multicast) { rows.Add(R(2, "IP", no1 != "" ? no1 : a + " is a multicast group - type one device", "", "u")); return rows; } }   // round-4 #8: one device only
+            { string no1 = Lab.NotOne(a); if (no1 != "" || a.IsIPv6Multicast) { rows.Add(R(2, "IP", no1 != "" ? no1 : a + " is a multicast group - type one device", "", "u")); return rows; } }   /* round-4 #8: one device only */
             Program.Log("name of " + a);
             bool any = false;
             if (a.AddressFamily == AddressFamily.InterNetwork)
@@ -205,7 +205,7 @@ namespace AdeeboMeter
                 }
             }
             string rev = a.AddressFamily == AddressFamily.InterNetwork ? string.Join(".", a.GetAddressBytes().Reverse()) + ".in-addr.arpa" : string.Join(".", a.GetAddressBytes().Reverse().SelectMany(x => new[] { (x & 15).ToString("x", CultureInfo.InvariantCulture), (x >> 4).ToString("x", CultureInfo.InvariantCulture) })) + ".ip6.arpa";
-            var ll = Ask(a, 5355, DnsQ(rev, 12, 0x4242), 1000); string ln = ll != null && ll.Length >= 2 && ll[0] == 0x42 && ll[1] == 0x42 ? FirstPtr(ll) : null;   // only the answer to our own question (ID 0x4242)
+            var ll = Ask(a, 5355, DnsQ(rev, 12, 0x4242), 1000); string ln = ll != null && ll.Length >= 2 && ll[0] == 0x42 && ll[1] == 0x42 ? FirstPtr(ll) : null;   /* only the answer to our own question (ID 0x4242) */
             if (ln != null) { any = true; rows.Add(R(0, "LLMNR name", ln, "Windows answers this on home and work networks unless LLMNR is turned off by policy.", "m")); }
             var mq = DnsQ(rev, 12, 0); mq[mq.Length - 2] |= 0x80;   /* L-20: the QU bit asks the device to answer us directly, not to the multicast group we aren't in */
             var md = Ask(a, 5353, mq, 1000); string mn = md != null ? FirstPtr(md) : null;
@@ -243,7 +243,7 @@ namespace AdeeboMeter
             if (u != "" && !SafeUser(u)) { rows.Add(R(2, "User", "letters, digits and . _ - \\ @ only", "", "u")); return rows; }
             if (ps != "" && (!int.TryParse(ps, out p) || p < 1 || p > 65535)) { rows.Add(R(2, "Port", "1-65535", "", "u")); return rows; }
             string sys = Environment.GetFolderPath(Environment.SpecialFolder.System); bool ssh = File.Exists(Path.Combine(sys, "OpenSSH", "ssh.exe")), curl = File.Exists(Path.Combine(sys, "curl.exe"));
-            h = h.Trim('[', ']'); string hu = h.IndexOf(':') >= 0 ? "[" + h + "]" : h;   // bare for ssh and ssh-keygen (which add their own brackets), bracketed in URLs and scp
+            h = h.Trim('[', ']'); string hu = h.IndexOf(':') >= 0 ? "[" + h + "]" : h;   /* bare for ssh and ssh-keygen (which add their own brackets), bracketed in URLs and scp */
             string at = (u != "" ? u + "@" : "") + h, atc = (u != "" ? u + "@" : "") + hu, pf = p != 22 ? " -p " + p : "", pc = p != 22 ? " -P " + p : "";
             rows.Add(new[] { ssh ? "0" : "1", "Windows OpenSSH", ssh ? "installed" : "not installed", ssh ? "Click a command to copy it, then paste it into PowerShell. Passwords are typed there, never here - AdeeboMeter doesn't keep or see them. Click this line to open PowerShell." : "Settings › System › Optional features › OpenSSH Client (may need IT on a company PC).", "w", "ps:" });
             rows.Add(R(4, "Connect", "", "", "m"));

@@ -41,7 +41,7 @@ namespace AdeeboMeter
         // never presented as a quote from any scripture
         public static readonly string[] Faiths = { "off", "common", "islam", "christianity", "judaism", "hinduism", "buddhism", "sikhism", "stoic", "aristotle", "tao", "confucius" };
         public static readonly string[] FaithNames = { "Off", "Common to all", "Islam", "Christianity", "Judaism", "Hinduism", "Buddhism", "Sikhism", "Marcus Aurelius", "Aristotle", "Taoism", "Confucius" };
-        public static volatile string Faith = "off", LastFaith = "common";   // LastFaith: what turning comfort back on brings back, across restarts (AM-CG-184)
+        public static volatile string Faith = "off", LastFaith = "common";   /* LastFaith: what turning comfort back on brings back, across restarts (AM-CG-184) */
         static List<string[]> comfort;
         public static List<string[]> Comforts()
         {
@@ -59,7 +59,7 @@ namespace AdeeboMeter
             if (Faith == "off" || Voice.Serious || Mood == "roast") return "";
             var l = Comforts().Where(c => c[0] == Faith).ToList(); if (l.Count == 0) return "";
             var c0 = l[DateTime.Today.DayOfYear % l.Count];
-            return Faith == "common" ? c0[1] + "  - " + c0[2] : "\u201C" + c0[1] + "\u201D  - " + c0[2];   // our own words get no quotation marks
+            return Faith == "common" ? c0[1] + "  - " + c0[2] : "\u201C" + c0[1] + "\u201D  - " + c0[2];   /* our own words get no quotation marks */
         }
 
         // ---------- settings (Cfg reads and writes these; volatile: the Monitor thread draws the widget line)
@@ -143,7 +143,7 @@ namespace AdeeboMeter
         public const string MineMark = "✎ ";
         static string OwnFor(string key, bool haveV, string who)
         {
-            if (who == "plain" || who != Who()) return null;   // AM-CG-183: not in another voice's preview, not in the neutral voice
+            if (who == "plain" || who != Who()) return null;   /* AM-CG-183: not in another voice's preview, not in the neutral voice */
             string own = MineLine(key, haveV); return own == null ? null : MineMark + own;
         }
         // the same line for a few minutes for a state that lasts (the header, the widget)
@@ -151,7 +151,7 @@ namespace AdeeboMeter
         // the same, in a given voice (Trading speaks Plain when a faith is chosen: money is no joke there)
         public static string SteadyAs(string key, string v, string who)
         {
-            string sk = who + "|" + key + "|" + (v != null ? "v" : "-"); KeyValuePair<DateTime, string> s;   // AM-CG-171: "with a number" and "without" cached apart
+            string sk = who + "|" + key + "|" + (v != null ? "v" : "-"); KeyValuePair<DateTime, string> s;   /* AM-CG-171: "with a number" and "without" cached apart */
             lock (k) if (sticky.TryGetValue(sk, out s) && (DateTime.Now - s.Key).TotalMinutes < 5 && (v != null || s.Value.IndexOf("{v}", StringComparison.Ordinal) < 0)) return Fill(s.Value, v, who);
             string raw = RawLine(key, v != null, who); if (raw == "") return "";
             lock (k) { if (sticky.Count > 40) sticky.Clear(); sticky[sk] = new KeyValuePair<DateTime, string>(DateTime.Now, raw); }
@@ -186,7 +186,7 @@ namespace AdeeboMeter
             {
                 Dictionary<string, List<string>> p; if (trPacks.TryGetValue(key, out p)) return p;
                 string raw = Knowledge.RawText("lines-" + key); p = raw == "" ? null : Parse(raw);
-                if (trPacks.Count >= 8) { var keep = new HashSet<string>(Chain(Persona).Select(x => x + "-" + code), StringComparer.Ordinal); foreach (var old in trPacks.Keys.Where(z => !keep.Contains(z)).ToList()) trPacks.Remove(old); }   // R2-190: the packs in use stay
+                if (trPacks.Count >= 8) { var keep = new HashSet<string>(Chain(Persona).Select(x => x + "-" + code), StringComparer.Ordinal); foreach (var old in trPacks.Keys.Where(z => !keep.Contains(z)).ToList()) trPacks.Remove(old); }   /* R2-190: the packs in use stay */
                 trPacks[key] = p; return p;
             }
         }
@@ -283,7 +283,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (mineRead) return mine; mineRead = true;
-                try { var f = new System.IO.FileInfo(MinePath); if (f.Exists && f.Length <= 1048576) mine = Clean(Parse(System.IO.File.ReadAllText(MinePath, System.Text.Encoding.UTF8))); else if (f.Exists) Program.Log("lines: " + MinePath + " is over 1 MB - your own lines are switched off until it's smaller (Import keeps 600)"); }   // bug-hunt L-318
+                try { var f = new System.IO.FileInfo(MinePath); if (f.Exists && f.Length <= 1048576) mine = Clean(Parse(System.IO.File.ReadAllText(MinePath, System.Text.Encoding.UTF8))); else if (f.Exists) Program.Log("lines: " + MinePath + " is over 1 MB - your own lines are switched off until it's smaller (Import keeps 600)"); }   /* bug-hunt L-318 */
                 catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { }
                 return mine;
             }
@@ -307,7 +307,7 @@ namespace AdeeboMeter
         {
             var m = Mine(); List<string> l; if (m == null || !m.TryGetValue(key, out l)) return null;
             var ok = l.Where(t => haveV || t.IndexOf("{v}", StringComparison.Ordinal) < 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); if (ok.Count == 0) return null;
-            return Pick("mine." + key, ok);   // AM-CG-177: no immediate repeats, duplicates don't weigh the pick
+            return Pick("mine." + key, ok);   /* AM-CG-177: no immediate repeats, duplicates don't weigh the pick */
         }
         static readonly Regex Bidi = new Regex(@"[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‎‏‪-‮⁦-⁩]", RegexOptions.CultureInvariant);
         // check a file and fix what can be fixed; returns what happened, line by line, never silently
@@ -328,7 +328,7 @@ namespace AdeeboMeter
                 if (!sep.Success) { report.Add("Line " + n + " refused: write it as key|text, e.g. all.good|All calm."); continue; }
                 string key = sep.Groups[1].Value, t = sep.Groups[3].Value.Trim();
                 if (sep.Groups[2].Value.Trim() != "|") report.Add("Line " + n + " fixed: separator changed to |.");
-                if (t.IndexOf('|') > 0) { var parts = t.Split('|'); if (Array.IndexOf(Moods, parts[0].Trim()) >= 0 || Personas.Any(p => p[0] == parts[0].Trim())) { t = string.Join("|", parts.Skip(1)).Trim(); report.Add("Line " + n + " fixed: the mood '" + parts[0].Trim() + "' was dropped - kept: " + t); } }   // "key|mood|text": the mood is dropped - your lines are for every mood
+                if (t.IndexOf('|') > 0) { var parts = t.Split('|'); if (Array.IndexOf(Moods, parts[0].Trim()) >= 0 || Personas.Any(p => p[0] == parts[0].Trim())) { t = string.Join("|", parts.Skip(1)).Trim(); report.Add("Line " + n + " fixed: the mood '" + parts[0].Trim() + "' was dropped - kept: " + t); } }   /* "key|mood|text": the mood is dropped - your lines are for every mood */
                 if (Array.IndexOf(Keys, key) < 0)
                 {
                     string near = Keys.OrderBy(kk => EditDist(kk, key)).First();
@@ -343,13 +343,13 @@ namespace AdeeboMeter
                 });
                 var words = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                 if (words.Length > 16) { t = string.Join(" ", words.Take(16)).TrimEnd(',', ';', ':') + "..."; report.Add("Line " + n + " fixed: shortened to 16 words."); }
-                if (kept.Contains(key + "|" + t, StringComparer.OrdinalIgnoreCase)) { report.Add("Line " + n + " skipped: the same line is already in this file."); continue; }   // AM-CG-177
+                if (kept.Contains(key + "|" + t, StringComparer.OrdinalIgnoreCase)) { report.Add("Line " + n + " skipped: the same line is already in this file."); continue; }   /* AM-CG-177 */
                 kept.Add(key + "|" + t);
             }
             report.Insert(0, kept.Count + " line" + (kept.Count == 1 ? "" : "s") + " ready.");
             return report;
         }
-        public static int LastDropped;   // how many of the oldest lines the last save had to let go (over 600)
+        public static int LastDropped;   /* how many of the oldest lines the last save had to let go (over 600) */
         public static bool SaveMine(List<string> lines, bool append)
         {
             try

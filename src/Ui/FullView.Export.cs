@@ -27,12 +27,12 @@ namespace AdeeboMeter
         // its Tick handler, the whole closed view alive - the QA's "+71 USER, +360 GDI, 128 MB over 30 opens" on real Windows
         void ReleaseExtras()
         {
-            foreach (var t in new[] { animTimer, calcTimer, jTimer, labTimer, sparkT, switchTimer, symAnim, gaugeAnim }) if (t != null) { t.Stop(); t.Dispose(); }   // perf hunt L1: the tiles' and the needle's too
+            foreach (var t in new[] { animTimer, calcTimer, jTimer, labTimer, sparkT, switchTimer, symAnim, gaugeAnim }) if (t != null) { t.Stop(); t.Dispose(); }   /* perf hunt L1: the tiles' and the needle's too */
             animTimer = calcTimer = null; jTimer = labTimer = sparkT = switchTimer = symAnim = gaugeAnim = null;
             if (qrBmp != null) { qrBmp.Dispose(); qrBmp = null; }
             foreach (var b in navBmps.Values) b.Dispose(); navBmps.Clear();
-            foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear();   // AM-CG-210: the widget previews too
-            PhoneX = null; PhoneR = null; PhoneP = null; PhoneB = null; PhoneKind = "";   // statics: don't keep the last view's data alive
+            foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear();   /* AM-CG-210: the widget previews too */
+            PhoneX = null; PhoneR = null; PhoneP = null; PhoneB = null; PhoneKind = "";   /* statics: don't keep the last view's data alive */
         }
         // written whole beside the target under a name nobody else uses, then swapped in; never left behind
         internal static void WriteSafe(string path, string text, bool bom)
@@ -73,10 +73,10 @@ namespace AdeeboMeter
                 using (var b = new SolidBrush(col)) g.DrawString(L.T(t), Draw.fBodyB, b, lx + 20 * S, y);
                 Act(tbCanvas, new RectangleF(lx, y - 2 * S, ts.Width + 24 * S, ts.Height + 4 * S), a); lx += ts.Width + 46 * S;
             };
-            if (VisEx()) { using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T("An Example is made-up data - run the tool to save or share your own result."), Draw.fSmall, b, lx, y); return y + 26 * S; }   // review 1.1.6 U3 #7 (rule 9)
+            if (VisEx()) { using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T("An Example is made-up data - run the tool to save or share your own result."), Draw.fSmall, b, lx, y); return y + 26 * S; }   /* review 1.1.6 U3 #7 (rule 9) */
             link("report", "Save picture ...", SaveMenu); link("plus", "Copy picture", CopyPicture); link("phone", "Open on my phone", OpenOnPhone);
             if (!VisEx() && tbRows != null && (tbSel == "golive" || tbSel == "board") && LabRow() != null) link("route", "Show my path", ToolPath);
-            if (!VisEx() && Cfg.History && tbRows != null && tbRows.Any(r => r.Length > 0 && r[0] == "2"))   // a red result: that minute in History (FullView.Gateway.cs)
+            if (!VisEx() && Cfg.History && tbRows != null && tbRows.Any(r => r.Length > 0 && r[0] == "2"))   /* a red result: that minute in History (FullView.Gateway.cs) */
             { DateTime at = tbAt; string tt = tbTitle; link("time", L.T("See") + " " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History"), delegate { OpenTimeAt(at, L.T("Toolbox") + " - " + tt); }); }   /* 1.1.6: the Network Lab; hunt-5 scan: the three send links below had been swallowed by this comment */ if (File.Exists(Path.Combine(Environment.SystemDirectory, "fsquirt.exe"))) link("devices", "Picture by Bluetooth (PNG)", SendBluetooth); link("lock", "Encrypt picture, then send", EncryptPicture); if (QuickShareExe() != null) link("go", "Picture to Quick Share (PNG)", SendQuickShare);
             if (barNote == "" || (DateTime.Now - barAt).TotalSeconds >= 8) { string kh = L.T("Keys: Ctrl+Shift+S save · Ctrl+Shift+C copy · Ctrl+Shift+Q phone"); var ks = g.MeasureString(kh, Draw.fTiny); if (lx + ks.Width > x + w) { lx = x + 4 * S; y += 26 * S; } using (var b = new SolidBrush(Theme.Muted)) g.DrawString(kh, Draw.fTiny, b, lx, y + 4 * S); }
             if (barNote != "" && (DateTime.Now - barAt).TotalSeconds < 8)
@@ -124,14 +124,14 @@ namespace AdeeboMeter
             }
             if (best == null) return false;
             best.Focus();
-            var tdb = best as DB; if (tdb != null && !tdb.KeyNav && tdb.ArrowStep != null) tdb.ArrowStep(key);   // into a page: its first tile on screen gets the mark
+            var tdb = best as DB; if (tdb != null && !tdb.KeyNav && tdb.ArrowStep != null) tdb.ArrowStep(key);   /* into a page: its first tile on screen gets the mark */
             return true;
         }
 
         // keyboard: the links under a picture (Ctrl+Shift+S save, C copy, Q phone)
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == (Keys.Control | Keys.Oemtilde)) { OpenNav("shell"); return true; }   // bug-hunt R2-036: Ctrl+` from anywhere, typing in a box included
+            if (keyData == (Keys.Control | Keys.Oemtilde)) { OpenNav("shell"); return true; }   /* bug-hunt R2-036: Ctrl+` from anywhere, typing in a box included */
             if (tbCanvas != null && tbCanvas.Visible && !visRect.IsEmpty && !tbBusy)
             {
                 if (keyData == (Keys.Control | Keys.Shift | Keys.S)) { SaveMenuAt(tbCanvas.PointToScreen(new Point((int)(20 * S), (int)Math.Min(tbCanvas.Height - 40 * S, visRect.Bottom)))); return true; }
@@ -152,7 +152,7 @@ namespace AdeeboMeter
                 string foot = L.T("made with AdeeboMeter") + " · adeebometer.com · " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy HH:mm"), CultureInfo.CurrentCulture);
                 using (var b = new SolidBrush(Theme.Muted)) { var fs = g.MeasureString(foot, Draw.fTiny); g.DrawString(foot, Draw.fTiny, b, new RectangleF(Math.Max(20 * S, bmp.Width - fs.Width - 20 * S), bmp.Height - fs.Height - 10 * S, bmp.Width - 40 * S, fs.Height + 2 * S)); }
             }
-            tbCanvas.Invalidate();   // the click areas belong to the screen again
+            tbCanvas.Invalidate();   /* the click areas belong to the screen again */
             return bmp;
         }
         string ToolName() { var t = Tools2().FirstOrDefault(z => z.Id == tbSel); return t == null ? tbSel : t.Title; }
@@ -250,7 +250,7 @@ namespace AdeeboMeter
                         box(PhoneP.Item1, Txt + "fontColor=#6B7685;", 20, y0 - 20, 700, 20);
                         for (int i = 0; i < hops.Count; i++)
                         {
-                            var h = hops[i]; double x = 40 + (i % 7) * 150, yR = y0 + (i / 7) * 190;   // bug-hunt L-333: 7 hops a row, then the next row - never past the page
+                            var h = hops[i]; double x = 40 + (i % 7) * 150, yR = y0 + (i / 7) * 190;   /* bug-hunt L-333: 7 hops a row, then the next row - never past the page */
                             int me = id; if (i > 0) sb.Append("<mxCell id=\"c" + (id++) + "\" style=\"endArrow=block;html=1;strokeWidth=3;strokeColor=#B4BDC9;\" edge=\"1\" parent=\"1\" source=\"c" + prevHop + "\" target=\"c" + (me + 1) + "\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>");
                             prevHop = id; box(h.Item1, "ellipse;whiteSpace=wrap;html=1;fontStyle=1;fillColor=" + LvFill(h.Item5) + ";strokeColor=" + LvLine(h.Item5) + ";strokeWidth=2;", x + 10, yR + 35, 50, 50);
                             box(h.Item2 + (double.IsNaN(h.Item3) ? "" : "\n" + Nm(h.Item3) + " ms") + "\n" + h.Item4, "rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=" + pal[owners.IndexOf(h.Item4) % pal.Length] + ";strokeColor=none;", x - 20, yR + 95, 130, 70);
@@ -360,7 +360,7 @@ namespace AdeeboMeter
             foreach (var root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) })
             {
                 if (string.IsNullOrEmpty(root)) continue;
-                foreach (var rel in QsPaths) { string f = Path.Combine(root, rel); if (File.Exists(f) && Signed.By(f, "Google LLC")) { qsExe = f; return f; } }   // AM-CG-222: only Google's own, signed
+                foreach (var rel in QsPaths) { string f = Path.Combine(root, rel); if (File.Exists(f) && Signed.By(f, "Google LLC")) { qsExe = f; return f; } }   /* AM-CG-222: only Google's own, signed */
             }
             return null;
         }
@@ -389,7 +389,7 @@ namespace AdeeboMeter
                 string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AdeeboMeter"); Directory.CreateDirectory(dir);
                 string file = Path.Combine(dir, tbSel + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".png");
                 using (var bmp = PictureBitmap()) bmp.Save(file, ImageFormat.Png);
-                qsAt = DateTime.MinValue; string qs = QuickShareExe();   // the signature is checked again right before it starts, not trusted from the cache
+                qsAt = DateTime.MinValue; string qs = QuickShareExe();   /* the signature is checked again right before it starts, not trusted from the cache */
                 if (qs != null) using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(qs) { UseShellExecute = false })) { }
                 using (System.Diagnostics.Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "/select,\"" + file + "\"")) { }
                 Toast(L.T(qs != null ? "Saved - drag the selected file onto Quick Share, then accept it on your Android phone" : "Saved - open Quick Share yourself from the Start menu (AdeeboMeter only starts it when Google's signature checks out)"));
@@ -438,14 +438,14 @@ namespace AdeeboMeter
             string when = DateTime.UtcNow.ToString("yyMMddHHmm", CultureInfo.InvariantCulture) + "o" + ((int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes).ToString(CultureInfo.InvariantCulture);
             // section headings travel too (the phone shows the same groups as the PC); "-2" rows are layout only
             var rows = ShareRows().Where(o => o[0] != "-2").ToList();
-            for (int detail = 1; detail >= -1; detail--)   // the details give way first, then the picture itself - never the rows
+            for (int detail = 1; detail >= -1; detail--)   /* the details give way first, then the picture itself - never the rows */
             {
                 switch (detail < 0 ? "" : PhoneKind)
                 {
                     case "x": cap = PhoneX.Item1 + More(Math.Min(20, PhoneX.Item3.Count), PhoneX.Item3.Count); a = string.Join("~", PhoneX.Item2.Select(E).ToArray()); b = string.Join("~", PhoneX.Item3.Take(20).Select(s => s.From + "," + (s.All ? PhoneX.Item2.Length - 1 : s.To) + "," + s.Lv + "," + (s.Sealed ? 1 : 0) + "," + (s.All ? 1 : 0) + "," + Nm(s.Ms) + "," + E(Cut(s.Label, 60)) + "," + (detail == 1 ? E(Cut(s.Detail, 60)) : "")).ToArray()); break;
                     case "r": cap = PhoneR.Item1 + More(Math.Min(16, PhoneR.Item2.Count), PhoneR.Item2.Count); a = ""; b = string.Join("~", PhoneR.Item2.Take(16).Select(l => E(Cut(l.Item1, 40)) + "," + Nm(l.Item2) + "," + Nm(l.Item3) + "," + l.Item4).ToArray()); break;
                     case "p":
-                        {   // a long path keeps its first hops and the last one (the destination), with the gap counted
+                        {   /* a long path keeps its first hops and the last one (the destination), with the gap counted */
                             var hp = PhoneP.Item2; var hk = hp.Count <= 30 ? hp : hp.Take(29).Concat(new[] { hp[hp.Count - 1] }).ToList();
                             cap = PhoneP.Item1 + More(hk.Count, hp.Count); a = ""; b = string.Join("~", hk.Select(h => E(h.Item1) + "," + E(Cut(h.Item2, 30)) + "," + Nm(h.Item3) + "," + (detail == 1 ? E(Cut(h.Item4, 30)) : "") + "," + h.Item5).ToArray()); break;
                         }
@@ -484,7 +484,7 @@ namespace AdeeboMeter
                     string link = head + string.Join("~", parts.ToArray());
                     if (Encoding.UTF8.GetByteCount(link) <= Qr.MaxBytes) return link;
                     if (keep.Count == 0) break;
-                    keep.Remove(order.Last(i => keep.ContainsKey(i)));   // the least important row still in comes out first
+                    keep.Remove(order.Last(i => keep.ContainsKey(i)));   /* the least important row still in comes out first */
                 }
             }
             return "https://adeebometer.com/r#2!" + when + "!" + E(Cut(ToolName(), 60)) + "!!!!!";

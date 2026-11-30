@@ -50,11 +50,11 @@ namespace AdeeboMeter
             var d = day.Date; int y = d.Year;
             if (market == "us")
             {
-                if (d == NthWeekday(y, 11, DayOfWeek.Thursday, 4).AddDays(1)) return new TimeSpan(13, 0, 0);   // the day after Thanksgiving
+                if (d == NthWeekday(y, 11, DayOfWeek.Thursday, 4).AddDays(1)) return new TimeSpan(13, 0, 0);   /* the day after Thanksgiving */
                 if (d.Month == 12 && d.Day == 24) return new TimeSpan(13, 0, 0);
                 if (d.Month == 7 && d.Day == 3 && UsObserved(new DateTime(y, 7, 4)).Day == 4) return new TimeSpan(13, 0, 0);
             }
-            else if (d.Month == 12 && d.Day == 24) return new TimeSpan(13, 0, 0);   // Toronto: Christmas Eve only - New Year's Eve is a full day (AM-CG-107, TMX calendar)
+            else if (d.Month == 12 && d.Day == 24) return new TimeSpan(13, 0, 0);   /* Toronto: Christmas Eve only - New Year's Eve is a full day (AM-CG-107, TMX calendar) */
             return new TimeSpan(16, 0, 0);
         }
         public static bool Open(DateTime et, string market)
@@ -80,9 +80,9 @@ namespace AdeeboMeter
         static void ChristmasPair(int y, out DateTime xmas, out DateTime boxing)
         {
             xmas = new DateTime(y, 12, 25); boxing = new DateTime(y, 12, 26);
-            if (xmas.DayOfWeek == DayOfWeek.Saturday) { xmas = xmas.AddDays(2); boxing = boxing.AddDays(2); }        // Mon 27, Tue 28
-            else if (xmas.DayOfWeek == DayOfWeek.Sunday) { xmas = xmas.AddDays(1); boxing = boxing.AddDays(1); }     // Mon 26, Tue 27
-            else if (boxing.DayOfWeek == DayOfWeek.Saturday) boxing = boxing.AddDays(2);                               // Fri 25, Mon 28
+            if (xmas.DayOfWeek == DayOfWeek.Saturday) { xmas = xmas.AddDays(2); boxing = boxing.AddDays(2); }        /* Mon 27, Tue 28 */
+            else if (xmas.DayOfWeek == DayOfWeek.Sunday) { xmas = xmas.AddDays(1); boxing = boxing.AddDays(1); }     /* Mon 26, Tue 27 */
+            else if (boxing.DayOfWeek == DayOfWeek.Saturday) boxing = boxing.AddDays(2);                               /* Fri 25, Mon 28 */
         }
         static DateTime NthWeekday(int y, int month, DayOfWeek dow, int n)
         {

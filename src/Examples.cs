@@ -37,7 +37,7 @@ namespace AdeeboMeter
                 var p = l.Split('|'); if (p.Length < 3) { problems.Add(cur.Id + ": a row with fewer than 3 parts (" + (l.Length > 40 ? l.Substring(0, 40) : l) + ")"); continue; }
                 cur.Rows.Add(new[] { p[0].Trim(), p[1].Trim(), p[2].Trim(), p.Length > 3 ? p[3].Trim() : "", p.Length > 4 ? p[4].Trim() : "" });
             }
-            Problems = problems;   // bug-hunt L-300: what didn't parse is kept for the self-test to report, never just lost
+            Problems = problems;   /* bug-hunt L-300: what didn't parse is kept for the self-test to report, never just lost */
             return d;
         }
         public static List<string> Problems = new List<string>();

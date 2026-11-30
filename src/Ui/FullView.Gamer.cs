@@ -67,7 +67,7 @@ namespace AdeeboMeter
             g.TranslateTransform(gamerCanvas.AutoScrollPosition.X, gamerCanvas.AutoScrollPosition.Y);
             Begin(gamerCanvas);
             float x = 18 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 36 * S;
-            y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);   // 24 Nov: no NOW line - the status chips at the top already say it
+            y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);   /* 24 Nov: no NOW line - the status chips at the top already say it */
             var games = Games.All; var mon = Games.Monitored(); var inst = GameFinder.Installed(games, delegate { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { gamerCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             string playing = GamePing.Me.Playing;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
@@ -94,7 +94,7 @@ namespace AdeeboMeter
                 int nrows = (order.Count + gcols - 1) / gcols; float cardTop = y;
                 Kit.Box(g, new RectangleF(x, y, w, 50 * S + nrows * grh + 10 * S), 14 * S);
                 g.DrawString(L.T("Your games"), Draw.fHead, ink, x + 18 * S, y + 16 * S);
-                { string at0 = L.T("Add your own game"); var yg = g.MeasureString(L.T("Your games"), Draw.fHead); float room = w - 36 * S - yg.Width - 8 * S - g.MeasureString(at0, Draw.fSmall).Width - 16 * S;   // review ML-10: the sub-line gives way, never runs under the link
+                { string at0 = L.T("Add your own game"); var yg = g.MeasureString(L.T("Your games"), Draw.fHead); float room = w - 36 * S - yg.Width - 8 * S - g.MeasureString(at0, Draw.fSmall).Width - 16 * S;   /* review ML-10: the sub-line gives way, never runs under the link */
                   if (room > 40 * S) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T("ping to each game's nearest server"), Draw.fSmall, sub, new RectangleF(x + 18 * S + yg.Width + 8 * S, y + 18 * S, room, 20 * S), nw); }
                 { string at = L.T("Add your own game"); var az = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(x + w - 18 * S - az.Width, y + 18 * S, az.Width, az.Height); g.DrawString(at, Draw.fSmall, blue, ar.X, ar.Y); Act(gamerCanvas, ar, delegate { EditGame(new Game { Name = "", Custom = true }, true); }); }
                 y += 50 * S;
@@ -143,7 +143,7 @@ namespace AdeeboMeter
                 y = paintLive(g);
                 // a new ping redraws only the cards and the map, and they draw themselves (perf hunt M1); the spot stops 6 px short of
                 // what's under them (a card leaves 14 under it, its shadow 6 of them; the map's note 16)
-                LiveCard(gamerCanvas, "gm.live", new RectangleF(x - 4 * S, liveY0, w + 8 * S, Math.Max(0, y - liveY0 - 6 * S)), y, paintLive);   // none watched: an empty spot, nothing to draw
+                LiveCard(gamerCanvas, "gm.live", new RectangleF(x - 4 * S, liveY0, w + 8 * S, Math.Max(0, y - liveY0 - 6 * S)), y, paintLive);   /* none watched: an empty spot, nothing to draw */
 
                 // spikes and who caused them
                 List<Spike> sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Take(8).ToList();
@@ -155,7 +155,7 @@ namespace AdeeboMeter
                         string gname = games.Where(z => z.Id == s.Game).Select(z => z.Name).FirstOrDefault() ?? s.Game;
                         string t = s.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + "   " + gname + " " + s.Server + " " + Ms(s.Normal) + " -> " + Ms(s.Ms) + " ms   ·   " + s.Blame;
                         using (var d = new SolidBrush(s.Blame.StartsWith("past", StringComparison.Ordinal) ? Theme.Red : Theme.Amber)) g.FillEllipse(d, x + 2 * S, y + 6 * S, 8 * S, 8 * S);
-                        float tmw = Cfg.History ? 110 * S : 0;   // "See 21:04 ›": History at that minute (FullView.Gateway.cs)
+                        float tmw = Cfg.History ? 110 * S : 0;   /* "See 21:04 ›": History at that minute (FullView.Gateway.cs) */
                         g.DrawString(t, Draw.fBody, ink, new RectangleF(x + 18 * S, y, w - 18 * S - tmw, 22 * S), nowrap);
                         if (Cfg.History)
                         {
@@ -220,7 +220,7 @@ namespace AdeeboMeter
                 Func<string, bool, Action, float> btn = (t, primary, a) =>
                 { t = L.T(t);
                     var sz = g.MeasureString(t, Draw.fBodyB);
-                    if (bx > x && bx + sz.Width + 28 * S > x + w) { bx = x; y += 44 * S; }   // bug-hunt ML-80: a narrow window wraps the buttons onto another line
+                    if (bx > x && bx + sz.Width + 28 * S > x + w) { bx = x; y += 44 * S; }   /* bug-hunt ML-80: a narrow window wraps the buttons onto another line */
                     var r = new RectangleF(bx, y, sz.Width + 28 * S, 34 * S);
                     Theme.Fill(g, r, 17 * S, primary ? Theme.Blue : Theme.Soft); if (!primary) Kit.Frame(g, r);
                     using (var tb = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fBodyB, tb, r.X + 14 * S, r.Y + (34 * S - sz.Height) / 2);
@@ -251,7 +251,7 @@ namespace AdeeboMeter
                 y += 44 * S;
                 if (ss == null) return y + 6 * S;
 
-                if (!ReferenceEquals(ss, sessFor) || ss.Ver != sessVer) { sessFor = ss; sessVer = ss.Ver; sessRows = ss.All(); sessGv = sessRows.Select(r => r.Game).ToArray(); }   // bug-hunt ML-136: copied once a second at most, not on every paint
+                if (!ReferenceEquals(ss, sessFor) || ss.Ver != sessVer) { sessFor = ss; sessVer = ss.Ver; sessRows = ss.All(); sessGv = sessRows.Select(r => r.Game).ToArray(); }   /* bug-hunt ML-136: copied once a second at most, not on every paint */
                 var rows = sessRows; var gv = sessGv;
                 DateTime end = ss.Open ? DateTime.Now : ss.End;
                 List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(z => z.Game == ss.GameId && z.T >= ss.Start && z.T <= end).ToList();
@@ -294,13 +294,13 @@ namespace AdeeboMeter
             var week = GameHistory.Week(gm.Id); var best = GamePing.Me.Best(gm);
             float top = y, pad = 14 * S, rowH = 34 * S;
             var ranked = GamePing.Me.Ranked(gm, null).ToList();
-            var rows = ranked.Take(GamePing.MaxServers).ToList();   // the best region first - never cut off the card
-            var unwatched = ranked.Skip(GamePing.MaxServers).ToList();   // carry-over (round-2 ML82): servers past the cap are listed as not watched, never just missing
+            var rows = ranked.Take(GamePing.MaxServers).ToList();   /* the best region first - never cut off the card */
+            var unwatched = ranked.Skip(GamePing.MaxServers).ToList();   /* carry-over (round-2 ML82): servers past the cap are listed as not watched, never just missing */
             float h = pad + 30 * S + 22 * S + rows.Count * rowH + unwatched.Count * 20 * S + 40 * S;
             var card = new RectangleF(x, y, w, h);
             var gcol = Hex(gm.Color);
             Kit.Box(g, card); if (playing) Theme.Stroke(g, card, 16 * S, gcol, 2);
-            { var st = g.Save(); g.SetClip(new RectangleF(card.X, card.Y, card.Width, 5 * S)); Theme.Fill(g, card, 16 * S, gcol); g.Restore(st); }   // the game's colour along the top
+            { var st = g.Save(); g.SetClip(new RectangleF(card.X, card.Y, card.Width, 5 * S)); Theme.Fill(g, card, 16 * S, gcol); g.Restore(st); }   /* the game's colour along the top */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var blue = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
             using (var nowrap = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -342,7 +342,7 @@ namespace AdeeboMeter
                     g.DrawString(s.Name + (isBest ? "  ★" : ""), Draw.fBodyB, ink, new RectangleF(cx, cy, 220 * S, 18 * S), nowrap);
                     string how = (s.Where ?? "") + " · " + (s.Kind == "valve" ? "Valve server" : s.Kind == "exact" ? "exact" : "region estimate") + " · " + (st.Used != "" ? st.Used : s.Method);
                     g.DrawString(how, Draw.fSmall, muted, new RectangleF(cx, cy + 17 * S, 220 * S, 16 * S), nowrap);
-                    double ageS = st.LastAt == DateTime.MinValue ? 0 : (DateTime.Now - st.LastAt).TotalSeconds;   // a slow-paced server: say how old "now" is
+                    double ageS = st.LastAt == DateTime.MinValue ? 0 : (DateTime.Now - st.LastAt).TotalSeconds;   /* a slow-paced server: say how old "now" is */
                     using (var pb = new SolidBrush(GradeText(grade))) g.DrawString(Ms(now) + " ms" + (v.Length > 0 && ageS >= 90 ? "  (" + (ageS < 3600 ? Math.Round(ageS / 60) + " min" : Math.Round(ageS / 3600) + " h") + " ago)" : ""), Draw.fBodyB, pb, c1, cy + 6 * S);
                     g.DrawString(AdeeboMeter.L.T("avg ") + Ms(avg) + " · 95% " + Ms(p95), Draw.fSmall, sub, new RectangleF(c2, cy + 8 * S, 160 * S, 16 * S), nowrap);
                     // bug-hunt ML-79: a column that would run into the grade pill is left out on a narrow card
@@ -350,7 +350,7 @@ namespace AdeeboMeter
                     if (c3 + 70 * S + 90 * S < pillAt) g.DrawString(AdeeboMeter.L.T("jitter ") + Ms(jit), Draw.fSmall, sub, new RectangleF(c3 + 70 * S, cy + 8 * S, pillAt - (c3 + 70 * S), 16 * S), nowrap);   /* L-102: clipped to the card */
                     if (c4 + 70 * S + 90 * S < pillAt) g.DrawString(AdeeboMeter.L.T("loss ") + (double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.InvariantCulture) + "%"), Draw.fSmall, sub, new RectangleF(c4 + 70 * S, cy + 8 * S, pillAt - (c4 + 70 * S), 16 * S), nowrap);
                     // sparkline of the last minute
-                    var sr = new RectangleF(c5 + 80 * S, cy + 4 * S, x + w - pad - 110 * S - (c5 + 80 * S), 24 * S);   // no room: no sparkline (never a forced width)
+                    var sr = new RectangleF(c5 + 80 * S, cy + 4 * S, x + w - pad - 110 * S - (c5 + 80 * S), 24 * S);   /* no room: no sparkline (never a forced width) */
                     var okv = v.Where(z => !double.IsNaN(z)).ToArray();
                     if (okv.Length > 1 && sr.Width > 40 * S)
                     {

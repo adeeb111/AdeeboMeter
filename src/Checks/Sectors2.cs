@@ -59,7 +59,7 @@ namespace AdeeboMeter
             foreach (var kv in now) rows.Add(R(3, kv.Key, kv.Value, "", "m"));
             // earlier changes, as a timeline (newest first)
             var past = new List<string[]>();
-            for (int i = hist.Count - (outage ? 1 : 2); i >= 1 && past.Count < 8; i--)   // bug-hunt L-204: an outage run wasn't added, so the newest pair starts one later
+            for (int i = hist.Count - (outage ? 1 : 2); i >= 1 && past.Count < 8; i--)   /* bug-hunt L-204: an outage run wasn't added, so the newest pair starts one later */
                 foreach (var k in hist[i].Value.Keys.Union(hist[i - 1].Value.Keys)) { string a, b; hist[i - 1].Value.TryGetValue(k, out a); hist[i].Value.TryGetValue(k, out b); if ((a ?? "") != (b ?? "")) past.Add(R(3, hist[i].Key.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), k + ": " + (a ?? "(none)") + " → " + (b ?? "(gone)"), "", "m")); }
             if (past.Count > 0) { rows.Add(R(-1, "EARLIER CHANGES", hist.Count + " checks kept", "", "m")); rows.AddRange(past); }
             return rows;
@@ -116,7 +116,7 @@ namespace AdeeboMeter
             if (s == null) { rows.Add(R(3, trade ? "No session yet" : "No stream yet", trade ? "turn on broker watching on the Trading page - it records the broker all session" : "the Streaming page records each stream by itself - watch something, then come back", "", "u")); return rows; }
             var far = s.Line.Where(p => p.Length > 2 && p[2] >= 0).Select(p => (double)p[2]).ToList(); var down = s.Line.Where(p => p.Length > 1 && p[1] >= 0).Select(p => (double)p[1]).ToList();
             var tally = s.Tally(); int dips = s.Dips.Count;
-            string farN = trade ? "your broker" : s.Far;   // AM-CG-123: a shared result names no broker address
+            string farN = trade ? "your broker" : s.Far;   /* AM-CG-123: a shared result names no broker address */
             var sameDay = WatchKit.RecentNow(mode).Where(o => o.Start.Date == s.Start.Date && Math.Abs((o.Start - s.Start).TotalSeconds) > 1).OrderBy(o => o.Start).ToList();
             if (sameDay.Count > 0) rows.Add(R(3, "Other sessions that day", string.Join(", ", sameDay.Select(o => o.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + "-" + o.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)).ToArray()), "Type a start time (like " + sameDay[0].Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") to see one of them.", "m"));
             // AM-CG-115: a session with no readings at all isn't a clean one

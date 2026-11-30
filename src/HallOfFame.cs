@@ -26,9 +26,9 @@ namespace AdeeboMeter
     static partial class HallOfFame
     {
         public const string Page = "https://adeebometer.com/hall-of-fame.html";
-        public const string Form = "app:hof";   // sent from the app through the relay (Relay.cs) - no account needed
+        public const string Form = "app:hof";   /* sent from the app through the relay (Relay.cs) - no account needed */
 
-        static partial void BuildKey(ref string key);   // only the official build has a body for this (obj/HofKey.cs)
+        static partial void BuildKey(ref string key);   /* only the official build has a body for this (obj/HofKey.cs) */
         public static string Key { get { string k = null; BuildKey(ref k); return k ?? ""; } }
         // the generated file holds the key masked, so it isn't a readable string in the exe (a speed bump, not a lock)
         internal static string Unmask(byte[] b) { var o = new byte[b.Length]; for (int i = 0; i < b.Length; i++) o[i] = (byte)(b[i] ^ ((i * 73 + 41) & 0xFF)); return Encoding.UTF8.GetString(o); }
@@ -62,8 +62,8 @@ namespace AdeeboMeter
             if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= 0xC0 && c <= 0x24F && c != 0xD7 && c != 0xF7) || (c >= 0x1E00 && c <= 0x1EFF)) return 1;
             if (c >= 0x400 && c <= 0x52F) return 2;
             if ((c >= 0x370 && c <= 0x3FF) || (c >= 0x1F00 && c <= 0x1FFF)) return 3;
-            if (c >= 0x2B0 && c <= 0x2FF) return 0;   // modifier letters (the ʻokina in Hawaiʻi) belong to no alphabet
-            return char.IsLetter((char)c) ? 4 : 0;   // bug-hunt L-302: any other alphabet (Arabic, Hebrew, CJK...) is its own - mixed with Latin in one word, refused
+            if (c >= 0x2B0 && c <= 0x2FF) return 0;   /* modifier letters (the ʻokina in Hawaiʻi) belong to no alphabet */
+            return char.IsLetter((char)c) ? 4 : 0;   /* bug-hunt L-302: any other alphabet (Arabic, Hebrew, CJK...) is its own - mixed with Latin in one word, refused */
         }
         public static bool MixedScript(string name)
         {
@@ -102,7 +102,7 @@ namespace AdeeboMeter
         public static Bitmap Card(string name, int total, string date, string code, Stats st)
         {
             const int W = 1200, H = 675; var bmp = new Bitmap(W, H);
-            SolidBrush gold = null, soft = null, faint = null;   // bug-hunt L-301: let go however the drawing ends; the picture too if it fails
+            SolidBrush gold = null, soft = null, faint = null;   /* bug-hunt L-301: let go however the drawing ends; the picture too if it fails */
             try
             {
             using (var g = Graphics.FromImage(bmp))
@@ -164,9 +164,9 @@ namespace AdeeboMeter
         {
             for (float z = size; ; z -= 4)
             {
-                var f = new Font(Draw.FamFor(s, "Segoe UI"), z, FontStyle.Bold, GraphicsUnit.Pixel);   // a Chinese or Bengali name draws in its own script
+                var f = new Font(Draw.FamFor(s, "Segoe UI"), z, FontStyle.Bold, GraphicsUnit.Pixel);   /* a Chinese or Bengali name draws in its own script */
                 if (g.MeasureString(s, f).Width <= maxW) return f;
-                if (z <= 18) return f;   // the whole name, always - smaller rather than cut: the claim is typed from the picture (32 characters fit at 16 px)
+                if (z <= 18) return f;   /* the whole name, always - smaller rather than cut: the claim is typed from the picture (32 characters fit at 16 px) */
                 f.Dispose();
             }
         }

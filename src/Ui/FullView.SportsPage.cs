@@ -70,7 +70,7 @@ namespace AdeeboMeter
             }
             Paper.StripHits sh; float y0 = y; y = Paper.Strip(g, x, y, w, Kit.Sent("STREAM CHECK"), false, verdict, sub, tip, L.T("Test my stream"), lv, out sh);
             if (StreamCheck.Running) SpLive(g, new RectangleF(x, y0, w, y - y0));
-            Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); if (spLink != null && spLink.Text.Trim() != "") { SpTest(); return; } var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); });   // the link in the box, as the Test button does (QA 29 Nov CORE-ML6)
+            Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); if (spLink != null && spLink.Text.Trim() != "") { SpTest(); return; } var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); });   /* the link in the box, as the Test button does (QA 29 Nov CORE-ML6) */
             Act(sportsCanvas, sh.Details, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); });
             return y;
         }
@@ -154,13 +154,13 @@ namespace AdeeboMeter
             // match details
             var dr = new RectangleF(rx, y, rw, 170 * S); Paper.Desk(g, dr);
             float dy = Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, "Match Details", null) + 6 * S;
-            bool spFailed; lock (Sports.k) spFailed = Sports.Note.Count > 0 && Sports.FeedAt.Count == 0;   // review 1.1.6 D1 #7: a failed fetch isn't "no game today"
+            bool spFailed; lock (Sports.k) spFailed = Sports.Note.Count > 0 && Sports.FeedAt.Count == 0;   /* review 1.1.6 D1 #7: a failed fetch isn't "no game today" */
             var rows = next == null ? new[] { new[] { L.T("Next game"), !Cfg.Sports ? L.T("scores are off") : spFailed ? L.T("the scores couldn't be reached - it tries again in 5 minutes") : SpNotYet() ? L.T("Looking for today's games...") : L.T("none in today's fixtures") } } : new[] {
                 new[] { L.T("Competition:"), next.League == "" ? L.T(Sports.Name(next.Sport)) : next.League },
                 new[] { L.T("Kick-off (your time):"), next.State == "live" ? L.T("playing now") + (next.Detail != "" ? " · " + next.Detail : "") : next.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture) },
                 new[] { L.T("Starts in:"), next.State == "live" ? L.T("it's on") : SpUntil(next.StartUtc.ToLocalTime()) },
                 new[] { L.T("Score:"), next.State == "live" ? next.Home + " " + next.HomeScore + " - " + next.AwayScore + " " + next.Away : "-" } };
-            float vx = Math.Max(rx + rw * 0.45f, rx + 16 * S + rows.Max(z => g.MeasureString(z[0], Paper.BodyB).Width) + 12 * S);   // never into a long label (QA 29 Nov CORE-L11)
+            float vx = Math.Max(rx + rw * 0.45f, rx + 16 * S + rows.Max(z => g.MeasureString(z[0], Paper.BodyB).Width) + 12 * S);   /* never into a long label (QA 29 Nov CORE-L11) */
             foreach (var rw2 in rows) { MkSpText(g, rw2[0], Paper.BodyB, Paper.Head, rx + 16 * S, dy); MkSpText(g, rw2[1], Paper.Body, Paper.Ink, vx, dy); dy += 27 * S; }
             y = Math.Max(ly, dr.Bottom) + 16 * S;
 
@@ -339,7 +339,7 @@ namespace AdeeboMeter
                 var tg = games.Where(z => Sports.TeamIn(t, z)).ToList();
                 var live = tg.FirstOrDefault(z => z.State == "live"); var done = tg.Where(z => z.State == "done").OrderByDescending(z => z.StartUtc).FirstOrDefault(); var soon = tg.Where(z => z.State == "soon" && (z.StartUtc == DateTime.MinValue || z.StartUtc > DateTime.UtcNow.AddHours(-3))).OrderBy(z => z.StartUtc).FirstOrDefault();   /* round 6: a game from hours ago is not "next" */ var offg = tg.FirstOrDefault(z => z.State == "off");
                 string a = live != null ? L.T("Live:") + " " + live.Home + " " + live.HomeScore + " - " + live.AwayScore + " " + live.Away : offg != null ? OffWord(offg) + ": " + offg.Home + " " + L.T("vs") + " " + offg.Away : done != null ? L.T("Last:") + " " + done.Home + " " + done.HomeScore + " - " + done.AwayScore + " " + done.Away : L.T("No game in today's feeds");
-                string b2 = soon != null ? L.T("Next:") + " " + soon.Home + " " + L.T("vs") + " " + soon.Away + (soon.StartUtc > DateTime.MinValue.AddDays(2) ? " · " + soon.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture) : "") : "";   // R2-158: no time is no time, not year 1
+                string b2 = soon != null ? L.T("Next:") + " " + soon.Home + " " + L.T("vs") + " " + soon.Away + (soon.StartUtc > DateTime.MinValue.AddDays(2) ? " · " + soon.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture) : "") : "";   /* R2-158: no time is no time, not year 1 */
                 MkSpText(g, a, Paper.Body, live != null ? Paper.Down : Paper.Ink, x + w * 0.32f, ty + 12 * S); if (b2 != "") MkSpText(g, b2, Paper.Body, Paper.Ink, x + w * 0.32f, ty + 34 * S);
                 var xr = new RectangleF(x + w - 52 * S, ty + 16 * S, 32 * S, 32 * S); Theme.Fill(g, xr, 6 * S, Paper.DeskBg); Theme.Stroke(g, xr, 6 * S, Paper.Line, 1); MkSpText(g, "×", Paper.BodyB, Paper.Muted, xr.X + 11 * S, xr.Y + 6 * S);
                 string tt = t; var rowR = new RectangleF(x + 12 * S, ty + 1, w - 24 * S, 64 * S - 1);
@@ -361,7 +361,7 @@ namespace AdeeboMeter
             {
                 MkSpText(g, src[1], Paper.Body, Paper.Ink, x + 16 * S, sy);
                 bool keyed = src[0] == "hockey" || src[0] == "news" || Sports.HasKey(src[0]);
-                string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("no key needed - a key gives more leagues") : L.T("needs your free key");   // R2-046: football works without a key (ESPN)
+                string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("no key needed - a key gives more leagues") : L.T("needs your free key");   /* R2-046: football works without a key (ESPN) */
                 if (src[0] == "football" && !keyed) keyed = true;
                 MkSpText(g, st, Paper.BodyB, keyed ? Paper.Up : Paper.Amber, x + w * 0.5f, sy);
                 if (src[0] == "football" || src[0] == "cricket") { var kb = MkSpButton(g, keyed ? L.T("Change key...") : L.T("Add my key..."), x + w - 170 * S, sy - 8 * S, false); string sp = src[0]; Act(sportsCanvas, kb, delegate { AskSportKey(sp); sportsCanvas.Invalidate(); }); }
@@ -546,6 +546,6 @@ namespace AdeeboMeter
         }
 
         // the kick-off reminder (only when ticked): once, 15 minutes before a followed team's game
-        void SpReminder() { Sports.ReminderTick(); }   // round 6 M-1: the work is in Sports, run by the corner too
+        void SpReminder() { Sports.ReminderTick(); }   /* round 6 M-1: the work is in Sports, run by the corner too */
     }
 }

@@ -39,7 +39,7 @@ namespace AdeeboMeter
                     }
                     catch (Exception e) { if (!(e is CryptographicException || e is FormatException)) throw; Program.Log("phones: a key couldn't be opened"); bad++; }
                 }
-            Unreadable = bad;   // bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word
+            Unreadable = bad;   /* bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word */
             return l;
         }
         static void Save(List<P> l)
@@ -55,7 +55,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                var l = All(); if (l.Count >= Max) l.RemoveAt(0);   // the oldest goes when a fourth is added
+                var l = All(); if (l.Count >= Max) l.RemoveAt(0);   /* the oldest goes when a fourth is added */
                 var p = new P { Id = RemoteCrypto.B64u(RemoteCrypto.Random(9)), Name = string.IsNullOrEmpty(name) ? "Phone" : name, Key = RemoteCrypto.Random(32), Added = DateTime.UtcNow };
                 l.Add(p); Save(l); return p;
             }
@@ -92,7 +92,7 @@ namespace AdeeboMeter
                     var m = System.Text.RegularExpressions.Regex.Match(j, @"""now""\s*:\s*(\d{12,14})");
                     if (m.Success && t1 - t0 < 5000) { double off = (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - (t0 + t1) / 2) / 1000; clockOff = Math.Abs(off) > 20 && Math.Abs(off) < 86400 ? off : 0; }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; clockAt = DateTime.UtcNow.AddMinutes(-50); }   // offline: try again in 10 minutes
+                catch (Exception e) { if (e is OutOfMemoryException) throw; clockAt = DateTime.UtcNow.AddMinutes(-50); }   /* offline: try again in 10 minutes */
                 finally { clockBusy = false; }
             }) { IsBackground = true, Name = "phone-clock" }.Start();
         }

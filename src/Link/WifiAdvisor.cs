@@ -15,10 +15,10 @@ namespace AdeeboMeter
     {
         public sealed class Extra
         {
-            public List<string[]> Advice = new List<string[]>();     // { level, text }
-            public List<string[]> Health = new List<string[]>();     // rows for the "Wi-Fi health" card (location off or on)
+            public List<string[]> Advice = new List<string[]>();     /* { level, text } */
+            public List<string[]> Health = new List<string[]>();     /* rows for the "Wi-Fi health" card (location off or on) */
             public int Score = -1; public string ScoreText = "";
-            public List<string[]> Twins = new List<string[]>();      // { ssid, bssid, why }
+            public List<string[]> Twins = new List<string[]>();      /* { ssid, bssid, why } */
         }
         static readonly string[] LocationOff = { "3", "Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log." };
         static readonly int[] Ch24 = { 1, 6, 11 };
@@ -94,7 +94,7 @@ namespace AdeeboMeter
                 {
                     // the same candidates as Least crowded channel: 36-48 everywhere, upper and radar channels only when they're in use around here
                     var lc = WlanApi.LeastCrowded(aps, band, my, s.MyBssid);
-                    Func<int, double> load = c => aps.Where(a => a.Band == band && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase)).Sum(a => Math.Max(5, a.Signal));   // bug-hunt M-18: neighbours on overlapping channels count too, as on 2.4 GHz
+                    Func<int, double> load = c => aps.Where(a => a.Band == band && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase)).Sum(a => Math.Max(5, a.Signal));   /* bug-hunt M-18: neighbours on overlapping channels count too, as on 2.4 GHz */
                     var best = lc != null ? lc[0] : 36;
                     if (best != my && load(my) > 60 && load(best) < load(my) * 0.4) x.Advice.Add(new[] { "1", "Neighbours crowd 5 GHz channel " + my + ". Channel " + best + " is " + (load(best) == 0 ? "empty" : "much quieter") + " here - set it in your router." });
                 }
@@ -118,7 +118,7 @@ namespace AdeeboMeter
                 if (myOui != "" && ssid != "-" && !Arp.Randomised(s.MyBssid))   /* bug-hunt ML-151: big networks too - a different maker's access point with your name is still worth a look */
                     foreach (var a in aps.Where(a => a.Ssid == ssid && Oui(a.Bssid) != "" && Oui(a.Bssid) != myOui && !Arp.Randomised(a.Bssid)))
                     {
-                        string v1 = Toolkit.Vendor(s.MyBssid), v2 = Toolkit.Vendor(a.Bssid); if (v1 != "" && v1 == v2) continue; if ((v1 == "" || v2 == "") && mine >= 3) continue;   // a big network with makers we can't name: not enough to say
+                        string v1 = Toolkit.Vendor(s.MyBssid), v2 = Toolkit.Vendor(a.Bssid); if (v1 != "" && v1 == v2) continue; if ((v1 == "" || v2 == "") && mine >= 3) continue;   /* a big network with makers we can't name: not enough to say */
                         x.Twins.Add(new[] { a.Ssid, a.Bssid, "Same name as your network, but different hardware (" + a.Signal + "%" + (v2 != "" ? ", " + v2.Trim('(', ')') : "") + "). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in." });
                     }
             }

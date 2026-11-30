@@ -14,7 +14,7 @@ namespace AdeeboMeter
         float PaintWeek(Graphics g, float x, float y, float w)
         {
             var r = Weekly.Last7(M, () => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (overviewCanvas != null) overviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
-            if (r == null || r.Parts.Count == 0) return y;   // nothing recorded yet: no empty card
+            if (r == null || r.Parts.Count == 0) return y;   /* nothing recorded yet: no empty card */
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
                 g.DrawString(Kit.Sent("YOUR WEEK · LAST 7 DAYS · EVERYTHING YOU DO ONLINE"), Draw.fTiny, muted, x, y); y += 22 * S;
@@ -50,7 +50,7 @@ namespace AdeeboMeter
                     Act(overviewCanvas, pr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); });
                     lx = pr.Right + 20 * S;
                 }
-                if (r.Lv > 0) lx = InvLink(g, overviewCanvas, lx, cy + 8 * S, tb == "wifi" ? "drops" : tb == "pc" ? "pc" : "slow", "week", L.T(r.Head), DateTime.Now.AddDays(-7), DateTime.Now);   // a side door: the week's bad moments as a case
+                if (r.Lv > 0) lx = InvLink(g, overviewCanvas, lx, cy + 8 * S, tb == "wifi" ? "drops" : tb == "pc" ? "pc" : "slow", "week", L.T(r.Head), DateTime.Now.AddDays(-7), DateTime.Now);   /* a side door: the week's bad moments as a case */
                 if (tb != null) LessonLink(g, overviewCanvas, WatchKit.Lesson(tb, "stream"), lx, cy + 8 * S);
                 return card.Bottom + 22 * S;
             }

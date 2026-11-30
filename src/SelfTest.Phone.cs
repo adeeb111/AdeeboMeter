@@ -15,13 +15,13 @@ namespace AdeeboMeter
                 var bad = new List<string>();
                 // a script either comes back word for word, or isn't turned into blocks at all
                 var same = new[] {
-                    "for x in $(seq 1 2); do\n  echo \"$x\"\ndone\n",                                  // RC-003: another loop variable
-                    "for i in $(seq 1 0); do\n  echo \"a\"\ndone\n",                                    // RC-004: zero times
-                    "for i in $(seq 1 501); do\n  echo \"a\"\ndone\n",                                  // RC-004: past the Repeat block's 500
-                    "if true; then\n  while false; do\n    echo \"a\"\n  done\n  echo \"b\"\nfi\n",       // RC-005: a while inside an If
-                    "until false; do\n  for s in a b; do\n    echo \"$s\"\n  done\ndone\necho \"end\"\n",  // a For inside an until
+                    "for x in $(seq 1 2); do\n  echo \"$x\"\ndone\n",                                  /* RC-003: another loop variable */
+                    "for i in $(seq 1 0); do\n  echo \"a\"\ndone\n",                                    /* RC-004: zero times */
+                    "for i in $(seq 1 501); do\n  echo \"a\"\ndone\n",                                  /* RC-004: past the Repeat block's 500 */
+                    "if true; then\n  while false; do\n    echo \"a\"\n  done\n  echo \"b\"\nfi\n",       /* RC-005: a while inside an If */
+                    "until false; do\n  for s in a b; do\n    echo \"$s\"\n  done\ndone\necho \"end\"\n",  /* a For inside an until */
                     "case $x in\n  a) echo \"a\";;\nesac\nif true; then\n  echo \"c\"\nfi\n",
-                    "for s in a b\ndo\n  echo \"$s\"\ndone\n",                                          // do on its own line
+                    "for s in a b\ndo\n  echo \"$s\"\ndone\n",                                          /* do on its own line */
                     "if a; then\n  echo \"1\"\nelif b; then\n  echo \"2\"\nelse\n  echo \"3\"\nfi\n",
                     "for i in $(seq 1 3); do\n  sleep 1\ndone\n# done\nx=1\n" };
                 foreach (var s in same)

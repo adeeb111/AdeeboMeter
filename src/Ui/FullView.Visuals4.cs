@@ -31,7 +31,7 @@ namespace AdeeboMeter
         static int Lv(string[] r) { int v; return r != null && int.TryParse(r[0], out v) && v >= 1 && v <= 2 ? v : -1; }
         static string P(string v, int i) { var p = (v ?? "").Split(Dot, StringSplitOptions.None); return i < p.Length ? p[i].Trim() : ""; }
         static string Or(string a, string b) { return string.IsNullOrEmpty(a) ? b : a; }
-        static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k) + "…"; }   // bug-hunt ML-174: never half an emoji
+        static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k) + "…"; }   /* bug-hunt ML-174: never half an emoji */
         string Tg(string def) { foreach (var a in VisIn()) { var t = Regex.Replace(a ?? "", @"^[a-z]+://", "", RegexOptions.IgnoreCase).Split('/', ' ', '|')[0]; if (Regex.IsMatch(t, @"^[\w.\-\[\]:@]+$") && t.Length > 2 && !Regex.IsMatch(t, @"^\d{1,5}$")) return t; } return def; }
         static string HostOf(string t) { t = t.Contains("@") ? t.Substring(t.IndexOf('@') + 1) : t; return t.Count(c => c == ':') == 1 ? t.Split(':')[0] : t; }
         static string PortOf(string t, string def) { var m = Regex.Match(t ?? "", @"^[^:\[]+:(\d+)$"); return m.Success ? m.Groups[1].Value : def; }
@@ -56,7 +56,7 @@ namespace AdeeboMeter
                         s.Add(X(0, 1, L.T("hello (SYN)"), "TCP " + port, double.NaN));
                         s.Add(Rd(X(1, 0, Cut(banner, 46), L.T("the server's greeting - its name and software"), gms), Lv(b)));
                         s.Add(X(0, 1, proto.StartsWith("SMTP", StringComparison.OrdinalIgnoreCase) ? "EHLO" : "CAPABILITY", L.T("what can you do?"), double.NaN));
-                        bool refused = Res().Any(o => o[1].StartsWith("STARTTLS", StringComparison.OrdinalIgnoreCase) && o[2].IndexOf("refused", StringComparison.OrdinalIgnoreCase) >= 0);   // R2-089: offered, then refused when asked
+                        bool refused = Res().Any(o => o[1].StartsWith("STARTTLS", StringComparison.OrdinalIgnoreCase) && o[2].IndexOf("refused", StringComparison.OrdinalIgnoreCase) >= 0);   /* R2-089: offered, then refused when asked */
                         bool tlsOk = !ran || (tls.StartsWith("offered", StringComparison.Ordinal) && !refused) || cert != "";
                         s.Add(X(1, 0, (tlsOk ? "STARTTLS" : L.T("no STARTTLS")) + (auth != "" ? " · " + Cut(auth, 30) : ""), L.T("what it offers"), double.NaN));
                         if (tlsOk)
@@ -76,7 +76,7 @@ namespace AdeeboMeter
                         var grs = Res().Where(o => o.Length > 2 && o[1].StartsWith("SMTP greeting", StringComparison.Ordinal)).ToList(); var tlss = Res().Where(o => o[1].StartsWith("STARTTLS", StringComparison.OrdinalIgnoreCase)).ToList();
                         string d = HostOf(Tg("example.com")), mx = RV("MX"), far = okAt >= 0 ? fars[okAt][2] : RV("Got as far as"), tls = tlss.Count == 0 ? "" : tlss[Math.Min(Math.Max(0, okAt), tlss.Count - 1)][2]; string mxh = Or(Regex.Replace(P(mx, 0), @"\s*\(.*$", ""), "mx1." + d);
                         var gr = grs.Count == 0 ? null : grs[Math.Min(Math.Max(0, okAt), grs.Count - 1)]; bool failed = fars.Count > 0 ? okAt < 0 : far.IndexOf("FAILED", StringComparison.Ordinal) >= 0;
-                        if (okAt > 0) mxh = Or(Regex.Match(mx, @"([\w.-]+)\s*\(\d+\)\s*[,·]\s*([\w.-]+)").Groups[2].Value, mxh);   // the second server answered
+                        if (okAt > 0) mxh = Or(Regex.Match(mx, @"([\w.-]+)\s*\(\d+\)\s*[,·]\s*([\w.-]+)").Groups[2].Value, mxh);   /* the second server answered */
                         who = new[] { L.T("This PC"), L.T("DNS server"), mxh };
                         s.Add(X(0, 1, L.T("who takes mail for") + " " + d + "?", "DNS · MX", double.NaN));
                         s.Add(Rd(X(1, 0, Cut(Or(mx, mxh + " (10)"), 46), L.T("lowest priority number is tried first"), double.NaN), RLv("MX")));
@@ -114,7 +114,7 @@ namespace AdeeboMeter
                         s.Add(X(0, 1, L.T("hello (SYN)"), "TCP " + rport, double.NaN));
                         s.Add(Rd(X(1, 0, prow != null ? Cut(prow[2], 40) : L.T("3389 open"), L.T("something listens there"), prow != null ? VNum(prow[2], @"\((\d+)\s*ms\)") : double.NaN), prow != null ? Lv(prow) : -1));
                         s.Add(X(0, 1, L.T("Remote Desktop, please"), "X.224 Connection Request", double.NaN));
-                        if (ran && v == "") s.Add(Rd(X(1, 0, L.T("(no Remote Desktop answer)"), Cut(Or(prow != null ? prow[2] : "", L.T("refused, or not Remote Desktop")), 60), double.NaN), 2));   // R2-092: nothing said is nothing claimed
+                        if (ran && v == "") s.Add(Rd(X(1, 0, L.T("(no Remote Desktop answer)"), Cut(Or(prow != null ? prow[2] : "", L.T("refused, or not Remote Desktop")), 60), double.NaN), 2));   /* R2-092: nothing said is nothing claimed */
                         else { s.Add(X(1, 0, nla ? L.T("yes - sign in first (NLA)") : L.T("yes - plain RDP security"), "X.224 Connection Confirm", double.NaN)); if (!nla) s[3].Lv = 1; }
                         cap = "IS REMOTE DESKTOP REALLY THERE?"; foot = "An open port isn't proof; the X.224 answer is. NLA asks for a password before the desktop shows - safer. AdeeboMeter stops here.";
                     }
@@ -123,7 +123,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-186: what MoreTools.Ldap really does - the name's address, LDAP on 389 (its root entry, read anonymously), then knocks on 636 and 88
                         string d = HostOf(Tg("dc01.example.net")); var lrow = Res().FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], @"^\S+:\d+")); string addr = lrow != null ? Regex.Replace(lrow[1], @":\d+.*$", "") : ran ? L.T("(not found)") : "192.0.2.20";
-                        string host = Or(RV("dnsHostName"), d), nc = RV("defaultNamingContext"), p636 = RV("636"), p88 = RV("88"); bool ok = ran ? lrow != null && lrow[2] == "LDAP answers" : true;   // R2-093: a failed run is a failure in the picture too
+                        string host = Or(RV("dnsHostName"), d), nc = RV("defaultNamingContext"), p636 = RV("636"), p88 = RV("88"); bool ok = ran ? lrow != null && lrow[2] == "LDAP answers" : true;   /* R2-093: a failed run is a failure in the picture too */
                         who = new[] { L.T("This PC"), L.T("DNS server"), host };
                         s.Add(X(0, 1, d + "?", "DNS · A", double.NaN));
                         s.Add(Rd(X(1, 0, addr, L.T("the address to knock on"), double.NaN), lrow == null && ran ? 2 : -1));
@@ -163,7 +163,7 @@ namespace AdeeboMeter
                 case "hairpin":
                     {
                         // bug-hunt ML-188: Protocols.Hairpin's rows - "Your public address" (from STUN), then "Hairpin (NAT loopback)" works / doesn't loop back
-                        string pubRaw = RV("Your public address"), hp = RV("Hairpin"); bool noStun = ran && hp == "";   // R2-091: no STUN answer - the hairpin test never ran
+                        string pubRaw = RV("Your public address"), hp = RV("Hairpin"); bool noStun = ran && hp == "";   /* R2-091: no STUN answer - the hairpin test never ran */
                         string pub = noStun ? "?" : Or(pubRaw, "203.0.113.50"); bool broke = ran && !noStun && !hp.StartsWith("works", StringComparison.Ordinal);
                         who = new[] { L.T("This PC"), L.T("your router"), L.T("this PC again") };
                         if (noStun)
@@ -184,7 +184,7 @@ namespace AdeeboMeter
                 case "syslog": case "trap": case "netflow":
                     {
                         string sent = RV("Sent"), h = HostOf(Tg("192.0.2.20")); string port = id == "syslog" ? "UDP 514" : id == "trap" ? "UDP 162" : "UDP 2055";
-                        string tp = PortOf(Tg(""), ""); if (tp != "") port = "UDP " + tp;   // bug-hunt L-348: the collector's port is the one you typed (host:port) - the record's own ports are inside the message
+                        string tp = PortOf(Tg(""), ""); if (tp != "") port = "UDP " + tp;   /* bug-hunt L-348: the collector's port is the one you typed (host:port) - the record's own ports are inside the message */
                         string what = id == "syslog" ? "<" + L.T("priority") + "> " + Or(VisIn().Length > 1 ? VisIn()[1] : "", "AdeeboMeter test") : id == "trap" ? L.T("SNMP test trap") : L.T("NetFlow test record");
                         who = new[] { L.T("This PC"), h };
                         s.Add(X(0, 1, Cut(what, 40), port + " · " + Cut(Or(sent, L.T("one packet, one way")), 60), double.NaN));
@@ -229,7 +229,7 @@ namespace AdeeboMeter
                         if (id == "udpsend" || conOk)
                         {
                             s.Add(X(0, 1, Cut(Or(pay, L.T("your message")), 44), (id == "udpsend" ? "UDP " : "TCP ") + port + (sentRow != null ? " · " + Cut(P(sentRow[2], 0), 30) : ""), double.NaN));
-                            bool closed = id == "udpsend" && Res().Any(o => o[2].IndexOf("port closed", StringComparison.OrdinalIgnoreCase) >= 0);   // R2-206: the host said "closed" (ICMP port unreachable)
+                            bool closed = id == "udpsend" && Res().Any(o => o[2].IndexOf("port closed", StringComparison.OrdinalIgnoreCase) >= 0);   /* R2-206: the host said "closed" (ICMP port unreachable) */
                             bool none = ran && !closed && (ans == "" || ans.StartsWith("nothing", StringComparison.Ordinal)) && !(sentRow != null && sentRow[2].Contains("answers"));
                             if (closed) s.Add(Rd(X(1, 0, L.T("port unreachable - closed"), L.T("the host said so (ICMP)"), double.NaN), 1));
                             else s.Add(Rd(X(1, 0, none ? L.T("(no reply)") : Cut(Or(ans, L.T("its reply")), 44), id == "udpsend" ? L.T("no reply can mean filtered - or it ignores this question") : L.T("first bytes shown"), double.NaN), none ? 3 : -1));
@@ -387,7 +387,7 @@ namespace AdeeboMeter
                 case "discover":
                     {
                         // bug-hunt ML-192: RoutingTools.Listen names its rows by what was heard ("mDNS", "SSDP" = "N packets from a, b") and by the kind of device found
-                        var devs = res.Where(o => o.Length > 2 && o[2].Contains(" packets from ")).Take(4).ToList(); var things = VisRows().Where(o => o.Length > 2).SkipWhile(o => o[1] != "Smart things here").Skip(1).TakeWhile(o => o[1] != "Look, don't touch" && o[0] != "-1").Take(3).ToList();   // R2-094: the header is a -1 row, which Res() leaves out
+                        var devs = res.Where(o => o.Length > 2 && o[2].Contains(" packets from ")).Take(4).ToList(); var things = VisRows().Where(o => o.Length > 2).SkipWhile(o => o[1] != "Smart things here").Skip(1).TakeWhile(o => o[1] != "Look, don't touch" && o[0] != "-1").Take(3).ToList();   /* R2-094: the header is a -1 row, which Res() leaves out */
                         who = new[] { L.T("This PC"), L.T("everyone (multicast)") };
                         s.Add(Bc(0, 1, L.T("who's here? (mDNS, SSDP, NetBIOS)"), "224.0.0.251:5353 · 239.255.255.250:1900 · UDP 137"));
                         foreach (var d in things) s.Add(X(1, 0, Cut(d[1], 40), Cut(d[2], 60), double.NaN));

@@ -75,7 +75,7 @@ namespace AdeeboMeter
                     try
                     {
                         string xml = Render(evs[0]);
-                        if (xml == "") continue;   // carry-over: an event that couldn't be read is left out - never a made-up year-1 event with Id 0
+                        if (xml == "") continue;   /* carry-over: an event that couldn't be read is left out - never a made-up year-1 event with Id 0 */
                         var ev = new Ev { Xml = xml };
                         var idm = Regex.Match(xml, @"<EventID[^>]*>(\d+)</EventID>"); if (idm.Success) ev.Id = int.Parse(idm.Groups[1].Value, CultureInfo.InvariantCulture);
                         var lvm = Regex.Match(xml, @"<Level>(\d+)</Level>"); if (lvm.Success) ev.Level = int.Parse(lvm.Groups[1].Value, CultureInfo.InvariantCulture);
@@ -171,7 +171,7 @@ namespace AdeeboMeter
                         int cnt = Marshal.ReadInt32(pl);
                         for (int j = 0; j < cnt && j < 100; j++)
                         {
-                            string name = Marshal.PtrToStringUni(pl + 8 + j * 516);   // WLAN_PROFILE_INFO: WCHAR[256] + flags
+                            string name = Marshal.PtrToStringUni(pl + 8 + j * 516);   /* WLAN_PROFILE_INFO: WCHAR[256] + flags */
                             if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;
                             IntPtr x; int flags = 0, acc;
                             if (WlanGetProfile(h, ref g, name, IntPtr.Zero, out x, ref flags, out acc) != 0) continue;
@@ -209,13 +209,13 @@ namespace AdeeboMeter
                 Guid want; bool hasWant = Guid.TryParse(prefer ?? "", out want);
                 int pick = -1;
                 for (int i = 0; i < n && i < 8 && hasWant; i++) { var gi = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gi, 0, 16); if (new Guid(gi) == want) { pick = i; break; } }
-                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) == 1) pick = i;   // WLAN_INTERFACE_INFO.isState: 1 = connected
-                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) != 4) pick = i;   // reconnecting (associating...) beats an idle one that's disconnected
+                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) == 1) pick = i;   /* WLAN_INTERFACE_INFO.isState: 1 = connected */
+                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) != 4) pick = i;   /* reconnecting (associating...) beats an idle one that's disconnected */
                 if (pick < 0) pick = 0;
                 var gb = new byte[16]; Marshal.Copy(ifl + 8 + pick * 532, gb, 0, 16); var g = new Guid(gb);
                 int st = Marshal.ReadInt32(ifl + 8 + pick * 532 + 528);
                 var r = new Now { State = st >= 0 && st < States.Length ? States[st] : "" };
-                if (st != 1) { now = r; return 0; }   // not connected: nothing more to read
+                if (st != 1) { now = r; return 0; }   /* not connected: nothing more to read */
                 int size; IntPtr data;
                 int rc = WlanQueryInterface(h, ref g, 7 /*current_connection*/, IntPtr.Zero, out size, out data, IntPtr.Zero);
                 if (rc != 0) return rc;
@@ -251,16 +251,16 @@ namespace AdeeboMeter
                 int n = Marshal.ReadInt32(ifl);
                 for (int i = 0; i < n; i++)
                 {
-                    IntPtr info = ifl + 8 + i * 532;   // WLAN_INTERFACE_INFO: GUID(16) + WCHAR[256] + state
+                    IntPtr info = ifl + 8 + i * 532;   /* WLAN_INTERFACE_INFO: GUID(16) + WCHAR[256] + state */
                     var gb = new byte[16]; Marshal.Copy(info, gb, 0, 16); var g = new Guid(gb);
-                    if (scan && (DateTime.UtcNow - lastScan).TotalSeconds > 60) { lastScan = DateTime.UtcNow; if (WlanScan(h, ref g, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero) != 0) Program.Log("Wi-Fi scan request refused"); }   // fresh results next time
+                    if (scan && (DateTime.UtcNow - lastScan).TotalSeconds > 60) { lastScan = DateTime.UtcNow; if (WlanScan(h, ref g, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero) != 0) Program.Log("Wi-Fi scan request refused"); }   /* fresh results next time */
                     IntPtr bl; int rc = WlanGetNetworkBssList(h, ref g, IntPtr.Zero, 1 /*infrastructure*/, false, IntPtr.Zero, out bl);
                     if (rc != 0) { err = rc == 5 ? "Windows needs location access for Wi-Fi details" : "Wi-Fi list unavailable (" + rc + ")"; continue; }
                     try
                     {
-                        int total = Marshal.ReadInt32(bl, 0), cnt = Marshal.ReadInt32(bl, 4);   // dwTotalSize, dwNumberOfItems
+                        int total = Marshal.ReadInt32(bl, 0), cnt = Marshal.ReadInt32(bl, 4);   /* dwTotalSize, dwNumberOfItems */
                         // bug-hunt L-275: only entries (and their IEs) inside the buffer Windows says it filled
-                        for (int j = 0; j < cnt && j < 400 && 8 + (j + 1) * 360 <= total; j++) res.Add(ParseEntry(bl + 8 + j * 360, total - (8 + j * 360)));   // WLAN_BSS_ENTRY is 360 bytes
+                        for (int j = 0; j < cnt && j < 400 && 8 + (j + 1) * 360 <= total; j++) res.Add(ParseEntry(bl + 8 + j * 360, total - (8 + j * 360)));   /* WLAN_BSS_ENTRY is 360 bytes */
                     }
                     finally { WlanFreeMemory(bl); }
                 }
@@ -280,7 +280,7 @@ namespace AdeeboMeter
             byte[] ies = ieOff < 360 || ieOff > remain ? new byte[0] : new byte[Math.Max(0, Math.Min(Math.Min(ieSize, 4096), remain - ieOff))];
             if (ies.Length > 0) Marshal.Copy(e + ieOff, ies, 0, ies.Length);
             FromFreq(b); ReadIes(ies, b);
-            if (b.Sec == "") b.Sec = (Marshal.ReadInt16(e, 88) & 0x0010) != 0 ? "WEP" : "Open";   // no RSN / WPA element: the privacy bit says WEP or nothing
+            if (b.Sec == "") b.Sec = (Marshal.ReadInt16(e, 88) & 0x0010) != 0 ? "WEP" : "Open";   /* no RSN / WPA element: the privacy bit says WEP or nothing */
             return b;
         }
         // RSN element: version (2), group cipher (4), pairwise count + suites, AKM count + suites - the AKM says how you sign in
@@ -296,10 +296,10 @@ namespace AdeeboMeter
             {
                 if (ies[q] != 0x00 || ies[q + 1] != 0x0F || ies[q + 2] != 0xAC) continue; int t = ies[q + 3];
                 if (t == 8 || t == 9 || t == 24 || t == 25) sae = true;
-                else if (t == 2 || t == 4 || t == 6 || t == 19 || t == 20) psk = true;   // 19/20: PSK with SHA-384 (bug-hunt ML-149)
+                else if (t == 2 || t == 4 || t == 6 || t == 19 || t == 20) psk = true;   /* 19/20: PSK with SHA-384 (bug-hunt ML-149) */
                 else if (t == 12 || t == 13) ent3 = true;
                 else if (t == 5) { ent = true; sha256only = true; }
-                else if (t == 1 || t == 3 || t == 11 || t == 14 || t == 15 || t == 16 || t == 17) { ent = true; ent1 = true; }   // 14-17: FILS (16/17 with fast roaming) - a fast 802.1X sign-in (bug-hunt ML-149)
+                else if (t == 1 || t == 3 || t == 11 || t == 14 || t == 15 || t == 16 || t == 17) { ent = true; ent1 = true; }   /* 14-17: FILS (16/17 with fast roaming) - a fast 802.1X sign-in (bug-hunt ML-149) */
                 else if (t == 18) owe = true;
             }
             // RSN capabilities after the AKM list: bit 6 = management frame protection required. 802.1X-SHA256 alone with it
@@ -313,7 +313,7 @@ namespace AdeeboMeter
         static readonly int[] Upper5 = { 149, 153, 157, 161 }, Dfs5 = { 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144 };
         public static int[] LeastCrowded(List<Ap> aps, string band, int mine, string myBssid)
         {
-            int[] cand = band.StartsWith("2.4", StringComparison.Ordinal) ? new[] { 1, 6, 11 } : band.StartsWith("5", StringComparison.Ordinal) ? new[] { 36, 40, 44, 48 } : band.StartsWith("6", StringComparison.Ordinal) ? new[] { 5, 21, 37, 53, 69, 85 } : Array.Empty<int>();   // 6 GHz: the preferred scanning channels of UNII-5, allowed wherever 6 GHz Wi-Fi is
+            int[] cand = band.StartsWith("2.4", StringComparison.Ordinal) ? new[] { 1, 6, 11 } : band.StartsWith("5", StringComparison.Ordinal) ? new[] { 36, 40, 44, 48 } : band.StartsWith("6", StringComparison.Ordinal) ? new[] { 5, 21, 37, 53, 69, 85 } : Array.Empty<int>();   /* 6 GHz: the preferred scanning channels of UNII-5, allowed wherever 6 GHz Wi-Fi is */
             // 5 GHz: 36-48 work everywhere. The upper block (149-161, not allowed in much of Europe and Japan) and the radar (DFS) channels
             // 52-144 are offered only when your router or the networks around already use them - proof that they are allowed here
             if (cand.Length == 4)
@@ -336,7 +336,7 @@ namespace AdeeboMeter
             int f = b.FreqMHz;
             if (f >= 2400 && f < 2500) { b.Band = "2.4 GHz"; b.Channel = f == 2484 ? 14 : (f - 2407) / 5; }
             else if (f >= 5150 && f < 5925) { b.Band = "5 GHz"; b.Channel = (f - 5000) / 5; }
-            else if (f >= 5925 && f < 7125) { b.Band = "6 GHz"; b.Channel = f == 5935 ? 2 : Math.Max(1, (f - 5950) / 5); }   // 5935 MHz is 6 GHz channel 2 (the one below the regular grid)
+            else if (f >= 5925 && f < 7125) { b.Band = "6 GHz"; b.Channel = f == 5935 ? 2 : Math.Max(1, (f - 5950) / 5); }   /* 5935 MHz is 6 GHz channel 2 (the one below the regular grid) */
         }
         // Information elements: HT (61), VHT (192) and HE 6 GHz operation give the channel width;
         // RM capabilities (70) = 802.11k, extended capability bit 19 = 802.11v BSS transition, mobility domain (54) = 802.11r.
@@ -345,26 +345,26 @@ namespace AdeeboMeter
             for (int i = 0; i + 2 <= ies.Length; )
             {
                 int id = ies[i], len = ies[i + 1], p = i + 2; if (p + len > ies.Length) break;
-                if (id == 61 && len >= 2 && (ies[p + 1] & 0x04) != 0 && (ies[p + 1] & 0x03) != 0) b.Width = Math.Max(b.Width, 40);   // HT Operation: byte 1 bit 2 = STA channel width, bits 0-1 = where the second 20 MHz sits (0 = none) - bug-hunt ML-148 checked against the spec
+                if (id == 61 && len >= 2 && (ies[p + 1] & 0x04) != 0 && (ies[p + 1] & 0x03) != 0) b.Width = Math.Max(b.Width, 40);   /* HT Operation: byte 1 bit 2 = STA channel width, bits 0-1 = where the second 20 MHz sits (0 = none) - bug-hunt ML-148 checked against the spec */
                 else if (id == 192 && len >= 3)
                 {
                     int w = ies[p], c0 = ies[p + 1], c1 = ies[p + 2];
                     if (w == 1) b.Width = Math.Max(b.Width, c1 != 0 && Math.Abs(c1 - c0) == 8 ? 160 : 80);
                     else if (w == 2 || w == 3) b.Width = Math.Max(b.Width, 160);
                 }
-                else if (id == 255 && len >= 7 && ies[p] == 36)   // HE Operation
+                else if (id == 255 && len >= 7 && ies[p] == 36)   /* HE Operation */
                 {
                     int prm = ies[p + 1] | (ies[p + 2] << 8) | (ies[p + 3] << 16);
-                    int q = p + 1 + 3 + 1 + 2;                        // params, BSS colour, basic HE-MCS (bug-hunt L-276: 2 octets at every width in
+                    int q = p + 1 + 3 + 1 + 2;                        /* params, BSS colour, basic HE-MCS (bug-hunt L-276: 2 octets at every width in */
                                                                       // HE Operation - only HE Capabilities' MCS set grows with 160 MHz; EHT Operation's basic set is 4 fixed)
-                    if ((prm & (1 << 14)) != 0) q += 3;               // VHT operation info present
-                    if ((prm & (1 << 15)) != 0) q += 1;               // co-hosted BSS
-                    if ((prm & (1 << 17)) != 0 && q + 2 <= p + len)   // 6 GHz operation info
+                    if ((prm & (1 << 14)) != 0) q += 3;               /* VHT operation info present */
+                    if ((prm & (1 << 15)) != 0) q += 1;               /* co-hosted BSS */
+                    if ((prm & (1 << 17)) != 0 && q + 2 <= p + len)   /* 6 GHz operation info */
                     { int cw = ies[q + 1] & 0x03; b.Width = Math.Max(b.Width, cw == 0 ? 20 : cw == 1 ? 40 : cw == 2 ? 80 : 160); }
                 }
-                else if (id == 255 && len >= 7 && ies[p] == 106)   // EHT Operation (Wi-Fi 7): the width, 320 MHz included
+                else if (id == 255 && len >= 7 && ies[p] == 106)   /* EHT Operation (Wi-Fi 7): the width, 320 MHz included */
                 {
-                    int prm = ies[p + 1], q = p + 1 + 1 + 4;          // params, basic EHT-MCS and NSS set
+                    int prm = ies[p + 1], q = p + 1 + 1 + 4;          /* params, basic EHT-MCS and NSS set */
                     if ((prm & 0x01) != 0 && q < p + len) { int cw = ies[q] & 0x07; b.Width = Math.Max(b.Width, cw == 0 ? 20 : cw == 1 ? 40 : cw == 2 ? 80 : cw == 3 ? 160 : cw == 4 ? 320 : 20); }
                 }
                 else if (id == 48 && len >= 8) b.Sec = Rsn(ies, p, len);
@@ -395,10 +395,10 @@ namespace AdeeboMeter
                 int n = Marshal.ReadInt32(buf);
                 for (int i = 0; i < n && i < 4000; i++)
                 {
-                    IntPtr r = buf + 4 + i * 24;   // MIB_IPNETROW: index, physLen, phys[8], addr, type
+                    IntPtr r = buf + 4 + i * 24;   /* MIB_IPNETROW: index, physLen, phys[8], addr, type */
                     int len = Math.Min(8, Marshal.ReadInt32(r, 4)); var mac = new byte[len]; Marshal.Copy(r + 8, mac, 0, len);
                     var ip = new IPAddress((uint)Marshal.ReadInt32(r, 16)); int type = Marshal.ReadInt32(r, 20);
-                    if (len != 6 || mac.All(x => x == 0) || mac.All(x => x == 0xff) || (mac[0] & 1) != 0) continue;   // skip empty, broadcast, multicast
+                    if (len != 6 || mac.All(x => x == 0) || mac.All(x => x == 0xff) || (mac[0] & 1) != 0) continue;   /* skip empty, broadcast, multicast */
                     list.Add(new Entry { Ip = ip.ToString(), Mac = string.Join(":", mac.Select(x => x.ToString("x2", CultureInfo.InvariantCulture))), IfIndex = Marshal.ReadInt32(r, 0), Dynamic = type == 3 });
                 }
             }
@@ -417,7 +417,7 @@ namespace AdeeboMeter
         {
             err = ""; IPAddress srv;
             if (!IPAddress.TryParse(server, out srv)) { err = "bad server"; return new List<string>(); }
-            if (srv.AddressFamily == AddressFamily.InterNetworkV6)   // Windows' DnsQuery takes IPv4 servers only: ask an IPv6 one ourselves
+            if (srv.AddressFamily == AddressFamily.InterNetworkV6)   /* Windows' DnsQuery takes IPv4 servers only: ask an IPv6 one ourselves */
             {
                 var t6 = Task.Factory.StartNew(() => Toolkit.Query(srv, name, 1, true));
                 if (!t6.Wait(timeoutMs) || t6.Result == null) { err = "no answer"; return new List<string>(); }
@@ -429,7 +429,7 @@ namespace AdeeboMeter
                 var res = new List<string>(); IntPtr arr = Marshal.AllocHGlobal(8), recs = IntPtr.Zero;
                 try
                 {
-                    Marshal.WriteInt32(arr, 0, 1); Marshal.Copy(srv.GetAddressBytes(), 0, arr + 4, 4);   // IP4_ARRAY { count, address }
+                    Marshal.WriteInt32(arr, 0, 1); Marshal.Copy(srv.GetAddressBytes(), 0, arr + 4, 4);   /* IP4_ARRAY { count, address } */
                     int rc = Native.DnsQuery(name, 1, 0x8 | 0x100 /*bypass cache, wire only*/, arr, out recs, IntPtr.Zero);
                     if (rc == 9003) { res.Add("NXDOMAIN"); return res; }
                     if (rc != 0 || recs == IntPtr.Zero) { res.Add("ERR" + rc); return res; }
@@ -596,7 +596,7 @@ namespace AdeeboMeter
                 else if (k == "Signal" && int.TryParse(v.TrimEnd('%', ' ', '\u00A0', '\u202F', '\t'), NumberStyles.Integer, CultureInfo.InvariantCulture, out x)) cur.Signal = x;
                 else if (k == "Channel" && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out x)) cur.Channel = x;
                 else if (k == "Band") cur.Band = NormBand(v);
-                else if (cur.Signal < 0 && Regex.IsMatch(v, @"^(\d{1,3}\s*%|%\s*\d{1,3})$")) { var pm = Regex.Match(v, @"\d{1,3}"); int.TryParse(pm.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out x); if (x <= 100) cur.Signal = x; }   // a label we don't know: a "74%" is the signal
+                else if (cur.Signal < 0 && Regex.IsMatch(v, @"^(\d{1,3}\s*%|%\s*\d{1,3})$")) { var pm = Regex.Match(v, @"\d{1,3}"); int.TryParse(pm.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out x); if (x <= 100) cur.Signal = x; }   /* a label we don't know: a "74%" is the signal */
                 else if (cur.Band == "" && Regex.IsMatch(v, @"^\s*(2\s*[.,]\s*4|5|6)\s*(GHz|ГГц|ギガヘルツ|千兆赫)", RegexOptions.IgnoreCase)) cur.Band = NormBand(v);
                 else if (k == "Radio type") cur.Radio = v;
                 else if (k == "Connected Stations" && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out x)) cur.Stations = x;
@@ -641,8 +641,8 @@ namespace AdeeboMeter
                 string iface = "", nets = "";
                 try { iface = Job.Run(Job.Netsh, "wlan show interfaces", 4000); } catch { }
                 try { nets = Job.Run(Job.Netsh, "wlan show networks mode=bssid", 6000); } catch { }
-                if (Blocked(iface) || Blocked(nets) || m.WifiBlocked) s.LocationBlocked = true;   // m.WifiBlocked: Windows' Wi-Fi service said so - in any language
-                iface = ActiveBlock(iface);   // two Wi-Fi adapters: the connected one's lines only, never a mix of both
+                if (Blocked(iface) || Blocked(nets) || m.WifiBlocked) s.LocationBlocked = true;   /* m.WifiBlocked: Windows' Wi-Fi service said so - in any language */
+                iface = ActiveBlock(iface);   /* two Wi-Fi adapters: the connected one's lines only, never a mix of both */
                 var f = Fields(iface); string v; int ch = -1, sig = -1;
                 if (f.TryGetValue("Channel", out v)) int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ch);
                 if (f.TryGetValue("Signal", out v) && !int.TryParse(v.Trim('%', ' ', '\u00A0', '\u202F', '\t'), NumberStyles.Integer, CultureInfo.InvariantCulture, out sig)) sig = -1;   /* review 1.1.6 R5 N1: Turkish writes "%88"; a failed parse stays unknown so the fallback reads it */
@@ -681,7 +681,7 @@ namespace AdeeboMeter
                     string werr; var bss = WlanApi.List(true, out werr);
                     foreach (var a in s.Aps) { var m2 = bss.FirstOrDefault(x => string.Equals(x.Bssid, a.Bssid, StringComparison.OrdinalIgnoreCase)); if (m2 != null) { a.Rssi = m2.Rssi; a.Width = m2.Width; a.Sec = m2.Sec; } }
                     var me = bss.FirstOrDefault(x => string.Equals(x.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
-                    int myW = me != null ? me.Width : 20;   // carry-over (100-bug #26): a wide neighbour covers more than its own channel number
+                    int myW = me != null ? me.Width : 20;   /* carry-over (100-bug #26): a wide neighbour covers more than its own channel number */
                     var same = s.Aps.Where(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase) && a.Band == band && Overlaps(a.Channel, a.Width, ch, myW, band)).ToList();
                     var mine = s.Aps.FirstOrDefault(a => string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
                     int strong = same.Count(a => a.Signal >= 50);

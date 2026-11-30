@@ -18,8 +18,8 @@ namespace AdeeboMeter
         public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 
         static readonly Dictionary<DateTime, DayStat> dayCache = new Dictionary<DateTime, DayStat>(); static readonly object k = new object();
-        public static List<DateTime> ChangeDays = new List<DateTime>();   // for the week heatmap: days something was installed
-        public static string Strong = "";                                  // one line for the Overview when a match is strong (empty = none)
+        public static List<DateTime> ChangeDays = new List<DateTime>();   /* for the week heatmap: days something was installed */
+        public static string Strong = "";                                  /* one line for the Overview when a match is strong (empty = none) */
 
         public static string LastErr = "";
         public static List<Change> Changes(int days)
@@ -28,7 +28,7 @@ namespace AdeeboMeter
             foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", days * 24, 120, out err).Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || EvLog.Field(x.Xml, "updateTitle") != ""))
             {
                 string t = EvLog.Field(e.Xml, "updateTitle");
-                if (Defender(t)) continue;   // Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking
+                if (Defender(t)) continue;   /* Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking */
                 string app = StoreApp(t);   /* 28 Nov: Microsoft Store apps arrive through the same event - "9NKSQGP7F2NH-5319275A.WhatsAppDesktop" */
                 l.Add(new Change { T = e.T, What = app != null ? string.Format(L.T("{0} (Microsoft Store app)"), app) : t != "" ? Short(t) : L.T("a Windows update"),   /* i18n ML-4: what was installed, in the app's language */ Kind = app != null ? "app" : "update" });
             }
@@ -96,7 +96,7 @@ namespace AdeeboMeter
             f.Step = prevOk && nextBad;
             f.Strong = (pingUp || dropsUp) && after.Count >= 2 && f.Step;
             f.Stayed = last != null && last.D > d0 && f.Step && ((pingUp && last.Ping >= f.PingBefore * 1.6) || (dropsUp && last.Drops >= f.DropsBefore + 1));
-            if (!f.Step && (pingUp || dropsUp)) { pingUp = false; dropsUp = false; someUp = true; }   // worse around then, but it didn't start with this change
+            if (!f.Step && (pingUp || dropsUp)) { pingUp = false; dropsUp = false; someUp = true; }   /* worse around then, but it didn't start with this change */
             f.Lv = f.Strong ? 2 : pingUp || dropsUp || someUp ? 1 : 0;
             Func<double, string> ms = v => v.ToString("0", CultureInfo.CurrentCulture) + " ms"; Func<double, string> dr = v => v.ToString("0.#", CultureInfo.CurrentCulture);
             // i18n ML-4: the verdict in the app's language - each sentence is one table line with the numbers as {0}
@@ -149,7 +149,7 @@ namespace AdeeboMeter
                     var ch = Changes(14); ChangeDays = ch.Select(c => c.T.Date).Distinct().ToList();
                     string s = "";
                     if (Cfg.History)
-                        foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   // earliest first
+                        foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   /* earliest first */
                         { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = string.Format(L.T("Your connection got worse the day after {0} installed ({1}) and stayed that way"), c.What, c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture)); break; } }
                     Strong = s;
                 }

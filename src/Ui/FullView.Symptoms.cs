@@ -15,7 +15,7 @@ namespace AdeeboMeter
         // icon and colour for Symptoms[i], same order
         static readonly string[] SymIcon = { "internet", "bolt", "route", "play", "wifi", "server", "phone", "game", "pc", "database", "tool", "clock" };
         static readonly Color[] SymColor = { SymRed, SymAmber, SymRed, SymAmber, SymRed, SymPink, SymPurple, SymPurple, SymTeal, SymTeal, SymTeal, SymBlue };
-        RectangleF[] symRect;   // where each tile was painted, in page coordinates
+        RectangleF[] symRect;   /* where each tile was painted, in page coordinates */
         readonly float[] symHot = new float[16]; int symHover = -1; Timer symAnim;
 
         void DrawSymptom(Graphics g, int i, RectangleF br, float t)
@@ -23,12 +23,12 @@ namespace AdeeboMeter
             Color c = i < SymColor.Length ? SymColor[i] : Theme.Blue; string icon = i < SymIcon.Length ? SymIcon[i] : "star";
             var r = br; r.Offset(0, -2 * S * t); r = Kit.Crisp(r); float rad = Kit.CardRad;
             Theme.Fill(g, r, rad, Theme.Card);
-            if (t > 0.01f) Theme.Fill(g, r, rad, Color.FromArgb(Theme.Dark ? 22 : 14, c));   // white at rest; a faint tint of its colour only under the mouse (24 Nov)
+            if (t > 0.01f) Theme.Fill(g, r, rad, Color.FromArgb(Theme.Dark ? 22 : 14, c));   /* white at rest; a faint tint of its colour only under the mouse (24 Nov) */
             if (t > 0.01f) Theme.Stroke(g, Kit.Edge(r), rad, Color.FromArgb((int)(255 * t), c), 1); else Theme.Stroke(g, Kit.Edge(r), rad, Theme.Dark ? Theme.Line : Theme.Line2, 1);
             float ic = 38 * S, grow = 3 * S * t; var ir = new RectangleF(r.X + 14 * S - grow / 2, r.Y + (r.Height - ic) / 2 - grow / 2, ic + grow, ic + grow);
             Glyphs.Tile(g, icon, ir, c, 10 * S);
             float tx = r.X + 14 * S + ic + 12 * S, tw = r.Right - tx - 30 * S;
-            using (var ink = new SolidBrush(Theme.Ink)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(L.T(Symptoms[i][1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 12 * S, tw, 22 * S), one);   // one line: a long title never runs into the line under it
+            using (var ink = new SolidBrush(Theme.Ink)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(L.T(Symptoms[i][1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 12 * S, tw, 22 * S), one);   /* one line: a long title never runs into the line under it */
             using (var muted = new SolidBrush(Theme.Muted)) using (var ef = new StringFormat { Trimming = StringTrimming.EllipsisWord })
                 g.DrawString(L.T(Symptoms[i][2]), Draw.fSmall, muted, new RectangleF(tx, r.Y + 35 * S, tw, Math.Max(18 * S, r.Height - 40 * S)), ef);
             if (t > 0.01f)
@@ -70,7 +70,7 @@ namespace AdeeboMeter
             using (var cg = overviewCanvas.CreateGraphics())
             using (var buf = BufferedGraphicsManager.Current.Allocate(cg, area))
             {
-                var g = buf.Graphics; g.Clear(Theme.Card); Prep(g);   // Clear, not an anti-aliased fill: the fill left the buffer's black showing through a half-pixel edge (thin dark lines round the tile on hover)
+                var g = buf.Graphics; g.Clear(Theme.Card); Prep(g);   /* Clear, not an anti-aliased fill: the fill left the buffer's black showing through a half-pixel edge (thin dark lines round the tile on hover) */
                 g.TranslateTransform(sp.X, sp.Y); DrawSymptom(g, i, br, t);
                 buf.Render(cg);
             }

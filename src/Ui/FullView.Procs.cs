@@ -100,7 +100,7 @@ namespace AdeeboMeter
         }
         sealed class ProcRow { public AppStat A; public Explain.Entry E; public string C; }
         List<AppStat> procRowsFor; string procRowsKey = ""; int procRowsCount; readonly Dictionary<string, List<ProcRow>> procRowsByCat = new Dictionary<string, List<ProcRow>>();
-        bool procByCpu;   // Review-1: the list says which way it's sorted - Memory (default) or CPU, a click on the header swaps
+        bool procByCpu;   /* Review-1: the list says which way it's sorted - Memory (default) or CPU, a click on the header swaps */
         void PaintProcList(Graphics g)
         {
             g.TranslateTransform(procList.AutoScrollPosition.X, procList.AutoScrollPosition.Y);

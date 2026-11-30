@@ -13,8 +13,8 @@ namespace AdeeboMeter
 {
     static partial class Draw
     {
-        [ThreadStatic] static string styleOverride;   // the Settings preview draws every style without changing yours
-        public static string Style { get { return styleOverride ?? Corner.Effective; } }   // 24 Nov: a takeover (a game, a match, the weather, the day plan) can stand in for yours
+        [ThreadStatic] static string styleOverride;   /* the Settings preview draws every style without changing yours */
+        public static string Style { get { return styleOverride ?? Corner.Effective; } }   /* 24 Nov: a takeover (a game, a match, the weather, the day plan) can stand in for yours */
         public static bool SpeedStyle { get { string st = Style; return st == "speed" || st == "speedstatus" || st == "speedapps"; } }
         public static Bitmap Preview(Snap s, string style, bool card)
         {
@@ -30,7 +30,7 @@ namespace AdeeboMeter
             bool bytes = Cfg.WUnits == "bytes"; double v = bytes ? mbps / 8 : mbps; string u;
             // hunters12 L3: the unit is chosen after rounding - 999.6 is "1.0 Gb/s", 0.9996 is "1.0 Mb/s", never "1000"
             if (Math.Round(v) >= 1000) { v /= 1000; u = bytes ? "GB/s" : "Gb/s"; } else if (v < 1 && Math.Round(v * 1000) < 1000) { v *= 1000; u = bytes ? "kB/s" : "kb/s"; } else u = bytes ? "MB/s" : "Mb/s";
-            string n = v == 0 ? "0" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture);   // a quiet line reads "0 kb/s", not "0.0"
+            string n = v == 0 ? "0" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture);   /* a quiet line reads "0 kb/s", not "0.0" */
             return unit ? n + " " + u : n;
         }
         // down and up together: one unit when they share it ("↓ 850  ↑ 120 kb/s"), each its own when they don't
@@ -56,7 +56,7 @@ namespace AdeeboMeter
         }
         static string SpeedText(Snap s)
         {
-            if (Cfg.WDir == "up") return "↑ " + Rate(s.Up, true);       // AM-CG-193: the shown figure's own unit
+            if (Cfg.WDir == "up") return "↑ " + Rate(s.Up, true);       /* AM-CG-193: the shown figure's own unit */
             if (Cfg.WDir == "down") return "↓ " + Rate(s.Down, true);
             string ud = Unit(Num(s.Down)), uu = Unit(Num(s.Up));
             return ud == uu ? "↓ " + Rate(s.Down, false) + "  ↑ " + Rate(s.Up, false) + " " + ud : "↓ " + Rate(s.Down, true) + "  ↑ " + Rate(s.Up, true);
@@ -100,7 +100,7 @@ namespace AdeeboMeter
                     x += gw;
                 }
                 if (ww > 0) WeatherChipDraw(g, x + 2 * S, H);
-                if (dwell > 0)   // AM-CG-195
+                if (dwell > 0)   /* AM-CG-195 */
                 {
                     var tr = new RectangleF(12 * S, H - 4 * S, W - 24 * S, 2 * S);
                     using (var b = new SolidBrush(Theme.Track)) g.FillRectangle(b, tr);
@@ -115,8 +115,8 @@ namespace AdeeboMeter
             hits.Clear(); bool apps = Style == "speedapps", status = Style != "speed" || (s.Level == 2 && !s.Waiting);   /* hunters13 display ML-2: a real problem's verdict on plain Speed too */
             int W = (int)(264 * S); float pad = 12 * S, inner = W - 2 * pad;
             var top = (s.TopCpu ?? new List<AppStat>()).Where(a => a != null && a.Name != "AdeeboMeter").Take(3).ToList();
-            float headH = status ? Measure(s.Headline, fSmall, (int)inner).Height + 6 * S : 0, wh = HintLineH(inner);   // hunters12 M-1: the blue line on the speed cards too
-            string wtx = WeatherCardText(); float h = pad + 24 * S + headH + wh + 64 * S + (Cfg.WGraph ? 46 * S : 0) + (Cfg.WTotal ? 22 * S : 0) + (wtx != null ? 22 * S : 0) + (apps ? 22 * S + Math.Max(1, top.Count) * 19 * S : 0) + 4 * S + PathStripH + pad;   // bug-hunt L-147: 4 of space and the 12-high path strip
+            float headH = status ? Measure(s.Headline, fSmall, (int)inner).Height + 6 * S : 0, wh = HintLineH(inner);   /* hunters12 M-1: the blue line on the speed cards too */
+            string wtx = WeatherCardText(); float h = pad + 24 * S + headH + wh + 64 * S + (Cfg.WGraph ? 46 * S : 0) + (Cfg.WTotal ? 22 * S : 0) + (wtx != null ? 22 * S : 0) + (apps ? 22 * S + Math.Max(1, top.Count) * 19 * S : 0) + 4 * S + PathStripH + pad;   /* bug-hunt L-147: 4 of space and the 12-high path strip */
             int H = (int)Math.Ceiling(h);
             var bmp = new Bitmap((int)Math.Ceiling(W * WidgetK), (int)Math.Ceiling(Math.Min(H, 900 * S) * WidgetK), PixelFormat.Format32bppArgb);   /* review 1.1.6 R5 N4: a card is never taller than 900 px, whatever the font metrics say */
             using (var g = PrepW(bmp)) using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -147,7 +147,7 @@ namespace AdeeboMeter
                 if (Cfg.WGraph)
                 {
                     var sr = new RectangleF(pad, y, inner, 38 * S); Theme.Fill(g, sr, 9 * S, Theme.Soft);
-                    var dv = s.DownHist ?? Array.Empty<double>(); var uv = s.UpHist ?? Array.Empty<double>(); double cap = 1; foreach (var q in (Cfg.WDir == "up" ? uv : Cfg.WDir == "down" ? dv : dv.Concat(uv))) if (!double.IsNaN(q) && q > cap) cap = q;   // AM-CG-194: scaled to what's drawn
+                    var dv = s.DownHist ?? Array.Empty<double>(); var uv = s.UpHist ?? Array.Empty<double>(); double cap = 1; foreach (var q in (Cfg.WDir == "up" ? uv : Cfg.WDir == "down" ? dv : dv.Concat(uv))) if (!double.IsNaN(q) && q > cap) cap = q;   /* AM-CG-194: scaled to what's drawn */
                     if (Cfg.WDir != "up") Theme.Spark(g, dv, sr, Theme.BlueLine, cap * 1.1, true);
                     if (Cfg.WDir != "down") Theme.Spark(g, uv, sr, Theme.Green, cap * 1.1, false);
                     y += 46 * S;

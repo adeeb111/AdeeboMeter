@@ -30,18 +30,18 @@ namespace AdeeboMeter
         List<Tool> shTools;
         volatile ShJob shFg; readonly List<ShJob> shJobs = new List<ShJob>(); int shJobN; readonly Dictionary<int, int> shDone = new Dictionary<int, int>();
         volatile ManualResetEvent shAskWait; string shAskAnswer; bool shTabTwice; string shPasteBlock;
-        bool ShBusy { get { return shFg != null || shJobs.Any(j => !j.Done); } }   // the window's Esc guard (FullView.cs)
+        bool ShBusy { get { return shFg != null || shJobs.Any(j => !j.Done); } }   /* the window's Esc guard (FullView.cs) */
 
         // where the shell is: its folder, its variables, the last exit status. The interactive shell has one; $( ), a pipeline's
         // stages, background jobs and parallel's workers each work on a copy, so a cd or x=1 in there doesn't move yours
         // (shell scrutiny #8). A sourced script shares it, as in bash.
         sealed class ShEnv
         {
-            public string Cwd = "/", Prev = "/"; public int LastExit, Depth;   // 1.1.6 test day: start in AdeeboMeter's own folders (pages, tools, data), not the Windows home folder
+            public string Cwd = "/", Prev = "/"; public int LastExit, Depth;   /* 1.1.6 test day: start in AdeeboMeter's own folders (pages, tools, data), not the Windows home folder */
             public readonly Dictionary<string, string> Vars = new Dictionary<string, string>(StringComparer.Ordinal);
-            public readonly Dictionary<string, List<string>> Arrs = new Dictionary<string, List<string>>(StringComparer.Ordinal);   // a=(x y z)
-            public readonly Dictionary<string, Node> Funcs = new Dictionary<string, Node>(StringComparer.Ordinal);        // name() { ...; }
-            public readonly HashSet<string> RO = new HashSet<string>(StringComparer.Ordinal);   // review NH-7: readonly names can't be changed or unset
+            public readonly Dictionary<string, List<string>> Arrs = new Dictionary<string, List<string>>(StringComparer.Ordinal);   /* a=(x y z) */
+            public readonly Dictionary<string, Node> Funcs = new Dictionary<string, Node>(StringComparer.Ordinal);        /* name() { ...; } */
+            public readonly HashSet<string> RO = new HashSet<string>(StringComparer.Ordinal);   /* review NH-7: readonly names can't be changed or unset */
             public ShEnv Clone()
             {
                 var e = new ShEnv { Cwd = Cwd, Prev = Prev, LastExit = LastExit, Depth = Depth };
@@ -59,10 +59,10 @@ namespace AdeeboMeter
         // where output goes: the screen (coloured), or text for the next command in a pipe / a file. Errors have their own way
         // (shell scrutiny #2): dropped (2>/dev/null), kept for a file (2> f), or passed on to where they went before (ErrTo) -
         // never into the data a pipe hands on.
-        sealed class ShOut { public StringBuilder Cap, ErrCap; public bool ErrNull, Tee; public long LastTee;   // Tee: captured AND shown as it comes (alltools)
+        sealed class ShOut { public StringBuilder Cap, ErrCap; public bool ErrNull, Tee; public long LastTee;   /* Tee: captured AND shown as it comes (alltools) */
         public ShOut ErrTo; public ShJob Job; public bool Screen { get { return Cap == null; } } }
-        sealed class ShIn { public string Rest; }   // hunt-5: one input stream, shared by a function, its caller and $( ) - read takes a line from it for all of them
-        sealed class ShCtx { public ShJob Job; public ShOut Out; public ShIn In; public string Stdin { get { return In == null ? null : In.Rest; } set { In = value == null ? null : new ShIn { Rest = value }; } } public List<string> Args = new List<string>(); public bool Yes, Script, Sub; public int SkippedLinks; public Dictionary<string, string> Frame; public ShCtx With(ShOut o, string stdin) { return new ShCtx { Job = Job, Out = o, In = ReferenceEquals(stdin, Stdin) ? In : stdin == null ? null : new ShIn { Rest = stdin }, Args = Args, Yes = Yes, Script = Script, Sub = Sub, Frame = Frame }; } }   // Frame: a function's local variables
+        sealed class ShIn { public string Rest; }   /* hunt-5: one input stream, shared by a function, its caller and $( ) - read takes a line from it for all of them */
+        sealed class ShCtx { public ShJob Job; public ShOut Out; public ShIn In; public string Stdin { get { return In == null ? null : In.Rest; } set { In = value == null ? null : new ShIn { Rest = value }; } } public List<string> Args = new List<string>(); public bool Yes, Script, Sub; public int SkippedLinks; public Dictionary<string, string> Frame; public ShCtx With(ShOut o, string stdin) { return new ShCtx { Job = Job, Out = o, In = ReferenceEquals(stdin, Stdin) ? In : stdin == null ? null : new ShIn { Rest = stdin }, Args = Args, Yes = Yes, Script = Script, Sub = Sub, Frame = Frame }; } }   /* Frame: a function's local variables */
         // exit / return / break / continue: unwinds to the script, the function of the loop that owns it (#6, #23)
         sealed class ShFlow : Exception { public readonly string Kind; public readonly int Code; public int Level; public ShFlow(string kind, int code, int level) : base(kind) { Kind = kind; Code = code; Level = level; } }
         // hunters11 shell ML-6: Ctrl+C stops the text tools too - the next line they write ends them
@@ -71,7 +71,7 @@ namespace AdeeboMeter
         // review 29 Nov (F05): each command is held to 16 MB, but a pipeline holds one buffer per stage and parallel one per job -
         // every million characters captured, the whole app's managed memory is looked at too (a cheap counter, not a collection)
         const long ShAllCap = 200L * 1048576;
-        const int ShMaxCap = 8 * 1024 * 1024;   // characters (2 bytes each): 16 MB, inside the app's 99 MB budget (review 24 Nov - 64 M characters was 128 MB)
+        const int ShMaxCap = 8 * 1024 * 1024;   /* characters (2 bytes each): 16 MB, inside the app's 99 MB budget (review 24 Nov - 64 M characters was 128 MB) */
 
         Panel BuildShellPage()
         {
@@ -84,7 +84,7 @@ namespace AdeeboMeter
             term.CopyAll = delegate { string t = term.SelectedText(); bool sel = t != ""; if (!sel) t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to copy yet"); return; } try { Clipboard.SetText(ShScrub(t).Replace("\n", "\r\n"));   /* round 6: Copy hides secrets too, like history and Save-log */ term.Flash(sel ? "Copied the selection" : "Copied the whole session"); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException)) throw; term.Flash("the clipboard is busy - try again"); } };
             term.SaveLog = delegate { string t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to save yet"); return; } try { string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Terminal-session-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".txt"); for (int k = 2; File.Exists(f) && k < 100; k++) f = Path.Combine(Path.GetDirectoryName(f), Path.GetFileNameWithoutExtension(f).Split(new[] { " (" }, StringSplitOptions.None)[0] + " (" + k + ").txt");   /* review UI-5: never over an earlier save */ File.WriteAllText(f, ShScrub(t).Replace("\n", "\r\n"));   /* L-1: output lines too (env, echo $TOKEN) */ term.Flash("Saved: Documents\\" + Path.GetFileName(f)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; term.Flash("couldn't save: " + e.Message); } };
             shellPage.Controls.Add(term);
-            ShellTabs(shellPage, term);   // 28 Nov: Terminal | Flow
+            ShellTabs(shellPage, term);   /* 28 Nov: Terminal | Flow */
             shellPage.VisibleChanged += delegate { if (shellPage.Visible) { if (shTools == null) { shTools = Tools2(); ThreadPool.QueueUserWorkItem(delegate { ShStarterScripts(); }); } if (term.AllText().Trim() == "") ShWelcome(); ShPrompt(); BeginInvoke((Action)delegate { term.Focus(); }); } };
             return shellPage;
         }
@@ -110,7 +110,7 @@ namespace AdeeboMeter
                 var sn = snap; Func<double, string> ms = v => double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.InvariantCulture) + " ms";
                 if (sn != null) { term.Write("  Right now  ", ShBlue); term.Write(sn.Headline, sn.Level == 2 ? ShRed : sn.Level == 1 ? ShAmber : ShGreen); term.Write("  ·  router " + ms(M.GwPing.Avg(6)) + " · internet " + ms(M.NetPing.Avg(6)) + " · names " + ms(M.Dns.Avg(6)) + "   (status for more)\n", ShDim); }
             }
-            catch (Exception e) { if (!(e is InvalidOperationException || e is NullReferenceException)) throw; }   // a reading not there yet - the welcome still shows
+            catch (Exception e) { if (!(e is InvalidOperationException || e is NullReferenceException)) throw; }   /* a reading not there yet - the welcome still shows */
             term.Write("\n  Ready-made scripts in /data/scripts  -  run one:  cd /data/scripts  then  ./network-check.sh\n", ShBlue);
             foreach (var r in ShReadyScripts) { term.Write("    " + r[0].PadRight(24), ShGreen); term.Write(r[1] + "\n", ShDim); }
             term.Write("    " + "health-check.sh".PadRight(24), ShGreen); term.Write("the 10-second look: router, internet, names - stops at the first broken one\n", ShDim);
@@ -141,8 +141,8 @@ namespace AdeeboMeter
         void Ui(Action a) { lock (swLock) swBatch = null; Ui0(a); }
         void O(ShCtx c, string s, Color col)
         {
-            if (c.Job != null && c.Job.Abandoned) return;   // let go of with ^C^C: nothing more from it (#34)
-            if (shTextCmd && c.Job != null && c.Job.Cancel) throw new ShCancel();   // only inside a text tool - a network tool still prints its summary after ^C
+            if (c.Job != null && c.Job.Abandoned) return;   /* let go of with ^C^C: nothing more from it (#34) */
+            if (shTextCmd && c.Job != null && c.Job.Cancel) throw new ShCancel();   /* only inside a text tool - a network tool still prints its summary after ^C */
             if (c.Out.Screen) { if (c.Job != null && c.Job.Bg) { lock (c.Job.Saved) if (c.Job.Saved.Length < 4 * 1024 * 1024) c.Job.Saved.Append(s); } else SW(s, col); }
             else
             {
@@ -197,7 +197,7 @@ namespace AdeeboMeter
                 else if (k == Keys.Escape || (e.Control && k == Keys.C)) { shPasteBlock = null; term.Write("not run\n", ShDim); ShPrompt(); }
                 return;
             }
-            if (k == Keys.Tab && e.Control && term.Editor == null) { e.SuppressKeyPress = true; SelectNextControl(term, !e.Shift, true, true, true); return; }   // hunters10 H-1: Ctrl+Tab leaves the shell
+            if (k == Keys.Tab && e.Control && term.Editor == null) { e.SuppressKeyPress = true; SelectNextControl(term, !e.Shift, true, true, true); return; }   /* hunters10 H-1: Ctrl+Tab leaves the shell */
             if (k != Keys.Tab) shTabTwice = false;
             if (e.Control && k == Keys.C) { e.SuppressKeyPress = true; if (term.Copy()) return; ShInterrupt(); return; }
             if (e.Control && k == Keys.V) { e.SuppressKeyPress = true; ShPaste(); return; }
@@ -217,7 +217,7 @@ namespace AdeeboMeter
                 case Keys.Right: e.SuppressKeyPress = true; if (c < inp.Length) { if (e.Control) { int n = inp.IndexOf(' ', c + 1); term.Caret = n < 0 ? inp.Length : n; } else term.Caret = c + 1; term.Invalidate(); } return;
                 case Keys.Home: e.SuppressKeyPress = true; term.Caret = 0; term.Invalidate(); return;
                 case Keys.End: e.SuppressKeyPress = true; term.Caret = inp.Length; term.Invalidate(); return;
-                case Keys.Escape: e.SuppressKeyPress = true; if (inp == "" && shFg == null) { SelectNextControl(term, true, true, true, true); return; }   /* hunters11 ML-8: a background job no longer holds Esc */ term.Input = ""; term.Caret = 0; term.Invalidate(); return;   // hunters10 H-1: Esc on an empty line leaves the shell (a second Esc then works as everywhere else)
+                case Keys.Escape: e.SuppressKeyPress = true; if (inp == "" && shFg == null) { SelectNextControl(term, true, true, true, true); return; }   /* hunters11 ML-8: a background job no longer holds Esc */ term.Input = ""; term.Caret = 0; term.Invalidate(); return;   /* hunters10 H-1: Esc on an empty line leaves the shell (a second Esc then works as everywhere else) */
                 case Keys.Tab: e.SuppressKeyPress = true; if (shAskWait == null) ShComplete(); return;
                 case Keys.Up: case Keys.Down:
                     e.SuppressKeyPress = true; if (shAskWait != null || shHist.Count == 0) return;
@@ -254,9 +254,9 @@ namespace AdeeboMeter
             string shown = ShMasked(line); term.Write(shown.Replace("\n", "\n> ") + "\n", ShFg);
             line = line.Trim(); shHi = -1; shDraft = null;
             if (line == "") { ShPrompt(); return; }
-            string hist = shown.Replace("\n", " ; ").Replace("do ;", "do").Replace("then ;", "then").Replace("else ;", "else");   // history keeps it on one line
+            string hist = shown.Replace("\n", " ; ").Replace("do ;", "do").Replace("then ;", "then").Replace("else ;", "else");   /* history keeps it on one line */
             shHist.Remove(hist); shHist.Add(hist); if (shHist.Count > 500) { shHistRaw.Remove(shHist[0]); shHist.RemoveAt(0); }
-            string rawOne = line.Replace("\n", " ; ").Replace("do ;", "do").Replace("then ;", "then").Replace("else ;", "else");   // memory only, never saved
+            string rawOne = line.Replace("\n", " ; ").Replace("do ;", "do").Replace("then ;", "then").Replace("else ;", "else");   /* memory only, never saved */
             if (rawOne != hist) shHistRaw[hist] = rawOne; else shHistRaw.Remove(hist);
             var job = new ShJob { Id = 0, Cmd = hist, Started = DateTime.UtcNow }; shNow = null; shNowAt = DateTime.UtcNow; shFg = job; term.ShowInput = false; term.Invalidate();
             var t = new Thread(() =>
@@ -264,10 +264,10 @@ namespace AdeeboMeter
                 int ex = 0;
                 try { ex = ShRunText(line, new ShCtx { Job = job, Out = new ShOut { Job = job } }); }
                 catch (ShCancel) { ex = 130; }
-                catch (OutOfMemoryException) { GC.Collect(); SW("shell: ran out of memory - that command was stopped (AdeeboMeter carries on)\n", ShRed); ex = 2; }   // #10: never the whole app
+                catch (OutOfMemoryException) { GC.Collect(); SW("shell: ran out of memory - that command was stopped (AdeeboMeter carries on)\n", ShRed); ex = 2; }   /* #10: never the whole app */
                 catch (Exception e2) { Program.Log("shell: " + e2); SW("shell: " + e2.Message + "\n", ShRed); ex = 2; }
                 Ui(delegate { if (shFg == job) ShFinishFg(job, ex); });
-            }, 16 * 1024 * 1024) { IsBackground = true, Name = "adeeboshell" };   // a deep script has room; nesting is still capped (#56)
+            }, 16 * 1024 * 1024) { IsBackground = true, Name = "adeeboshell" };   /* a deep script has room; nesting is still capped (#56) */
             t.Start();
         }
         // what the foreground line is doing right now - the status line under a quiet command reads these
@@ -275,7 +275,7 @@ namespace AdeeboMeter
         void ShStatusTick()
         {
             var fg = shFg; if (fg == null || fg.Abandoned || term == null) { if (term != null) term.ClearStatus(); return; }
-            if (term.StatusOn == false && (DateTime.UtcNow - term.LastWrite).TotalSeconds < 1.5) return;   // output is flowing: no need
+            if (term.StatusOn == false && (DateTime.UtcNow - term.LastWrite).TotalSeconds < 1.5) return;   /* output is flowing: no need */
             if (!term.CanStatus) return;
             string now = shNow ?? fg.Cmd; int all = (int)(DateTime.UtcNow - fg.Started).TotalSeconds, step = (int)(DateTime.UtcNow - shNowAt).TotalSeconds;
             string spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏".Substring(shSpin++ % 10, 1);
@@ -301,7 +301,7 @@ namespace AdeeboMeter
             {
                 bool gone = false; Ui(delegate { if (shAskWait == w) { shAskWait = null; gone = true; term.Write("\n", ShFg); term.Input = ""; term.Caret = 0; } });
                 if (gone) { late = true; Ui(delegate { term.Secret = false; ShPromptKeepHidden(); }); using (w) { } return null; }
-                w.WaitOne();   // answered at the very moment it ran out
+                w.WaitOne();   /* answered at the very moment it ran out */
             }
             using (w) { }
             Ui(delegate { term.Secret = false; ShPromptKeepHidden(); });
@@ -358,7 +358,7 @@ namespace AdeeboMeter
         // =====================================================================================================================
         // the language: words, operators, and the structures scripts use (for / while / if)
         // In a word: \u0001 is a literal $ ('...' or \$), \u0005...\u0006 a $(command), \u0007...\u0006 a $((sum)).
-        sealed class Tok { public string W, Op, M, Delim; public bool Q, Here, Raw, Strip; public List<Tok> Arr; }   // Here: a here-document's text (Raw: <<'EOF', nothing expanded; Strip: <<-EOF)   // M: per character of W, '1' where it was quoted (case patterns)   // Arr: the words of a=( ... )
+        sealed class Tok { public string W, Op, M, Delim; public bool Q, Here, Raw, Strip; public List<Tok> Arr; }   /* Here: a here-document's text (Raw: <<'EOF', nothing expanded; Strip: <<-EOF)   // M: per character of W, '1' where it was quoted (case patterns)   // Arr: the words of a=( ... ) */
         static List<Tok> Lex(string s)
         {
             var l = new List<Tok>(); var sb = new StringBuilder(); var pm = new StringBuilder(); bool had = false, q = false, lit = false; char quote = '\0';
@@ -371,7 +371,7 @@ namespace AdeeboMeter
             Action edge = () => { if (sb.Length > 1 && System.Text.RegularExpressions.Regex.IsMatch(sb.ToString(), @"\$[A-Za-z_][A-Za-z0-9_]*$")) sb.Append('\u0010'); };
             for (int i = 0; i < s.Length; i++)
             {
-                pad(); lit = quote != '\0';   // what this round appends is quoted if it's inside quotes
+                pad(); lit = quote != '\0';   /* what this round appends is quoted if it's inside quotes */
                 char ch = s[i];
                 // $(command), `command`, $((math)): kept whole for Expand
                 if (quote != '\'' && ((ch == '$' && i + 1 < s.Length && s[i + 1] == '(') || ch == '`'))
@@ -404,7 +404,7 @@ namespace AdeeboMeter
                 }
                 if (ch == '"' || ch == '\'') { edge(); quote = ch; had = true; q = true; continue; }
                 if (ch == '\\' && i + 1 < s.Length) { char n2 = s[++i]; if (n2 == '\n') continue; edge(); pad(); lit = true; sb.Append(n2 == '$' ? '\u0001' : n2); had = true; q = true; continue; }
-                if (ch == '#' && sb.Length == 0 && !had) { while (i + 1 < s.Length && s[i + 1] != '\n') i++; continue; }   // a comment: to the end of its line only (#1)
+                if (ch == '#' && sb.Length == 0 && !had) { while (i + 1 < s.Length && s[i + 1] != '\n') i++; continue; }   /* a comment: to the end of its line only (#1) */
                 if (ch == ' ' || ch == '\t') { flush(); continue; }
                 if (ch == '\n')
                 {
@@ -443,10 +443,10 @@ namespace AdeeboMeter
                     if (dl.Length == 0) throw new FormatException("<< needs a word that ends the here-document, e.g. <<EOF");
                     flush(); l.Add(new Tok { Op = "<<" }); var hdt = new Tok { W = "", Q = true, Here = true, Raw = raw, Strip = strip, Delim = dl.ToString() }; l.Add(hdt); pendingHd.Add(hdt); i = j - 1; continue;
                 }
-                if (ch == '2' && sb.Length == 0 && !had && two == "2>")   // 2> 2>> 2>&1: where the errors go
+                if (ch == '2' && sb.Length == 0 && !had && two == "2>")   /* 2> 2>> 2>&1: where the errors go */
                 {
                     flush(); string rest = s.Substring(i);
-                    if (rest.StartsWith("2>&2", StringComparison.Ordinal)) { i += 3; }   // round 6: errors to errors - nothing to do
+                    if (rest.StartsWith("2>&2", StringComparison.Ordinal)) { i += 3; }   /* round 6: errors to errors - nothing to do */
                     else if (rest.StartsWith("2>&1", StringComparison.Ordinal)) { l.Add(new Tok { Op = "2>&1" }); i += 3; }
                     else if (rest.StartsWith("2>>", StringComparison.Ordinal)) { l.Add(new Tok { Op = "2>>" }); i += 2; }
                     else { l.Add(new Tok { Op = "2>" }); i += 1; }
@@ -455,14 +455,14 @@ namespace AdeeboMeter
                 if (two == "&>") { flush(); l.Add(new Tok { Op = "&>" }); i++; continue; }
                 // round 6 D2-7: 1>&2 and 1>&1 - the 1 is the stream's number, not an argument
                 if (two == ">&" && sb.Length == 1 && sb[0] == '1' && !q && pm.ToString().IndexOf('1') < 0) { sb.Clear(); pm.Clear(); had = false; }
-                if (two == ">&" && i + 2 < s.Length && s[i + 2] == '2') { flush(); l.Add(new Tok { Op = ">&2" }); i += 2; continue; }   // #21: this output goes the errors' way
+                if (two == ">&" && i + 2 < s.Length && s[i + 2] == '2') { flush(); l.Add(new Tok { Op = ">&2" }); i += 2; continue; }   /* #21: this output goes the errors' way */
                 if (two == ">&" && i + 2 < s.Length && s[i + 2] == '1') { flush(); i += 2; continue; }
                 if (two == "&&" || two == "||" || two == ">>") { flush(); l.Add(new Tok { Op = two }); i++; continue; }
-                if (two == ";;") { flush(); l.Add(new Tok { Op = ";;" }); i++; continue; }   // the end of a case arm
+                if (two == ";;") { flush(); l.Add(new Tok { Op = ";;" }); i++; continue; }   /* the end of a case arm */
                 if (ch == '|' || ch == ';' || ch == '&' || ch == '>' || ch == '<' || ch == '(' || ch == ')') { flush(); l.Add(new Tok { Op = ch.ToString() }); continue; }
                 sb.Append(ch);
             }
-            if (quote != '\0') throw new FormatException("a " + quote + " isn't closed");   // #51: a syntax error, not plausible output
+            if (quote != '\0') throw new FormatException("a " + quote + " isn't closed");   /* #51: a syntax error, not plausible output */
             if (pendingHd.Count > 0) throw new FormatException("here-document: its text goes on the lines after, ending with a line saying " + pendingHd[0].Delim);
             flush(); return l;
         }
@@ -489,7 +489,7 @@ namespace AdeeboMeter
         }
         abstract class Node { }
         sealed class NCmd : Node { public List<Tok> Words = new List<Tok>(); }
-        sealed class NPipe : Node { public List<Node> Cmds = new List<Node>(); public bool Bg; public string Text; }   // a stage: a command, or a whole for/while/if (for ... done | sort)
+        sealed class NPipe : Node { public List<Node> Cmds = new List<Node>(); public bool Bg; public string Text; }   /* a stage: a command, or a whole for/while/if (for ... done | sort) */
         sealed class NAndOr : Node { public List<Node> Parts = new List<Node>(); public List<string> Ops = new List<string>(); }
         sealed class NSeq : Node { public List<Node> Items = new List<Node>(); }
         sealed class NFor : Node { public string Var; public List<Tok> In = new List<Tok>(); public NSeq Body; }
@@ -497,9 +497,9 @@ namespace AdeeboMeter
         sealed class NIf : Node { public List<NSeq> Conds = new List<NSeq>(), Bodies = new List<NSeq>(); public NSeq Else; }
         sealed class NCase : Node { public Tok Word; public List<KeyValuePair<List<Tok>, NSeq>> Arms = new List<KeyValuePair<List<Tok>, NSeq>>(); }
         sealed class NFunc : Node { public string Name; public Node Body; }
-        sealed class NGroup : Node { public NSeq Body; }       // { ...; } - in this shell
-        sealed class NSubshell : Node { public NSeq Body; }    // ( ... ) - in a copy of it
-        sealed class NRedir : Node { public Node Inner; public List<Tok> Redirs = new List<Tok>(); }   // for ... done > file (#9)
+        sealed class NGroup : Node { public NSeq Body; }       /* { ...; } - in this shell */
+        sealed class NSubshell : Node { public NSeq Body; }    /* ( ... ) - in a copy of it */
+        sealed class NRedir : Node { public Node Inner; public List<Tok> Redirs = new List<Tok>(); }   /* for ... done > file (#9) */
         static bool NeedsTarget(string op) { return op == ">" || op == ">>" || op == "<" || op == "2>" || op == "2>>" || op == "&>" || op == "<<" || op == "<<<"; }
         static bool IsRedir(string op) { return op != null && (NeedsTarget(op) || op == "2>&1" || op == ">&2"); }
         sealed class Parser
@@ -509,7 +509,7 @@ namespace AdeeboMeter
             bool Sep() { return i < t.Count && t[i].Op == ";"; }
             bool Kw(params string[] k) { return i < t.Count && t[i].Op == null && !t[i].Q && k.Contains(t[i].W); }
             string Expect(params string[] k) { if (!Kw(k)) throw new FormatException("expected " + string.Join(" or ", k) + (i < t.Count ? " near '" + (t[i].Op ?? t[i].W) + "'" : " at the end")); return t[i++].W; }
-            void Deeper() { if (++depth > 120) throw new FormatException("nested more than 120 deep"); }   // #56
+            void Deeper() { if (++depth > 120) throw new FormatException("nested more than 120 deep"); }   /* #56 */
             public NSeq List(params string[] stop)
             {
                 var s = new NSeq();
@@ -518,7 +518,7 @@ namespace AdeeboMeter
                     while (Sep()) i++;
                     if (i >= t.Count || Kw(stop) || (t[i].Op != null && stop.Contains(t[i].Op))) return s;
                     int st = i; var stmt = Statement();
-                    if (i < t.Count && t[i].Op == "&")   // #32: anything can go to the background - a loop too
+                    if (i < t.Count && t[i].Op == "&")   /* #32: anything can go to the background - a loop too */
                     {
                         var p = stmt as NPipe; if (p == null || p.Cmds.Count == 0) p = new NPipe { Cmds = { stmt } };
                         p.Bg = true; p.Text = Unlex(t.GetRange(st, i - st)); s.Items.Add(p); i++;
@@ -526,7 +526,7 @@ namespace AdeeboMeter
                     else
                     {
                         s.Items.Add(stmt);
-                        if (i < t.Count && !Sep() && !Kw(stop) && !(t[i].Op != null && stop.Contains(t[i].Op))) throw new FormatException("unexpected '" + (t[i].Op ?? t[i].W) + "'");   // echo (hi), done foo - but "cmd & next" is fine
+                        if (i < t.Count && !Sep() && !Kw(stop) && !(t[i].Op != null && stop.Contains(t[i].Op))) throw new FormatException("unexpected '" + (t[i].Op ?? t[i].W) + "'");   /* echo (hi), done foo - but "cmd & next" is fine */
                     }
                 }
             }
@@ -538,7 +538,7 @@ namespace AdeeboMeter
                 depth--;
                 return ao.Parts.Count == 1 ? ao.Parts[0] : ao;
             }
-            NSeq Cond(string word, params string[] stop) { var c = List(stop); if (c.Items.Count == 0) throw new FormatException(word + " needs a condition"); return c; }   // #54
+            NSeq Cond(string word, params string[] stop) { var c = List(stop); if (c.Items.Count == 0) throw new FormatException(word + " needs a condition"); return c; }   /* #54 */
             Node Compound()
             {
                 Node n;
@@ -546,7 +546,7 @@ namespace AdeeboMeter
                 {
                     i++; var f = new NFor(); if (i >= t.Count || t[i].Op != null) throw new FormatException("for needs a name"); f.Var = t[i++].W;
                     if (Kw("in")) { i++; while (i < t.Count && t[i].Op == null && !Kw("do")) f.In.Add(t[i++]); }
-                    else f.In.Add(new Tok { W = "\u0009@" });   // for x; do: the script's arguments
+                    else f.In.Add(new Tok { W = "\u0009@" });   /* for x; do: the script's arguments */
                     while (Sep()) i++; Expect("do"); f.Body = List("done"); Expect("done"); n = f;
                 }
                 else if (Kw("while", "until")) { bool until = t[i].W == "until"; i++; var w = new NWhile { Cond = Cond(until ? "until" : "while", "do"), Until = until }; Expect("do"); w.Body = List("done"); Expect("done"); n = w; }
@@ -608,9 +608,9 @@ namespace AdeeboMeter
                 var c = new NCmd();
                 while (i < t.Count && (t[i].Op == null || IsRedir(t[i].Op)))
                 {
-                    if (t[i].Op != null && !NeedsTarget(t[i].Op)) { c.Words.Add(t[i++]); continue; }   // 2>&1, >&2
+                    if (t[i].Op != null && !NeedsTarget(t[i].Op)) { c.Words.Add(t[i++]); continue; }   /* 2>&1, >&2 */
                     if (t[i].Op != null) { var op = t[i++]; if (i >= t.Count || t[i].Op != null) throw new FormatException(op.Op + " needs a file name"); c.Words.Add(op); c.Words.Add(t[i++]); continue; }
-                    if (!t[i].Q && Regex.IsMatch(t[i].W, @"^[A-Za-z_][A-Za-z0-9_]*\+?=$") && i + 1 < t.Count && t[i + 1].Op == "(")   // a=( x y z )
+                    if (!t[i].Q && Regex.IsMatch(t[i].W, @"^[A-Za-z_][A-Za-z0-9_]*\+?=$") && i + 1 < t.Count && t[i + 1].Op == "(")   /* a=( x y z ) */
                     {
                         var arr = new Tok { W = t[i].W, Arr = new List<Tok>() }; i += 2;
                         while (i < t.Count && t[i].Op != ")") { if (t[i].Op == ";") { i++; continue; } if (t[i].Op != null) throw new FormatException("an array: unexpected '" + t[i].Op + "'"); arr.Arr.Add(t[i++]); }
@@ -638,11 +638,11 @@ namespace AdeeboMeter
             if (c.Job.Cancel) return 130;
             var seq = n as NSeq; if (seq != null) { int r = 0; foreach (var it in seq.Items) { if (c.Job.Cancel) return 130; r = Exec(it, c); Env.LastExit = r; } return r; }
             var ao = n as NAndOr;
-            if (ao != null) { int r = Exec(ao.Parts[0], c); Env.LastExit = r; for (int k = 0; k < ao.Ops.Count; k++) { if ((ao.Ops[k] == "&&") == (r == 0)) { r = Exec(ao.Parts[k + 1], c); Env.LastExit = r; } } return r; }   // #7: $? is right inside the chain
+            if (ao != null) { int r = Exec(ao.Parts[0], c); Env.LastExit = r; for (int k = 0; k < ao.Ops.Count; k++) { if ((ao.Ops[k] == "&&") == (r == 0)) { r = Exec(ao.Parts[k + 1], c); Env.LastExit = r; } } return r; }   /* #7: $? is right inside the chain */
             var f = n as NFor;
             if (f != null)
             {
-                if (Env.RO.Contains(f.Var)) { Err(c, "terminal: " + f.Var + ": readonly variable"); return 1; }   // round 6 D2-6
+                if (Env.RO.Contains(f.Var)) { Err(c, "terminal: " + f.Var + ": readonly variable"); return 1; }   /* round 6 D2-6 */
                 List<string> items;
                 if (f.In.Count == 1 && f.In[0].W == "\u0009@") items = c.Args.ToList();
                 else { try { items = Expand(f.In, c).Select(z => z.StartsWith("\u0008", StringComparison.Ordinal) ? z.Substring(1) : z).ToList(); } catch (Exception e) { if (!(e is FormatException || e is DivideByZeroException)) throw; Err(c, "for: " + e.Message); return 1; } }
@@ -698,7 +698,7 @@ namespace AdeeboMeter
             for (int k = 0; k < p.Cmds.Count; k++)
             {
                 bool last = k == p.Cmds.Count - 1; var o = last ? c.Out : ShCapture(c); var node = p.Cmds[k]; var cc = c.With(o, stdin); cc.Sub = true;   /* hunt-5: an exit in a stage ends the stage, never switches the page */
-                ex = InSub(() => { try { return Stage(node, cc); } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } }); if (!last) stdin = o.Cap.ToString();   // RG-4: exit in a stage ends that stage, like bash's subshell
+                ex = InSub(() => { try { return Stage(node, cc); } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } }); if (!last) stdin = o.Cap.ToString();   /* RG-4: exit in a stage ends that stage, like bash's subshell */
                 if (c.Job.Cancel) return 130;
             }
             return ex;
@@ -718,7 +718,7 @@ namespace AdeeboMeter
                 catch (OutOfMemoryException) { GC.Collect(); lock (job.Saved) job.Saved.Append("ran out of memory - stopped\n"); ex = 2; }
                 catch (Exception e) { lock (job.Saved) job.Saved.Append("error: " + e.Message + "\n"); ex = 2; }
                 job.Exit = ex; job.Done = true;
-                lock (shJobs) { shJobs.Remove(job); shDone[job.Id] = ex; if (shDone.Count > 64) shDone.Remove(shDone.Keys.Min()); }   // #55: finished jobs leave the list
+                lock (shJobs) { shJobs.Remove(job); shDone[job.Id] = ex; if (shDone.Count > 64) shDone.Remove(shDone.Keys.Min()); }   /* #55: finished jobs leave the list */
                 string outp; lock (job.Saved) outp = job.Saved.ToString();
                 Ui(delegate { bool hidden = shFg == null; term.EndLive(); if (!term.AtLineStart) term.Write("\n", ShFg); term.Write("[" + job.Id + "] done (exit " + ex + ")  " + job.Cmd + "\n", ex == 0 ? ShGreen : ShAmber); if (outp != "") term.Write(outp.EndsWith("\n", StringComparison.Ordinal) ? outp : outp + "\n", ShFg); if (hidden) ShPrompt(); });
             }) { IsBackground = true, Name = "adeeboshell job" }.Start();
@@ -748,18 +748,18 @@ namespace AdeeboMeter
                     if (!w.Q && (v.Contains("*") || v.Contains("?"))) { var g = Glob(v); if (g.Count > 1) { r.Add("\u0004" + v); continue; } if (g.Count == 1) v = g[0]; }
                     r.Add(v); continue;
                 }
-                if (w.Arr != null)   // a=( ... ): \u000E name(+) \0 the words
+                if (w.Arr != null)   /* a=( ... ): \u000E name(+) \0 the words */
                 {
                     var items = Expand(w.Arr, c).Select(z => z.StartsWith("\u0008", StringComparison.Ordinal) ? z.Substring(1) : z);
                     r.Add("\u000E" + raw.TrimEnd('=') + "\u0000" + string.Join("\u001F", items)); continue;
                 }
-                var em = Regex.Match(raw, @"^([A-Za-z_][A-Za-z0-9_]*)\[([^\]]*)\]=(.*)$", RegexOptions.Singleline);   // a[i]=value
+                var em = Regex.Match(raw, @"^([A-Za-z_][A-Za-z0-9_]*)\[([^\]]*)\]=(.*)$", RegexOptions.Singleline);   /* a[i]=value */
                 if (em.Success) { r.Add("\u000F" + em.Groups[1].Value + "\u0000" + MathOf(Subst(em.Groups[2].Value, c), c).ToString(CultureInfo.InvariantCulture) + "\u0000" + Tilde(Subst(em.Groups[3].Value, c), w.Q).Replace('\u0001', '$')); continue; }
-                var all = Regex.Match(raw, @"^\$\{([A-Za-z_][A-Za-z0-9_]*)\[[@*]\]\}$");   // "${a[@]}": one word per element
+                var all = Regex.Match(raw, @"^\$\{([A-Za-z_][A-Za-z0-9_]*)\[[@*]\]\}$");   /* "${a[@]}": one word per element */
                 if (all.Success) { List<string> arr; lock (Env.Vars) Env.Arrs.TryGetValue(all.Groups[1].Value, out arr); if (arr != null) { foreach (var el in arr.Where(z => z != null).ToList()) if (w.Q) r.Add(el); else foreach (var pt in el.Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries)) AddWord(r, pt, false); continue; } }
                 var am = Regex.Match(raw, @"^([A-Za-z_][A-Za-z0-9_]*\+?)=");
                 if (am.Success) { string val = Subst(raw.Substring(am.Length), c); val = AssignTilde(val, w.Q).Replace('\u0001', '$'); r.Add("\u0008" + am.Groups[1].Value + "=" + val); continue; }
-                if (w.Q && (raw == "$@" || raw == "${@}")) { foreach (var arg in c.Args) r.Add(arg); continue; }   // round 6 D2-3: "$@" is one word per argument
+                if (w.Q && (raw == "$@" || raw == "${@}")) { foreach (var arg in c.Args) r.Add(arg); continue; }   /* round 6 D2-3: "$@" is one word per argument */
                 // round 6 D2-2: a word with quoted and plain parts ("$d"/*.txt) still globs its plain part; a quoted * stays a *
                 bool part = w.Q && w.M != null && w.M.IndexOf('0') >= 0 && w.M.Length == raw.Length;
                 if (part)
@@ -771,7 +771,7 @@ namespace AdeeboMeter
                 string s = Subst(raw, c);
                 if (hadVar && !w.Q)
                 {
-                    var parts = s.Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);   // HOSTS="a b c"; for h in $HOSTS - split like bash
+                    var parts = s.Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);   /* HOSTS="a b c"; for h in $HOSTS - split like bash */
                     if (parts.Length != 1) { foreach (var pt in parts) AddWord(r, pt.Replace('\u0001', '$'), false); continue; }
                 }
                 AddWord(r, Tilde(s, w.Q).Replace('\u0001', '$'), w.Q);
@@ -804,7 +804,7 @@ namespace AdeeboMeter
             for (int k = 0; k < s.Length; k++)
             {
                 char ch = s[k];
-                if (ch == '\u0005' || ch == '\u0007') { int e = s.IndexOf('\u0006', k); if (e < 0) return one; k = e; continue; }   // $( ) and $(( )) are left alone
+                if (ch == '\u0005' || ch == '\u0007') { int e = s.IndexOf('\u0006', k); if (e < 0) return one; k = e; continue; }   /* $( ) and $(( )) are left alone */
                 if (ch == '$' && k + 1 < s.Length && s[k + 1] == '{') { int d0 = 0, j0 = k + 1; for (; j0 < s.Length; j0++) { if (s[j0] == '{') d0++; else if (s[j0] == '}' && --d0 == 0) break; } k = j0; continue; }
                 if (ch != '{') continue;
                 int depthB = 0, end = -1; var cuts = new List<int>();
@@ -823,7 +823,7 @@ namespace AdeeboMeter
                         for (long v = a0; a0 <= b0 ? v <= b0 : v >= b0; v += a0 <= b0 ? st : -st) alts.Add(width > 0 ? (v < 0 ? "-" + (-v).ToString(CultureInfo.InvariantCulture).PadLeft(width - 1, '0') : v.ToString(CultureInfo.InvariantCulture).PadLeft(width, '0')) : v.ToString(CultureInfo.InvariantCulture));
                     }
                     else if (rl.Success) { char a1 = rl.Groups[1].Value[0], b1 = rl.Groups[2].Value[0]; int st1 = 1; if (rl.Groups[3].Success) { int.TryParse(rl.Groups[3].Value, out st1); st1 = Math.Max(1, Math.Abs(st1)); } for (int v = a1; a1 <= b1 ? v <= b1 : v >= b1; v += a1 <= b1 ? st1 : -st1) alts.Add(((char)v).ToString()); }
-                    else continue;   // {} or {word}: not a brace expansion - look further on
+                    else continue;   /* {} or {word}: not a brace expansion - look further on */
                 }
                 var res = new List<string>(); foreach (var a in alts) { foreach (var x in Brace(pre + a + post, depth + 1)) { res.Add(x); if (res.Count > 100000) return one; } }
                 return res;
@@ -848,9 +848,9 @@ namespace AdeeboMeter
         {
             if (quoted) return s;
             if (s == "~" || s.StartsWith("~/", StringComparison.Ordinal)) return "/home" + s.Substring(1);
-            return Regex.Replace(s, "(^|:)~(?=/|:|$)", "$1/home");   // PATH-style a:~/b - in an assignment's value only
+            return Regex.Replace(s, "(^|:)~(?=/|:|$)", "$1/home");   /* PATH-style a:~/b - in an assignment's value only */
         }
-        static readonly Regex VarRx = new Regex(@"\$(\{(?:[^{}]|\{[^{}]*\})*\}|\?|#|@|\*|\$|\d|[A-Za-z_][A-Za-z0-9_]*)");   // round 6 D2-4: ${x:-${y}} - one level of nesting
+        static readonly Regex VarRx = new Regex(@"\$(\{(?:[^{}]|\{[^{}]*\})*\}|\?|#|@|\*|\$|\d|[A-Za-z_][A-Za-z0-9_]*)");   /* round 6 D2-4: ${x:-${y}} - one level of nesting */
         // $VARS in the plain parts, $(command) run and its output put in (trailing newlines off), $((math)) worked out
         // review 1.1.6 (security #9): one expanded word is never bigger than what one command may print (8 M characters) -
         // a=$a$a doubling, or a huge ${x} - so no variable can grow past the app's memory budget
@@ -874,11 +874,11 @@ namespace AdeeboMeter
                 string inner = s.Substring(a + 1, e - a - 1);
                 if (s[a] == '\u0005')
                 {
-                    if (substDepth >= 40) throw new FormatException("$( ) nested more than 40 deep");   // #56
+                    if (substDepth >= 40) throw new FormatException("$( ) nested more than 40 deep");   /* #56 */
                     substDepth++; int saveLoop = loopDepth; loopDepth = 0;
                     try
                     {
-                        var cap = ShCapture(c); var cc = new ShCtx { Job = c.Job, Out = cap, In = c.In, Sub = true, Args = c.Args, Yes = c.Yes, Script = true, Frame = c.Frame != null ? new Dictionary<string, string>(c.Frame, StringComparer.Ordinal) : null };   // review NH-4: local works inside $( ) in a function
+                        var cap = ShCapture(c); var cc = new ShCtx { Job = c.Job, Out = cap, In = c.In, Sub = true, Args = c.Args, Yes = c.Yes, Script = true, Frame = c.Frame != null ? new Dictionary<string, string>(c.Frame, StringComparer.Ordinal) : null };   /* review NH-4: local works inside $( ) in a function */
                         int ex = InSub(() => ShRunText(inner, cc)); Env.LastExit = ex; lastSubstExit = ex;
                         sb.Append(cap.Cap.ToString().Replace("\r", "").TrimEnd('\n'));
                     }
@@ -894,7 +894,7 @@ namespace AdeeboMeter
         // ${NAME//p/r} ${NAME:off:len} (#57) - a form it doesn't know is an error, not literal text
         string Param(string e, ShCtx c)
         {
-            var ar = Regex.Match(e, @"^([#!])?([A-Za-z_][A-Za-z0-9_]*)\[([^\]]+)\]$");   // ${a[1]} ${a[@]} ${#a[@]} ${!a[@]} ${#a[2]}
+            var ar = Regex.Match(e, @"^([#!])?([A-Za-z_][A-Za-z0-9_]*)\[([^\]]+)\]$");   /* ${a[1]} ${a[@]} ${#a[@]} ${!a[@]} ${#a[2]} */
             if (ar.Success)
             {
                 List<string> arr; string nm = ar.Groups[2].Value, idx = ar.Groups[3].Value, pre = ar.Groups[1].Value;
@@ -1039,7 +1039,7 @@ namespace AdeeboMeter
             // round 6 D2-9/D2-10: 0x1F, 2#101, 010 (octal, as bash), bitwise & | ^ ~ << >>, a ? b : c, ++ --, = += -= *= /= %= <<= >>= &= |= ^=
             var toks = Regex.Matches(e, @"\s*(0[xX][0-9a-fA-F]+|\d+#[0-9a-zA-Z@_]+|\d+|\$?[A-Za-z_][A-Za-z0-9_]*|\$\d|<<=|>>=|\*\*|\+\+|--|\+=|-=|\*=|/=|%=|&=|\|=|\^=|<<|>>|==|!=|<=|>=|&&|\|\||[-+*/%()<>!~&|^?:=])").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
             if (string.Join("", toks) != Regex.Replace(e, @"\s+", "")) throw new FormatException("$((" + e + ")): not a sum this shell can do");
-            { int dp = 0, run = 0; foreach (var t0 in toks) { if (t0 == "(") dp++; else if (t0 == ")") dp--; run = t0 == "-" || t0 == "+" || t0 == "!" || t0 == "(" ? run + 1 : 0; if (dp > 200 || run > 400) throw new FormatException("$(( )): nested more than 200 deep"); } }   // #56: a bounded depth, never a stack overflow
+            { int dp = 0, run = 0; foreach (var t0 in toks) { if (t0 == "(") dp++; else if (t0 == ")") dp--; run = t0 == "-" || t0 == "+" || t0 == "!" || t0 == "(" ? run + 1 : 0; if (dp > 200 || run > 400) throw new FormatException("$(( )): nested more than 200 deep"); } }   /* #56: a bounded depth, never a stack overflow */
             int k = 0, skip = 0; Func<int, long> bin = null; Func<long> unary = null; Func<long> expr = null;
             Func<string, long> lit = t =>
             {
@@ -1070,7 +1070,7 @@ namespace AdeeboMeter
             int depthA = 0;
             bin = min =>
             {
-                if (++depthA > 400) throw new FormatException("$((" + (e.Length > 40 ? e.Substring(0, 40) + "…" : e) + ")): nested too deep (400 levels)");   // review #56: ** chains and ((((...)))) can't overflow the stack
+                if (++depthA > 400) throw new FormatException("$((" + (e.Length > 40 ? e.Substring(0, 40) + "…" : e) + ")): nested too deep (400 levels)");   /* review #56: ** chains and ((((...)))) can't overflow the stack */
                 try {
                 long l = unary();
                 while (k < toks.Count && prec.ContainsKey(toks[k]) && prec[toks[k]] >= min)
@@ -1125,11 +1125,11 @@ namespace AdeeboMeter
         {
             if (n == "?") return Env.LastExit.ToString(CultureInfo.InvariantCulture);
             if (n == "#") return c.Args.Count.ToString(CultureInfo.InvariantCulture);
-            if (n == "@" || n == "*") return string.Join(" ", c.Args);   // round 6 D2-3: $* too
+            if (n == "@" || n == "*") return string.Join(" ", c.Args);   /* round 6 D2-3: $* too */
             if (n == "$") { using (var me = System.Diagnostics.Process.GetCurrentProcess()) return me.Id.ToString(CultureInfo.InvariantCulture); }
             if (n == "0") return "adeeboshell";
             int k; if (int.TryParse(n, out k)) return k >= 1 && k <= c.Args.Count ? c.Args[k - 1] : "";
-            string v; List<string> av; lock (Env.Vars) { if (Env.Vars.TryGetValue(n, out v)) return v; if (Env.Arrs.TryGetValue(n, out av)) return av.Count > 0 ? av[0] ?? "" : ""; }   // $a: the first element
+            string v; List<string> av; lock (Env.Vars) { if (Env.Vars.TryGetValue(n, out v)) return v; if (Env.Arrs.TryGetValue(n, out av)) return av.Count > 0 ? av[0] ?? "" : ""; }   /* $a: the first element */
             switch (n) { case "HOME": return "/home"; case "PWD": return Env.Cwd; case "OLDPWD": return Env.Prev; case "USER": return ShUser; case "HOSTNAME": return ShHost; case "SHELL": return "/bin/adeeboshell"; case "GATEWAY": lock (M.L) return M.Gateway ?? ""; case "RANDOM": lock (shRnd) return shRnd.Next(32768).ToString(CultureInfo.InvariantCulture); }
             return "";
         }
@@ -1146,11 +1146,11 @@ namespace AdeeboMeter
                 return r;
             }
             string av = Abs(dirV == "" ? (pat.StartsWith("/", StringComparison.Ordinal) ? "/" : ".") : dirV);
-            var rx = new Regex("^" + GlobRx(name) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));   // QA 29 Nov: a timeout - *a*a*a*b on a long name never hangs
+            var rx = new Regex("^" + GlobRx(name) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));   /* QA 29 Nov: a timeout - *a*a*a*b on a long name never hangs */
             Func<string, bool> ok = z => { try { return rx.IsMatch(z) && (name.StartsWith(".", StringComparison.Ordinal) || !z.StartsWith(".", StringComparison.Ordinal)); } catch (RegexMatchTimeoutException) { throw new FormatException(pat + ": the pattern took too long - stopped"); } };
             string pre = dirV == "" ? (pat.StartsWith("/", StringComparison.Ordinal) ? "/" : "") : dirV + "/";
             string real = Real(av);
-            if (real == null) { bool known; foreach (var e in VirtualList(av, out known).Select(z => z[0]).Where(ok).OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) r.Add(pre + e); return r; }   // #58: /pages/*, /proc/*
+            if (real == null) { bool known; foreach (var e in VirtualList(av, out known).Select(z => z[0]).Where(ok).OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) r.Add(pre + e); return r; }   /* #58: /pages/*, /proc/* */
             if (!Directory.Exists(real)) return r;
             // QA 29 Nov: at most 100,000 names - a folder of millions can't build a word list without end
             try { var names = Directory.EnumerateFileSystemEntries(real).Select(Path.GetFileName).Where(ok).Take(100001).ToList(); if (names.Count > 100000) throw new FormatException(pat + ": matches more than 100,000 names - narrow the pattern"); foreach (var e in names.OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) r.Add(pre + e); }
@@ -1165,10 +1165,10 @@ namespace AdeeboMeter
             p = (p ?? "").Replace('\\', '/');
             if (p == "" || p == ".") return Env.Cwd;
             if (p == "~" || p.StartsWith("~/", StringComparison.Ordinal)) p = "/home" + p.Substring(1);
-            if (Regex.IsMatch(p, "^[A-Za-z]:(/|$)")) p = "/mnt/" + char.ToLowerInvariant(p[0]) + p.Substring(2);   // C:\Users -> /mnt/c/Users
+            if (Regex.IsMatch(p, "^[A-Za-z]:(/|$)")) p = "/mnt/" + char.ToLowerInvariant(p[0]) + p.Substring(2);   /* C:\Users -> /mnt/c/Users */
             var parts = new List<string>(p.StartsWith("/", StringComparison.Ordinal) ? new string[0] : Env.Cwd.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var seg in p.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries)) { if (seg == ".") continue; if (seg == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); continue; } parts.Add(seg); }
-            if (parts.Count > 0) { var root = ShRoots.FirstOrDefault(z => string.Equals(z[0], parts[0], StringComparison.OrdinalIgnoreCase)); if (root != null) parts[0] = root[0]; }   // review F3/F4: /DATA, /Home, /MNT are the same folders
+            if (parts.Count > 0) { var root = ShRoots.FirstOrDefault(z => string.Equals(z[0], parts[0], StringComparison.OrdinalIgnoreCase)); if (root != null) parts[0] = root[0]; }   /* review F3/F4: /DATA, /Home, /MNT are the same folders */
             return "/" + string.Join("/", parts);
         }
         static string Home { get { return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); } }
@@ -1191,7 +1191,7 @@ namespace AdeeboMeter
                     walk = Path.Combine(walk, part);
                     if (LinkAt(walk)) return false;   /* hunters11 shell M-1: a link whose target is missing is still a link - it is checked too */
                 }
-                string ff = f.TrimEnd('\\'); if (File.Exists(ff) && LinkId(ff) != null) return false;   // a hard link: writing it changes the same file under its other name, maybe outside /data
+                string ff = f.TrimEnd('\\'); if (File.Exists(ff) && LinkId(ff) != null) return false;   /* a hard link: writing it changes the same file under its other name, maybe outside /data */
                 return true;
             }
             catch (ArgumentException) { return false; } catch (NotSupportedException) { return false; } catch (PathTooLongException) { return false; }
@@ -1262,7 +1262,7 @@ namespace AdeeboMeter
             lastSubstExit = -1;
             List<string> words;
             try { words = Expand(cmd.Words, c); }
-            catch (Exception e) { if (!(e is FormatException || e is DivideByZeroException || e is RegexMatchTimeoutException)) throw; Err(c, "terminal: " + e.Message); return 1; }   // #24: an error ends this command, not the script
+            catch (Exception e) { if (!(e is FormatException || e is DivideByZeroException || e is RegexMatchTimeoutException)) throw; Err(c, "terminal: " + e.Message); return 1; }   /* #24: an error ends this command, not the script */
             var redirs = new List<string>(); var args = new List<string>(); var assigns = new List<KeyValuePair<string, string>>();
             for (int k = 0; k < words.Count; k++)
             {
@@ -1270,17 +1270,17 @@ namespace AdeeboMeter
                 if (w.StartsWith("\u0003", StringComparison.Ordinal)) { redirs.Add(w); if (NeedsTarget(w.Substring(1))) redirs.Add(k + 1 < words.Count ? words[++k] : "\u0004?"); continue; }
                 if (w.StartsWith("\u000E", StringComparison.Ordinal) || w.StartsWith("\u000F", StringComparison.Ordinal))
                 {
-                    if (args.Count > 0 && !new[] { "local", "declare", "typeset", "export", "readonly" }.Contains(args[0])) { Err(c, "terminal: an array assignment (a=(...)) only works at the start of a line or after local / declare - not as an argument of " + args[0]); return 2; }   // review NH-1
-                    { string an = w.Substring(1).Split('\u0000')[0].TrimEnd('+'); if (Env.RO.Contains(an)) { Err(c, "terminal: " + an + ": readonly variable"); return 1; } }   // round 6 D2-6
+                    if (args.Count > 0 && !new[] { "local", "declare", "typeset", "export", "readonly" }.Contains(args[0])) { Err(c, "terminal: an array assignment (a=(...)) only works at the start of a line or after local / declare - not as an argument of " + args[0]); return 2; }   /* review NH-1 */
+                    { string an = w.Substring(1).Split('\u0000')[0].TrimEnd('+'); if (Env.RO.Contains(an)) { Err(c, "terminal: " + an + ": readonly variable"); return 1; } }   /* round 6 D2-6 */
                     ArrayAssign(w, c, args.Count > 0 && args[0] == "local"); continue;
                 }
                 if (w.StartsWith("\u0008", StringComparison.Ordinal)) { string kv = w.Substring(1); if (args.Count == 0) { int eq = kv.IndexOf('='); assigns.Add(new KeyValuePair<string, string>(kv.Substring(0, eq), kv.Substring(eq + 1))); } else args.Add(kv); continue; }
                 args.Add(w);
             }
             { var ro = assigns.Select(z => z.Key.TrimEnd('+')).FirstOrDefault(z => Env.RO.Contains(z)); if (ro != null) { Err(c, "terminal: " + ro + ": readonly variable"); return 1; } }
-            if (args.Count == 0)   // only assignments and/or redirects: > file still makes the file, < file still has to exist (#35)
+            if (args.Count == 0)   /* only assignments and/or redirects: > file still makes the file, < file still has to exist (#35) */
             {
-                lock (Env.Vars) foreach (var a in assigns) { if (a.Key.EndsWith("+", StringComparison.Ordinal)) { string k = a.Key.TrimEnd('+'), ov; Env.Vars.TryGetValue(k, out ov); if (ov == null) { List<string> av; if (Env.Arrs.TryGetValue(k, out av) && av.Count > 0) ov = av[0]; } if ((ov ?? "").Length + a.Value.Length > ShMaxCap) throw new ShTooBig(); Env.Vars[k] = (ov ?? "") + a.Value; } else Env.Vars[a.Key] = a.Value; }   // x+=more
+                lock (Env.Vars) foreach (var a in assigns) { if (a.Key.EndsWith("+", StringComparison.Ordinal)) { string k = a.Key.TrimEnd('+'), ov; Env.Vars.TryGetValue(k, out ov); if (ov == null) { List<string> av; if (Env.Arrs.TryGetValue(k, out av) && av.Count > 0) ov = av[0]; } if ((ov ?? "").Length + a.Value.Length > ShMaxCap) throw new ShTooBig(); Env.Vars[k] = (ov ?? "") + a.Value; } else Env.Vars[a.Key] = a.Value; }   /* x+=more */
                 int st = lastSubstExit >= 0 ? lastSubstExit : 0;
                 return redirs.Count == 0 ? st : ApplyRedirs(redirs, c, cc => st);
             }
@@ -1298,7 +1298,7 @@ namespace AdeeboMeter
                 if (local && c.Frame != null && !c.Frame.ContainsKey("\u000E" + name)) { List<string> o0; c.Frame["\u000E" + name] = Env.Arrs.TryGetValue(name, out o0) ? ArrPack(o0) : null; }
                 List<string> arr; if (!Env.Arrs.TryGetValue(name, out arr)) { arr = new List<string>(); string sv; if (Env.Vars.TryGetValue(name, out sv)) { arr.Add(sv); Env.Vars.Remove(name); } Env.Arrs[name] = arr; }
                 if (w[0] == '\u000E') { var items = parts[1] == "" ? new string[0] : parts[1].Split('\u001F'); if (!append) arr.Clear(); arr.AddRange(items); }
-                else { long k; long.TryParse(parts[1], out k); if (k < 0) k += arr.Count; if (k < 0 || k > 100000) return; while (arr.Count <= k) arr.Add(null); arr[(int)k] = parts[2]; }   // null: a gap - a[5]=x after 3 items (bash's arrays are sparse)
+                else { long k; long.TryParse(parts[1], out k); if (k < 0) k += arr.Count; if (k < 0 || k > 100000) return; while (arr.Count <= k) arr.Add(null); arr[(int)k] = parts[2]; }   /* null: a gap - a[5]=x after 3 items (bash's arrays are sparse) */
                 Env.Vars.Remove(name);
             }
         }
@@ -1327,7 +1327,7 @@ namespace AdeeboMeter
         // RG-3: redirects in the order they're written, like bash - "2>&1 > f" sends errors where the output went BEFORE the
         // file (the screen), "> f 2>&1" sends both to f, and "> a > b" still creates (empties) a. A destination is the screen's
         // output, the screen's errors, /dev/null or a file; every file is emptied (>) or created (>>) as its redirect is met.
-        sealed class RTarget { public string Kind, Path, Shown; }   // Kind: out, err, null, file
+        sealed class RTarget { public string Kind, Path, Shown; }   /* Kind: out, err, null, file */
         int ApplyRedirs(List<string> r, ShCtx c, Func<ShCtx, int> body)
         {
             string inFile = null, inText = null; var outT = new RTarget { Kind = "out" }; var errT = new RTarget { Kind = "err" };
@@ -1357,16 +1357,16 @@ namespace AdeeboMeter
                     case "2>&1": errT = outT.Kind == "out" ? new RTarget { Kind = "out" } : outT; break;
                     case ">&2": outT = errT.Kind == "err" ? new RTarget { Kind = "err" } : errT; break;
                     case "<": inFile = tg; inText = null; break;
-                    case "<<": case "<<<": inText = tg != null && tg.StartsWith("", StringComparison.Ordinal) ? tg.Substring(1) : tg ?? ""; inFile = null; break;   // 29 Nov: here-document / here-string
+                    case "<<": case "<<<": inText = tg != null && tg.StartsWith("", StringComparison.Ordinal) ? tg.Substring(1) : tg ?? ""; inFile = null; break;   /* 29 Nov: here-document / here-string */
                 }
             }
             if (inText != null) c = c.With(c.Out, inText);
             if (inFile != null)
             {
                 if (inFile == "/dev/null") c = c.With(c.Out, "");
-                else { string t = ReadAll(inFile, c); if (t == null) return 1; c = c.With(c.Out, t); }   // #10, #73: capped like every read, and /proc too
+                else { string t = ReadAll(inFile, c); if (t == null) return 1; c = c.With(c.Out, t); }   /* #10, #73: capped like every read, and /proc too */
             }
-            var screenOut = new ShOut { Cap = c.Out.Cap, Job = c.Job };   // the output as it was, with nothing about errors
+            var screenOut = new ShOut { Cap = c.Out.Cap, Job = c.Job };   /* the output as it was, with nothing about errors */
             StringBuilder toErr = null;
             var o = new ShOut { Job = c.Job };
             switch (outT.Kind)
@@ -1374,7 +1374,7 @@ namespace AdeeboMeter
                 case "out": o.Cap = c.Out.Cap; break;
                 case "file": o.Cap = files[outT.Path]; break;
                 case "err": o.Cap = toErr = new StringBuilder(); break;
-                default: o.Cap = new StringBuilder(); break;   // /dev/null: kept, then thrown away
+                default: o.Cap = new StringBuilder(); break;   /* /dev/null: kept, then thrown away */
             }
             switch (errT.Kind)
             {
@@ -1398,7 +1398,7 @@ namespace AdeeboMeter
             {
                 Node fb; lock (Env.Vars) Env.Funcs.TryGetValue(cmd, out fb);
                 if (fb != null) return CallFunc(cmd, fb, args, c);
-                { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   // 29 Nov: alias ll='ls -l'
+                { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   /* 29 Nov: alias ll='ls -l' */
                 if (cmd.EndsWith(".sh", StringComparison.OrdinalIgnoreCase) || cmd.StartsWith("./", StringComparison.Ordinal)) return Source(cmd, args, c);
                 int r = Builtin(low, args, c); if (r != int.MinValue) return r;
                 if (low == "iperf3" || (low == "iperf" && args.Any(z => z.StartsWith("-", StringComparison.Ordinal) && z != "--yes" && z != "-y"))) return Iperf3(args, c);
@@ -1432,7 +1432,7 @@ namespace AdeeboMeter
                 case "tools": ShToolList(args.Count > 0 ? string.Join(" ", args) : "", c); return 0;
                 case "pwd": OL(c, Env.Cwd + (Real(Env.Cwd) != null && !args.Contains("-L") ? "   (" + Real(Env.Cwd) + ")" : "")); return 0;
                 case "cd": return Cd(args.Count == 0 ? "~" : args[0], c);
-                case "home": return Cd("/", c);   // back to AdeeboMeter's own folders from anywhere (cd ~ is still your Windows folder)
+                case "home": return Cd("/", c);   /* back to AdeeboMeter's own folders from anywhere (cd ~ is still your Windows folder) */
                 case "ls": case "ll": case "dir": return Ls(args, cmd == "ll", c);
                 case "tree": return Tree(args.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)) ?? ".", c);
                 case "cat": return Cat(args, c);
@@ -1475,7 +1475,7 @@ namespace AdeeboMeter
                         bool rev = fl.Contains('r'), num = fl.Contains('n') || fl.Contains('g'), hum = fl.Contains('h'), ver = fl.Contains('V'), uq = fl.Contains('u'), ic = fl.Contains('f'), stable = fl.Contains('s');
                         bool check = fl.Contains('c') || fl.Contains('C'), quietCheck = fl.Contains('C');
                         var sc = ic ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-                        Func<string, double> nv = z => { double d; if (nmemo.TryGetValue(z, out d)) return d; return nmemo[z] = double.TryParse(Regex.Match(z, @"^\s*-?(\d+(\.\d*)?|\.\d+)").Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; };   // hunt-5: the number at the start, as GNU
+                        Func<string, double> nv = z => { double d; if (nmemo.TryGetValue(z, out d)) return d; return nmemo[z] = double.TryParse(Regex.Match(z, @"^\s*-?(\d+(\.\d*)?|\.\d+)").Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; };   /* hunt-5: the number at the start, as GNU */
                         Comparison<string> byKey = (a, b) => num ? nv(kf(a)).CompareTo(nv(kf(b))) : hum ? HumanNum(kf(a)).CompareTo(HumanNum(kf(b))) : ver ? VersionCmp(kf(a), kf(b)) : sc.Compare(kf(a), kf(b));
                         Comparison<string> full = (a, b) => { int r0 = byKey(a, b); if (r0 == 0 && !stable) r0 = string.CompareOrdinal(a, b); return rev ? -r0 : r0; };
                         if (check)
@@ -1491,7 +1491,7 @@ namespace AdeeboMeter
                         foreach (var x in sorted) { if (uq) { if (!firstU && byKey(x.Key, prevU) == 0) continue; firstU = false; prevU = x.Key; } OL(c, x.Key); }
                         return 0;
                     }
-                case "uniq":   // #72: -c -d -u -i; round 6 D2-15: -f N (skip fields), -s N (skip characters), uniq in out
+                case "uniq":   /* #72: -c -d -u -i; round 6 D2-15: -f N (skip fields), -s N (skip characters), uniq in out */
                     {
                         int skipF = 0, skipC = 0; var ua = new List<string>(); var fl = "";
                         for (int k = 0; k < args.Count; k++)
@@ -1514,7 +1514,7 @@ namespace AdeeboMeter
                     }
                 case "wc": return Wc(args, c);
                 case "tee": { string txt = c.Stdin ?? ""; foreach (var f in Files(args)) { string r = Real(Abs(f)); if (r == null) { Err(c, "tee: " + f + ": can't write there"); return 1; } if (!Writable(r, f, "tee", c)) return 1; if (args.Contains("-a")) File.AppendAllText(r, txt); else File.WriteAllText(r, txt); } O(c, txt, ShFg); return 0; }
-                case "echo":   // #31: -n leaves the newline off; -e reads \n \t \\ escapes
+                case "echo":   /* #31: -n leaves the newline off; -e reads \n \t \\ escapes */
                     {
                         bool nl = true, esc = false; int k = 0;
                         while (k < args.Count && Regex.IsMatch(args[k], "^-[neE]+$")) { if (args[k].Contains("n")) nl = false; if (args[k].Contains("e")) esc = true; if (args[k].Contains("E")) esc = false; k++; }
@@ -1524,10 +1524,10 @@ namespace AdeeboMeter
                 case "printf": return Printf(args, c);
                 case "cp": case "mv": return CpMv(cmd == "mv", args, c);
                 case "mkdir": { if (Files(args).Count == 0) { Err(c, "mkdir: missing operand"); return 1; } foreach (var d in Files(args)) { string r = Real(Abs(d)); if (r == null) { Err(c, "mkdir: " + d + ": not on a disk"); return 1; } if (!Writable(r, d, "mkdir", c)) return 1; if (Directory.Exists(r) && !args.Contains("-p")) { Err(c, "mkdir: " + d + ": already exists"); return 1; } Directory.CreateDirectory(r); } return 0; }
-                case "touch":   // #91: flags are flags; -c never creates
+                case "touch":   /* #91: flags are flags; -c never creates */
                     {
                         bool noCreate = Flags(args).Contains('c');
-                        if (Files(args).Count == 0) { Err(c, "touch: missing file operand"); return 1; }   // round 6 D2-11
+                        if (Files(args).Count == 0) { Err(c, "touch: missing file operand"); return 1; }   /* round 6 D2-11 */
                         foreach (var f in Files(args)) { string r = Real(Abs(f)); if (r == null) { Err(c, "touch: " + f + ": not on a disk"); return 1; } if (!Writable(r, f, "touch", c)) return 1; if (File.Exists(r)) File.SetLastWriteTime(r, DateTime.Now); else if (!noCreate) File.WriteAllText(r, ""); }
                         return 0;
                     }
@@ -1538,7 +1538,7 @@ namespace AdeeboMeter
                 case "basename": { if (args.Count == 0) { Err(c, "basename: missing operand"); return 1; } string b = args[0].TrimEnd('/'); b = b.Substring(b.LastIndexOf('/') + 1); if (args.Count > 1 && b.EndsWith(args[1], StringComparison.Ordinal) && b != args[1]) b = b.Substring(0, b.Length - args[1].Length); OL(c, b); return 0; }
                 case "dirname": if (args.Count == 0) { Err(c, "dirname: missing operand"); return 1; } OL(c, args.Count > 0 && args[0].TrimEnd('/').Contains("/") ? (args[0].TrimEnd('/').LastIndexOf('/') == 0 ? "/" : args[0].TrimEnd('/').Substring(0, args[0].TrimEnd('/').LastIndexOf('/'))) : "."); return 0;
                 case "realpath": case "readlink": foreach (var f in Files(args)) { string v = Abs(f), r = Real(v); OL(c, r != null ? v + "   (" + r + ")" : v); } return 0;
-                case "which": case "type": { int miss = 0; foreach (var w in args) { bool fn; lock (Env.Vars) fn = Env.Funcs.ContainsKey(w); bool kw = ShKeywords.Contains(w); /* hunters11 L-12: functions and keywords too */ bool known = fn || kw || ShCmds.Contains(w) || shTools.Any(t => t.Id == w); if (!known) miss++; OL(c, fn ? w + " is a function (defined in this session)" : kw ? w + " is a shell keyword" : ShCmds.Contains(w) ? w + " is a shell command" : shTools.Any(t => t.Id == w) ? w + " is a tool: /tools/" + ToolDir(shTools.First(t => t.Id == w).Group) + "/" + w : w + ": not found"); } return miss > 0 || args.Count == 0 ? 1 : 0; }   // round 6 D2-11: not found is exit 1
+                case "which": case "type": { int miss = 0; foreach (var w in args) { bool fn; lock (Env.Vars) fn = Env.Funcs.ContainsKey(w); bool kw = ShKeywords.Contains(w); /* hunters11 L-12: functions and keywords too */ bool known = fn || kw || ShCmds.Contains(w) || shTools.Any(t => t.Id == w); if (!known) miss++; OL(c, fn ? w + " is a function (defined in this session)" : kw ? w + " is a shell keyword" : ShCmds.Contains(w) ? w + " is a shell command" : shTools.Any(t => t.Id == w) ? w + " is a tool: /tools/" + ToolDir(shTools.First(t => t.Id == w).Group) + "/" + w : w + ": not found"); } return miss > 0 || args.Count == 0 ? 1 : 0; }   /* round 6 D2-11: not found is exit 1 */
                 case "open": case "go": return Open(args, c);
                 case "pages": foreach (var id in ShPageIds()) { O(c, "  " + id.PadRight(12), ShCyan); OL(c, NavInfo.ContainsKey(id) ? NavName(id) : id, ShDim); } return 0;
                 case "status": Status(c); return 0;
@@ -1555,7 +1555,7 @@ namespace AdeeboMeter
                         if (cmd != "return" && !c.Script && !c.Job.Bg && !c.Sub) Ui(delegate { tab = "overview"; ShowTab(); SyncNav(); });
                         throw new ShFlow(cmd == "return" ? "return" : "exit", code & 255, 1);
                     }
-                case "break": case "continue":   // #23
+                case "break": case "continue":   /* #23 */
                     {
                         int lv = 1; if (args.Count > 0 && (!int.TryParse(args[0], out lv) || lv < 1)) { Err(c, cmd + ": " + args[0] + ": a loop count is needed"); return 1; }
                         if (loopDepth == 0) { Err(c, cmd + ": only meaningful in a for, while or until loop"); return 1; }   /* hunters11 shell L-11: an error, so a script sees it */
@@ -1567,7 +1567,7 @@ namespace AdeeboMeter
                 case "parallel": return Parallel(args, c);
                 case "less": case "more": case "most": return Less(args, c);
                 case "jobs": lock (shJobs) foreach (var j in shJobs.Where(z => !z.Done)) OL(c, "[" + j.Id + "]  Running   " + j.Cmd, ShCyan); return 0;
-                case "wait":   // #55: wait %n waits for that job
+                case "wait":   /* #55: wait %n waits for that job */
                     {
                         var ids = args.Select(w => { int id; return int.TryParse(w.TrimStart('%'), out id) ? id : -1; }).Where(z => z > 0).ToList(); int last = 0;
                         if (args.Count > 0 && ids.Count == 0) { Err(c, "wait: " + args[0] + ": not a job (%1 or 1)"); return 127; }
@@ -1593,7 +1593,7 @@ namespace AdeeboMeter
                         return ex0;
                     }
                 case "sleep": { double s = 0; if (args.Count == 0) { Err(c, "sleep: missing operand"); return 1; } foreach (var sa in args) { var sm = Regex.Match(sa, @"^([0-9.]+)([smhd]?)$"); double one; if (!sm.Success || !double.TryParse(sm.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out one)) { Err(c, "sleep: " + sa + ": a number of seconds (or 2m, 1h)"); return 1; } s += one * (sm.Groups[2].Value == "m" ? 60 : sm.Groups[2].Value == "h" ? 3600 : sm.Groups[2].Value == "d" ? 86400 : 1); }   /* round 6 D2-22: every argument counts, as GNU */ if (s > 3600) Err(c, "sleep: at most 1 hour here - sleeping 1h");   /* hunters11 shell L-15 */ var until = DateTime.UtcNow.AddSeconds(Math.Min(3600, s)); while (!c.Job.Cancel && DateTime.UtcNow < until) Thread.Sleep(50); return c.Job.Cancel ? 130 : 0; }
-                case "seq":   // round 6 D2-22: fractions (0 0.5 2) with as many decimals as the inputs have; -w pads with zeros
+                case "seq":   /* round 6 D2-22: fractions (0 0.5 2) with as many decimals as the inputs have; -w pads with zeros */
                     {
                         bool pad = args.Contains("-w"); var raw = args.Where(z => z != "-w" && (!z.StartsWith("-", StringComparison.Ordinal) || Regex.IsMatch(z, @"^-[\d.]"))).ToList();
                         var nums = raw.Select(z => { decimal v; return decimal.TryParse(z, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? (decimal?)v : null; }).ToList();
@@ -1608,11 +1608,11 @@ namespace AdeeboMeter
                         }
                         return 0;
                     }
-                case "date": return ShDate(args, c);   // 29 Nov: -u, -d, +%a %b %s %Z ... (FullView.ShellMore.cs)
+                case "date": return ShDate(args, c);   /* 29 Nov: -u, -d, +%a %b %s %Z ... (FullView.ShellMore.cs) */
                 case "whoami": OL(c, ShUser); return 0;
                 case "hostname": if (args.Contains("-I") || args.Contains("-i")) { OL(c, string.Join(" ", HostIps())); return 0; } OL(c, ShHost); return 0;
                 case "uname": OL(c, args.Contains("-a") ? "Terminal " + ShHost + " " + Environment.OSVersion.Version + " " + Program.Version + " " + (Environment.Is64BitOperatingSystem ? "x86_64" : "i686") + " Windows" : "Terminal"); return 0;
-                case "env": case "set": case "printenv": if (cmd == "printenv" && args.Count > 0) { int miss = 0; foreach (var nm in args) { string pv = Var(nm, c); lock (Env.Vars) { if (!Env.Vars.ContainsKey(nm) && !Env.Arrs.ContainsKey(nm) && pv == "") { miss = 1; continue; } } OL(c, pv); } return miss; }   // printenv NAME: just its value
+                case "env": case "set": case "printenv": if (cmd == "printenv" && args.Count > 0) { int miss = 0; foreach (var nm in args) { string pv = Var(nm, c); lock (Env.Vars) { if (!Env.Vars.ContainsKey(nm) && !Env.Arrs.ContainsKey(nm) && pv == "") { miss = 1; continue; } } OL(c, pv); } return miss; }   /* printenv NAME: just its value */
                     lock (Env.Vars) { foreach (var kv in Env.Vars.OrderBy(z => z.Key)) OL(c, kv.Key + "=" + kv.Value); foreach (var kv in Env.Arrs.OrderBy(z => z.Key)) OL(c, kv.Key + "=(" + string.Join(" ", kv.Value.Where(z => z != null).Select(ShQuote)) + ")"); if (cmd == "set") foreach (var kv in Env.Funcs.OrderBy(z => z.Key)) OL(c, kv.Key + " () { ... }"); } OL(c, "HOME=/home  PWD=" + Env.Cwd + "  USER=" + ShUser, ShDim); return 0;
                 case "local":
                     {
@@ -1622,7 +1622,7 @@ namespace AdeeboMeter
                         {
                             var m = Regex.Match(w, "^([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?$", RegexOptions.Singleline); if (!m.Success) { Err(c, "local: " + w + ": not a name"); localBad = true; continue; }
                             string nm = m.Groups[1].Value, ov;
-                            lock (Env.Vars) { if (!c.Frame.ContainsKey(nm)) c.Frame[nm] = Env.Vars.TryGetValue(nm, out ov) ? ov : null; List<string> la; if (Env.Arrs.TryGetValue(nm, out la)) { if (!c.Frame.ContainsKey("\u000E" + nm)) c.Frame["\u000E" + nm] = ArrPack(la); Env.Arrs.Remove(nm); } Env.Vars[nm] = m.Groups[2].Success ? m.Groups[2].Value : ""; }   // review NH-3: local a hides the array a too
+                            lock (Env.Vars) { if (!c.Frame.ContainsKey(nm)) c.Frame[nm] = Env.Vars.TryGetValue(nm, out ov) ? ov : null; List<string> la; if (Env.Arrs.TryGetValue(nm, out la)) { if (!c.Frame.ContainsKey("\u000E" + nm)) c.Frame["\u000E" + nm] = ArrPack(la); Env.Arrs.Remove(nm); } Env.Vars[nm] = m.Groups[2].Success ? m.Groups[2].Value : ""; }   /* review NH-3: local a hides the array a too */
                         }
                         return localBad ? 1 : 0;
                     }
@@ -1645,19 +1645,19 @@ namespace AdeeboMeter
                             if (w == "-f" || w == "-v") continue;
                             var em = Regex.Match(w, @"^([A-Za-z_][A-Za-z0-9_]*)\[(-?\d+)\]$"); List<string> arr;
                             if (Env.RO.Contains(em.Success ? em.Groups[1].Value : w)) { Err(c, "unset: " + w + ": readonly variable"); unsetBad = true; continue; }
-                            if (em.Success) { if (Env.Arrs.TryGetValue(em.Groups[1].Value, out arr)) { int k = int.Parse(em.Groups[2].Value, CultureInfo.InvariantCulture); if (k < 0) k += arr.Count; if (k >= 0 && k < arr.Count) arr[k] = null; } continue; }   // review NH-8: a[-1] is the last one
+                            if (em.Success) { if (Env.Arrs.TryGetValue(em.Groups[1].Value, out arr)) { int k = int.Parse(em.Groups[2].Value, CultureInfo.InvariantCulture); if (k < 0) k += arr.Count; if (k >= 0 && k < arr.Count) arr[k] = null; } continue; }   /* review NH-8: a[-1] is the last one */
                             if (args.Contains("-f")) Env.Funcs.Remove(w); else { bool hadVar = Env.Vars.Remove(w) | Env.Arrs.Remove(w); if (!args.Contains("-v") && !hadVar) Env.Funcs.Remove(w); }   /* hunters11 shell L-13: as bash - a variable goes first, the function only when there is none */
                         }
-                    return unsetBad ? 1 : 0; }   // round 6 D2-11
+                    return unsetBad ? 1 : 0; }   /* round 6 D2-11 */
                 case "read": return Read(args, c);
-                case "test": case "[":   // #52: [ needs its ]
+                case "test": case "[":   /* #52: [ needs its ] */
                     {
                         if (cmd == "[") { if (args.Count == 0 || args[args.Count - 1] != "]") { Err(c, "[: missing ]"); return 2; } args = args.Take(args.Count - 1).ToList(); }
                         try { return Test(args) ? 0 : 1; } catch (FormatException fe) { Err(c, cmd + ": " + fe.Message); return 2; }
                     }
                 case "true": case ":": return 0;
                 case "false": return 1;
-                case "time":   // #67: the timing goes the errors' way, not into a pipe
+                case "time":   /* #67: the timing goes the errors' way, not into a pipe */
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew(); int r = args.Count == 0 ? 0 : Dispatch(args, c);
                         ErrRaw(c, "real " + sw.Elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture) + " s\n", ShDim); return r;
@@ -1665,7 +1665,7 @@ namespace AdeeboMeter
                 case "nano": case "vim": case "vi": case "edit": return Edit(cmd == "vim" || cmd == "vi", args, c);
                 case "hash": { if (args.Count == 0) { Err(c, "usage: hash <file> - SHA-256 (sha256sum and the hashf tool do more)"); return 1; } return HashSum("sha256sum", args, c); }
             }
-            return SysCmd(cmd, args, c);   // df free ps top ip ss ... (FullView.ShellSys.cs)
+            return SysCmd(cmd, args, c);   /* df free ps top ip ss ... (FullView.ShellSys.cs) */
         }
         static string Flags(List<string> args) { return string.Concat(args.Where(z => z.Length > 1 && z.StartsWith("-", StringComparison.Ordinal) && !z.StartsWith("--", StringComparison.Ordinal) && !Regex.IsMatch(z, @"^-\d")).Select(z => z.Substring(1))); }
         static List<string> Files(List<string> args) { return args.Where(z => z == "-" || !z.StartsWith("-", StringComparison.Ordinal)).ToList(); }
@@ -1685,7 +1685,7 @@ namespace AdeeboMeter
         {
             if (args.Count == 0) { Err(c, "usage: printf FORMAT [arguments...]"); return 2; }
             string fmt = args[0]; var rest = args.Skip(1).ToList(); int ai = 0, ex = 0; var sb = new StringBuilder();
-            var spec = new Regex(@"%([-+ 0#]*)(\d+|\*)?(?:\.(\d+|\*)?)?([sdifxXocbeEgGu%])");   // round 6 D2-24: %e %g %u and .* too
+            var spec = new Regex(@"%([-+ 0#]*)(\d+|\*)?(?:\.(\d+|\*)?)?([sdifxXocbeEgGu%])");   /* round 6 D2-24: %e %g %u and .* too */
             do
             {
                 int start = ai;
@@ -1694,7 +1694,7 @@ namespace AdeeboMeter
                     char k = m.Groups[4].Value[0]; if (k == '%') return "%";
                     string flags = m.Groups[1].Value; int width = 0; if (m.Groups[2].Value == "*") { int.TryParse(ai < rest.Count ? rest[ai++] : "0", out width); } else if (m.Groups[2].Success) int.TryParse(m.Groups[2].Value, out width);
                     int prec = -1; if (m.Groups[3].Value == "*") { int.TryParse(ai < rest.Count ? rest[ai++] : "0", out prec); } else if (m.Groups[3].Success && m.Groups[3].Value != "") { if (!int.TryParse(m.Groups[3].Value, NumberStyles.None, CultureInfo.InvariantCulture, out prec)) prec = int.MaxValue; } else if (m.Value.Contains(".")) prec = 0;
-                    if (width > 1000000 || width < -1000000 || prec > 1000000) throw new ShTooBig();   // review 1.1.6 (security #9): checked before any padding
+                    if (width > 1000000 || width < -1000000 || prec > 1000000) throw new ShTooBig();   /* review 1.1.6 (security #9): checked before any padding */
                     string a = ai < rest.Count ? rest[ai++] : ""; string v;
                     switch (k)
                     {
@@ -1704,7 +1704,7 @@ namespace AdeeboMeter
                             {
                                 double d; if (!double.TryParse(a == "" ? "0" : a, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { Err(c, "printf: " + a + ": not a number"); ex = 1; d = 0; }
                                 int p6 = prec >= 0 ? prec : 6;
-                                if (k == 'e' || k == 'E') { v = d.ToString((k == 'e' ? "e" : "E") + p6, CultureInfo.InvariantCulture); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); }   // C's two-digit exponent: 1.500000e+00
+                                if (k == 'e' || k == 'E') { v = d.ToString((k == 'e' ? "e" : "E") + p6, CultureInfo.InvariantCulture); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); }   /* C's two-digit exponent: 1.500000e+00 */
                                 else { int pg = Math.Max(1, p6); double ad = Math.Abs(d); int ex10 = ad == 0 ? 0 : (int)Math.Floor(Math.Log10(ad)); if (ex10 < -4 || ex10 >= pg) { v = d.ToString((k == 'g' ? "e" : "E") + (pg - 1), CultureInfo.InvariantCulture); v = Regex.Replace(v, @"\.?0+([eE])", "$1"); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); } else { v = d.ToString("F" + Math.Max(0, pg - 1 - ex10), CultureInfo.InvariantCulture); if (v.Contains(".")) v = v.TrimEnd('0').TrimEnd('.'); } }
                                 if (flags.Contains("+") && d >= 0) v = "+" + v; break;
                             }
@@ -1720,8 +1720,8 @@ namespace AdeeboMeter
                     if (v.Length < width) v = flags.Contains("-") ? v.PadRight(width) : flags.Contains("0") && k != 's' ? (v.StartsWith("-", StringComparison.Ordinal) ? "-" + v.Substring(1).PadLeft(width - 1, '0') : v.PadLeft(width, '0')) : v.PadLeft(width);
                     return v;
                 });
-                sb.Append(outp); if (sb.Length > 65536) { O(c, sb.ToString(), ShFg); sb.Clear(); }   // QA 29 Nov: out as it goes, so O()'s caps see it - never 100 MB held here first
-                if (ai == start) break;   // the format takes no arguments: once
+                sb.Append(outp); if (sb.Length > 65536) { O(c, sb.ToString(), ShFg); sb.Clear(); }   /* QA 29 Nov: out as it goes, so O()'s caps see it - never 100 MB held here first */
+                if (ai == start) break;   /* the format takes no arguments: once */
             } while (ai < rest.Count);
             O(c, sb.ToString(), ShFg); return ex;
         }
@@ -1729,7 +1729,7 @@ namespace AdeeboMeter
         int Wc(List<string> args, ShCtx c)
         {
             string fl = Flags(args); var files = Files(args);
-            if (fl.Contains('L'))   // round 6 D2-13: the longest line's length (as GNU, in characters)
+            if (fl.Contains('L'))   /* round 6 D2-13: the longest line's length (as GNU, in characters) */
             {
                 int exL = 0; long all = 0; var srcs = files.Count == 0 ? new List<string> { "-" } : files;
                 foreach (var f in srcs) { var ls = StreamLines(f, c); if (ls == null) { exL = 1; continue; } long mx = 0; foreach (var x in ls) mx = Math.Max(mx, x.Length); all = Math.Max(all, mx); OL(c, mx.ToString(CultureInfo.InvariantCulture).PadLeft(7) + (files.Count > 0 ? " " + f : "")); }
@@ -1776,7 +1776,7 @@ namespace AdeeboMeter
         {
             bool sec = false, raw = false, partial = false; string ask = ""; var names = new List<string>();
             string arrName = null; double tmo = -1; int nchars = -1; char delim = '\n';
-            for (int i = 0; i < args.Count; i++)   // RG-8: the flags bash's read has take their value; an unknown one is an error, never a variable name
+            for (int i = 0; i < args.Count; i++)   /* RG-8: the flags bash's read has take their value; an unknown one is an error, never a variable name */
             {
                 string x = args[i];
                 if (x == "-s") sec = true; else if (x == "-r") raw = true;
@@ -1795,7 +1795,7 @@ namespace AdeeboMeter
             }
             if (arrName != null && !Regex.IsMatch(arrName, "^[A-Za-z_][A-Za-z0-9_]*$")) { Err(c, "read: " + arrName + ": not a name"); return 2; }
             if (names.Count == 0) names.Add("REPLY");
-            { var ro = names.Concat(arrName != null ? new[] { arrName } : new string[0]).FirstOrDefault(z => Env.RO.Contains(z)); if (ro != null) { Err(c, "read: " + ro + ": readonly variable"); return 1; } }   // round 6 D2-6
+            { var ro = names.Concat(arrName != null ? new[] { arrName } : new string[0]).FirstOrDefault(z => Env.RO.Contains(z)); if (ro != null) { Err(c, "read: " + ro + ": readonly variable"); return 1; } }   /* round 6 D2-6 */
             string ans;
             if (c.Stdin != null)
             {
@@ -1818,12 +1818,12 @@ namespace AdeeboMeter
             {
                 if (c.Job.Bg) { Err(c, "read: nothing to read here - pipe lines into it (cat list.txt | while read h; do ...; done)"); return 1; }
                 bool late; ans = ShAsk(ask, sec, tmo < 0 ? -1 : (int)Math.Min(int.MaxValue, tmo * 1000), out late);
-                if (late) return 142;   // timed out (bash: more than 128)
+                if (late) return 142;   /* timed out (bash: more than 128) */
                 if (ans == null) return 130;
                 if (delim != '\n' && delim != '\0') { int di = ans.IndexOf(delim); if (di >= 0) ans = ans.Substring(0, di); }
-                if (nchars >= 0 && ans.Length > nchars) ans = ans.Substring(0, nchars);   // typed a whole line: the first N characters
+                if (nchars >= 0 && ans.Length > nchars) ans = ans.Substring(0, nchars);   /* typed a whole line: the first N characters */
             }
-            if (arrName != null) { lock (Env.Vars) { Env.Vars.Remove(arrName); Env.Arrs[arrName] = ans.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).ToList(); } return partial ? 1 : 0; }   // read -a a: one element per word
+            if (arrName != null) { lock (Env.Vars) { Env.Vars.Remove(arrName); Env.Arrs[arrName] = ans.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).ToList(); } return partial ? 1 : 0; }   /* read -a a: one element per word */
             if (names.Count == 1) { lock (Env.Vars) Env.Vars[names[0]] = names[0] == "REPLY" ? ans : ans.Trim(); return partial ? 1 : 0; }
             var rest = ans.Trim();
             lock (Env.Vars)
@@ -1832,7 +1832,7 @@ namespace AdeeboMeter
                     if (i == names.Count - 1) { Env.Vars[names[i]] = rest; break; }
                     var m = Regex.Match(rest, @"^(\S*)\s*(.*)$", RegexOptions.Singleline); Env.Vars[names[i]] = m.Groups[1].Value; rest = m.Groups[2].Value;
                 }
-            return partial ? 1 : 0;   // round 6 D2-16: a last line with no newline is read, and says end-of-input (bash)
+            return partial ? 1 : 0;   /* round 6 D2-16: a last line with no newline is read, and says end-of-input (bash) */
         }
 
         // ---------- folders and files
@@ -1867,9 +1867,9 @@ namespace AdeeboMeter
             }
             string real = Real(v); if (real != null) { var seg = v.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries); v = "/" + string.Join("/", seg.Take(seg[0] == "mnt" ? 2 : 1)) + VirtualTail(real, seg[0] == "mnt" ? char.ToUpperInvariant(seg[1][0]) + ":\\" : seg[0] == "home" ? Home : Program.DataDir); }
             Env.Prev = Env.Cwd; Env.Cwd = v;
-            if (tEnv == null) Ui(ShPromptKeepHidden);   // only the interactive shell's own cd moves the prompt (#8)
+            if (tEnv == null) Ui(ShPromptKeepHidden);   /* only the interactive shell's own cd moves the prompt (#8) */
             if (tEnv == null && !c.Script && c.Out.Screen && c.Job == shFg) ShHint(v, c);
-            if (dash) OL(c, Env.Cwd);   // round 6 D2-22: cd - says where it went, as bash
+            if (dash) OL(c, Env.Cwd);   /* round 6 D2-22: cd - says where it went, as bash */
             return 0;
         }
         // the part of a real path under its root, with the disk's own capitals
@@ -1958,7 +1958,7 @@ namespace AdeeboMeter
         {
             var seg = av.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
             if (seg.Length == 2 && seg[0] == "pages" && ShPageIds().Contains(seg[1])) return "a page of AdeeboMeter - type  open " + seg[1] + "  to go there\n";
-            if (seg.Length == 2 && seg[0] == "etc") { var et = EtcFile(seg[1]); if (et != null) return et; }   // 29 Nov: /etc/hosts, resolv.conf, hostname, os-release (FullView.ShellMore.cs)
+            if (seg.Length == 2 && seg[0] == "etc") { var et = EtcFile(seg[1]); if (et != null) return et; }   /* 29 Nov: /etc/hosts, resolv.conf, hostname, os-release (FullView.ShellMore.cs) */
             if (seg.Length == 3 && seg[0] == "tools" && shTools != null) { var t = shTools.FirstOrDefault(x => x.Id == seg[2]); if (t != null) return t.Id + " - " + L.T(t.Title) + "\nrun it:  " + t.Id + " <inputs>   ·   what it needs and does:  man " + t.Id + "\n"; }
             return null;
         }
@@ -2020,7 +2020,7 @@ namespace AdeeboMeter
         int Cat(List<string> args, ShCtx c)
         {
             var files = Files(args); bool num = Flags(args).Contains('n');
-            if (files.Count == 0) files.Add("-");   // #33: no file, or -, is the pipe
+            if (files.Count == 0) files.Add("-");   /* #33: no file, or -, is the pipe */
             int ex = 0, n = 0;
             foreach (var f in files)
             {
@@ -2039,7 +2039,7 @@ namespace AdeeboMeter
                 string a = args[k]; string v = null;
                 if (a == "-n" && k + 1 < args.Count) v = args[++k]; else if (a.StartsWith("-n", StringComparison.Ordinal) && a.Length > 2) v = a.Substring(2); else if (Regex.IsMatch(a, @"^-\d+$")) v = a.Substring(1);
                 if (v != null) { if (v.StartsWith("+", StringComparison.Ordinal)) { fromStart = true; v = v.Substring(1); } if (!int.TryParse(v, out n)) { Err(c, (head ? "head" : "tail") + ": " + v + ": not a number"); return 1; } if (n == int.MinValue) n++; continue; }   /* QA 29 Nov: -2147483648 can't be negated */
-                if ((a == "-c" && k + 1 < args.Count) || (a.StartsWith("-c", StringComparison.Ordinal) && a.Length > 2))   // round 6 D2-14: bytes
+                if ((a == "-c" && k + 1 < args.Count) || (a.StartsWith("-c", StringComparison.Ordinal) && a.Length > 2))   /* round 6 D2-14: bytes */
                 {
                     string cv = a == "-c" ? args[++k] : a.Substring(2); bool fromS = cv.StartsWith("+", StringComparison.Ordinal); long nb;
                     if (!long.TryParse(cv.TrimStart('+'), NumberStyles.Integer, CultureInfo.InvariantCulture, out nb)) { Err(c, (head ? "head" : "tail") + ": " + cv + ": not a number of bytes"); return 1; }
@@ -2144,7 +2144,7 @@ namespace AdeeboMeter
             Regex rx;
             try
             {
-                rx = perl ? new Regex(word ? @"(?<![\w])(?:" + pat + @")(?![\w])" : pat, (ic ? RegexOptions.IgnoreCase : RegexOptions.None) | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)) : ShRegex(pat, ere, fx, ic, word);   // -P: .NET's own patterns are Perl's (\d \w \s, lookarounds, lazy)
+                rx = perl ? new Regex(word ? @"(?<![\w])(?:" + pat + @")(?![\w])" : pat, (ic ? RegexOptions.IgnoreCase : RegexOptions.None) | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)) : ShRegex(pat, ere, fx, ic, word);   /* -P: .NET's own patterns are Perl's (\d \w \s, lookarounds, lazy) */
                 if (whole) rx = new Regex("^(?:" + rx + ")$", rx.Options, TimeSpan.FromSeconds(2));
             } catch (ArgumentException e) { Err(c, "grep: " + pat + ": not a pattern (" + e.Message.Split('-').Last().Trim() + ")"); return 2; }
             // #47 (28 Nov): -r walks folder by folder - a folder it can't read is named and skipped (its siblings are still
@@ -2172,7 +2172,7 @@ namespace AdeeboMeter
                         for (int k = ds.Length - 1; k >= 0; k--)
                         {
                             FileAttributes at; try { at = File.GetAttributes(ds[k]); } catch { skipped.Add(shown + "/" + rel + Path.GetFileName(ds[k])); continue; }
-                            if ((at & FileAttributes.ReparsePoint) == 0) todo.Push(ds[k]);   // links and junctions aren't followed (no loops)
+                            if ((at & FileAttributes.ReparsePoint) == 0) todo.Push(ds[k]);   /* links and junctions aren't followed (no loops) */
                         }
                     }
                 }
@@ -2184,15 +2184,15 @@ namespace AdeeboMeter
                 if (skipped.Count > 5) Err(c, "grep: " + (skipped.Count - 5) + " more folders couldn't be read - skipped");
                 if (capped) Err(c, "grep: stopped after " + Cap.ToString("N0") + " files - the search isn't complete (narrow it: a smaller folder, or --include=*.txt)");
             };
-            if ((incl.Count > 0 || excl.Count > 0) && files.Count > 0) { Func<string, List<string>, bool> any = (f, gl) => { string nm = f.Substring(f.LastIndexOf('/') + 1); return gl.Any(g => Regex.IsMatch(nm, "^" + GlobRx(g) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1))); };   /* QA 29 Nov: a timeout, as every glob */ files = files.Where(f => (incl.Count == 0 || any(f, incl)) && !any(f, excl)).ToList(); if (files.Count == 0) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } }   // --include / --exclude: by file name
+            if ((incl.Count > 0 || excl.Count > 0) && files.Count > 0) { Func<string, List<string>, bool> any = (f, gl) => { string nm = f.Substring(f.LastIndexOf('/') + 1); return gl.Any(g => Regex.IsMatch(nm, "^" + GlobRx(g) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1))); };   /* QA 29 Nov: a timeout, as every glob */ files = files.Where(f => (incl.Count == 0 || any(f, incl)) && !any(f, excl)).ToList(); if (files.Count == 0) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } }   /* --include / --exclude: by file name */
             if (files.Count == 0) { if (recurse) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } files.Add("-"); }
-            bool prefix = !noNames && (names || recurse || files.Count > 1);   // #62: which file matched (always with -r, as GNU grep)
+            bool prefix = !noNames && (names || recurse || files.Count > 1);   /* #62: which file matched (always with -r, as GNU grep) */
             int hits = 0, ex = 1;
             foreach (var f in files)
             {
                 var ls = StreamLines(f, c); if (ls == null) { ex = 2; continue; }
                 int i = 0, here = 0, afterLeft = 0, lastOut = 0; var back = new Queue<KeyValuePair<int, string>>(); bool ctx = before > 0 || after > 0, shows = !count && !list && !listNot;
-                Func<int, string, string> side = (n, t) => (prefix ? f + "-" : "") + (num ? n + "-" : "") + t;   // a context line: '-' where a match has ':' (GNU)
+                Func<int, string, string> side = (n, t) => (prefix ? f + "-" : "") + (num ? n + "-" : "") + t;   /* a context line: '-' where a match has ':' (GNU) */
                 try
                 {
                     foreach (var x in ls)
@@ -2219,8 +2219,8 @@ namespace AdeeboMeter
                 if (listNot && here == 0) OL(c, f);
                 if (count) OL(c, (prefix ? f + ":" : "") + here);
             }
-            tell(); if (skipped.Count > 0 || capped) ex = 2;   // #47: an incomplete search is never a clean "no match"
-            return ex == 2 ? 2 : hits > 0 ? 0 : ex;   // round 6 D2-12: an error is exit 2 even when something matched (GNU)
+            tell(); if (skipped.Count > 0 || capped) ex = 2;   /* #47: an incomplete search is never a clean "no match" */
+            return ex == 2 ? 2 : hits > 0 ? 0 : ex;   /* round 6 D2-12: an error is exit 2 even when something matched (GNU) */
         }
         int CpMv(bool move, List<string> args, ShCtx c)
         {
@@ -2231,7 +2231,7 @@ namespace AdeeboMeter
             int ex = 0;
             foreach (var s in p.Take(p.Count - 1))
             {
-                string src = Real(Abs(s)); if (src == null || (!File.Exists(src) && !Directory.Exists(src))) { Err(c, s + ": no such file"); ex = 1; continue; } if (move && !Writable(src, s, "mv", c)) { ex = 1; continue; }   // mv takes the file away from where it was
+                string src = Real(Abs(s)); if (src == null || (!File.Exists(src) && !Directory.Exists(src))) { Err(c, s + ": no such file"); ex = 1; continue; } if (move && !Writable(src, s, "mv", c)) { ex = 1; continue; }   /* mv takes the file away from where it was */
                 string to = Directory.Exists(dst) ? Path.Combine(dst, Path.GetFileName(src.TrimEnd('\\'))) : dst;
                 if (!InData(to)) { Err(c, (move ? "mv: " : "cp: ") + p[p.Count - 1] + "/" + Path.GetFileName(src.TrimEnd('\\')) + ReadOnlyNote); ex = 1; continue; }   /* hunters11 shell M-2: the real target, not only the folder */
                 if (string.Equals(Path.GetFullPath(src).TrimEnd('\\'), Path.GetFullPath(to).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) { Err(c, s + " and " + p[p.Count - 1] + " are the same file"); ex = 1; continue; }
@@ -2265,7 +2265,7 @@ namespace AdeeboMeter
             if (!InData(b)) throw new UnauthorizedAccessException(b.Replace(Program.DataDir, "/data").Replace('\\', '/') + ReadOnlyNote);   /* hunters11 shell M-2 */
             Directory.CreateDirectory(b);
             foreach (var f in Directory.GetFiles(a)) { if (c.Job.Cancel) return; string t = Path.Combine(b, Path.GetFileName(f)); if (!InData(t)) throw new UnauthorizedAccessException(t.Replace(Program.DataDir, "/data").Replace('\\', '/') + ReadOnlyNote); File.Copy(f, t, true); }
-            foreach (var d in Directory.GetDirectories(a)) { if (IsLink(d)) { c.SkippedLinks++; continue; } CopyDir(d, Path.Combine(b, Path.GetFileName(d)), c); }   // hunters14 SHELL-L1: counted, and said at the end
+            foreach (var d in Directory.GetDirectories(a)) { if (IsLink(d)) { c.SkippedLinks++; continue; } CopyDir(d, Path.Combine(b, Path.GetFileName(d)), c); }   /* hunters14 SHELL-L1: counted, and said at the end */
         }
         int Rm(List<string> args, ShCtx c)
         {
@@ -2317,7 +2317,7 @@ namespace AdeeboMeter
             string pathPat = val("-path") ?? val("-wholename"), size = val("-size"), mtime = val("-mtime"), mmin = val("-mmin"); bool empty = args.Contains("-empty");
             string real = Real(Abs(start)); if (real == null || !Directory.Exists(real)) { Err(c, "find: " + start + ": not a folder on a disk"); return 1; }
             var rx = new Regex("^" + GlobRx(pat) + "$", ni >= 0 ? RegexOptions.None : RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)); int n = 0, denied = 0, seen = 0; bool walkCapped = false;   /* hunt-5: -name is exact case, -iname isn't */
-            var prx = pathPat != null ? new Regex("^" + GlobRx(pathPat).Replace("[^/]*", ".*") + "$", RegexOptions.None, TimeSpan.FromSeconds(1)) : null;   // QA 29 Nov: both with a timeout
+            var prx = pathPat != null ? new Regex("^" + GlobRx(pathPat).Replace("[^/]*", ".*") + "$", RegexOptions.None, TimeSpan.FromSeconds(1)) : null;   /* QA 29 Nov: both with a timeout */
             // [+-]N: more than, less than, exactly - GNU's rule for -size, -mtime and -mmin
             Func<string, double, bool> cmp = (spec, v) => { if (spec == null) return true; double want; string s = spec.TrimStart('+', '-'); if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out want)) return false; return spec.StartsWith("+", StringComparison.Ordinal) ? v > want : spec.StartsWith("-", StringComparison.Ordinal) ? v < want : Math.Abs(v - want) < 0.5; };
             if (size != null && !Regex.IsMatch(size, @"^[+-]?\d+[ckMGb]?$")) { Err(c, "find: -size " + size + ": e.g. +1M, -100k, 512c"); return 1; }
@@ -2342,7 +2342,7 @@ namespace AdeeboMeter
             {
                 if (type != "f" && type != "l" && rx.IsMatch(Path.GetFileName(real.TrimEnd('\\')) ?? "") && size == null && keep(real, true)) found(baseV == "" ? "/" : baseV, true);
                 if (maxDepth > 0)
-                    while (stack.Count > 0 && n < 5000 && seen < 500000 && !c.Job.Cancel)   // QA 29 Nov: and at most 500,000 names looked at - a search that finds nothing ends too
+                    while (stack.Count > 0 && n < 5000 && seen < 500000 && !c.Job.Cancel)   /* QA 29 Nov: and at most 500,000 names looked at - a search that finds nothing ends too */
                     {
                         var d = stack.Pop(); string[] fs, ds;
                         try { fs = Directory.GetFiles(d.Key); ds = Directory.GetDirectories(d.Key); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; denied++; continue; }
@@ -2352,7 +2352,7 @@ namespace AdeeboMeter
                             bool isD = Directory.Exists(x); if ((type == "f" && isD) || (type == "d" && !isD) || (type == "l" && !LinkAt(x))) continue;
                             if (rx.IsMatch(Path.GetFileName(x)) && keep(x, isD)) found(baseV + x.Substring(real.TrimEnd('\\').Length).Replace('\\', '/'), isD);
                         }
-                        if (d.Value + 1 < maxDepth) foreach (var x in ds.Reverse()) if (!IsLink(x)) stack.Push(new KeyValuePair<string, int>(x, d.Value + 1));   // #88: never round a junction
+                        if (d.Value + 1 < maxDepth) foreach (var x in ds.Reverse()) if (!IsLink(x)) stack.Push(new KeyValuePair<string, int>(x, d.Value + 1));   /* #88: never round a junction */
                     }
             }
             catch (RegexMatchTimeoutException) { Err(c, "find: the pattern took too long - stopped"); return 2; }
@@ -2375,7 +2375,7 @@ namespace AdeeboMeter
         int Stat(List<string> args, ShCtx c)
         {
             int ex = 0;
-            if (Files(args).Count == 0) { Err(c, "stat: missing operand"); return 1; }   // round 6 D2-11
+            if (Files(args).Count == 0) { Err(c, "stat: missing operand"); return 1; }   /* round 6 D2-11 */
             foreach (var f in Files(args))
             {
                 string r = Real(Abs(f)); if (r == null) { Err(c, "stat: " + f + ": not on a disk"); ex = 1; continue; }
@@ -2388,7 +2388,7 @@ namespace AdeeboMeter
         // test / [ : ! ( ) -a -o, -z -n -f -d -e -s -r -w, = != < > (strings), -eq -ne -lt -le -gt -ge (numbers) - #52
         bool Test(List<string> a)
         {
-            int i = 0, depth = 0;   // QA 29 Nov: ( and ! nest at most 200 deep - a StackOverflowException can't be caught, it ends the app
+            int i = 0, depth = 0;   /* QA 29 Nov: ( and ! nest at most 200 deep - a StackOverflowException can't be caught, it ends the app */
             Func<bool> orE = null, andE = null, notE = null, prim = null;
             Action deeper = () => { if (++depth > 200) throw new FormatException("( or ! nested more than 200 deep"); };
             orE = () => { bool v = andE(); while (i < a.Count && a[i] == "-o") { i++; bool r = andE(); v = v || r; } return v; };
@@ -2420,7 +2420,7 @@ namespace AdeeboMeter
                         case "-d": return IsDir(av);
                         case "-e": case "-r": return (r != null && (File.Exists(r) || Directory.Exists(r))) || ProcExists(av) || IsDir(av);
                         case "-s": return (r != null && File.Exists(r) && new FileInfo(r).Length > 0) || ProcExists(av);
-                        case "-w": return r != null && InData(r) && (!File.Exists(r) || (File.GetAttributes(r) & FileAttributes.ReadOnly) == 0);   // the shell's own rule: only inside /data
+                        case "-w": return r != null && InData(r) && (!File.Exists(r) || (File.GetAttributes(r) & FileAttributes.ReadOnly) == 0);   /* the shell's own rule: only inside /data */
                         case "-x": return r != null && File.Exists(r) && IsScript(r);
                         case "-L": return r != null && (File.Exists(r) || Directory.Exists(r)) && IsLink(r);
                     }
@@ -2435,10 +2435,10 @@ namespace AdeeboMeter
         // ---------- pages, the lab, the help
         int Open(List<string> args, ShCtx c)
         {
-            if (args.Count > 1) { Err(c, "open: one page at a time - open " + args[0]); return 2; }   // hunters11 L-17: nothing dropped silently
+            if (args.Count > 1) { Err(c, "open: one page at a time - open " + args[0]); return 2; }   /* hunters11 L-17: nothing dropped silently */
             string p = args.Count == 0 ? "" : args[0].ToLowerInvariant().Trim('/');
-            if (p == "pages" || (p == "" && Env.Cwd.Trim('/') == "pages")) { OL(c, "the pages: " + string.Join("  ", ShPageIds().OrderBy(z => z)) + "  - open one by name (open markets)", ShFg); return 0; }   // hunters11 L-17: the folder lists them
-            if ((p == "" || p == ".") && Env.Cwd.StartsWith("/data", StringComparison.OrdinalIgnoreCase)) { args = new List<string> { "." }; p = "\u0001"; }   // open . inside /data: File Explorer (below)
+            if (p == "pages" || (p == "" && Env.Cwd.Trim('/') == "pages")) { OL(c, "the pages: " + string.Join("  ", ShPageIds().OrderBy(z => z)) + "  - open one by name (open markets)", ShFg); return 0; }   /* hunters11 L-17: the folder lists them */
+            if ((p == "" || p == ".") && Env.Cwd.StartsWith("/data", StringComparison.OrdinalIgnoreCase)) { args = new List<string> { "." }; p = "\u0001"; }   /* open . inside /data: File Explorer (below) */
             if (p == "" || p == ".") { var seg = Env.Cwd.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries); if (seg.Length == 2 && seg[0] == "pages") p = seg[1]; else if (seg.Length == 3 && seg[0] == "tools") p = "tool:" + seg[2]; else { Err(c, "open: which page? (cd pages/<name> then open, or open <name>)"); return 1; } }
             if (p.StartsWith("pages/", StringComparison.Ordinal)) p = p.Substring(6);
             if (p.StartsWith("tool:", StringComparison.Ordinal) || (shTools.Any(t => t.Id == p) && !ShPageIds().Contains(p))) { string id = p.StartsWith("tool:", StringComparison.Ordinal) ? p.Substring(5) : p; OL(c, "opening " + id + " in the Toolbox", ShGreen); Ui(delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(id); SyncNav(); }); return 0; }
@@ -2563,7 +2563,7 @@ namespace AdeeboMeter
             var a = new string[Math.Max(4, t.Inputs.Length)];
             for (int i = 0; i < a.Length; i++) a[i] = i < args.Count && args[i] != "-" ? args[i] : "";
             if (t.Inputs.Length > 0 && args.Count > t.Inputs.Length) a[t.Inputs.Length - 1] = string.Join(" ", args.Skip(t.Inputs.Length - 1));
-            for (int i = 0; i < a.Length; i++)   // a file you name from here: found from the folder you're in
+            for (int i = 0; i < a.Length; i++)   /* a file you name from here: found from the folder you're in */
             {
                 if (string.IsNullOrEmpty(a[i]) || a[i].Contains("://") || (i < t.Inputs.Length && SecretInput(t.Inputs[i]))) continue;
                 if (a[i].Contains("/") || a[i].StartsWith("~", StringComparison.Ordinal) || Regex.IsMatch(a[i], @"\.[A-Za-z0-9]{1,6}$")) { string r = Real(Abs(a[i])); if (r != null && (File.Exists(r) || Directory.Exists(r))) a[i] = r; }
@@ -2623,7 +2623,7 @@ namespace AdeeboMeter
             foreach (var o0 in rows.Where(x => x != null && x.Length > 0 && !IsSecretRow(x)))
             {
                 var o = o0.Length >= 3 ? o0 : new[] { o0[0], o0.Length > 1 ? o0[1] : "", "" };
-                if (!c.Out.Screen) { OL(c, (o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : o[0] == "-1" ? "" : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + (o[0] == "-1" ? (o[2] != "" ? "  ·  " : "") : ": ")) + ShareCell(o[2])); continue; }   // a heading and its note: "HOP BY HOP  ·  loss at one hop..." (they ran together in a pipe or a file)
+                if (!c.Out.Screen) { OL(c, (o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : o[0] == "-1" ? "" : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + (o[0] == "-1" ? (o[2] != "" ? "  ·  " : "") : ": ")) + ShareCell(o[2])); continue; }   /* a heading and its note: "HOP BY HOP  ·  loss at one hop..." (they ran together in a pipe or a file) */
                 if (o[0] == "6" || o[0] == "7" || o[0] == "8") { OL(c, (o[0] == "7" ? "! " : "  ") + ShareCell(o[2]), o[0] == "7" ? ShAmber : ShFg); continue; }
                 if (o[0] == "-1") { OL(c, ""); OL(c, ShareCell(o[1]).ToUpperInvariant() + (o[2] != "" ? "  " + ShareCell(o[2]) : ""), ShBlue); continue; }
                 Color col = o[0] == "2" ? ShRed : o[0] == "1" ? ShAmber : o[0] == "0" ? ShGreen : ShDim;
@@ -2684,12 +2684,12 @@ namespace AdeeboMeter
                 Interlocked.Increment(ref running);
                 var th = new Thread(() =>
                 {
-                    tEnv = env.Clone(); var cap = new ShOut { Cap = new StringBuilder(), Job = c.Job }; cap.ErrCap = cap.Cap; int ex = 0;   // each item's errors stay with its own output
+                    tEnv = env.Clone(); var cap = new ShOut { Cap = new StringBuilder(), Job = c.Job }; cap.ErrCap = cap.Cap; int ex = 0;   /* each item's errors stay with its own output */
                     try { ex = ShRunText(line, new ShCtx { Job = c.Job, Out = cap, Args = cargs, Yes = ok, Script = true }); }
                     catch (OutOfMemoryException) { GC.Collect(); lock (cap.Cap) cap.Cap.Append("ran out of memory - stopped\n"); ex = 2; }
                     catch (Exception e) { lock (cap.Cap) cap.Cap.Append("error: " + e.Message + "\n"); ex = 2; }
                     finally { Interlocked.Decrement(ref running); sem.Release(); }
-                    lock (outLock) { if (letGo) return; doneN++; worst = Math.Max(worst, ex);   /* QA 29 Nov: a job still going after the 15 s give-up writes nothing into the next command */ try { if (c.Out.Screen) OL(c, "── " + ShMasked(shown) + (ex == 0 ? "" : "   (exit " + ex + ")"), ex == 0 ? ShCyan : ShAmber); else if (ex != 0) ErrRaw(c, "parallel: " + shown + " (exit " + ex + ")\n", ShAmber); O(c, cap.Cap.ToString(), ShFg); } catch (ShTooBig) { } }   // 1.1.6 PC test: into a pipe or a file, only the jobs' own output - like GNU parallel
+                    lock (outLock) { if (letGo) return; doneN++; worst = Math.Max(worst, ex);   /* QA 29 Nov: a job still going after the 15 s give-up writes nothing into the next command */ try { if (c.Out.Screen) OL(c, "── " + ShMasked(shown) + (ex == 0 ? "" : "   (exit " + ex + ")"), ex == 0 ? ShCyan : ShAmber); else if (ex != 0) ErrRaw(c, "parallel: " + shown + " (exit " + ex + ")\n", ShAmber); O(c, cap.Cap.ToString(), ShFg); } catch (ShTooBig) { } }   /* 1.1.6 PC test: into a pipe or a file, only the jobs' own output - like GNU parallel */
                 }) { IsBackground = true, Name = "parallel" };
                 threads.Add(th); th.Start();
                 if (c.Out.Screen && !c.Job.Bg) Ui(delegate { term.Live(new List<List<TermView.Seg>> { new List<TermView.Seg> { new TermView.Seg("parallel  ", ShCyan), new TermView.Seg(doneN + " / " + items.Count + " done · " + running + " running · " + sw.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s", ShDim) } }); });
@@ -2708,7 +2708,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> ShSkip = new HashSet<string> { "newkey", "csrmake", "selfsigned", "encrypt", "decrypt", "recipients", "friend", "screentest", "keytest", "soundtest", "remote", "radiuslab", "wol", "keys", "mtu", "speedtest", "beforeafter" };
         int AllTools(bool asked, ShCtx c)
         {
-            bool yes = asked && !c.Script; if (asked && c.Script) Err(c, "alltools: --yes only counts when you type it at the prompt - the test-traffic tools are left out");   // C1
+            bool yes = asked && !c.Script; if (asked && c.Script) Err(c, "alltools: --yes only counts when you type it at the prompt - the test-traffic tools are left out");   /* C1 */
             string gw; lock (M.L) gw = M.Gateway ?? "";
             int ran = 0, failed = 0, skipped = 0, pictures = 0; var log = new StringBuilder(); var cap = new ShOut { Cap = log, Job = c.Job, Tee = c.Out.Screen && !c.Job.Bg }; cap.ErrCap = log;
             // 1.1.6 test day: it showed only "── mtr ..." and then nothing for minutes - now every tool's output streams as it comes,
@@ -2729,7 +2729,7 @@ namespace AdeeboMeter
                 string head = "── [" + n + "/" + total + "] " + t.Id + " " + string.Join(" ", words) + "  ·  " + L.T(t.Title);
                 OL(c, head, ShCyan); log.AppendLine(head);
                 var t0 = DateTime.UtcNow; cap.LastTee = t0.Ticks; string tid = t.Id;
-                if (c.Job == shFg) { shNow = "alltools [" + n + "/" + total + "] " + tid + " " + string.Join(" ", words); shNowAt = t0; }   // the passing status line names the tool while it is quiet
+                if (c.Job == shFg) { shNow = "alltools [" + n + "/" + total + "] " + tid + " " + string.Join(" ", words); shNowAt = t0; }   /* the passing status line names the tool while it is quiet */
                 // QA 29 Nov: each tool writes into its own buffer, held to the usual 16 MB, and is added to the transcript while it fits - a
                 // full transcript never stops the run or loses the file
                 { var tcap = new ShOut { Cap = new StringBuilder(), Job = c.Job, Tee = cap.Tee }; tcap.ErrCap = tcap.Cap; int r;
@@ -2798,8 +2798,8 @@ namespace AdeeboMeter
                     case "-P": case "-b": case "-l": case "-w": case "-S": case "-O": case "-M": case "--parallel": case "--bitrate": case "--length": case "--window": case "--tos": case "--omit": case "--set-mss": adv.Add(w); adv.Add(val()); break;
                     default:
                         if (w.StartsWith("-t", StringComparison.Ordinal) && w.Length > 2 && char.IsDigit(w[2])) { secs = w.Substring(2); break; }
-                        if (!w.StartsWith("-", StringComparison.Ordinal) && host == null) { host = w; break; }   // iperf3 10.0.0.5 works too
-                        adv.Add(w); break;   // -u -4 -6 and anything else: the tool says what it didn't understand
+                        if (!w.StartsWith("-", StringComparison.Ordinal) && host == null) { host = w; break; }   /* iperf3 10.0.0.5 works too */
+                        adv.Add(w); break;   /* -u -4 -6 and anything else: the tool says what it didn't understand */
                 }
             }
             if (string.IsNullOrEmpty(host)) { Err(c, "iperf3: which server? -c <address>   (on that machine: iperf3 -s)"); return 2; }
@@ -2822,7 +2822,7 @@ namespace AdeeboMeter
             if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) { sh.Enc = new UnicodeEncoding(false, true); sh.Bom = true; return Shape(sh, Encoding.Unicode.GetString(b, 2, b.Length - 2)); }
             if (b.Length >= 2 && b[0] == 0xFE && b[1] == 0xFF) { sh.Enc = new UnicodeEncoding(true, true); sh.Bom = true; return Shape(sh, Encoding.BigEndianUnicode.GetString(b, 2, b.Length - 2)); }
             try { return Shape(sh, new UTF8Encoding(false, true).GetString(b)); }
-            catch (DecoderFallbackException) { sh.Enc = Encoding.Default; return Shape(sh, Encoding.Default.GetString(b)); }   // ANSI / Windows-1252: its high letters kept
+            catch (DecoderFallbackException) { sh.Enc = Encoding.Default; return Shape(sh, Encoding.Default.GetString(b)); }   /* ANSI / Windows-1252: its high letters kept */
         }
         static string Shape(TextShape sh, string t)
         {
@@ -2836,10 +2836,10 @@ namespace AdeeboMeter
             if (sh.Crlf) body = body.Replace("\n", "\r\n");
             var pre = sh.Bom ? sh.Enc.GetPreamble() : new byte[0]; var data = sh.Enc.GetBytes(body);
             string tmp = path + ".adeeboshell-save";
-            if (!InData(tmp)) throw new UnauthorizedAccessException(Path.GetFileName(tmp) + " (the save's own temporary file) is a link or a name that isn't allowed - nothing was written");   // QA 29 Nov: a link planted under the temp name can't carry the save out of /data
+            if (!InData(tmp)) throw new UnauthorizedAccessException(Path.GetFileName(tmp) + " (the save's own temporary file) is a link or a name that isn't allowed - nothing was written");   /* QA 29 Nov: a link planted under the temp name can't carry the save out of /data */
             using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { fs.Write(pre, 0, pre.Length); fs.Write(data, 0, data.Length); fs.Flush(true); }
             try { if (File.Exists(path)) File.Replace(tmp, path, null, true); else File.Move(tmp, path); }
-            catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); }   // a drive that can't swap files (FAT, some shares): copied over, the original was only touched once the copy was whole
+            catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); }   /* a drive that can't swap files (FAT, some shares): copied over, the original was only touched once the copy was whole */
         }
         int Edit(bool vim, List<string> args, ShCtx c)
         {
@@ -2952,7 +2952,7 @@ namespace AdeeboMeter
                 string f1 = Path.Combine(d, "five-at-a-time.sh"), f2 = Path.Combine(d, "every-tool.sh"), f3 = Path.Combine(d, "health-check.sh");
                 // review D1-B4: a script you deleted stays deleted - each one is written once, and .written remembers it
                 string mark = Path.Combine(d, ".written");
-                if (!new[] { f1, f2, f3, mark }.Concat(ShReadyScripts.Select(r => Path.Combine(d, r[0]))).All(InData)) return;   // QA 29 Nov: never through a link planted in /data/scripts
+                if (!new[] { f1, f2, f3, mark }.Concat(ShReadyScripts.Select(r => Path.Combine(d, r[0]))).All(InData)) return;   /* QA 29 Nov: never through a link planted in /data/scripts */
                 var done = new HashSet<string>(File.Exists(mark) ? File.ReadAllLines(mark) : new string[0], StringComparer.OrdinalIgnoreCase);
                 string five = "# five-at-a-time.sh - ping five places together and merge the answers into one file\n# run it:  ./five-at-a-time.sh      edit it:  nano five-at-a-time.sh\n\nHOSTS=\"1.1.1.1 8.8.8.8 9.9.9.9 208.67.222.222 $GATEWAY\"\necho \"pinging: $HOSTS\"\nparallel -j 5 ping {} 10 ::: $HOSTS > merged.txt\necho \"merged into $PWD/merged.txt\"\ngrep -iE \"loss|average\" merged.txt\n";
                 // #92: an earlier version is replaced only when it's exactly as we wrote it - never one you changed

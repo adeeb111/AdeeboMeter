@@ -55,7 +55,7 @@ namespace AdeeboMeter
         {
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             if (!Environment.Is64BitOperatingSystem) return Path.Combine(win, "System32");
-            if (want64) return Path.Combine(win, Environment.Is64BitProcess ? "System32" : "Sysnative");   // a 32-bit process sees SysWOW64 under the name System32
+            if (want64) return Path.Combine(win, Environment.Is64BitProcess ? "System32" : "Sysnative");   /* a 32-bit process sees SysWOW64 under the name System32 */
             return Path.Combine(win, "SysWOW64");
         }
         static HashSet<string> KnownDlls()
@@ -339,7 +339,7 @@ namespace AdeeboMeter
             double gbDay = double.NaN, days = double.NaN;
             try
             {
-                double bytes; using (var pc = new PerformanceCounter("PhysicalDisk", "Disk Write Bytes/sec", "_Total", true)) bytes = pc.RawValue;   // the raw value is every byte written since boot
+                double bytes; using (var pc = new PerformanceCounter("PhysicalDisk", "Disk Write Bytes/sec", "_Total", true)) bytes = pc.RawValue;   /* the raw value is every byte written since boot */
                 // QA data L-4: the real time since the restart, for the label and the rate alike - only the first hour is held back
                 // (a few minutes of start-up writes isn't a daily pace)
                 days = (DateTime.Now - Booted()).TotalDays;
@@ -347,7 +347,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 ? 1 : 3, "Written lately", F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + (days < 1 ? F(days * 24, "0") + " hours ago)" : F(days, "0.#") + " days ago)"), gbDay > 100 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
-            if (wear != null && (wear[0] > 0 || (wear.Length > 4 && wear[4] > 0)))   // QA data L-3: a new drive's 0% is a reading, not "unreadable"
+            if (wear != null && (wear[0] > 0 || (wear.Length > 4 && wear[4] > 0)))   /* QA data L-3: a new drive's 0% is a reading, not "unreadable" */
             {
                 double used = wear[0], poh = wear[1]; rows.Add(R(used > 80 ? 2 : used > 50 ? 1 : 0, "Life used", F(used, "0") + "% of its rated writes, by the drive's own count", "", "w"));
                 if (poh > 0 && used > 0 && used < 100) { double hoursLeft = poh * (100 - used) / used; rows.Add(R(3, "At this pace", "about " + F(hoursLeft / 24 / 365, "0.#") + " more years of power-on time (" + N((long)poh) + " hours so far)", "An estimate: it assumes you keep writing the way you have so far. Most drives are replaced for other reasons first.", "i")); }
@@ -413,7 +413,7 @@ namespace AdeeboMeter
                 int clk = e[o] | e[o + 1] << 8;
                 if (clk != 0)
                 {
-                    if (d.W > 0) continue;   // the first timing is the native (preferred) mode
+                    if (d.W > 0) continue;   /* the first timing is the native (preferred) mode */
                     int ha = e[o + 2] | (e[o + 4] & 0xF0) << 4, hb = e[o + 3] | (e[o + 4] & 0x0F) << 8, va = e[o + 5] | (e[o + 7] & 0xF0) << 4, vb = e[o + 6] | (e[o + 7] & 0x0F) << 8;
                     d.W = ha; d.H = va; if ((ha + hb) * (va + vb) > 0) d.Hz = clk * 10000.0 / ((ha + hb) * (va + vb));
                 }

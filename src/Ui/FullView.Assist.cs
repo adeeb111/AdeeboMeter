@@ -76,7 +76,7 @@ namespace AdeeboMeter
                 foreach (Match em in Regex.Matches(plain, @"(?<![\w./:-])((?:[a-z0-9-]+\.)+[a-z]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?![\w.-])"))
                 {
                     string ex = em.Groups[1].Value; System.Net.IPAddress eip;
-                    if (ex.Contains("example.") || ex.StartsWith("e.g", StringComparison.Ordinal)) continue;   // illustrations, not places
+                    if (ex.Contains("example.") || ex.StartsWith("e.g", StringComparison.Ordinal)) continue;   /* illustrations, not places */
                     if (System.Net.IPAddress.TryParse(ex, out eip) && (PrivIp(ex) || ex.StartsWith("203.0.113.", StringComparison.Ordinal) || ex.StartsWith("198.51.100.", StringComparison.Ordinal) || ex.StartsWith("192.0.2.", StringComparison.Ordinal))) continue;
                     examples.Add(ex);
                 }

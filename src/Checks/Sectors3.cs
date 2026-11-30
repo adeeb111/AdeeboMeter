@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 {
                     int n = 0; DateTime since = DateTime.MinValue;
                     for (int i = kv.Value.Count - 1; i >= 0 && kv.Value[i].Item2; i--) { n++; since = kv.Value[i].Item1; }
-                    if (n >= run && (DateTime.Now - kv.Value[kv.Value.Count - 1].Item1).TotalDays < 2) o.Add(Tuple.Create(kv.Key, since, n));   // two days old: a host nobody watches any more
+                    if (n >= run && (DateTime.Now - kv.Value[kv.Value.Count - 1].Item1).TotalDays < 2) o.Add(Tuple.Create(kv.Key, since, n));   /* two days old: a host nobody watches any more */
                 }
                 lock (wk) { downKey = key; downCache = o.OrderBy(z => z.Item2).ToList(); return downCache; }
             }
@@ -192,7 +192,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; run.Status = h + "..."; string hh; int hp; Split(h, 443, out hh, out hp); string iss, exp, fp; DateTime na; Cert(hh, hp, out iss, out exp, out fp, out na);
                 if (na == DateTime.MinValue) { rows.Add(R(3, h, "no certificate read (no TLS on port " + hp + ")", "", "m")); continue; }
-                var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Ceiling(-left.TotalDays) : (int)Math.Floor(left.TotalDays);   // expired an hour ago = expired, not "0 days left"
+                var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Ceiling(-left.TotalDays) : (int)Math.Floor(left.TotalDays);   /* expired an hour ago = expired, not "0 days left" */
                 got.Add(Tuple.Create(h, left.Ticks < 0 && days == 0 ? -1 : days, iss));
                 lock (wk) seenCerts[h] = na;
             }
@@ -207,7 +207,7 @@ namespace AdeeboMeter
         public static List<string[]> Obs(Monitor m, string password, string port, Toolkit.Run run)
         {
             var rows = new List<string[]>(); int p; if (!int.TryParse((port ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out p) || p <= 0 || p > 65535) p = 4455;
-            string stage = "connect";   // AM-CG-152: which step failed decides what to tell you
+            string stage = "connect";   /* AM-CG-152: which step failed decides what to tell you */
             using (var ws = new ClientWebSocket())
             {
                 try

@@ -79,7 +79,7 @@ namespace AdeeboMeter
                 if (lines.Count == 0) rows.Add(R(0, "Hosts file", "empty - every name goes to DNS", "", "w"));
                 // every line is checked for your site (an ad-block hosts file has thousands); only the first 40 others are listed
                 Func<string, bool> pins = l => name != "" && l.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Skip(1).Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
-                var pinned = lines.Where(pins).ToList(); var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   // bug-hunt L-202: up to 40 lines for your site too, as the row says
+                var pinned = lines.Where(pins).ToList(); var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   /* bug-hunt L-202: up to 40 lines for your site too, as the row says */
                 if (lines.Count > show.Count) rows.Add(R(3, "Hosts file", lines.Count.ToString(CultureInfo.CurrentCulture) + " entries - every one checked" + (name != "" ? " for " + name + (pinned.Count > 0 ? " (" + pinned.Count + " for it)" : "") : "") + ", the first 40 of each kind listed", "", "w"));
                 foreach (var l in show)
                 {
@@ -179,7 +179,7 @@ namespace AdeeboMeter
                         catch (SocketException) { }
                     }
                     rows.Add(R(got != null ? 0 : 2, "UDP 3478 to " + r, got != null ? "works - answer in " + sw.ElapsedMilliseconds + " ms; you're seen as " + got : "no answer", got != null ? "" : "UDP to Teams' relays is blocked here - calls will fall back to TCP 443 and stutter more. Ask IT to allow UDP 3478-3481 to Microsoft's Teams ranges.", "m"));
-                    if (got != null && !mapFrom.Contains(r)) { maps.Add(got); mapFrom.Add(r); }   // the NAT test needs two different servers
+                    if (got != null && !mapFrom.Contains(r)) { maps.Add(got); mapFrom.Add(r); }   /* the NAT test needs two different servers */
                 }
             }
             if (maps.Count < 2 && relays.Length == 1) rows.Add(R(3, "NAT type", "not tested - only one relay answered DNS, and the test needs two different servers", "", "m"));
@@ -192,7 +192,7 @@ namespace AdeeboMeter
         }
         static IPEndPoint Mapped(byte[] m, byte[] tid)
         {
-            if (m == null || m.Length < 20 || m[0] != 1 || m[1] != 1 || m[4] != 0x21 || m[5] != 0x12 || m[6] != 0xA4 || m[7] != 0x42) return null;   // binding success, with the magic cookie
+            if (m == null || m.Length < 20 || m[0] != 1 || m[1] != 1 || m[4] != 0x21 || m[5] != 0x12 || m[6] != 0xA4 || m[7] != 0x42) return null;   /* binding success, with the magic cookie */
             for (int i = 0; i < 12; i++) if (m[8 + i] != tid[i]) return null;
             for (int p = 20; p + 4 <= m.Length;)
             {

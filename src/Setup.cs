@@ -88,7 +88,7 @@ namespace AdeeboMeter
         public static bool ShouldOffer()
         {
             if (Program.Packaged || RunningInstalled) return false;
-            if (Program.Portable) return false;   // 1.1.6 PC test: a copy with AdeeboMeter.portable beside it is meant to run where it is, with its own data - it was offering to install itself
+            if (Program.Portable) return false;   /* 1.1.6 PC test: a copy with AdeeboMeter.portable beside it is meant to run where it is, with its own data - it was offering to install itself */
             // a settings file beside an exe in Downloads isn't trusted (it may have come with the download): only the real one counts
             if (Program.InDownloads)
             {
@@ -130,7 +130,7 @@ namespace AdeeboMeter
             var lines = File.Exists(file) ? File.ReadAllLines(file).ToList() : new List<string>();
             int i = lines.FindIndex(l => l.StartsWith(key + "=", StringComparison.Ordinal));
             if (i >= 0) lines[i] = key + "=" + value; else lines.Insert(0, key + "=" + value);
-            SafeFile.WriteText(file, string.Join("\r\n", lines) + "\r\n");   // bug-hunt L-308: temp file, then replace
+            SafeFile.WriteText(file, string.Join("\r\n", lines) + "\r\n");   /* bug-hunt L-308: temp file, then replace */
         }
 
         // Ask running copies to leave; anything that doesn't answer (older versions) is stopped.
@@ -216,7 +216,7 @@ namespace AdeeboMeter
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.adeebo")) k.SetValue("", "AdeeboMeter.locked");
                 using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\AdeeboMeter.locked")) { k.SetValue("", "AdeeboMeter locked file"); using (var i = k.CreateSubKey("DefaultIcon")) i.SetValue("", exe + ",0"); using (var c = k.CreateSubKey(@"shell\open\command")) c.SetValue("", "\"" + exe + "\" --open \"%1\""); }
-                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);   // SHCNE_ASSOCCHANGED: Explorer picks it up now
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);   /* SHCNE_ASSOCCHANGED: Explorer picks it up now */
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("file type: " + e.Message); }
 
@@ -239,7 +239,7 @@ namespace AdeeboMeter
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
-                    if (k != null) { var v = k.GetValue("AdeeboMeter") as string; if (v != null && OurRunValue(v)) k.DeleteValue("AdeeboMeter"); }   // removed means it never starts again, wherever the copy was
+                    if (k != null) { var v = k.GetValue("AdeeboMeter") as string; if (v != null && OurRunValue(v)) k.DeleteValue("AdeeboMeter"); }   /* removed means it never starts again, wherever the copy was */
             }
             catch { }
             try { if (File.Exists(Shortcut)) File.Delete(Shortcut); } catch { }
@@ -256,7 +256,7 @@ namespace AdeeboMeter
                 string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter");
                 if (Directory.Exists(data))
                 {
-                    var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "keys-ec.txt", "recipients", "certs", "points.txt", "lines" };   // review 1.1.6 P1 #14: your points and your own buddy lines stay too
+                    var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "keys-ec.txt", "recipients", "certs", "points.txt", "lines" };   /* review 1.1.6 P1 #14: your points and your own buddy lines stay too */
                     foreach (var f in Directory.GetFiles(data)) if (!keep.Contains(Path.GetFileName(f))) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                     foreach (var d in Directory.GetDirectories(data)) if (!keep.Contains(Path.GetFileName(d))) try { Directory.Delete(d, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
@@ -293,7 +293,7 @@ namespace AdeeboMeter
             {
                 try { Directory.Delete(Base, true); } catch { Thread.Sleep(500); }
             }
-            if (Directory.Exists(Base)) { Program.Log("remove-folder: " + Base + " couldn't be deleted (a file is still open)"); return 1; }   // said, not "done"
+            if (Directory.Exists(Base)) { Program.Log("remove-folder: " + Base + " couldn't be deleted (a file is still open)"); return 1; }   /* said, not "done" */
             return 0;
         }
     }
@@ -309,10 +309,10 @@ namespace AdeeboMeter
         readonly float S;
         readonly Font fTitle, fTag, fBody, fBtn, fSmall;
         readonly Dictionary<string, RectangleF> hot = new Dictionary<string, RectangleF>();
-        readonly List<string> hotOrder = new List<string>();   // the order they were painted - a Dictionary doesn't promise one (QA 29 Nov CORE-ML4)
+        readonly List<string> hotOrder = new List<string>();   /* the order they were painted - a Dictionary doesn't promise one (QA 29 Nov CORE-ML4) */
         void Hot(string key, RectangleF r) { if (!hot.ContainsKey(key)) hotOrder.Add(key); hot[key] = r; }
         string hover = "";
-        string focus; bool kbd, autoTouched;   // hunters10 M-1: Tab/arrows move a focus ring over the painted buttons, Enter/Space press it
+        string focus; bool kbd, autoTouched;   /* hunters10 M-1: Tab/arrows move a focus ring over the painted buttons, Enter/Space press it */
         public bool RunHere { get { return startHere; } }
 
         public SetupWindow(bool remove)
@@ -331,7 +331,7 @@ namespace AdeeboMeter
             fBtn = new Font(semi, Draw.Px(14 * S), semiStyle, GraphicsUnit.Pixel);
             fSmall = new Font(text, Draw.Px(11.5f * S), FontStyle.Regular, GraphicsUnit.Pixel);
             Setup.Installed(out instVer, out instExe);
-            autoStart = Setup.InstalledAutoStart(instExe);   // an update keeps your choice; a first install starts on
+            autoStart = Setup.InstalledAutoStart(instExe);   /* an update keeps your choice; a first install starts on */
             st = remove ? St.AskRemove : St.Offer;
             Text = remove ? "Remove AdeeboMeter" : "AdeeboMeter";
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
@@ -363,8 +363,8 @@ namespace AdeeboMeter
             if (e.KeyCode == Keys.Escape && st != St.Working) Close();
             base.OnKeyDown(e);
         }
-        List<string> Order() { return hotOrder.Where(k => k != "close").ToList(); }   // painting order: the switch, the main button, the second choice
-        string Focused() { if (focus != null && hot.ContainsKey(focus)) return focus; return st == St.AskRemove ? "close2" : "main"; }   // removing: Enter keeps it unless you move to Remove
+        List<string> Order() { return hotOrder.Where(k => k != "close").ToList(); }   /* painting order: the switch, the main button, the second choice */
+        string Focused() { if (focus != null && hot.ContainsKey(focus)) return focus; return st == St.AskRemove ? "close2" : "main"; }   /* removing: Enter keeps it unless you move to Remove */
         protected override bool ProcessDialogKey(Keys keyData)
         {
             var k = keyData & Keys.KeyCode;
@@ -488,7 +488,7 @@ namespace AdeeboMeter
             }
             RectangleF fr;
             if ((kbd || st == St.AskRemove) && st != St.Working && hot.TryGetValue(Focused(), out fr))
-                Theme.Stroke(g, RectangleF.Inflate(fr, 3 * S, 3 * S), 12 * S, Theme.Blue, 2 * S);   // where Enter goes
+                Theme.Stroke(g, RectangleF.Inflate(fr, 3 * S, 3 * S), 12 * S, Theme.Blue, 2 * S);   /* where Enter goes */
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -542,7 +542,7 @@ namespace AdeeboMeter
             Action<string, float> step = delegate(string t, float p)
             {
                 try { BeginInvoke((Action)delegate { stepText = t; progress = p; Invalidate(); }); } catch { }
-                Thread.Sleep(220);      // long enough to read each step
+                Thread.Sleep(220);      /* long enough to read each step */
             };
             Task.Factory.StartNew(() =>
             {

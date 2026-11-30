@@ -14,9 +14,9 @@ namespace AdeeboMeter
     {
         public string Id = "", Title = "", Input = ""; public volatile string Status = ""; public volatile bool Done;
         public int Lv = -1; public string Finding = "";
-        public readonly List<string[]> Observed = new List<string[]>();   // { evidence, level, what, value, HH:mm:ss }
+        public readonly List<string[]> Observed = new List<string[]>();   /* { evidence, level, what, value, HH:mm:ss } */
         public readonly List<string> NotEst = new List<string>(), Next = new List<string>();
-        public string GoTab = "", GoLabel = "";                          // one button to the page that helps next
+        public string GoTab = "", GoLabel = "";                          /* one button to the page that helps next */
         public DateTime Started = DateTime.Now;
         public void Obs(string ev, int lv, string what, string val)
         {
@@ -57,7 +57,7 @@ namespace AdeeboMeter
                 else if (id == "full") Full(m, r, changed);
             }
             catch (Exception e) { Program.Log("investigate " + id + ": " + e); if (r.Finding == "") r.Conclude(3, "Couldn't finish: " + e.Message); }
-            try { Connect(id, m, r); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("connect " + id + ": " + e.Message); }   // 28 Nov: this PC, what changed, the next tool
+            try { Connect(id, m, r); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("connect " + id + ": " + e.Message); }   /* 28 Nov: this PC, what changed, the next tool */
             r.Status = ""; r.Done = true; changed();
         }
 
@@ -76,7 +76,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(mem)) r.Obs("w", mem > 90 ? 2 : mem > 80 ? 1 : 0, "Your PC: memory", F(mem, "% in use"));
             if (wifi) r.Obs(sig < 0 ? "u" : "w", sig >= 0 && sig < 40 ? 1 : sig < 0 ? 3 : 0, "Wi-Fi signal and link rate", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
             else r.Obs("w", 0, "Connection", kind);
-            bool gwOff = m.GwPing.Values(60).Length == 0, netOff = m.NetPing.Values(60).Length == 0;   // no samples at all = the check is off (or just started), not "no answer"
+            bool gwOff = m.GwPing.Values(60).Length == 0, netOff = m.NetPing.Values(60).Length == 0;   /* no samples at all = the check is off (or just started), not "no answer" */
             r.Obs(gwOff ? "u" : "m", gwOff ? 3 : double.IsNaN(gw) ? 2 : gw > 50 ? 2 : gw > 15 ? 1 : 0, "Your router answers in", gwOff ? "not measured - the router check is off (Settings)" : double.IsNaN(gw) ? "no answer" : F(gw, " ms") + " (worst " + F(gwMax, " ms") + ")");
             r.Obs(netOff ? "u" : "m", netOff ? 3 : double.IsNaN(net) ? 2 : net > 150 ? 2 : net > 80 ? 1 : 0, "The internet answers in", netOff ? "not measured - the internet check is off (Settings)" : F(net, " ms") + (double.IsNaN(jit) ? "" : " · jitter " + F(jit, " ms")));
             if (!double.IsNaN(loss)) r.Obs("m", loss > 5 ? 2 : loss > 1 ? 1 : 0, "Lost replies", loss.ToString("0.#", CultureInfo.CurrentCulture) + "%");
@@ -131,12 +131,12 @@ namespace AdeeboMeter
                 int lv = d.Lv[i]; string v = d.Val[i] ?? "";
                 if (lv < 0) { r.Obs("u", 3, what[i], "not reached"); continue; }
                 r.Obs(ev[i], lv, what[i], v == "" ? (lv == 0 ? "ok" : "-") : v);
-                if (lv == 2 && first < 0 && i != 2) first = i;   // ping is often blocked on purpose - not a failure by itself
-                if (lv == 1 && amberAt < 0 && i != 2) amberAt = i;   // slow DNS, a slow door, a 404, a certificate about to expire
+                if (lv == 2 && first < 0 && i != 2) first = i;   /* ping is often blocked on purpose - not a failure by itself */
+                if (lv == 1 && amberAt < 0 && i != 2) amberAt = i;   /* slow DNS, a slow door, a 404, a certificate about to expire */
             }
             if (d.Inspected != "") r.Obs("i", 1, "Certificate re-signed by", d.Inspected);
             string hostOnly = d.Target != "" ? d.Target : input;
-            { string hh; int pp; if (Lab.Split(hostOnly, 443, out hh, out pp) && hh != "") hostOnly = hh; }   // review 1.1.6 P2 #4: "example.com:443" -> the bare name the hosts file pins
+            { string hh; int pp; if (Lab.Split(hostOnly, 443, out hh, out pp) && hh != "") hostOnly = hh; }   /* review 1.1.6 P2 #4: "example.com:443" -> the bare name the hosts file pins */
             var pin = WhyFails.Hosts(hostOnly).FirstOrDefault(x => x[1] == "Pins your site"); if (pin != null) r.Obs("w", 2, "Hosts file", pin[2]);
             var px = WhyFails.Proxy(hostOnly).FirstOrDefault(); if (px != null) r.Obs("w", 3, "Proxy", px[2]);
             var clk = first == 4 ? WhyFails.Clock().FirstOrDefault() : null; /* only when the lock (TLS) failed - the one case it explains */ if (clk != null && clk[0] != "0") r.Obs(clk[4], int.Parse(clk[0], CultureInfo.InvariantCulture), "Your clock", clk[2]);
@@ -200,7 +200,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>();
             var evs = new List<Timeline.Ev>(m.Events.Recent(300));
-            foreach (var day in new[] { DateTime.Today.AddDays(-1), DateTime.Today })   // 24 hours reach into yesterday
+            foreach (var day in new[] { DateTime.Today.AddDays(-1), DateTime.Today })   /* 24 hours reach into yesterday */
                 try { foreach (var e in History.Load(day).E) if (!evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 2 && x.Text == e.Text)) evs.Add(e); } catch (Exception e) { Program.Log("roams history: " + e.Message); }
             var since = DateTime.Now.AddHours(-24); evs = evs.Where(e => e.Kind == "wifi" && e.T >= since).OrderBy(e => e.T).ToList();
             var roams = evs.Where(e => e.Text.Contains("access point")).ToList();
@@ -268,7 +268,7 @@ namespace AdeeboMeter
             string target = (r.Input ?? "").Trim(); bool vpn; lock (m.L) vpn = m.VpnUp;
             r.Obs("w", 3, "VPN", vpn ? "connected" : "not connected right now");
             r.Status = L.T("Looking for overlapping networks..."); changed();
-            var ov = PathTools.Overlap(); var bad = ov.FirstOrDefault(x => x[0] == "2") ?? ov.FirstOrDefault(x => x[0] == "1");   // the worst overlap first
+            var ov = PathTools.Overlap(); var bad = ov.FirstOrDefault(x => x[0] == "2") ?? ov.FirstOrDefault(x => x[0] == "1");   /* the worst overlap first */
             r.Obs("w", bad != null ? int.Parse(bad[0], CultureInfo.InvariantCulture) : 0, "Overlapping networks", bad != null ? bad[2] : "none");
             var rules = WhyFails.DnsRules(); var hij = rules.First(); r.Obs(hij[4], int.Parse(hij[0], CultureInfo.InvariantCulture), "DNS for made-up names", hij[2]);
             int nrpt = rules.Count(x => x[1] == "Name rule"); r.Obs("w", 3, "VPN name rules", nrpt > 0 ? nrpt + " rule(s) send company names to the VPN's DNS" : "none");

@@ -18,7 +18,7 @@ namespace AdeeboMeter
     // hides is simply not in the snapshot. Everything stays on this PC, and only while History is on.
     static class Doctor
     {
-        public sealed class Item { public DateTime T; public string Kind = "", What = ""; public UpdateBreak.Finding F; public bool DayOnly; public DateTime Since; }   // DayOnly: a daily-snapshot difference - the day is known, the time isn't (QA AM-CG-117-010); Since: the snapshot before it (the change landed after that one)
+        public sealed class Item { public DateTime T; public string Kind = "", What = ""; public UpdateBreak.Finding F; public bool DayOnly; public DateTime Since; }   /* DayOnly: a daily-snapshot difference - the day is known, the time isn't (QA AM-CG-117-010); Since: the snapshot before it (the change landed after that one) */
         public sealed class Result
         {
             public List<UpdateBreak.DayStat> Days = new List<UpdateBreak.DayStat>();

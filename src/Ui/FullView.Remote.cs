@@ -30,7 +30,7 @@ namespace AdeeboMeter
             "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap",
             "hidden", "laptop" };
         static readonly HashSet<string> RemoteNoGroups = new HashSet<string> { "snmp", "snmpif", "snmptraffic", "snmpcpu", "snmplldp", "snmpsens", "snmpsnap", "snmpmac", "snmpvlan", "snmppoe", "snmplag", "snmpprn", "snmpups", "snmpwalk", "mibs", "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certfile", "pfx", "csr", "certconv", "hashf", "b64" };
-        static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   // bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures
+        static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures */
         // AM-CG-317/318: boxes a phone may not fill - they change something on the PC (start or stop a watch, delete saved runs)
         // or put heavy load on it (the long disk test writes up to 8 GB). The phone never sees them; the PC always runs them empty.
         static readonly Dictionary<string, int[]> RemoteLocked = new Dictionary<string, int[]> { { "board", new[] { 1 } }, { "gamecompare", new[] { 2 } }, { "diskspeed", new[] { 1 } }, { "inventory", new[] { 0, 1 } } };
@@ -80,7 +80,7 @@ namespace AdeeboMeter
             string gw; lock (M.L) gw = M.Gateway;
             switch (id)
             {
-                case "ping": return i == 0 ? (gw != "" ? "@gw" : "1.1.1.1") :   // AM-CG-365: "your router" is looked up when it runs
+                case "ping": return i == 0 ? (gw != "" ? "@gw" : "1.1.1.1") :   /* AM-CG-365: "your router" is looked up when it runs */
                      i == 1 ? "50" : i == 2 ? "200" : "";
                 case "mtr": return i == 1 ? "1" : "";
                 case "dig": return i == 1 ? "A" : "";
@@ -100,8 +100,8 @@ namespace AdeeboMeter
             // the phone sends only the boxes it was shown (locked ones are left out), so map them back by position
             var a = new string[t.Inputs.Length]; int k = 0; for (int i = 0; i < a.Length; i++) a[i] = Locked(id, i) ? "" : k < input.Length ? (input[k++] ?? "").Trim() : "";
             string gwNow; lock (M.L) gwNow = M.Gateway;
-            for (int i = 0; i < a.Length; i++) { if (a[i] == "@broker") a[i] = Cfg.TradeHost; else if (a[i] == "@gw") a[i] = gwNow != "" ? gwNow : "1.1.1.1"; }   // AM-CG-289: "your broker" without the phone knowing its address
-            if (id == "mtr" && a.Length > 1) { int m; a[1] = int.TryParse(a[1], out m) && m >= 1 && m <= 5 ? m.ToString(CultureInfo.InvariantCulture) : "1"; }   // at most 5 minutes from the phone
+            for (int i = 0; i < a.Length; i++) { if (a[i] == "@broker") a[i] = Cfg.TradeHost; else if (a[i] == "@gw") a[i] = gwNow != "" ? gwNow : "1.1.1.1"; }   /* AM-CG-289: "your broker" without the phone knowing its address */
+            if (id == "mtr" && a.Length > 1) { int m; a[1] = int.TryParse(a[1], out m) && m >= 1 && m <= 5 ? m.ToString(CultureInfo.InvariantCulture) : "1"; }   /* at most 5 minutes from the phone */
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res; List<string[]> hops = null;

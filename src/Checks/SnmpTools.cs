@@ -24,14 +24,14 @@ namespace AdeeboMeter
         public static string TakePartial() { var p = partial; partial = null; return p; }
         // columns a view asked for and didn't get - said once at the end, and shown as n/a in the table, never as 0
         [ThreadStatic] static List<string> missing;
-        [ThreadStatic] static bool keep;   // inside a snapshot: one partial note and one deadline for all of it
+        [ThreadStatic] static bool keep;   /* inside a snapshot: one partial note and one deadline for all of it */
         static bool Target(string dev, out IPEndPoint ep, out string err)
         {
             if (!keep) { partial = null; missing = new List<string>(); }
             if (missing == null) missing = new List<string>();
             ep = null; err = ""; string h = (dev ?? "").Trim(); int port = 161;
             int c = h.LastIndexOf(':'), rb = h.IndexOf("]:", StringComparison.Ordinal);
-            if (h.StartsWith("[", StringComparison.Ordinal) && rb > 0) { int p; if (!int.TryParse(h.Substring(rb + 2), out p) || p < 1 || p > 65535) { err = "port must be 1-65535"; return false; } port = p; h = h.Substring(1, rb - 1); }   // [2001:db8::1]:161
+            if (h.StartsWith("[", StringComparison.Ordinal) && rb > 0) { int p; if (!int.TryParse(h.Substring(rb + 2), out p) || p < 1 || p > 65535) { err = "port must be 1-65535"; return false; } port = p; h = h.Substring(1, rb - 1); }   /* [2001:db8::1]:161 */
             else if (c > 0 && h.IndexOf(':') == c) { int p; if (!int.TryParse(h.Substring(c + 1), out p) || p < 1 || p > 65535) { err = "port must be 1-65535"; return false; } port = p; h = h.Substring(0, c); }
             if (h == "") { err = "type the device's address"; return false; }
             IPAddress a; if (!IPAddress.TryParse(h.Trim('[', ']'), out a)) { try { a = Dns.GetHostAddresses(h).OrderBy(x => x.AddressFamily == global::System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch (global::System.Net.Sockets.SocketException) { a = null; } catch (ArgumentException) { a = null; }   /* bug-hunt ML-28: SNMP agents answer on IPv4 far more often; UDP has no handshake to try the next with */ }
@@ -47,7 +47,7 @@ namespace AdeeboMeter
         {
             if (run != null && run.Deadline == default(DateTime)) run.Deadline = DateTime.UtcNow.AddSeconds(120);
             var d = new Dictionary<string, Snmp.Vb>(); var vbs = Snmp.Walk(ep, c, oid, 2000, run, out err);
-            if (err != "" && partial == null && (vbs != null || err.StartsWith("stopped", StringComparison.Ordinal))) partial = err;   // some values, then it stopped: the view must say so
+            if (err != "" && partial == null && (vbs != null || err.StartsWith("stopped", StringComparison.Ordinal))) partial = err;   /* some values, then it stopped: the view must say so */
             if (label != null && (vbs == null || vbs.Count == 0) && missing != null) missing.Add(label + (err == "" || err.StartsWith("SNMP error", StringComparison.Ordinal) ? " (not offered)" : " (" + err + ")"));
             if (vbs != null) foreach (var v in vbs) d[v.Oid.Substring(oid.Length + 1)] = v;
             return d;
@@ -89,7 +89,7 @@ namespace AdeeboMeter
 
         // ---------- Interfaces: status, speed, errors and discards, problems first; and what changed since the last run
         sealed class IfSnap { public DateTime At; public ulong Up; public Dictionary<string, long[]> P = new Dictionary<string, long[]>(); public Dictionary<string, string> Oper = new Dictionary<string, string>(), Disc = new Dictionary<string, string>(), Name = new Dictionary<string, string>(); }
-        static readonly Dictionary<string, IfSnap> ifSnaps = new Dictionary<string, IfSnap>();   // this session only, in memory - never written anywhere
+        static readonly Dictionary<string, IfSnap> ifSnaps = new Dictionary<string, IfSnap>();   /* this session only, in memory - never written anywhere */
         static readonly object snapLock = new object();
         public static List<string[]> Interfaces(string dev, string cred, Toolkit.Run run)
         {
@@ -182,14 +182,14 @@ namespace AdeeboMeter
                 Snmp.Vb va = V(a, i), vb2 = V(b, i); if (va == null || vb2 == null || dt <= 0) return -1; ulong p = Snmp.Num(va), q = Snmp.Num(vb2);
                 if (restarted) return -2;
                 if (q < p && hc) return -2;
-                if (!hc && (p > uint.MaxValue || q > uint.MaxValue)) return -2;   // not a 32-bit counter after all
+                if (!hc && (p > uint.MaxValue || q > uint.MaxValue)) return -2;   /* not a 32-bit counter after all */
                 if (q >= p) return (q - p) * 8.0 / dt;
                 // a 32-bit counter can wrap once - but only when the rate that implies fits the port; otherwise the device
                 // rebooted or the counter was reset, and a phantom 400 Mb/s would be blamed
                 double wrapped = (uint.MaxValue - p + q + 1) * 8.0 / dt;
                 var sv = V(hs, i); double port = sv != null ? Snmp.Num(sv) * 1e6 : 0;
                 if (port <= 0) { var lv = V(ls, i); if (lv != null) port = Snmp.Num(lv); }
-                if (port <= 0) return wrapped <= 1e9 ? wrapped : -2;   // speed unknown: one wrap at a believable rate (a port with 32-bit counters is rarely past 1 Gb/s)
+                if (port <= 0) return wrapped <= 1e9 ? wrapped : -2;   /* speed unknown: one wrap at a believable rate (a port with 32-bit counters is rarely past 1 Gb/s) */
                 return wrapped <= port * 1.05 ? wrapped : -2;
             };
             var list = in1.Keys.Select(i => new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : "if " + i, In = rate(in1, in2, i, secs), Out = rate(out1, out2, i, secsOut), Sp = V(hs, i) != null && Snmp.Num(V(hs, i)) > 0 ? Snmp.Num(V(hs, i)) * 1e6 : V(ls, i) != null ? (double)Snmp.Num(V(ls, i)) : 0 })
@@ -318,7 +318,7 @@ namespace AdeeboMeter
                 Table(rows, new[] { "Index" }.Concat(cols.Take(9).Select(n => n.StartsWith(pre, StringComparison.Ordinal) && n.Length >= pre.Length + 2 ? n.Substring(pre.Length) : n)).ToArray(),
                     ord.Select(i => new[] { i }.Concat(cols.Take(9).Select(n => { string v; return t.Rows[i].TryGetValue(n, out v) ? v : ""; })).ToArray()).ToList(),
                     ord.Select(i => Snmp.Trouble(t, t.Rows[i])).ToList());
-                if (cols.Count > 9) foreach (var i in ord) rows.Add(new[] { "8", "", i + "  " + string.Join("  ·  ", cols.Select(n => { string v; return n + "=" + (t.Rows[i].TryGetValue(n, out v) ? v : ""); })), "", "" });   // every column - for Copy as text only
+                if (cols.Count > 9) foreach (var i in ord) rows.Add(new[] { "8", "", i + "  " + string.Join("  ·  ", cols.Select(n => { string v; return n + "=" + (t.Rows[i].TryGetValue(n, out v) ? v : ""); })), "", "" });   /* every column - for Copy as text only */
             }
             foreach (var s in scalars.Take(300)) rows.Add(R(3, s[0], s[1], "", "m"));
         }
@@ -343,9 +343,9 @@ namespace AdeeboMeter
                 switch (ty)
                 {
                     case "INTEGER": vb.Type = 2; { var mm = global::System.Text.RegularExpressions.Regex.Match(v, @"-?\d+"); if (!mm.Success || !long.TryParse(mm.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out sn)) sn = 0;
-                        var b = new List<byte>(); do { b.Insert(0, (byte)sn); sn >>= 8; } while (!(sn == 0 && (b[0] & 0x80) == 0 || sn == -1 && (b[0] & 0x80) != 0)); vb.Raw = b.ToArray(); } break;   // 200 needs 00 C8 - one byte would read as -56
+                        var b = new List<byte>(); do { b.Insert(0, (byte)sn); sn >>= 8; } while (!(sn == 0 && (b[0] & 0x80) == 0 || sn == -1 && (b[0] & 0x80) != 0)); vb.Raw = b.ToArray(); } break;   /* 200 needs 00 C8 - one byte would read as -56 */
                     case "Gauge32": case "Counter32": case "Counter64": case "Unsigned32": vb.Type = (byte)(ty == "Counter64" ? 0x46 : ty == "Counter32" ? 0x41 : 0x42); ulong.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
-                        { var nb = new List<byte>(); do { nb.Insert(0, (byte)n); n >>= 8; } while (n != 0); if ((nb[0] & 0x80) != 0) nb.Insert(0, 0); vb.Raw = nb.ToArray(); } break;   // as on the wire: the fewest bytes (a Counter32 is at most 5)
+                        { var nb = new List<byte>(); do { nb.Insert(0, (byte)n); n >>= 8; } while (n != 0); if ((nb[0] & 0x80) != 0) nb.Insert(0, 0); vb.Raw = nb.ToArray(); } break;   /* as on the wire: the fewest bytes (a Counter32 is at most 5) */
                     case "Timeticks": vb.Type = 0x43; { var mm = global::System.Text.RegularExpressions.Regex.Match(v, @"\((\d+)\)"); if (!mm.Success || !ulong.TryParse(mm.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) n = 0; vb.Raw = BitConverter.GetBytes((uint)n).Reverse().ToArray(); } break;
                     case "IpAddress": { IPAddress a; vb.Type = 0x40; vb.Raw = IPAddress.TryParse(v, out a) ? a.GetAddressBytes() : new byte[4]; } break;
                     default: vb.Type = 4; vb.Raw = global::System.Text.Encoding.UTF8.GetBytes(v.Trim('"')); break;
@@ -372,7 +372,7 @@ namespace AdeeboMeter
         {
             if (cols.Count < 2) return ""; string p = cols[0];
             foreach (var cn in cols) { int i = 0; while (i < p.Length && i < cn.Length && p[i] == cn[i]) i++; p = p.Substring(0, i); }
-            int k = p.Length; while (k > 0 && !char.IsLower(p[k - 1])) k--;   // whole words only ("svc", "if"), never half a word
+            int k = p.Length; while (k > 0 && !char.IsLower(p[k - 1])) k--;   /* whole words only ("svc", "if"), never half a word */
             return p.Substring(0, k).Length >= 2 ? p.Substring(0, k) : "";
         }
 

@@ -29,10 +29,10 @@ namespace AdeeboMeter
         public sealed class Tip { public int Rank; public string Title = "", Body = "", Seen = ""; }
         public sealed class Result
         {
-            public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded;   // Secure: the connection really used was https (SEC-02)
+            public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded;   /* Secure: the connection really used was https (SEC-02) */
             public double DnsMs = double.NaN, ServerMs = double.NaN, Mbps = double.NaN, Low = double.NaN, TestSecs;
             public List<double> Samples = new List<double>(); public int DipAt = -1;
-            public List<Variant> Ladder = new List<Variant>(); public Variant Best;   // Best: the top quality that plays smoothly
+            public List<Variant> Ladder = new List<Variant>(); public Variant Best;   /* Best: the top quality that plays smoothly */
             public int Score = -1; public string Verdict = "", Line = "";
             public string[] Hops = new string[5], HopNote = new string[5]; public int[] HopLv = { 3, 3, 3, 3, 3 };
             public List<Tip> Tips = new List<Tip>(); public DateTime When = DateTime.Now;
@@ -98,7 +98,7 @@ namespace AdeeboMeter
                 if (!long.TryParse(at("bandwidth"), NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0 || b > 400000000) continue;
                 int.TryParse(at("width"), out w); int.TryParse(at("height"), out h);
                 string fr = at("frameRate"); if (fr.Contains("/")) { var p = fr.Split('/'); double n0, d0; if (double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out n0) && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out d0) && d0 > 0) f = n0 / d0; } else double.TryParse(fr, NumberStyles.Float, CultureInfo.InvariantCulture, out f);
-                if (h <= 0 && w <= 0 && at("mimeType") == "") continue;   // a representation that says nothing about video
+                if (h <= 0 && w <= 0 && at("mimeType") == "") continue;   /* a representation that says nothing about video */
                 var v = new Variant { Bw = b, W = Math.Max(0, w), H = Math.Max(0, h), Fps = f > 0 && f < 500 ? f : 0, Uri = at("id") };
                 if (!l.Any(x => x.Bw == v.Bw && x.H == v.H)) l.Add(v);
             }
@@ -113,7 +113,7 @@ namespace AdeeboMeter
         {
             if (double.IsNaN(typical)) return -1;
             double lo = double.IsNaN(low) ? typical : low, s;
-            if (ladder.Count == 0) s = 100 * Math.Min(1, lo / 6.0);   // no ladder: 5 Mb/s HD (x1.2) as the yardstick
+            if (ladder.Count == 0) s = 100 * Math.Min(1, lo / 6.0);   /* no ladder: 5 Mb/s HD (x1.2) as the yardstick */
             else
             {
                 int best = ladder.FindIndex(v => Plays(v, typical, low) == 0);
@@ -159,7 +159,7 @@ namespace AdeeboMeter
         // metadata address. Redirects are followed by hand so each hop is checked; a foreign host's address is checked again at
         // connect time (a name that resolves to a private address is refused, as in the speed test).
         [ThreadStatic] static string origin;
-        internal static bool AllowedFor(string originHost, Uri x) { string keep = origin; origin = originHost; try { return Allowed(x); } finally { origin = keep; } }   // for the self-test
+        internal static bool AllowedFor(string originHost, Uri x) { string keep = origin; origin = originHost; try { return Allowed(x); } finally { origin = keep; } }   /* for the self-test */
         static bool Allowed(Uri x)
         {
             if (x == null || (x.Scheme != "http" && x.Scheme != "https") || x.UserInfo != "") return false;
@@ -184,7 +184,7 @@ namespace AdeeboMeter
                 {
                     Uri next; string loc = resp.Headers["Location"]; resp.Close();
                     if (!Uri.TryCreate(u, loc, out next)) throw new WebException("the server redirected to an address that isn't one", WebExceptionStatus.ProtocolError);
-                    if (u.Scheme == "https" && next.Scheme == "http" && r != null) { r.Downgraded = true; r.Secure = false; }   // SEC-02: secure no more
+                    if (u.Scheme == "https" && next.Scheme == "http" && r != null) { r.Downgraded = true; r.Secure = false; }   /* SEC-02: secure no more */
                     u = next; continue;
                 }
                 return resp;
@@ -196,13 +196,13 @@ namespace AdeeboMeter
             var sw = Stopwatch.StartNew();
             using (var resp = Get(u, r))
             {
-                if (timeIt) { r.ServerMs = sw.Elapsed.TotalMilliseconds; r.CertOk = r.Secure && !r.Downgraded && resp.ResponseUri.Scheme == "https"; }   // SEC-02: the connection actually used
+                if (timeIt) { r.ServerMs = sw.Elapsed.TotalMilliseconds; r.CertOk = r.Secure && !r.Downgraded && resp.ResponseUri.Scheme == "https"; }   /* SEC-02: the connection actually used */
                 string ct = resp.ContentType ?? "";
                 using (var s = resp.GetResponseStream())
                 {
                     var buf = new byte[2 * 1024 * 1024]; int got = 0, n;
                     while (got < buf.Length && (n = s.Read(buf, got, buf.Length - got)) > 0) got += n;
-                    var t = Encoding.UTF8.GetString(buf, 0, got).TrimStart('\uFEFF');   // R2-073: a BOM before #EXTM3U is still a playlist
+                    var t = Encoding.UTF8.GetString(buf, 0, got).TrimStart('\uFEFF');   /* R2-073: a BOM before #EXTM3U is still a playlist */
                     if (timeIt) r.Kind = t.StartsWith("#EXTM3U", StringComparison.Ordinal) ? "HLS" : t.IndexOf("<MPD", StringComparison.OrdinalIgnoreCase) >= 0 ? "DASH" : ct.IndexOf("html", StringComparison.OrdinalIgnoreCase) >= 0 ? "page" : "other";
                     return t;
                 }
@@ -232,7 +232,7 @@ namespace AdeeboMeter
                 segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (segs.Count > 0 && segs[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) { media = new Uri(media, segs[0]); body = Text(media, r, false); segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); }
                 if (r.Ladder.Count == 0) { var dur = Regex.Matches(body, "#EXTINF:([0-9.]+)").Cast<Match>().Select(x => { double d; return double.TryParse(x.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }).ToList(); if (dur.Count > 0) r.Line = "A single-quality stream: what it needs is measured from its own pieces."; }
-                segs = segs.Skip(Math.Max(0, segs.Count - 8)).ToList();   // live: the newest pieces
+                segs = segs.Skip(Math.Max(0, segs.Count - 8)).ToList();   /* live: the newest pieces */
             }
             else if (r.Kind == "DASH")
             {
@@ -264,7 +264,7 @@ namespace AdeeboMeter
                         }
                         inRow = 0;
                     }
-                    catch (Exception e)   // R2-013: one piece that fails (expired, 404) doesn't throw the whole test away
+                    catch (Exception e)   /* R2-013: one piece that fails (expired, 404) doesn't throw the whole test away */
                     {
                         if (!(e is WebException || e is IOException)) throw;
                         fails++; inRow++; if (first == null) first = e;
@@ -278,12 +278,12 @@ namespace AdeeboMeter
                     break;
                 }
             }
-            if (total == 0 && first != null) throw first;   // nothing came at all: that's the answer
+            if (total == 0 && first != null) throw first;   /* nothing came at all: that's the answer */
             if (fails > 0) r.Line = (r.Line != "" ? r.Line + " " : "") + fails + " video piece" + (fails == 1 ? "" : "s") + " didn't come (the link's pieces may expire) - measured from the rest.";
             r.TestSecs = t0.Elapsed.TotalSeconds;
             var steady = r.Samples.Where((v, i) => at[i] >= 1.0).ToList(); if (steady.Count < 2) steady = r.Samples.Skip(r.Samples.Count > 1 ? 1 : 0).ToList();
             r.Mbps = Pctl(steady, 0.5); r.Low = Pctl(steady, 0.2);
-            for (int i = 0; i < r.Samples.Count; i++) if (at[i] >= 1.0 && r.Samples[i] < r.Mbps * 0.5) { r.DipAt = (int)Math.Round(at[i]); break; }   // seconds into the test
+            for (int i = 0; i < r.Samples.Count; i++) if (at[i] >= 1.0 && r.Samples[i] < r.Mbps * 0.5) { r.DipAt = (int)Math.Round(at[i]); break; }   /* seconds into the test */
         }
         // DASH SegmentTemplate with $Number$ (also $Number%05d$); a live MPD starts at its live edge, not its first-ever piece
         // (R2-071 / R2-072); $Time$ timelines are left unmeasured
@@ -303,7 +303,7 @@ namespace AdeeboMeter
                 if (ast.Success && long.TryParse(attr("duration"), out dur) && dur > 0 && DateTime.TryParse(ast.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t0))
                 {
                     double segS = (double)dur / ts, since = (DateTime.UtcNow - t0).TotalSeconds;
-                    if (segS > 0 && since > 0) start += Math.Max(0, (int)(since / segS) - 8);   // a few pieces behind the live edge: they're surely there
+                    if (segS > 0 && since > 0) start += Math.Max(0, (int)(since / segS) - 8);   /* a few pieces behind the live edge: they're surely there */
                 }
             }
             Func<int, string> num = n => Regex.Replace(media, "\\$Number(%0(\\d+)d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));

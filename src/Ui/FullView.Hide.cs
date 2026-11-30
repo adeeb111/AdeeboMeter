@@ -71,7 +71,7 @@ namespace AdeeboMeter
         {
             double v; string k = ProblemKind(snap, out v); bool pc = k != null && k.StartsWith("pc.", StringComparison.Ordinal);
             var items = new System.Collections.Generic.List<Tuple<string, int>>();
-            if (ProblemHidden(snap)) items.Add(Tuple.Create(L.T("Show again"), 3));   // the way back from every Hide, "never" included
+            if (ProblemHidden(snap)) items.Add(Tuple.Create(L.T("Show again"), 3));   /* the way back from every Hide, "never" included */
             else
             {
                 items.Add(Tuple.Create(L.T("Hide") + "  ▾", 0));

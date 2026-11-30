@@ -14,7 +14,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = ""; bool sportsRan;
-        RectangleF spLive = RectangleF.Empty;   // a running stream test's strip and progress card, from the last paint - the tick repaints only these
+        RectangleF spLive = RectangleF.Empty;   /* a running stream test's strip and progress card, from the last paint - the tick repaints only these */
         void SpLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
         // QA 1.1.7 CORE-L10: the team just removed with × (its old place, the Undo deadline, its row on the page)
         string spGone; int spGoneAt; DateTime spGoneUntil; RectangleF spGoneR;
@@ -25,7 +25,7 @@ namespace AdeeboMeter
             if (serifHead != null && serifAt == S) return;   /* rebuilt when the window moves to a screen with another scale */
             foreach (var f in new[] { serifHead, serifLead, serifBody, serifSmall }) if (f != null) f.Dispose(); serifAt = S;
             // Georgia ships with Windows; if a PC lacks it, Windows picks its own serif
-            string sf = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Georgia";   // 28 Nov: Georgia has no Chinese, Bengali or Arabic
+            string sf = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Georgia";   /* 28 Nov: Georgia has no Chinese, Bengali or Arabic */
             serifHead = new Font(sf, 26 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifLead = new Font(sf, 22 * S, FontStyle.Bold, GraphicsUnit.Pixel);
             serifBody = new Font(sf, 15 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifSmall = new Font(sf, 13 * S, FontStyle.Regular, GraphicsUnit.Pixel);
         }
@@ -111,15 +111,15 @@ namespace AdeeboMeter
                     var gs = games.Where(z => z.Sport == sp).OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 2 : 1).ThenBy(z => z.StartUtc).Take(8).ToList();
                     string note; notes.TryGetValue(sp, out note);
                     if (sp == "football" && Sports.FromEspn && note == null)
-                    {   // the free default: ESPN, once a day - and how to get live scores
+                    {   /* the free default: ESPN, once a day - and how to get live scores */
                         g.DrawString(L.T("From ESPN's free scoreboards, updated once a day."), Draw.fSmall, sub, new RectangleF(cx, cy, colW, 20 * S)); cy += 22 * S;
-                        string em = Sports.EspnMissing; if (em != "") { float eh = Draw.Measure(em, Draw.fSmall, (int)colW).Height; using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(em, Draw.fSmall, ab, new RectangleF(cx, cy, colW, eh + 2)); cy += eh + 4 * S; }   // R2-045
+                        string em = Sports.EspnMissing; if (em != "") { float eh = Draw.Measure(em, Draw.fSmall, (int)colW).Height; using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(em, Draw.fSmall, ab, new RectangleF(cx, cy, colW, eh + 2)); cy += eh + 4 * S; }   /* R2-045 */
                         var ekr = MkSpButton(g, L.T("Live scores: add my key..."), cx, cy, false); string spk = sp; Act(sportsCanvas, ekr, delegate { AskSportKey(spk); }); cy += 48 * S;
                     }
                     if (note == "nokey")
                     {
                         g.DrawString(L.T("Scores need your own free key from ") + (sp == "cricket" ? "cricketdata.org" : "football-data.org") + ".", Draw.fSmall, sub, new RectangleF(cx, cy, colW, 36 * S)); cy += 38 * S;
-                        var br = MkSpButton(g, L.T("Add my key..."), cx, cy, false);   // the paper page's own button (it was the app's dark card: black on the paper)
+                        var br = MkSpButton(g, L.T("Add my key..."), cx, cy, false);   /* the paper page's own button (it was the app's dark card: black on the paper) */
                         string spc = sp; Act(sportsCanvas, br, delegate { AskSportKey(spc); }); cy += 48 * S;
                     }
                     else if (note != null) { g.DrawString(Cut(note, 120), Draw.fSmall, sub, new RectangleF(cx, cy, colW, 36 * S)); cy += 38 * S; }

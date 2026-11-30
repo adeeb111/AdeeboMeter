@@ -16,7 +16,7 @@ namespace AdeeboMeter
         static readonly Color Pink = Color.FromArgb(0xE6, 0x49, 0x80), PinkDeep = Color.FromArgb(0xC2, 0x25, 0x5C);
         sealed class Hit { public RectangleF R; public Action Go; public string Key; }
         readonly List<Hit> hits = new List<Hit>(); string hot = "", picked = "10";
-        readonly Action<string> feedback;   // the app's own feedback / bug boxes ("feedback", "bug")
+        readonly Action<string> feedback;   /* the app's own feedback / bug boxes ("feedback", "bug") */
 
         public static void Open(IWin32Window owner, Action<string> feedback)
         {
@@ -30,10 +30,10 @@ namespace AdeeboMeter
             BackColor = Theme.Card; Font = Draw.fBody; Text = L.T("Community and support"); DoubleBuffered = true;
             /* review 1.1.6 U4 #5: never taller than the screen - the rest scrolls with the wheel */
             float full = Measure(); int capH = (int)(Screen.FromPoint(Cursor.Position).WorkingArea.Height - 24 * S);
-            ClientSize = new Size((int)(640 * S), (int)Math.Min(full + 0.5f, capH)); maxScroll = Math.Max(0, full - ClientSize.Height); Draw.FitOnShow(this, false);   // on screen, so its close button is reachable
+            ClientSize = new Size((int)(640 * S), (int)Math.Min(full + 0.5f, capH)); maxScroll = Math.Max(0, full - ClientSize.Height); Draw.FitOnShow(this, false);   /* on screen, so its close button is reachable */
             using (var p = Theme.Round(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height), 18 * S)) Region = new Region(p);
         }
-        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   // CS_DROPSHADOW
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   /* CS_DROPSHADOW */
 
         // the amounts: a word for what each feels like - never a claim about what it buys
         static readonly string[][] Amounts = { new[] { "5", "A coffee" }, new[] { "10", "A thank-you" }, new[] { "20", "Fuel a feature" }, new[] { "50", "Champion" } };
@@ -212,7 +212,7 @@ namespace AdeeboMeter
         {
             var h = hits.Find(z => z.R.Contains(At(e.Location)));
             if (h != null) { h.Go(); return; }
-            if (e.Button == MouseButtons.Left) { Native.ReleaseCapture(); Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }   // drag it by the card
+            if (e.Button == MouseButtons.Left) { Native.ReleaseCapture(); Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }   /* drag it by the card */
             base.OnMouseDown(e);
         }
         protected override bool ProcessDialogKey(Keys keyData)
@@ -228,7 +228,7 @@ namespace AdeeboMeter
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) { Close(); e.Handled = true; return; }
-            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { var hh = hits.Find(z => z.Key == hot); if (hh != null) hh.Go(); else if (e.KeyCode == Keys.Enter) Crash.OpenUrl(Url(picked)); e.Handled = true; return; }   // hunters10 ML-5: Enter presses what Tab marked
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { var hh = hits.Find(z => z.Key == hot); if (hh != null) hh.Go(); else if (e.KeyCode == Keys.Enter) Crash.OpenUrl(Url(picked)); e.Handled = true; return; }   /* hunters10 ML-5: Enter presses what Tab marked */
             if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right)
             {
                 var keys = new List<string>(); foreach (var a in Amounts) keys.Add(a[0]); keys.Add("");

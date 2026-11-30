@@ -67,8 +67,8 @@ namespace AdeeboMeter
         static bool jitWindow;
         public FullView(Icon icon, Monitor m)
         {
-            if (!jitWindow) { jitWindow = true; try { System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-window.jit"); } catch (Exception) { } }   // the window's own first-open compile, remembered too (Program.cs)
-            Draw.Use(Draw.ViewScale);   // the window's zoom (the corner widget keeps the screen's own scale)
+            if (!jitWindow) { jitWindow = true; try { System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-window.jit"); } catch (Exception) { } }   /* the window's own first-open compile, remembered too (Program.cs) */
+            Draw.Use(Draw.ViewScale);   /* the window's zoom (the corner widget keeps the screen's own scale) */
             M = m; snap = m.Latest; Knowledge.Hold = true; FreezeCard.On();
             // freeze watchdog: the window answers a ping every second; if it doesn't for 2 s, the log says what it was doing
             watchdog = new System.Threading.Timer(delegate
@@ -82,7 +82,7 @@ namespace AdeeboMeter
                 if (woke || held) { lastPong = now; FreezeCard.Hide(); if (woke) BuddyReact.Set("asleep", 20); return; }   /* just woke up: a sleepy face for a moment */
                 var since = now - lastPong;
                 if (since.TotalSeconds >= 2 && !frozenLogged) { frozenLogged = true; frozeDoing = UiActivity.Doing; Program.Log("window froze (" + since.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s so far) while " + frozeDoing); }
-                if (since.TotalSeconds >= 2 && Visible0) FreezeCard.Show(lastBounds, (int)since.TotalSeconds, UiActivity.Doing);   // the card on its own thread: you see it even while this window is stuck
+                if (since.TotalSeconds >= 2 && Visible0) FreezeCard.Show(lastBounds, (int)since.TotalSeconds, UiActivity.Doing);   /* the card on its own thread: you see it even while this window is stuck */
                 if (!pinged) { pinged = true; try { BeginInvoke((Action)delegate { pinged = false; if (frozenLogged) { frozenLogged = false; Program.Log("window answered again after " + (DateTime.UtcNow - lastPong).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s (" + frozeDoing + ")"); } lastPong = DateTime.UtcNow; FreezeCard.Hide(); Visible0 = Visible && WindowState != FormWindowState.Minimized; if (Visible0) lastBounds = Bounds; }); } catch (Exception) { pinged = false; } }   /* the window may be closing: an exception here would end the whole process (a timer thread) */
             }, null, 1000, 1000);
             Text = AdeeboMeter.L.T("AdeeboMeter - ") + Program.Tagline; Icon = icon; BackColor = Theme.Bg; Font = Draw.fBody;
@@ -105,7 +105,7 @@ namespace AdeeboMeter
             viewBtn = new ViewButton(); SyncViewBtn();
             viewBtn.Click += delegate { ViewMenu(); };
             viewBtn.MouseEnter += delegate { SetTipKey("ov.VIEW"); }; viewBtn.MouseLeave += delegate { SetTipKey(null); };
-            detailsBtn = new SlideSwitch("Details", Cfg.Details);   // a sliding on/off switch: the engineer view
+            detailsBtn = new SlideSwitch("Details", Cfg.Details);   /* a sliding on/off switch: the engineer view */
             detailsBtn.Click += delegate { SetDetails(detailsBtn.On); };
             detailsBtn.MouseEnter += delegate { SetTipKey("ov.DETAILS"); }; detailsBtn.MouseLeave += delegate { SetTipKey(null); };
             onlineChip = new PillButton(L.T("Online lookups on"), PillButton.K.Chip) { Visible = false };
@@ -119,17 +119,17 @@ namespace AdeeboMeter
             dotsBtn = new IconButton("more", "More: phone, language, layout, points, About"); dotsBtn.Click += delegate { TopMenu(); };
             headSearch = new SearchPill(); headSearch.Click += delegate { OpenPalette(); };
             header.Controls.Add(themeSw); header.Controls.Add(viewBtn); header.Controls.Add(headSearch); header.Controls.Add(gearBtn); header.Controls.Add(dotsBtn); header.Controls.Add(backBtn);
-            MakeLangButton();   // the language button beside VIEW, and Restart when a switch needs one (21 Nov)
+            MakeLangButton();   /* the language button beside VIEW, and Restart when a switch needs one (21 Nov) */
             EventHandler place = delegate { PlaceTop(); };
             header.Resize += place; viewBtn.Resize += place; backBtn.Resize += place;
             pathPanel = new DB { Name = "pathPanel", Dock = DockStyle.Top, Height = Sc(128), BackColor = Theme.Card };
             pathPanel.Paint += delegate(object s, PaintEventArgs e)
             {
                 Prep(e.Graphics);
-                PaintPlainPath(e.Graphics, pathPanel.ClientRectangle);   // hunters10 H-2: the strip is 58 px for everyone since 24 Nov, so Details no longer draws the tall strip (it was cut off)
+                PaintPlainPath(e.Graphics, pathPanel.ClientRectangle);   /* hunters10 H-2: the strip is 58 px for everyone since 24 Nov, so Details no longer draws the tall strip (it was cut off) */
             };
             Wire(pathPanel);
-            pathPanel.Controls.Add(onlineChip);   // online lookups: at the end of the path line, not crowding the top
+            pathPanel.Controls.Add(onlineChip);   /* online lookups: at the end of the path line, not crowding the top */
             EventHandler placeChip = delegate { onlineChip.Location = new Point(pathPanel.Width - onlineChip.Width - Sc(20), (pathPanel.Height - onlineChip.Height) / 2); };
             pathPanel.Resize += placeChip; onlineChip.Resize += placeChip; onlineChip.VisibleChanged += placeChip;
             footer = new DB { Name = "footer", Dock = DockStyle.Bottom, Height = Sc(30), BackColor = Theme.Card };
@@ -182,7 +182,7 @@ namespace AdeeboMeter
                 if (search.Width != wanted) search.Width = wanted;
             };
             list = new ConnList { Dock = DockStyle.Fill, CanSniff = npcap };
-            list.SniffRequested += Sniff; list.JourneyRequested += OpenJourney; list.Changed += UpdateConnStatus; list.HoverKey += k => { if (k != null) tipArea = list.RectangleToScreen(Rectangle.Round(list.BadgeAt)); SetTipKey(k != null && !tipClosed.Contains(k) ? k : null); };   /* review 24 Nov (ML-2): the state's ? explains TIME_WAIT and friends again - only the ?, never a plain hover; a card closed with x stays closed here too (L-3) */   // rows explain themselves on What's running; no card from a plain hover (24 Nov)
+            list.SniffRequested += Sniff; list.JourneyRequested += OpenJourney; list.Changed += UpdateConnStatus; list.HoverKey += k => { if (k != null) tipArea = list.RectangleToScreen(Rectangle.Round(list.BadgeAt)); SetTipKey(k != null && !tipClosed.Contains(k) ? k : null); };   /* review 24 Nov (ML-2): the state's ? explains TIME_WAIT and friends again - only the ?, never a plain hover; a card closed with x stays closed here too (L-3) */   /* rows explain themselves on What's running; no card from a plain hover (24 Nov) */
             // the footer line is painted here (a Label still cut it to "26 sho…" on Windows, v8 walk): full width, "…" only at the end
             connStatus = new DB { Name = "connStatus", Dock = DockStyle.Bottom, Height = Sc(32), BackColor = Theme.Card };
             connStatus.Paint += delegate(object s, PaintEventArgs e)
@@ -200,7 +200,7 @@ namespace AdeeboMeter
 
             // Destination page
             destPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   // the chips wrap onto a second line instead of running off the side
+            var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
             destBox = new RoundBox(Sc(440), Draw.fInput, "host, IP or URL - e.g. github.com:443");
             destBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartDest(); } };
             checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Click += delegate { StartDest(); };
@@ -249,7 +249,7 @@ namespace AdeeboMeter
             lb.Controls.Add(liveBtn);
             Func<string> liveText = () => Policy.NoCapture ? L.T("Live capture is turned off by your IT team (AdeeboMeter.policy).") : LiveCapture.Available ? "Wireshark's tshark decodes your PC's own traffic. Off until you press Start; stops when you leave this tab, close the view, or after " + Cfg.LiveMin + " min (Settings)." : L.T("Needs Wireshark (tshark) and Npcap - not found on this PC.");
             var liveLbl = new Label { Text = liveText(), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(10), Sc(10), 0, 0) };
-            liveLbl.VisibleChanged += delegate { if (liveLbl.Visible) liveLbl.Text = liveText(); };   // the minutes follow Settings
+            liveLbl.VisibleChanged += delegate { if (liveLbl.Visible) liveLbl.Text = liveText(); };   /* the minutes follow Settings */
             lb.Controls.Add(liveLbl);
             liveBtn.Enabled = LiveCapture.Available && !Policy.NoCapture;
             liveCanvas = new DB { Name = "liveCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
@@ -312,13 +312,13 @@ namespace AdeeboMeter
             side = new DB { Name = "side", Dock = DockStyle.Fill, BackColor = Theme.Bg, Margin = new Padding(0), Tag = "bg" };
             side.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSide(e.Graphics, side.ClientRectangle); }; Wire(side);
             body.Controls.Add(left, 0, 0); body.Controls.Add(side, 1, 0);
-            Controls.Add(body); Controls.Add(footer); Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Line, Tag = "line" }); Controls.Add(pathPanel); Controls.Add(header); Controls.Add(BuildSideNav());   // the sidebar docks last: full height, left of everything
+            Controls.Add(body); Controls.Add(footer); Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Line, Tag = "line" }); Controls.Add(pathPanel); Controls.Add(header); Controls.Add(BuildSideNav());   /* the sidebar docks last: full height, left of everything */
             // docking adds the fill first, which would make Tab visit the page before its tabs: put reading order back
             header.TabIndex = 0; pathPanel.TabIndex = 1; body.TabIndex = 2; footer.TabIndex = 3; left.TabIndex = 0; side.TabIndex = 1;
             int ti = 0; foreach (var c in left.Controls.Cast<Control>().Where(c => c.Dock == DockStyle.Top).OrderBy(c => c.Top)) c.TabIndex = ti++;
             foreach (var c in left.Controls.Cast<Control>().Where(c => c.Dock != DockStyle.Top)) c.TabIndex = 100 + ti++;
             pathPanel.Height = PathHeight; ApplyLayout(); ApplyMode();
-            if (StartTab != null) { tab = StartTab; StartTab = null; }   // built again after a zoom: the same page
+            if (StartTab != null) { tab = StartTab; StartTab = null; }   /* built again after a zoom: the same page */
             ShowTab(); PutDrafts(); DB.NameFor = PanelName;
 
             timer = new System.Windows.Forms.Timer { Interval = 500 };
@@ -329,23 +329,23 @@ namespace AdeeboMeter
                 if (e.Control && (e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add)) { e.SuppressKeyPress = true; ZoomBy(1); return; }
                 if (e.Control && (e.KeyCode == Keys.OemMinus || e.KeyCode == Keys.Subtract)) { e.SuppressKeyPress = true; ZoomBy(-1); return; }
                 if (e.Control && (e.KeyCode == Keys.D0 || e.KeyCode == Keys.NumPad0)) { e.SuppressKeyPress = true; ZoomTo(100); return; }
-                bool pageKey = e.Control && !e.Alt && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D7;   // hunters10 H-1: Ctrl+1-7 still switch pages from the shell
-                if (term != null && term.Focused && !pageKey) return;   /* hunters11 ML-8: inside nano / vim / less too - the edit stays open on the shell page */   // Terminal (and its nano/vim) owns every other key: / ^K Esc are its own there
+                bool pageKey = e.Control && !e.Alt && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D7;   /* hunters10 H-1: Ctrl+1-7 still switch pages from the shell */
+                if (term != null && term.Focused && !pageKey) return;   /* hunters11 ML-8: inside nano / vim / less too - the edit stays open on the shell page */   /* Terminal (and its nano/vim) owns every other key: / ^K Esc are its own there */
                 if (e.KeyCode == Keys.Escape)
                 {
-                    if (tip != null && tip.Visible) { e.SuppressKeyPress = true; tipKey = null; tipWatch = false; tip.Hide(); return; }   // hunters10 ML-2: Esc closes an open explanation first, not the window
+                    if (tip != null && tip.Visible) { e.SuppressKeyPress = true; tipKey = null; tipWatch = false; tip.Hide(); return; }   /* hunters10 ML-2: Esc closes an open explanation first, not the window */
                     if (langSheet != null && langSheet.Visible) { e.SuppressKeyPress = true; HideLangSheet(); return; }
                     if (topMenu != null && topMenu.Visible) { e.SuppressKeyPress = true; HideTopMenu(); return; }
                     if (buddySheet != null && buddySheet.Visible) { e.SuppressKeyPress = true; HideBuddySheet(); return; }
                     if (pageMenu != null && pageMenu.Visible) { e.SuppressKeyPress = true; HidePageMenu(); return; }
-                    if (viewSheet != null && viewSheet.Visible) { e.SuppressKeyPress = true; if (switchingTo == null) HideViewSheet(); return; }   // the view sheet closes first
-                    if (tbSearch != null && tbSearch.Box.Focused && tbSearch.Box.Text != "") return;   // its own handler clears it
-                    if (tab == "toolbox" && tbSearch != null && tbSearch.Box.Text != "" && toolboxPage.ContainsFocus) { e.SuppressKeyPress = true; tbSearch.Box.Text = ""; return; }   // a filter is on: Esc clears it first
+                    if (viewSheet != null && viewSheet.Visible) { e.SuppressKeyPress = true; if (switchingTo == null) HideViewSheet(); return; }   /* the view sheet closes first */
+                    if (tbSearch != null && tbSearch.Box.Focused && tbSearch.Box.Text != "") return;   /* its own handler clears it */
+                    if (tab == "toolbox" && tbSearch != null && tbSearch.Box.Text != "" && toolboxPage.ContainsFocus) { e.SuppressKeyPress = true; tbSearch.Box.Text = ""; return; }   /* a filter is on: Esc clears it first */
                     // typing in any box: Esc clears that box (and stays) - it never throws away a running check or a result
                     var tb = ActiveTextBox(); if (tb != null && tb.Text != "" && !tb.ReadOnly) { e.SuppressKeyPress = true; tb.Text = ""; return; }
                     // a tool still running: a stray Esc doesn't throw it away (the window's X still closes)
-                    if (term != null && term.Focused) return;   // the shell's own Esc (clear the line, vim's normal mode) - never closes the window
-                    if (tbBusy || sniffing || ShBusy) { e.SuppressKeyPress = true; return; }   // R2-127: the shell's runs and scripts too
+                    if (term != null && term.Focused) return;   /* the shell's own Esc (clear the line, vim's normal mode) - never closes the window */
+                    if (tbBusy || sniffing || ShBusy) { e.SuppressKeyPress = true; return; }   /* R2-127: the shell's runs and scripts too */
                     Close();
                 }
                 else if (tab == "toolbox" && tbCanvas != null && e.Control && (e.KeyCode == Keys.PageDown || e.KeyCode == Keys.PageUp) && SnmpView(tbSel))
@@ -355,12 +355,12 @@ namespace AdeeboMeter
                 }
                 else if (tab == "toolbox" && tbCanvas != null && e.Control && e.KeyCode == Keys.C && !(ActiveControl is TextBoxBase) && !tbSearch.Box.Focused && !tbBoxes.Any(b => b != null && b.Box.Focused) && (tbRows != null || (tbSel == "mtu" && mtuHops != null) || (tbSel == "mtr" && mtrHops != null)) && !Examples.IsExample(tbRows) && !tbBusy)
                 {
-                    e.Handled = true; try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; tbCanvas.Invalidate(); } catch (Exception ce) { CopyFailed(ce); }   // Ctrl+C copies the result, like the link
-                }   // Esc in a filled search box clears it (its own handler), it doesn't close the view
+                    e.Handled = true; try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; tbCanvas.Invalidate(); } catch (Exception ce) { CopyFailed(ce); }   /* Ctrl+C copies the result, like the link */
+                }   /* Esc in a filled search box clears it (its own handler), it doesn't close the view */
                 else if (e.KeyCode == Keys.K && e.Control) { e.SuppressKeyPress = true; OpenPalette(); }
-                else if (e.KeyCode == Keys.Apps || (e.KeyCode == Keys.F10 && e.Shift && !e.Control && !e.Alt)) { e.SuppressKeyPress = true; e.Handled = true; var on = ActiveControl != null && !IsPopup(ActiveControl) ? ActiveControl : (Control)this; PageMenu(on, new Point(Sc(24), Sc(24))); }   // hunters10 M-3: the Menu key or Shift+F10 opens the page menu
-                else if (e.KeyCode == Keys.Oemtilde && e.Control) { e.SuppressKeyPress = true; OpenNav("shell"); }   // Ctrl+` : Terminal from anywhere
-                else if (e.KeyCode == Keys.OemQuestion && !e.Shift && !e.Control && !e.Alt && ActiveTextBox() == null) { e.SuppressKeyPress = true; OpenPalette(); }   // "/" = search anything
+                else if (e.KeyCode == Keys.Apps || (e.KeyCode == Keys.F10 && e.Shift && !e.Control && !e.Alt)) { e.SuppressKeyPress = true; e.Handled = true; var on = ActiveControl != null && !IsPopup(ActiveControl) ? ActiveControl : (Control)this; PageMenu(on, new Point(Sc(24), Sc(24))); }   /* hunters10 M-3: the Menu key or Shift+F10 opens the page menu */
+                else if (e.KeyCode == Keys.Oemtilde && e.Control) { e.SuppressKeyPress = true; OpenNav("shell"); }   /* Ctrl+` : Terminal from anywhere */
+                else if (e.KeyCode == Keys.OemQuestion && !e.Shift && !e.Control && !e.Alt && ActiveTextBox() == null) { e.SuppressKeyPress = true; OpenPalette(); }   /* "/" = search anything */
                 else if (e.Control && !e.Alt && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D7) { var bar = NavBar(); int k = e.KeyCode - Keys.D1; if (k < bar.Count) { e.SuppressKeyPress = true; OpenNav(bar[k]); } }
                 else if (e.KeyCode == Keys.F1)
                 {
@@ -384,7 +384,7 @@ namespace AdeeboMeter
                 warm.Tick += delegate { warm.Stop(); warm.Dispose(); if (!IsDisposed && tab != "toolbox") EnsureToolbox(); };
                 warm.Start();
             };
-            tip.Dismissed += delegate { if (tipKey != null) tipClosed.Add(tipKey); tipKey = null; tipWatch = false; tipTimer.Stop(); };   // review 24 Nov (ML-7): closed stays closed until the page changes
+            tip.Dismissed += delegate { if (tipKey != null) tipClosed.Add(tipKey); tipKey = null; tipWatch = false; tipTimer.Stop(); };   /* review 24 Nov (ML-7): closed stays closed until the page changes */
             tipTimer.Tick += delegate
             {
                 tipTimer.Stop();
@@ -394,7 +394,7 @@ namespace AdeeboMeter
             // Minimising means "get out of my way": same as Esc / Back to corner - the view closes, frees its memory, the widget keeps watching.
             // ...except while a tool or a capture runs: then it just stays minimised (a 60-minute MTR mustn't end because of Win+D)
             Resize += delegate { if (WindowState == FormWindowState.Minimized && Visible && !tbBusy && !sniffing) BeginInvoke((Action)Close); };
-            if (!Cfg.SeenTip && Cfg.SetupDone) BuildTipBar();   // 23 Nov: first open shows the setup card alone; the tip waits for the next open
+            if (!Cfg.SeenTip && Cfg.SetupDone) BuildTipBar();   /* 23 Nov: first open shows the setup card alone; the tip waits for the next open */
             Deactivate += delegate { SetTipKey(null); };
             FormClosed += delegate
             {
@@ -402,7 +402,7 @@ namespace AdeeboMeter
                 if (weekBmp != null) { weekBmp.Dispose(); weekBmp = null; }
                 // WinForms makes a small copy of the window icon for each window; resetting the icon releases it now, not "someday".
                 try { ShowIcon = false; Icon = null; } catch { }
-                ReleaseExtras();   // the picture animation, calculator, journey, lab, replay and switch timers, and cached bitmaps (FullView.Export.cs)
+                ReleaseExtras();   /* the picture animation, calculator, journey, lab, replay and switch timers, and cached bitmaps (FullView.Export.cs) */
                 Knowledge.Hold = false; if (watchdog != null) watchdog.Dispose(); FreezeCard.Off(); M.ProcsTab = false; timer.Stop(); timer.Dispose(); tipTimer.Stop(); tipTimer.Dispose();
                 try { if (tip.IsHandleCreated) tip.Close(); } catch { } tip.Dispose(); live.Dispose(); list.ReleaseAll(); procs = new List<AppStat>(); pinResults = null;
                 foreach (var l in subBtns.Values) foreach (var c in l) if (!c.IsDisposed) c.Dispose(); subBtns.Clear(); connSnap = new List<Conn>(); treeRows = null; treeBy = null; svcs = null; startups = null; realPkts = null; realDecode = null; chatPkts = null; learnPkts = null; m365Rows = null; routeTable = null; travelDest = null; guideRun = null; replayDay = null; if (tbRun0 != null) tbRun0.Stop = true; mtuHops = null; mtrHops = null; tbRows = null; if (replayBmp != null) { replayBmp.Dispose(); replayBmp = null; } };
@@ -434,17 +434,17 @@ namespace AdeeboMeter
         static System.Collections.Generic.IEnumerable<Control> Descendants(Control r) { foreach (Control c in r.Controls) { yield return c; foreach (var d in Descendants(c)) yield return d; } }
         static void Prep(Graphics g) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast; }
 
-        string bugPage = "overview"; DateTime bugCopied = DateTime.MinValue;   // the page a bug report names: the last one before About
+        string bugPage = "overview"; DateTime bugCopied = DateTime.MinValue;   /* the page a bug report names: the last one before About */
         void ShowTab()
         {
             if (linePages.Count > 0 && pathPanel != null) pathPanel.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */
-            UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   // leaving History ends an "Opened from" visit (review 21 Nov)
-            if (tab == "points" || tab == "learn") System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { LabLink.Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.Message); } });   // Network Lab faults watched since (a folder check when nothing changed)
-            SetTipKey(null); tipClosed.Clear();   // the old page's help card goes with it; closed cards may come back on the next page
-            learnSeen = "";    // AM-CG-254: reading time restarts when you come back - time away isn't reading
-            if (tab != "settings" && wpics.Count > 0) { foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear(); }   // the widget previews (~5 MB) only live while Settings is open
-            if (tab != "stream" && tab != "trade") WatchKit.Drop();   // the 90 days of records only live while their page is open
+            UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   /* leaving History ends an "Opened from" visit (review 21 Nov) */
+            if (tab == "points" || tab == "learn") System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { LabLink.Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.Message); } });   /* Network Lab faults watched since (a folder check when nothing changed) */
+            SetTipKey(null); tipClosed.Clear();   /* the old page's help card goes with it; closed cards may come back on the next page */
+            learnSeen = "";    /* AM-CG-254: reading time restarts when you come back - time away isn't reading */
+            if (tab != "settings" && wpics.Count > 0) { foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear(); }   /* the widget previews (~5 MB) only live while Settings is open */
+            if (tab != "stream" && tab != "trade") WatchKit.Drop();   /* the 90 days of records only live while their page is open */
             // 28 Nov (perf): the full-width charts (1-2 MB each at 150 %) only live while their page is open - redrawn on return
             if (tab != "changes") { if (histBmp != null) { histBmp.Dispose(); histBmp = null; histKey = ""; } if (weekBmp != null) { weekBmp.Dispose(); weekBmp = null; weekKey = ""; } }
             if (tab != "replay" && replayBmp != null) { replayBmp.Dispose(); replayBmp = null; replayKey = ""; }
@@ -536,11 +536,11 @@ namespace AdeeboMeter
             new[] { "learn", "Learn", "learn", "windows" } };
         // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
         // answer that needs a Toolbox tool, say) - only their tab is hidden
-        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "learn" };   // 28 Nov: the groups, the Toolbox and the view pages
+        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "learn" };   /* 28 Nov: the groups, the Toolbox and the view pages */
         void ApplyMode()
         {
             if (tabs == null || navStrip == null) return;
-            BuildNavBar();   // the row's words again (a language switch comes through here) and Simple's filter (NavShown)
+            BuildNavBar();   /* the row's words again (a language switch comes through here) and Simple's filter (NavShown) */
         }
         void SetModeTo(string m)
         {
@@ -559,7 +559,7 @@ namespace AdeeboMeter
         void BuildSubTabs(string sec)
         {
             subTabs.SuspendLayout();
-            subTabs.Controls.Clear();   // the buttons are kept per section (made once), so switching sections creates no new windows
+            subTabs.Controls.Clear();   /* the buttons are kept per section (made once), so switching sections creates no new windows */
             List<Control> btns;
             if (!subBtns.TryGetValue(sec, out btns))
             {
@@ -568,7 +568,7 @@ namespace AdeeboMeter
                 if (def != null && def.Length > 3)
                     for (int i = 2; i < def.Length; i++)
                     {
-                        var b = new PillButton(tabNames[def[i]][shortTabs ? 1 : 0], PillButton.K.Tab) { Tag = def[i], Margin = new Padding(0, 0, Sc(4), 0) };   // underlined tabs, as the mockups
+                        var b = new PillButton(tabNames[def[i]][shortTabs ? 1 : 0], PillButton.K.Tab) { Tag = def[i], Margin = new Padding(0, 0, Sc(4), 0) };   /* underlined tabs, as the mockups */
                         b.Click += delegate(object s, EventArgs e) { tab = (string)((Control)s).Tag; ShowTab(); };
                         btns.Add(b);
                     }
@@ -577,14 +577,14 @@ namespace AdeeboMeter
             foreach (var c in btns) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
             subTabs.Visible = subTabs.Controls.Count > 0;
             subTabs.ResumeLayout(); UpdateBadges();
-            subTabs.Invalidate(true);   // V01: the strip and every tab repaint after a swap - left alone, the last section's tab edges stayed as square lines
+            subTabs.Invalidate(true);   /* V01: the strip and every tab repaint after a swap - left alone, the last section's tab edges stayed as square lines */
         }
         bool shortTabs;
         void FitTabs()
         {
             if (subTabs.Controls.Count == 0) return;
             int used = subTabs.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal) + subTabs.Padding.Horizontal;
-            bool want = shortTabs ? used + Sc(220) > subTabs.ClientSize.Width : used > subTabs.ClientSize.Width;   // a little slack so it doesn't flip back and forth
+            bool want = shortTabs ? used + Sc(220) > subTabs.ClientSize.Width : used > subTabs.ClientSize.Width;   /* a little slack so it doesn't flip back and forth */
             if (want == shortTabs) return;
             shortTabs = want;
             foreach (Control c in subTabs.Controls) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
@@ -635,19 +635,19 @@ namespace AdeeboMeter
                     if (due.Count > 0 && !RedrawSpots(side, due.ToArray())) side.Invalidate();
                 } if (tab == "changes") { var ne = M.Events.Recent(1); string ck = (ne.Count > 0 ? ne[0].T.Ticks + ne[0].Text : "") + "|" + DateTime.Now.Minute; if (ck != changesKey) { changesKey = ck; changesCanvas.Invalidate(); } } if (tab == "overview") OverviewTick(); NowTick(); }   /* What changed: only when an event arrives (and once a minute for its "x min ago") */
             if (pointsFlashUntil != DateTime.MinValue) { SyncPointsBtn(); if (DateTime.Now > pointsFlashUntil) pointsFlashUntil = DateTime.MinValue; }
-            if (LearnPending && !learnTimed && (DateTime.Now - learnAt).TotalSeconds >= 15) { learnTimed = true; learnInfo.Invalidate(); }   // a topic being read: one repaint when the 15 s mark lands, not one a second
+            if (LearnPending && !learnTimed && (DateTime.Now - learnAt).TotalSeconds >= 15) { learnTimed = true; learnInfo.Invalidate(); }   /* a topic being read: one repaint when the 15 s mark lands, not one a second */
             bool connsUsed = tab == "travel" || tab == "lab" || SecOf(tab) == "pc";   /* 28 Nov (perf): only these read the list (My PC's tab strip shows its count) - elsewhere the 10 s refresh (tables, DNS cache, a sort on this thread) was for nobody */
-            if (connsUsed && (DateTime.UtcNow - lastConns).TotalSeconds >= (tab == "conn" || tab == "travel" || tab == "procs" && procSel != null ? 2 : 10)) RefreshConns(false);   /* What's running needs the table only for the program picked (release check: the busiest idle page) */   // the full connection list only refreshes fast where it is shown
+            if (connsUsed && (DateTime.UtcNow - lastConns).TotalSeconds >= (tab == "conn" || tab == "travel" || tab == "procs" && procSel != null ? 2 : 10)) RefreshConns(false);   /* What's running needs the table only for the program picked (release check: the busiest idle page) */   /* the full connection list only refreshes fast where it is shown */
             if (++footTick % 2 == 0 || selfMem == 0) { SelfStats();   /* v8: "0 MB" until the second tick - read at once */ string fk = selfCpu.ToString("0", CultureInfo.InvariantCulture) + "|" + (selfMem >> 22) + "|" + live.Running + (liveView != null ? liveView.TsharkMB.ToString(CultureInfo.InvariantCulture) : ""); if (fk != footKey) { footKey = fk; footer.Invalidate(); } }
-            if ((destRunning || pinRunning) && footTick % 2 == 0) destCanvas.Invalidate();   // bug-hunt ML-145: once a second is enough for a running check (its results repaint as they land)
-            if (tbBusy && tab == "toolbox" && tbCanvas != null) { var rr = tbRun0; string tk = (rr == null ? "" : rr.Status + "|" + rr.Count) + "|" + HopsPrint(mtrHops) + "|" + HopsPrint(mtuHops);   /* 21 Nov: no more "every 2 s anyway" (the page flickered) - MTR's and MTU's hop tables are part of the key instead */ if (tk != tbBusyKey) { tbBusyKey = tk; tbCanvas.Invalidate(); } }   // a running tool: repaint when its status or its chart moves, not twice a second regardless
+            if ((destRunning || pinRunning) && footTick % 2 == 0) destCanvas.Invalidate();   /* bug-hunt ML-145: once a second is enough for a running check (its results repaint as they land) */
+            if (tbBusy && tab == "toolbox" && tbCanvas != null) { var rr = tbRun0; string tk = (rr == null ? "" : rr.Status + "|" + rr.Count) + "|" + HopsPrint(mtrHops) + "|" + HopsPrint(mtuHops);   /* 21 Nov: no more "every 2 s anyway" (the page flickered) - MTR's and MTU's hop tables are part of the key instead */ if (tk != tbBusyKey) { tbBusyKey = tk; tbCanvas.Invalidate(); } }   /* a running tool: repaint when its status or its chart moves, not twice a second regardless */
             StreamTick(); SportsTick(); TradeTick(); OutlookTick(); CareTick(); GamerHudTick(); HeartTick();
             if (tab == "gamer" && footTick % 2 == 0 && (GamePing.Me.Playing != null || Games.Monitored().Count > 0)) { int sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Count; var ss = GamePing.Me.Session; string gv = System.Threading.Interlocked.Read(ref GamePing.Ver).ToString(CultureInfo.InvariantCulture); string gk = GamePing.Me.Playing + "|" + sp + "|" + (ss != null && ss.Open ? ss.Rows.Count / 5 : -1) + "|" + DateTime.Now.Minute; if (gk != gamerKey) { gamerKey = gk; gamerVer = gv; gamerCanvas.Invalidate(); } else if (gv != gamerVer) { gamerVer = gv; if (!RedrawSpots(gamerCanvas, "gm.live")) gamerCanvas.Invalidate(); } }   /* a new sample only: just the cards and the map */   /* only when a new sample, a spike or the session moved (and once a minute for the "ago" times) */
             Online.Tick(); if (onlineChip != null) SyncOnlineChip();
             if (tab == "procs" && (DateTime.UtcNow - lastProcs).TotalSeconds >= 2) RefreshProcs();
             if (tab == "shell") ShStatusTick();
-            { int bzMore; bool bzOn = Busy.Oldest(out bzMore) != null; if (bzOn || footBusy) footer.Invalidate(); footBusy = bzOn; }   // the footer's "waiting on" note ticks, then clears
-            if (tab == "link") { RefreshLink(false); if (switchBusy) linkCanvas.Invalidate(); else if (linkSnap == null && linkBusy && footTick % 2 == 0) { if (linkAskRect.IsEmpty) linkCanvas.Invalidate(); else linkCanvas.Invalidate(linkAskRect); } }   // the first read ticks its seconds
+            { int bzMore; bool bzOn = Busy.Oldest(out bzMore) != null; if (bzOn || footBusy) footer.Invalidate(); footBusy = bzOn; }   /* the footer's "waiting on" note ticks, then clears */
+            if (tab == "link") { RefreshLink(false); if (switchBusy) linkCanvas.Invalidate(); else if (linkSnap == null && linkBusy && footTick % 2 == 0) { if (linkAskRect.IsEmpty) linkCanvas.Invalidate(); else linkCanvas.Invalidate(linkAskRect); } }   /* the first read ticks its seconds */
             if (tab == "changes") changesSeen = DateTime.Now;
             UpdateBadges();
             if (live.Running && ++liveTick % 2 == 0)
@@ -688,11 +688,11 @@ namespace AdeeboMeter
         public void ApplyTheme()
         {
             SetTipKey(null); BackColor = Theme.Bg; Recolor(this); themedScroll.Clear(); foreach (var nb in navBmps.Values) nb.Dispose(); navBmps.Clear();   /* icons are cached per colour; a new theme starts fresh */
-            ThemeScrollbars(this);   // every scrollbar follows the new theme now (night mode included), not on the next page change
-            Kit.DarkTitle(Handle);   // B3 ML-6: 20, then 19 for Windows 10 1809-1909
+            ThemeScrollbars(this);   /* every scrollbar follows the new theme now (night mode included), not on the next page change */
+            Kit.DarkTitle(Handle);   /* B3 ML-6: 20, then 19 for Windows 10 1809-1909 */
             Refresh();
         }
-        string changesKey = "", tbBusyKey = "", travelKey = "";   // repaint only on change (What changed, a running tool, the story's connection list)
+        string changesKey = "", tbBusyKey = "", travelKey = "";   /* repaint only on change (What changed, a running tool, the story's connection list) */
         static void Recolor(Control root)
         {
             foreach (Control c in root.Controls)
@@ -703,7 +703,7 @@ namespace AdeeboMeter
                 else if (tag == "line") c.BackColor = Theme.Line;
                 else if (c is TextBox) { c.BackColor = Theme.Card; c.ForeColor = Theme.Ink; }
                 else if (c is Label) { c.BackColor = Theme.Card; c.ForeColor = Theme.Muted; }
-                else if (c is CheckBox || c is RadioButton) { c.BackColor = Theme.Card; c.ForeColor = Theme.Ink; }   // the Toolbox's safety tick must stay readable after a theme switch
+                else if (c is CheckBox || c is RadioButton) { c.BackColor = Theme.Card; c.ForeColor = Theme.Ink; }   /* the Toolbox's safety tick must stay readable after a theme switch */
                 else if (!(c is ScrollBar)) c.BackColor = Theme.Card;
                 Recolor(c); c.Invalidate();
             }
@@ -714,7 +714,7 @@ namespace AdeeboMeter
         {
             if (refreshing || IsDisposed) return;
             refreshing = true; lastConns = DateTime.UtcNow;
-            bool names = force || (DateTime.UtcNow - lastNames).TotalSeconds > (tab == "conn" || tab == "travel" || tab == "procs" && procSel != null ? 15 : 60);   // every 15 s where names are shown, every minute for the rest (Calls, Connections() users)
+            bool names = force || (DateTime.UtcNow - lastNames).TotalSeconds > (tab == "conn" || tab == "travel" || tab == "procs" && procSel != null ? 15 : 60);   /* every 15 s where names are shown, every minute for the rest (Calls, Connections() users) */
             if (names) lastNames = DateTime.UtcNow;
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Listing connections"); try { 
@@ -756,7 +756,7 @@ namespace AdeeboMeter
                 {
                     var now = DateTime.UtcNow; var t = p.TotalProcessorTime; double el = (now - lastCpuAt).TotalSeconds;
                     if (el > 0.2 && lastCpuT != TimeSpan.Zero) selfCpu = (t - lastCpuT).TotalSeconds / el / Environment.ProcessorCount * 100;
-                    lastCpuT = t; lastCpuAt = now; long pb = Native.PrivateBytes(); selfMem = pb >= 0 ? pb : p.PrivateMemorySize64;   // perf hunt M6: not the whole PC's process list every second
+                    lastCpuT = t; lastCpuAt = now; long pb = Native.PrivateBytes(); selfMem = pb >= 0 ? pb : p.PrivateMemorySize64;   /* perf hunt M6: not the whole PC's process list every second */
                 }
             }
             catch { }
@@ -787,7 +787,7 @@ namespace AdeeboMeter
         }
         public void Debug(string page, string tipK, string destIn)
         {
-            string sub = null; int c = page.IndexOf(':'); if (c > 0) { sub = page.Substring(c + 1); page = page.Substring(0, c); }   // toolbox:dev or toolbox:snmpif
+            string sub = null; int c = page.IndexOf(':'); if (c > 0) { sub = page.Substring(c + 1); page = page.Substring(0, c); }   /* toolbox:dev or toolbox:snmpif */
             // --view peek:toolbox writes what screen peek would send for that page to peek-test.jpg beside the exe
             if (page == "peek" && sub != null) { var jb = PeekPage(sub); if (jb != null) File.WriteAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "peek-test.jpg"), jb); page = sub; }
             // --view shot:gamer (website pictures) opens the page at 1280 x 860, waits 8 s for its numbers to come in, then writes
@@ -811,7 +811,7 @@ namespace AdeeboMeter
             // --view lang[:bn] opens the language card (with that tile under the mouse) - for screenshots
             if (page == "lang") { LangMenu(); if (sub != null) { langDebug = sub; langSheet.Invalidate(); } return; }
             var known = new HashSet<string>(tabNames.Keys) { "doctor", "overview", "toolbox", "gamer", "stream", "sports", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "settings", "about", "points", "shell", "lab" };
-            if (!known.Contains(page)) { Program.Log("--view: no page called \"" + page + "\" - opening Home"); Text = "AdeeboMeter - no page \"" + page + "\""; page = "overview"; }   // R2-196: a typo'd page name says so
+            if (!known.Contains(page)) { Program.Log("--view: no page called \"" + page + "\" - opening Home"); Text = "AdeeboMeter - no page \"" + page + "\""; page = "overview"; }   /* R2-196: a typo'd page name says so */
             tab = page; ShowTab();
             if (page == "security" && sub == "run") SecRun(null);
             // --view phone:qr shows a code; phone:ask shows the Allow question as a phone would raise it (screenshots of the page)
@@ -821,8 +821,8 @@ namespace AdeeboMeter
             if (page == "settings" && sub != null) { if (sub.StartsWith("q=", StringComparison.Ordinal)) settingsSearch.Box.Text = sub.Substring(2); else { var hit = SetSections.FirstOrDefault(z => z.StartsWith(sub, StringComparison.OrdinalIgnoreCase)); if (hit != null) setSec = hit; } settingsCanvas.Invalidate(); }
             if (page == "guide" && sub != null && Investigate.All.Any(f => f.Id == sub)) StartGuide(sub, false);
             else if (page == "guide" && sub == "full") StartCheckup();   /* 28 Nov: Check my connection = the Full checkup, which isn't in Investigate.All */
-            if (page == "toolbox" && sub != null) { EnsureToolbox(); bool ex = sub.EndsWith(":ex", StringComparison.Ordinal), real = sub.EndsWith(":fillreal", StringComparison.Ordinal), fill = real || sub.EndsWith(":fill", StringComparison.Ordinal); if (ex) sub = sub.Substring(0, sub.Length - 3); if (fill) sub = sub.Substring(0, sub.Length - (real ? 9 : 5)); if (Sections.Any(z => z[0] == sub)) ShowSection(sub); else { OpenTool(sub); if (ex) ShowExample(); if (fill) FillExample(sub); if (real) RealAddresses(); } }   // toolbox:ping:ex opens its Example (screenshots); toolbox:ping:fill puts the example's inputs in the boxes (the tool-run test presses Run)
-            if (page == "trade" && sub != null && MkTabs.Any(t => t[0] == sub)) mkTab = sub;   // trade:fx opens Markets › Currencies (links and screenshots)
+            if (page == "toolbox" && sub != null) { EnsureToolbox(); bool ex = sub.EndsWith(":ex", StringComparison.Ordinal), real = sub.EndsWith(":fillreal", StringComparison.Ordinal), fill = real || sub.EndsWith(":fill", StringComparison.Ordinal); if (ex) sub = sub.Substring(0, sub.Length - 3); if (fill) sub = sub.Substring(0, sub.Length - (real ? 9 : 5)); if (Sections.Any(z => z[0] == sub)) ShowSection(sub); else { OpenTool(sub); if (ex) ShowExample(); if (fill) FillExample(sub); if (real) RealAddresses(); } }   /* toolbox:ping:ex opens its Example (screenshots); toolbox:ping:fill puts the example's inputs in the boxes (the tool-run test presses Run) */
+            if (page == "trade" && sub != null && MkTabs.Any(t => t[0] == sub)) mkTab = sub;   /* trade:fx opens Markets › Currencies (links and screenshots) */
             if (page == "sports" && sub != null) spTab = sub;
             if (destIn == "demo-story" && page == "dest")
             {
@@ -885,7 +885,7 @@ namespace AdeeboMeter
             {
                 tab = "about"; ShowTab(); Refresh(); Application.DoEvents();
                 sw.Restart(); tab = t; ShowTab(); long show = sw.ElapsedMilliseconds; Refresh(); long again = sw.ElapsedMilliseconds;
-                Control c; if (!canvas.TryGetValue(t, out c) || c == null) { sb.AppendLine(t.PadRight(10) + P0(first[t]) + "  (no canvas to time)"); continue; }   // AM-CG-307: a page without a timing entry is reported, never a crash
+                Control c; if (!canvas.TryGetValue(t, out c) || c == null) { sb.AppendLine(t.PadRight(10) + P0(first[t]) + "  (no canvas to time)"); continue; }   /* AM-CG-307: a page without a timing entry is reported, never a crash */
                 sw.Restart(); for (int i = 0; i < 5; i++) c.Refresh(); long pp = sw.ElapsedMilliseconds / 5;
                 long scr = -1; var sc = c as ScrollableControl;
                 if (sc != null && sc.AutoScroll && sc.AutoScrollMinSize.Height > sc.ClientSize.Height + 200)
@@ -915,7 +915,7 @@ namespace AdeeboMeter
         public int TestWalk()
         {
             int n = 0;
-            foreach (var t in WalkPages) { tab = t; ShowTab(); Refresh(); Application.DoEvents(); n++; }   // R2-191: every page
+            foreach (var t in WalkPages) { tab = t; ShowTab(); Refresh(); Application.DoEvents(); n++; }   /* R2-191: every page */
             List<AppStat> l; lock (M.L) l = M.Apps;
             if (l.Count > 0) { tab = "procs"; ShowTab(); SelectProc(l[0]); Thread.Sleep(50); Application.DoEvents(); procInfo.Refresh(); }
             SetTipKey("path.DNS"); ShowTip(); Application.DoEvents(); SetTipKey(null);
@@ -953,7 +953,7 @@ namespace AdeeboMeter
         readonly Dictionary<Control, Dictionary<string, RectangleF>> liveSpots = new Dictionary<Control, Dictionary<string, RectangleF>>();
         void LiveSpot(Control c, string id, RectangleF r)
         {
-            if (spotOnly) return;   // a spot repainting itself: the page's records stay as the last full paint left them
+            if (spotOnly) return;   /* a spot repainting itself: the page's records stay as the last full paint left them */
             var sp = ScrollOf(c); r.Offset(sp.X, sp.Y);
             Dictionary<string, RectangleF> d; if (!liveSpots.TryGetValue(c, out d)) liveSpots[c] = d = new Dictionary<string, RectangleF>(StringComparer.Ordinal);
             d[id] = r;
@@ -961,7 +961,7 @@ namespace AdeeboMeter
         // a spot that can paint itself (motion review, 23 Nov): its painter draws it straight onto the canvas over its background,
         // so a live number no longer walks the whole page's drawing - a narrow Invalidate still ran every card's text layout
         readonly Dictionary<Control, Dictionary<string, KeyValuePair<Color, Action<Graphics>>>> spotPainters = new Dictionary<Control, Dictionary<string, KeyValuePair<Color, Action<Graphics>>>>();
-        bool spotOnly;   // true while a spot paints itself: Hint, Act and LiveSpot keep the full paint's records
+        bool spotOnly;   /* true while a spot paints itself: Hint, Act and LiveSpot keep the full paint's records */
         void LiveSpot(Control c, string id, RectangleF r, Color bg, Action<Graphics> paint)
         {
             if (spotOnly) return;
@@ -987,8 +987,8 @@ namespace AdeeboMeter
         // paint one spot now, double-buffered, straight onto the canvas; false: not possible now (the caller invalidates instead)
         bool PaintSpotNow(Control c, Rectangle area, Color bg, Action<Graphics> paint)
         {
-            if (c == null || c.IsDisposed || !c.IsHandleCreated || !c.Visible || spotOnly || c.Focused) return false;   // focused: the keyboard ring is drawn by the full paint
-            area.Intersect(c.ClientRectangle); if (area.Width <= 0 || area.Height <= 0) return true;   // scrolled out of sight: nothing to draw
+            if (c == null || c.IsDisposed || !c.IsHandleCreated || !c.Visible || spotOnly || c.Focused) return false;   /* focused: the keyboard ring is drawn by the full paint */
+            area.Intersect(c.ClientRectangle); if (area.Width <= 0 || area.Height <= 0) return true;   /* scrolled out of sight: nothing to draw */
             try
             {
                 using (var cg = c.CreateGraphics())
@@ -1001,7 +1001,7 @@ namespace AdeeboMeter
                     spotOnly = true; try { paint(g); } finally { spotOnly = false; }
                     buf.Render();
                 }
-                var db = c as DB; if (db != null) { db.Paints++; db.PaintArea += (long)area.Width * area.Height; }   // the sitting test counts these too
+                var db = c as DB; if (db != null) { db.Paints++; db.PaintArea += (long)area.Width * area.Height; }   /* the sitting test counts these too */
                 return true;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("spot paint " + c.Name + ": " + e.Message); return false; }
@@ -1028,7 +1028,7 @@ namespace AdeeboMeter
         {
             if (l == null) return ""; int h = 17;
             try { foreach (var x in l.ToArray()) unchecked { h = h * 31 + x.N; h = h * 31 + (x.Ip ?? "").GetHashCode(); h = h * 31 + (int)x.Rtt; h = h * 31 + x.Sent; h = h * 31 + x.Lost; h = h * 31 + x.Mtu; h = h * 31 + (x.Reached ? 1 : 0); } }
-            catch (ArgumentException) { return "busy"; }   // the tool thread was adding a hop just then: try again next tick
+            catch (ArgumentException) { return "busy"; }   /* the tool thread was adding a hop just then: try again next tick */
             return l.Count + ":" + h;
         }
         DB connSum;
@@ -1055,9 +1055,9 @@ namespace AdeeboMeter
                 {
                     var sg = segs[si]; string lt = sg.Item1, ln = sg.Item2.ToString(CultureInfo.CurrentCulture); var lsz = g.MeasureString(lt, Draw.fSmall); var nsz = g.MeasureString(ln, Draw.fSmall);
                     string more = "+" + (segs.Count - si) + " " + L.T("more"); float mw = si < segs.Count - 1 ? g.MeasureString(more, Draw.fSmall).Width + 8 * S : 0;
-                    if (lx + 12 * S + lsz.Width + 4 * S + nsz.Width + mw > x + w) { g.DrawString(more, Draw.fSmall, sub, Math.Min(lx, x + w - g.MeasureString(more, Draw.fSmall).Width), y); break; }   /* never past the edge (review 24 Nov L-8) */   // review L-1: say what didn't fit
+                    if (lx + 12 * S + lsz.Width + 4 * S + nsz.Width + mw > x + w) { g.DrawString(more, Draw.fSmall, sub, Math.Min(lx, x + w - g.MeasureString(more, Draw.fSmall).Width), y); break; }   /* never past the edge (review 24 Nov L-8) */   /* review L-1: say what didn't fit */
                     using (var cb = new SolidBrush(sg.Item3)) g.FillEllipse(cb, lx, y + 5 * S, 8 * S, 8 * S);
-                    g.DrawString(lt, Draw.fSmall, sub, lx + 12 * S, y); g.DrawString(ln, Draw.fSmall, ink, lx + 12 * S + lsz.Width + 4 * S, y);   // review L-1: a gap, not "chrome.exe12"
+                    g.DrawString(lt, Draw.fSmall, sub, lx + 12 * S, y); g.DrawString(ln, Draw.fSmall, ink, lx + 12 * S + lsz.Width + 4 * S, y);   /* review L-1: a gap, not "chrome.exe12" */
                     lx += 12 * S + lsz.Width + 4 * S + nsz.Width + 16 * S;
                 }
             }
@@ -1085,11 +1085,11 @@ namespace AdeeboMeter
         }
         void WireKeys(DB db)
         {
-            if (DB.Hop == null) DB.Hop = (c, k) => { var f = c.FindForm() as FullView; return f != null && !f.IsDisposed && f.SpatialMove(c, k); };   // the window the page is in - never an old, closed one
-            if (db.KeyNav) return;   // lists with their own arrow keys
+            if (DB.Hop == null) DB.Hop = (c, k) => { var f = c.FindForm() as FullView; return f != null && !f.IsDisposed && f.SpatialMove(c, k); };   /* the window the page is in - never an old, closed one */
+            if (db.KeyNav) return;   /* lists with their own arrow keys */
             Func<RectangleF> mark = () => { int i; var l = ActsInOrder(db); return actFocus.TryGetValue(db, out i) && i >= 0 && i < l.Count ? l[i].Key : RectangleF.Empty; };
             db.Mark = mark;
-            db.LostFocus += delegate { actFocus.Remove(db); };   // a mark only after Tab is pressed - never on a click or at start
+            db.LostFocus += delegate { actFocus.Remove(db); };   /* a mark only after Tab is pressed - never on a click or at start */
             db.TabStep = forward =>
             {
                 var l = ActsInOrder(db); int i; if (!actFocus.TryGetValue(db, out i)) i = -1;
@@ -1107,7 +1107,7 @@ namespace AdeeboMeter
                 var l = ActsInOrder(db); if (l.Count == 0) return false; int i; bool had = actFocus.TryGetValue(db, out i) && i >= 0 && i < l.Count;
                 int best = -1;
                 if (!had)
-                {   // nothing marked yet: the first one on screen
+                {   /* nothing marked yet: the first one on screen */
                     for (int k = 0; k < l.Count; k++) if (l[k].Key.Bottom > 0 && l[k].Key.Top < db.ClientSize.Height) { best = k; break; }
                     if (best < 0) best = 0;
                 }
@@ -1123,7 +1123,7 @@ namespace AdeeboMeter
                         else { if (r.Bottom > cur.Top + 2) continue; along = -dy; across = Math.Abs(dx); }
                         float score = along + across * 2.5f; if (score < bestScore) { bestScore = score; best = k; }
                     }
-                    if (best < 0) return false;   // nothing further that way on the page: DB.Hop moves to the control beside it
+                    if (best < 0) return false;   /* nothing further that way on the page: DB.Hop moves to the control beside it */
                 }
                 actFocus[db] = best; var br = l[best].Key;
                 if (db.AutoScroll && (br.Top < 0 || br.Bottom > db.ClientSize.Height)) { var sp = db.AutoScrollPosition; db.AutoScrollPosition = new Point(-sp.X, Math.Max(0, (int)(-sp.Y + br.Top - db.ClientSize.Height / 3))); }
@@ -1133,7 +1133,7 @@ namespace AdeeboMeter
                 tipPoint = db.PointToScreen(new Point((int)br.Left, (int)br.Bottom - (int)(18 * S))); tipKey = null; SetTipKey(hk);
                 db.Invalidate(); return true;
             };
-            db.MouseDown += delegate { tipPoint = null; if (actFocus.Remove(db)) db.Invalidate(); };   // the mouse takes over from the keyboard
+            db.MouseDown += delegate { tipPoint = null; if (actFocus.Remove(db)) db.Invalidate(); };   /* the mouse takes over from the keyboard */
             db.Press = () => { var r = mark(); if (r.Width <= 0) return; var l = ActsInOrder(db); int i; if (actFocus.TryGetValue(db, out i) && i < l.Count) { UiActivity.Doing = "key on " + db.Name + " (" + tab + ")"; string usedKeyTab = tab; l[i].Value(); PageUsed(usedKeyTab); } };
         }
         void Wire(Control c)
@@ -1154,7 +1154,7 @@ namespace AdeeboMeter
                 SetTipKey(onBadge && key != null && !tipClosed.Contains(key) ? key : null);
             };
             c.MouseLeave += delegate { if (!tip.Visible) SetTipKey(null); if (!tip.Visible) SetBadge(c, RectangleF.Empty); };
-            c.Paint += delegate(object s, PaintEventArgs pe) { if (badgeOn == c && badgeAt.Width > 0) { pe.Graphics.ResetTransform(); DrawBadge(pe.Graphics, badgeAt); } };   // an open card stays while the pointer moves onto it (the watch below closes it)
+            c.Paint += delegate(object s, PaintEventArgs pe) { if (badgeOn == c && badgeAt.Width > 0) { pe.Graphics.ResetTransform(); DrawBadge(pe.Graphics, badgeAt); } };   /* an open card stays while the pointer moves onto it (the watch below closes it) */
             c.MouseClick += delegate(object s, MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Left) return;
@@ -1164,7 +1164,7 @@ namespace AdeeboMeter
                 List<KeyValuePair<RectangleF, Action>> l; if (!acts.TryGetValue(c, out l)) return;
                 for (int i = l.Count - 1; i >= 0; i--) if (l[i].Key.Contains(e.Location)) { SetTipKey(null); UiActivity.Doing = "click on " + c.Name + " (" + tab + ")"; string usedTab = tab; l[i].Value(); PageUsed(usedTab); return; }   /* points: a page counts as used when something on it was really clicked */
             };
-            c.MouseWheel += delegate(object s, MouseEventArgs e) { SetTipKey(null); if (ModifierKeys == Keys.Control && e.Delta != 0) ZoomBy(e.Delta > 0 ? 1 : -1); };   // Ctrl + wheel zooms
+            c.MouseWheel += delegate(object s, MouseEventArgs e) { SetTipKey(null); if (ModifierKeys == Keys.Control && e.Delta != 0) ZoomBy(e.Delta > 0 ? 1 : -1); };   /* Ctrl + wheel zooms */
             c.MouseClick += delegate(object s, MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Right || IsPopup(c)) return;
@@ -1197,23 +1197,23 @@ namespace AdeeboMeter
             using (var t = new SolidBrush(Theme.Sub)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString("?", Draw.fSmall, t, r, sf);
             g.SmoothingMode = sm;
         }
-        Point? tipPoint;   // set when the keyboard marked something: the tip opens there, not at the mouse
+        Point? tipPoint;   /* set when the keyboard marked something: the tip opens there, not at the mouse */
         void SetTipKey(string key)
         {
             if (key == tipKey) return;
             // 24 Nov (Adeeb: "it opens and closes within a second - looks like a bug"): a card opens only when the pointer rests on
             // the ? for 0.3 s, then stays while the pointer is on that spot or on the card, with a short grace when it slips off
-            if (key == null && tip.Visible && tipWatch) return;   // the watch decides, with its grace
+            if (key == null && tip.Visible && tipWatch) return;   /* the watch decides, with its grace */
             tipKey = key; tipTimer.Stop();
             if (key == null) { if (tip.Visible) tip.Hide(); return; }
-            tipTimer.Interval = tip.Visible ? 60 : 300; tipTimer.Start();   // on the ? itself: a short rest is enough
+            tipTimer.Interval = tip.Visible ? 60 : 300; tipTimer.Start();   /* on the ? itself: a short rest is enough */
         }
         void ShowTip()
         {
             if (IsDisposed || tipKey == null || !Visible || WindowState == FormWindowState.Minimized) return;
             var e = TipEntry(tipKey); if (e == null) return;
             var at = tipPoint ?? Cursor.Position; tip.ShowAt(e, at, this); tipOver = tipPoint != null ? WindowFromPoint(Cursor.Position) : WindowFromPoint(at);
-            tipWatch = true; tipAway = 0; tipTimer.Interval = 400; tipTimer.Start();   // keep checking: a theme flip or a page change never fires MouseLeave
+            tipWatch = true; tipAway = 0; tipTimer.Interval = 400; tipTimer.Start();   /* keep checking: a theme flip or a page change never fires MouseLeave */
         }
         // V02 (r1 visual pass): the "Day or night" card stayed over What's running and History - the pointer had left
         bool tipWatch; IntPtr tipOver;
@@ -1224,7 +1224,7 @@ namespace AdeeboMeter
             var p = Cursor.Position;
             bool on = tipPoint != null ? WindowFromPoint(p) == tipOver : Rectangle.Inflate(tipArea, (int)(6 * S), (int)(6 * S)).Contains(p) || tip.Bounds.Contains(p);
             if (on) { tipAway = 0; return true; }
-            return ++tipAway < 2;   // ~0.8 s off it before it closes
+            return ++tipAway < 2;   /* ~0.8 s off it before it closes */
         }
         static Explain.Entry TipEntry(string key)
         {
@@ -1327,7 +1327,7 @@ namespace AdeeboMeter
         {
             if (destRunning) return;
             string input = destBox.Box.Text;
-            string rk = (input ?? "").Trim(); if (rk.Length > 0 && rk.Length < 120) { destRecent.Remove(rk); destRecent.Insert(0, rk); if (destRecent.Count > 6) destRecent.RemoveAt(6); }   // this session only, never saved
+            string rk = (input ?? "").Trim(); if (rk.Length > 0 && rk.Length < 120) { destRecent.Remove(rk); destRecent.Insert(0, rk); if (destRecent.Count > 6) destRecent.RemoveAt(6); }   /* this session only, never saved */
             dest = new DestResult(); pinResults = null; destRunning = true; checkBtn.Enabled = false; destCanvas.Invalidate();
             var r = dest;
             Task.Factory.StartNew(() =>
@@ -1362,7 +1362,7 @@ namespace AdeeboMeter
             if (live.RingActive && !string.IsNullOrEmpty(c.RemoteIp) && c.RemotePort > 0)
             {
                 IPAddress ip; if (!IPAddress.TryParse(c.RemoteIp, out ip)) return;
-                ip = new IPAddress(ip.GetAddressBytes());   // fe80::1%12 -> fe80::1: capture filters have no zone
+                ip = new IPAddress(ip.GetAddressBytes());   /* fe80::1%12 -> fe80::1: capture filters have no zone */
                 string l4 = c.Proto.StartsWith("UDP", StringComparison.Ordinal) ? "udp" : "tcp";
                 string bpf = "host " + ip + " and port " + c.RemotePort + " and port " + c.LocalPort;
                 string df = (ip.AddressFamily == AddressFamily.InterNetworkV6 ? "ipv6.addr==" : "ip.addr==") + ip + " && " + l4 + ".port==" + c.RemotePort + " && " + l4 + ".port==" + c.LocalPort;

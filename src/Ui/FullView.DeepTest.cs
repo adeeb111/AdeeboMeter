@@ -26,12 +26,12 @@ namespace AdeeboMeter
 
         Probe RunOne(Tool t, string[] a, int limitMs)
         {
-            if (a.Length < 4) { var a4 = new string[4]; for (int i = 0; i < 4; i++) a4[i] = i < a.Length && a[i] != null ? a[i] : ""; a = a4; }   // the tools read up to four boxes
+            if (a.Length < 4) { var a4 = new string[4]; for (int i = 0; i < 4; i++) a4[i] = i < a.Length && a[i] != null ? a[i] : ""; a = a4; }   /* the tools read up to four boxes */
             var p = new Probe(); var run = new Toolkit.Run(); List<string[]> res = null; Exception err = null;
             var me = Process.GetCurrentProcess(); me.Refresh(); long m0 = me.PrivateMemorySize64; int h0 = me.HandleCount, g0 = Native.GetGuiResources(Native.GetCurrentProcess(), 0), t0 = me.Threads.Count;
             var sw = Stopwatch.StartNew();
             var task = Task.Factory.StartNew(() => { try { res = t.Do(a, run); } catch (Exception e) { err = e; } }, TaskCreationOptions.LongRunning);
-            while (!task.Wait(40)) { Application.DoEvents(); if (sw.ElapsedMilliseconds > limitMs && !run.Stop) run.Stop = true; if (sw.ElapsedMilliseconds > limitMs + 10000) break; }   // Stop is asked first; 10 s later it counts as hung
+            while (!task.Wait(40)) { Application.DoEvents(); if (sw.ElapsedMilliseconds > limitMs && !run.Stop) run.Stop = true; if (sw.ElapsedMilliseconds > limitMs + 10000) break; }   /* Stop is asked first; 10 s later it counts as hung */
             p.Ms = sw.ElapsedMilliseconds;
             if (!task.IsCompleted) p.Status = "HUNG (ignored Stop)";
             else if (err != null) p.Status = "THREW " + err.GetType().Name + ": " + Draw.Trunc(err.Message, 80) + " at " + Draw.Trunc((err.StackTrace ?? "").Trim().Split('\n')[0].Trim(), 120);
@@ -45,7 +45,7 @@ namespace AdeeboMeter
                 else if (p.Ms > limitMs) p.Status = "SLOW (stopped at the limit)";
             }
             me.Refresh(); p.MemMb = (me.PrivateMemorySize64 - m0) / 1048576.0; p.Handles = me.HandleCount - h0; p.Gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g0; p.Threads = me.Threads.Count - t0;
-            if (res != null && task.IsCompleted) { tbRows = res; tbSel = t.Id; tbTitle = t.Title; tbAt = DateTime.Now; try { tbCanvas.Refresh(); } catch (Exception e) { p.Status = "PAINT THREW " + e.GetType().Name; } }   // and the result must paint
+            if (res != null && task.IsCompleted) { tbRows = res; tbSel = t.Id; tbTitle = t.Title; tbAt = DateTime.Now; try { tbCanvas.Refresh(); } catch (Exception e) { p.Status = "PAINT THREW " + e.GetType().Name; } }   /* and the result must paint */
             return p;
         }
         static string Line(string what, Probe p) { return (p.Status == "OK" ? "ok    " : "FAIL  ") + what.PadRight(44) + p.Ms.ToString(CultureInfo.InvariantCulture).PadLeft(6) + " ms  " + p.Rows.ToString(CultureInfo.InvariantCulture).PadLeft(3) + " rows  mem " + p.MemMb.ToString("+0.0;-0.0", CultureInfo.InvariantCulture).PadLeft(6) + " MB  handles " + p.Handles.ToString("+0;-0", CultureInfo.InvariantCulture).PadLeft(4) + "  gdi " + p.Gdi.ToString("+0;-0", CultureInfo.InvariantCulture).PadLeft(3) + (p.Status == "OK" ? "" : "   " + p.Status); }
@@ -77,11 +77,11 @@ namespace AdeeboMeter
                 for (int box = 0; box < t.Inputs.Length; box++)
                     foreach (var h in Hostile)
                     {
-                        var a = new string[4]; for (int i = 0; i < 4; i++) a[i] = i == box ? h : i == 0 ? "127.0.0.1" : "";   // other boxes: loopback, so nothing leaves the PC
+                        var a = new string[4]; for (int i = 0; i < 4; i++) a[i] = i == box ? h : i == 0 ? "127.0.0.1" : "";   /* other boxes: loopback, so nothing leaves the PC */
                         if (box == 0 && TargetTools.Contains(t.Id) && h.Length > 0 && h.Trim().Length == 0) continue;
                         var p = RunOne(t, a, 3000); total += p.Ms; tries++; mem += p.MemMb; hd += p.Handles; gd += p.Gdi;
                         if (p.Status != "OK" && p.Status != "SLOW (stopped at the limit)")
-                        {   // bug-hunt L-363: the first failure is the headline; every other kind of failure is listed after it
+                        {   /* bug-hunt L-363: the first failure is the headline; every other kind of failure is listed after it */
                             string tag = "  [box " + (box + 1) + " = " + Draw.Trunc(h.Replace("\u0000", "\\0"), 30) + "]"; string kind = p.Status.Split(':')[0];
                             if (worst.Status == "OK") { worst = p; worst.Status += tag; seenKinds.Add(kind); }
                             else if (seenKinds.Add(kind) && seenKinds.Count <= 4) worst.Status += "  ·  also " + Draw.Trunc(p.Status, 40) + tag;
@@ -101,7 +101,7 @@ namespace AdeeboMeter
                     { "ret", new[] { "github.com", "", "" } }, { "ping6", new[] { "www.google.com", "", "" } }, { "ntp", new[] { "time.windows.com", "", "" } } }) inputs[kv.Key] = kv.Value;
             // no-input tools that still reach out (the internet, game servers, the VPN, Windows' connectivity test): skipped with --local
             var netNoInput = new HashSet<string> { "dnsrules", "teams", "clock", "cloud", "doh", "hairpin", "ipv6score", "hotel", "tonight", "prematch", "vpn", "dupip", "vpnleak", "speedtest", "rushhour" };
-            var noInput = new List<string>();   // bug-hunt ML-232: tools with boxes but no test input here are said, not silently left out
+            var noInput = new List<string>();   /* bug-hunt ML-232: tools with boxes but no test input here are said, not silently left out */
             foreach (var t in Tools2().Where(x => x.Do != null && !ByHand.Contains(x.Id) && !LabGate.Contains(x.Id) && !SenderGate.Contains(x.Id)))   /* senders: hostile input only (to loopback), never a real run */
             {
                 if (late()) { sb.AppendLine("      (time cap reached - rest skipped)"); break; }
@@ -157,7 +157,7 @@ namespace AdeeboMeter
                     for (int i = 0; i < t.Inputs.Length; i++)
                     {
                         var b = tbBoxes[i]; if (t.Inputs[i] == "") { if (b != null) throw new InvalidOperationException(t.Id + ": a box where there should be none"); continue; }
-                        bool calc = IsCalc(t.Id);   // a calculator's boxes stay hidden behind its form - they must still be the tool's own
+                        bool calc = IsCalc(t.Id);   /* a calculator's boxes stay hidden behind its form - they must still be the tool's own */
                         if (b == null || b.IsDisposed || b.Parent != tbBar || b.Visible == calc || (b.Tag as string) != t.Inputs[i] || b.Label == "") throw new InvalidOperationException(t.Id + ": box " + (i + 1) + " isn't the one on screen");
                     }
                     if (IsCalc(t.Id) ? (calcHost == null || !calcHost.Visible || tbPool.Any(b => b.Visible)) : (calcHost != null && calcHost.Visible) || tbPool.Count(b => b.Visible) != tbBoxes.Count(b => b != null)) throw new InvalidOperationException(t.Id + ": a leftover box is still showing");

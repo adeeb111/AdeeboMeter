@@ -15,7 +15,7 @@ namespace AdeeboMeter
 {
     static class LabViews
     {
-        public const int LanMax = 50;   // drawn devices; the rest are one "+N more" box (a 1000-device network is a list, not a drawing)
+        public const int LanMax = 50;   /* drawn devices; the rest are one "+N more" box (a 1000-device network is a list, not a drawing) */
 
         sealed class N { public string Id, K, Name, Sub = "", Ms = "", St = "", Info = ""; public int X, Y; }
         sealed class Ln { public string A, B, Kind = "cable", Label = ""; }
@@ -84,7 +84,7 @@ namespace AdeeboMeter
             if (k.Contains("smart home") || has("espressif|tuya|shelly|sonoff|philips hue|signify|ecobee|nest|tp-link kasa|lifx|wemo|smartthings|meross|govee")) { group = "home"; return "iot"; }
             if (k.Contains("computer") || has("intel|dell|lenovo|hewlett|hp inc|microsoft|asustek|micro-star|gigabyte|realtek|liteon|azurewave")) { group = "pcs"; return "pc"; }
             if (has("apple|samsung|google|xiaomi|oneplus|huawei|motorola|oppo|vivo|pixel|iphone|ipad|galaxy")) { group = "phones"; return "phone"; }
-            if (d.Random) { group = "phones"; return "laptop"; }   // R2-122: a private (random) address is a phone, tablet or laptop - drawn as a laptop, the group says all three
+            if (d.Random) { group = "phones"; return "laptop"; }   /* R2-122: a private (random) address is a phone, tablet or laptop - drawn as a laptop, the group says all three */
             group = "other"; return "pc";
         }
         static readonly string[][] Groups = { new[] { "gear", "Network gear" }, new[] { "phones", "Phones, tablets and laptops" }, new[] { "pcs", "Computers" },
@@ -161,7 +161,7 @@ namespace AdeeboMeter
         public static string Path(Monitor m)
         {
             Run r; lock (rk) r = lastRun;
-            if (r == null) return null;   // the start page says how to get one
+            if (r == null) return null;   /* the start page says how to get one */
             return PathDoc(r.Target, r.At, r.Hops, ThisPc(m, 0, 0), LabLink.LinkKind(m));
         }
         public static string PathDoc(string target, DateTime at, List<PathTools.Hop> hops0, object pcNode, string link)
@@ -180,7 +180,7 @@ namespace AdeeboMeter
                 var h = hops[i]; int row = (i + 1) / per, col = (i + 1) % per; bool rev = row % 2 == 1;
                 int x = 100 + (rev ? per - 1 - col : col) * 200, y = 140 + row * 170;
                 double ls = loss(h), mv = ms(h); bool silent = h.Ip == "";
-                double eff = double.IsNaN(ls) || double.IsNaN(endLoss) ? 0 : Math.Min(ls, endLoss);   // only the part of a hop's loss that carries on to the end is real
+                double eff = double.IsNaN(ls) || double.IsNaN(endLoss) ? 0 : Math.Min(ls, endLoss);   /* only the part of a hop's loss that carries on to the end is real */
                 string st = silent ? "typ" : eff >= 2 ? (eff >= 10 ? "bad" : "warn") : !double.IsNaN(mv) && mv - prevMs > 50 && i > 0 ? "warn" : "";
                 string id = "h" + h.N;
                 d.Nodes.Add(new N { Id = id, K = h.Reached || h == final ? "server" : "router", Name = h.Reached ? r.Target : "Hop " + h.N, Sub = silent ? "no answer" : h.Ip, St = st,
@@ -221,7 +221,7 @@ namespace AdeeboMeter
                 {
                     var onCh = l.Where(b => b.Channel == chans[c]).OrderByDescending(b => b.Rssi).ToList(); int x = 90 + c * 150;
                     d.Texts.Add(new Tx { X = x - 18, Y = y0 + laneH - 12, T = "ch " + chans[c] + (onCh.Count > 5 ? " (+" + (onCh.Count - 5) + ")" : "") });
-                    if (mine != null && onCh.Contains(mine) && onCh.IndexOf(mine) >= 5) { onCh.Remove(mine); onCh.Insert(0, mine); }   // R2-029: yours is always one of the five drawn
+                    if (mine != null && onCh.Contains(mine) && onCh.IndexOf(mine) >= 5) { onCh.Remove(mine); onCh.Insert(0, mine); }   /* R2-029: yours is always one of the five drawn */
                     drawn += Math.Min(5, onCh.Count);
                     for (int i = 0; i < onCh.Count && i < 5; i++)
                     {
@@ -235,7 +235,7 @@ namespace AdeeboMeter
                 }
                 y0 += laneH + 40;
             }
-            d.Note = list.Count + " access points heard" + (drawn < list.Count ? " (" + drawn + " drawn - up to 5 loudest per channel, among the 40 loudest)" : "") + ". " + (mine != null ? "Yours is white; " : "") + "amber = a loud neighbour on a channel that overlaps yours. Hover one for details.";   // R2-107: says what's really drawn
+            d.Note = list.Count + " access points heard" + (drawn < list.Count ? " (" + drawn + " drawn - up to 5 loudest per channel, among the 40 loudest)" : "") + ". " + (mine != null ? "Yours is white; " : "") + "amber = a loud neighbour on a channel that overlaps yours. Hover one for details.";   /* R2-107: says what's really drawn */
             return Json(d);
         }
         static string BandOf(WlanApi.Bss b) { return b.FreqMHz >= 5925 ? "6" : b.FreqMHz >= 4900 ? "5" : "2.4"; }
@@ -260,7 +260,7 @@ namespace AdeeboMeter
             d.Links.Add(new Ln { A = "gw", B = "isp", Kind = "fibre" }); d.Links.Add(new Ln { A = "isp", B = "net", Kind = "fibre" });
             d.Links.Add(new Ln { A = "ph", B = "tw", Kind = "cell", Label = "phone on 4G / 5G" }); d.Links.Add(new Ln { A = "tw", B = "core", Kind = "fibre" }); d.Links.Add(new Ln { A = "core", B = "net", Kind = "fibre", Label = "GTP tunnel" });
             d.Areas.Add(new Ar { X = 20, Y = 60, W = 420, H = 230, T = "Your home - measured" }); d.Areas.Add(new Ar { X = 20, Y = 300, W = 700, H = 220, T = "Mobile network - usual setup, not measured" });
-            d.Areas.Add(new Ar { X = 520, Y = 90, W = 170, H = 130, T = "Provider - usual setup" });   // R2-121: the grey provider sits in an area that says so
+            d.Areas.Add(new Ar { X = 520, Y = 90, W = 170, H = 130, T = "Provider - usual setup" });   /* R2-121: the grey provider sits in an area that says so */
             return Json(d);
         }
 

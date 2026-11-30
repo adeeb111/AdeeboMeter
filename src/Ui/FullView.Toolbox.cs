@@ -25,7 +25,7 @@ namespace AdeeboMeter
         List<Tool> Tools2()
         {
             if (tools != null) return tools;
-            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = f };   // inputs: "first|second|third"
+            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = f };   /* inputs: "first|second|third" */
             toolsStatic = null;
             tools = new List<Tool> {
                 T("mtu", "PATH", "MTU per hop", "Destination - e.g. github.com", null),
@@ -139,7 +139,7 @@ namespace AdeeboMeter
                 T("marketopen", "SPEED", "Market-open check (GO / HOLD)", "Broker - empty = the one on the Trading page", (a, r) => Sectors.MarketOpen(M, a[0], r)),
                 T("ispreport", "SPEED", "Report for my ISP", "A game you added, or a host / IP (empty = the game you play)|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
                 T("tidy", "THE PC", "Quick tidy (you do it, I show where)", null, (a, r) => MoreTools.Tidy(M, r)),
-                T("unwanted", "THE PC", "Adware and unwanted programs - the usual signs", null, (a, r) => Unwanted.Check(M, r)),   // PC Care, 29 Nov
+                T("unwanted", "THE PC", "Adware and unwanted programs - the usual signs", null, (a, r) => Unwanted.Check(M, r)),   /* PC Care, 29 Nov */
                 T("keys", "KEYS", "My keys", null, (a, r) => CertKeys.MyKeys()),
                 T("newkey", "KEYS", "New key", "Name - e.g. Adeeb work|Purpose - files (default), server or client|Type for files - standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)", (a, r) => CertKeys.NewKey(a[0], a[1], a[2])),
                 T("csrmake", "KEYS", "Generate a CSR", "Key - one of My keys, or a new name to make one|Names - DNS names and IPs, e.g. vpn.example.com, 10.0.0.5|Subject (optional) - e.g. CN=vpn.example.com, O=Example", (a, r) => CertKeys.Csr(a[0], a[1], a[2])),
@@ -205,7 +205,7 @@ namespace AdeeboMeter
                 T("dnsrace", "NAMES", "DNS race - which server is fastest here", "Extra servers to race (optional) - e.g. 208.67.222.222", (a, r) => Picks.DnsRace(M, a[0], r)),
                 T("inventory", "YOUR NETWORK", "Devices on this network", "Label one (optional) - e.g. aa:bb:cc:dd:ee:ff = Living room TV|Watch one (optional) - its address or label, pinged every minute; -name stops", (a, r) => Picks.Inventory(M, a[0], a[1], r)),
                 T("drivers", "THE PC", "Drivers, device problems and USB history", null, (a, r) => Picks.Drivers()),
-                T("mypc", "THE PC", "Check my PC - one report, everything that matters", null, (a, r) => PcReport.Run(M, r)),   // 28 Nov (Adeeb): your own PC, like the used-laptop check
+                T("mypc", "THE PC", "Check my PC - one report, everything that matters", null, (a, r) => PcReport.Run(M, r)),   /* 28 Nov (Adeeb): your own PC, like the used-laptop check */
                 T("usb", "THE PC", "Why isn't my USB device working?", "Which device (optional) - part of its name, e.g. headset, mouse, disk", (a, r) => Guided.Usb(a[0])),
                 T("lag", "SPEED", "Why is my game lagging?", "Game (optional) - e.g. valorant (empty = the one you play)", (a, r) => Guided.Lag(M, a[0])),
                 T("winupdate", "THE PC", "What did Windows Update break?", null, (a, r) => UpdateBreak.Run()),
@@ -321,12 +321,12 @@ namespace AdeeboMeter
             new[] { "THE PC", "mypc", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth" } };
         static readonly Dictionary<string, string> GroupSection = new Dictionary<string, string> {
             { "PATH & ROUTING", "net" }, { "IS IT REACHABLE?", "net" }, { "SPEED & QUALITY", "net" }, { "NAMES & TIME", "net" }, { "COMPARE & WATCH", "net" }, { "GAMING", "net" }, { "OVER TIME", "net" }, { "PRIVACY & IPV6", "net" }, { "SHARE A DIAGNOSIS", "net" }, { "JUST FOR FUN", "net" }, { "NETWORK MATHS", "net" }, { "WIRELESS MATHS", "net" }, { "SERVERS & IT MATHS", "net" }, { "STREAMING & HOME MATHS", "net" }, { "VOICE & TDM MATHS", "net" }, { "MONEY & MARKETS MATHS", "net" }, { "COMMODITY MATHS", "net" }, { "GAMING MATHS", "net" },
-            { "INSIDE WINDOWS", "pc" }, { "PARTS & LINKS", "hw" }, { "THIS PC AND YOUR PHONE", "net" } /* bug-hunt L-220: on purpose - they compare the two connections */, { "SWITCHES & ROUTERS (SNMP)", "dev" }, { "ON YOUR NETWORK", "dev" }, { "REMOTE ACCESS", "dev" }, { "BUILD A PACKET", "lab" }, { "TEST A COLLECTOR", "lab" }, { "LOAD & QUEUES", "lab" }, { "CERTIFICATES & HTTPS", "pc" }, { "KEYS & ENCRYPTION", "pc" }, { "WHY CAN'T IT JOIN?", "eng" }, { "REPLAY A CAPTURE", "eng" }, { "TRUST & MAIL", "eng" }, { "WINDOWS", "pc" }, { "THE PC", "health" }, { "HARDWARE NERDS", "hw" } };   // the PC checks live in Investigate › Health
+            { "INSIDE WINDOWS", "pc" }, { "PARTS & LINKS", "hw" }, { "THIS PC AND YOUR PHONE", "net" } /* bug-hunt L-220: on purpose - they compare the two connections */, { "SWITCHES & ROUTERS (SNMP)", "dev" }, { "ON YOUR NETWORK", "dev" }, { "REMOTE ACCESS", "dev" }, { "BUILD A PACKET", "lab" }, { "TEST A COLLECTOR", "lab" }, { "LOAD & QUEUES", "lab" }, { "CERTIFICATES & HTTPS", "pc" }, { "KEYS & ENCRYPTION", "pc" }, { "WHY CAN'T IT JOIN?", "eng" }, { "REPLAY A CAPTURE", "eng" }, { "TRUST & MAIL", "eng" }, { "WINDOWS", "pc" }, { "THE PC", "health" }, { "HARDWARE NERDS", "hw" } };   /* the PC checks live in Investigate › Health */
         static readonly string[][] Sections = { new[] { "net", "Network", "The path, reachability, speed, names and time - from this PC to anywhere." }, new[] { "dev", "Devices", "Switches and routers over SNMP, what else is on your network, and remote access." }, new[] { "lab", "Traffic Lab", "Test traffic you build yourself - to one target, small and capped (10 packets a second, 1,000 at most), never a flood or a scan." }, new[] { "eng", "Engineer", "Why a PC can't join, RADIUS and 802.1X, capture replays, certificate and mail paths - offline or one request at a time." }, new[] { "hw", "Hardware nerds", "Every part of this PC against its own ceiling - disk, memory, graphics, processor, the link - how each one works, and what made it feel slow." }, new[] { "pc", "Windows", "Windows' own evidence: sign-in, the domain, policy, certificates and files, firewall and the event log. The PC itself (memory, disk, crashes...) is in Investigate › Health." } };
         // the SNMP views are one tool with tabs: one device and one set of credentials, many questions
         static readonly string[][] SnmpTabs = { new[] { "snmp", "Overview" }, new[] { "snmpsnap", "Snapshot" }, new[] { "snmpif", "Interfaces" }, new[] { "snmptraffic", "Traffic" }, new[] { "snmpcpu", "CPU & memory" }, new[] { "snmplldp", "Neighbours" }, new[] { "snmpsens", "Sensors" }, new[] { "snmpmac", "Find a MAC" }, new[] { "snmpvlan", "VLANs" }, new[] { "snmppoe", "PoE" }, new[] { "snmplag", "LAG" }, new[] { "snmpprn", "Printer" }, new[] { "snmpups", "UPS" }, new[] { "snmpwalk", "Walk" }, new[] { "mibs", "MIBs" } };
         static readonly string[][] QuickTools = { new[] { "snmp", "SNMP" }, new[] { "snmpif", "Switch ports" }, new[] { "mtr", "MTR" }, new[] { "port", "Port test" }, new[] { "dig", "dig" }, new[] { "http", "HTTP & TLS" }, new[] { "iperf", "iperf3" }, new[] { "sweep", "Ping sweep" } };
-        static readonly HashSet<string> LabGate = new HashSet<string> { "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "manyports", "syslog" };   // need the tick on a company network
+        static readonly HashSet<string> LabGate = new HashSet<string> { "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "manyports", "syslog" };   /* need the tick on a company network */
         // tools outside the Traffic Lab that still send traffic of their own making (to a reflector, a RADIUS server, many DNS
         // servers, mail servers, oversized UDP): the same tick on a company network, the same "never for points"
         static readonly HashSet<string> SenderGate = new HashSet<string> { "twamp", "udpmtu", "radius", "radiuslab", "smtppath", "dnsrace" };
@@ -340,7 +340,7 @@ namespace AdeeboMeter
         static void Redact(string id, string[] shown)
         {
             if (id != "httpreq" || shown == null) return;
-            if (shown.Length > 0) shown[0] = Reach.NoUser(shown[0] ?? "");   // a user:password@ in the URL isn't kept
+            if (shown.Length > 0) shown[0] = Reach.NoUser(shown[0] ?? "");   /* a user:password@ in the URL isn't kept */
             if (shown.Length > 3) { shown[2] = Regex.Replace(shown[2] ?? "", @"(?i)\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|x-amz-security-token)\s*:[^;]*(?:;(?!\s*[A-Za-z][\w-]*\s*:)[^;]*)*", "$1: (hidden)"); if (!string.IsNullOrEmpty(shown[3])) shown[3] = "(" + shown[3].Length + " characters - not kept)"; }
         }
         static bool SecretInput(string label) { return label.StartsWith("Shared secret", StringComparison.Ordinal) || label.StartsWith("Community", StringComparison.Ordinal) || label.StartsWith("Password", StringComparison.Ordinal) || label.StartsWith("Code", StringComparison.Ordinal); }
@@ -352,7 +352,7 @@ namespace AdeeboMeter
         void OpenTool(string id)
         {
             var t = Tools2().FirstOrDefault(z => z.Id == id); if (t == null) return;
-            SelectTool(id);   // every tool opens first and runs when you press Run (a PC check too - never a whole-disk scan from a click)
+            SelectTool(id);   /* every tool opens first and runs when you press Run (a PC check too - never a whole-disk scan from a click) */
         }
         // a click refused while a tool runs: said for 4 s, then the run's own status comes back (most tools set it only once)
         void BusyNote()
@@ -363,19 +363,19 @@ namespace AdeeboMeter
         }
         void ShowSection(string s)
         {
-            if (tbBusy) { BusyNote(); return; }   // say why the click did nothing
+            if (tbBusy) { BusyNote(); return; }   /* say why the click did nothing */
             tbSection = s; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; if (tbHead != null) tbHead.Visible = false; foreach (var c in tbChips) c.Selected = (string)c.Tag == s;
-            foreach (var t in Tools2().Where(x => SectionOf(x) == s)) tbOpen.Add(t.Group);   // short lists: every group starts open
+            foreach (var t in Tools2().Where(x => SectionOf(x) == s)) tbOpen.Add(t.Group);   /* short lists: every group starts open */
             tbList.AutoScrollPosition = Point.Empty; tbCanvas.AutoScrollPosition = Point.Empty; tbList.Invalidate(); tbCanvas.Invalidate();
         }
         // tools whose first box is "the thing you're looking at" - they share one target, so you type it once
-        static readonly HashSet<string> TargetTools = new HashSet<string> { "mtu", "mtr", "ret", "route", "ping6", "ip46", "owners", "port", "tcpping", "http", "httptime", "proxy", "ssh", "mail", "radius", "tacacs", "dig" };   // not ping or SNMP: those start at your gateway
+        static readonly HashSet<string> TargetTools = new HashSet<string> { "mtu", "mtr", "ret", "route", "ping6", "ip46", "owners", "port", "tcpping", "http", "httptime", "proxy", "ssh", "mail", "radius", "tacacs", "dig" };   /* not ping or SNMP: those start at your gateway */
         string tbTarget = "", tbFilter = ""; readonly List<string> tbRecent = new List<string>(); readonly HashSet<string> tbOpen = new HashSet<string>();
         RoundBox tbSearch; bool tbCompare;
         sealed class PrevRun { public string Inputs; public DateTime At; public List<string[]> Rows; public string[] Shown; }
-        string[] tbShown;   // the inputs the result on screen was run with - Copy and Save use these, never what's in the boxes now
+        string[] tbShown;   /* the inputs the result on screen was run with - Copy and Save use these, never what's in the boxes now */
         const string SnmpIn = "Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]";
-        string snmpDev = "", snmpCred = "";   // the device and credentials typed in one SNMP view carry to the next - this session only, never saved
+        string snmpDev = "", snmpCred = "";   /* the device and credentials typed in one SNMP view carry to the next - this session only, never saved */
         static bool IsSnmp(string id) { return id.StartsWith("snmp", StringComparison.Ordinal); }
         DateTime tbCopied, tbSentPhone;
         // a clickable result row: walk this object, or open the MIB folder
@@ -389,7 +389,7 @@ namespace AdeeboMeter
         void ShowExample()
         {
             if (tbBusy) return; var ex = Examples.Get(tbSel); if (ex == null) return;
-            exOpened.Add(tbSel);   // points: a real run after this counts
+            exOpened.Add(tbSel);   /* points: a real run after this counts */
             tbRows = Examples.Rows(ex, tbBoxes.Any(b => b != null)); tbAward = "";
             if (Cfg.Points && tbRows.Count > 0)
             {
@@ -446,7 +446,7 @@ namespace AdeeboMeter
         void RowAction(string act)
         {
             if (tbBusy) return;
-            if (act.StartsWith("tool:", StringComparison.Ordinal) || act.StartsWith("run:", StringComparison.Ordinal) || act.StartsWith("guide:", StringComparison.Ordinal) || act.IndexOf(':') < 0) { FixGo(act); return; }   // 28 Nov: "the tool that digs deeper"
+            if (act.StartsWith("tool:", StringComparison.Ordinal) || act.StartsWith("run:", StringComparison.Ordinal) || act.StartsWith("guide:", StringComparison.Ordinal) || act.IndexOf(':') < 0) { FixGo(act); return; }   /* 28 Nov: "the tool that digs deeper" */
             if (act.StartsWith("key:", StringComparison.Ordinal))
             {
                 var p = act.Split(':');
@@ -490,7 +490,7 @@ namespace AdeeboMeter
                     List<string[]> r = new List<string[]>();
                     try
                     {
-                        if (run.Stop) throw new OperationCanceledException();   // AM-CG-241: Stop before the key store changes means nothing changes
+                        if (run.Stop) throw new OperationCanceledException();   /* AM-CG-241: Stop before the key store changes means nothing changes */
                         EcKeys.Key k; using (var i = System.IO.File.OpenRead(file)) k = EcKeys.Restore(i, code);
                         r.Add(new[] { "0", "Key restored", k.Name + " is back in My keys (EC P-384, kept by Windows) · fingerprint " + EcKeys.Fingerprint(Convert.FromBase64String(k.Pub)), "", "w" });
                     }
@@ -519,7 +519,7 @@ namespace AdeeboMeter
             if (act.StartsWith("tool:", StringComparison.Ordinal))
             {
                 var p = act.Substring(5).Split(PipeSep, 2); OpenTool(p[0]);
-                if (p.Length > 1 && tbBoxes.Count > 0 && tbBoxes[0] != null) { tbBoxes[0].Box.Text = p[1]; if (p[0] == "samplelab" && !tbBusy) StartTool(); }   // a sample opens straight away
+                if (p.Length > 1 && tbBoxes.Count > 0 && tbBoxes[0] != null) { tbBoxes[0].Box.Text = p[1]; if (p[0] == "samplelab" && !tbBusy) StartTool(); }   /* a sample opens straight away */
                 return;
             }
             if (act.StartsWith("walk:", StringComparison.Ordinal))
@@ -530,7 +530,7 @@ namespace AdeeboMeter
             else if (act.StartsWith("revoke:", StringComparison.Ordinal))
             {
                 // runs on press, then its rows replace the "not checked" row in the same result
-                if (tbBusy) return;   // one tool at a time
+                if (tbBusy) return;   /* one tool at a time */
                 string hp = act.Substring(7), sni = ""; int bar = hp.IndexOf('|'); if (bar >= 0) { sni = hp.Substring(bar + 1); hp = hp.Substring(0, bar); }
                 int c = hp.LastIndexOf(':'), port; if (c < 0 || !int.TryParse(hp.Substring(c + 1), out port)) return;
                 string host = hp.Substring(0, c); var rows0 = tbRows; string sel = tbSel; if (rows0 == null) return;
@@ -569,7 +569,7 @@ namespace AdeeboMeter
         // Save: only where you choose, only when you press it - .txt as Copy gives it, or .csv for a spreadsheet
         void SaveResult()
         {
-            if (Examples.IsExample(tbRows)) return;   // made-up data is never saved
+            if (Examples.IsExample(tbRows)) return;   /* made-up data is never saved */
             var t = Tools2().First(x => x.Id == tbSel); bool csvOk = tbRows != null;
             using (var d = new SaveFileDialog { Title = "Save the result", Filter = csvOk ? "Text (*.txt)|*.txt|CSV for Excel (*.csv)|*.csv" : "Text (*.txt)|*.txt", FileName = "AdeeboMeter-" + t.Id + "-" + tbAt.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), OverwritePrompt = true, AddExtension = true })
             {
@@ -586,7 +586,7 @@ namespace AdeeboMeter
         DateTime tbSaved;
         string ResultCsv()
         {
-            Func<string, string> q = v => { v = v ?? ""; var lead = v.TrimStart(' ', '\t', '\r', '\n'); if (lead.Length > 0 && "=+-@".IndexOf(lead[0]) >= 0 || v.Length > 0 && v[0] == '\t') v = "'" + v; return "\"" + v.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\""; };   // a leading = + - @ can't become a formula
+            Func<string, string> q = v => { v = v ?? ""; var lead = v.TrimStart(' ', '\t', '\r', '\n'); if (lead.Length > 0 && "=+-@".IndexOf(lead[0]) >= 0 || v.Length > 0 && v[0] == '\t') v = "'" + v; return "\"" + v.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\""; };   /* a leading = + - @ can't become a formula */
             var sb = new System.Text.StringBuilder(); char sp = CsvSep; sb.AppendLine("Level" + sp + "Item" + sp + "Value" + sp + "Notes");
             foreach (var o in tbRows.Where(x => !IsSecretRow(x)))
             {
@@ -601,7 +601,7 @@ namespace AdeeboMeter
         internal static string BoxLabel(string hint) { int d = hint.IndexOf(" - ", StringComparison.Ordinal); return (d > 0 ? hint.Substring(0, d) : hint).Trim(); }
         string ResultText()
         {
-            if (Examples.IsExample(tbRows)) return "";   // made-up data is never copied
+            if (Examples.IsExample(tbRows)) return "";   /* made-up data is never copied */
             var sb = new System.Text.StringBuilder(); var t = Tools2().First(x => x.Id == tbSel);
             sb.AppendLine("AdeeboMeter " + Program.Version + " · " + t.Title + " · " + tbAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
             var a = tbShown ?? Inputs(); for (int i = 0; i < t.Inputs.Length && i < 4; i++) if (t.Inputs[i] != "" && a[i] != "" && !t.Inputs[i].StartsWith("Shared secret", StringComparison.Ordinal) && !t.Inputs[i].StartsWith("Password", StringComparison.Ordinal) && !t.Inputs[i].StartsWith("Community", StringComparison.Ordinal) && !t.Inputs[i].StartsWith("Code", StringComparison.Ordinal)) sb.AppendLine(BoxLabel(t.Inputs[i]) + ": " + ShareCell(a[i]));
@@ -616,14 +616,14 @@ namespace AdeeboMeter
             if (tbRows != null)
                 foreach (var o in tbRows.Where(x => !IsSecretRow(x)))
                 {
-                    if (o[0] == "6" || o[0] == "7" || o[0] == "8") { sb.AppendLine((o[0] == "7" ? "! " : "  ") + ShareCell(o[2])); continue; }   // table lines, as they are
+                    if (o[0] == "6" || o[0] == "7" || o[0] == "8") { sb.AppendLine((o[0] == "7" ? "! " : "  ") + ShareCell(o[2])); continue; }   /* table lines, as they are */
                     string lv = o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ";
                     sb.AppendLine(lv + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));
                     if (o.Length > 3 && o[3] != "") sb.AppendLine("      " + ShareCell(o[3]));
                 }
             return sb.ToString();
         }
-        readonly Dictionary<string, PrevRun> tbPrev = new Dictionary<string, PrevRun>(), tbLast = new Dictionary<string, PrevRun>();   // the run before, per tool - this session only, never saved
+        readonly Dictionary<string, PrevRun> tbPrev = new Dictionary<string, PrevRun>(), tbLast = new Dictionary<string, PrevRun>();   /* the run before, per tool - this session only, never saved */
         static List<string[]> OnlineOff() { var r = new List<string[]>(); r.Add(Row5("3", "Online lookups", "off - this needs them (Settings > Online lookups, or the link below)", "", "u")); return r; }
         static string[] Row5(params string[] a) { return a; }
         static List<string[]> Bad(string msg) { return new List<string[]> { new[] { "2", "Input", msg, "", "u" } }; }
@@ -640,7 +640,7 @@ namespace AdeeboMeter
             else if (d.StartsWith("down", StringComparison.Ordinal) || d == "-r") o = "-R";
             else if (d.StartsWith("up", StringComparison.Ordinal) || d == "" && adv.Trim() != "") o = "";
             else if (d == "" || d == "both" || d == "--both") o = "--both";
-            else return null;   // a word we don't know - say so rather than guess a direction
+            else return null;   /* a word we don't know - say so rather than guess a direction */
             int sec; if (!advTime && int.TryParse(a[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out sec)) o += " -t " + Math.Max(1, Math.Min(60, sec));
             return (o + adv).Trim();
         }
@@ -668,7 +668,7 @@ namespace AdeeboMeter
                     {
                         // from the options that will really run: both directions are two tests, each its seconds plus any -O
                         var o = IperfOpts(a); if (o == null) return "- first type both, upload or download as the direction";
-                        var po = Toolkit.ParseOpts(o);   // the same reading the run uses - attached -O3 / -t20 included
+                        var po = Toolkit.ParseOpts(o);   /* the same reading the run uses - attached -O3 / -t20 included */
                         return "about " + RunSecs((po.Both ? 2 : 1) * (po.Secs + po.Omit) + 2);
                     }
                 case "sweep": return "about 20 seconds, never more than 90";
@@ -779,21 +779,21 @@ namespace AdeeboMeter
             tbSearch.Box.TextChanged += delegate
             {
                 tbFilter = tbSearch.Box.Text.Trim(); tbList.AutoScrollPosition = Point.Empty; tbList.Invalidate();
-                if (ByQuestion && !tbBusy) { if (tbFilter != "") { tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; } tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }   // by question, results show in the page itself
+                if (ByQuestion && !tbBusy) { if (tbFilter != "") { tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; } tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }   /* by question, results show in the page itself */
             };
             tbSearch.Box.KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; var first = ScopedMatches().FirstOrDefault(); if (first != null) { if (!tbBusy) tbSearch.Box.Text = ""; OpenTool(first.Id);   /* QA 29 Nov: like a click on it - a search left in the box kept the results list on screen */ if (tab != "toolbox") return; var b0 = tbBoxes.FirstOrDefault(b => b != null); if (b0 != null) b0.Box.Focus(); } }
                 else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; tbSearch.Box.Text = ""; }
-                else if (e.KeyCode == Keys.Down && EveryTool && tbCanvas.ArrowStep != null) { e.SuppressKeyPress = true; tbCanvas.Focus(); tbCanvas.ArrowStep(Keys.Down); }   // All tools: down from the box into the list
+                else if (e.KeyCode == Keys.Down && EveryTool && tbCanvas.ArrowStep != null) { e.SuppressKeyPress = true; tbCanvas.Focus(); tbCanvas.ArrowStep(Keys.Down); }   /* All tools: down from the box into the list */
                 else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; tbList.Focus(); MoveTool(tbVisible.IndexOf(tbSel) < 0 ? 0 : 1); }
             };
             topBar.Controls.Add(tbSearch);
             // by question, or the classic all-at-once list - remembered
             tbViewQ = new PillButton("By question", PillButton.K.Chip) { Margin = new Padding(Sc(14), Sc(3), Sc(4), 0) }; tbViewQ.Click += delegate { SetTbView("q"); };
-            tbViewT = new PillButton("By topic", PillButton.K.Chip) { Margin = new Padding(0, Sc(3), Sc(4), 0) }; tbViewT.Click += delegate { SetTbView("topic"); };   // 1.1.6: SNMP, DNS, DHCP...
+            tbViewT = new PillButton("By topic", PillButton.K.Chip) { Margin = new Padding(0, Sc(3), Sc(4), 0) }; tbViewT.Click += delegate { SetTbView("topic"); };   /* 1.1.6: SNMP, DNS, DHCP... */
             tbViewL = new PillButton("All tools", PillButton.K.Chip) { Margin = new Padding(Sc(14), Sc(3), Sc(4), 0) }; tbViewL.Click += delegate { SetTbView("list"); };
-            tbViewQ.Margin = new Padding(0, Sc(3), Sc(4), 0); topBar.Controls.Add(tbViewL); topBar.Controls.Add(tbViewQ); topBar.Controls.Add(tbViewT); topBar.SetFlowBreak(tbViewT, true);   // All tools first (22 Nov)
+            tbViewQ.Margin = new Padding(0, Sc(3), Sc(4), 0); topBar.Controls.Add(tbViewL); topBar.Controls.Add(tbViewQ); topBar.Controls.Add(tbViewT); topBar.SetFlowBreak(tbViewT, true);   /* All tools first (22 Nov) */
             // one click to the tools people reach for most - from any section
             var quick = new Label { Text = Kit.Sent("QUICK"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Card, Margin = new Padding(Sc(2), Sc(13), Sc(8), 0) }; topBar.Controls.Add(quick); tbClassic.Add(quick);
             foreach (var q in QuickTools)
@@ -810,8 +810,8 @@ namespace AdeeboMeter
             {
                 var rb = new RoundBox(Sc(200), Draw.fInput, "") { Visible = false, Label = " " }; tbPool[i] = rb;
                 rb.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!tbBusy) StartTool(); } };
-                rb.Box.TextChanged += delegate { if (tbRows == null && !tbBusy) tbCanvas.Invalidate(); };   // the expected duration follows the inputs
-                int bi = i; rb.Box.Enter += delegate { FillAssist(bi); };   // the chips under the boxes follow the box you're in
+                rb.Box.TextChanged += delegate { if (tbRows == null && !tbBusy) tbCanvas.Invalidate(); };   /* the expected duration follows the inputs */
+                int bi = i; rb.Box.Enter += delegate { FillAssist(bi); };   /* the chips under the boxes follow the box you're in */
                 tbBar.Controls.Add(rb);
             }
             // a sweep on a company network needs a deliberate tick - not a typed word
@@ -838,11 +838,11 @@ namespace AdeeboMeter
         void SelectTool(string id)
         {
             EnsureToolbox(); if (tbBusy) { if (id != tbSel) BusyNote(); return; }
-            if (SnmpView(tbSel) && SnmpView(id) && tbBoxes.Count > 1 && IsSnmp(tbSel)) { snmpDev = tbBoxes[0].Box.Text.Trim(); snmpCred = tbBoxes[1].Box.Text.Trim(); }   // switching SNMP tabs keeps the device you typed
+            if (SnmpView(tbSel) && SnmpView(id) && tbBoxes.Count > 1 && IsSnmp(tbSel)) { snmpDev = tbBoxes[0].Box.Text.Trim(); snmpCred = tbBoxes[1].Box.Text.Trim(); }   /* switching SNMP tabs keeps the device you typed */
             var t = Tools2().FirstOrDefault(x => x.Id == id) ?? Tools2()[0];
-            if (t.Id != tbSel && tbCanvas != null) tbCanvas.AutoScrollPosition = Point.Empty;   // AM-CG-104: a different tool starts at its top, not where the last one was scrolled
+            if (t.Id != tbSel && tbCanvas != null) tbCanvas.AutoScrollPosition = Point.Empty;   /* AM-CG-104: a different tool starts at its top, not where the last one was scrolled */
             tbHome = false; tbBar.Visible = true; if (tbHead != null) { tbHead.Visible = ByQuestion; tbHead.Invalidate(); } if (tbSection != SectionOf(t) && SectionOf(t) != "health") { tbSection = SectionOf(t); foreach (var c in tbChips) c.Selected = (string)c.Tag == tbSection; foreach (var o in Tools2().Where(z => SectionOf(z) == tbSection)) tbOpen.Add(o.Group); } tbSel = t.Id; tbRows = null; tbRun0 = null; tbTitle = t.Title; tbRowsKey = ""; tbAward = "";
-            tbShown = null; PrevRun last; if (tbLast.TryGetValue(t.Id, out last)) { tbRows = last.Rows; tbAt = last.At; tbRowsKey = last.Inputs; tbShown = last.Shown; }   // coming back shows the last result
+            tbShown = null; PrevRun last; if (tbLast.TryGetValue(t.Id, out last)) { tbRows = last.Rows; tbAt = last.At; tbRowsKey = last.Inputs; tbShown = last.Shown; }   /* coming back shows the last result */
             // three input boxes made once and reused - switching tools creates no new windows
             tbBar.SuspendLayout(); tbBoxes.Clear();
             for (int i = 0; i < tbPool.Length; i++)
@@ -850,21 +850,21 @@ namespace AdeeboMeter
                 var rb = tbPool[i]; string inp = i < t.Inputs.Length ? t.Inputs[i] : "";
                 rb.Box.Text = "";
                 if (inp == "") { rb.Visible = false; if (i < t.Inputs.Length) tbBoxes.Add(null); continue; }
-                bool secret = SecretInput(inp);   // never shown, never saved, never logged
+                bool secret = SecretInput(inp);   /* never shown, never saved, never logged */
                 if (rb.Box.UseSystemPasswordChar != secret) rb.Box.UseSystemPasswordChar = secret;
                 // the name stays above the box while you type; the example stays inside until you do
                 int dash = inp.IndexOf(" - ", StringComparison.Ordinal); string lab = dash > 0 ? inp.Substring(0, dash) : inp, cue = dash > 0 ? inp.Substring(dash + 3) : "";
                 if (cue == "" && lab.Length > 34) { cue = lab; int sp = lab.IndexOfAny(LabelStops); lab = sp > 0 ? lab.Substring(0, sp).Trim() : "Input"; }
-                lab = L.T(lab); cue = L.T(cue);   // in French when it's there (the box's meaning, rb.Tag, stays the English key)
+                lab = L.T(lab); cue = L.T(cue);   /* in French when it's there (the box's meaning, rb.Tag, stays the English key) */
                 rb.Label = lab; rb.Cue = cue; rb.Tag = inp; rb.Box.AccessibleName = lab;
-                rb.Width = Math.Min(Sc(380), Math.Max(Sc(180), Math.Max(TextRenderer.MeasureText(cue, Draw.fInput).Width + Sc(34), TextRenderer.MeasureText(lab, Draw.fSmall).Width + Sc(10))));   // wide enough to show the whole hint
+                rb.Width = Math.Min(Sc(380), Math.Max(Sc(180), Math.Max(TextRenderer.MeasureText(cue, Draw.fInput).Width + Sc(34), TextRenderer.MeasureText(lab, Draw.fSmall).Width + Sc(10))));   /* wide enough to show the whole hint */
                 rb.Visible = true; tbBoxes.Add(rb);
             }
             if (tbTarget == "" && destBox.Box.Text.Trim() != "") tbTarget = destBox.Box.Text.Trim();
             tbOpen.Add(t.Group);
             if (t.Id == "iperf" && tbBoxes.Count > 2) { tbBoxes[1].Box.Text = AdeeboMeter.L.T("both"); tbBoxes[2].Box.Text = "10"; }
             tbSweepOk.Visible = t.Id == "sweep" || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id); tbSweepOk.Checked = false; tbSweepOk.Text = t.Id == "sweep" ? "This is my own network, or I'm allowed to scan it" : "This is my own network, or I'm allowed to send test traffic to it";
-            if (t.Id == "ping" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw != "" ? gw : "1.1.1.1"; tbBoxes[1].Box.Text = "50"; tbBoxes[2].Box.Text = "200"; }   // 10 seconds; type more for longer
+            if (t.Id == "ping" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw != "" ? gw : "1.1.1.1"; tbBoxes[1].Box.Text = "50"; tbBoxes[2].Box.Text = "200"; }   /* 10 seconds; type more for longer */
             if (t.Id == "mtr" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "1";
             if (t.Id == "dig" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "A";
             if (t.Id == "tcpping" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "20";
@@ -876,16 +876,16 @@ namespace AdeeboMeter
             if ((t.Id == "snmp" || t.Id == "ssh" || t.Id == "syslog") && tbBoxes.Count > 0) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; }
             if ((t.Id == "rlisten" || t.Id == "discover") && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "60";
             if (IsSnmp(t.Id) && tbBoxes.Count > 1) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = snmpDev != "" ? snmpDev : gw; tbBoxes[1].Box.Text = snmpCred; }
-            if (TargetTools.Contains(t.Id) && tbTarget != "" && tbBoxes.Count > 0 && tbBoxes[0] != null) tbBoxes[0].Box.Text = tbTarget;   // the shared target wins over a tool's own default
-            tbRun.Text = AdeeboMeter.L.T("Run"); tbRun.Accent = null; tbEx.Visible = Examples.Get(t.Id) != null;   // Run is always app blue
+            if (TargetTools.Contains(t.Id) && tbTarget != "" && tbBoxes.Count > 0 && tbBoxes[0] != null) tbBoxes[0].Box.Text = tbTarget;   /* the shared target wins over a tool's own default */
+            tbRun.Text = AdeeboMeter.L.T("Run"); tbRun.Accent = null; tbEx.Visible = Examples.Get(t.Id) != null;   /* Run is always app blue */
             tbBar.ResumeLayout();
-            AnimRestart(); EnsureAnim();   // the picture timer: plays once from here, then rests (CalcForm.cs AnimT)
-            if (IsCalc(t.Id)) { var keep = tbShown; BuildCalcForm(t.Id); if (keep != null && calcNow != null) { FillSpec(calcNow, keep); BuildCalcFormKeep(t.Id); WriteBoxes(); CalcNow(); } EnsureAnim(); }   // calculators: a form, live (FullView.CalcForm.cs)
+            AnimRestart(); EnsureAnim();   /* the picture timer: plays once from here, then rests (CalcForm.cs AnimT) */
+            if (IsCalc(t.Id)) { var keep = tbShown; BuildCalcForm(t.Id); if (keep != null && calcNow != null) { FillSpec(calcNow, keep); BuildCalcFormKeep(t.Id); WriteBoxes(); CalcNow(); } EnsureAnim(); }   /* calculators: a form, live (FullView.CalcForm.cs) */
             else if (calcNow != null || (calcHost != null && calcHost.Visible)) { calcNow = null; calcHost.Visible = false; tbRun.Visible = true; }
             FillAssist(tbPool.Select((b, k) => new { b, k }).Where(z => z.b.Visible && z.b.Box.Text == "").Select(z => z.k).DefaultIfEmpty(0).First());
             if (t.Id != "mtu") { mtuHops = null; }
             tbList.Refresh(); tbCanvas.Invalidate();
-            float ry; string rid = SnmpView(t.Id) ? "snmp" : t.Id;   // opened from a card, search or Recent: bring its row into view
+            float ry; string rid = SnmpView(t.Id) ? "snmp" : t.Id;   /* opened from a card, search or Recent: bring its row into view */
             if (tbRowY.TryGetValue(rid, out ry)) { int top = -tbList.AutoScrollPosition.Y, h = tbList.ClientSize.Height; if (ry < top || ry + 46 * S > top + h) { tbList.AutoScrollPosition = new Point(0, Math.Max(0, (int)ry - Sc(40))); tbList.Invalidate(); } }
         }
         string[] Inputs() { var a = new string[4]; for (int i = 0; i < 4; i++) a[i] = i < tbBoxes.Count && tbBoxes[i] != null ? AsciiDigits(tbBoxes[i].Box.Text.Trim()) : ""; return a; }
@@ -899,7 +899,7 @@ namespace AdeeboMeter
             {
                 char c = s[i];
                 if (c > 127 && char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.DecimalDigitNumber) { if (sb == null) sb = new System.Text.StringBuilder(s); sb[i] = (char)('0' + (int)char.GetNumericValue(c)); }
-                else if (c == '\u066B' || c == '\u066C') { if (sb == null) sb = new System.Text.StringBuilder(s); sb[i] = c == '\u066B' ? '.' : ','; }   // Arabic decimal and thousands marks
+                else if (c == '\u066B' || c == '\u066C') { if (sb == null) sb = new System.Text.StringBuilder(s); sb[i] = c == '\u066B' ? '.' : ','; }   /* Arabic decimal and thousands marks */
             }
             return sb == null ? s : sb.ToString();
         }
@@ -928,7 +928,7 @@ namespace AdeeboMeter
             // HTTP sign-in headers hidden and a request body left out
             var shown = (string[])a.Clone();
             for (int i = 0; i < t.Inputs.Length && i < shown.Length; i++) if (SecretInput(t.Inputs[i])) shown[i] = "";
-            Redact(t.Id, shown);   // review 1.1.6 U3 #3: the same redaction for the picture and its export (VisIn)
+            Redact(t.Id, shown);   /* review 1.1.6 U3 #3: the same redaction for the picture and its export (VisIn) */
             string key = string.Join("|", IsSnmp(t.Id) ? new[] { shown[0], shown[2] } : shown); var run = new Toolkit.Run(); tbRun0 = run; tbRows = null; tbRowsKey = ""; tbAward = ""; tbBusy = UiActivity.ToolRunning = true; BuddyReact.Set("sweaty", 3600);   /* the face is nervous while a tool runs */ tbRun.Text = AdeeboMeter.L.T("Stop"); tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Running " + L.T(t.Title)); try { 
@@ -968,7 +968,7 @@ namespace AdeeboMeter
                     if (run.Stop) break;
                     run.Status = string.Format(L.T("Measuring hop {0}..."), h.N);
                     int local; lock (M.L) local = M.PrimaryMtu; if (local < 576) local = 1500;
-                    int hi = hops.Where(x => x.N < h.N && x.Mtu > 0).Select(x => x.Mtu).DefaultIfEmpty(Math.Min(9216, local)).Min();   // starts at your adapter's own MTU (jumbo if set), then can only stay or shrink
+                    int hi = hops.Where(x => x.N < h.N && x.Mtu > 0).Select(x => x.Mtu).DefaultIfEmpty(Math.Min(9216, local)).Min();   /* starts at your adapter's own MTU (jumbo if set), then can only stay or shrink */
                     try { PathTools.MtuAt(dst, h, hi); } catch (Exception e) { Program.Log("mtu: " + e.Message); }
                     try { BeginInvoke((Action)tbCanvas.Invalidate); } catch { }
                 }
@@ -1003,7 +1003,7 @@ namespace AdeeboMeter
                 foreach (var w0 in words)
                 {
                     int best = 0;
-                    foreach (var w in new[] { w0, w0.Length > 3 && w0.EndsWith("s", StringComparison.Ordinal) ? w0.Substring(0, w0.Length - 1) : w0 })   // printers -> printer
+                    foreach (var w in new[] { w0, w0.Length > 3 && w0.EndsWith("s", StringComparison.Ordinal) ? w0.Substring(0, w0.Length - 1) : w0 })   /* printers -> printer */
                     {
                         if (t.Id == w) best = Math.Max(best, 100);
                         if (System.Text.RegularExpressions.Regex.IsMatch(title, @"(^|[^a-z0-9])" + System.Text.RegularExpressions.Regex.Escape(w) + @"($|[^a-z0-9])")) best = Math.Max(best, 70); else if (title.Contains(w)) best = Math.Max(best, 50);
@@ -1012,11 +1012,11 @@ namespace AdeeboMeter
                         if (best == 0 && title.Replace("-", "").Contains(w)) best = 40;
                         if (best == 0 && System.Text.RegularExpressions.Regex.IsMatch(text + " " + text.Replace("-", ""), @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 10;
                     }
-                    if (best == 0 && words.Length > 1 && w0.All(char.IsDigit)) continue;   // "port 443": the number is the box's value, not a search word
+                    if (best == 0 && words.Length > 1 && w0.All(char.IsDigit)) continue;   /* "port 443": the number is the box's value, not a search word */
                     if (best == 0) { ok = false; break; }
                     total += best;
                 }
-                if (ok) scored.Add(new KeyValuePair<Tool, int>(t, total * 1000 - k));   // ties keep the list's order: reordering Tools2 / TbLayout changes which tool a search opens first (the deep test pins a few)
+                if (ok) scored.Add(new KeyValuePair<Tool, int>(t, total * 1000 - k));   /* ties keep the list's order: reordering Tools2 / TbLayout changes which tool a search opens first (the deep test pins a few) */
             }
             return scored.OrderByDescending(x => x.Value).Select(x => x.Key).ToList();
         }
@@ -1076,13 +1076,13 @@ namespace AdeeboMeter
                     var te = Explain.Term("tb." + t.Id); string tag = te != null ? te.Tag : ""; float rh = tag != "" ? 44 * S : 28 * S;
                     bool snmpRow = !searching && t.Id == "snmp", on = !tbHome && (t.Id == tbSel || snmpRow && SnmpView(tbSel));
                     string title = L.T(snmpRow ? "SNMP - ask a switch or router" : t.Title); if (snmpRow) tag = "Ports, traffic, CPU, neighbours, sensors, any OID.";
-                    if (searching && SectionOf(t) != tbSection) tag = L.T(SectionName(SectionOf(t))) + " · " + tag;   // R2-024   // a result from another section says where it lives
+                    if (searching && SectionOf(t) != tbSection) tag = L.T(SectionName(SectionOf(t))) + " · " + tag;   /* R2-024   // a result from another section says where it lives */
                     var rr = new RectangleF(0, y, tbList.ClientSize.Width, rh);
                     if (on) Theme.Fill(g, rr, 8 * S, Theme.RowSel);
-                    if (on && tbList.Focused) using (var fp = new Pen(Theme.Blue, Math.Max(1, 2 * S))) g.DrawRectangle(fp, 1 * S, y + 1 * S, tbList.ClientSize.Width - 3 * S, rh - 2 * S);   // where the keyboard is
+                    if (on && tbList.Focused) using (var fp = new Pen(Theme.Blue, Math.Max(1, 2 * S))) g.DrawRectangle(fp, 1 * S, y + 1 * S, tbList.ClientSize.Width - 3 * S, rh - 2 * S);   /* where the keyboard is */
                     g.DrawString(title, Draw.fBody, ink, new RectangleF(x + 4 * S, y + 5 * S, w - 4 * S, 18 * S), nowrap);
                     if (tag != "") g.DrawString(tag, Draw.fSmall, muted, new RectangleF(x + 4 * S, y + 23 * S, w - 4 * S, 17 * S), nowrap);
-                    if (tbLast.ContainsKey(t.Id)) using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, x - 6 * S, y + 12 * S, 5 * S, 5 * S);   // run this session
+                    if (tbLast.ContainsKey(t.Id)) using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, x - 6 * S, y + 12 * S, 5 * S, 5 * S);   /* run this session */
                     string id = t.Id; Act(tbList, rr, delegate { OpenTool(id); }); Hint(tbList, rr, "tb." + id);
                     if (!tbRowY.ContainsKey(id)) { tbVisible.Add(id); tbRowY[id] = y; }
                     y += rh;
@@ -1105,7 +1105,7 @@ namespace AdeeboMeter
                     foreach (var grp in SectionGroups(tbSection))
                     {
                         bool open = tbOpen.Contains(grp.Key); var hr = new RectangleF(0, y, tbList.ClientSize.Width, 30 * S);
-                        float cx = x + 1 * S, cy = y + 15 * S;   // a drawn chevron - not every font has the arrow characters
+                        float cx = x + 1 * S, cy = y + 15 * S;   /* a drawn chevron - not every font has the arrow characters */
                         var tri = open ? new[] { new PointF(cx - 4 * S, cy - 2 * S), new PointF(cx + 4 * S, cy - 2 * S), new PointF(cx, cy + 3 * S) } : new[] { new PointF(cx - 2 * S, cy - 4 * S), new PointF(cx + 3 * S, cy), new PointF(cx - 2 * S, cy + 4 * S) };
                         g.FillPolygon(open ? ink : muted, tri);
                         g.DrawString(grp.Key + (grp.Count() > 1 ? "   " + grp.Count() : ""), Draw.fTiny, open ? ink : muted, x + 10 * S, y + 9 * S);
@@ -1156,7 +1156,7 @@ namespace AdeeboMeter
                 var cur = Tools2().First(z => z.Id == tbSel);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
                 {
-                    if (ByQuestion) { }   // by question: the way back and the tool's name are in the header above the boxes (tbHead)
+                    if (ByQuestion) { }   /* by question: the way back and the tool's name are in the header above the boxes (tbHead) */
                     else
                     {
                         string back = "‹  " + L.T(SectionName(tbSection)); var bs = g.MeasureString(back, Draw.fSmall);
@@ -1184,10 +1184,10 @@ namespace AdeeboMeter
                 g.DrawString(L.T(tbTitle) + (tbBusy && run != null ? "  ·  " + run.Status : tbRows != null ? (Examples.IsExample(tbRows) ? "  ·  " + L.T("an example") : "  ·  " + L.T("done at") + " " + tbAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : ""), Draw.fSmall, sub, x, y);
                 if (tbAward != "" && tbRows != null && !tbBusy)
                 {
-                    float hw = g.MeasureString(L.T(tbTitle) + "  ·  " + L.T("done at") + " 00:00", Draw.fSmall).Width;   // the title as drawn (French too)
+                    float hw = g.MeasureString(L.T(tbTitle) + "  ·  " + L.T("done at") + " 00:00", Draw.fSmall).Width;   /* the title as drawn (French too) */
                     using (var gb = new SolidBrush(Theme.LvText(0))) g.DrawString("  ·  " + tbAward, Draw.fSmall, gb, x + hw, y - 2 * S);
                 }
-                bool isEx = Examples.IsExample(tbRows);   // an example is never saved, copied or compared
+                bool isEx = Examples.IsExample(tbRows);   /* an example is never saved, copied or compared */
                 PrevRun prev = null; bool canCompare = !tbBusy && !isEx && tbRows != null && tbPrev.TryGetValue(tbSel, out prev) && prev.Inputs == tbRowsKey && prev.Rows != tbRows;
                 if (!canCompare) prev = null;
                 if (!tbBusy && !isEx && (tbRows != null || (tbSel == "mtu" && mtuHops != null) || (tbSel == "mtr" && mtrHops != null)))
@@ -1231,7 +1231,7 @@ namespace AdeeboMeter
                     y += 30 * S;
                     g.DrawString(L.T("Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer."), Draw.fSmall, muted, new RectangleF(x, y, w, 34 * S)); y += 36 * S;
                 }
-                y = PaintToolVisual(g, x, y, w); y = PaintPictureBar(g, x, y - 4 * S, w);   // the picture: how it works before a run, the result after (FullView.Visuals.cs)
+                y = PaintToolVisual(g, x, y, w); y = PaintPictureBar(g, x, y - 4 * S, w);   /* the picture: how it works before a run, the result after (FullView.Visuals.cs) */
                 if (tbSel == "mtu" && !isEx) y = PaintMtu(g, x, y, w);
                 if (tbSel == "mtr" && mtrHops != null && !isEx) y = PaintMtr(g, x, y, w);
                 if (run != null) { var s = run.Copy(); if (s.Count > 1) y = PaintSeries(g, s, run.SeriesUnit, x, y, w); }
@@ -1271,7 +1271,7 @@ namespace AdeeboMeter
                     {
                         var o = (string[])o0.Clone(); if (o.Length > 1) o[1] = cap(o[1]); if (o.Length > 2) o[2] = cap(o[2]); if (o.Length > 3) o[3] = cap(o[3]);
                         int lv; int.TryParse(o[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv);
-                        if (lv == 8) continue;   // Copy as text only
+                        if (lv == 8) continue;   /* Copy as text only */
                         if (lv == 6 || lv == 7)
                         {
                             // a table line: fixed width, one line, clipped at the edge (Copy as text has all of it)

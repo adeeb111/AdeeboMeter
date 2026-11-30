@@ -38,12 +38,12 @@ namespace AdeeboMeter
                 case "top": case "htop": return ShTop(a, c);
                 case "ip": return Ip(a, c);
                 case "ifconfig": case "ipconfig": return IpAddr(c, null, a.Contains("-s") || cmd == "ifconfig");
-                case "route": { var dest = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal) && z != "print"); if (dest != null) return ToolAs("route", new List<string> { dest }, c, null); return IpRoute(c); }   // route 8.8.8.8: the Toolbox's "which route does this take?"
+                case "route": { var dest = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal) && z != "print"); if (dest != null) return ToolAs("route", new List<string> { dest }, c, null); return IpRoute(c); }   /* route 8.8.8.8: the Toolbox's "which route does this take?" */
                 case "ss": return Ss(a, c, false);
                 case "netstat": return Ss(a, c, true);
                 case "lsblk": return Lsblk(c);
                 case "lscpu": return Lscpu(c);
-                case "nproc": OL(c, (a.Contains("--all") ? Environment.ProcessorCount : UsableCpus()).ToString(CultureInfo.InvariantCulture)); return 0;   // #85
+                case "nproc": OL(c, (a.Contains("--all") ? Environment.ProcessorCount : UsableCpus()).ToString(CultureInfo.InvariantCulture)); return 0;   /* #85 */
                 case "id": return Id(c);
                 case "who": case "w": return Who(cmd == "w", c);
                 case "watch": return ShWatch(a, c);
@@ -52,7 +52,7 @@ namespace AdeeboMeter
                 case "sed": return Sed(a, c);
                 case "awk": case "gawk": return Awk(a, c);
                 case "xargs": return Xargs(a, c);
-                case "rev": { var l = InLines(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   // #71: characters, not UTF-16 halves
+                case "rev": { var l = InLines(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   /* #71: characters, not UTF-16 halves */
                 case "nl": { var l = InLines(Files(a), c); if (l == null) return 1; int n = 0; foreach (var x in l) OL(c, (x.Trim() == "" ? "" : (++n).ToString(CultureInfo.InvariantCulture)).PadLeft(6) + (x.Trim() == "" ? "" : "\t" + x)); return 0; }
                 case "shuf": { var l = InLines(Files(a), c); if (l == null) return 1; var rnd = new Random(); foreach (var x in l.OrderBy(z => rnd.Next())) OL(c, x); return 0; }
                 case "yes": { string w = a.Count > 0 ? string.Join(" ", a) : "y"; for (int i = 0; i < 10000 && !c.Job.Cancel; i++) OL(c, w); return 0; }
@@ -64,7 +64,7 @@ namespace AdeeboMeter
                 case "curl": case "wget": return Curl(cmd, a, c);
                 case "arp": return ToolAs("arp", new List<string>(), c, null);
             }
-            return MoreCmd(cmd, a, c);   // 29 Nov: the deeper commands (FullView.ShellMore.cs)
+            return MoreCmd(cmd, a, c);   /* 29 Nov: the deeper commands (FullView.ShellMore.cs) */
         }
         int ToolAs(string id, List<string> args, ShCtx c, string note)
         {
@@ -94,8 +94,8 @@ namespace AdeeboMeter
             for (int i = 0; i < a.Count; i++)
             {
                 string w = a[i];
-                if (cmd == "curl" && (w == "-O" || w == "--remote-name")) { ignored.Add(w); continue; }   // QA 29 Nov: curl's -O takes no value (wget's -O file does) - the address after it is the address
-                if (takesValue.Contains(w)) { string val = i + 1 < a.Count ? a[++i] : ""; bool hidden = w == "-u" || w == "--user" || w == "--proxy-user" || w == "-U" || w == "-H" || w == "--header" || w == "-b" || w == "--cookie" || w == "-d" || w == "--data" || w == "-F" || w == "--form"; ignored.Add(w + (hidden ? " ****" : " " + val)); continue; }   // review 1.1.6 (security #7): a password, header, cookie or body is never echoed
+                if (cmd == "curl" && (w == "-O" || w == "--remote-name")) { ignored.Add(w); continue; }   /* QA 29 Nov: curl's -O takes no value (wget's -O file does) - the address after it is the address */
+                if (takesValue.Contains(w)) { string val = i + 1 < a.Count ? a[++i] : ""; bool hidden = w == "-u" || w == "--user" || w == "--proxy-user" || w == "-U" || w == "-H" || w == "--header" || w == "-b" || w == "--cookie" || w == "-d" || w == "--data" || w == "-F" || w == "--form"; ignored.Add(w + (hidden ? " ****" : " " + val)); continue; }   /* review 1.1.6 (security #7): a password, header, cookie or body is never echoed */
                 if (w.StartsWith("-", StringComparison.Ordinal)) { if (w != "-I" && w != "-s" && w != "-L" && w != "-v" && w != "-i" && w != "-sS" && w != "--head" && w != "--silent" && w != "--location") ignored.Add(w); continue; }
                 if (url == null) url = w; else ignored.Add(w);
             }
@@ -174,16 +174,16 @@ namespace AdeeboMeter
                 if (!WTSEnumerateSessions(IntPtr.Zero, 0, 1, out info, out n)) return l;
                 try
                 {
-                    int size = ptr == 8 ? 24 : 12;   // WTS_SESSION_INFO: id, station name pointer, state
+                    int size = ptr == 8 ? 24 : 12;   /* WTS_SESSION_INFO: id, station name pointer, state */
                     for (int i = 0; i < n; i++)
                     {
                         IntPtr row = info + i * size; int id = Marshal.ReadInt32(row), st = Marshal.ReadInt32(row, ptr == 8 ? 16 : 8);
                         string station = Marshal.PtrToStringUni(Marshal.ReadIntPtr(row, ptr == 8 ? 8 : 4)) ?? "";
                         IntPtr b; int bytes; string user = "";
-                        if (WTSQuerySessionInformation(IntPtr.Zero, id, 5, out b, out bytes)) { user = Marshal.PtrToStringUni(b) ?? ""; WTSFreeMemory(b); }   // WTSUserName
+                        if (WTSQuerySessionInformation(IntPtr.Zero, id, 5, out b, out bytes)) { user = Marshal.PtrToStringUni(b) ?? ""; WTSFreeMemory(b); }   /* WTSUserName */
                         if (user == "") continue;
                         DateTime logon = DateTime.MinValue;
-                        if (WTSQuerySessionInformation(IntPtr.Zero, id, 24, out b, out bytes)) { try { if (bytes >= 216) { long ft = Marshal.ReadInt64(b, 200); if (ft > 0) logon = DateTime.FromFileTime(ft); } } finally { WTSFreeMemory(b); } }   // WTSSessionInfo: LogonTime
+                        if (WTSQuerySessionInformation(IntPtr.Zero, id, 24, out b, out bytes)) { try { if (bytes >= 216) { long ft = Marshal.ReadInt64(b, 200); if (ft > 0) logon = DateTime.FromFileTime(ft); } } finally { WTSFreeMemory(b); } }   /* WTSSessionInfo: LogonTime */
                         l.Add(new Sess { User = user.ToLowerInvariant(), Station = station == "" ? "session" + id : station.ToLowerInvariant(), State = st == 0 ? "active" : st == 4 ? "disconnected" : "other", Logon = logon });
                     }
                 }
@@ -258,8 +258,8 @@ namespace AdeeboMeter
                             ulong sz = 0; try { sz = Convert.ToUInt64(disk["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                             string dn = "disk" + disk["Index"];
                             rows.Add(new[] { dn, Human(sz), "disk", "", "", "", Convert.ToString(disk["Model"], CultureInfo.InvariantCulture).Trim() });
-                            int rows0 = rows.Count; var placed0 = new HashSet<string>(placed, StringComparer.OrdinalIgnoreCase);   // review F2: a half-listed disk is undone before the fallback lists it
-                            try   // 1.1.6 PC test: one disk WMI can't follow (a card reader, a virtual disk: "Not found") no longer hides the others
+                            int rows0 = rows.Count; var placed0 = new HashSet<string>(placed, StringComparer.OrdinalIgnoreCase);   /* review F2: a half-listed disk is undone before the fallback lists it */
+                            try   /* 1.1.6 PC test: one disk WMI can't follow (a card reader, a virtual disk: "Not found") no longer hides the others */
                             {
                             using (var pq = new System.Management.ManagementObjectSearcher("ASSOCIATORS OF {Win32_DiskDrive.DeviceID='" + Convert.ToString(disk["DeviceID"], CultureInfo.InvariantCulture).Replace("\\", "\\\\") + "'} WHERE AssocClass = Win32_DiskDriveToDiskPartition"))
                             {
@@ -324,7 +324,7 @@ namespace AdeeboMeter
             try
             {
                 File.WriteAllBytes(Path.Combine(dir, "a.bin"), new byte[65536]);
-                if (!CreateHardLinkW(Path.Combine(dir, "b.bin"), Path.Combine(dir, "a.bin"), IntPtr.Zero)) return null;   // a disk without hard links: nothing to check
+                if (!CreateHardLinkW(Path.Combine(dir, "b.bin"), Path.Combine(dir, "a.bin"), IntPtr.Zero)) return null;   /* a disk without hard links: nothing to check */
                 var o = new ShOut { Cap = new StringBuilder(), Job = new ShJob() }; var c = new ShCtx { Job = o.Job, Out = o, Script = true };
                 Du(new List<string> { "-s", "--apparent-size", dir }, c); string one = o.Cap.ToString().Trim(); o.Cap.Clear();
                 Du(new List<string> { "-sl", "--apparent-size", dir }, c); string both = o.Cap.ToString().Trim();
@@ -377,7 +377,7 @@ namespace AdeeboMeter
             foreach (var p in paths)
             {
                 string r = Real(Abs(p)); if (r == null || (!Directory.Exists(r) && !File.Exists(r))) { Err(c, "du: " + p + ": not a folder or file on a disk"); ex1 = true; continue; }
-                if (File.Exists(r)) { OL(c, unit(once(r)).PadRight(8) + p); continue; }   // review NH-6: a file named twice (or a hard link of one) counts once, like the walk
+                if (File.Exists(r)) { OL(c, unit(once(r)).PadRight(8) + p); continue; }   /* review NH-6: a file named twice (or a hard link of one) counts once, like the walk */
                 long total = walk(r, p, 0);
                 if (c.Out.Screen && !c.Job.Bg) Ui(delegate { term.EndLive(); });
                 OL(c, unit(total).PadRight(8) + p, ShCyan);
@@ -416,7 +416,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; }
             Action<string, string> kv = (k, v) => { O(c, (k + ":").PadRight(24), ShBlue); OL(c, v); };
             string arch = (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432") ?? Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "").ToUpperInvariant();
-            kv("Architecture", arch == "AMD64" ? "x86_64" : arch == "ARM64" ? "aarch64" : arch == "X86" ? "i686" : arch.ToLowerInvariant());   // #79
+            kv("Architecture", arch == "AMD64" ? "x86_64" : arch == "ARM64" ? "aarch64" : arch == "X86" ? "i686" : arch.ToLowerInvariant());   /* #79 */
             kv("CPU(s)", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture)); kv("On-line CPU(s) usable", UsableCpus().ToString(CultureInfo.InvariantCulture));
             kv("Model name", name == "" ? "-" : name); if (mhz != "") kv("CPU rated MHz", mhz + "  (the rated speed - it boosts and throttles around it)");
             kv("Identifier", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "-");
@@ -493,7 +493,7 @@ namespace AdeeboMeter
             int iters = 0, ni = a.IndexOf("-n"); if (ni >= 0 && ni + 1 < a.Count) int.TryParse(a[ni + 1], out iters);
             double delay = 2; int di = a.IndexOf("-d"); if (di >= 0 && di + 1 < a.Count) double.TryParse(a[di + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out delay); delay = Math.Max(0.5, Math.Min(60, delay));
             double machine;
-            if (!c.Out.Screen || c.Job.Bg || a.Contains("-b")) { var once = PsWindow((int)(delay * 1000), c, out machine); foreach (var row in TopFrame(once, machine, 30, delay)) { foreach (var sg in row) O(c, sg.T, sg.C); O(c, "\n", ShFg); } return 0; }   // #86: the footer says the window
+            if (!c.Out.Screen || c.Job.Bg || a.Contains("-b")) { var once = PsWindow((int)(delay * 1000), c, out machine); foreach (var row in TopFrame(once, machine, 30, delay)) { foreach (var sg in row) O(c, sg.T, sg.C); O(c, "\n", ShFg); } return 0; }   /* #86: the footer says the window */
             for (int i = 0; !c.Job.Cancel && (iters <= 0 || i < iters); i++) { var l = PsWindow((int)(delay * 1000), c, out machine); if (c.Job.Cancel) break; var fr = TopFrame(l, machine, 25, delay); Ui(delegate { term.Live(fr); }); }
             Ui(delegate { term.EndLive(); }); return 0;
         }
@@ -569,7 +569,7 @@ namespace AdeeboMeter
                 foreach (var r in rows.OrderBy(r => r.M1).ThenBy(r => (uint)IPAddress.NetworkToHostOrder((int)r.Dest)))
                 {
                     int pl = Convert.ToString(r.Mask, 2).Count(ch => ch == '1'); string dest = r.Dest == 0 && r.Mask == 0 ? "default" : new IPAddress(r.Dest) + "/" + pl;
-                    if (pl == 32 && (new IPAddress(r.Dest).ToString().EndsWith(".255", StringComparison.Ordinal))) continue;   // the broadcast host routes Windows adds - noise
+                    if (pl == 32 && (new IPAddress(r.Dest).ToString().EndsWith(".255", StringComparison.Ordinal))) continue;   /* the broadcast host routes Windows adds - noise */
                     string dev; names.TryGetValue(r.IfIndex, out dev);
                     OL(c, dest + (r.NextHop != 0 && r.NextHop != r.Dest ? " via " + new IPAddress(r.NextHop) : "") + " dev " + (dev ?? "if" + r.IfIndex) + " metric " + r.M1 + (r.Type == 3 ? " scope link" : ""), dest == "default" ? ShGreen : ShFg);
                 }
@@ -588,7 +588,7 @@ namespace AdeeboMeter
         int Ss(List<string> a, ShCtx c, bool netstat)
         {
             string fl = Flags(a);
-            if (netstat && fl.Contains('r')) return IpRoute(c);   // 29 Nov: netstat -r is the route table, not the connections
+            if (netstat && fl.Contains('r')) return IpRoute(c);   /* 29 Nov: netstat -r is the route table, not the connections */
             bool listen = fl.Contains('l'), all = fl.Contains('a'), udpF = fl.Contains('u'), tcpF = fl.Contains('t'), proc = fl.Contains('p');
             bool tcp = tcpF || !udpF, udp = udpF || (!tcpF && (all || listen));
             var names = new Dictionary<int, string>(); foreach (var p in Process.GetProcesses()) using (p) try { names[p.Id] = p.ProcessName; } catch (InvalidOperationException) { }
@@ -637,7 +637,7 @@ namespace AdeeboMeter
                     }
                 case "uptime":
                     {
-                        long idle, k0, u0; double idleSecs = Native.GetSystemTimes(out idle, out k0, out u0) ? idle / 1e7 : 0;   // idle time summed over every CPU, as Linux counts it
+                        long idle, k0, u0; double idleSecs = Native.GetSystemTimes(out idle, out k0, out u0) ? idle / 1e7 : 0;   /* idle time summed over every CPU, as Linux counts it */
                         sb.AppendLine((DateTime.Now - BootTime()).TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture) + " " + idleSecs.ToString("0.00", CultureInfo.InvariantCulture)); break;
                     }
                 case "version": sb.AppendLine("Windows " + Environment.OSVersion.Version + " (" + Environment.OSVersion + ") · Terminal " + Program.Version); break;
@@ -683,7 +683,7 @@ namespace AdeeboMeter
             {
                 var mm = Regex.Match(part, @"^([0-9]*)-?([0-9]*)$"); int x0, y0;
                 if (part == "0" || part.StartsWith("0-", StringComparison.Ordinal)) { Err(c, "cut: fields and characters are numbered from 1"); return 2; }
-                if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   // QA 29 Nov: never an overflow, never skipped in silence
+                if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   /* QA 29 Nov: never an overflow, never skipped in silence */
                 if (mm.Success && int.TryParse(mm.Groups[1].Value, out x0) && int.TryParse(mm.Groups[2].Value, out y0) && part.Contains("-") && y0 < x0) { Err(c, "cut: invalid decreasing range " + part); return 2; }
             }
             var l = InLines(files, c); if (l == null) return 1;
@@ -698,7 +698,7 @@ namespace AdeeboMeter
         }
         static string TrSet(string s)
         {
-            s = s.Replace("[:upper:]", "A-Z").Replace("[:lower:]", "a-z").Replace("[:digit:]", "0-9").Replace("[:alpha:]", "A-Za-z").Replace("[:alnum:]", "A-Za-z0-9").Replace("[:space:]", " \t\n\r\f\v").Replace("[:punct:]", "!-/:-@[-`{-~").Replace("[:blank:]", " \t").Replace("[:xdigit:]", "0-9A-Fa-f").Replace("[:graph:]", "!-~").Replace("[:print:]", " -~").Replace("[:cntrl:]", "\u0000-\u001F\u007F");   // round 6 D2-20: all of POSIX's classes
+            s = s.Replace("[:upper:]", "A-Z").Replace("[:lower:]", "a-z").Replace("[:digit:]", "0-9").Replace("[:alpha:]", "A-Za-z").Replace("[:alnum:]", "A-Za-z0-9").Replace("[:space:]", " \t\n\r\f\v").Replace("[:punct:]", "!-/:-@[-`{-~").Replace("[:blank:]", " \t").Replace("[:xdigit:]", "0-9A-Fa-f").Replace("[:graph:]", "!-~").Replace("[:print:]", " -~").Replace("[:cntrl:]", "\u0000-\u001F\u007F");   /* round 6 D2-20: all of POSIX's classes */
             s = s.Replace("\\n", "\n").Replace("\\t", "\t").Replace("\\r", "\r").Replace("\\\\", "\\");
             var sb = new StringBuilder(); for (int i = 0; i < s.Length; i++) { if (i + 2 < s.Length && s[i + 1] == '-' && s[i] <= s[i + 2]) { for (char x = s[i]; x <= s[i + 2]; x++) sb.Append(x); i += 2; } else sb.Append(s[i]); }
             return sb.ToString();
@@ -738,7 +738,7 @@ namespace AdeeboMeter
                 char ch = prog[i];
                 if (ch == ';' || ch == '\n') { yield return sb.ToString(); sb.Clear(); i++; continue; }
                 if (ch == 's' && Regex.IsMatch(sb.ToString().Trim(), @"^((\d+|\$|/(?:[^/\\]|\\.)*/I?)(,(\d+|\$|/(?:[^/\\]|\\.)*/I?))?)?$") && i + 1 < prog.Length) { char d = prog[i + 1]; sb.Append(ch).Append(d); i += 2; delimited(d); delimited(d); continue; }
-                if (ch == '/' && (sb.ToString().Trim() == "" || sb.ToString().TrimEnd().EndsWith(",", StringComparison.Ordinal))) { sb.Append(ch); i++; delimited('/'); continue; }   // an address pattern, first or after the comma
+                if (ch == '/' && (sb.ToString().Trim() == "" || sb.ToString().TrimEnd().EndsWith(",", StringComparison.Ordinal))) { sb.Append(ch); i++; delimited('/'); continue; }   /* an address pattern, first or after the comma */
                 sb.Append(ch); i++;
             }
             if (sb.Length > 0) yield return sb.ToString();
@@ -768,12 +768,12 @@ namespace AdeeboMeter
             bool on = false; int endNum = n2;
             return (x, n, tot) =>
             {
-                if (n == 1) on = false;   // a new file
+                if (n == 1) on = false;   /* a new file */
                 if (!on)
                 {
                     if (!a1(x, n, tot)) return false;
                     int end = endNum == -1 ? tot : endNum;
-                    on = endNum == 0 || end > n;   // a pattern end is looked for from the next line; a number at or before here: this line only
+                    on = endNum == 0 || end > n;   /* a pattern end is looked for from the next line; a number at or before here: this line only */
                     return true;
                 }
                 if (endNum == 0) { if (a2(x, n, tot)) on = false; return true; }
@@ -785,7 +785,7 @@ namespace AdeeboMeter
             var progs = new List<string>(); var files = new List<string>(); bool quiet = false, ere = false, inPlace = false; string backup = null;
             for (int i = 0; i < a.Count; i++) { string w = a[i]; if (w == "-e" && i + 1 < a.Count) { progs.Add(a[++i]); continue; } if (Regex.IsMatch(w, "^-[nEri]+$")) { quiet |= w.Contains("n"); ere |= w.Contains("E") || w.Contains("r"); inPlace |= w.Contains("i"); continue; } var bk = Regex.Match(w, @"^-([nEr]*)i([.~_\-A-Za-z0-9]{1,12})$"); if (bk.Success) { quiet |= bk.Groups[1].Value.Contains("n"); ere |= bk.Groups[1].Value.Contains("E") || bk.Groups[1].Value.Contains("r"); inPlace = true; backup = bk.Groups[2].Value; continue; }   /* hunters11 L-6: -i.bak keeps a copy */ if (progs.Count == 0) progs.Add(w); else files.Add(w); }
             if (progs.Count == 0) { Err(c, "usage: sed 's/old/new/g' [file]   ·   sed -n '2,5p'   ·   sed '/re/d'   ·   sed -i 's/a/b/' file"); return 2; }
-            var steps = new List<Func<string, int, int, string>>();   // (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too
+            var steps = new List<Func<string, int, int, string>>();   /* (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too */
             foreach (var pr0 in progs.SelectMany(z => SedSplit(z)).Select(z => z.Trim()).Where(z => z != ""))
             {
                 string pr = pr0;

@@ -26,13 +26,13 @@ namespace AdeeboMeter
         // ---------- opening a case (every door ends here)
         internal void OpenCase(string symptom, string source, string context, DateTime? from, DateTime? to)
         {
-            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   // bug-hunt L-327
+            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   /* bug-hunt L-327 */
             var c = Cases.New(symptom, source, context, from, to);
             tab = "guide"; ShowTab(); SyncNav();
             if (c.Flow == "site" && context != "" && guideBox != null) guideBox.Box.Text = context;
             guideCase = c; reportFile = "";
             StartGuide(c.Flow, false); c.Run = guideRun;
-            if (context != "" && c.Flow != "site" && guideRun != null) guideRun.Obs("m", 1, L.T("What AdeeboMeter recorded"), context);   // the side door's own facts come first
+            if (context != "" && c.Flow != "site" && guideRun != null) guideRun.Obs("m", 1, L.T("What AdeeboMeter recorded"), context);   /* the side door's own facts come first */
             guideCanvas.Invalidate();
         }
         bool CaseShowing { get { return guideCase != null && guideRun != null && guideCase.Run == guideRun; } }
@@ -107,7 +107,7 @@ namespace AdeeboMeter
         Cases.Series caseSeries; DateTime caseSeriesAt; Cases.Case caseSeriesFor;
         Cases.Series CaseSeries(Cases.Case c)
         {
-            if (caseSeriesFor != c || (DateTime.UtcNow - caseSeriesAt).TotalSeconds > 60) { caseSeries = Cases.Minutes(c.From, c.To); caseSeriesFor = c; caseSeriesAt = DateTime.UtcNow; }   // read once a minute at most - never on every paint
+            if (caseSeriesFor != c || (DateTime.UtcNow - caseSeriesAt).TotalSeconds > 60) { caseSeries = Cases.Minutes(c.From, c.To); caseSeriesFor = c; caseSeriesAt = DateTime.UtcNow; }   /* read once a minute at most - never on every paint */
             return caseSeries;
         }
         // router and internet delay (lines) and lost replies (red ticks), one point a minute; Wi-Fi signal dashed when known
@@ -281,7 +281,7 @@ namespace AdeeboMeter
                             pd.PrintPage += (s, e) => { float sc = e.PageBounds.Width / PW; e.Graphics.ScaleTransform(sc, sc); DrawPage(e.Graphics, pages[at], at, pages.Count); at++; e.HasMorePages = at < pages.Count; };
                             pd.Print();
                         }
-                        for (int i = 0; i < 30 && !File.Exists(pdf); i++) System.Threading.Thread.Sleep(100);   // the printer writes the file as it spools
+                        for (int i = 0; i < 30 && !File.Exists(pdf); i++) System.Threading.Thread.Sleep(100);   /* the printer writes the file as it spools */
                         if (File.Exists(pdf)) return pdf;
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("report pdf: " + e.Message); }

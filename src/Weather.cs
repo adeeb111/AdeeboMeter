@@ -21,7 +21,7 @@ namespace AdeeboMeter
     // (never in the Quiet corner, during a call or a problem), and as one line in the widget if you want it.
     static class Weather
     {
-        public sealed class Hour { public DateTime Utc; public double Temp = double.NaN, Feels = double.NaN, Wind = double.NaN; public int Code = -1, Pop = -1, Hum = -1, WindFrom = -1; }   // 1.1.6: humidity %, wind km/h and where it comes from (degrees)
+        public sealed class Hour { public DateTime Utc; public double Temp = double.NaN, Feels = double.NaN, Wind = double.NaN; public int Code = -1, Pop = -1, Hum = -1, WindFrom = -1; }   /* 1.1.6: humidity %, wind km/h and where it comes from (degrees) */
         public sealed class Place { public string Name = ""; public double Lat, Lon; }
         static readonly char[] Semi = { ';' };
         static readonly object k = new object();
@@ -79,13 +79,13 @@ namespace AdeeboMeter
             v = (v ?? "").Trim(); if (v.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) v = v.Substring(8); else if (v.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) v = v.Substring(7);
             int sl = v.IndexOf('/'); if (sl >= 0) v = v.Substring(0, sl);
             if (!Regex.IsMatch(v, @"^[A-Za-z0-9.-]{1,120}(:[0-9]{1,5})?$")) return "";
-            int c = v.IndexOf(':'); if (c > 0) { int port = int.Parse(v.Substring(c + 1), System.Globalization.CultureInfo.InvariantCulture); if (port < 1 || port > 65535) return ""; }   // review 24 Nov: :99999 is no port
+            int c = v.IndexOf(':'); if (c > 0) { int port = int.Parse(v.Substring(c + 1), System.Globalization.CultureInfo.InvariantCulture); if (port < 1 || port > 65535) return ""; }   /* review 24 Nov: :99999 is no port */
             return v.ToLowerInvariant();
         }
         public static string SearchUrl(string typed)
         {
             string q = (typed ?? "").Split(',')[0].Trim(); if (q.Length > 60) q = q.Substring(0, 60);
-            bool qualified = (typed ?? "").IndexOf(',') >= 0;   // AM-CG-154: "Springfield, Illinois" - 10 Springfields may not include Illinois
+            bool qualified = (typed ?? "").IndexOf(',') >= 0;   /* AM-CG-154: "Springfield, Illinois" - 10 Springfields may not include Illinois */
             return "https://" + GeoHost + "/v1/search?count=" + (qualified ? "100" : "10") + "&language=en&format=json&name=" + Uri.EscapeDataString(q);
         }
         static readonly Regex objRx = new Regex("\\{[^{}]*\"latitude\"[^{}]*\\}"), strRx = new Regex("\"(name|country|admin1)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""), numRx = new Regex("\"(latitude|longitude)\"\\s*:\\s*(-?[0-9.]+)");
@@ -103,7 +103,7 @@ namespace AdeeboMeter
                 string a1, co; d.TryGetValue("admin1", out a1); d.TryGetValue("country", out co);
                 var names = new[] { nm, a1, co }.Where(z => !string.IsNullOrEmpty(z) && z != null).Distinct().ToList();
                 string full = string.Join(", ", names);
-                if (parts.Count > 0 && !parts.All(pt => names.Any(z => z.IndexOf(pt, StringComparison.OrdinalIgnoreCase) >= 0))) continue;   // "Ottawa, Illinois" keeps only Illinois
+                if (parts.Count > 0 && !parts.All(pt => names.Any(z => z.IndexOf(pt, StringComparison.OrdinalIgnoreCase) >= 0))) continue;   /* "Ottawa, Illinois" keeps only Illinois */
                 if (list.Any(z => z.Name == full)) continue;
                 list.Add(new Place { Name = full, Lat = la, Lon = lo });
             }
@@ -135,14 +135,14 @@ namespace AdeeboMeter
         }
         // the codes Open-Meteo uses (WMO): anything else is unknown, never "clear"
         static readonly HashSet<int> KnownCodes = new HashSet<int> { 0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99 };
-        public static int PlaceOffset = int.MinValue;   // the place's own UTC offset (seconds), to say when its times aren't the PC's
+        public static int PlaceOffset = int.MinValue;   /* the place's own UTC offset (seconds), to say when its times aren't the PC's */
         // unix times (AM-CG-159); older answers with local "2026-11-14T00:00" times still read. Every value is checked: a
         // temperature outside -90..60 C, a chance outside 0..100 % or an unknown code is "unknown" (AM-CG-156)
         public static List<Hour> ParseForecast(string json)
         {
             var list = new List<Hour>(); json = json ?? "";
             var om = Regex.Match(json, "\"utc_offset_seconds\"\\s*:\\s*(-?[0-9]+)"); long off = 0;
-            if (om.Success && (!long.TryParse(om.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out off) || Math.Abs(off) > 18 * 3600)) throw new InvalidDataException("the place's time offset doesn't make sense");   // AM-CG-158
+            if (om.Success && (!long.TryParse(om.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out off) || Math.Abs(off) > 18 * 3600)) throw new InvalidDataException("the place's time offset doesn't make sense");   /* AM-CG-158 */
             PlaceOffset = om.Success ? (int)off : int.MinValue;
             var tm = Regex.Match(json, "\"time\"\\s*:\\s*\\[([^\\]]*)\\]"); if (!tm.Success) return list;
             var raw = tm.Groups[1].Value.Split(',').Select(z => z.Trim().Trim('"')).Where(z => z != "").ToList();
@@ -169,31 +169,31 @@ namespace AdeeboMeter
         public static bool NeedFetch(List<Hour> have, DateTime fetched, DateTime nowUtc, string acc)
         {
             if (have == null || have.Count == 0) return true;
-            if ((have.Max(h => h.Utc) - nowUtc).TotalHours < 24) return true;                       // less than a day of forecast left
-            if (have.Count(h => h.Utc > nowUtc && h.Utc <= nowUtc.AddHours(24) && h.Code >= 0 && !double.IsNaN(h.Temp)) < 18) return true;   // AM-CG-163: holes or unknown hours in the next day
-            if (acc == "hourly") return (nowUtc - fetched).TotalMinutes >= 60;                          // 24 Nov: the Weather widget is showing - once an hour
-            return acc == "better" && (nowUtc - fetched).TotalHours >= BetterHours;                  // Better: every 6 hours while the PC is on
+            if ((have.Max(h => h.Utc) - nowUtc).TotalHours < 24) return true;                       /* less than a day of forecast left */
+            if (have.Count(h => h.Utc > nowUtc && h.Utc <= nowUtc.AddHours(24) && h.Code >= 0 && !double.IsNaN(h.Temp)) < 18) return true;   /* AM-CG-163: holes or unknown hours in the next day */
+            if (acc == "hourly") return (nowUtc - fetched).TotalMinutes >= 60;                          /* 24 Nov: the Weather widget is showing - once an hour */
+            return acc == "better" && (nowUtc - fetched).TotalHours >= BetterHours;                  /* Better: every 6 hours while the PC is on */
         }
         // only the last day and what's ahead: 3-4 days at most
         public static List<Hour> Trim(List<Hour> l, DateTime nowUtc) { return l.Where(h => h.Utc >= nowUtc.AddHours(-24) && h.Utc <= nowUtc.AddDays(4)).OrderBy(h => h.Utc).ToList(); }
 
         // called from the widget's tick: cheap - looks once a minute, asks the internet only when NeedFetch says so
-        public static volatile bool Hourly;   // set by the corner while the Weather widget shows or could take over
+        public static volatile bool Hourly;   /* set by the corner while the Weather widget shows or could take over */
         public static void Tick()
         {
             if (!Active || busy) return;
             var now = DateTime.UtcNow;
-            if ((now - checkedUtc).TotalSeconds < 60 || (now - started).TotalSeconds < 45) return;   // not in the first moments after start
+            if ((now - checkedUtc).TotalSeconds < 60 || (now - started).TotalSeconds < 45) return;   /* not in the first moments after start */
             checkedUtc = now; Load();
             List<Hour> have; DateTime f; lock (k) { have = forPlace == Cfg.WeatherPlace ? hours.ToList() : new List<Hour>(); f = fetchedUtc; }
-            if (!NeedFetch(have, f, now, Hourly ? "hourly" : Cfg.WeatherAcc) || (triedFor == Cfg.WeatherPlace && (now - triedUtc).TotalMinutes < 30)) return;   // a failed try waits half an hour (for that place only)
+            if (!NeedFetch(have, f, now, Hourly ? "hourly" : Cfg.WeatherAcc) || (triedFor == Cfg.WeatherPlace && (now - triedUtc).TotalMinutes < 30)) return;   /* a failed try waits half an hour (for that place only) */
             Fetch();
         }
         static string triedFor = ""; static int gen; static volatile bool again;
         public static void Fetch()
         {
             var p = Current; if (p == null || Policy.NoOnline) return;
-            if (busy) { again = true; return; }   // AM-CG-161: the new place goes as soon as the old request is done
+            if (busy) { again = true; return; }   /* AM-CG-161: the new place goes as soon as the old request is done */
             busy = true; triedUtc = DateTime.UtcNow; string place = Cfg.WeatherPlace; triedFor = place; int g0 = gen;
             new Thread(() =>
             {
@@ -204,14 +204,14 @@ namespace AdeeboMeter
                     // AM-CG-160: removed, switched off or changed while this was out - keep nothing of it
                     if (g0 != gen || !Cfg.WeatherOn || Cfg.WeatherPlace != place) return;
                     lock (k) { hours = l; fetchedUtc = DateTime.UtcNow; forPlace = place; } Note = ""; Save();
-                    Program.Log("weather: " + l.Count + " hours");   // AM-CG-164: never the place's name in the log
+                    Program.Log("weather: " + l.Count + " hours");   /* AM-CG-164: never the place's name in the log */
                 }
                 catch (InvalidDataException e) { if (g0 == gen) Note = string.Format(L.T("The answer from {0} didn't make sense - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.Message); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (g0 == gen) Note = string.Format(L.T("Couldn't reach {0} - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.GetType().Name); }
                 finally { busy = false; if (again) { again = false; if (Cfg.WeatherPlace != place) Fetch(); } }
             }) { IsBackground = true, Name = "weather" }.Start();
         }
-        static string Get(string url) { return HttpSmall.Get(url, 300); }   // AM-CG-165: capped while reading
+        static string Get(string url) { return HttpSmall.Get(url, 300); }   /* AM-CG-165: capped while reading */
 
         // ---------- kept on disk: "place=..." / "fetched=..." / "utc|temp|feels|code|pop" lines
         static string File0 { get { return Path.Combine(Program.DataDir, "weather.txt"); } }
@@ -229,7 +229,7 @@ namespace AdeeboMeter
                     var c = line.Split('|'); DateTime u; double t = double.NaN, fe = double.NaN; int co = -1, po = -1;
                     if (c.Length < 5 || !DateTime.TryParseExact(c[0], "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out u)) continue;
                     if ((c[1] != "" && !double.TryParse(c[1], NumberStyles.Float, CultureInfo.InvariantCulture, out t)) | (c[2] != "" && !double.TryParse(c[2], NumberStyles.Float, CultureInfo.InvariantCulture, out fe))
-                        | (c[3] != "" && !int.TryParse(c[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out co)) | (c[4] != "" && !int.TryParse(c[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out po))) continue;   // AM-CG-162
+                        | (c[3] != "" && !int.TryParse(c[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out co)) | (c[4] != "" && !int.TryParse(c[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out po))) continue;   /* AM-CG-162 */
                     if (c[3] != "" && !KnownCodes.Contains(co)) co = -1; if (c[4] != "" && (po < 0 || po > 100)) po = -1;
                     var hr = new Hour { Utc = DateTime.SpecifyKind(u, DateTimeKind.Utc), Temp = c[1] == "" ? double.NaN : t, Feels = c[2] == "" ? double.NaN : fe, Code = c[3] == "" ? -1 : co, Pop = c[4] == "" ? -1 : po };
                     // hunt-5: humidity, wind and its direction (older files have five fields - those stay blank)
@@ -249,7 +249,7 @@ namespace AdeeboMeter
             {
                 var lines = new List<string>(); lock (k) { lines.Add("place=" + forPlace); lines.Add("fetched=" + fetchedUtc.ToString("o", CultureInfo.InvariantCulture));
                     foreach (var h in hours) lines.Add(h.Utc.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture) + "|" + N(h.Temp) + "|" + N(h.Feels) + "|" + (h.Code < 0 ? "" : h.Code.ToString(CultureInfo.InvariantCulture)) + "|" + (h.Pop < 0 ? "" : h.Pop.ToString(CultureInfo.InvariantCulture)) + "|" + (h.Hum < 0 ? "" : h.Hum.ToString(CultureInfo.InvariantCulture)) + "|" + N(h.Wind) + "|" + (h.WindFrom < 0 ? "" : h.WindFrom.ToString(CultureInfo.InvariantCulture))); }   /* hunt-5: humidity and wind kept too */
-                SafeFile.WriteText(File0, string.Join("\r\n", lines) + "\r\n");   // bug-hunt L-320: temp file, then replace
+                SafeFile.WriteText(File0, string.Join("\r\n", lines) + "\r\n");   /* bug-hunt L-320: temp file, then replace */
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
@@ -257,7 +257,7 @@ namespace AdeeboMeter
         // Remove (or turning it off): the place and the kept forecast go
         public static void Forget()
         {
-            gen++;   // a fetch still out comes back to nothing (AM-CG-160)
+            gen++;   /* a fetch still out comes back to nothing (AM-CG-160) */
             lock (k) { hours = new List<Hour>(); fetchedUtc = DateTime.MinValue; forPlace = ""; } Note = "";
             try { if (File.Exists(File0)) File.Delete(File0); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
@@ -307,7 +307,7 @@ namespace AdeeboMeter
         {
             var h = Now(nowUtc); if (h == null) return null;
             string head = Temp(h.Temp), w = Words(h.Code); var next = Ahead(nowUtc, 13).Where(z => z.Utc > nowUtc).ToList();
-            var known = next.TakeWhile(z => z.Code >= 0).ToList();   // AM-CG-157: a missing hour ends what can be said
+            var known = next.TakeWhile(z => z.Code >= 0).ToList();   /* AM-CG-157: a missing hour ends what can be said */
             string zone = PlaceOffset != int.MinValue && Math.Abs(PlaceOffset - (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalSeconds) >= 3600 ? " " + L.T("(your PC's time)") : "";
             if (Wet(h.Code)) { var dry = known.FirstOrDefault(z => !Wet(z.Code)); return head + " · " + w + (dry != null ? " " + L.T("until") + " " + At(dry.Utc) + zone : ""); }
             var wet = known.FirstOrDefault(z => Wet(z.Code)); if (wet != null) return head + " · " + Words(wet.Code) + " " + L.T("from") + " " + At(wet.Utc) + zone;

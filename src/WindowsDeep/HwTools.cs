@@ -58,17 +58,17 @@ namespace AdeeboMeter
             rows.Add(R(3, "Ceiling", F(ceil) + " MB/s - " + why, "", "i"));
             var r = HwTests.Disk(letter, full, run);
             if (r.Stopped) { rows.Insert(0, R(3, "Verdict", "Stopped - nothing was measured or kept.", "", "u")); return rows; }
-            if (r.IoFailed) { rows.Insert(0, R(2, "Verdict", "The disk test hit an error: " + r.Error, "", "m")); return rows; }   // PC-015/016: a failure, not a slow disk
+            if (r.IoFailed) { rows.Insert(0, R(2, "Verdict", "The disk test hit an error: " + r.Error, "", "m")); return rows; }   /* PC-015/016: a failure, not a slow disk */
             if (r.Error != "") { rows.Insert(0, R(3, "Verdict", "The speed test didn't run: " + r.Error, "", "u")); return rows; }
-            if (r.Volume != "") rows.Add(R(3, "Tested on", r.Volume + (r.Path != "" ? " (" + Path.GetDirectoryName(r.Path) + ")" : ""), "", "m"));   // PC-013
-            if (r.BusyUnknown) rows.Add(R(3, "Busy before the test", "not known - Windows' busy counter covers all disks together, and this PC has more than one", "", "u"));   // PC-014
+            if (r.Volume != "") rows.Add(R(3, "Tested on", r.Volume + (r.Path != "" ? " (" + Path.GetDirectoryName(r.Path) + ")" : ""), "", "m"));   /* PC-013 */
+            if (r.BusyUnknown) rows.Add(R(3, "Busy before the test", "not known - Windows' busy counter covers all disks together, and this PC has more than one", "", "u"));   /* PC-014 */
             if (!double.IsNaN(r.BusyBefore)) rows.Add(R(r.BusyBefore > 40 ? 1 : 0, "Busy before the test", F(r.BusyBefore) + "%" + (r.Culprit != "" ? " - mostly " + r.Culprit : ""), r.BusyBefore > 40 ? "Something else was using the disk, so the numbers below are lower than the disk can do. Run it again when it's quiet." : "", "m"));
             double share = r.WriteMBs / ceil, rshare = r.ReadMBs / ceil;
             rows.Add(R(rshare < 0.25 ? 2 : rshare < 0.5 ? 1 : 0, "Read", F(r.ReadMBs) + " MB/s · " + Pct(r.ReadMBs, ceil) + " of its ceiling" + Before(r.Key, r.ReadMBs, 2), "", "m"));
             rows.Add(R(share < 0.2 ? 2 : share < 0.4 ? 1 : 0, "Write", F(r.WriteMBs) + " MB/s · " + Pct(r.WriteMBs, ceil) + " of its ceiling (" + Gb(r.Gb) + " written)" + Before(r.Key, r.WriteMBs, 1), "", "m"));
             if (!double.IsNaN(r.CliffGb)) rows.Add(R(r.CliffMBs < 150 ? 2 : 1, "Write cache runs out", "after about " + Gb(Math.Max(0.1, r.CliffGb)) + " the speed drops to " + F(r.CliffMBs) + " MB/s", "This SSD writes fast into a small cache, then slows to its real speed. Copying big files or installing large games feels slow once the cache is full - it's how cheaper SSDs are built, not a fault.", "m"));
             else if (full && r.Gb >= 2 && r.WriteSeries.Count >= 8) rows.Add(R(0, "Write cache", "no drop in " + Gb(r.Gb) + " - steady all the way", "", "m"));
-            else if (full && r.Gb >= 2) rows.Add(R(3, "Write cache", "too quick to tell - " + Gb(r.Gb) + " written in under 4 s", "", "m"));   // PC-023
+            else if (full && r.Gb >= 2) rows.Add(R(3, "Write cache", "too quick to tell - " + Gb(r.Gb) + " written in under 4 s", "", "m"));   /* PC-023 */
             // the spin gives itself away: a small random read waits half a turn on average, 30,000 / rpm ms
             string kind = ""; if (!double.IsNaN(r.LatMs))
             {
@@ -100,7 +100,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(ceil)) rows.Add(R(3, "Ceiling", F(ceil) + " GB/s = " + s.Rams.Max(x => x.Mts) + " MT/s × 8 bytes × " + HwSpecs.ChText(s), "", "i"));
             if (run != null) run.Status = L.T("Measuring memory speed (1.5 s)...");
             string mwhy; double got = HwTests.MemoryGBs(run, out mwhy);
-            if (double.IsNaN(got)) { rows.Insert(0, R(mwhy == "stopped" ? 3 : 1, "Verdict", mwhy == "stopped" ? "Stopped - nothing was measured or kept." : "The memory test couldn't run: " + mwhy + ".", "", "u")); return rows; }   // PC-025/026
+            if (double.IsNaN(got)) { rows.Insert(0, R(mwhy == "stopped" ? 3 : 1, "Verdict", mwhy == "stopped" ? "Stopped - nothing was measured or kept." : "The memory test couldn't run: " + mwhy + ".", "", "u")); return rows; }   /* PC-025/026 */
             rows.Add(R(!double.IsNaN(ceil) && got < ceil * 0.25 ? 1 : 0, "Measured", F(got) + " GB/s copying" + (double.IsNaN(ceil) ? "" : " · " + Pct(got, ceil) + " of the ceiling (50-70% is normal for a copy)") + Before("ram", got, 1), "", "m"));
             var ig = s.Gpus.FirstOrDefault(g => g.Integrated);
             if (ig != null) rows.Add(R(s.Channels == 1 ? 1 : 3, "Built-in graphics borrows", "up to " + Gb(ig.SharedMb / 1024) + " of this memory (" + ig.Name + ")", s.Channels == 1 ? "Built-in graphics have no memory of their own: on one channel they get half the speed - games and video show it first." : "", "w"));
@@ -116,7 +116,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var s = HwSpecs.Get(); var real = s.Gpus.Where(g => !g.Software).ToList();
             if (real.Count == 0) { rows.Add(R(3, "Verdict", "Windows didn't list a graphics card here (a remote session or a virtual machine shows none).", "", "u")); return rows; }
-            var use = GpuUse();   // luid -> (3D %, dedicated MB used, shared MB used, [app -> %])
+            var use = GpuUse();   /* luid -> (3D %, dedicated MB used, shared MB used, [app -> %]) */
             foreach (var g in real)
             {
                 Tuple<double, double, double, Dictionary<string, double>> u; use.TryGetValue(g.Luid, out u);
@@ -130,14 +130,14 @@ namespace AdeeboMeter
                     rows.Add(R(low && busy ? 1 : 0, "Link", "PCIe " + g.LinkGen + ".0 x" + g.LinkWidth + " (" + F(now / 1000) + " GB/s) now · up to PCIe " + g.MaxGen + ".0 x" + g.MaxWidth + " (" + F(max / 1000) + " GB/s)",
                         low ? (busy ? "Busy and still on a narrow link: check the card sits in the top full-length slot, or the riser cable." : "Idle cards lower the link to save power - run this again with a game open to judge it.") : "", "w"));
                 }
-                if (u != null) foreach (var a in u.Item4.OrderByDescending(x => x.Value).Take(4)) rows.Add(R(0, "  " + a.Key, F(Math.Min(100, a.Value)) + "% of its 3D engine", "", "m"));   // PC-042: an app is capped like the card
-                if (u != null) rows.Add(R(3, "Counts", "drawing (3D) only - video encode / decode and compute work aren't in these numbers", "", "i"));   // PC-041
+                if (u != null) foreach (var a in u.Item4.OrderByDescending(x => x.Value).Take(4)) rows.Add(R(0, "  " + a.Key, F(Math.Min(100, a.Value)) + "% of its 3D engine", "", "m"));   /* PC-042: an app is capped like the card */
+                if (u != null) rows.Add(R(3, "Counts", "drawing (3D) only - video encode / decode and compute work aren't in these numbers", "", "i"));   /* PC-041 */
             }
             // a gaming laptop's classic: the game on the weak built-in GPU
             var dg = real.FirstOrDefault(g => !g.Integrated); var igp = real.FirstOrDefault(g => g.Integrated); string verdict; int lv = 0;
             Tuple<double, double, double, Dictionary<string, double>> iu = null; if (igp != null) use.TryGetValue(igp.Luid, out iu);
             var heavy = iu == null ? null : iu.Item4.Where(x => x.Value > 25).OrderByDescending(x => x.Value).Select(x => x.Key).FirstOrDefault();
-            Tuple<double, double, double, Dictionary<string, double>> du = null; if (dg != null) use.TryGetValue(dg.Luid, out du); bool dgIdle = du != null && du.Item1 < 10;   // PC-043: only "waits" when it was seen idle
+            Tuple<double, double, double, Dictionary<string, double>> du = null; if (dg != null) use.TryGetValue(dg.Luid, out du); bool dgIdle = du != null && du.Item1 < 10;   /* PC-043: only "waits" when it was seen idle */
             if (dg != null && igp != null && heavy != null && !dgIdle) { lv = 3; verdict = heavy + " runs on the built-in graphics (" + igp.Name + "); the " + dg.Name + " is " + (du == null ? "not measured" : "busy too (" + F(du.Item1) + "%)") + ", so this may be on purpose."; }
             else if (dg != null && igp != null && heavy != null) { lv = 1; verdict = heavy + " runs on the built-in graphics (" + igp.Name + ") while the stronger " + dg.Name + " waits. Settings > System > Display > Graphics > " + heavy + " > High performance."; }
             else if (dg == null) verdict = "Built-in graphics only (" + igp.Name + "): fine for work and video; light games at low settings. " + (s.Channels == 1 ? "On single-channel memory it runs at half speed - a second stick helps most." : "");
@@ -221,7 +221,7 @@ namespace AdeeboMeter
             if (Regex.IsMatch(s.Nic, @"USB 2|USB2", RegexOptions.IgnoreCase)) rows.Add(R(1, "USB adapter", "a USB 2 network adapter tops out near 300 Mbps", "Plug it into a blue USB 3 port, or use a USB 3 adapter.", "w"));
             // the disk can be the slowest part of a download: 1 Gbps internet = 125 MB/s. No speed test yet: no disk work either (PC-030)
             if (double.IsNaN(plan)) { rows.Insert(0, R(3, "Verdict", "Run a speed test first (Toolbox > Speed test); then this compares your plan with every part on the way to your files.", "", "u")); rows.Add(R(3, "How the link works", Explain("net", s), "", "i")); return rows; }
-            double wr = HwTests.LastNum("disk", 1);   // the Windows drive's own result (downloads land there)
+            double wr = HwTests.LastNum("disk", 1);   /* the Windows drive's own result (downloads land there) */
             if (double.IsNaN(wr)) { if (run != null) run.Status = L.T("Quick disk write test (256 MB)..."); var dr = HwTests.Disk("", false, run); wr = dr.WriteMBs; }
             if (!double.IsNaN(wr)) rows.Add(R(!double.IsNaN(plan) && wr < plan / 8 ? 2 : 0, "Disk write speed", F(wr) + " MB/s = " + F(wr * 8) + " Mbps", !double.IsNaN(plan) && wr < plan / 8 ? "Downloads can't land faster than the disk writes: your disk, not your internet, is the limit." : "", "m"));
             string v; int lv = 0;
@@ -252,11 +252,11 @@ namespace AdeeboMeter
             // the slowest part of a page read back from the disk: what one costs on this disk (measured if we have it)
             double readMs = HwTests.LastNum("disk", 3); if (double.IsNaN(readMs)) readMs = sd != null && sd.Media == "HDD" ? 10 : 0.15;
             if (!double.IsNaN(dms) && dms > readMs) readMs = dms;
-            var causes = new List<Tuple<double, string, string, string, string>>();   // weight, what's full, what that does, the maths, why
+            var causes = new List<Tuple<double, string, string, string, string>>();   /* weight, what's full, what that does, the maths, why */
             // 1. memory
             if (mem > 85 || (commit / limit) > 0.9 || faults > 100)
             {
-                double waitMs = double.IsNaN(faults) ? double.NaN : faults * readMs;   // each page read back waits for the disk
+                double waitMs = double.IsNaN(faults) ? double.NaN : faults * readMs;   /* each page read back waits for the disk */
                 var hogs = apps.OrderByDescending(a => a.Mem).Take(3).ToList();
                 bool small = s.RamGb > 0 && s.RamGb < 8; var leak = PcHealth.Leaks().FirstOrDefault(x => x[0] != "0" && x[0] != "3");
                 causes.Add(Tuple.Create(Math.Max(mem, double.IsNaN(faults) ? 0 : Math.Min(100, faults / 5)) + 10,
@@ -354,7 +354,7 @@ namespace AdeeboMeter
             rows.Insert(0, R(top == null ? 0 : int.Parse(top[0], CultureInfo.InvariantCulture), "Verdict", top == null ? "None of the usual hidden causes: restarted recently, few startup apps, an SSD with room, no hardware errors." : "The likeliest hidden cause: " + top[1].ToLowerInvariant() + " - " + top[2] + ". " + top[3], "", "i"));
             return rows;
         }
-        static string Singular(string w) { return w.EndsWith("errors", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("power-offs", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("resets", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w; }   // "1 sudden power-off", not "1 sudden power-offs"
+        static string Singular(string w) { return w.EndsWith("errors", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("power-offs", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("resets", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w; }   /* "1 sudden power-off", not "1 sudden power-offs" */
         // (key, words, count): disk errors, controller resets, hardware errors (WHEA), sudden power-offs - the System log, no admin
         internal static List<Tuple<string, string, int>> Errors(int days)
         {

@@ -62,7 +62,7 @@ namespace AdeeboMeter
             int inetN = pts.Count(p => !double.IsNaN(p.Net) || p.Lost), gwN = pts.Count(p => !double.IsNaN(p.Gw)), lost = pts.Count(p => p.Lost);
             double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
             bool netKnown = inetN > 0 || gwN > 0, netBad = inetS >= 0.25 || gwS >= 0.25, near = gwS >= 0.25 && gwS >= inetS;
-            var pc = new List<Tuple<double, string, string, string, double>>();   // share, cause, culprit, fix, tie-break
+            var pc = new List<Tuple<double, string, string, string, double>>();   /* share, cause, culprit, fix, tie-break */
             if (memS > 0 || pageS > 0) pc.Add(Tuple.Create(Math.Max(pageS, memS), string.Format(L.T("memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.Mem))) + (Peak(pts, p => p.Commit) > 92 ? " " + string.Format(L.T("({0}% of what Windows promised programs)"), HwSpecs.Fmt(Peak(pts, p => p.Commit))) : "") + " - " + L.T("Windows swaps programs out to the disk and back") + (double.IsNaN(Peak(pts, p => p.Faults)) ? "" : " " + string.Format(L.T("({0} pages/s read back at worst)"), HwSpecs.Fmt(Peak(pts, p => p.Faults)))), "", L.T("close the heaviest app (Hardware nerds > Why is this PC struggling? shows how much each one frees), or add memory"), 0.05));
             // PC-007: the program doing the disk work while the disk was struggling, not across the whole two minutes
             if (diskS > 0) pc.Add(Tuple.Create(diskS, string.Format(L.T("the disk was {0}% busy, up to {1} ms per request"), Peak(pts, p => p.Busy) >= 99 ? "100" : HwSpecs.Fmt(Peak(pts, p => p.Busy)), HwSpecs.Fmt(Peak(pts, p => p.DiskMs))), Most(pts.Where(diskBusy).Select(p => p.TopIo)), L.T("let it finish, or move that job to the night (Hardware nerds > Disk speed shows if the disk itself is slow)"), 0.0));
@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 c.Who = "internet"; c.Lv = Math.Max(inetS, gwS) >= 0.5 ? 2 : 1;
                 c.Cause = near ? string.Format(L.T("your router / Wi-Fi was slow to answer ({0} ms)"), HwSpecs.Fmt(Avg(pts, p => p.Gw))) : double.IsNaN(netAvg) ? string.Format(L.T("the internet beyond your router didn't answer ({0} lost replies)"), lost)
                     : lost > 0 ? string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms, {1} lost)"), HwSpecs.Fmt(netAvg), lost) : string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms)"), HwSpecs.Fmt(netAvg));
-                c.Text = when + (pcBlind ? L.T("the internet.") : L.T("the internet, not this PC.")) + " " + Up(c.Cause) + ". " + pcFine;   // PC-002: only cleared when it was read
+                c.Text = when + (pcBlind ? L.T("the internet.") : L.T("the internet, not this PC.")) + " " + Up(c.Cause) + ". " + pcFine;   /* PC-002: only cleared when it was read */
                 c.Fix = near ? L.T("move closer to the router or use a cable") : L.T("if it keeps happening, the Report for my ISP shows it with numbers");
             }
             else if (pcBlind)
@@ -100,7 +100,7 @@ namespace AdeeboMeter
                 c.Text = when + string.Format(L.T("{0}, but this PC's own counters (memory, disk) weren't readable for most of the 2 minutes - so I can't clear the PC. Press it again; if it keeps saying this, Windows' performance counters are switched off."), Up(netNow));
             }
             else if (!netKnown)
-            {   // PC-001: the PC was fine; the internet is unknown, so it can't be put on the site or app either
+            {   /* PC-001: the PC was fine; the internet is unknown, so it can't be put on the site or app either */
                 c.Who = "notpc"; c.Lv = 3;
                 c.Text = when + string.Format(L.T("not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app."), pcStats);
                 c.Fix = L.T("turn the background checks on (Settings) so next time the internet is measured too");
@@ -113,7 +113,7 @@ namespace AdeeboMeter
             }
             return c;
         }
-        internal static string WhoText(string who) { return who == "pc" ? L.T("this PC") : who == "both" ? L.T("this PC and the internet") : who == "internet" ? L.T("the internet / your router") : who == "app" ? L.T("the site or app itself") : who == "notpc" ? L.T("not this PC - the internet wasn't measured") : L.T("not sure"); }   // PC-010
+        internal static string WhoText(string who) { return who == "pc" ? L.T("this PC") : who == "both" ? L.T("this PC and the internet") : who == "internet" ? L.T("the internet / your router") : who == "app" ? L.T("the site or app itself") : who == "notpc" ? L.T("not this PC - the internet wasn't measured") : L.T("not sure"); }   /* PC-010 */
         static string Up(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
 
         // ---------- pressing "It feels slow": freeze the last 2 minutes, judge, keep the last 30
@@ -156,7 +156,7 @@ namespace AdeeboMeter
             sb.Append(" ; Disk ").Append(string.Join(" ", take.Select(p => n(p.Busy)).ToArray()));
             sb.Append(" ; Memory ").Append(string.Join(" ", take.Select(p => n(p.Mem)).ToArray()));
             sb.Append(" ; Ping ").Append(string.Join(" ", take.Select(p => p.Lost ? "x" : n(p.Net)).ToArray()));
-            if (take.Count > 0) sb.Append(" ; Seconds ").Append(string.Join(" ", take.Select(p => n((p.T - take[0].T).TotalSeconds)).ToArray()));   // PC-009: when each reading was taken
+            if (take.Count > 0) sb.Append(" ; Seconds ").Append(string.Join(" ", take.Select(p => n((p.T - take[0].T).TotalSeconds)).ToArray()));   /* PC-009: when each reading was taken */
             return sb.ToString();
         }
 
@@ -180,7 +180,7 @@ namespace AdeeboMeter
                 double perf = Avg(pts, p => p.Perf); if (!double.IsNaN(perf)) rows.Add(R(perf < 60 ? 1 : 0, "Processor speed", HwSpecs.Fmt(perf) + "% of its rated speed", "", "m"));
                 double dpc = Peak(pts, p => p.Dpc); if (!double.IsNaN(dpc)) rows.Add(R(dpc > 15 ? 1 : 0, "Driver interrupts", "up to " + HwSpecs.Fmt(dpc) + "% of the processor", "", "m"));
                 int lostN = pts.Count(p => p.Lost); double netA = Avg(pts, p => p.Net), gwA = Avg(pts, p => p.Gw);
-                string inet = !double.IsNaN(netA) ? HwSpecs.Fmt(netA) + " ms on average · " + lostN + " lost replies" : lostN > 0 ? "no replies - " + lostN + " lost" : "not measured";   // PC-005
+                string inet = !double.IsNaN(netA) ? HwSpecs.Fmt(netA) + " ms on average · " + lostN + " lost replies" : lostN > 0 ? "no replies - " + lostN + " lost" : "not measured";   /* PC-005 */
                 rows.Add(R(c.Who == "internet" || c.Who == "both" ? 1 : double.IsNaN(netA) && lostN == 0 && double.IsNaN(gwA) ? 3 : 0, "Internet", inet + (double.IsNaN(gwA) ? "" : " · router " + HwSpecs.Fmt(gwA) + " ms"), "", "m"));
                 // PC-009: the real spacing - 5 s normally, 15 s on Penny, longer if the PC was asleep
                 var gaps = pts.Zip(pts.Skip(1), (a, b) => (b.T - a.T).TotalSeconds).Where(g => g > 0).OrderBy(g => g).ToList(); double step = gaps.Count > 0 ? gaps[gaps.Count / 2] : 5;

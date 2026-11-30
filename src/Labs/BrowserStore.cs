@@ -13,7 +13,7 @@ namespace AdeeboMeter
 {
     static class BrowserStore
     {
-        const long FileCap = 32L << 20;   // a lab's storage is a few KB; anything this big isn't ours to read
+        const long FileCap = 32L << 20;   /* a lab's storage is a few KB; anything this big isn't ours to read */
 
         static ulong Varint(byte[] b, ref int i)
         {
@@ -48,7 +48,7 @@ namespace AdeeboMeter
                 else if (k == 2) { len = (t >> 2) + 1; off = b[i] | b[i + 1] << 8; i += 2; }
                 else { len = (t >> 2) + 1; off = b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24; i += 4; }
                 if (off <= 0 || off > op || op + len > n) throw new InvalidDataException("snappy copy");
-                for (int j = 0; j < len; j++, op++) o[op] = o[op - off];   // may overlap itself
+                for (int j = 0; j < len; j++, op++) o[op] = o[op - off];   /* may overlap itself */
             }
             if (op != n) throw new InvalidDataException("snappy length");
             return o;
@@ -83,20 +83,20 @@ namespace AdeeboMeter
                 }
                 else got.Add(new Row { Seq = seq + n, Key = k });
             }
-            rows.AddRange(got);   // a batch counts whole or not at all
+            rows.AddRange(got);   /* a batch counts whole or not at all */
         }
         static void Log(byte[] d, List<Row> rows)
         {
             int i = 0; var frag = new MemoryStream();
             while (i + 7 <= d.Length)
             {
-                int left = 32768 - (i % 32768); if (left < 7) { i += left; continue; }   // the block's trailer
+                int left = 32768 - (i % 32768); if (left < 7) { i += left; continue; }   /* the block's trailer */
                 uint crc = BitConverter.ToUInt32(d, i); int len = d[i + 4] | d[i + 5] << 8, typ = d[i + 6];
-                if (i + 7 + len > d.Length) break;   // half-written at the end
+                if (i + 7 + len > d.Length) break;   /* half-written at the end */
                 int at = i + 7; i += 7 + len;
                 if (typ == 0 && len == 0) continue;
                 var chk = new byte[len + 1]; chk[0] = (byte)typ; Buffer.BlockCopy(d, at, chk, 1, len);
-                if (Unmask(crc) != Crc32C(chk, 0, chk.Length)) { frag.SetLength(0); continue; }   // damaged or being written: never the newest value
+                if (Unmask(crc) != Crc32C(chk, 0, chk.Length)) { frag.SetLength(0); continue; }   /* damaged or being written: never the newest value */
                 try
                 {
                     if (typ == 1) { var r = new byte[len]; Buffer.BlockCopy(d, at, r, 0, len); Batch(r, rows); frag.SetLength(0); }
@@ -123,7 +123,7 @@ namespace AdeeboMeter
             while (i < end)
             {
                 int sh = VarintInt(blk, ref i), ns = VarintInt(blk, ref i), vl = VarintInt(blk, ref i);
-                if (sh < 0 || ns < 0 || vl < 0 || sh > key.Length || ns > blk.Length - i || vl > blk.Length - i - ns) yield break;   // review 1.1.6 P5 #8: no int overflow on a damaged table
+                if (sh < 0 || ns < 0 || vl < 0 || sh > key.Length || ns > blk.Length - i || vl > blk.Length - i - ns) yield break;   /* review 1.1.6 P5 #8: no int overflow on a damaged table */
                 var k = new byte[sh + ns]; Buffer.BlockCopy(key, 0, k, 0, sh); Buffer.BlockCopy(blk, i, k, sh, ns); key = k; i += ns;
                 var v = new byte[vl]; Buffer.BlockCopy(blk, i, v, 0, vl); i += vl;
                 yield return new KeyValuePair<byte[], byte[]>(key, v);
@@ -163,13 +163,13 @@ namespace AdeeboMeter
             long total = 0; int nfiles = 0;
             foreach (var f in files)
             {
-                if (total > 4 * FileCap || nfiles >= 200) break;   // finding 26: a whole folder is capped too, not only each file
+                if (total > 4 * FileCap || nfiles >= 200) break;   /* finding 26: a whole folder is capped too, not only each file */
                 bool log = f.EndsWith(".log", StringComparison.OrdinalIgnoreCase), tbl = f.EndsWith(".ldb", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".sst", StringComparison.OrdinalIgnoreCase);
                 if (!log && !tbl) continue;
                 try
                 {
                     byte[] d;
-                    using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))   // Edge may hold it open
+                    using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))   /* Edge may hold it open */
                     {
                         if (fs.Length > FileCap) continue; total += fs.Length; nfiles++;
                         d = new byte[fs.Length]; int got = 0; while (got < d.Length) { int r = fs.Read(d, got, d.Length - got); if (r <= 0) break; got += r; }

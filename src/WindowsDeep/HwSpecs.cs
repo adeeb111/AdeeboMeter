@@ -38,7 +38,7 @@ namespace AdeeboMeter
             try { GetLocked(); } finally { System.Threading.Monitor.Exit(k); }
             return last;
         }
-        static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { ReadNic(last); nicAt = DateTime.Now; } } }   // PC-036: Wi-Fi to cable shows at once
+        static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { ReadNic(last); nicAt = DateTime.Now; } } }   /* PC-036: Wi-Fi to cable shows at once */
 
         static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
         static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
@@ -78,7 +78,7 @@ namespace AdeeboMeter
             // The two are joined by serial number, and only when that is one-to-one; otherwise the letters stay unknown
             var sysDisk = new HashSet<string>(); var letters = new Dictionary<string, string>(); var serialOf = new Dictionary<string, string>(); var serialCount = new Dictionary<string, int>();
             Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT Number, SerialNumber FROM MSFT_Disk", o => { string sn = S(o["SerialNumber"]).Trim(); if (sn == "") return; serialOf[S(o["Number"])] = sn; int c; serialCount.TryGetValue(sn, out c); serialCount[sn] = c + 1; });
-            Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DiskNumber, DriveLetter FROM MSFT_Partition", o => { var dl = S(o["DriveLetter"]).Trim('\0', ' '); if (dl == "") return; string sn; if (!serialOf.TryGetValue(S(o["DiskNumber"]), out sn) || serialCount[sn] != 1) return; string old; letters.TryGetValue(sn, out old); letters[sn] = (old == null ? "" : old + ", ") + dl + ":"; if (string.Equals(dl, SystemLetter(), StringComparison.OrdinalIgnoreCase)) sysDisk.Add(sn); });   // "C:, D:" - it read "C:D:"
+            Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DiskNumber, DriveLetter FROM MSFT_Partition", o => { var dl = S(o["DriveLetter"]).Trim('\0', ' '); if (dl == "") return; string sn; if (!serialOf.TryGetValue(S(o["DiskNumber"]), out sn) || serialCount[sn] != 1) return; string old; letters.TryGetValue(sn, out old); letters[sn] = (old == null ? "" : old + ", ") + dl + ":"; if (string.Equals(dl, SystemLetter(), StringComparison.OrdinalIgnoreCase)) sysDisk.Add(sn); });   /* "C:, D:" - it read "C:D:" */
             Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DeviceId, SerialNumber, FriendlyName, BusType, MediaType, SpindleSpeed, Size, HealthStatus FROM MSFT_PhysicalDisk", o =>
             {
                 var d = new Disk { DeviceId = S(o["DeviceId"]), Name = S(o["FriendlyName"]).Trim(), Bus = BusName((int)D(o["BusType"])), Gb = D(o["Size"]) / 1e9, Health = (int)D(o["HealthStatus"] ?? 5) };
@@ -138,14 +138,14 @@ namespace AdeeboMeter
             var found = rams.Select(r => Regex.Match(r.Slot, @"(?:Channel\s*|CH\s*|DIMM\s*|\b)([A-H])\d?\b", RegexOptions.IgnoreCase)).Where(m => m.Success).Select(m => m.Groups[1].Value.ToUpperInvariant()).ToList();
             int ch = found.Distinct().Count();
             bool lp = rams.Any(r => r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35);
-            if (lp) return rams.Count >= 2 ? 2 : 1;   // soldered LPDDR is wide even when Windows lists it as many small chips
-            if (found.Count == rams.Count) return Math.Min(ch, 8);   // PC-037: every stick names its channel - A1 and A2 are one channel; bug-hunt ML-155: workstations have 6 or 8 (A-H)
+            if (lp) return rams.Count >= 2 ? 2 : 1;   /* soldered LPDDR is wide even when Windows lists it as many small chips */
+            if (found.Count == rams.Count) return Math.Min(ch, 8);   /* PC-037: every stick names its channel - A1 and A2 are one channel; bug-hunt ML-155: workstations have 6 or 8 (A-H) */
             return ch >= 2 ? Math.Min(ch, 8) : Math.Min(rams.Count, 2);
         }
         internal static string ChText(Specs s) { return s.Channels <= 0 ? "channels not reported" : s.Channels + " channel" + (s.Channels > 1 ? "s" : ""); }
 
         // ---------- ceilings: what each part can do at most, from its specs
-        static readonly double[] LaneGBs = { 0, 0.25, 0.5, 0.985, 1.969, 3.938, 7.877 };   // PCIe gen 1..6, one lane, after line coding
+        static readonly double[] LaneGBs = { 0, 0.25, 0.5, 0.985, 1.969, 3.938, 7.877 };   /* PCIe gen 1..6, one lane, after line coding */
         internal static double PcieMBs(int gen, int width) { return gen <= 0 || width <= 0 || gen >= LaneGBs.Length ? double.NaN : LaneGBs[gen] * width * 1000; }
         // the most this disk can move in one direction, MB/s; why: the sentence behind the number
         internal static double DiskCeiling(Disk d, out string why)
@@ -167,9 +167,9 @@ namespace AdeeboMeter
             why = "kind not reported - judged as a SATA SSD (550 MB/s)"; return 550;
         }
         internal static double RamCeilingGBs(Specs s) { int mts = s.Rams.Count > 0 ? s.Rams.Max(r => r.Mts) : 0; return mts <= 0 || s.Channels <= 0 ? double.NaN : mts * 8.0 * s.Channels / 1000; }
-        internal static string Fmt(double v) { return double.IsNaN(v) ? "?" : v >= 100 ? v.ToString("#,0", CultureInfo.InvariantCulture) : v.ToString("0.#", CultureInfo.InvariantCulture); }   // invariant: the pictures read these numbers back
+        internal static string Fmt(double v) { return double.IsNaN(v) ? "?" : v >= 100 ? v.ToString("#,0", CultureInfo.InvariantCulture) : v.ToString("0.#", CultureInfo.InvariantCulture); }   /* invariant: the pictures read these numbers back */
         internal static Disk SystemDisk(Specs s) { return s.Disks.FirstOrDefault(d => d.System) ?? s.Disks.FirstOrDefault(d => d.Letters.IndexOf(SystemLetter() + ":", StringComparison.OrdinalIgnoreCase) >= 0) ?? s.Disks.FirstOrDefault(); }
-        internal static Disk DiskFor(Specs s, string letter) { letter = (letter ?? "").Trim().TrimEnd(':', '\\').ToUpperInvariant(); return letter == "" || letter == SystemLetter() ? SystemDisk(s) : s.Disks.FirstOrDefault(d => d.Letters.IndexOf(letter + ":", StringComparison.OrdinalIgnoreCase) >= 0); }   // PC-024: never another disk's ceiling
+        internal static Disk DiskFor(Specs s, string letter) { letter = (letter ?? "").Trim().TrimEnd(':', '\\').ToUpperInvariant(); return letter == "" || letter == SystemLetter() ? SystemDisk(s) : s.Disks.FirstOrDefault(d => d.Letters.IndexOf(letter + ":", StringComparison.OrdinalIgnoreCase) >= 0); }   /* PC-024: never another disk's ceiling */
 
         // ---------- graphics cards through DXGI (no admin, no DirectX drawing)
         [ComImport, Guid("770aae78-f26f-4dba-a829-253c83d1b387"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -232,7 +232,7 @@ namespace AdeeboMeter
         static int Prop(IntPtr set, ref DevInfo d, Guid g, uint pid) { var key = new DevPropKey(g, pid); var b = new byte[8]; uint t; int need; return SetupDiGetDevicePropertyW(set, ref d, ref key, out t, b, b.Length, out need, 0) ? BitConverter.ToInt32(b, 0) : -1; }
         static int HwVendor(IntPtr set, ref DevInfo d)
         {
-            var key = new DevPropKey(DevProps, 3); var b = new byte[2048]; uint t; int need;   // DEVPKEY_Device_HardwareIds: "PCI\VEN_10DE&DEV_2684&..."
+            var key = new DevPropKey(DevProps, 3); var b = new byte[2048]; uint t; int need;   /* DEVPKEY_Device_HardwareIds: "PCI\VEN_10DE&DEV_2684&..." */
             if (!SetupDiGetDevicePropertyW(set, ref d, ref key, out t, b, b.Length, out need, 0)) return -1;
             var m = System.Text.RegularExpressions.Regex.Match(System.Text.Encoding.Unicode.GetString(b, 0, Math.Min(need, b.Length)), @"VEN_([0-9A-Fa-f]{4})");
             return m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture) : -1;
@@ -243,7 +243,7 @@ namespace AdeeboMeter
             IntPtr set = IntPtr.Zero;
             try
             {
-                set = SetupDiGetClassDevsW(IntPtr.Zero, "PCI", IntPtr.Zero, 0x2 | 0x4);   // present, all classes
+                set = SetupDiGetClassDevsW(IntPtr.Zero, "PCI", IntPtr.Zero, 0x2 | 0x4);   /* present, all classes */
                 if (set == IntPtr.Zero || set == new IntPtr(-1)) return r;
                 var d = new DevInfo { cbSize = Marshal.SizeOf(typeof(DevInfo)) };
                 for (int i = 0; i < 512 && SetupDiEnumDeviceInfo(set, i, ref d); i++)

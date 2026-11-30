@@ -27,7 +27,7 @@ namespace AdeeboMeter
         // apps, game ping, game servers) - one line, '/' between
         public sealed class State
         {
-            public string Mode = "simple", Hidden = "", Preset = "balanced", Widget = "auto", Nav = ""; public bool Details, Call = true;   // Nav: the bar's order ("" = leave it)
+            public string Mode = "simple", Hidden = "", Preset = "balanced", Widget = "auto", Nav = ""; public bool Details, Call = true;   /* Nav: the bar's order ("" = leave it) */
             public int Gw = 2, Net = 15, Wifi = 30, Apps = 5, GameBg = 30, GameSrv = 3;
             public string Line() { return string.Join("/", Mode, Hidden.Replace(",", "+"), Preset, Widget, Details ? "1" : "0", Call ? "1" : "0", I(Gw), I(Net), I(Wifi), I(Apps), I(GameBg), I(GameSrv), Nav.Replace(",", "+")); }
             static string I(int v) { return v.ToString(CultureInfo.InvariantCulture); }
@@ -83,7 +83,7 @@ namespace AdeeboMeter
 
         // ---------- the views kept: "id~name~state" between '|' (ready-made ones only once changed; yours always)
         static readonly object k = new object();
-        static readonly Dictionary<string, string[]> kept = new Dictionary<string, string[]>(StringComparer.Ordinal);   // id -> { name, state line }
+        static readonly Dictionary<string, string[]> kept = new Dictionary<string, string[]>(StringComparer.Ordinal);   /* id -> { name, state line } */
         public static string Line()
         {
             lock (k) return string.Join("|", kept.Select(kv => kv.Key + "~" + kv.Value[0].Replace("~", "-").Replace("|", "-") + "~" + kv.Value[1]));
@@ -165,9 +165,9 @@ namespace AdeeboMeter
         static bool Kept(string id) { lock (k) return kept.ContainsKey(id); }
         public static void Delete(string id)
         {
-            if (IsBuiltIn(id)) { lock (k) kept.Remove(id); return; }   // a ready-made view: back to how it starts
+            if (IsBuiltIn(id)) { lock (k) kept.Remove(id); return; }   /* a ready-made view: back to how it starts */
             lock (k) kept.Remove(id);
-            if (Cfg.View == id) { Cfg.View = ""; Switch("everyday"); }   // "" first: the removed view mustn't be remembered again on the way out
+            if (Cfg.View == id) { Cfg.View = ""; Switch("everyday"); }   /* "" first: the removed view mustn't be remembered again on the way out */
         }
         // the first view: an upgrade keeps exactly what it had as "My setup"; a fresh install gets one from the first question
         public static void EnsureStarted()
@@ -181,17 +181,17 @@ namespace AdeeboMeter
         public static string FromUses(ICollection<string> uses)
         {
             var main = uses.Where(u => u == "game" || u == "stream" || u == "trade" || u == "fix").ToList();
-            if (uses.Count == 0) return "everything";   // R2-10: nothing picked is "Show me everything" - every page, not fewer
+            if (uses.Count == 0) return "everything";   /* R2-10: nothing picked is "Show me everything" - every page, not fewer */
             if (main.Count == 0) return "everyday";
             if (main.Count == 1) return main[0] == "game" ? "gamer" : main[0] == "stream" ? "streamer" : main[0] == "trade" ? "trader" : "engineer";
             if (main.Count == 2 && !main.Contains("fix")) return main.Contains("game") && main.Contains("stream") ? "play-watch" : main.Contains("game") ? "play-trade" : "watch-trade";
-            return "everything";   // three or more, or troubleshooting with a group: every page
+            return "everything";   /* three or more, or troubleshooting with a group: every page */
         }
         // the corner's status words in a view made for it (the widget never changes by itself otherwise): the Streamer view
         // names what's playing and how it's going, the Trader view the broker line while the market is open
         public static string ChipLine()
         {
-            if (Cfg.Corner != Moments.FollowView) return null;   // the quiet corners never change their words by themselves
+            if (Cfg.Corner != Moments.FollowView) return null;   /* the quiet corners never change their words by themselves */
             if (Cfg.View == "streamer" && Streams.Active)
             {
                 Streams.Live l; lock (Streams.k) l = Streams.Now; if (l == null) return null;

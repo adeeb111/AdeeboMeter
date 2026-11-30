@@ -33,7 +33,7 @@ namespace AdeeboMeter
                 var geoBox = new RoundBox(cw, Draw.fBody, Weather.GeoDefault) { Label = L.T("Place search server") };
                 var apiBox = new RoundBox(cw, Draw.fBody, Weather.ApiDefault) { Label = L.T("Forecast server") };
                 geoBox.Box.Text = Weather.GeoHost; apiBox.Box.Text = Weather.ApiHost;
-                geoBox.Box.AccessibleName = L.T("Place search server"); apiBox.Box.AccessibleName = L.T("Forecast server");   // review L-11: the field's name, not the host
+                geoBox.Box.AccessibleName = L.T("Place search server"); apiBox.Box.AccessibleName = L.T("Forecast server");   /* review L-11: the field's name, not the host */
                 // review 24 Nov (M-2): the servers apply for this search, Cancel puts back what was there, a name that isn't a
                 // host says so instead of quietly turning back into Open-Meteo, and the privacy line names the real hosts
                 string geo0 = Cfg.WeatherGeo, api0 = Cfg.WeatherApi;
@@ -71,7 +71,7 @@ namespace AdeeboMeter
                 Action<string, bool> say = (t, bad) => { status = t ?? ""; state.Text = status; state.ForeColor = bad ? Theme.LvText(2) : Theme.Sub; state.Visible = status != ""; list.Visible = status == ""; };
                 Action go = delegate
                 {
-                    string q = box.Box.Text.Trim(); if (q.Length < 2 || !find.Enabled) return;   // AM-CG-166: one search at a time
+                    string q = box.Box.Text.Trim(); if (q.Length < 2 || !find.Enabled) return;   /* AM-CG-166: one search at a time */
                     { string bad = keepServers(); if (bad != "") { say(bad, true); return; } }
                     found.Clear(); list.Items.Clear(); say(L.T("Looking..."), false); find.Enabled = false; ok.Enabled = false;
                     Weather.Find(q, r =>
@@ -93,7 +93,7 @@ namespace AdeeboMeter
                 };
                 find.Click += delegate { go(); };
                 KeyEventHandler enterFinds = delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; go(); } };
-                geoBox.Box.KeyDown += enterFinds; apiBox.Box.KeyDown += enterFinds;   // review L-11: Enter searches from the server boxes too
+                geoBox.Box.KeyDown += enterFinds; apiBox.Box.KeyDown += enterFinds;   /* review L-11: Enter searches from the server boxes too */
                 box.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; go(); } else if (e.KeyCode == Keys.Down && list.Items.Count > 0) { e.SuppressKeyPress = true; list.Focus(); } };
                 f.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; f.DialogResult = DialogResult.Cancel; } };
                 list.MouseMove += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location); if (i != hot) { hot = i; list.Invalidate(); } };
@@ -111,7 +111,7 @@ namespace AdeeboMeter
                 box.Location = new Point(Sc(20), hint.Bottom + Sc(12)); find.Location = new Point(box.Right + Sc(10), box.Top + (box.Height - find.Height) / 2);
                 state.Location = new Point(Sc(20), box.Bottom + Sc(14)); list.Location = new Point(Sc(20), box.Bottom + Sc(10));
                 note.Location = new Point(Sc(20), list.Bottom + Sc(10));
-                Action lowerPart = delegate   // again when the privacy line changes length (another server named in it)
+                Action lowerPart = delegate   /* again when the privacy line changes length (another server named in it) */
                 {
                     geoBox.Location = new Point(Sc(20), note.Bottom + Sc(14)); apiBox.Location = new Point(Sc(20), geoBox.Bottom + Sc(12));   /* 24 Nov: one under the other - side by side cut the host names off */
                     int by = Math.Max(geoBox.Bottom, apiBox.Bottom) + Sc(18); ok.Location = new Point(Sc(20) + cw - ok.Width, by); no.Location = new Point(ok.Left - no.Width - Sc(10), by + (ok.Height - no.Height) / 2);
@@ -121,7 +121,7 @@ namespace AdeeboMeter
                 say(L.T("Type a place and press Enter."), false);
                 var cur = Weather.Current; if (cur != null) box.Box.Text = cur.Name.Split(',')[0];
                 f.Shown += delegate { box.Box.Focus(); box.Box.SelectAll(); };
-                Kit.Polish(f); if (f.ShowDialog(this) != DialogResult.OK) { Cfg.WeatherGeo = geo0; Cfg.WeatherApi = api0; return null; }   // Cancel: the servers go back too
+                Kit.Polish(f); if (f.ShowDialog(this) != DialogResult.OK) { Cfg.WeatherGeo = geo0; Cfg.WeatherApi = api0; return null; }   /* Cancel: the servers go back too */
                 if (keepServers() != "") { Cfg.WeatherGeo = geo0; Cfg.WeatherApi = api0; }
                 Cfg.Save();
                 if (list.SelectedIndex >= 0 && list.SelectedIndex < found.Count) picked = found[list.SelectedIndex];

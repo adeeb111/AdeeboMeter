@@ -9,7 +9,7 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
-        string labNote;   // what went wrong opening the lab (no Edge, the data folder not writable) - shown on the page, never a pop-up
+        string labNote;   /* what went wrong opening the lab (no Edge, the data folder not writable) - shown on the page, never a pop-up */
 
         // json: a measured path (LabLink.PathJson), or null for the lab as it was left
         // json null: the lab's start page, with its ready-made drawings (See my LAN, Path, Wi-Fi, Phone vs PC, VPN split) made
@@ -21,7 +21,7 @@ namespace AdeeboMeter
         // arg: a diagram's id or an example's (view "file" / "ex"); openJson: a lab file you picked (view "open")
         void OpenLab(string json, bool breakIt, string view, bool ask, string arg, string openJson)
         {
-            if (alabBusy) return; alabBusy = true;   // finding 3: one open at a time, and never on the window's thread (it reads files, asks WMI and waits for Edge)
+            if (alabBusy) return; alabBusy = true;   /* finding 3: one open at a time, and never on the window's thread (it reads files, asks WMI and waits for Edge) */
             if (json != null)
             {
                 System.Threading.Tasks.Task.Factory.StartNew(() =>
@@ -38,7 +38,7 @@ namespace AdeeboMeter
                 try
                 {
                     string views = LabViews.All(M);
-                    if (ask && view == "lan") { try { var lan = LabViews.Lan(M, true); if (lan != null) views = AddView(views, "lan", lan); } catch (Exception le) { if (le is OutOfMemoryException) throw; Program.Log("lab lan ask: " + le.Message); } }   // R2-027: the other views stay
+                    if (ask && view == "lan") { try { var lan = LabViews.Lan(M, true); if (lan != null) views = AddView(views, "lan", lan); } catch (Exception le) { if (le is OutOfMemoryException) throw; Program.Log("lab lan ask: " + le.Message); } }   /* R2-027: the other views stay */
                     if (openJson != null) views = AddView(views, "open", openJson);
                     note = LabLink.Open(null, breakIt, views, view, arg);
                 }

@@ -11,8 +11,8 @@ namespace AdeeboMeter
     static class FreezeCard
     {
         static Thread thread; static CardForm card; static readonly object k = new object();
-        static bool wanted;   // 21 Nov: a Hide that lands before the card's window exists still closes it (after sleep the card stayed up)
-        public static volatile int Shown;   // how many times it appeared (the self-test reads it)
+        static bool wanted;   /* 21 Nov: a Hide that lands before the card's window exists still closes it (after sleep the card stayed up) */
+        public static volatile int Shown;   /* how many times it appeared (the self-test reads it) */
         // 28 Nov (Adeeb: "Rerouting power (6 s)" stayed up over a video): a watchdog tick already running when the window closed
         // could show a card after the last Hide, and nothing hid it again. Now the card only lives while it's being fed: no
         // Show for 3 s means the window answered or went away, and it closes by itself. A closed window also refuses new cards.
@@ -32,7 +32,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (card != null) { var c = card; try { c.BeginInvoke((Action)delegate { c.Set(line); }); } catch (InvalidOperationException) { } return; }
-                if (wanted) return;   // already on its way
+                if (wanted) return;   /* already on its way */
                 Shown++; wanted = true;
                 var t = new Thread(() =>
                 {
@@ -51,7 +51,7 @@ namespace AdeeboMeter
             {
                 wanted = false;
                 var c = card; if (c == null) return; card = null;
-                c.CloseAsap = true;   // bug-hunt ML-169: asked to go before its window exists - it closes itself the moment it's shown
+                c.CloseAsap = true;   /* bug-hunt ML-169: asked to go before its window exists - it closes itself the moment it's shown */
                 try { if (c.IsHandleCreated) c.BeginInvoke((Action)delegate { c.Close(); }); } catch (InvalidOperationException) { }
             }
         }
@@ -74,11 +74,11 @@ namespace AdeeboMeter
                 dot.Tick += delegate
                 {
                     phase = (phase + 1) % 3; Invalidate();
-                    if (Volatile.Read(ref windows) <= 0 || DateTime.UtcNow.Ticks - Interlocked.Read(ref lastFed) > TimeSpan.TicksPerSecond * 3) Close();   // not fed for 3 s: gone
-                }; dot.Start();   // the only thing that moves: it says "alive"
+                    if (Volatile.Read(ref windows) <= 0 || DateTime.UtcNow.Ticks - Interlocked.Read(ref lastFed) > TimeSpan.TicksPerSecond * 3) Close();   /* not fed for 3 s: gone */
+                }; dot.Start();   /* the only thing that moves: it says "alive" */
             }
-            protected override bool ShowWithoutActivation { get { return true; } }   // never steals focus from what you're typing in
-            protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x80; cp.ClassStyle |= 0x20000; return cp; } }   // no-activate, tool window, drop shadow
+            protected override bool ShowWithoutActivation { get { return true; } }   /* never steals focus from what you're typing in */
+            protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x80; cp.ClassStyle |= 0x20000; return cp; } }   /* no-activate, tool window, drop shadow */
             public void Set(string t) { if (t != text) { text = t; Invalidate(); } }
             protected override void OnPaint(PaintEventArgs e)
             {

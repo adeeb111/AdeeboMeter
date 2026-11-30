@@ -27,7 +27,7 @@ namespace AdeeboMeter
                 for (int vi = 0; vi < ex.In.Length; vi++)
                 {
                     string v = ex.In[vi], lab = vi < t.Inputs.Length ? (t.Inputs[vi] ?? "").ToLowerInvariant() : "";
-                    if (!NetBoxWords.Any(lab.Contains)) continue;   // a box that takes a place on the network
+                    if (!NetBoxWords.Any(lab.Contains)) continue;   /* a box that takes a place on the network */
                     System.Net.IPAddress ip; string h = v.Split('/')[0];
                     if (t.Id != "subnet" && System.Net.IPAddress.TryParse(h, out ip) && h.Contains(".") && !(h.StartsWith("192.0.2.", StringComparison.Ordinal) || h.StartsWith("198.51.100.", StringComparison.Ordinal) || h.StartsWith("203.0.113.", StringComparison.Ordinal))) bad.Add(t.Id + ": fills in " + v);
                     string host = v.IndexOf("://", StringComparison.Ordinal) > 0 ? new Uri(v).Host : v;
@@ -83,11 +83,11 @@ namespace AdeeboMeter
 
     static class ExampleDay
     {
-        static readonly double[] PcRow = { 0.4, 2.0 };   // disk ms per request, pages read back per second - quiet
+        static readonly double[] PcRow = { 0.4, 2.0 };   /* disk ms per request, pages read back per second - quiet */
         // A made-up day for History: quiet all day, an evening slowdown 19:00-19:25 with some loss, one Wi-Fi dip.
         // Columns follow History: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up.
         public static History.Day Make() { return Make(DateTime.Today); }
-        public static History.Day Make(DateTime forDay)   // its events carry the day being looked at, not always today
+        public static History.Day Make(DateTime forDay)   /* its events carry the day being looked at, not always today */
         {
             var d = new History.Day(); var rnd = new Random(7);
             for (int m = 0; m < 24 * 60; m++)

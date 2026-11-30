@@ -63,14 +63,14 @@ namespace AdeeboMeter
             public WatchKit.Session S; public string FarIp = ""; public int FarPort = 443; public DateTime LastSeen, LastFar = DateTime.MinValue, LastSample = DateTime.MinValue;
             public List<WatchKit.Sample> Samples = new List<WatchKit.Sample>(); public WatchKit.DipMaker Maker = new WatchKit.DipMaker();
             public List<double> FarAll = new List<double>(); public int FarFails; public double MinuteDown, MinuteFar; public int MinuteN, MinuteFarN, MinuteIdx = -1;
-            public double SumDown; public int NDown;                     // AM-CG-146: the whole session's average, not the last buffer's
-            public DateTime StallFrom = DateTime.MinValue;              // AM-CG-144: the service still connected, but no video arriving
-            public bool NewServer;                                      // AM-CG-145: the server changed - its normal starts again
+            public double SumDown; public int NDown;                     /* AM-CG-146: the whole session's average, not the last buffer's */
+            public DateTime StallFrom = DateTime.MinValue;              /* AM-CG-144: the service still connected, but no video arriving */
+            public bool NewServer;                                      /* AM-CG-145: the server changed - its normal starts again */
         }
-        public static Live Now;            // the stream playing now (null: none)
-        public static string Manual = "";  // "I'm watching..." when nothing was recognised
+        public static Live Now;            /* the stream playing now (null: none) */
+        public static string Manual = "";  /* "I'm watching..." when nothing was recognised */
         public const string FarName = "the stream's server";
-        public static long Ver;            // bumps on every change the page should repaint for
+        public static long Ver;            /* bumps on every change the page should repaint for */
         static DateTime lastNames = DateTime.MinValue;
         public static bool Active { get { lock (k) return Now != null; } }
         // the preset's pace: Penny looks every 30 s, everything else every 5 s (the server knock every 10 s)
@@ -81,10 +81,10 @@ namespace AdeeboMeter
         public static void Conns(Monitor m, List<Conn> list)
         {
             if (!Cfg.Streams || Cfg.Off("stream")) { End(DateTime.Now); return; }
-            if (SpeedTest.Busy) return;   // AM-CG-150: a speed test's own traffic is never mistaken for a stream
+            if (SpeedTest.Busy) return;   /* AM-CG-150: a speed test's own traffic is never mistaken for a stream */
             // public servers, plus a known video player talking to the local network (a LAN IPTV box, Plex at home - AM-CG-143)
             var est = list.Where(c => c.State == "ESTABLISHED" && (Watch.IsPublic(c.RemoteIp) || PlayerOf(c.Proc) != null)).ToList();
-            if (est.Count == 0 && Manual == "") { Expire(); return; }   // AM-CG-135: a stream you named needs no TCP (QUIC is UDP)
+            if (est.Count == 0 && Manual == "") { Expire(); return; }   /* AM-CG-135: a stream you named needs no TCP (QUIC is UDP) */
             // names: Windows' DNS cache, re-read at most once a minute (nothing goes on the network)
             if (Cfg.IpNames && (DateTime.UtcNow - lastNames).TotalSeconds >= 60) { lastNames = DateTime.UtcNow; try { m.RefreshIpNames(); } catch (Exception e) { Program.Log("streams names: " + e.Message); } }
             Dictionary<string, string> ipn; lock (m.L) ipn = m.IpNames;
@@ -154,9 +154,9 @@ namespace AdeeboMeter
                 if (!double.IsNaN(s.Far)) { l.FarAll.Add(s.Far); if (l.FarAll.Count > 400) l.FarAll.RemoveAt(0); }
                 double farNormal = Median(l.FarAll);
                 string blame = WatchKit.Judge(s, farNormal);
-                if (blame == "far" && s.FarLost && l.FarAll.Count == 0) blame = null;   // a server that never answered a knock (some block it): no verdict on it
+                if (blame == "far" && s.FarLost && l.FarAll.Count == 0) blame = null;   /* a server that never answered a knock (some block it): no verdict on it */
                 var d = l.Maker.Add(s, blame, SampleSec, FarName); if (d != null) { l.S.Dips.Add(d); Ver++; }
-                l.Samples.Add(s); if (l.Samples.Count > 180) l.Samples.RemoveAt(0);   // the last 15 minutes for the live chart
+                l.Samples.Add(s); if (l.Samples.Count > 180) l.Samples.RemoveAt(0);   /* the last 15 minutes for the live chart */
                 int mi = (int)(now - l.S.Start).TotalMinutes;
                 if (mi != l.MinuteIdx && l.MinuteIdx >= 0 && l.MinuteN > 0) Point(l);
                 if (mi != l.MinuteIdx) { l.MinuteIdx = mi; l.MinuteDown = 0; l.MinuteFar = 0; l.MinuteN = 0; l.MinuteFarN = 0; }
@@ -182,7 +182,7 @@ namespace AdeeboMeter
             var d = l.Maker.Close(FarName); if (d != null) l.S.Dips.Add(d);
             if (l.MinuteN > 0) Point(l);
             l.S.End = at > l.S.Start ? at : l.S.End;
-            l.S.AvgDown = l.NDown > 0 ? l.SumDown / l.NDown : double.NaN;   // the whole session (AM-CG-146)
+            l.S.AvgDown = l.NDown > 0 ? l.SumDown / l.NDown : double.NaN;   /* the whole session (AM-CG-146) */
             // bug-hunt L-61: called from inside lock k (a new service, a long stall, expiry), the record is written off this thread -
             // the window reading the stream's state never waits on the disk. At exit (no lock held) it's written right here.
             Action write = () => { if (l.S.Length.TotalMinutes >= 2) WatchKit.Save(l.S); /* a two-minute clip isn't worth a record */ Moments.StreamEnded(l.S.What, l.S.Length.TotalMinutes, l.S.Dips.Count); };

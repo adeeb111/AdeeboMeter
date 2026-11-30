@@ -30,7 +30,7 @@ namespace AdeeboMeter
             var l = MyPins(); l.Remove(id); if (on) l.Add(id);
             Cfg.TbPins = string.Join(",", l.Distinct().Take(12)); Cfg.Save();
         }
-        string idxBackQ = null; int idxBackY;   // Back from a tool returns to the same spot in the index
+        string idxBackQ = null; int idxBackY;   /* Back from a tool returns to the same spot in the index */
         void OpenFromIndex(string id) { idxBackQ = tbQ; idxBackY = -tbCanvas.AutoScrollPosition.Y; tbSearch.Box.Text = ""; OpenTool(id); }
 
         // "SWITCHES & ROUTERS (SNMP)" -> "Switches & routers (SNMP)"
@@ -43,7 +43,7 @@ namespace AdeeboMeter
             lock (groupNames) { string hit; if (groupNames.TryGetValue(g, out hit)) return hit; }
             string s = g.ToLowerInvariant(); s = char.ToUpperInvariant(s[0]) + s.Substring(1);
             foreach (var k in KeepCaps) s = Regex.Replace(s, @"\b" + Regex.Escape(k.ToLowerInvariant()) + @"\b", k);
-            s = Regex.Replace(s, @"\bit maths\b", "IT maths");   // bug-hunt L-141: "IT" only where it means IT - "Is it reachable?" stays a word
+            s = Regex.Replace(s, @"\bit maths\b", "IT maths");   /* bug-hunt L-141: "IT" only where it means IT - "Is it reachable?" stays a word */
             lock (groupNames) { if (groupNames.Count < 200) groupNames[g] = s; }   /* a fixed set of groups - capped anyway */
             return s;
         }
@@ -52,13 +52,13 @@ namespace AdeeboMeter
 
         void PaintIndex(Graphics g, float x, float y, float w)
         {
-            bool own = navOwn != "" && tbQ == navOwn && tbFilter == "";   // Calculators / Reports from the bar: their own page, no chips
+            bool own = navOwn != "" && tbQ == navOwn && tbFilter == "";   /* Calculators / Reports from the bar: their own page, no chips */
             bool rail = w > 860 * S && !own; float rw = rail ? 250 * S : 0, cx = x + (rail ? rw + 24 * S : 0), cw = w - (rail ? rw + 24 * S : 0);
             float top = y + 6 * S; railEnd = 0;
             // ---- the questions: a rail, or a chip row on a narrow window
-            if (!idxSeen) { idxSeen = true; if (tbQ == "") tbQ = "*"; }   // the first look is every tool (22 Nov)
-            int every = Tools2().Count;   // Adeeb, 23 Nov: the same number as the docs and the site (232) - SNMP's views count, though they live in one card
-            var items = new List<string[]> { new[] { "*", L.T("All tools"), every.ToString(CultureInfo.CurrentCulture) }, new[] { "", L.T("Pinned"), StarterPins.Union(MyPins()).Count().ToString(CultureInfo.CurrentCulture) } };   // bug-hunt L-152: a starter you also pinned counts once
+            if (!idxSeen) { idxSeen = true; if (tbQ == "") tbQ = "*"; }   /* the first look is every tool (22 Nov) */
+            int every = Tools2().Count;   /* Adeeb, 23 Nov: the same number as the docs and the site (232) - SNMP's views count, though they live in one card */
+            var items = new List<string[]> { new[] { "*", L.T("All tools"), every.ToString(CultureInfo.CurrentCulture) }, new[] { "", L.T("Pinned"), StarterPins.Union(MyPins()).Count().ToString(CultureInfo.CurrentCulture) } };   /* bug-hunt L-152: a starter you also pinned counts once */
             foreach (var qd in Questions) items.Add(new[] { qd[0], L.T(qd[1]), ToolsOf(qd[0]).Count(t => !SnmpView(t.Id) || t.Id == "snmp").ToString(CultureInfo.CurrentCulture) });
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
@@ -70,9 +70,9 @@ namespace AdeeboMeter
                         var it = items[i]; bool on = tbFilter == "" && tbQ == it[0];
                         if (i == 2) { g.DrawString(Kit.Sent("BY QUESTION"), Draw.fTiny, muted, x + 12 * S, ry + 8 * S); ry += 28 * S; }
                         var rr = new RectangleF(x, ry, rw, 38 * S);
-                        if (on) { Theme.Fill(g, rr, 10 * S, Theme.BlueSoft); }   // v8: the picked row in the app's one selection colour (was each group's tint - brown in dark)
+                        if (on) { Theme.Fill(g, rr, 10 * S, Theme.BlueSoft); }   /* v8: the picked row in the app's one selection colour (was each group's tint - brown in dark) */
                         using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        {   // Pinned carries a drawn star (was a ★ character), the other rows line up after it
+                        {   /* Pinned carries a drawn star (was a ★ character), the other rows line up after it */
                             float tx = rr.X + 14 * S; if (it[0] == "") { Kit.Icon(g, "star", new RectangleF(tx, rr.Y + 11 * S, 16 * S, 16 * S), on ? Theme.Ink : Theme.Sub); tx += 22 * S; }
                             g.DrawString(it[1], on ? Draw.fBodyB : Draw.fBody, on ? ink : sub, new RectangleF(tx, rr.Y + 9 * S, rr.Right - 46 * S - tx, 22 * S), nf);
                         }
@@ -81,7 +81,7 @@ namespace AdeeboMeter
                         ry += 40 * S;
                     }
                     using (var p = new Pen(Theme.Line)) g.DrawLine(p, x + rw + 12 * S, top, x + rw + 12 * S, Math.Max(ry, top + 200 * S));
-                    railEnd = ry + 20 * S;   // one height for the whole page (rail and list): two Need calls a paint flipped the scrollbar on every repaint - the blinking
+                    railEnd = ry + 20 * S;   /* one height for the whole page (rail and list): two Need calls a paint flipped the scrollbar on every repaint - the blinking */
                 }
                 else if (!own)
                 {
@@ -89,7 +89,7 @@ namespace AdeeboMeter
                     foreach (var it in items)
                     {
                         bool on = tbFilter == "" && tbQ == it[0];
-                        if (chx + Kit.ChipWidth(g, it[1], null) > cx + cw && chx > cx) { chx = cx; chy += 36 * S; }   // wrap first, then draw (a chip was drawn twice: cut at the edge, then again below)
+                        if (chx + Kit.ChipWidth(g, it[1], null) > cx + cw && chx > cx) { chx = cx; chy += 36 * S; }   /* wrap first, then draw (a chip was drawn twice: cut at the edge, then again below) */
                         var r = Kit.Chip(g, it[1], chx, chy, it[0] == "" ? "mine" : QAccent(it[0]), on, null);
                         string q = it[0]; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); });
                         chx = r.Right + 8 * S;
@@ -224,7 +224,7 @@ namespace AdeeboMeter
                 if (px + Kit.ChipWidth(g, ToolName(t), null) > x + w) break; var r = Kit.Chip(g, ToolName(t), px, y, QAccent(QuestionOf(t)), false, null);
                 string id = t.Id; Act(tbCanvas, r, delegate { OpenFromIndex(id); }); px = r.Right + 8 * S; shown++;
             }
-            More(g, pins.Count - shown, px, y, x + w);   // bug-hunt L-151: what didn't fit is counted, not dropped
+            More(g, pins.Count - shown, px, y, x + w);   /* bug-hunt L-151: what didn't fit is counted, not dropped */
             return y + 46 * S;
         }
         // Pinned: the ready-made big coloured buttons, then yours (remove with ✕), then how to add more
@@ -237,7 +237,7 @@ namespace AdeeboMeter
                 {
                     if (list.Count == 0) return y;
                     g.DrawString(head, Draw.fTiny, muted, x, y); y += 22 * S;
-                    int cols = w > 1100 * S ? 5 : w > 820 * S ? 4 : w > 560 * S ? 3 : 2; float gap = 10 * S, bw = (w - gap * (cols - 1)) / cols, bh = 62 * S;   // Adeeb: a little smaller
+                    int cols = w > 1100 * S ? 5 : w > 820 * S ? 4 : w > 560 * S ? 3 : 2; float gap = 10 * S, bw = (w - gap * (cols - 1)) / cols, bh = 62 * S;   /* Adeeb: a little smaller */
                     for (int i = 0; i < list.Count; i++)
                     {
                         var t = list[i]; string q = QuestionOf(t), acc = QAccent(q);

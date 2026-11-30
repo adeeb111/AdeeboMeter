@@ -59,7 +59,7 @@ namespace AdeeboMeter
             return false;
         }
         // --perf: how long each page takes to switch to, to paint, and what the 2-a-second timer costs - written to AdeeboMeter-perf.txt
-        static double MemNow(Monitor M) { double m = M.Mem.Last; return double.IsNaN(m) && M.Latest != null ? M.Latest.Mem : m; }   // real-PC find: Latest.Mem can be empty while the series has it
+        static double MemNow(Monitor M) { double m = M.Mem.Last; return double.IsNaN(m) && M.Latest != null ? M.Latest.Mem : m; }   /* real-PC find: Latest.Mem can be empty while the series has it */
         static double Busy(Monitor M) { try { double c = M.Cpu.Last, m = MemNow(M); return (!double.IsNaN(c) && c > 50) || (!double.IsNaN(m) && m > 85) ? 3 : 1; } catch (NullReferenceException) { return 1; } }
         // --widget-gallery <folder> (the test script): every widget style, folded and open, in four network states and with the
         // blue lines, light and dark, at 100% and 150% - one sheet per theme and scale, plus every size in a table. No window.
@@ -83,7 +83,7 @@ namespace AdeeboMeter
                 }
                 Func<int, Snap> mk = lv =>
                 {
-                    if (lv < 0) return new Snap();   // checking
+                    if (lv < 0) return new Snap();   /* checking */
                     var s = new Snap { Level = lv, Waiting = false, Down = 48.2, Up = 11.6, Ping = lv == 2 ? double.NaN : 18, GwMs = 3, DnsMs = lv == 1 ? 180 : 22, Jitter = 2.1, LossPct = lv == 2 ? 100 : 0, Cpu = 23, Mem = 61, Disk = 4,
                         DownHist = Enumerable.Range(0, 60).Select(i => 20 + 30 * Math.Abs(Math.Sin(i / 6.0))).ToArray(), UpHist = Enumerable.Range(0, 60).Select(i => 5 + 8 * Math.Abs(Math.Cos(i / 7.0))).ToArray(),
                         TodayDown = 2.4e9, TodayUp = 3e8, TopCpu = new List<AppStat> { new AppStat { Name = "AdeeboMeter", Cpu = 1 }, new AppStat { Name = "chrome", Cpu = 12 }, new AppStat { Name = "Teams", Cpu = 6 } } };
@@ -94,7 +94,7 @@ namespace AdeeboMeter
                     return s;
                 };
                 var states = new[] { Tuple.Create("checking", -1, false), Tuple.Create("ok", 0, false), Tuple.Create("busy", 1, false), Tuple.Create("problem", 2, false), Tuple.Create("ok+lines", 0, true) };
-                const string lines = "Since you looked: S&P +0.6% · TOR 2–1 MTL";   // 24 Nov: one line per hover, at the foot of the card
+                const string lines = "Since you looked: S&P +0.6% · TOR 2–1 MTL";   /* 24 Nov: one line per hover, at the foot of the card */
                 var styles = Corner.AllStyles.ToList(); styles.Add("recap");
                 var csv = new List<string> { "theme,scale,style,state,chip_w,chip_h,card_w,card_h" };
                 foreach (bool dark in new[] { false, true })
@@ -161,12 +161,12 @@ namespace AdeeboMeter
                 fv.Close(); fv.Dispose();
             }
             File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-perf.txt"), sb.ToString());
-            return sb.ToString().Contains("SLOW FIRST PAINT") ? 1 : 0;   // R2-019 / R2-193: the exit code says so
+            return sb.ToString().Contains("SLOW FIRST PAINT") ? 1 : 0;   /* R2-019 / R2-193: the exit code says so */
         }
         // --deeptest [--local] [--minutes N]: the hardening run (see FullView.DeepTest.cs) - written to AdeeboMeter-deeptest.txt
         public static int Deep(bool net, int minutes)
         {
-            try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }   // keeps the PC usable while it runs
+            try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }   /* keeps the PC usable while it runs */
             var sb = new StringBuilder();
             var M = new Monitor(); float sc; using (var g = Graphics.FromHwnd(IntPtr.Zero)) sc = g.DpiX / 96f; Draw.Init(sc);
             M.RefreshInterfaces(); for (int i = 0; i < 3; i++) { M.Tick(); Thread.Sleep(300); }
@@ -177,7 +177,7 @@ namespace AdeeboMeter
                 using (var icon = Theme.MakeIcon(32))
                 {
                     var fv = new FullView(icon, M); fv.Show(); Application.DoEvents();
-                    string headText = sb.ToString();   // the report so far is on disk after every section, so a run stopped from outside still says how far it got
+                    string headText = sb.ToString();   /* the report so far is on disk after every section, so a run stopped from outside still says how far it got */
                     sb.Append(fv.DeepTest(net, minutes, soFar => File.WriteAllText(path, headText + soFar + Environment.NewLine + "(still running - this is the report so far)" + Environment.NewLine)));
                     fv.Close(); fv.Dispose();
                 }
@@ -198,13 +198,13 @@ namespace AdeeboMeter
             }
             catch (Exception e) { sb.AppendLine(Directory.Exists(file) ? "FAILED: --mibtest takes one saved Net-SNMP walk file (snmpwalk output), not a folder - your MIB files go in the MIB folder" : "FAILED: " + e); File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-mibtest.txt"), sb.ToString()); return 1; }
             File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-mibtest.txt"), sb.ToString());
-            return sb.ToString().Split('\n').Length <= 2 ? 1 : 0;   // R2-193: a walk that gave nothing is a failure, for any script that checks
+            return sb.ToString().Split('\n').Length <= 2 ? 1 : 0;   /* R2-193: a walk that gave nothing is a failure, for any script that checks */
         }
         public static int Run()
         {
             var sb = new StringBuilder(); int fails = 0;
             // the checks simulate Wi-Fi drops, VPNs and roams: none of it may land in your real history, or raise a pop-up
-            Cfg.History = false; Cfg.Alerts = false; Cfg.Portal = false;   // and no sign-in-page request: the self-test stays off the internet
+            Cfg.History = false; Cfg.Alerts = false; Cfg.Portal = false;   /* and no sign-in-page request: the self-test stays off the internet */
             Action<string, Action> T = delegate(string name, Action a)
             {
                 var sw = Stopwatch.StartNew();
@@ -307,8 +307,8 @@ namespace AdeeboMeter
                 if (MyMarket.ForRegion("BD") != "bd" || MyMarket.ForRegion("gb") != "uk" || MyMarket.ForRegion("PL") != "custom" || MyMarket.ForRegion("IN") != "in" || MyMarket.ForRegion("br") != "br" || MyMarket.ForRegion("NG") != "ng" || MyMarket.ForRegion("AU") != "au" || MyMarket.ForRegion("SE") != "se" || MyMarket.All.Length != 16) throw new InvalidOperationException("market from region");
                 DateTime erD; var er0 = MyMarket.ParseEr("{\"result\":\"success\",\"time_last_update_unix\":1764288001,\"base_code\":\"CAD\",\"rates\":{\"CAD\":1,\"BDT\":87.1,\"USD\":0.7138}}", out erD);
                 if (er0.Count != 3 || er0["BDT"] != 87.1 || erD.Year != 2025 || MyMarket.ParseEr("{\"result\":\"error\"}", out erD).Count != 0) throw new InvalidOperationException("er-api parse");
-                var sa = new MarketData.Series(); sa.D.Add(new DateTime(2026, 11, 2)); sa.V.Add(1.40); sa.D.Add(new DateTime(2026, 11, 3)); sa.V.Add(1.41);   // USD in CAD
-                var sb2 = new MarketData.Series(); sb2.D.Add(new DateTime(2026, 11, 3)); sb2.V.Add(0.0935); sb2.D.Add(new DateTime(2026, 11, 4)); sb2.V.Add(0.0940);   // MXN in CAD (a day later too)
+                var sa = new MarketData.Series(); sa.D.Add(new DateTime(2026, 11, 2)); sa.V.Add(1.40); sa.D.Add(new DateTime(2026, 11, 3)); sa.V.Add(1.41);   /* USD in CAD */
+                var sb2 = new MarketData.Series(); sb2.D.Add(new DateTime(2026, 11, 3)); sb2.V.Add(0.0935); sb2.D.Add(new DateTime(2026, 11, 4)); sb2.V.Add(0.0940);   /* MXN in CAD (a day later too) */
                 var cx = MarketData.CrossSeries(sa, sb2, "USD/MXN");
                 if (cx == null || cx.Count != 2 || Math.Abs(cx.V[0] - 1.41 / 0.0935) > 1e-9 || Math.Abs(cx.V[1] - 1.41 / 0.0940) > 1e-9) throw new InvalidOperationException("cross series");
                 if (MyMarket.Japan(new DateTime(2026, 9, 22)) == "" || MyMarket.Japan(new DateTime(2027, 5, 4)) == "" || MyMarket.Japan(new DateTime(2026, 11, 24)) != "" || MyMarket.Japan(new DateTime(2025, 5, 6)) != "Substitute holiday") throw new InvalidOperationException("Japan holidays");
@@ -324,7 +324,7 @@ namespace AdeeboMeter
                 var pe0 = PcInside.ReadPe(System.Reflection.Assembly.GetExecutingAssembly().Location);
                 if (pe0.Error != "" || !pe0.Imports.Any(x => x.Equals("mscoree.dll", StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("PE imports: " + pe0.Error + " " + string.Join(",", pe0.Imports));
                 var ed = new byte[256]; for (int i = 1; i < 7; i++) ed[i] = 0xFF; ed[8] = 0x10; ed[9] = 0xAC; ed[10] = 0xA5; ed[11] = 0x0A; ed[17] = 33; ed[18] = 1; ed[19] = 4; ed[20] = 0xB5; ed[21] = 60; ed[22] = 34;
-                int[] dtd = { 0x02, 0x3A, 0x80, 0x18, 0x71, 0x38, 0x2D, 0x40 }; for (int i = 0; i < dtd.Length; i++) ed[54 + i] = (byte)dtd[i];   // 1920 x 1080 at 60 Hz (148.5 MHz)
+                int[] dtd = { 0x02, 0x3A, 0x80, 0x18, 0x71, 0x38, 0x2D, 0x40 }; for (int i = 0; i < dtd.Length; i++) ed[54 + i] = (byte)dtd[i];   /* 1920 x 1080 at 60 Hz (148.5 MHz) */
                 ed[75] = 0xFC; var nmB = Encoding.ASCII.GetBytes("DELL U2723Q\n "); Array.Copy(nmB, 0, ed, 77, nmB.Length); ed[93] = 0xFD; ed[95] = 48; ed[96] = 144;
                 ed[128] = 2; ed[129] = 3; ed[130] = 8; ed[132] = 0xE3; ed[133] = 6; ed[134] = 1; ed[135] = 3; ed[126] = 1;
                 var e0 = PcInside.ParseEdid(ed);
@@ -425,7 +425,7 @@ namespace AdeeboMeter
                     // PC-064: a folder named x.exe.backup isn't the program; PC-037/038: A1 + A2 is one channel, nothing listed is unknown
                     string ex1 = Startup.ExeOf(@"C:\Apps\archive.exe.backup\launcher.exe --start"), ex2 = Startup.ExeOf(@"C:\Program Files\X\x.exe -s");
                     int ch1 = HwSpecs.ChannelsOf(new List<HwSpecs.Ram> { new HwSpecs.Ram { Slot = "ChannelA-DIMM1" }, new HwSpecs.Ram { Slot = "ChannelA-DIMM2" } }), ch0 = HwSpecs.ChannelsOf(new List<HwSpecs.Ram>());
-                    try { Startup.List(); } catch (ArgumentException ae) { throw new InvalidOperationException("startup list breaks on a command line: " + ae.Message); }   // real-PC find: a quoted Run command
+                    try { Startup.List(); } catch (ArgumentException ae) { throw new InvalidOperationException("startup list breaks on a command line: " + ae.Message); }   /* real-PC find: a quoted Run command */
                     if (ex1 != "launcher.exe" || ex2 != "x.exe" || ch1 != 1 || ch0 != 0) throw new InvalidOperationException("startup / channels: " + ex1 + " " + ex2 + " " + ch1 + " " + ch0);
                     string why; var nvme = new HwSpecs.Disk { Bus = "NVMe", Media = "SSD", LinkGen = 3, LinkWidth = 4 }; var hdd = new HwSpecs.Disk { Bus = "SATA", Media = "HDD", Rpm = 5400 };
                     if (Math.Abs(HwSpecs.DiskCeiling(nvme, out why) - 3546) > 5 || HwSpecs.DiskCeiling(hdd, out why) != 110 || HwSpecs.DiskCeiling(new HwSpecs.Disk { Bus = "SATA", Media = "SSD" }, out why) != 550) throw new InvalidOperationException("disk ceilings wrong");
@@ -449,7 +449,7 @@ namespace AdeeboMeter
                     if (ck.Count != 1 || ck[0].State != "live" || ck[0].AwayScore != "250/8 (50)" || ck[0].HomeScore != "206/3 (38.2)") throw new InvalidOperationException("cricket scores read wrong: " + (ck.Count > 0 ? ck[0].HomeScore + " | " + ck[0].AwayScore : "none"));
                     var rs = Sports.Rss("<rss><channel><item><title><![CDATA[Big win &amp; more]]></title><description>A <b>great</b> day</description><link>https://www.bbc.co.uk/sport/x</link></item><item><title>No link</title><link>javascript:bad()</link></item></channel></rss>", "top");
                     if (rs.Count != 1 || rs[0].Title != "Big win & more" || rs[0].Summary != "A great day") throw new InvalidOperationException("sports headlines read wrong");
-                    {   // SEC-08: a 600 KB feed with an unterminated CDATA must not pin a thread; L-69: </title> inside CDATA is text
+                    {   /* SEC-08: a 600 KB feed with an unterminated CDATA must not pin a thread; L-69: </title> inside CDATA is text */
                         var swr = System.Diagnostics.Stopwatch.StartNew(); var bad0 = Sports.Rss("<rss><item><title><![CDATA[" + new string('x', 600000) + "</title></item></rss>", "top");
                         if (swr.ElapsedMilliseconds > 1500 || bad0.Count != 0) throw new InvalidOperationException("a hostile sports feed took " + swr.ElapsedMilliseconds + " ms");
                         var cd = Sports.Rss("<item><title><![CDATA[a</title>b]]></title><link>https://www.bbc.co.uk/sport/y</link></item>", "top");
@@ -463,11 +463,11 @@ namespace AdeeboMeter
                     if (!Crash.Allowed("https://www.bbc.co.uk/sport/football/123") || Crash.Allowed("https://www.bbc.co.uk/news/x") || Crash.Allowed("https://evil.bbc.co.uk.example/sport")) throw new InvalidOperationException("BBC Sport link rule");
                 }
                 int n = PathTools.Overlap().Count + WhyFails.Hosts("").Count + WinEvidence.All(M).Count + PcHealth.Pressure(M).Count + PcHealth.Crashes().Count + PcHealth.Leaks().Count;
-                var msg = Toolkit.Query(System.Net.IPAddress.Loopback, "example.com", 1, true);   // nothing listens on 127.0.0.1:53 - must just say "no answer"
+                var msg = Toolkit.Query(System.Net.IPAddress.Loopback, "example.com", 1, true);   /* nothing listens on 127.0.0.1:53 - must just say "no answer" */
                 if (PathTools.BackHops(57) != 8 || PathTools.BackHops(120) != 9 || PathTools.Kind(1492).IndexOf("PPPoE", StringComparison.Ordinal) < 0) throw new InvalidOperationException("path helpers wrong");
                 var js = Json.Parse("{\"data\":{\"asns\":[812],\"prefix\":\"24.0.0.0/12\",\"holder\":\"ROGERS-COMMUNICATIONS - Rogers\"}}") as Dictionary<string, object>;
                 if (js == null || !((Dictionary<string, object>)js["data"]).ContainsKey("prefix")) throw new InvalidOperationException("json reader wrong");
-                if (Json.Parse(new string('[', 200000)) != null) throw new InvalidOperationException("json reader accepts 200,000 nested arrays");   // would overflow the stack and end the app
+                if (Json.Parse(new string('[', 200000)) != null) throw new InvalidOperationException("json reader accepts 200,000 nested arrays");   /* would overflow the stack and end the app */
                 string grp;
                 if (RoutingTools.Virtual("00-00-5e-00-01-0c", out grp) != "VRRP" || grp != "12" || RoutingTools.Virtual("00:00:0c:07:ac:01", out grp) != "HSRP" || RoutingTools.Virtual("3c:84:6a:12:34:56", out grp) != "") throw new InvalidOperationException("virtual router MAC reader wrong");
                 var hp = new List<PathTools.Hop> { new PathTools.Hop { N = 1, Ip = "10.0.0.1" }, new PathTools.Hop { N = 2, Ip = "10.0.1.1" } };
@@ -478,7 +478,7 @@ namespace AdeeboMeter
                 var rfcReply = hex("0200002686fe220e7624ba2a1005f6bf9b55e0b20606000000010f06000000000e06c0a80103");
                 if (!Protocols.ReplyOk(rfcReply, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("xyzzy5461"))) throw new InvalidOperationException("RADIUS reply check fails the RFC 2865 example");
                 if (Protocols.ReplyOk(rfcReply, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("wrong"))) throw new InvalidOperationException("RADIUS reply check accepts a wrong secret");
-                {   // review 29 Nov (F06): each failure says its own reason - a wrong secret isn't the only one
+                {   /* review 29 Nov (F06): each failure says its own reason - a wrong secret isn't the only one */
                     bool rma; string w1 = Protocols.ReplyWhy(rfcReply, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("wrong"), out rma), w2 = Protocols.ReplyWhy(rfcReply, 7, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("xyzzy5461"), out rma);
                     var cut = (byte[])rfcReply.Clone(); cut[3] = 0xF0; string w3 = Protocols.ReplyWhy(cut, 0, hex("0f403f9473978057bd83d5cb98f4227a"), System.Text.Encoding.ASCII.GetBytes("xyzzy5461"), out rma);
                     if (w1 == null || !w1.Contains("shared secret") || w2 == null || !w2.Contains("another request") || w3 == null || !w3.Contains("length")) throw new InvalidOperationException("RADIUS reasons: " + w1 + " | " + w2 + " | " + w3);
@@ -496,7 +496,7 @@ namespace AdeeboMeter
                 if (dm.Rrs.Count != 3 || dm.Rrs[0].Data != "priority 1 . alpn=h3,h2 port=8443 ipv4hint=192.0.2.1 ipv6hint=2001:db8::1" || !dm.Rrs[1].Data.Contains("key tag 2371") || !dm.Rrs[1].Data.StartsWith("KSK", StringComparison.Ordinal) || !dm.Rrs[2].Data.StartsWith("key tag 2371 ECDSAP256SHA256 digest SHA-256 1F987C", StringComparison.Ordinal))
                     throw new InvalidOperationException("dig HTTPS / DNSKEY / DS decoding wrong: " + string.Join(" | ", dm.Rrs.Select(x => x.Data)));
                 if (Toolkit.PtrName(System.Net.IPAddress.Parse("2001:db8::1")) != "1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa") throw new InvalidOperationException("IPv6 reverse name wrong");
-                foreach (var cut in new[] { 20, 60, 90, 130 }) Toolkit.Parse(hex("052e81000001000300000000076578616d706c6503636f6d0000410001c00c004100010000012c002f000100000100060268330268320003000220fb00040004c00002010006001020010db8000000000000000000000001c00c003000010000012c00440101030d99db2cc14cabdc33d6d77da63a2f15f71112584f234e8d1dc428e39e8a4a97e1aa271a555dc90701e17e2a4c4b6f120b7c32d44f4ac02bd894cf2d4be7778a19").Take(cut).ToArray(), 1, "t");   // cut short: no crash
+                foreach (var cut in new[] { 20, 60, 90, 130 }) Toolkit.Parse(hex("052e81000001000300000000076578616d706c6503636f6d0000410001c00c004100010000012c002f000100000100060268330268320003000220fb00040004c00002010006001020010db8000000000000000000000001c00c003000010000012c00440101030d99db2cc14cabdc33d6d77da63a2f15f71112584f234e8d1dc428e39e8a4a97e1aa271a555dc90701e17e2a4c4b6f120b7c32d44f4ac02bd894cf2d4be7778a19").Take(cut).ToArray(), 1, "t");   /* cut short: no crash */
                 // SNMPv3 keys: RFC 3414 appendix A.3 (password "maplesyrup", engine 00..02)
                 var eid = hex("000000000000000000000002");
                 if (BitConverter.ToString(Snmp.Localize("maplesyrup", eid, "md5")).Replace("-", "") != "526F5EED9FCCE26F8964C2930787D82B") throw new InvalidOperationException("SNMPv3 MD5 key localization wrong");
@@ -695,7 +695,7 @@ namespace AdeeboMeter
                         fv.TestWalk();
                         fv.Close(); fv.Dispose(); Application.DoEvents();
                     };
-                    cycle(null); cycle(null);   // warm-up: Windows and WinForms create some one-time handles (cursors, caches) on first use
+                    cycle(null); cycle(null);   /* warm-up: Windows and WinForms create some one-time handles (cursors, caches) on first use */
                     GC.Collect(); GC.WaitForPendingFinalizers(); Application.DoEvents();
                     int gdi0 = Native.GetGuiResources(me, 0), usr0 = Native.GetGuiResources(me, 1); string before = res();
                     // Windows frees window handles a moment after a window closes, so short runs swing +/- a few handles.
@@ -705,7 +705,7 @@ namespace AdeeboMeter
                     GC.Collect(); GC.WaitForPendingFinalizers(); Application.DoEvents();
                     int gdi1 = Native.GetGuiResources(me, 0), usr1 = Native.GetGuiResources(me, 1);
                     sb.AppendLine("      after warm-up: " + before + "   after 30 more: " + res());
-                    if (gdi0 == 0) { if (!Program.IsWine) throw new InvalidOperationException("couldn't read the GDI / USER counts - the leak check would measure nothing"); sb.AppendLine("      GDI / USER not measured (Wine gives no counts) - only memory was checked"); }   // R2-022: said, never a silent pass
+                    if (gdi0 == 0) { if (!Program.IsWine) throw new InvalidOperationException("couldn't read the GDI / USER counts - the leak check would measure nothing"); sb.AppendLine("      GDI / USER not measured (Wine gives no counts) - only memory was checked"); }   /* R2-022: said, never a silent pass */
                     if (gdi0 > 0 && (gdi1 - gdi0 > 10 || usr1 - usr0 > 10))
                     {
                         // A real leak grows with every open; a one-time allocation (a cache filled on a later open - the
@@ -731,7 +731,7 @@ namespace AdeeboMeter
                                 else if (FullView.WalkPages.Contains(vname)) { fv.TestPages(new[] { vname }, false); Thread.Sleep(300); Application.DoEvents(); }
                                 fv.Close(); fv.Dispose(); Application.DoEvents();
                             }
-                            Thread.Sleep(1500); Application.DoEvents();   // let background page work finish
+                            Thread.Sleep(1500); Application.DoEvents();   /* let background page work finish */
                             GC.Collect(); GC.WaitForPendingFinalizers(); Application.DoEvents();
                             int g1 = Native.GetGuiResources(me, 0) - g0, u1 = Native.GetGuiResources(me, 1) - u0;
                             sb.AppendLine("      leak hunt · " + vname.PadRight(16) + " GDI " + (g1 >= 0 ? "+" : "") + g1 + "  USER " + (u1 >= 0 ? "+" : "") + u1 + "  (6 opens)");
@@ -775,7 +775,7 @@ namespace AdeeboMeter
                 // 2. STUN: a good reply, the same reply with a fake attribute after the declared end, a truncated one, a bad length
                 Func<int, byte[], byte[]> msg = (declared, attrs) => { var m = new byte[20 + attrs.Length]; m[0] = 1; m[1] = 1; m[2] = (byte)(declared >> 8); m[3] = (byte)declared; m[4] = 0x21; m[5] = 0x12; m[6] = 0xA4; m[7] = 0x42; Array.Copy(attrs, 0, m, 20, attrs.Length); return m; };
                 var xor = new byte[] { 0, 0x20, 0, 8, 0, 1, (byte)(5000 >> 8 ^ 0x21), (byte)(5000 & 0xFF ^ 0x12), 203 ^ 0x21, 0 ^ 0x12, 113 ^ 0xA4, 7 ^ 0x42 };
-                var plain = new byte[] { 0, 1, 0, 8, 0, 1, 0x1F, 0x90, 10, 9, 9, 9 };   // MAPPED-ADDRESS 10.9.9.9:8080
+                var plain = new byte[] { 0, 1, 0, 8, 0, 1, 0x1F, 0x90, 10, 9, 9, 9 };   /* MAPPED-ADDRESS 10.9.9.9:8080 */
                 var ok = Protocols.StunMapped(msg(12, xor));
                 if (ok == null || ok.ToString() != "203.0.113.7:5000") throw new InvalidOperationException("stun good: " + ok);
                 if (Protocols.StunMapped(msg(0, plain)) != null) throw new InvalidOperationException("stun: read an attribute past the declared end");
@@ -1015,13 +1015,13 @@ namespace AdeeboMeter
             T("no company reference anywhere in the product", () =>
             {
                 var exe = System.IO.File.ReadAllBytes(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                string word = ((char)('m' + 1)).ToString(CultureInfo.InvariantCulture) + "ok" + "ia";   // built at run time so this test doesn't find itself
+                string word = ((char)('m' + 1)).ToString(CultureInfo.InvariantCulture) + "ok" + "ia";   /* built at run time so this test doesn't find itself */
                 /* searched in the raw bytes, as ASCII and as UTF-16: turning the 3 MB exe into text made ten copies of up to 12 MB,
                    and Windows' .NET kept that memory - the "memory after everything" check then failed at 104-115 MB */
                 foreach (bool wide in new[] { false, true }) if (InBytes(exe, word, wide, true)) throw new InvalidOperationException("found in the exe (" + (wide ? "utf-16" : "ascii") + ")");
                 foreach (var pack in new[] { "terms", "learn", "processes", "examples" }.Concat(L.Languages.Skip(1).Select(l => "lang-" + l[0]))) if (Knowledge.RawText(pack).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0) throw new InvalidOperationException("found in " + pack);
                 // its products too (the operating system and router families), built at run time for the same reason
-                Func<string, string, string> j = (x, y) => x + y;   // joined at run time - "a" + "b" would be folded into one literal
+                Func<string, string, string> j = (x, y) => x + y;   /* joined at run time - "a" + "b" would be folded into one literal */
                 foreach (var w in new[] { j("S", "R OS"), j("S", "R-OS"), j("Ti", "MOS"), j("Alca", "tel") })
                 {
                     foreach (bool wide in new[] { false, true }) if (InBytes(exe, w, wide, false)) throw new InvalidOperationException("product name in the exe: " + w);
@@ -1062,17 +1062,17 @@ namespace AdeeboMeter
                 string fxc = MyMarket.Home == "EUR" ? "GBP" : "EUR";   /* QA widget: your own currency never gets a rate tile, so the check uses another one */
                 if (Corner.CleanSyms("aapl, shop.to ,^gspc, fx:" + fxc.ToLowerInvariant() + ", fx:zzz, bad sym!, msft") != "AAPL,SHOP.TO,^GSPC,FX:" + fxc) bad.Add("symbols: " + Corner.CleanSyms("aapl, shop.to ,^gspc, fx:" + fxc.ToLowerInvariant() + ", fx:zzz, bad sym!, msft"));
                 if (Corner.CleanSyms("fx:" + MyMarket.Home) != "") bad.Add("home currency got a rate tile");
-                if (Corner.CleanMine("cpu,nope,cpu,ping") != "cpu,,,ping") bad.Add("readings: " + Corner.CleanMine("cpu,nope,cpu,ping"));   // hunters13 lifecycle ML-4: rows keep their places
+                if (Corner.CleanMine("cpu,nope,cpu,ping") != "cpu,,,ping") bad.Add("readings: " + Corner.CleanMine("cpu,nope,cpu,ping"));   /* hunters13 lifecycle ML-4: rows keep their places */
                 { string km = Cfg.WMine; try { Cfg.WMine = "none"; if (Corner.SetMine(2, "cpu") != ",,cpu") bad.Add("row 3 landed elsewhere: " + Corner.SetMine(2, "cpu")); Cfg.WMine = "down,cpu"; if (Corner.SetMine(0, "cpu") != "cpu") bad.Add("a reading set twice: " + Corner.SetMine(0, "cpu")); Cfg.WMine = "down"; if (Corner.SetMine(0, null) != "none") bad.Add("the last row emptied"); } finally { Cfg.WMine = km; } }
-                if (string.Join("|", Corner.SplitBacks("match|a~~weather|1~~match|a")) != "match|a|weather|1") bad.Add("sent-away takeovers: " + string.Join("|", Corner.SplitBacks("match|a~~weather|1~~match|a")));   // hunters13 lifecycle ML-2
-                { string kg = Cfg.WPosGame; try { Cfg.WPosGame = "tl|120|40"; if (WidgetPos.PickGame(4) != "tl|120|40") bad.Add("re-picking the gaming corner lost the distance"); if (WidgetPos.PickGame(1) != "br|0|0") bad.Add("another gaming corner kept the distance"); } finally { Cfg.WPosGame = kg; } }   // hunters13 lifecycle L-2
-                if (!AppCtx.Still(new Point(100, 100), new Point(104, 97), 1f) || AppCtx.Still(new Point(100, 100), new Point(106, 100), 1f) || !AppCtx.Still(new Point(100, 100), new Point(106, 105), 1.5f)) bad.Add("resting box");   // hunters13 input L-5
-                if (MarketData.Venue("^FTSE") != "London" || MarketData.Venue("SHOP.TO") != "Toronto" || MarketData.Venue("7203.T") != "Tokyo" || MarketData.Venue("AAPL") != "New York") bad.Add("venues");   // hunters12 data M3
-                if (Weather.Temp(-0.4).StartsWith("-", StringComparison.Ordinal) || Weather.Temp(-0.4).StartsWith("−", StringComparison.Ordinal)) bad.Add("minus zero: " + Weather.Temp(-0.4));   // hunters12 data L6
-                if (Usage.Mb(999.6).Contains("1000")) bad.Add("1000 MB");   // hunters12 data L3
+                if (string.Join("|", Corner.SplitBacks("match|a~~weather|1~~match|a")) != "match|a|weather|1") bad.Add("sent-away takeovers: " + string.Join("|", Corner.SplitBacks("match|a~~weather|1~~match|a")));   /* hunters13 lifecycle ML-2 */
+                { string kg = Cfg.WPosGame; try { Cfg.WPosGame = "tl|120|40"; if (WidgetPos.PickGame(4) != "tl|120|40") bad.Add("re-picking the gaming corner lost the distance"); if (WidgetPos.PickGame(1) != "br|0|0") bad.Add("another gaming corner kept the distance"); } finally { Cfg.WPosGame = kg; } }   /* hunters13 lifecycle L-2 */
+                if (!AppCtx.Still(new Point(100, 100), new Point(104, 97), 1f) || AppCtx.Still(new Point(100, 100), new Point(106, 100), 1f) || !AppCtx.Still(new Point(100, 100), new Point(106, 105), 1.5f)) bad.Add("resting box");   /* hunters13 input L-5 */
+                if (MarketData.Venue("^FTSE") != "London" || MarketData.Venue("SHOP.TO") != "Toronto" || MarketData.Venue("7203.T") != "Tokyo" || MarketData.Venue("AAPL") != "New York") bad.Add("venues");   /* hunters12 data M3 */
+                if (Weather.Temp(-0.4).StartsWith("-", StringComparison.Ordinal) || Weather.Temp(-0.4).StartsWith("−", StringComparison.Ordinal)) bad.Add("minus zero: " + Weather.Temp(-0.4));   /* hunters12 data L6 */
+                if (Usage.Mb(999.6).Contains("1000")) bad.Add("1000 MB");   /* hunters12 data L3 */
                 if (Corner.CleanMine("") != "down,ping,weather,market1") bad.Add("empty readings have no default");
-                if (Corner.CleanMine("none") != "none") bad.Add("an emptied My widget came back with the defaults");   // hunters12 ML-2
-                { string kp = Cfg.WPos; try { Cfg.WPos = "tr|40|30"; if (WidgetPos.Pick(2) != "tr|40|30") bad.Add("picking its own corner lost the distance"); if (WidgetPos.Pick(3) != "tl|0|0") bad.Add("another corner kept the distance"); if (WidgetPos.NormalCornerIndex != 2) bad.Add("normal corner index"); } finally { Cfg.WPos = kp; } }   // hunters12 L-1 / M-6
+                if (Corner.CleanMine("none") != "none") bad.Add("an emptied My widget came back with the defaults");   /* hunters12 ML-2 */
+                { string kp = Cfg.WPos; try { Cfg.WPos = "tr|40|30"; if (WidgetPos.Pick(2) != "tr|40|30") bad.Add("picking its own corner lost the distance"); if (WidgetPos.Pick(3) != "tl|0|0") bad.Add("another corner kept the distance"); if (WidgetPos.NormalCornerIndex != 2) bad.Add("normal corner index"); } finally { Cfg.WPos = kp; } }   /* hunters12 L-1 / M-6 */
                 if (Corner.CleanPlan("e=sports;m=bogus;w=weather") != "m=;w=weather;e=sports;n=") bad.Add("plan: " + Corner.CleanPlan("e=sports;m=bogus;w=weather"));
                 if (Corner.SlotOf(new DateTime(2026, 1, 1, 8, 0, 0)) != "m" || Corner.SlotOf(new DateTime(2026, 1, 1, 12, 0, 0)) != "w" || Corner.SlotOf(new DateTime(2026, 1, 1, 20, 0, 0)) != "e" || Corner.SlotOf(new DateTime(2026, 1, 1, 2, 0, 0)) != "n") bad.Add("day slots");
                 if (Corner.AllStyles.Length != 13) bad.Add("not 13 presets");
@@ -1351,7 +1351,7 @@ namespace AdeeboMeter
                 w.Add(0.001, Pcap.Eth(m2, m1, 0x0800, Pcap.Ip4(me, srv, 6, 64, Pcap.Tcp(50123, 443, 1001, 5001, 0x10, 64240, Array.Empty<byte>()))));
                 w.Add(0.001, Pcap.Eth(m2, m1, 0x0800, Pcap.Ip4(me, srv, 6, 64, Pcap.Tcp(50123, 443, 1001, 5001, 0x18, 64240, new byte[300]))));
                 for (int i = 0; i < 20; i++) w.Add(0.002, Pcap.Eth(m1, m2, 0x0800, Pcap.Ip4(srv, me, 6, 52, Pcap.Tcp(443, 50123, (uint)(5001 + i * 1200), 1301, 0x10, 65535, body))));
-                w.Add(0.2, Pcap.Eth(m1, m2, 0x0800, Pcap.Ip4(srv, me, 6, 52, Pcap.Tcp(443, 50123, 5001 + 5 * 1200, 1301, 0x10, 65535, body))));   // sent again
+                w.Add(0.2, Pcap.Eth(m1, m2, 0x0800, Pcap.Ip4(srv, me, 6, 52, Pcap.Tcp(443, 50123, 5001 + 5 * 1200, 1301, 0x10, 65535, body))));   /* sent again */
                 var quote = Pcap.Ip4(me, srv, 6, 64, Pcap.Tcp(50123, 443, 1301, 0, 0x10, 1, Array.Empty<byte>()));
                 w.Add(0.01, Pcap.Eth(m1, m2, 0x0800, Pcap.Ip4(rtr, me, 1, 250, Pcap.Icmp4(3, 4, new byte[] { 0, 0, 0x05, 0x78 }.Concat(quote).ToArray()))));
                 var pk = Pcap.Parse(w.Bytes(), k => Journey.Belongs(k, f)); if (pk.Count != 26) throw new InvalidOperationException("journey kept " + pk.Count + " of 26 packets");
@@ -1362,7 +1362,7 @@ namespace AdeeboMeter
                     throw new InvalidOperationException("journey explain (TCP) wrong: " + string.Join(" | ", ex.Select(n => n.Lv + " " + n.Title)));
                 // UDP game: steady 8 ms both ways, three 120 ms stalls each followed by a burst; the far end found from the packets
                 var g = new Journey.Flow { Remote = "", LocalPort = 61000, Udp = true }; var w2 = new Pcap.Writer(); var upd = new byte[90];
-                var ev = new List<KeyValuePair<double, bool>>();   // time, outgoing
+                var ev = new List<KeyValuePair<double, bool>>();   /* time, outgoing */
                 for (int i = 0; i < 300; i++) ev.Add(new KeyValuePair<double, bool>(i * 0.008, true));
                 double tin = 0.004;
                 for (int i = 0; i < 300; i++)
@@ -1511,7 +1511,7 @@ namespace AdeeboMeter
                 Action<int> pump = ms => { var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(15); } };
                 // the face and the typing (no window needed)
                 Typing.Show("sit", "first line", null); if (Typing.Show("sit", "second line", null) != "second line") bad.Add("typing: a line changing again within 15 s types again (should show whole)");
-                var faceWas = BuddyReact.Save();   // R2-049: the real face state is put back after
+                var faceWas = BuddyReact.Save();   /* R2-049: the real face state is put back after */
                 BuddyReact.Now(0); BuddyReact.Now(2); if (BuddyReact.Now(2) != "shout") bad.Add("face: an outage starting doesn't shout");
                 if (BuddyReact.Now(0) != "love") bad.Add("face: coming back up isn't love");
                 BuddyReact.Set("happy", 0.2); System.Threading.Thread.Sleep(300); if (BuddyReact.Now(0) != null) bad.Add("face: a reaction doesn't settle back");
@@ -1576,39 +1576,39 @@ namespace AdeeboMeter
                                 new[] { "cd /data/selftest-sh2; while read l; do echo got$l; done < loop.txt | tail -n 1", "got2" },
                                 new[] { "nosuchcmd 2>&1 | grep -c \"not found\"", "1" },
                                 new[] { "echo x > \"/data/.. /adeeboshell-escape.txt\"", "~read-only" },
-                                new[] { "cd /data/selftest-sh2; echo z > z.txt; cp z.txt ~/adeeboshell-cp-check.txt 2>&1 | grep -c read-only", "1" },   // hunt-5: the fence, for cp and mv too
+                                new[] { "cd /data/selftest-sh2; echo z > z.txt; cp z.txt ~/adeeboshell-cp-check.txt 2>&1 | grep -c read-only", "1" },   /* hunt-5: the fence, for cp and mv too */
                                 new[] { "cd /data/selftest-sh2; mv z.txt ~/adeeboshell-mv-check.txt 2>&1 | grep -c read-only; test -f z.txt && echo kept", "1\nkept" },
-                                new[] { "echo hello | sed 's/l/L/g; s/o/0/'", "heLL0" },   // hunt-5: sed's ';'
-                                new[] { "f=report.txt; echo \"$f\"bak", "report.txtbak" },   // round 6 M-3: a quote ends the name
+                                new[] { "echo hello | sed 's/l/L/g; s/o/0/'", "heLL0" },   /* hunt-5: sed's ';' */
+                                new[] { "f=report.txt; echo \"$f\"bak", "report.txtbak" },   /* round 6 M-3: a quote ends the name */
                                 new[] { "x=ab; echo a\"$x\"b $x\\y", "aabb aby" },
-                                new[] { "printf 'a;b\\na;b\\n' | sed '2s/a;b/c/'", "a;b\nc" },   // round 6: an address in front of s
-                                new[] { "d=/pages; echo \"$d\"/sh*", "/pages/shell" },   // round 6 D2-2
-                                new[] { "echo /pages/[s]hell", "/pages/shell" },   // round 6 D2-5
-                                new[] { "f() { for a in \"$@\"; do echo \"[$a]\"; done; }; f \"x y\" z", "[x y]\n[z]" },   // round 6 D2-3
-                                new[] { "echo ${nope:-hello world}; y=ok; echo ${nope:-${y}}", "hello world\nok" },   // round 6 D2-4
-                                new[] { "readonly RR=1; for RR in 2; do echo in; done 2>&1 | grep -c readonly", "1" },   // round 6 D2-6
-                                new[] { "echo $((010)) $((0x10)) $((2#101)) $((5 & 3)) $((1 << 4)) $((3 > 2 ? 10 : 20))", "8 16 5 1 16 10" },   // hunt-6 D2-9/D2-10
+                                new[] { "printf 'a;b\\na;b\\n' | sed '2s/a;b/c/'", "a;b\nc" },   /* round 6: an address in front of s */
+                                new[] { "d=/pages; echo \"$d\"/sh*", "/pages/shell" },   /* round 6 D2-2 */
+                                new[] { "echo /pages/[s]hell", "/pages/shell" },   /* round 6 D2-5 */
+                                new[] { "f() { for a in \"$@\"; do echo \"[$a]\"; done; }; f \"x y\" z", "[x y]\n[z]" },   /* round 6 D2-3 */
+                                new[] { "echo ${nope:-hello world}; y=ok; echo ${nope:-${y}}", "hello world\nok" },   /* round 6 D2-4 */
+                                new[] { "readonly RR=1; for RR in 2; do echo in; done 2>&1 | grep -c readonly", "1" },   /* round 6 D2-6 */
+                                new[] { "echo $((010)) $((0x10)) $((2#101)) $((5 & 3)) $((1 << 4)) $((3 > 2 ? 10 : 20))", "8 16 5 1 16 10" },   /* hunt-6 D2-9/D2-10 */
                                 new[] { "x=5; echo $((x++)) $x $((x += 4))", "5 6 10" },
-                                new[] { "which nosuchthing >/dev/null; echo $?", "1" },   // hunt-6 D2-11
-                                new[] { "printf 'hello\\n' | head -c 3", "hel" },   // hunt-6 D2-14
-                                new[] { "printf 'x a\\ny a\\nz b\\n' | uniq -f 1", "x a\nz b" },   // hunt-6 D2-15
-                                new[] { "printf 'a\\\\b\\n' | { read x; echo $x; }", "ab" },   // hunt-6 D2-16
+                                new[] { "which nosuchthing >/dev/null; echo $?", "1" },   /* hunt-6 D2-11 */
+                                new[] { "printf 'hello\\n' | head -c 3", "hel" },   /* hunt-6 D2-14 */
+                                new[] { "printf 'x a\\ny a\\nz b\\n' | uniq -f 1", "x a\nz b" },   /* hunt-6 D2-15 */
+                                new[] { "printf 'a\\\\b\\n' | { read x; echo $x; }", "ab" },   /* hunt-6 D2-16 */
                                 new[] { "printf 'abc' | { read v; echo $?; }", "1" },
-                                new[] { "y=world; echo ${y/o/[&]}; x=a/b/c; echo ${x//\\//_}", "w[o]rld\na_b_c" },   // hunt-6 D2-18
-                                new[] { "echo /pag*/shell", "/pages/shell" },   // hunt-6 D2-19
-                                new[] { "echo aF9 | tr '[:xdigit:]' '#'", "###" },   // hunt-6 D2-20
-                                new[] { "printf '\"a b\" c\\n' | xargs -n 1 echo", "a b\nc" },   // hunt-6 D2-21
-                                new[] { "seq -w 8 10 | tr '\\n' ' '; seq 0 0.5 1 | tr '\\n' ' '", "08 09 10 0.0 0.5 1.0" },   // hunt-6 D2-22
-                                new[] { "printf '%e %u %.*s\\n' 1.5 42 2 hello", "1.500000e+00 42 he" },   // hunt-6 D2-24
-                                new[] { "printf 'a 2 x\\nb 2 a\\n' | sort -k2,2 | head -n 1; printf 'b2\\na10\\n' | sort -n | head -n 1", "a 2 x\na10" },   // hunt-6 D2-25 + last resort
+                                new[] { "y=world; echo ${y/o/[&]}; x=a/b/c; echo ${x//\\//_}", "w[o]rld\na_b_c" },   /* hunt-6 D2-18 */
+                                new[] { "echo /pag*/shell", "/pages/shell" },   /* hunt-6 D2-19 */
+                                new[] { "echo aF9 | tr '[:xdigit:]' '#'", "###" },   /* hunt-6 D2-20 */
+                                new[] { "printf '\"a b\" c\\n' | xargs -n 1 echo", "a b\nc" },   /* hunt-6 D2-21 */
+                                new[] { "seq -w 8 10 | tr '\\n' ' '; seq 0 0.5 1 | tr '\\n' ' '", "08 09 10 0.0 0.5 1.0" },   /* hunt-6 D2-22 */
+                                new[] { "printf '%e %u %.*s\\n' 1.5 42 2 hello", "1.500000e+00 42 he" },   /* hunt-6 D2-24 */
+                                new[] { "printf 'a 2 x\\nb 2 a\\n' | sort -k2,2 | head -n 1; printf 'b2\\na10\\n' | sort -n | head -n 1", "a 2 x\na10" },   /* hunt-6 D2-25 + last resort */
                                 new[] { "echo 'a;b' | sed 's/;/-/'", "a-b" },
-                                new[] { "f() { read x; echo got$x; }; printf '1\\n2\\n' | { f; f; }", "got1\ngot2" },   // hunt-5: one input stream
-                                new[] { "printf 'x\\n1\\n2\\n3\\n' | grep -A 2 x | tr '\\n' ' '", "x 1 2" },   // hunt-5: never misread - 29 Nov: -A is real now, its number read as a number
+                                new[] { "f() { read x; echo got$x; }; printf '1\\n2\\n' | { f; f; }", "got1\ngot2" },   /* hunt-5: one input stream */
+                                new[] { "printf 'x\\n1\\n2\\n3\\n' | grep -A 2 x | tr '\\n' ' '", "x 1 2" },   /* hunt-5: never misread - 29 Nov: -A is real now, its number read as a number */
                                 new[] { "seq 1 8 | head -n -5", "1\n2\n3" },
                                 new[] { "rm /data/selftest-sh2/no-such-file 2>/dev/null; echo $?", "1" },
                                 new[] { "printf 'x 10\\n2 y\\n1\\n' | sort -n | head -n 1", "x 10" },
-                                new[] { "printf 'a\\n' | awk 'END {print \"e\"; exit}'", "e" },   // review A1: a trailing space never walks out of /data
-                                new[] { "touch ~/adeeboshell-ro-check.txt 2>&1 | grep -c read-only; test -f ~/adeeboshell-ro-check.txt && echo wrote || echo kept", "1\nkept" },   // 1.1.6: your own files are read-only here
+                                new[] { "printf 'a\\n' | awk 'END {print \"e\"; exit}'", "e" },   /* review A1: a trailing space never walks out of /data */
+                                new[] { "touch ~/adeeboshell-ro-check.txt 2>&1 | grep -c read-only; test -f ~/adeeboshell-ro-check.txt && echo wrote || echo kept", "1\nkept" },   /* 1.1.6: your own files are read-only here */
                                 new[] { "echo debug >&2 | wc -l", "0" },
                                 new[] { "cd /data/selftest-sh2; > made.txt; test -f made.txt && echo made", "made" },
                                 new[] { "cd /data/selftest-sh2; < nope.txt; echo $?", "1" },
@@ -1759,7 +1759,7 @@ namespace AdeeboMeter
                             string shapeFile = System.IO.Path.Combine(Program.DataDir, "selftest-shape.txt");
                             try { if (!fv.TestShapeRoundTrip(shapeFile)) bad.Add("editor: saving changed the file's BOM, line endings, tabs or last line"); } finally { try { System.IO.File.Delete(shapeFile); } catch (System.IO.IOException) { } }
                         }
-                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   // bug-hunt R2-020: every page, settings/about/points/shell included
+                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
                         foreach (var dark in new[] { false, true })
                         {
                             Theme.Apply(dark); fv.Invalidate(true);
@@ -1778,7 +1778,7 @@ namespace AdeeboMeter
                                         if (sw.ElapsedMilliseconds > 400) bad.Add(at + ": " + c.Name + " takes " + sw.ElapsedMilliseconds + " ms to draw");
                                         { float wd = fv.TestWidest(c); if (wd > c.ClientSize.Width + 4) bad.Add(at + ": " + c.Name + " runs past the window (something at " + Math.Round(wd) + " > " + c.ClientSize.Width + ")"); }
                                     }
-                                    if (sz.Width != 1280 || dark) continue;   // idle redraw: once per page is enough
+                                    if (sz.Width != 1280 || dark) continue;   /* idle redraw: once per page is enough */
                                     // 29 Nov: a page that shows the time redraws whole once a minute (Outlook) - when that minute falls in
                                     // the 5 s it went over (2.7) by chance. Over once: measured again; a page that keeps redrawing is over twice.
                                     for (int tryN = 0; tryN < 2; tryN++)
@@ -1823,7 +1823,7 @@ namespace AdeeboMeter
                                 }
                                 finally { lv.Close(); lv.Dispose(); }
                             }
-                            finally { L.Use(oldL); Draw.RestoreFonts(oldFonts); if (ldark) Theme.Apply(false); }   // the English fonts back, never Bengali / Segoe left behind for the tests after
+                            finally { L.Use(oldL); Draw.RestoreFonts(oldFonts); if (ldark) Theme.Apply(false); }   /* the English fonts back, never Bengali / Segoe left behind for the tests after */
                         }
                         // a real freeze shows the card, and it goes when the window answers
                         fv.TestShow("overview"); pump(500); int shown0 = FreezeCard.Shown;
@@ -1863,7 +1863,7 @@ namespace AdeeboMeter
                     var key = new List<byte>(System.Text.Encoding.ASCII.GetBytes("_file://")); key.Add(0); key.Add(1); key.AddRange(System.Text.Encoding.ASCII.GetBytes("adeebometer-lab:solved"));
                     var val = new List<byte> { 1 }; val.AddRange(System.Text.Encoding.ASCII.GetBytes("[\"mtu\",\"bogus\"]"));
                     var log = new List<byte>(BrowserStore.TestLog(7, key.ToArray(), val.ToArray()));
-                    var damaged = BrowserStore.TestLog(9, key.ToArray(), System.Text.Encoding.ASCII.GetBytes("\u0001[\"dns\"]")); damaged[damaged.Length - 2] ^= 0x55; log.AddRange(damaged);   // a half-written record: never read
+                    var damaged = BrowserStore.TestLog(9, key.ToArray(), System.Text.Encoding.ASCII.GetBytes("\u0001[\"dns\"]")); damaged[damaged.Length - 2] ^= 0x55; log.AddRange(damaged);   /* a half-written record: never read */
                     System.IO.File.WriteAllBytes(System.IO.Path.Combine(ldb, "000003.log"), log.ToArray());
                     string got; var ls = BrowserStore.LocalStorage(dir, "adeebometer-lab:");
                     if (!ls.TryGetValue("adeebometer-lab:solved", out got) || got != "[\"mtu\",\"bogus\"]") bad.Add("localStorage read back: " + (got ?? "nothing"));
@@ -1922,7 +1922,7 @@ namespace AdeeboMeter
                             if (en > 0 && tn < en * 0.9) bad.Add(id + "-" + code + ": " + tn + " lines against " + en + " in English");
                         }
                         L.Use(code); if (L.Code != code) { bad.Add(code + ": language didn't load"); continue; }
-                        if (L.Count < 3000) bad.Add(code + ": the app's table has only " + L.Count + " lines");   // R2-177 / R2-182: a gutted table fails here
+                        if (L.Count < 3000) bad.Add(code + ": the app's table has only " + L.Count + " lines");   /* R2-177 / R2-182: a gutted table fails here */
                         foreach (var p in Lines.Personas.Select(z => z[0]))
                         {
                             Lines.Persona = p;
@@ -2118,7 +2118,7 @@ namespace AdeeboMeter
                 {
                     Views.Load(""); Cfg.View = "";
                     if (!Views.Switch("gamer") || Cfg.View != "gamer" || Cfg.Off("gamer") || !Cfg.Off("trade") || Cfg.Preset != "gamer" || Cfg.GameBgSec != 10) throw new InvalidOperationException("gamer view: " + Views.Current().Line());
-                    Cfg.SetOff("trade", false); Views.Remember();   // the gamer wants to learn trading: Trading on, in the Gamer view
+                    Cfg.SetOff("trade", false); Views.Remember();   /* the gamer wants to learn trading: Trading on, in the Gamer view */
                     if (!Cfg.Nav.StartsWith("home,check,pc,gamer", StringComparison.Ordinal)) throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after Home and the two groups, 28 Nov): " + Cfg.Nav);
                     foreach (var b in Views.BuiltIn) foreach (var sec in Cfg.Hideable) if (!Views.Default(b[0]).Hidden.Contains(sec) && Views.Default(b[0]).Nav.IndexOf(sec, StringComparison.Ordinal) < 0 && b[0] != "engineer") throw new InvalidOperationException(b[0] + " shows " + sec + " but not in its bar");
                     Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "") throw new InvalidOperationException("engineer view");
@@ -2181,7 +2181,7 @@ namespace AdeeboMeter
                     Cfg.WidgetStyle = "speed"; Cfg.WUnits = "bits"; string k1 = Draw.ChipKey(sn); sn.Headline = "something else"; if (Draw.ChipKey(sn) != k1) bad.Add("the speed strip redraws for words it doesn't show");
                     sn.Down = 12.44; if (Draw.ChipKey(sn) != k1) bad.Add("the strip redraws for a digit it doesn't show"); sn.Down = 13.9; if (Draw.ChipKey(sn) == k1) bad.Add("the strip didn't change with its number");
                     if (Draw.Rate(0.85, true) != (0.85 * 1000).ToString("0", CultureInfo.CurrentCulture) + " kb/s" || Draw.Rate(940, true) != "940 Mb/s") bad.Add("rates in bits: " + Draw.Rate(0.85, true));
-                    if (Draw.Rate(0, true) != "0 kb/s" || Draw.Pair(0.85, 0.12) != "↓ " + (850).ToString("0", CultureInfo.CurrentCulture) + "  ↑ " + (120).ToString("0", CultureInfo.CurrentCulture) + " kb/s" || !Draw.Pair(12, 0.5).Contains("Mb/s") || !Draw.Pair(12, 0.5).Contains("kb/s")) bad.Add("quiet line / pair: " + Draw.Rate(0, true) + " · " + Draw.Pair(0.85, 0.12));   // 21 Nov: never "0.0 Mb/s" for a quiet line
+                    if (Draw.Rate(0, true) != "0 kb/s" || Draw.Pair(0.85, 0.12) != "↓ " + (850).ToString("0", CultureInfo.CurrentCulture) + "  ↑ " + (120).ToString("0", CultureInfo.CurrentCulture) + " kb/s" || !Draw.Pair(12, 0.5).Contains("Mb/s") || !Draw.Pair(12, 0.5).Contains("kb/s")) bad.Add("quiet line / pair: " + Draw.Rate(0, true) + " · " + Draw.Pair(0.85, 0.12));   /* 21 Nov: never "0.0 Mb/s" for a quiet line */
                     Cfg.WUnits = "bytes"; if (Draw.Rate(100, true) != (12.5).ToString("0", CultureInfo.CurrentCulture) + " MB/s") bad.Add("rates in bytes: " + Draw.Rate(100, true));
                 }
                 finally { Cfg.WUnits = u0; Cfg.WidgetStyle = w0; }
@@ -2206,7 +2206,7 @@ namespace AdeeboMeter
                         if (cr(Theme.Ink, Theme.Bg) < 7) bad.Add(n + ": text on the page");
                         if (cr(Theme.Muted, Theme.Card) < 4.5) bad.Add(n + ": grey text " + cr(Theme.Muted, Theme.Card).ToString("0.0", CultureInfo.InvariantCulture));
                         for (int l = 0; l < 3; l++) if (cr(Theme.LvText(l), Theme.LvSoft(l)) < 4.5) bad.Add(n + ": level " + l + " text " + cr(Theme.LvText(l), Theme.LvSoft(l)).ToString("0.0", CultureInfo.InvariantCulture));
-                        if (cr(Theme.BlueText, Theme.Card) < 4.5) bad.Add(n + ": blue text " + cr(Theme.BlueText, Theme.Card).ToString("0.0", CultureInfo.InvariantCulture));   // round 6 H6-ML3
+                        if (cr(Theme.BlueText, Theme.Card) < 4.5) bad.Add(n + ": blue text " + cr(Theme.BlueText, Theme.Card).ToString("0.0", CultureInfo.InvariantCulture));   /* round 6 H6-ML3 */
                         // round 6 ML-3: the grade pills - level text over the level colour at 40/255 on a card (light palettes)
                         if (!Theme.Dark) { var lvc = new[] { Theme.Green, Theme.Amber, Theme.Red }; for (int l = 0; l < 3; l++) { var bg = Color.FromArgb((Theme.Card.R * 215 + lvc[l].R * 40) / 255, (Theme.Card.G * 215 + lvc[l].G * 40) / 255, (Theme.Card.B * 215 + lvc[l].B * 40) / 255); if (cr(Theme.LvText(l), bg) < 4.5) bad.Add(n + ": grade pill " + l + " " + cr(Theme.LvText(l), bg).ToString("0.0", CultureInfo.InvariantCulture)); } }
                         var gr = Theme.LvText(0); var rd = Theme.LvText(2); if (!(gr.G > gr.R && rd.R > rd.G)) bad.Add(n + ": green or red changed meaning");
@@ -2243,7 +2243,7 @@ namespace AdeeboMeter
                 foreach (int n in new[] { 100, 572, 1200, 1472 }) { var d = UdpMtu.DnsPad(n); if (d.Length != n) throw new InvalidOperationException("DNS pad " + n + " -> " + d.Length); if (!UdpMtu.IsDns(new byte[] { d[0], d[1], 0x81, 0x80, 0, 1, 0, 0, 0, 0, 0, 0 }, d)) throw new InvalidOperationException("DNS reply match"); }
                 var q = UdpMtu.Quic(1200); if (q.Length != 1200 || (q[0] & 0xC0) != 0xC0 || q[5] != 8) throw new InvalidOperationException("QUIC probe");
                 if (!UdpMtu.IsVn(new byte[] { 0x80, 0, 0, 0, 0, 8, 1, 2 }) || UdpMtu.IsVn(q)) throw new InvalidOperationException("version negotiation check");
-                {   // SEC-09: a reply that echoes our ids (swapped) passes; one with the right first bytes but other ids doesn't
+                {   /* SEC-09: a reply that echoes our ids (swapped) passes; one with the right first bytes but other ids doesn't */
                     var vn = new byte[27]; vn[0] = 0x80; vn[5] = 8; vn[14] = 8; for (int i = 0; i < 8; i++) { vn[6 + i] = q[15 + i]; vn[15 + i] = q[6 + i]; }
                     var fake = (byte[])vn.Clone(); fake[9] ^= 0xFF;
                     if (!UdpMtu.IsVn(vn, q) || UdpMtu.IsVn(fake, q) || UdpMtu.IsVn(new byte[] { 0x80, 0, 0, 0, 0, 8, 1, 2 }, q)) throw new InvalidOperationException("QUIC version negotiation ids not checked");
@@ -2384,7 +2384,7 @@ namespace AdeeboMeter
             });
             T(".adeebo for P-384 recipients: round trip, wrong key refused, key backup restores", () =>
             {
-                if (!EcKeys.Available) return;   // Windows' key storage (CNG) - not in the Linux test lab; runs on a real PC
+                if (!EcKeys.Available) return;   /* Windows' key storage (CNG) - not in the Linux test lab; runs on a real PC */
                 EcKeys.Key a = null, b = null, rest = null;
                 try
                 {
@@ -2554,14 +2554,14 @@ namespace AdeeboMeter
             {
                 bool running = Process.GetProcessesByName("AdeeboMeter").Length > 1;
                 if (running) { sb.AppendLine("      skipped: AdeeboMeter is running and holds it"); return; }
-                using (var hk = new HotKey(delegate { })) if (!hk.Ok) sb.AppendLine("      note: another app on this PC already uses Ctrl+Alt+A, so the open-the-window shortcut does nothing here (the corner widget and tray still open it)");   // the PC's setup, not a fault in the app
+                using (var hk = new HotKey(delegate { })) if (!hk.Ok) sb.AppendLine("      note: another app on this PC already uses Ctrl+Alt+A, so the open-the-window shortcut does nothing here (the corner widget and tray still open it)");   /* the PC's setup, not a fault in the app */
             });
             T("memory after everything", () =>
             {
                 GC.Collect(); GC.WaitForPendingFinalizers();
                 using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
             });
-            AreaTests(T, sb, M);   // the QA-round checks, one file per area (SelfTest.Areas.cs)
+            AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */
             T("install: paths, settings line, icon", () =>
             {
                 if (!Setup.Under(Path.Combine(Setup.Base, "1.0"), Setup.Base) || Setup.Under(Path.GetTempPath(), Setup.Base)) throw new InvalidOperationException("Under()");
@@ -2609,7 +2609,7 @@ namespace AdeeboMeter
             foreach (var c in r.CardsCopy()) { sb.AppendLine("  [" + c.Key + "]"); foreach (var row in c.Value) sb.AppendLine("     " + row[0] + ": " + (row.Length > 1 ? row[1] : "")); }
             AppendStory(sb, r);
             File.AppendAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-check.txt"), sb.ToString() + "\n");
-            return !r.Done || string.IsNullOrEmpty(r.Verdict) ? 1 : 0;   // R2-193
+            return !r.Done || string.IsNullOrEmpty(r.Verdict) ? 1 : 0;   /* R2-193 */
         }
 
         // Feeds tshark field lines from a file through the live-capture parser and prints what the Live tab would show.
@@ -2625,7 +2625,7 @@ namespace AdeeboMeter
             sb.AppendLine("-- expert");
             foreach (var e in v.Expert) sb.AppendLine(e[1] + " = " + e[2]);
             File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-parsetest.txt"), sb.ToString());
-            return n > 0 && lc.Dropped >= n ? 1 : 0;   // R2-193: every line malformed is a failure
+            return n > 0 && lc.Dropped >= n ? 1 : 0;   /* R2-193: every line malformed is a failure */
         }
     }
 }

@@ -98,9 +98,9 @@ namespace AdeeboMeter
         }
         internal static readonly string[] SetSections = { "General", "Widget", "Weather", "Companion", "Navigation", "Background checks", "Gamer Zone", "Streaming & trading", "Alerts", "History & data", "Privacy & online lookups", "Capture & advanced" };
         const string TagGame = "BACKGROUND · GAME SERVERS", TagPc = "ON THIS PC", TagLan = "BACKGROUND · YOUR NETWORK", TagNet = "BACKGROUND · INTERNET", TagOnline = "ONLINE LOOKUP", TagWin = "ONLY WHILE THIS WINDOW IS OPEN";
-        string setSec = "";   // "" = the question cards (Adeeb, 14 Nov): General first, then the widget, then the rest
+        string setSec = "";   /* "" = the question cards (Adeeb, 14 Nov): General first, then the widget, then the rest */
         RoundBox settingsSearch;
-        static string Every(int sec) { return sec <= 0 ? "off" : sec >= 60 && sec % 60 == 0 ? "every " + sec / 60 + " min" : sec >= 60 ? "every " + (sec / 60.0).ToString("0.#", CultureInfo.CurrentCulture) + " min" : "every " + sec + " s"; }   // bug-hunt L-159: 90 s is 1.5 min
+        static string Every(int sec) { return sec <= 0 ? "off" : sec >= 60 && sec % 60 == 0 ? "every " + sec / 60 + " min" : sec >= 60 ? "every " + (sec / 60.0).ToString("0.#", CultureInfo.CurrentCulture) + " min" : "every " + sec + " s"; }   /* bug-hunt L-159: 90 s is 1.5 min */
         internal static string SendingNow()
         {
             var l = new List<string>();
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             if (Games.Monitored().Count > 0 && Cfg.GameBgSec > 0) l.Add("game ping " + Every(Cfg.GameBgSec));
             if (Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade")) l.Add("broker check " + Every(Trading.Sec) + (Cfg.TradeCrypto ? "" : " in market hours"));
             if (Weather.Active) l.Add(Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("weather every 6 h") : AdeeboMeter.L.T("weather about every 2 days"));
-            { int ph = 0; try { if (Cfg.PhoneStandby) ph = RemotePhones.CountCached; } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (ph > 0) l.Add(AdeeboMeter.L.T("a waiting room for your phone, and a clock check once an hour")); }   // round 6 TA6-1
+            { int ph = 0; try { if (Cfg.PhoneStandby) ph = RemotePhones.CountCached; } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (ph > 0) l.Add(AdeeboMeter.L.T("a waiting room for your phone, and a clock check once an hour")); }   /* round 6 TA6-1 */
             if (Online.On) l.Add(AdeeboMeter.L.T("online lookups (") + Math.Ceiling(Online.Left.TotalMinutes) + AdeeboMeter.L.T(" min left)"));
             return l.Count == 0 ? AdeeboMeter.L.T("Right now this PC sends nothing in the background.") : AdeeboMeter.L.T("Right now this PC sends: ") + string.Join(" · ", l) + ".";
         }
@@ -127,7 +127,7 @@ namespace AdeeboMeter
             var L = new List<SetItem>();
             Action<string, string, string, Func<string>, string[], Func<int>, Action<int>, Func<bool>, string> add = (sec, label, tag, help, opts, cur, set, show, keys) =>
             {
-                if (PolicyLocks(label)) { help = () => Policy.Locked; set = delegate { }; }   // shown, but the IT team's choice stands
+                if (PolicyLocks(label)) { help = () => Policy.Locked; set = delegate { }; }   /* shown, but the IT team's choice stands */
                 L.Add(new SetItem { Sec = sec, Label = label, Tag = tag, Help = help, Opts = opts, Cur = cur, Set = set, Show = show, Keys = keys ?? "" });
             };
             // General
@@ -141,7 +141,7 @@ namespace AdeeboMeter
             // 28 Nov (Adeeb couldn't find it): the update check was only at the bottom of About - now a row of its own, found by search too
             add("General", "Updates", TagOnline, () => string.Format(CultureInfo.CurrentCulture, AdeeboMeter.L.T("You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own."), Program.Version),
                 new[] { "Check now" }, () => -1, i2 => Crash.OpenUrl("https://adeebometer.com/?v=" + Uri.EscapeDataString(Program.Version) + "#update"), null, "update updates new version upgrade check latest release download about");
-            add("General", "Welcome cards", TagPc, () => Cfg.WelcomeStep < 4 ? AdeeboMeter.L.T("Showing on Home: four short cards on what AdeeboMeter does and how to get around.") : AdeeboMeter.L.T("Done. Turn them on to see the four cards on Home again."), SetS10, () => Cfg.WelcomeStep < 4 ? 0 : 1, i2 => { Cfg.WelcomeStep = i2 == 0 ? 0 : 4; Cfg.Save(); if (overviewCanvas != null) overviewCanvas.Invalidate(); settingsCanvas.Invalidate(); }, null, "welcome tour introduction getting started help new");   // 28 Nov
+            add("General", "Welcome cards", TagPc, () => Cfg.WelcomeStep < 4 ? AdeeboMeter.L.T("Showing on Home: four short cards on what AdeeboMeter does and how to get around.") : AdeeboMeter.L.T("Done. Turn them on to see the four cards on Home again."), SetS10, () => Cfg.WelcomeStep < 4 ? 0 : 1, i2 => { Cfg.WelcomeStep = i2 == 0 ? 0 : 4; Cfg.Save(); if (overviewCanvas != null) overviewCanvas.Invalidate(); settingsCanvas.Invalidate(); }, null, "welcome tour introduction getting started help new");   /* 28 Nov */
             add("General", "Extra numbers for engineers", TagPc, () => Cfg.Details ? AdeeboMeter.L.T("On: worst values, where each number comes from and link rates, in History and the tools.") : AdeeboMeter.L.T("Off: the plain readings only."), SetOnOff, () => Cfg.Details ? 0 : 1, i => SetDetails(i == 0), null, "details raw values engineer worst sources");
             // Weather (Adeeb, 14 Nov): off until turned on; the place is typed, never located (Weather.cs)
             add("Weather", "Weather", TagOnline, WeatherHelp, SetOnOff, () => Cfg.WeatherOn && Weather.Current != null ? 0 : 1, i => SetWeather(i == 0), null, "weather forecast rain snow hot cold temperature city");
@@ -344,7 +344,7 @@ namespace AdeeboMeter
                         int gj = Cfg.GameJobsPerMinute(); string cnt = AdeeboMeter.L.T("Right now: about") + " " + Cfg.JobsPerMinute() + " " + AdeeboMeter.L.T("checks a minute in the background") + (Cfg.Preset == "custom" ? " (" + AdeeboMeter.L.T("your own mix") + ")" : "") + (gj > 0 ? ", " + AdeeboMeter.L.T("plus about") + " " + gj + " " + AdeeboMeter.L.T("game pings a minute for the games you watch (one a second per server while you play)") : "") + ", " + AdeeboMeter.L.T("on top of the widget's once-a-second read of Windows' own counters.");
                         var ch = Draw.Measure(cnt, Draw.fSmall, (int)w).Height; g.DrawString(cnt, Draw.fSmall, muted, new RectangleF(x, y, w, ch + 4)); y += ch + 18 * S;
                     }
-                    var fine = items.Where(i2 => i2.Sec == setSec && i2.Label != "Widget style" && !BigOnes(setSec).Contains(i2.Label)).ToList();   // the big ones are above (all still turn up in a search)
+                    var fine = items.Where(i2 => i2.Sec == setSec && i2.Label != "Widget style" && !BigOnes(setSec).Contains(i2.Label)).ToList();   /* the big ones are above (all still turn up in a search) */
                     if (fine.Count > 0 && (BigOnes(setSec).Length > 0 || setSec == "Widget" || setSec == "Background checks")) y = SetHead(g, Kit.Sent(AdeeboMeter.L.T("FINE-TUNE")), x, y + 6 * S, w);
                     foreach (var it in fine)
                         y = SetRow(g, x, y, w, AdeeboMeter.L.T(it.Label), AdeeboMeter.L.T(it.Help()), it.Opts.Select(L.T).ToArray(), it.Cur(), it.Set, it.Tag);
@@ -521,7 +521,7 @@ namespace AdeeboMeter
                 Theme.Logo(g, new RectangleF(x, y, 56 * S, 56 * S), true);
                 g.DrawString(AdeeboMeter.L.T("AdeeboMeter"), Draw.fHero, ink, x + 70 * S, y - 2 * S);
                 g.DrawString(AdeeboMeter.L.T("Know what's wrong. Show anyone."), Draw.fHead, blue, x + 72 * S, y + 38 * S);
-                using (var sb0 = new SolidBrush(Theme.Sub)) g.DrawString(AdeeboMeter.L.T("Monitor, diagnose, automate, visualize, learn."), Draw.fBody, sb0, x + 72 * S, y + 62 * S);   // 24 Nov: what it does, under the promise
+                using (var sb0 = new SolidBrush(Theme.Sub)) g.DrawString(AdeeboMeter.L.T("Monitor, diagnose, automate, visualize, learn."), Draw.fBody, sb0, x + 72 * S, y + 62 * S);   /* 24 Nov: what it does, under the promise */
                 // found a bug? the report is put on the clipboard, the person pastes and sends it themselves
                 {
                     string bt = AdeeboMeter.L.T((DateTime.Now - bugCopied).TotalSeconds < 6 ? AdeeboMeter.L.T("Copied - paste it into the page that opened") : AdeeboMeter.L.T("Found a bug? Report it")); var bs = g.MeasureString(bt, Draw.fBodyB);
@@ -557,7 +557,7 @@ namespace AdeeboMeter
                     new[] { "Wi-Fi watch", Cfg.WifiSec > 0 ? AdeeboMeter.L.T("Asks Windows about your Wi-Fi, ") + every(Cfg.WifiSec) + AdeeboMeter.L.T(". Nothing is sent anywhere.") : "Off.", "-1" },
                     LeaveChecks,
                     LeaveTools,
-                    new[] { AdeeboMeter.L.T("Phone waiting room"), Cfg.PhoneStandby ? AdeeboMeter.L.T("Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.") : "Off.", "-1" },   // round 6 TA6-1
+                    new[] { AdeeboMeter.L.T("Phone waiting room"), Cfg.PhoneStandby ? AdeeboMeter.L.T("Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.") : "Off.", "-1" },   /* round 6 TA6-1 */
                     new[] { AdeeboMeter.L.T("Pinned destination watch"), Cfg.PinWatch && Cfg.Pins.Count > 0 ? AdeeboMeter.L.T("One ping to ") + Cfg.Pins[0] + AdeeboMeter.L.T(" every 30 s (you switched it on).") : "Off.", Cfg.PinWatch ? "1" : "-1" },
                     new[] { "Certificate revocation", CertCfg.Revocation ? AdeeboMeter.L.T("When you run Chain check or HTTPS check: one question to the certificate issuer's revocation list (CRL) or OCSP address, 10 s at most.") : AdeeboMeter.L.T("Off (Settings › Privacy & online lookups)."), CertCfg.Revocation ? "1" : "-1" },
                     new[] { "Gamer Zone", Games.Monitored().Count == 0 ? AdeeboMeter.L.T("Nothing - until you click a game in the Gamer Zone.") : AdeeboMeter.L.T("A ping (or a timed TCP connection) to the regions of the games you added: the best ones ") + every(Cfg.GameBgSec) + AdeeboMeter.L.T(", the others ") + every(GamePing.SurveySec) + AdeeboMeter.L.T(", every second while a game is open") + (Cfg.GameBgSec < 60 ? AdeeboMeter.L.T(" - plus, while a game runs, a trace to its server and one ping to each router on the way every 15 s (the match path)") : "") + AdeeboMeter.L.T(". Valve's server list is fetched only when you add a Valve game or press Refresh."), Games.Monitored().Count == 0 ? "-1" : "1" },
@@ -721,7 +721,7 @@ namespace AdeeboMeter
             settingsCanvas.Invalidate();
         }
         // never in an exported file: where you are, your broker, the teams you follow (AM-CG-122/164)
-        static readonly string[] PrivateKeys = { "wplace", "tradehost", "sportteams", "addrname", "faith", "faithlast", "searches", "wgeo", "wapi", "wsyms", "wpin", "wpos", "wscreen", "wposgame", "wheld", "wback" };   // hunters12 ML-1: your symbols, a pinned game and this PC's screens stay on this PC too   // review 1.1.6 U3 #2: your recent searches and weather servers stay yours
+        static readonly string[] PrivateKeys = { "wplace", "tradehost", "sportteams", "addrname", "faith", "faithlast", "searches", "wgeo", "wapi", "wsyms", "wpin", "wpos", "wscreen", "wposgame", "wheld", "wback" };   /* hunters12 ML-1: your symbols, a pinned game and this PC's screens stay on this PC too   // review 1.1.6 U3 #2: your recent searches and weather servers stay yours */
         // settings that make AdeeboMeter reach out to someone else's server on its own: an imported file asks first (AM-CG-124)
         static readonly string[][] OutboundKeys = { new[] { "tradelive", "watch your broker in market hours" }, new[] { "tradecrypto", "watch your broker around the clock" }, new[] { "streams2", "notice streams and check their server" },
             new[] { "weather", "fetch the weather" }, new[] { "tradefx2", "fetch the day's currency rates" }, new[] { "sports", "fetch sports scores and headlines" } };
@@ -738,7 +738,7 @@ namespace AdeeboMeter
                     var kv = new List<KeyValuePair<string, string>>();
                     foreach (var line in File.ReadLines(d.FileName).Take(400))
                     {
-                        if (line.Length > 2000) { settingsNote = AdeeboMeter.L.T("That isn't an AdeeboMeter settings file - nothing changed."); settingsCanvas.Invalidate(); return; }   // bug-hunt L-161: as the comment says - not one
+                        if (line.Length > 2000) { settingsNote = AdeeboMeter.L.T("That isn't an AdeeboMeter settings file - nothing changed."); settingsCanvas.Invalidate(); return; }   /* bug-hunt L-161: as the comment says - not one */
                         int eq = line.IndexOf('='); if (eq <= 0) continue;
                         string k = line.Substring(0, eq), v = line.Substring(eq + 1);
                         if (Cfg.Known.Contains(k)) kv.Add(new KeyValuePair<string, string>(k, v));
@@ -752,15 +752,15 @@ namespace AdeeboMeter
                     {
                         string cur; now.TryGetValue(x.Key, out cur);
                         if (x.Key == "autostart") { if ((x.Value == "1") != Cfg.GetAutoStart()) asks.Add(new[] { x.Key, x.Value == "1" ? AdeeboMeter.L.T("start AdeeboMeter with Windows") : AdeeboMeter.L.T("stop starting with Windows") }); continue; }
-                        if (x.Key == "pin") continue;   // asked below, all together
+                        if (x.Key == "pin") continue;   /* asked below, all together */
                         if (cur == x.Value) continue;
-                        if (x.Key == "pinwatch" && x.Value == "1") { asks.Add(new[] { x.Key, AdeeboMeter.L.T("ping your pinned addresses in the background") }); continue; }   // SEC-03 (security hunt): background traffic is asked first
+                        if (x.Key == "pinwatch" && x.Value == "1") { asks.Add(new[] { x.Key, AdeeboMeter.L.T("ping your pinned addresses in the background") }); continue; }   /* SEC-03 (security hunt): background traffic is asked first */
                         if (x.Key == "gmon" && x.Value.Trim() != "") { asks.Add(new[] { x.Key, AdeeboMeter.L.T("check these games' servers in the background: ") + (x.Value.Length > 60 ? x.Value.Substring(0, 60) + "..." : x.Value) }); continue; }
                         var ob = OutboundKeys.FirstOrDefault(o => o[0] == x.Key);
                         if (ob != null) { if (x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T(ob[1]) + AdeeboMeter.L.T(" (contacts a server on its own)") });   /* i18n ML-9: the consent items in the app's language */ }
                         else if (x.Key == "tradehost") asks.Add(new[] { x.Key, AdeeboMeter.L.T("watch a different broker address: ") + (x.Value.Length > 60 ? x.Value.Substring(0, 60) + "..." : x.Value) });
                         else if (x.Key == "history2") asks.Add(new[] { x.Key, x.Value == "1" ? AdeeboMeter.L.T("keep a history of your connection") : AdeeboMeter.L.T("stop keeping history") });
-                        else if (x.Key == "histdays") { int hd; if (int.TryParse(x.Value, NumberStyles.None, CultureInfo.InvariantCulture, out hd) && Cfg.HistDayChoices.Contains(hd)) asks.Add(new[] { x.Key, string.Format(AdeeboMeter.L.T("keep history for {0} days"), hd) }); }   // bug-hunt L-162: only a real choice is shown (a bad one is ignored when loaded)
+                        else if (x.Key == "histdays") { int hd; if (int.TryParse(x.Value, NumberStyles.None, CultureInfo.InvariantCulture, out hd) && Cfg.HistDayChoices.Contains(hd)) asks.Add(new[] { x.Key, string.Format(AdeeboMeter.L.T("keep history for {0} days"), hd) }); }   /* bug-hunt L-162: only a real choice is shown (a bad one is ignored when loaded) */
                         else if (x.Key == "wplace") asks.Add(new[] { x.Key, AdeeboMeter.L.T("change the weather place") });
                         // review 1.1.6 U3 #2: a different weather server gets your place's coordinates; the internet check, the phone's
                         // waiting room and the sign-in page check each reach a server on their own - all asked first
@@ -770,31 +770,31 @@ namespace AdeeboMeter
                         else if (x.Key == "phonestandby" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("keep a waiting room for remembered phones at AdeeboMeter's relay") });
                         else if (x.Key == "portal" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("ask msftconnecttest.com when a check fails (sign-in page check)") });
                     }
-                    {   // SEC-03: the file's pinned addresses replace yours and get pinged - say which, ask first
+                    {   /* SEC-03: the file's pinned addresses replace yours and get pinged - say which, ask first */
                         var filePins = kv.Where(x => x.Key == "pin").Select(x => x.Value.Trim()).Where(v => v != "").ToList(); List<string> mine; lock (Cfg.Pins) mine = Cfg.Pins.ToList();
                         if (filePins.Count > 0 && !(filePins.Count == mine.Count && filePins.All(p => mine.Contains(p, StringComparer.OrdinalIgnoreCase))))
                             asks.Add(new[] { "pin", AdeeboMeter.L.T("replace your pinned addresses with: ") + string.Join(", ", filePins.Take(5).Select(p => Program.Plain(p.Length > 40 ? p.Substring(0, 40) + "..." : p))) });
                     }
-                    string viewBefore = Cfg.View;   // round 6: a view in the file is switched to, like picking it
-                    kv.RemoveAll(x => x.Key == "histdays" && !asks.Any(o => o[0] == "histdays"));   // L-162: a value that isn't a choice never lands either
+                    string viewBefore = Cfg.View;   /* round 6: a view in the file is switched to, like picking it */
+                    kv.RemoveAll(x => x.Key == "histdays" && !asks.Any(o => o[0] == "histdays"));   /* L-162: a value that isn't a choice never lands either */
                     if (asks.Count > 0)
                     {
                         var ans = AskCard.Show(this, AdeeboMeter.L.T("This file would also:") + "\n\n- " + string.Join("\n- ", asks.Select(o => AdeeboMeter.L.T(o[1])).ToArray()) + "\n\n" + AdeeboMeter.L.T("Yes: apply these too.  No: load the rest of the file without them.  Cancel: change nothing."), "AdeeboMeter", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
                         if (ans == DialogResult.Cancel) { settingsNote = AdeeboMeter.L.T("Nothing changed."); settingsCanvas.Invalidate(); return; }
                         if (ans != DialogResult.Yes) kv = kv.Where(x => !asks.Any(o => o[0] == x.Key)).ToList();
                     }
-                    int n = 0; if (kv.Any(x => x.Key == "pin")) lock (Cfg.Pins) Cfg.Pins.Clear();   // pins are replaced only when the file has its own
+                    int n = 0; if (kv.Any(x => x.Key == "pin")) lock (Cfg.Pins) Cfg.Pins.Clear();   /* pins are replaced only when the file has its own */
                     foreach (var x in kv)
                     {
                         string k = x.Key, v = x.Value;
-                        if (k == "autostart") { if ((v == "1") != Cfg.GetAutoStart()) Cfg.SetAutoStart(v == "1"); }   // only a real change (a Store copy would open Windows' Startup settings)
+                        if (k == "autostart") { if ((v == "1") != Cfg.GetAutoStart()) Cfg.SetAutoStart(v == "1"); }   /* only a real change (a Store copy would open Windows' Startup settings) */
                         else if (k == "serious") Voice.Serious = v == "1";
-                        else if (k == "theme") { int pi = Array.IndexOf(Theme.Palettes, v); Cfg.SetTheme(pi >= 0 ? pi + 2 : v == "dark" ? 1 : v == "light" ? 0 : -1); }   // AM-CG-199
-                        else if (k == "widget" || k == "wpos" || k == "wscreen" || k == "wposgame" || k == "wheld" || k == "wback" || k == "wsyms" || k == "wpin") continue;   /* hunters13 lifecycle ML-3: an older file's symbols and pinned game don't replace yours either */   /* hunters12 ML-1: where the widget sits belongs to this PC's screens */   // the corner widget's on/off stays as it is on this PC - not counted
+                        else if (k == "theme") { int pi = Array.IndexOf(Theme.Palettes, v); Cfg.SetTheme(pi >= 0 ? pi + 2 : v == "dark" ? 1 : v == "light" ? 0 : -1); }   /* AM-CG-199 */
+                        else if (k == "widget" || k == "wpos" || k == "wscreen" || k == "wposgame" || k == "wheld" || k == "wback" || k == "wsyms" || k == "wpin") continue;   /* hunters13 lifecycle ML-3: an older file's symbols and pinned game don't replace yours either */   /* hunters12 ML-1: where the widget sits belongs to this PC's screens */   /* the corner widget's on/off stays as it is on this PC - not counted */
                         else Cfg.Read(k, v);
                         n++;
                     }
-                    Policy.Apply();   // an IT policy still wins over an imported file
+                    Policy.Apply();   /* an IT policy still wins over an imported file */
                     { string vNew = Cfg.View; if (vNew != viewBefore && vNew != "") { Cfg.View = viewBefore; try { SwitchView(vNew); } catch (Exception e) { if (e is OutOfMemoryException) throw; Cfg.View = vNew; Program.Log("import view: " + e.Message); } } }
                     Cfg.Save(); M.Nudge(); BuildPinBar();
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
