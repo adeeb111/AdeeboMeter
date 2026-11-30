@@ -11,6 +11,7 @@ bad = []
 
 # 1 ---------------------------------------------------------------------------------------------------------------
 stmt = re.compile(r'(\b(?:public|private|internal|static|readonly|protected)\b[^;]*[=;]|\belse\b\s*\{|\bif\s*\(.*\)\s*\{?.*;|\w+\s*\(.*\)\s*;\s*\}|=\s*new\s+\w+.*;|\breturn\b[^.]*;\s*\}|^\s*\w[\w.]*\s*\(.*\)\s*;)')
+tail = re.compile(r'(?:^|[\s;{}])[A-Z]\w*(?:\.[A-Z]\w*)*\s*\([^()]*\)\s*;\s*$')   # PascalCase call ending the comment
 def comment_of(line):
     i, ins, verb = 0, None, False
     while i < len(line):
@@ -33,6 +34,8 @@ for f in glob.glob('src/**/*.cs', recursive=True):
         if com is None or not code.strip(): continue
         if stmt.search(com):   # round 6: no word in front of the code excuses it
             bad.append('%s:%d: code after // looks swallowed: %s' % (f, n, com.strip()[:120]))
+        elif tail.search(com):   # 30 Nov: a call at the END of a comment, after some words (ThemeScrollbars in ApplyTheme)
+            bad.append('%s:%d: a call ends this // comment - swallowed?: %s' % (f, n, com.strip()[-120:]))
 
 # 2 ---------------------------------------------------------------------------------------------------------------
 tmp = tempfile.mkdtemp()

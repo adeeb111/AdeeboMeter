@@ -687,7 +687,8 @@ namespace AdeeboMeter
         // Light / dark: recolour every control; the painted parts read the theme on their next paint.
         public void ApplyTheme()
         {
-            SetTipKey(null); BackColor = Theme.Bg; Recolor(this); themedScroll.Clear(); foreach (var nb in navBmps.Values) nb.Dispose(); navBmps.Clear();   // icons are cached per colour; a new theme starts fresh ThemeScrollbars(this);
+            SetTipKey(null); BackColor = Theme.Bg; Recolor(this); themedScroll.Clear(); foreach (var nb in navBmps.Values) nb.Dispose(); navBmps.Clear();   /* icons are cached per colour; a new theme starts fresh */
+            ThemeScrollbars(this);   // every scrollbar follows the new theme now (night mode included), not on the next page change
             Kit.DarkTitle(Handle);   // B3 ML-6: 20, then 19 for Windows 10 1809-1909
             Refresh();
         }
