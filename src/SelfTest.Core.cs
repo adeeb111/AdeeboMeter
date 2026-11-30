@@ -10,6 +10,11 @@ namespace AdeeboMeter
     {
         static partial void CoreTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            T("core: every Regex has a match timeout by default (ReDoS guard)", () =>
+            {
+                var t = new System.Text.RegularExpressions.Regex("x").MatchTimeout;
+                if (t != Program.RegexTimeout) throw new InvalidOperationException("default regex timeout is " + t + ", not " + Program.RegexTimeout);
+            });
             T("core: the Doctor and Update Break pick the same suspect - among equals the earliest (CORE-M1)", () =>
             {
                 Func<int, bool, int, UpdateBreak.Finding> f = (lv, stayed, day) => new UpdateBreak.Finding { Lv = lv, Stayed = stayed, Strong = lv == 2, Step = true, C = new UpdateBreak.Change { T = new DateTime(2026, 11, day, 9, 0, 0), What = "d" + day } };

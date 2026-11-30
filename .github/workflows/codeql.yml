@@ -1,0 +1,44 @@
+# Static security scan (SAST) with GitHub CodeQL - free for public repositories. Results appear under Security > Code scanning.
+#   C#: the app (src/). build-mode none reads the source without building it, so no Windows runner or compiler is needed.
+#   JavaScript: the website and phone page scripts (docs/), the relay worker and the playground sources (tools/).
+#   Actions: these workflow files themselves.
+# It only reads the repository and uploads findings; it never changes code, opens pull requests or blocks a release.
+# Every action is pinned to an exact commit, like build.yml. Update them on purpose, never automatically.
+name: codeql
+on:
+  push:
+    branches: [main, "dev-*"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"   # every Monday - new CodeQL rules find old code too
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write   # upload the findings to Security > Code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934   # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - translations
+              - knowledge
+              - docs/kb
+              - "**/*.min.js"
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934   # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

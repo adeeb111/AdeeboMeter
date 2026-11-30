@@ -126,9 +126,15 @@ namespace AdeeboMeter
         public static string StartView, StartTip, StartDest, StartFile;   // StartFile: a locked .adeebo file to open (bug-hunt ML-127)   // debug: --view <page> [--tip <key>] [--dest <host>] opens the engineer view there (used for screenshots)   // -1 follow Windows, 0 light, 1 dark
         public static bool WantDark() { return ForceTheme >= 2 && ForceTheme < Theme.Palettes.Length + 2 ? Theme.PaletteDark[ForceTheme - 2] : ForceTheme >= 0 ? ForceTheme == 1 : Theme.SystemDark(); }   // 0 light, 1 dark, 2+ the named themes
 
+        // ReDoS guard: every Regex made without its own timeout (Regex.IsMatch, new Regex(...)) gets this one. Normal matches take
+        // microseconds; a pattern that backtracks without end on odd input (a network reply, a file in the Terminal) stops here
+        // with RegexMatchTimeoutException instead of hanging the app. Set first thing in Main, before any Regex is built.
+        public static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(5);
+
         [STAThread]
         static int Main(string[] args)
         {
+            AppDomain.CurrentDomain.SetData("REGEX_DEFAULT_MATCH_TIMEOUT", RegexTimeout);
             // DLL planting: a downloaded exe often runs from Downloads, where a file named like a Windows DLL could be
             // waiting. From here on, Windows loads DLLs for this process only from System32 (the app's own folder is never searched).
             // (skipped under Wine, whose system DLLs don't live in a real System32 - only the test lab runs there)

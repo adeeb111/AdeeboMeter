@@ -51,7 +51,14 @@ Copy-Item $exe (Join-Path $un "AdeeboMeter\AdeeboMeter.exe") -Force
 $inner = Get-ChildItem (Join-Path $un "AdeeboMeter") -File | Where-Object { $_.Name -ne "SHA256SUMS" } | Sort-Object Name | ForEach-Object { "$(Sha $_.FullName)  $($_.Name)" }   # every file, as release.ps1 writes it (L-166)
 [IO.File]::WriteAllText((Join-Path $un "AdeeboMeter\SHA256SUMS"), (($inner -join "`n") + "`n"))
 $out = Join-Path $work "out"; New-Item -ItemType Directory -Force $out | Out-Null
-Compress-Archive -Path (Join-Path $un "AdeeboMeter") -DestinationPath (Join-Path $out $win) -CompressionLevel Optimal
+# Zip by hand, not Compress-Archive: Windows PowerShell 5.1 writes "AdeeboMeter\file" entries (backslashes), which the zip
+# format doesn't allow and Mac/Linux unzip tools show as odd file names. Entry names here always use "/".
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$base = (Resolve-Path $un).Path.TrimEnd('\') + '\'
+$zs = [IO.File]::Open((Join-Path $out $win), [IO.FileMode]::CreateNew)
+$za = New-Object IO.Compression.ZipArchive($zs, [IO.Compression.ZipArchiveMode]::Create)
+try { Get-ChildItem (Join-Path $un "AdeeboMeter") -File -Recurse | Sort-Object FullName | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $_.FullName.Substring($base.Length).Replace('\', '/'), [IO.Compression.CompressionLevel]::Optimal) } }
+finally { $za.Dispose(); $zs.Dispose() }
 Copy-Item $exe $out
 $winSum = Sha (Join-Path $out $win); $srcSum = Sha (Join-Path $work $src)
 [IO.File]::WriteAllText((Join-Path $out "SHA256SUMS"), "$signed  AdeeboMeter.exe`n$winSum  $win`n$srcSum  $src`n")
