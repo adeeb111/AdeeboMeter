@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 string[] a;
                 if (t.Inputs.Length == 0) { if (netNoInput.Contains(t.Id) && !net) continue; a = new string[3]; }
                 else if (!inputs.TryGetValue(t.Id, out a)) { noInput.Add(t.Id); continue; }
-                rec(t.Id, RunOne(t, a, t.Id == "space" || t.Id == "gpo" || t.Id == "battery" || t.Id == "cloud" ? 45000 : 25000));
+                rec(t.Id, RunOne(t, a, t.Id == "space" || t.Id == "gpo" || t.Id == "battery" || t.Id == "cloud" || t.Id == "disklat" || t.Id == "handles" ? 45000 : 25000   /* disklat samples for 30 s by design; handles takes ~20-25 s (1.1.7 release run) */));
             }
             if (noInput.Count > 0) sb.AppendLine("      not run for real (they need typed input; section 1 runs each with hostile input): " + noInput.Count + " - " + string.Join(", ", noInput));
 
