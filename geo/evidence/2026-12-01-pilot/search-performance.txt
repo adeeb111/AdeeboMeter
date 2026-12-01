@@ -1,0 +1,26 @@
+Google Search Console, adeebometer.com domain property; Web search; checked 1 December 2026. Last update shown: 4.5 hours ago.
+Native comparison selected: Compare last 7 days to previous period.
+Date dialog confirmed: 2026-11-23 through 2026-11-29 vs 2026-11-16 through 2026-11-22.
+                         Nov23–29    Nov16–22
+Total clicks             2           3
+Total impressions        529         50
+Average CTR              0.4%        6%
+Average position         34.7        25.6
+Some query rows (clicks 0 in both windows):
+http3 quic explained: impressions 21 vs 0
+enodeb vs gnodeb: 15 vs 0
+msmpeng: 14 vs 1
+msmpeng exe: 8 vs 3
+aes key: 8 vs 0
+msmpeng.exe: 7 vs 0
+proceso lsass exe: 5 vs 0
+5g amf: 4 vs 0
+que es svchost exe: 4 vs 1
+svchost: 4 vs 0
+All-history available chart before comparison: Nov14–29, 5 clicks / 581 impressions / 0.9% CTR / 33.8 average position.
+Do not attribute any of these historical outcomes to today's fact sheet or tests. The comparison chart had an invalid-date accessibility label; exact dates were separately confirmed in its date dialog.
+
+Bing Webmaster Tools, Search Performance, default 3 M, All: 0 clicks / 0 impressions. Chart window Aug31–Nov29, 2026. No keyword data available.
+Bing Webmaster Tools, AI Performance BETA, default 3 M: 0 total citations / 0 average cited pages. Source label: Microsoft Copilots and Partners. Chart window Aug31–Nov29, 2026. No grounding queries. UI notes that data represents a sample and may be refined; this is not every AI platform's visibility.
+
+Cloudflare and GitHub latest checks earlier on Dec1: 2 visits / 3 pageviews for the last24h (exclude bots Yes), 1 Facebook /1 direct; 87 lifetime Windows binary download events, unchanged from Nov30. This report does not join those rolling windows to GSC periods or infer install conversion.
