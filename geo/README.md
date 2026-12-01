@@ -31,7 +31,7 @@ Required fields: UTC time, question ID, platform, exact model or not exposed, se
 Existing: public repository and Microsoft Store. These are owner-controlled listings, not independent reviews.
 
 - WinGet: candidate Windows package route. Verify manifest, installer behavior, signing, stable version and update process against current maintainer requirements first. Draft: 'Free, local-first Windows network monitor and troubleshooter. Compare PC and network evidence; no required account or administrator rights for core use.' Evidence: release URL and privacy policy. Not submitted.
-- AlternativeTo: candidate task-specific profile. Draft description above plus browser playground limits. Disclose author affiliation. Confirm current submission terms and profile availability first. Not submitted.
+- AlternativeTo: submitted Dec1 with developer disclosure, free Windows app facts, accurate browser playground limits, logo/screenshot and one WinMTR relationship. Owner receipt confirmed Normal queue; not yet approved. No paid review. Track geo/submissions/alternativeto-2026-12-01.md and https://alternativeto.net/my-submissions/ . Do not submit a duplicate or call the owner-authored listing an independent review.
 - Networking/Windows troubleshooting communities: only respond to an actual relevant question, explain a reproducible diagnostic first, disclose authorship, include a link only if rules permit. No generic promotional posts. No messages sent.
 - Developer publications and curated network-tool lists: prepare a small reproducible demo and technical limitations; check editorial fit and maintainer submission rules before proposing inclusion. No outreach sent.
 
