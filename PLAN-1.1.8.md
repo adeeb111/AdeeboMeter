@@ -140,6 +140,17 @@ pin/line code - one asset, one renderer, no extra build weight per feature. Laye
 
 Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems · satellite · ISP neighbours.
 
+**Cost (penny budget, checked 1 Dec):** the Lab opens in its own Edge app window (`LabLink.cs`), so the map's
+memory and drawing live in that window, not in AdeeboMeter's 80 MB, and end when it closes.
+- **Size:** world map ~150 KB + OSM cables simplified ~300 KB + city codes ~50 KB → **exe +~0.5 MB, budget 1 MB.**
+  The RIR country file for L5 (~1-2 MB) is downloaded with S's weekly lists, off by default, never bundled.
+- **CPU:** **nothing runs while the Lab is closed** - no timer, no background trace. A trace runs only when you
+  paste an address. L5 reads connections only while that layer is open. The widget is untouched.
+- **Network:** ~10-30 small lookups per trace, cached for a day (PeeringDB a week); opt-in.
+- **Drawing:** one canvas, redrawn only on pan/zoom; names culled by zoom; cables simplified so the whole world is
+  a few thousand points. Must stay smooth on a modest laptop.
+- **Self-test:** exe size growth ≤ 1 MB; no new timer alive with the Lab closed; map data loads in < 200 ms.
+
 **Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
 hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
 
