@@ -98,6 +98,14 @@ are open security holes; the lines below are enough to work from. Work top to bo
 - [ ] Markets data: Paris and Madrid open on Boxing Day; Paris closes 14:05 on 24/31 Dec; Shanghai table (13 days
       missing, Oct 8 wrong); week facts use the PC's date; the converter says "today's" for an old rate; er-api date off by a day in the west.
 
+- [ ] **My PC sub-tabs show a box around every tab** (seen 1 Dec on Adeeb's PC). Tabs must look like every other
+      page: words, a 2.5 px blue line under the open one, no fill, no borders (`PillButton` `K.Tab`, `Paper.TabBar`
+      app look). The pushed code draws no boxes, so find what does in the build he runs (likely unpushed PC-session changes).
+- [ ] PC Care tiles, from the same screenshot: Windows Update shows raw "Verdict: not enough History yet..." cut
+      mid-sentence (say "Needs 2 days of history"); Memory "read back from disk: N pages/s" is jargon ("Memory full -
+      Windows is using the disk" + a bar); Disk space as a bar; right column may overflow the window. (Adeeb said the
+      PC session fixed these - check before redoing.)
+
 ### 4. Speed (penny budget)
 - [ ] Markets: `MarketData.Ver` in the full-repaint key bumps per symbol, even unchanged (`Trade.cs:33`).
 - [ ] `MemoryTick` runs a full GC on the UI thread (`AppCtx.cs:763`); plus 1.1.7 M8 (GC on every window close).
