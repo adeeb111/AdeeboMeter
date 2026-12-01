@@ -85,6 +85,24 @@ offline, no map tiles, no third-party requests from the page (`connect-src 'none
 pinch, drag to pan; names appear by size (big countries first, small ones as you zoom in) so they never pile up.
 **Country names stay English in every language** (Adeeb, 1 Dec) - not added to the translation files.
 
+**Undersea cables (agreed 1 Dec):** faint dotted lines on the same map, so you see how continents connect. Data:
+**OpenStreetMap** submarine telecom cables (ODbL - free to bundle with credit; the data file ships with its ODbL note,
+credit in About/legal). **Not TeleGeography's cable map** - its data is non-commercial (CC BY-NC-SA) or a paid
+licence, so it can't go in a GPL app sold/shipped through the Store. OSM is less complete - say "cables: not all
+shown". Traceroute can't tell which cable you used, so the path never "snaps" to a cable; the cables are background.
+
+**One map for everything (agreed 1 Dec):** L1-L4 and the cables all draw on the same bundled world map and the same
+pin/line code - one asset, one renderer, no extra build weight per feature. Layers you can switch on/off:
+countries+names · cables · path · second path · live connections.
+- **L2 Where the delay comes from:** each line segment coloured by the delay it adds (the jump in RTT from the hop
+  before); the worst segment named under the map and handed to What's wrong? as evidence.
+- **L3 Route changed:** keep the last path per target (small, in AppData, with history's keep-days); next trace shows
+  "Path to X now goes via Chicago, +18 ms since yesterday" and draws the old path faint.
+- **L4 Compare two places:** a second target drawn on the same map in a second colour; the split point is marked.
+- **L5 Where your PC is talking now:** live connections (the app already lists them per app) as pins per country,
+  sized by traffic. Country from the RIRs' public delegated-stats files (bundled/refreshed with the weekly lists in S,
+  off by default) - **no addresses are sent anywhere**. Local network and VPN traffic shown apart.
+
 **Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
 hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
 
