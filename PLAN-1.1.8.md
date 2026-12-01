@@ -4,7 +4,7 @@ Started 29 Nov 2026, after 1.1.7 shipped (GitHub signed 29 Nov, Microsoft Store 
 Released together as one 1.1.8. Design first: each new screen is shown to Adeeb before it's built.
 
 ```
-done: hardening ─► S. "Is this PC secure?" (mockup → OK → build) ─► open items ─► one 1.1.8
+done: hardening ─► Sat 5 Dec: fix order 1-8 ─► S. "Is this PC secure?" (mockup → OK → build) ─► one 1.1.8
 ```
 
 ## Done so far
@@ -53,11 +53,86 @@ cleanly to NVD product IDs, so it would raise many false "vulnerable" alarms - n
 **Tests:** self-test checks for the KEV and MSRC parsers (saved sample files), the version compare, and a PC with no
 internet (S1 still works, S2/S3 say "no list yet").
 
+## Saturday 5 Dec - fix order (hunters17, 30 Nov)
+Review of dev-1.1.8 @ `8a56a0f4`: **201 new findings** (0 Critical, 1 High, 15 Medium, 79 Medium-Low, 106 Low),
+verdict **ready with small fixes**. Full tables: the reviewer's `hunters17/` folder (core, shell, lab, widget, site,
+phone, network, attack, perf, data, release, readiness). **Not copied here on purpose** - the repo is public and some
+are open security holes; the lines below are enough to work from. Work top to bottom; tick as you go.
+
+```
+1 Release blockers ─► 2 Security ─► 3 Wrong answers ─► 4 Speed ─► 5 Translations ─► 6 Site ─► 7 Release machinery ─► 8 Lows ─► S feature
+```
+
+### 1. Release blockers (small, do first)
+- [ ] **Version identity.** `Program.Version` is still "1.1.7" and CHANGELOG has no 1.1.8 section. Correction to the
+      report: `release.ps1` does **not** throw - it finds the existing `## 1.1.7` section and would build and tag the
+      1.1.8 code as **v1.1.7 again**. Make `release.ps1` refuse a version that's already tagged; bump at release time.
+- [ ] `docs/sw.js:23` - the navigate timeout branch's `.catch(() => {})` must call `done` (last bit of R2-002).
+- [ ] `FullView.Gateway.cs:132` - "232 tools" -> 242 (better: the live count).
+- [ ] `release.ps1:33` - dirty check must include `docs/` (`docs/lab.html` is embedded in the exe).
+- [ ] Deep test INCOMPLETE must fail the release, not warn (`build.yml`, `DeepTest.cs:224`).
+- [ ] README:94 says releases are signed - say they're signed within a day of publishing.
+
+### 2. Security (Medium / Medium-Low)
+- [ ] Terminal AllTools transcript write: add the `InData` check (`FullView.Shell.cs:2744`).
+- [ ] StreamCheck: run the private-address check for the same host too, at connect time (`StreamCheck.cs:163-172`).
+- [ ] `SafeUrl`: a hostname is checked by name only (`*.nip.io` reaches the LAN) - check the resolved address at
+      connect, like StreamCheck (`SpeedTest.cs:84-95`, `Toolkit.cs:708`).
+- [ ] Whole-file reads with no size check: `Valve.Cached`, `EcKeys.All`, `Relay.WaitingText/Flush` (an OOM on the
+      outbox thread ends the app), `SecChecks.Hosts`, `ReadShaped`/`sed -i`.
+- [ ] CSV formula guard: trim every Unicode space, not three (`FullView.Export.cs:322`).
+- [ ] Remote: put `v` inside the `ok` MAC; `forget` only the paired phone's own id; don't trust an unsigned `now`.
+- [ ] Speed test: no silent HTTPS -> HTTP fallback on any failure (`SpeedTest.cs:205`).
+
+### 3. Wrong answers people see
+- [ ] "Delete all saved history" leaves the Doctor's snapshots and the in-memory day cache (`Settings.cs:361`, `Doctor.cs:33`, `UpdateBreak.cs:65`).
+- [ ] Doctor says "things got worse" on a healthy PC with no suspect (`Doctor.cs:198`); cap the hosts-file lines in snapshots.
+- [ ] PC Care: a missing tool or empty result still says "Everything looks fine"; old fix messages stay after "Check again" (`Care.cs:59,60,70`).
+- [ ] Checkup speed test (up to 1 GB) runs on a phone hotspot - no hotspot detection (`Guide.cs:43`).
+- [ ] Sports: background fetches hide headlines for 5 min; "Updated" uses the last attempt on 2 of 3 surfaces;
+      `ToLocalTime()` on a dateless game breaks the paint (`Sports.cs:84`); an unknown `leagues=` code breaks the page.
+- [ ] Phone: STUN reads `e.url` (never set) so "easy-going NAT" can't show; one short download kills the speed test;
+      "spread null ms"; watch chart joins across pauses.
+- [ ] Security checkup verdicts: 8080 open shows green; SMB signing on Win11 24H2; SSH-1 shows green; RunOnce and
+      ProgramData tasks unchecked; PFX key never matched to the cert; OpenSSH ranges (Terrapin, CVE-2025-26466, patch level).
+- [ ] Markets data: Paris and Madrid open on Boxing Day; Paris closes 14:05 on 24/31 Dec; Shanghai table (13 days
+      missing, Oct 8 wrong); week facts use the PC's date; the converter says "today's" for an old rate; er-api date off by a day in the west.
+
+### 4. Speed (penny budget)
+- [ ] Markets: `MarketData.Ver` in the full-repaint key bumps per symbol, even unchanged (`Trade.cs:33`).
+- [ ] `MemoryTick` runs a full GC on the UI thread (`AppCtx.cs:763`); plus 1.1.7 M8 (GC on every window close).
+- [ ] Home idle CPU at the 1 % line (0.83 / 1.46 / 0.96 % in the release runs) - 1.1.7 M6 (`UpdateBadges` every 500 ms) and M7 (`LineCheck.Now` per paint) are the likely part.
+- [ ] Terminal: `sort -h/-V` memo; `held` drift, recount and full re-wrap on trim; status tick repaints the whole terminal.
+- [ ] Destination page and Wi-Fi switch repaint the whole page every tick.
+
+### 5. Translations
+- [ ] Names that reach `L.T()` as data have no keys: 17 holidays, 16 markets, 5 exchanges, 31 currencies, commodity
+      groups, leagues. Teach `langcheck.py` to collect them, then translate.
+- [ ] Phone app: 29 untranslated strings (trade card, week days, handshake failures, file transfer, game card, camera...).
+- [ ] Pin error reasons; French address words (`Lines.cs:215`); zh "Switch ports" is the verb; "Gamer" in bn/zh.
+
+### 6. Website
+- [ ] "98 topics" -> 102 everywhere (homepages, Hall of Fame, locale keys); Games quiz misses the 4 new lessons.
+- [ ] `sw.js` `V` is stale - and add a CI check that `V` matches the files.
+- [ ] Offline cache misses `hall-of-fame.json`, `/img/poster.png`, the phone's jsQR + tesseract loaders, the tour
+      poster and the 512 px icons; English manifest has no `lang`; hreflang on get/shell/lab.
+
+### 7. Release machinery
+- [ ] One source for the version + a CI check that every copy agrees (~20 spots: site JSON-LD, dialog, NEWS, Theory).
+- [ ] Release job: don't exit 0 when only the exe is attached; `finish-release.ps1` should check the notes carry the signed hash.
+- [ ] Store package failure should be visible; CodeQL on PRs to `dev-*`; winget manifest from the signed hash.
+- [ ] Sitemap `lastmod` for the hand-written top pages.
+
+### 8. Lows (106) - batch by file after 1-7
+Shell/awk edge cases (number overflow, unclamped `xxd -c`, `parallel` wait, `ls` materialising, awk NF), widget
+(cover check while open, path-strip hit box, first-minute full bar, tray Move while the view is open), lab
+(gateway/loop faults on cellular/short paths), and the rest - see the tables.
+
 ## Open items (from 28-30 Nov, not decided yet)
 - **Verdict test bench:** containerlab + netem breaks a link on purpose (loss at the ISP hop, DNS failure, MTU black
   hole, jitter, Wi-Fi drop...) and checks AdeeboMeter names the right culprit. Proposed 30 Nov.
 - **"The verdict was wrong" button:** opens a pre-filled GitHub issue with the report; no tracking.
-- **Home idle CPU:** 0.83 / 1.46 / 0.96 % in the three 1.1.7 release runs - right on the 1 % line.
+- **Home idle CPU:** now in Saturday's list, section 4.
 - **Security:** read the first CodeQL findings; Adeeb turns on secret scanning, push protection, Dependabot.
 - From 28 Nov, waiting for Adeeb: Simple mode (hides pages), buddy line on results, merging What's wrong? /
   Investigate / Network Doctor, widget red-dot "Why?" button.
