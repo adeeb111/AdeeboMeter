@@ -24,3 +24,5 @@ Bing Webmaster Tools, Search Performance, default 3 M, All: 0 clicks / 0 impress
 Bing Webmaster Tools, AI Performance BETA, default 3 M: 0 total citations / 0 average cited pages. Source label: Microsoft Copilots and Partners. Chart window Aug31–Nov29, 2026. No grounding queries. UI notes that data represents a sample and may be refined; this is not every AI platform's visibility.
 
 Cloudflare and GitHub latest checks earlier on Dec1: 2 visits / 3 pageviews for the last24h (exclude bots Yes), 1 Facebook /1 direct; 87 lifetime Windows binary download events, unchanged from Nov30. This report does not join those rolling windows to GSC periods or infer install conversion.
+
+Follow-up discovery action, Dec1 approximately15:41 Toronto: new /product-facts.html was unknown to Google before submission; Request indexing completed with Indexing requested / priority crawl queue confirmation. Bing submitted-URLs table confirmed this URL Today15:41. These are accepted discovery requests, not inclusion or ranking evidence. Do not repeat unchanged submissions.

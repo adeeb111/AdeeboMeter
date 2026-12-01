@@ -1,6 +1,6 @@
 # AlternativeTo listing — exact submission draft
 
-Status: ready for owner review; NOT submitted. No fee authorized. A verified AlternativeTo account is required. No matching result appeared in a focused public search on 1 December, but an in-site duplicate check is still required before submitting.
+Status: ready for owner review; NOT submitted. No fee authorized. A verified AlternativeTo account is required. No matching result appeared in a focused public search on 1 December. AlternativeTo's own search for AdeeboMeter also returned no apps found; the signed-out sign-in dialog is open. Submission approval and account access remain pending.
 
 Destination: https://alternativeto.net/ → user menu → Suggest new application.
 Primary requirements checked: https://alternativeto.net/faq/#add-a-new-application . Use the software submission flow, not profile promotion or unsolicited comments. Free editorial review has no promised timeline; do not purchase priority review.
