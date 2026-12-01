@@ -1,6 +1,11 @@
-# AlternativeTo listing — exact submission draft
+# AlternativeTo listing — submission record
 
-Status: ready for owner review; NOT submitted. No fee authorized. A verified AlternativeTo account is required. No matching result appeared in a focused public search on 1 December. AlternativeTo's own search for AdeeboMeter also returned no apps found; the signed-out sign-in dialog is open. Submission approval and account access remain pending.
+Status: SUBMITTED on 1 December 2026 after owner sign-in and review. AlternativeTo confirmed AdeeboMeter is now submitted; My submissions showed Submitted Dec 1, 2026 · Normal queue · Waiting since today. No payment made; editorial approval and public visibility remain pending.
+
+Submission ID: 0f0a34a4-fb28-4f06-b804-44f7efa9653d
+Product URL assigned by the submission receipt: https://alternativeto.net/software/adeebometer/
+Owner receipt: https://alternativeto.net/my-submissions/
+The product URL is not evidence that editorial approval has happened. Do not submit a duplicate or claim this as an independent review.
 
 Destination: https://alternativeto.net/ → user menu → Suggest new application.
 Primary requirements checked: https://alternativeto.net/faq/#add-a-new-application . Use the software submission flow, not profile promotion or unsolicited comments. Free editorial review has no promised timeline; do not purchase priority review.
@@ -27,7 +32,10 @@ Platform: Windows. Describe browser playgrounds in the description, not as a cla
 
 License: Free and Open Source; GPL-3.0 for the current release. Repository license: https://github.com/adeeb111/AdeeboMeter/blob/main/LICENSE
 
-Suggested relevant tags, select only if the form offers equivalents: network-monitoring; network-diagnostics; troubleshooting; packet-loss; latency; system-monitoring; Windows.
+Submitted tags/features: network-monitoring; network-diagnostics; system-monitoring; no-registration; portable; ad-free; night-mode. Platform: Windows only. Broad unqualified No Tracking, comparative Lightweight and Works Offline flags were not selected.
+
+Author: Adeeb Khan; author website https://adeebometer.com/. No country-of-origin inference entered.
+Initial release date: 2026-11-08, verified against public v1.0 release metadata. Current release remains 1.1.7; the date is not the date of this directory submission.
 
 Download/store: https://apps.microsoft.com/detail/9PFGXJPL9CLJ
 
@@ -43,8 +51,8 @@ Screenshot asset: https://adeebometer.com/img/screenshot.png . Caption: AdeeboMe
 
 Affiliation disclosure for any moderator note: I am the developer/publisher of AdeeboMeter. This is an owner-submitted listing, not an independent review.
 
-Alternative relationship to propose only if the form permits scoped explanations: WinMTR, for the overlapping packet-loss and route-diagnostics use case. Do not call AdeeboMeter a full replacement for Wireshark or diagrams.net.
+Alternative relationship submitted: WinMTR only, for overlapping packet-loss and route-diagnostics use cases. Its directory entry was under the discontinued filter, which was removed to select the exact app. No blanket replacement claim for Wireshark or diagrams.net and no bulk selection of WinMTR's other alternatives.
 
-## Final approval scope
+## Completed action and review status
 
-Approve submitting the above owner-disclosed free listing to AlternativeTo for editorial review, including the existing public logo and screenshot. No votes, reviews, paid placement, profile advertising or community promotion included. Owner handles any new account, email verification, CAPTCHA or terms acceptance; inspect the actual form before final submission.
+Submitted the owner-disclosed free listing with the existing public logo, Windows screenshot and caption, source repository, Microsoft Store link, Facebook and YouTube channel links. Confirmed uploaded image previews, GPL-3.0, Free pricing and Windows requirements before submitting. The form automatically offered paid review afterward; selected No thanks, continue and verified Normal queue on My submissions. No votes, reviews, paid placement, profile advertising or community messages. No guaranteed review timeline or acceptance.
