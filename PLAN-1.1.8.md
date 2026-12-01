@@ -92,8 +92,8 @@ licence, so it can't go in a GPL app sold/shipped through the Store. OSM is less
 shown". Traceroute can't tell which cable you used, so the path never "snaps" to a cable; the cables are background.
 
 **One map for everything (agreed 1 Dec):** L1-L4 and the cables all draw on the same bundled world map and the same
-pin/line code - one asset, one renderer, no extra build weight per feature. Layers you can switch on/off:
-countries+names · cables · path · second path · live connections.
+pin/line code - one asset, one renderer, no extra build weight per feature. Layers you can switch on/off
+(full list below L8).
 - **L2 Where the delay comes from:** each line segment coloured by the delay it adds (the jump in RTT from the hop
   before); the worst segment named under the map and handed to What's wrong? as evidence.
 - **L3 Route changed:** keep the last path per target (small, in AppData, with history's keep-days); next trace shows
@@ -102,6 +102,17 @@ countries+names · cables · path · second path · live connections.
 - **L5 Where your PC is talking now:** live connections (the app already lists them per app) as pins per country,
   sized by traffic. Country from the RIRs' public delegated-stats files (bundled/refreshed with the weekly lists in S,
   off by default) - **no addresses are sent anywhere**. Local network and VPN traffic shown apart.
+
+- **L6 VPN on the map:** when a VPN is on (the VPN view already detects it), pin where your traffic comes out (the
+  VPN's exit address, same place clues as L1) and draw PC ─► VPN exit ─► destination; the part inside the tunnel is
+  one dashed line, because traceroute can't see inside it.
+- **L7 Your provider's problems:** RIPE's routing changes for your provider's network (bgp-updates, already fetched
+  for another check) shown on its pins - e.g. "47 route changes in the last hour" in amber; ties into What's wrong?
+  when the ISP is the culprit. Same opt-in as the other lookups.
+- **L8 Share it:** export the map as PNG/SVG and as a QR/link snapshot using the Lab's existing export and QR code
+  (no upload, no third-party service). Hop addresses can be hidden before sharing (on by default for the link/QR).
+
+Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems.
 
 **Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
 hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
