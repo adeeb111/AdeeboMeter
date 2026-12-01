@@ -112,7 +112,19 @@ pin/line code - one asset, one renderer, no extra build weight per feature. Laye
 - **L8 Share it:** export the map as PNG/SVG and as a QR/link snapshot using the Lab's existing export and QR code
   (no upload, no third-party service). Hop addresses can be hidden before sharing (on by default for the link/QR).
 
-Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems.
+- **L9 Satellite internet (Starlink, Amazon Leo, Viasat/HughesNet):** knowing "it's satellite" is easy; knowing
+  *which* satellite or ground station isn't. How the app tells:
+  1. **Network name** of your public IP / first public hop (RIPEstat, already used): Starlink = AS14593 (SpaceX),
+     Amazon Leo (was Kuiper) = AS801 AMAZON-LEO; a small list in `knowledge/` so new ones are a text edit.
+  2. **Local clues, no internet needed:** Starlink's dish answers at 192.168.100.1 and its gateway is 100.64.0.1
+     (carrier NAT); the second hop is ~25-40 ms even when it's the "next door" router. A geostationary service
+     (Viasat, HughesNet) shows ~600 ms at the first public hop - physics, so that alone says "satellite (GEO)".
+  3. **Where you land:** the provider's PoP (city code in the hop name, same as L1) is the first solid pin.
+  On the map: your pin ─► a dotted arc up and down labelled "via satellite" (small 2D satellite icon) ─► the PoP.
+  We never draw a particular satellite or ground station - nobody outside the provider can see that. Ties into the
+  verdicts: satellite RTT/jitter is normal for that link, so What's wrong? shouldn't blame the "ISP hop" for it.
+
+Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems · satellite.
 
 **Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
 hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
