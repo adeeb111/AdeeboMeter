@@ -122,6 +122,12 @@ are open security holes; the lines below are enough to work from. Work top to bo
 - [ ] Release job: don't exit 0 when only the exe is attached; `finish-release.ps1` should check the notes carry the signed hash.
 - [ ] Store package failure should be visible; CodeQL on PRs to `dev-*`; winget manifest from the signed hash.
 - [ ] Sitemap `lastmod` for the hand-written top pages.
+- [ ] **Store listing in the repo** (`store/listing/<lang>.txt`) and in the version/count CI check. On 1 Dec the Store
+      page still said "232 tools" with 1.1.5-era screenshots (Time machine, old tabs) - only "What's new" was updated.
+      Release checklist: package + description + What's new + screenshots, every language.
+- [ ] **winget manifest** written by `finish-release.ps1` from the signed hash, so winget can't lag GitHub.
+- [ ] **"New version available" line** in Settings + tray (not Store installs): one anonymous request a week to the
+      GitHub latest-release API, nothing about the PC sent, no pop-up. Decide: on by default (disclosed) or opt-in.
 
 ### 8. Lows (106) - batch by file after 1-7
 Shell/awk edge cases (number overflow, unclamped `xxd -c`, `parallel` wait, `ls` materialising, awk NF), widget
