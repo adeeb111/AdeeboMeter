@@ -106,6 +106,13 @@ are open security holes; the lines below are enough to work from. Work top to bo
       Windows is using the disk" + a bar); Disk space as a bar; right column may overflow the window. (Adeeb said the
       PC session fixed these - check before redoing.)
 
+- [ ] **Terminal: Windows paths** (1 Dec, Adeeb's session). (1) A pasted `C:\Users\name\Documents\...` loses its
+      backslashes to escape handling and fails as `C:Usersname...`: a word that starts with a drive letter + `:\` keeps
+      its backslashes as `/` (then `Shell.cs:1168` maps it to `/mnt/c/...`), in every command, not just cd.
+      (2) `cd` with an unquoted path that has spaces: if the words joined with spaces name a real folder, go there;
+      otherwise say "put a path with spaces in quotes". (3) `/home/<your Windows user name>` = `/home` (people coming
+      from Linux type it), and `ls /home` shows that name. Self-test each.
+
 ### 4. Speed (penny budget)
 - [ ] Markets: `MarketData.Ver` in the full-repaint key bumps per symbol, even unchanged (`Trade.cs:33`).
 - [ ] `MemoryTick` runs a full GC on the UI thread (`AppCtx.cs:763`); plus 1.1.7 M8 (GC on every window close).
