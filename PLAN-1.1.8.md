@@ -85,11 +85,13 @@ offline, no map tiles, no third-party requests from the page (`connect-src 'none
 pinch, drag to pan; names appear by size (big countries first, small ones as you zoom in) so they never pile up.
 **Country names stay English in every language** (Adeeb, 1 Dec) - not added to the translation files.
 
-**Undersea cables (agreed 1 Dec):** faint dotted lines on the same map, so you see how continents connect. Data:
+**Undersea cables (agreed 1 Dec):** faint dotted lines on the same map, so you see how continents connect.
+**Only a few main undersea trunks (Adeeb, 1 Dec)** - ~20-30 picked routes (transatlantic, transpacific,
+Europe-Asia via the Red Sea, the Americas' and Africa's coasts, Australia), no land cables, not every cable: the
+full set clutters the map and weighs ~300 KB; the picked set is ~30-50 KB. Data:
 **OpenStreetMap** submarine telecom cables (ODbL - free to bundle with credit; the data file ships with its ODbL note,
 credit in About/legal). **Not TeleGeography's cable map** - its data is non-commercial (CC BY-NC-SA) or a paid
-licence, so it can't go in a GPL app sold/shipped through the Store. OSM is less complete - say "cables: not all
-shown". Traceroute can't tell which cable you used, so the path never "snaps" to a cable; the cables are background.
+licence, so it can't go in a GPL app sold/shipped through the Store. Label it "main undersea cables". Traceroute can't tell which cable you used, so the path never "snaps" to a cable; the cables are background.
 
 **One map for everything (agreed 1 Dec):** L1-L4 and the cables all draw on the same bundled world map and the same
 pin/line code - one asset, one renderer, no extra build weight per feature. Layers you can switch on/off
@@ -142,7 +144,7 @@ Layers then: countries+names · cables · path · 2nd path · live connections �
 
 **Cost (penny budget, checked 1 Dec):** the Lab opens in its own Edge app window (`LabLink.cs`), so the map's
 memory and drawing live in that window, not in AdeeboMeter's 80 MB, and end when it closes.
-- **Size:** world map ~150 KB + OSM cables simplified ~300 KB + city codes ~50 KB → **exe +~0.5 MB, budget 1 MB.**
+- **Size:** world map ~150 KB + ~25 main undersea cables ~50 KB + city codes ~50 KB → **exe +~0.25 MB, budget 1 MB.**
   The RIR country file for L5 (~1-2 MB) is downloaded with S's weekly lists, off by default, never bundled.
 - **CPU:** **nothing runs while the Lab is closed** - no timer, no background trace. A trace runs only when you
   paste an address. L5 reads connections only while that layer is open. The widget is untouched.
