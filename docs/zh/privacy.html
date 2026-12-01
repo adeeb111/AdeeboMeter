@@ -44,9 +44,9 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/zh/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>隐私政策</h1>
-<p class="date">AdeeboMeter 应用与网站 · 更新于 2026 年 11 月 29 日</p>
+<p class="date">AdeeboMeter 应用与网站 · 更新于 2026 年 12 月 1 日</p>
 
-<div class="short"><p><b>Windows 应用</b> 不收集个人信息，无账号、遥测或使用分析。所有观察结果留在本机，不接受任何入站连接。仅有三个小型 Cloudflare Workers 中继，转发你主动发送的报告、手机连接或手机应用实时信息服务内容，均不保留数据。</p></div>
+<div class="short"><p><b>Windows 应用</b> 不为开发者收集任何信息：无账号、遥测或使用分析。你开启的少数功能会把公网地址发给外部服务，下文逐一列出。所有观察结果留在本机，不接受任何入站连接。仅有三个小型 Cloudflare Workers 中继，转发你主动发送的报告、手机连接或手机应用实时信息服务内容，均不保留数据。</p></div>
 
 <h2>AdeeboMeter收集什么</h2>
 <p>不收集任何内容。开发者不会收到关于你、电脑、网络或使用方式的信息。下述中继仅转发你主动发送的内容，不保存。</p>
@@ -115,7 +115,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>证书撤销状态</b> （设置中默认关闭）：运行证书链或 HTTPS 检查时，向签发机构的 CRL 或 OCSP 地址查询一次。</li>
   <li><b>在线查询</b> （默认情况下关闭，它们会在你选择的时间后自行关闭）：路径的公共 IP 地址转到 RIPEstat（<code>stat.ripe.net</code>) 和 HTTPS 上的 PeeringDB；然后安全检查还会询问 Cloudflare 的加密 DNS (<code>cloudflare-dns.com</code>) 提出一个问题并打开一次 TLS 握手 <code>www.microsoft.com</code>。 VPN 泄漏测试（工具箱，当你按下它时）询问 Cloudflare 的 STUN 服务器（<code>stun.cloudflare.com</code>，UDP 3478），一次通过正常路线，一次通过你的 Wi-Fi 或直接电缆，它会看到哪个地址。加密的 DNS (DoH / DoT) 工具会在运行时询问你选择的服务器。</li>
   <li><b>你点击的链接</b> （GitHub，捐赠）在浏览器中打开；应用程序本身不发送任何内容。</li>
-  <li><b>报告错误、发送反馈、发送你的名人堂卡：</b> 仅当你按下时 <b>发送</b> 在看到盒子里到底装了什么之后。它发送到 AdeeboMeter 的中继（一个小型​​ Cloudflare Worker），该中继将其归档给 Adeeb - 无需账号。错误报告可以添加应用程序的版本、Windows版本、你所在的页面及其日志的最后几行，并删除名称、PC的名称、路径和地址；中继再次剥离电子邮件和 IP 地址。你的互联网地址仅用于计算发送次数（每小时五次），并且仅作为单向哈希保留一天。如果没有互联网，报告会在你的 PC 上等待，并在 AdeeboMeter 下次在线启动时发送。当你的 IT 团队关闭在线查找时关闭。</li>
+  <li><b>报告错误、发送反馈、发送你的名人堂卡：</b> 先看清要发送的内容，按下框里的<b>发送</b>后才会发出。它经 AdeeboMeter 的中继（一个小型 Cloudflare Worker）提交给 Adeeb，无需账号。它会作为公开 issue 发布在 AdeeboMeter 的 GitHub 页面上，任何人都能看到——请勿写入私人信息。如需删除，请发送一条反馈并附上标题。错误报告可以添加应用程序的版本、Windows版本、你所在的页面及其日志的最后几行，并删除名称、PC的名称、路径和地址；中继再次剥离电子邮件和 IP 地址。你的互联网地址仅用于计算发送次数（每小时五次），并且仅作为单向哈希保留一天。如果没有互联网，报告会在你的 PC 上等待，并在 AdeeboMeter 下次在线启动时发送。当你的 IT 团队关闭在线查找时关闭。</li>
   <li><b>崩溃报告：</b> 如果应用程序崩溃，下次启动时会在浏览器中打开一个 GitHub 问题页面，并填写详细信息。除非你选择提交，否则不会发送任何内容，你可以先阅读和编辑它。</li>
 </ul>
 <p>AdeeboMeter 不监听入站：不开放端口，不在电脑上运行服务器，只接收自己发起请求的应答。</p>
