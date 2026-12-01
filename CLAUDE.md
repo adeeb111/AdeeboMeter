@@ -2,7 +2,8 @@
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
 GitHub Pages) and phone page. Owner: Adeeb Khan. Start every session by reading `HANDOVER-CLAUDE.md`, then
-`PLAN-1.1.7.md`. Work on branch **dev-1.1.7**; `main` is the live website and release source.
+`PLAN-1.1.8.md` (its "Saturday 5 Dec - fix order" is the work list). Work on branch **dev-1.1.8**; `main` is the live
+website and release source (1.1.7 is released).
 
 ## Build and test
 **On Windows (Adeeb's PC - the real thing):**
@@ -46,7 +47,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - **Push back** when something is wrong or there's a better way. Short, plain words - he's a network engineer.
 - **One release for everything.** Don't build or share packages/zips unless he asks; test builds go as a zip.
 - Don't regenerate README, docs or handovers unless asked. Put timeouts on long work. Don't change repo settings.
-- Commit and push to dev-1.1.7 when a piece of work is done and tested. Never rewrite history or force-push.
+- Commit and push to dev-1.1.8 when a piece of work is done and tested. Never rewrite history or force-push.
 - The app needs no admin rights anywhere. No Defender exclusions, no keylogger-like scanning, no SendInput replay.
 - Corner widget: never takes clicks except in move mode, never steals focus, stays faded. No full-window redraws -
   invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone, 80 MB).
