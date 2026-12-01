@@ -127,7 +127,18 @@ pin/line code - one asset, one renderer, no extra build weight per feature. Laye
   satellite icon is a symbol, not a real position - we never claim which satellite or ground station. Ties into the
   verdicts: satellite RTT/jitter is normal for that link, so What's wrong? shouldn't blame the "ISP hop" for it.
 
-Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems · satellite.
+- **L10 Your ISP's neighbours (like bgp.he.net's Peers tab):** tap your provider (or any network on the path):
+  - **Upstreams / peers / customers** from RIPEstat `asn-neighbours` (left = towards the internet core, right =
+    customers; each with how many of RIPE's collectors see it, used as a strength bar). Names from as-overview.
+  - **Where it peers:** PeeringDB `netixlan` (already used) - every exchange the ISP is at, with speed, pinned on the
+    map at the exchange's city; its data centres from PeeringDB `netfac`.
+  - On the map: the ISP's pin with spokes to its exchanges (solid, known cities) and a ranked list of upstreams
+    under it (networks have no single place, so no fake lines for those). Top 5 shown, "show all" for the rest.
+  - **Say it honestly:** "Seen in public routing data". Upstreams show reliably; many private peers never show up in
+    public collectors, so the peer list is a floor, not the full list. bgp.he.net has the same limit.
+  - Same opt-in as the other lookups; only the network number is sent, nothing about the PC.
+
+Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems · satellite · ISP neighbours.
 
 **Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
 hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
