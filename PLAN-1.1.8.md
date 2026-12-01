@@ -120,8 +120,11 @@ pin/line code - one asset, one renderer, no extra build weight per feature. Laye
      (carrier NAT); the second hop is ~25-40 ms even when it's the "next door" router. A geostationary service
      (Viasat, HughesNet) shows ~600 ms at the first public hop - physics, so that alone says "satellite (GEO)".
   3. **Where you land:** the provider's PoP (city code in the hop name, same as L1) is the first solid pin.
-  On the map: your pin ─► a dotted arc up and down labelled "via satellite" (small 2D satellite icon) ─► the PoP.
-  We never draw a particular satellite or ground station - nobody outside the provider can see that. Ties into the
+  On the map (Adeeb, 1 Dec): **no line on the ground for the space part** - no cable that isn't there. Draw it as
+  three 2D icons: **your dish** at your pin ─► **a satellite** floating above the map between them (with its orbit
+  label: "low orbit ~550 km, ~30 ms" or "geostationary 36,000 km, ~600 ms") ─► **the far end** (ground station / PoP)
+  at its pin, with two short beams up and down. Only the beams are drawn, never a path along the surface. The
+  satellite icon is a symbol, not a real position - we never claim which satellite or ground station. Ties into the
   verdicts: satellite RTT/jitter is normal for that link, so What's wrong? shouldn't blame the "ISP hop" for it.
 
 Layers then: countries+names · cables · path · 2nd path · live connections · VPN · provider problems · satellite.
