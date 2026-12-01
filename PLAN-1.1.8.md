@@ -4,7 +4,8 @@ Started 29 Nov 2026, after 1.1.7 shipped (GitHub signed 29 Nov, Microsoft Store 
 Released together as one 1.1.8. Design first: each new screen is shown to Adeeb before it's built.
 
 ```
-done: hardening ─► Sat 5 Dec: fix order 1-8 ─► S. "Is this PC secure?" (mockup → OK → build) ─► one 1.1.8
+done: hardening ─► Sat 5 Dec: fix order 1-8 ─► S. "Is this PC secure?" ─► L. Lab "My internet" map ─► one 1.1.8
+                                                 (each: mockup → OK → build)
 ```
 
 ## Done so far
@@ -52,6 +53,43 @@ cleanly to NVD product IDs, so it would raise many false "vulnerable" alarms - n
 
 **Tests:** self-test checks for the KEV and MSRC parsers (saved sample files), the version compare, and a PC with no
 internet (S1 still works, S2/S3 say "no list yet").
+
+## L. Lab views + "My internet" map - idea 1 Dec, design first
+**Lab views today** (`src/Labs/LabViews.cs`, handed to `docs/lab.html` as `AM_VIEWS`; app only, hidden on the public
+playground): All, LAN, Path (traceroute), Wi-Fi, Phone, VPN. **New: L1 "My internet"** - a world map of how traffic
+really goes, instead of plain AS numbers (like bgp.he.net, but drawn on the globe).
+
+```
+paste IP / name ─► traceroute (Path view) ─► each hop: network (RIPEstat) + place (clues below) ─► map + network chain
+                                                                                     │
+                                       light-speed check: RTT too low for that city? ─► dashed "estimated" pin
+```
+
+**Screen:** map on top (pins per hop, solid line = place confirmed, dashed = estimated, gaps for `*` and hidden
+hops); below it the chain of networks (your ISP ─ exchange ─ transit ─ destination), each with hop count and RPKI.
+Tap a network: name, AS, prefixes, peers/upstreams. AS numbers live in that detail, not the main picture. Input
+box: paste an IP or a name; empty = your default target. Mockup shown in chat 1 Dec - build a clickable one first.
+
+**Where a hop is (in this order):** city code in the router name (`tor`, `nyc`, `lhr`, airport/city lists in
+`knowledge/`), PeeringDB exchange/facility cities (already used), then country only. **Sanity check:** 1 ms RTT ≈
+100 km of fibre one way - a pin that breaks it drops to "estimated" or to the country. Never guess a street.
+
+**Data (all opt-in, the same switch as the other online checks):** RIPEstat network-info, as-overview,
+asn-neighbours (new: upstreams/peers), rpki-validation; PeeringDB netixlan/fac. Only hop addresses are sent -
+same as the existing lookups; say so in the privacy page and the view's footer.
+
+**Map:** a bundled public-domain world outline (Natural Earth 110m, simplified, ~100 KB or less), drawn as vector -
+works offline, no map tiles, no third-party requests from the page (`connect-src 'none'` stays).
+
+**Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
+hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
+
+**Website Lab (no app):** a browser can't traceroute. There the same box shows the BGP route as RIPE's public
+collectors see it (networks, no cities), labelled "as seen from RIPE, not from you". The city map needs the app.
+
+**Tests:** self-test for the rDNS city-code parser, the light-speed check, and an anycast/hidden-hop sample path
+(saved file, no network). `--view lab:internet` to look at it. New setting (if any) in `Cfg.Known`; translations
+for every on-screen text.
 
 ## Saturday 5 Dec - fix order (hunters17, 30 Nov)
 Review of dev-1.1.8 @ `8a56a0f4`: **201 new findings** (0 Critical, 1 High, 15 Medium, 79 Medium-Low, 106 Low),
