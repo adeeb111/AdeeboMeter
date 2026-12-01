@@ -68,7 +68,8 @@ paste IP / name ─► traceroute (Path view) ─► each hop: network (RIPEstat
 **Screen:** map on top (pins per hop, solid line = place confirmed, dashed = estimated, gaps for `*` and hidden
 hops); below it the chain of networks (your ISP ─ exchange ─ transit ─ destination), each with hop count and RPKI.
 Tap a network: name, AS, prefixes, peers/upstreams. AS numbers live in that detail, not the main picture. Input
-box: paste an IP or a name; empty = your default target. Mockup shown in chat 1 Dec - build a clickable one first.
+box: paste an IP or a name; empty = your default target. Mockup shown in chat 1 Dec; no clickable mockup needed -
+build it, then Adeeb looks at it with `--view`.
 
 **Where a hop is (in this order):** city code in the router name (`tor`, `nyc`, `lhr`, airport/city lists in
 `knowledge/`), PeeringDB exchange/facility cities (already used), then country only. **Sanity check:** 1 ms RTT ≈
@@ -78,8 +79,11 @@ box: paste an IP or a name; empty = your default target. Mockup shown in chat 1 
 asn-neighbours (new: upstreams/peers), rpki-validation; PeeringDB netixlan/fac. Only hop addresses are sent -
 same as the existing lookups; say so in the privacy page and the view's footer.
 
-**Map:** a bundled public-domain world outline (Natural Earth 110m, simplified, ~100 KB or less), drawn as vector -
-works offline, no map tiles, no third-party requests from the page (`connect-src 'none'` stays).
+**Map:** the whole world is always in the background with **every country's name**, so when you zoom in you know
+where you are. Bundled public-domain outline (Natural Earth admin-0, simplified, ~150 KB), drawn as vector - works
+offline, no map tiles, no third-party requests from the page (`connect-src 'none'` stays). Zoom with the wheel or
+pinch, drag to pan; names appear by size (big countries first, small ones as you zoom in) so they never pile up.
+**Country names stay English in every language** (Adeeb, 1 Dec) - not added to the translation files.
 
 **Say it honestly on screen:** anycast addresses (8.8.8.8, 1.1.1.1) show the nearest copy, not HQ; carriers can
 hide hops (MPLS) so the line jumps; the map is the way out - the way back can differ.
