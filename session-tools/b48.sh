@@ -6,7 +6,7 @@ O=/tmp/amobj48; rm -rf $O; mkdir -p $O
 R=""
 for f in knowledge/*.txt; do n=$(basename $f .txt); python3 -c "import gzip;open('$O/$n.gz','wb').write(gzip.compress(open('$f','rb').read(),9))"; R="$R -resource:$O/$n.gz,AdeeboMeter.knowledge.$n.gz"; done
 for f in assets/fonts/*.ttf; do n=$(basename $f .ttf); python3 -c "import gzip;open('$O/$n.ttf.gz','wb').write(gzip.compress(open('$f','rb').read(),9))"; R="$R -resource:$O/$n.ttf.gz,AdeeboMeter.font.$n.gz"; done
-R="$R -resource:docs/lab.html,AdeeboMeter.lab.html"   # the Network Lab page (LabLink.cs)
+python3 -c "import gzip;open('$O/lab.html.gz','wb').write(gzip.compress(open('docs/lab.html','rb').read(),9))"; R="$R -resource:$O/lab.html.gz,AdeeboMeter.lab.html.gz"   # the Network Lab page (LabLink.cs)
 for f in assets/emoji/*.png; do n=$(basename $f .png); R="$R -resource:$f,AdeeboMeter.emoji.$n.png"; done
 HK=""
 if [ -s secrets/hof.key ]; then python3 -c "

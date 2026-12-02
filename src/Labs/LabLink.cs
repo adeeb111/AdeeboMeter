@@ -135,9 +135,15 @@ namespace AdeeboMeter
         {
             lock (pageLock) { if (!string.IsNullOrEmpty(views)) lastViews = views; else views = lastViews; return PagePath1(views); }
         }
+        // the page rides gzipped in the exe (240 KB -> 80 KB); null when it isn't packed
+        public static Stream PageStream()
+        {
+            var rs = typeof(LabLink).Assembly.GetManifestResourceStream("AdeeboMeter.lab.html.gz");
+            return rs == null ? null : new System.IO.Compression.GZipStream(rs, System.IO.Compression.CompressionMode.Decompress);
+        }
         public static string PageText()   /* the lab page as shipped (for the self-test) */
         {
-            using (var rs = typeof(LabLink).Assembly.GetManifestResourceStream("AdeeboMeter.lab.html")) { if (rs == null) return ""; using (var r = new StreamReader(rs, Encoding.UTF8)) return r.ReadToEnd(); }
+            using (var rs = PageStream()) { if (rs == null) return ""; using (var r = new StreamReader(rs, Encoding.UTF8)) return r.ReadToEnd(); }
         }
         static string PagePath1(string views)
         {
@@ -145,7 +151,7 @@ namespace AdeeboMeter
             try
             {
                 byte[] page;
-                using (var rs = typeof(LabLink).Assembly.GetManifestResourceStream("AdeeboMeter.lab.html"))
+                using (var rs = PageStream())
                 {
                     if (rs == null) return null;
                     using (var ms = new MemoryStream()) { rs.CopyTo(ms); page = ms.ToArray(); }

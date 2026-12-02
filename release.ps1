@@ -51,7 +51,10 @@ if (-not $NoBuild) {
         $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
         $res += "/resource:$gz,AdeeboMeter.font.$($k.BaseName).gz"
     }
-    $res += "/resource:$((Resolve-Path docs\lab.html).Path),AdeeboMeter.lab.html"   # the Network Lab page (LabLink.cs)
+    $b = [IO.File]::ReadAllBytes((Resolve-Path docs\lab.html).Path); $gz = "obj\lab.html.gz"   # the Network Lab page (LabLink.cs), gzipped
+    $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)
+    $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
+    $res += "/resource:$((Resolve-Path $gz).Path),AdeeboMeter.lab.html.gz"
     # the emoji faces (assets\emoji, Twemoji, CC-BY 4.0 - assets\emoji\CREDIT.txt): small PNGs, already compressed
     foreach ($k in Get-ChildItem assets\emoji\*.png) { $res += "/resource:$($k.FullName),AdeeboMeter.emoji.$($k.BaseName).png" }
     # the Hall of Fame key (the Adeebo Award's claim code): from the HOF_KEY secret on GitHub's build, or secrets\hof.key

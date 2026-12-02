@@ -1854,7 +1854,7 @@ namespace AdeeboMeter
             T("network lab: the page is in the exe, the path hand-over, Edge's localStorage read back, faults earn once", () =>
             {
                 var bad = new List<string>();
-                using (var rs = typeof(LabLink).Assembly.GetManifestResourceStream("AdeeboMeter.lab.html")) if (rs == null || rs.Length < 20000) bad.Add("lab.html not packed into the exe");
+                if (LabLink.PageText().Length < 20000) bad.Add("lab.html not packed into the exe");
                 var sn = BrowserStore.Snappy(new byte[] { 9, 0x08, (byte)'a', (byte)'b', (byte)'c', 0x09, 3 }); if (System.Text.Encoding.ASCII.GetString(sn) != "abcabcabc") bad.Add("snappy: " + System.Text.Encoding.ASCII.GetString(sn));
                 string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-labtest-" + Guid.NewGuid().ToString("N")), ldb = System.IO.Path.Combine(dir, "Default", "Local Storage", "leveldb");
                 try

@@ -58,6 +58,7 @@ namespace AdeeboMeter
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
             if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
+            TidyData();
             lock (k)
             {
                 try
@@ -104,6 +105,32 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { Program.Log("history tidy: " + e.Message); }
             }
+        }
+        // Other kept files that only ever grew: old lab drawings (redrawn when opened), old ISP reports (newest 20 stay),
+        // reports refused by the server (90 days). Runs with the 6-hourly tidy, off the sampler.
+        public static void TidyData()
+        {
+            string d = Program.DataDir;
+            Prune(Path.Combine(d, "lab"), "chain-*.json", 30, 0);
+            Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
+            Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20);
+            Prune(Path.Combine(d, "outbox", "not-sent"), "*", 90, 0);
+        }
+        // deletes files older than maxDays (0 = no age limit), and beyond the newest `keep` (0 = no count limit); returns how many went
+        public static int Prune(string dir, string pattern, int maxDays, int keep)
+        {
+            int gone = 0;
+            try
+            {
+                if (!Directory.Exists(dir)) return 0;
+                var files = new DirectoryInfo(dir).GetFiles(pattern).OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+                var cut = DateTime.UtcNow.AddDays(-maxDays);
+                for (int i = 0; i < files.Count; i++)
+                    if ((keep > 0 && i >= keep) || (maxDays > 0 && files[i].LastWriteTimeUtc < cut))
+                        try { files[i].Delete(); gone++; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy " + pattern + ": " + e.Message); }
+            return gone;
         }
         public static void Clear() { lock (k) { try { if (Directory.Exists(Dir)) foreach (var f in Directory.GetFiles(Dir)) File.Delete(f); } catch (Exception e) { Program.Log("history clear: " + e.Message); } } }
         public static long Bytes() { try { return Directory.Exists(Dir) ? Directory.GetFiles(Dir).Sum(f => new FileInfo(f).Length) : 0; } catch { return 0; } }
