@@ -2487,6 +2487,15 @@ textarea.in{resize:vertical;min-height:120px}
   /* hunters17 phone L-17: registered whenever the voice arrives - also when the first load failed and the retry brought it */
   var amvHooked = false; function hookVoice() { if (amvHooked || !window.AMV) return; amvHooked = true; AMV.onchange(function () { if (view === "home" || view === "companion") draw(); }); }
   hookVoice(); document.addEventListener("amvoiceready", hookVoice);
+  /* 1.1.8: the website's home opens a tool straight in here - ?t=<tool>, ?t=tools, or ?w=<a Learn, Live or Games page>
+     inside the app's own frame. Only ids from the tool list and those pages; the address is cleaned at once. */
+  (function () {
+    var t = /[?&]t=([a-z0-9]+)/.exec(location.search), w = /[?&]w=([^&#]+)/.exec(location.search); if (!t && !w) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (w) { var u = ""; try { u = decodeURIComponent(w[1]); } catch (e) {} if (/^\/([a-z]{2}\/)?(learn\/([a-z0-9.-]+\.html)?|live\.html|games\.html)$/.test(u)) openWeb(u, /live/.test(u) ? "Live" : /games/.test(u) ? "Games" : "Learn"); return; }
+    var id = t[1]; if (id === "tools" || id === "phone" || id === "walk") { S.tab = id; return; }
+    if (PT.some(function (s) { return s[1].some(function (x) { return x[0] === id; }); })) { S.tool = id; S.tab = "tool"; }
+  })();
 
   draw();
   if (!secret && hash[0] === "scan") S.tab = "pair";

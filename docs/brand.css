@@ -282,3 +282,24 @@ a{text-underline-offset:.18em}
 .v5real{margin:0;flex:1 1 280px;display:grid;place-items:center;padding:28px;border-radius:22px;background:var(--face)}
 .v5real img{display:block;width:min(100%,300px);height:auto;border-radius:16px;box-shadow:0 18px 36px -14px rgba(4,16,48,.6),0 2px 6px rgba(4,16,48,.3)}
 .v5grid .v5t{border-radius:0!important}
+/* hu: "Check something now" - the tools you can use right here (1.1.8). Phones show the first 4 tools. */
+.hu{padding:40px 0 24px}.hu-tag{color:var(--blue);font-weight:800;font-size:13px;letter-spacing:.06em}.hu-head{display:flex;justify-content:space-between;align-items:end;gap:16px}.hu-head h2{margin:6px 0 0;font-size:34px;letter-spacing:-.02em}
+.hu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.hu-t,.hu-c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;color:var(--ink);text-decoration:none}
+.hu-t{display:flex;flex-direction:column;gap:4px}
+.hu svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--blue);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hu-t svg{width:26px;height:26px;margin-bottom:8px}.hu-t b{font-size:16px}.hu-t small{color:var(--muted);font-size:13px}
+@media (hover:hover) and (pointer:fine){.hu-t:hover,a.hu-c:hover{border-color:color-mix(in srgb,var(--blue) 50%,var(--line))}}
+.hu-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.hu-c{display:flex;flex-direction:column;gap:10px}
+.hu-ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hu-ch b{font-size:16px}.hu-ch span{color:var(--muted);font-size:12px}
+.hu-l{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.hu-l[hidden]{display:none}
+.hu-l span{flex:1;min-width:0}.hu-l>b{font-weight:600;color:var(--sub);text-align:end}.hu-l>b.up{color:var(--ok)}.hu-l>b.dn{color:var(--bad)}
+#hu-lesson{flex-wrap:wrap}#hu-lesson span{flex:none}#hu-lesson>b{flex:1 1 100%;text-align:start;color:var(--ink);padding-inline-start:28px}
+.hu-bar{display:block;width:56px;height:6px;border-radius:3px;background:var(--soft);flex:none}.hu-bar i{display:block;height:100%;border-radius:3px;background:var(--blue)}
+.hu-c .arr{margin-top:auto;font-size:14px}
+.hu-wk{display:flex;align-items:flex-end;gap:8px;height:70px}.hu-wk i{flex:1;min-height:3px;background:color-mix(in srgb,var(--blue) 35%,var(--soft));border-radius:4px 4px 2px 2px}.hu-wk i.wa{background:var(--warn)}.hu-wk i.now{background:var(--blue)}.hu-wk i.no{background:var(--soft)}
+.hu-wkd{display:flex;gap:8px}.hu-wkd span{flex:1;text-align:center;font-size:11px;color:var(--muted)}.hu-wks{margin:0;font-size:13px;color:var(--sub)}
+.hu-pc{line-height:1.6;margin:18px 0 0;color:var(--sub);font-size:14px}.hu-pc svg{stroke:var(--sub);vertical-align:-4px;margin-inline-end:6px}.hu-pc b{color:var(--ink);font-weight:600}
+@media (max-width:820px){.hu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hu-row{grid-template-columns:1fr}.hu-head h2{font-size:28px}}
+@media (max-width:640px){.hu{padding-top:24px}.hu-t:nth-child(n+5){display:none}.hu-t{padding:14px}}
