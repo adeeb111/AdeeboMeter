@@ -6350,3 +6350,84 @@ Tracing the path to	পথ ট্রেস করা হচ্ছে:
 Your path across the world map - networks, exchanges, cables	বিশ্ব ম্যাপে আপনার পথ - নেটওয়ার্ক, এক্সচেঞ্জ, কেবল
 that name doesn't resolve to an IPv4 address	এই নাম কোনো IPv4 ঠিকানায় মেলে না
 At the reference rate of {0}. Banks and exchange shops add a margin.	{0} তারিখের রেফারেন্স রেটে। ব্যাংক ও মানি এক্সচেঞ্জ একটি মার্জিন যোগ করে।
+All Souls' Day	অল সোলস ডে
+Anzac Day	আনজাক ডে
+Ascension Day	অ্যাসেনশন ডে
+Ashura	আশুরা
+Australia Day	অস্ট্রেলিয়া দিবস
+Autumn Equinox	শারদ বিষুব
+Bengali New Year	পহেলা বৈশাখ
+Benito Juárez's birthday	বেনিতো হুয়ারেজের জন্মদিন
+Bijoya Dashami	বিজয়া দশমী
+Black Consciousness Day	ব্ল্যাক কনশাসনেস ডে
+Boxing Day	বক্সিং ডে
+Canada Day	কানাডা দিবস
+Carnival	কার্নিভাল
+Children's Day	শিশু দিবস
+Christmas	বড়দিন
+Christmas Eve	বড়দিনের আগের দিন
+Citizens' holiday	নাগরিক ছুটি
+Civic Holiday	সিভিক হলিডে
+Coming of Age Day	প্রাপ্তবয়স্ক দিবস
+Constitution Day	সংবিধান দিবস
+Corpus Christi	কর্পাস ক্রিস্টি
+Culture Day	সংস্কৃতি দিবস
+Day of the Dead	মৃতদের দিবস
+Dragon Boat Festival	ড্রাগন বোট উৎসব
+Early May bank holiday	মে মাসের শুরুর ব্যাংক ছুটি
+Easter Monday	ইস্টার সোমবার
+Eid al-Adha	ঈদুল আজহা
+Eid al-Fitr	ঈদুল ফিতর
+Eid-e-Miladunnabi	ঈদে মিলাদুন্নবী
+Eid-ul-Azha	ঈদুল আজহা
+Eid-ul-Fitr	ঈদুল ফিতর
+Emperor's Birthday	সম্রাটের জন্মদিন
+Epiphany	এপিফ্যানি
+Family Day	ফ্যামিলি ডে
+Founding Day	প্রতিষ্ঠা দিবস
+Good Friday	গুড ফ্রাইডে
+Greenery Day	সবুজ দিবস
+Holy Thursday	পবিত্র বৃহস্পতিবার
+Independence Day	স্বাধীনতা দিবস
+Janmashtami	জন্মাষ্টমী
+July Uprising Day	জুলাই গণঅভ্যুত্থান দিবস
+Juneteenth	জুনটিনথ
+King's Birthday	রাজার জন্মদিন
+Labor Day	শ্রমিক দিবস
+Labour Day	শ্রমিক দিবস
+Labour Thanksgiving Day	শ্রম কৃতজ্ঞতা দিবস
+Language Martyrs' Day	শহীদ দিবস
+Marine Day	সমুদ্র দিবস
+Martin Luther King Jr. Day	মার্টিন লুথার কিং দিবস
+Memorial Day	মেমোরিয়াল ডে
+Mid-Autumn Festival	মধ্য-শরৎ উৎসব
+Midsummer Eve	মিডসামার ইভ
+Mountain Day	পাহাড় দিবস
+National Day	জাতীয় দিবস
+National Foundation Day	জাতীয় প্রতিষ্ঠা দিবস
+National Revolution Day	জাতীয় বিপ্লব দিবস
+New Year break	নববর্ষের ছুটি
+New Year's Day	নববর্ষ
+New Year's Eve	বর্ষবিদায়
+Our Lady of Aparecida	আওয়ার লেডি অব আপারেসিদা
+Our Lady of Guadalupe	আওয়ার লেডি অব গুয়াদালুপে
+Presidents' Day	প্রেসিডেন্টস ডে
+Public holiday	সরকারি ছুটি
+Qingming	ছিংমিং
+Republic Day	প্রজাতন্ত্র দিবস
+Respect for the Aged Day	প্রবীণ সম্মান দিবস
+Revolution Day	বিপ্লব দিবস
+Shab-e-Barat	শবে বরাত
+Shab-e-Qadr	শবে কদর
+Showa Day	শোওয়া দিবস
+Sports Day	ক্রীড়া দিবস
+Spring Equinox	বসন্ত বিষুব
+Spring Festival	বসন্ত উৎসব
+Spring bank holiday	বসন্তের ব্যাংক ছুটি
+Substitute holiday	বিকল্প ছুটি
+Summer bank holiday	গ্রীষ্মের ব্যাংক ছুটি
+Thanksgiving	থ্যাংকসগিভিং
+Tiradentes	তিরাদেন্তেস
+Victoria Day	ভিক্টোরিয়া দিবস
+Victory Day	বিজয় দিবস
+Weekend	সপ্তাহান্ত

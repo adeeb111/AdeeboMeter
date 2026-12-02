@@ -6342,3 +6342,84 @@ Tracing the path to	正在追踪路径到
 Your path across the world map - networks, exchanges, cables	你在世界地图上的路径 - 网络、交换中心、海缆
 that name doesn't resolve to an IPv4 address	该名称无法解析为 IPv4 地址
 At the reference rate of {0}. Banks and exchange shops add a margin.	按 {0} 的参考汇率。银行和兑换点会加收差价。
+All Souls' Day	万灵节
+Anzac Day	澳新军团日
+Ascension Day	耶稣升天节
+Ashura	阿舒拉节
+Australia Day	澳大利亚国庆日
+Autumn Equinox	秋分
+Bengali New Year	孟加拉新年
+Benito Juárez's birthday	贝尼托·华雷斯诞辰
+Bijoya Dashami	胜利十日节
+Black Consciousness Day	黑人觉醒日
+Boxing Day	节礼日
+Canada Day	加拿大国庆日
+Carnival	狂欢节
+Children's Day	儿童节
+Christmas	圣诞节
+Christmas Eve	平安夜
+Citizens' holiday	国民休日
+Civic Holiday	公民假日
+Coming of Age Day	成人节
+Constitution Day	宪法纪念日
+Corpus Christi	基督圣体节
+Culture Day	文化日
+Day of the Dead	亡灵节
+Dragon Boat Festival	端午节
+Early May bank holiday	五月初银行假日
+Easter Monday	复活节星期一
+Eid al-Adha	宰牲节
+Eid al-Fitr	开斋节
+Eid-e-Miladunnabi	圣纪节
+Eid-ul-Azha	宰牲节
+Eid-ul-Fitr	开斋节
+Emperor's Birthday	天皇诞辰
+Epiphany	主显节
+Family Day	家庭日
+Founding Day	建国日
+Good Friday	耶稣受难日
+Greenery Day	绿之日
+Holy Thursday	濯足节
+Independence Day	独立日
+Janmashtami	克里希纳诞辰
+July Uprising Day	七月起义纪念日
+Juneteenth	六月节
+King's Birthday	国王诞辰
+Labor Day	劳动节
+Labour Day	劳动节
+Labour Thanksgiving Day	勤劳感谢日
+Language Martyrs' Day	语言烈士日
+Marine Day	海之日
+Martin Luther King Jr. Day	马丁·路德·金纪念日
+Memorial Day	阵亡将士纪念日
+Mid-Autumn Festival	中秋节
+Midsummer Eve	仲夏节前夕
+Mountain Day	山之日
+National Day	国庆节
+National Foundation Day	建国纪念日
+National Revolution Day	国民革命日
+New Year break	新年休市
+New Year's Day	元旦
+New Year's Eve	除夕
+Our Lady of Aparecida	阿帕雷西达圣母节
+Our Lady of Guadalupe	瓜达卢佩圣母节
+Presidents' Day	总统日
+Public holiday	公共假日
+Qingming	清明节
+Republic Day	共和国日
+Respect for the Aged Day	敬老日
+Revolution Day	革命纪念日
+Shab-e-Barat	拜拉特夜
+Shab-e-Qadr	盖德尔夜
+Showa Day	昭和之日
+Sports Day	体育之日
+Spring Equinox	春分
+Spring Festival	春节
+Spring bank holiday	春季银行假日
+Substitute holiday	补休日
+Summer bank holiday	夏季银行假日
+Thanksgiving	感恩节
+Tiradentes	蒂拉登特斯日
+Victoria Day	维多利亚日
+Victory Day	胜利日
+Weekend	周末

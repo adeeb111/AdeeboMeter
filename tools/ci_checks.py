@@ -3,6 +3,7 @@
 #  1. code swallowed by a // comment on a one-line statement (football keys, the Bluetooth send links, a lost comma)
 #  2. every script in the site's pages and the two workers parses (the phone page had no automated run at all)
 #  3. the phone page and the PC agree: the same 256 matching words, and both sign the same pairing fields (R-1)
+from pathlib import Path
 import glob, json, os, re, subprocess, sys, tempfile
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -117,5 +118,8 @@ try:
     for line in out.splitlines()[:10]: bad.append('rule 8: ' + line[:160])
 except FileNotFoundError: pass
 
+# rule 9 (hunters17): the offline cache's version V matches the files it lists
+r9 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'site_cache.py'), '--check'], capture_output=True, text=True)
+if r9.returncode != 0: bad.append('rule 9: ' + (r9.stdout + r9.stderr).strip()[:200])
 print('\n'.join(bad) if bad else 'ci checks: all clean (%d scripts parsed, %d matching words agree)' % (checked[0], len(pc_words)))
 sys.exit(1 if bad else 0)

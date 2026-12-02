@@ -6350,3 +6350,84 @@ Tracing the path to	Trazando la ruta a
 Your path across the world map - networks, exchanges, cables	Tu ruta en el mapa mundial - redes, puntos de intercambio, cables
 that name doesn't resolve to an IPv4 address	ese nombre no resuelve a una dirección IPv4
 At the reference rate of {0}. Banks and exchange shops add a margin.	Al tipo de referencia del {0}. Bancos y casas de cambio añaden un margen.
+All Souls' Day	Día de los Fieles Difuntos
+Anzac Day	Día de Anzac
+Ascension Day	Día de la Ascensión
+Ashura	Ashura
+Australia Day	Día de Australia
+Autumn Equinox	Equinoccio de otoño
+Bengali New Year	Año Nuevo bengalí
+Benito Juárez's birthday	Natalicio de Benito Juárez
+Bijoya Dashami	Bijoya Dashami
+Black Consciousness Day	Día de la Conciencia Negra
+Boxing Day	San Esteban
+Canada Day	Día de Canadá
+Carnival	Carnaval
+Children's Day	Día del Niño
+Christmas	Navidad
+Christmas Eve	Nochebuena
+Citizens' holiday	Día festivo intermedio
+Civic Holiday	Día festivo cívico
+Coming of Age Day	Día de la Mayoría de Edad
+Constitution Day	Día de la Constitución
+Corpus Christi	Corpus Christi
+Culture Day	Día de la Cultura
+Day of the Dead	Día de Muertos
+Dragon Boat Festival	Festival del Bote del Dragón
+Early May bank holiday	Festivo de principios de mayo
+Easter Monday	Lunes de Pascua
+Eid al-Adha	Eid al-Adha
+Eid al-Fitr	Eid al-Fitr
+Eid-e-Miladunnabi	Mawlid
+Eid-ul-Azha	Eid al-Adha
+Eid-ul-Fitr	Eid al-Fitr
+Emperor's Birthday	Cumpleaños del emperador
+Epiphany	Epifanía
+Family Day	Día de la Familia
+Founding Day	Día de la Fundación
+Good Friday	Viernes Santo
+Greenery Day	Día del Verdor
+Holy Thursday	Jueves Santo
+Independence Day	Día de la Independencia
+Janmashtami	Janmashtami
+July Uprising Day	Día del Levantamiento de Julio
+Juneteenth	Juneteenth
+King's Birthday	Cumpleaños del rey
+Labor Day	Día del Trabajo
+Labour Day	Día del Trabajo
+Labour Thanksgiving Day	Día de Acción de Gracias por el Trabajo
+Language Martyrs' Day	Día de los Mártires del Idioma
+Marine Day	Día del Mar
+Martin Luther King Jr. Day	Día de Martin Luther King
+Memorial Day	Día de los Caídos
+Mid-Autumn Festival	Festival del Medio Otoño
+Midsummer Eve	Víspera de San Juan
+Mountain Day	Día de la Montaña
+National Day	Día Nacional
+National Foundation Day	Día de la Fundación Nacional
+National Revolution Day	Día de la Revolución Nacional
+New Year break	Pausa de Año Nuevo
+New Year's Day	Año Nuevo
+New Year's Eve	Nochevieja
+Our Lady of Aparecida	Nuestra Señora Aparecida
+Our Lady of Guadalupe	Virgen de Guadalupe
+Presidents' Day	Día de los Presidentes
+Public holiday	Día festivo
+Qingming	Qingming
+Republic Day	Día de la República
+Respect for the Aged Day	Día del Respeto a los Mayores
+Revolution Day	Día de la Revolución
+Shab-e-Barat	Shab-e-Barat
+Shab-e-Qadr	Laylat al-Qadr
+Showa Day	Día de Shōwa
+Sports Day	Día del Deporte
+Spring Equinox	Equinoccio de primavera
+Spring Festival	Festival de Primavera
+Spring bank holiday	Festivo de primavera
+Substitute holiday	Festivo sustitutorio
+Summer bank holiday	Festivo de verano
+Thanksgiving	Día de Acción de Gracias
+Tiradentes	Tiradentes
+Victoria Day	Día de Victoria
+Victory Day	Día de la Victoria
+Weekend	Fin de semana

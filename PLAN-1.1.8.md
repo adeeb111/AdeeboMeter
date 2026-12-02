@@ -242,15 +242,15 @@ are open security holes; the lines below are enough to work from. Work top to bo
 - [ ] Destination page and Wi-Fi switch repaint the whole page every tick.
 
 ### 5. Translations
-- [ ] Names that reach `L.T()` as data have no keys: 17 holidays, 16 markets, 5 exchanges, 31 currencies, commodity
+- [ ] Names that reach `L.T()` as data have no keys: 17 holidays, 16 markets, 5 exchanges, 31 currencies, commodity **Holidays done (81 names, 1 Dec)**; markets, exchanges, currencies, commodity groups, leagues and langcheck still to do.
       groups, leagues. Teach `langcheck.py` to collect them, then translate.
 - [ ] Phone app: 29 untranslated strings (trade card, week days, handshake failures, file transfer, game card, camera...).
 - [ ] Pin error reasons; French address words (`Lines.cs:215`); zh "Switch ports" is the verb; "Gamer" in bn/zh.
 
 ### 6. Website
-- [ ] "98 topics" -> 102 everywhere (homepages, Hall of Fame, locale keys); Games quiz misses the 4 new lessons.
-- [ ] `sw.js` `V` is stale - and add a CI check that `V` matches the files.
-- [ ] Offline cache misses `hall-of-fame.json`, `/img/poster.png`, the phone's jsQR + tesseract loaders, the tour
+- [x] "98 topics" -> 102 everywhere (homepages, Hall of Fame, locale keys); Games quiz misses the 4 new lessons. (done; Games quiz lessons still to add)
+- [x] `sw.js` `V` is stale - and add a CI check that `V` matches the files.
+- [x] Offline cache misses `hall-of-fame.json`, `/img/poster.png`, the phone's jsQR + tesseract loaders, the tour
       poster and the 512 px icons; English manifest has no `lang`; hreflang on get/shell/lab.
 
 ### 7. Release machinery

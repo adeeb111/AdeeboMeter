@@ -6350,3 +6350,84 @@ Tracing the path to	جارٍ تتبّع المسار إلى
 Your path across the world map - networks, exchanges, cables	مسارك على خريطة العالم - الشبكات ونقاط التبادل والكابلات
 that name doesn't resolve to an IPv4 address	هذا الاسم لا يشير إلى عنوان IPv4
 At the reference rate of {0}. Banks and exchange shops add a margin.	بسعر المرجع ليوم {0}. تضيف البنوك ومكاتب الصرافة هامشًا.
+All Souls' Day	يوم الموتى
+Anzac Day	يوم أنزاك
+Ascension Day	عيد الصعود
+Ashura	عاشوراء
+Australia Day	يوم أستراليا
+Autumn Equinox	الاعتدال الخريفي
+Bengali New Year	رأس السنة البنغالية
+Benito Juárez's birthday	ذكرى ميلاد بينيتو خواريز
+Bijoya Dashami	بيجويا داشامي
+Black Consciousness Day	يوم الوعي الأسود
+Boxing Day	يوم الصناديق
+Canada Day	يوم كندا
+Carnival	الكرنفال
+Children's Day	يوم الطفل
+Christmas	عيد الميلاد
+Christmas Eve	ليلة عيد الميلاد
+Citizens' holiday	عطلة المواطنين
+Civic Holiday	العطلة المدنية
+Coming of Age Day	يوم بلوغ سن الرشد
+Constitution Day	يوم الدستور
+Corpus Christi	عيد الجسد
+Culture Day	يوم الثقافة
+Day of the Dead	يوم الموتى
+Dragon Boat Festival	مهرجان قوارب التنين
+Early May bank holiday	عطلة أوائل مايو
+Easter Monday	اثنين الفصح
+Eid al-Adha	عيد الأضحى
+Eid al-Fitr	عيد الفطر
+Eid-e-Miladunnabi	المولد النبوي
+Eid-ul-Azha	عيد الأضحى
+Eid-ul-Fitr	عيد الفطر
+Emperor's Birthday	عيد ميلاد الإمبراطور
+Epiphany	عيد الغطاس
+Family Day	يوم العائلة
+Founding Day	يوم التأسيس
+Good Friday	الجمعة العظيمة
+Greenery Day	يوم الخضرة
+Holy Thursday	خميس العهد
+Independence Day	يوم الاستقلال
+Janmashtami	جانماشتامي
+July Uprising Day	يوم انتفاضة يوليو
+Juneteenth	جونتينث
+King's Birthday	عيد ميلاد الملك
+Labor Day	عيد العمال
+Labour Day	عيد العمال
+Labour Thanksgiving Day	يوم شكر العمل
+Language Martyrs' Day	يوم شهداء اللغة
+Marine Day	يوم البحر
+Martin Luther King Jr. Day	يوم مارتن لوثر كينغ
+Memorial Day	يوم الذكرى
+Mid-Autumn Festival	مهرجان منتصف الخريف
+Midsummer Eve	عشية منتصف الصيف
+Mountain Day	يوم الجبل
+National Day	اليوم الوطني
+National Foundation Day	يوم التأسيس الوطني
+National Revolution Day	يوم الثورة الوطنية
+New Year break	عطلة رأس السنة
+New Year's Day	رأس السنة
+New Year's Eve	ليلة رأس السنة
+Our Lady of Aparecida	سيدة أباريسيدا
+Our Lady of Guadalupe	سيدة غوادالوبي
+Presidents' Day	يوم الرؤساء
+Public holiday	عطلة رسمية
+Qingming	تشينغمينغ
+Republic Day	يوم الجمهورية
+Respect for the Aged Day	يوم احترام المسنين
+Revolution Day	يوم الثورة
+Shab-e-Barat	ليلة البراءة
+Shab-e-Qadr	ليلة القدر
+Showa Day	يوم شووا
+Sports Day	يوم الرياضة
+Spring Equinox	الاعتدال الربيعي
+Spring Festival	عيد الربيع
+Spring bank holiday	عطلة الربيع
+Substitute holiday	عطلة بديلة
+Summer bank holiday	عطلة الصيف
+Thanksgiving	عيد الشكر
+Tiradentes	تيرادينتيس
+Victoria Day	يوم فيكتوريا
+Victory Day	يوم النصر
+Weekend	عطلة نهاية الأسبوع

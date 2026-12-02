@@ -14,6 +14,8 @@ core, extra = (json.loads(group) for group in match.groups())
 extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html", "get.html"))   # QA site ML-3: the download page too
 extra.append("/media/wifi-or-provider-poster.jpg")  # the small local poster, not the full MP4
 extra.extend(["/img/tile-isp.webp", "/img/tile-lab.webp"])  # the home page tiles' real pictures (28 Nov)
+extra.extend(["/hall-of-fame.json", "/img/poster.png", "/media/tour-poster.jpg", "/img/app/icon-512.png", "/img/app/maskable-512.png",
+              "/vendor/jsqr/jsQR.js", "/vendor/tesseract/tesseract.min.js", "/vendor/tesseract/worker.min.js"])   # hunters17: what pages load but the offline copy missed (tesseract's big language and engine files stay online-only)
 extra.append("/blog-articles.css")
 extra.append("/blog-index.css")
 extra.append("/check.html")  # lab L-4: the home page's "check" tile works offline too (the translated ones are kept below)
@@ -27,9 +29,13 @@ for language in ("bn", "fr", "es", "ar", "zh"):
     extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / language).rglob("*.html")))
 extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / "kb/voice/zh").glob("*.json")))
 extra = list(dict.fromkeys(path for path in extra if path not in core))
-version = hashlib.sha256(b"".join((DOCS / path.lstrip("/")).read_bytes() for path in core + extra)).hexdigest()[:12]
+version = hashlib.sha256(b"".join((DOCS / path.lstrip("/")).read_bytes().replace(b"\r\n", b"\n") for path in core + extra)).hexdigest()[:12]   # the same V on a Windows checkout (CRLF) as here
 source = re.sub(r'const V = "am-[a-f0-9]+"', 'const V = "am-' + version + '"', source)
 source = re.sub(r'CORE = (\[.*?\]), EXTRA = (\[.*?\]);',
                 lambda _: "CORE = " + json.dumps(core) + ", EXTRA = " + json.dumps(extra) + ";", source)
+import sys
+if "--check" in sys.argv:   # hunters17: CI - the committed sw.js must already be what this script would write (V matches the files)
+    if page.read_text(encoding="utf-8").replace("\r\n", "\n") != source.replace("\r\n", "\n"): raise SystemExit("sw.js is stale - run python3 tools/site_cache.py and commit it")
+    print(f"sw.js up to date: {version}"); raise SystemExit(0)
 page.write_text(source, encoding="utf-8", newline="\n")
 print(f"Final offline cache: {version}, {len(core) + len(extra)} files")
