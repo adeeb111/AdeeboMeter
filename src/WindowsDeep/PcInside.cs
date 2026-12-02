@@ -158,7 +158,7 @@ namespace AdeeboMeter
             return Encoding.Unicode.GetString(outb, skip, got - skip).TrimEnd('\0');
         }
         sealed class UsbPort { public int Port, Speed, Ma = -1; public bool Hub, Self; public string Name = "", Vid = ""; }
-        static readonly string[] SpeedName = { "USB 1 low speed (1.5 Mb/s)", "USB 1 full speed (12 Mb/s)", "USB 2 (480 Mb/s)", "USB 3 (5 Gb/s or more)" };
+        static readonly string[] SpeedName = { "USB 1 low speed (1.5 Mb/s)", "USB 1 full speed (12 Mb/s)", "USB 2 (480 Mb/s)", "USB 3 (5 Gb/s or more)", "USB 3 SuperSpeed Plus (10 Gb/s or more)" };   /* 1.1.7 data L-8: speed 4 (UsbSuperSpeedPlus) said just "USB" */
         static void Hub(string hubName, int depth, Dictionary<string, string> names, List<string[]> rows, bool root, ref int over, int guard)
         {
             if (guard > 8) return;

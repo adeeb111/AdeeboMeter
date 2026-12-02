@@ -273,12 +273,15 @@ are open security holes; the lines below are enough to work from. Work top to bo
 
 ### hunters17 data/i18n report (pasted 1 Dec)
 - [x] ML-4 Nigeria companies (Airtel Africa, Seplat Energy - their London listings), L-1 "today's rate only" for the keyless currencies, L-2 rain hour and its own chance, L-7 weather next check counts the widget's hourly checks (2 Dec).
-- [ ] ML-1 Boxing Day: the report says Paris (Euronext) and Madrid trade on 26 Dec 2026; the app keeps both closed (decided 1 Dec). Check the exchanges' own 2026 calendars before release.
+- [x] ML-1 Boxing Day: no change. Euronext's own calendar closed every market on Fri 26 Dec 2025, and 26 Dec 2026 is a Saturday (28-30 Dec 2026 are full trading days - the app adds no substitute day). Checked 2 Dec.
+- [x] Still open from 1.1.7: speed-test pings while uploading now go to the upload host (ML-12); USB speed 4 says "USB 3 SuperSpeed Plus" (L-8). Spanish "Doctor", "Hardware", "Streaming" kept: they are the Spanish words (2 Dec).
 
 ### 8. Lows (106) - batch by file after 1-7
 Shell/awk edge cases (number overflow, unclamped `xxd -c`, `parallel` wait, `ls` materialising, awk NF), widget
 (cover check while open, path-strip hit box, first-minute full bar, tray Move while the view is open), lab
 (gateway/loop faults on cellular/short paths), and the rest - see the tables.
+- [x] 2 Dec, from the lines above only: xxd -c capped at 256 (as GNU), awk NF / $N over 100,000 refused and %d prints big numbers in full, parallel hears Ctrl+C while every slot is busy, ls keeps only the 5,000 it shows while reading a folder. Self-tests.
+- [ ] Widget (cover check while open, path-strip hit box, first-minute full bar, tray Move while the view is open) and Lab (gateway/loop faults on cellular/short paths): need the hunters17 tables to know exactly what's wrong, and a Windows look.
 
 ## Open items (from 28-30 Nov, not decided yet)
 - **Verdict test bench:** containerlab + netem breaks a link on purpose (loss at the ISP hop, DNS failure, MTU black

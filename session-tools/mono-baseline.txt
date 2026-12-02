@@ -21,6 +21,7 @@ FAIL  perf: private bytes read directly, the same number as
 FAIL  process file paths without admin        EntryPointNotF
 FAIL  review 22 Nov: big pings, STUN read inside its declare
 FAIL  shell QA: deep nesting stops with a message (test [[ e
+FAIL  shell: xxd -c and ls keep to what they show (hunters17
 FAIL  sitting: idle pages don't keep redrawing, nothing is w
 FAIL  speed widgets and full checkup: every style draws, the
 FAIL  tcp table (every state known)           DllNotFoundExc

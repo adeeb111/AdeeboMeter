@@ -1916,10 +1916,22 @@ namespace AdeeboMeter
                 try
                 {
                     var di = new DirectoryInfo(real);
-                    var ents = di.EnumerateFileSystemInfos().Where(z => all || ((z.Attributes & FileAttributes.Hidden) == 0 && !z.Name.StartsWith(".", StringComparison.Ordinal))).ToList();
-                    // round 6 D2-13: -t newest first, -S biggest first, -r reverses (any of them); plain ls keeps folders first, by name
-                    IEnumerable<FileSystemInfo> ord = byTime ? ents.OrderByDescending(z => z.LastWriteTimeUtc).ThenBy(z => z.Name, StringComparer.OrdinalIgnoreCase) : bySize ? ents.OrderByDescending(z => z is FileInfo ? ((FileInfo)z).Length : 0).ThenBy(z => z.Name, StringComparer.OrdinalIgnoreCase) : ents.OrderBy(z => !(z is DirectoryInfo)).ThenBy(z => z.Name, StringComparer.OrdinalIgnoreCase);
-                    if (rev) ord = ord.Reverse(); int allN = ents.Count; ents = ord.Take(5000).ToList(); if (allN > 5000) lsMore += allN - 5000;
+                    // round 6 D2-13: -t newest first, -S biggest first, -r reverses (any of them); plain ls keeps folders first, by name.
+                    // hunters17 low: only the 5,000 shown are kept while the folder is read (a sorted set) - a folder of a million
+                    // files was held whole in memory first, then sorted
+                    var oic = StringComparer.OrdinalIgnoreCase;
+                    Comparison<FileSystemInfo> cmp = byTime ? (Comparison<FileSystemInfo>)((x, y) => { int r = y.LastWriteTimeUtc.CompareTo(x.LastWriteTimeUtc); return r != 0 ? r : oic.Compare(x.Name, y.Name) != 0 ? oic.Compare(x.Name, y.Name) : string.CompareOrdinal(x.Name, y.Name); })
+                        : bySize ? (x, y) => { int r = (y is FileInfo ? ((FileInfo)y).Length : 0).CompareTo(x is FileInfo ? ((FileInfo)x).Length : 0); return r != 0 ? r : oic.Compare(x.Name, y.Name) != 0 ? oic.Compare(x.Name, y.Name) : string.CompareOrdinal(x.Name, y.Name); }
+                        : (Comparison<FileSystemInfo>)((x, y) => { int r = (x is DirectoryInfo ? 0 : 1).CompareTo(y is DirectoryInfo ? 0 : 1); return r != 0 ? r : oic.Compare(x.Name, y.Name) != 0 ? oic.Compare(x.Name, y.Name) : string.CompareOrdinal(x.Name, y.Name); });
+                    if (rev) { var c0 = cmp; cmp = (x, y) => c0(y, x); }
+                    var keep = new SortedSet<FileSystemInfo>(Comparer<FileSystemInfo>.Create(cmp)); int allN = 0;
+                    foreach (var z in di.EnumerateFileSystemInfos())
+                    {
+                        if (!all && ((z.Attributes & FileAttributes.Hidden) != 0 || z.Name.StartsWith(".", StringComparison.Ordinal))) continue;
+                        allN++; if ((allN & 4095) == 0 && c.Job.Cancel) break;
+                        if (keep.Count < 5000) keep.Add(z); else if (cmp(z, keep.Max) < 0) { keep.Remove(keep.Max); keep.Add(z); }
+                    }
+                    var ents = keep.ToList(); if (allN > 5000) lsMore += allN - 5000;
                     if (longForm || onePer) { foreach (var e in ents) OL(c, longForm ? FmtLs(e) : e.Name + (e is DirectoryInfo && c.Out.Screen ? "/" : ""), e is DirectoryInfo ? ShBlue : IsScript(e.Name) ? ShGreen : ShFg); if (c.Out.Screen && longForm) OL(c, ents.Count + " entries", ShDim); }
                     else
                     {
@@ -2694,7 +2706,8 @@ namespace AdeeboMeter
             foreach (var it in items)
             {
                 if (c.Job.Cancel) break;
-                sem.Wait(); if (c.Job.Cancel) { sem.Release(); break; }
+                bool got = false; while (!(got = sem.Wait(200)) && !c.Job.Cancel) { }   /* hunters17 low: Ctrl+C is heard while every slot is busy - a plain Wait() sat there until a job ended */
+                if (c.Job.Cancel) { if (got) sem.Release(); break; }
                 var words = cmd.Select(w => w.Replace("{}", it)).ToList();
                 string line = string.Join(" ", words.Select(ShQuote)), shown = string.Join(" ", words.Select(w => w.Contains(" ") ? "\"" + w + "\"" : w));
                 Interlocked.Increment(ref running);

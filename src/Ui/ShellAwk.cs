@@ -93,10 +93,15 @@ namespace AdeeboMeter
             if (fs.Length == 1 && fs != "\\") return s.Split(fs[0]);
             return Rx(fs).Split(s);
         }
+        // hunters17 low: a field number or NF from a number like 1e20 became int.MinValue, and NF=2000000000 added two billion
+        // empty fields - both are an error now, as in gawk ("too large")
+        const int MaxField = 100000;
+        static int FieldNo(double d) { if (double.IsNaN(d) || d < 0) throw new FormatException("a field number below 0"); if (d > MaxField) throw new FormatException("a field number over 100,000"); return (int)d; }
         string Field(int i) { if (i < 0) throw new FormatException("a field number below 0"); return i < f.Count ? f[i] : ""; }
         void SetField(int i, string v)
         {
             if (i == 0) { SetRecord(v); return; }
+            if (i > MaxField) throw new FormatException("a field number over 100,000");
             while (f.Count <= i) f.Add(""); f[i] = v; f[0] = string.Join(Var("OFS"), f.Skip(1));
         }
         string Var(string n)
@@ -106,7 +111,7 @@ namespace AdeeboMeter
         }
         void SetVar(string n, string v)
         {
-            if (n == "NF") { int k = (int)Num(v); while (f.Count - 1 > k && f.Count > 1) f.RemoveAt(f.Count - 1); while (f.Count - 1 < k) f.Add(""); f[0] = string.Join(Var("OFS"), f.Skip(1)); return; }
+            if (n == "NF") { int k = FieldNo(Num(v)); while (f.Count - 1 > k && f.Count > 1) f.RemoveAt(f.Count - 1); while (f.Count - 1 < k) f.Add(""); f[0] = string.Join(Var("OFS"), f.Skip(1)); return; }
             if (n == "NR") { nr = (long)Num(v); return; }
             if (n == "FNR") { fnr = (long)Num(v); return; }
             vars[n] = v;
@@ -334,7 +339,7 @@ namespace AdeeboMeter
             {
                 p++; Func<string> idx; Deep();
                 if (Is("++") || Is("--") || Is("-")) { idx = Unary(); } else { int s2 = p; var lv = TryLValue(); idx = lv != null ? lv.Get : (Func<string>)null; if (idx == null) { p = s2; idx = Primary(); } }
-                depth--; var ix = idx; return new LV { Get = () => Field((int)Num(ix())), Set = v => SetField((int)Num(ix()), v) };
+                depth--; var ix = idx; return new LV { Get = () => Field(FieldNo(Num(ix()))), Set = v => SetField(FieldNo(Num(ix())), v) };
             }
             if (t.K == K.Id && !Builtins.Contains(t.S) && !Keywords.Contains(t.S))
             {
@@ -409,7 +414,7 @@ namespace AdeeboMeter
                     case 's': r = pr >= 0 && v.Length > pr ? v.Substring(0, pr) : v; break;
                     case 'c': r = LooksNum(v) ? ((char)(int)Num(v)).ToString() : v.Length > 0 ? v.Substring(0, 1) : ""; break;
                     case 'u': { double uv = Math.Truncate(Num(v)); r = (uv < 0 ? unchecked((ulong)(long)uv) : (ulong)uv).ToString(CultureInfo.InvariantCulture); break; }
-                    case 'd': case 'i': r = ((long)Math.Truncate(Num(v))).ToString(CultureInfo.InvariantCulture); if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;
+                    case 'd': case 'i': { double dv = Math.Truncate(Num(v)); r = double.IsNaN(dv) ? "nan" : double.IsInfinity(dv) ? (dv > 0 ? "inf" : "-inf") : Math.Abs(dv) < 9.2e18 ? ((long)dv).ToString(CultureInfo.InvariantCulture) : dv.ToString("F0", CultureInfo.InvariantCulture); }   /* hunters17 low: past a long, the digits (as gawk) - it printed -9223372036854775808 */ if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;
                     case 'x': r = ((long)Num(v)).ToString("x", CultureInfo.InvariantCulture); break;
                     case 'X': r = ((long)Num(v)).ToString("X", CultureInfo.InvariantCulture); break;
                     case 'o': r = Convert.ToString((long)Num(v), 8); break;

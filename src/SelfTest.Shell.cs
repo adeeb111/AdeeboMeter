@@ -39,6 +39,39 @@ namespace AdeeboMeter
                     paint(); if (tv.AllText().IndexOf("again 599", StringComparison.Ordinal) < 0) throw new InvalidOperationException("writing after a trim lost lines");
                 }
             });
+            T("awk: NF and field numbers are capped, %d prints big numbers in full (hunters17 lows)", () =>
+            {
+                var bad = new List<string>();
+                Func<string, string, string> run = (prog, input) => { var a = new ShellAwk(prog, " ", new List<KeyValuePair<string, string>>()); var o = new StringBuilder(); a.Out = x => o.Append(x); a.Cancelled = () => false; try { a.Run(new List<string> { input }); } catch (FormatException e) { return "ERR " + e.Message; } return o.ToString().Trim(); };
+                string r = run("{NF=2000000000; print}", "a b"); if (!r.StartsWith("ERR", StringComparison.Ordinal) || r.IndexOf("100,000", StringComparison.Ordinal) < 0) bad.Add("NF=2e9: " + Draw.Trunc(r, 60));
+                r = run("{NF=2; print}", "a b c"); if (r != "a b") bad.Add("NF=2: " + r);
+                r = run("{x=1e20; print $x}", "a"); if (!r.StartsWith("ERR", StringComparison.Ordinal)) bad.Add("$1e20 wasn't refused: " + r);
+                r = run("{printf \"%d\", 1e20}", "a"); if (r != "100000000000000000000") bad.Add("%d 1e20: " + r);
+                r = run("{printf \"%d\", -42.7}", "a"); if (r != "-42") bad.Add("%d -42.7: " + r);
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("shell: xxd -c and ls keep to what they show (hunters17 lows)", () =>
+            {
+                var bad = new List<string>();
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                try
+                {
+                    fv.TestShellReset();
+                    // hunters17 lows: xxd -c clamped, awk's NF and big numbers, ls keeps only what it shows
+                    int ex2; string o2;
+                    o2 = fv.TestShell("echo hi | xxd -c 2000000000", out ex2); if (ex2 != 0 || o2.Length > 2000 || o2.IndexOf("6869", StringComparison.Ordinal) < 0) bad.Add("xxd -c 2000000000: exit " + ex2 + ", " + o2.Length + " chars");
+                    string lsd = Path.Combine(Program.DataDir, "selftest-ls"); Directory.CreateDirectory(lsd);
+                    try
+                    {
+                        foreach (var n in new[] { "b.txt", "A.txt", "c.txt" }) File.WriteAllText(Path.Combine(lsd, n), n); Directory.CreateDirectory(Path.Combine(lsd, "zdir"));
+                        o2 = fv.TestShell("cd /data/selftest-ls; ls -1", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "zdir,A.txt,b.txt,c.txt") bad.Add("ls order: " + o2.Replace("\n", ","));
+                        o2 = fv.TestShell("cd /data/selftest-ls; ls -1r", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "c.txt,b.txt,A.txt,zdir") bad.Add("ls -r order: " + o2.Replace("\n", ","));
+                    }
+                    finally { try { Directory.Delete(lsd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                }
+                finally { fv.TestShellReset(); fv.Close(); fv.Dispose(); Application.DoEvents(); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("shell QA: deep nesting stops with a message (test [[ expr bc jq alias awk Flow)", () =>
             {
                 var bad = new List<string>();

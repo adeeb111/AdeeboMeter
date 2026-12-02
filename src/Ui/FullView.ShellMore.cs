@@ -376,7 +376,7 @@ namespace AdeeboMeter
         }
         int Xxd(List<string> a, ShCtx c, bool hexdump)
         {
-            a = new List<string>(a); bool plain = a.Remove("-p") | a.Remove("-ps"); int cols, len; if (!int.TryParse(OptVal(a, "-c", plain ? "30" : "16"), out cols) || cols < 1) cols = 16; if (!int.TryParse(OptVal(a, "-l", "-1"), out len)) len = -1;
+            a = new List<string>(a); bool plain = a.Remove("-p") | a.Remove("-ps"); int cols, len; if (!int.TryParse(OptVal(a, "-c", plain ? "30" : "16"), out cols) || cols < 1) cols = 16; cols = Math.Min(cols, 256);   /* hunters17 low: as GNU xxd (256 at most) - -c 2000000000 built a 4 GB row and i += cols overflowed */ if (!int.TryParse(OptVal(a, "-l", "-1"), out len)) len = -1;
             var b = InBytes(Files(a), c); if (b == null) return 1; if (len >= 0 && len < b.Length) Array.Resize(ref b, len);
             // QA 29 Nov: each row is copied out of the array - Skip(i) walked from the start every row on .NET Framework (quadratic)
             Func<int, int, byte[]> rowAt = (i, n) => { var r = new byte[Math.Min(n, b.Length - i)]; Array.Copy(b, i, r, 0, r.Length); return r; };

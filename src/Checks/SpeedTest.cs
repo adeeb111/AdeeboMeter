@@ -227,7 +227,7 @@ IPAddress[] found;
                         if (run != null) run.Status = string.Format(L.T("Uploading to {0} for {1} s..."), srv.Label, Seconds);
                         Stage = 3; SetLive(double.NaN);
                         var pu = new List<double>(); string c2 = "";
-                        res.Up = Phase(srv.Up, false, ip, run, pu, ref up, ref c2); res.LoadUp = Median(pu);
+                        res.Up = Phase(srv.Up, false, up4[0], run, pu, ref up, ref c2);   /* 1.1.7 data ML-12: "ping while uploading" goes to the upload host, not the download one */ res.LoadUp = Median(pu);
                         if (run != null && run.Stop) { res.Error = "stopped during the upload - nothing saved (about " + Math.Round(up / 1e6).ToString(CultureInfo.CurrentCulture) + " MB had been sent)"; return res; }
                     }
                 }
