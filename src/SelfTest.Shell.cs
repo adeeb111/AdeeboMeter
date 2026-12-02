@@ -16,6 +16,12 @@ namespace AdeeboMeter
     {
         static partial void ShellTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            T("shell: a pasted Windows path keeps its backslashes (Adeeb 1 Dec)", () =>
+            {
+                var w = FullView.LexWords("cd C:\\Users\\me\\Documents\\x.txt"); if (w.Count != 2 || w[1] != "C:/Users/me/Documents/x.txt") throw new InvalidOperationException(string.Join(" | ", w));
+                w = FullView.LexWords("ls d:\\"); if (w.Count != 2 || w[1] != "d:/") throw new InvalidOperationException(string.Join(" | ", w));
+                w = FullView.LexWords("echo a\\ b \\$x"); if (w.Count != 3 || w[1] != "a b") throw new InvalidOperationException("ordinary escapes changed: " + string.Join(" | ", w));
+            });
             T("shell QA: deep nesting stops with a message (test [[ expr bc jq alias awk Flow)", () =>
             {
                 var bad = new List<string>();

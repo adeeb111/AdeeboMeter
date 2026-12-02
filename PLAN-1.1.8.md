@@ -214,9 +214,9 @@ are open security holes; the lines below are enough to work from. Work top to bo
       `ToLocalTime()` on a dateless game breaks the paint (`Sports.cs:84`); an unknown `leagues=` code breaks the page.
 - [x] Phone: STUN reads `e.url` (never set) so "easy-going NAT" can't show; one short download kills the speed test;
       "spread null ms"; watch chart joins across pauses.
-- [ ] Security checkup verdicts: 8080 open shows green; SMB signing on Win11 24H2; SSH-1 shows green; RunOnce and
+- [x] Security checkup verdicts: 8080 open shows green; SMB signing on Win11 24H2; SSH-1 shows green; RunOnce and
       ProgramData tasks unchecked; PFX key never matched to the cert; OpenSSH ranges (Terrapin, CVE-2025-26466, patch level).
-- [ ] Markets data: Paris and Madrid open on Boxing Day; Paris closes 14:05 on 24/31 Dec; Shanghai table (13 days
+- [x] Markets data (Paris 14:05 half days, full 2026 Shanghai table, exchange's own date, converter shows an old rate's date, er-api date in UTC; Boxing Day: Euronext really is closed on 26 Dec weekdays - kept). Was: Paris and Madrid open on Boxing Day; Paris closes 14:05 on 24/31 Dec; Shanghai table (13 days
       missing, Oct 8 wrong); week facts use the PC's date; the converter says "today's" for an old rate; er-api date off by a day in the west.
 
 - [ ] **My PC sub-tabs show a box around every tab** (seen 1 Dec on Adeeb's PC). Tabs must look like every other
@@ -227,7 +227,7 @@ are open security holes; the lines below are enough to work from. Work top to bo
       Windows is using the disk" + a bar); Disk space as a bar; right column may overflow the window. (Adeeb said the
       PC session fixed these - check before redoing.)
 
-- [ ] **Terminal: Windows paths** (1 Dec, Adeeb's session). (1) A pasted `C:\Users\name\Documents\...` loses its
+- [x] **Terminal: Windows paths** (done 1 Dec: backslashes kept as /, cd joins words when they name a folder, /home/<you> = /home; `ls /home` showing the name not done - /home is your folder) (1 Dec, Adeeb's session). (1) A pasted `C:\Users\name\Documents\...` loses its
       backslashes to escape handling and fails as `C:Usersname...`: a word that starts with a drive letter + `:\` keeps
       its backslashes as `/` (then `Shell.cs:1168` maps it to `/mnt/c/...`), in every command, not just cd.
       (2) `cd` with an unquoted path that has spaces: if the words joined with spaces name a real folder, go there;

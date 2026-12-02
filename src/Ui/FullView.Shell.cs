@@ -359,6 +359,7 @@ namespace AdeeboMeter
         // the language: words, operators, and the structures scripts use (for / while / if)
         // In a word: \u0001 is a literal $ ('...' or \$), \u0005...\u0006 a $(command), \u0007...\u0006 a $((sum)).
         sealed class Tok { public string W, Op, M, Delim; public bool Q, Here, Raw, Strip; public List<Tok> Arr; }   /* Here: a here-document's text (Raw: <<'EOF', nothing expanded; Strip: <<-EOF)   // M: per character of W, '1' where it was quoted (case patterns)   // Arr: the words of a=( ... ) */
+        internal static List<string> LexWords(string s) { return Lex(s).Where(t => t.Op == null).Select(t => t.W).ToList(); }   /* for the self-test */
         static List<Tok> Lex(string s)
         {
             var l = new List<Tok>(); var sb = new StringBuilder(); var pm = new StringBuilder(); bool had = false, q = false, lit = false; char quote = '\0';
@@ -403,6 +404,7 @@ namespace AdeeboMeter
                     l.Add(new Tok { W = rb.ToString(), Q = true }); i = j - 1; continue;
                 }
                 if (ch == '"' || ch == '\'') { edge(); quote = ch; had = true; q = true; continue; }
+                if (ch == '\\' && sb.Length >= 2 && char.IsLetter(sb[0]) && sb[1] == ':' && (sb.Length == 2 || sb[2] == '/')) { sb.Append('/'); had = true; continue; }   /* hunters17 / Adeeb 1 Dec: a pasted Windows path (C:\Users\me\Documents) keeps its backslashes, as / */
                 if (ch == '\\' && i + 1 < s.Length) { char n2 = s[++i]; if (n2 == '\n') continue; edge(); pad(); lit = true; sb.Append(n2 == '$' ? '\u0001' : n2); had = true; q = true; continue; }
                 if (ch == '#' && sb.Length == 0 && !had) { while (i + 1 < s.Length && s[i + 1] != '\n') i++; continue; }   /* a comment: to the end of its line only (#1) */
                 if (ch == ' ' || ch == '\t') { flush(); continue; }
@@ -1165,6 +1167,7 @@ namespace AdeeboMeter
             p = (p ?? "").Replace('\\', '/');
             if (p == "" || p == ".") return Env.Cwd;
             if (p == "~" || p.StartsWith("~/", StringComparison.Ordinal)) p = "/home" + p.Substring(1);
+            { string me = "/home/" + Environment.UserName; if (p.Equals(me, StringComparison.OrdinalIgnoreCase) || p.StartsWith(me + "/", StringComparison.OrdinalIgnoreCase)) p = "/home" + p.Substring(me.Length); }   /* Adeeb 1 Dec: /home/<you> is /home, as people from Linux type it */
             if (Regex.IsMatch(p, "^[A-Za-z]:(/|$)")) p = "/mnt/" + char.ToLowerInvariant(p[0]) + p.Substring(2);   /* C:\Users -> /mnt/c/Users */
             var parts = new List<string>(p.StartsWith("/", StringComparison.Ordinal) ? new string[0] : Env.Cwd.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var seg in p.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries)) { if (seg == ".") continue; if (seg == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); continue; } parts.Add(seg); }
@@ -1431,7 +1434,10 @@ namespace AdeeboMeter
                 case "man": if (args.Count == 0) { Err(c, "usage: man <tool or command>"); return 1; } return Man(args[0], c);
                 case "tools": ShToolList(args.Count > 0 ? string.Join(" ", args) : "", c); return 0;
                 case "pwd": OL(c, Env.Cwd + (Real(Env.Cwd) != null && !args.Contains("-L") ? "   (" + Real(Env.Cwd) + ")" : "")); return 0;
-                case "cd": return Cd(args.Count == 0 ? "~" : args[0], c);
+                case "cd":
+                    if (args.Count > 1)   /* Adeeb 1 Dec: cd C:\My Documents without quotes - fine when the words together name a real folder */
+                    { string joined = string.Join(" ", args); if (IsDir(Abs(joined))) return Cd(joined, c); Err(c, "cd: too many words - put a path with spaces in quotes: cd \"" + joined + "\""); return 1; }
+                    return Cd(args.Count == 0 ? "~" : args[0], c);
                 case "home": return Cd("/", c);   /* back to AdeeboMeter's own folders from anywhere (cd ~ is still your Windows folder) */
                 case "ls": case "ll": case "dir": return Ls(args, cmd == "ll", c);
                 case "tree": return Tree(args.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)) ?? ".", c);

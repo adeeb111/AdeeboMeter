@@ -6349,3 +6349,4 @@ Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trazando 1.1.1.1 y coloc�
 Tracing the path to	Trazando la ruta a
 Your path across the world map - networks, exchanges, cables	Tu ruta en el mapa mundial - redes, puntos de intercambio, cables
 that name doesn't resolve to an IPv4 address	ese nombre no resuelve a una dirección IPv4
+At the reference rate of {0}. Banks and exchange shops add a margin.	Al tipo de referencia del {0}. Bancos y casas de cambio añaden un margen.

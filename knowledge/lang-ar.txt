@@ -6349,3 +6349,4 @@ Tracing 1.1.1.1 and placing it on the map (10-30 s)...	جارٍ تتبّع 1.1.1
 Tracing the path to	جارٍ تتبّع المسار إلى
 Your path across the world map - networks, exchanges, cables	مسارك على خريطة العالم - الشبكات ونقاط التبادل والكابلات
 that name doesn't resolve to an IPv4 address	هذا الاسم لا يشير إلى عنوان IPv4
+At the reference rate of {0}. Banks and exchange shops add a margin.	بسعر المرجع ليوم {0}. تضيف البنوك ومكاتب الصرافة هامشًا.

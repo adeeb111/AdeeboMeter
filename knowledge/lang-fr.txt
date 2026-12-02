@@ -6361,3 +6361,4 @@ Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trace vers 1.1.1.1 et pla
 Tracing the path to	Trace du chemin vers
 Your path across the world map - networks, exchanges, cables	Votre chemin sur la carte du monde - réseaux, points d'échange, câbles
 that name doesn't resolve to an IPv4 address	ce nom ne correspond à aucune adresse IPv4
+At the reference rate of {0}. Banks and exchange shops add a margin.	Au taux de référence du {0}. Les banques et bureaux de change ajoutent une marge.

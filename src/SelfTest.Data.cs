@@ -16,13 +16,14 @@ namespace AdeeboMeter
             T("qa data: exchange early closes and holidays", () =>
             {
                 // QA data ML-13 / L-16, from the exchanges' published calendars: LSE 12:30 on the last weekday before Christmas and
-                // New Year (24/31 Dec 2026, 22/29 Dec 2028), ASX 14:10 and BME 14:00 on 24/31 Dec; Paris not confirmed, so none
+                // New Year (24/31 Dec 2026, 22/29 Dec 2028), ASX 14:10 and BME 14:00 on 24/31 Dec; Euronext Paris 14:05 (confirmed 1 Dec 2026)
                 var bad = new List<string>();
                 Func<string, int, int, int, string> ec = (x, y, m, d) => { var t = MyMarket.EarlyClose(x, new DateTime(y, m, d)); return t.HasValue ? t.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : "-"; };
                 if (ec("London", 2026, 12, 24) != "12:30" || ec("London", 2026, 12, 31) != "12:30" || ec("London", 2028, 12, 22) != "12:30" || ec("London", 2028, 12, 29) != "12:30" || ec("London", 2028, 12, 24) != "-" || ec("London", 2026, 12, 23) != "-") bad.Add("London");
                 if (ec("Sydney", 2026, 12, 24) != "14:10" || ec("Sydney", 2026, 12, 31) != "14:10" || ec("Sydney", 2026, 12, 30) != "-") bad.Add("Sydney");
                 if (ec("Madrid", 2026, 12, 24) != "14:00" || ec("Madrid", 2025, 12, 31) != "14:00" || ec("Madrid", 2026, 12, 23) != "-") bad.Add("Madrid");
-                if (ec("Paris", 2026, 12, 24) != "-" || ec("New York", 2026, 12, 24) != "-" || ec("Stockholm", 2026, 12, 24) != "-") bad.Add("no early close elsewhere");
+                if (ec("Paris", 2026, 12, 24) != "14:05" || ec("Paris", 2026, 12, 31) != "14:05") bad.Add("Paris half days (hunters17)");
+                if (ec("New York", 2026, 12, 24) != "-" || ec("Stockholm", 2026, 12, 24) != "-") bad.Add("no early close elsewhere");
                 // BME closed on Boxing Day 2025 (and 26 Dec 2026 is a Saturday); its 2026 list is 1 Jan, 3 and 6 Apr, 1 May, 25 Dec
                 if (MyMarket.Holiday("Madrid", new DateTime(2025, 12, 26)) != "Boxing Day" || MyMarket.Holiday("Madrid", new DateTime(2026, 4, 3)) != "Good Friday" || MyMarket.Holiday("Madrid", new DateTime(2026, 4, 6)) != "Easter Monday" || MyMarket.Holiday("Madrid", new DateTime(2026, 12, 24)) != "") bad.Add("Madrid holidays");
                 // the state follows the early close: London (UTC in December) open at 12:00, closed at 13:00 on 24 Dec 2026

@@ -168,6 +168,13 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep it light: " + e.Message); }
         }
         // a kept series that stopped more than 10 days ago has no "this week" (U2 #2: the numbers turned off, weeks back)
+        // hunters17: "today's" only when the rate is from today (or yesterday, over a weekend's gap) - an old one says its date
+        string CvRateNote()
+        {
+            DateTime d = DateTime.MaxValue; foreach (var c in new[] { mkCvFrom, mkCvTo }) { var s = MarketData.FxIn(c); if (s != null && s.Count > 0 && s.LastDay < d) d = s.LastDay; }
+            if (d == DateTime.MaxValue || d >= DateTime.Today.AddDays(-3)) return L.T("At today's reference rate. Banks and exchange shops add a margin.");
+            return string.Format(L.T("At the reference rate of {0}. Banks and exchange shops add a margin."), d.ToString(AdeeboMeter.Draw.Loc("MMM d"), CultureInfo.CurrentCulture));
+        }
         static double FxOver(string c, int days) { var s = MarketData.FxIn(c); if (s == null || s.LastDay < DateTime.Today.AddDays(-10)) return double.NaN; return MarketData.ChangeOver(s, TimeSpan.FromDays(days)); }
         void MkText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
         void MkTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
@@ -253,7 +260,8 @@ namespace AdeeboMeter
             var et = Trading.EasternNow();
             for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = et.Date.AddDays(d); foreach (var v in new[] { "us", "ca" }) { if (v == "ca" && !MyMarket.Canada) continue; var h = Markets.Holiday(day, v); if (h != null && h != "Weekend") l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} closed {1} ({2})."), v == "us" ? L.T("New York") : L.T("Toronto"), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); } }
             string hx = MyMarket.Current.Exchange;   /* your own exchange's closings, when it's not New York or Toronto */
-            if (hx != "New York" && hx != "Toronto") for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = DateTime.Today.AddDays(d); var h = MyMarket.Holiday(hx, day); if (!string.IsNullOrEmpty(h)) l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} closed {1} ({2})."), L.T(hx), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); }
+            var hxEx = MarketData.Exchanges.FirstOrDefault(z => z.Name == hx); var hxToday = hxEx != null ? MarketData.LocalTo(hxEx, DateTime.UtcNow).Date : DateTime.Today;   /* hunters17: the exchange's own date, not this PC's */
+            if (hx != "New York" && hx != "Toronto") for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = hxToday.AddDays(d); var h = MyMarket.Holiday(hx, day); if (!string.IsNullOrEmpty(h)) l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} closed {1} ({2})."), L.T(hx), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); }
             return l;
         }
 
@@ -333,7 +341,7 @@ namespace AdeeboMeter
             MkText(g, double.IsNaN(res) ? "-" : res.ToString("N2", CultureInfo.CurrentCulture), Paper.Num, Paper.Head, x + 16 * S, y + 116 * S);
             var to = MkButton(g, mkCvTo + " ▾", x + w - 16 * S - g.MeasureString(mkCvTo + " ▾", Draw.fBtn).Width - 28 * S, y + 122 * S, false);
             Act(tradeCanvas, to, delegate { PickFrom(to, codes, c => mkCvTo = c); });
-            MkText(g, MarketData.FxSource(mkCvTo) == "Bank of Canada" && MarketData.FxSource(mkCvFrom) == "Bank of Canada" ? L.T("At the Bank of Canada's rate. Banks and exchange shops add a margin.") : L.T("At today's reference rate. Banks and exchange shops add a margin."), Paper.Small, Paper.Muted, x + 16 * S, y + 168 * S);
+            MkText(g, MarketData.FxSource(mkCvTo) == "Bank of Canada" && MarketData.FxSource(mkCvFrom) == "Bank of Canada" ? L.T("At the Bank of Canada's rate. Banks and exchange shops add a margin.") : CvRateNote(), Paper.Small, Paper.Muted, x + 16 * S, y + 168 * S);
             return r.Bottom + 16 * S;
         }
         float MkWeekDesk(Graphics g, float x, float y, float w)

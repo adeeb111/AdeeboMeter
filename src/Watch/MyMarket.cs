@@ -87,7 +87,7 @@ namespace AdeeboMeter
         {
             var o = new Dictionary<string, double>(StringComparer.Ordinal); day = DateTime.MinValue;
             if (!Regex.IsMatch(json ?? "", "\"result\"\\s*:\\s*\"success\"")) return o;
-            var d = Regex.Match(json, "\"time_last_update_unix\"\\s*:\\s*(\\d+)"); long u; if (d.Success && long.TryParse(d.Groups[1].Value, out u)) day = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(u).ToLocalTime().Date;
+            var d = Regex.Match(json, "\"time_last_update_unix\"\\s*:\\s*(\\d+)"); long u; if (d.Success && long.TryParse(d.Groups[1].Value, out u)) day = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(u).Date;   /* hunters17: the rate date is UTC's - local time put it a day early in the Americas */
             var rates = Regex.Match(json, "\"rates\"\\s*:\\s*\\{([^}]*)\\}"); if (!rates.Success) return o;
             foreach (Match m in Regex.Matches(rates.Groups[1].Value, "\"([A-Z]{3})\"\\s*:\\s*(-?[0-9.eE+-]+)")) { double v; if (double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0) o[m.Groups[1].Value] = v; }
             return o;
@@ -133,7 +133,7 @@ namespace AdeeboMeter
                 "2027-08-25 Janmashtami", "2027-10-10 Bijoya Dashami", "2027-11-07 National Revolution Day", "2027-12-16 Victory Day" } },
             { "Riyadh", new[] { "2027-02-22 Founding Day", "2027-03-07 Eid al-Fitr", "2027-03-08 Eid al-Fitr", "2027-03-09 Eid al-Fitr", "2027-03-10 Eid al-Fitr", "2027-03-11 Eid al-Fitr",
                 "2027-05-16 Eid al-Adha", "2027-05-17 Eid al-Adha", "2027-05-18 Eid al-Adha", "2027-05-19 Eid al-Adha", "2027-05-20 Eid al-Adha", "2027-09-23 National Day" } },
-            { "Shanghai", new[] { "2026-10-01 National Day", "2026-10-02 National Day", "2026-10-05 National Day", "2026-10-06 National Day", "2026-10-07 National Day", "2026-10-08 National Day" } } };
+            { "Shanghai", new[] { "2026-01-01 New Year's Day", "2026-01-02 New Year's Day", "2026-02-16 Spring Festival", "2026-02-17 Spring Festival", "2026-02-18 Spring Festival", "2026-02-19 Spring Festival", "2026-02-20 Spring Festival", "2026-02-23 Spring Festival", "2026-04-06 Qingming", "2026-05-01 Labour Day", "2026-05-04 Labour Day", "2026-05-05 Labour Day", "2026-06-19 Dragon Boat Festival", "2026-09-25 Mid-Autumn Festival", "2026-10-01 National Day", "2026-10-02 National Day", "2026-10-05 National Day", "2026-10-06 National Day", "2026-10-07 National Day" }   /* hunters17: the whole 2026 calendar (SZSE / CFFEX notices, Dec 2025); trading resumes 8 Oct */ } };
         // the holiday's name, "" on a trading day, null when this exchange's holidays aren't known for that day
         public static string Holiday(string exchange, DateTime day)
         {
@@ -194,8 +194,8 @@ namespace AdeeboMeter
         // QA data ML-13 / L-16: the early closes outside New York and Toronto, from the exchanges' own calendars - the close in
         // the exchange's time, or null on a full day. London: 12:30 on the last weekday before Christmas and New Year (LSE
         // business days, 24/31 Dec 2026 and 22/29 Dec 2028). Sydney: 14:10 on 24 and 31 December (ASX Trade calendar 2026).
-        // Madrid: 14:00 on 24 and 31 December (BME session calendars 2025 and 2026). Paris's half-day hours weren't
-        // confirmed, so Paris keeps its full day rather than a guess.
+        // Madrid: 14:00 on 24 and 31 December (BME session calendars 2025 and 2026). Paris: 14:05 on 24 and 31 December
+        // (Euronext half trading days, 2026 and 2027 calendars).
         public static TimeSpan? EarlyClose(string exchange, DateTime day)
         {
             var d = day.Date; if (d.Month != 12 || d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday) return null;
@@ -205,6 +205,7 @@ namespace AdeeboMeter
                 case "London": if (d == lastWeekday(24) || d == lastWeekday(31)) return new TimeSpan(12, 30, 0); return null;
                 case "Sydney": if (d.Day == 24 || d.Day == 31) return new TimeSpan(14, 10, 0); return null;
                 case "Madrid": if (d.Day == 24 || d.Day == 31) return new TimeSpan(14, 0, 0); return null;
+                case "Paris": if (d.Day == 24 || d.Day == 31) return new TimeSpan(14, 5, 0); return null;   /* hunters17: Euronext half trading day, cash market closes 14:05 (Euronext 2026-27 holiday calendars) */
                 default: return null;
             }
         }

@@ -6349,3 +6349,4 @@ Tracing 1.1.1.1 and placing it on the map (10-30 s)...	1.1.1.1 ট্রেস �
 Tracing the path to	পথ ট্রেস করা হচ্ছে:
 Your path across the world map - networks, exchanges, cables	বিশ্ব ম্যাপে আপনার পথ - নেটওয়ার্ক, এক্সচেঞ্জ, কেবল
 that name doesn't resolve to an IPv4 address	এই নাম কোনো IPv4 ঠিকানায় মেলে না
+At the reference rate of {0}. Banks and exchange shops add a margin.	{0} তারিখের রেফারেন্স রেটে। ব্যাংক ও মানি এক্সচেঞ্জ একটি মার্জিন যোগ করে।
