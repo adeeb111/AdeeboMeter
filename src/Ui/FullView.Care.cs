@@ -207,9 +207,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
             {
-                g.DrawString(L.T("PC Care"), Draw.fTitle, ink, x, y); y += 38 * S;
-                string intro = L.T("Checked when you open this page - nothing runs in the background.");
-                float ih = Draw.Measure(intro, Draw.fBody, (int)w).Height; g.DrawString(intro, Draw.fBody, sub, new RectangleF(x, y, w, ih + 4)); y += ih + 14 * S;
+                y = Kit.Header(g, x, y, w, "cpu", "PC Care", "Checked when you open this page - nothing runs in the background.", "home") + 6 * S;   /* design 3: the same header on every page */
 
                 // ---- the ring and the verdict (2 Dec mockup): how many areas are fine, worth a look, a problem, not checked - words and
                 // a count, never a score; then Check again

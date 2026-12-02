@@ -152,7 +152,7 @@ namespace AdeeboMeter
         static Color NavyText { get { return StdRail ? Theme.C("#C9CED6") : Kit.Mix(Navy, Color.White, 0.72f); } }
         DB BuildSideNav()
         {
-            sideNav = new DB { Name = "sideNav", Dock = DockStyle.Left, Width = Sc(214), BackColor = Navy, Visible = false };
+            sideNav = new DB { Name = "sideNav", Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left,   /* design 4: Arabic reads from the right - the sections sit there */ Width = Sc(214), BackColor = Navy, Visible = false };
             sideNav.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSideNav(e.Graphics, sideNav.ClientRectangle); };
             Wire(sideNav);
             return sideNav;
@@ -178,8 +178,11 @@ namespace AdeeboMeter
             {
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
                 if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
-                Kit.Icon(g, NavIcon(id), new RectangleF(x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
-                using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub)) g.DrawString(L.T(NavName(id)), small ? Draw.fBody : Draw.fBtn, b, x + 42 * S, y + (h - (small ? Draw.fBody : Draw.fBtn).GetHeight(g)) / 2);
+                bool rtl = L.IsRtl; var nf = small ? Draw.fBody : Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
+                Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S : x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
+                using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
+                    g.DrawString(L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S, y + (h - nf.GetHeight(g)) / 2, w - 50 * S, nf.GetHeight(g) + 2), tf);
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(L.T(NavName(id)), Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;
             };

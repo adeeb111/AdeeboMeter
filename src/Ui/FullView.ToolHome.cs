@@ -210,7 +210,7 @@ namespace AdeeboMeter
                     Need(tbCanvas, y + 10 * S); return;
                 }
                 // all questions
-                g.DrawString(L.T("Toolbox"), Draw.fTitle, ink, x, y); y += 38 * S;
+                y = Kit.Header(g, x, y, w, "tool", "Toolbox", Tools2().Count + " " + L.T("tools"), "home");   /* design 3 */
                 var sn = snap;
                 if (sn != null && sn.Level >= 1 && !string.IsNullOrEmpty(sn.Headline))
                 {

@@ -66,9 +66,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(L.T("Network Doctor"), Draw.fTitle, ink, x, y); y += 38 * S;
-                string intro = L.T("What changed on this PC (updates, drivers, apps, settings), next to how each day went. It names a suspect and shows why.");
-                float ih = Draw.Measure(intro, Draw.fBody, (int)w).Height; g.DrawString(intro, Draw.fBody, sub, new RectangleF(x, y, w, ih + 4)); y += ih + 16 * S;
+                y = Kit.Header(g, x, y, w, "story", "Network Doctor", "What changed on this PC (updates, drivers, apps, settings), next to how each day went. It names a suspect and shows why.", "home") + 6 * S;   /* design 3 */
                 var r = docRes;
                 if (r == null && docFailed && !docBusy)
                 {

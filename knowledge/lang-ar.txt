@@ -5060,7 +5060,7 @@ Windows took the keyboard (Win, Alt+Tab or a notification) - click here to carry
 Arabic text reads right to left.	النص العربي يُقرأ من اليمين إلى اليسار.
 Added as "My match" and watched from now on.	أُضيفت باسم «مباراتي» وستُراقَب من الآن.
 An app	تطبيق
-CPU is pegged ({0}%). {1} uses the most.	المعالج في أقصى طاقته ({0}%). {1} يستهلك أكثر من غيره.
+This PC is busy - the processor is at {0}%. {1} uses the most.	هذا الحاسوب مشغول - المعالج عند {0}%. ‏{1} يستخدم أكثر.
 Capturing packets is turned off by your IT team (AdeeboMeter.policy).	أوقف فريق تقنية المعلومات التقاط الحزم (AdeeboMeter.policy).
 Checking the destination	جارٍ فحص الوجهة
 Collecting - one row a second while the session is open.	جارٍ الجمع - صف كل ثانية ما دامت الجلسة مفتوحة.
@@ -5068,7 +5068,7 @@ Coloured dots: green = safe to close, amber = leave it (OK to restart), red = Wi
 Copy match report (internal addresses removed)	نسخ تقرير المباراة (دون العناوين الداخلية)
 Couldn't tell which server the match uses.	تعذّر معرفة الخادم الذي تستخدمه المباراة.
 Currencies, commodities and Canada's rates	العملات والسلع وأسعار الفائدة في كندا
-DNS is slow ({0} ms); pages will be slow to start.	DNS بطيء ({0} ms)؛ ستتأخر الصفحات في البدء.
+Pages are slow to start - DNS takes {0} ms.	الصفحات بطيئة في البدء - يستغرق DNS ‏{0} مللي ثانية.
 Data that minute	بيانات تلك الدقيقة
 Each Group in Detail	كل مجموعة بالتفصيل
 Energy and the Loonie	الطاقة والدولار الكندي
@@ -5090,7 +5090,7 @@ Listing this program's connections	جارٍ سرد اتصالات هذا الب�
 Looking up where programs live	جارٍ البحث عن أماكن البرامج
 Marked - the 30 seconds around it are in the match summary.	تم التعليم - الثواني الـ 30 المحيطة موجودة في ملخص المباراة.
 Measured here, the usual setup there - where each one's way out goes	قيس هنا، والإعداد المعتاد هناك - إلى أين يخرج كل منها
-Memory is almost full ({0}%), so Windows keeps swapping programs to the disk - that's the slowness. {1} use the most.	الذاكرة شبه ممتلئة ({0}%)، لذا يظل Windows ينقل البرامج إلى القرص - وهذا سبب البطء. {1} هي الأكثر استهلاكًا.
+This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.	هذا الحاسوب ينقصه الذاكرة ({0}%) - ينقل Windows البرامج إلى القرص باستمرار، وهذا سبب البطء. ‏{1} تستخدم أكثر.
 Memory read back from disk	ذاكرة أُعيدت قراءتها من القرص
 Needs Wireshark (tshark) and Npcap - not found on this PC.	يحتاج Wireshark (tshark) وNpcap - غير موجودين على هذا الحاسوب.
 Needs Wireshark and Npcap on this PC.	يحتاج Wireshark وNpcap على هذا الحاسوب.
@@ -5122,7 +5122,7 @@ The file doesn't describe itself.	الملف لا يصف نفسه.
 The internet check is off in Settings, so outages can't be noticed.	فحص الإنترنت متوقف في الإعدادات، لذا لا يمكن ملاحظة الانقطاعات.
 The networks this PC hears, by channel - yours and the loud neighbours	الشبكات التي يلتقطها هذا الحاسوب، حسب القناة - شبكتك والجيران المزعجون
 The route your last trace or MTR took, hop by hop	المسار الذي سلكه آخر traceroute أو MTR، قفزة بقفزة
-The {0} is slow (gateway {1}). The PC is not the cause.	{0} بطيء (البوابة {1}). الحاسوب ليس السبب.
+Your {0} is slow to answer ({1}). The PC is not the cause.	‏{0} بطيء في الاستجابة ({1}). الحاسوب ليس السبب.
 Top by memory	الأعلى استهلاكًا للذاكرة
 Want to look back at yesterday? Turn on 7-day history in Settings  >	تريد النظر إلى الأمس؟ فعّل سجل 7 أيام في الإعدادات  >
 What goes through the tunnel and what goes straight out	ما يمر عبر النفق وما يخرج مباشرة
@@ -5152,11 +5152,11 @@ Starting - waiting for Windows to join the network.	جارٍ البدء - بان
 You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.	لست متصلًا بأي شبكة يا زعيم - الـ Wi-Fi مطفأ أو الكابل مفصول أو وضع الطيران مُفعَّل.
 Not connected to any network (no Wi-Fi, no cable, or airplane mode).	غير متصل بأي شبكة (لا Wi-Fi ولا كابل، أو وضع الطيران).
 Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.	المكالمة بدأت تتأرجح (التذبذب {0}). إن تجمدت الوجوه فأطفئ الفيديو - سيصمد الصوت.
-Call quality dropping (jitter {0}). Turn video off if it stutters.	جودة المكالمة تتراجع (التذبذب {0}). أطفئ الفيديو إن تقطّع.
+Calls may stutter - jitter is {0}. Turn video off if it does.	قد تتقطع المكالمات - التذبذب {0}. أوقف الفيديو إن حدث ذلك.
 The internet isn't answering at all - your router is fine, so it's the line or your provider.	الإنترنت لا يجيب إطلاقًا - موجّهك بخير، فالمشكلة في الخط أو لدى مزوّدك.
 The internet isn't answering (your router does) - the line or the provider.	الإنترنت لا يجيب (موجّهك يجيب) - الخط أو المزوّد.
 The internet's there but DNS lost the phone book - sites won't open by name.	الإنترنت موجود لكن DNS أضاع دليل الهاتف - لن تُفتح المواقع بأسمائها.
-DNS lookups are failing; sites won't open by name.	استعلامات DNS تفشل؛ لن تُفتح المواقع بأسمائها.
+Sites won't open by name - DNS isn't answering.	لا تفتح المواقع بأسمائها - خادم DNS لا يستجيب.
 Call looks smooth. Go impress them.	المكالمة سلسة. اذهب وأبهرهم.
 Call quality is good.	جودة المكالمة جيدة.
 Busy, but holding. Maybe don't open another big app just yet.	مشغول لكنه صامد. ربما لا تفتح تطبيقًا كبيرًا آخر الآن.
@@ -6742,3 +6742,9 @@ Connected, but the internet isn't confirmed yet - only a TCP connection answered
 Problem - see Investigate	مشكلة - انظر تحقّق
 {0} outage(s) today	{0} انقطاع اليوم
 {0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	لم يحصل {0} على عنوان IPv4 من الموجّه (169.254.x.x) - يعمل IPv6 فقط، لذا قد تفشل بعض المواقع والتطبيقات. أعد تشغيل الموجّه أو أعد الاتصال.
+Fits now	يناسب الآن
++{0} more problems	+{0} مشكلات أخرى
+problem	مشكلة
+shaky	غير مستقر
+struggling	متعثّر
+slow	بطيء

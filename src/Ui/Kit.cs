@@ -295,7 +295,7 @@ namespace AdeeboMeter
             text = L.T(text); var f = Draw.fHead; var sz = g.MeasureString(text, f);
             var r = new RectangleF(x, y, sz.Width + 46 * S, 36 * S);
             Theme.Fill(g, r, 10 * S, hot ? Soft(accent) : Theme.Soft);
-            Icon(g, "back", new RectangleF(x + 12 * S, y + 10 * S, 16 * S, 16 * S), hot ? Accent(accent) : Theme.Sub);
+            Icon(g, L.IsRtl ? "go" : "back", new RectangleF(x + 12 * S, y + 10 * S, 16 * S, 16 * S), hot ? Accent(accent) : Theme.Sub);   /* design 4: in Arabic "back" points right */
             using (var b = new SolidBrush(hot ? Ink(accent) : Theme.Ink)) g.DrawString(text, f, b, x + 34 * S, y + (r.Height - sz.Height) / 2);
             return r;
         }
@@ -316,9 +316,12 @@ namespace AdeeboMeter
             }
             using (var b = new SolidBrush(Accent(accent))) g.FillRectangle(b, x, y + 2 * S, 3 * S, 34 * S);
             Icon(g, icon, new RectangleF(x + 12 * S, y + 7 * S, 24 * S, 24 * S), Accent(accent));
-            using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, x + 44 * S, y);
-            if (!string.IsNullOrEmpty(hint)) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, x + 45 * S, y + 21 * S);
-            return y + 46 * S;
+            using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* design 3: the one page header - a long status line ends in "…", never runs off */
+            {
+                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x + 44 * S, y, Math.Max(10 * S, w - 44 * S), 24 * S), ef);
+                if (!string.IsNullOrEmpty(hint)) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, new RectangleF(x + 45 * S, y + 23 * S, Math.Max(10 * S, w - 45 * S), 22 * S), ef);
+            }
+            return y + 50 * S;
         }
 
         // ---------- icons: a small set drawn with lines, sized to any square. Unknown names draw a dot, never nothing.

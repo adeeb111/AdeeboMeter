@@ -70,8 +70,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(L.T("Outages"), Draw.fTitle, ink, x, y); y += 38 * S;
-                g.DrawString(L.T("What this PC saw, next to what was reported publicly - kept apart, so you know which is which."), Draw.fBody, sub, new RectangleF(x, y, w, 24 * S), nowrap); y += 34 * S;
+                y = Kit.Header(g, x, y, w, "outlook", "Outages", "What this PC saw, next to what was reported publicly - kept apart, so you know which is which.", "home") + 6 * S;   /* design 3 */
                 // the tabs, and Refresh on the right (the only thing that fetches)
                 float tx = x;
                 foreach (var t in new[] { new[] { "map", "Map" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })

@@ -282,7 +282,7 @@ namespace AdeeboMeter
                 // first open: the setup card alone, nothing else competing with it (23 Nov)
                 if (!Cfg.SetupDone) { y = PaintSetup(g, x, y, w); SetNeed(overviewCanvas, new Size(0, (int)(y + 20 * S))); return; }
                 if (Cfg.WelcomeStep >= 0 && Cfg.WelcomeStep < 4) y = PaintWelcome(g, x, y, w);   /* 28 Nov: four short cards, once, after setup */
-                if (!Cfg.SidebarTried && Cfg.Layout == "sidebar")
+                if (!Cfg.SidebarTried && Cfg.Layout == "sidebar" && !(Cfg.WelcomeStep >= 0 && Cfg.WelcomeStep < 4))   /* design 1: after the welcome, never beside it */
                 {
                     // hunters10 (display ML-1): the buttons are measured first and the question wraps into the room left, the card growing to fit -
                     // at the smallest window the second half of the sentence was cut off

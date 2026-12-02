@@ -103,6 +103,63 @@ namespace AdeeboMeter
             new[] { "tool:wakeup", L.T("Slow after sleep or waking"), "time", L.T("How long it takes to get back online"), "q.hw" },
             new[] { "tool:mail", "Email won't send", "app", L.T("Can this PC reach your mail server?"), "q.reach" },
             new[] { "tool:inventory", L.T("A device on my network is missing"), "devices", L.T("Everything seen on this network"), "q.network" } };
+        // design 2 (go all, 2 Dec): What's wrong? as one list. The checkups (several tools, one verdict) lead; the two step-by-step
+        // checks no checkup covers (drops, VPN) join them; the one that fits the live problem comes first, ringed; the rarer
+        // problems fold behind "+N more". Each item: { kind (ck / guide / go), id or target, Kit icon, title, line, accent }
+        bool guideMore;
+        static readonly Dictionary<string, string[]> CkLook = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            { "no-net", new[] { "wifioff", "q.break" } }, { "slow-net", new[] { "speed", "q.slow" } }, { "site", new[] { "dest", "q.reach" } }, { "calls", new[] { "phone", "q.join" } },
+            { "game", new[] { "game", "q.traffic" } }, { "slow-pc", new[] { "cpu", "q.windows" } }, { "healthy", new[] { "shield", "q.windows" } }, { "after-update", new[] { "windows", "q.windows" } },
+            { "before-call", new[] { "phone", "q.join" } }, { "all", new[] { "check", "home" } }
+        };
+        List<string[]> ProblemItems()
+        {
+            var l = new List<string[]>();
+            foreach (var d in Checkups.All()) { string[] lk; if (!CkLook.TryGetValue(d.Id, out lk)) lk = new[] { "check", "home" }; l.Add(new[] { "ck", d.Id, lk[0], L.T(d.Title), L.T(d.Blurb), lk[1] }); }
+            int at = Math.Max(0, l.FindIndex(i => i[1] == "all"));
+            foreach (var gid in new[] { "drops", "vpn" })
+            {
+                var f = Investigate.All.FirstOrDefault(z => z.Id == gid); string[] look; if (f == null || !GuideLook.TryGetValue(gid, out look)) continue;
+                l.Insert(at++, new[] { "guide", gid, look[0], L.T(f.Title), L.T(look[2]), look[1] });
+            }
+            return l;
+        }
+        // the item that fits the live problem (the headline's flow; no network at all = No internet)
+        string FitsNow()
+        {
+            var s = snap; if (s == null || s.Level < 1) return "";
+            if (s.Offline) return "ck:no-net";
+            switch (s.Flow) { case "pc": return "ck:slow-pc"; case "slow": return "ck:slow-net"; case "site": return "ck:site"; case "calls": return "ck:calls"; case "drops": return "guide:drops"; default: return ""; }
+        }
+        float PaintProblemList(Graphics g, float x, float y, float w)
+        {
+            var items = ProblemItems(); string fit = FitsNow();
+            int fi = items.FindIndex(i => i[0] + ":" + i[1] == fit); if (fi > 0) { var it = items[fi]; items.RemoveAt(fi); items.Insert(0, it); }
+            if (guideMore) foreach (var p in MoreProblems) items.Add(new[] { "go", p[0], p[2], p[1], p[3], p[4] });
+            int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i]; var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
+                bool hot = fit != "" && it[0] + ":" + it[1] == fit;
+                Kit.Tile(g, cr, it[2], it[3], it[4], it[5], hot, -1);
+                if (hot)
+                {
+                    string pl = L.T("Fits now"); var ps = g.MeasureString(pl, Draw.fTiny); var pr = new RectangleF(cr.Right - ps.Width - 22 * S, cr.Y + 8 * S, ps.Width + 12 * S, 18 * S);
+                    if (L.IsRtl) pr.X = cr.X + 10 * S;
+                    Theme.Fill(g, pr, 9 * S, Kit.Soft(it[5])); using (var pb = new SolidBrush(Kit.Ink(it[5]))) g.DrawString(pl, Draw.fTiny, pb, pr.X + 6 * S, pr.Y + (pr.Height - ps.Height) / 2);
+                }
+                string kind = it[0], id = it[1];
+                Action open = kind == "ck" ? (Action)delegate { StartCheckup(id); } : kind == "guide" ? (Action)delegate { StartGuide(id, false); } : delegate { FixGo(id); };
+                Act(guideCanvas, cr, open, it[3]); if (kind == "guide") Hint(guideCanvas, cr, "guide." + id);
+            }
+            y += ((items.Count + cols - 1) / cols) * (chh + 14 * S);
+            string ml = guideMore ? L.T("Fewer") : string.Format(L.T("+{0} more problems"), MoreProblems.Length); var ms = g.MeasureString(ml, Draw.fBodyB);
+            var mr = new RectangleF(x, y, ms.Width + 8 * S, 28 * S);
+            using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(ml, Draw.fBodyB, mb, mr.X, mr.Y + 4 * S);
+            Act(guideCanvas, mr, delegate { guideMore = !guideMore; guideCanvas.Invalidate(); }, ml);
+            return y + 40 * S;
+        }
         void PaintGuide(Graphics g)
         {
             g.TranslateTransform(guideCanvas.AutoScrollPosition.X, guideCanvas.AutoScrollPosition.Y);
@@ -116,27 +173,7 @@ namespace AdeeboMeter
                 {
                     if (guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(0))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }
                     y = Kit.Header(g, x, y, w, "question", "What's wrong?", L.T("Pick what it feels like - I check it step by step."), "home");
-                    y = PaintCheckupCards(g, x, y, w);   /* 1.1.8: the tools together, one verdict */
-                    // icon tiles, one line each (PLAN 11.5); the full description shows on hover
-                    int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
-                    for (int i = 0; i < Investigate.All.Length; i++)
-                    {
-                        var f = Investigate.All[i]; string[] look; if (!GuideLook.TryGetValue(f.Id, out look)) look = new[] { "question", "home", "" };
-                        var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
-                        bool fits = snap != null && snap.Level >= 1 && snap.Flow == f.Id;   /* review r2: like Gamer's chip, the check that fits the live problem is ringed */
-                        Kit.Tile(g, cr, look[0], f.Title.Replace(" (I can't name it)", ""), look[2], look[1], fits, -1);
-                        string id = f.Id; Act(guideCanvas, cr, delegate { StartGuide(id, false); }); Hint(guideCanvas, cr, "guide." + id);
-                    }
-                    // more problems (22 Nov): each opens a check that already exists - a guide, a case, a page or a tool
-                    for (int j = 0; j < MoreProblems.Length; j++)
-                    {
-                        int i = Investigate.All.Length + j; var p = MoreProblems[j];
-                        var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
-                        Kit.Tile(g, cr, p[2], p[1], p[3], p[4], false, -1);
-                        string go = p[0]; Act(guideCanvas, cr, delegate { FixGo(go); });
-                    }
-                    int all = Investigate.All.Length + MoreProblems.Length;
-                    y += ((all + cols - 1) / cols) * (chh + 14 * S) + 10 * S;
+                    y = PaintProblemList(g, x, y, w);   /* design 2 (go all, 2 Dec): one list - checkups and checks together, the one that fits the live problem first */
                     g.DrawString(Voice.P("Every answer says where each fact came from - measured, Windows-reported, seen in packets or inferred - and what I couldn't establish.", "Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S));
                     y += 40 * S;
                 }

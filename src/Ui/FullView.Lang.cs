@@ -73,6 +73,7 @@ namespace AdeeboMeter
             var back = L.Reverse();   /* the old language's words, before it goes */
             Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang);
             Relabel(this, back);
+            if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);
         }
         // every caption that was a translation goes to the new language now - buttons made while another language was on

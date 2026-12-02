@@ -140,6 +140,8 @@ namespace AdeeboMeter
             new[] { "use-around", "Getting around", "Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it." },
             new[] { "use-change", "Changing things", "Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." },
             new[] { "use-wrong", "When something's wrong", "A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider." } };
+        // the welcome finished or skipped: the next onboarding card (the Esc tip) may show now - one at a time
+        void WelcomeDone() { if (!Cfg.SeenTip && tipBar == null) BuildTipBar(); overviewCanvas.Invalidate(); }
         float PaintWelcome(Graphics g, float x, float y, float w)
         {
             int st = Math.Max(0, Math.Min(3, Cfg.WelcomeStep)); var c = Welcome[st];
@@ -153,16 +155,16 @@ namespace AdeeboMeter
             using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Welcome · {0} of 4"), st + 1), Draw.fTiny, m, x + pad, y);
             string sk = L.T("Skip"); var ss = g.MeasureString(sk, Draw.fBodyB); var skr = new RectangleF(x + w - ss.Width - pad, y - 4 * S, ss.Width + 4, 24 * S);
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sk, Draw.fBodyB, b, skr.X, skr.Y);
-            Act(overviewCanvas, skr, delegate { Cfg.WelcomeStep = 4; Cfg.Save(); overviewCanvas.Invalidate(); });
+            Act(overviewCanvas, skr, delegate { Cfg.WelcomeStep = 4; Cfg.Save(); WelcomeDone(); });
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
             using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
-            // the dots: where you are in the four
-            { float dx = x + pad; for (int i = 0; i < 4; i++) { float dw = i == st ? 22 * S : 8 * S; Theme.Fill(g, new RectangleF(dx, y + 12 * S, dw, 8 * S), 4 * S, i == st ? Kit.Accent("home") : Theme.Line); dx += dw + 8 * S; } }   /* 2 Dec UX fix: each dot its own space - the wide one pushed over the next at a fixed 16 px step */
+            // design 1 (go all, 2 Dec): a four-part bar - the parts done and this one filled, the rest grey (was dots)
+            { float bw = Math.Min(160 * S, w * 0.3f), sw = (bw - 3 * 4 * S) / 4, dx = x + pad; for (int i = 0; i < 4; i++) { Theme.Fill(g, new RectangleF(dx, y + 14 * S, sw, 4 * S), 2 * S, i <= st ? Kit.Accent("home") : Theme.Line); dx += sw + 4 * S; } }
             float bx = x + w - pad;
             string nt = L.T(st == 3 ? "Done" : "Next"); var ns = g.MeasureString(nt, Draw.fBtn); var nr = new RectangleF(bx - ns.Width - 32 * S, y, ns.Width + 32 * S, 34 * S);
             Theme.Fill(g, nr, 10 * S, Theme.Blue); using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(nt, Draw.fBtn, b, nr, cf);
-            Act(overviewCanvas, nr, delegate { Cfg.WelcomeStep = st + 1; Cfg.Save(); overviewCanvas.Invalidate(); });
+            Act(overviewCanvas, nr, delegate { Cfg.WelcomeStep = st + 1; Cfg.Save(); if (Cfg.WelcomeStep >= 4) WelcomeDone(); else overviewCanvas.Invalidate(); });
             bx = nr.X - 10 * S;
             if (st > 0)
             {
