@@ -22,11 +22,15 @@ Write-Host "AdeeboMeter $ver"
 $log = Get-Content -Raw "CHANGELOG.md"
 $i = $log.IndexOf("## $ver ")
 if ($i -lt 0) { throw "CHANGELOG.md has no section '## $ver (date)' - add it first" }
+# hunters17: a version that's already released can't be built again from other code - 1.1.8 must never ship as v1.1.7.
+# On GitHub's build the tag is the commit being built (fine); anywhere else an older tag with this number stops it.
+$tagged = git rev-parse -q --verify "refs/tags/v$ver^{commit}" 2>$null
+if ($tagged -and ($tagged -ne (git rev-parse HEAD))) { throw "v$ver is already released (tag at $($tagged.Substring(0, 8))) - change Program.Version in src\Program.cs and add a '## <new version>' section to CHANGELOG.md first" }
 $j = $log.IndexOf("`n## ", $i + 3)
 $section = if ($j -gt 0) { $log.Substring($i, $j - $i) } else { $log.Substring($i) }
 
 # bug-hunt ML-23: the exe is built from the files on disk and the source zip from HEAD - they must be the same files
-$dirty = git status --porcelain --untracked-files=no -- src knowledge assets build_exe.cmd release.ps1
+$dirty = git status --porcelain --untracked-files=no -- src knowledge assets docs build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17)
 if ($dirty) { throw "Uncommitted changes in the source - commit or stash them first, so the exe and the source zip match:`n$dirty" }
 
 if (-not $NoBuild) {

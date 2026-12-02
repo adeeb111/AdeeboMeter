@@ -1,4 +1,4 @@
-// Toolbox, by topic (1.1.6, Adeeb 21 Nov: "by question, by items - SNMP, DNS, DHCP"): the same 232 tools sorted by
+// Toolbox, by topic (1.1.6, Adeeb 21 Nov: "by question, by items - SNMP, DNS, DHCP"): the same tools (242 on 1 Dec) sorted by
 // what they work on - a protocol, a part of the network, or a kind of job - as big icon tiles. A tool can sit in two
 // topics (DoH is DNS and TLS). The self-test fails if a tool has no topic or a topic names a tool that doesn't exist.
 using System;

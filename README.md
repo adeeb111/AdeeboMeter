@@ -91,7 +91,7 @@ Releases are packaged by `release.ps1` and tagged `v<version>`; what changed is 
 
 ## Code signing policy
 
-Releases from 1.1.5 on are code-signed by **Open Source Developer MdAhasanul Adeeb Khan** with a Certum open-source code signing certificate (the key is kept in Certum's cloud and unlocked from the author's phone for each signing).
+Releases from 1.1.5 on are code-signed, usually within a day of being published (the signature is added after GitHub's build), by **Open Source Developer MdAhasanul Adeeb Khan** with a Certum open-source code signing certificate (the key is kept in Certum's cloud and unlocked from the author's phone for each signing).
 
 - Every release file is built by this repository's GitHub Actions workflow from the public source - nothing built on a personal PC is ever published. Every action in the workflow is pinned to an exact commit.
 - The author then signs that exe (and nothing else) and timestamps it, so the signature stays valid after the certificate ends.

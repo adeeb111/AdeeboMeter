@@ -52,8 +52,8 @@ jobs:
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           if (Test-Path AdeeboMeter-selftest.txt) { Get-Content AdeeboMeter-selftest.txt }
           if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
-      # hunt-5: a release also gets the deep test (every tool with hostile input, leaks, the penny rule) - a failure stops it;
-      # a run the time cap cuts short is reported as a warning, not a pass
+      # hunt-5: a release also gets the deep test (every tool with hostile input, leaks, the penny rule) - a failure stops it,
+      # and so does a run the time cap cuts short (hunters17: INCOMPLETE is not a pass)
       - name: Deep test (releases only)
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')
         shell: pwsh
@@ -65,8 +65,9 @@ jobs:
           $t
           if ($t -eq "") { throw "deep test wrote no report (exit $($p.ExitCode)) - it may have crashed" }
           if ($t -match ' FAILED') { throw "deep test failed" }
-          if ($p.ExitCode -ne 0 -and $t -notmatch 'INCOMPLETE') { throw "deep test exited $($p.ExitCode)" }
-          if ($t -notmatch 'ALL PASSED') { Write-Output "::warning::deep test didn't finish inside its cap - see the report above" }
+          if ($t -match 'INCOMPLETE') { throw "deep test didn't finish inside its cap - not a pass (hunters17); see the report above" }
+          if ($p.ExitCode -ne 0) { throw "deep test exited $($p.ExitCode)" }
+          if ($t -notmatch 'ALL PASSED') { throw "deep test report has no ALL PASSED line" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: AdeeboMeter

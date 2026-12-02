@@ -21,8 +21,9 @@ self.addEventListener("fetch", e => {
       // after 4 s the kept copy, if there is one; none, or a cache read that fails, waits for the network as a page not kept
       // does - the fetch always ends, in a page or in the offline note (hunters15 LAB-ML2)
       const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);
-      fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   /* the page goes to the screen first, always; keeping a copy is a side job */
-        .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
+      const cap = setTimeout(() => done(OFF()), 30000);   /* R2-002: a network that never answers still ends - in the offline note after 30 s */
+      fetch(r).then(res => { clearTimeout(t); clearTimeout(cap); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   /* the page goes to the screen first, always; keeping a copy is a side job */
+        .catch(() => { clearTimeout(t); clearTimeout(cap); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
     })).catch(() => fetch(r).catch(() => OFF())));   /* no cache at all: the network, else the offline note */
     return;
   }
