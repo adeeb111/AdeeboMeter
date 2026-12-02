@@ -92,8 +92,8 @@ namespace AdeeboMeter
             if (host.Length > 1 && host.EndsWith(".", StringComparison.Ordinal) && !host.EndsWith("..", StringComparison.Ordinal)) host = host.Substring(0, host.Length - 1);   /* "example.com." is a full name too */
             // all-number names ("1.2.3", "4294967295", "01.02.03.04", "0x7f.1") are read by Windows as a different IP than they
             // look like - so they're not accepted as names: type the address in full
-            if (!Regex.IsMatch(host, @"^[0-9]{1,3}(\.[0-9]{1,3}){3}$") && Regex.IsMatch(host, @"^(0x[0-9a-fA-F]+|[0-9]+)(\.(0x[0-9a-fA-F]+|[0-9]+))*$")) { err = "Write an IP address out in full (four numbers, e.g. 10.0.0.1) - " + host + " would be read as a different address."; return false; }
-            if (Regex.IsMatch(host, @"^[0-9]{1,3}(\.[0-9]{1,3}){3}$") && host.Split('.').Any(o => o.Length > 1 && o[0] == '0')) { err = "Write the address without leading zeros (" + string.Join(".", host.Split('.').Select(o => int.Parse(o, CultureInfo.InvariantCulture))) + ") - Windows would read 0-prefixed numbers as octal."; return false; }
+            if (!Regex.IsMatch(host, @"^[0-9]{1,3}(\.[0-9]{1,3}){3}$") && Regex.IsMatch(host, @"^(0x[0-9a-fA-F]+|[0-9]+)(\.(0x[0-9a-fA-F]+|[0-9]+))*$")) { err = string.Format(CultureInfo.CurrentCulture, L.T("Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address."), host)   /* hunters17: the pin button shows it in your language */; return false; }
+            if (Regex.IsMatch(host, @"^[0-9]{1,3}(\.[0-9]{1,3}){3}$") && host.Split('.').Any(o => o.Length > 1 && o[0] == '0')) { err = string.Format(CultureInfo.CurrentCulture, L.T("Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal."), string.Join(".", host.Split('.').Select(o => int.Parse(o, CultureInfo.InvariantCulture)))); return false; }
             if (!IPAddress.TryParse(host, out tmp) && !hostRx.IsMatch(host)) { err = Voice.P("That doesn't look like a host, an IP or a URL, boss.", "That is not a valid host, IP or URL."); return false; }
             return true;
         }

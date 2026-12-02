@@ -70,6 +70,17 @@ namespace AdeeboMeter
             pinBar.ResumeLayout();
             Recolor(pinBar);
         }
+        // what a running check shows: a repaint only when one of these moves (hunters17 - the page was redrawn every tick)
+        string destKey = "";
+        static string DestKey(DestResult r)
+        {
+            if (r == null) return "-";
+            var sb = new System.Text.StringBuilder(); sb.Append(r.Running).Append('|').Append(r.Done).Append('|').Append(r.Level).Append('|').Append(r.Note).Append('|').Append(r.Verdict);
+            for (int i = 0; i < r.Val.Length; i++) sb.Append('|').Append(r.Lv[i]).Append(r.Val[i]);
+            var st = r.Story; var fi = r.Findings; sb.Append('|').Append(st == null ? -1 : st.Count).Append('|').Append(fi == null ? -1 : fi.Count);
+            lock (r.Cards) { sb.Append('|').Append(r.Cards.Count); foreach (var c in r.Cards) sb.Append(',').Append(c.Value.Count); }
+            return sb.ToString();
+        }
         void RunAllPins()
         {
             if (pinRunning || Cfg.Pins.Count == 0) return;

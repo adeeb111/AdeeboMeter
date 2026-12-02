@@ -6451,3 +6451,73 @@ On: once a week, one request to GitHub's latest-release address. Nothing about y
 Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	Une fois par semaine : une requête à api.github.com pour le numéro de la dernière version. Rien sur votre PC n'est envoyé.
 The Microsoft Store keeps this copy up to date.	Le Microsoft Store tient cette copie à jour.
 {0} is out	{0} est sorti
+A-League Men	A-League Men
+Agriculture	Agriculture
+All commodities	Toutes les matières premières
+Allsvenskan	Allsvenskan
+Australian dollar	Dollar australien
+Bangladeshi taka	Taka bangladais
+Brasileirão	Brasileirão
+Brazilian real	Réal brésilien
+British pound	Livre sterling
+Bundesliga	Bundesliga
+Champions League	Ligue des champions
+Chinese Super League	Super League chinoise
+Chinese yuan	Yuan chinois
+Egyptian pound	Livre égyptienne
+Euro	Euro
+Fish	Poisson
+Forestry	Forêts
+Hong Kong	Hong Kong
+Hong Kong dollar	Dollar de Hong Kong
+Indian Super League	Indian Super League
+Indian rupee	Roupie indienne
+Indonesian rupiah	Roupie indonésienne
+J1 League	J1 League
+Japanese yen	Yen japonais
+LaLiga	LaLiga
+Lagos	Lagos
+Liga MX	Liga MX
+Ligue 1	Ligue 1
+MLS	MLS
+Malaysian ringgit	Ringgit malaisien
+Metals and minerals	Métaux et minéraux
+Mexican peso	Peso mexicain
+Mumbai	Mumbai
+New Taiwan dollar	Nouveau dollar taïwanais
+New Zealand dollar	Dollar néo-zélandais
+Nigeria Premier Football League	Championnat du Nigeria
+Nigerian naira	Naira nigérian
+Norwegian krone	Couronne norvégienne
+Pakistani rupee	Roupie pakistanaise
+Peruvian sol	Sol péruvien
+Philippine peso	Peso philippin
+Polish zloty	Zloty polonais
+Premier League	Premier League
+Saudi Pro League	Saudi Pro League
+Saudi riyal	Riyal saoudien
+Serie A	Serie A
+Singapore dollar	Dollar de Singapour
+South African rand	Rand sud-africain
+South Korean won	Won sud-coréen
+Sport	Sport
+Stockholm	Stockholm
+Swedish krona	Couronne suédoise
+Swiss franc	Franc suisse
+Sydney	Sydney
+São Paulo	São Paulo
+Thai baht	Baht thaïlandais
+Turkish lira	Livre turque
+UAE dirham	Dirham des EAU
+US dollar	Dollar américain
+Vietnamese dong	Dong vietnamien
+Without energy	Hors énergie
+all commodities except oil, gas and coal	toutes les matières premières sauf le pétrole, le gaz et le charbon
+crude oil, natural gas, coal	pétrole brut, gaz naturel, charbon
+everything below, weighted by what Canada produces	tout ce qui suit, pondéré selon la production du Canada
+gold, silver, copper, nickel, zinc, aluminum, iron ore, potash	or, argent, cuivre, nickel, zinc, aluminium, minerai de fer, potasse
+lobster, crab, salmon, shrimp	homard, crabe, saumon, crevettes
+lumber, pulp, newsprint	bois d'œuvre, pâte à papier, papier journal
+wheat, barley, canola, corn, cattle, hogs	blé, orge, canola, maïs, bovins, porcs
+Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	Écrivez l'adresse IP en entier (quatre nombres, p. ex. 10.0.0.1) - {0} serait lue comme une autre adresse.
+Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	Écrivez l'adresse sans zéros en tête ({0}) - Windows lirait les nombres commençant par 0 comme de l'octal.

@@ -24,7 +24,7 @@ namespace AdeeboMeter
         readonly List<Line> lines = new List<Line> { new Line() };
         const int MaxLines = 8000, MaxLine = 20000;
         const long MaxChars = 4000000;   /* perf hunt ML3 (29 Nov): and 4 million characters (8 MB) at most - 8,000 long lines were 320 MB */
-        long held;                       /* characters written since the last count (Trim counts them all again past MaxChars) */
+        long held;                       /* hunters17: every character on the lines, kept exact as lines come and go - Trim never counts them all again */
         int liveAt = -1;                 /* first line of the live region (a running tool's table or status), or -1 */
         public List<Seg> PromptSegs = new List<Seg>();
         public string Input = ""; public int Caret; public bool ShowInput = true; public bool Secret;
@@ -62,8 +62,9 @@ namespace AdeeboMeter
                 if (i > 0) lines.Add(new Line());
                 var ln = lines[lines.Count - 1]; string t = parts[i];
                 if (t.Length == 0 || ln.Len > MaxLine) continue;
+                int before = ln.Len;
                 if (t.IndexOf('\t') >= 0) { var sb = new StringBuilder(); int col = ln.Len; foreach (char ch in t) { if (ch == '\t') { int n = 8 - (col % 8); sb.Append(' ', n); col += n; } else { sb.Append(ch); col++; } } t = sb.ToString(); }
-                if (ln.Len + t.Length > MaxLine) { int keep = Math.Max(0, MaxLine - ln.Len); ln.Add(new Seg(t.Substring(0, keep), c)); ln.Add(new Seg("  … (" + (t.Length - keep).ToString("N0") + " more characters on this line - not shown; > file keeps them all)", Color.FromArgb(125, 133, 144))); ln.Len = MaxLine + 1; held += keep; continue; }
+                if (ln.Len + t.Length > MaxLine) { int keep = Math.Max(0, MaxLine - ln.Len); ln.Add(new Seg(t.Substring(0, keep), c)); ln.Add(new Seg("  … (" + (t.Length - keep).ToString("N0") + " more characters on this line - not shown; > file keeps them all)", Color.FromArgb(125, 133, 144))); ln.Len = MaxLine + 1; held += ln.Len - before; continue; }
                 ln.Add(new Seg(t, c)); held += t.Length;
             }
             Trim(); Changed();
@@ -80,7 +81,7 @@ namespace AdeeboMeter
         public void Status(List<Seg> row)
         {
             if (!CanStatus) return; bool again = statusOn && scroll == 0 && liveAt == lines.Count - 1 && Editor == null;
-            if (again) { lines[liveAt] = new Line(); foreach (var sg in row) lines[liveAt].Add(sg); DirtyFrom(liveAt); int band = (int)(chh * 4 + Pad); Invalidate(new Rectangle(0, Math.Max(0, ClientSize.Height - band), ClientSize.Width, band)); return; }   /* hunters17: the ticking status line repaints only the bottom rows, not the whole terminal */
+            if (again) { held -= lines[liveAt].Len; lines[liveAt] = new Line(); foreach (var sg in row) lines[liveAt].Add(sg); held += lines[liveAt].Len; DirtyFrom(liveAt); int band = (int)(chh * 4 + Pad); Invalidate(new Rectangle(0, Math.Max(0, ClientSize.Height - band), ClientSize.Width, band)); return; }   /* hunters17: the ticking status line repaints only the bottom rows, not the whole terminal */
             Live(new List<List<Seg>> { row }); statusOn = true;
         }
         public void ClearStatus() { if (statusOn) EndLive(); }
@@ -88,28 +89,36 @@ namespace AdeeboMeter
         {
             statusOn = false;
             if (liveAt < 0) { if (lines[lines.Count - 1].Len > 0) lines.Add(new Line()); liveAt = lines.Count - 1; }
-            DirtyFrom(liveAt); lines.RemoveRange(liveAt, lines.Count - liveAt);
+            DirtyFrom(liveAt); held -= CharsFrom(liveAt); lines.RemoveRange(liveAt, lines.Count - liveAt);
             if (rows.Count == 0) lines.Add(new Line());
-            foreach (var r in rows) { var l = new Line(); foreach (var sg in r) l.Add(sg); lines.Add(l); }
+            foreach (var r in rows) { var l = new Line(); foreach (var sg in r) l.Add(sg); lines.Add(l); held += l.Len; }
             Changed();
         }
-        public void EndLive() { statusOn = false; if (liveAt < 0) return; DirtyFrom(liveAt); lines.RemoveRange(liveAt, lines.Count - liveAt); lines.Add(new Line()); liveAt = -1; Changed(); }
+        public void EndLive() { statusOn = false; if (liveAt < 0) return; DirtyFrom(liveAt); held -= CharsFrom(liveAt); lines.RemoveRange(liveAt, lines.Count - liveAt); lines.Add(new Line()); liveAt = -1; Changed(); }
         public bool AtLineStart { get { return lines[lines.Count - 1].Len == 0; } }
+        long CharsFrom(int from) { long t = 0; for (int i = Math.Max(0, from); i < lines.Count; i++) t += lines[i].Len; return t; }
         void Trim()
         {
             bool many = lines.Count > MaxLines + 500, big = held > MaxChars;
             if (!many && !big) return;   /* in batches, so the cache isn't thrown away on every line */
             int n = many ? lines.Count - MaxLines : 0;
+            long total = held; for (int i = 0; i < n; i++) total -= lines[i].Len;
             if (big)
             {   /* long lines: drop from the top until three quarters of the character cap are left (never into a live table) */
-                long total = 0; for (int i = n; i < lines.Count; i++) total += lines[i].Len;
                 int stop = (liveAt >= 0 ? liveAt : lines.Count) - 1;
                 while (total > MaxChars * 3 / 4 && n < stop) total -= lines[n++].Len;
-                held = total; if (n == 0) return;
             }
+            if (n == 0) return;
             lines.RemoveRange(0, n);
             var note = new Line(); note.Add(new Seg("… older lines dropped - the last " + lines.Count.ToString("N0") + " are kept here (> file keeps everything)", Color.FromArgb(125, 133, 144))); lines.Insert(0, note);
-            if (liveAt >= 0) liveAt = Math.Max(1, liveAt - n + 1); ClearSel(); ResetCache(); lastCount = -1;   /* rows dropped at the top: the bottom-anchored scroll is already right */
+            held = total + note.Len;
+            if (liveAt >= 0) liveAt = Math.Max(1, liveAt - n + 1); ClearSel(); lastCount = -1; anchorLine = -1;   /* rows dropped at the top: the bottom-anchored scroll is already right */
+            // hunters17: keep the wrapped rows of the lines that stay (renumbered) and wrap only the new note - before, every trim
+            // threw the cache away and the next paint wrapped all 8,000 lines again
+            int k = cachedLines > n ? cache.FindIndex(r => r.Line >= n) : -1;
+            if (k < 0 || cacheCols <= 0) { ResetCache(); return; }
+            cache.RemoveRange(0, k); foreach (var r in cache) r.Line = r.Line - n + 1;
+            cachedLines = cachedLines - n + 1; cache.InsertRange(0, Wrap(0, note.S, false, cacheCols));
         }
         void Changed() { Invalidate(); }
         public string AllText() { return string.Join("\n", lines.Select(l => l.Text)); }

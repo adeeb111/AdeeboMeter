@@ -29,6 +29,18 @@ for d, _, fs in os.walk(os.path.join(root, 'src')):
         for m in re.finditer(r'L\.T\("((?:[^"\\]|\\.)*)"\)', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))
         if f == 'FullView.Toolbox.cs':
             for m in re.finditer(r'T\("[a-z0-9]+", "([A-Z0-9 &/,\'?.-]+)", "((?:[^"\\]|\\.)*)"', t): want.add(m.group(1)); want.add(m.group(2))
+# 1 Dec (hunters17): names that reach L.T() as data, not as literals - the markets, their exchanges, the currencies, the
+# commodity groups, the football leagues and the sports. Read from the arrays that hold them.
+def _src(*p): return open(os.path.join(root, 'src', *p), encoding='utf-8').read()
+_mm, _md = _src('Watch', 'MyMarket.cs'), _src('Watch', 'MarketData.cs')
+for m in re.finditer(r'new Preset \{ Id = "[a-z]+", Name = "([^"]+)"', _mm): want.add(m.group(1))
+for m in re.finditer(r'new Exchange \{ Name = "([^"]+)"', _md): want.add(m.group(1))
+for m in re.finditer(r'new\[\] \{ "[A-Z]{3}", "([^"]+)" \}', _md + _mm): want.add(m.group(1))
+for m in re.finditer(r'\{ "[A-Z]{4}", new\[\] \{ "([^"]+)", "([^"]+)" \} \}', _md): want.add(m.group(1)); want.add(m.group(2))
+
+for m in re.finditer(r'new\[\] \{ "(?:[a-z]{3}\.\d|uefa\.[a-z]+)", "([^"]+)" \}', _mm): want.add(m.group(1))
+for m in re.finditer(r'sport == "[a-z]+" \? "([A-Z][a-z]+)"', _src('Watch', 'Sports.cs')): want.add(m.group(1))
+want.add('Sport')
 want.discard('')
 want = {s for s in want if any(c.isalpha() for c in s)}  # bullets and numeric-only strings have no language
 path = os.path.join(root, 'knowledge', 'lang-%s.txt' % code)

@@ -6439,3 +6439,73 @@ On: once a week, one request to GitHub's latest-release address. Nothing about y
 Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	Una vez por semana: una consulta a api.github.com por el número de la última versión. No se envía nada de tu PC.
 The Microsoft Store keeps this copy up to date.	Microsoft Store mantiene esta copia al día.
 {0} is out	{0} disponible
+A-League Men	A-League Men
+Agriculture	Agricultura
+All commodities	Todas las materias primas
+Allsvenskan	Allsvenskan
+Australian dollar	Dólar australiano
+Bangladeshi taka	Taka bangladesí
+Brasileirão	Brasileirão
+Brazilian real	Real brasileño
+British pound	Libra esterlina
+Bundesliga	Bundesliga
+Champions League	Liga de Campeones
+Chinese Super League	Superliga china
+Chinese yuan	Yuan chino
+Egyptian pound	Libra egipcia
+Euro	Euro
+Fish	Pescado
+Forestry	Silvicultura
+Hong Kong	Hong Kong
+Hong Kong dollar	Dólar de Hong Kong
+Indian Super League	Superliga india
+Indian rupee	Rupia india
+Indonesian rupiah	Rupia indonesia
+J1 League	J1 League
+Japanese yen	Yen japonés
+LaLiga	LaLiga
+Lagos	Lagos
+Liga MX	Liga MX
+Ligue 1	Ligue 1
+MLS	MLS
+Malaysian ringgit	Ringgit malayo
+Metals and minerals	Metales y minerales
+Mexican peso	Peso mexicano
+Mumbai	Bombay
+New Taiwan dollar	Nuevo dólar taiwanés
+New Zealand dollar	Dólar neozelandés
+Nigeria Premier Football League	Liga Premier de Nigeria
+Nigerian naira	Naira nigeriana
+Norwegian krone	Corona noruega
+Pakistani rupee	Rupia pakistaní
+Peruvian sol	Sol peruano
+Philippine peso	Peso filipino
+Polish zloty	Esloti polaco
+Premier League	Premier League
+Saudi Pro League	Liga Profesional Saudí
+Saudi riyal	Riyal saudí
+Serie A	Serie A
+Singapore dollar	Dólar de Singapur
+South African rand	Rand sudafricano
+South Korean won	Won surcoreano
+Sport	Deporte
+Stockholm	Estocolmo
+Swedish krona	Corona sueca
+Swiss franc	Franco suizo
+Sydney	Sídney
+São Paulo	São Paulo
+Thai baht	Baht tailandés
+Turkish lira	Lira turca
+UAE dirham	Dírham de los EAU
+US dollar	Dólar estadounidense
+Vietnamese dong	Dong vietnamita
+Without energy	Sin energía
+all commodities except oil, gas and coal	todas las materias primas excepto petróleo, gas y carbón
+crude oil, natural gas, coal	petróleo crudo, gas natural, carbón
+everything below, weighted by what Canada produces	todo lo de abajo, ponderado por lo que produce Canadá
+gold, silver, copper, nickel, zinc, aluminum, iron ore, potash	oro, plata, cobre, níquel, zinc, aluminio, mineral de hierro, potasa
+lobster, crab, salmon, shrimp	langosta, cangrejo, salmón, camarón
+lumber, pulp, newsprint	madera, pulpa, papel prensa
+wheat, barley, canola, corn, cattle, hogs	trigo, cebada, canola, maíz, ganado, cerdos
+Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	Escribe la dirección IP completa (cuatro números, p. ej. 10.0.0.1): {0} se leería como otra dirección.
+Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	Escribe la dirección sin ceros a la izquierda ({0}): Windows leería los números que empiezan por 0 como octales.

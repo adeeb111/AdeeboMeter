@@ -61,7 +61,7 @@ Follow Windows	跟随 Windows
 Follow Windows switches light and dark with your Windows setting.	跟随 Windows：按照 Windows 设置切换浅色和深色。
 GAME	游戏
 Game ping in the background	后台游戏 ping
-Gamer	Gamer
+Gamer	游戏玩家
 Gamer Zone	游戏专区
 General	常规
 Got it	知道了
@@ -6312,7 +6312,7 @@ fetch the weather	获取天气
 fetch sports scores and headlines	获取体育比分和新闻
 Send	发送
 Saved list is full (5)	保存列表已满（5）
-Switch ports	切换端口
+Switch ports	交换机端口
 HTTP & TLS	HTTP 与 TLS
 Issued	签发时间
 Not before	生效时间
@@ -6431,3 +6431,73 @@ On: once a week, one request to GitHub's latest-release address. Nothing about y
 Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	每周一次：向 api.github.com 查询最新版本号。不会发送任何关于你电脑的信息。
 The Microsoft Store keeps this copy up to date.	Microsoft Store 会保持此副本为最新。
 {0} is out	{0} 已发布
+A-League Men	澳超联赛
+Agriculture	农业
+All commodities	全部大宗商品
+Allsvenskan	瑞典超级联赛
+Australian dollar	澳元
+Bangladeshi taka	孟加拉塔卡
+Brasileirão	巴西甲级联赛
+Brazilian real	巴西雷亚尔
+British pound	英镑
+Bundesliga	德甲联赛
+Champions League	欧冠联赛
+Chinese Super League	中超联赛
+Chinese yuan	人民币
+Egyptian pound	埃及镑
+Euro	欧元
+Fish	渔业
+Forestry	林业
+Hong Kong	香港
+Hong Kong dollar	港元
+Indian Super League	印度超级联赛
+Indian rupee	印度卢比
+Indonesian rupiah	印尼盾
+J1 League	日本J1联赛
+Japanese yen	日元
+LaLiga	西甲联赛
+Lagos	拉各斯
+Liga MX	墨西哥甲级联赛
+Ligue 1	法甲联赛 (Ligue 1)
+MLS	美职联
+Malaysian ringgit	马来西亚林吉特
+Metals and minerals	金属和矿产
+Mexican peso	墨西哥比索
+Mumbai	孟买
+New Taiwan dollar	新台币
+New Zealand dollar	新西兰元
+Nigeria Premier Football League	尼日利亚超级联赛
+Nigerian naira	尼日利亚奈拉
+Norwegian krone	挪威克朗
+Pakistani rupee	巴基斯坦卢比
+Peruvian sol	秘鲁索尔
+Philippine peso	菲律宾比索
+Polish zloty	波兰兹罗提
+Premier League	英超联赛
+Saudi Pro League	沙特职业联赛
+Saudi riyal	沙特里亚尔
+Serie A	意甲联赛
+Singapore dollar	新加坡元
+South African rand	南非兰特
+South Korean won	韩元
+Sport	体育
+Stockholm	斯德哥尔摩
+Swedish krona	瑞典克朗
+Swiss franc	瑞士法郎
+Sydney	悉尼
+São Paulo	圣保罗
+Thai baht	泰铢
+Turkish lira	土耳其里拉
+UAE dirham	阿联酋迪拉姆
+US dollar	美元
+Vietnamese dong	越南盾
+Without energy	不含能源
+all commodities except oil, gas and coal	除石油、天然气和煤炭外的全部大宗商品
+crude oil, natural gas, coal	原油、天然气、煤炭
+everything below, weighted by what Canada produces	以下全部，按加拿大的产量加权
+gold, silver, copper, nickel, zinc, aluminum, iron ore, potash	黄金、白银、铜、镍、锌、铝、铁矿石、钾肥
+lobster, crab, salmon, shrimp	龙虾、螃蟹、三文鱼、虾
+lumber, pulp, newsprint	木材、纸浆、新闻纸
+wheat, barley, canola, corn, cattle, hogs	小麦、大麦、油菜籽、玉米、牛、猪
+Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	请写出完整的 IP 地址（四个数字，例如 10.0.0.1） - {0} 会被读成另一个地址。
+Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	请写不带前导零的地址（{0}） - Windows 会把以 0 开头的数字当作八进制。

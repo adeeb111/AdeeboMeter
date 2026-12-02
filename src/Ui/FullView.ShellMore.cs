@@ -91,16 +91,17 @@ namespace AdeeboMeter
 
         // ================================================================== sort's helpers (FullView.Shell.cs)
         // 10K < 2M < 1G (powers of 1024, as GNU sort -h); a plain number stays itself
-        static double HumanNum(string s)
+        internal static double HumanNum(string s)
         {
             var m = Regex.Match(s ?? "", @"^\s*(-?\d+(?:\.\d+)?)\s*([KMGTPE]?)", RegexOptions.IgnoreCase); if (!m.Success) return double.MinValue;
             double v = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); int p = "KMGTPE".IndexOf(char.ToUpperInvariant(m.Groups[2].Value.Length > 0 ? m.Groups[2].Value[0] : ' ')) + 1;
             return v * Math.Pow(1024, p);
         }
         // v1.2 < v1.10: runs of digits compare as numbers
-        static int VersionCmp(string a, string b)
+        internal static int VersionCmp(string a, string b) { return VersionCmp(VersionParts(a), VersionParts(b)); }
+        static List<string> VersionParts(string s) { return Regex.Matches(s ?? "", @"\d+|\D+").Cast<Match>().Select(m => m.Value).ToList(); }
+        static int VersionCmp(List<string> pa, List<string> pb)
         {
-            var pa = Regex.Matches(a ?? "", @"\d+|\D+").Cast<Match>().Select(m => m.Value).ToList(); var pb = Regex.Matches(b ?? "", @"\d+|\D+").Cast<Match>().Select(m => m.Value).ToList();
             for (int i = 0; i < Math.Min(pa.Count, pb.Count); i++)
             {
                 bool da = char.IsDigit(pa[i][0]), db = char.IsDigit(pb[i][0]); int r;

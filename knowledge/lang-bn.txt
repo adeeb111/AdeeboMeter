@@ -62,7 +62,7 @@ Follow Windows	Windows অনুযায়ী
 Follow Windows switches light and dark with your Windows setting.	Windows-এর সেটিং অনুযায়ী হালকা ও গাঢ় থিম বদলাবে।
 GAME	গেম
 Game ping in the background	ব্যাকগ্রাউন্ড গেম পিং
-Gamer	Gamer
+Gamer	গেমার
 Gamer Zone	গেমিং জোন
 General	সাধারণ
 Got it	বুঝেছি
@@ -6439,3 +6439,73 @@ On: once a week, one request to GitHub's latest-release address. Nothing about y
 Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	সপ্তাহে একবার: সর্বশেষ রিলিজের নম্বরের জন্য api.github.com-এ একটি অনুরোধ। আপনার পিসি সম্পর্কে কিছুই পাঠানো হয় না।
 The Microsoft Store keeps this copy up to date.	Microsoft Store এই কপি হালনাগাদ রাখে।
 {0} is out	{0} এসেছে
+A-League Men	এ-লিগ মেন
+Agriculture	কৃষি
+All commodities	সব পণ্য
+Allsvenskan	অলসভেনস্কান
+Australian dollar	অস্ট্রেলীয় ডলার
+Bangladeshi taka	বাংলাদেশি টাকা
+Brasileirão	ব্রাসিলেইরাও
+Brazilian real	ব্রাজিলীয় রিয়াল
+British pound	ব্রিটিশ পাউন্ড
+Bundesliga	বুন্দেসলিগা
+Champions League	চ্যাম্পিয়ন্স লিগ
+Chinese Super League	চাইনিজ সুপার লিগ
+Chinese yuan	চীনা ইউয়ান
+Egyptian pound	মিশরীয় পাউন্ড
+Euro	ইউরো
+Fish	মাছ
+Forestry	বনজ
+Hong Kong	হংকং
+Hong Kong dollar	হংকং ডলার
+Indian Super League	ইন্ডিয়ান সুপার লিগ
+Indian rupee	ভারতীয় রুপি
+Indonesian rupiah	ইন্দোনেশীয় রুপিয়া
+J1 League	জে১ লিগ
+Japanese yen	জাপানি ইয়েন
+LaLiga	লা লিগা
+Lagos	লাগোস
+Liga MX	লিগা এমএক্স
+Ligue 1	লিগ ১
+MLS	এমএলএস
+Malaysian ringgit	মালয়েশীয় রিঙ্গিত
+Metals and minerals	ধাতু ও খনিজ
+Mexican peso	মেক্সিকান পেসো
+Mumbai	মুম্বাই
+New Taiwan dollar	নতুন তাইওয়ান ডলার
+New Zealand dollar	নিউজিল্যান্ড ডলার
+Nigeria Premier Football League	নাইজেরিয়া প্রিমিয়ার ফুটবল লিগ
+Nigerian naira	নাইজেরীয় নাইরা
+Norwegian krone	নরওয়েজীয় ক্রোন
+Pakistani rupee	পাকিস্তানি রুপি
+Peruvian sol	পেরুভীয় সোল
+Philippine peso	ফিলিপাইন পেসো
+Polish zloty	পোলিশ জ্লোটি
+Premier League	প্রিমিয়ার লিগ
+Saudi Pro League	সৌদি প্রো লিগ
+Saudi riyal	সৌদি রিয়াল
+Serie A	সেরি আ
+Singapore dollar	সিঙ্গাপুর ডলার
+South African rand	দক্ষিণ আফ্রিকান র‍্যান্ড
+South Korean won	দক্ষিণ কোরীয় ওয়ন
+Sport	খেলা
+Stockholm	স্টকহোম
+Swedish krona	সুইডিশ ক্রোনা
+Swiss franc	সুইস ফ্রাঁ
+Sydney	সিডনি
+São Paulo	সাও পাওলো
+Thai baht	থাই বাত
+Turkish lira	তুর্কি লিরা
+UAE dirham	সংযুক্ত আরব আমিরাত দিরহাম
+US dollar	মার্কিন ডলার
+Vietnamese dong	ভিয়েতনামি ডং
+Without energy	জ্বালানি বাদে
+all commodities except oil, gas and coal	তেল, গ্যাস ও কয়লা বাদে সব পণ্য
+crude oil, natural gas, coal	অপরিশোধিত তেল, প্রাকৃতিক গ্যাস, কয়লা
+everything below, weighted by what Canada produces	নিচের সবকিছু, কানাডা যা উৎপাদন করে সেই অনুপাতে
+gold, silver, copper, nickel, zinc, aluminum, iron ore, potash	সোনা, রুপা, তামা, নিকেল, দস্তা, অ্যালুমিনিয়াম, লৌহ আকরিক, পটাশ
+lobster, crab, salmon, shrimp	গলদা চিংড়ি, কাঁকড়া, স্যামন, চিংড়ি
+lumber, pulp, newsprint	কাঠ, মণ্ড, নিউজপ্রিন্ট
+wheat, barley, canola, corn, cattle, hogs	গম, যব, ক্যানোলা, ভুট্টা, গবাদি পশু, শূকর
+Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	IP ঠিকানাটি পুরোটা লিখুন (চারটি সংখ্যা, যেমন 10.0.0.1) - {0} অন্য একটি ঠিকানা হিসেবে পড়া হবে।
+Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	শুরুর শূন্য ছাড়া ঠিকানাটি লিখুন ({0}) - Windows ০ দিয়ে শুরু হওয়া সংখ্যাকে অক্টাল হিসেবে পড়বে।

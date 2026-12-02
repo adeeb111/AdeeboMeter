@@ -6439,3 +6439,73 @@ On: once a week, one request to GitHub's latest-release address. Nothing about y
 Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	مرة أسبوعيًا: طلب واحد إلى api.github.com لمعرفة رقم أحدث إصدار. لا يُرسل أي شيء عن جهازك.
 The Microsoft Store keeps this copy up to date.	يحدّث Microsoft Store هذه النسخة.
 {0} is out	صدر {0}
+A-League Men	الدوري الأسترالي للرجال
+Agriculture	الزراعة
+All commodities	جميع السلع
+Allsvenskan	الدوري السويدي
+Australian dollar	الدولار الأسترالي
+Bangladeshi taka	التاكا البنغلاديشية
+Brasileirão	الدوري البرازيلي
+Brazilian real	الريال البرازيلي
+British pound	الجنيه الإسترليني
+Bundesliga	الدوري الألماني
+Champions League	دوري أبطال أوروبا
+Chinese Super League	الدوري الصيني الممتاز
+Chinese yuan	اليوان الصيني
+Egyptian pound	الجنيه المصري
+Euro	اليورو
+Fish	الأسماك
+Forestry	الغابات
+Hong Kong	هونغ كونغ
+Hong Kong dollar	دولار هونغ كونغ
+Indian Super League	الدوري الهندي الممتاز
+Indian rupee	الروبية الهندية
+Indonesian rupiah	الروبية الإندونيسية
+J1 League	دوري J1 الياباني
+Japanese yen	الين الياباني
+LaLiga	الدوري الإسباني
+Lagos	لاغوس
+Liga MX	الدوري المكسيكي
+Ligue 1	الدوري الفرنسي (Ligue 1)
+MLS	الدوري الأمريكي
+Malaysian ringgit	الرينغيت الماليزي
+Metals and minerals	المعادن والمناجم
+Mexican peso	البيزو المكسيكي
+Mumbai	مومباي
+New Taiwan dollar	الدولار التايواني الجديد
+New Zealand dollar	الدولار النيوزيلندي
+Nigeria Premier Football League	الدوري النيجيري الممتاز
+Nigerian naira	النايرا النيجيرية
+Norwegian krone	الكرونة النرويجية
+Pakistani rupee	الروبية الباكستانية
+Peruvian sol	السول البيروفي
+Philippine peso	البيزو الفلبيني
+Polish zloty	الزلوتي البولندي
+Premier League	الدوري الإنجليزي الممتاز
+Saudi Pro League	دوري روشن السعودي
+Saudi riyal	الريال السعودي
+Serie A	الدوري الإيطالي
+Singapore dollar	الدولار السنغافوري
+South African rand	الراند الجنوب أفريقي
+South Korean won	الوون الكوري الجنوبي
+Sport	رياضة
+Stockholm	ستوكهولم
+Swedish krona	الكرونة السويدية
+Swiss franc	الفرنك السويسري
+Sydney	سيدني
+São Paulo	ساو باولو
+Thai baht	البات التايلاندي
+Turkish lira	الليرة التركية
+UAE dirham	الدرهم الإماراتي
+US dollar	الدولار الأمريكي
+Vietnamese dong	الدونغ الفيتنامي
+Without energy	بدون الطاقة
+all commodities except oil, gas and coal	جميع السلع ما عدا النفط والغاز والفحم
+crude oil, natural gas, coal	النفط الخام، الغاز الطبيعي، الفحم
+everything below, weighted by what Canada produces	كل ما يلي، موزونًا بحسب إنتاج كندا
+gold, silver, copper, nickel, zinc, aluminum, iron ore, potash	الذهب، الفضة، النحاس، النيكل، الزنك، الألومنيوم، خام الحديد، البوتاس
+lobster, crab, salmon, shrimp	الكركند، السلطعون، السلمون، الروبيان
+lumber, pulp, newsprint	الخشب، لب الورق، ورق الصحف
+wheat, barley, canola, corn, cattle, hogs	القمح، الشعير، الكانولا، الذرة، الأبقار، الخنازير
+Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	اكتب عنوان IP كاملًا (أربعة أرقام، مثل 10.0.0.1) - سيُقرأ {0} كعنوان مختلف.
+Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	اكتب العنوان دون أصفار بادئة ({0}) - سيقرأ Windows الأرقام التي تبدأ بصفر على أنها ثمانية.

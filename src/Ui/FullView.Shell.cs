@@ -1469,7 +1469,7 @@ namespace AdeeboMeter
                         var fl = Flags(rest) + keyFl; var l = InLines(Files(rest), c); if (l == null) return 1;
                         // perf hunt M9 (29 Nov): each line's key and number worked out once, not on every comparison (a 200,000-line sort -k
                         // was millions of splits)
-                        var kmemo = new Dictionary<string, string>(StringComparer.Ordinal); var nmemo = new Dictionary<string, double>(StringComparer.Ordinal);
+                        var kmemo = new Dictionary<string, string>(StringComparer.Ordinal); var nmemo = new Dictionary<string, double>(StringComparer.Ordinal); var hmemo = new Dictionary<string, double>(StringComparer.Ordinal); var vmemo = new Dictionary<string, List<string>>(StringComparer.Ordinal);   /* hunters17: -h and -V parse each key once, not on every compare */
                         Func<string, string> kf = z =>
                         {
                             if (key <= 1 && keyEnd == 0) return z;
@@ -1482,7 +1482,9 @@ namespace AdeeboMeter
                         bool check = fl.Contains('c') || fl.Contains('C'), quietCheck = fl.Contains('C');
                         var sc = ic ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
                         Func<string, double> nv = z => { double d; if (nmemo.TryGetValue(z, out d)) return d; return nmemo[z] = double.TryParse(Regex.Match(z, @"^\s*-?(\d+(\.\d*)?|\.\d+)").Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; };   /* hunt-5: the number at the start, as GNU */
-                        Comparison<string> byKey = (a, b) => num ? nv(kf(a)).CompareTo(nv(kf(b))) : hum ? HumanNum(kf(a)).CompareTo(HumanNum(kf(b))) : ver ? VersionCmp(kf(a), kf(b)) : sc.Compare(kf(a), kf(b));
+                        Func<string, double> hv = z => { double d; if (hmemo.TryGetValue(z, out d)) return d; return hmemo[z] = HumanNum(z); };
+                        Func<string, List<string>> vv = z => { List<string> p; if (vmemo.TryGetValue(z, out p)) return p; return vmemo[z] = VersionParts(z); };
+                        Comparison<string> byKey = (a, b) => num ? nv(kf(a)).CompareTo(nv(kf(b))) : hum ? hv(kf(a)).CompareTo(hv(kf(b))) : ver ? VersionCmp(vv(kf(a)), vv(kf(b))) : sc.Compare(kf(a), kf(b));
                         Comparison<string> full = (a, b) => { int r0 = byKey(a, b); if (r0 == 0 && !stable) r0 = string.CompareOrdinal(a, b); return rev ? -r0 : r0; };
                         if (check)
                         {

@@ -36,6 +36,7 @@ namespace AdeeboMeter
             return L.T(v);
         }
         // ---------- Your connection
+        Rectangle switchBtnRect; int switchSecs = -1;   /* hunters17: while listening, only the button's seconds repaint - not the whole Wi-Fi page every tick */
         Rectangle linkAskRect;   /* test6 (his PC: 4 whole-page paints in 5 s while Windows kept not answering): the waiting line alone repaints */
         string linkErr;   /* why the last read failed - shown instead of a "still asking" that never ends */
         void RefreshLink(bool now)
@@ -140,6 +141,7 @@ namespace AdeeboMeter
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("YOUR SWITCH PORT  ·  LLDP / CDP, LISTENED FOR PASSIVELY"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.SWITCH");
             var btn = new RectangleF(x + 14 * S, y + 36 * S, 210 * S, 32 * S);
+            switchBtnRect = Rectangle.Inflate(Rectangle.Ceiling(new RectangleF(btn.X + linkCanvas.AutoScrollPosition.X, btn.Y + linkCanvas.AutoScrollPosition.Y, btn.Width, btn.Height)), 2, 2);
             bool can = LiveCapture.Available && !switchBusy && !Policy.NoCapture;
             Theme.Fill(g, btn, 16 * S, can ? Theme.Blue : Theme.Track);
             string bt = switchBusy ? L.T("Listening...") + " " + (int)(DateTime.UtcNow - switchStart).TotalSeconds + " s" : Policy.NoCapture ? L.T("Turned off by your IT team") : L.T("Find my switch port");

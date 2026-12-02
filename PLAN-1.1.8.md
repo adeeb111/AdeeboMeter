@@ -235,20 +235,20 @@ are open security holes; the lines below are enough to work from. Work top to bo
       from Linux type it), and `ls /home` shows that name. Self-test each.
 
 ### 4. Speed (penny budget)
-- [ ] Markets: `MarketData.Ver` in the full-repaint key bumps per symbol, even unchanged (`Trade.cs:33`).
-- [ ] `MemoryTick` runs a full GC on the UI thread (`AppCtx.cs:763`); plus 1.1.7 M8 (GC on every window close).
-- [ ] Home idle CPU at the 1 % line (0.83 / 1.46 / 0.96 % in the release runs) - 1.1.7 M6 (`UpdateBadges` every 500 ms) and M7 (`LineCheck.Now` per paint) are the likely part.
-- [ ] Terminal: `sort -h/-V` memo; `held` drift, recount and full re-wrap on trim; status tick repaints the whole terminal.
-- [ ] Destination page and Wi-Fi switch repaint the whole page every tick.
+- [x] Markets: `MarketData.Ver` in the full-repaint key bumps per symbol, even unchanged (`Trade.cs:33`).
+- [x] `MemoryTick` runs a full GC on the UI thread (`AppCtx.cs:763`); plus 1.1.7 M8 (GC on every window close).
+- [x] Home idle CPU at the 1 % line (0.83 / 1.46 / 0.96 % in the release runs) - 1.1.7 M6 (`UpdateBadges` every 500 ms) and M7 (`LineCheck.Now` per paint) are the likely part.
+- [x] Terminal: `sort -h/-V` memo; `held` drift, recount and full re-wrap on trim; status tick repaints the whole terminal. (2 Dec: -h/-V keys parsed once; `held` kept exact as lines come and go; a trim renumbers the wrapped rows instead of wrapping 8,000 lines again; self-test)
+- [x] Destination page and Wi-Fi switch repaint the whole page every tick. (2 Dec: Destination repaints only when a step, note or card moves; Find my switch port repaints only its button's seconds)
 
 ### 5. Translations
-- [ ] Names that reach `L.T()` as data have no keys: 17 holidays, 16 markets, 5 exchanges, 31 currencies, commodity **Holidays done (81 names, 1 Dec)**; markets, exchanges, currencies, commodity groups, leagues and langcheck still to do.
+- [x] Names that reach `L.T()` as data have no keys: 17 holidays, 16 markets, 5 exchanges, 31 currencies, commodity **Holidays done (81 names, 1 Dec)**; 2 Dec: langcheck collects markets, exchanges, currencies, commodity groups, leagues and sports from their arrays; 68 names translated - all 5 languages at 0 to do.
       groups, leagues. Teach `langcheck.py` to collect them, then translate.
-- [ ] Phone app: 29 untranslated strings (trade card, week days, handshake failures, file transfer, game card, camera...).
-- [ ] Pin error reasons; French address words (`Lines.cs:215`); zh "Switch ports" is the verb; "Gamer" in bn/zh.
+- [x] Phone app: 29 untranslated strings (trade card, week days, handshake failures, file transfer, game card, camera...). (2 Dec: built sentences go through trFormat, 27 keys in 5 languages, week days from the phone's own locale; camera errors were already keyed)
+- [x] Pin error reasons; French address words (`Lines.cs:215`); zh "Switch ports" is the verb; "Gamer" in bn/zh. (2 Dec)
 
 ### 6. Website
-- [x] "98 topics" -> 102 everywhere (homepages, Hall of Fame, locale keys); Games quiz misses the 4 new lessons. (done; Games quiz lessons still to add)
+- [x] "98 topics" -> 102 everywhere (homepages, Hall of Fame, locale keys); Games quiz misses the 4 new lessons. (done; 2 Dec: `tools/phrasebook.py` rebuilt kb/learn1.json - 102 topics, the 4 "Using AdeeboMeter" lessons are in the quiz deck; kb/r1.json picked up the 10 newer tools)
 - [x] `sw.js` `V` is stale - and add a CI check that `V` matches the files.
 - [x] Offline cache misses `hall-of-fame.json`, `/img/poster.png`, the phone's jsQR + tesseract loaders, the tour
       poster and the 512 px icons; English manifest has no `lang`; hreflang on get/shell/lab.

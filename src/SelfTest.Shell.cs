@@ -22,6 +22,23 @@ namespace AdeeboMeter
                 w = FullView.LexWords("ls d:\\"); if (w.Count != 2 || w[1] != "d:/") throw new InvalidOperationException(string.Join(" | ", w));
                 w = FullView.LexWords("echo a\\ b \\$x"); if (w.Count != 3 || w[1] != "a b") throw new InvalidOperationException("ordinary escapes changed: " + string.Join(" | ", w));
             });
+            T("shell: sort -V / -h order and the scrollback trim keeps its rows (hunters17 speed)", () =>
+            {
+                if (FullView.VersionCmp("v1.2", "v1.10") >= 0 || FullView.VersionCmp("1.10.0", "1.9.9") <= 0 || FullView.VersionCmp("a2", "a2") != 0) throw new InvalidOperationException("sort -V order");
+                if (!(FullView.HumanNum("10K") < FullView.HumanNum("2M") && FullView.HumanNum("2M") < FullView.HumanNum("1G"))) throw new InvalidOperationException("sort -h order");
+                using (var f = new System.Drawing.Font(System.Drawing.FontFamily.GenericMonospace, 10f))
+                using (var tv = new TermView(f) { Width = 600, Height = 300 })
+                {
+                    Action paint = () => { using (var bmp = new System.Drawing.Bitmap(600, 300)) tv.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, 600, 300)); };   /* the wrapped-row cache is built on paint: paint before and after the trim */
+                    for (int i = 0; i < 9000; i++) { tv.Write("line " + i + "\n", System.Drawing.Color.White); if (i == 8400) paint(); }
+                    paint();
+                    string all = tv.AllText();
+                    if (all.IndexOf("older lines dropped", StringComparison.Ordinal) < 0) throw new InvalidOperationException("no trim note after 9,000 lines");
+                    if (all.IndexOf("line 8999", StringComparison.Ordinal) < 0 || all.IndexOf("line 0\n", StringComparison.Ordinal) >= 0) throw new InvalidOperationException("trim kept the wrong lines");
+                    for (int i = 0; i < 600; i++) tv.Write("again " + i + "\n", System.Drawing.Color.White);
+                    paint(); if (tv.AllText().IndexOf("again 599", StringComparison.Ordinal) < 0) throw new InvalidOperationException("writing after a trim lost lines");
+                }
+            });
             T("shell QA: deep nesting stops with a message (test [[ expr bc jq alias awk Flow)", () =>
             {
                 var bad = new List<string>();
