@@ -59,7 +59,7 @@ namespace AdeeboMeter
             { "mail", "email ports" }, { "manyports", "ports" }, { "marketopen", "media" }, { "mibs", "snmp" }, { "month", "reports" },
             { "mtr", "route icmp speed" }, { "mtu", "route icmp" }, { "mysites", "web" }, { "nbname", "dns snmp" }, { "netcap", "hw speed" },
             { "netflow", "lab" }, { "netsnap", "reports windows" }, { "newkey", "keys" }, { "ntp", "time" }, { "obs", "media" }, { "overlap", "vpn dhcp" },
-            { "owners", "route" }, { "pctback", "calc" }, { "pcwhy", "hw" }, { "perunit", "calc" }, { "pfx", "web keys" }, { "phconn", "phone" },
+            { "owners", "route" }, { "asexplore", "route" },{ "pctback", "calc" }, { "pcwhy", "hw" }, { "perunit", "calc" }, { "pfx", "web keys" }, { "phconn", "phone" },
             { "phdns", "phone dns" }, { "phemail", "phone email" }, { "phfastdns", "phone dns" }, { "phmac", "phone snmp" }, { "phonedown", "phone ports" },
             { "phonevs", "phone" }, { "phoneweek", "phone reports" }, { "phport", "phone ports" }, { "phrdap", "phone dns" }, { "phregions", "phone speed" },
             { "phsite", "phone web" }, { "phspam", "phone email" }, { "phspeed", "phone speed" }, { "phstatus", "phone web" }, { "phstun", "phone media" },
