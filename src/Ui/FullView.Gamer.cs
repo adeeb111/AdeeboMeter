@@ -67,7 +67,8 @@ namespace AdeeboMeter
             g.TranslateTransform(gamerCanvas.AutoScrollPosition.X, gamerCanvas.AutoScrollPosition.Y);
             Begin(gamerCanvas);
             float x = 18 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 36 * S;
-            y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);   /* 24 Nov: no NOW line - the status chips at the top already say it */
+            y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);
+            y = PaintReady(g, gamerCanvas, "gamer", x, y, w);   /* 2 Dec: Ready to play? above the game list (review: it split "Pick a game") */   /* 24 Nov: no NOW line - the status chips at the top already say it */
             var games = Games.All; var mon = Games.Monitored(); var inst = GameFinder.Installed(games, delegate { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { gamerCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             string playing = GamePing.Me.Playing;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
@@ -81,7 +82,6 @@ namespace AdeeboMeter
                 string lead = mon.Count == 0 ? (inst.Count > 0 ? inst.Count + (inst.Count == 1 ? " game was" : " games were") + " found on this PC (marked \"Detected on this PC\"). Click one to start monitoring it - nothing is sent to a game company's servers until you do." : L.T("No supported game found on this PC. Click one to watch its servers anyway. Nothing is sent until you do.")) : "Click another game to add it. Monitoring starts by itself whenever a game you added opens" + (Cfg.GameAuto ? "." : " (that's off in Settings).");
                 var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; g.DrawString(lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 10 * S;
                 if (gamerNote != "") { var nh = Draw.Measure(gamerNote, Draw.fSmall, (int)w).Height; g.DrawString(gamerNote, Draw.fSmall, blue, new RectangleF(x, y, w, nh + 4)); y += nh + 10 * S; }
-                y = PaintReady(g, gamerCanvas, "gamer", x, y, w);   /* 2 Dec: Ready to play? and the gaming checks, from their kept answers */
 
                 // no game yet: what watching one looks like - made-up, under a banner
                 if (mon.Count == 0 && pg == null) y = PaintExample(g, gamerCanvas, "page.gamer", x, y, w);

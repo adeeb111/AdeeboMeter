@@ -155,9 +155,14 @@ namespace AdeeboMeter
                 OpenFull();
             };
             Relay.Flush();   /* reports written while offline go now */
-            Task.Factory.StartNew(() => History.Tidy());
-            ToolMemory.Warm();   /* 2 Dec: the kept answers Home, PC Care and the sections show, read once off the window thread */
-            Task.Factory.StartNew(() => { try { Outages.All(M, 7); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); } });   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
+            ToolMemory.Warm();   /* 2 Dec: the kept answers Home, PC Care and the sections show, read once off the window thread (small) */
+            // review 2 Dec: the tidy and the first outage list (7 days of History and the Wi-Fi log) wait 45 s on a light PC, on one
+            // low-priority thread - they no longer compete with Windows' own start-up
+            new System.Threading.Thread(() =>
+            {
+                try { if (Program.LowEnd) System.Threading.Thread.Sleep(45000); History.Tidy(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tidy: " + e.Message); }
+                try { Outages.All(M, 7); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
+            }) { IsBackground = true, Name = "start-up tidy", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
             Task.Factory.StartNew(() => { Remote.Sweep(); OverTime.SweepFriend(); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).
             try
@@ -522,7 +527,7 @@ namespace AdeeboMeter
             // bug-hunt ML-38: at most 3 s for the UI thread - a blocked one doesn't stop the cleanup below
             try { if (marshal.InvokeRequired) { var ar = marshal.BeginInvoke(stop); if (!ar.AsyncWaitHandle.WaitOne(3000)) Program.Log("session end: the window didn't answer - cleaning up without it"); } else stop(); } catch (InvalidOperationException ex) { Program.Log("session end: " + ex.Message); }
             Program.CleanCaptures();
-            try { Usage.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("session end: usage " + ex.Message); }   /* Windows ends us after this: keep the last minutes of data used */
+            try { Usage.Save(); ToolMemory.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("session end: usage " + ex.Message); }   /* Windows ends us after this: keep the last minutes of data used */
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr h);
@@ -546,7 +551,7 @@ namespace AdeeboMeter
             Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   /* static events: always let go */
             if (quitting) return;
-            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save();
+            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
             try { SystemEvents.UserPreferenceChanged -= prefHandler; } catch { }
             if (hotkey != null) hotkey.Dispose(); if (slowKey != null) slowKey.Dispose();
@@ -788,6 +793,7 @@ namespace AdeeboMeter
         void MemoryTick()
         {
             if (full != null || (DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
+            History.TidyDataSoon();   /* review: old lab drawings and reports are tidied every 6 h even with History off */
             long mb = Native.PrivateBytes() >> 20; if (mb < 99) return;
             if (mb > memLogged + 10) { memLogged = mb; Program.Log("memory: " + mb + " MB with the view closed - over the 99 MB budget, trimmed"); }
             FreeMemory();

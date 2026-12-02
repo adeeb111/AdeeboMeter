@@ -14,7 +14,7 @@ namespace AdeeboMeter
         public sealed class Tile
         {
             public string Id = "", Title = "", Icon = "", Color = "", Run = ""; public string[] Tools = new string[0];
-            public bool Known; public int Lv = 3; public string Line = "", From = ""; public DateTime At;
+            public bool Known, Info; public int Lv = 3;   /* Info: checked, but only information came back (no battery, not enough history) */ public string Line = "", From = ""; public DateTime At;
         }
         // PC Care's eight areas: the tools each one is made of (the first is the one Check runs when nothing is kept)
         public static readonly string[][] PcAreas = {
@@ -32,25 +32,30 @@ namespace AdeeboMeter
         {
             var t = new Tile { Id = def[0], Title = def[1], Icon = def[2], Color = def[3], Tools = def.Skip(4).ToArray(), Run = def[4] };
             ToolMemory.Res worst = null; int wl = -1;
-            foreach (var id in t.Tools)
+            // review: an answer a day older than the area's newest one is left out - Check again clears an old problem
+            var got = t.Tools.Select(id => get(id)).Where(r => r != null).ToList();
+            DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
+            foreach (var r in got.Where(z => z.At >= newest.AddHours(-24)))
             {
-                var r = get(id); if (r == null) continue;
                 t.Known = true; if (r.At > t.At) t.At = r.At;
                 int lv = ToolMemory.Level(r); int rank = lv == 3 ? 0 : lv + 1;   /* info-only answers rank below fine */
                 if (rank > wl) { wl = rank; worst = r; }
             }
-            if (worst != null && ToolMemory.Level(worst) == 3) { t.Known = false; t.From = worst.Id; }   /* review: answers that judge nothing (couldn't check, information only) never make an area fine */
+            // review: answers that judge nothing (no battery, not enough history yet) are "Checked" - never Fine, never "not checked"
+            if (worst != null && ToolMemory.Level(worst) == 3) { t.Info = true; t.Lv = 0; t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             else if (worst != null) { t.Lv = ToolMemory.Level(worst); t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             return t;
         }
         public static List<Tile> PcTiles(Func<string, ToolMemory.Res> get) { return PcAreas.Select(a => Area(a, get)).ToList(); }
         // the ring: how many areas are fine, worth a look, a problem, unknown
-        public static int[] Count(List<Tile> ts) { return new[] { ts.Count(t => t.Known && t.Lv == 0), ts.Count(t => t.Known && t.Lv == 1), ts.Count(t => t.Known && t.Lv == 2), ts.Count(t => !t.Known) }; }
+        // fine, worth a look, a problem, not checked, checked with nothing to judge
+        public static int[] Count(List<Tile> ts) { return new[] { ts.Count(t => t.Known && !t.Info && t.Lv == 0), ts.Count(t => t.Known && t.Lv == 1), ts.Count(t => t.Known && t.Lv == 2), ts.Count(t => !t.Known), ts.Count(t => t.Known && t.Info) }; }
         public static string RingVerdict(List<Tile> ts)
         {
             // polish 2 Dec (Adeeb: "too much writing"): the head and counts only - each tile says its own finding
             var c = Count(ts);
             if (c[3] == ts.Count) return L.T("Not checked yet");
+            if (c[4] == ts.Count) return L.T("Checked");   /* only information came back everywhere: not "All fine" */
             string head = c[2] > 0 ? "Needs attention" : c[1] > 0 ? "Mostly fine" : c[3] > 0 ? "Fine so far" : "All fine";
             var parts = new List<string>();
             if (c[2] > 0) parts.Add(string.Format(L.T(c[2] == 1 ? "{0} problem" : "{0} problems"), c[2]));
@@ -69,10 +74,11 @@ namespace AdeeboMeter
             new[] { @"^Start-up took ([^·]+?) ·", "Start-up took $1" },
             new[] { @"^Memory read back from disk", "Memory full - using the disk" },
             new[] { @"^Updates paused", "Updates paused" } };
+        static readonly System.Text.RegularExpressions.Regex[] BriefRx = Briefs.Select(b => new System.Text.RegularExpressions.Regex(b[0], System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToArray();   /* built once */
         public static string Brief(string s)
         {
             s = (s ?? "").Trim(); if (s == "") return "";
-            foreach (var b in Briefs) { var m = System.Text.RegularExpressions.Regex.Match(s, b[0]); if (m.Success) { s = m.Result(b[1]); break; } }
+            for (int i = 0; i < Briefs.Length; i++) { var m = BriefRx[i].Match(s); if (m.Success) { s = m.Result(Briefs[i][1]); break; } }
             s = Tidy(s);
             int d = s.IndexOf(" - ", StringComparison.Ordinal); if (d >= 12) s = s.Substring(0, d);
             if (s.Length > 42) { int sp = s.LastIndexOf(' ', 40); s = (sp > 20 ? s.Substring(0, sp) : s.Substring(0, 40)).TrimEnd(' ', ',', '-') + "…"; }
@@ -96,7 +102,7 @@ namespace AdeeboMeter
             bool long_ = upDays >= 14;
             int more = ts.Count(t => t.Known && t.Lv >= 1) - 1;
             if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
-            else if (ts.Any(t => t.Known)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
+            else if (ts.Any(t => t.Known && !t.Info)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
             if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
             return s;

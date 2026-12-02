@@ -76,13 +76,20 @@ namespace AdeeboMeter
                 var lines = File.Exists(LogFile) ? File.ReadAllLines(LogFile).ToList() : new List<string>();
                 lines.Add(DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + s.Countries.Count + "\t" + s.Nets.Count + "\t" + s.Services.Count + "\t" + (Mine(s.Nets, myAsn) != null ? "provider" : "") + "\t" + (Mine(s.Countries, myCc) != null ? "country" : ""));
                 if (lines.Count > 300) lines = lines.Skip(lines.Count - 300).ToList();
-                SafeFile.WriteText(LogFile, string.Concat(lines.Select(l => l + "\r\n")));
+                SafeFile.WriteText(LogFile, string.Concat(lines.Select(l => l + "\r\n"))); lock (k) logCache = null;
             }
             catch (IOException e) { Program.Log("outages: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("outages: " + e.Message); }
             return "";
         }
         public sealed class LogLine { public DateTime At; public int Countries, Nets, Services; public bool Provider, Country; }
+        // review 2 Dec: the Map tab paints this - read once, again only after a Refresh wrote a line
+        static List<LogLine> logCache; static int logCacheN;
         public static List<LogLine> Log(int n)
+        {
+            lock (k) if (logCache != null && logCacheN == n) return logCache;
+            var r = LogRead(n); lock (k) { logCache = r; logCacheN = n; } return r;
+        }
+        static List<LogLine> LogRead(int n)
         {
             var o = new List<LogLine>();
             try
@@ -108,21 +115,34 @@ namespace AdeeboMeter
         // your provider's network number, as My internet last drew it for this network (no lookup of its own)
         // kept a minute per network: the Outages page asks on every paint, and this reads and parses a saved file (potato PCs)
         static string asnKey = "", asnVal = "", ccVal = ""; static DateTime asnAt = DateTime.MinValue;
-        public static string MyAsn(Monitor m) { Saved(m); lock (k) return asnVal; }
+        // review 2 Dec: pages ask while painting - they get what's known (worked out on a worker); a background caller waits
+        public static string MyAsn(Monitor m) { Saved(m, NotUi()); lock (k) return asnVal; }
         // your country: where My internet placed your address (not through a VPN or a satellite), else the Windows region
         // (a region is only the format setting - en-US formats in Canada would match US outages)
-        public static string MyCountry(Monitor m) { Saved(m); string c; lock (k) c = ccVal; return c != "" ? c : MyCountry(); }
-        static void Saved(Monitor m)
+        public static string MyCountry(Monitor m) { Saved(m, NotUi()); string c; lock (k) c = ccVal; return c != "" ? c : MyCountry(); }
+        static bool NotUi() { return !System.Windows.Forms.Application.MessageLoop; }   /* only the window's thread runs a message loop (--report's main thread waits too) */
+        static int working; public static int Seen;   /* goes up when the provider or country is known: the Outages page redraws */
+        static void Saved(Monitor m, bool wait)
         {
             string net = Brain.NetKey ?? ""; lock (k) if (net == asnKey && (DateTime.UtcNow - asnAt).TotalSeconds < 60) return;
+            if (!wait)
+            {
+                if (System.Threading.Interlocked.Exchange(ref working, 1) == 1) return;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Read(net); } finally { System.Threading.Interlocked.Exchange(ref working, 0); } });
+                return;
+            }
+            Read(net);
+        }
+        static void Read(string net)
+        {
             string v = "", cc = "";
             try
             {
-                var w = WorldChain.Saved(m, net);
+                var w = WorldChain.SavedRaw(net);
                 if (w != null) { var o = Json.Parse(w) as Dictionary<string, object>; v = S(P(o, "isp"), "asn"); var me = P(o, "me"); cc = HomeCc(S(me, "label"), S(me, "cc")); }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            lock (k) { asnKey = net; asnVal = v; ccVal = cc; asnAt = DateTime.UtcNow; }
+            lock (k) { asnKey = net; asnVal = v; ccVal = cc; asnAt = DateTime.UtcNow; } System.Threading.Interlocked.Increment(ref Seen);
         }
         internal static string HomeCc(string label, string cc) { return label.StartsWith("You", StringComparison.Ordinal) && cc != null && cc.Length == 2 ? cc.ToUpperInvariant() : ""; }
         public static string MyCountry() { try { return new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName; } catch (ArgumentException) { try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; } catch (ArgumentException) { return ""; } } }

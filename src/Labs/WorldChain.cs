@@ -109,6 +109,14 @@ namespace AdeeboMeter
             try { return f != null && File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
         }
+        // the saved drawing as written, without the live layer (no connection table, no country lists) - for a quick read of
+        // who your provider is and where (WorldOutages); null = none under a week old
+        public static string SavedRaw(string netKey)
+        {
+            string f = SavedFile(netKey); if (f == null) return null;
+            try { return File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return null; }
+        }
         // the saved drawing for this network with the live layer read now; null = none under a week old
         public static string Saved(Monitor m, string netKey)
         {

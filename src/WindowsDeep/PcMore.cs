@@ -144,32 +144,34 @@ namespace AdeeboMeter
             try
             {
                 using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, Default, PrinterStatus, DetectedErrorState, WorkOffline, PortName, Network FROM Win32_Printer"))
-                    foreach (System.Management.ManagementObject o in s.Get()) using (o)
+                    using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o)
                         list.Add(new Prn { Name = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? "", Port = Convert.ToString(o["PortName"], CultureInfo.InvariantCulture) ?? "", Default = o["Default"] is bool && (bool)o["Default"],
                                            Offline = o["WorkOffline"] is bool && (bool)o["WorkOffline"], Network = o["Network"] is bool && (bool)o["Network"], Status = I(o["PrinterStatus"]), Error = I(o["DetectedErrorState"]) });
                 using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, JobStatus, TimeSubmitted FROM Win32_PrintJob"))
-                    foreach (System.Management.ManagementObject o in s.Get()) using (o)
+                    using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o)
                     {
                         string n = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? ""; int c = n.LastIndexOf(','); var p = list.FirstOrDefault(x => c > 0 && x.Name == n.Substring(0, c)); if (p == null) continue;
                         p.Jobs++; string st = (Convert.ToString(o["JobStatus"], CultureInfo.InvariantCulture) ?? "").ToLowerInvariant();
                         if (st.Contains("error") || st.Contains("paused") || st.Contains("blocked") || st.Contains("offline")) p.StuckJobs++;
                     }
                 using (var s = new System.Management.ManagementObjectSearcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
-                    foreach (System.Management.ManagementObject o in s.Get()) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
+                    using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }
-            var reach = new Dictionary<string, bool>();
-            foreach (var p in list.Where(x => !Virtual(x.Name)))
+            var reach = new Dictionary<string, bool>(); var until = DateTime.UtcNow.AddSeconds(8);   /* review: at most 5 printers, 8 s in all */
+            foreach (var p in list.Where(x => !Virtual(x.Name)).OrderByDescending(x => x.Default).Take(5))
             {
+                if (DateTime.UtcNow > until) break;
                 string ip = PortIp(p.Port); if (ip == "" || reach.ContainsKey(p.Name)) continue;
-                reach[p.Name] = Tcp(ip, 9100) || Tcp(ip, 631) || Tcp(ip, 515);
+                bool ok = false, all3 = true; foreach (int port in new[] { 9100, 631, 515 }) { if (DateTime.UtcNow > until) { all3 = false; break; } if (Tcp(ip, port)) { ok = true; break; } }
+                if (ok || all3) reach[p.Name] = ok;   /* a printer not fully tried in time isn't called unreachable */
             }
             return PrinterRows(list, spooler, reach);
         }
         static int I(object o) { try { return o == null ? 0 : Convert.ToInt32(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
         static bool Tcp(string ip, int port)
         {
-            try { using (var c = new TcpClient()) { var t = c.BeginConnect(ip, port, null, null); bool ok = t.AsyncWaitHandle.WaitOne(1200) && c.Connected; try { if (ok) c.EndConnect(t); } catch (SocketException) { ok = false; } return ok; } }
+            try { using (var c = new TcpClient()) { var t = c.BeginConnect(ip, port, null, null); bool ok; using (t.AsyncWaitHandle) ok = t.AsyncWaitHandle.WaitOne(1200) && c.Connected; try { if (ok) c.EndConnect(t); } catch (SocketException) { ok = false; } return ok; } }
             catch (SocketException) { return false; } catch (ObjectDisposedException) { return false; }
         }
         // the printer's own address in its port name: "IP_192.168.1.40", "192.168.1.40", "192.168.1.40_1" (WSD and USB ports have none)

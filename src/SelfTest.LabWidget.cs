@@ -193,9 +193,13 @@ namespace AdeeboMeter
                 var st = ts.First(t => t.Id == "storage"); var sp = ts.First(t => t.Id == "speed"); var bat = ts.First(t => t.Id == "battery");
                 if (ts.Count != 8 || !st.Known || st.Lv != 2 || st.Line != "C: 96% full" || st.From != "disk" || !sp.Known || sp.Lv != 0 || bat.Known) throw new InvalidOperationException("tiles");
                 var info = SectionSay.PcTiles(id => id == "bsod" ? new ToolMemory.Res { Id = "bsod", At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "System log", "can't read", "", "w" } } } : null);
-                if (info.First(t => t.Id == "stability").Known) throw new InvalidOperationException("an answer that judges nothing must not read Fine");
+                var st2 = info.First(t => t.Id == "stability"); if (!st2.Known || !st2.Info || SectionSay.Count(info)[0] != 0 || SectionSay.Count(info)[4] != 1) throw new InvalidOperationException("an answer that judges nothing is Checked: never Fine, never not checked");
                 var miss = new ToolMemory.Res { Id = "marketopen", Rows = new List<string[]> { new[] { "2", "Broker", "type your broker's address", "", "u" } } };
                 if (ToolMemory.Level(miss) != 3) throw new InvalidOperationException("a missing input is not a problem");
+                var onlyInfo = SectionSay.HomePc(id => id == "battery" ? new ToolMemory.Res { Id = "battery", At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "Battery", "this PC has no battery", "", "w" } } } : null, 3);
+                if (onlyInfo.Lv == 0) throw new InvalidOperationException("Home: information only must not read fine");
+                var rdy = SectionSay.Ready("gready", "Ready to play?", "game", "prematch", new[] { "prematch" }, id => new ToolMemory.Res { Id = id, At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "Note", "no game picked", "", "w" } } }, 2);
+                if (!rdy.Known || !rdy.Info) throw new InvalidOperationException("ready card: information only is Checked");
                 var c = SectionSay.Count(ts); if (c[0] != 1 || c[2] != 1 || c[3] != 6) throw new InvalidOperationException("count");
                 if (!SectionSay.RingVerdict(ts).Contains("1 problem") || !SectionSay.RingVerdict(ts).Contains("6 not checked")) throw new InvalidOperationException("ring verdict: " + SectionSay.RingVerdict(ts));
                 if (SectionSay.Tidy("Devices with a problem - 1 · listed first below") != "Devices with a problem - 1" || SectionSay.Tidy("Windows updated (Tue 4 Nov) today") != "Windows updated") throw new InvalidOperationException("tidy");

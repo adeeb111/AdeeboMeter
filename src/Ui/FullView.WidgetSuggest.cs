@@ -12,7 +12,7 @@ namespace AdeeboMeter
     {
         float PaintWidgetSuggest(Graphics g, Control canvas, float x, float y, float w, string style, string what)
         {
-            bool on = Cfg.WidgetStyle == style; float h = 170 * S; var r = new RectangleF(x, y + 8 * S, Math.Min(w, 900 * S), h);
+            bool on = Cfg.WidgetStyle == style; float h = 170 * S; var r = new RectangleF(x, y + 8 * S, w, h);   /* review: full width like the cards above it */
             if (Kit.Off(g, r)) return r.Bottom + 16 * S;
             Kit.Box(g, r, 14 * S);
             var strip = WPic(style, false); var card = WPic(style, true);

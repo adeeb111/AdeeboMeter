@@ -170,14 +170,14 @@ namespace AdeeboMeter
             var sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             float pw = 7 * S; var rr = new RectangleF(r.X + pw / 2, r.Y + pw / 2, r.Width - pw, r.Height - pw);
             using (var tp = new Pen(Theme.Dark ? Theme.Line : Theme.Line2, pw)) g.DrawEllipse(tp, rr);
-            float a0 = -90; int[] order = { 0, 1, 2 };
+            float a0 = -90; int[] order = { 0, 4, 1, 2 };   /* fine, checked (grey), worth a look, a problem */
             foreach (int k in order)
             {
                 if (c[k] == 0 || total == 0) continue; float sweep = 360f * c[k] / total;
-                using (var p = new Pen(Theme.LvText(k), pw)) g.DrawArc(p, rr, a0 + 1, Math.Max(1, sweep - 2)); a0 += sweep;
+                using (var p = new Pen(k == 4 ? Theme.Muted : Theme.LvText(k), pw)) g.DrawArc(p, rr, a0 + 1, Math.Max(1, sweep - 2)); a0 += sweep;
             }
             g.SmoothingMode = sm;
-            string mid = c[3] == total ? "-" : c[0] + "/" + total;
+            string mid = c[3] == total ? "-" : (c[0] + c[4]) + "/" + total;   /* fine and checked-with-nothing-to-judge are both "no trouble" */
             using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(mid, Draw.fBodyB, b, r, sf);
         }
 
@@ -205,7 +205,7 @@ namespace AdeeboMeter
                 CareRing(g, new RectangleF(x, y, ring, ring), cnt, tiles.Count);
                 float bw = careBusy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
                 float sx = x + ring + 16 * S, sw = Math.Max(60 * S, w - ring - 16 * S - bw);
-                string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
+                string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
                 g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 6 * S, sw, 28 * S), nowrap);
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
                 g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx, y + 36 * S, sw, Draw.fSmall.GetHeight(g) + 2), nowrap);
@@ -225,8 +225,8 @@ namespace AdeeboMeter
                     careRects[id] = r;
                     Act(careCanvas, r, delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); });
                     bool busyHere = careBusy && CareAreaOf(careNow) == id;
-                    string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
-                    string line = !t.Known ? L.T("Not checked yet") : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
+                    string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
+                    string line = !t.Known ? L.T("Not checked yet") : t.Info ? SectionSay.Brief(t.Line) : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
                     careCanvas.Acc.Add(Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
                     Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
@@ -236,7 +236,7 @@ namespace AdeeboMeter
                     float ic = 30 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + 12 * S, ic, ic);
                     Glyphs.Tile(g, t.Icon, ir, tc, 8 * S);
                     var sw2 = g.MeasureString(state, Draw.fSmall).Width;
-                    using (var stb = new SolidBrush(!t.Known ? Theme.Muted : t.Lv == 0 ? Theme.LvText(0) : Theme.LvText(t.Lv))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
+                    using (var stb = new SolidBrush(!t.Known || t.Info ? Theme.Muted : t.Lv == 0 ? Theme.LvText(0) : Theme.LvText(t.Lv))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
                     float tx = ir.Right + 10 * S;
                     g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
                     // polish 2 Dec ("too much writing"): the state word carries the colour; the line is one quiet line in ink
@@ -274,7 +274,8 @@ namespace AdeeboMeter
                             using (var lb = new SolidBrush(kept == null ? Theme.Muted : lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) g.DrawString(ln, Draw.fSmall, lb, new RectangleF(x + 30 * S + nw, y + 7 * S, w - nw - 40 * S, 20 * S), nowrap);
                             using (var lp = new Pen(Theme.Line2)) g.DrawLine(lp, x, rr.Bottom, x + w, rr.Bottom);
                         }
-                        Act(careCanvas, rr, delegate { CareOpen(go); }); careCanvas.Acc.Add(Tuple.Create(L.T(td.Title) + ": " + ln, Rectangle.Round(rr), (Action)delegate { CareOpen(go); }));
+                        Action open = kept == null ? (Action)delegate { FixGo("run:" + go); } : delegate { CareOpen(go); };   /* review: "click to run it" runs it */
+                        Act(careCanvas, rr, open); careCanvas.Acc.Add(Tuple.Create(L.T(td.Title) + ": " + ln, Rectangle.Round(rr), open));
                         y += 30 * S;
                     }
                     y += 10 * S; careRects["list"] = new RectangleF(x, listTop, w, y - listTop);   /* redrawn with the tiles while a check runs */

@@ -52,9 +52,10 @@ namespace AdeeboMeter
                     g.DrawString(L.T(d.Title), Draw.fBodyB, ink, new RectangleF(r.X + 42 * S, r.Y + 14 * S, r.Width - 54 * S, 20 * S), nowrap);
                     g.DrawString(L.T(d.Blurb), Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, 18 * S), nowrap);
                     // one small bar per tool: how much it runs, at a glance
-                    int n = d.Steps.Count; float bw = Math.Min(14 * S, (r.Width - 28 * S - (n - 1) * 3 * S) / Math.Max(1, n));
+                    string cl = string.Format(L.T("{0} checks · ~{1} s"), d.Steps.Count, d.Seconds); float clw = g.MeasureString(cl, Draw.fTiny).Width + 8 * S;
+                    int n = d.Steps.Count; float bw = Math.Max(2 * S, Math.Min(14 * S, (r.Width - 28 * S - clw - (n - 1) * 3 * S) / Math.Max(1, n)));   /* review: the label always fits after the bars */
                     for (int k = 0; k < n; k++) Theme.Fill(g, new RectangleF(r.X + 14 * S + k * (bw + 3 * S), r.Y + 64 * S, bw, 5 * S), 2.5f * S, Color.FromArgb(Theme.Dark ? 160 : 200, Theme.Blue));
-                    g.DrawString(string.Format(L.T("{0} checks · ~{1} s"), n, d.Seconds), Draw.fTiny, muted, r.X + 14 * S + n * (bw + 3 * S) + 6 * S, r.Y + 59 * S);
+                    g.DrawString(cl, Draw.fTiny, muted, new RectangleF(r.X + 14 * S + n * (bw + 3 * S) + 6 * S, r.Y + 59 * S, Math.Max(10 * S, r.Right - 14 * S - (r.X + 14 * S + n * (bw + 3 * S) + 6 * S)), 18 * S), nowrap);
                     string id = d.Id; Act(guideCanvas, r, delegate { StartCheckup(id); }); guideCanvas.Acc.Add(Tuple.Create(L.T(d.Title), Rectangle.Round(r), (Action)delegate { StartCheckup(id); }));
                 }
                 y += ((all.Count + cols - 1) / cols) * (ch + gap) + 18 * S;

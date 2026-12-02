@@ -15,7 +15,7 @@ namespace AdeeboMeter
     static class History
     {
         public static string Dir { get { return Path.Combine(Program.DataDir, "history"); } }   /* a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history */
-        static readonly object k = new object(); static DateTime lastPrune = DateTime.MinValue; static readonly char[] CommaSep = { ',' };
+        static readonly object k = new object(); static DateTime lastPrune = DateTime.UtcNow;   /* review: start-up runs the first tidy (45 s later on a light PC) */ static readonly char[] CommaSep = { ',' };
         static string Name(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         static string FileFor(DateTime d, string kind) { return Path.Combine(Dir, Name(d) + (kind == "ev" ? "-events" : "") + ".csv"); }
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
@@ -108,6 +108,12 @@ namespace AdeeboMeter
         }
         // Other kept files that only ever grew: old lab drawings (redrawn when opened), old ISP reports (newest 20 stay),
         // reports refused by the server (90 days). Runs with the 6-hourly tidy, off the sampler.
+        static DateTime dataTidied = DateTime.UtcNow;   /* start-up already tidied */
+        public static void TidyDataSoon()
+        {
+            if ((DateTime.UtcNow - dataTidied).TotalHours < 6) return; dataTidied = DateTime.UtcNow;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { TidyData(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy: " + e.Message); } });
+        }
         public static void TidyData()
         {
             string d = Program.DataDir;

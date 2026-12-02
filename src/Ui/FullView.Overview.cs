@@ -178,7 +178,7 @@ namespace AdeeboMeter
             using (var tb = new SolidBrush(Theme.Ink))
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
                 g.DrawString(s.Text + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
-            string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); });
+            string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); }); overviewCanvas.Acc.Add(Tuple.Create(s.Text, Rectangle.Round(r), (Action)delegate { FixGo(go); }));   /* screen readers hear it */
             return y + r.Height + 10 * S;
         }
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute

@@ -28,13 +28,24 @@ namespace AdeeboMeter
             return outPage;
         }
         void OutagesHidden() { if (outMapBmp != null) { outMapBmp.Dispose(); outMapBmp = null; outMapKey = ""; } outConns = null; }   /* potato PCs: the map's bitmap (~1 MB) and the 30-day comparison go when the page does */
-        void OutagesShown() { if (outTab == "compare") OutCompare(false); }
+        void OutagesShown()
+        {
+            if (outTab == "compare") OutCompare(false);
+            // review 2 Dec: the kept outage list, the world outline, your provider and the log are read here on a worker - the
+            // first paint used to read and parse them (up to 4 MB) on the window's thread
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { WorldOutages.Last(); WorldLands(); WorldOutages.Log(5); WorldOutages.MyAsn(M); WorldOutages.MyCountry(M); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
+                try { BeginInvoke((Action)(() => { if (outCanvas != null && !outCanvas.IsDisposed) outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
+            });
+        }
         void OutRefresh()
         {
             if (outBusy) return; outBusy = true; outMsg = ""; outCanvas.Invalidate();
-            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
             new System.Threading.Thread(() =>
             {
+                string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);   /* review: worked out here, not on the click */
                 string r = ""; try { r = WorldOutages.Refresh(asn, cc); } catch (Exception e) { if (e is OutOfMemoryException) throw; r = e.Message; }
                 finally { outBusy = false; }
                 try { BeginInvoke((Action)(() => { outMsg = r; outMapKey = ""; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }

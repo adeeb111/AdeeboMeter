@@ -30,6 +30,7 @@ namespace AdeeboMeter
             foreach (var t in new[] { animTimer, calcTimer, jTimer, labTimer, sparkT, switchTimer, symAnim, gaugeAnim }) if (t != null) { t.Stop(); t.Dispose(); }   /* perf hunt L1: the tiles' and the needle's too */
             animTimer = calcTimer = null; jTimer = labTimer = sparkT = switchTimer = symAnim = gaugeAnim = null;
             if (qrBmp != null) { qrBmp.Dispose(); qrBmp = null; }
+            OutagesHidden();   /* review: the outage map's bitmap goes with the window */
             foreach (var b in navBmps.Values) b.Dispose(); navBmps.Clear();
             foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear();   /* AM-CG-210: the widget previews too */
             PhoneX = null; PhoneR = null; PhoneP = null; PhoneB = null; PhoneKind = "";   /* statics: don't keep the last view's data alive */

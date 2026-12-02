@@ -6740,3 +6740,5 @@ needs attention	à surveiller
 worth a look	à voir
 +{0} more	+{0} de plus
 Checked when you open this page - nothing runs in the background.	Vérifié à l'ouverture de cette page - rien ne tourne en arrière-plan.
+Checked	Vérifié
+a few seconds (a printer that doesn't answer adds about 4)	quelques secondes (une imprimante qui ne répond pas en ajoute environ 4)

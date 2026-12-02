@@ -23,10 +23,13 @@ namespace AdeeboMeter
         // 1.1.8 (potato PCs): one list for the last 7 days (or more when asked), filtered for shorter asks - it was read three
         // times a minute (1, 2 and 7 days). After the first read, a stale list is returned at once and refreshed on a
         // background thread: the History files and Windows' Wi-Fi log are never read on the window's thread again.
-        static List<O> all; static DateTime allAt = DateTime.MinValue; static int allDays; static volatile bool refreshing;
+        static List<O> all; static DateTime allAt = DateTime.MinValue; static int allDays, gen; static volatile bool refreshing;
+        // review 2 Dec: only the 7-day list is shared and kept fresh; a longer ask (Your month, Six months, the roll-off) is
+        // worked out for that caller and not kept - it used to make every minute's refresh read up to 180 days of files
         public static List<O> All(Monitor m, int days)
         {
-            int want = Math.Max(7, days); List<O> have = null;
+            if (days > 7) return Compute(m, days);
+            int want = 7; List<O> have = null;
             lock (k)
             {
                 if (all != null && allDays >= want)
@@ -34,10 +37,10 @@ namespace AdeeboMeter
                     have = all;
                     if ((DateTime.UtcNow - allAt).TotalSeconds >= 60 && !refreshing)
                     {
-                        refreshing = true; int d0 = allDays;
+                        refreshing = true; int d0 = 7; int g0 = gen;
                         new System.Threading.Thread(() =>
                         {
-                            try { var r = Compute(m, d0); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = d0; } }
+                            try { var r = Compute(m, d0); lock (k) if (gen == g0) { all = r; allAt = DateTime.UtcNow; allDays = d0; } }   /* a "That was me" made meanwhile wins */
                             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); }
                             finally { refreshing = false; }
                         }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
@@ -56,7 +59,7 @@ namespace AdeeboMeter
             var seen = new HashSet<string>(evs.Select(x => (x.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + x.Text));
             if (m != null) foreach (var e in m.Events.Recent(300)) if (seen.Add((e.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + e.Text)) evs.Add(e);
             var res = Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), DateTime.Now, m != null && m.NetQuiet);
-            var mine = Mine(); var none = new List<DateTime>();
+            var mine = Mine(); var none = new List<DateTime>();   /* the marks as clicked, even before the file is written */
             foreach (var o in res)
             {
                 o.Cause = CauseOf(o, evs, none, mine);
@@ -82,19 +85,41 @@ namespace AdeeboMeter
         // "That was me": outages you mark yourself, by their start (minute), kept 60 days
         static string MineFile { get { return System.IO.Path.Combine(Program.DataDir, "outages-mine.txt"); } }
         static string Key(DateTime t) { return t.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture); }
+        // verifier 2 Dec: the marks live in memory once read - a click changes them at once, so a list being worked out at that
+        // moment can't read the file before it's written and undo the click
+        static HashSet<string> mineSet;
         static HashSet<string> Mine()
+        {
+            lock (mineFile) { if (mineSet == null) mineSet = MineRead(); return new HashSet<string>(mineSet); }
+        }
+        static HashSet<string> MineRead()
         {
             try { return System.IO.File.Exists(MineFile) ? new HashSet<string>(System.IO.File.ReadAllLines(MineFile).Select(l => l.Trim()).Where(l => l != "")) : new HashSet<string>(); }
             catch (System.IO.IOException) { return new HashSet<string>(); } catch (UnauthorizedAccessException) { return new HashSet<string>(); }
         }
+        // "That was me" / Undo: the outage changes in place at once (no rebuild on the window's thread); the file is written and
+        // the list refreshed in the background
         public static void MarkMine(O o, bool mineNow)
         {
-            var s = Mine(); if (mineNow) s.Add(Key(o.From)); else s.Remove(Key(o.From));
-            string cut = Key(DateTime.Now.AddDays(-60));
-            try { SafeFile.WriteText(MineFile, string.Concat(s.Where(x => string.CompareOrdinal(x, cut) >= 0).OrderBy(x => x).Select(x => x + "\r\n"))); }
-            catch (System.IO.IOException e) { Program.Log("outages mine: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("outages mine: " + e.Message); }
-            lock (k) { all = null; allAt = DateTime.MinValue; }
+            string key = Key(o.From);
+            lock (k)
+            {
+                foreach (var x in (all ?? new List<O>()).Concat(new[] { o }).Where(x => Key(x.From) == key)) { x.Marked = mineNow; x.Cause = mineNow ? "you" : ""; }
+                allAt = DateTime.MinValue; gen++;
+            }
+            lock (mineFile) { if (mineSet == null) mineSet = MineRead(); if (mineNow) mineSet.Add(key); else mineSet.Remove(key); }
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                lock (mineFile)
+                {
+                    var s = new HashSet<string>(mineSet);
+                    string cut = Key(DateTime.Now.AddDays(-60));
+                    try { SafeFile.WriteText(MineFile, string.Concat(s.Where(x => string.CompareOrdinal(x, cut) >= 0).OrderBy(x => x).Select(x => x + "\r\n"))); }
+                    catch (System.IO.IOException e) { Program.Log("outages mine: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("outages mine: " + e.Message); }
+                }
+            });
         }
+        static readonly object mineFile = new object();
         // Windows' own Wi-Fi log: "disconnected by the user" (WLAN-AutoConfig 8003) in the 4 minutes around an outage's start - read
         // where a normal account may; nothing when it may not. One small query per outage, remembered (the log doesn't change).
         static readonly Dictionary<string, bool> wlanSeen = new Dictionary<string, bool>(StringComparer.Ordinal);

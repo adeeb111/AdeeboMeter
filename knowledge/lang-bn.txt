@@ -6728,3 +6728,5 @@ needs attention	মনোযোগ দরকার
 worth a look	দেখার মতো
 +{0} more	আরও +{0}
 Checked when you open this page - nothing runs in the background.	এই পাতা খুললে চেক হয় - পেছনে কিছু চলে না।
+Checked	চেক হয়েছে
+a few seconds (a printer that doesn't answer adds about 4)	কয়েক সেকেন্ড (যে প্রিন্টার সাড়া দেয় না তা প্রায় 4 যোগ করে)

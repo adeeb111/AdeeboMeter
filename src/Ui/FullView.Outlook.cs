@@ -34,7 +34,7 @@ namespace AdeeboMeter
             // 29 Nov: the two live cards only when a number on them changed - drawn every tick, they read 2.5 pages in 5 s idle
             // (the self-test's limit) on a quiet PC
             string lk; lock (M.L) { var h = M.NetPing.Values(30); lk = R0(M.GwPing.Avg(10)) + "|" + R0(M.NetPing.Avg(10)) + "|" + R0(M.Loss.Avg(20) * 1000) + "|" + R0(M.Cpu.Avg(10)) + "|" + R0(M.Mem.Last) + "|" + h.Length + "|" + (h.Length > 0 ? R0(h[h.Length - 1]) : ""); }
-            lk += "|" + OlFree() + "|" + SystemInformation.PowerStatus.BatteryLifePercent.ToString(CultureInfo.InvariantCulture);
+            lk += "|" + OlFree(); try { lk += "|" + SystemInformation.PowerStatus.BatteryLifePercent.ToString(CultureInfo.InvariantCulture); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (lk == olLiveKey) return; olLiveKey = lk;
             if (!RedrawSpots(outlookCanvas, "ol.live")) outlookCanvas.Invalidate();   /* not painted yet: the page draws them */
         }
@@ -215,7 +215,8 @@ namespace AdeeboMeter
                 var tr = new RectangleF(cx + 20 * S, cy + 22 * S, cw - 40 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track); if (!double.IsNaN(v)) Theme.Fill(g, new RectangleF(tr.X, tr.Y, tr.Width * (float)Math.Min(1, v / 100), tr.Height), 3 * S, v > 85 ? Theme.Red : Theme.Blue); cy += 40 * S;
             }
             OlText(g, L.T("Disk"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, OlFree(), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); cy += 28 * S;
-            var pw = SystemInformation.PowerStatus; if (pw.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery && pw.BatteryLifePercent <= 1) { OlText(g, L.T("Battery"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, (pw.BatteryLifePercent * 100).ToString("0", CultureInfo.CurrentCulture) + "%" + (pw.PowerLineStatus == PowerLineStatus.Online ? ", " + L.T("plugged in") : ""), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); }
+            PowerStatus pw = null; try { pw = SystemInformation.PowerStatus; } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* review: a call that throws mustn't take Home down */
+            if (pw != null && pw.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery && pw.BatteryLifePercent <= 1) { OlText(g, L.T("Battery"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, (pw.BatteryLifePercent * 100).ToString("0", CultureInfo.CurrentCulture) + "%" + (pw.PowerLineStatus == PowerLineStatus.Online ? ", " + L.T("plugged in") : ""), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); }
             return clv;
         }
         // free space on the Windows drive (read at most once a minute)

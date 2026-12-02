@@ -93,7 +93,7 @@ namespace AdeeboMeter
             });
             // the tools' own kept answers (a day at most): "clock:2" when the clock check last found a problem (2 Dec - every
             // tool someone ran can now tell What's wrong what it saw)
-            Try(() => { foreach (var kv in ToolMemory.Facts(24)) if (!f.ContainsKey(kv.Key)) f[kv.Key] = kv.Value; });
+            Try(() => { foreach (var kv in ToolMemory.Facts(2)) if (!f.ContainsKey(kv.Key)) f[kv.Key] = kv.Value; });   /* review: 2 h at most - a clock fixed this morning mustn't lead this afternoon's verdict */
             return f;
         }
         static void Try(Action a) { try { a(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("decide: " + e.Message); } }

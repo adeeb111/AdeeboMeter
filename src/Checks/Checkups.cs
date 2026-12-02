@@ -61,8 +61,21 @@ namespace AdeeboMeter
             lock (k)
             {
                 Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
-                dirty = true; System.Threading.Interlocked.Increment(ref Version); if ((DateTime.UtcNow - savedAt).TotalSeconds > 30) Save();
+                dirty = true; System.Threading.Interlocked.Increment(ref Version);
             }
+            SaveSoon();   /* review: never writes under k (a page reading an answer waited on the disk) */
+        }
+        // one write a few seconds after the last answer: ten PC Care tools in a row make one save, and none is lost (each was
+        // only saved 30 s after the one before, so most of a PC Care run vanished on a restart)
+        static int saveQueued;
+        static void SaveSoon()
+        {
+            if (System.Threading.Interlocked.Exchange(ref saveQueued, 1) == 1) return;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { System.Threading.Thread.Sleep(4000); System.Threading.Interlocked.Exchange(ref saveQueued, 0); Save(); }
+                catch (Exception e) { System.Threading.Interlocked.Exchange(ref saveQueued, 0); if (e is OutOfMemoryException) throw; Program.Log("tool memory: " + e.Message); }
+            });
         }
         public static Res Get(string id, string key, double maxMinutes)
         {
@@ -107,17 +120,17 @@ namespace AdeeboMeter
             }
             return f;
         }
-        static readonly object saving = new object();
+        static readonly object saving = new object(); static long saveSeq, written;
         public static void Save()
         {
-            List<object> list;
+            List<object> list; long seq;
             lock (k)
             {
-                if (mem == null || !dirty) return; dirty = false; savedAt = DateTime.UtcNow;
+                if (mem == null || !dirty) return; dirty = false; savedAt = DateTime.UtcNow; seq = ++saveSeq;
                 list = mem.Values.Where(r => (DateTime.Now - r.At).TotalDays <= 7).Select(r => (object)new Dictionary<string, object> { { "id", r.Id }, { "key", r.Key }, { "at", r.At.ToString("o", CultureInfo.InvariantCulture) }, { "rows", r.Rows.Select(x => (object)x.Cast<object>().ToList()).ToList() } }).ToList();
             }
             lock (saving)   /* written outside k: a page peeking at an answer never waits on the disk */
-                try { SafeFile.WriteText(FileName, Json.Write(list)); }
+                try { if (seq < written) return; SafeFile.WriteText(FileName, Json.Write(list)); written = seq; }   /* an older snapshot never overwrites a newer one */
                 catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }
         }
     }
@@ -210,7 +223,7 @@ namespace AdeeboMeter
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + s.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
                         at = DateTime.Now; ToolMemory.Put(s.Id, ins, rows);
                     }
-                    foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0) v.All.Add(new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = at, Kept = kept != null });
+                    foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && !(r.Length > 4 && r[4] == "u")) v.All.Add(   /* review: "u" (an input missing, a part unavailable) isn't a finding */new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = at, Kept = kept != null });
                 }
                 else if (s.Kind == "flow")
                 {

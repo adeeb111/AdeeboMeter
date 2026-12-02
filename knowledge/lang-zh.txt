@@ -6720,3 +6720,5 @@ needs attention	需要注意
 worth a look	值得一看
 +{0} more	还有 {0} 项
 Checked when you open this page - nothing runs in the background.	打开此页时检查——后台不运行任何东西。
+Checked	已检查
+a few seconds (a printer that doesn't answer adds about 4)	几秒钟（不响应的打印机约多 4 秒）

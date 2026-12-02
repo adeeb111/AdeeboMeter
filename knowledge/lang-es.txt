@@ -6728,3 +6728,5 @@ needs attention	necesita atención
 worth a look	para revisar
 +{0} more	+{0} más
 Checked when you open this page - nothing runs in the background.	Se comprueba al abrir esta página: nada se ejecuta en segundo plano.
+Checked	Comprobado
+a few seconds (a printer that doesn't answer adds about 4)	unos segundos (una impresora que no responde añade unos 4)
