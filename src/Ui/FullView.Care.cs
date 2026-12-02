@@ -40,7 +40,7 @@ namespace AdeeboMeter
         // shared by every window: one check at a time, kept 10 minutes
         static readonly Dictionary<string, List<string[]>> careRes = new Dictionary<string, List<string[]>>(StringComparer.Ordinal);
         static readonly HashSet<string> careChanged = new HashSet<string>(StringComparer.Ordinal);   /* cards that got a result since the page last looked */
-        static volatile bool careBusy; static DateTime careAt; static string careNow = ""; static CareFix.TempScan careTemp;
+        static volatile bool careBusy; static DateTime careAt; static readonly HashSet<string> careStuck = new HashSet<string>(); static string careNow = ""; static CareFix.TempScan careTemp;
         static readonly Dictionary<string, KeyValuePair<int, string>> careMsg = new Dictionary<string, KeyValuePair<int, string>>(StringComparer.Ordinal);   /* a fix's answer: level, text */
         static volatile string careFixing = "";
         static readonly Dictionary<string, double> careBar = new Dictionary<string, double>(StringComparer.Ordinal);   /* a tile's bar, 0..1: Disk = the Windows drive's space used, Memory = memory in use (Hunt5: a number people read at a glance) */
@@ -70,10 +70,27 @@ namespace AdeeboMeter
                     foreach (var t in jobs)
                     {
                         careNow = t.Id; lock (careRes) careChanged.Add(CareAreaOf(t.Id));
-                        List<string[]> rows;
-                        try { rows = t.Do(new[] { "", "", "", "" }, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }) ?? new List<string[]>(); }
-                        catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care " + t.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
-                        RememberTool(t, new[] { "", "", "", "" }, rows);
+                        List<string[]> rows = null; Exception err = null;
+                        /* review: a tool that hangs (WMI, a log) never keeps the page on "Checking..." - after 90 s it's left behind and the run moves on.
+                           review r2: on its own low-priority thread (a pool thread ran at Normal), told to stop when left behind, and never started
+                           again while an earlier copy is still stuck */
+                        bool stuck; lock (careStuck) stuck = careStuck.Contains(t.Id);
+                        if (stuck) rows = new List<string[]> { new[] { "3", "Couldn't check", "the last check is still running", "", "u" } };
+                        else
+                        {
+                            var tool = t; var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) };
+                            var th = new Thread(() =>
+                            {
+                                try { var got = tool.Do(new[] { "", "", "", "" }, run); rows = got ?? new List<string[]>(); }
+                                catch (Exception e) { if (e is OutOfMemoryException) throw; err = e; }
+                                finally { lock (careStuck) careStuck.Remove(tool.Id); }
+                            }) { IsBackground = true, Name = "pc care " + t.Id, Priority = ThreadPriority.BelowNormal };
+                            lock (careStuck) careStuck.Add(t.Id); th.Start();
+                            if (!th.Join(TimeSpan.FromSeconds(90))) { run.Stop = true; Program.Log("pc care " + t.Id + ": no answer in 90 s"); rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in 90 s", "", "u" } }; }
+                            else if (err != null) { Program.Log("pc care " + t.Id + ": " + err.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(err.Message, 90), "", "u" } }; }
+                            else if (rows == null) rows = new List<string[]>();
+                        }
+                        RememberTool(t, new[] { "", "", "", "" }, rows);   /* a failed re-check is kept too: the area then says "Couldn't check", never an older answer (SectionSay) */
                         double bar = CareBarNow(t.Id);
                         lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(CareAreaOf(t.Id)); }
                     }
@@ -160,7 +177,7 @@ namespace AdeeboMeter
         // a tool's answer for the tiles: this page's own run first, else what was kept (7 days)
         ToolMemory.Res CareKept(Dictionary<string, List<string[]>> res, string id)
         {
-            List<string[]> rows; if (res.TryGetValue(id, out rows) && rows != null && rows.Count > 0) return new ToolMemory.Res { Id = id, At = careAt == DateTime.MinValue ? DateTime.Now : careAt, Rows = rows };
+            List<string[]> rows; if (res.TryGetValue(id, out rows) && rows != null && rows.Count > 0) return new ToolMemory.Res { Id = id, At = careBusy || careAt == DateTime.MinValue ? DateTime.Now : careAt, Rows = rows };   /* review r2: an answer from the run going now is now, not the last run's time */
             return ToolMemory.Latest(id, 7 * 1440);
         }
         List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)); }
@@ -226,7 +243,7 @@ namespace AdeeboMeter
                     Act(careCanvas, r, delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); });
                     bool busyHere = careBusy && CareAreaOf(careNow) == id;
                     string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
-                    string line = !t.Known ? L.T("Not checked yet") : t.Info ? SectionSay.Brief(t.Line) : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
+                    string line = !t.Known ? (t.Failed ? L.T("Couldn't check") : L.T("Not checked yet")) : t.Info ? SectionSay.Brief(t.Line) : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
                     careCanvas.Acc.Add(Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
                     Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
@@ -295,7 +312,7 @@ namespace AdeeboMeter
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;
                 g.DrawString(L.T("Safe, no admin rights, and the ones that change something ask first."), Draw.fSmall, muted, x, y); y += 26 * S;
                 var ts = careTemp;
-                string tempLine = ts == null ? L.T("Counting...") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T(ts.Partial ? "At least {0} files · {1} untouched for a week in your temp folder - the count stopped early." : "{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));   /* Partial: QA 29 Nov CORE-L5 */
+                string tempLine = ts == null ? L.T("Counting...") : ts.Refused ? L.T("Your temp folder setting looks wrong - nothing to clean.") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T(ts.Partial ? "At least {0} files · {1} untouched for a week in your temp folder - the count stopped early." : "{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));   /* Partial: QA 29 Nov CORE-L5 */
                 string su = ""; List<string[]> tidy; if (res.TryGetValue("tidy", out tidy)) { var o = tidy.FirstOrDefault(z => z.Length > 2 && z[1] == "Programs that start with Windows"); if (o != null) su = o[2]; }
                 var fixes = new[] {
                     new[] { "temp", "Clean old temp files", tempLine, ts != null && ts.Files == 0 ? "Open the folder" : "Clean up" },

@@ -28,7 +28,7 @@ namespace AdeeboMeter
             float x = 22 * S, y = 16 * S, w = sportsCanvas.ClientSize.Width - 44 * S;
             y = Paper.Masthead(g, x, y, w, Kit.Sent("THE SPORTS PAGE"), L.T("AdeeboMeter Matchday Edition"), L.T("Your PC · Your Network · Your Streaming"), L.T("All in One Place"), spTab != "overview");
             List<Tuple<string, RectangleF>> hits; y = Paper.TabBar(g, x, y, w, SpTabs, spTab, out hits);
-            foreach (var h in hits) { string id = h.Item1; Act(sportsCanvas, h.Item2, delegate { spTab = id; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); }); }
+            foreach (var h in hits) { string id = h.Item1; var tn = SpTabs.FirstOrDefault(z => z[0] == id); Act(sportsCanvas, h.Item2, delegate { spTab = id; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); }, tn != null ? L.T(tn[1]) : null); }
             bool linkShown = false;
             if (spTab != "stream") y = StreamStrip(g, x, y, w);
             y = TryThis(g, sportsCanvas, "sports", x, y, w, true);
@@ -52,7 +52,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 120 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
             using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most."), Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }); }
+            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
             return false;
         }
         Action SpRepaint() { return () => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }; }
@@ -71,8 +71,8 @@ namespace AdeeboMeter
             }
             Paper.StripHits sh; float y0 = y; y = Paper.Strip(g, x, y, w, Kit.Sent("STREAM CHECK"), false, verdict, sub, tip, L.T("Test my stream"), lv, out sh);
             if (StreamCheck.Running) SpLive(g, new RectangleF(x, y0, w, y - y0));
-            Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); if (spLink != null && spLink.Text.Trim() != "") { SpTest(); return; } var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); });   /* the link in the box, as the Test button does (QA 29 Nov CORE-ML6) */
-            Act(sportsCanvas, sh.Details, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); });
+            Act(sportsCanvas, sh.Button, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); if (spLink != null && spLink.Text.Trim() != "") { SpTest(); return; } var links = StreamCheck.Links(); if (links.Count > 0 && !StreamCheck.Running) StreamCheck.Start(links[0][1], M, SpRepaint()); }, L.T("Test my stream"));   /* the link in the box, as the Test button does (QA 29 Nov CORE-ML6) */
+            Act(sportsCanvas, sh.Details, delegate { spTab = "stream"; sportsCanvas.AutoScrollPosition = Point.Empty; sportsCanvas.Invalidate(); }, L.T("Details"));
             return y;
         }
         // the link box: a real text box on the canvas, moved with the page
@@ -96,7 +96,7 @@ namespace AdeeboMeter
             Act(sportsCanvas, pr, delegate { try { if (Clipboard.ContainsText()) spLink.Text = Clipboard.GetText().Trim(); } catch (System.Runtime.InteropServices.ExternalException) { } });
             var tr = new RectangleF(x + w - bw, y - 2 * S, bw, box.Height + 4 * S); if (StreamCheck.Running) { Theme.Fill(g, tr, 6 * S, Paper.Soft); Theme.Stroke(g, tr, 6 * S, Paper.Line, 1); } else Theme.Fill(g, tr, 6 * S, Paper.Act);   /* review 24 Nov L-5 */
             string tt = StreamCheck.Running ? L.T("Testing...") : L.T("Test my stream"); var ts = g.MeasureString(tt, Draw.fBtn); using (var wb = new SolidBrush(StreamCheck.Running ? Paper.Muted : Paper.OnFill(Paper.Act))) g.DrawString(tt, Draw.fBtn, wb, tr.X + (tr.Width - ts.Width) / 2, tr.Y + (tr.Height - ts.Height) / 2);
-            Act(sportsCanvas, tr, SpTest);
+            Act(sportsCanvas, tr, SpTest, tt);
             return y + box.Height + 14 * S;
         }
         void SpTest()
@@ -234,7 +234,8 @@ namespace AdeeboMeter
             double net, jit, loss; double[] hist; lock (M.L) { net = M.NetPing.Avg(30); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
             var okv = hist.Where(v => !double.IsNaN(v)).ToList(); jit = okv.Count >= 3 ? Enumerable.Range(1, okv.Count - 1).Average(i => Math.Abs(okv[i] - okv[i - 1])) : double.NaN;
             int lv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 50 || jit > 20 ? 1 : 0;
-            Paper.Pill(g, lv == 0 ? L.T("Stable") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Unsteady") : L.T("Checking"), x + w / 2, y + 50 * S, Paper.Lv(lv) == Paper.Up ? Paper.Green : Paper.Lv(lv));
+            int silv; bool sIssue = LiveIssue(out silv) != ""; if (sIssue && silv > lv) lv = silv;   /* review r2: ping can be fine while DNS fails - the headline's problem wins over "Stable" */
+            Paper.Pill(g, sIssue && lv >= 1 ? L.T("Problem") : lv == 0 ? L.T("Stable") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Unsteady") : L.T("Checking"), x + w / 2, y + 50 * S, Paper.Lv(lv) == Paper.Up ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
             foreach (var kv in new[] { new[] { L.T("Latency:"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Jitter:"), double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Packet loss:"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 140 * S, dy); dy += 24 * S; }
             Paper.Spark(g, new RectangleF(x + w * 0.58f, y + 92 * S, w * 0.42f - 20 * S, 56 * S), hist, Paper.Up, true);
@@ -249,7 +250,19 @@ namespace AdeeboMeter
             int lv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 ? 1 : 0;
             Paper.Pill(g, lv == 0 ? L.T("Healthy") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Struggling") : L.T("Checking"), x + w / 2, y + 50 * S, lv == 0 ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
-            foreach (var kv in new[] { new[] { "CPU:", double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%" }, new[] { Kit.Sent("RAM:"), double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%" }, new[] { L.T("Storage:"), snap == null || snap.DiskText == "" ? "-" : snap.DiskText } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 120 * S, dy); dy += 24 * S; }
+            foreach (var kv in new[] { new[] { "CPU:", double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%" }, new[] { Kit.Sent("RAM:"), double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 120 * S, dy); dy += 24 * S; }
+            {   /* 2 Dec UX fix: a busy disk ("100% active") is normal for a moment - a small muted bar, red only when the verdict says the PC is struggling */
+                double dk = snap == null ? double.NaN : snap.Disk; bool bad = !double.IsNaN(dk) && dk >= 90 && snap.Path.Length > 0 && snap.Path[0] == 2;
+                MkSpText(g, L.T("Storage:"), Paper.BodyB, Paper.Head, x + 16 * S, dy);
+                string dt = snap == null || snap.DiskText == "" ? "-" : snap.DiskText; MkSpText(g, dt, Paper.Body, bad ? Paper.Lv(2) : Paper.Muted, x + 120 * S, dy);
+                float bx = x + 120 * S + g.MeasureString(dt, Paper.Body).Width + 8 * S, bw = Math.Min(90 * S, r.Right - 16 * S - bx);
+                if (!double.IsNaN(dk) && bw > 20 * S)
+                {
+                    var tr = new RectangleF(bx, dy + 7 * S, bw, 6 * S); Theme.Fill(g, tr, 3 * S, Paper.Line);
+                    Theme.Fill(g, new RectangleF(tr.X, tr.Y, Math.Max(6 * S, tr.Width * (float)Math.Min(100, Math.Max(0, dk)) / 100f), tr.Height), 3 * S, bad ? Paper.Lv(2) : Paper.Muted);
+                }
+                dy += 24 * S;
+            }
             var band = new RectangleF(x + 12 * S, r.Bottom - 40 * S, w - 24 * S, 28 * S); Theme.Fill(g, band, 4 * S, lv == 0 ? Paper.GoodSoft : Paper.Soft);
             MkSpText(g, lv == 0 ? L.T("Resources are in good shape for streaming.") : lv == 3 ? L.T("Measuring...") : L.T("Close heavy apps before kick-off."), Paper.Small, Paper.Ink, band.X + 10 * S, band.Y + 6 * S);
             return r.Bottom + 16 * S;
@@ -313,7 +326,7 @@ namespace AdeeboMeter
             int goneAt = spGone != null && DateTime.Now < spGoneUntil ? Math.Min(spGoneAt, teams.Count) : -1;
             var r = new RectangleF(x, y, w, 110 * S + Math.Max(1, teams.Count + (goneAt >= 0 ? 1 : 0)) * 64 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "The Teams You Follow", L.T("their games come first everywhere: Overview, the corner, Streaming"));
-            var fb = MkSpButton(g, "+ " + L.T("Follow a team..."), x + w - 16 * S - g.MeasureString("+ " + L.T("Follow a team..."), Draw.fBtn).Width - 28 * S, y + 12 * S, true); Act(sportsCanvas, fb, AskTeams);
+            var fb = MkSpButton(g, "+ " + L.T("Follow a team..."), x + w - 16 * S - g.MeasureString("+ " + L.T("Follow a team..."), Draw.fBtn).Width - 28 * S, y + 12 * S, true); Act(sportsCanvas, fb, AskTeams, L.T("Follow a team..."));
             float ty = y + 62 * S;
             if (teams.Count == 0 && goneAt < 0) MkSpText(g, L.T("None yet: names or short codes work - Leafs, TOR, Arsenal, India."), Paper.Body, Paper.Ink, x + 16 * S, ty + 10 * S);
             for (int ti = 0; ti <= teams.Count; ti++)

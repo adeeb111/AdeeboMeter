@@ -389,9 +389,11 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string err;
             var all = DevInfo.List("", true, out err);
             if (all.Count == 0) { rows.Add(R(2, "Devices", err != "" ? err : "Windows listed no devices", "", "u")); return rows; }
-            var probs = all.Where(d => d.Problem != 0 && d.Problem != 45).ToList();
+            var probs = all.Where(d => d.Problem != 0 && d.Problem != 45 && d.Problem != 22).ToList();   /* review: 22 = turned off on purpose (Disable device) - information, not a problem */
+            var off = all.Where(d => d.Problem == 22).ToList();
             rows.Add(R(probs.Count > 0 ? 2 : 0, "Devices with a problem", probs.Count == 0 ? "none - every device Windows sees is working" : probs.Count + " - listed first below", "", "w"));
             foreach (var d in probs.Take(20)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), p[0] + " (code " + d.Problem + ")", p[1], "w")); }
+            foreach (var d in off.Take(10)) rows.Add(R(3, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), "turned off (code 22)", "Turned off in Device Manager - right-click it > Enable device if you need it.", "w"));
             foreach (var cls in new[] { new[] { "Net", "Network adapters" }, new[] { "Bluetooth", "Bluetooth" }, new[] { "USB", "USB controllers and hubs" } })
             {
                 var l = all.Where(d => string.Equals(d.Class, cls[0], StringComparison.OrdinalIgnoreCase) && d.DriverVer != "" && d.Name.IndexOf("WAN Miniport", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Kernel Debug", StringComparison.OrdinalIgnoreCase) < 0)
@@ -410,7 +412,7 @@ namespace AdeeboMeter
             if (usb.Count > 0)
             {
                 rows.Add(R(3, "USB HISTORY", "the devices Windows has seen, most recent first", "", "w"));
-                foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
+                foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 && d.Problem != 22 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
             }
             return rows;
         }

@@ -2,14 +2,18 @@
 # id | flows (whats slow site calls drops vpn pc full, or *) | when (facts: comma = and, ! = not) | level 0-3 | lead or - | finding | next
 # Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported route_changed vpn_on
 #        on_wifi wifi_weak dns_failing gw_moved roams_many history_off evening_worse bufferbloat fixes_missing pc_risky
+#        link_dead (no network, or the router stopped answering - a reported outage never leads then)
+#        provider_reported / country_reported: only an event that overlaps now or the outage this PC is in
 # {fact} puts its value in the text. Level 3 = information only. "lead" puts the finding first when it says more.
 #
 # ---- outages: what this PC saw next to what was reported
-provider-out-now | * | out_now,provider_reported | 2 | lead | Your provider has a reported outage ({provider_reported}) and this PC lost the internet at {out_now} - it's on their side, not your PC or Wi-Fi. | Wait for your provider; their status page or support line has the estimate. Check › Outages shows when it started.
-country-out-now | * | out_now,country_reported,!provider_reported | 2 | lead | A country-wide outage is reported ({country_reported}) and this PC lost the internet at {out_now} - it's not your home network. | Nothing to fix at home. Check › Outages, Refresh, shows when it clears.
+provider-out-now | * | out_now,provider_reported,!link_dead | 2 | lead | Your provider has a reported outage ({provider_reported}) and this PC lost the internet at {out_now} - it's on their side, not your PC or Wi-Fi. | Wait for your provider; their status page or support line has the estimate. Check › Outages shows when it started.
+country-out-now | * | out_now,country_reported,!provider_reported,!link_dead | 2 | lead | A country-wide outage is reported ({country_reported}) and this PC lost the internet at {out_now} - it's not your home network. | Nothing to fix at home. Check › Outages, Refresh, shows when it clears.
+provider-out-link | * | provider_reported,link_dead | 1 | - | Your provider also has a reported outage ({provider_reported}) - but your own router or link isn't answering, so start there. | Restart the router; if it answers again and the internet still doesn't, it's the provider.
+country-out-link | * | country_reported,link_dead,!provider_reported | 1 | - | An outage is also reported in your country ({country_reported}) - but your own router or link isn't answering, so start there. | Restart the router; if it answers again and the internet still doesn't, look at Check › Outages.
 out-not-reported | whats,drops,slow,full | out_now,!provider_reported,!country_reported,!world_stale | 2 | - | No outage is reported for your provider or country - the trouble is more likely in your home or on your own line. | Restart the router and modem. If the modem's internet light stays off, call your provider - that line is yours alone.
 out-unknown | whats,drops,full | out_now,world_stale | 3 | - | Whether others are down too isn't known yet (outage list: {world_stale}). | Check › Outages, Refresh: one look at whether your provider has a reported outage.
-provider-reported | * | provider_reported,!out_now | 1 | - | Your provider has a reported outage ({provider_reported}) - it hasn't reached this PC, but it might. | If things get worse, it's probably that - Check › Outages.
+provider-reported | * | provider_reported,!out_now,!link_dead | 1 | - | Your provider has a reported outage ({provider_reported}) - it hasn't reached this PC, but it might. | If things get worse, it's probably that - Check › Outages.
 country-reported | whats,slow,site,full | country_reported,!out_now | 1 | - | An outage is reported in your country ({country_reported}) - some sites and services may be slow or out. |
 services-reported | site,whats,calls,full | service_reported | 1 | - | Big services with a problem right now: {service_reported}. If yours is one of them, it's on their side. | Their status pages are in Check › Outages.
 outages-many | drops,whats,slow,full | out_week_many | 1 | - | {out_week_many} internet outages in the last 7 days on this PC - more than a line should have. | History › ISP report puts the times together for your provider.

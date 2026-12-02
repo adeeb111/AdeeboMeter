@@ -58,7 +58,8 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, cw, 84 * S + chipsH);
             if (Kit.Off(g, r)) return r.Bottom + 14 * S;
             Kit.Box(g, r, 14 * S);
-            Color tc = !t.Known || t.Info ? Theme.Muted : Theme.LvText(t.Lv);   /* "Checked" (only information came back) is never green */
+            int rilv; bool liveBad = LiveIssue(out rilv) != "";
+            Color tc = !t.Known || t.Info || (liveBad && t.Lv == 0) ? Theme.Muted : Theme.LvText(t.Lv);   /* review r2: an earlier "Fine" under a live problem is never green - it shows grey with its age */   /* "Checked" (only information came back) is never green */
             Glyphs.Tile(g, t.Icon, new RectangleF(r.X + 16 * S, r.Y + 16 * S, 40 * S, 40 * S), t.Known && t.Lv > 0 ? tc : Theme.Blue, 10 * S);
             string state = !t.Known ? L.T("Not checked yet") : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
             string said = t.Line; foreach (var pre in new[] { t.Title + " - ", L.T(t.Title) + " - " }) if (said.StartsWith(pre, StringComparison.Ordinal)) said = said.Substring(pre.Length);   /* the card already says its own name */

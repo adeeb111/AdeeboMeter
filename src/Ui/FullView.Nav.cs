@@ -195,7 +195,7 @@ namespace AdeeboMeter
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits
             // under it when there's room - the gear at the top right is the other way in
-            float mh = 96 * S; bool meter = r.Height - 12 * S - mh - 46 * S - 40 * S > y + 8 * S;
+            float mh = 77 * S; bool meter = r.Height - 12 * S - mh - 46 * S - 40 * S > y + 8 * S;
             float my = r.Height - mh - 12 * S;
             {
                 var srr = new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w - 44 * S, 38 * S); bool ssel = tab == "settings";
@@ -226,12 +226,15 @@ namespace AdeeboMeter
             {
                 var mr = new RectangleF(x, my, w, mh);
                 Theme.Fill(g, mr, 10 * S, hc ? SystemColors.Window : Navy2);
-                int lv = snap.Level; Draw.LvDot(g, lv, mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S);
-                using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) g.DrawString(L.T(lv == 2 ? "Problem" : lv == 1 ? "Busy · holding" : "All quiet"), Draw.fBtn, b, mr.X + 28 * S, mr.Y + 8 * S);
+                int lv = snap.Level; Draw.LvDot(g, lv, mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S); meterRect = mr;
+                int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: the same live state as the headline - a problem is named, never "All quiet" */
+                string mt = issue != "" ? issue : lv == 1 ? L.T("Busy · holding") : snap.Waiting ? L.T("Checking") : L.T("All quiet");
+                using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                    g.DrawString(mt, Draw.fBtn, b, new RectangleF(mr.X + 28 * S, mr.Y + 8 * S, mr.Width - 36 * S, 22 * S), ef);
                 using (var b = new SolidBrush(hc ? SystemColors.GrayText : NavyText))
                 {
                     float ly = mr.Y + 34 * S;
-                    if (selfMem == 0) SelfStats(); foreach (var kv in new[] { new[] { "CPU", Draw.Fmt(snap.Cpu, "0", "%") }, new[] { "RAM", Draw.Fmt(snap.Mem, "0", "%") }, new[] { L.T("Me"), (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB" } })
+                    foreach (var kv in new[] { new[] { "CPU", Draw.Fmt(snap.Cpu, "0", "%") }, new[] { "RAM", Draw.Fmt(snap.Mem, "0", "%") } })   /* review r2: the app's own memory is in the footer only - two readings disagreed */
                     {
                         g.DrawString(kv[0], Draw.fBody, b, mr.X + 12 * S, ly); var vs = g.MeasureString(kv[1], Draw.fBody);
                         g.DrawString(kv[1], Draw.fBody, b, mr.Right - 12 * S - vs.Width, ly); ly += 19 * S;
@@ -246,6 +249,7 @@ namespace AdeeboMeter
 
         // the heart glows once (Adeeb, 22 Nov): after about 35 minutes with the window open - three soft pulses, then never again
         // this run; missing it is fine. Nothing glows if the heart was already opened.
+        RectangleF meterRect;   /* the live meter at the foot of the sidebar: redrawn alone when the verdict changes */
         RectangleF heartRect; double heartOpenSec; bool heartSeen; DateTime heartGlowAt = DateTime.MinValue; System.Windows.Forms.Timer heartTimer;
         const double HeartAfterSec = 35 * 60, HeartGlowSec = 3.6;
         void HeartTick()
@@ -334,13 +338,13 @@ namespace AdeeboMeter
         {
             Begin(pathPanel);
             float x = Sc(20), y = (r.Height - 30 * S) / 2;
-            int lvPc = snap.Path.Length > 0 ? snap.Path[0] : 3, lvLan = snap.Path.Length > 1 ? snap.Path[1] : 3, lvNet = 0;
+            int lvPc = snap.Path.Length > 0 ? snap.Path[0] : 3, lvCare = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), 0).Lv, lvLan = snap.Path.Length > 1 ? snap.Path[1] : 3, lvNet = 0;
             for (int i = 2; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] >= 0 && snap.Path[i] <= 2 && snap.Path[i] > lvNet) lvNet = snap.Path[i];
             bool netKnown = false; for (int i = 2; i < 5 && i < snap.Path.Length; i++) netKnown |= snap.Path[i] >= 0 && snap.Path[i] <= 2;
             if (!netKnown) lvNet = 3;
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {
-                new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },
+                lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */
                 new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : "?"), "link" },
                 new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "OK" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };
             foreach (var it in items)

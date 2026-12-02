@@ -146,8 +146,8 @@ namespace AdeeboMeter
         }
         // 28 Nov (perf): a card outside what's being painted - scrolled away, or outside a partial repaint - costs nothing.
         // The rounded fill was the biggest cost on most pages (45% of a draw on What's wrong?, 35% on Learn), mostly for cards nobody could see.
-        public static void Fill(Graphics g, RectangleF r, float rad, Color c) { if (r.Width <= 0 || r.Height <= 0 || !g.IsVisible(r)) return; using (var p = Round(r, rad)) using (var b = new SolidBrush(c)) g.FillPath(b, p); }
-        public static void Stroke(Graphics g, RectangleF r, float rad, Color c, float w) { if (!g.IsVisible(RectangleF.Inflate(r, w + 1, w + 1))) return; using (var p = Round(r, rad)) using (var pen = new Pen(c, w)) g.DrawPath(pen, p); }
+        public static void Fill(Graphics g, RectangleF r, float rad, Color c) { if (Kit.BadRect(r) || float.IsNaN(rad) || !g.IsVisible(r)) return; using (var p = Round(r, rad)) using (var b = new SolidBrush(c)) g.FillPath(b, p); }
+        public static void Stroke(Graphics g, RectangleF r, float rad, Color c, float w) { if (Kit.BadRect(new RectangleF(r.X, r.Y, Math.Abs(r.Width) + 1, Math.Abs(r.Height) + 1)) || float.IsNaN(rad) || !g.IsVisible(RectangleF.Inflate(r, w + 1, w + 1))) return; using (var p = Round(r, rad)) using (var pen = new Pen(c, w)) g.DrawPath(pen, p); }
 
         // The AdeeboMeter mark: a gauge (green, amber, red) with its needle, over a three-stop path. Same drawing as docs/img/logo.svg.
         public static void Logo(Graphics g, RectangleF r, bool arrows) { Logo(g, r, arrows, float.NaN, null); }

@@ -201,7 +201,8 @@ namespace AdeeboMeter
             var side = new RectangleF(sx, sy, sideW, 10); float py = sy + 14 * S, px = sx + 16 * S, pw = sideW - 32 * S;
             var rows = new List<Tuple<int, string, string>>();   /* level (0 fine, 1 slow, 2 outage, 4 reported), title, line */
             var here = Outages.Last(M, 1); var now = here.FirstOrDefault(o => o.Ongoing);
-            rows.Add(Tuple.Create(now != null ? 2 : 0, L.T("This PC"), now != null ? L.T("no internet right now") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : L.T("fine right now")));
+            int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: never "fine" while the headline names a problem */
+            rows.Add(Tuple.Create(now != null ? 2 : issue != "" ? ilv : 0, L.T("This PC"), now != null ? L.T("no internet right now") : issue != "" ? issue + (here.Count > 0 ? " · " + string.Format(L.T("{0} outage(s) today"), here.Count) : "") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : L.T("fine right now")));
             if (snap != null)
             {
                 rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : 0, L.T("Your provider"), asn == "" ? L.T("draw My internet once so it knows your provider") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : L.T("nothing reported")));
@@ -228,7 +229,7 @@ namespace AdeeboMeter
                 foreach (var r in rows)
                 {
                     g.DrawLine(lp, px, py, px + pw, py);
-                    Color dc = r.Item1 == 2 ? Theme.Red : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : Theme.Green;
+                    Color dc = r.Item1 == 2 ? Theme.Red : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 || r.Item1 == 1 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : Theme.Green;
                     using (var db = new SolidBrush(dc)) g.FillEllipse(db, px, py + 12 * S, 9 * S, 9 * S);
                     g.DrawString(r.Item2, Draw.fBodyB, ink, new RectangleF(px + 18 * S, py + 6 * S, pw - 18 * S, 20 * S), nowrap);
                     g.DrawString(r.Item3, Draw.fSmall, muted, new RectangleF(px + 18 * S, py + 26 * S, pw - 18 * S, 18 * S), nowrap);

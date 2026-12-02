@@ -38,6 +38,29 @@ namespace AdeeboMeter
             foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c == '\n') sb.Append("\\n"); else if (c == '\r') continue; else if (c == '\t') sb.Append("\\t"); else if (c < ' ') continue; else sb.Append(c); }
             return sb.ToString();
         }
+        // what the outbox keeps: a bug report's or feedback's own words (title, body) cleaned of names, paths and addresses;
+        // everything else as it was. Review: scrubbing the whole JSON broke Hall of Fame cards (a name equal to the PC name,
+        // "J.Smith" taken for a host) and could break the JSON itself (a path running into an escaped quote). A card is never touched.
+        internal static string ForDisk(string json)
+        {
+            var d = AdeeboMeter.Json.Parse(json ?? "") as Dictionary<string, object>;
+            if (d == null) return BugReport.Scrub(json);   /* never one of ours - cleaned whole, as before */
+            object kv; string kind = d.TryGetValue("kind", out kv) ? kv as string : null;
+            if (kind != "bug" && kind != "feedback") return json;
+            var sb = new StringBuilder("{");
+            foreach (var p in d)
+            {
+                if (sb.Length > 1) sb.Append(',');
+                sb.Append('"').Append(Esc(p.Key)).Append("\":");
+                var sv = p.Value as string; var dv = p.Value as Dictionary<string, object>;
+                if (sv != null) sb.Append('"').Append(Esc(p.Key == "title" || p.Key == "body" ? BugReport.Scrub(sv) : sv)).Append('"');
+                else if (dv != null) { sb.Append('{'); bool first = true; foreach (var c in dv) { if (!first) sb.Append(','); first = false; sb.Append('"').Append(Esc(c.Key)).Append("\":\"").Append(Esc(Convert.ToString(c.Value, CultureInfo.InvariantCulture))).Append('"'); } sb.Append('}'); }
+                else if (p.Value is bool) sb.Append((bool)p.Value ? "true" : "false");
+                else if (p.Value is double) sb.Append(((double)p.Value).ToString("R", CultureInfo.InvariantCulture));
+                else sb.Append("null");
+            }
+            return sb.Append('}').ToString();
+        }
         // send now (on a worker thread); offline or the relay unreachable: kept in the outbox and sent later
         public static void Send(string json, Action<Result> done)
         {
@@ -46,7 +69,7 @@ namespace AdeeboMeter
                 Result r;
                 try { r = Post(json); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message }; }
-                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(BugReport.Scrub(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
+                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
                 if (done != null) done(r);
             }) { IsBackground = true, Name = "relay" }.Start();
         }

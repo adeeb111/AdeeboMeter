@@ -42,6 +42,8 @@ nav.sitebar .site-language{margin-inline-start:6px}
   nav.sitebar .sb-dl{padding:0 14px!important}
 }
 @media (max-width:430px){nav.sitebar .sb-brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}nav.sitebar .site-language{margin-inline-start:2px}}
+/* senior web review 2 Dec: on a phone the picker shows its flag or globe only (the language name made fr/live 404 px wide on a 390 px phone) */
+@media (max-width:430px){nav.sitebar .am-picker-trigger .lang-face b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}nav.sitebar .am-picker-trigger{padding:7px 8px;gap:4px}}
 .inapp nav.sitebar{display:none}
 
 /* ---- the download window: in from 96% and transparent, 220 ms, out in 140 ms; reduced motion: a fade */

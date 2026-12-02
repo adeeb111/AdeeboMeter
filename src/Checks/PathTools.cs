@@ -213,12 +213,14 @@ namespace AdeeboMeter
         // ---------- overlapping networks (home LAN vs VPN)
         public static List<string[]> Overlap()
         {
-            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>();
+            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal);
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 try
                 {
                     if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    /* review r2: a virtual switch with a router of its own (Hyper-V External, bridged to the real LAN) is on that LAN by design */
+                    if (!Monitor.IsVpn(ni) && Monitor.IsVirtualNic(ni) && !ni.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any))) virt.Add(ni.Name);
                     foreach (var u in ni.GetIPProperties().UnicastAddresses)
                     {
                         if (u.Address.AddressFamily != AddressFamily.InterNetwork || u.IPv4Mask == null) continue;
@@ -234,7 +236,10 @@ namespace AdeeboMeter
                 {
                     uint m = Math.Min(nets[i].Item3, nets[j].Item3);   /* the wider mask */
                     if (nets[i].Item1 == nets[j].Item1) continue;   /* two addresses on one adapter aren't an overlap */
-                    if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && !nets[i].Item4 && !nets[j].Item4)   /* review 1.1.6 P3 #13: two LAN adapters on one router is normal */
+                    string vs = virt.Contains(nets[i].Item1) ? nets[i].Item1 : virt.Contains(nets[j].Item1) ? nets[j].Item1 : "";
+                    if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && vs != "" && !(virt.Contains(nets[i].Item1) && virt.Contains(nets[j].Item1)))   /* a WSL / Hyper-V / Docker switch took a range in use: the switch is the cause, not the router */
+                    { found = true; rows.Insert(0, new[] { "2", "Overlap", nets[i].Item1 + " and " + nets[j].Item1 + " use the same addresses (" + Routes.Ip(nets[i].Item2) + ")", vs + " is a virtual switch (WSL, Hyper-V or Docker) that picked a range already in use - restart it (wsl --shutdown, or restart Docker) so it picks another, or set its range in WSL / Docker settings. Your router isn't the cause.", "i" }); }
+                    else if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && !nets[i].Item4 && !nets[j].Item4)   /* review 1.1.6 P3 #13: two LAN adapters on one router is normal */
                         rows.Insert(0, new[] { "3", "Same network twice", nets[i].Item1 + " and " + nets[j].Item1 + " are both on " + Routes.Ip(nets[i].Item2) + " - normal when a laptop has Wi-Fi and a cable to the same router", "Windows sends traffic over the faster one.", "i" });
                     else if ((nets[i].Item2 & m) == (nets[j].Item2 & m))
                     { found = true; rows.Insert(0, new[] { "2", "Overlap", nets[i].Item1 + " and " + nets[j].Item1 + " use the same addresses (" + Routes.Ip(nets[i].Item2) + ")", "Anything in that range can only be reached on one of them - usually the company servers on the VPN become unreachable from home. The fix is on the home router (change its network, e.g. to 192.168.77.x).", "i" }); }

@@ -48,6 +48,8 @@ namespace AdeeboMeter
             try
             {
                 var di = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(dir))); r.Volume = di.Name.TrimEnd('\\');
+                /* review: a network drive measures the network, a disc drive can't be written, an empty card reader isn't there */
+                if (di.DriveType == DriveType.Network || di.DriveType == DriveType.CDRom || di.DriveType == DriveType.NoRootDirectory || !di.IsReady) { r.Error = di.Name.TrimEnd('\\') + (di.DriveType == DriveType.Network ? " is a network drive" : di.DriveType == DriveType.CDRom ? " is a CD/DVD drive" : " isn't ready (nothing in it, or it's gone)") + " - the disk test runs only on a disk in this PC"; return r; }
                 long free = di.AvailableFreeSpace, want = full ? 8L << 30 : 256L << 20;
                 if (free < (1L << 30) + (256L << 20)) { r.Error = "only " + (free >> 20) + " MB free on " + di.Name + " - the test needs about 1.3 GB, so it didn't run"; return r; }
                 want = Math.Min(want, Math.Max(256L << 20, (free - (2L << 30)) / 2)); want &= ~((4L << 20) - 1);

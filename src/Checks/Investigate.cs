@@ -13,7 +13,7 @@ namespace AdeeboMeter
     sealed class GuideRun
     {
         public string Id = "", Title = "", Input = ""; public volatile string Status = ""; public volatile bool Done;
-        public int Lv = -1; public string Finding = "";
+        public int Lv = -1; public string Finding = ""; public bool LinkDead;   /* the flow found this PC's link or router dead: a reported outage mustn't lead (Decide) */
         public readonly List<string[]> Observed = new List<string[]>();   /* { evidence, level, what, value, HH:mm:ss } */
         public readonly List<string> NotEst = new List<string>(), Next = new List<string>();
         public string GoTab = "", GoLabel = "";                          /* one button to the page that helps next */
@@ -56,7 +56,7 @@ namespace AdeeboMeter
                 else if (id == "pc") Pc(m, r, changed);
                 else if (id == "full") Full(m, r, changed);
             }
-            catch (Exception e) { Program.Log("investigate " + id + ": " + e); if (r.Finding == "") r.Conclude(3, "Couldn't finish: " + e.Message); }
+            catch (Exception e) { Program.Log("investigate " + id + ": " + e); if (r.Finding == "") r.Conclude(3, "Couldn't finish this check - something on this PC didn't answer. Try again in a minute.");   /* review r2: never a raw error as the headline (it's in the log) */ }
             try { Connect(id, m, r); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("connect " + id + ": " + e.Message); }   /* 28 Nov: this PC, what changed, the next tool */
             try { r.Status = L.T("Adding what AdeeboMeter already knows..."); Decide.Apply(id, m, r); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("decide " + id + ": " + e.Message); }   /* 1.1.8: outages, routes, history, PC Care - knowledge/decide.txt */
             r.Status = ""; r.Done = true; changed();
@@ -101,7 +101,7 @@ namespace AdeeboMeter
             }
             else if (!double.IsNaN(bloat) && bloat > 80 && up > 2) { r.Conclude(1, "Your own uploads are filling the line - the router adds " + F(bloat, " ms") + " while your PC sends. Pause OneDrive or the big upload and it clears."); r.Next.Add("Check what's uploading in What's running (bytes per app in Live capture)."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
             else if ((double.IsNaN(net) && !netOff) || net > 150 || (!double.IsNaN(loss) && loss > 3)) { r.Conclude(2, "Your PC and router are fine (" + F(gw, " ms") + "); the delay starts beyond the router - your provider or the internet."); r.Next.Add("Run Check a destination on the site that's slow to see which hop adds the time."); r.Next.Add("If it lasts, restart the modem; then call your provider with the times shown here."); r.GoTab = "dest"; r.GoLabel = "Check a destination"; }
-            else if (!double.IsNaN(dns) && dns > 300) { r.Conclude(1, "Pages start slowly because name lookups take " + F(dns, " ms") + ". Once a page starts, the network itself is fine."); r.Next.Add("Run the DNS speed test (Health and tools) to see if another DNS server answers faster."); r.GoTab = "health"; r.GoLabel = "Open Health and tools"; }
+            else if (!double.IsNaN(dns) && dns > 300) { r.Conclude(1, "Pages start slowly because name lookups take " + F(dns, " ms") + ". Once a page starts, the network itself is fine."); r.Next.Add("Run the DNS speed test (Hardware & health) to see if another DNS server answers faster."); r.GoTab = "health"; r.GoLabel = "Open Hardware & health"; }
             else if (r.ObservedCopy().Any(o => o[1] == "1"))
             {
                 var amber = r.ObservedCopy().Where(o => o[1] == "1").Select(o => o[2] + " " + o[3]).Take(3).ToList();
@@ -141,13 +141,13 @@ namespace AdeeboMeter
             var pin = WhyFails.Hosts(hostOnly).FirstOrDefault(x => x[1] == "Pins your site"); if (pin != null) r.Obs("w", 2, "Hosts file", pin[2]);
             var px = WhyFails.Proxy(hostOnly).FirstOrDefault(); if (px != null) r.Obs("w", 3, "Proxy", px[2]);
             var clk = first == 4 ? WhyFails.Clock().FirstOrDefault() : null; /* only when the lock (TLS) failed - the one case it explains */ if (clk != null && clk[0] != "0") r.Obs(clk[4], int.Parse(clk[0], CultureInfo.InvariantCulture), "Your clock", clk[2]);
-            string t = d.Target != "" ? d.Target : input;
+            string t = System.Text.RegularExpressions.Regex.Replace(d.Target != "" ? d.Target : input, @":(443|80)$", "");   /* review r2: the default port isn't part of the name */
             if (pin != null && (first < 0 || first >= 3)) { r.Conclude(2, "Your hosts file pins " + hostOnly + " to a fixed address (" + pin[2] + ") - this PC ignores DNS for it. If that address is old, the site breaks only here."); r.Next.Add("Remove the line from the hosts file (needs admin, or ask IT)."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; first = 99; }
             if (clk != null && clk[0] == "2" && first == 4) { r.Conclude(2, "The lock fails because your clock is wrong (" + clk[2] + ") - certificates look not-yet-valid or expired."); r.Next.Add("Settings > Time > Sync now."); first = 99; }
             switch (first)
             {
                 case 99: break;
-                case 0: r.Conclude(2, "The name " + t + " doesn't turn into an address - DNS fails. Check the spelling; if it's right, your DNS server or a company filter may be blocking it."); r.Next.Add("Run the DNS speed test to compare your DNS with public ones."); r.GoTab = "health"; r.GoLabel = "Open Health and tools"; break;
+                case 0: r.Conclude(2, "The name " + t + " doesn't turn into an address - DNS fails. Check the spelling; if it's right, your DNS server or a company filter may be blocking it."); r.Next.Add("Run the DNS speed test to compare your DNS with public ones."); r.GoTab = "health"; r.GoLabel = "Open Hardware & health"; break;
                 case 1: r.Conclude(2, "Windows has no route to " + t + " - often a VPN that's half connected, or no internet at all."); r.Next.Add("Open Network story > Routing table to see which route Windows picks."); r.GoTab = "travel"; r.GoLabel = "Open Network story"; break;
                 case 3: r.Conclude(2, "The address answers but the door is shut: the TCP connection to port " + (d.Port > 0 ? d.Port.ToString(CultureInfo.CurrentCulture) : "443") + " fails. A firewall (company or the site's) blocks it, or the service is down."); r.Next.Add("Try it from your phone on mobile data: if it works there, it's this network's firewall."); r.GoTab = "dest"; r.GoLabel = "See the full check"; break;
                 case 4: r.Conclude(2, "The connection opens but the secure lock fails (TLS)" + (d.Inspected != "" ? " - and the certificate was re-signed by " + d.Inspected + ", a company proxy or something in the middle." : " - an expired or wrong certificate, or something in the middle.")); r.Next.Add("Open Network story > Layer by layer to see the certificate the PC received."); r.GoTab = "travel"; r.GoLabel = "Open Network story"; break;

@@ -40,11 +40,23 @@ namespace AdeeboMeter
         static DateTime TmMinute(DateTime t) { return new DateTime(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0); }
 
         // "now" for the comparison: the newest minute history wrote today, re-read at most once a minute
-        static History.Day tmNowDay; static DateTime tmNowAt = DateTime.MinValue;
-        static double[] TmPinNow(out string net, out DateTime at)
+        // review (perf): read on a worker, never inside paint - the comparison shows once today's file is in
+        static volatile History.Day tmNowDay; static DateTime tmNowAt = DateTime.MinValue; static int tmNowBusy;
+        double[] TmPinNow(out string net, out DateTime at)
         {
             net = ""; at = DateTime.MinValue;
-            if ((DateTime.UtcNow - tmNowAt).TotalSeconds > 60 || tmNowDay == null) { tmNowDay = History.Load(DateTime.Today); tmNowAt = DateTime.UtcNow; }
+            if (((DateTime.UtcNow - tmNowAt).TotalSeconds > 60 || tmNowDay == null) && System.Threading.Interlocked.CompareExchange(ref tmNowBusy, 1, 0) == 0)
+            {
+                tmNowAt = DateTime.UtcNow;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try { var day = History.Load(DateTime.Today); if (day != null) tmNowDay = day; }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tmPins: " + e.Message); }
+                    finally { tmNowBusy = 0; }
+                    try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (replayCanvas != null && !replayCanvas.IsDisposed) replayCanvas.Invalidate(); }); }
+                    catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
+                });
+            }
             var d = tmNowDay; if (d == null || d.M.Count == 0) return null;
             int i = d.M.Count - 1; net = i < d.Net.Count ? d.Net[i] : ""; at = DateTime.Today.AddSeconds(d.M[i][0]); return d.M[i];
         }

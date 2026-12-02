@@ -270,9 +270,21 @@ namespace AdeeboMeter
             var g = Games.All.FirstOrDefault(z => z.Id == id); if (g == null) return false;
             string f = Front(); return f != "" && g.Exes.Any(x => string.Equals(x, f, StringComparison.OrdinalIgnoreCase));
         }
+        // review (perf): asked twice a second while a game runs - the name is kept for the same window and process, and a new
+        // one is read from the exe's path (one small handle), not a snapshot of every process on the PC
+        static readonly object frontLock = new object(); static IntPtr frontH; static uint frontPid; static string frontName = "";
         static string Front()
         {
-            try { uint pid; var h = GetForegroundWindow(); if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0) return ""; using (var p = Process.GetProcessById((int)pid)) return p.ProcessName; }
+            try
+            {
+                uint pid; var h = GetForegroundWindow(); if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0) return "";
+                lock (frontLock) if (h == frontH && pid == frontPid) return frontName;
+                string path = Native.ExePath((int)pid), name;
+                if (path != "") name = Path.GetFileNameWithoutExtension(path);
+                else using (var p = Process.GetProcessById((int)pid)) name = p.ProcessName;   /* Windows wouldn't say (rare): once per window */
+                lock (frontLock) { frontH = h; frontPid = pid; frontName = name ?? ""; }
+                return name ?? "";
+            }
             catch (Exception e) { if (!(e is ArgumentException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; return ""; }
         }
         static bool JavaIsMinecraft()

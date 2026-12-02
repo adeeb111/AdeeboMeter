@@ -15,7 +15,7 @@ namespace AdeeboMeter
         {
             if (tab != "gamer" || gamerCanvas == null) return;
             var s = snap; string bg = HudBackground();
-            string k = Ms(s.Ping) + "|" + Ms(s.Jitter) + "|" + (double.IsNaN(s.LossPct) ? "-" : s.LossPct.ToString("0.#", CultureInfo.InvariantCulture)) /* R2-154: the tenth the panel shows */ + "|" + bg + "|" + (s.NetHist.Length > 0 ? s.NetHist[s.NetHist.Length - 1].ToString(CultureInfo.InvariantCulture) : "");
+            string k = Ms(s.Ping) + "|" + Ms(s.Jitter) + "|" + (double.IsNaN(s.LossPct) ? "-" : s.LossPct.ToString("0.#", CultureInfo.InvariantCulture)) /* R2-154: the tenth the panel shows */ + "|" + bg + "|" + s.Level + System.Text.RegularExpressions.Regex.Replace(s.Headline ?? "", @"[\d.,]+", "#") + "|" + (s.NetHist.Length > 0 ? s.NetHist[s.NetHist.Length - 1].ToString(CultureInfo.InvariantCulture) : "");
             if (k != hudKey) { hudKey = k; if (!RedrawSpots(gamerCanvas, "gm.hud")) gamerCanvas.Invalidate(); }
         }
         static DateTime hudBgAt; static volatile string hudBg = ""; static int hudBgBusy;
@@ -57,6 +57,7 @@ namespace AdeeboMeter
             // sentence case like the rest of the app (review 24 Nov); the program's own name keeps its spelling
             string shown = verdict.StartsWith("WAIT - ", StringComparison.Ordinal) && verdict != "WAIT - SOMETHING IS USING YOUR LINE" ? Kit.Sent("WAIT - ") + verdict.Substring(7)
                 : verdict.StartsWith("EXPECT LAG - ", StringComparison.Ordinal) ? Kit.Sent(L.T("EXPECT LAG - ") + L.T(verdict.Substring(13))) : Kit.Sent(verdict);
+            { int ilv; string issue = LiveIssue(out ilv); if (issue != "" && vlv == 0) { shown = issue; vlv = ilv; } }   /* 2 Dec UX fix: the ping can be fine while DNS or the PC is not - the headline's problem wins over "ready" */
             float px = x + 22 * S;
             using (var sub = new SolidBrush(Theme.Sub)) using (var ink = new SolidBrush(plv == 0 ? Theme.Ink : Theme.LvText(plv)))
             {

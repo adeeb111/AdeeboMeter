@@ -1287,6 +1287,15 @@ namespace AdeeboMeter
                     if (File.ReadAllText(f) != "new" || File.Exists(f + ".tmp") || File.Exists(f + ".bak")) bad.Add("ReplaceFile");
                 }
                 finally { foreach (var x in new[] { f, f + ".tmp", f + ".bak" }) try { File.Delete(x); } catch (IOException) { } }
+                // review: settings and points keep the last good copy as .bak, and a file left all zeros reads the .bak instead
+                try
+                {
+                    SafeFile.WriteKeep(f, "a=1\r\n"); SafeFile.WriteKeep(f, "a=2\r\n");
+                    if (File.ReadAllText(f) != "a=2\r\n" || !File.Exists(f + ".bak") || File.ReadAllText(f + ".bak") != "a=1\r\n" || File.Exists(f + ".tmp")) bad.Add("WriteKeep");
+                    File.WriteAllBytes(f, new byte[64]); if (!SafeFile.Bad(f) || SafeFile.Pick(f) != f + ".bak") bad.Add("Pick: zeros not read from the backup");
+                    SafeFile.WriteKeep(f, "a=3\r\n"); if (File.ReadAllText(f + ".bak") != "a=1\r\n") bad.Add("WriteKeep: a zero file replaced the good backup");
+                }
+                finally { foreach (var x in new[] { f, f + ".tmp", f + ".bak" }) try { File.Delete(x); } catch (IOException) { } }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("round-2 batch: SNMP text, Wi-Fi parsing, mail records, URL slips, iperf block size", () =>
@@ -2164,6 +2173,11 @@ namespace AdeeboMeter
                 string js = Relay.Json("bug", "a \"quote\" and \\ slash", "line1\nline2\u0001", null);
                 if (js.IndexOf("\\\"quote\\\"", StringComparison.Ordinal) < 0 || js.IndexOf("line1\\nline2\"", StringComparison.Ordinal) < 0 || js.IndexOf("\"from\":\"app\"", StringComparison.Ordinal) < 0) throw new InvalidOperationException("report JSON: " + js);
                 string hj = Relay.Json("hof", "", "", new Dictionary<string, string> { { "name", "Ada" }, { "code", "ADB-1" } }); if (hj.IndexOf("\"card\":{\"name\":\"Ada\",\"code\":\"ADB-1\"}", StringComparison.Ordinal) < 0) throw new InvalidOperationException("card JSON: " + hj);
+                // review: the outbox cleans a report's own words only - a Hall of Fame card is kept exactly, and the JSON stays JSON
+                string hc = Relay.Json("hof", "", "", new Dictionary<string, string> { { "name", Environment.MachineName + " J.Smith" }, { "code", "ADB-1" } });
+                if (Relay.ForDisk(hc) != hc) throw new InvalidOperationException("outbox touched a card");
+                string bd = Relay.ForDisk(Relay.Json("bug", "t", "saved in C:\\Temp\\x.txt\" then", null)); var bdd = Json.Parse(bd) as Dictionary<string, object>;
+                if (bdd == null || !(bdd["body"] as string).Contains("<path>") || (bdd["body"] as string).Contains("Temp")) throw new InvalidOperationException("outbox report clean: " + bd);
                 var ok = Relay.Parse("{\"ok\":true,\"number\":42}"); var no = Relay.Parse("{\"ok\":false,\"why\":\"too long\"}");
                 if (!ok.Ok || ok.Number != 42 || no.Ok || no.Why != "too long" || Relay.Parse("<html>").Ok) throw new InvalidOperationException("relay answers");
                 if (!Crash.Allowed("https://adeebometer.com/#feedback") || Crash.Allowed("https://adeebometer.com.evil.example/")) throw new InvalidOperationException("our website");

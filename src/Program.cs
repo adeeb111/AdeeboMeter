@@ -260,12 +260,20 @@ namespace AdeeboMeter
         // tmp -> dst in one step where the drive allows it; on shares and USB sticks where File.Replace isn't supported, the
         // old file is moved aside first and put back if the new one can't take its place - the old file is never deleted
         // before the new one is in (a scanner holding it open used to lose points.txt or the key list)
+        // "Show in folder" and the like: Windows' own explorer.exe by its full path (never one found first on the PATH or in
+        // the working folder), started directly, and the Process handle let go at once (review)
+        public static void Explorer(string args)
+        {
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); if (string.IsNullOrEmpty(win)) win = Environment.GetEnvironmentVariable("SystemRoot") ?? "";
+            string exe = Path.Combine(win, "explorer.exe"); if (win == "" || !File.Exists(exe)) { Log("explorer.exe not found"); return; }   /* review r2: never a bare "explorer.exe" looked up from the current folder */
+            using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false })) { }
+        }
         public static void ReplaceFile(string tmp, string dst)
         {
             if (!File.Exists(dst)) { File.Move(tmp, dst); return; }
             try { File.Replace(tmp, dst, null); return; }
             catch (IOException) { } catch (PlatformNotSupportedException) { }
-            string bak = dst + ".bak"; if (File.Exists(bak)) { try { File.Delete(bak); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; bak = dst + "." + Guid.NewGuid().ToString("N").Substring(0, 6) + ".bak"; } }   /* bug-hunt ML-37: a locked old .bak doesn't stop the save */
+            string bak = dst + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".old";   /* review r2: a name of its own - <name>.bak is SafeFile.WriteKeep's last good copy and is never deleted here */
             File.Move(dst, bak);   /* if this fails, nothing moved: the old file stays and the error goes up */
             try { File.Move(tmp, dst); }
             catch (Exception) { try { if (!File.Exists(dst)) File.Move(bak, dst); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
@@ -337,10 +345,26 @@ namespace AdeeboMeter
         {
             try
             {
-                foreach (var f in Directory.GetFiles(CaptureDir, "*.pcap*", SearchOption.AllDirectories)) try { File.Delete(f); } catch { }
-                foreach (var d in Directory.GetDirectories(CaptureDir)) try { if (!Directory.EnumerateFileSystemEntries(d, "*", SearchOption.AllDirectories).Any(x => File.Exists(x))) Directory.Delete(d, true); } catch { }
+                CleanUnder(CaptureDir, 0);
             }
             catch { }
+        }
+        // review: walked by hand - a junction or symbolic link inside the capture folder is never followed (it could point
+        // anywhere on the PC) and never removed. Returns true when something stays in dir; empty folders below it go.
+        static bool CleanUnder(string dir, int depth)
+        {
+            foreach (var f in Directory.GetFiles(dir, "*.pcap*")) try { File.Delete(f); } catch { }   /* a file link: only the link goes */
+            bool left = Directory.GetFiles(dir).Length > 0;
+            foreach (var d in Directory.GetDirectories(dir))
+            {
+                try
+                {
+                    if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0 || depth >= 16) { left = true; continue; }
+                    if (CleanUnder(d, depth + 1)) left = true; else Directory.Delete(d, false);
+                }
+                catch { left = true; }
+            }
+            return left;
         }
     }
 

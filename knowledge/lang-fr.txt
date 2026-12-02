@@ -6742,3 +6742,15 @@ worth a look	à voir
 Checked when you open this page - nothing runs in the background.	Vérifié à l'ouverture de cette page - rien ne tourne en arrière-plan.
 Checked	Vérifié
 a few seconds (a printer that doesn't answer adds about 4)	quelques secondes (une imprimante qui ne répond pas en ajoute environ 4)
+Couldn't check	Vérification impossible
+Your temp folder setting looks wrong - nothing was deleted.	Le réglage du dossier temporaire semble faux - rien n'a été supprimé.
+Your temp folder setting looks wrong - nothing to clean.	Le réglage du dossier temporaire semble faux - rien à nettoyer.
+nothing was installed in the last 14 days - couldn't tell if updates run	rien n'a été installé dans les 14 derniers jours - impossible de savoir si les mises à jour fonctionnent
+The Windows Update service is turned off or couldn't be read.	Le service Windows Update est désactivé ou illisible.
+Reading the last 7 days...	Lecture des 7 derniers jours...
+Your router isn't answering either.	Votre routeur ne répond pas non plus.
+Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.	Votre routeur ne répond pas, et rien au-delà non plus - le {0} ou le routeur lui-même. Le PC n’y est pour rien.
+Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.	Connecté, mais l’accès à Internet n’est pas encore confirmé - seule une connexion TCP a répondu. Une page de connexion attend peut-être.
+Problem - see Investigate	Problème - voir Enquêter
+{0} outage(s) today	{0} panne(s) aujourd’hui
+{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	{0} n’a reçu aucune adresse IPv4 du routeur (169.254.x.x) - seul IPv6 fonctionne, certains sites et applis peuvent échouer. Redémarrez le routeur ou reconnectez-vous.

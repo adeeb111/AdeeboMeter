@@ -318,6 +318,7 @@ namespace AdeeboMeter
                     float hw0 = Math.Max(120 * S, iw - aw - (aw > 0 ? 16 * S : 0));
                     float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
                     string wx = WeatherLine();   /* the internet weather, one sentence - worked out off the paint, at most every 30 s */
+                    { int ilv; string calm = L.T("Calm") + ": "; if (LiveIssue(out ilv) != "" && wx.StartsWith(calm, StringComparison.Ordinal) && wx.Length > calm.Length) wx = wx.Substring(calm.Length, 1).ToUpper(CultureInfo.CurrentCulture) + wx.Substring(calm.Length + 1); }   /* 2 Dec UX fix: the weather reads only ping and drops - under a named problem it keeps its numbers but never says "Calm" */
                     float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)iw).Height + 4 * S : 0;
                     int cols = iw > 700 * S ? 5 : 3; float tw = iw / cols, th = 80 * S;
                     float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;

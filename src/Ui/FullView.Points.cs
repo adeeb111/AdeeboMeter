@@ -136,7 +136,7 @@ namespace AdeeboMeter
                 if (awardCode == "" && b[1] == HallOfFame.Form) continue;
                 var sz = g.MeasureString(L.T(b[0]), Draw.fBodyB); var r = new RectangleF(bx, y + 86 * S, sz.Width + 4 * S, 26 * S);
                 g.DrawString(L.T(b[0]), Draw.fBodyB, blue, bx, y + 88 * S); string url = b[1];
-                Act(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } });
+                Act(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { Program.Explorer("/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } });
                 bx += sz.Width + 28 * S;
             }
             return box.Bottom + 18 * S;

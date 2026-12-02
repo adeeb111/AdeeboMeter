@@ -136,7 +136,7 @@ namespace AdeeboMeter
                 string file = Path.Combine(dir, "AdeeboMeter " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture) + ".png");
                 using (var bmp = new Bitmap(ClientSize.Width, ClientSize.Height)) { DrawToBitmap(bmp, new Rectangle(Point.Empty, ClientSize)); bmp.Save(file, ImageFormat.Png); }
                 pointsFlash = L.T("Saved to Pictures\\AdeeboMeter"); pointsFlashUntil = DateTime.Now.AddSeconds(6); SyncPointsBtn();
-                try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch (System.ComponentModel.Win32Exception) { }
+                try { Program.Explorer("/select,\"" + file + "\""); } catch (System.ComponentModel.Win32Exception) { }
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.ExternalException || e is ArgumentException)) throw; Program.Log("window picture: " + e.Message); }
         }

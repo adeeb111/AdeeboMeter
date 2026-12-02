@@ -100,7 +100,7 @@ namespace AdeeboMeter
             });
             T("decide: every rule in knowledge/decide.txt reads and names known facts; a provider outage leads the finding", () =>
             {
-                var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky" };
+                var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky", "link_dead" };
                 var raw = Knowledge.RawText("decide").Split('\n').Where(l => l.Trim() != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (raw.Count < 15 || Decide.Rules().Count != raw.Count) throw new InvalidOperationException("rules read: " + Decide.Rules().Count + " of " + raw.Count);
                 var toolIds = Checkups.All().SelectMany(d => d.Steps).Select(s => s.Id).Concat(ToolMemory.Sections).Distinct().ToList();   /* 2 Dec: a kept answer is a fact too */ var areas = Checkups.All().SelectMany(d => d.Steps).Select(s => "area." + s.Area.ToLowerInvariant().Replace(' ', '_')).Distinct().ToList();
@@ -219,6 +219,30 @@ namespace AdeeboMeter
                 var now = new Checkups.Verdict(); now.Areas.Add(new Checkups.Area { Name = "Disk", Lv = 0 }); now.Areas.Add(new Checkups.Area { Name = "Memory", Lv = 1 });
                 string since = Checkups.SinceText(was, now); if (!since.Contains("fixed: Disk") || !since.Contains("still there: Memory")) throw new InvalidOperationException("since: " + since);
             });
+            T("PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths", () =>
+            {
+                string lad = @"C:\Users\a\AppData\Local", pr = @"C:\Users\a", win = @"C:\Windows"; var per = new[] { @"C:\Users\a\Documents", @"C:\Users\a\Desktop", @"C:\Users\a\OneDrive", null };
+                Func<string, bool> ok = c => CareFix.TempRootOk(c, lad, pr, win, per);
+                foreach (var good in new[] { @"C:\Users\a\AppData\Local\Temp", @"c:\users\A\appdata\local\TEMP\", @"C:\Temp", @"D:\tmp", @"C:\Users\a\AppData\Local\Temp\am-box\temp", "/tmp/am-care-1/temp", @"C:\Users\a\AppData\Local\Temp\2", @"\\?\C:\Users\a\AppData\Local\Temp" })
+                    if (!ok(good)) throw new InvalidOperationException("temp refused: " + good);
+                foreach (var bad in new[] { @"C:\", @"C:\Users\a", @"C:\Users\a\Documents", @"C:\Users\a\Documents\Temp", @"C:\Users\a\Desktop\tmp", @"C:\Users\a\OneDrive\x\Temp", @"C:\Windows\Temp", @"C:\Users", @"D:\Data", @"\\server\Temp", "Temp", "", null, @"\\?\C:\Users\a\Documents\Temp", @"\\?\UNC\srv\Temp" })
+                    if (ok(bad)) throw new InvalidOperationException("temp allowed: " + (bad ?? "null"));
+                if (!CareFix.TempRootOk(@"C:\Users\TEMP\AppData\Local\Temp", @"C:\Users\TEMP\AppData\Local", @"C:\Users\TEMP", win, per) || CareFix.TempRootOk(@"C:\Users\TEMP", "", @"C:\Users\TEMP", win, per)) throw new InvalidOperationException("Windows' temporary profile");
+                var uOnly = new ToolMemory.Res { Id = "disk", At = DateTime.Now, Rows = new List<string[]> { new[] { "-1", "DISK", "", "", "" }, new[] { "3", "Couldn't check", "didn't answer in 90 s", "", "u" } } };
+                var infoRow = new ToolMemory.Res { Id = "battery", At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "Battery", "this PC has no battery", "", "w" } } };
+                if (!ToolMemory.OnlyUnknown(uOnly) || ToolMemory.OnlyUnknown(infoRow) || ToolMemory.OnlyUnknown(new ToolMemory.Res()) || ToolMemory.OnlyUnknown(null)) throw new InvalidOperationException("OnlyUnknown");
+                var ts = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "battery" ? infoRow : null);
+                var st = ts.First(t => t.Id == "storage"); var bt = ts.First(t => t.Id == "battery");
+                if (st.Known || !st.Failed || st.Info || !bt.Known || !bt.Info) throw new InvalidOperationException("an all-\"u\" answer is Unknown, information is Checked");
+                if (SectionSay.Count(ts)[4] != 1 || SectionSay.Count(ts)[3] != 7) throw new InvalidOperationException("count with a failed area");
+                var mixed = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now, Rows = new List<string[]> { new[] { "0", "Verdict", "2% worn", "", "w" } } } : null).First(t => t.Id == "storage");
+                if (!mixed.Known || mixed.Lv != 0 || mixed.From != "endurance") throw new InvalidOperationException("a couldn't-check answer must not hide another tool's");
+                var stale = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now.AddDays(-3), Rows = new List<string[]> { new[] { "1", "Verdict", "slow reads", "", "w" } } } : null).First(t => t.Id == "storage");
+                if (stale.Known || !stale.Failed) throw new InvalidOperationException("a failed re-check must not bring back a days-old answer");
+                if (PcHealth.SpaceLevel(0.05) != 2 || PcHealth.SpaceLevel(0.15) != 1 || PcHealth.SpaceLevel(0.5) != 0 || PcHealth.SpaceLevel(double.NaN) != 3) throw new InvalidOperationException("space level");
+                if (UpdateBreak.NothingLevel(2) != 0 || UpdateBreak.NothingLevel(3) != 0 || UpdateBreak.NothingLevel(4) != 3 || UpdateBreak.NothingLevel(-1) != 3) throw new InvalidOperationException("updates nothing installed");
+                if (!PcMore.IsUnc(@"\\srv\apps\x.exe") || PcMore.IsUnc(@"C:\x.exe") || PcMore.IsUnc(null)) throw new InvalidOperationException("unc");
+            });
             T("outages: a gap you made, or slept through, isn't an outage", () =>
             {
                 var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };
@@ -230,6 +254,34 @@ namespace AdeeboMeter
                 if (Outages.CauseOf(o(), none, noWlan, new HashSet<string> { "2026-12-01T14:02" }) != "you") throw new InvalidOperationException("That was me");
                 if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddHours(-2), Lv = 1, Kind = "power", Text = "PC going to sleep" } }, noWlan, noMine) != "") throw new InvalidOperationException("a sleep hours before isn't this one");
                 if (new Outages.O { Cause = "sleep" }.Counts || !new Outages.O().Counts) throw new InvalidOperationException("Counts");
+            });
+            T("network review: router-silent outages, user Wi-Fi off, outage overlap, link-dead verdicts, gw moved, roams, DNS median, virtual NICs", () =>
+            {
+                var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };
+                var noWlan = new List<DateTime>(); var noMine = new HashSet<string>();
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(-1), Lv = 2, Kind = "gw", Text = "x" } }, noWlan, noMine) != "router") throw new InvalidOperationException("router silent at the start");
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(5), Lv = 1, Kind = "gw", Text = "Gateway latency jumped to 80 ms (normally 3 ms)" } }, noWlan, noMine) != "") throw new InvalidOperationException("a latency note isn't a silent router");
+                if (new Outages.O { Cause = "router" }.Counts || Outages.CauseText("router") == "") throw new InvalidOperationException("router: listed, not counted");
+                if (!Outages.ByUser("The network is disconnected by the user.") || !Outages.ByUser("Le réseau a été déconnecté par l'utilisateur.") || Outages.ByUser("The driver reset the adapter.") || Outages.ByUser(null)) throw new InvalidOperationException("Wi-Fi off by the user");
+                if (!Outages.ByUser("\u7f51\u7edc\u88ab\u7528\u6237\u65ad\u5f00\u3002") || Outages.ByUser("\u7528\u6237\u672a\u54cd\u5e94") || Outages.ByUser("\u0644\u0645 \u064a\u0633\u062a\u062c\u0628 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645") || !Outages.ByUser("\u062a\u0645 \u0642\u0637\u0639 \u0627\u0644\u0634\u0628\u0643\u0629 \u0628\u0648\u0627\u0633\u0637\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645")) throw new InvalidOperationException("by the user, not just the word user (zh/ar)");
+                if (!Monitor.HomeRouter("192.168.1.1") || !Monitor.HomeRouter("fe80::1%12") || Monitor.HomeRouter("100.64.0.1") || Monitor.HomeRouter("203.0.113.1") || Monitor.HomeRouter("")) throw new InvalidOperationException("a home router vs the provider's first hop");
+                var now = DateTime.Now; var fetched = now.AddMinutes(-30);
+                var old = new WorldOutages.Ev { Code = "577", Name = "AS577", Start = now.AddHours(-8), Min = 30, Score = 9 };
+                var live = new WorldOutages.Ev { Code = "577", Name = "AS577 live", Start = now.AddMinutes(-50), Min = 20, Score = 1 };   /* still going at the fetch */
+                if (WorldOutages.MineAt(new List<WorldOutages.Ev> { old }, "AS577", now, now, fetched) != null) throw new InvalidOperationException("an outage from this morning isn't now");
+                var hit = WorldOutages.MineAt(new List<WorldOutages.Ev> { old, live }, "AS577", now, now, fetched); if (hit == null || hit.Name != "AS577 live") throw new InvalidOperationException("an outage still going counts");
+                if (WorldOutages.MineAt(new List<WorldOutages.Ev> { old }, "AS577", now.AddHours(-8).AddMinutes(10), now, fetched) == null) throw new InvalidOperationException("overlaps this PC's own outage");
+                var g = new GuideRun(); g.LinkDead = true; g.Conclude(2, "Your router doesn't answer.");
+                Decide.Apply("whats", new Dictionary<string, string> { { "out_now", "01:12" }, { "provider_reported", "Example Cable · 01:05" } }, g);
+                if (g.Finding != "Your router doesn't answer." || !g.ObservedCopy().Any(x => x[3].Contains("start there"))) throw new InvalidOperationException("a dead router must lead, not the provider: " + g.Finding);
+                if (!Decide.IsGwMoved("The gateway 192.168.1.1 moved to another device (a → b)") || Decide.IsGwMoved("Gateway latency jumped to 80 ms (normally 3 ms)")) throw new InvalidOperationException("gw moved");
+                var rows = new List<string[]> { new[] { "0", "Last 24 hours", "3 roams · 1 drop", "", "w" }, new[] { "6", "", "time      event", "", "" },
+                    new[] { "6", "", "10:00:00  Wi-Fi roamed to another access point (ch 36, signal 70%, from aa:bb:cc:00:00:01 to aa:bb:cc:00:00:02) (and 4 more like it in the last minutes)", "", "" },
+                    new[] { "6", "", "10:05:00  Le Wi-Fi a changé de point d'accès (ch 36, signal 70%, from aa:bb:cc:00:00:02 to aa:bb:cc:00:00:01)", "", "" },
+                    new[] { "7", "", "10:06:00  Wi-Fi disconnected.", "", "" }, new[] { "6", "", "10:07:00  Wi-Fi channel changed 36 → 44", "", "" } };
+                if (Decide.RoamCount(rows) != 6) throw new InvalidOperationException("roams: " + Decide.RoamCount(rows));
+                if (Monitor.DnsMedian(new[] { 20.0, 900, 25 }) != 25 || Monitor.DnsMedian(new[] { double.NaN, 30 }) != 30 || Monitor.DnsMedian(new[] { 400.0, 20 }) != 20 || !double.IsNaN(Monitor.DnsMedian(new double[0]))) throw new InvalidOperationException("DNS median");
+                if (!Monitor.IsVirtualNic("vEthernet (WSL) Hyper-V Virtual Ethernet Adapter") || !Monitor.IsVirtualNic("DockerNAT") || Monitor.IsVirtualNic("Wi-Fi Intel(R) Wi-Fi 6 AX201 160MHz") || Monitor.IsVirtualNic("Ethernet Realtek PCIe GbE Family Controller")) throw new InvalidOperationException("virtual adapters");
             });
             T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>
             {

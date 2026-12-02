@@ -47,7 +47,7 @@ namespace AdeeboMeter
             var menu = Menus.Make(); menu.ShowImageMargin = false;
             var g = new ToolStripMenuItem(L.T("Green background (for OBS Chroma Key)")) { CheckOnClick = true }; g.CheckedChanged += delegate { green = g.Checked; Invalidate(); };
             var p = new ToolStripMenuItem(L.T("Write a PNG for OBS (overlay.png)")) { CheckOnClick = true }; p.CheckedChanged += delegate { png = p.Checked; lastKey = ""; if (png) Program.Log("lag graph png: " + PngPath); };
-            var f = new ToolStripMenuItem(L.T("Show the PNG in its folder")); f.Click += delegate { if (File.Exists(PngPath)) try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + PngPath + "\""); } catch (System.ComponentModel.Win32Exception) { } };
+            var f = new ToolStripMenuItem(L.T("Show the PNG in its folder")); f.Click += delegate { if (File.Exists(PngPath)) try { Program.Explorer("/select,\"" + PngPath + "\""); } catch (System.ComponentModel.Win32Exception) { } };
             var c = new ToolStripMenuItem(L.T("Close")); c.Click += delegate { Close(); };
             menu.Items.AddRange(new ToolStripItem[] { g, p, f, new ToolStripSeparator(), c });
             ContextMenuStrip = menu;

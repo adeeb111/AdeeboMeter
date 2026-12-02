@@ -1586,7 +1586,7 @@ tag: This PC doesn't let AdeeboMeter see it.
 what: A value AdeeboMeter couldn't read - hidden by Windows (Wi-Fi details without location permission), admin-only, or not measured yet.
 how: Said plainly instead of guessed.
 why: A missing fact is better than a made-up one.
-without: The Health and tools page has "What can AdeeboMeter see here?" - it lists what IT allows on this PC.
+without: The Hardware & health page has "What can AdeeboMeter see here?" - it lists what IT allows on this PC.
 
 == guide.whats
 friendly: What's wrong?

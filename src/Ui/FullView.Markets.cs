@@ -44,7 +44,7 @@ namespace AdeeboMeter
             float x = 22 * S, y = 16 * S, w = tradeCanvas.ClientSize.Width - 44 * S;
             y = Paper.Masthead(g, x, y, w, Kit.Sent("THE MARKETS PAGE"), L.T("AdeeboMeter Daily Financial Edition"), L.T("Your PC · Your Network · Your Markets"), L.T("All in One Place"), mkTab != "overview");
             List<Tuple<string, RectangleF>> hits; y = Paper.TabBar(g, x, y, w, MkTabs, mkTab, out hits);
-            foreach (var h in hits) { string id = h.Item1; Act(tradeCanvas, h.Item2, delegate { mkTab = id; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); }); }
+            foreach (var h in hits) { string id = h.Item1; var tn = MkTabs.FirstOrDefault(z => z[0] == id); Act(tradeCanvas, h.Item2, delegate { mkTab = id; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); }, tn != null ? L.T(tn[1]) : null); }
             y = MkMarketBar(g, x, y + 4 * S, w);
             y = TryThis(g, tradeCanvas, "trade", x, y + 6 * S, w, true);
             y = NowLine(g, tradeCanvas, x, y, w);   /* router, internet, Wi-Fi and how busy the PC is, live (back 24 Nov) */
@@ -71,7 +71,7 @@ namespace AdeeboMeter
         {
             var p = MyMarket.Current; string lab = L.T("Your market:"); float lw = g.MeasureString(lab, Paper.Small).Width;
             MkText(g, lab, Paper.Small, Paper.Muted, x, y + 9 * S);
-            var b = MkButton(g, MyMarket.Name(p) + "  ▾", x + lw + 8 * S, y, false); Act(tradeCanvas, b, delegate { PickMarket(b); });
+            var b = MkButton(g, MyMarket.Name(p) + "  ▾", x + lw + 8 * S, y, false); Act(tradeCanvas, b, delegate { PickMarket(b); }, MyMarket.Name(p));
             var ex = MarketData.Exchanges.FirstOrDefault(e => e.Name == p.Exchange); string st = ex == null ? "" : MarketData.State(ex, DateTime.UtcNow);
             var local = ex == null ? DateTime.Today : MarketData.LocalTo(ex, DateTime.UtcNow); string hol = local == DateTime.MinValue ? null : p.Exchange == "New York" || p.Exchange == "Toronto" ? Markets.Holiday(local, p.Exchange == "New York" ? "us" : "ca") : MyMarket.Holiday(p.Exchange, local);
             var bits = new List<string> { p.Ccy, L.T(p.Exchange) + " " + (st == "open" ? L.T("open now") : st == "lunch" ? L.T("lunch break") : L.T("closed now")) };
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, MyMarket.Canada ? L.T("Currencies, commodities and Canada's rates") : L.T("Currencies and commodities"), null);
             using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : MyMarket.Canada ? L.T("From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.")
                 : L.T("Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on."),   /* 28 Nov: said "Bank of Canada" alone with United States picked */ Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }); }
+            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
             return r.Bottom + 16 * S;
         }
 
@@ -120,8 +120,8 @@ namespace AdeeboMeter
             var r = LineNow(); int lv = r.Score < 0 ? 3 : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2;
             var tip = r.Tips.FirstOrDefault(t => !t.Title.StartsWith("This PC is ready", StringComparison.Ordinal));
             Paper.StripHits sh; y = Paper.Strip(g, x, y, w, Kit.Sent("LINE CHECK"), true, LineCheck.Checking ? L.T("Checking your line...") : L.T(r.Verdict), r.Line, tip == null ? null : L.T(tip.Title), L.T("Check my line"), LineCheck.Checking ? 3 : lv, out sh);
-            Act(tradeCanvas, sh.Button, delegate { if (Cfg.TradeHost == "") { mkTab = "line"; tradeCanvas.Invalidate(); return; } LineCheck.Check(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { tradeCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }); tradeCanvas.Invalidate(); });
-            Act(tradeCanvas, sh.Details, delegate { mkTab = "line"; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); });
+            Act(tradeCanvas, sh.Button, delegate { if (Cfg.TradeHost == "") { mkTab = "line"; tradeCanvas.Invalidate(); return; } LineCheck.Check(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { tradeCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }); tradeCanvas.Invalidate(); }, L.T("Check my line"));
+            Act(tradeCanvas, sh.Details, delegate { mkTab = "line"; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); }, L.T("Details"));
             return y;
         }
 
@@ -446,13 +446,13 @@ namespace AdeeboMeter
             if (!MarketData.HasQuoteKey())
             {
                 using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers."), Paper.Small, ib, new RectangleF(x + 16 * S, ty, w - 32 * S, 70 * S));
-                var kb = MkButton(g, L.T("Add a quote key..."), x + 16 * S, r.Bottom - 48 * S, true); Act(tradeCanvas, kb, delegate { AskQuoteKey(); });
+                var kb = MkButton(g, L.T("Add a quote key..."), x + 16 * S, r.Bottom - 48 * S, true); Act(tradeCanvas, kb, delegate { AskQuoteKey(); }, L.T("Add a quote key..."));
             }
             else
             {
                 List<MarketData.Quote> qs; lock (MarketData.k) qs = MarketData.Quotes.Values.Where(q => q.Region != null).ToList();
                 foreach (var sym in new[] { MyMarket.Current.Index, "^GSPC", "^GSPTSE", "^FTSE", "^N225" }.Where(z => z != "").Distinct().Take(4)) { var q = qs.FirstOrDefault(z => z.Sym == sym); var info = MarketData.IndexList.First(i => i[0] == sym); MkText(g, L.T(info[1]), Paper.Body, Paper.Ink, x + 16 * S, ty); MkTextR(g, q == null ? "-" : q.Price.ToString("N1", CultureInfo.CurrentCulture), Paper.BodyB, Paper.Head, x + w - 90 * S, ty); Paper.Change(g, q == null ? double.NaN : q.Pct, Paper.Small, x + w - 16 * S, ty + 2 * S, "0.00"); ty += 26 * S; }
-                var more = MkButton(g, L.T("All world markets") + " ›", x + 16 * S, r.Bottom - 46 * S, false); Act(tradeCanvas, more, delegate { mkTab = "world"; tradeCanvas.Invalidate(); });
+                var more = MkButton(g, L.T("All world markets") + " ›", x + 16 * S, r.Bottom - 46 * S, false); Act(tradeCanvas, more, delegate { mkTab = "world"; tradeCanvas.Invalidate(); }, L.T("All world markets"));
             }
             return r.Bottom + 16 * S;
         }
@@ -488,8 +488,8 @@ namespace AdeeboMeter
                 }
             }
             float bx = x + 16 * S, by = r.Bottom - 48 * S;
-            var add = MkButton(g, fol.Count == 0 ? L.T("Pick companies...") : L.T("Add or change..."), bx, by, true); Act(tradeCanvas, add, delegate { PickCompanies(); });
-            if (!MarketData.HasQuoteKey()) { var kb = MkButton(g, L.T("Turn on live prices..."), add.Right + 10 * S, by, false); Act(tradeCanvas, kb, delegate { AskQuoteKey(); }); }
+            var add = MkButton(g, fol.Count == 0 ? L.T("Pick companies...") : L.T("Add or change..."), bx, by, true); Act(tradeCanvas, add, delegate { PickCompanies(); }, fol.Count == 0 ? L.T("Pick companies...") : L.T("Add or change..."));
+            if (!MarketData.HasQuoteKey()) { var kb = MkButton(g, L.T("Turn on live prices..."), add.Right + 10 * S, by, false); Act(tradeCanvas, kb, delegate { AskQuoteKey(); }, L.T("Turn on live prices...")); }
             string cn; lock (MarketData.k) cn = MarketData.QuoteNote;   /* PX-ML8: why prices are old or missing, here too */
             if (fol.Count > 0 && !string.IsNullOrEmpty(cn)) MkText(g, L.T(cn), Paper.Small, Paper.Amber, x + 16 * S, by - 24 * S);
             if (fol.Count > 0) MkText(g, L.T("Numbers only - never advice."), Paper.Small, Paper.Muted, x + w - 16 * S - g.MeasureString(L.T("Numbers only - never advice."), Paper.Small).Width, by + 10 * S);

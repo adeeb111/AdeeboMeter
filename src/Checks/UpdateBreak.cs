@@ -120,12 +120,18 @@ namespace AdeeboMeter
             var ch = Changes(14);
             if (!Cfg.History)
             {
-                rows.Add(R(1, "History is off", L.T("AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed."), "", "i"));
+                rows.Add(R(3, "History is off", L.T("AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed."), "", "i"));
                 foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), c.What, "", "w"));
                 return rows;
             }
             if (ch.Count == 0 && LastErr != "") { rows.Add(R(3, "Verdict", L.T("couldn't read the Windows event log, so this can't tell what was installed"), LastErr, "w")); return rows; }
-            if (ch.Count == 0) { rows.Add(R(0, "Verdict", L.T("nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update"), "", "w")); return rows; }
+            if (ch.Count == 0)
+            {   /* review: "nothing installed" is Fine only when updates are known to run - a turned-off or unreadable Windows Update service says nothing */
+                int lv = NothingLevel(WuStart());
+                rows.Add(lv == 0 ? R(0, "Verdict", L.T("nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update"), "", "w")
+                                 : R(3, "Verdict", L.T("nothing was installed in the last 14 days - couldn't tell if updates run"), L.T("The Windows Update service is turned off or couldn't be read."), "w"));
+                return rows;
+            }
             // one finding per day (several updates often land together)
             var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
             var fs = byDay.Select(c => Compare(c, Day)).ToList();
@@ -158,6 +164,17 @@ namespace AdeeboMeter
                 finally { bgBusy = false; }
             });
         }
+        // the Windows Update service's start type (2 automatic, 3 manual, 4 off), -1 when it can't be read - no admin needed
+        static int WuStart()
+        {
+            try
+            {
+                using (var b = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64)) using (var k = b.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\wuauserv"))
+                { var v = k == null ? null : k.GetValue("Start"); return v is int ? (int)v : -1; }
+            }
+            catch (System.Security.SecurityException) { return -1; } catch (UnauthorizedAccessException) { return -1; } catch (System.IO.IOException) { return -1; }
+        }
+        internal static int NothingLevel(int wuStart) { return wuStart == 2 || wuStart == 3 ? 0 : 3; }   /* updates run: automatic or manual (Windows starts it when needed) */
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
     }
 }

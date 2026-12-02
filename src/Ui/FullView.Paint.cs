@@ -117,10 +117,10 @@ namespace AdeeboMeter
                 g.DrawString(L.T("AdeeboMeter itself"), Draw.fBodyB, ink, x, y - 1 * S); x += g.MeasureString(L.T("AdeeboMeter itself"), Draw.fBodyB).Width + 14 * S;
                 if (selfMem == 0) SelfStats();
                 // 28 Nov (Arabic): each piece drawn on its own, a translated one right to left - one mixed string came out as "54 MB 99 ميزانية من MB"
-                var parts = new List<string> { selfCpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU", string.Format(L.T("{0} MB of 99 MB budget"), (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture)) };
+                var parts = new List<string> { selfCpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU", (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB" };   /* 2 Dec UX fix: the 99 MB budget is for the corner alone (AppCtx MemoryTick) - with this window open it's just a reading */
                 if (live.Running && liveView != null) parts.Add("+ tshark " + string.Format(L.T("{0} MB (live capture on)"), liveView.TsharkMB));
                 float px = x;
-                using (var b = new SolidBrush(selfMem > 80L * 1048576 ? Theme.Red : Theme.Sub))
+                using (var b = new SolidBrush(Theme.Sub))
                     foreach (var part in parts) px = FooterText(g, part, b, px, y) + 16 * S;
                 // the right-hand line gives way to the numbers (Adeeb, 21 Nov: "0 MB of 99 MB budget is overlapping"):
                 // the longest version that fits after them, shorter ones on narrow windows, nothing when even the version won't fit
@@ -398,8 +398,31 @@ namespace AdeeboMeter
         }
 
         // the outage log: every time the internet went quiet in the last 7 days (from history + the last 2 hours)
+        static int outagesReady;   /* 0 not read yet, 1 reading, 2 the shared 7-day list is in (later calls return it at once) */
         float PaintOutages(Graphics g, float x, float y, float w)
         {
+            // review (perf): the first 7-day list reads a week of history and Windows' Wi-Fi log - done on a worker, never in paint
+            if (outagesReady != 2)
+            {
+                if (System.Threading.Interlocked.CompareExchange(ref outagesReady, 1, 0) == 0)
+                {
+                    var mon = M;
+                    new System.Threading.Thread(() =>
+                    {
+                        try { Outages.All(mon, 7); }
+                        catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); }
+                        finally { outagesReady = 2; }
+                        try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (!changesCanvas.IsDisposed) changesCanvas.Invalidate(); }); }
+                        catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
+                    }) { IsBackground = true, Name = "outages first read", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+                }
+                using (var muted = new SolidBrush(Theme.Muted))
+                {
+                    g.DrawString(AdeeboMeter.Kit.Sent("INTERNET OUTAGES · LAST 7 DAYS"), Draw.fTiny, muted, x, y); y += 20 * S;
+                    g.DrawString(L.T("Reading the last 7 days..."), Draw.fBody, muted, x, y); y += 26 * S;
+                }
+                return y + 12 * S;
+            }
             var list = Outages.All(M, 7);   /* 1.1.8: every gap - the ones you made (or the PC slept through) in grey, not counted */
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
@@ -462,11 +485,37 @@ namespace AdeeboMeter
             SetNeed(changesCanvas, need);
         }
 
-        DateTime? histDay; History.Day histData; Bitmap histBmp; string histKey = ""; List<DateTime> histDays; DateTime histDaysAt = DateTime.MinValue;
+        DateTime? histDay; History.Day histData; Bitmap histBmp; string histKey = ""; List<DateTime> histDays; DateTime histDaysAt = DateTime.MinValue; int histDaysBusy;
+        // review (perf): the list of kept days is read on a worker at most once a minute, never inside paint; null until the
+        // first read is in (the canvas that asked is redrawn then). Set on the UI thread only.
+        List<DateTime> HistDays(Control c)
+        {
+            if ((histDays == null || (DateTime.UtcNow - histDaysAt).TotalSeconds > 60) && System.Threading.Interlocked.CompareExchange(ref histDaysBusy, 1, 0) == 0)
+            {
+                histDaysAt = DateTime.UtcNow; bool had = histDays != null;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    var r = History.Days();
+                    try
+                    {
+                        if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate
+                        {
+                            histDaysBusy = 0;
+                            if (had && histDays == null) histDaysAt = DateTime.MinValue;   /* history was cleared meanwhile: this list is old, read again */
+                            else { histDays = r; histDaysAt = DateTime.UtcNow; }
+                            if (!c.IsDisposed) c.Invalidate();
+                        });
+                        else histDaysBusy = 0;
+                    }
+                    catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; histDaysBusy = 0; }
+                });
+            }
+            return histDays;
+        }
         float PaintDayPicker(Graphics g, float x, float y, float w)
         {
-            if (histDays == null || (DateTime.UtcNow - histDaysAt).TotalSeconds > 30) { histDays = History.Days(); histDaysAt = DateTime.UtcNow; }
-            var days = histDays;
+            var days = HistDays(changesCanvas);
+            if (days == null) return y + 32 * S;   /* the first read is on its way */
             if (days.Count == 0)
             {
                 string t = Cfg.History ? L.T("History is on - the first day appears here after a few minutes.") : L.T("Want to look back at yesterday? Turn on 7-day history in Settings  >");
@@ -492,21 +541,23 @@ namespace AdeeboMeter
         static float PaintDayChart(Graphics g, History.Day d, float x, float y, float w)
         {
             float h = 150 * S; var card = new RectangleF(x, y, w, h + 46 * S);
+            if (d == null || d.M == null || Kit.BadRect(card) || w < 80 * S) return y + (Kit.BadRect(card) ? 0 : card.Height + 14 * S);   /* 2 Dec: no history or no room - nothing to draw, and never a NaN shape */
             Kit.Box(g, card);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + h - 18 * S, ph = h - 30 * S;
             Func<double, float> X = sec => px + (float)(sec / 86400.0) * pw;
             using (var axis = new Pen(Theme.Line)) using (var mb = new SolidBrush(Theme.Muted))
                 for (int hr = 0; hr <= 24; hr += 3) { float xx = X(hr * 3600); g.DrawLine(axis, xx, top, xx, bandY); g.DrawString(hr.ToString("00", CultureInfo.InvariantCulture), Draw.fSmall, mb, xx - 7 * S, bandY + 10 * S); }
-            double gmax = Math.Max(20, d.M.Where(m => !double.IsNaN(m[5])).Select(m => m[5]).DefaultIfEmpty(20).Max());
+            double gmax = Math.Max(20, d.M.Where(m => m.Length > 5 && !double.IsNaN(m[5]) && !double.IsInfinity(m[5])).Select(m => m[5]).DefaultIfEmpty(20).Max());
             // the verdict band: one rectangle per run of minutes with the same level (not one per minute)
             var lvBrush = new[] { new SolidBrush(Theme.Lv(0)), new SolidBrush(Theme.Lv(1)), new SolidBrush(Theme.Lv(2)), new SolidBrush(Theme.Lv(3)) };
             try
             {
                 int runLv = -1; double runFrom = 0, runTo = 0;
-                Action flush = delegate { if (runLv >= 0) g.FillRectangle(lvBrush[runLv], X(runFrom), bandY, Math.Max(1.5f, X(runTo) - X(runFrom) + pw / 1440f), 8 * S); };
+                Action flush = delegate { if (runLv >= 0 && !double.IsNaN(runFrom) && !double.IsNaN(runTo) && !double.IsInfinity(runFrom) && !double.IsInfinity(runTo)) g.FillRectangle(lvBrush[runLv], X(runFrom), bandY, Math.Max(1.5f, X(runTo) - X(runFrom) + pw / 1440f), 8 * S); };
                 foreach (var m in d.M)
                 {
+                    if (m.Length < 2 || double.IsNaN(m[0]) || double.IsInfinity(m[0])) continue;
                     int l = double.IsNaN(m[1]) ? 0 : Math.Max(0, Math.Min(3, (int)m[1]));
                     if (l == runLv && m[0] - runTo < 120) { runTo = m[0]; continue; }
                     flush(); runLv = l; runFrom = runTo = m[0];
@@ -523,7 +574,7 @@ namespace AdeeboMeter
                     Action draw = delegate { if (run.Count > 1) g.DrawLines(pen, run.ToArray()); run.Clear(); };
                     foreach (var m in d.M)
                     {
-                        if (double.IsNaN(m[col]) || m[col] < 0) { draw(); continue; }
+                        if (m.Length <= col || double.IsNaN(m[col]) || double.IsInfinity(m[col]) || m[col] < 0 || double.IsNaN(m[0]) || double.IsInfinity(m[0])) { draw(); continue; }
                         if (run.Count > 0 && m[0] - prevT >= 120) draw();
                         run.Add(new PointF(X(m[0]), top + ph - (float)(Math.Min(m[col], max) / max) * ph)); prevT = m[0];
                     }

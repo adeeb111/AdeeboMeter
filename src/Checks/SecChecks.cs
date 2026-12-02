@@ -44,7 +44,7 @@ namespace AdeeboMeter
             try
             {
                 var bz = Busy.Begin("Asking Windows (WMI): " + (query.Length > 60 ? query.Substring(0, 59) + "…" : query)); try {
-                using (var s = new System.Management.ManagementObjectSearcher(scope, query)) { s.Options.Timeout = TimeSpan.FromSeconds(10); foreach (System.Management.ManagementBaseObject o in s.Get()) using (o) { var d = new Dictionary<string, object>(); foreach (var p in o.Properties) d[p.Name] = p.Value; l.Add(d); } }
+                using (var s = new System.Management.ManagementObjectSearcher(new System.Management.ManagementScope(scope, new System.Management.ConnectionOptions { Timeout = TimeSpan.FromSeconds(10) }), new System.Management.ObjectQuery(query))) { s.Options.Timeout = TimeSpan.FromSeconds(10); foreach (System.Management.ManagementBaseObject o in s.Get()) using (o) { var d = new Dictionary<string, object>(); foreach (var p in o.Properties) d[p.Name] = p.Value; l.Add(d); } }   /* review: a connect timeout too - a stuck WMI never holds PC Care on "Checking..." */
                 } finally { bz.End(); }
             }
             catch (System.Management.ManagementException) { return null; } catch (UnauthorizedAccessException) { return null; } catch (System.Runtime.InteropServices.COMException) { return null; }

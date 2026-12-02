@@ -78,15 +78,17 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc endurance: " + e.Message); }
             List<Tuple<string, string, int>> errs = null; try { errs = HwTools.Errors(30); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc errors: " + e.Message); }
-            if (errs != null)
+            if (errs == null) add(3, "Disk errors (30 days)", "couldn't be read", "", "u", "tool:events");
+            else
             {
                 var de = errs.Where(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 > 0).ToList();
-                add(de.Count > 0 ? 2 : 0, "Disk errors (30 days)", de.Count == 0 ? "none" : string.Join(" · ", de.Select(e => e.Item3 + " " + e.Item2)), de.Count > 0 ? "Back up now: disk errors in Windows' own log come before most disk failures." : "", "w", "tool:events");
+                if (de.Count == 0 && errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 < 0)) add(3, "Disk errors (30 days)", "couldn't be read", "", "u", "tool:events");   /* review: an unreadable log is never "none" */
+                else add(de.Count > 0 ? 2 : 0, "Disk errors (30 days)", de.Count == 0 ? "none" : string.Join(" · ", de.Select(e => e.Item3 + " " + e.Item2)), de.Count > 0 ? "Back up now: disk errors in Windows' own log come before most disk failures." : "", "w", "tool:events");
             }
             if (stop()) return Done(rows, issues, true);
 
             // ---------- battery
-            if (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus != System.Windows.Forms.BatteryChargeStatus.NoSystemBattery)
+            if ((System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0)   /* Unknown (255) counts as no battery */
             {
                 if (run != null) run.Status = L.T("Reading the battery report...");
                 sec("BATTERY");
@@ -102,15 +104,19 @@ namespace AdeeboMeter
             try
             {
                 var cr = PcHealth.Crashes(); var bad = cr.Where(x => x[0] == "1" || x[0] == "2").ToList();
-                add(bad.Count == 0 ? 0 : bad.Max(x => Lv(x)), "Crashes and hangs (7 days)", bad.Count == 0 ? "none" : string.Join(" · ", bad.Take(3).Select(x => x[1] + " " + x[2])), "", "w", "tool:crash");
+                if (bad.Count == 0 && cr.Any(x => x.Length > 4 && x[4] == "u")) add(3, "Crashes and hangs (7 days)", "couldn't be read", "", "u", "tool:crash");   /* review: the Application log didn't answer - not "none" */
+                else add(bad.Count == 0 ? 0 : bad.Max(x => Lv(x)), "Crashes and hangs (7 days)", bad.Count == 0 ? "none" : string.Join(" · ", bad.Take(3).Select(x => x[1] + " " + x[2])), "", "w", "tool:crash");
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc crashes: " + e.Message); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc crashes: " + e.Message); add(3, "Crashes and hangs (7 days)", "couldn't be read", "", "u", "tool:crash"); }
             try { var sv = MoreTools.FailedServices().FirstOrDefault(); if (sv != null) add(Lv(sv), "Windows services (7 days)", sv[2], sv[3], sv[4], "tool:svcfail"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc services: " + e.Message); }
-            if (errs != null)
+            if (errs != null && errs.Where(e => e.Item1 == "whea" || e.Item1 == "power").All(e => e.Item3 < 0) && errs.Any(e => e.Item1 == "whea" || e.Item1 == "power")) add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events");
+            else if (errs != null)
             {
                 var he = errs.Where(e => (e.Item1 == "whea" || e.Item1 == "power") && e.Item3 > 0).ToList();
-                add(he.Count > 0 ? 1 : 0, "Hardware and power-off errors (30 days)", he.Count == 0 ? "none" : string.Join(" · ", he.Select(e => e.Item3 + " " + e.Item2)), he.Count > 0 ? "Sudden power-offs are often a battery, a loose power cable or overheating; hardware errors point at a part." : "", "w", "tool:events");
+                bool unread = errs.Any(e => (e.Item1 == "whea" || e.Item1 == "power") && e.Item3 < 0);   /* review r2: one log unread - never "none" */
+                if (he.Count == 0 && unread) add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events");
+                else add(he.Count > 0 ? 1 : 0, "Hardware and power-off errors (30 days)", he.Count == 0 ? "none" : string.Join(" · ", he.Select(e => e.Item3 + " " + e.Item2)) + (unread ? " · one log couldn't be read" : ""), he.Count > 0 ? "Sudden power-offs are often a battery, a loose power cable or overheating; hardware errors point at a part." : "", "w", "tool:events");
             }
             if (stop()) return Done(rows, issues, true);
 
@@ -149,12 +155,15 @@ namespace AdeeboMeter
         static List<string[]> Done(List<string[]> rows, List<Tuple<int, string, string>> issues, bool stopped)
         {
             var worst = issues.OrderByDescending(i => i.Item1).ToList();
-            string verdict = worst.Count == 0 ? "Your PC is in good shape: nothing is holding it back, the disk and battery are healthy and Windows is stable."
+            /* review: a part that couldn't be read ("u") means "good shape" can't be said */
+            var unread = rows.Where(x => x.Length > 4 && x[0] == "3" && x[4] == "u").Select(x => x[1].ToLowerInvariant()).Distinct().ToList();
+            string verdict = worst.Count == 0 && unread.Count > 0 ? "Nothing wrong found - but some parts couldn't be read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "")
+                : worst.Count == 0 ? "Your PC is in good shape: nothing is holding it back, the disk and battery are healthy and Windows is stable."
                 : worst[0].Item1 == 2 ? worst.Count + (worst.Count == 1 ? " thing needs" : " things need") + " attention - the most important: " + worst[0].Item2
                 : worst.Count + (worst.Count == 1 ? " small thing" : " small things") + " to look at - first: " + worst[0].Item2;
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
-            top.Add(R(worst.Count == 0 ? 0 : worst[0].Item1, "Verdict", verdict, worst.Count > 0 && worst[0].Item3 != "" ? "Click a row to open the tool that digs deeper." : "", "i", worst.Count > 0 ? worst[0].Item3 : ""));
+            top.Add(R(worst.Count == 0 ? (unread.Count > 0 ? 3 : 0) : worst[0].Item1, "Verdict", verdict, worst.Count > 0 && worst[0].Item3 != "" ? "Click a row to open the tool that digs deeper." : "", "i", worst.Count > 0 ? worst[0].Item3 : ""));
             top.AddRange(rows); return top;
         }
     }

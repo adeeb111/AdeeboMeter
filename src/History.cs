@@ -186,6 +186,13 @@ namespace AdeeboMeter
         // M rows: [0] seconds of day, then the 14 numeric columns (older 10-second files fill the first 7; the rest are NaN).
         public sealed class Day { public List<double[]> M = new List<double[]>(); public List<string> Net = new List<string>(); public List<double[]> Pc = new List<double[]>(); public List<int> Off = new List<int>(); public List<string> Link = new List<string>(); public List<Timeline.Ev> E = new List<Timeline.Ev>(); }
         // just the events of a day (cheap: no measurement rows) - the outage log reads these
+        // a day's events file as it is now (size and time of the plain and .gz files): a past day read before is not read again
+        internal static string EventsStamp(DateTime d)
+        {
+            string f = FileFor(d, "ev"), s = "";
+            foreach (var p in new[] { f, f + ".gz" }) { try { var i = new FileInfo(p); if (i.Exists) s += i.Length + ":" + i.LastWriteTimeUtc.Ticks + "|"; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            return s;
+        }
         public static List<Timeline.Ev> EventsOf(DateTime d)
         {
             // the whole day is read, one line at a time (QA 29 Nov CORE-ML12: it used to stop at 20,000 lines, so a very busy day

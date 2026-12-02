@@ -347,8 +347,8 @@ namespace AdeeboMeter
                 string file = Path.Combine(dir, tbSel + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".png");
                 using (var bmp = PictureBitmap()) bmp.Save(file, ImageFormat.Png);
                 string fsq = Path.Combine(Environment.SystemDirectory, "fsquirt.exe");
-                if (File.Exists(fsq)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fsq, "-send") { UseShellExecute = false });
-                System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\"");
+                if (File.Exists(fsq)) using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fsq, "-send") { UseShellExecute = false })) { }
+                Program.Explorer("/select,\"" + file + "\"");
                 Toast(L.T("Saved - in the Bluetooth window pick the device and Browse to the selected file. On Android, tap Accept - it lands in Downloads"));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("bluetooth send: " + e.Message); Toast(L.T("Couldn't start Bluetooth - is it on? Settings > Bluetooth & devices")); }
@@ -392,7 +392,7 @@ namespace AdeeboMeter
                 using (var bmp = PictureBitmap()) bmp.Save(file, ImageFormat.Png);
                 qsAt = DateTime.MinValue; string qs = QuickShareExe();   /* the signature is checked again right before it starts, not trusted from the cache */
                 if (qs != null) using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(qs) { UseShellExecute = false })) { }
-                using (System.Diagnostics.Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "/select,\"" + file + "\"")) { }
+                Program.Explorer("/select,\"" + file + "\"");
                 Toast(L.T(qs != null ? "Saved - drag the selected file onto Quick Share, then accept it on your Android phone" : "Saved - open Quick Share yourself from the Start menu (AdeeboMeter only starts it when Google's signature checks out)"));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quick share: " + e.Message); Toast(L.T("Couldn't start Quick Share")); }

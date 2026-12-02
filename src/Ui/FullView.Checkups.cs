@@ -40,6 +40,7 @@ namespace AdeeboMeter
         float PaintCheckupCards(Graphics g, float x, float y, float w)
         {
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            using (var wordEnd = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.LineLimit })   /* 2 Dec UX fix: a card's line ends on a whole word and "…", never half a word */
             {
                 g.DrawString(L.T("Checkups"), Draw.fHead, ink, x, y);
                 g.DrawString(L.T("Each one runs the right tools together and gives one answer."), Draw.fSmall, muted, x + g.MeasureString(L.T("Checkups"), Draw.fHead).Width + 12 * S, y + 6 * S); y += 32 * S;
@@ -50,7 +51,7 @@ namespace AdeeboMeter
                     Kit.Box(g, r, 14 * S);
                     Glyphs.Draw(g, d.Icon, new RectangleF(r.X + 14 * S, r.Y + 14 * S, 20 * S, 20 * S), Theme.BlueText);
                     g.DrawString(L.T(d.Title), Draw.fBodyB, ink, new RectangleF(r.X + 42 * S, r.Y + 14 * S, r.Width - 54 * S, 20 * S), nowrap);
-                    g.DrawString(L.T(d.Blurb), Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, 18 * S), nowrap);
+                    g.DrawString(L.T(d.Blurb), Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, Math.Max(18 * S, Draw.fSmall.GetHeight(g) + 2)), wordEnd);
                     // one small bar per tool: how much it runs, at a glance
                     string cl = string.Format(L.T("{0} checks · ~{1} s"), d.Steps.Count, d.Seconds); float clw = g.MeasureString(cl, Draw.fTiny).Width + 8 * S;
                     int n = d.Steps.Count; float bw = Math.Max(2 * S, Math.Min(14 * S, (r.Width - 28 * S - clw - (n - 1) * 3 * S) / Math.Max(1, n)));   /* review: the label always fits after the bars */

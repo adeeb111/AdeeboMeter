@@ -15,8 +15,9 @@ namespace AdeeboMeter
         {
             T("data: PC Care temp clean-up deletes only the files it counted, and only the folders it emptied", () =>
             {
-                // a made-up temp folder under the data folder (TMP pointed at it for this test), never the real one
-                string box = Path.Combine(Program.DataDir, "selftest-hunt5-" + Guid.NewGuid().ToString("N")), tmp = Path.Combine(box, "temp");
+                // a made-up temp folder inside the real temp folder (TMP pointed at it for this test), never the real one itself - not
+                // the data folder: a portable copy on the Desktop would have its "temp" refused by CareFix.TempRootOk
+                string box = Path.Combine(Path.GetTempPath(), "am-selftest-hunt5-" + Guid.NewGuid().ToString("N")), tmp = Path.Combine(box, "temp");
                 string tmp0 = Environment.GetEnvironmentVariable("TMP"), temp0 = Environment.GetEnvironmentVariable("TEMP");
                 var old = DateTime.Now.AddDays(-10); var bad = new List<string>();
                 Func<string, string, string> mk = (f, text) => { Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, text); File.SetLastWriteTime(f, old); File.SetLastAccessTime(f, old); return f; };

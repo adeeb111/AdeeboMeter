@@ -57,6 +57,7 @@
 
   function followLanguageRoute() {
     if (!languageRoute || !/^https?:$/.test(location.protocol)) return false;
+    if (navigator.onLine === false) return false;   /* review r2: offline, the other language's page may not be saved - stay on this one */
     var nextLanguage = routeLanguages.indexOf(code) >= 0 ? code : "en";
     if (nextLanguage === pageCode) return false;
     var url = new URL(location.href);
@@ -66,6 +67,14 @@
   }
 
   if (followLanguageRoute()) return;
+
+  // a language picked on the page: its words are fetched first (the page loads only its own language - locale-load.js)
+  function ensure(done) {
+    if (code === "en" || !languages[code] || messages[code]) { done(); return; }
+    var s = document.createElement("script"); s.src = "/locale/" + code + ".js";
+    s.onload = s.onerror = function () { messages = window.AdeeboMeterMessages || messages; done(); };
+    document.head.appendChild(s);
+  }
 
   function apply() {
     if (followLanguageRoute()) return;
@@ -130,8 +139,7 @@
       var here = new URL(location.href); here.pathname = prefix + languageRoute; here.searchParams.delete("lang"); query = null;
       try { history.replaceState(history.state, "", here.href); } catch (_) {}
       var manifest = document.querySelector('link[rel="manifest"]'); if (manifest) manifest.setAttribute("href", prefix + "/manifest.webmanifest");
-      apply();
-      document.dispatchEvent(new Event("adeebometerlanguagechange"));
+      ensure(function () { apply(); document.dispatchEvent(new Event("adeebometerlanguagechange")); });
       return;
     }
     var routed = /^\/(bn|fr|es|ar|zh)\//.exec(location.pathname);
@@ -150,8 +158,7 @@
     }
     choice = value;
     code = choice === "auto" ? preferred() : choice;
-    apply();
-    document.dispatchEvent(new Event("adeebometerlanguagechange"));
+    ensure(function () { apply(); document.dispatchEvent(new Event("adeebometerlanguagechange")); });
   }
 
   root.lang = pageCode === "bn" || pageCode === "fr" || pageCode === "es" || pageCode === "ar" || pageCode === "zh" ? pageLanguage : tags[code] || code;
@@ -253,7 +260,7 @@
       select.addEventListener("change", function () { change(select.value); });
       enhancePicker(select);
     });
-    apply();
+    ensure(apply);
   }
 
   window.AdeeboMeterLocale = { t: t, format: format, code: function () { return code; }, mountPickers: mountPickers };
@@ -279,15 +286,13 @@
     if (event.key !== storageKey || known(query)) return;
     choice = known(event.newValue) ? event.newValue : defaultChoice;
     code = choice === "auto" ? preferred() : choice;
-    apply();
-    document.dispatchEvent(new Event("adeebometerlanguagechange"));
+    ensure(function () { apply(); document.dispatchEvent(new Event("adeebometerlanguagechange")); });
   });
 
   window.addEventListener("languagechange", function () {
     if (choice === "auto" && preferred() !== code) {
       code = preferred();
-      apply();
-      document.dispatchEvent(new Event("adeebometerlanguagechange"));
+      ensure(function () { apply(); document.dispatchEvent(new Event("adeebometerlanguagechange")); });
     }
   });
 }());

@@ -14,7 +14,7 @@ namespace AdeeboMeter
         // Cause (1.1.8, Adeeb 2 Dec: "my internet was turned off by me - how would you tell?"): "" = a real outage (the PC still had
         // its network, the internet stopped answering); "you" = Wi-Fi turned off or disconnected on this PC (Windows' Wi-Fi log
         // says by the user), or "That was me"; "sleep" = the PC slept; "nonet" = no network on this PC at all (Wi-Fi off, cable
-        // out, airplane mode); "moved" = it changed networks. Only real ones count - in verdicts, the 7-day count, the ISP report.
+        // out, airplane mode); "moved" = it changed networks; "router" = the router stopped answering too (home, not the provider). Only real ones count - in verdicts, the 7-day count, the ISP report.
         public sealed class O { public DateTime From, To; public bool Ongoing, EndUnseen; public string Cause = ""; public bool Marked; public bool Counts { get { return Cause == ""; } } public TimeSpan Len { get { var d = To - From; return d < TimeSpan.Zero ? TimeSpan.Zero : d; } } /* local times: a DST fall-back mid-outage must not give a negative length */ }
         static readonly object k = new object();
         // the outages that count (what every count, verdict and report uses)
@@ -23,7 +23,19 @@ namespace AdeeboMeter
         // 1.1.8 (potato PCs): one list for the last 7 days (or more when asked), filtered for shorter asks - it was read three
         // times a minute (1, 2 and 7 days). After the first read, a stale list is returned at once and refreshed on a
         // background thread: the History files and Windows' Wi-Fi log are never read on the window's thread again.
-        static List<O> all; static DateTime allAt = DateTime.MinValue; static int allDays, gen; static volatile bool refreshing;
+        static List<O> all; static DateTime allAt = DateTime.MinValue; static int allDays, gen; static volatile bool refreshing; static readonly object cold = new object();
+        // review r2 (perf): a past day's events, only the kinds the outage list reads, kept while its file is unchanged - the minute's
+        // refresh read 7 whole files (up to 28k events) each time, and the 6 past days never change
+        static readonly Dictionary<DateTime, KeyValuePair<string, List<Timeline.Ev>>> dayEvs = new Dictionary<DateTime, KeyValuePair<string, List<Timeline.Ev>>>();
+        static List<Timeline.Ev> DayEvents(DateTime d)
+        {
+            if (d >= DateTime.Today) return History.EventsOf(d);
+            string st = History.EventsStamp(d); KeyValuePair<string, List<Timeline.Ev>> c;
+            lock (dayEvs) if (dayEvs.TryGetValue(d, out c) && c.Key == st) return c.Value;
+            var evs = History.EventsOf(d).Where(e => e.Kind == "inet" || e.Kind == "gw" || e.Kind == "power" || e.Kind == "net").ToList();
+            lock (dayEvs) { dayEvs[d] = new KeyValuePair<string, List<Timeline.Ev>>(st, evs); foreach (var old in dayEvs.Keys.Where(x => x < DateTime.Today.AddDays(-8)).ToList()) dayEvs.Remove(old); }
+            return evs;
+        }
         // review 2 Dec: only the 7-day list is shared and kept fresh; a longer ask (Your month, Six months, the roll-off) is
         // worked out for that caller and not kept - it used to make every minute's refresh read up to 180 days of files
         public static List<O> All(Monitor m, int days)
@@ -47,13 +59,27 @@ namespace AdeeboMeter
                     }
                 }
             }
-            if (have == null) { have = Compute(m, want); lock (k) { all = have; allAt = DateTime.UtcNow; allDays = want; } }
+            if (have == null)
+            {
+                /* review r2 (perf): the first list is never worked out on the window's thread (7 days of files on an HDD at login) -
+                   the window gets an empty list and draws again when it lands; other threads wait for the one read, never start a second */
+                if (System.Windows.Forms.Application.MessageLoop)
+                {
+                    lock (k) if (!refreshing) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; lock (k) need = all == null; if (need) { var r = Compute(m, 7); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
+                    return new List<O>();
+                }
+                lock (cold)
+                {
+                    lock (k) if (all != null) have = all;
+                    if (have == null) { have = Compute(m, want); lock (k) { all = have; allAt = DateTime.UtcNow; allDays = want; } }
+                }
+            }
             var from = DateTime.Today.AddDays(-(days - 1)); return days >= allDays ? have : have.Where(o => o.From >= from).ToList();
         }
         static List<O> Compute(Monitor m, int days)
         {
             var evs = new List<Timeline.Ev>();
-            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-(days - 1)))) evs.AddRange(History.EventsOf(d));
+            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-(days - 1)))) evs.AddRange(days <= 7 ? DayEvents(d) : History.EventsOf(d));
             // carry-over (round-2 ML2): keyed to the second - History keeps whole seconds, the live list doesn't, so the same event now matches
             // bug-hunt ML-137: one set lookup per event (it was a scan of every event per event)
             var seen = new HashSet<string>(evs.Select(x => (x.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + x.Text));
@@ -63,7 +89,7 @@ namespace AdeeboMeter
             foreach (var o in res)
             {
                 o.Cause = CauseOf(o, evs, none, mine);
-                if (o.Cause == "" && UserTurnedWifiOff(o.From)) o.Cause = "you";   /* Windows' Wi-Fi log: only around a real outage's start, once each */
+                if ((o.Cause == "" || o.Cause == "router") && UserTurnedWifiOff(o.From)) o.Cause = "you";   /* Windows' Wi-Fi log: only around a real outage's start, once each */
             }
             return res;
         }
@@ -75,12 +101,14 @@ namespace AdeeboMeter
             if (userWifiOff.Any(t => t >= o.From.AddSeconds(-180) && t <= o.From.AddSeconds(60))) return "you";
             if (near(300, 120, e => e.Kind == "power" && e.Text.StartsWith("PC going to sleep", StringComparison.Ordinal))) return "sleep";
             if (near(120, 120, e => e.Kind == "net" && e.Text.StartsWith("No network on this PC", StringComparison.Ordinal))) return "nonet";
+            // the router stopped answering too (Monitor writes a level-2 "gw" note beside "the internet went quiet"): home, not the provider
+            if (near(30, 30, e => e.Kind == "gw" && e.Lv == 2)) return "router";
             if (o.EndUnseen && evs.Any(e => e.Kind == "inet" && e.Lv == 1 && e.Text.StartsWith("Network changed", StringComparison.Ordinal) && e.T >= o.From && e.T <= o.From.AddHours(12))) return "moved";
             return "";
         }
         public static string CauseText(string c)
         {
-            switch (c) { case "you": return "you turned it off"; case "sleep": return "the PC was asleep"; case "nonet": return "no network on this PC (Wi-Fi off, cable out or airplane mode)"; case "moved": return "this PC changed networks"; default: return ""; }
+            switch (c) { case "you": return "you turned it off"; case "sleep": return "the PC was asleep"; case "nonet": return "no network on this PC (Wi-Fi off, cable out or airplane mode)"; case "moved": return "this PC changed networks"; case "router": return "your router wasn't answering"; default: return ""; }
         }
         // "That was me": outages you mark yourself, by their start (minute), kept 60 days
         static string MineFile { get { return System.IO.Path.Combine(Program.DataDir, "outages-mine.txt"); } }
@@ -141,10 +169,30 @@ namespace AdeeboMeter
                         {
                             if (e == null) break; string d = "";
                             try { d = e.FormatDescription() ?? ""; } catch (Exception fe) { if (fe is OutOfMemoryException) throw; }
-                            if (d.IndexOf("by the user", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                            if (ByUser(d) || ByUser(Reason(e))) return true;
                         }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no log, no right to read it, not Windows: nothing known */
+            return false;
+        }
+        // the event's own "Reason" field (EventData), read by name - the description can be missing or in another layout
+        static string Reason(System.Diagnostics.Eventing.Reader.EventRecord e)
+        {
+            try
+            {
+                var er = e as System.Diagnostics.Eventing.Reader.EventLogRecord; if (er == null) return "";
+                var v = er.GetPropertyValues(new System.Diagnostics.Eventing.Reader.EventLogPropertySelector(new[] { "Event/EventData/Data[@Name='Reason']" }));
+                return v != null && v.Count > 0 && v[0] != null ? Convert.ToString(v[0], CultureInfo.InvariantCulture) : "";
+            }
+            catch (Exception x) { if (x is OutOfMemoryException) throw; return ""; }
+        }
+        // "disconnected by the user" in Windows' own words: English, and the languages AdeeboMeter speaks (Windows writes the
+        // reason in its display language). The reason code itself isn't documented for this, so the words are matched.
+        static readonly string[] byUser = { "by the user", "par l'utilisateur", "par l\u2019utilisateur", "por el usuario", "vom benutzer", "dall'utente", "pelo usu\u00e1rio", "\u88ab\u7528\u6237", "\u7528\u6237\u65ad\u5f00", "\u4f7f\u7528\u8005\u4e2d\u65b7", "\u88ab\u4f7f\u7528\u8005", "\u09ac\u09cd\u09af\u09ac\u09b9\u09be\u09b0\u0995\u09be\u09b0\u09c0 \u09a6\u09cd\u09ac\u09be\u09b0\u09be", "\u0628\u0648\u0627\u0633\u0637\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645" };   /* review r2: the whole "by the user" phrase - the word "user" alone matched other reasons ("the user didn't respond") */
+        internal static bool ByUser(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            foreach (var w in byUser) if (text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;
         }
         // went quiet (level 2) ... back (level 0) -> one outage; a quiet with no "back" yet is ongoing

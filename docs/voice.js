@@ -37,7 +37,8 @@
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   // how chatty, like the app: face only / quiet (greetings and problems) / normal / chatty (+ idle chatter)
   var KIND = { "app.open": "greet", morning: "greet", "late.night": "greet", "back.again": "greet", "storm.near": "problem", "game.lag": "problem", "trade.slow": "problem", "net.none": "problem", "inet.slow": "problem", "gw.down": "problem", "isp.down": "problem", idle: "idle" };
-  function speaks(key) { var k = KIND[key] || "state"; return chat === "face" ? false : chat === "quiet" ? k === "problem" || k === "greet" : chat === "chatty" ? true : k !== "idle"; }
+  // senior web review 2 Dec: lines exist in English and Chinese only - other languages see the face, not English words
+  function speaks(key) { var lg = language(); if (lg !== "en" && lg !== "zh") return false; var k = KIND[key] || "state"; return chat === "face" ? false : chat === "quiet" ? k === "problem" || k === "greet" : chat === "chatty" ? true : k !== "idle"; }
   // a greeting or a state line stays for 5 minutes (a line that changes every time you look is noise); reactions are fresh
   var STICK = { "app.open": 1, morning: 1, "late.night": 1, "all.good": 1, idle: 1, "market.open": 1, "trade.closed": 1, "storm.near": 1 };
   function load() { return index().then(function () {

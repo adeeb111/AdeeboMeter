@@ -68,7 +68,7 @@ namespace AdeeboMeter
         int netDown, prevLevel = -1; DateTime redFrom = DateTime.MinValue; bool gwFlag, prevCall; double gwBase = double.NaN; int gwBaseN; string hint = "", gwBaseFor = "";
         HashSet<string> prevKeys; readonly Dictionary<string, DateTime> synFirst = new Dictionary<string, DateTime>();
         readonly Dictionary<string, DateTime> suppress = new Dictionary<string, DateTime>();
-        volatile bool netChanged;
+        volatile bool netChanged, netHard;   /* netHard: woke up or every connection dropped - start afresh even on the same network */
         NetworkAddressChangedEventHandler addrHandler; NetworkAvailabilityChangedEventHandler availHandler;
 
         public volatile bool HoverOpen;   /* the widget card is hovered: its detail cards need this second's numbers */
@@ -104,7 +104,7 @@ namespace AdeeboMeter
             stop = false; stopping.Reset(); Trading.Resume();
             Events.Add(3, "app", "AdeeboMeter started");
             addrHandler = delegate { netChanged = true; wake.Set(); };
-            availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netChanged = true; wake.Set(); };
+            availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netHard = true; netChanged = true; wake.Set(); };
             try { NetworkChange.NetworkAddressChanged += addrHandler; NetworkChange.NetworkAvailabilityChanged += availHandler; } catch { }
             RefreshInterfaces();
             var s = new Thread(SamplerLoop); s.IsBackground = true; s.Name = "sampler"; s.Priority = ThreadPriority.BelowNormal; samplerT = s; s.Start();
@@ -239,12 +239,18 @@ namespace AdeeboMeter
             catch { }
         }
         static double Clamp(double v) { return v < 0 ? 0 : v > 100 ? 100 : v; }
+        // the middle of the last lookups that answered (the lower one of two): one slow answer is never "DNS is slow"
+        internal static double DnsMedian(double[] last)
+        {
+            var ok = (last ?? new double[0]).Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList();
+            return ok.Count == 0 ? double.NaN : ok[(ok.Count - 1) / 2];
+        }
 
         // ---------- probe: pings, DNS, Wi-Fi, processes, call detection
         void ProbeLoop()
         {
             int netFails = 0, ti = 0; string[] targets = { "1.1.1.1", "8.8.8.8" };
-            var lastCpu = new Dictionary<int, TimeSpan>(); DateTime lastProcT = Clock.Mono, lastNet = DateTime.MinValue, lastProc = DateTime.MinValue, lastWifi = DateTime.MinValue, lastIf = Clock.Mono, lastGw = DateTime.MinValue, lastDns = DateTime.MinValue;
+            var lastCpu = new Dictionary<int, TimeSpan>(); DateTime lastProcT = Clock.Mono, lastNet = DateTime.MinValue, lastProc = DateTime.MinValue, lastWifi = DateTime.MinValue, lastIf = Clock.Mono, lastGw = DateTime.MinValue, lastDns = DateTime.MinValue, lastProxy = DateTime.MinValue;
             while (!stop)
             {
                 DateTime t0 = Clock.Mono;
@@ -257,7 +263,7 @@ namespace AdeeboMeter
                     if (gwSec > 0 && (t0 - lastGw).TotalSeconds >= gwSec - 0.2)
                     {
                         lastGw = t0;
-                        string gw; lock (L) gw = Gateway;
+                        string gw; lock (L) gw = Gateway != "" ? Gateway : Gateway6;   /* an IPv6-only network: its router is the IPv6 one */
                         double g = PingMs(gw); WakeStep(t0, !double.IsNaN(g), false);
                         lock (L)
                         {
@@ -273,7 +279,7 @@ namespace AdeeboMeter
                     if (netSec > 0 && (t0 - lastNet).TotalSeconds >= netSec - 0.2)
                     {
                         lastNet = t0;
-                        string tgt; lock (L) tgt = NetTarget;
+                        string tgt; lock (L) tgt = Gateway == "" && Gateway6 != "" ? V6Target : NetTarget;   /* IPv6-only (NAT64): an IPv4 address can't be reached at all */
                         double n = PingMs(tgt);
                         if (!double.IsNaN(n)) { icmpMiss = 0; lock (L) { NetIcmpEver = true; NetViaTcp = false; } }
                         // ping answered before but not now: after 3 misses in a row try TCP 443 too - ICMP blocked later (a new
@@ -282,10 +288,21 @@ namespace AdeeboMeter
                         lock (L) { NetPing.Add(n); netAt = Clock.Mono; if (!double.IsNaN(n)) NetEverReplied = true; else if (!NetEverReplied) NetNeverN++; if (NetEverReplied) { Loss.Add(double.IsNaN(n) ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
                         if (NetEverReplied)
                         {
-                            if (double.IsNaN(n)) { if (++netDown == 3) { netDownSince = DateTime.Now; netDownMono = Clock.Mono; Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); } }
+                            if (double.IsNaN(n)) { if (++netDown == 3) { netDownSince = DateTime.Now; netDownMono = Clock.Mono; if (RouterSilentNow()) Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either."));   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); } }
                             else { if (netDown >= 3) Events.Add(0, "inet", "Internet back after " + Timeline.Ago(Clock.Mono - netDownMono) + " (down " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")"); netDown = 0; }
                         }
                         if (!NetEverReplied && double.IsNaN(n) && ++netFails >= 2) { netFails = 0; ti = (ti + 1) % targets.Length; lock (L) NetTarget = targets[ti]; }
+                        // a work network that only lets the web out through a proxy: ping and direct 443 never answer there. Windows'
+                        // proxy for the connectivity page is asked only then, and at most every 10 minutes (it can read a PAC file)
+                        /* review r2: only with a router that answers (offline all night it's never asked), on its own thread with a 5 s cap - a WPAD
+                           search or PAC download never stalls the router pings and Wi-Fi checks; the newest answer lands when it's ready */
+                        bool gwOk; lock (L) gwOk = GwEverReplied;
+                        if (!NetEverReplied && double.IsNaN(n) && gwOk && (t0 - lastProxy).TotalMinutes >= 10 && System.Threading.Interlocked.CompareExchange(ref proxyBusy, 1, 0) == 0)
+                        {
+                            lastProxy = t0;
+                            var pt = new Thread(() => { try { NetProxied = ProxyFor(ConnectUrl); } finally { System.Threading.Interlocked.Exchange(ref proxyBusy, 0); } }) { IsBackground = true, Name = "proxy", Priority = ThreadPriority.BelowNormal };
+                            pt.Start(); pt.Join(5000);
+                        }
                         string gwNow; lock (L) gwNow = Gateway != "" ? Gateway : Gateway6;
                         // the DNS lookup skips the cache, so it reaches the DNS server: at most once a minute, every 15 s with the view open
                         if ((gwNow != "" || VpnUp) && ((t0 - lastDns).TotalSeconds >= (ViewOpen ? 15 : 60) - 0.2 || (Waking(t0) && !double.IsNaN(wakeGw) && (t0 - lastDns).TotalSeconds >= WakeStepSec(t0) - 0.2))) { lastDns = t0; ProbeDns(); bool dok; lock (L) dok = !DnsFailedLast; WakeStep(t0, false, dok); }   /* no way out: a DNS failure would only be noise */
@@ -293,8 +310,17 @@ namespace AdeeboMeter
                     // internet check turned off: forget what it measured, so old pings and loss are never judged as now
                     if (netSec == 0 && Cfg.NetSec == 0 && netDown >= 3) { Events.Add(1, "inet", "Internet check switched off while the internet was quiet - the outage log stops here"); netDown = 0; }
                     if (netSec == 0 && Cfg.NetSec == 0) lock (L) if (NetEverReplied || !double.IsNaN(NetPing.Last)) { NetPing.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; }
+                    /* review r2: an address event alone (a VPN reconnecting, a new IPv6 prefix, a DHCP renew) isn't a new network - everything
+                       is asked afresh only when the adapter or the router changed, after waking, or when every connection dropped */
+                    if (netChanged && !netHard)
+                    {
+                        string idBefore; lock (L) idBefore = IfaceId + "|" + Gateway + "|" + Gateway6 + "|" + Adapter;
+                        RefreshInterfaces(); lastIf = t0;
+                        string idAfter; lock (L) idAfter = IfaceId + "|" + Gateway + "|" + Gateway6 + "|" + Adapter;
+                        if (idAfter == idBefore) netChanged = false;
+                    }
                     if (netChanged && netDown >= 3) Events.Add(1, "inet", "Network changed while the internet was quiet (down since " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") - checking afresh");
-                    if (netChanged) { netChanged = false; lastIf = DateTime.MinValue; icmpMiss = 0; lock (L) { NetPing.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwEverReplied = false; } gwMacKey = ""; gwMac = "";   /* a new network: its router is judged on its own, never on the last network's */ /* a new network starts its internet history afresh */ lastIf = t0; lastWifi = t0; RefreshInterfaces(); if (wifiSec > 0) ProbeWifi(); }
+                    if (netChanged) { netChanged = false; netHard = false; lastIf = DateTime.MinValue; icmpMiss = 0; lock (L) { NetPing.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; } NetProxied = false; lastProxy = DateTime.MinValue; lastNet = DateTime.MinValue; lastDns = DateTime.MinValue; gwMacKey = ""; gwMac = "";   /* a VPN or a new network: no "not answering" or "DNS failing" from the last one - both are asked afresh at once */   /* a new network: its router is judged on its own, never on the last network's */ /* a new network starts its internet history afresh */ lastIf = t0; lastWifi = t0; RefreshInterfaces(); if (wifiSec > 0) ProbeWifi(); }
                     if ((t0 - lastIf).TotalSeconds >= IfEvery) { lastIf = t0; RefreshInterfaces(); WatchGatewayMac(); LearnIsp(); }
                     if (wifiSec > 0 && (t0 - lastWifi).TotalSeconds >= wifiSec - 0.2) { lastWifi = t0; ProbeWifi(); }
                     if (appsSec > 0 && (t0 - lastConnT).TotalSeconds >= appsSec - 0.2) ProbeConns();
@@ -309,6 +335,57 @@ namespace AdeeboMeter
                 int wait = Math.Max(Waking(Clock.Mono) ? 1 : 2, pace) * 1000 - (int)(Clock.Mono - t0).TotalMilliseconds;
                 if (wait > 0) wake.WaitOne(wait);
             }
+        }
+
+        public const string V6Target = "2606:4700:4700::1111";   /* 1.1.1.1's IPv6 address: the internet check on an IPv6-only network */
+        public const string ConnectUrl = "http://www.msftconnecttest.com/connecttest.txt";
+        int proxyBusy; public volatile bool NetProxied;   /* web traffic from this PC goes through a proxy (asked only while the internet hasn't answered) */
+        // the proxy Windows would use for a web address: true when it isn't a direct connection
+        public static bool ProxyFor(string url)
+        {
+            /* one GetProxy call (IsBypassed asked it a second time); a proxy on this PC (127.0.0.1 - a security tool or a debugger)
+               isn't a work network's way out: a dead line behind it stays red */
+            try { var u = new Uri(url); var p = HttpSmall.Proxy(); if (p == null) return false; var via = p.GetProxy(u); return via != null && via != u && !via.Equals(u) && !via.IsLoopback; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+        }
+        // the router answered on this network before and its newest ping (a recent one) didn't
+        // review r2: 3 misses in a row (one lost ping isn't a dead router), and only a home router - a private address. A first hop on
+        // the provider's side (a bridge-mode modem or fibre box, Starlink bypass on 100.64.x, a public gateway) going quiet is the provider's outage
+        bool RouterSilentNow()
+        {
+            lock (L)
+            {
+                if (!(GwEverReplied && !GwAnswering && GwAt != DateTime.MinValue && (Clock.Mono - GwAt).TotalSeconds <= Math.Max(30, 3 * GwSecNow) && GwSecNow > 0)) return false;
+                var v = GwPing.Values(3); if (v.Length < 3 || !v.All(double.IsNaN)) return false;
+                return HomeRouter(Gateway != "" ? Gateway : Gateway6);
+            }
+        }
+        // a router at home: 10/8, 172.16/12, 192.168/16, fc00::/7 or fe80::/10 - not the 100.64/10 shared range a provider hands out
+        internal static bool HomeRouter(string ip)
+        {
+            System.Net.IPAddress a; if (!System.Net.IPAddress.TryParse((ip ?? "").Split('%')[0], out a)) return false;
+            if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) return a.IsIPv6LinkLocal || (a.GetAddressBytes()[0] & 0xFE) == 0xFC;
+            var b = a.GetAddressBytes(); return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
+        }
+        static readonly string[] virtWords = { "vethernet", "hyper-v", "wsl", "docker", "virtualbox", "vmware", "virtual ethernet", "default switch", "vmnet", "host-only", "wi-fi direct", "loopback" };
+        // a virtual switch or adapter (WSL, Hyper-V, Docker, VirtualBox, VMware): always "up", never the way to the internet
+        public static bool IsVirtualNic(string nameAndDescription)
+        {
+            string d = (nameAndDescription ?? "").ToLowerInvariant();
+            foreach (var w in virtWords) if (d.Contains(w)) return true;
+            return false;
+        }
+        public static bool IsVirtualNic(NetworkInterface n) { return n.NetworkInterfaceType == NetworkInterfaceType.Loopback || IsVirtualNic(n.Name + " " + n.Description); }
+        // a real cable or Wi-Fi adapter with a link (Windows' "network available" counts the virtual ones, which are always up)
+        public static bool RealNicUp()
+        {
+            try
+            {
+                foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+                    if (n.OperationalStatus == OperationalStatus.Up && (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet || n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || n.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet) && !IsVpn(n) && !IsVirtualNic(n)) return true;
+            }
+            catch (NetworkInformationException) { return true; }   /* can't tell: don't claim "not connected" */
+            return false;
         }
 
         public static double PingMs(string host)
@@ -373,10 +450,10 @@ namespace AdeeboMeter
                     }
                 // carry-over D1-A3: plugged in / joined, but the router never gave an address - Windows makes one up (169.254.x.x)
                 string apipa = "";
-                if (best == null)
+                if (best == null || gw == "")   /* review r2: on an IPv6-only way out too - a failed IPv4 DHCP is named, never a green verdict */
                     foreach (var n in all)
                     {
-                        if (n.OperationalStatus != OperationalStatus.Up || (n.NetworkInterfaceType != NetworkInterfaceType.Ethernet && n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 && n.NetworkInterfaceType != NetworkInterfaceType.GigabitEthernet) || IsVpn(n)) continue;
+                        if (n.OperationalStatus != OperationalStatus.Up || (n.NetworkInterfaceType != NetworkInterfaceType.Ethernet && n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 && n.NetworkInterfaceType != NetworkInterfaceType.GigabitEthernet) || IsVpn(n) || IsVirtualNic(n)) continue;   /* a Hyper-V / WSL switch with a 169.254 address isn't the culprit */
                         IPInterfaceProperties ipa; try { ipa = n.GetIPProperties(); } catch (NetworkInformationException) { continue; }
                         if (ipa.UnicastAddresses.Any(u => u.Address.AddressFamily == AddressFamily.InterNetwork && u.Address.GetAddressBytes()[0] == 169 && u.Address.GetAddressBytes()[1] == 254)) { apipa = n.Name; break; }
                     }
@@ -545,7 +622,7 @@ namespace AdeeboMeter
         string gwMacKey = "", gwMac = ""; readonly Dictionary<string, DateTime> gwMacSeen = new Dictionary<string, DateTime>();
         // after sleep the PC may wake on another network with the same router address: start fresh, as on a network change
         volatile int resumes;
-        public void Resumed() { resumes++; wlanApiOk = true; wlanApiFails = 0; netChanged = true; wakeAt = Clock.Mono; wakeGw = double.NaN; wake.Set(); }
+        public void Resumed() { resumes++; wlanApiOk = true; wlanApiFails = 0; netHard = true; netChanged = true; wakeAt = Clock.Mono; wakeGw = double.NaN; wake.Set(); }
         // the wake-up report: seconds from waking until the router, then DNS, answered - logged once per wake as a "wake" event
         DateTime wakeAt = DateTime.MinValue; double wakeGw = double.NaN;
         // review 1.1.6 P1 #9: while waiting for DNS after a wake, back off - every 1, 2, 4, 8 then 16 s - not a lookup and a ping every second for 2 minutes
@@ -870,18 +947,19 @@ namespace AdeeboMeter
         void Judge()
         {
             double cpu = Cpu.Avg(10), mem = Mem.Avg(10), com = Commit.Avg(10);
-            double gw, net, dns, loss, jit; bool hasWifi, vpn, netEver, gwEver, call, dnsFail; int sig; string gwAddr; string apipaNow;
+            double gw, net, dns, loss, jit; bool hasWifi, vpn, netEver, gwEver, call, dnsFail, noV4; int sig; string gwAddr; string apipaNow;
             lock (L)
             {
                 gwAddr = Gateway != "" ? Gateway : Gateway6;
-                gw = GwPing.Avg(5); net = NetPing.Avg(3); dns = Dns.Last; loss = NetEverReplied ? Loss.Avg(10) * 100 : double.NaN; jit = NetPing.Jitter(10);
-                hasWifi = HasWifi; sig = WifiSignal; vpn = VpnUp; netEver = NetEverReplied; gwEver = GwEverReplied; call = CallLikely; dnsFail = DnsFailedLast; apipaNow = Apipa;
+                gw = GwPing.Avg(5); net = NetPing.Avg(3); dns = DnsMedian(Dns.Values(3)); loss = NetEverReplied ? Loss.Avg(10) * 100 : double.NaN; jit = NetPing.Jitter(10);
+                hasWifi = HasWifi; sig = WifiSignal; vpn = VpnUp; netEver = NetEverReplied; gwEver = GwEverReplied; call = CallLikely; dnsFail = DnsFailedLast; apipaNow = Apipa; noV4 = Gateway == "" && Gateway6 != "";
             }
             int pc = (cpu > 88 || mem > 90 || com > 92) ? 2 : (cpu > 60 || mem > 80) ? 1 : 0;
             int link = 3;
             if (hasWifi && sig >= 0) link = sig < 30 ? 2 : sig < 55 ? 1 : 0;   /* signal unknown (hidden by Windows): no verdict from it */
             if (!double.IsNaN(gw)) link = Math.Max(link == 3 ? 0 : link, gw > 50 ? 2 : gw > 15 ? 1 : 0);
-            else if (!hasWifi) link = gwEver && double.IsNaN(net) ? 2 : 3;   /* the router went quiet but the internet still answers: it just ignores ping now - not a dragging link */
+            else if (gwEver && double.IsNaN(net)) link = 2;   /* the router answered before, now nothing does - the link or the router, on Wi-Fi too (not "the internet past your router") */
+            else if (!hasWifi) link = 3;   /* the router went quiet but the internet still answers: it just ignores ping now - not a dragging link */
             bool offline = gwAddr == "" && !vpn;   /* no way out at all: Wi-Fi off, cable out, airplane mode */
             bool joining = offline && InJoinGrace && pAdapter == null;   /* D1-A1: just started, never been online yet - give Windows a moment */
             if (joining) offline = false;
@@ -891,17 +969,23 @@ namespace AdeeboMeter
             int isp = 3;
             if (!double.IsNaN(net) && !double.IsNaN(gw)) { double d = net - gw; isp = d > 100 ? 2 : d > 40 ? 1 : 0; }
             else if (!double.IsNaN(net)) isp = net > 150 ? 2 : net > 60 ? 1 : 0;
-            int dn = dnsFail ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 2 : dns > 100 ? 1 : 0;
+            int dnsN = Dns.Values(3).Count(v => !double.IsNaN(v));
+            int dn = dnsFail ? 2 : double.IsNaN(dns) ? 3 : dns > 300 && dnsN >= 2 ? 2 : dns > 100 ? 1 : 0;   /* slow = the middle of the last 3 lookups, never one slow answer */
             // round 6 H6-L4: the internet never having answered on this network is a finding once enough tries (ping, then port 443)
             // have failed while the router answers - not "unknown" forever behind a healthy Wi-Fi
-            int never; lock (L) never = NetNeverN;
-            int inet = !netEver ? (gwEver && never >= 6 ? 2 : 3) : loss >= 20 ? 2 : loss >= 10 ? 1 : 0;
+            int never; bool icmpEver, proxied = NetProxied; lock (L) { never = NetNeverN; icmpEver = NetIcmpEver; }
+            int inet = !netEver ? (gwEver && never >= 6 && !proxied ? 2 : 3) : loss >= 20 ? 2 : loss >= 10 ? 1 : 0;   /* web only through a proxy here: unknown, not red */
+            // a new network where only TCP 443 has answered (no ping reply, no name lookup yet): a sign-in page can accept TCP
+            // and still block everything - not confirmed, so not green
+            bool tcpOnly = netEver && !icmpEver && dnsN == 0 && !dnsFail;
+            if (tcpOnly && inet < 2) inet = 3;
             // not checked (Settings › Internet check off) or nothing measured lately: grey, never a verdict
             bool netStale; lock (L) netStale = Cfg.NetSec == 0 || (Clock.Mono - netAt).TotalSeconds > 3 * Math.Max(Cfg.NetSec, 15) + 10;
             if (netStale) { isp = 3; inet = 3; }
             if (link == 2) { isp = 3; dn = 3; inet = 3; }
             if (joining) { link = 3; isp = 3; dn = 3; inet = 3; }   /* nothing judged until the network is up */
             path = new[] { pc, link, isp, dn, inet };
+            tcpOnlyNow = tcpOnly && inet == 3 && link < 2; proxiedNow = proxied && !netEver && inet == 3;
 
             var top = TopApps(false, 2, true); var topC = TopApps(true, 1, true);
             string t1 = top.Count > 0 ? top[0].Name + " (" + Draw.MemStr(top[0].Mem) + ")" : "your apps", t2 = top.Count > 1 ? top[1].Name : "";
@@ -912,6 +996,7 @@ namespace AdeeboMeter
             else if (offline && apipaNow != "") Set(2, Voice.Red(apipaNow + " is connected, but the router never gave it an address (it has a 169.254 one) - restart the router, or unplug and replug.", string.Format(AdeeboMeter.L.T("{0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect."), apipaNow)));
             else if (offline) Set(2, Voice.Red("You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.", "Not connected to any network (no Wi-Fi, no cable, or airplane mode)."));
             else if (link == 2 && hasWifi && sig >= 0 && sig < 30) Set(2, Voice.Red("Boss, your Wi-Fi is whispering (signal " + sig + "%). Not the PC's fault - move closer or plug in a cable.", string.Format(AdeeboMeter.L.T("Wi-Fi signal is weak ({0}%). Move closer to the access point or use a cable."), sig)));
+            else if (link == 2 && double.IsNaN(gw)) Set(2, string.Format(AdeeboMeter.L.T("Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause."), linkName));
             else if (link == 2) Set(2, Voice.Red("Found it: your " + linkName + " is dragging (gateway " + Draw.Fmt(gw, "0", " ms") + "). The PC is innocent.", string.Format(AdeeboMeter.L.T("The {0} is slow (gateway {1}). The PC is not the cause."), linkName, Draw.Fmt(gw, "0", " ms"))));
             else if (pc == 2 && (mem > 90 || com > 92)) Set(2, Voice.Red("Your PC is cooked, boss - memory is full (" + mem.ToString("0", CultureInfo.CurrentCulture) + "%), so Windows keeps swapping programs to the disk. " + hogs + " are the hungry ones.", string.Format(AdeeboMeter.L.T("Memory is almost full ({0}%), so Windows keeps swapping programs to the disk - that's the slowness. {1} use the most."), mem.ToString("0", CultureInfo.CurrentCulture), hogs)));
             else if (pc == 2) Set(2, Voice.Red("CPU is running a marathon (" + cpu.ToString("0", CultureInfo.CurrentCulture) + "%). " + (topC.Count > 0 ? topC[0].Name : "Something") + " is doing the running.", string.Format(AdeeboMeter.L.T("CPU is pegged ({0}%). {1} uses the most."), cpu.ToString("0", CultureInfo.CurrentCulture), topC.Count > 0 ? topC[0].Name : AdeeboMeter.L.T("An app"))));
@@ -919,7 +1004,9 @@ namespace AdeeboMeter
             else if (inet == 2 && !netEver) Set(2, Voice.Red("The internet isn't answering at all - your router is fine, so it's the line or your provider.", "The internet isn't answering (your router does) - the line or the provider."));
             else if (isp == 2 || inet == 2) Set(2, Voice.Red("Not you, not your PC - the internet past your router" + (vpn ? " / VPN" : "") + " is having a bad day.", string.Format(AdeeboMeter.L.T(vpn ? "The internet past your router / VPN is slow. Your PC and {0} are fine." : "The internet past your router is slow. Your PC and {0} are fine."), linkName)));
             else if (dn == 2) Set(2, dnsFail ? Voice.Red("The internet's there but DNS lost the phone book - sites won't open by name.", "DNS lookups are failing; sites won't open by name.") : Voice.Red("DNS is taking the scenic route (" + dns.ToString("0", CultureInfo.CurrentCulture) + " ms) - pages will be slow to start.", string.Format(AdeeboMeter.L.T("DNS is slow ({0} ms); pages will be slow to start."), dns.ToString("0", CultureInfo.CurrentCulture))));
+            else if (tcpOnlyNow && pc < 2) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.")); waiting = true; }
             else if (call) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));
+            else if (noV4 && apipaNow != "") Set(1, string.Format(AdeeboMeter.L.T("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect."), apipaNow));
             else if (pc == 1) Set(1, Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "Busy but fine. Avoid opening big apps for now."));
             else if (link == 1 || isp == 1 || dn == 1 || inet == 1) Set(1, Voice.P("Network's a bit sleepy; your PC is fine.", "Network a bit slow; your PC is fine."));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
@@ -966,7 +1053,7 @@ namespace AdeeboMeter
             hint = h;
         }
         void Set(int l, string h) { level = l; headline = h; }
-        bool waiting = true; volatile bool offlineNow;
+        bool waiting = true; volatile bool offlineNow, tcpOnlyNow, proxiedNow;
         string flow = ""; DateTime netAt;
         public volatile int GwSecNow = 2, NetSecNow = 5;
         public DateTime GwAt; public DateTime NetAt { get { return netAt; } }   /* steady-clock time of the newest router / internet sample (old after sleep) */
@@ -1000,7 +1087,7 @@ namespace AdeeboMeter
                 (hasWifi ? (sig >= 0 ? "signal " + sig + "% · " : "signal hidden by Windows · ") : "") + "gw " + Draw.Fmt(gw, "0", " ms"),   /* -1 = Windows won't say (location off) - never "signal -1%" */
                 !double.IsNaN(net) && !double.IsNaN(gw) ? "+" + Math.Max(0, net - gw).ToString("0", CultureInfo.CurrentCulture) + " ms past router" : (vpn ? "tunnel up" : "-"),
                 Draw.Fmt(dns, "0", " ms"),
-                netEver ? Draw.Fmt(net, "0", " ms") + (viaTcp ? " (TCP)" : "") + " · loss " + Draw.Fmt(loss, "0", "%") : "no reply yet"
+                tcpOnlyNow ? "unconfirmed (TCP only)" : netEver ? Draw.Fmt(net, "0", " ms") + (viaTcp ? " (TCP)" : "") + " · loss " + Draw.Fmt(loss, "0", "%") : proxiedNow ? "goes through a proxy" : "no reply yet"
             };
             s.PathSub = new[]
             {

@@ -48,8 +48,15 @@ namespace AdeeboMeter
         readonly string file; readonly Dictionary<string, Entry> map = new Dictionary<string, Entry>(StringComparer.Ordinal); readonly object k = new object();
 
         public Points(string path) { file = path; Load(); }
-        static Points me;
-        public static Points Me { get { if (me == null) { me = new Points(Path.Combine(Program.DataDir, "points.txt")); me.KeepNetLab(); } return me; } }
+        static volatile Points me; static readonly object meLock = new object();
+        public static Points Me
+        {
+            get
+            {
+                var m = me; if (m != null) return m;
+                lock (meLock) { if (me == null) { var p = new Points(Path.Combine(Program.DataDir, "points.txt")); p.KeepNetLab(); me = p; } return me; }   /* review: two threads asking at once read the file once, never two maps */
+            }
+        }
         // Learn's Labs tick for Network Lab: 1.1.7 added two Break it faults (firewall, duplex), so it needs all eight now. Anyone
         // who had the six of 1.1.6 when this version first ran keeps the tick (kept.netlab). Checked once: the rule8 line says
         // so, and six watched later on 1.1.7 don't count. Both lines are worth 0 and are not points keys.
@@ -72,28 +79,41 @@ namespace AdeeboMeter
             try
             {
                 if (!File.Exists(file)) return;
-                foreach (var line in File.ReadLines(file).Take(5000).Select(l => l.Length > 400 ? l.Substring(0, 400) : l))   /* carry-over: bounded - a few hundred entries is a full file; a huge or damaged one can't eat memory */
+                string src = SafeFile.Pick(file);   /* review: a file left all zeros by a power cut - the .bak of the last good save is read */
+                int lines, got = Read(src, out lines);
+                // review: text there but not one line readable - try the backup, and keep the damaged one aside before it's
+                // replaced (a file that can never be read must not stop earning for good, so the next save may go ahead)
+                if (got == 0 && lines > 0)
                 {
-                    var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") continue;
-                    long a, b; var e = new Entry();
-                    // a damaged line (a bit flip, ticks out of range) is skipped - it never takes the whole file down with it
-                    if (long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && a > 0 && a <= DateTime.MaxValue.Ticks) e.First = new DateTime(a, DateTimeKind.Utc); else continue;
-                    if (p.Length > 2 && long.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && b > 0 && b <= DateTime.MaxValue.Ticks) e.Again = new DateTime(b, DateTimeKind.Utc);
-                    int pts; if (p.Length > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pts) && pts >= 0 && pts <= 10) e.Pts = pts;
-                    long tk; if (p.Length > 4 && long.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tk) && tk > 0) e.Tick = tk;
-                    map[p[0].Trim()] = e;
+                    if (src == file && File.Exists(file + ".bak") && !SafeFile.Bad(file + ".bak")) got = Read(file + ".bak", out lines);
+                    if (src == file) { SafeFile.Aside(file); Program.Log("points: points.txt unreadable - moved aside as points.txt.damaged"); }   /* review r2: moved, not copied - the next save must never make it the .bak */
                 }
             }
             catch (IOException e) { loadFailed = true; Program.Log("points: " + e.Message); }
             catch (UnauthorizedAccessException e) { loadFailed = true; Program.Log("points: " + e.Message); }
         }
+        int Read(string path, out int lines)
+        {
+            int got = 0; lines = 0;
+            foreach (var line in File.ReadLines(path).Take(5000).Select(l => l.Length > 400 ? l.Substring(0, 400) : l))   /* carry-over: bounded - a few hundred entries is a full file; a huge or damaged one can't eat memory */
+            {
+                if (line.Trim('\0', ' ', '\t') != "") lines++;
+                var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") continue;
+                long a, b; var e = new Entry();
+                // a damaged line (a bit flip, ticks out of range) is skipped - it never takes the whole file down with it
+                if (long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && a > 0 && a <= DateTime.MaxValue.Ticks) e.First = new DateTime(a, DateTimeKind.Utc); else continue;
+                if (p.Length > 2 && long.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && b > 0 && b <= DateTime.MaxValue.Ticks) e.Again = new DateTime(b, DateTimeKind.Utc);
+                int pts; if (p.Length > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pts) && pts >= 0 && pts <= 10) e.Pts = pts;
+                long tk; if (p.Length > 4 && long.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tk) && tk > 0) e.Tick = tk;
+                map[p[0].Trim()] = e; got++;
+            }
+            return got;
+        }
         void Save()
         {
             if (loadFailed) { Load(); if (loadFailed) return; }   /* read what's saved first (merged with today's award), or wait for next time */
             var lines = map.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "|" + kv.Value.First.Ticks.ToString(CultureInfo.InvariantCulture) + "|" + (kv.Value.Again == default(DateTime) ? "-" : kv.Value.Again.Ticks.ToString(CultureInfo.InvariantCulture)) + "|" + kv.Value.Pts.ToString(CultureInfo.InvariantCulture) + "|" + kv.Value.Tick.ToString(CultureInfo.InvariantCulture));
-            string tmp = file + ".tmp";
-            File.WriteAllLines(tmp, lines);
-            Program.ReplaceFile(tmp, file);   /* never a half-written file */
+            SafeFile.WriteKeep(file, string.Join("\r\n", lines) + "\r\n");   /* never a half-written file: flushed to disk first, the last good copy kept as points.txt.bak */
         }
 
         // counted by today's values, so points earned before 1.1.5 move up with everyone else's

@@ -6722,3 +6722,15 @@ worth a look	值得一看
 Checked when you open this page - nothing runs in the background.	打开此页时检查——后台不运行任何东西。
 Checked	已检查
 a few seconds (a printer that doesn't answer adds about 4)	几秒钟（不响应的打印机约多 4 秒）
+Couldn't check	无法检查
+Your temp folder setting looks wrong - nothing was deleted.	临时文件夹设置似乎不对 - 未删除任何内容。
+Your temp folder setting looks wrong - nothing to clean.	临时文件夹设置似乎不对 - 没有可清理的内容。
+nothing was installed in the last 14 days - couldn't tell if updates run	过去 14 天没有安装任何内容 - 无法判断更新是否在运行
+The Windows Update service is turned off or couldn't be read.	Windows Update 服务已关闭或无法读取。
+Reading the last 7 days...	正在读取最近 7 天……
+Your router isn't answering either.	你的路由器也没有响应。
+Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.	你的路由器没有响应，它之后的也都没有响应 - 问题在 {0} 或路由器本身，原因不在电脑。
+Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.	已连接，但互联网尚未确认 - 只有一个 TCP 连接有响应。可能有登录页面在等待。
+Problem - see Investigate	问题 - 请看排查
+{0} outage(s) today	今天 {0} 次中断
+{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	{0} 没有从路由器获得 IPv4 地址 (169.254.x.x) - 只有 IPv6 可用，部分网站和应用可能打不开。请重启路由器或重新连接。

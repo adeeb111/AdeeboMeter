@@ -15,6 +15,17 @@ namespace AdeeboMeter
     // While a problem is hidden, Home's card carries one "Show again" button - the way back for every mode (review 24 Nov).
     sealed partial class FullView
     {
+        // the live verdict in a few words, for the pages that would otherwise say "calm", "ready" or "fine" (2 Dec UX fix: the
+        // sidebar, Home's weather line, Gamer and Outages said all-quiet while the headline named a problem). "" = calm or still checking.
+        string LiveIssue(out int lv)
+        {
+            var s = snap; lv = 0;
+            if (s == null || s.Waiting || s.Level < 1 || s.Level > 2) return "";
+            lv = s.Level; string h = (s.Headline ?? "").Trim();
+            foreach (var cut in new[] { " - ", ". ", "; ", " (", ", ", ": " }) { int i = h.IndexOf(cut, StringComparison.Ordinal); if (i > 8) h = h.Substring(0, i); }
+            h = h.TrimEnd('.', ' ');
+            return h == "" ? L.T("Problem - see Investigate") : Draw.Trunc(h, 44);
+        }
         // the problem Home leads with, as a kind and the number that measures it (NaN when there's no single number)
         static string ProblemKind(Snap s, out double val)
         {

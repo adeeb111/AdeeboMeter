@@ -139,7 +139,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T("What changed"), Draw.fHead, ink, x, y); y += 30 * S;
                     var all = r.Changes.Where(c => c.Kind != "restart").ToList(); var list = all.Take(40).ToList();
                     if (r.LogErr) { g.DrawString(L.T("Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += 38 * S; }   /* QA 29 Nov CORE-ML11 */
-                    if (list.Count == 0) { g.DrawString(L.T("No updates, drivers, hardware or settings changes in the last two weeks."), Draw.fBody, muted, x, y); y += 30 * S; }
+                    if (list.Count == 0 && !r.LogErr) { g.DrawString(L.T("No updates, drivers, hardware or settings changes in the last two weeks."), Draw.fBody, muted, x, y); y += 30 * S; }
                     using (var line = new Pen(Theme.Line2))
                         foreach (var c in list)
                         {

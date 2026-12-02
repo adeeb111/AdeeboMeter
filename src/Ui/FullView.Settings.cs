@@ -282,7 +282,7 @@ namespace AdeeboMeter
                     var ar = new RectangleF(mx, my, mw, 36 * S); bool aon = q.Length == 0 && setSec == "";
                     if (aon) Theme.Fill(g, ar, 8 * S, Theme.BlueSoft);
                     using (var tb = new SolidBrush(aon ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Sub)) g.DrawString(AdeeboMeter.L.T("All settings"), aon ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(ar.X + 12 * S, ar.Y, ar.Width - 44 * S, ar.Height), nowrap);
-                    Act(settingsCanvas, ar, delegate { setSec = ""; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); });
+                    Act(settingsCanvas, ar, delegate { setSec = ""; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }, AdeeboMeter.L.T("All settings"));
                     my += 44 * S;
                 }
                 foreach (var sec in SetSections)
@@ -292,13 +292,13 @@ namespace AdeeboMeter
                     int n = q.Length > 0 ? hits.Count(h => h.Sec == sec) : 0;
                     using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Sub)) g.DrawString(AdeeboMeter.L.T(sec), on ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 44 * S, r.Height), nowrap);
                     if (n > 0) g.DrawString(n.ToString(CultureInfo.InvariantCulture), Draw.fSmall, muted, new RectangleF(r.Right - 28 * S, r.Y, 24 * S, r.Height), nowrap);
-                    string s2 = sec; Act(settingsCanvas, r, delegate { setSec = s2; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); });
+                    string s2 = sec; Act(settingsCanvas, r, delegate { setSec = s2; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }, AdeeboMeter.L.T(sec));
                     my += 40 * S;
                 }
                 my += 14 * S;
                 using (var line = new Pen(Theme.Line)) g.DrawLine(line, mx, my, mx + mw, my); my += 12 * S;
-                var ex = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Export settings..."), Draw.fBodyB, blue, ex.X, ex.Y); Act(settingsCanvas, ex, ExportSettings); my += 30 * S;
-                var im = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Import settings..."), Draw.fBodyB, blue, im.X, im.Y); Act(settingsCanvas, im, ImportSettings); my += 30 * S;
+                var ex = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Export settings..."), Draw.fBodyB, blue, ex.X, ex.Y); Act(settingsCanvas, ex, ExportSettings, AdeeboMeter.L.T("Export settings...")); my += 30 * S;
+                var im = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Import settings..."), Draw.fBodyB, blue, im.X, im.Y); Act(settingsCanvas, im, ImportSettings, AdeeboMeter.L.T("Import settings...")); my += 30 * S;
                 if (settingsNote != "") { var nh0 = Draw.Measure(settingsNote, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(settingsNote, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, nh0 + 4)); my += nh0 + 8 * S; }
                 string where = Program.Packaged ? AdeeboMeter.L.T("Saved in your AppData folder. Nothing leaves this PC.") : AdeeboMeter.L.T("Saved next to AdeeboMeter.exe. Nothing leaves this PC.");
                 var wh = Draw.Measure(where, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(where, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, wh + 4)); my += wh + 8 * S;
@@ -321,7 +321,7 @@ namespace AdeeboMeter
                 else
                 {
                     // a question page: back, the question, the big choices, then everything else under Fine-tune
-                    var bk = Kit.Back(g, "All settings", x, y, SetQLookOf(setSec)[1], false); Act(settingsCanvas, bk, delegate { setSec = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }); y += 50 * S;
+                    var bk = Kit.Back(g, "All settings", x, y, SetQLookOf(setSec)[1], false); Act(settingsCanvas, bk, delegate { setSec = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }, AdeeboMeter.L.T("All settings")); y += 50 * S;
                     y = Kit.Header(g, x, y, w, SetQLookOf(setSec)[0], SetQLookOf(setSec)[2], AdeeboMeter.L.T(setSec), SetQLookOf(setSec)[1]);
                     foreach (var lab in BigOnes(setSec)) { var bi = items.FirstOrDefault(i2 => i2.Sec == setSec && i2.Label == lab); if (bi != null) y = PaintBigChoice(g, x, y, w, bi, SetQLookOf(setSec)[1]); }
                     if (setSec == "Widget") y = PaintWidgetPicker(g, x, y, w);
@@ -342,7 +342,7 @@ namespace AdeeboMeter
                             string cost = "~" + JobsFor(presets[i][0]) + " + " + Cfg.GameJobsForPreset(presets[i][0]) + " " + AdeeboMeter.L.T("game");
                             var cs = g.MeasureString(cost, Draw.fSmall); g.DrawString(cost, Draw.fSmall, muted, r.Right - 14 * S - cs.Width, r.Y + 15 * S);
                             using (var ef = new StringFormat { Trimming = StringTrimming.EllipsisWord }) g.DrawString(AdeeboMeter.L.T(presets[i][2]), Draw.fSmall, sub, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, ph - 62 * S), ef);
-                            string key = presets[i][0]; Act(settingsCanvas, r, delegate { Cfg.ApplyPreset(key); Policy.Apply(); Cfg.Save(); M.Nudge(); settingsCanvas.Invalidate(); });
+                            string key = presets[i][0]; Act(settingsCanvas, r, delegate { Cfg.ApplyPreset(key); Policy.Apply(); Cfg.Save(); M.Nudge(); settingsCanvas.Invalidate(); }, AdeeboMeter.L.T(presets[i][1]));
                         }
                         y += ((presets.Length + cols - 1) / cols) * (ph + 12 * S) - 2 * S;
                         int gj = Cfg.GameJobsPerMinute(); string cnt = AdeeboMeter.L.T("Right now: about") + " " + Cfg.JobsPerMinute() + " " + AdeeboMeter.L.T("checks a minute in the background") + (Cfg.Preset == "custom" ? " (" + AdeeboMeter.L.T("your own mix") + ")" : "") + (gj > 0 ? ", " + AdeeboMeter.L.T("plus about") + " " + gj + " " + AdeeboMeter.L.T("game pings a minute for the games you watch (one a second per server while you play)") : "") + ", " + AdeeboMeter.L.T("on top of the widget's once-a-second read of Windows' own counters.");

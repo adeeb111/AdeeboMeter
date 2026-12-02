@@ -158,7 +158,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
             using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
             // the dots: where you are in the four
-            for (int i = 0; i < 4; i++) Theme.Fill(g, new RectangleF(x + pad + i * 16 * S, y + 12 * S, i == st ? 22 * S : 8 * S, 8 * S), 4 * S, i == st ? Kit.Accent("home") : Theme.Line);
+            { float dx = x + pad; for (int i = 0; i < 4; i++) { float dw = i == st ? 22 * S : 8 * S; Theme.Fill(g, new RectangleF(dx, y + 12 * S, dw, 8 * S), 4 * S, i == st ? Kit.Accent("home") : Theme.Line); dx += dw + 8 * S; } }   /* 2 Dec UX fix: each dot its own space - the wide one pushed over the next at a fixed 16 px step */
             float bx = x + w - pad;
             string nt = L.T(st == 3 ? "Done" : "Next"); var ns = g.MeasureString(nt, Draw.fBtn); var nr = new RectangleF(bx - ns.Width - 32 * S, y, ns.Width + 32 * S, 34 * S);
             Theme.Fill(g, nr, 10 * S, Theme.Blue); using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(nt, Draw.fBtn, b, nr, cf);

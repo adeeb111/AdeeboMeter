@@ -18,13 +18,48 @@ namespace AdeeboMeter
         // Hunt5 (2 Dec): the scan remembers WHICH files it counted (a 64-bit key of path, size, written and created times - 8 bytes
         // a file, not the paths), and the clean-up deletes only those: nothing that was made, changed or grew after the count, and
         // never more files or bytes than the question said. Times are UTC, so a DST change can't move the week line.
-        public sealed class TempScan { public int Files; public long Bytes; public bool Partial; public DateTime Cut; internal HashSet<long> Keys = new HashSet<long>(); }   /* Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5); Cut is UTC */
+        public sealed class TempScan { public int Files; public long Bytes; public bool Partial, Refused; public DateTime Cut; internal HashSet<long> Keys = new HashSet<long>(); }   /* Refused: the temp folder looks wrong (TempRootOk) - nothing counted, nothing deleted */   /* Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5); Cut is UTC */
         static readonly TimeSpan TempAge = TimeSpan.FromDays(7);
-        static string TempRoot() { return Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar; }
+        // review (blocker): TMP/TEMP can point anywhere (a script, a bad setting: C:\, the profile, Documents). Only the user's own
+        // %LOCALAPPDATA%\Temp, or a folder named Temp/Tmp that isn't a share's root, isn't the profile or above it, and isn't
+        // in or above Documents, Desktop, OneDrive or Windows. null = refused: PC Care counts nothing and deletes nothing.
+        static string TempRoot()
+        {
+            try
+            {
+                string cand = Path.GetFullPath(Path.GetTempPath());
+                Func<Environment.SpecialFolder, string> sf = f => { try { return Environment.GetFolderPath(f); } catch (PlatformNotSupportedException) { return ""; } };
+                Func<string, string, string> or = (a, b) => string.IsNullOrEmpty(a) ? (b ?? "") : a;   /* review r2: an empty folder lookup falls back to the environment */
+                string prof = or(sf(Environment.SpecialFolder.UserProfile), Environment.GetEnvironmentVariable("USERPROFILE")), win = or(sf(Environment.SpecialFolder.Windows), Environment.GetEnvironmentVariable("SystemRoot"));
+                var keep = new List<string> { sf(Environment.SpecialFolder.MyDocuments), sf(Environment.SpecialFolder.DesktopDirectory), Environment.GetEnvironmentVariable("OneDrive"), Environment.GetEnvironmentVariable("OneDriveConsumer"), Environment.GetEnvironmentVariable("OneDriveCommercial"), prof == "" ? "" : Path.Combine(prof, "OneDrive") };
+                if (!TempRootOk(cand, sf(Environment.SpecialFolder.LocalApplicationData), prof, win, keep.ToArray())) { Program.Log("pc care: temp folder refused: " + cand); return null; }
+                /* review r2: a temp folder that is itself a link or junction could point at Documents - refused, nothing deleted through it */
+                try { if ((File.GetAttributes(cand) & FileAttributes.ReparsePoint) != 0) { Program.Log("pc care: temp folder is a link, refused: " + cand); return null; } } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
+                return cand.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            }
+            catch (ArgumentException) { return null; } catch (System.Security.SecurityException) { return null; } catch (NotSupportedException) { return null; } catch (PathTooLongException) { return null; }
+        }
+        // pure, for the self-test: paths compared without case, '/' read as '\', no trailing separator
+        internal static bool TempRootOk(string cand, string localAppData, string profile, string windows, string[] personal)
+        {
+            Func<string, string> n = p => { var s = (p ?? "").Trim().Replace('/', '\\'); if (s.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) s = @"\\" + s.Substring(8); else if (s.StartsWith(@"\\?\", StringComparison.Ordinal) || s.StartsWith(@"\\.\", StringComparison.Ordinal)) s = s.Substring(4); return s.TrimEnd('\\'); };   /* review r2: \\?\ long-path names are read as the plain path */
+            Func<string, string, bool> same = (a, b) => a != "" && b != "" && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            Func<string, string, bool> inside = (a, b) => a != "" && b != "" && (same(a, b) || a.StartsWith(b + "\\", StringComparison.OrdinalIgnoreCase));   /* a is b or under it */
+            string c = n(cand), lad = n(localAppData), pr = n(profile), win = n(windows);
+            if (c == "") return false;
+            if (lad != "" && inside(c, lad + "\\Temp")) return true;   /* review r2: a Remote Desktop session's own Temp\2 is inside the user's temp */
+            int cut = c.LastIndexOf('\\'); string last = cut < 0 ? c : c.Substring(cut + 1), parent = cut < 0 ? "" : c.Substring(0, cut);
+            if (!last.Equals("Temp", StringComparison.OrdinalIgnoreCase) && !last.Equals("Tmp", StringComparison.OrdinalIgnoreCase)) return false;
+            if (parent == "" || parent.TrimStart('\\') == "" || (c.StartsWith("\\\\", StringComparison.Ordinal) && parent.Substring(2).IndexOf('\\') < 0)) return false;   /* no folder above it, or a share's root (\\server\Temp) */
+            if (inside(c, win) || same(c, pr) || inside(pr, c)) return false;
+            foreach (var p in personal ?? new string[0]) { string q = n(p); if (inside(c, q) || inside(q, c)) return false; }
+            return true;
+        }
         // every old file under the temp folder - a folder that is a link or junction is never entered (it could point anywhere)
         static IEnumerable<FileInfo> OldTemp(DateTime cutUtc, DateTime deadline, TempScan scan)
         {
             string root = TempRoot();
+            if (root == null) { if (scan != null) scan.Refused = true; yield break; }
             var stack = new List<DirectoryInfo> { new DirectoryInfo(root) }; int seen = 0;
             while (stack.Count > 0 && DateTime.UtcNow < deadline && seen < 200000)
             {
@@ -62,6 +97,7 @@ namespace AdeeboMeter
         public static string CleanTemp(TempScan confirmed)
         {
             if (confirmed == null || confirmed.Keys == null) confirmed = ScanTemp();
+            if (confirmed.Refused || TempRoot() == null) return L.T("Your temp folder setting looks wrong - nothing was deleted.");
             var cut = confirmed.Cut; long freed = 0; int done = 0, kept = 0, ro = 0;
             var left = new HashSet<long>(confirmed.Keys); var emptied = new List<string>();
             foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(60), null).ToList())
@@ -85,7 +121,7 @@ namespace AdeeboMeter
         // never the temp folder itself, never a link, never a folder this run took nothing out of (an app's empty folder stays)
         internal static int RemoveEmptied(IEnumerable<string> dirs)
         {
-            string root = TempRoot(), rootNo = root.TrimEnd(Path.DirectorySeparatorChar); int gone = 0;
+            string root = TempRoot(); if (root == null) return 0; string rootNo = root.TrimEnd(Path.DirectorySeparatorChar); int gone = 0;
             var todo = new SortedSet<string>(Comparer<string>.Create((a, b) => a.Length != b.Length ? b.Length.CompareTo(a.Length) : string.Compare(a, b, StringComparison.OrdinalIgnoreCase)));
             foreach (var d in dirs) if (d != null) todo.Add(d.TrimEnd(Path.DirectorySeparatorChar));
             while (todo.Count > 0)

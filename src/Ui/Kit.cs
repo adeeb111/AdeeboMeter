@@ -157,7 +157,7 @@ namespace AdeeboMeter
         // in the section's colour along the top
         public static void Shadow(Graphics g, RectangleF r, float rad)
         {
-            if (Theme.HighContrast) return;
+            if (Theme.HighContrast || BadRect(r) || float.IsNaN(rad) || float.IsInfinity(rad)) return;   /* 2 Dec: never a NaN or empty path (OutOfMemoryException in History › Replay) */
             if (!g.IsVisible(RectangleF.Inflate(r, 8 * S, 8 * S))) return;   /* 28 Nov (perf): a card that isn't being painted needs no shadow */
             // two soft layers (four cost twice the time for a difference nobody sees - PLAN 11.8a, 30 ms a page)
             int[] a = Theme.Dark ? new[] { 46, 18 } : new[] { 18, 8 };
@@ -215,7 +215,14 @@ namespace AdeeboMeter
             Theme.Stroke(g, r, rad, Theme.Dark ? Theme.Line : Theme.Line2, 1);
         }
         // off screen (scrolled away): nothing to draw
-        public static bool Off(Graphics g, RectangleF r) { var c = g.ClipBounds; return r.Bottom + 8 * S < c.Top || r.Top - 8 * S > c.Bottom || r.Right + 8 * S < c.Left || r.Left - 8 * S > c.Right; }
+        // 2 Dec (History › Replay red X): GDI+ answers a NaN, infinite or empty shape with OutOfMemoryException - such a card is
+        // never drawn, so a paint can't throw over it
+        public static bool BadRect(RectangleF r)
+        {
+            float[] v = { r.X, r.Y, r.Width, r.Height }; foreach (var f in v) if (float.IsNaN(f) || float.IsInfinity(f)) return true;
+            return r.Width <= 0 || r.Height <= 0;
+        }
+        public static bool Off(Graphics g, RectangleF r) { if (BadRect(r)) return true; var c = g.ClipBounds; return r.Bottom + 8 * S < c.Top || r.Top - 8 * S > c.Bottom || r.Right + 8 * S < c.Left || r.Left - 8 * S > c.Right; }
         // 22 Nov (Adeeb: "can it be more sharper"): cards sit on whole pixels, a tighter corner, a hairline edge on the half pixel and a
         // short crisp lift instead of the soft blurred shadow - the soft halo made every tile look out of focus
         public static float CardRad { get { return 12 * S; } }

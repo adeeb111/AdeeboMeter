@@ -47,36 +47,42 @@ namespace AdeeboMeter
         // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
         public static Dictionary<string, string> Facts(Monitor m)
         {
-            var f = new Dictionary<string, string>(StringComparer.Ordinal); Func<DateTime, string> hm = t => t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
+            var f = new Dictionary<string, string>(StringComparer.Ordinal); DateTime outFrom = DateTime.MinValue; Func<DateTime, string> hm = t => t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
             Try(() =>
             {
-                var today = Outages.Last(m, 1); var now = today.FirstOrDefault(o => o.Ongoing);
-                if (now != null) f["out_now"] = hm(now.From);
+                var today = Outages.Last(m, 1); var week = Outages.Last(m, 7); var now = week.FirstOrDefault(o => o.Ongoing);   /* review r2: an outage that started before midnight is still "now" */
+                if (now != null) { f["out_now"] = hm(now.From); outFrom = now.From; }
                 if (today.Count > 0) f["out_today"] = today.Count.ToString(CultureInfo.CurrentCulture);
-                var week = Outages.Last(m, 7); if (week.Count >= 3) f["out_week_many"] = week.Count.ToString(CultureInfo.CurrentCulture);
+                if (week.Count >= 3) f["out_week_many"] = week.Count.ToString(CultureInfo.CurrentCulture);
             });
             Try(() =>
             {
-                var s = WorldOutages.Last(); bool fresh = s != null && (DateTime.Now - s.At).TotalHours < 6;
-                if (!fresh) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.At);
+                // fresh by this PC's own clock at the fetch (the server's time can be off from it)
+                var s = WorldOutages.Last(); bool fresh = s != null && (DateTime.Now - s.Fetched).TotalHours < 6 && s.Fetched <= DateTime.Now.AddMinutes(5);
+                if (!fresh) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.Fetched);
                 if (fresh)
                 {
-                    var p = WorldOutages.Mine(s.Nets, WorldOutages.MyAsn(m)); if (p != null) f["provider_reported"] = p.Name + " · " + hm(p.Start);
-                    var c = WorldOutages.Mine(s.Countries, WorldOutages.MyCountry(m)); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
+                    // only an event that overlaps now, or this PC's own outage - not one that ended this morning
+                    DateTime to = DateTime.Now, from = outFrom != DateTime.MinValue ? outFrom : to;
+                    var p = WorldOutages.MineAt(s.Nets, WorldOutages.MyAsn(m), from, to, s.Fetched); if (p != null) f["provider_reported"] = p.Name + " · " + hm(p.Start);
+                    var c = WorldOutages.MineAt(s.Countries, WorldOutages.MyCountrySaved(m), from, to, s.Fetched); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
                     if (s.Services.Count > 0) f["service_reported"] = string.Join(", ", s.Services.Take(4).Select(x => x.Name));
                 }
             });
             Try(() => { var rc = WorldPath.RecentChanges(48); if (rc.Count > 0) { var last = rc.OrderBy(x => x.Value).Last(); f["route_changed"] = last.Key + " · " + last.Value.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture); } });
             Try(() =>
             {
-                bool vpn, wifi, dnsBad; int sig; string vname; lock (m.L) { vpn = m.VpnUp; vname = m.VpnName; wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; dnsBad = m.DnsFailedLast; }
+                bool vpn, wifi, dnsBad, gwEver; int sig; string vname; DateTime gAt; lock (m.L) { vpn = m.VpnUp; vname = m.VpnName; wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; dnsBad = m.DnsFailedLast; gwEver = m.GwEverReplied; gAt = m.GwAt; }
+                // no network at all, or the router that answered is silent now and nothing past it answers: the trouble is at home
+                var snap = m.Latest; string gwIp; lock (m.L) gwIp = m.Gateway != "" ? m.Gateway : m.Gateway6;
+                if ((snap != null && snap.Offline) || (gwEver && !Monitor.GwAnswering && Monitor.HomeRouter(gwIp) && (Clock.Mono - gAt).TotalSeconds < 60 && double.IsNaN(m.NetPing.Last))) f["link_dead"] = "1";   /* review r2: only a home router - the provider's box going quiet is the provider */
                 if (vpn) f["vpn_on"] = vname != "" ? vname : "VPN";
                 if (wifi) f["on_wifi"] = "1";
                 if (wifi && sig >= 0 && sig < 50) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
                 if (dnsBad) f["dns_failing"] = "1";
-                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && (DateTime.Now - e.T).TotalHours < 24).Select(e => e.Text).LastOrDefault(); if (gw != null) f["gw_moved"] = gw;
+                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && (DateTime.Now - e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
             });
-            Try(() => { int n = Investigate.Roams(m).Count(r => r.Length > 1 && r[0] != "-1"); if (n >= 6) f["roams_many"] = n.ToString(CultureInfo.CurrentCulture); });
+            Try(() => { int n = RoamCount(Investigate.Roams(m)); if (n >= 6) f["roams_many"] = n.ToString(CultureInfo.CurrentCulture); });
             Try(() =>
             {
                 if (!Cfg.History) { f["history_off"] = "1"; return; }
@@ -96,12 +102,27 @@ namespace AdeeboMeter
             Try(() => { foreach (var kv in ToolMemory.Facts(2)) if (!f.ContainsKey(kv.Key)) f[kv.Key] = kv.Value; });   /* review: 2 h at most - a clock fixed this morning mustn't lead this afternoon's verdict */
             return f;
         }
+        internal static bool IsGwMoved(string text) { return (text ?? "").IndexOf("moved to another device", StringComparison.Ordinal) >= 0; }
+        // the Wi-Fi roams tool's rows: only the lines that say the PC changed access point (and the ones a note says it skipped)
+        static readonly System.Text.RegularExpressions.Regex RxAp = new System.Text.RegularExpressions.Regex(@"from [0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5} to [0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\)");
+        static readonly System.Text.RegularExpressions.Regex RxMore = new System.Text.RegularExpressions.Regex(@"\(and (\d+) more like it");
+        internal static int RoamCount(List<string[]> rows)
+        {
+            int n = 0;
+            foreach (var r in rows ?? new List<string[]>())
+            {
+                if (r.Length < 3 || (r[0] != "6" && r[0] != "7") || r[1] != "" || !(r[2].IndexOf("access point", StringComparison.OrdinalIgnoreCase) >= 0 || RxAp.IsMatch(r[2]))) continue;   /* "from <bssid> to <bssid>)" stays English in every language */
+                n++; var mm = RxMore.Match(r[2]); int more; if (mm.Success && int.TryParse(mm.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out more)) n += more;
+            }
+            return n;
+        }
         static void Try(Action a) { try { a(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("decide: " + e.Message); } }
 
         // ---------- after an investigation: every matching rule adds what it knows; the strongest "lead" one leads the finding
         public static void Apply(string flow, Monitor m, GuideRun r) { Apply(flow, Facts(m), r); }
         public static void Apply(string flow, Dictionary<string, string> facts, GuideRun r)
         {
+            if (r.LinkDead && !facts.ContainsKey("link_dead")) { facts = new Dictionary<string, string>(facts, StringComparer.Ordinal); facts["link_dead"] = "1"; }   /* the flow found the link or router dead: no reported outage leads */
             var hits = Rules().Where(x => Matches(x, flow, facts)).OrderByDescending(x => x.Lv == 3 ? -1 : x.Lv).ToList(); if (hits.Count == 0) return;
             var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal);
             foreach (var h in hits.Take(6))

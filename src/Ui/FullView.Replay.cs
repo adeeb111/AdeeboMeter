@@ -152,8 +152,7 @@ namespace AdeeboMeter
                     y += 44 * S;
                 }
                 // day chips
-                if (histDays == null || (DateTime.UtcNow - histDaysAt).TotalSeconds > 30) { histDays = History.Days(); histDaysAt = DateTime.UtcNow; }
-                var days = histDays.ToList(); if (replayDay != null && !days.Contains(replayDay.Value)) days.Insert(0, replayDay.Value);
+                var days = (HistDays(replayCanvas) ?? new List<DateTime>()).ToList();   /* review (perf): read on a worker, at most once a minute */ if (replayDay != null && !days.Contains(replayDay.Value)) days.Insert(0, replayDay.Value);
                 // AM-CG-267: the newest days as chips (wrapping on a narrow window), and Older... for every other kept day
                 float cx = x; var shown = days.Take(8).ToList(); if (replayDay != null && !shown.Contains(replayDay.Value)) shown.Add(replayDay.Value);
                 var chips = shown.Select(d0 => Tuple.Create(d0, d0 == DateTime.Today ? "Today" : d0 == DateTime.Today.AddDays(-1) ? "Yesterday" : d0.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture))).ToList();

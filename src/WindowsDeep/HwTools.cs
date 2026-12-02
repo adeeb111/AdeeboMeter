@@ -347,15 +347,17 @@ namespace AdeeboMeter
             if (sd != null) rows.Add(R(sd.Media == "HDD" ? 2 : 0, "Windows is on", (sd.Media == "HDD" ? "a spinning hard disk" : sd.Media == "" ? "a disk of unreported kind" : "an " + sd.Media) + " (" + sd.Name + ")", sd.Media == "HDD" ? "The biggest single cause of a slow PC. An SSD makes start-up and every program open several times faster." : "", "w"));
             try { var di = new DriveInfo(HwSpecs.SystemLetter()); double fr = (double)di.AvailableFreeSpace / di.TotalSize; rows.Add(R(fr < 0.1 ? 2 : fr < 0.15 ? 1 : 0, "Free space on " + di.Name.TrimEnd('\\'), (fr * 100).ToString("0", CultureInfo.CurrentCulture) + "% free", fr < 0.15 ? "An SSD slows down when nearly full, and Windows can't update. Toolbox > Where did my space go?" : "", "w")); } catch (IOException) { } catch (ArgumentException) { }
             rows.Add(R(s.RamGb < 8 ? 1 : 0, "Memory", Gb(s.RamGb) + " · " + HwSpecs.ChText(s), s.RamGb < 8 ? "8 GB is the comfortable minimum for Windows and a browser." : "", "w"));
-            var errs = Errors(30); int bad = errs.Sum(e => e.Item3);
-            rows.Add(R(errs.Any(e => e.Item1 == "disk" && e.Item3 > 0) ? 2 : bad > 0 ? 1 : 0, "Hardware errors (30 days)", bad == 0 ? "none" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()), bad > 0 ? "Disk errors mean a failing disk or cable - back up now. Sudden power-offs mean a crash, overheating or a weak battery / charger." : "", "w"));
+            var errs = Errors(30); int bad = errs.Sum(e => Math.Max(0, e.Item3)); bool unread = bad == 0 && errs.Any(e => e.Item3 < 0);   /* review: an unreadable log is never "none" */
+            if (unread) rows.Add(R(3, "Hardware errors (30 days)", "couldn't be read - Windows' System log didn't answer", "", "u"));
+            else rows.Add(R(errs.Any(e => e.Item1 == "disk" && e.Item3 > 0) ? 2 : bad > 0 ? 1 : 0, "Hardware errors (30 days)", bad == 0 ? "none" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()) + (errs.Any(e => e.Item3 < 0) ? " · a log couldn't be read" : ""), bad > 0 ? "Disk errors mean a failing disk or cable - back up now. Sudden power-offs mean a crash, overheating or a weak battery / charger." : "", "w"));
             string pat = PcRecord.Pattern(); if (pat != "") rows.Add(R(3, "When it felt slow", pat, "", "m"));
             var top = rows.Where(x => x[0] == "2").Concat(rows.Where(x => x[0] == "1")).FirstOrDefault();
-            rows.Insert(0, R(top == null ? 0 : int.Parse(top[0], CultureInfo.InvariantCulture), "Verdict", top == null ? "None of the usual hidden causes: restarted recently, few startup apps, an SSD with room, no hardware errors." : "The likeliest hidden cause: " + top[1].ToLowerInvariant() + " - " + top[2] + ". " + top[3], "", "i"));
+            rows.Insert(0, R(top == null ? (unread ? 3 : 0) : int.Parse(top[0], CultureInfo.InvariantCulture), "Verdict", top == null ? (unread ? "None of the usual hidden causes found - but the hardware error log couldn't be read." : "None of the usual hidden causes: restarted recently, few startup apps, an SSD with room, no hardware errors.") : "The likeliest hidden cause: " + top[1].ToLowerInvariant() + " - " + top[2] + ". " + top[3], "", "i"));
             return rows;
         }
         static string Singular(string w) { return w.EndsWith("errors", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("power-offs", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("resets", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w; }   /* "1 sudden power-off", not "1 sudden power-offs" */
-        // (key, words, count): disk errors, controller resets, hardware errors (WHEA), sudden power-offs - the System log, no admin
+        // (key, words, count): disk errors, controller resets, hardware errors (WHEA), sudden power-offs - the System log, no admin.
+        // review: a count of -1 = that log couldn't be read - never "none"
         internal static List<Tuple<string, string, int>> Errors(int days)
         {
             long ms = days * 86400000L;
@@ -367,9 +369,9 @@ namespace AdeeboMeter
             var r = new List<Tuple<string, string, int>>();
             foreach (var x in q)
             {
-                int n = 0;
+                int n = -1;
                 try { n = CountEvents(x.Item3); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw errors " + x.Item1 + ": " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw errors " + x.Item1 + ": " + e.Message); n = -1; }
                 r.Add(Tuple.Create(x.Item1, x.Item2, n));
             }
             return r;
@@ -445,8 +447,9 @@ namespace AdeeboMeter
             sec("MEMORY, GRAPHICS, PROCESSOR"); take(Ram(run), "Memory"); if (stopped()) return halt(); take(Gpu(), "Graphics"); if (stopped()) return halt(); take(Cpu(run), "Processor");
             if (stopped()) return halt();
             sec("HIDDEN TROUBLE");
-            var errs = Errors(30); int nbad = errs.Sum(e => e.Item3);
-            rows.Add(R(errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 > 0) ? 2 : nbad > 0 ? 1 : 0, "Errors in 30 days", nbad == 0 ? "none - no disk, hardware or power-off errors" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()), nbad > 0 ? "Ask the seller about these. Disk errors = a failing disk; sudden power-offs = crashes, heat or the battery." : "", "w"));
+            var errs = Errors(30); int nbad = errs.Sum(e => Math.Max(0, e.Item3));
+            if (nbad == 0 && errs.Any(e => e.Item3 < 0)) { rows.Add(R(3, "Errors in 30 days", "couldn't be read - Windows' System log didn't answer", "", "u")); bad.Add("the error log couldn't be read"); }   /* review: never "none" */
+            else rows.Add(R(errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 > 0) ? 2 : nbad > 0 ? 1 : 0, "Errors in 30 days", nbad == 0 ? "none - no disk, hardware or power-off errors" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()) + (errs.Any(e => e.Item3 < 0) ? " · a log couldn't be read" : ""), nbad > 0 ? "Ask the seller about these. Disk errors = a failing disk; sudden power-offs = crashes, heat or the battery." : "", "w"));
             if (nbad > 0) bad.Add("errors in the event log");
             rows.Add(R(3, "Hands-on", "test the screen, every key, the speakers and the mic with the buttons under this result - a camera test opens Windows' Camera app", "", "i"));
             int worst = rows.Where(x => x[0] != "3" && x[0] != "-1").Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();

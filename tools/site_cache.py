@@ -11,6 +11,24 @@ match = re.search(r'CORE = (\[.*?\]), EXTRA = (\[.*?\]);', source)
 if not match:
     raise SystemExit("sw.js: missing offline file lists")
 core, extra = (json.loads(group) for group in match.groups())
+# senior web review 2 Dec: pages load only their own language's words (docs/locale-load.js -> docs/locale/<code>.js);
+# locale-messages.js stays the one file people and tools edit, and the per-language files are written from it here
+_raw = (DOCS / "locale-messages.js").read_text(encoding="utf-8-sig")
+_all = json.loads(_raw[_raw.index("{"):_raw.rindex("}") + 1])
+(DOCS / "locale").mkdir(exist_ok=True)
+_split = {}
+for _code, _table in _all.items():
+    _split[_code] = "/* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */\n(window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})[" + json.dumps(_code) + "] = " + json.dumps(_table, ensure_ascii=False, indent=1) + ";\n"
+core = ["/locale-load.js" if p == "/locale-messages.js" else p for p in core]
+import sys
+for _code, _text in _split.items():
+    _f = DOCS / "locale" / (_code + ".js")
+    if "--check" in sys.argv:
+        if not _f.exists() or _f.read_text(encoding="utf-8").replace("\r\n", "\n") != _text: raise SystemExit("docs/locale/" + _code + ".js is stale - run python3 tools/site_cache.py and commit it")
+    else: _f.write_text(_text, encoding="utf-8", newline="\n")
+extra.extend("/locale/" + c + ".js" for c in _all)
+# the English problem pages that have translations (their translations were kept, they weren't)
+extra.extend("/" + p.name for p in sorted((DOCS / "fr").glob("*.html")) if (DOCS / p.name).exists())
 extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html", "get.html"))   # QA site ML-3: the download page too
 extra.append("/media/wifi-or-provider-poster.jpg")  # the small local poster, not the full MP4
 extra.extend(["/img/tile-isp.webp", "/img/tile-lab.webp"])  # the home page tiles' real pictures (28 Nov)

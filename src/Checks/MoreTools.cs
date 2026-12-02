@@ -34,10 +34,10 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             rows.Add(R(3, "How this works", "This check only looks - it deletes, ends and changes nothing (PC Care has the few safe fixes)", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
             // temp files older than a week
-            run.Status = L.T("Looking at your temp folder..."); long tb = 0; int tn = 0; string temp = Path.GetTempPath(); var cut = DateTime.Now.AddDays(-7);
-            try { foreach (var f in new DirectoryInfo(temp).EnumerateFiles("*", SearchOption.AllDirectories).Take(200000)) { if (run.Stop) break; try { if (f.LastWriteTime < cut) { tb += f.Length; tn++; } } catch (IOException) { } } }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
-            rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Open shows the folder - or let Windows do it (next line)." : "", "folder:Temp files"));   /* Adeeb, 29 Nov: one click to the folder */
+            /* review: PC Care's own count (never through a link, an unreadable folder skipped, not the end) - both say the same number */
+            run.Status = L.T("Looking at your temp folder..."); var ts = CareFix.ScanTemp(); long tb = ts.Bytes; int tn = ts.Files;
+            if (ts.Refused) rows.Add(R(3, "Your temp files over a week old", "not counted - the temp folder setting looks wrong (TMP / TEMP)", "", "u"));
+            else rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", (ts.Partial ? "at least " : "") + tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Open shows the folder - or let Windows do it (next line)." : "", "folder:Temp files"));   /* Adeeb, 29 Nov: one click to the folder */
             rows.Add(Rf(3, "Windows' own cleaner", "Storage settings › Temporary files", "Cleans temp files, update leftovers and more for you - no admin.", "ms-settings:storagepolicies"));
             // recycle bin
             var rb = new RbInfo { Size = Marshal.SizeOf(typeof(RbInfo)) }; long rbb = -1;
@@ -46,8 +46,8 @@ namespace AdeeboMeter
             // disk space
             try
             {
-                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.TotalFreeSpace * 100.0 / d.TotalSize;
-                rows.Add(Rf(free < 5 ? 2 : free < 10 ? 1 : 0, "Space on " + d.Name.TrimEnd('\\'), Mb(d.TotalFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", free < 10 ? "Under 10% free slows Windows and blocks updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
+                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.AvailableFreeSpace * 100.0 / d.TotalSize; int slv = PcHealth.SpaceLevel(free / 100);   /* review: the same lines as Disk */
+                rows.Add(Rf(slv, "Space on " + d.Name.TrimEnd('\\'), Mb(d.AvailableFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", slv > 0 ? "Under 20% free slows Windows and blocks updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
             }
             catch (IOException) { } catch (ArgumentException) { }
             // startup programs
@@ -55,13 +55,13 @@ namespace AdeeboMeter
             rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
             // frozen or memory-hungry programs
             run.Status = L.T("Looking at running programs...");
-            var frozen = new List<string>(); string hog = ""; long hogB = 0;
+            var frozen = new List<string>(); string hog = ""; long hogB = 0; int me; using (var cp = Process.GetCurrentProcess()) me = cp.Id;
             foreach (var p in Process.GetProcesses())
                 using (p)
                     try
                     {
                         if (p.MainWindowHandle != IntPtr.Zero && !p.Responding) frozen.Add(p.ProcessName);
-                        long ws = p.WorkingSet64; if (ws > hogB && p.Id != Process.GetCurrentProcess().Id) { hogB = ws; hog = p.ProcessName; }
+                        long ws = p.WorkingSet64; if (ws > hogB && p.Id != me) { hogB = ws; hog = p.ProcessName; }
                     }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } catch (NotSupportedException) { }
             if (frozen.Count > 0) rows.Add(Rf(1, "Not responding", string.Join(", ", frozen.Distinct().Take(5)), "Give it a minute; if it stays frozen, end it in Task Manager (unsaved work in it is lost).", "taskmgr.exe"));

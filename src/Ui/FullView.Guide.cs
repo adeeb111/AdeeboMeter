@@ -211,9 +211,9 @@ namespace AdeeboMeter
                         if (!side) y = list("NOT ESTABLISHED", r.NotEst);
                         if (r.GoTab != "")
                         {
-                            var ls = g.MeasureString(r.GoLabel + "  >", Draw.fBodyB); var br = new RectangleF(x, y, side ? w : ls.Width + 28 * S, 38 * S);
+                            var ls = g.MeasureString(r.GoLabel + "  ›", Draw.fBodyB); var br = new RectangleF(x, y, side ? w : ls.Width + 28 * S, 38 * S);
                             Theme.Fill(g, br, 10 * S, Theme.Blue);
-                            using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(r.GoLabel + "  >", Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
+                            using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(r.GoLabel + "  ›", Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
                             string go = r.GoTab; Act(guideCanvas, br, delegate { if (go.StartsWith("guide:", StringComparison.Ordinal)) StartGuide(go.Substring(6), false); else FixGo(go); });
                             y += 50 * S;
                         }

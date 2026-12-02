@@ -286,11 +286,16 @@ namespace AdeeboMeter
         // ---------- settings (written atomically: temp file + replace)
         void LoadSettings()
         {
-            bool first = !File.Exists(settingsPath); int keys = 0, parsed = 0; bool unreadable = false;   /* keys: lines other than the installer's own "autostart" */
+            string readFrom = SafeFile.Pick(settingsPath);   /* review: after a power cut the file can be zeros - the .bak written with the last good save is read instead */
+            /* review r2: text there but not one setting line in it (garbage, not zeros) - the .bak is read and the damaged file moved aside, so the next save can't make it the .bak */
+            Func<string, bool> hasSetting = fp => { try { return SafeFile.ReadText(fp).Split('\n').Any(l => l.IndexOf('=') > 0); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } };
+            if (readFrom == settingsPath && File.Exists(settingsPath) && new FileInfo(settingsPath).Length > 0 && !hasSetting(settingsPath) && File.Exists(settingsPath + ".bak") && hasSetting(settingsPath + ".bak"))
+            { SafeFile.Aside(settingsPath); Program.Log("settings file damaged - moved aside as " + Path.GetFileName(settingsPath) + ".damaged, reading the backup copy"); readFrom = settingsPath + ".bak"; }
+            bool first = !File.Exists(readFrom); int keys = 0, parsed = 0; bool unreadable = false;   /* keys: lines other than the installer's own "autostart" */
             try
             {
                 if (!first)
-                    foreach (var line in SafeFile.ReadText(settingsPath).Split('\n').Select(x => x.TrimEnd('\r')))   /* bug-hunt L-48: capped at 1 MB - a bigger one is treated as damaged */
+                    foreach (var line in SafeFile.ReadText(readFrom).Split('\n').Select(x => x.TrimEnd('\r')))   /* bug-hunt L-48: capped at 1 MB - a bigger one is treated as damaged */
                     {
                         int eq = line.IndexOf('='); if (eq <= 0) continue; parsed++;
                         var kv = new[] { line.Substring(0, eq), line.Substring(eq + 1) };
@@ -305,7 +310,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; unreadable = true; Program.Log("settings unreadable: " + e.GetType().Name); }
             // bug-hunt ML-134: a damaged settings file is kept aside (AdeeboMeter.settings.damaged) and said in the log, never
             // silently overwritten with defaults as if this were a first start
-            try { if (!first && (unreadable || (parsed == 0 && new FileInfo(settingsPath).Length > 0))) { File.Copy(settingsPath, settingsPath + ".damaged", true); Program.Log("settings file damaged - kept a copy as " + Path.GetFileName(settingsPath) + ".damaged, starting from defaults"); } }
+            try { if (!first && (unreadable || (parsed == 0 && new FileInfo(readFrom).Length > 0))) { if (readFrom == settingsPath) SafeFile.Aside(settingsPath); else File.Copy(readFrom, settingsPath + ".damaged", true); Program.Log("settings file damaged - kept as " + Path.GetFileName(settingsPath) + ".damaged, starting from defaults"); } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
             Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < Cfg.NavMax) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
@@ -340,15 +345,14 @@ namespace AdeeboMeter
             else if (!pendingSetup) { Views.EnsureStarted(); }
             if (first) openFirst = true;   /* review 1.1.6 D1 #15: the first start shows the window once, so the setup questions are seen   // 1.1.5 views: an upgrade keeps exactly what it had, as "My setup"   // a fresh install gets the 3-question setup on Home; an upgrade never does */
             System.Threading.ThreadPool.QueueUserWorkItem(delegate { GameHistory.TidyNow(); });   /* old game days go even when nothing writes new ones */
+            Usage.Warm(); System.Threading.ThreadPool.QueueUserWorkItem(delegate { Baseline.Warm(); });   /* review (perf): data use and "normal" are read off the UI thread, before the widget paints them */
         }
         void SaveSettings()
         {
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */
-                string tmp = settingsPath + ".tmp";
-                File.WriteAllLines(tmp, new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()));
-                Program.ReplaceFile(tmp, settingsPath);
+                SafeFile.WriteKeep(settingsPath, string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines())) + "\r\n");   /* flushed to disk, last good copy kept as .bak */
             }
             catch (Exception e) { Program.Log("settings: " + e.Message); }
         }
@@ -789,12 +793,17 @@ namespace AdeeboMeter
         // the 99 MB budget (perf hunt M4, 29 Nov): with only the corner showing nothing big should be held, so a corner over it gets
         // the trim a closed view gets, looked at every 5 minutes - quietly, never a message. The open view is left alone (a capture,
         // a shell pipeline or a report may need the room while it's being used); closing it trims anyway.
-        DateTime memAt; long memLogged;
+        DateTime memAt, memTrimAt; long memLogged, memTrimMb; int memTrims;
         void MemoryTick()
         {
             if (full != null || (DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
             History.TidyDataSoon();   /* review: old lab drawings and reports are tidied every 6 h even with History off */
-            long mb = Native.PrivateBytes() >> 20; if (mb < 99) return;
+            long mb = Native.PrivateBytes() >> 20; if (mb < 99) { memTrimMb = 0; memTrims = 0; return; }
+            // review (perf): a trim that freed nothing waits 30 minutes. review r2: still over after trims - each wait doubles (5, 10, 20... up
+            // to 4 h): every trim is a blocking full GC, and the working set it empties comes back from the disk
+            if (memTrimMb > 0 && mb >= memTrimMb && (DateTime.UtcNow - memTrimAt).TotalMinutes < 30) return;
+            if (memTrims > 0 && (DateTime.UtcNow - memTrimAt).TotalMinutes < Math.Min(240, 5 << Math.Min(memTrims, 6))) return;
+            memTrimMb = mb; memTrimAt = DateTime.UtcNow; memTrims++;
             if (mb > memLogged + 10) { memLogged = mb; Program.Log("memory: " + mb + " MB with the view closed - over the 99 MB budget, trimmed"); }
             FreeMemory();
         }
@@ -872,13 +881,14 @@ namespace AdeeboMeter
                 { if (Corner.Effective != lastEff) { if (lastEff != null) fadeAt = Clock.Mono; lastEff = Corner.Effective; drawnKey = ""; } }
                 // Poll fast only when the mouse is near the corner; otherwise 4 times a second is plenty.
                 var near = Zone(); near.Inflate((int)(120 * Draw.Base), (int)(120 * Draw.Base));
-                int want = near.Contains(Cursor.Position) || hovered || dwell > 0 ? 50 : Cfg.Preset == "penny" ? 1000 : 500;   /* the mouse far away: twice a second, once on Penny */
+                bool nearC = near.Contains(Cursor.Position);
+                int want = hovered || dwell > 0 || dwellStart != DateTime.MinValue ? 50 : nearC ? 100 : Cfg.Preset == "penny" ? 1000 : 500;   /* the mouse far away: twice a second, once on Penny. Review (perf): near the corner 10 a second until the hover delay starts, then 20 */
                 if (moveOn || Fading) want = 50;
                 if (ui.Interval != want) ui.Interval = want;
                 if (dragFrom != null && !touchDrag && (Control.MouseButtons != MouseButtons.Left)) { if (dragging) WidgetDrop(false); else dragFrom = null; }   /* ML-3: the button came up somewhere else (Alt+Tab, UAC) - the drag ends here; a new press is a new click (L-3) */
                 if (dragging) { if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); } return; }   /* the window follows the mouse by itself; drawn again on the drop */
                 if (dragFrom != null) return;   /* pressed, not moved yet: not drawn again, so the press point and the window agree (hunters13 L-2) */
-                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 && !hovered ? 800 : hovered ? 1500 : 2000))   /* Hunt4: the open card looks every 1.5 s, so a window Alt+Tabbed over it folds it inside 2 s (2 s + a tick was over) */   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
+                if ((Clock.Mono - lastCover).TotalMilliseconds >= ((want == 50 || nearC) && !hovered ? 800 : hovered ? 1500 : 2000))   /* Hunt4: the open card looks every 1.5 s, so a window Alt+Tabbed over it folds it inside 2 s (2 s + a tick was over) */   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
                 {
                     lastCover = Clock.Mono;
                     bool c = WindowOver(Zone());
@@ -1009,6 +1019,10 @@ namespace AdeeboMeter
                 int ex = Native.GetWindowLong(hw, -20);
                 if ((ex & 0x80) != 0) return true;                          /* tool windows: tooltips, menus, toasts */
                 if ((ex & 0x20) != 0 && (ex & 0x80000) != 0) return true;   /* click-through overlays like us */
+                // review (perf): the cheap rectangle first - the outer window rect holds the DWM frame, so a window whose outer
+                // rect misses the corner can't cover it; only the few that touch it pay for the DWM and class-name calls
+                Native.RECT wr; bool per = Native.PerMonitor;
+                if (per && Native.GetWindowRect(hw, out wr) && !Rectangle.FromLTRB(wr.Left, wr.Top, wr.Right, wr.Bottom).IntersectsWith(zone)) return true;
                 int cloaked; if (Native.DwmGetWindowAttribute(hw, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
                 int cn = Native.GetClassName(hw, clsBuf, clsBuf.Length); string cls = cn > 0 ? new string(clsBuf, 0, cn) : "";
                 if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "NotifyIconOverflowWindow" || cls == "TopLevelWindowForOverflowXamlIsland" || cls == "XamlExplorerHostIslandWindow") return true;

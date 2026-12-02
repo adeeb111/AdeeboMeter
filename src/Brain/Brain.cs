@@ -149,18 +149,28 @@ namespace AdeeboMeter
     static class Usage
     {
         sealed class Row { public string Day, Key, Label; public double Down, Up; }
-        static List<Row> rows; static readonly object k = new object(); static DateTime saved = DateTime.UtcNow; static bool capWarned;
-        static void Load() { if (rows == null) rows = Store.Read("usage.txt").Where(r => r.Length >= 5).Select(r => new Row { Day = r[0], Key = r[1], Label = r[2], Down = Store.D(r[3]), Up = Store.D(r[4]) }).ToList(); }
+        static volatile List<Row> rows; static readonly object k = new object(), w = new object(); static DateTime saved = DateTime.UtcNow; static bool capWarned; static long saveSeq, wroteSeq; static int warming;
+        // review (perf): the file is read outside lock k (which the widget's paint takes), and the first read is started on a
+        // worker - paint never waits on the disk (until it's in, the widget's "today" shows 0 for a moment)
+        static void Ensure()
+        {
+            if (rows != null) return;
+            var r = Store.Read("usage.txt").Where(z => z.Length >= 5).Select(z => new Row { Day = z[0], Key = z[1], Label = z[2], Down = Store.D(z[3]), Up = Store.D(z[4]) }).ToList();
+            lock (k) if (rows == null) rows = r;
+        }
+        public static void Warm() { if (rows == null && System.Threading.Interlocked.Exchange(ref warming, 1) == 0) System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("usage: " + e.Message); } finally { warming = 0; } }); }
         public static void Add(string key, string label, double mbDown, double mbUp)
         {
+            Ensure(); bool due;
             lock (k)
             {
-                Load(); string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var r = rows.FirstOrDefault(x => x.Day == day && x.Key == key);
                 if (r == null) { r = new Row { Day = day, Key = key, Label = label }; rows.Add(r); }
                 r.Down += mbDown; r.Up += mbUp; r.Label = label;
-                if ((DateTime.UtcNow - saved).TotalMinutes >= 5) Save();
+                due = (DateTime.UtcNow - saved).TotalMinutes >= 5;
             }
+            if (due) Save();
             if (Cfg.CapGB > 0)
             {
                 double month = Month(null) / 1000;
@@ -168,53 +178,60 @@ namespace AdeeboMeter
                 if (month < Cfg.CapGB * 0.8) capWarned = false;
             }
         }
+        // the rows are copied under lock k; the disk write happens outside it (w keeps two saves from writing at once, and an
+        // older copy never lands after a newer one)
         public static void Save()
         {
+            List<string[]> copy; long seq;
             lock (k)
             {
                 if (rows == null) return; saved = DateTime.UtcNow;
                 string cut = DateTime.Today.AddDays(-400).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 rows.RemoveAll(x => string.CompareOrdinal(x.Day, cut) < 0);
-                Store.Write("usage.txt", rows.Select(x => new[] { x.Day, x.Key, x.Label, Store.S(x.Down), Store.S(x.Up) }).ToList());
+                copy = rows.Select(x => new[] { x.Day, x.Key, x.Label, Store.S(x.Down), Store.S(x.Up) }).ToList(); seq = ++saveSeq;
             }
+            lock (w) { if (seq < wroteSeq) return; Store.Write("usage.txt", copy); wroteSeq = seq; }
         }
         // today's MB down and up, every network - for the widget; worked out at most every 5 s
         static double[] todayDU = { 0, 0 }; static DateTime todayAt;
         public static double[] TodayDU()
         {
+            if (rows == null) { if (System.Windows.Forms.Application.MessageLoop) { Warm(); return todayDU; } Ensure(); }   /* paint (the UI thread): never reads the file itself */
             lock (k)
             {
                 if ((DateTime.UtcNow - todayAt).TotalSeconds < 5) return todayDU;
-                Load(); string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); double d = 0, u = 0;
+                string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); double d = 0, u = 0;
                 foreach (var x in rows) if (x.Day == day) { d += x.Down; u += x.Up; }
                 todayDU = new[] { d, u }; todayAt = DateTime.UtcNow; return todayDU;
             }
         }
         // a network's name as last seen (its Wi-Fi name, or "LAN via 192.168.1.1"); the key itself when it was never named
-        public static string LabelOf(string key) { lock (k) { Load(); var r = rows.LastOrDefault(x => x.Key == key && !string.IsNullOrEmpty(x.Label)); return r != null ? r.Label : key; } }
+        public static string LabelOf(string key) { Ensure(); lock (k) { var r = rows.LastOrDefault(x => x.Key == key && !string.IsNullOrEmpty(x.Label)); return r != null ? r.Label : key; } }
         // MB down + up; key null = every network
         public static double Today(string key) { return Sum(key, DateTime.Today, DateTime.Today); }
         static double monthAll = double.NaN; static DateTime monthAt;   /* the widget's hover asks every second: kept 30 s */
         public static double Month(string key)
         {
             var t = DateTime.Today;
-            if (key == null) { lock (k) if (!double.IsNaN(monthAll) && (DateTime.UtcNow - monthAt).TotalSeconds < 30) return monthAll; double v = Sum(null, new DateTime(t.Year, t.Month, 1), t); lock (k) { monthAll = v; monthAt = DateTime.UtcNow; } return v; }
+            if (key == null) { if (rows == null) { if (System.Windows.Forms.Application.MessageLoop) { Warm(); return double.IsNaN(monthAll) ? 0 : monthAll; } Ensure(); } lock (k) if (!double.IsNaN(monthAll) && (DateTime.UtcNow - monthAt).TotalSeconds < 30) return monthAll; double v = Sum(null, new DateTime(t.Year, t.Month, 1), t); lock (k) { monthAll = v; monthAt = DateTime.UtcNow; } return v; }
             return Sum(key, new DateTime(t.Year, t.Month, 1), t);
         }
         static double Sum(string key, DateTime from, DateTime to)
         {
+            Ensure();
             lock (k)
             {
-                Load(); string a = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), b = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string a = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), b = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 return rows.Where(x => (key == null || x.Key == key) && string.CompareOrdinal(x.Day, a) >= 0 && string.CompareOrdinal(x.Day, b) <= 0).Sum(x => x.Down + x.Up);
             }
         }
         // per network this month: label, MB down, MB up
         public static List<string[]> MonthByNetwork()
         {
+            Ensure();
             lock (k)
             {
-                Load(); var t = DateTime.Today; string a = new DateTime(t.Year, t.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var t = DateTime.Today; string a = new DateTime(t.Year, t.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 return rows.Where(x => string.CompareOrdinal(x.Day, a) >= 0).GroupBy(x => x.Key)
                     .Select(g => new[] { g.Last().Label, Store.S(g.Sum(x => x.Down)), Store.S(g.Sum(x => x.Up)) })
                     .OrderByDescending(x => Store.D(x[1]) + Store.D(x[2])).ToList();
@@ -227,20 +244,27 @@ namespace AdeeboMeter
     static class Baseline
     {
         sealed class B { public string Key, Label; public double Gw = double.NaN, Net = double.NaN, Loss = double.NaN; public int N; }   /* NaN: never measured here (a router that never answers stays "unknown", never "0 ms") */
-        static List<B> list; static readonly object k = new object(); static DateTime saved = DateTime.UtcNow, warned = DateTime.MinValue;
+        static volatile List<B> list; static readonly object k = new object(), w = new object(); static long saveSeq, wroteSeq; static DateTime saved = DateTime.UtcNow, warned = DateTime.MinValue;
         public static void Rename(string from, string to)
         {
-            lock (k) { Load(); var f = list.FirstOrDefault(x => x.Key == from); if (f == null || list.Any(x => x.Key == to)) return; f.Key = to; saved = DateTime.MinValue; }
+            Ensure(); lock (k) { var f = list.FirstOrDefault(x => x.Key == from); if (f == null || list.Any(x => x.Key == to)) return; f.Key = to; saved = DateTime.MinValue; }
         }
         static readonly List<double> recentGw = new List<double>(), recentNet = new List<double>(); static string recentKey = "";
-        static void Load() { if (list == null) list = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]) }).ToList(); }
+        // review (perf): read outside lock k, and written outside it too (Normal, asked by the Home page's paint, takes k)
+        static void Ensure()
+        {
+            if (list != null) return;
+            var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]) }).ToList();
+            lock (k) if (list == null) list = l;
+        }
+        public static void Warm() { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("baselines: " + e.Message); } }
         public static void Minute(Monitor m, string key, string label, double gw, double net, double loss)
         {
             if (key == "" || key == "offline") return;
-            B b;
+            B b; List<string[]> copy = null; long seq = 0; Ensure();
             lock (k)
             {
-                Load(); b = list.FirstOrDefault(x => x.Key == key);
+                b = list.FirstOrDefault(x => x.Key == key);
                 if (b == null) { b = new B { Key = key, Label = label }; list.Add(b); }
                 b.Label = label;
                 // compare the last 5 minutes with what this network is normally like, before learning from them - minutes of
@@ -266,17 +290,19 @@ namespace AdeeboMeter
                 if (!double.IsNaN(net)) b.Net = double.IsNaN(b.Net) ? net : b.Net + (net - b.Net) * an;
                 if (!double.IsNaN(loss)) b.Loss = double.IsNaN(b.Loss) ? loss : b.Loss + (loss - b.Loss) * a;
                 if (!double.IsNaN(gw) || !double.IsNaN(net)) b.N++;   /* only minutes that measured something teach "normal" */
-                if ((DateTime.UtcNow - saved).TotalMinutes >= 10) { saved = DateTime.UtcNow; Store.Write("baselines.txt", list.Select(x => new[] { x.Key, x.Label, Store.S(x.Gw), Store.S(x.Net), Store.S(x.Loss), x.N.ToString(CultureInfo.InvariantCulture) }).ToList()); }
+                if ((DateTime.UtcNow - saved).TotalMinutes >= 10) { saved = DateTime.UtcNow; copy = list.Select(x => new[] { x.Key, x.Label, Store.S(x.Gw), Store.S(x.Net), Store.S(x.Loss), x.N.ToString(CultureInfo.InvariantCulture) }).ToList(); seq = ++saveSeq; }
             }
+            if (copy != null) lock (w) { if (seq >= wroteSeq) { Store.Write("baselines.txt", copy); wroteSeq = seq; } }
         }
         static void Keep(List<double> q, double v) { q.Add(v); while (q.Count > 5) q.RemoveAt(0); }
         static double Avg(List<double> q) { var v = q.Where(x => !double.IsNaN(x)).ToList(); return v.Count >= 4 ? v.Average() : double.NaN; }
         // "normally 4 ms to your router, 21 ms to the internet" for the current network, or "" while still learning
         public static string Normal(string key)
         {
+            Ensure();
             lock (k)
             {
-                Load(); var b = list.FirstOrDefault(x => x.Key == key);
+                var b = list.FirstOrDefault(x => x.Key == key);
                 if (b == null || b.N < 120) return b == null ? "" : "Still learning what's normal here (" + b.N + " of 120 minutes).";
                 if (double.IsNaN(b.Gw) && double.IsNaN(b.Net)) return "";
                 return "Normally " + (double.IsNaN(b.Gw) ? "" : b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms to your router" + (double.IsNaN(b.Net) ? "" : " and ")) + (double.IsNaN(b.Net) ? "" : b.Net.ToString("0", CultureInfo.CurrentCulture) + " ms to the internet") + " on " + b.Label + ".";

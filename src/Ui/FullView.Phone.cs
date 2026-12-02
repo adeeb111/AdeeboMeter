@@ -328,7 +328,7 @@ namespace AdeeboMeter
                 Action<string, Action> lnk = (t, a) => { var tz = g.MeasureString(t, Draw.fSmall); var lr = new RectangleF(lx, cy, tz.Width, tz.Height); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(t, Draw.fSmall, lb, lr.X, lr.Y); Act(phoneCanvas, lr, a); lx = lr.Right + 16 * S; };
                 using (var m = new SolidBrush(Theme.Muted)) { string at = it.T.ToString("t", CultureInfo.CurrentCulture); g.DrawString(at, Draw.fSmall, m, lx, cy); lx += g.MeasureString(at, Draw.fSmall).Width + 16 * S; }
                 var item = it;
-                if (file) lnk(L.T("Show in folder"), delegate { try { if (File.Exists(item.File)) System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + item.File + "\""); else System.Diagnostics.Process.Start("explorer.exe", Remote.DropDir); } catch (Exception e) { if (e is OutOfMemoryException) throw; } });
+                if (file) lnk(L.T("Show in folder"), delegate { try { if (File.Exists(item.File)) Program.Explorer("/select,\"" + item.File + "\""); else Program.Explorer("\"" + Remote.DropDir.TrimEnd('\\') + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; } });
                 else
                 {
                     lnk(L.T("Copy"), delegate { try { Clipboard.SetText(item.Text); } catch (System.Runtime.InteropServices.ExternalException) { } });

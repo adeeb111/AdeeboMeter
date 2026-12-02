@@ -53,10 +53,19 @@ namespace AdeeboMeter
             else { var m = Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", RegexOptions.IgnoreCase); exe = m.Success ? m.Groups[1].Value : ""; }
             return Regex.IsMatch(exe, @"^([A-Za-z]:\\|\\\\)") && exe.IndexOfAny(new[] { '<', '>', '|', '"', '\0' }) < 0 ? exe : "";   /* a Windows full path: a drive or a share */
         }
-        static bool Missing(string exe) { try { return !string.IsNullOrEmpty(exe) && Path.IsPathRooted(exe) && !File.Exists(exe); } catch (ArgumentException) { return false; } }
+        // review: a share (\\server\x) or a mapped network drive is never looked at - off the VPN File.Exists waits long, and
+        // "not there" only means "not reachable now": unknown, never "left behind"
+        internal static bool IsUnc(string exe) { return (exe ?? "").StartsWith("\\\\", StringComparison.Ordinal) || (exe ?? "").StartsWith("//", StringComparison.Ordinal); }
+        static bool OnNetwork(string exe)
+        {
+            if (string.IsNullOrEmpty(exe)) return false; if (IsUnc(exe)) return true;
+            try { string root = Path.GetPathRoot(exe); if (string.IsNullOrEmpty(root)) return true; var d = new DriveInfo(root); return d.DriveType == DriveType.Network || d.DriveType == DriveType.NoRootDirectory || !d.IsReady; }   /* review r2: a mapped drive not restored, an unplugged USB drive - not here now, unknown, never "gone" */
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return true; }   /* can't tell: treated as network - unknown, never "gone" */
+        }
+        static bool Missing(string exe) { try { return !string.IsNullOrEmpty(exe) && !OnNetwork(exe) && Path.IsPathRooted(exe) && !File.Exists(exe); } catch (ArgumentException) { return false; } }
         static string Publisher(string exe)
         {
-            try { if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return ""; var v = FileVersionInfo.GetVersionInfo(exe); return (v.CompanyName ?? "").Trim() != "" ? v.CompanyName.Trim() : "no publisher named"; }
+            try { if (string.IsNullOrEmpty(exe)) return ""; if (OnNetwork(exe)) return "on a network drive - not checked"; if (!File.Exists(exe)) return ""; var v = FileVersionInfo.GetVersionInfo(exe); return (v.CompanyName ?? "").Trim() != "" ? v.CompanyName.Trim() : "no publisher named"; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; }
         }
         static double Ms(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }

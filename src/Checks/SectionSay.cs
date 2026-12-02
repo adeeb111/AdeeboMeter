@@ -14,7 +14,7 @@ namespace AdeeboMeter
         public sealed class Tile
         {
             public string Id = "", Title = "", Icon = "", Color = "", Run = ""; public string[] Tools = new string[0];
-            public bool Known, Info; public int Lv = 3;   /* Info: checked, but only information came back (no battery, not enough history) */ public string Line = "", From = ""; public DateTime At;
+            public bool Known, Info, Failed; public int Lv = 3;   /* Info: checked, but only information came back (no battery, not enough history); Failed: every answer was "couldn't check" (all "u") - still Unknown */ public string Line = "", From = ""; public DateTime At;
         }
         // PC Care's eight areas: the tools each one is made of (the first is the one Check runs when nothing is kept)
         public static readonly string[][] PcAreas = {
@@ -34,8 +34,13 @@ namespace AdeeboMeter
             ToolMemory.Res worst = null; int wl = -1;
             // review: an answer a day older than the area's newest one is left out - Check again clears an old problem
             var got = t.Tools.Select(id => get(id)).Where(r => r != null).ToList();
+            if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* review: only "couldn't check" rows - Unknown, not Checked */
+            /* review r2: the newest answer is found before the failed ones are dropped - a re-check that failed never brings back a days-old answer */
             DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
-            foreach (var r in got.Where(z => z.At >= newest.AddHours(-24)))
+            got = got.Where(r => r.At >= newest.AddHours(-24)).ToList();
+            if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }
+            got = got.Where(r => !ToolMemory.OnlyUnknown(r)).ToList();
+            foreach (var r in got)
             {
                 t.Known = true; if (r.At > t.At) t.At = r.At;
                 int lv = ToolMemory.Level(r); int rank = lv == 3 ? 0 : lv + 1;   /* info-only answers rank below fine */
@@ -101,7 +106,7 @@ namespace AdeeboMeter
             var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ThenBy(t => Array.FindIndex(PcAreas, a => a[0] == t.Id)).FirstOrDefault();
             bool long_ = upDays >= 14;
             int more = ts.Count(t => t.Known && t.Lv >= 1) - 1;
-            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
+            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " · " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
             else if (ts.Any(t => t.Known && !t.Info)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
             if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }

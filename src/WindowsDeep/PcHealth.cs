@@ -252,7 +252,7 @@ namespace AdeeboMeter
         public static List<string[]> Battery()
         {
             var rows = new List<string[]>();
-            if (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus == System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) { rows.Add(R(3, "Battery", "this PC has no battery", "", "w")); return rows; }
+            if ((System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) != 0) { rows.Add(R(3, "Battery", "this PC has no battery", "", "w")); return rows; }   /* Unknown (255) has the no-battery bit too: read as no battery */
             string f = Path.Combine(Path.GetTempPath(), "adeebometer-battery-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".xml");   /* its own name: two runs at once don't delete each other's */
             try
             {
@@ -321,13 +321,18 @@ namespace AdeeboMeter
             }
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */
                 rows.Add(R(3, "Disk health", denied ? "Windows keeps this to admins here" : "Windows' storage service didn't answer (" + Draw.Trunc(e.Message, 40) + ") - try again in a minute", "", "u")); }
+            string sys = ""; try { sys = Path.GetPathRoot(Environment.SystemDirectory) ?? ""; } catch (ArgumentException) { }
             foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
             {
-                double free = d.AvailableFreeSpace, size = d.TotalSize; string trend = SpaceTrend(d.Name);
-                rows.Add(R(free / size < 0.1 ? 2 : free / size < 0.2 ? 1 : 0, "Space on " + d.Name.TrimEnd('\\'), Gb(free) + " free of " + Gb(size) + trend, free / size < 0.2 ? "Windows slows down and can't update when the system disk is nearly full. 'Where did my space go?' shows the usual suspects." : "", "w"));
+                double free = d.AvailableFreeSpace, size = d.TotalSize; if (size <= 0) continue; string trend = SpaceTrend(d.Name);
+                bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = SpaceLevel(free / size);
+                /* review: only the Windows drive slows Windows down - another drive's space is information */
+                rows.Add(R(win ? lv : 3, "Space on " + d.Name.TrimEnd('\\'), Gb(free) + " free of " + Gb(size) + trend, win && lv > 0 ? "Windows slows down and can't update when the system disk is nearly full. 'Where did my space go?' shows the usual suspects." : !win && lv > 0 ? "Not the Windows drive - only matters for what you save there." : "", "w"));
             }
             return rows;
         }
+        // free space on the Windows drive judged: under 10% a problem, under 20% worth a look - Disk, Tidy and PC Care's bar agree
+        internal static int SpaceLevel(double fracFree) { return double.IsNaN(fracFree) ? 3 : fracFree < 0.1 ? 2 : fracFree < 0.2 ? 1 : 0; }
         // one line a day per drive in space.txt (30 days)
         public static void SpaceTick()
         {

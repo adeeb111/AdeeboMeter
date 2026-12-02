@@ -6730,3 +6730,15 @@ worth a look	يستحق نظرة
 Checked when you open this page - nothing runs in the background.	يُفحص عند فتح هذه الصفحة - لا شيء يعمل في الخلفية.
 Checked	تم الفحص
 a few seconds (a printer that doesn't answer adds about 4)	بضع ثوانٍ (الطابعة التي لا تستجيب تضيف نحو 4)
+Couldn't check	تعذّر الفحص
+Your temp folder setting looks wrong - nothing was deleted.	يبدو إعداد المجلد المؤقت خاطئًا - لم يُحذف شيء.
+Your temp folder setting looks wrong - nothing to clean.	يبدو إعداد المجلد المؤقت خاطئًا - لا شيء للتنظيف.
+nothing was installed in the last 14 days - couldn't tell if updates run	لم يُثبَّت شيء في آخر 14 يومًا - تعذّر معرفة ما إذا كانت التحديثات تعمل
+The Windows Update service is turned off or couldn't be read.	خدمة Windows Update متوقفة أو تعذّرت قراءتها.
+Reading the last 7 days...	جارٍ قراءة آخر 7 أيام...
+Your router isn't answering either.	جهاز التوجيه لا يستجيب أيضًا.
+Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.	جهاز التوجيه لا يستجيب، ولا شيء بعده يستجيب - {0} أو جهاز التوجيه نفسه. الحاسوب ليس السبب.
+Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.	متصل، لكن الإنترنت لم يتأكد بعد - استجاب اتصال TCP فقط. قد تكون هناك صفحة تسجيل دخول بانتظارك.
+Problem - see Investigate	مشكلة - انظر تحقّق
+{0} outage(s) today	{0} انقطاع اليوم
+{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	لم يحصل {0} على عنوان IPv4 من الموجّه (169.254.x.x) - يعمل IPv6 فقط، لذا قد تفشل بعض المواقع والتطبيقات. أعد تشغيل الموجّه أو أعد الاتصال.

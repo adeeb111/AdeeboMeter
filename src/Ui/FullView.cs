@@ -609,7 +609,7 @@ namespace AdeeboMeter
             foreach (Control c in chips.Controls) { var b = c as PillButton; if (b != null && b != idle) b.Selected = (string)b.Tag == list.Filter; }
         }
 
-        string headKey = "", pathKey = "", sideKey = "", sideShape = "", sideH = "", sideP = "", sideT = "", footKey = "";
+        string headKey = "", pathKey = "", sideKey = "", sideShape = "", sideH = "", sideP = "", sideT = "", footKey = "", outIssueKey = "";
         string gamerVer = "";
         void OnTimer()
         {
@@ -632,9 +632,10 @@ namespace AdeeboMeter
         }
         void OnTimer2()
         {
-            if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string hk = snap.Level + "|" + snap.Headline + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + Mood.Quip(snap);   /* the mood line changes on its own (excuses, koans) */ if (hk != headKey) { headKey = hk; pathPanel.Invalidate(); header.Invalidate(); }
+            if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string hk = snap.Level + "|" + snap.Headline + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + Mood.Quip(snap);   /* the mood line changes on its own (excuses, koans) */ if (hk != headKey) { headKey = hk; pathPanel.Invalidate(); header.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
+                { int ilv; string ik = Regex.Replace(LiveIssue(out ilv), @"[\d.,]+", "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); } }   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
                 // the path strip and the side panel repaint only when what they print changed
-                string pk = snap.Hint + "|" + string.Join(",", snap.Path) + "|" + string.Join("|", snap.PathLabel) + "|" + string.Join("|", snap.PathMain) + "|" + string.Join("|", snap.PathSub);
+                string pk = ToolMemory.Version + "|" + snap.Hint + "|" + string.Join(",", snap.Path) + "|" + string.Join("|", snap.PathLabel) + "|" + string.Join("|", snap.PathMain) + "|" + string.Join("|", snap.PathSub);
                 if (pk != pathKey) { pathKey = pk; pathPanel.Invalidate(); }
                 // the side panel: each card redraws alone when only its numbers moved; a new shape (rows, collapsed) redraws the panel
                 string skH = string.Join("|", snap.Health.Select(h => h[1] + h[2])) + "|" + string.Join("|", snap.HealthHist.Select(HistKey)),
@@ -787,7 +788,8 @@ namespace AdeeboMeter
             var ok = new PillButton("Got it", PillButton.K.Chip) { Anchor = AnchorStyles.Right | AnchorStyles.Top };
             ok.Click += delegate { Cfg.SeenTip = true; Cfg.Save(); var t = tipBar; tipBar = null; Controls.Remove(t); t.Dispose(); };
             tipBar.Controls.Add(msg); tipBar.Controls.Add(ok); ok.BringToFront();
-            tipBar.Resize += delegate { ok.Location = new Point(tipBar.Width - ok.Width - Sc(20), (tipBar.Height - ok.Height) / 2); };
+            tipBar.Resize += delegate { ok.Location = new Point(tipBar.Width - ok.Width - Sc(20), (tipBar.Height - ok.Height) / 2); msg.Padding = new Padding(Sc(20), 0, ok.Width + Sc(32), 0); };   /* 2 Dec UX fix: a narrow window wrapped the tip under "Got it" - the text stops before the button (it sits on the right in every language) */
+            msg.Padding = new Padding(Sc(20), 0, ok.Width + Sc(32), 0); msg.AutoEllipsis = true;
             Controls.Add(tipBar); tipBar.BringToFront();
             // keep the header above the tip
             foreach (Control c in Controls) if (c == header) { c.SendToBack(); break; }
@@ -958,6 +960,7 @@ namespace AdeeboMeter
         {
             List<KeyValuePair<RectangleF, string>> h; if (hints.TryGetValue(c, out h)) h.Clear(); else hints[c] = new List<KeyValuePair<RectangleF, string>>();
             List<KeyValuePair<RectangleF, Action>> a; if (acts.TryGetValue(c, out a)) a.Clear(); else acts[c] = new List<KeyValuePair<RectangleF, Action>>();
+            { List<Tuple<string, Rectangle, Action>> mine; var db = c as DB; if (!spotOnly && db != null && actAcc.TryGetValue(c, out mine) && mine.Count > 0) { var gone = new HashSet<Tuple<string, Rectangle, Action>>(mine); db.Acc.RemoveAll(gone.Contains); mine.Clear(); } }
             // and its live spots: a paint that no longer draws one (Streaming showing a record, a card gone) must not leave its painter
             // behind to draw the old card over the new page (perf hunt M1 - more spots paint themselves now)
             if (!spotOnly) { Dictionary<string, RectangleF> ls; if (liveSpots.TryGetValue(c, out ls)) ls.Clear(); Dictionary<string, KeyValuePair<Color, Action<Graphics>>> lp; if (spotPainters.TryGetValue(c, out lp)) lp.Clear(); }
@@ -1084,13 +1087,18 @@ namespace AdeeboMeter
             List<KeyValuePair<RectangleF, string>> h; if (!hints.TryGetValue(c, out h)) hints[c] = h = new List<KeyValuePair<RectangleF, string>>();
             h.Add(new KeyValuePair<RectangleF, string>(r, key));
         }
-        void Act(Control c, RectangleF r, Action a)
+        // label: the words a screen reader says for it (the visible text) - pages that only call Act get their Acc entries this way
+        void Act(Control c, RectangleF r, Action a, string label = null)
         {
             if (spotOnly) return;
             var sp = ScrollOf(c); r.Offset(sp.X, sp.Y);
             List<KeyValuePair<RectangleF, Action>> l; if (!acts.TryGetValue(c, out l)) acts[c] = l = new List<KeyValuePair<RectangleF, Action>>();
             l.Add(new KeyValuePair<RectangleF, Action>(r, a));
+            var db = c as DB; if (string.IsNullOrEmpty(label) || db == null || Kit.BadRect(r)) return;
+            var t = Tuple.Create(label.Trim(' ', '›', '▾', '+'), Rectangle.Round(r), a); db.Acc.Add(t);
+            List<Tuple<string, Rectangle, Action>> mine; if (!actAcc.TryGetValue(c, out mine)) actAcc[c] = mine = new List<Tuple<string, Rectangle, Action>>(); mine.Add(t);
         }
+        readonly Dictionary<Control, List<Tuple<string, Rectangle, Action>>> actAcc = new Dictionary<Control, List<Tuple<string, Rectangle, Action>>>();   /* what Act put in a page's Acc: taken out again by its next full paint (Begin) */
         // keyboard: the painted actions of a page in reading order; Tab walks them, Enter presses
         readonly Dictionary<Control, int> actFocus = new Dictionary<Control, int>();
         List<KeyValuePair<RectangleF, Action>> ActsInOrder(Control c)

@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public const string Url = "https://adeebometer-live.orkoadeeb.workers.dev/outages";
         public sealed class Ev { public string Code = "", Name = ""; public DateTime Start; public int Min, Score; public DateTime End { get { return Start.AddMinutes(Math.Max(1, Min)); } } }
         public sealed class Svc { public string Name = "", Ind = "", Desc = ""; }
-        public sealed class Snap { public DateTime At; public List<Ev> Countries = new List<Ev>(), Nets = new List<Ev>(); public List<Svc> Services = new List<Svc>(); }
+        public sealed class Snap { public DateTime At, Fetched; /* At: the server's time; Fetched: this PC's clock when it came */ public List<Ev> Countries = new List<Ev>(), Nets = new List<Ev>(); public List<Svc> Services = new List<Svc>(); }
         static string LastFile { get { return Path.Combine(Program.DataDir, "outages-last.json"); } }
         static string LogFile { get { return Path.Combine(Program.DataDir, "outages-log.txt"); } }
         public static bool Allowed { get { return Cfg.OutMap && !Policy.NoOnline; } }
@@ -44,6 +44,7 @@ namespace AdeeboMeter
         {
             var o = Json.Parse(json ?? "") as Dictionary<string, object>; if (o == null || P(o, "countries") == null) return null;
             var s = new Snap { At = D(o, "at") > 0 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(D(o, "at")).ToLocalTime() : DateTime.Now, Countries = Evs(P(o, "countries")), Nets = Evs(P(o, "nets")) };
+            s.Fetched = s.At;   /* the callers set this PC's own time of the fetch */
             var sv = P(o, "services") as List<object>;
             if (sv != null) foreach (var x in sv.Take(60)) s.Services.Add(new Svc { Name = Draw.Trunc(S(x, "n"), 60), Ind = Draw.Trunc(S(x, "i"), 20), Desc = Draw.Trunc(S(x, "d"), 120) });
             return s;
@@ -55,7 +56,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (lastRead) return last; lastRead = true;
-                try { if (File.Exists(LastFile) && new FileInfo(LastFile).Length < 4000000) last = Parse(File.ReadAllText(LastFile)); }
+                try { if (File.Exists(LastFile) && new FileInfo(LastFile).Length < 4000000) { last = Parse(File.ReadAllText(LastFile)); if (last != null) last.Fetched = File.GetLastWriteTime(LastFile); } }
                 catch (IOException e) { Program.Log("outages: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("outages: " + e.Message); }
                 return last;
             }
@@ -69,6 +70,7 @@ namespace AdeeboMeter
             try { j = HttpSmall.Get(Url, 4000); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return L.T("Couldn't reach the outage list:") + " " + Draw.Trunc(e.Message, 80); }
             var s = Parse(j); if (s == null) return L.T("The outage list didn't look right - kept the last one.");
+            s.Fetched = DateTime.Now;
             lock (k) { last = s; lastRead = true; }
             try
             {
@@ -112,6 +114,19 @@ namespace AdeeboMeter
             if (c.Length > 2 && c.StartsWith("AS", StringComparison.OrdinalIgnoreCase) && char.IsDigit(c[2])) c = c.Substring(2);   /* "AS577" -> 577; never the country codes AS and SA */
             return l.Where(e => !string.IsNullOrEmpty(e.Code)).Where(e => e.Code.Equals(code, StringComparison.OrdinalIgnoreCase) || e.Code == c).OrderByDescending(e => e.Score).FirstOrDefault();
         }
+        // the same, only events that overlap [from, to] - now, or the outage this PC is in - never anything else from the last 24 h.
+        // An event still running when the list was fetched (its end is the fetch) counts as still running for 2 hours after it.
+        public static Ev MineAt(List<Ev> l, string code, DateTime from, DateTime to, DateTime fetched)
+        {
+            if (l == null) return null;
+            return Mine(l.Where(e => Overlaps(e, from, to, fetched)).ToList(), code);
+        }
+        internal static bool Overlaps(Ev e, DateTime from, DateTime to, DateTime fetched)
+        {
+            DateTime end = e.End;
+            if (end >= fetched.AddMinutes(-20) && (to - fetched).TotalHours < 2 && end < to) end = to;
+            return e.Start <= to.AddMinutes(10) && end >= from.AddMinutes(-10);
+        }
         // your provider's network number, as My internet last drew it for this network (no lookup of its own)
         // kept a minute per network: the Outages page asks on every paint, and this reads and parses a saved file (potato PCs)
         static string asnKey = "", asnVal = "", ccVal = ""; static DateTime asnAt = DateTime.MinValue;
@@ -120,6 +135,8 @@ namespace AdeeboMeter
         // your country: where My internet placed your address (not through a VPN or a satellite), else the Windows region
         // (a region is only the format setting - en-US formats in Canada would match US outages)
         public static string MyCountry(Monitor m) { Saved(m, NotUi()); string c; lock (k) c = ccVal; return c != "" ? c : MyCountry(); }
+        // only where My internet placed your address - never the Windows region: this one can lead a verdict (Decide)
+        public static string MyCountrySaved(Monitor m) { Saved(m, NotUi()); lock (k) return ccVal; }
         static bool NotUi() { return !System.Windows.Forms.Application.MessageLoop; }   /* only the window's thread runs a message loop (--report's main thread waits too) */
         static int working; public static int Seen;   /* goes up when the provider or country is known: the Outages page redraws */
         static void Saved(Monitor m, bool wait)

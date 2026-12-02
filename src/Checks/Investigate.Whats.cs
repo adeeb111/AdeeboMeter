@@ -54,8 +54,8 @@ namespace AdeeboMeter
             DateTime gAt, nAt; lock (m.L) { gAt = m.GwAt; nAt = m.NetAt; }
             if ((Clock.Mono - gAt).TotalSeconds > 20) gw = double.NaN;
             if ((Clock.Mono - nAt).TotalSeconds > 20) net = double.NaN;
-            bool wifi, vpn; int sig; string adapter, gws, dnsSrv, target; NetworkInterface nic;
-            lock (m.L) { wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; adapter = m.Adapter; gws = m.Gateway != "" ? m.Gateway : m.Gateway6; /* an IPv6-only network: its router is the IPv6 one - not "DHCP didn't finish" */ dnsSrv = m.DnsServer; vpn = m.VpnUp; target = m.NetTarget; nic = m.Primary; }
+            bool wifi, vpn; int sig; string adapter, gws, gw4, dnsSrv, target; NetworkInterface nic;
+            lock (m.L) { wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; adapter = m.Adapter; gw4 = m.Gateway; gws = m.Gateway != "" ? m.Gateway : m.Gateway6; /* an IPv6-only network: its router is the IPv6 one - not "DHCP didn't finish" */ dnsSrv = m.DnsServer; vpn = m.VpnUp; target = m.NetTarget; nic = m.Primary; }
             string normal = Baseline.Normal(Brain.NetKey);
             Action<string> step = t => { r.Status = t; changed(); };
 
@@ -87,8 +87,10 @@ namespace AdeeboMeter
             }
             // 2. the link
             step(L.T("Checking the link..."));
-            if ((nic == null || string.IsNullOrEmpty(adapter)) && !NetworkInterface.GetIsNetworkAvailable())
+            // Windows' "network available" counts WSL / Hyper-V / Docker switches, which are always up: a real adapter is asked for
+            if ((nic == null || string.IsNullOrEmpty(adapter)) && (!NetworkInterface.GetIsNetworkAvailable() || !Monitor.RealNicUp()))
             {
+                r.LinkDead = true;
                 r.Obs("w", 2, "2. The link", "no connected network adapter");
                 r.Conclude(2, "This PC isn't connected to any network - " + (wifi ? "Wi-Fi is disconnected." : "no Wi-Fi joined and no cable with a link.") + " Nothing beyond this point can work.");
                 r.Next.Add("Join a Wi-Fi network or check the cable - the light on the port should be on."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; around(); return;
@@ -103,12 +105,15 @@ namespace AdeeboMeter
             if (g == null) r.Obs("w", vpn ? 3 : 2, "3. Your router", vpn ? "no local router (the VPN carries everything)" : "no default gateway - Windows has no way out");
             bool gwSilent = g != null && double.IsNaN(gw) && double.IsNaN(gwTcp);   /* judged after the internet test: many routers just ignore ping and TCP */
             if (g != null) r.Obs("m", gwSilent ? 1 : gw > 15 ? 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
-            if (g == null && !vpn) { r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
+            if (g == null && !vpn) { r.LinkDead = true; r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
             // 4. the internet (ping, or TCP 443 when ping is blocked)
             step(L.T("Testing the internet..."));
             IPAddress t1; if (!IPAddress.TryParse((target ?? "").Trim(), out t1)) t1 = IPAddress.Parse("1.1.1.1");
+            // an IPv6-only network (NAT64): no IPv4 address answers there - 1.1.1.1's IPv6 address is asked too
+            bool v6only = string.IsNullOrEmpty(gw4) && g != null && g.AddressFamily == AddressFamily.InterNetworkV6; IPAddress t6 = IPAddress.Parse(Monitor.V6Target);
             if (double.IsNaN(net)) net = PingNow(t1, 3);
-            double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); }
+            if (double.IsNaN(net) && v6only) net = PingNow(t6, 3);
+            double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); if (double.IsNaN(netTcp) && v6only) netTcp = TcpReach(t6, 443, 2000); }
             r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : net > 150 || (!double.IsNaN(loss) && loss > 1) ? 1 : 0, "4. The internet",   /* the same lines as The internet is slow: over 150 ms, or more than 1% lost (calls stutter from 2%) */
                 !double.IsNaN(net) ? F(net, " ms") + (!double.IsNaN(loss) ? " · " + loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
@@ -126,6 +131,8 @@ namespace AdeeboMeter
             if (gwSilent && double.IsNaN(net) && double.IsNaN(netTcp))
             {
                 // the router said nothing AND nothing beyond it answers: now it's fair to point at the link or the router
+                bool everAns; lock (m.L) everAns = m.GwEverReplied;
+                r.LinkDead = everAns && Monitor.HomeRouter(g.ToString());   /* review r2: a router that never answers (by design), or the provider's own box as the first hop, never hides a provider outage */
                 r.Conclude(2, "Your router (" + g + ") doesn't answer at all, and nothing beyond it does either - the problem is right next to you: the " + (wifi ? "Wi-Fi link" : "cable") + " or the router itself.");
                 r.Next.Add(wifi ? "Move closer, or turn Wi-Fi off and on." : "Check the cable and the router's lights."); r.Next.Add("Restart the router if nothing else on this network works either.");
                 r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return;

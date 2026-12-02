@@ -97,7 +97,7 @@ namespace AdeeboMeter
                 g.DrawString(L.T("Your games"), Draw.fHead, ink, x + 18 * S, y + 16 * S);
                 { string at0 = L.T("Add your own game"); var yg = g.MeasureString(L.T("Your games"), Draw.fHead); float room = w - 36 * S - yg.Width - 8 * S - g.MeasureString(at0, Draw.fSmall).Width - 16 * S;   /* review ML-10: the sub-line gives way, never runs under the link */
                   if (room > 40 * S) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T("ping to each game's nearest server"), Draw.fSmall, sub, new RectangleF(x + 18 * S + yg.Width + 8 * S, y + 18 * S, room, 20 * S), nw); }
-                { string at = L.T("Add your own game"); var az = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(x + w - 18 * S - az.Width, y + 18 * S, az.Width, az.Height); g.DrawString(at, Draw.fSmall, blue, ar.X, ar.Y); Act(gamerCanvas, ar, delegate { EditGame(new Game { Name = "", Custom = true }, true); }); }
+                { string at = L.T("Add your own game"); var az = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(x + w - 18 * S - az.Width, y + 18 * S, az.Width, az.Height); g.DrawString(at, Draw.fSmall, blue, ar.X, ar.Y); Act(gamerCanvas, ar, delegate { EditGame(new Game { Name = "", Custom = true }, true); }, at); }
                 y += 50 * S;
                 using (var lp = new Pen(Theme.Line2))
                 for (int i = 0; i < order.Count; i++)
@@ -131,7 +131,7 @@ namespace AdeeboMeter
                     if (!gm.Soon)
                         using (var mp = new Pen(Theme.Muted, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
                         { float ax = r.Right - 8 * S, ay = r.Y + grh / 2; g.DrawLines(mp, new[] { new PointF(ax - 4 * S, ay - 5 * S), new PointF(ax + 1 * S, ay), new PointF(ax - 4 * S, ay + 5 * S) }); }
-                    var gm2 = gm; if (!gm.Soon) Act(gamerCanvas, r, delegate { ClickGame(gm2); });
+                    var gm2 = gm; if (!gm.Soon) Act(gamerCanvas, r, delegate { ClickGame(gm2); }, gm.Name);
                 }
                 y += nrows * grh + 24 * S;
 
@@ -226,7 +226,7 @@ namespace AdeeboMeter
                     var r = new RectangleF(bx, y, sz.Width + 28 * S, 34 * S);
                     Theme.Fill(g, r, 17 * S, primary ? Theme.Blue : Theme.Soft); if (!primary) Kit.Frame(g, r);
                     using (var tb = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fBodyB, tb, r.X + 14 * S, r.Y + (34 * S - sz.Height) / 2);
-                    Act(gamerCanvas, r, a); bx += r.Width + 10 * S; return r.Width;
+                    Act(gamerCanvas, r, a, t); bx += r.Width + 10 * S; return r.Width;
                 };
                 if (open)
                 {
@@ -321,10 +321,10 @@ namespace AdeeboMeter
                 float stw = (float)Math.Ceiling(g.MeasureString(L.T("Stop monitoring"), Draw.fSmall).Width) + 6 * S, edw = (float)Math.Ceiling(g.MeasureString(L.T("Edit servers"), Draw.fSmall).Width) + 6 * S;   /* review 1.1.6 U1 #10 */
                 var stop = new RectangleF(x + w - pad - Math.Max(120 * S, stw), cy, Math.Max(120 * S, stw), 22 * S);
                 g.DrawString(L.T("Stop monitoring"), Draw.fSmall, blue, stop, right);
-                var gm2 = gm; Act(gamerCanvas, stop, delegate { Games.SetMonitored(gm2.Id, false); gamerNote = "Stopped monitoring " + gm2.Name + ". Nothing more is sent to its servers."; gamerCanvas.Invalidate(); });
+                var gm2 = gm; Act(gamerCanvas, stop, delegate { Games.SetMonitored(gm2.Id, false); gamerNote = "Stopped monitoring " + gm2.Name + ". Nothing more is sent to its servers."; gamerCanvas.Invalidate(); }, L.T("Stop monitoring"));
                 var ed = new RectangleF(stop.X - (gm.Valve ? 160 * S : 10 * S) - Math.Max(100 * S, edw), cy, Math.Max(100 * S, edw), 22 * S);
                 g.DrawString(L.T("Edit servers"), Draw.fSmall, blue, ed, right);
-                Act(gamerCanvas, ed, delegate { EditGame(gm2, false); });
+                Act(gamerCanvas, ed, delegate { EditGame(gm2, false); }, L.T("Edit servers"));
                 if (gm.Valve)
                 {
                     var rf = new RectangleF(stop.X - 150 * S, cy, 140 * S, 22 * S);

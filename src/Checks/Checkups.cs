@@ -101,6 +101,14 @@ namespace AdeeboMeter
             foreach (var x in r.Rows) { int v; if (x.Length > 4 && x[4] == "u") continue;   /* "u": an input missing or a part unavailable - not a finding */ if (x.Length > 1 && int.TryParse(x[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v >= 0 && v <= 2 && (lv == 3 || v > lv)) lv = v; }
             return lv;
         }
+        // review: every row is "u" (couldn't check, counters off, no answer in time) - nothing was found out at all, so the
+        // answer is Unknown, not "Checked"; one information row (no battery, not enough history) is still Checked
+        public static bool OnlyUnknown(Res r)
+        {
+            if (r == null) return false; bool u = false;
+            foreach (var x in r.Rows) { if (x.Length < 2 || x[0] == "-1") continue; if (x.Length > 4 && x[4] == "u") u = true; else return false; }
+            return u;
+        }
         // its one line: the Verdict row when there is one, else the worst row's name and value
         public static string Line(Res r)
         {
@@ -131,7 +139,7 @@ namespace AdeeboMeter
             }
             lock (saving)   /* written outside k: a page peeking at an answer never waits on the disk */
                 try { if (seq < written) return; SafeFile.WriteText(FileName, Json.Write(list)); written = seq; }   /* an older snapshot never overwrites a newer one */
-                catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }
+                catch (IOException e) { Program.Log("tool memory: " + e.Message); lock (k) dirty = true; } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); lock (k) dirty = true; }   /* review r2: a failed write is tried again (on the next save, and on quit) */
         }
     }
 

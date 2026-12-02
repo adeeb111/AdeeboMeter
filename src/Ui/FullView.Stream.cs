@@ -76,12 +76,12 @@ namespace AdeeboMeter
                     {   /* switched off: the card's one button turns it on (was a second "switched off" card under this one) */
                         Theme.Fill(g, tbr, 10 * S, Theme.Blue);
                         using (var bb = new SolidBrush(Theme.OnBlue)) g.DrawString(tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
-                        Act(streamCanvas, tbr, delegate { Cfg.Streams = true; Cfg.Save(); streamCanvas.Invalidate(); });
+                        Act(streamCanvas, tbr, delegate { Cfg.Streams = true; Cfg.Save(); streamCanvas.Invalidate(); }, tb);
                     }
                     else {
                     Theme.Fill(g, tbr, 10 * S, Theme.Card); Theme.Stroke(g, tbr, 10 * S, Theme.Line, 1);
                     using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
-                    Act(streamCanvas, tbr, delegate { if (Policy.NoSpeed) { streamNote = L.T("Speed tests are turned off by your IT team."); streamCanvas.Invalidate(); return; } if (!SpeedTest.Busy && AskCard.Show(this, L.T("The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 seconds, and anything else on your line slows down while it runs. Start it?"), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; stream4k = true; StartSpeed(); streamCanvas.Invalidate(); }); }
+                    Act(streamCanvas, tbr, delegate { if (Policy.NoSpeed) { streamNote = L.T("Speed tests are turned off by your IT team."); streamCanvas.Invalidate(); return; } if (!SpeedTest.Busy && AskCard.Show(this, L.T("The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 seconds, and anything else on your line slows down while it runs. Start it?"), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; stream4k = true; StartSpeed(); streamCanvas.Invalidate(); }, tb); }
                 }
                 y += cardH + 12 * S;
                 y = PaintReady(g, streamCanvas, "stream", x, y, w);   /* 2 Dec: streaming yourself - Going live? and the streamer's checks */
@@ -94,7 +94,7 @@ namespace AdeeboMeter
                     var ts = g.MeasureString(t, Draw.fSmall); float bwid = Math.Min(ts.Width + 26 * S, room);
                     var lr = new RectangleF(x, y, bwid, 26 * S); y += 36 * S; Theme.Fill(g, lr, 13 * S, Theme.LvSoft(2));
                     using (var lb = new SolidBrush(Theme.LvText(2))) using (var cf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(t, Draw.fSmall, lb, new RectangleF(lr.X + 13 * S, lr.Y + (26 * S - ts.Height) / 2, lr.Width - 20 * S, ts.Height + 2), cf);
-                    Act(streamCanvas, lr, delegate { tab = "sports"; ShowTab(); SyncNav(); });
+                    Act(streamCanvas, lr, delegate { tab = "sports"; ShowTab(); SyncNav(); }, t);
                 }
                 if (streamNote != "") { using (var nb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(streamNote, Draw.fSmall, nb, x, y); y += 22 * S; }
                 if (!Cfg.Streams)
@@ -151,7 +151,7 @@ namespace AdeeboMeter
                     string mt = Streams.Manual != "" ? L.T("Watching: ") + Streams.Manual + L.T(" (stop)") : L.T("Not listed? Tell it what you're watching"); var ms = g.MeasureString(mt, Draw.fBodyB);
                     var mr = new RectangleF(card.Right - ms.Width - 40 * S, y + 30 * S, ms.Width + 24 * S, 34 * S); Theme.Fill(g, mr, 17 * S, Kit.Soft("stream"));
                     using (var mb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(mt, Draw.fBodyB, mb, mr.X + 12 * S, mr.Y + (34 * S - ms.Height) / 2);
-                    Act(streamCanvas, mr, delegate { if (Streams.Manual != "") { Streams.SetManual(""); streamCanvas.Invalidate(); } else AskWatching(new Point((int)mr.X, (int)(mr.Bottom + streamCanvas.AutoScrollPosition.Y))); });
+                    Act(streamCanvas, mr, delegate { if (Streams.Manual != "") { Streams.SetManual(""); streamCanvas.Invalidate(); } else AskWatching(new Point((int)mr.X, (int)(mr.Bottom + streamCanvas.AutoScrollPosition.Y))); }, mt);
                     return card.Bottom + 22 * S;
                 }
                 var last = samples.LastOrDefault(); var tally = s.Tally();
@@ -276,7 +276,7 @@ namespace AdeeboMeter
                 string bt = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : "Copy report"); var bs = g.MeasureString(bt, Draw.fBodyB);
                 var br = new RectangleF(bx, by, bs.Width + 30 * S, 34 * S); Theme.Fill(g, br, 17 * S, Kit.Accent("stream"));
                 using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBodyB, wb, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
-                Act(streamCanvas, br, delegate { try { Clipboard.SetText(WatchKit.MonthReport(all, month, "Streaming")); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); });
+                Act(streamCanvas, br, delegate { try { Clipboard.SetText(WatchKit.MonthReport(all, month, "Streaming")); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, bt);
                 return a.Bottom + 20 * S;
             }
         }
@@ -291,7 +291,7 @@ namespace AdeeboMeter
         // ---------- one record: who caused the dips
         float PaintStreamRecord(Graphics g, WatchKit.Session s, float x, float y, float w)
         {
-            var bk = Kit.Back(g, "Streaming", x, y, "stream", false); Act(streamCanvas, bk, delegate { streamSel = ""; streamCanvas.AutoScrollPosition = Point.Empty; streamCanvas.Invalidate(); }); y += bk.Height + 16 * S;
+            var bk = Kit.Back(g, "Streaming", x, y, "stream", false); Act(streamCanvas, bk, delegate { streamSel = ""; streamCanvas.AutoScrollPosition = Point.Empty; streamCanvas.Invalidate(); }, L.T("Streaming")); y += bk.Height + 16 * S;
             string farName = Streams.FarName;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
@@ -355,7 +355,7 @@ namespace AdeeboMeter
                 y = or.Bottom + 14 * S;
                 string ct = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : L.T("Copy for my provider")); var cs = g.MeasureString(ct, Draw.fBodyB);
                 var cr = new RectangleF(x, y, cs.Width + 30 * S, 34 * S); Theme.Fill(g, cr, 17 * S, Theme.Soft); g.DrawString(ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
-                var rec = s; Act(streamCanvas, cr, delegate { try { Clipboard.SetText(RecordText(rec)); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); });
+                var rec = s; Act(streamCanvas, cr, delegate { try { Clipboard.SetText(RecordText(rec)); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, ct);
                 // the lesson that fits what went wrong most, right where it's needed
                 // 1.1.6: this PC to the stream's server in the Network Lab (the CDN server it played from)
                 if (s.Far != "") { var pr = LabPill(g, streamCanvas, "Show my path", cr.Right + 10 * S, cr.Y, false, delegate { OpenLab(LabLink.PathJson(M, "view", rec.Far, (rec.What == "" ? "Stream" : rec.What) + " server", rec.FarNormal, MinOf(M.GwPing), MinOf(M.NetPing)), false); }); cr = new RectangleF(cr.X, cr.Y, pr.Right - cr.X, cr.Height); }

@@ -230,11 +230,17 @@ function net(a) { const v4m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a); if (v4m)
   if (!a.includes(":")) return a.split(".").slice(0, 3).join("."); const [h, t = ""] = a.split("::"), L = h ? h.split(":") : [], R2 = t ? t.split(":") : [], all = L.concat(Array(Math.max(0, 8 - L.length - R2.length)).fill("0"), R2); return all.slice(0, 3).map(x => parseInt(x || "0", 16)).join(":"); }
 const PRIV = /^(localhost|.*\.local|.*\.internal|.*\.localhost|10\.\d+\.\d+\.\d+|127\.\d+\.\d+\.\d+|169\.254\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|0\.\d+\.\d+\.\d+|\[.*\])$/i;   // bug-hunt ML-21: CGNAT 100.64/10 too
 // bug-hunt ML-21: a public name can point at a private address - ask DNS (over HTTPS) first and refuse those
+const PRIV6 = /^(::1?$|::ffff:|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:|64:ff9b::)/i;   /* loopback, mapped v4, unique-local, link-local, NAT64 */
 async function privateName(host) {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
   try {
-    const r = await fetch("https://cloudflare-dns.com/dns-query?type=A&name=" + encodeURIComponent(host), { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) });
-    const j = r.ok ? await r.json() : null; return !!(j && (j.Answer || []).some(a => a.type === 1 && PRIV.test(String(a.data))));
+    // senior review 2 Dec: IPv6 answers too - a name whose AAAA is private or local is refused like an A one
+    for (const t of ["A", "AAAA"]) {
+      const r = await fetch("https://cloudflare-dns.com/dns-query?type=" + t + "&name=" + encodeURIComponent(host), { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) });
+      const j = r.ok ? await r.json() : null;
+      if (j && (j.Answer || []).some(x => (x.type === 1 && PRIV.test(String(x.data))) || (x.type === 28 && PRIV6.test(String(x.data))))) return true;
+    }
+    return false;
   } catch (e) { return false; }   // DNS failing here means the fetch fails too
 }
 async function siteHops(start) {
@@ -261,18 +267,19 @@ function reply(req, body, maxAge) {
 // a whole number, nothing after it, inside its own range (AM-CG-311); rounded to ~10 km so a forecast is shared by an area
 const coord = (v, lim) => { if (v == null || !/^\s*-?\d{1,3}(\.\d+)?\s*$/.test(String(v))) return null; const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && Math.abs(n) <= lim ? n : null; };
 
-export default {
-  async fetch(req, env) {
+// senior review 2 Dec: an unexpected error still answers, with CORS (the page saw an opaque failure, not the reason)
+async function route(req, env) {
     const u = new URL(req.url);
     // the "your own key" calls carry the key in a header (not the address, which can end up in logs): the browser asks first
     if (req.method === "OPTIONS" && u.pathname === "/k") { const o = req.headers.get("Origin"); return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "GET", "Access-Control-Allow-Headers": "X-Key", "Access-Control-Max-Age": "86400", "Vary": "Origin" } }); }
-    if (req.method !== "GET") return new Response("", { status: 405 });
+    if (req.method !== "GET") { const r405 = reply(req, { error: "GET only" }, 0); return new Response(r405.body, { status: 405, headers: r405.headers }); }   /* review r2: with CORS, so the page sees why */
     switch (u.pathname) {
       case "/all": {
         const [f, i, h, n] = await Promise.all([fxRates(), commodities(), hockey(), news()]);
         return reply(req, { t: Date.now(), markets: { fx: out(f), idx: out(i) }, hockey: out(h), news: out(n) }, 60);
       }
       case "/weather": {
+        if ((u.searchParams.has("lat") || u.searchParams.has("lon")) && siteBusy(req.headers.get("CF-Connecting-IP") || "?", "wx", 30)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
         // the visitor's rough area from Cloudflare (city level) unless they picked a place; used for this answer only
         const given = u.searchParams.has("lat") || u.searchParams.has("lon");
         let lat = coord(u.searchParams.get("lat"), 90), lon = coord(u.searchParams.get("lon"), 180), name = (u.searchParams.get("n") || "").slice(0, 60);
@@ -283,6 +290,7 @@ export default {
         return reply(req, Object.assign({ place: name, lat, lon }, out(await weather(lat, lon))), given ? 600 : -1);
       }
       case "/place": {
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "place", 30)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
         const q = (u.searchParams.get("q") || "").trim().slice(0, 60);
         return reply(req, q.length < 2 ? { places: [] } : out(await places(q.toLowerCase())), 3600);
       }
@@ -378,8 +386,13 @@ export default {
         const e = await cached("site:" + start.href, 30, 30, () => siteHops(start));
         return reply(req, Object.assign({ colo: (req.cf && req.cf.colo) || "" }, e.v.error ? { hops: [{ u: start.href.slice(0, 200), err: "couldn't check" }] } : e.v), 0);
       }
-      default: return new Response("AdeeboMeter Live - see https://adeebometer.com/live.html", { status: 404 });
+      default: { const o = req.headers.get("Origin"); return new Response("AdeeboMeter Live - see https://adeebometer.com/live.html", { status: 404, headers: { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Vary": "Origin" } }); }
     }
+}
+export default {
+  async fetch(req, env) {
+    try { return await route(req, env); }
+    catch (e) { return reply(req, { error: "server error" }, 0); }
   },
   // the schedule in wrangler.toml: stock movers once a day (and one retry), stored for everyone
   async scheduled(event, env, ctx) { ctx.waitUntil(moversDaily(env)); }

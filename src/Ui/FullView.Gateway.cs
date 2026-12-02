@@ -179,19 +179,26 @@ namespace AdeeboMeter
             if (c == null) return;
             int sig; lock (M.L) sig = M.WifiSignal;
             Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture);
-            string k = tab + "|" + r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + sig + "|" + r(M.Cpu.Avg(3));
+            string k = tab + "|" + r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + sig + "|" + r(M.Cpu.Avg(3)) + "|" + PathLv(1, 1) + PathLv(2, 4);
             if (k == nowKey) return; bool same = nowKey.StartsWith(tab + "|", StringComparison.Ordinal); nowKey = k;
             if (same) RedrawSpots(c, "now");   /* a page not painted yet has no spot: it draws the line when it paints */
         }
         // ---------- the NOW line on Streaming and Markets (back 24 Nov, Adeeb: their only live network numbers; Gamer has its HUD): your end of the path in one row, Home one click away
+        // the worst problem (1 slow, 2 problem) the live verdict found on the path from stop a to stop b; 0 = none, or still checking
+        int PathLv(int a, int b)
+        {
+            var s = snap; int lv = 0; if (s == null || s.Waiting || s.Path == null) return 0;
+            for (int i = a; i <= b && i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) lv = Math.Max(lv, s.Path[i]);
+            return lv;
+        }
         float NowLine(Graphics g, Control c, float x, float y, float w)
         {
             string kind, link; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), cpu = M.Cpu.Avg(3);
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var items = new List<object[]> {
-                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), LvMs(M.GwPing, gw, 15, 50) },   /* hunters10: "not yet" like Home's DNS tile */
-                new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), LvMs(M.NetPing, net, 80, 150) } };
+                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), Math.Max(LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1)) },   /* hunters10: "not yet" like Home's DNS tile */
+                new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Math.Max(LvMs(M.NetPing, net, 80, 150), PathLv(2, 4)) } };   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig >= 0 && sig < 40 ? 1 : 0 });
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
             items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 75 ? 1 : 0 });
