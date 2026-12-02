@@ -218,6 +218,10 @@ namespace AdeeboMeter
             {
                 if (StartFile != null) try { File.WriteAllText(Path.Combine(DataDir, "open-file.txt"), StartFile); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the running copy picks it up when asked to open */
                 if (Single.AskRunningToOpen()) return 0;
+                // 2 Dec (PC session): a second start 4 s after the first got "isn't answering - close the stuck one?" - the first copy
+                // was still starting (its window and doorbell come up seconds later), not stuck. A copy that started in the last
+                // 30 s gets up to 20 s more before we ask; a double-click on the shortcut at login is the everyday case
+                if (Single.RunningStartedWithin(30)) { var wait = Stopwatch.StartNew(); while (wait.ElapsedMilliseconds < 20000) { if (Single.AskRunningToOpen()) return 0; Thread.Sleep(1000); } }
                 // round 6 H6-L12: the running copy gave up stepping aside because a dialog of yours is open - it isn't stuck
                 try
                 {
@@ -641,6 +645,15 @@ namespace AdeeboMeter
             return false;
         }
         // is a running copy older than this one? (its exe's file version, read from disk - nothing is asked of it)
+        public static bool RunningStartedWithin(int seconds)
+        {
+            bool young = false;
+            foreach (var p in Others())
+                using (p)
+                    try { if ((DateTime.Now - p.StartTime).TotalSeconds < seconds) young = true; }
+                    catch (System.ComponentModel.Win32Exception) { } catch (InvalidOperationException) { } catch (NotSupportedException) { }
+            return young;
+        }
         public static bool RunningIsOlder()
         {
             Version mine; if (!Version.TryParse(Program.FileVersion, out mine)) return false;

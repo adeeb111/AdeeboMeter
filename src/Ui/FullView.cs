@@ -36,7 +36,21 @@ namespace AdeeboMeter
         readonly FlowLayoutPanel tabs, chips; readonly PillButton idle, checkBtn, healthBtn;
         readonly System.Windows.Forms.Timer timer;
         Snap snap; int lastVersion = -1;
-        System.Threading.Timer watchdog; volatile bool Visible0; Rectangle lastBounds; DateTime lastPong = DateTime.UtcNow, lastWatch = DateTime.UtcNow; volatile bool pinged, frozenLogged; string frozeDoing = "";
+        System.Threading.Timer watchdog; volatile bool Visible0; Rectangle lastBounds; DateTime lastPong = DateTime.UtcNow, lastWatch = DateTime.UtcNow; volatile bool pinged, frozenLogged; string frozeDoing = ""; volatile int wpMsg, wpDepth, pongGc2;
+        // 2 Dec: three ~3 s freezes overnight logged only "while timer on lab" - the tick itself was fast (no slow tick), so the
+        // window was busy with something the log couldn't name. The window's own message now goes in the line: a job handed back
+        // from a background thread (BeginInvoke), a Windows broadcast (display, settings, power), or none (a child control)
+        protected override void WndProc(ref Message m)
+        {
+            int prev = wpMsg; wpMsg = m.Msg; wpDepth++;
+            try { base.WndProc(ref m); } finally { wpDepth--; wpMsg = prev; }
+        }
+        string FreezeWhere()
+        {
+            int msg = wpMsg, d = wpDepth, gc = GC.CollectionCount(2) - pongGc2;
+            string what = d == 0 ? "no window message (a control's own)" : msg >= 0xC000 ? "a job handed back to the window" : msg == 0x001A ? "Windows settings changed" : msg == 0x007E ? "display changed" : msg == 0x0218 ? "power broadcast" : msg == 0x02B1 ? "session lock/unlock" : msg == 0x031A || msg == 0x0320 ? "theme/colour changed" : msg == 0x02E0 ? "DPI changed" : "message 0x" + msg.ToString("X4", CultureInfo.InvariantCulture);
+            return what + (gc > 0 ? ", " + gc + " full memory clean-up(s)" : "");
+        }
         Panel leftPane; string tab = "overview", lastPage = "overview", curSec;
         readonly FlowLayoutPanel subTabs; readonly Dictionary<string, List<Control>> subBtns = new Dictionary<string, List<Control>>(); readonly Dictionary<string, string> lastIn = new Dictionary<string, string>();
         readonly string dumpcap, wireshark; readonly bool npcap;
@@ -81,9 +95,9 @@ namespace AdeeboMeter
                 bool held = (Native.GetAsyncKeyState(0x01) & 0x8000) != 0 || (Native.GetAsyncKeyState(0x02) & 0x8000) != 0;
                 if (woke || held) { lastPong = now; FreezeCard.Hide(); if (woke) BuddyReact.Set("asleep", 20); return; }   /* just woke up: a sleepy face for a moment */
                 var since = now - lastPong;
-                if (since.TotalSeconds >= 2 && !frozenLogged) { frozenLogged = true; frozeDoing = UiActivity.Doing; Program.Log("window froze (" + since.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s so far) while " + frozeDoing); }
+                if (since.TotalSeconds >= 2 && !frozenLogged) { frozenLogged = true; frozeDoing = UiActivity.Doing + " · " + FreezeWhere(); Program.Log("window froze (" + since.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s so far) while " + frozeDoing); }
                 if (since.TotalSeconds >= 2 && Visible0) FreezeCard.Show(lastBounds, (int)since.TotalSeconds, UiActivity.Doing);   /* the card on its own thread: you see it even while this window is stuck */
-                if (!pinged) { pinged = true; try { BeginInvoke((Action)delegate { pinged = false; if (frozenLogged) { frozenLogged = false; Program.Log("window answered again after " + (DateTime.UtcNow - lastPong).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s (" + frozeDoing + ")"); } lastPong = DateTime.UtcNow; FreezeCard.Hide(); Visible0 = Visible && WindowState != FormWindowState.Minimized; if (Visible0) lastBounds = Bounds; }); } catch (Exception) { pinged = false; } }   /* the window may be closing: an exception here would end the whole process (a timer thread) */
+                if (!pinged) { pinged = true; try { BeginInvoke((Action)delegate { pinged = false; if (frozenLogged) { frozenLogged = false; Program.Log("window answered again after " + (DateTime.UtcNow - lastPong).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s (" + frozeDoing + (GC.CollectionCount(2) > pongGc2 ? " · full memory clean-ups since: " + (GC.CollectionCount(2) - pongGc2) : "") + ")"); } lastPong = DateTime.UtcNow; pongGc2 = GC.CollectionCount(2); FreezeCard.Hide(); Visible0 = Visible && WindowState != FormWindowState.Minimized; if (Visible0) lastBounds = Bounds; }); } catch (Exception) { pinged = false; } }   /* the window may be closing: an exception here would end the whole process (a timer thread) */
             }, null, 1000, 1000);
             Text = AdeeboMeter.L.T("AdeeboMeter - ") + Program.Tagline; Icon = icon; BackColor = Theme.Bg; Font = Draw.fBody;
             // Start at the size of the screen it opens on, so it fits even if maximizing is refused.
