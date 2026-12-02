@@ -172,7 +172,7 @@ namespace AdeeboMeter
                     }
                 }
                 y += 4 * S;
-                hits["path"] = new RectangleF(pad - 4 * S, y - 4 * S, inner + 8 * S, 20 * S);
+                hits["path"] = new RectangleF(pad - 4 * S, y - 4 * S, inner + 8 * S, Draw.PathStripH + 8 * S);   /* hunters17 widget L-6: the names under the dots too */
                 PathStrip(g, s, new RectangleF(pad, y, inner, 12 * S), false);
             }
             if (WidgetK != 1f) foreach (var k in hits.Keys.ToList()) { var r = hits[k]; hits[k] = new RectangleF(r.X * WidgetK, r.Y * WidgetK, r.Width * WidgetK, r.Height * WidgetK); }

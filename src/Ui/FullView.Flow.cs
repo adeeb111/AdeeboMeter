@@ -49,8 +49,9 @@ namespace AdeeboMeter
             if (on && flowPanel == null) { flowPanel = BuildFlow(); termPanel.Parent.Controls.Add(flowPanel); flowPanel.BringToFront(); }
             if (flowPanel != null) flowPanel.Visible = on; termPanel.Visible = !on;
             shTabTerm.Selected = !on; shTabFlow.Selected = on;
-            if (on) { if (flow.Count == 0) FlowLoad("network-check.sh"); flowCanvas.Focus(); } else term.Focus();
+            if (on) { if (flow.Count == 0 && !flowStarted) FlowLoad("network-check.sh"); flowStarted = true; flowCanvas.Focus(); } else term.Focus();   /* hunters17 shell L10: the example only the first time - an emptied flow stays empty */
         }
+        bool flowStarted;
         Panel BuildFlow()
         {
             var p = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card };
@@ -68,7 +69,7 @@ namespace AdeeboMeter
             flowCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlow(e.Graphics); }; Wire(flowCanvas);
             flowCanvas.KeyDown += FlowKey; flowCanvas.MouseDown += delegate { flowCanvas.Focus(); };
             flowText = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Both, WordWrap = false, AcceptsTab = true, Font = FlowMono, BackColor = ShBg, ForeColor = ShFg, BorderStyle = BorderStyle.None };
-            var ttimer = new Timer { Interval = 500 }; ttimer.Tick += delegate { ttimer.Stop(); if (flowCanvas.IsDisposed || flowText.IsDisposed) return; if (!flowSync) { flow = FlowParse(flowText.Text); flowSel = null; flowCanvas.Invalidate(); } };
+            string flowParsed = null; var ttimer = new Timer { Interval = 500 }; ttimer.Tick += delegate { ttimer.Stop(); if (flowCanvas.IsDisposed || flowText.IsDisposed) return; if (!flowSync && flowText.Text != flowParsed) { flowParsed = flowText.Text; if (flowParsed.Length > 200000) ttimer.Interval = 2000; flow = FlowParse(flowParsed); flowSel = null; flowCanvas.Invalidate(); } };   /* hunters17 perf L7: only when the text changed; a very long script waits for a longer pause */
             flowCanvas.Disposed += delegate { ttimer.Stop(); ttimer.Dispose(); };   /* perf hunt L1: goes with the page, not to the finalizer */
             flowText.TextChanged += delegate { if (flowSync) return; ttimer.Stop(); ttimer.Start(); };   /* typing in the script: the blocks follow half a second later */
             var right = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Padding = new Padding(Sc(10)) }; right.Controls.Add(flowText);

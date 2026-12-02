@@ -284,13 +284,19 @@ namespace AdeeboMeter
                 case "q!": Close(); return;
                 case "set": { string o = m.Groups[3].Value.Trim(); if (o == "nu" || o == "number") numbers = true; else if (o == "nonu" || o == "nonumber") numbers = false; else msg = "E518: Unknown option: " + o; return; }
                 case "noh": return;
-                case "e!": { Snap(); buf = saved.TrimEnd('\n').Split('\n').ToList(); if (buf.Count == 0) buf.Add(""); dirty = false; Clamp(); msg = "\"" + (Shown ?? "[No Name]") + "\" reverted to the saved text"; return; }
+                case "e!": { Snap(); buf = (saved.EndsWith("\n", StringComparison.Ordinal) ? saved.Substring(0, saved.Length - 1) : saved).Split('\n').ToList();   /* hunters17 shell L16: only the one newline Text adds - blank lines at the end stay */ if (buf.Count == 0) buf.Add(""); dirty = false; Clamp(); msg = "\"" + (Shown ?? "[No Name]") + "\" reverted to the saved text"; return; }
             }
             msg = "E492: Not an editor command: " + cmd;
         }
+        static string[] SplitSubst(string s)
+        {
+            var parts = new List<string>(); var sb = new StringBuilder();
+            for (int i = 0; i < s.Length; i++) { if (s[i] == '\\' && i + 1 < s.Length && s[i + 1] == '/') { sb.Append('/'); i++; } else if (s[i] == '/') { parts.Add(sb.ToString()); sb.Clear(); } else sb.Append(s[i]); }
+            parts.Add(sb.ToString()); return parts.ToArray();
+        }
         void Subst(string cmd)
         {
-            bool all = cmd.StartsWith("%", StringComparison.Ordinal); var p = (all ? cmd.Substring(2) : cmd.Substring(1)).Split('/');
+            bool all = cmd.StartsWith("%", StringComparison.Ordinal); var p = SplitSubst(all ? cmd.Substring(2) : cmd.Substring(1));   /* hunters17 shell L17: \\/ is a slash inside the pattern or the text */
             if (p.Length < 3) { msg = "usage: :%s/old/new/g"; return; }
             bool g = p.Length > 3 && p[3].Contains("g"); Regex rx; try { rx = new Regex(p[1], p.Length > 3 && p[3].Contains("i") ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(1)); } catch (ArgumentException) { msg = "E486: bad pattern"; return; }
             Snap(); int n = 0; var keep = buf.ToList();

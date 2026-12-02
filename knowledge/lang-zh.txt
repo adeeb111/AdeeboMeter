@@ -6513,3 +6513,5 @@ On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB)
 On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	开启：每天一次，获取 CISA 公开的在真实攻击中被利用的漏洞列表（约 1.5 MB）。你的应用在这台电脑上比对 - 不发送任何信息。
 Weekly	每周
 Daily	每天
+A scores feed couldn't be read	有一个比分来源无法读取
+Explorer is running - nothing needed restarting.	资源管理器正在运行 - 无需重启。

@@ -107,13 +107,16 @@ namespace AdeeboMeter
         public static void Clear() { lock (k) { try { if (Directory.Exists(Dir)) foreach (var f in Directory.GetFiles(Dir)) File.Delete(f); } catch (Exception e) { Program.Log("history clear: " + e.Message); } } }
         public static long Bytes() { try { return Directory.Exists(Dir) ? Directory.GetFiles(Dir).Sum(f => new FileInfo(f).Length) : 0; } catch { return 0; } }
 
-        public static List<DateTime> Days()
+        public static List<DateTime> Days() { return Days(false); }
+        // withEvents: also the days that only have an events file (hunters17 LAB17-L5: an event logged on a day with no minute row
+        // was invisible to the outage log and the six-month review)
+        public static List<DateTime> Days(bool withEvents)
         {
             var r = new HashSet<DateTime>();
             try
             {
                 if (!Directory.Exists(Dir)) return new List<DateTime>();
-                foreach (var f in Directory.GetFiles(Dir, "????-??-??.csv*"))
+                foreach (var f in withEvents ? Directory.GetFiles(Dir, "????-??-??.csv*").Concat(Directory.GetFiles(Dir, "????-??-??-events.csv*")) : Directory.GetFiles(Dir, "????-??-??.csv*"))
                 { DateTime d; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) r.Add(d); }
             }
             catch { }

@@ -22,7 +22,9 @@ namespace AdeeboMeter
         internal bool BeginOnly { get { return rules.Count == 0 && ends.Count == 0; } }   /* test6: awk 'BEGIN{...}' reads nothing (POSIX), so it never asks for input */
         readonly List<Action> begins = new List<Action>(), ends = new List<Action>(); readonly List<KeyValuePair<Func<bool>, Action>> rules = new List<KeyValuePair<Func<bool>, Action>>();
         sealed class Next : Exception { } sealed class NextFile : Exception { } sealed class Exit : Exception { public int Code; } sealed class Brk : Exception { } sealed class Cont : Exception { }
-        sealed class LV { public Func<string> Get; public Action<string> Set; }
+        sealed class LV { public Func<string> Get; public Action<string> Set; public string Name; }   /* Name: a plain variable (not a field or an array cell) */
+        // hunters17 shell L14: variables that hold a string constant ("10") compare as strings, as POSIX says - set by each assignment
+        readonly HashSet<string> strVars = new HashSet<string>(StringComparer.Ordinal);
 
         public ShellAwk(string program, string fs, IEnumerable<KeyValuePair<string, string>> pre)
         {
@@ -78,10 +80,11 @@ namespace AdeeboMeter
         Regex Rx(string s) { Regex r; if (rxs.TryGetValue(s, out r)) return r; if (rxs.Count > 64) rxs.Clear(); return rxs[s] = new Regex(s, RegexOptions.None, TimeSpan.FromSeconds(2)); }
 
         // ---------- values: strings that are numbers when they look like one
+        static readonly Regex NumLex = new Regex(@"\G(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?", RegexOptions.CultureInvariant);
         static readonly Regex NumRx = new Regex(@"^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?", RegexOptions.CultureInvariant);
         static double Num(string s) { var m = NumRx.Match(s ?? ""); double d; return m.Success && double.TryParse(m.Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }
         static bool LooksNum(string s) { s = (s ?? "").Trim(); double d; return s != "" && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out d); }
-        static string Str(double d) { if (double.IsNaN(d)) return "nan"; if (d == Math.Floor(d) && Math.Abs(d) < 1e16) return ((long)d).ToString(CultureInfo.InvariantCulture); return d.ToString("G6", CultureInfo.InvariantCulture); }
+        static string Str(double d) { if (double.IsNaN(d)) return "nan"; if (double.IsInfinity(d)) return d > 0 ? "inf" : "-inf"; if (d == Math.Floor(d) && Math.Abs(d) < 1e16) return ((long)d).ToString(CultureInfo.InvariantCulture); if (d == Math.Floor(d) && Math.Abs(d) < 1e30) return d.ToString("F0", CultureInfo.InvariantCulture); return d.ToString("G6", CultureInfo.InvariantCulture); }   /* hunters17 shell L13: whole numbers print whole, as gawk (1e16 was 1E+16) */
         static bool True(string s) { return LooksNum(s) ? Num(s) != 0 : s != ""; }
 
         // ---------- records and fields
@@ -133,7 +136,7 @@ namespace AdeeboMeter
                 if (ch == '\\' && i + 1 < s.Length && s[i + 1] == '\n') { i += 2; continue; }
                 if (ch == '\n' || ch == ';') { l.Add(new Tk { K = K.Sep, S = ch == ';' ? ";" : "\n" }); i++; continue; }
                 if (ch == '#') { while (i < s.Length && s[i] != '\n') i++; continue; }
-                if (char.IsDigit(ch) || (ch == '.' && i + 1 < s.Length && char.IsDigit(s[i + 1]))) { var m = Regex.Match(s.Substring(i), @"^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?"); l.Add(new Tk { K = K.Num, S = m.Value }); i += m.Length; continue; }
+                if (char.IsDigit(ch) || (ch == '.' && i + 1 < s.Length && char.IsDigit(s[i + 1]))) { var m = NumLex.Match(s, i);   /* hunters17 shell L15: matched in place - Substring(i) copied the rest of the program per number */ l.Add(new Tk { K = K.Num, S = m.Value }); i += m.Length; continue; }
                 if (char.IsLetter(ch) || ch == '_') { int j = i; while (j < s.Length && (char.IsLetterOrDigit(s[j]) || s[j] == '_')) j++; l.Add(new Tk { K = K.Id, S = s.Substring(i, j - i) }); i = j; continue; }
                 if (ch == '"')
                 {
@@ -246,8 +249,8 @@ namespace AdeeboMeter
             int save = p; var lv = TryLValue();
             if (lv != null && Peek().K == K.Op && new[] { "=", "+=", "-=", "*=", "/=", "%=", "^=" }.Contains(Peek().S) && !(Peek().S == "=" && Peek(1).S == "="))
             {
-                string op = Peek().S; p++; Nls(); var rhs = Assign(gt);
-                return () => { string v = rhs(); if (op != "=") { double a = Num(lv.Get()), b = Num(v); v = Str(op == "+=" ? a + b : op == "-=" ? a - b : op == "*=" ? a * b : op == "/=" ? Div(a, b) : op == "%=" ? Mod(a, b) : Math.Pow(a, b)); } lv.Set(v); return v; };
+                string op = Peek().S; p++; Nls(); int r0 = p; var rhs = Assign(gt); bool rhsStr = op == "=" && p - r0 == 1 && toks[r0].K == K.Str; string vn = lv.Name;
+                return () => { string v = rhs(); if (vn != null) { if (rhsStr) strVars.Add(vn); else strVars.Remove(vn); } if (op != "=") { double a = Num(lv.Get()), b = Num(v); v = Str(op == "+=" ? a + b : op == "-=" ? a - b : op == "*=" ? a * b : op == "/=" ? Div(a, b) : op == "%=" ? Mod(a, b) : Math.Pow(a, b)); } lv.Set(v); return v; };
             }
             p = save; return Ternary(gt);
         }
@@ -282,10 +285,12 @@ namespace AdeeboMeter
                 // POSIX: a "string" written in the program makes it a string comparison ("10" < "9" is true); numbers that
                 // came in as input (fields, variables from them) compare as numbers when both look like one
                 bool strK = toks.Skip(ls0).Take(ls1 - ls0).Any(z => z.K == K.Str) || toks.Skip(rs0).Take(rs1 - rs0).Any(z => z.K == K.Str);
+                string lvar = ls1 - ls0 == 1 && toks[ls0].K == K.Id ? toks[ls0].S : null, rvar = rs1 - rs0 == 1 && toks[rs0].K == K.Id ? toks[rs0].S : null;
                 return () =>
                 {
                     string a = l(), b = r(); int c;
-                    if (!strK && LooksNum(a) && LooksNum(b)) c = Num(a).CompareTo(Num(b)); else c = string.CompareOrdinal(a, b);
+                    bool sv = (lvar != null && strVars.Contains(lvar)) || (rvar != null && strVars.Contains(rvar));
+                    if (!strK && !sv && LooksNum(a) && LooksNum(b)) c = Num(a).CompareTo(Num(b)); else c = string.CompareOrdinal(a, b);
                     bool ok = op == "<" ? c < 0 : op == "<=" ? c <= 0 : op == "==" ? c == 0 : op == "!=" ? c != 0 : op == ">=" ? c >= 0 : c > 0;
                     return ok ? "1" : "0";
                 };
@@ -346,7 +351,7 @@ namespace AdeeboMeter
                 p++; string n = t.S;
                 if (Is("[")) { var sub = Subscript(); return new LV { Get = () => { string v; return Arr(n).TryGetValue(sub(), out v) ? v : ""; }, Set = v => Arr(n)[sub()] = v }; }
                 if (Is("(")) { p = save; return null; }
-                return new LV { Get = () => Var(n), Set = v => SetVar(n, v) };
+                return new LV { Get = () => Var(n), Set = v => SetVar(n, v), Name = n };
             }
             p = save; return null;
         }

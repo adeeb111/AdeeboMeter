@@ -208,6 +208,8 @@ namespace AdeeboMeter
         }
 
         // ---------- revocation (Settings › off by default): the issuer's CRL / OCSP asked, at most 10 s - the only fetch here
+        // hunters17 NET-L7: .NET Framework's chain builder may fetch a missing middle certificate (AIA) here - it can't be told not
+        // to. That only happens with revocation switched on (online), after the chain rows above were decided from what was given.
         static void Revocation(List<string[]> rows, X509Certificate2 leaf, List<X509Certificate2> given)
         {
             using (var ch = new X509Chain())

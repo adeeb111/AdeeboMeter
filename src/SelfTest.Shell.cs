@@ -48,6 +48,9 @@ namespace AdeeboMeter
                 r = run("{x=1e20; print $x}", "a"); if (!r.StartsWith("ERR", StringComparison.Ordinal)) bad.Add("$1e20 wasn't refused: " + r);
                 r = run("{printf \"%d\", 1e20}", "a"); if (r != "100000000000000000000") bad.Add("%d 1e20: " + r);
                 r = run("{printf \"%d\", -42.7}", "a"); if (r != "-42") bad.Add("%d -42.7: " + r);
+                r = run("{print 10000000000000000}", "a"); if (r != "10000000000000000") bad.Add("print 1e16: " + r);
+                r = run("{x = \"10\"; y = \"9\"; print (x < y)}", "a"); if (r != "1") bad.Add("string constants via variables compare as strings: " + r);
+                r = run("{x = $1; y = $2; print (x < y)}", "10 9"); if (r != "0") bad.Add("fields still compare as numbers: " + r);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("shell: xxd -c and ls keep to what they show (hunters17 lows)", () =>

@@ -6533,3 +6533,5 @@ On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB)
 On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	Activé : une fois par jour, la liste publique de la CISA des failles utilisées dans de vraies attaques (environ 1,5 Mo). Vos applications sont comparées sur ce PC - rien n’est envoyé.
 Weekly	Chaque semaine
 Daily	Chaque jour
+A scores feed couldn't be read	Un flux de scores n’a pas pu être lu
+Explorer is running - nothing needed restarting.	L’Explorateur tourne - rien à redémarrer.

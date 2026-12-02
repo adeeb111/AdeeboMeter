@@ -104,7 +104,7 @@ namespace AdeeboMeter
             var drawn = all.Where(x => !x.Router).Take(LanMax).ToList(); int more = all.Count(x => !x.Router) - drawn.Count;
             var router = all.FirstOrDefault(x => x.Router);
             d.Note = all.Count + " devices seen on this network · " + all.Count(x => x.Here) + " here now · " + (asked == DateTime.MinValue ? "names: run Devices on this network once (or lab lan --ask in Terminal) to ask the devices who they are" : "names and times from " + Ago(asked)) +
-                     (more > 0 ? " · " + LanMax + " drawn, the other " + more + " are in Devices on this network" : "") + ". White = here now, grey = seen before. Hover a device for its address and maker.";
+                     (more > 0 ? " · " + LanMax + " drawn, the other " + more + " are in Devices on this network" : "") + ". White = here now, grey = seen before, amber = one you watch that isn't answering. Hover a device for its address and maker.";   /* LAB17-L12 */
             // the router on top, This PC beside it; each group a box below, packed in shelves
             int cx = 640;
             d.Nodes.Add(new N { Id = "gw", K = "cpe", Name = router != null && router.Label != "" ? router.Label : "Your router", Sub = gw, Ms = router != null ? Ms(router.Ms) : "", X = cx, Y = 90,
@@ -183,7 +183,7 @@ namespace AdeeboMeter
                 double eff = double.IsNaN(ls) || double.IsNaN(endLoss) ? 0 : Math.Min(ls, endLoss);   /* only the part of a hop's loss that carries on to the end is real */
                 string st = silent ? "typ" : eff >= 2 ? (eff >= 10 ? "bad" : "warn") : !double.IsNaN(mv) && mv - prevMs > 50 && i > 0 ? "warn" : "";
                 string id = "h" + h.N;
-                d.Nodes.Add(new N { Id = id, K = h.Reached || h == final ? "server" : "router", Name = h.Reached ? r.Target : "Hop " + h.N, Sub = silent ? "no answer" : h.Ip, St = st,
+                d.Nodes.Add(new N { Id = id, K = h.Reached ? "server" : "router", Name = h.Reached ? r.Target : "Hop " + h.N,   /* hunters17 LAB17-L11: the last hop that answered is a router unless it is the destination */ Sub = silent ? "no answer" : h.Ip, St = st,
                                     Ms = silent ? "" : Ms(mv) + (double.IsNaN(ls) ? "" : " · " + Math.Round(ls) + "% loss"), X = x, Y = y,
                                     Info = "Hop " + h.N + "\n" + (silent ? "didn't answer (many routers don't - not a problem by itself)" : h.Ip + (h.Owner != "" ? "  ·  " + h.Owner : "")) +
                                            (double.IsNaN(mv) ? "" : "\naverage " + Ms(mv) + (double.IsNaN(h.Best) ? "" : " · best " + Ms(h.Best) + " · worst " + Ms(h.Worst))) +

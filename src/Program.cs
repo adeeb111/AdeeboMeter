@@ -442,7 +442,8 @@ namespace AdeeboMeter
         }
         public static readonly int[] OnlineChoices = { 5, 15, 30, 60, 120, 180 }, HistDayChoices = { 1, 3, 7, 14, 30, 60, 90, 180 }, CapChoices = { 0, 10, 25, 50, 100, 250, 500 };
         public static readonly HashSet<string> Known = new HashSet<string> { "market", "marketccy", "marketex", "leagues", "wpos", "whidenear", "whint", "wsyms", "wmine", "wsports", "wpin", "wplan", "wposgame", "sportsevery", "wrain", "wsince", "wheld", "wback", "navsports", "navgroups", "navshell", "navlab", "welcome", "tbview2", "fmpevery", "streams", "streams2", "faithlast", "hidden", "tradelive", "tradecrypto", "tradealert", "tradefx", "tradefx2", "tradevenue", "sports", "sportteams", "tradeeve", "view", "views", "corner", "weather", "wplace", "wacc", "wtempf", "wweather", "zoom", "tradehost", "trademode", "nav", "layout", "sideopen", "mytabs", "sbtried", "searches", "mood2", "persona", "addr", "addrname", "chatty", "faith", "bface", "wunits", "wdir", "wgraph", "wtotal", "setupdone", "mood", "crlrev", "buddy", "hat", "outagebest", "ovat", "lview", "preset", "gw", "net", "wifi", "apps", "call", "ipnames", "portal", "seentip", "details", "bigwidget", "wscreen", "history2", "histdays", "alerts", "quiet", "devalerts", "watch", "capgb", "onlinemin", "pinwatch", "livemin", "sniffsec", "fade", "dwell", "dwell2", "follow", "pin", "gmon", "gbg", "gsrv", "gdays", "gfast", "gauto", "gwidget", "wstyle", "mode", "lang", "tbview", "tbpins", "speedsrv", "points", "autostart", "widget", "serious", "theme", "fxlist", "paper", "kickremind", "phonestandby", "linealert", "casualfri", "casualmoves", "hideprob", "hidenever", "setupstep", "wgeo", "wapi", "setupuses", "worldcc", "newver", "seclists" };   /* 1.1.6: Markets and Sports */
-        // the bar: known section ids only, no repeats, Home always first, at most 7 (the rest go to More by themselves)
+        // the bar: known section ids only, no repeats, Home always first, at most NavMax saved (what doesn't fit on screen goes to More by itself)
+        public const int NavMax = 12;   /* hunters17 CORE-L4: one number - the comment said 7, the Sports migration 8, NavClean 12 */
         public static readonly string[] NavIds = { "home", "check", "pc", "toolbox", "shell", "lab", "stream", "sports", "trade", "gamer", "time", "learn", "calc" };   /* 28 Nov: grouped (Check, My PC); the pages that were their own entries live in those groups   // 22 Nov: Outlook is on Home, Reports in the Toolbox ("Make a report") - not pages of their own */
         public static bool NavSports, NavGroups, NavShell, NavLab;   /* NavLab: the Lab joined a saved bar once (29 Nov) */   /* NavShell: the Terminal joined a saved bar once (28 Nov)   // NavGroups: Check and My PC joined a saved bar once (28 Nov)   // Sports became its own page (22 Nov): added once after Streaming in a saved bar */
         public static string NavClean(string v)
@@ -453,7 +454,7 @@ namespace AdeeboMeter
             {
                 // 28 Nov: the old entries map to the group they now live in
                 string t = t0 == "dest" ? "check" :   /* 28 Nov: "shell" is its own entry again (Adeeb) */ t0 == "security" ? "pc" : t0 == "story" ? "time" : t0;   /* 29 Nov: "lab" is its own entry (Adeeb) */
-                if ((NavIds.Contains(t) || (t.StartsWith("mine", StringComparison.Ordinal) && t.Length == 5 && t[4] >= '1' && t[4] <= '3')) && !l.Contains(t) && l.Count < 12) l.Add(t);
+                if ((NavIds.Contains(t) || (t.StartsWith("mine", StringComparison.Ordinal) && t.Length == 5 && t[4] >= '1' && t[4] <= '3')) && !l.Contains(t) && l.Count < NavMax) l.Add(t);
             }
             return string.Join(",", l);
         }
@@ -538,8 +539,8 @@ namespace AdeeboMeter
                 case "wscreen": WidgetScreen = v.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase) && v.Length < 40 ? v : ""; break;
                 case "portal": Portal = v != "0"; break;
                 case "seentip": SeenTip = v == "1"; break;
-                case "hideprob": HideProblem = v; break;
-                case "hidenever": HideNever = v; break;
+                case "hideprob": HideProblem = v.Length > 2000 ? v.Substring(0, 2000) : v; break;   /* hunters17 CORE-L3: capped like its neighbours */
+                case "hidenever": HideNever = v.Length > 2000 ? v.Substring(0, 2000) : v; break;
                 case "setupuses": SetupUses = string.Join(",", v.Split(',').Where(z => z != "" && z.Length < 20)); break;
                 case "setupstep": { int ss; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ss)) SetupStep = Math.Max(0, Math.Min(3, ss)); } break;
                 case "history2": History = v == "1"; break;     /* (the old "history" key from the first preview is ignored: history is on by default) */
@@ -603,7 +604,7 @@ namespace AdeeboMeter
                 case "livemin": LiveMin = Pick(v, 15, 5, 15, 30); break;
                 case "sniffsec": SniffSec = Pick(v, 30, 30, 60); break;
                 case "fade": Fade = Pick(v, 77, 51, 77, 128, 191, 255); break;
-                case "follow": Follow = v ?? ""; break;   /* 24 Nov: the companies you follow on the Markets page */
+                case "follow": Follow = (v ?? "").Length > 600 ? v.Substring(0, 600) : v ?? ""; break;   /* 24 Nov: the companies you follow on the Markets page */
                 case "dwell2": DwellMs = Pick(v, 800, 450, 800, 1200); break;   /* 24 Nov: a new key - everyone starts at 0.8 s (the old "dwell" was 0.45 s and only for the folded chip) */
                 case "pin":
                     string h; int pt; bool t; string e;
@@ -748,6 +749,7 @@ namespace AdeeboMeter
                 }
                 p.WaitForExit();   /* the redirected streams reach their end */
                 bool done = t.Wait(10000); et.Wait(1000);   /* L-72: a long output gets time to finish, not 1 s */
+                if (!done) { timedOut = true; Program.Log("helper " + Path.GetFileName(exe) + ": its output didn't finish within 10 s - treated as timed out"); }   /* hunters17 CORE-L8: "" was the same as "printed nothing" */
                 return done ? t.Result : "";
             }
             } finally { bz.End(); }

@@ -138,12 +138,13 @@ namespace AdeeboMeter
         public static int PlaceOffset = int.MinValue;   /* the place's own UTC offset (seconds), to say when its times aren't the PC's */
         // unix times (AM-CG-159); older answers with local "2026-11-14T00:00" times still read. Every value is checked: a
         // temperature outside -90..60 C, a chance outside 0..100 % or an unknown code is "unknown" (AM-CG-156)
-        public static List<Hour> ParseForecast(string json)
+        public static List<Hour> ParseForecast(string json) { int o; return ParseForecast(json, out o); }   /* hunters17 CORE-L10: parsing alone changes nothing global (a self-test parse moved the live label) */
+        public static List<Hour> ParseForecast(string json, out int placeOffset)
         {
             var list = new List<Hour>(); json = json ?? "";
             var om = Regex.Match(json, "\"utc_offset_seconds\"\\s*:\\s*(-?[0-9]+)"); long off = 0;
             if (om.Success && (!long.TryParse(om.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out off) || Math.Abs(off) > 18 * 3600)) throw new InvalidDataException("the place's time offset doesn't make sense");   /* AM-CG-158 */
-            PlaceOffset = om.Success ? (int)off : int.MinValue;
+            placeOffset = om.Success ? (int)off : int.MinValue;
             var tm = Regex.Match(json, "\"time\"\\s*:\\s*\\[([^\\]]*)\\]"); if (!tm.Success) return list;
             var raw = tm.Groups[1].Value.Split(',').Select(z => z.Trim().Trim('"')).Where(z => z != "").ToList();
             double[] t = Nums(json, "temperature_2m"), f = Nums(json, "apparent_temperature"), c = Nums(json, "weather_code"), p = Nums(json, "precipitation_probability"), hu = Nums(json, "relative_humidity_2m"), ws = Nums(json, "wind_speed_10m"), wd = Nums(json, "wind_direction_10m");
@@ -199,7 +200,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    var l = Trim(ParseForecast(Get(ForecastUrl(p))), DateTime.UtcNow);
+                    int po; var l = Trim(ParseForecast(Get(ForecastUrl(p)), out po), DateTime.UtcNow); PlaceOffset = po;
                     if (l.Count == 0) throw new InvalidDataException("no hours in the answer");
                     // AM-CG-160: removed, switched off or changed while this was out - keep nothing of it
                     if (g0 != gen || !Cfg.WeatherOn || Cfg.WeatherPlace != place) return;

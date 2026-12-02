@@ -800,7 +800,8 @@ namespace AdeeboMeter
                     string sep = sm.Groups[1].Value, flags = sm.Groups[4].Value, pat = sm.Groups[2].Value.Replace("\\" + sep, sep);
                     Regex rx; try { rx = new Regex(ere ? pat : BreToNet(pat), flags.IndexOf('i') >= 0 || flags.IndexOf('I') >= 0 ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); } catch (ArgumentException) { Err(c, "sed: " + pat + ": not a pattern"); return 2; }
                     string rep = Regex.Replace(sm.Groups[3].Value.Replace("\\" + sep, sep).Replace("$", "$$"), @"\\(\d)", "$${$1}").Replace("\\&", "\u0002").Replace("&", "$0").Replace("\u0002", "&").Replace("\\n", "\n").Replace("\\t", "\t");
-                    bool g = flags.Contains("g"), p = flags.Contains("p"); int nth; int.TryParse(Regex.Match(flags, @"\d+").Value, out nth);
+                    bool g = flags.Contains("g"), p = flags.Contains("p"); int nth = 0; string nd = Regex.Match(flags, @"\d+").Value;
+                    if (nd != "" && (!int.TryParse(nd, out nth) || nth < 1)) { Err(c, "sed: s///" + nd + ": the number picks which match - 1 or more, and not that big"); return 2; }   /* hunters17 shell L12: as GNU sed (0 is refused) */
                     var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (g) y = rx.Replace(x, rep); else if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth ? m.Result(rep) : m.Value); } else y = rx.Replace(x, rep, 1); return p && y != x ? "\u0000p" + y : y; });
                     continue;
                 }

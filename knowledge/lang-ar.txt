@@ -6521,3 +6521,5 @@ On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB)
 On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	مفعّل: مرة في اليوم، قائمة CISA العامة للثغرات المستخدمة في هجمات حقيقية (نحو 1.5 ميغابايت). تُقارن تطبيقاتك على هذا الحاسوب - لا يُرسَل شيء.
 Weekly	أسبوعيًا
 Daily	يوميًا
+A scores feed couldn't be read	تعذّرت قراءة مصدر للنتائج
+Explorer is running - nothing needed restarting.	المستكشف يعمل - لا شيء يحتاج إلى إعادة تشغيل.

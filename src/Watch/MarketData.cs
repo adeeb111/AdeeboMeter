@@ -41,7 +41,7 @@ namespace AdeeboMeter
         public static List<string> MyFx()
         {
             var l = new List<string>();
-            string home = MyMarket.Home, src = Cfg.FxList ?? DefaultFx; if (src == DefaultFx && !MyMarket.Canada) src = MyMarket.Current.Fx;
+            string home = MyMarket.Home, src = Cfg.FxList ?? DefaultFx; if (src == DefaultFx && !MyMarket.Canada && string.IsNullOrEmpty(Cfg.Market)) src = MyMarket.Current.Fx;   /* CORE-L9: once a market is set, the default six can be a real choice */
             foreach (var c in src.Split(',').Select(z => z.Trim().ToUpperInvariant()))
                 if (KnownFx(c) && c != home && !l.Contains(c) && l.Count < 12) l.Add(c);
             if (l.Count == 0) l.Add(MyMarket.Anchor);
@@ -592,7 +592,7 @@ namespace AdeeboMeter
                             }
                         }
                         if (!tried) { if (!Providers.Any(pv => Sports.Key(pv[0]) != "" && Covers(pv[0], sym))) continue; unreached++; if (unreached >= 3 && got == 0) break; continue; }
-                        lock (k) fetchedAt[sym] = DateTime.UtcNow;
+                        lock (k) { fetchedAt[sym] = DateTime.UtcNow; if (fetchedAt.Count > 120) foreach (var old in fetchedAt.Where(z => (DateTime.UtcNow - z.Value).TotalHours > 12).Select(z => z.Key).ToList()) { fetchedAt.Remove(old); Quotes.Remove(old); Hist.Remove(old); } }   /* hunters17 perf L4: symbols nobody fetched for 12 hours go */
                         if (q == null) { if (qi == 2) lock (k) { NoQuoteDay(); int n; noQuote.TryGetValue(sym, out n); noQuote[sym] = n + 1; } continue; }
                         if (string.IsNullOrEmpty(q.Ccy)) { var ex = Exchanges.FirstOrDefault(e => e.Name == Venue(sym)); q.Ccy = sym.EndsWith("USD", StringComparison.Ordinal) ? "USD" : ex != null ? ex.Ccy : "USD"; }   /* PX-ML7 */
                         if (qi == 2) lock (k) noQuote.Remove(sym);

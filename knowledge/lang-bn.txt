@@ -6521,3 +6521,5 @@ On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB)
 On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	চালু: দিনে একবার, আসল আক্রমণে ব্যবহৃত ত্রুটির CISA-র সর্বজনীন তালিকা (প্রায় 1.5 MB)। আপনার অ্যাপগুলো এই পিসিতেই মেলানো হয় - কিছুই পাঠানো হয় না।
 Weekly	সাপ্তাহিক
 Daily	দৈনিক
+A scores feed couldn't be read	একটি স্কোর ফিড পড়া যায়নি
+Explorer is running - nothing needed restarting.	এক্সপ্লোরার চলছে - কিছুই আবার চালু করতে হয়নি।

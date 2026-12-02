@@ -67,11 +67,11 @@ namespace AdeeboMeter
         // switching: the lists you never changed follow the new market; the ones you made your own stay
         public static void Set(string id, string ccy, string ex)
         {
-            var old = Current;
+            var old = Current; bool settling = string.IsNullOrEmpty(Cfg.Market);   /* hunters17 CORE-L9: the old built-in defaults are only "never chosen" before a market was ever set */
             Cfg.Market = id; if (ccy != null) Cfg.MarketCcy = ccy; if (ex != null) Cfg.MarketEx = ex;
             var now = Current;
-            if (Cfg.FxList == old.Fx || Cfg.FxList == MarketData.DefaultFx) Cfg.FxList = now.Fx;
-            if (Cfg.WSyms == old.Widget || Cfg.WSyms == "^GSPC,FX:USD,GCUSD") Cfg.WSyms = Corner.CleanSyms(now.Widget);
+            if (Cfg.FxList == old.Fx || (settling && Cfg.FxList == MarketData.DefaultFx)) Cfg.FxList = now.Fx;
+            if (Cfg.WSyms == old.Widget || (settling && Cfg.WSyms == "^GSPC,FX:USD,GCUSD")) Cfg.WSyms = Corner.CleanSyms(now.Widget);
             Cfg.Save(); Interlocked.Increment(ref MarketData.Ver);
         }
         // first run: the region's market is written once, so a later change of Windows region doesn't move the page under you

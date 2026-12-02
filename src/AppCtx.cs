@@ -98,7 +98,7 @@ namespace AdeeboMeter
                     miScreen.DropDownItems.Add(it);
                 }
             };
-            miScreen.DropDownItems.Add("...");
+            miScreen.DropDownItems.Add("...");   /* a placeholder on purpose (hunters17 CORE-L5): without a child item WinForms shows no submenu arrow and never raises DropDownOpening, which fills the real list */
             var miStyle = new ToolStripMenuItem(L.T("Widget style"));   /* the same eight as Settings > Widget, with pictures there */
             foreach (var st in new[] { new[] { "speed", "Speed only" }, new[] { "speedstatus", "Speed + status" }, new[] { "speedapps", "Speed + apps" }, null, new[] { "everyday", "Everyday" }, new[] { "gamer", "Gamer" }, new[] { "calls", "Calls" }, new[] { "engineer", "Engineer" }, new[] { "auto", "Auto" }, null, new[] { "markets", "Markets" }, new[] { "sports", "Sports" }, new[] { "data", "Data use" }, new[] { "weather", "Weather" }, new[] { "mine", "My widget" } })
             {
@@ -301,7 +301,7 @@ namespace AdeeboMeter
             try { if (!first && (unreadable || (parsed == 0 && new FileInfo(settingsPath).Length > 0))) { File.Copy(settingsPath, settingsPath + ".damaged", true); Program.Log("settings file damaged - kept a copy as " + Path.GetFileName(settingsPath) + ".damaged, starting from defaults"); } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
-            Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < 8) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
+            Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < Cfg.NavMax) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavSports) { Cfg.Nav = sportsNav(Cfg.Nav); Views.MigrateNav(sportsNav); }   /* review 1.1.6 P1 #16: kept views too   // and Toolbox right after Home (Adeeb, 22 Nov) - once; Settings › Navigation can move it again */
             Cfg.NavSports = true;
             // 28 Nov: once, Check and My PC join a saved bar right after Home (in kept views too) - nothing else moves
@@ -567,6 +567,8 @@ namespace AdeeboMeter
             int w = (int)((Cfg.BigWidget ? 343 : 264) * Draw.Base), h = (int)(300 * Draw.Base);
             var z = new Rectangle(WidgetPos.At(wa, w, h, Draw.Base), new Size(w, h));   /* the corner it's anchored to, opening away from it */
             var p = widget != null ? widget.Placed : Rectangle.Empty;
+            // hunters17 widget L-3 (kept on purpose): the folded chip opens into this whole block, so a window anywhere in it does
+            // cover the card - judging the chip alone would open the card over that window, then fold it again (flapping)
             return p.Width > 1 && p.Height > 1 ? Rectangle.Union(z, p) : z;
         }
 
@@ -593,7 +595,14 @@ namespace AdeeboMeter
             try { lock (traceLock) File.AppendAllText(Path.Combine(Program.WriteDir, "widget-trace.txt"), DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + m + Environment.NewLine); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         // tray > Move widget (M-4: a re-shown widget stays shown)
-        void TrayMove() { bool was = widgetOn; widgetOn = true; if (!was) SaveSettings(); moveByTray = true; trayUnlockAt = Clock.Mono; Unlock("tray"); }
+        void TrayMove()
+        {
+            // hunters17 widget L-7: the full view open on the widget's screen hides and locks the widget on the next tick, so Move
+            // widget did nothing - the view steps aside (minimised) and the widget shows its move outline at once
+            var ws = WidgetScreen();
+            if (full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized && ws != null && Screen.FromControl(full).DeviceName == ws.DeviceName) full.WindowState = FormWindowState.Minimized;
+            bool was = widgetOn; widgetOn = true; if (!was) SaveSettings(); moveByTray = true; trayUnlockAt = Clock.Mono; Unlock("tray");
+        }
         // hunters14 LAB-ML3: under --widget-trace only, the test script asks for tray > Move widget by dropping a file named
         // "move-widget.now" next to the trace - the same code path as the menu item (a script can't click a tray menu reliably)
         DateTime traceAsk = DateTime.MinValue;
@@ -673,8 +682,10 @@ namespace AdeeboMeter
             if (dragFrom == null || !moveOn) return;
             if (touchDrag) return;
             // hunters14 CORE-ML1: a re-press may have been made in another app - it ends a drag in progress, but never counts as a click.
-            // B2 L-1: RePressed() stays ungated on purpose - it is what notices a release-and-press between two moves
-            if (Control.MouseButtons != MouseButtons.Left || RePressed()) { WidgetDrop(false); return; }
+            // hunters17 widget L-1: no more GetAsyncKeyState "pressed since last call" bit - any other caller in the process (the
+            // view's freeze watchdog) consumed it, so a missed re-press let another app's drag move the widget. The 50 ms move-mode
+            // tick sees the button come up instead (a release and a new press inside 50 ms is out of human reach).
+            if (Control.MouseButtons != MouseButtons.Left) { WidgetDrop(false); return; }
             if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); return; }   /* ML-6: Esc puts it back - and ends move mode (hunters13 ML-3) */
             var c = Cursor.Position; int dx = c.X - dragFrom.Value.X, dy = c.Y - dragFrom.Value.Y; moveTouched = Clock.Mono;
             if (!dragging && Math.Abs(dx) + Math.Abs(dy) > 4 * Draw.Base) { dragging = true; Trace("drag start"); if (detailWin.Placed.Width > 1) detailWin.Vanish(); }
@@ -702,7 +713,6 @@ namespace AdeeboMeter
         string hoverLine = ""; int hoverTipN;
         static readonly string[] HoverTips = { "Rest here a little longer to move it", "With a dashed outline, drag it to move it", "Right-click the tray icon for everything else" };
         // the left button was pressed again since the drag began (released and pressed between two ticks - hunters13 L-3)
-        static bool RePressed() { return (Native.GetAsyncKeyState(0x01) & 0x0001) != 0; }
         // still enough to count as resting: inside Windows' double-click box around where the rest began
         public static bool Still(Point cur, Point at, float scale) { return Math.Abs(cur.X - at.X) <= 4 * scale && Math.Abs(cur.Y - at.Y) <= 4 * scale; }
         // fromUp: the left button came up on the widget itself - only that is a click. A drop found another way (the button seen up
@@ -856,14 +866,14 @@ namespace AdeeboMeter
                 int want = near.Contains(Cursor.Position) || hovered || dwell > 0 ? 50 : Cfg.Preset == "penny" ? 1000 : 500;   /* the mouse far away: twice a second, once on Penny */
                 if (moveOn || Fading) want = 50;
                 if (ui.Interval != want) ui.Interval = want;
-                if (dragFrom != null && !touchDrag && (Control.MouseButtons != MouseButtons.Left || (dragging && RePressed()))) { if (dragging) WidgetDrop(false); else dragFrom = null; }   /* ML-3: the button came up somewhere else (Alt+Tab, UAC) - the drag ends here; a new press is a new click (L-3) */
+                if (dragFrom != null && !touchDrag && (Control.MouseButtons != MouseButtons.Left)) { if (dragging) WidgetDrop(false); else dragFrom = null; }   /* ML-3: the button came up somewhere else (Alt+Tab, UAC) - the drag ends here; a new press is a new click (L-3) */
                 if (dragging) { if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); } return; }   /* the window follows the mouse by itself; drawn again on the drop */
                 if (dragFrom != null) return;   /* pressed, not moved yet: not drawn again, so the press point and the window agree (hunters13 L-2) */
-                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 ? 800 : 2000) && !hovered)   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
+                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 && !hovered ? 800 : 2000))   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
                 {
                     lastCover = Clock.Mono;
                     bool c = WindowOver(Zone());
-                    if (c != covered) { covered = c; revealed = false; dwellStart = DateTime.MinValue; drawnKey = ""; }
+                    if (c != covered && (!hovered || c)) { covered = c; revealed = false; dwellStart = DateTime.MinValue; drawnKey = ""; }   /* hunters17 widget ML-1: while the card is open too (every 2 s) - a window that arrives over it (Alt+Tab, nothing moved) folds it; uncovering waits for the mouse to leave, as before */
                 }
                 var cur = Cursor.Position; var zone = widget.Placed;
                 if (hovered)

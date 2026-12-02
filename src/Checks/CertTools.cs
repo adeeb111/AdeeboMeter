@@ -193,7 +193,8 @@ namespace AdeeboMeter
                 string pasted = (expected ?? "").Trim(); var joined = Regex.Replace(pasted, @"(?<=\b[0-9a-fA-F]{2}) (?=[0-9a-fA-F]{2}\b)", "");
                 var tokens = Regex.Matches(joined, @"\b[0-9a-fA-F]{32,128}\b").Cast<Match>().Select(x => x.Value.ToUpperInvariant()).ToList();
                 string want = pasted == "" ? "" : tokens.Count > 0 ? tokens[0] : "?";
-                if (want != "")
+                if (want == "?") rows.Add(R(1, "Not a hash", "what you pasted has no hash in it (32 to 128 letters 0-9 and a-f)", "Copy the SHA-256 value from the download page - not the file name or the page address.", "m"));   /* hunters17 NET-L8 */
+                else if (want != "")
                 {
                     string which = tokens.Contains(a) ? "SHA-256" : big && tokens.Contains(d512) ? "SHA-512" : big && tokens.Contains(d384) ? "SHA-384" : tokens.Contains(b) ? "SHA-1" : tokens.Contains(c) ? "MD5" : null;
                     rows.Add(which != null ? R(0, "Matches", which + " is the same as the one you pasted", which == "SHA-256" || which == "SHA-384" || which == "SHA-512" ? "The file is exactly what was published." : which + " is old; a match is still good evidence the download isn't damaged, but SHA-256 is the one to trust.", "m")

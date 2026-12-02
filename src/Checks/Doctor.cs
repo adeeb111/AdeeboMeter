@@ -179,7 +179,7 @@ namespace AdeeboMeter
                 foreach (var grp in diff.GroupBy(z => (z.Length > 2 ? z.Substring(2) : z).Split(new[] { " | " }, StringSplitOptions.None)[0]))
                 {
                     var list = grp.ToList(); string sec = grp.Key;
-                    r.Changes.Add(new Item { T = sd[i], Since = sd[i - 1], DayOnly = true, Kind = "settings", What = list.Count == 1 ? Plain(list[0]) : sec + ": " + list.Count + " changes (" + Plain(list[0]) + "...)" });
+                    r.Changes.Add(new Item { T = sd[i], Since = sd[i - 1], DayOnly = true, Kind = "settings", What = list.Count == 1 ? Plain(list[0]) : sec + ": " + list.Count + " changes (" + string.Join(", ", list.Take(3).Select(Plain)) + (list.Count > 3 ? ", +" + (list.Count - 3) + " more" : "") + ")" });   /* hunters17 LAB17-L1: the group, not its alphabetically-first change */
                 }
             }
             r.Changes = r.Changes.OrderByDescending(c => c.T).ToList();

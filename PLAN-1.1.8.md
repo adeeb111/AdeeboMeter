@@ -281,7 +281,15 @@ Shell/awk edge cases (number overflow, unclamped `xxd -c`, `parallel` wait, `ls`
 (cover check while open, path-strip hit box, first-minute full bar, tray Move while the view is open), lab
 (gateway/loop faults on cellular/short paths), and the rest - see the tables.
 - [x] 2 Dec, from the lines above only: xxd -c capped at 256 (as GNU), awk NF / $N over 100,000 refused and %d prints big numbers in full, parallel hears Ctrl+C while every slot is busy, ls keeps only the 5,000 it shows while reading a folder. Self-tests.
-- [ ] Widget (cover check while open, path-strip hit box, first-minute full bar, tray Move while the view is open) and Lab (gateway/loop faults on cellular/short paths): need the hunters17 tables to know exactly what's wrong, and a Windows look.
+- [x] **All 108 Lows + widget ML-1 + lab ML-5/ML-6 worked through on 2 Dec** (from the tables Adeeb pasted). Fixed in code, except:
+      kept on purpose - widget L-3 (the folded chip opens into the whole block, so a window there does cover the card; judging the
+      chip alone would flap), perf L8 (a hidden page's painters are dropped to save memory - one full repaint on return is the
+      price), CORE-L5 (the "..." tray item is the placeholder WinForms needs for the submenu), LAB17-L6 (the repeated autumn hour
+      lands in the same clock minutes - what a clock-time chart can show), NET-L7 (.NET Framework can't stop AIA fetching; only with
+      revocation on - commented); left for release day - CORE-L1 (version), release L-1 (CHANGELOG 1.1.8), site L-5 (the first
+      video's real upload date). Release L-8 / L-2: version.py now fails CI until site.js's NEWS and offline link say the new version.
+      Look on Windows: the widget's move from the tray with the window open (the window minimises), the cover check while the card is
+      open, the path strip hover, Network Lab gateway and loop faults on the 4G/5G example.
 
 ## Open items (from 28-30 Nov, not decided yet)
 - **Verdict test bench:** containerlab + netem breaks a link on purpose (loss at the ISP hop, DNS failure, MTU black

@@ -37,6 +37,8 @@ jobs:
         # acorn: a JavaScript parser for the website's "no // after code" check (exact version, never "latest")
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.0
+          # hunters17 release L-5: an npm outage doesn't fail the build - the JavaScript check is skipped and said
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::acorn couldn't be installed (npm registry?) - the website JavaScript comment check was skipped this run"; $global:LASTEXITCODE = 0 }
           python tools/ci_checks.py
       - name: Build and package (release.ps1)
         shell: pwsh
@@ -68,7 +70,8 @@ jobs:
           if ($t -match 'INCOMPLETE') { throw "deep test didn't finish inside its cap - not a pass (hunters17); see the report above" }
           if ($p.ExitCode -ne 0) { throw "deep test exited $($p.ExitCode)" }
           if ($t -notmatch 'ALL PASSED') { throw "deep test report has no ALL PASSED line" }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+      # hunters17 release L-4: one pinned major (v7) for every upload
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: AdeeboMeter
           path: dist/*
@@ -89,7 +92,7 @@ jobs:
         shell: pwsh
         run: Write-Output "::warning::The Microsoft Store package failed to build - see the 'Store package' step. The release itself is fine."
       - if: steps.store.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: AdeeboMeter-store
           path: store/out/*.msixbundle

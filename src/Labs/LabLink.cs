@@ -265,6 +265,7 @@ namespace AdeeboMeter
         // json: a path to start from (or null for the lab as it was); returns what went wrong, or null
         public static string Open(string json, bool breakIt) { return Open(json, breakIt, null, null); }
         // views: LabViews.All (the start page's own drawings); view: open straight into one of them ("lan", "path" ...)
+        static DateTime browserOpened = DateTime.MinValue;
         public static string Open(string json, bool breakIt, string views, string view) { return Open(json, breakIt, views, view, null); }
         // arg: which diagram or example (view=file / view=ex); one lab window at a time - the last one is closed first, which
         // lets the page save what it has (Adeeb, 22 Nov: "every click opens a new window")
@@ -288,7 +289,11 @@ namespace AdeeboMeter
                     p.EnableRaisingEvents = true; p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } };   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */
                     return null;
                 }
+                // hunters17 LAB17-L8: a browser tab can't be closed from here, so the second open in a session points at the first
+                // instead of leaving another tab behind each time
+                if ((DateTime.UtcNow - browserOpened).TotalMinutes < 30) { browserOpened = DateTime.UtcNow; return "The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window)."; }
                 using (Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })) { }   /* no Edge: the default browser, without the path (a file link loses the #) */
+                browserOpened = DateTime.UtcNow;
                 // finding 40: say what's lost - the chosen drawing, and that what's drawn or solved there stays in that browser
                 return "Edge wasn't found, so the lab opened in your browser as a plain page" + (json != null || !string.IsNullOrEmpty(view) || breakIt ? ", without the drawing you picked" : "") + ". Drawings and faults done there stay in that browser - AdeeboMeter can't list them or give points for them.";   /* R2-116 */
             }

@@ -127,5 +127,12 @@ if r10.returncode != 0: bad.append('rule 10: ' + (r10.stdout + r10.stderr).strip
 # rule 11 (hunters17, plan 7): the Store listing in the repo matches the website, and the site's tool count is the Toolbox's
 r11 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'store_listing.py'), '--check'], capture_output=True, text=True)
 if r11.returncode != 0: bad.append('rule 11: ' + (r11.stdout + r11.stderr).strip()[:300])
+# rule 12 (hunters17 release L-7): every top-level page is in the sitemap or says noindex (remote, r, 404 on purpose)
+_sm = Path('docs/sitemap.xml').read_text(encoding='utf-8')
+for _p in sorted(Path('docs').glob('*.html')):
+    if _p.name == 'index.html': continue
+    _t = _p.read_text(encoding='utf-8', errors='replace')
+    if 'name="robots" content="noindex"' in _t: continue
+    if ('adeebometer.com/' + _p.name) not in _sm and ('adeebometer.com/' + _p.stem + '<') not in _sm: bad.append('rule 12: docs/%s is neither in sitemap.xml nor noindex' % _p.name)
 print('\n'.join(bad) if bad else 'ci checks: all clean (%d scripts parsed, %d matching words agree)' % (checked[0], len(pc_words)))
 sys.exit(1 if bad else 0)

@@ -458,6 +458,7 @@ namespace AdeeboMeter
             string v; var f = o == null ? null : LinkInfo.Fields(LinkInfo.ActiveBlock(o));
             if (f == null || !f.TryGetValue("Authentication", out v) || v.Trim() == "") return One(3, "This Wi-Fi's security", "not on Wi-Fi, or Windows doesn't show it", "", null);
             bool open = Regex.IsMatch(v, "^(Open|None|Ouvert|Ouvrir|Offen|Abierta|Abierto|Aperto|Aberto|Aberta|Open systeem|Otwarte|Открыт|オープン|开放|開放|개방|Açık|مفتوح)", RegexOptions.IgnoreCase), wep = v.IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || (f.ContainsKey("Cipher") && f["Cipher"].IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0), wpa3 = v.IndexOf("WPA3", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (v.IndexOf("OWE", StringComparison.OrdinalIgnoreCase) >= 0 || v.IndexOf("Enhanced Open", StringComparison.OrdinalIgnoreCase) >= 0) return One(0, "This Wi-Fi's security", v, "Enhanced Open (OWE): no password, but each device's traffic is encrypted.", null);   /* hunters17 NET-L9: not "old WPA" */
             return One(open || wep ? 2 : wpa3 ? 0 : (v.IndexOf("WPA2", StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : 1), "This Wi-Fi's security", v, wep ? "WEP can be broken in minutes - change the router to WPA2 or WPA3." : open ? "An open network: anyone nearby can see unencrypted traffic. Websites with https are still private; use a VPN for the rest." : wpa3 ? "" : v.IndexOf("WPA2", StringComparison.OrdinalIgnoreCase) >= 0 ? "Good. WPA3 is better if your router and devices support it." : "Old WPA (TKIP) is weak - use WPA2 or WPA3.", "ms-settings:network-wifi");
         }
         static List<string[]> DnsHijack(Monitor m, List<string> s)
@@ -551,12 +552,27 @@ namespace AdeeboMeter
         {
             var gw = Gateway(m); if (gw == null) return One(3, "Router admin page", "no router", "", null);
             if (Lab.Company(m)) return One(3, "Router admin page", "skipped on this company network - its router isn't yours to probe", "", null);
-            bool h80 = TcpOpen(gw, 80, 800), h443 = TcpOpen(gw, 443, 800);
+            bool h80 = TcpOpen(gw, 80, 800), h443 = TcpOpen(gw, 443, 800) && TlsAnswers(gw, 443, 3000);   /* hunters17 NET-L5: an open 443 counts only if it speaks TLS */
             if (!h80 && !h443) return One(0, "Router admin page", "not on the usual web ports (or not reachable from here)", "", null);
             bool redirect = false;
             if (h80) try { var q = (HttpWebRequest)WebRequest.Create("http://" + gw + "/"); q.AllowAutoRedirect = false; q.Timeout = 3000; q.Proxy = null; using (var r = (HttpWebResponse)q.GetResponse()) redirect = ((int)r.StatusCode >= 300 && (int)r.StatusCode < 400 && (r.Headers["Location"] ?? "").StartsWith("https", StringComparison.OrdinalIgnoreCase)); } catch (WebException e) { var r = e.Response as HttpWebResponse; if (r != null) using (r) redirect = (int)r.StatusCode >= 300 && (int)r.StatusCode < 400 && (r.Headers["Location"] ?? "").StartsWith("https", StringComparison.OrdinalIgnoreCase); }
             if (!h80 || redirect) return One(0, "Router admin page", "https" + (redirect ? " (plain http sends you to https)" : ""), "", "url:https://" + gw + "/");
             return One(1, "Router admin page", "plain http (no encryption)" + (h443 ? " - https also offered" : ""), "The router's password crosses the network readable. Use https://" + gw + " if offered, and don't sign in to it over shared Wi-Fi.", "url:http://" + gw + "/");
+        }
+        // a TLS handshake completes on that port (a router's own certificate is accepted: only "does it speak TLS" is asked)
+        static bool TlsAnswers(IPAddress a, int port, int ms)
+        {
+            try
+            {
+                using (var c = new TcpClient(a.AddressFamily))
+                {
+                    if (!c.ConnectAsync(a, port).Wait(ms)) return false;
+                    c.ReceiveTimeout = c.SendTimeout = ms;
+                    using (var ssl = new SslStream(c.GetStream(), false, (snd, cert, ch, err) => true))
+                    { var t = ssl.AuthenticateAsClientAsync(a.ToString()); return t.Wait(ms) && ssl.IsAuthenticated; }
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
         static readonly int[][] OldPorts = { new[] { 21, 2 }, new[] { 23, 2 }, new[] { 7547, 1 }, new[] { 8080, 3 }, new[] { 22, 3 } };
         static List<string[]> RouterOld(Monitor m, List<string> s)

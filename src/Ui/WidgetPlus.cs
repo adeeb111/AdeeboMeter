@@ -122,6 +122,7 @@ namespace AdeeboMeter
         {
             List<Sports.Game> gs; lock (Sports.k) gs = Sports.Games.ToList();
             var pin = Cfg.WPinGame == "" ? null : gs.FirstOrDefault(g => PinKey(g) == Cfg.WPinGame && (g.State == "live" || g.State == "done"));
+            if (pin != null && pin.State == "done" && matchKey == "" && (DateTime.UtcNow - pin.StartUtc).TotalHours >= 6) { Cfg.WPinGame = ""; Cfg.Save(); pin = null; }   /* hunters17 widget L-5: an old final is let go, so the feed can go quiet */
             if (pin != null && pin.State == "done" && matchKey == "" && (DateTime.UtcNow - pin.StartUtc).TotalHours < 6) matchKey = PinKey(pin);   /* ML-7: started after the whistle - its final still shows once */
             if (pin != null && (pin.State == "live" || PinKey(pin) == matchKey)) return pin;
             var live = gs.Where(g => g.State == "live" && Wanted(g)).OrderBy(g => g.StartUtc).FirstOrDefault();
@@ -415,8 +416,8 @@ namespace AdeeboMeter
             switch (f)
             {
                 case "verdict": return new Tile { Label = s.Headline, Lv = s.Level };
-                case "down": return new Tile { Label = L.T("Download"), Value = Rate(s.Down, true), Series = s.DownHist.Skip(Math.Max(0, s.DownHist.Length - 30)).ToArray() };
-                case "up": return new Tile { Label = L.T("Upload"), Value = Rate(s.Up, true), Series = s.UpHist.Skip(Math.Max(0, s.UpHist.Length - 30)).ToArray() };
+                case "down": return new Tile { Label = L.T("Download"), Value = Rate(s.Down, true), Series = s.DownHist.Length >= 2 ? s.DownHist.Skip(Math.Max(0, s.DownHist.Length - 30)).ToArray() : null };   /* hunters17 widget L-2: one sample is a speed, not a 0..1 bar */
+                case "up": return new Tile { Label = L.T("Upload"), Value = Rate(s.Up, true), Series = s.UpHist.Length >= 2 ? s.UpHist.Skip(Math.Max(0, s.UpHist.Length - 30)).ToArray() : null };
                 case "ping": return new Tile { Label = L.T("Internet ping"), Value = Fmt(s.Ping, "0", " ms"), Lv = s.Path.Length > 4 ? s.Path[4] : 3 };
                 case "router": return new Tile { Label = L.T("Router ping"), Value = Fmt(s.GwMs, "0", " ms"), Lv = s.Path.Length > 1 ? s.Path[1] : 3 };
                 case "dns": return new Tile { Label = L.T("DNS lookup"), Value = Fmt(s.DnsMs, "0", " ms"), Lv = s.Path.Length > 3 ? s.Path[3] : 3 };
@@ -440,7 +441,7 @@ namespace AdeeboMeter
                     {
                         List<Sports.Game> gs; lock (Sports.k) gs = Sports.Games.Where(Sports.Mine).ToList();
                         var g = gs.OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.State == "done" ? -z.StartUtc.Ticks : z.StartUtc == DateTime.MinValue ? long.MaxValue : z.StartUtc.Ticks).FirstOrDefault();   /* hunters13 data L3: the latest final, as the sports card */
-                        return g == null ? new Tile { Label = L.T("My team"), Value = "-", Sub = !Cfg.Sports ? L.T("Sports is off - turn it on from the Sports page") : Sports.Teams().Count == 0 ? L.T("Add your teams on the Sports page") : L.T("No games today") } : GameTile(g, false);   /* L-7 */
+                        return g == null ? new Tile { Label = L.T("My team"), Value = "-", Sub = !Cfg.Sports ? L.T("Sports is off - turn it on from the Sports page") : Sports.Teams().Count == 0 ? L.T("Add your teams on the Sports page") : NoGamesWhy() != "" ? NoGamesWhy() : L.T("No games today")   /* hunters17 widget L-4 */ } : GameTile(g, false);   /* L-7 */
                     }
                 case "clock": return new Tile { Label = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Value = DateTime.Now.ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt"), CultureInfo.CurrentCulture) };
             }
@@ -459,6 +460,7 @@ namespace AdeeboMeter
             List<Tile> tl; Title(st, out tl, s);
             if (st == "mine") return string.Join(" · ", tl.Where(t => t.Value != "" && t.Value != "-").Take(3).Select(t => t.Value));
             if (st == "sports") { var g = Corner.MatchGame(); if (g != null && g.State != "soon") return g.Home + " " + g.HomeScore + "–" + g.AwayScore + " " + g.Away + (g.State == "live" && g.Detail != "" ? " · " + Trunc(g.Detail, 14) : g.State == "done" ? " · " + L.T("Final") : ""); }
+            if (st == "sports" && NoGamesWhy() != "") { var g0 = Corner.MatchGame(); if (g0 == null) return L.T("A scores feed couldn't be read");   /* hunters17 widget L-4: the folded strip too */ }
             if (st == "recap") return L.T("Match") + " · " + (tl.Count > 0 ? tl[0].Value : "-") + " " + L.T("avg");
             var f = tl.FirstOrDefault(); if (f == null) return s.Chip;
             if (st == "markets") return Corner.Syms().Count == 0 ? L.T("Markets") : (f.Label.Length > 12 ? Trunc(f.Label, 12) : f.Label) + " " + f.Value + ChipAge();   /* hunters12 display L-3: an old price on the strip says its day */

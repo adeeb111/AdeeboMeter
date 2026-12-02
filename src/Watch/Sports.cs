@@ -265,7 +265,7 @@ namespace AdeeboMeter
                     List<Game> was; lock (k) was = Games.ToList(); var kept = Kept(was, lg[1], DateTime.Now); r.AddRange(kept); keptAny |= kept.Count > 0;
                 }
             }
-            if (ok == 0) throw new InvalidDataException("ESPN's scoreboards couldn't be read");
+            if (ok == 0) { EspnMissing = "Not read this time: " + string.Join(", ", missing) + ".";   /* hunters17 CORE-L6: never last time's list */ throw new InvalidDataException("ESPN's scoreboards couldn't be read"); }
             EspnMissing = missing.Count > 0 ? "Not read this time: " + string.Join(", ", missing) + "." + (keptAny ? " What was already on screen for " + (missing.Count == 1 ? "it" : "them") + " is kept, from earlier." : "") : "";   /* R2-045: say which leagues are missing */
             FromEspn = true; return r;
         }

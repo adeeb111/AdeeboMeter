@@ -43,7 +43,8 @@ namespace AdeeboMeter
             using (var g = CreateGraphics()) { var a = TextRenderer.MeasureText(g, new string('M', 40), mono, Size.Empty, TextFormatFlags.NoPadding); cw = a.Width / 40f; chh = (float)Math.Ceiling(mono.GetHeight(g) * 1.18f); }
             blink = new Timer { Interval = 530 }; blink.Tick += delegate { if (!Visible || !Focused) return;   /* review 1.1.6 U4 #6: unfocused, the caret is a still outline - nothing to repaint */ caretOn = !caretOn || (DateTime.UtcNow - typedAt).TotalMilliseconds < 500; InvalidateCaret(); }; blink.Start();
         }
-        protected override void Dispose(bool disposing) { if (disposing) blink.Dispose(); base.Dispose(disposing); }
+        LinearGradientBrush bgBrush; Size bgFor; int bgCol;
+        protected override void Dispose(bool disposing) { if (disposing) { blink.Dispose(); if (bgBrush != null) bgBrush.Dispose(); } base.Dispose(disposing); }
         protected override bool IsInputKey(Keys k) { var b = k & Keys.KeyCode; return (b == Keys.Tab && (k & Keys.Control) == 0 && ((k & Keys.Shift) == 0 || Editor != null)) ||   /* hunters11 shell ML-8: Shift+Tab steps back out of the shell, as everywhere else */ b == Keys.Escape || b == Keys.Enter || b == Keys.Up || b == Keys.Down || b == Keys.Left || b == Keys.Right || b == Keys.Home || b == Keys.End || b == Keys.PageUp || b == Keys.PageDown || base.IsInputKey(k); }
         protected override void OnKeyDown(KeyEventArgs e) { typedAt = DateTime.UtcNow; caretOn = true; if (Editor != null) { Editor.Key(e); Invalidate(); base.OnKeyDown(e); return; } if (TermKey != null) TermKey(this, e); base.OnKeyDown(e); }
         protected override void OnKeyPress(KeyPressEventArgs e) { if (Editor != null) { Editor.Char(e.KeyChar); e.Handled = true; Invalidate(); return; } if (TermChar != null) TermChar(this, e); base.OnKeyPress(e); }
@@ -129,7 +130,8 @@ namespace AdeeboMeter
         float TopY { get { return 40 * Draw.S; } }   /* the window bar */
         sealed class Row { public List<Seg> S = new List<Seg>(); public int Line, From; public bool IsInput; }
         readonly List<Row> cache = new List<Row>(); int cachedLines, cacheCols = -1;
-        List<Row> tail = new List<Row>();
+        List<Row> tail = new List<Row>(); string tailKey = ""; object tailFor;
+        string PromptKey() { var sb = new StringBuilder(); foreach (var p in PromptSegs) sb.Append(p.T).Append('\u0001').Append(p.C.ToArgb()).Append('\u0002'); return sb.ToString(); }
         void ResetCache() { cache.Clear(); cachedLines = 0; }
         void DirtyFrom(int line)
         {
@@ -157,9 +159,14 @@ namespace AdeeboMeter
         {
             int cols = Cols; if (cols != cacheCols) { ResetCache(); cacheCols = cols; }
             while (cachedLines < lines.Count - 1) { cache.AddRange(Wrap(cachedLines, lines[cachedLines].S, false, cols)); cachedLines++; }
-            int li = lines.Count - 1; var segs = new List<Seg>(lines[li].S);
+            int li = lines.Count - 1;
+            // hunters17 perf L6: the last line (prompt + what you type) is wrapped again only when something in it changed - not on
+            // every paint and caret blink
+            string tk = li + "|" + lines[li].Len + "|" + lines[li].S.Count + "|" + cols + "|" + ShowInput + "|" + Secret + "|" + Caret + "|" + PromptKey() + "|" + Input;
+            if (tk == tailKey && ReferenceEquals(tailFor, lines[li])) return cache.Count + tail.Count;
+            var segs = new List<Seg>(lines[li].S);
             if (ShowInput) { int inputFrom = lines[li].Len + PromptSegs.Sum(z => z.T.Length); segs.AddRange(PromptSegs); segs.Add(new Seg(Secret ? new string('*', Input.Length) : Input, Fg)); caretLine = li; caretCol = inputFrom + Caret; }
-            tail = Wrap(li, segs, ShowInput, cols);
+            tail = Wrap(li, segs, ShowInput, cols); tailKey = tk; tailFor = lines[li];
             return cache.Count + tail.Count;
         }
         Row RowAt(int i) { return i < cache.Count ? cache[i] : tail[i - cache.Count]; }
@@ -168,7 +175,12 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            using (var bg = new LinearGradientBrush(ClientRectangle.Width > 0 && ClientRectangle.Height > 0 ? ClientRectangle : new Rectangle(0, 0, 1, 1), Bg, Color.FromArgb(Bg.R + 4, Bg.G + 6, Bg.B + 12), 90f)) g.FillRectangle(bg, ClientRectangle);
+            if (bgBrush == null || bgFor != ClientSize || bgCol != Bg.ToArgb())   /* hunters17 perf L5: made once per size or colour, not on every paint */
+            {
+                if (bgBrush != null) bgBrush.Dispose();
+                bgBrush = new LinearGradientBrush(ClientRectangle.Width > 0 && ClientRectangle.Height > 0 ? ClientRectangle : new Rectangle(0, 0, 1, 1), Bg, Color.FromArgb(Math.Min(255, Bg.R + 4), Math.Min(255, Bg.G + 6), Math.Min(255, Bg.B + 12)), 90f); bgFor = ClientSize; bgCol = Bg.ToArgb();
+            }
+            g.FillRectangle(bgBrush, e.ClipRectangle);
             float S = Draw.S;
             // the window bar: three dots and the title
             using (var bar = new SolidBrush(Color.FromArgb(22, 27, 34))) g.FillRectangle(bar, 0, 0, Width, 30 * S);

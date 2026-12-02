@@ -231,7 +231,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.Points) return;
             var pg = PtPages.FirstOrDefault(p => p[1] == tabId); if (pg == null || Points.Me.Has(pg[0])) return;
-            if (tabId == "gamer" && Games.Monitored().Count == 0) return;
+            if (tabId == "gamer" && Games.MonitoredCount() == 0) return;
             if (tabId == "replay" && (replayData == null || replayExample || replayData.M.Count == 0)) return;
             EarnPts(pg[0], true, true);
         }

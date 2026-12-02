@@ -593,6 +593,7 @@ namespace AdeeboMeter
             var now = DateTime.Today; int m = now.Month, y = now.Year, v;
             var bad = a.FirstOrDefault(z => !int.TryParse(z, out v)); if (bad != null) { Err(c, "cal: " + bad + ": not a month or a year - usage: cal [month] [year]"); return 1; }   /* QA 29 Nov: never dropped without a word */
             var nums = a.Select(z => int.Parse(z, CultureInfo.InvariantCulture)).ToList();
+            if (nums.Count > 2) { Err(c, "cal: at most a month and a year (cal 3 2026)"); return 2; }   /* hunters17 shell L7 */
             if (nums.Count == 1) { if (nums[0] >= 1 && nums[0] <= 12) m = nums[0]; else y = nums[0]; } else if (nums.Count >= 2) { m = nums[0]; y = nums[1]; }
             if (m < 1 || m > 12 || y < 1 || y > 9999) { Err(c, "cal: usage: cal [month] [year]"); return 1; }
             var ci = CultureInfo.CurrentCulture; var first = new DateTime(y, m, 1); int fdow = (int)ci.DateTimeFormat.FirstDayOfWeek;
@@ -631,11 +632,11 @@ namespace AdeeboMeter
             Func<string, bool> at0 = s => n >= s.Length && Enumerable.Range(0, s.Length).All(k => h[k] == (byte)s[k]);
             Func<int, int, int> be = (o, len) => { int v = 0; for (int k = 0; k < len; k++) v = (v << 8) | h[o + k]; return v; };
             if (at0("MZ")) { int pe = n > 0x40 ? BitConverter.ToInt32(h, 0x3C) : -1; if (pe > 0 && pe + 6 < n && h[pe] == 'P' && h[pe + 1] == 'E') { int mach = BitConverter.ToUInt16(h, pe + 4); return "PE32" + (mach == 0x8664 || mach == 0xAA64 ? "+" : "") + " executable (Windows), " + (mach == 0x8664 ? "x86-64" : mach == 0xAA64 ? "Aarch64" : mach == 0x14c ? "Intel 80386" : "machine 0x" + mach.ToString("x", CultureInfo.InvariantCulture)); } return "MS-DOS executable"; }
-            if (at0("\u007fELF")) return "ELF " + (h[4] == 2 ? "64" : "32") + "-bit executable (Linux)";
+            if (at0("\u007fELF")) return n > 4 ? "ELF " + (h[4] == 2 ? "64" : "32") + "-bit executable (Linux)" : "ELF executable (Linux)";   /* hunters17 shell L6: never a byte past the file's end */
             if (at0("%PDF")) return "PDF document" + (n > 8 ? ", version " + Encoding.ASCII.GetString(h, 5, 3) : "");
             if (at0("\u0089PNG")) return n >= 24 ? "PNG image data, " + be(16, 4) + " x " + be(20, 4) : "PNG image data";
             if (n >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF) return "JPEG image data";
-            if (at0("GIF8")) return "GIF image data, " + BitConverter.ToUInt16(h, 6) + " x " + BitConverter.ToUInt16(h, 8);
+            if (at0("GIF8")) return n >= 10 ? "GIF image data, " + BitConverter.ToUInt16(h, 6) + " x " + BitConverter.ToUInt16(h, 8) : "GIF image data";
             if (at0("BM") && n > 26) return "PC bitmap, " + BitConverter.ToInt32(h, 18) + " x " + Math.Abs(BitConverter.ToInt32(h, 22));
             if (at0("PK\u0003\u0004")) { string body = Encoding.ASCII.GetString(h, 0, n); return body.Contains("word/") ? "Microsoft Word 2007+" : body.Contains("xl/") ? "Microsoft Excel 2007+" : body.Contains("ppt/") ? "Microsoft PowerPoint 2007+" : "Zip archive data"; }
             if (n >= 2 && h[0] == 0x1F && h[1] == 0x8B) return "gzip compressed data";
@@ -699,7 +700,7 @@ namespace AdeeboMeter
                 else if (w == "-x") rev = true;
                 else if (DnsTypes.Contains(w.ToUpperInvariant()) && name != null || (DnsTypes.Contains(w.ToUpperInvariant()) && w == w.ToUpperInvariant())) type = w.ToUpperInvariant();
                 else if (w == "-t") continue;
-                else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); name = w; }   /* QA 29 Nov: dig mx example.com - a type word first, then the name */
+                else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); else if (name != null) { Err(c, "dig: one name at a time - '" + name + "' and '" + w + "'"); return 2; } name = w; }   /* hunters17 shell L8: a third word never replaces the name silently */   /* QA 29 Nov: dig mx example.com - a type word first, then the name */
             }
             if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig github.com MX   ·   dig -x 1.1.1.1"); return 2; }
             if (rev) type = "PTR";
@@ -761,7 +762,7 @@ namespace AdeeboMeter
         int Telnet(List<string> a, ShCtx c)
         {
             var pos = Files(a); if (pos.Count == 0) { Err(c, "usage: telnet host [port]"); return 2; }
-            int port = 23; if (pos.Count > 1 && !int.TryParse(pos[1], out port)) { Err(c, "telnet: " + pos[1] + ": not a port"); return 2; }
+            int port = 23; if (pos.Count > 1 && (!int.TryParse(pos[1], out port) || port < 1 || port > 65535)) {   /* hunters17 shell L9: 1-65535 */ Err(c, "telnet: " + pos[1] + ": not a port"); return 2; }
             IPAddress[] ips; try { ips = Dns.GetHostAddresses(pos[0]); } catch (SocketException) { Err(c, "telnet: could not resolve " + pos[0] + ": Name or service not known"); return 1; }
             OL(c, "Trying " + (ips.FirstOrDefault() != null ? ips.First().ToString() : pos[0]) + "...");
             string e = Knock(pos[0], port, 5000);

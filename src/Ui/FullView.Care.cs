@@ -127,7 +127,7 @@ namespace AdeeboMeter
             new Thread(() =>
             {
                 string msg; int lv = 0;
-                try { msg = id == "temp" ? CareFix.CleanTemp() : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
+                try { msg = id == "temp" ? CareFix.CleanTemp(careTemp) : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care fix " + id + ": " + e.Message); msg = L.T("That didn't work") + ": " + Draw.Trunc(e.Message, 80); lv = 2; }
                 if (id == "temp") careTemp = CareFix.ScanTemp();
                 lock (careRes) { careMsg[id] = new KeyValuePair<int, string>(lv, msg); careChanged.Add("*"); }

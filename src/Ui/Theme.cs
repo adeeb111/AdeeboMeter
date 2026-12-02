@@ -940,7 +940,7 @@ namespace AdeeboMeter
                 y += 30 * S;
                 foreach (var l in lines) { using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(l, fSmall, muted, new RectangleF(pad, y, inner, 18 * S), sf); y += 18 * S; }
                 y += 4 * S;
-                hits["path"] = new RectangleF(pad - 4 * S, y - 4 * S, inner + 8 * S, 20 * S);
+                hits["path"] = new RectangleF(pad - 4 * S, y - 4 * S, inner + 8 * S, Draw.PathStripH + 8 * S);   /* hunters17 widget L-6: the names under the dots too */
                 PathStrip(g, s, new RectangleF(pad, y, inner, 12 * S), false);
             }
             if (WidgetK != 1f) foreach (var k in hits.Keys.ToList()) { var r = hits[k]; hits[k] = new RectangleF(r.X * WidgetK, r.Y * WidgetK, r.Width * WidgetK, r.Height * WidgetK); }
@@ -1074,7 +1074,7 @@ namespace AdeeboMeter
         }
 
         // the small strip's height: the dots and the names under them (PC, LAN, ISP, DNS, Internet)
-        static float PathStripH { get { return 12 * S + 3 * S + Measure("PC", fSmall, 0).Height; } }
+        internal static float PathStripH { get { return 12 * S + 3 * S + Measure("PC", fSmall, 0).Height; } }
         public static void PathStrip(Graphics g, Snap s, RectangleF r, bool big)
         {
             int n = 5; float slot = r.Width / n, dot = (big ? 18 : 12) * S; Font lf = big ? fName : fSmall;

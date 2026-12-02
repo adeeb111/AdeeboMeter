@@ -10,7 +10,9 @@ prog = ROOT / "src" / "Program.cs"
 cur = re.search(r'public const string Version = "([^"]+)"', prog.read_text(encoding="utf-8")).group(1)
 SOFT = re.compile(r'("softwareVersion"\s*:\s*")([0-9.]+)(")')
 DL = re.compile(r'(releases/download/v)([0-9.]+)(/AdeeboMeter-)([0-9.]+)(-win64\.zip)')
-files = [p for p in (ROOT / "docs").rglob("*.html") if "blog" not in p.parts and "kb" not in p.parts] + [ROOT / "README.md"]
+files = [p for p in (ROOT / "docs").rglob("*.html") if "blog" not in p.parts and "kb" not in p.parts] + [ROOT / "README.md", ROOT / "docs" / "site.js"]   # hunters17 release L-2: site.js's offline download link too
+SITEVER = re.compile(r"(var ver = ')([0-9.]+)(')")
+NEWS = re.compile(r"What's new in ([0-9.]+)")
 new = sys.argv[1] if len(sys.argv) > 1 else None
 if new and not re.fullmatch(r"\d+\.\d+\.\d+", new): sys.exit("version looks like 1.1.8")
 bad = []
@@ -19,12 +21,17 @@ for p in files:
     if new:
         t = SOFT.sub(lambda m: m.group(1) + new + m.group(3), t)
         t = DL.sub(lambda m: m.group(1) + new + m.group(3) + new + m.group(5), t)
+        t = SITEVER.sub(lambda m: m.group(1) + new + m.group(3), t)
         if t != o: p.write_text(t, encoding="utf-8", newline="")
     else:
         for m in SOFT.finditer(t):
             if m.group(2) != cur: bad.append("%s: softwareVersion %s, Program.Version %s" % (p.relative_to(ROOT), m.group(2), cur))
         for m in DL.finditer(t):
             if m.group(2) != cur or m.group(4) != cur: bad.append("%s: download link for %s, Program.Version %s" % (p.relative_to(ROOT), m.group(2), cur))
+        for m in SITEVER.finditer(t):
+            if m.group(2) != cur: bad.append("%s: var ver = %s, Program.Version %s" % (p.relative_to(ROOT), m.group(2), cur))
+        for m in NEWS.finditer(t):   # release L-8: the download dialog's "What's new" must be this version's (rewritten by hand on release day)
+            if m.group(1) != cur: bad.append("%s: NEWS says What's new in %s, Program.Version %s - write the new notes" % (p.relative_to(ROOT), m.group(1), cur))
 if new:
     s = prog.read_text(encoding="utf-8"); prog.write_text(s.replace('public const string Version = "%s"' % cur, 'public const string Version = "%s"' % new), encoding="utf-8", newline="")
     log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

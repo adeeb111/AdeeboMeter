@@ -149,7 +149,14 @@ namespace AdeeboMeter
 
         // ---------- consent: the games the user clicked
         static readonly char[] CommaSep = { ',' };
-        public static HashSet<string> Monitored() { return new HashSet<string>((Cfg.GameIds ?? "").Split(CommaSep, StringSplitOptions.RemoveEmptyEntries)); }
+        // hunters17 perf L2: built again only when the setting changed (the gamer tick asks every second); callers get their own copy
+        static string monFor; static HashSet<string> monSet = new HashSet<string>();
+        public static HashSet<string> Monitored()
+        {
+            string ids = Cfg.GameIds ?? "";
+            lock (CommaSep) { if (!ReferenceEquals(ids, monFor) && ids != monFor) { monSet = new HashSet<string>(ids.Split(CommaSep, StringSplitOptions.RemoveEmptyEntries)); monFor = ids; } return new HashSet<string>(monSet); }
+        }
+        public static int MonitoredCount() { Monitored(); lock (CommaSep) return monSet.Count; }
         public static void SetMonitored(string id, bool on)
         {
             var m = Monitored(); if (on) m.Add(id); else m.Remove(id);

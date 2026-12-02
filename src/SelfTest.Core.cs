@@ -14,6 +14,10 @@ namespace AdeeboMeter
             {
                 var t = new System.Text.RegularExpressions.Regex("x").MatchTimeout;
                 if (t != Program.RegexTimeout) throw new InvalidOperationException("default regex timeout is " + t + ", not " + Program.RegexTimeout);
+                // hunters17 CORE-L7: and a runaway pattern really stops (catastrophic backtracking, no timeout given)
+                var sw = System.Diagnostics.Stopwatch.StartNew(); bool stopped = false;
+                try { System.Text.RegularExpressions.Regex.IsMatch(new string('a', 40) + "!", "^(a+)+$"); } catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { stopped = true; }
+                if (!stopped || sw.Elapsed > Program.RegexTimeout + TimeSpan.FromSeconds(5)) throw new InvalidOperationException("a runaway regex wasn't stopped by the default timeout (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)");
             });
             T("core: the Doctor and Update Break pick the same suspect - among equals the earliest (CORE-M1)", () =>
             {

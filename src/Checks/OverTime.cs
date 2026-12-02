@@ -229,7 +229,7 @@ namespace AdeeboMeter
         public static List<string[]> WakeUp(Monitor m)
         {
             var rows = new List<string[]>(); var evs = new List<Timeline.Ev>();
-            if (Cfg.History) foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-29))) evs.AddRange(History.EventsOf(d).Where(e => e.Kind == "wake"));
+            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-29))) evs.AddRange(History.EventsOf(d).Where(e => e.Kind == "wake"));
             foreach (var e in m.Events.Recent(300)) if (e.Kind == "wake" && !evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 1.5 && x.Text == e.Text)) evs.Add(e);   /* History keeps whole seconds */
             var secs = new List<Tuple<DateTime, double, double>>();   /* when, seconds to the router, seconds to DNS (NaN: DNS never answered) */
             int failed = 0;   /* woke, and the router never answered in 2 minutes */

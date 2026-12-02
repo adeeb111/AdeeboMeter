@@ -77,7 +77,7 @@ namespace AdeeboMeter
                     var fi = new FileInfo(dlg.FileName); if (fi.Length > 2000000) { labNote = L.T("That file is over 2 MB - too big for a lab drawing."); labCanvas.Invalidate(); return; }
                     string t = File.ReadAllText(dlg.FileName).Trim();
                     var d = AdeeboMeter.Json.ParseWhole(t) as Dictionary<string, object>; int many = 0;
-                    if (d != null && d.ContainsKey("diagrams") && d["diagrams"] is List<object>) { var all = (List<object>)d["diagrams"]; many = all.Count; d = all.Count > 0 ? all[0] as Dictionary<string, object> : null; }   /* a saved copy of all diagrams: the first one */
+                    if (d != null && d.ContainsKey("diagrams") && d["diagrams"] is List<object>) { var all = (List<object>)d["diagrams"]; many = all.Count; d = all.Select(o => o as Dictionary<string, object>).FirstOrDefault(o => o != null && o.ContainsKey("nodes") && o["nodes"] is List<object>); }   /* a saved copy of all diagrams: the first good one (hunters17 LAB17-L9: a bad first entry refused the whole file) */
                     if (d == null || !(d.ContainsKey("nodes") && d["nodes"] is List<object>)) { labNote = L.T("That file isn't a lab drawing."); labCanvas.Invalidate(); return; }
                     labNote = many > 1 ? L.T("That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.") : null; OpenLab(null, false, "open", false, null, AdeeboMeter.Json.Write(d));   /* finding 1: the parsed drawing written back, never the file's own text */
                 }

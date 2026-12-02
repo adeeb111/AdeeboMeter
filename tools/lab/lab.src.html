@@ -303,6 +303,9 @@ function start(){
   try { const d = valid(JSON.parse(store.get(KEY) || "null")); if (d) return d; } catch (e) {}
   return fromExample("gamer");
 }
+/* hunters17 LAB17-L10: an edited scene keeps its scene flag in the saved drawing, so "your last drawing" can be a scene too -
+   the Challenges list never sits over one */
+function plainDoc(){ const d = lastDoc(); return d && d.scene ? fromExample("gamer") : d; }
 function lastDoc(){ try { const d = valid(JSON.parse(store.get(KEY) || "null")); if (d) return d; } catch (e) {} return fromExample("gamer"); }   /* your own last drawing (a scene is never saved there unless edited) */
 function accessUi(){ const box = $("#accessBox"), on = hasChain(doc); box.hidden = !on; box.style.display = on ? "flex" : "none"; if (on) $("#access").value = doc.access || "fibre"; }
 $("#access").onchange = () => { const k = $("#access").value; store.set("adeebometer-lab:access", k); change(() => applyAccess(doc, k)); };
@@ -591,8 +594,10 @@ function plan(){ stop(); const p = path(pick.from, pick.to); pk = {steps: [], i:
   const go = (a, b, t, o) => pk.steps.push(Object.assign({a, b, t}, o || {}));
   const walk = (from, to, t, o) => { for (let i = from; i < to; i++) go(i, i + 1, i === from ? t : "", o); };
   const nm = i => N[i].name || "the next box";
-  if (fault === "gateway") { const ip = v => /^\d{1,3}(\.\d{1,3}){3}$/.test(v || "") ? v : null, real = ip(N[1].sub) || "192.168.1.1", q = real.split("."); q[2] = String((+q[2] + 1) % 255); const wrong = q.join(".");   /* the drawing's own router address, and one that isn't it */
-    go(0, 0, `Say ${nm(0)}’s gateway setting were ${wrong} - but ${nm(1)} is ${real}.`); go(0, .45, `Nobody answers the ARP question “who has ${wrong}?”`);
+  if (fault === "gateway") {
+    if (L[0] && L[0].kind === "cell") { say("On 4G / 5G there’s no gateway setting to get wrong.", " The phone network hands it out with the connection - pick another fault, or draw a Wi-Fi or cable path.", true); draw(); num(); return; }   /* hunters17 LAB17-ML5: the tower isn't a gateway and ARP has no part in the radio link */
+    const gw = home, ip = v => /^\d{1,3}(\.\d{1,3}){3}$/.test(v || "") ? v : null, real = ip(N[gw].sub) || "192.168.1.1", q = real.split("."); q[2] = String((+q[2] + 1) % 255); const wrong = q.join(".");   /* the drawing's own router address, and one that isn't it */
+    go(0, 0, `Say ${nm(0)}’s gateway setting were ${wrong} - but ${nm(gw)} is ${real}.`); go(0, .45, `Nobody answers the ARP question “who has ${wrong}?”`);
     go(.45, .45, "", {x: true, why: "The packet never leaves the PC: the gateway in its settings doesn’t exist on this network.", fix: "Fix: set the gateway back to automatic (DHCP), or to your router’s address."}); }
   else if (fault === "dns") { const r = Math.min(last, idx(n => n.st === "typ" || (n.k === "router" && n.id !== N[home].id)));
     walk(0, r, `${nm(0)} asks for the server’s address by name (DNS, UDP port 53).`); go(r, r, `The question reaches ${nm(r)} - and waits.`, {}); go(r, r, "", {x: true, why: "No answer within 2 seconds, three times. Without an address the game never starts - yet every box on the path is fine.", fix: "Fix: try another DNS server (Settings › DNS in AdeeboMeter compares them), or restart the router."}); }
@@ -602,7 +607,8 @@ function plan(){ stop(); const p = path(pick.from, pick.to); pk = {steps: [], i:
   else if (fault === "mtu") { const ri = N.findIndex((n, j) => j > home && n.k === "router"), li = ri > 0 && ri < last ? ri : Math.min(last - 1, Math.max(1, home));
     walk(0, last, "Small packets (the handshake) go through fine.", {small: true}); go(last, last, "Connected. Now a full-size packet: 1,500 bytes, “don’t fragment” set.");
     walk(0, li, "", {}); go(li, li + .5, `The next link out of ${nm(li)} only takes 1,492 bytes (PPPoE / tunnel overhead).`); go(li + .5, li + .5, "", {x: true, why: `${nm(li)} drops it and sends “packet too big” back - but a firewall on the way blocks that reply. The PC keeps waiting: pages half-load, downloads hang.`, fix: "Fix: lower the MTU on your PC or router to 1,492 (AdeeboMeter’s MTU-per-hop tool finds the right number)."}); }
-  else if (fault === "loop") { const rs = N.map((n, i) => isRouter(n) && i > home ? i : -1).filter(i => i > 0); const a = rs[0] || Math.max(1, last - 2), b = Math.min(last, a + 1);
+  else if (fault === "loop") { const a = N.findIndex((n, i) => i >= home && i < last && isRouter(n) && isRouter(N[i + 1])), b = a + 1;   /* hunters17 LAB17-ML6: two routers next to each other, never the server */
+    if (a < 0) { say("A loop needs two routers next to each other on this path.", " Draw another router between your router and the server, or pick another fault.", true); draw(); num(); return; }
     walk(0, a, `The packet leaves with TTL 64 - each router takes 1 off.`); let ttl = 64 - a;
     for (let k = 0; k < 4; k++) { go(a, b, k === 0 ? `${nm(a)} sends it to ${nm(b)}, which sends it straight back - each thinks the other is the way.` : "", {}); go(b, a, `TTL ${ttl -= 2}…`); }
     go(a, a, "", {x: true, why: "It bounces until TTL reaches 0 (here after 64 hops), then the router drops it and sends “time exceeded”. Traceroute shows the same two routers repeating.", fix: "Not your side: it’s a routing mistake in that network. Send the traceroute to whoever runs it."}); }
@@ -807,7 +813,7 @@ function renderHome(){ const C = COL();
   tile(st, {big: true, title: "Start fresh", sub: "A blank canvas. Pick a device, then tap or click to place it.", go: () => { openDoc(blank()); saveNow(); }});
   tile(st, {icon: "database", col: C.purple, title: "Open project", sub: "Import a project file (.json) from this device", go: () => $("#openFile").click()});
   const sh = $("#hShow"); sh.textContent = "";
-  tile(sh, {icon: "firewall", col: C.red, title: "Challenges", sub: "8 broken networks. Find the fault with as few tools as you can.", go: () => { if (document.body.classList.contains("home")) openDoc(doc.scene ? lastDoc() : doc); setMode("chal"); }});   /* lab L-11: never over a scene's drawing */
+  tile(sh, {icon: "firewall", col: C.red, title: "Challenges", sub: "8 broken networks. Find the fault with as few tools as you can.", go: () => { if (document.body.classList.contains("home")) openDoc(doc.scene ? plainDoc() : doc); setMode("chal"); }});   /* lab L-11: never over a scene's drawing */
   tile(sh, {icon: "tv", col: C.green, title: "Multicast theater", sub: "How one TV channel reaches many homes: IGMP, PIM and the copies.", go: () => openScene("mcast")});
   tile(sh, {icon: "tower", col: C.cell, title: "Cellular: phone to internet", sub: "Attach, the data session and the tunnel - and what breaks where.", go: () => openScene("cell")});
   tile(sh, {icon: "internet", col: C.blue, title: "My internet", sub: AMV && AMV.world ? "Your last path on the world map - networks, exchanges, cables" : AMV ? "A sample path. In AdeeboMeter: Network Lab > My internet, or lab world 8.8.8.8 in Terminal" : "A sample path on the world map. The app draws yours.", go: () => openWorld()});   /* 1.1.8, plan L */
@@ -834,7 +840,7 @@ $("#name").value = doc.name; buildTools(); hint(); accessUi();
 if (qPath && doc.measured) say("Your path, as AdeeboMeter measured it.", " White = measured, grey = the usual setup (not measured). Anything you add is purple.", false);
 setTimeout(fit, 0); addEventListener("resize", () => fit());
 if (qBreak) setMode("break");
-else if (/[?&]mode=chal/.test(location.search) || qView === "chal") setMode("chal");
+else if (/[?&]mode=chal/.test(location.search) || qView === "chal") { if (doc && doc.scene) openDoc(plainDoc()); setMode("chal"); }
 else if (qView === "mcast" || qView === "cell") openScene(qView);
 else if (qView === "world") { showHome(); openWorld(); }
 else if (qView && AMV && AMV[qView]) openView(qView);
