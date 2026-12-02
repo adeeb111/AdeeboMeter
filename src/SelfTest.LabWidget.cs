@@ -199,6 +199,11 @@ namespace AdeeboMeter
                 var c = SectionSay.Count(ts); if (c[0] != 1 || c[2] != 1 || c[3] != 6) throw new InvalidOperationException("count");
                 if (!SectionSay.RingVerdict(ts).Contains("1 problem") || !SectionSay.RingVerdict(ts).Contains("6 not checked")) throw new InvalidOperationException("ring verdict: " + SectionSay.RingVerdict(ts));
                 if (SectionSay.Tidy("Devices with a problem - 1 · listed first below") != "Devices with a problem - 1" || SectionSay.Tidy("Windows updated (Tue 4 Nov) today") != "Windows updated") throw new InvalidOperationException("tidy");
+                foreach (var bt in new[] { new[] { "Devices with a problem - 1 - listed first below", "1 device with a problem" }, new[] { "2 blue screens in 30 days - the same code 2 times: X", "2 blue screens in 30 days" },
+                    new[] { "Things got worse starting the day after KB5046617 (Cumulative Update)", "Slower since update KB5046617" }, new[] { "Start-up took 1 min 42 s · 14 apps start with Windows", "Start-up took 1 min 42 s" },
+                    new[] { "1 blue screen in 30 days", "1 blue screen in 30 days" } })
+                    if (SectionSay.Brief(bt[0]) != bt[1]) throw new InvalidOperationException("brief: " + SectionSay.Brief(bt[0]));
+                if (SectionSay.Brief(new string('a', 30) + " " + new string('b', 30)).Length > 43) throw new InvalidOperationException("brief length");
                 var h = SectionSay.HomePc(get, 3); if (h.Lv != 2 || h.Go != "care" || !h.Text.Contains("Storage")) throw new InvalidOperationException("home pc line");
                 var none = SectionSay.HomePc(id => null, 3); if (none.Lv != 3 || none.Go != "ck:healthy") throw new InvalidOperationException("never checked must not read fine");
                 var up = SectionSay.HomePc(id => id == "pressure" ? res("pressure", 0, "fine") : null, 38); if (up.Lv != 1 || !up.Text.Contains("38")) throw new InvalidOperationException("restart nudge");

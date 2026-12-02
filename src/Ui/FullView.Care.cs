@@ -226,7 +226,7 @@ namespace AdeeboMeter
                     Act(careCanvas, r, delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); });
                     bool busyHere = careBusy && CareAreaOf(careNow) == id;
                     string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
-                    string line = !t.Known ? L.T("Not checked yet") : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Tidy(t.Line);
+                    string line = !t.Known ? L.T("Not checked yet") : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
                     careCanvas.Acc.Add(Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
                     Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;

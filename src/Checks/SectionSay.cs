@@ -58,6 +58,26 @@ namespace AdeeboMeter
             if (c[3] > 0) parts.Add(string.Format(L.T("{0} not checked"), c[3]));
             return L.T(head) + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
         }
+        // 2 Dec (Adeeb: "give all short wording"): a finding in a few words for a tile, a card or Home - the tool's own page
+        // keeps the full sentence. Known long ones get their own words; the rest keep their main clause, at most ~40 letters.
+        static readonly string[][] Briefs = {
+            new[] { @"^Things got worse starting the day after (KB\d+)", "Slower since update $1" },
+            new[] { @"^Back online after waking - ([\d.]+ s)", "Slow back from sleep ($1)" },
+            new[] { @"^(\d+) small things? to look at", "$1 things to look at" },
+            new[] { @"^Devices with a problem - (\d+)", "$1 device(s) with a problem" },
+            new[] { @"^(\d+) blue screens? in 30 days", "$1 blue screen(s) in 30 days" },
+            new[] { @"^Start-up took ([^·]+?) ·", "Start-up took $1" },
+            new[] { @"^Memory read back from disk", "Memory full - using the disk" },
+            new[] { @"^Updates paused", "Updates paused" } };
+        public static string Brief(string s)
+        {
+            s = (s ?? "").Trim(); if (s == "") return "";
+            foreach (var b in Briefs) { var m = System.Text.RegularExpressions.Regex.Match(s, b[0]); if (m.Success) { s = m.Result(b[1]); break; } }
+            s = Tidy(s);
+            int d = s.IndexOf(" - ", StringComparison.Ordinal); if (d >= 12) s = s.Substring(0, d);
+            if (s.Length > 42) { int sp = s.LastIndexOf(' ', 40); s = (sp > 20 ? s.Substring(0, sp) : s.Substring(0, 40)).TrimEnd(' ', ',', '-') + "…"; }
+            return s.Replace("1 device(s)", "1 device").Replace("(s)", "s").Replace("1 blue screens", "1 blue screen");
+        }
         // a tool's sentence made fit for a tile: the main clause only - no " · " extras, no "(...)" asides
         public static string Tidy(string s)
         {

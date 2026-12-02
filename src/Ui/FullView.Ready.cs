@@ -60,7 +60,7 @@ namespace AdeeboMeter
             Glyphs.Tile(g, t.Icon, new RectangleF(r.X + 16 * S, r.Y + 16 * S, 40 * S, 40 * S), t.Known && t.Lv > 0 ? tc : Theme.Blue, 10 * S);
             string state = !t.Known ? L.T("Not checked yet") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
             string said = t.Line; foreach (var pre in new[] { t.Title + " - ", L.T(t.Title) + " - " }) if (said.StartsWith(pre, StringComparison.Ordinal)) said = said.Substring(pre.Length);   /* the card already says its own name */
-            string line = !t.Known ? L.T("Run the check before you start - it takes a few seconds.") : (said != "" ? said : L.T("Nothing to do")) + "  ·  " + Checkups.Ago(t.At);
+            string line = !t.Known ? L.T("Run the check before you start - it takes a few seconds.") : (said != "" ? SectionSay.Brief(said) : L.T("Nothing to do")) + "  ·  " + Checkups.Ago(t.At);
             string bt = L.T(t.Known ? "Check again" : "Check"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(r.Right - 18 * S - bs.Width - 28 * S, r.Y + 22 * S, bs.Width + 28 * S, 36 * S);
             float tx = r.X + 70 * S, tw = Math.Max(60 * S, br.X - tx - 12 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var sb = new SolidBrush(tc)) using (var sub = new SolidBrush(Theme.Sub))
