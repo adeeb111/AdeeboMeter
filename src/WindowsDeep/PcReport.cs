@@ -31,7 +31,7 @@ namespace AdeeboMeter
             Func<bool> stop = () => run != null && run.Stop;
             Action<string> sec = t => rows.Add(R(-1, t, "", "", "", ""));
             Action<int, string, string, string, string, string> add = (lv, name, val, adv, ev, act) =>
-            { rows.Add(R(lv, name, val, adv, ev, act)); if (lv == 1 || lv == 2) issues.Add(Tuple.Create(lv, name + ": " + val, act)); };
+            { rows.Add(R(lv, name, val, adv, ev, act)); if (lv == 1 || lv == 2) issues.Add(Tuple.Create(lv, name.TrimEnd(':') + ": " + val, act)); };   /* "Free space on C:" read "Free space on C:: 5% free" */
             Action<string[], string, string> take = (v, title, act) => { if (v != null) add(Lv(v), title, v[2], v[3], v[4], act); else add(3, title, "couldn't be read here", "", "u", act); };
             HwSpecs.Specs s;
             try { s = HwSpecs.Get(); }

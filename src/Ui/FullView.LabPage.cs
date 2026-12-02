@@ -17,7 +17,7 @@ namespace AdeeboMeter
         static readonly string[][] LabViewTiles = {
             new[] { "lan", "See my LAN", L.T("Every device on your network, grouped - with how fast each answers"), "users" },
             new[] { "path", "My path", L.T("The route your last trace or MTR took, hop by hop"), "route" },
-            new[] { "world", L.T("My internet"), L.T("Your path across the world map - networks, exchanges, cables"), "internet" },   /* Adeeb, 1 Dec: the third view */
+            new[] { "world", L.T("My internet"), L.T("Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map"), "internet" },   /* Adeeb, 1 Dec: the third view */
             new[] { "wifi", L.T("Wi-Fi around you"), L.T("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
             new[] { "phone", L.T("Your phone vs this PC"), L.T("Measured here, the usual setup there - where each one's way out goes"), "phone" },
             new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" } };

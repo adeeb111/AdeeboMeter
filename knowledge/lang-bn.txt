@@ -6347,7 +6347,7 @@ Placing the hops (online lookups are off - names and exchanges need them)...	হ
 Placing the hops and looking up the networks...	হপগুলো বসানো ও নেটওয়ার্ক খোঁজা হচ্ছে...
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	1.1.1.1 ট্রেস করে ম্যাপে বসানো হচ্ছে (১০-৩০ সে)...
 Tracing the path to	পথ ট্রেস করা হচ্ছে:
-Your path across the world map - networks, exchanges, cables	বিশ্ব ম্যাপে আপনার পথ - নেটওয়ার্ক, এক্সচেঞ্জ, কেবল
+Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	আপনার ট্রাফিক কারা বহন করে: আপনার প্রোভাইডার, তার আপস্ট্রিম ও তাদের আপস্ট্রিম - এবং বিশ্ব ম্যাপে পথ
 that name doesn't resolve to an IPv4 address	এই নাম কোনো IPv4 ঠিকানায় মেলে না
 At the reference rate of {0}. Banks and exchange shops add a margin.	{0} তারিখের রেফারেন্স রেটে। ব্যাংক ও মানি এক্সচেঞ্জ একটি মার্জিন যোগ করে।
 All Souls' Day	অল সোলস ডে
