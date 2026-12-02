@@ -117,6 +117,14 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <p class="app">Il s’agit d’une <b>requête Web</b> de votre navigateur. Le navigateur ne peut pas envoyer de pings aux serveurs de jeux ni à votre courtier. <b>L’application mesure :</b> de vrais pings vers les serveurs de jeux, le temps de réponse du courtier et l’origine du délai : Wi-Fi, fournisseur ou serveur. <a href="/fr/gaming.html">Jeux vidéo</a> · <a href="/fr/trading.html">Négociation</a></p>
 </section>
 
+<section class="card wide" data-k="net" id="c-out" data-err="Indisponible pour le moment - réessayez dans une minute." data-none="Aucune panne nationale en ce moment." data-l="pays|réseaux|services">
+<h2 data-ic="live">Pannes Internet en ce moment</h2>
+<p class="src">Les dernières 24 heures : pays en panne (IODA, Georgia Tech) et grands services en difficulté (leurs pages d'état)</p>
+<div id="outmap"></div>
+<div class="row"><button class="btn" id="outgo">Voir les pannes</button></div>
+<p class="app"><b>L'app ajoute :</b> si votre propre fournisseur est sur la liste, à côté de ce que votre PC a vu.</p>
+</section>
+
 <section class="card wide" data-k="mkt">
 <div class="pickrow"><label class="dd"><small>Prix en</small><select id="base" aria-label="Prix en"></select></label><label class="dd"><small>Afficher</small><select id="mshow" aria-label="Quelles devises"><option value="mine">Ma liste</option><option value="all">Toutes les devises</option></select></label></div>
 <div class="sum" id="msum"><span class="mut">Chargement…</span></div>
@@ -451,6 +459,7 @@ lat();$("lagain").onclick=lat;
 </script>
 <script src="/voice.js"></script>
 <script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>
 </html>

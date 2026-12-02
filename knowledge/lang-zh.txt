@@ -6557,3 +6557,69 @@ Explore a network (AS)	探索一个网络 (AS)
 Looking up the network...	正在查找网络...
 Network (AS13335), address or website	网络 (AS13335)、地址或网站
 about 5-10 seconds	大约 5-10 秒
+Big services	大型服务
+Couldn't reach the outage list:	无法获取中断列表：
+Delay	延迟
+Dropouts	断线
+Earlier looks	之前的查看
+Fastest minute	最快的一分钟
+From History - the last 30 days, for each connection this PC used. Nothing new is measured.	来自历史记录 - 最近 30 天，这台电脑用过的每个连接。不做新的测量。
+History is off in Settings, so there's nothing to compare.	设置中历史记录已关闭，所以没有可比较的内容。
+Not enough History yet - each connection needs at least half an hour.	历史记录还不够 - 每个连接至少需要半小时。
+Nothing in the last 24 hours.	最近 24 小时内没有。
+Nothing reported - look at your Wi-Fi or router	没有报告 - 检查你的 Wi-Fi 或路由器
+Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	最近 24 小时这里没有发现问题。打开中断地图可查看报告。
+Off: Check › Outages shows only what this PC saw.	关闭：检查 › 中断 只显示这台电脑看到的情况。
+On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	开启：检查 › 中断 只在你按刷新时获取全球中断 - 来自 adeebometer.com 的 Live 服务（IODA 公开数据和大型服务的状态页）。不会发送你电脑的任何信息。
+Online lookups are off on this PC	这台电脑的在线查询已关闭
+Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	只在你在 检查 › 中断 中按刷新时：adeebometer-live.orkoadeeb.workers.dev（IODA 公开中断数据、状态页）。不会发送你电脑的任何信息。
+Outage map	中断地图
+Outages	中断
+Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	按刷新获取全球中断 - 向 adeebometer.com 发一个请求，不发送这台电脑的任何信息。
+Reading History...	正在读取历史记录...
+Refresh	刷新
+Refreshing...	正在刷新...
+Reported at the same time - so it wasn't you	同一时间有报告 - 所以不是你的问题
+Reported only	仅报告
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	报告的中断：IODA（佐治亚理工）和各服务自己的状态页，经由 adeebometer.com。一个网络可能只对部分用户中断。
+Seen here	这里看到
+Seen here + reported	这里看到 + 有报告
+Seen here only	仅这里看到
+The VPN adds {0} ms	VPN 增加 {0} ms
+The outage list didn't look right - kept the last one.	中断列表看起来不对 - 保留上一份。
+The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw.	只有打开中断地图并按刷新，才会获取全球中断。在此之前，这个页面只显示这台电脑看到的情况。
+This PC didn't notice	这台电脑没有察觉
+Turn on Outage map in Settings › Privacy & online lookups first.	请先在 设置 › 隐私和在线查询 中打开中断地图。
+Turn on the outage map	打开中断地图
+What this PC saw, next to what was reported publicly - kept apart, so you know which is which.	这台电脑看到的，和公开报告的放在一起 - 分开显示，让你分清楚。
+Wi-Fi or cable and VPN are noted from 1.1.8 on - older minutes count under the network alone.	Wi-Fi 或网线以及 VPN 从 1.1.8 起记录 - 更早的分钟只按网络统计。
+Your IT team turned online lookups off.	你的 IT 团队关闭了在线查询。
+Your country	你的国家
+an outage in that country	该国家有中断
+countries	个国家
+draw My internet once	先绘制一次“我的互联网”
+draw My internet once so it knows your provider	先绘制一次“我的互联网”，以识别你的运营商
+fine now · {0} outage(s) today	现在正常 · 今天 {0} 次中断
+fine right now	目前正常
+from its status page	来自其状态页
+networks	个网络
+no internet	没有网络
+no internet right now	目前没有网络
+no internet, now	没有网络，现在
+nothing reported	没有报告
+reported publicly	公开报告
+reported since {0}	自 {0} 起有报告
+since {0} · {1} min	自 {0} 起 · {1} 分钟
+their status pages, now	它们的状态页，现在
+this PC's own checks	这台电脑自己的检查
+your provider was on the list	你的运营商在列表上
+{0} countries, {1} networks, {2} services	{0} 个国家、{1} 个网络、{2} 个服务
+{0} h ago	{0} 小时前
+{0} hours	{0} 小时
+{0} min ago	{0} 分钟前
+Map	地图
+Last 24 hours	最近 24 小时
+Compare my connections	比较我的连接
+Best for calls and games	最适合通话和游戏
+Mostly steady	大体稳定
+Often unsteady	经常不稳定

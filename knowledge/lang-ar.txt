@@ -6565,3 +6565,69 @@ Explore a network (AS)	استكشاف شبكة (AS)
 Looking up the network...	جارٍ البحث عن الشبكة...
 Network (AS13335), address or website	شبكة (AS13335) أو عنوان أو موقع
 about 5-10 seconds	حوالي 5-10 ثوانٍ
+Big services	الخدمات الكبرى
+Couldn't reach the outage list:	تعذّر الوصول إلى قائمة الانقطاعات:
+Delay	التأخير
+Dropouts	الانقطاعات
+Earlier looks	نظرات سابقة
+Fastest minute	أسرع دقيقة
+From History - the last 30 days, for each connection this PC used. Nothing new is measured.	من السجل - آخر 30 يومًا، لكل اتصال استخدمه هذا الحاسوب. لا يُقاس شيء جديد.
+History is off in Settings, so there's nothing to compare.	السجل متوقف في الإعدادات، فلا شيء للمقارنة.
+Not enough History yet - each connection needs at least half an hour.	لا يوجد سجل كافٍ بعد - يحتاج كل اتصال إلى نصف ساعة على الأقل.
+Nothing in the last 24 hours.	لا شيء في آخر 24 ساعة.
+Nothing reported - look at your Wi-Fi or router	لم يُبلَّغ عن شيء - افحص Wi-Fi أو الراوتر
+Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	لم يُرَ شيء هنا في آخر 24 ساعة. فعّل خريطة الانقطاعات لترى ما أُبلغ عنه.
+Off: Check › Outages shows only what this PC saw.	متوقف: فحص › الانقطاعات يُظهر فقط ما رآه هذا الحاسوب.
+On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	مفعّل: فحص › الانقطاعات يجلب انقطاعات العالم فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (بيانات IODA العامة وصفحات حالة الخدمات الكبرى). لا يُرسل شيء عن حاسوبك.
+Online lookups are off on this PC	البحث عبر الإنترنت متوقف على هذا الحاسوب
+Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	فقط عند الضغط على تحديث في فحص › الانقطاعات: adeebometer-live.orkoadeeb.workers.dev (بيانات IODA العامة للانقطاعات، صفحات الحالة). لا يُرسل شيء عن حاسوبك.
+Outage map	خريطة الانقطاعات
+Outages	الانقطاعات
+Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	اضغط تحديث لجلب انقطاعات العالم - طلب واحد إلى adeebometer.com، لا يُرسل شيء عن هذا الحاسوب.
+Reading History...	جارٍ قراءة السجل...
+Refresh	تحديث
+Refreshing...	جارٍ التحديث...
+Reported at the same time - so it wasn't you	أُبلغ عنه في الوقت نفسه - إذن لم تكن المشكلة عندك
+Reported only	مُبلَّغ عنه فقط
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	الانقطاعات المُبلَّغ عنها: IODA (جورجيا تك) وصفحات حالة الخدمات، عبر adeebometer.com. قد تنقطع شبكة عن بعض عملائها دون غيرهم.
+Seen here	شوهد هنا
+Seen here + reported	شوهد هنا + مُبلَّغ
+Seen here only	شوهد هنا فقط
+The VPN adds {0} ms	يضيف VPN {0} ms
+The outage list didn't look right - kept the last one.	بدت قائمة الانقطاعات غير صحيحة - أُبقيت السابقة.
+The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw.	لا تصل انقطاعات العالم إلا عند تفعيل خريطة الانقطاعات والضغط على تحديث. حتى ذلك الحين تُظهر هذه الصفحة ما رآه هذا الحاسوب.
+This PC didn't notice	لم يلاحظ هذا الحاسوب
+Turn on Outage map in Settings › Privacy & online lookups first.	فعّل أولًا خريطة الانقطاعات في الإعدادات › الخصوصية والبحث عبر الإنترنت.
+Turn on the outage map	فعّل خريطة الانقطاعات
+What this PC saw, next to what was reported publicly - kept apart, so you know which is which.	ما رآه هذا الحاسوب بجانب ما أُبلغ عنه علنًا - منفصلين، لتعرف أيهما أيهما.
+Wi-Fi or cable and VPN are noted from 1.1.8 on - older minutes count under the network alone.	يُسجَّل Wi-Fi أو الكابل وVPN منذ 1.1.8 - الدقائق الأقدم تُحسب تحت الشبكة وحدها.
+Your IT team turned online lookups off.	فريق تقنية المعلومات أوقف البحث عبر الإنترنت.
+Your country	بلدك
+an outage in that country	انقطاع في ذلك البلد
+countries	دول
+draw My internet once	ارسم إنترنتي مرة واحدة
+draw My internet once so it knows your provider	ارسم إنترنتي مرة ليعرف مزوّدك
+fine now · {0} outage(s) today	جيد الآن · {0} انقطاع اليوم
+fine right now	جيد الآن
+from its status page	من صفحة حالته
+networks	شبكات
+no internet	لا إنترنت
+no internet right now	لا إنترنت الآن
+no internet, now	لا إنترنت، الآن
+nothing reported	لم يُبلَّغ عن شيء
+reported publicly	مُبلَّغ عنه علنًا
+reported since {0}	مُبلَّغ عنه منذ {0}
+since {0} · {1} min	منذ {0} · {1} دقيقة
+their status pages, now	صفحات حالتها، الآن
+this PC's own checks	فحوص هذا الحاسوب
+your provider was on the list	كان مزوّدك في القائمة
+{0} countries, {1} networks, {2} services	{0} دول، {1} شبكات، {2} خدمات
+{0} h ago	قبل {0} س
+{0} hours	{0} ساعة
+{0} min ago	قبل {0} دقيقة
+Map	الخريطة
+Last 24 hours	آخر 24 ساعة
+Compare my connections	قارن اتصالاتي
+Best for calls and games	الأفضل للمكالمات والألعاب
+Mostly steady	ثابت غالبًا
+Often unsteady	غير ثابت غالبًا

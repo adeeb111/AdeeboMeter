@@ -97,6 +97,16 @@ namespace AdeeboMeter
                 if (hs[1].Loss != 30 || hs[2].Loss != 30 || hs[0].Loss != 0) throw new InvalidOperationException("carried loss: " + hs[0].Loss + " " + hs[1].Loss + " " + hs[2].Loss);
                 if (!WorldPath.LooksGeo(620, 640) || WorldPath.LooksGeo(620, 40)) throw new InvalidOperationException("one slow router counted as a satellite");
             });
+            T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>
+            {
+                const string j = "{\"at\":1764660000000,\"countries\":{\"at\":1,\"stale\":0,\"list\":[{\"c\":\"IR\",\"n\":\"Iran\",\"s\":1764600000,\"m\":90,\"sc\":5000}]},\"nets\":{\"at\":1,\"stale\":0,\"list\":[{\"c\":\"577\",\"n\":\"AS577 (Example)\",\"s\":1764650000,\"m\":20,\"sc\":300},{\"c\":\"bad\",\"n\":\"x\",\"s\":0}]},\"services\":[{\"n\":\"Zoom\",\"i\":\"minor\",\"d\":\"Partial outage\"}]}";
+                var s = WorldOutages.Parse(j);
+                if (s == null || s.Countries.Count != 1 || s.Nets.Count != 1 || s.Services.Count != 1 || s.Countries[0].Min != 90) throw new InvalidOperationException("parse");
+                if (WorldOutages.Mine(s.Nets, "AS577") == null || WorldOutages.Mine(s.Nets, "5770") != null || WorldOutages.Mine(s.Countries, "ir") == null || WorldOutages.Mine(s.Countries, "") != null) throw new InvalidOperationException("matching");
+                if (WorldOutages.Parse("<html>portal</html>") != null || WorldOutages.Parse("{}") != null) throw new InvalidOperationException("a page that isn't the list");
+                var w = FullView.WorldLands(); if (w.Count < 200 || !w.Any(c => c.Cc == "CA" && c.Rings.Count > 0)) throw new InvalidOperationException("world outline: " + w.Count);
+                if (!Cfg.Known.Contains("outmap")) throw new InvalidOperationException("outmap not in Cfg.Known");
+            });
             T("pc care security: the month blocks - installed, missing, still due, next", () =>
             {
                 var m = FullView.CareMonths(new DateTime(2026, 12, 2), new DateTime(2026, 10, 20));   /* Patch Tuesdays: 8 Sep, 13 Oct, 10 Nov, next 8 Dec */

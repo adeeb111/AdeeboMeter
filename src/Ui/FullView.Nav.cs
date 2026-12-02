@@ -30,7 +30,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
             { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
-            { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" },
+            { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" }, { "outCanvas", "outages" },
             { "sportsCanvas", "sports" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
             { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "deeperCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },

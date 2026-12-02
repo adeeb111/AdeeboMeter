@@ -54,6 +54,17 @@ async function get(url, ttl, type) {
   return type === "text" ? t : JSON.parse(t);
 }
 const out = e => Object.assign({ at: e.at, stale: e.stale ? 1 : 0 }, e.v);
+// IODA's outage events for one kind of place (country or asn), last 24 h, merged across its data sources, strongest first;
+// each kept to code, name, start, minutes, score - a few hundred entries at most
+function iodaEvents(kind) {
+  return cached("ioda:" + kind, 600, 3600, async () => {
+    const now = Math.floor(Date.now() / 1000), j = await get("https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=" + kind + "&from=" + (now - 86400) + "&until=" + now + "&format=codf&overall=true&limit=2000", 600);
+    const L = (Array.isArray(j.data) ? j.data : []).map(e => { const loc = String(e.location || ""), code = loc.slice(loc.indexOf("/") + 1);
+      return { c: code.slice(0, 12), n: String(e.location_name || code).slice(0, 80), s: +e.start || 0, m: Math.max(0, Math.round((+e.duration || 0) / 60)), sc: Math.round(+e.score || 0) }; })
+      .filter(e => e.c && e.s).sort((x, y) => y.sc - x.sc).slice(0, kind === "asn" ? 600 : 120);
+    return { list: L };
+  });
+}
 
 // bug-hunt L-243: a real 0 stays 0 - only a missing or unreadable value is null
 const num = v => { if (v == null || v === "") return null; const n = +v; return Number.isFinite(n) ? n : null; };
@@ -289,6 +300,15 @@ export default {
         const svc = u.searchParams.get("svc") || "", key = req.headers.get("X-Key") || "";
         if (!["ap", "av", "fd", "cd", "gn"].includes(svc) || !(svc === "ap" ? /^[A-Za-z0-9]{8,40}:[A-Za-z0-9]{8,80}$/ : /^[A-Za-z0-9_-]{8,80}$/).test(key)) return reply(req, { error: "bad request" }, 0);
         try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { return reply(req, { error: scrub(String(e && e.message || e)).slice(0, 160) }, -1); }
+      }
+      // 1.1.8 Outages: the last 24 hours of internet outages that IODA (Georgia Tech, public, no key) detected - whole
+      // countries and single networks - with the big services' status pages. One shared copy, read at most every 10 minutes;
+      // nothing about the asker is sent anywhere (the app and the Live page match "your provider" on their own side)
+      case "/outages": {
+        const [c, a] = await Promise.all([iodaEvents("country"), iodaEvents("asn")]);
+        const st = await Promise.all(STATUS.map(([n, host]) => cached("st:" + host, 120, 900, async () => { const j = await get("https://" + host + "/api/v2/status.json", 120); return { i: String((j.status || {}).indicator || ""), d: String((j.status || {}).description || "").slice(0, 120) }; })
+          .then(e => ({ n, i: e.v.error ? "" : e.v.i, d: e.v.error ? "" : e.v.d }))));
+        return reply(req, { at: Date.now(), countries: out(c), nets: out(a), services: st.filter(s => s.i && s.i !== "none") }, 300);
       }
       case "/ping": return reply(req, { colo: (req.cf && req.cf.colo) || "", now: Date.now() }, 0);   // now: lets the phone check its clock (AM-CG-376)
       // the phone app's "this phone" card: who carries this connection and whether it came over IPv6 - for this answer only,

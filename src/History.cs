@@ -23,13 +23,14 @@ namespace AdeeboMeter
         // One minute. Columns: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up, network
         static readonly TimeSpan OneDay = TimeSpan.FromDays(1);   /* a time of day outside 0-24 h is a damaged line: skipped, never a crash */
         public const int Cols = 15;   /* numeric columns after the time (index 1..14 in Day.M rows; index 0 is seconds of day) */
-        public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults)
+        public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults, string link = "")
         {
             if (!Cfg.History) return;
             var sb = new StringBuilder(t.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             for (int i = 0; i < Cols - 1; i++) sb.Append(',').Append(i < v.Length ? N(v[i]) : "");
             sb.Append(',').Append((net ?? "").Replace(',', ' ')).Append(',').Append(N(diskMs)).Append(',').Append(N(faults));   /* the PC: disk ms per request, pages read back from disk per second */
             sb.Append(',').Append(((int)TimeZoneInfo.Local.GetUtcOffset(t).TotalMinutes).ToString(CultureInfo.InvariantCulture));   /* AM-CG-269: the UTC offset, so the hour the clocks go back is told apart */
+            sb.Append(',').Append((link ?? "").Replace(',', ' '));   /* 1.1.8: w / e (+v for a VPN) - Compare my connections */
             Write(FileFor(t, "m"), sb.ToString());
         }
         public static void Event(int lv, string kind, string text)
@@ -150,7 +151,7 @@ namespace AdeeboMeter
         }
 
         // M rows: [0] seconds of day, then the 14 numeric columns (older 10-second files fill the first 7; the rest are NaN).
-        public sealed class Day { public List<double[]> M = new List<double[]>(); public List<string> Net = new List<string>(); public List<double[]> Pc = new List<double[]>(); public List<int> Off = new List<int>(); public List<Timeline.Ev> E = new List<Timeline.Ev>(); }
+        public sealed class Day { public List<double[]> M = new List<double[]>(); public List<string> Net = new List<string>(); public List<double[]> Pc = new List<double[]>(); public List<int> Off = new List<int>(); public List<string> Link = new List<string>(); public List<Timeline.Ev> E = new List<Timeline.Ev>(); }
         // just the events of a day (cheap: no measurement rows) - the outage log reads these
         public static List<Timeline.Ev> EventsOf(DateTime d)
         {
@@ -189,6 +190,7 @@ namespace AdeeboMeter
                     for (int i = 1; i < Cols; i++) row[i] = i < f.Length ? P(f[i]) : double.NaN;
                     day.M.Add(row); day.Net.Add(f.Length > Cols ? f[Cols] : ""); day.Pc.Add(new[] { f.Length > Cols + 1 ? P(f[Cols + 1]) : double.NaN, f.Length > Cols + 2 ? P(f[Cols + 2]) : double.NaN });
                     int off; day.Off.Add(f.Length > Cols + 3 && int.TryParse(f[Cols + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out off) && off > -900 && off < 900 ? off : int.MinValue);
+                    day.Link.Add(f.Length > Cols + 4 ? f[Cols + 4].Trim() : "");
                 }
                 day.E.AddRange(EventsOf(d));   /* review 1.1.6 P1 #12: the whole day, trimmed to the problems and the newest - never just the morning */
             }

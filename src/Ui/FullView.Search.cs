@@ -29,6 +29,7 @@ namespace AdeeboMeter
             { "link", "wifi wi-fi wireless signal channel router band 5ghz 2.4ghz ethernet cable adapter" },
             { "live", "capture packets wireshark pcap sniff traffic" },
             { "security", "firewall antivirus defender locks safe vpn exposed" },
+            { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
             { "dest", "check site website destination ping trace dns https certificate reach" },
             { "shell", "terminal command line cmd powershell console script" },
             { "lab", "lab simulate draw network diagram break playground" },

@@ -6565,3 +6565,69 @@ Explore a network (AS)	Explorar una red (AS)
 Looking up the network...	Buscando la red...
 Network (AS13335), address or website	Red (AS13335), dirección o sitio web
 about 5-10 seconds	unos 5-10 segundos
+Big services	Grandes servicios
+Couldn't reach the outage list:	No se pudo obtener la lista de caídas:
+Delay	Retraso
+Dropouts	Cortes
+Earlier looks	Consultas anteriores
+Fastest minute	Minuto más rápido
+From History - the last 30 days, for each connection this PC used. Nothing new is measured.	Del historial: los últimos 30 días, para cada conexión que usó este PC. No se mide nada nuevo.
+History is off in Settings, so there's nothing to compare.	El historial está desactivado en Ajustes, así que no hay nada que comparar.
+Not enough History yet - each connection needs at least half an hour.	Aún no hay suficiente historial: cada conexión necesita al menos media hora.
+Nothing in the last 24 hours.	Nada en las últimas 24 horas.
+Nothing reported - look at your Wi-Fi or router	Nada reportado: revisa tu Wi-Fi o router
+Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	Nada visto aquí en las últimas 24 horas. Activa el mapa de caídas para ver lo reportado.
+Off: Check › Outages shows only what this PC saw.	Desactivado: Comprobar › Caídas muestra solo lo que vio este PC.
+On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activado: Comprobar › Caídas obtiene las caídas del mundo solo cuando pulsas Actualizar, desde el servicio Live de adeebometer.com (datos públicos de IODA y páginas de estado de los grandes servicios). No se envía nada sobre tu PC.
+Online lookups are off on this PC	Las búsquedas en línea están desactivadas en este PC
+Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Solo cuando pulsas Actualizar en Comprobar › Caídas: adeebometer-live.orkoadeeb.workers.dev (datos públicos de caídas de IODA, páginas de estado). No se envía nada sobre tu PC.
+Outage map	Mapa de caídas
+Outages	Caídas
+Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	Pulsa Actualizar para obtener las caídas del mundo: una petición a adeebometer.com, no se envía nada sobre este PC.
+Reading History...	Leyendo el historial...
+Refresh	Actualizar
+Refreshing...	Actualizando...
+Reported at the same time - so it wasn't you	Reportado a la misma hora: no eras tú
+Reported only	Solo reportado
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	Caídas reportadas: IODA (Georgia Tech) y las páginas de estado de los servicios, a través de adeebometer.com. Una red puede caer para algunos clientes y no para otros.
+Seen here	Visto aquí
+Seen here + reported	Visto aquí + reportado
+Seen here only	Solo visto aquí
+The VPN adds {0} ms	La VPN añade {0} ms
+The outage list didn't look right - kept the last one.	La lista de caídas no parecía correcta: se mantiene la anterior.
+The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw.	Las caídas del mundo solo llegan si activas el mapa de caídas y pulsas Actualizar. Hasta entonces, esta página muestra lo que vio este PC.
+This PC didn't notice	Este PC no lo notó
+Turn on Outage map in Settings › Privacy & online lookups first.	Primero activa Mapa de caídas en Ajustes › Privacidad y búsquedas en línea.
+Turn on the outage map	Activar el mapa de caídas
+What this PC saw, next to what was reported publicly - kept apart, so you know which is which.	Lo que vio este PC, junto a lo reportado públicamente: por separado, para saber qué es qué.
+Wi-Fi or cable and VPN are noted from 1.1.8 on - older minutes count under the network alone.	Wi-Fi o cable y VPN se anotan desde la 1.1.8; los minutos anteriores cuentan solo por red.
+Your IT team turned online lookups off.	Tu equipo de TI desactivó las búsquedas en línea.
+Your country	Tu país
+an outage in that country	una caída en ese país
+countries	países
+draw My internet once	dibuja Mi internet una vez
+draw My internet once so it knows your provider	dibuja Mi internet una vez para que sepa tu proveedor
+fine now · {0} outage(s) today	bien ahora · {0} caída(s) hoy
+fine right now	bien ahora mismo
+from its status page	según su página de estado
+networks	redes
+no internet	sin internet
+no internet right now	sin internet ahora mismo
+no internet, now	sin internet, ahora
+nothing reported	nada reportado
+reported publicly	reportado públicamente
+reported since {0}	reportado desde las {0}
+since {0} · {1} min	desde las {0} · {1} min
+their status pages, now	sus páginas de estado, ahora
+this PC's own checks	las comprobaciones de este PC
+your provider was on the list	tu proveedor estaba en la lista
+{0} countries, {1} networks, {2} services	{0} países, {1} redes, {2} servicios
+{0} h ago	hace {0} h
+{0} hours	{0} horas
+{0} min ago	hace {0} min
+Map	Mapa
+Last 24 hours	Últimas 24 horas
+Compare my connections	Comparar mis conexiones
+Best for calls and games	Lo mejor para llamadas y juegos
+Mostly steady	Casi siempre estable
+Often unsteady	A menudo inestable

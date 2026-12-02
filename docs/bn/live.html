@@ -116,6 +116,14 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <p class="app">এটি একটি <b>ওয়েব অনুরোধ</b> যা আপনার ব্রাউজার থেকে পাঠানো হয়। ব্রাউজার গেম সার্ভার বা আপনার ব্রোকারকে পিং করতে পারে না। <b>অ্যাপে যা পাবেন:</b> গেমের আসল সার্ভারে পিং, ব্রোকারের সাড়ার সময় আর কোথায় ল্যাগ হচ্ছে তা দেখায়: Wi-Fi, সেবাদাতা নাকি সার্ভার। <a href="/bn/gaming.html">গেমিং</a> · <a href="/bn/trading.html">ট্রেডিং</a></p>
 </section>
 
+<section class="card wide" data-k="net" id="c-out" data-err="এখন পাওয়া যাচ্ছে না - এক মিনিট পরে আবার চেষ্টা করুন।" data-none="এই মুহূর্তে দেশজুড়ে কোনো বিভ্রাট নেই।" data-l="দেশ|নেটওয়ার্ক|সেবা">
+<h2 data-ic="live">এখন ইন্টারনেট বিভ্রাট</h2>
+<p class="src">শেষ 24 ঘণ্টা: যেসব দেশে বিভ্রাট (IODA, জর্জিয়া টেক) আর যেসব বড় সেবায় সমস্যা (তাদের স্ট্যাটাস পেজ)</p>
+<div id="outmap"></div>
+<div class="row"><button class="btn" id="outgo">বিভ্রাট দেখুন</button></div>
+<p class="app"><b>অ্যাপ আরও দেখায়:</b> আপনার নিজের প্রোভাইডার তালিকায় আছে কি না, আপনার পিসি যা দেখেছে তার পাশে।</p>
+</section>
+
 <section class="card wide" data-k="mkt">
 <div class="pickrow"><label class="dd"><small>যে মুদ্রায় দাম দেখবেন</small><select id="base" aria-label="যে মুদ্রায় দাম দেখবেন"></select></label><label class="dd"><small>দেখান</small><select id="mshow" aria-label="কোন মুদ্রাগুলো"><option value="mine">আমার তালিকা</option><option value="all">সব মুদ্রা</option></select></label></div>
 <div class="sum" id="msum"><span class="mut">লোড হচ্ছে…</span></div>
@@ -450,6 +458,7 @@ lat();$("lagain").onclick=lat;
 </script>
 <script src="/voice.js"></script>
 <script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>
 </html>

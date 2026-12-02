@@ -6577,3 +6577,69 @@ Explore a network (AS)	Explorer un réseau (AS)
 Looking up the network...	Recherche du réseau...
 Network (AS13335), address or website	Réseau (AS13335), adresse ou site Web
 about 5-10 seconds	environ 5 à 10 secondes
+Big services	Grands services
+Couldn't reach the outage list:	Impossible d’obtenir la liste des pannes :
+Delay	Délai
+Dropouts	Coupures
+Earlier looks	Consultations précédentes
+Fastest minute	Minute la plus rapide
+From History - the last 30 days, for each connection this PC used. Nothing new is measured.	D’après l’historique - les 30 derniers jours, pour chaque connexion utilisée par ce PC. Rien de nouveau n’est mesuré.
+History is off in Settings, so there's nothing to compare.	L’historique est désactivé dans les paramètres : rien à comparer.
+Not enough History yet - each connection needs at least half an hour.	Pas encore assez d’historique - il faut au moins une demi-heure par connexion.
+Nothing in the last 24 hours.	Rien au cours des dernières 24 heures.
+Nothing reported - look at your Wi-Fi or router	Rien de signalé - regardez votre Wi-Fi ou votre routeur
+Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	Rien vu ici au cours des dernières 24 heures. Activez la carte des pannes pour voir ce qui a été signalé.
+Off: Check › Outages shows only what this PC saw.	Désactivé : Vérifier › Pannes montre seulement ce que ce PC a vu.
+On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activé : Vérifier › Pannes récupère les pannes du monde seulement quand vous appuyez sur Actualiser - depuis le service Live d’adeebometer.com (données publiques d’IODA et pages d’état des grands services). Rien sur votre PC n’est envoyé.
+Online lookups are off on this PC	Les recherches en ligne sont désactivées sur ce PC
+Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Vérifier › Pannes : adeebometer-live.orkoadeeb.workers.dev (données publiques de pannes d’IODA, pages d’état). Rien sur votre PC n’est envoyé.
+Outage map	Carte des pannes
+Outages	Pannes
+Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	Appuyez sur Actualiser pour obtenir les pannes du monde - une requête à adeebometer.com, rien sur ce PC n’est envoyé.
+Reading History...	Lecture de l’historique...
+Refresh	Actualiser
+Refreshing...	Actualisation...
+Reported at the same time - so it wasn't you	Signalé au même moment - ce n’était donc pas vous
+Reported only	Signalé seulement
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	Pannes signalées : IODA (Georgia Tech) et les pages d’état des services, via adeebometer.com. Un réseau peut être en panne pour certains clients et pas d’autres.
+Seen here	Vu ici
+Seen here + reported	Vu ici + signalé
+Seen here only	Vu ici seulement
+The VPN adds {0} ms	Le VPN ajoute {0} ms
+The outage list didn't look right - kept the last one.	La liste des pannes semblait incorrecte - la précédente est gardée.
+The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw.	Les pannes du monde n’arrivent que si vous activez la carte des pannes et appuyez sur Actualiser. D’ici là, cette page montre ce que ce PC a vu.
+This PC didn't notice	Ce PC n’a rien remarqué
+Turn on Outage map in Settings › Privacy & online lookups first.	Activez d’abord Carte des pannes dans Paramètres › Confidentialité et recherches en ligne.
+Turn on the outage map	Activer la carte des pannes
+What this PC saw, next to what was reported publicly - kept apart, so you know which is which.	Ce que ce PC a vu, à côté de ce qui a été signalé publiquement - séparés, pour savoir qui est quoi.
+Wi-Fi or cable and VPN are noted from 1.1.8 on - older minutes count under the network alone.	Wi-Fi ou câble et VPN sont notés depuis la 1.1.8 - les minutes plus anciennes comptent sous le réseau seul.
+Your IT team turned online lookups off.	Votre équipe informatique a désactivé les recherches en ligne.
+Your country	Votre pays
+an outage in that country	une panne dans ce pays
+countries	pays
+draw My internet once	dessinez Mon Internet une fois
+draw My internet once so it knows your provider	dessinez Mon Internet une fois pour qu’il connaisse votre fournisseur
+fine now · {0} outage(s) today	bien maintenant · {0} panne(s) aujourd’hui
+fine right now	bien en ce moment
+from its status page	d’après sa page d’état
+networks	réseaux
+no internet	pas d’Internet
+no internet right now	pas d’Internet en ce moment
+no internet, now	pas d’Internet, maintenant
+nothing reported	rien de signalé
+reported publicly	signalé publiquement
+reported since {0}	signalé depuis {0}
+since {0} · {1} min	depuis {0} · {1} min
+their status pages, now	leurs pages d’état, maintenant
+this PC's own checks	les vérifications de ce PC
+your provider was on the list	votre fournisseur était sur la liste
+{0} countries, {1} networks, {2} services	{0} pays, {1} réseaux, {2} services
+{0} h ago	il y a {0} h
+{0} hours	{0} heures
+{0} min ago	il y a {0} min
+Map	Carte
+Last 24 hours	Dernières 24 heures
+Compare my connections	Comparer mes connexions
+Best for calls and games	Idéal pour les appels et les jeux
+Mostly steady	Plutôt stable
+Often unsteady	Souvent instable

@@ -110,11 +110,19 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <div class="cards">
 
 <section class="card" data-k="net">
-<h2 data-ic="wifi">صلاتك</h2>
+<h2 data-ic="wifi">اتصالك</h2>
 <p class="src">مقياس الآن، من هذه الصفحة إلى أقرب خادم Cloudflare</p>
 <div class="big" id="lat">…</div><p class="mut" id="latx" style="margin:2px 0 0"></p>
 <div class="row"><button class="btn" id="lagain">اختبار مرة أخرى</button></div>
 <p class="app">هذا هو <b>طلب على شبكة الإنترنت</b> من متصفحك، وليس جهاز تصفية لعبة - لا يمكن للمتنصف أن يستخدم خادمات اللعبة أو وسيطك. <b>ما يفعله التطبيق:</b> التسجيلات الحقيقية إلى الخوادم التي تستخدمها ألعابك، وقت الاستجابة وسيطك، والذي خطأ تأخير (Wi-Fi، مزود أو خادم). <a href="/ar/gaming.html">الألعاب</a> · <a href="/ar/trading.html">التداول</a></p>
+</section>
+
+<section class="card wide" data-k="net" id="c-out" data-err="غير متاح الآن - حاول بعد دقيقة." data-none="لا يوجد انقطاع على مستوى دولة الآن." data-l="دول|شبكات|خدمات">
+<h2 data-ic="live">انقطاعات الإنترنت الآن</h2>
+<p class="src">آخر 24 ساعة: دول فيها انقطاع (IODA، جورجيا تك) وخدمات كبرى فيها مشكلة (صفحات حالتها)</p>
+<div id="outmap"></div>
+<div class="row"><button class="btn" id="outgo">اعرض الانقطاعات</button></div>
+<p class="app"><b>يضيف التطبيق:</b> هل مزوّدك على القائمة، بجانب ما رآه حاسوبك.</p>
 </section>
 
 <section class="card wide" data-k="mkt">
@@ -451,6 +459,7 @@ lat();$("lagain").onclick=lat;
 </script>
 <script src="/voice.js"></script>
 <script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>
 </html>

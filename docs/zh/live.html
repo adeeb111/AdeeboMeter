@@ -110,11 +110,19 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <div class="cards">
 
 <section class="card" data-k="net">
-<h2 data-ic="wifi">你的联系</h2>
+<h2 data-ic="wifi">你的连接</h2>
 <p class="src">现在测量，从本页面到最近的Cloudflare服务器</p>
 <div class="big" id="lat">…</div><p class="mut" id="latx" style="margin:2px 0 0"></p>
 <div class="row"><button class="btn" id="lagain">再次测试</button></div>
 <p class="app">这是一个 <b>网络请求</b> 来自浏览器，并非游戏 ping；浏览器无法直接 ping 游戏服务器或券商。 <b>该应用程序执行以下操作：</b> 游戏使用的服务器的真实 ping、券商的响应时间以及延迟的原因（Wi-Fi、运营商或服务器）。 <a href="/zh/gaming.html">游戏</a> · <a href="/zh/trading.html">交易</a></p>
+</section>
+
+<section class="card wide" data-k="net" id="c-out" data-err="暂时不可用 - 请一分钟后再试。" data-none="目前没有全国范围的中断。" data-l="个国家|个网络|个服务">
+<h2 data-ic="live">当前的互联网中断</h2>
+<p class="src">最近 24 小时：发生中断的国家（IODA，佐治亚理工）和出问题的大型服务（其状态页）</p>
+<div id="outmap"></div>
+<div class="row"><button class="btn" id="outgo">查看中断</button></div>
+<p class="app"><b>应用还会显示：</b>你的运营商是否在列表上，以及你的电脑看到了什么。</p>
 </section>
 
 <section class="card wide" data-k="mkt">
@@ -451,6 +459,7 @@ lat();$("lagain").onclick=lat;
 </script>
 <script src="/voice.js"></script>
 <script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>
 </html>

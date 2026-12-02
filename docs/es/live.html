@@ -117,6 +117,14 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <p class="app">Esto es una <b>solicitud web</b> desde el navegador, no el ping de un juego. Un navegador no puede hacer ping a sus servidores ni a tu bróker. <b>La app sí lo hace:</b> pings reales a servidores de juegos, tiempo de respuesta del bróker y causa del retraso: Wi-Fi, proveedor o servidor. <a href="/es/gaming.html">Videojuegos</a> · <a href="/es/trading.html">Trading</a></p>
 </section>
 
+<section class="card wide" data-k="net" id="c-out" data-err="No disponible ahora; prueba en un minuto." data-none="Ninguna caída nacional ahora mismo." data-l="países|redes|servicios">
+<h2 data-ic="live">Caídas de internet ahora</h2>
+<p class="src">Las últimas 24 horas: países con una caída (IODA, Georgia Tech) y grandes servicios con problemas (sus páginas de estado)</p>
+<div id="outmap"></div>
+<div class="row"><button class="btn" id="outgo">Ver caídas</button></div>
+<p class="app"><b>La app añade:</b> si tu propio proveedor está en la lista, junto a lo que vio tu PC.</p>
+</section>
+
 <section class="card wide" data-k="mkt">
 <div class="pickrow"><label class="dd"><small>Precios en</small><select id="base" aria-label="Precios en"></select></label><label class="dd"><small>Mostrar</small><select id="mshow" aria-label="Qué divisas"><option value="mine">Mi lista</option><option value="all">Todas las divisas</option></select></label></div>
 <div class="sum" id="msum"><span class="mut">Cargando...</span></div>
@@ -451,6 +459,7 @@ lat();$("lagain").onclick=lat;
 </script>
 <script src="/voice.js"></script>
 <script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>
 </html>

@@ -116,6 +116,14 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <p class="app">This is a <b>web request</b> from your browser, not a game ping - a browser can't ping game servers or your broker. <b>The app does:</b> real pings to the servers your games use, your broker's response time, and whose fault the lag is (Wi-Fi, provider or server). <a href="gaming.html">Gaming</a> · <a href="trading.html">Trading</a></p>
 </section>
 
+<section class="card wide" data-k="net" id="c-out" data-err="Unavailable right now - try again in a minute." data-none="No country-wide outage right now." data-l="countries|networks|services">
+<h2 data-ic="live">Internet outages now</h2>
+<p class="src">The last 24 hours: countries with an outage (IODA, Georgia Tech) and big services with a problem (their status pages)</p>
+<div id="outmap"></div>
+<div class="row"><button class="btn" id="outgo">Show outages</button></div>
+<p class="app"><b>The app adds:</b> whether your own provider is on the list, next to what your PC saw.</p>
+</section>
+
 <section class="card wide" data-k="mkt">
 <div class="pickrow"><label class="dd"><small>Prices in</small><select id="base" aria-label="Prices in"></select></label><label class="dd"><small>Show</small><select id="mshow" aria-label="Which currencies"><option value="mine">My list</option><option value="all">Every currency</option></select></label></div>
 <div class="sum" id="msum"><span class="mut">Loading…</span></div>
@@ -450,6 +458,7 @@ lat();$("lagain").onclick=lat;
 </script>
 <script src="/voice.js"></script>
 <script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>
 </html>
