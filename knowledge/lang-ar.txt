@@ -6509,3 +6509,15 @@ lumber, pulp, newsprint	الخشب، لب الورق، ورق الصحف
 wheat, barley, canola, corn, cattle, hogs	القمح، الشعير، الكانولا، الذرة، الأبقار، الخنازير
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	اكتب عنوان IP كاملًا (أربعة أرقام، مثل 10.0.0.1) - سيُقرأ {0} كعنوان مختلف.
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	اكتب العنوان دون أصفار بادئة ({0}) - سيقرأ Windows الأرقام التي تبدأ بصفر على أنها ثمانية.
+
+Checking this month's Windows fixes...	جارٍ التحقق من إصلاحات Windows لهذا الشهر...
+Comparing your apps with CISA's list...	جارٍ مقارنة تطبيقاتك بقائمة CISA...
+Is this PC secure? - settings, Windows fixes, apps	هل هذا الحاسوب آمن؟ - الإعدادات، إصلاحات Windows، التطبيقات
+Off: Is this PC secure? checks settings and Windows fixes, not your apps.	متوقف: يفحص «هل هذا الحاسوب آمن؟» الإعدادات وإصلاحات Windows، لا تطبيقاتك.
+Once a week (or a day): CISA's public list of exploited flaws from www.cisa.gov. Nothing about your PC is sent.	مرة في الأسبوع (أو في اليوم): قائمة CISA العامة للثغرات المستغلّة من www.cisa.gov. لا يُرسَل شيء عن حاسوبك.
+Reading this PC's security settings...	جارٍ قراءة إعدادات أمان هذا الحاسوب...
+Security lists	قوائم الأمان
+On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	مفعّل: مرة في الأسبوع، قائمة CISA العامة للثغرات المستخدمة في هجمات حقيقية (نحو 1.5 ميغابايت). تُقارن تطبيقاتك على هذا الحاسوب - لا يُرسَل شيء.
+On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	مفعّل: مرة في اليوم، قائمة CISA العامة للثغرات المستخدمة في هجمات حقيقية (نحو 1.5 ميغابايت). تُقارن تطبيقاتك على هذا الحاسوب - لا يُرسَل شيء.
+Weekly	أسبوعيًا
+Daily	يوميًا

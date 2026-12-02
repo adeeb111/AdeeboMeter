@@ -129,11 +129,17 @@ namespace AdeeboMeter
             if (cp == 0) return One(2, "User Account Control", "never asks (elevates silently)", "Programs can take admin rights without you seeing it.", "UserAccountControlSettings.exe");
             return One(sd == 0 ? 1 : 0, "User Account Control", sd == 0 ? "on, but the prompt isn't on the secure desktop" : "on", sd == 0 ? "Other programs could click the prompt for you; the default (dimmed screen) is safer." : "", "UserAccountControlSettings.exe");
         }
-        static List<string[]> Updates(Monitor m, List<string> s)
+        // the newest installed update's date (shared with "Is this PC secure?"), MinValue when Windows doesn't say
+        internal static DateTime LastHotfix()
         {
             var hf = Wmi(@"root\cimv2", "SELECT InstalledOn FROM Win32_QuickFixEngineering");
             DateTime last = DateTime.MinValue;
             if (hf != null) foreach (var h in hf) { DateTime d; var t = Convert.ToString(h["InstalledOn"], CultureInfo.InvariantCulture); if (DateTime.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || DateTime.TryParse(t, CultureInfo.CurrentCulture, DateTimeStyles.None, out d))   /* WMI writes M/d/yyyy whatever the PC's language (Get-HotFix's known trap) - so invariant first */ if (d > last && d <= DateTime.Now.AddDays(1)) last = d; }
+            return last;
+        }
+        static List<string[]> Updates(Monitor m, List<string> s)
+        {
+            DateTime last = LastHotfix();
             bool pending = KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
             int days = last == DateTime.MinValue ? -1 : (int)(DateTime.Now - last).TotalDays;
             int lv = days < 0 ? 3 : days > 60 ? 2 : days > 35 ? 1 : 0; if (pending && lv == 0) lv = 1;
@@ -370,6 +376,72 @@ namespace AdeeboMeter
             var names = prof.Select(p => p.Item1).ToList();
             var open = prof.Where(p => p.Item2 && p.Item3).Select(p => p.Item1).ToList();
             return One(open.Count == 0 ? 0 : 1, "Saved Wi-Fi networks", names.Count + " saved" + (open.Count > 0 ? " · " + open.Count + " OPEN and join by themselves: " + string.Join(", ", open.Take(5)) : " · none open and auto-joining"), open.Count > 0 ? "Anyone can set up a hotspot with the same name and your PC will join it. Untick \"Connect automatically\" or forget them." : "", "ms-settings:network-wifisettings");
+        }
+        // ---------- 1.1.8 plan S1: the settings "Is this PC secure?" adds (no admin, nothing downloaded)
+        static List<string[]> DefSig(Monitor m, List<string> s)
+        {
+            var st = Wmi(@"root\Microsoft\Windows\Defender", "SELECT AntivirusSignatureLastUpdated, AntivirusEnabled FROM MSFT_MpComputerStatus");
+            DateTime at = DateTime.MinValue;
+            if (st != null && st.Count > 0 && st[0]["AntivirusSignatureLastUpdated"] != null) at = DefTime(Convert.ToString(st[0]["AntivirusSignatureLastUpdated"], CultureInfo.InvariantCulture));
+            if (at == DateTime.MinValue)
+            {   /* the registry keeps the same time as a FILETIME */
+                var b = Reg(LM, @"SOFTWARE\Microsoft\Windows Defender\Signature Updates", "SignaturesLastUpdated") as byte[];
+                if (b != null && b.Length == 8) try { at = DateTime.FromFileTimeUtc(BitConverter.ToInt64(b, 0)).ToLocalTime(); } catch (ArgumentOutOfRangeException) { }
+            }
+            return DefVerdict(at, DateTime.Now);
+        }
+        internal static DateTime DefTime(string wmi)
+        {   /* WMI CIM_DATETIME: 20261130081500.000000-300 */
+            DateTime d; if (wmi != null && wmi.Length >= 14 && DateTime.TryParseExact(wmi.Substring(0, 14), "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) return d;
+            return DateTime.MinValue;
+        }
+        internal static List<string[]> DefVerdict(DateTime at, DateTime now)
+        {
+            if (at == DateTime.MinValue) return One(3, "Defender definitions", "Windows doesn't show their age here (another antivirus, or it needs admin)", "", "windowsdefender:");
+            int days = (int)Math.Floor((now - at).TotalDays);
+            int lv = days > 7 ? 2 : days > 2 ? 1 : 0;
+            return One(lv, "Defender definitions", days <= 0 ? "updated today" : days == 1 ? "updated yesterday" : "updated " + days + " days ago", lv == 0 ? "" : "Defender learns new threats several times a day. Windows Security › Virus & threat protection › Protection updates › Check for updates.", "windowsdefender:");
+        }
+        static List<string[]> UpdPause(Monitor m, List<string> s)
+        {
+            const string ux = @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
+            string until = Convert.ToString(Reg(LM, ux, "PauseUpdatesExpiryTime") ?? Reg(LM, ux, "PauseQualityUpdatesEndTime") ?? "", CultureInfo.InvariantCulture);
+            int noAuto = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", 0);
+            return PauseVerdict(until, noAuto == 1, DateTime.UtcNow);
+        }
+        internal static List<string[]> PauseVerdict(string until, bool noAuto, DateTime nowUtc)
+        {
+            if (noAuto) return One(1, "Updates paused", "automatic updates are turned off by a policy", "Fine on a managed work PC (IT installs them). At home, security fixes stop coming.", "ms-settings:windowsupdate");
+            DateTime u;
+            if (!string.IsNullOrEmpty(until) && DateTime.TryParse(until, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out u) && u > nowUtc)
+                return One(1, "Updates paused", "paused until " + u.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Paused updates mean no security fixes either. Settings › Windows Update › Resume updates.", "ms-settings:windowsupdate");
+            return One(0, "Updates paused", "no - updates come as usual", "", "ms-settings:windowsupdate");
+        }
+        static List<string[]> TlsOld(Monitor m, List<string> s)
+        {
+            var on = new List<string>();
+            foreach (var v in new[] { "TLS 1.0", "TLS 1.1", "SSL 3.0" })
+            {
+                string p = @"SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\" + v + @"\Client";
+                if (RegInt(LM, p, "Enabled", -1) > 0 || RegInt(LM, p, "DisabledByDefault", -1) == 0) on.Add(v);
+            }
+            return on.Count == 0 ? One(0, "Old encryption (TLS 1.0/1.1)", "not turned on - Windows' default", "", null)
+                : One(1, "Old encryption (TLS 1.0/1.1)", string.Join(", ", on) + " turned on by a setting", "Someone switched an old, breakable protocol back on (usually for an old device). Remove it if nothing needs it.", null);
+        }
+        static List<string[]> Guest(Monitor m, List<string> s)
+        {
+            var u = Wmi(@"root\cimv2", "SELECT SID, Disabled FROM Win32_UserAccount WHERE LocalAccount=True");
+            if (u == null) return One(3, "Guest account", "Windows didn't say", "", "netplwiz.exe");
+            var g = u.FirstOrDefault(x => Convert.ToString(x["SID"], CultureInfo.InvariantCulture).EndsWith("-501", StringComparison.Ordinal));
+            if (g == null) return One(0, "Guest account", "none", "", null);
+            bool off = Convert.ToBoolean(g["Disabled"] ?? true, CultureInfo.InvariantCulture);
+            return off ? One(0, "Guest account", "off", "", null) : One(2, "Guest account", "ON", "Anyone can sign in to this PC without a password. Turn it off in Computer Management › Local Users (or ask IT).", "netplwiz.exe");
+        }
+        static List<string[]> Ps2(Monitor m, List<string> s)
+        {
+            string v = Convert.ToString(Reg(LM, @"SOFTWARE\Microsoft\PowerShell\1\PowerShellEngine", "PowerShellVersion") ?? "", CultureInfo.InvariantCulture);
+            return v.StartsWith("2.", StringComparison.Ordinal) ? One(1, "PowerShell 2.0", "installed", "The old PowerShell skips today's script logging and malware scanning - attackers use it for that. Turn it off: Windows Features › Windows PowerShell 2.0.", "optionalfeatures.exe")
+                : One(0, "PowerShell 2.0", "not installed", "", null);
         }
         static List<string[]> PsPolicy(Monitor m, List<string> s)
         {
@@ -631,6 +703,7 @@ namespace AdeeboMeter
             C("proxy", "pc", "Proxy", Proxy), C("startup", "pc", "Programs that start with Windows", Startup), C("tasks", "pc", "Scheduled tasks", Tasks), C("lsa", "pc", "Sign-in secrets protection", Lsa),
             C("hvci", "pc", "Memory integrity", Hvci), C("smartscreen", "pc", "SmartScreen", SmartScreen), C("autoplay", "pc", "AutoPlay", AutoPlay), C("admin", "pc", "Everyday account", AdminDaily),
             C("lock", "pc", "Screen lock", ScreenLock), C("openwifi", "pc", "Saved open Wi-Fi networks", OpenWifi), C("pspolicy", "pc", "PowerShell script policy", PsPolicy),
+            C("defsig", "pc", "Defender definitions", DefSig), C("updpause", "pc", "Updates paused", UpdPause), C("tlsold", "pc", "Old encryption (TLS 1.0/1.1)", TlsOld), C("guest", "pc", "Guest account", Guest), C("ps2", "pc", "PowerShell 2.0", Ps2),
             C("wifisec", "net", "This Wi-Fi's security", WifiSec), C("dnshijack", "net", "DNS honesty", DnsHijack), C("tlsint", "net", "Encrypted traffic inspected?", TlsIntercept), C("arp", "net", "ARP spoofing signs", ArpSpoof),
             C("dhcp2", "net", "A second DHCP server", SecondDhcp), C("upnp", "net", "Router UPnP", Upnp), C("routeradmin", "net", "Router admin page over http", RouterAdmin), C("routerold", "net", "Router old services", RouterOld),
             C("v6pub", "net", "Public IPv6 address", PublicV6), C("dnsleak", "net", "DNS leak on VPN", DnsLeak), C("newdev", "net", "New devices", NewDevices),

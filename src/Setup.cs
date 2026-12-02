@@ -364,17 +364,17 @@ namespace AdeeboMeter
             base.OnKeyDown(e);
         }
         List<string> Order() { return hotOrder.Where(k => k != "close").ToList(); }   /* painting order: the switch, the main button, the second choice */
-        string Focused() { if (focus != null && hot.ContainsKey(focus)) return focus; return st == St.AskRemove ? "close2" : "main"; }   /* removing: Enter keeps it unless you move to Remove */
+        string FocusedId() { if (focus != null && hot.ContainsKey(focus)) return focus; return st == St.AskRemove ? "close2" : "main"; }   /* removing: Enter keeps it unless you move to Remove */
         protected override bool ProcessDialogKey(Keys keyData)
         {
             var k = keyData & Keys.KeyCode;
             if (st != St.Working && (k == Keys.Tab || k == Keys.Up || k == Keys.Down))
             {
                 var o = Order(); if (o.Count == 0) return true;
-                int i = o.IndexOf(Focused()); bool back = k == Keys.Up || (keyData & Keys.Shift) != 0;
+                int i = o.IndexOf(FocusedId()); bool back = k == Keys.Up || (keyData & Keys.Shift) != 0;
                 focus = o[((i < 0 ? 0 : i) + (back ? o.Count - 1 : 1)) % o.Count]; kbd = true; Invalidate(); return true;
             }
-            if (k == Keys.Enter || k == Keys.Space) { Press(Focused()); return true; }
+            if (k == Keys.Enter || k == Keys.Space) { Press(FocusedId()); return true; }
             return base.ProcessDialogKey(keyData);
         }
 
@@ -487,7 +487,7 @@ namespace AdeeboMeter
                 Btn(g, "main", new RectangleF(58 * S, H - 86 * S, W - 116 * S, 46 * S), "Close", Theme.Blue, Color.White, true);
             }
             RectangleF fr;
-            if ((kbd || st == St.AskRemove) && st != St.Working && hot.TryGetValue(Focused(), out fr))
+            if ((kbd || st == St.AskRemove) && st != St.Working && hot.TryGetValue(FocusedId(), out fr))
                 Theme.Stroke(g, RectangleF.Inflate(fr, 3 * S, 3 * S), 12 * S, Theme.Blue, 2 * S);   /* where Enter goes */
         }
 

@@ -18,7 +18,13 @@ done: hardening ─► Sat 5 Dec: fix order 1-8 ─► S. "Is this PC secure?" �
 | Every comment after code is `/* */` - C# (2,387) and website JS (452); CI fails on `//` after code | 1d69dd80, 8a56a0f4 |
 | **L. My internet** built (L1-L10): world map with every country name, ~23 main undersea cables, path placed from router names / exchanges / registered place with a light-speed check, delay per stretch, route changes, 2nd path, VPN exit, provider changes + upstreams/peers/exchanges, satellite (dish → satellite → far end), apps by country (registry lists, off by default), PNG + text export. Lab tile, `lab world <a> [b] [--online]`. 7 self-tests. exe +~100 KB | (this commit) |
 
-## S. "Is this PC secure?" - agreed 30 Nov
+## S. "Is this PC secure?" - agreed 30 Nov - **built 2 Dec** (Toolbox > THE PC > Is this PC secure?; a row in Check my PC; look at it on Windows)
+Built as below, with one change: **S2 doesn't download Microsoft's MSRC documents** - one month is ~20 MB of JSON. It compares
+the newest installed update with the month's Patch Tuesday (offline) and, with the list on, counts the missing months'
+Windows flaws on CISA's list. S3 flags for sure only WinRAR (6.23 / 7.13) and 7-Zip (24.09); any other app on the list says
+"check the version" unless it was installed after the newest listed flaw. S4: the Home certificate reminder now counts this
+PC's own certificates (with their private key). Security checkup: 42 -> 47 checks (Defender definitions, updates paused,
+old TLS turned on, guest account, PowerShell 2.0). Setting: Settings > Privacy & online lookups > Security lists (Off / Weekly / Daily).
 One check (a Toolbox tool and a Home quick check result row), verdict first, a few red/amber rows, each with a
 **Fix** that opens the right Windows page. Short text, a bar per finding, no alarms that can't be acted on.
 
@@ -258,12 +264,16 @@ are open security holes; the lines below are enough to work from. Work top to bo
 - [x] Release job: don't exit 0 when only the exe is attached; `finish-release.ps1` should check the notes carry the signed hash.
 - [x] Store package failure should be visible; CodeQL on PRs to `dev-*`; winget manifest from the signed hash. (done; winget manifest written by finish-release.ps1)
 - [x] Sitemap `lastmod` for the hand-written top pages. (tools/sitemap_dates.py)
-- [ ] **Store listing in the repo** (`store/listing/<lang>.txt`) and in the version/count CI check. On 1 Dec the Store
+- [x] **Store listing in the repo** (`store/listing/<lang>.txt`) and in the version/count CI check. (2 Dec: `tools/store_listing.py` builds them from each language's home page - title, description, the eight feature cards, version; CI rule 11 fails when they or the site's tool count go stale; `version.py` rewrites them on release day. What's new and screenshots stay by hand.) On 1 Dec the Store
       page still said "232 tools" with 1.1.5-era screenshots (Time machine, old tabs) - only "What's new" was updated.
       Release checklist: package + description + What's new + screenshots, every language.
 - [x] **winget manifest** written by `finish-release.ps1` from the signed hash, so winget can't lag GitHub. (done)
 - [x] **"New version available" line** in Settings + tray (not Store installs): one anonymous request a week to the (built 1 Dec: OFF by default - Settings > Privacy > Look for a new version; flip the default if you want it on)
       GitHub latest-release API, nothing about the PC sent, no pop-up. Decide: on by default (disclosed) or opt-in.
+
+### hunters17 data/i18n report (pasted 1 Dec)
+- [x] ML-4 Nigeria companies (Airtel Africa, Seplat Energy - their London listings), L-1 "today's rate only" for the keyless currencies, L-2 rain hour and its own chance, L-7 weather next check counts the widget's hourly checks (2 Dec).
+- [ ] ML-1 Boxing Day: the report says Paris (Euronext) and Madrid trade on 26 Dec 2026; the app keeps both closed (decided 1 Dec). Check the exchanges' own 2026 calendars before release.
 
 ### 8. Lows (106) - batch by file after 1-7
 Shell/awk edge cases (number overflow, unclamped `xxd -c`, `parallel` wait, `ls` materialising, awk NF), widget

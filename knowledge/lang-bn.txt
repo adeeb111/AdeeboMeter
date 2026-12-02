@@ -6509,3 +6509,15 @@ lumber, pulp, newsprint	কাঠ, মণ্ড, নিউজপ্রিন্�
 wheat, barley, canola, corn, cattle, hogs	গম, যব, ক্যানোলা, ভুট্টা, গবাদি পশু, শূকর
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	IP ঠিকানাটি পুরোটা লিখুন (চারটি সংখ্যা, যেমন 10.0.0.1) - {0} অন্য একটি ঠিকানা হিসেবে পড়া হবে।
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	শুরুর শূন্য ছাড়া ঠিকানাটি লিখুন ({0}) - Windows ০ দিয়ে শুরু হওয়া সংখ্যাকে অক্টাল হিসেবে পড়বে।
+
+Checking this month's Windows fixes...	এ মাসের Windows সংশোধন যাচাই হচ্ছে...
+Comparing your apps with CISA's list...	আপনার অ্যাপগুলো CISA-র তালিকার সঙ্গে মেলানো হচ্ছে...
+Is this PC secure? - settings, Windows fixes, apps	এই পিসি কি নিরাপদ? - সেটিংস, Windows সংশোধন, অ্যাপ
+Off: Is this PC secure? checks settings and Windows fixes, not your apps.	বন্ধ: 'এই পিসি কি নিরাপদ?' সেটিংস ও Windows সংশোধন দেখে, আপনার অ্যাপ নয়।
+Once a week (or a day): CISA's public list of exploited flaws from www.cisa.gov. Nothing about your PC is sent.	সপ্তাহে একবার (বা দিনে একবার): www.cisa.gov থেকে CISA-র শোষিত ত্রুটির সর্বজনীন তালিকা। আপনার পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+Reading this PC's security settings...	এই পিসির নিরাপত্তা সেটিংস পড়া হচ্ছে...
+Security lists	নিরাপত্তা তালিকা
+On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	চালু: সপ্তাহে একবার, আসল আক্রমণে ব্যবহৃত ত্রুটির CISA-র সর্বজনীন তালিকা (প্রায় 1.5 MB)। আপনার অ্যাপগুলো এই পিসিতেই মেলানো হয় - কিছুই পাঠানো হয় না।
+On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	চালু: দিনে একবার, আসল আক্রমণে ব্যবহৃত ত্রুটির CISA-র সর্বজনীন তালিকা (প্রায় 1.5 MB)। আপনার অ্যাপগুলো এই পিসিতেই মেলানো হয় - কিছুই পাঠানো হয় না।
+Weekly	সাপ্তাহিক
+Daily	দৈনিক

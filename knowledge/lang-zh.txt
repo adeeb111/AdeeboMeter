@@ -6501,3 +6501,15 @@ lumber, pulp, newsprint	木材、纸浆、新闻纸
 wheat, barley, canola, corn, cattle, hogs	小麦、大麦、油菜籽、玉米、牛、猪
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	请写出完整的 IP 地址（四个数字，例如 10.0.0.1） - {0} 会被读成另一个地址。
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	请写不带前导零的地址（{0}） - Windows 会把以 0 开头的数字当作八进制。
+
+Checking this month's Windows fixes...	正在检查本月的 Windows 修复...
+Comparing your apps with CISA's list...	正在将你的应用与 CISA 列表比对...
+Is this PC secure? - settings, Windows fixes, apps	这台电脑安全吗？ - 设置、Windows 修复、应用
+Off: Is this PC secure? checks settings and Windows fixes, not your apps.	关闭：“这台电脑安全吗？”只检查设置和 Windows 修复，不检查你的应用。
+Once a week (or a day): CISA's public list of exploited flaws from www.cisa.gov. Nothing about your PC is sent.	每周一次（或每天一次）：从 www.cisa.gov 获取 CISA 公开的被利用漏洞列表。不会发送任何关于你电脑的信息。
+Reading this PC's security settings...	正在读取这台电脑的安全设置...
+Security lists	安全列表
+On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	开启：每周一次，获取 CISA 公开的在真实攻击中被利用的漏洞列表（约 1.5 MB）。你的应用在这台电脑上比对 - 不发送任何信息。
+On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	开启：每天一次，获取 CISA 公开的在真实攻击中被利用的漏洞列表（约 1.5 MB）。你的应用在这台电脑上比对 - 不发送任何信息。
+Weekly	每周
+Daily	每天

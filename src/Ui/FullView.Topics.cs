@@ -1,4 +1,4 @@
-// Toolbox, by topic (1.1.6, Adeeb 21 Nov: "by question, by items - SNMP, DNS, DHCP"): the same tools (242 on 1 Dec) sorted by
+// Toolbox, by topic (1.1.6, Adeeb 21 Nov: "by question, by items - SNMP, DNS, DHCP"): the same tools (243 on 2 Dec) sorted by
 // what they work on - a protocol, a part of the network, or a kind of job - as big icon tiles. A tool can sit in two
 // topics (DoH is DNS and TLS). The self-test fails if a tool has no topic or a topic names a tool that doesn't exist.
 using System;
@@ -38,7 +38,7 @@ namespace AdeeboMeter
         // tool id -> its topics
         internal static readonly Dictionary<string, string> ToolTopics = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "afterstream", "media reports" }, { "allips", "dns" }, { "arp", "dhcp" }, { "arpwho", "lab dhcp" }, { "auth", "auth windows" },
-            { "avgcost", "calc media" }, { "b64", "keys calc" }, { "backup", "calc" }, { "bandwidth", "calc" }, { "battery", "hw" }, { "mypc", "hw windows reports" }, { "dlls", "windows" }, { "handles", "windows" }, { "envvars", "windows" }, { "usbtree", "hw" }, { "pcie", "hw calc" }, { "endurance", "hw calc" }, { "disklat", "hw" }, { "edid", "hw" }, { "bdp", "calc speed" },
+            { "avgcost", "calc media" }, { "b64", "keys calc" }, { "backup", "calc" }, { "bandwidth", "calc" }, { "battery", "hw" }, { "mypc", "hw windows reports" }, { "pcsecure", "windows reports" }, { "dlls", "windows" }, { "handles", "windows" }, { "envvars", "windows" }, { "usbtree", "hw" }, { "pcie", "hw calc" }, { "endurance", "hw calc" }, { "disklat", "hw" }, { "edid", "hw" }, { "bdp", "calc speed" },
             { "beforeafter", "reports" }, { "besttime", "media reports" }, { "bg", "windows" }, { "binhex", "calc" }, { "bloat", "speed" },
             { "bluetooth", "windows hw" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
             { "certcmds", "web keys" }, { "certcmp", "web" }, { "certconv", "web keys" }, { "certfile", "web keys" }, { "certlive", "keys web" },

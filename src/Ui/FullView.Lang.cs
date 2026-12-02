@@ -291,53 +291,6 @@ namespace AdeeboMeter
             if (hot && langKey >= 0) Theme.Stroke(g, new RectangleF(r.X - 3 * S, r.Y - 3 * S, r.Width + 6 * S, r.Height + 6 * S), 19 * S, Theme.BlueDark, 2);   /* keyboard focus */
         }
 
-        // the patterns: drawn, never a flag (a language isn't a country)
-        static void PaintLangArt(Graphics g, string kind, RectangleF box, Color a, Color b)
-        {
-            using (var lg = new LinearGradientBrush(box, a, b, 45f))
-            {
-                float cx = box.X + box.Width * 0.62f, cy = box.Y + box.Height * 0.36f;
-                switch (kind)
-                {
-                    case "rings":
-                        for (int i = 0; i < 3; i++)
-                            using (var rb = new LinearGradientBrush(box, Color.FromArgb(a.A * (4 - i) / 4, a), Color.FromArgb(b.A * (4 - i) / 4, b), 45f)) using (var p = new Pen(rb, 10 * S))
-                            { float rr = (22 + 24 * i) * S; g.DrawEllipse(p, cx - rr, cy - rr, 2 * rr, 2 * rr); }
-                        break;
-                    case "dots":
-                        for (int ix = 0; ix < 6; ix++) for (int iy = 0; iy < 4; iy++) { float rr = (3 + ((ix + iy) % 3) * 2) * S; g.FillEllipse(lg, box.X + 30 * S + ix * 22 * S - rr, box.Y + 40 * S + iy * 22 * S - rr, 2 * rr, 2 * rr); }
-                        break;
-                    case "waves":
-                        for (int j = 0; j < 4; j++)
-                            using (var p = new Pen(lg, 8 * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                            {
-                                float yy = box.Y + 48 * S + j * 19 * S; var pts = new List<PointF>();
-                                for (int k = 0; k <= 24; k++) { float t = k / 24f; pts.Add(new PointF(box.X + 10 * S + t * box.Width, yy + (float)Math.Sin(t * Math.PI * 2 + j * 0.6) * 9 * S)); }
-                                g.DrawCurve(p, pts.ToArray());
-                            }
-                        break;
-                    case "arches":
-                        for (int j = 0; j < 3; j++)
-                            using (var p = new Pen(lg, 9 * S))
-                            {
-                                float rr = (40 - j * 12) * S, ax = box.X + 50 * S + j * 12 * S, top = box.Y + 40 * S + j * 10 * S;
-                                using (var path = new GraphicsPath()) { path.AddLine(ax, box.Bottom - 6 * S, ax, top + rr); path.AddArc(ax, top, 2 * rr, 2 * rr, 180, 180); path.AddLine(ax + 2 * rr, top + rr, ax + 2 * rr, box.Bottom - 6 * S); g.DrawPath(p, path); }
-                            }
-                        break;
-                    default:   /* petals */
-                        var st = g.Save();
-                        for (int d = 0; d < 180; d += 30)
-                        {
-                            g.Restore(st); st = g.Save();
-                            g.TranslateTransform(cx, cy + 16 * S); g.RotateTransform(d);
-                            using (var pb = new SolidBrush(Color.FromArgb(a.A / 2, d % 60 == 0 ? a : b))) g.FillEllipse(pb, -16 * S, -48 * S, 32 * S, 96 * S);
-                        }
-                        g.Restore(st);
-                        g.FillEllipse(lg, cx - 14 * S, cy + 2 * S, 28 * S, 28 * S);
-                        break;
-                }
-            }
-        }
     }
 
     // the top-bar button: a globe in a rainbow circle and the language's own name

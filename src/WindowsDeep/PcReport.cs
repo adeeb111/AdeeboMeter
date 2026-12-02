@@ -135,6 +135,13 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc usb: " + e.Message); }
             try { foreach (var sc in PcInside.Edids().Where(x => x[0] == "0").Take(3)) add(sc[3] != "" ? 1 : 0, "Screen: " + sc[1], sc[2], sc[3], sc[4], "tool:edid"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc screens: " + e.Message); }
+            if (stop()) return Done(rows, issues, true);
+
+            // ---------- 1.1.8 plan S: the security check's answer in one row (its own tool has every line)
+            if (run != null) run.Status = L.T("Reading this PC's security settings...");
+            sec("SECURITY");
+            var ps = Safe(() => PcSecure.Run(m, null), "pcsecure");
+            if (ps != null) add(Lv(ps), "Is this PC secure?", ps[2], "", "i", "tool:pcsecure"); else add(3, "Is this PC secure?", "couldn't be read here", "", "u", "tool:pcsecure");
             return Done(rows, issues, false);
         }
 

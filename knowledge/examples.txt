@@ -823,6 +823,19 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 -1|STABILITY|||
 0|Crashes|none in 30 days||w
 
+== pcsecure
+1|Verdict|2 small things to look at - first: Updates paused: paused until 2026-12-15|Each row's Fix opens the Windows page where you change it.|i
+-1|SETTINGS|||
+0|Antivirus|Microsoft Defender Antivirus · on · up to date||m
+0|Defender definitions|updated today||m
+1|Updates paused|paused until 2026-12-15|Paused updates mean no security fixes either. Settings › Windows Update › Resume updates.|m
+0|Guest account|off||m
+-1|WINDOWS FIXES|||
+0|Windows security fixes|has November's update (out 10 Nov)||i
+-1|APPS|||
+1|Example Archiver 6.10|1 flaw on CISA's list this year (newest CVE-2026-00000, 3 Jun) - check you have the latest version|Most apps update from their own Help › About page or the maker's website.|i
+3|CISA's list|1,450 flaws, fetched 30 Nov||i
+
 == dlls
 in: notepad.exe
 3|notepad.exe|64-bit · 12 DLLs it needs at start · 3 it loads later|C:\Windows\System32\notepad.exe|w

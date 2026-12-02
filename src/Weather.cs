@@ -327,7 +327,7 @@ namespace AdeeboMeter
             var p = Current; if (p == null) return "";
             if (busy) return L.T("Fetching the forecast...");
             var u = Until; if (u == DateTime.MinValue || forPlace != Cfg.WeatherPlace) return Note != "" ? L.T(Note) : L.T("The forecast comes within a minute or two.");
-            var nowU = DateTime.UtcNow; DateTime next = Cfg.WeatherAcc == "better" ? Fetched.AddHours(BetterHours) : u.AddHours(-24); if (next < nowU) next = nowU;
+            var nowU = DateTime.UtcNow; DateTime next = Hourly ? Fetched.AddHours(1) : Cfg.WeatherAcc == "better" ? Fetched.AddHours(BetterHours) : u.AddHours(-24); if (next > u.AddHours(-24)) next = u.AddHours(-24);   /* hunters17 L-7: the widget's hourly checks count; the "less than a day left" check comes first either way */ if (next < nowU) next = nowU;
             return L.T("Forecast until") + " " + u.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + L.T("next check") + " " + (next.ToLocalTime().Date == DateTime.Today ? L.T("today") + " " + At(next) : next.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture) + " " + At(next)) + (Note != "" ? " · " + L.T(Note) : "");
         }
         // self-test

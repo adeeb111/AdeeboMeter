@@ -323,7 +323,7 @@ namespace AdeeboMeter
                 Paper.Change(g, FxDay(c), Paper.Small, c2, ty + 12 * S, "0.00"); Paper.Change(g, FxOver(c, 7), Paper.Small, c3, ty + 12 * S, "0.00");
                 var hs = MarketData.Window(MarketData.FxIn(c), DateTime.Today.AddDays(-30));
                 if (hs.Count >= 2) { double wk = FxOver(c, 30); Paper.Spark(g, new RectangleF(c4, ty + 8 * S, Math.Min(130 * S, c5 - c4 - 120 * S), 24 * S), hs.V, double.IsNaN(wk) || Math.Abs(wk) < 0.05 ? Paper.Muted : wk > 0 ? Paper.Up : Paper.Down, false); MkTextR(g, F4(hs.V.Min()) + " – " + F4(hs.V.Max()), Paper.Small, Paper.Muted, c5 - 8 * S, ty + 12 * S); }
-                else MkText(g, L.T("history on its way"), Paper.Small, Paper.Muted, c4, ty + 12 * S);
+                else MkText(g, MyMarket.IsExtra(c) ? L.T("today's rate only") : L.T("history on its way"), Paper.Small, Paper.Muted, c4, ty + 12 * S);   /* hunters17 L-1: the free source has no history for these - it never comes */
                 var xr = new RectangleF(x + w - 48 * S, ty + 5 * S, 30 * S, 30 * S); Theme.Fill(g, xr, 6 * S, Paper.DeskBg); Theme.Stroke(g, xr, 6 * S, Paper.Line, 1); MkText(g, "×", Paper.BodyB, Paper.Muted, xr.X + 10 * S, xr.Y + 5 * S);
                 if (list.Count > 1) { string cc = c; Act(tradeCanvas, xr, delegate { MarketData.RemoveFx(cc); tradeCanvas.Invalidate(); }); }
                 ty += rh;

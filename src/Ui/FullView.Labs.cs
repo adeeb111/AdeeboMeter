@@ -9,7 +9,9 @@ using System.Net;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-#pragma warning disable CA1861   /* the steppers' value lists: small, built only while a lab is painted */
+// the steppers' value lists: small, built only while a lab is painted
+
+#pragma warning disable CA1861
 namespace AdeeboMeter
 {
     // Learn › Labs: play with how networks behave, fed with this PC's own numbers wherever there are some.

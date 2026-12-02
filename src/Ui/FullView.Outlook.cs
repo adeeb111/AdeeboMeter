@@ -163,7 +163,7 @@ namespace AdeeboMeter
             if (hours.Count > 0)
             {
                 var d24 = hours.Take(24).ToList(); var wetH = d24.Where(h => h.Pop >= 50).ToList();
-                rows.Add(new[] { L.T("Weather"), wetH.Count > 0 ? "1" : "0", wetH.Count > 0 ? L.T("Rain later") : L.T("Dry"), wetH.Count > 0 ? L.T("Rain likely around") + " " + wetH[0].Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture) + " (" + wetH.Max(h => h.Pop) + "%)." : L.T("No rain expected in the next 24 hours."), L.T("Open-Meteo forecast") });
+                rows.Add(new[] { L.T("Weather"), wetH.Count > 0 ? "1" : "0", wetH.Count > 0 ? L.T("Rain later") : L.T("Dry"), wetH.Count > 0 ? L.T("Rain likely around") + " " + wetH[0].Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture) + " (" + wetH[0].Pop + "%)."   /* hunters17 L-2: that hour's own chance, not the day's highest */ : L.T("No rain expected in the next 24 hours."), L.T("Open-Meteo forecast") });
             }
             if (!Cfg.History) rows.Add(new[] { L.T("Network"), "3", L.T("History off"), L.T("Turn on History to see how your line usually behaves."), "-" });
             else if (days < 5) rows.Add(new[] { L.T("Network"), "3", L.T("Learning"), L.T("Not enough history yet to spot a pattern. Ask again in") + " " + (5 - days) + " " + L.T("days") + ".", days + " " + L.T("days of History") });

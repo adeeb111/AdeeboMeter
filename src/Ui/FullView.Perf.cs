@@ -47,7 +47,8 @@ namespace AdeeboMeter
         // --perf (23 Nov, Adeeb's PC: 50-150 ms pages that drew in 25 ms on 22 Nov): where a page's draw time goes. A sampler
         // stops the window thread every ~2 ms while the page is drawn again and again, and counts the AdeeboMeter method it was in
         // and what that method had called (DrawString, MeasureString, a LINQ step...) - the top ones per page, for the slow pages.
-        #pragma warning disable 618   /* Thread.Suspend / StackTrace(Thread): obsolete, still the only way in .NET Framework, fine for a diagnostic run */
+        // Thread.Suspend / StackTrace(Thread): obsolete, still the only way in .NET Framework, fine for a diagnostic run
+        #pragma warning disable 618
         internal string PerfProfile(double overMs)
         {
             var log = new StringBuilder(); string layout0 = Cfg.Layout; int theme0 = Cfg.GetTheme(); var ui = System.Threading.Thread.CurrentThread;

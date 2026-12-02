@@ -813,10 +813,10 @@ namespace AdeeboMeter
                 if (FullView.BoxLabel("Target - e.g. github.com") != "Target") throw new InvalidOperationException(FullView.BoxLabel("Target - e.g. github.com"));
                 if (FullView.BoxLabel("Wi-Fi name") != "Wi-Fi name") throw new InvalidOperationException("Wi-Fi");
             });
-            T("Security: 42 checks, end-of-support dates and site names read right", () =>
+            T("Security: 47 checks, end-of-support dates and site names read right", () =>
             {
                 var bad = new List<string>();
-                if (Security.All.Count != 42 || Security.All.Select(c => c.Id).Distinct().Count() != 42) bad.Add("count " + Security.All.Count);
+                if (Security.All.Count != 47 || Security.All.Select(c => c.Id).Distinct().Count() != 47) bad.Add("count " + Security.All.Count);
                 var d = new DateTime(2026, 11, 9);
                 if (Security.VersionVerdict("19045", "Professional", "22H2", d)[0][0] != "2") bad.Add("win10 should be ended");
                 if (Security.VersionVerdict("22631", "Enterprise", "23H2", d)[0][0] != "1") bad.Add("23H2 enterprise ends tomorrow");

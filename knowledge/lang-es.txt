@@ -6509,3 +6509,15 @@ lumber, pulp, newsprint	madera, pulpa, papel prensa
 wheat, barley, canola, corn, cattle, hogs	trigo, cebada, canola, maíz, ganado, cerdos
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	Escribe la dirección IP completa (cuatro números, p. ej. 10.0.0.1): {0} se leería como otra dirección.
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	Escribe la dirección sin ceros a la izquierda ({0}): Windows leería los números que empiezan por 0 como octales.
+
+Checking this month's Windows fixes...	Comprobando las correcciones de Windows de este mes...
+Comparing your apps with CISA's list...	Comparando tus apps con la lista de CISA...
+Is this PC secure? - settings, Windows fixes, apps	¿Este PC es seguro? - ajustes, correcciones de Windows, apps
+Off: Is this PC secure? checks settings and Windows fixes, not your apps.	Desactivado: ¿Este PC es seguro? revisa los ajustes y las correcciones de Windows, no tus apps.
+Once a week (or a day): CISA's public list of exploited flaws from www.cisa.gov. Nothing about your PC is sent.	Una vez por semana (o por día): la lista pública de CISA de fallos explotados, desde www.cisa.gov. No se envía nada sobre tu PC.
+Reading this PC's security settings...	Leyendo los ajustes de seguridad de este PC...
+Security lists	Listas de seguridad
+On: once a week, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	Activado: una vez por semana, la lista pública de CISA de fallos usados en ataques reales (unos 1,5 MB). Tus apps se comparan en este PC: no se envía nada.
+On: once a day, CISA's public list of flaws used in real attacks (about 1.5 MB). Your apps are compared on this PC - nothing is sent.	Activado: una vez al día, la lista pública de CISA de fallos usados en ataques reales (unos 1,5 MB). Tus apps se comparan en este PC: no se envía nada.
+Weekly	Semanal
+Daily	Diario

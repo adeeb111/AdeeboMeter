@@ -1,0 +1,207 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// "Is this PC secure?" (1.1.8, plan S, agreed 30 Nov): one check, verdict first, a few rows, each with a Fix that opens the
+// right Windows page.
+//   S1 Settings  - the Security checkup's own PC checks that matter most (offline, no admin)
+//   S2 Patches   - has this PC got this month's Windows security update? (Patch Tuesday, offline) + how many of the
+//                  missing month's Windows flaws are being attacked (CISA's list, when downloaded)
+//   S3 Apps      - installed apps named on CISA's Known Exploited Vulnerabilities list (flaws used in real attacks)
+//   S4 Certificates - the Home reminder (Sectors.CertsDue) now counts this PC's own certificates too
+// Downloads: CISA's public list only (about 1.5 MB), weekly or daily, OFF until you turn it on (Settings > Privacy &
+// online lookups). Nothing about this PC is ever sent. Without the list S1 and S2 still work and S3 says "no list yet".
+// Not used: Microsoft's MSRC CVRF documents - one month is ~20 MB of JSON (outside the penny budget), and the Patch
+// Tuesday date plus the installed-update date answer the same question ("missing this month's fixes?") offline.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+
+namespace AdeeboMeter
+{
+    static class PcSecure
+    {
+        public sealed class Kev { public string Cve = "", Vendor = "", Product = "", Name = ""; public DateTime Added; public bool Ransom; }
+        public sealed class App { public string Name = "", Version = ""; public DateTime Installed; }
+        public const string KevUrl = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+        static string KevFile { get { return Path.Combine(Program.DataDir, "kev.json"); } }
+        public static bool Applies { get { return (Cfg.SecLists == "weekly" || Cfg.SecLists == "daily") && !Policy.NoOnline; } }
+        static readonly string[] S1 = { "av", "defsig", "fw", "updpause", "secureboot", "bitlocker", "uac", "rdp", "smb1", "tlsold", "guest", "ps2" };
+
+        // ================================================================== CISA's list
+        public static List<Kev> Parse(string json)
+        {
+            var l = new List<Kev>();
+            var d = Json.Parse(json ?? "") as Dictionary<string, object>; object v;
+            if (d == null || !d.TryGetValue("vulnerabilities", out v) || !(v is List<object>)) return l;
+            foreach (var o in (List<object>)v)
+            {
+                var e = o as Dictionary<string, object>; if (e == null) continue;
+                Func<string, string> s = k => { object x; return e.TryGetValue(k, out x) && x != null ? Convert.ToString(x, CultureInfo.InvariantCulture) : ""; };
+                DateTime a; if (!DateTime.TryParseExact(s("dateAdded"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out a)) continue;
+                l.Add(new Kev { Cve = Draw.Trunc(s("cveID"), 24), Vendor = Draw.Trunc(s("vendorProject"), 60), Product = Draw.Trunc(s("product"), 80), Name = Draw.Trunc(s("vulnerabilityName"), 120), Added = a, Ransom = s("knownRansomwareCampaignUse").Equals("Known", StringComparison.OrdinalIgnoreCase) });
+            }
+            return l;
+        }
+        static readonly object k = new object(); static List<Kev> cache; static DateTime cacheStamp;
+        // the saved list and when it was fetched (MinValue = none); read again only when the file changed
+        public static List<Kev> Load(out DateTime at)
+        {
+            at = DateTime.MinValue;
+            try
+            {
+                var fi = new FileInfo(KevFile); if (!fi.Exists || fi.Length > 16 * 1048576) return new List<Kev>();
+                at = fi.LastWriteTime;
+                lock (k) { if (cache == null || cacheStamp != fi.LastWriteTimeUtc) { cache = Parse(File.ReadAllText(KevFile)); cacheStamp = fi.LastWriteTimeUtc; } return cache; }
+            }
+            catch (IOException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
+            catch (UnauthorizedAccessException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
+        }
+        static volatile bool fetching;
+        // from the app's slow tick (about once an hour): fetches only when it's on and the saved list is older than its period
+        public static void Tick()
+        {
+            if (!Applies || fetching) return;
+            DateTime at; try { var fi = new FileInfo(KevFile); at = fi.Exists ? fi.LastWriteTime : DateTime.MinValue; } catch (IOException) { return; }
+            if ((DateTime.Now - at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
+            fetching = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string j = HttpSmall.Get(KevUrl, 8192, null, null) ?? "";
+                    if (Parse(j).Count < 100) { Program.Log("kev: the list didn't look right - kept the old one"); return; }   /* never replace a good list with a broken answer */
+                    string tmp = KevFile + ".new"; File.WriteAllText(tmp, j); if (File.Exists(KevFile)) File.Delete(KevFile); File.Move(tmp, KevFile);
+                    Program.Log("kev: list updated (" + (j.Length >> 10) + " KB)");
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kev: " + Draw.Trunc(e.Message, 80)); }
+                finally { fetching = false; }
+            });
+        }
+
+        // ================================================================== S2: this month's Windows fixes
+        // Microsoft's security updates come on the second Tuesday of each month
+        public static DateTime PatchTuesday(int y, int m) { var d = new DateTime(y, m, 1); while (d.DayOfWeek != DayOfWeek.Tuesday) d = d.AddDays(1); return d.AddDays(7); }
+        public static DateTime LatestPatchTuesday(DateTime today) { var p = PatchTuesday(today.Year, today.Month); if (p > today.Date) { var b = today.AddMonths(-1); p = PatchTuesday(b.Year, b.Month); } return p; }
+        static bool IsWindowsKev(Kev k) { return k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(k.Product, @"^(Windows|Win32k|Microsoft Windows|Internet Explorer|MSHTML|Common Log File System|Kernel|SmartScreen|Mark of the Web)", RegexOptions.IgnoreCase); }
+        public static string[] PatchRow(DateTime today, DateTime lastInstalled, List<Kev> kev, bool haveList)
+        {
+            var pt = LatestPatchTuesday(today); string month = pt.ToString("MMMM", CultureInfo.InvariantCulture);
+            if (lastInstalled == DateTime.MinValue) return R(3, "Windows security fixes", "Windows didn't say when it last installed an update", "Settings › Windows Update shows it.", "i", "fix:ms-settings:windowsupdate");
+            if (lastInstalled.Date >= pt) return R(0, "Windows security fixes", "has " + month + "'s update (out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + ")", "", "i", "fix:ms-settings:windowsupdate");
+            if ((today.Date - pt).TotalDays <= 7) return R(3, "Windows security fixes", month + "'s update came out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + " - Windows usually installs it within a week", "", "i", "fix:ms-settings:windowsupdate");
+            // which months are missing: every Patch Tuesday after the last install
+            var first = pt; int months = 1;
+            while (true) { var b = first.AddMonths(-1); var p = PatchTuesday(b.Year, b.Month); if (lastInstalled.Date >= p) break; first = p; months++; if (months > 24) break; }
+            int attacked = kev.Count(k => IsWindowsKev(k) && k.Added >= first.AddDays(-1));
+            string val = months == 1 ? "missing " + month + "'s fixes (out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + ")" : "missing " + months + " months of fixes (since " + first.ToString("MMMM yyyy", CultureInfo.InvariantCulture) + ")";
+            if (haveList && attacked > 0) val += " · " + attacked + (attacked == 1 ? " Windows flaw" : " Windows flaws") + " from those months being attacked (CISA)";
+            int lv = months > 1 || attacked > 0 ? 2 : 1;
+            return R(lv, "Windows security fixes", val, "Settings › Windows Update › Check for updates, then restart.", "i", "fix:ms-settings:windowsupdate");
+        }
+
+        // ================================================================== S3: apps on CISA's list
+        public static List<App> Installed()
+        {
+            var l = new List<App>();
+            foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
+                    try
+                    {
+                        using (var k = root.OpenSubKey(path)) if (k != null) foreach (var s in k.GetSubKeyNames().Take(3000))
+                                    using (var a = k.OpenSubKey(s))
+                                    {
+                                        if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;
+                                        DateTime t; DateTime.TryParseExact(Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
+                                        if (!l.Any(x => x.Name == n)) l.Add(new App { Name = n, Version = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim(), Installed = t });
+                                    }
+                    }
+                    catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; Program.Log("pcsecure apps: " + e.Message); }
+            return l;
+        }
+        // "fixed in" versions for common apps whose flaws are on CISA's list - only these can say "update needed" for sure;
+        // any other match says "check the version" (app names don't map cleanly to the list's products)
+        static readonly string[][] Fixed = { new[] { "winrar", "7.13", "CVE-2025-8088" }, new[] { "winrar", "6.23", "CVE-2023-38831" }, new[] { "7-zip", "24.09", "CVE-2025-0411" } };
+        // the list's product names that an app name can carry (Chrome's flaws are filed under Chromium)
+        static readonly Dictionary<string, string[]> Alias = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) {
+            { "chromium", new[] { "google chrome", "microsoft edge", "brave", "opera", "vivaldi" } }, { "chromium v8", new[] { "google chrome", "microsoft edge", "brave", "opera", "vivaldi" } },
+            { "acrobat and reader", new[] { "adobe acrobat" } }, { "firefox", new[] { "mozilla firefox" } } };
+        internal static int VerCmp(string a, string b)
+        {
+            var pa = Regex.Matches(a ?? "", @"\d+").Cast<Match>().Select(m => long.Parse(m.Value.Length > 9 ? m.Value.Substring(0, 9) : m.Value, CultureInfo.InvariantCulture)).ToList();
+            var pb = Regex.Matches(b ?? "", @"\d+").Cast<Match>().Select(m => long.Parse(m.Value.Length > 9 ? m.Value.Substring(0, 9) : m.Value, CultureInfo.InvariantCulture)).ToList();
+            for (int i = 0; i < Math.Max(pa.Count, pb.Count); i++) { long x = i < pa.Count ? pa[i] : 0, y = i < pb.Count ? pb[i] : 0; if (x != y) return x.CompareTo(y); }
+            return 0;
+        }
+        static bool Names(App a, Kev k)
+        {
+            string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
+            string[] al; if (Alias.TryGetValue(p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));
+            if (p.Length < 4 || p == "windows" || k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && (p.StartsWith("windows", StringComparison.Ordinal) || p.StartsWith("win32k", StringComparison.Ordinal))) return false;   /* Windows itself is S2 */
+            for (int i = n.IndexOf(p, StringComparison.Ordinal); i >= 0; i = n.IndexOf(p, i + 1, StringComparison.Ordinal))   /* a whole word: "zoom" in "Zoom Workplace", not in "Zoomify" - no regex, 3,000 apps x the year's list */
+            {
+                bool start = i == 0 || n[i - 1] == ' ' || n[i - 1] == '(', end = i + p.Length == n.Length || n[i + p.Length] == ' ' || n[i + p.Length] == '(' || char.IsDigit(n[i + p.Length]);
+                if (start && end) return true;
+            }
+            return false;
+        }
+        public static List<string[]> AppRows(List<App> apps, List<Kev> kev, DateTime today, bool haveList)
+        {
+            var rows = new List<string[]>();
+            foreach (var f in Fixed)
+            {
+                var a = apps.FirstOrDefault(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "");
+                if (a != null && VerCmp(a.Version, f[1]) < 0 && !rows.Any(r => r[1] == a.Name))
+                    rows.Add(R(2, a.Name, "version " + a.Version + " has " + f[2] + ", a flaw used in real attacks - fixed in " + f[1], "Update it from the maker's website (it doesn't update itself).", "i", ""));
+            }
+            if (!haveList) { rows.Add(R(3, "Apps with attacked flaws", "no list yet - turn on Security lists (Settings › Privacy & online lookups) to compare your apps with CISA's list", "", "i", "settings")); return rows; }
+            var recent = kev.Where(k => (today - k.Added).TotalDays <= 365).ToList();
+            foreach (var a in apps)
+            {
+                if (rows.Any(r => r[1] == a.Name)) continue;
+                var hit = recent.Where(k => Names(a, k)).OrderByDescending(k => k.Added).ToList(); if (hit.Count == 0) continue;
+                var last = hit[0]; bool after = a.Installed != DateTime.MinValue && a.Installed >= last.Added;
+                rows.Add(after ? R(0, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one", "", "i", "")
+                    : R(1, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year (newest " + last.Cve + ", " + last.Added.ToString("d MMM", CultureInfo.InvariantCulture) + ") - check you have the latest version", "Most apps update from their own Help › About page or the maker's website.", "i", ""));
+                if (rows.Count >= 12) break;
+            }
+            if (rows.Count == 0) rows.Add(R(0, "Apps with attacked flaws", "none of your " + apps.Count + " apps is on CISA's list this year", "", "i", ""));
+            return rows;
+        }
+
+        // ================================================================== the tool
+        static string[] R(int lv, string name, string val, string adv, string ev, string act) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val ?? "", adv ?? "", ev ?? "", act ?? "" }; }
+        static int Lv(string[] r) { int l; return r != null && int.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out l) ? l : 3; }
+        public static List<string[]> Run(Monitor m, Toolkit.Run run)
+        {
+            var rows = new List<string[]>();
+            if (run != null) run.Status = L.T("Reading this PC's security settings...");
+            rows.Add(R(-1, "SETTINGS", "", "", "", ""));
+            foreach (var id in S1)
+            {
+                if (run != null && run.Stop) break;
+                var c = Security.All.FirstOrDefault(x => x.Id == id); if (c == null) continue;
+                rows.AddRange(Security.RunOne(c, m, null));
+            }
+            DateTime at; var kev = Load(out at); bool have = kev.Count > 0;
+            if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
+            rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
+            rows.Add(PatchRow(DateTime.Now, Security.LastHotfix(), kev, have));
+            if (run != null && !run.Stop) { run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
+            rows.Add(R(3, "CISA's list", have ? kev.Count + " flaws, fetched " + at.ToString("d MMM", CultureInfo.InvariantCulture) : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
+            return Verdict(rows, run != null && run.Stop);
+        }
+        internal static List<string[]> Verdict(List<string[]> rows, bool stopped)
+        {
+            var bad = rows.Where(r => Lv(r) == 1 || Lv(r) == 2).OrderByDescending(Lv).ToList();
+            string v = bad.Count == 0 ? "Yes - nothing risky found in its settings, its Windows fixes or your apps."
+                : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
+                : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
+            var top = new List<string[]>();
+            if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
+            top.Add(R(bad.Count == 0 ? 0 : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "", "i", bad.Count > 0 ? bad[0][5] : ""));
+            top.AddRange(rows); return top;
+        }
+    }
+}

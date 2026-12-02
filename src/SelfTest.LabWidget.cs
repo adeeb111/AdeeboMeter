@@ -14,6 +14,38 @@ namespace AdeeboMeter
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
+            T("Is this PC secure?: CISA list, Patch Tuesday, app versions, settings verdicts (plan S)", () =>
+            {
+                var bad = new List<string>();
+                string js = "{\"title\":\"x\",\"vulnerabilities\":[{\"cveID\":\"CVE-2026-1\",\"vendorProject\":\"Microsoft\",\"product\":\"Windows\",\"vulnerabilityName\":\"a\",\"dateAdded\":\"2026-11-10\",\"knownRansomwareCampaignUse\":\"Known\"},"
+                    + "{\"cveID\":\"CVE-2026-2\",\"vendorProject\":\"RARLAB\",\"product\":\"WinRAR\",\"vulnerabilityName\":\"b\",\"dateAdded\":\"2026-06-03\"},{\"cveID\":\"CVE-2026-3\",\"vendorProject\":\"Google\",\"product\":\"Chromium V8\",\"dateAdded\":\"2026-09-01\"},{\"cveID\":\"bad\",\"dateAdded\":\"junk\"}]}";
+                var kev = PcSecure.Parse(js);
+                if (kev.Count != 3 || !kev[0].Ransom || kev[1].Product != "WinRAR") bad.Add("parse: " + kev.Count);
+                if (PcSecure.Parse("<html>").Count != 0 || PcSecure.Parse(null).Count != 0) bad.Add("parse: junk wasn't an empty list");
+                if (PcSecure.PatchTuesday(2026, 12) != new DateTime(2026, 12, 8) || PcSecure.PatchTuesday(2026, 11) != new DateTime(2026, 11, 10) || PcSecure.PatchTuesday(2026, 9) != new DateTime(2026, 9, 8)) bad.Add("patch tuesday");
+                if (PcSecure.LatestPatchTuesday(new DateTime(2026, 12, 2)) != new DateTime(2026, 11, 10) || PcSecure.LatestPatchTuesday(new DateTime(2026, 12, 8)) != new DateTime(2026, 12, 8)) bad.Add("latest patch tuesday");
+                var now = new DateTime(2026, 12, 2);
+                if (PcSecure.PatchRow(now, new DateTime(2026, 11, 12), kev, true)[0] != "0") bad.Add("has November's fixes isn't green");
+                if (PcSecure.PatchRow(new DateTime(2026, 11, 14), new DateTime(2026, 10, 20), kev, true)[0] != "3") bad.Add("within a week of Patch Tuesday isn't just a note");
+                var miss = PcSecure.PatchRow(now, new DateTime(2026, 10, 20), kev, true); if (miss[0] != "2" || miss[2].IndexOf("being attacked", StringComparison.Ordinal) < 0) bad.Add("missing November with an attacked Windows flaw: " + string.Join("|", miss));
+                if (PcSecure.PatchRow(now, new DateTime(2026, 8, 20), new List<PcSecure.Kev>(), false)[2].IndexOf("3 months", StringComparison.Ordinal) < 0) bad.Add("three missing months not counted");
+                if (PcSecure.PatchRow(now, DateTime.MinValue, kev, true)[0] != "3") bad.Add("unknown install date isn't 'can't tell'");
+                if (PcSecure.VerCmp("6.10", "6.23") >= 0 || PcSecure.VerCmp("7.13", "7.13.0") != 0 || PcSecure.VerCmp("24.09", "24.8") <= 0) bad.Add("version compare");
+                var apps = new List<PcSecure.App> { new PcSecure.App { Name = "WinRAR 6.10 (64-bit)", Version = "6.10.0", Installed = new DateTime(2025, 1, 1) }, new PcSecure.App { Name = "Google Chrome", Version = "131.0", Installed = new DateTime(2026, 9, 20) }, new PcSecure.App { Name = "Notepad", Version = "1.0" } };
+                var ar = PcSecure.AppRows(apps, kev, now, true);
+                if (!ar.Any(r => r[0] == "2" && r[1].StartsWith("WinRAR", StringComparison.Ordinal))) bad.Add("old WinRAR not red");
+                if (!ar.Any(r => r[0] == "0" && r[1] == "Google Chrome")) bad.Add("Chrome updated after the newest Chromium flaw isn't green");
+                if (ar.Any(r => r[1] == "Notepad")) bad.Add("an app on no list was flagged");
+                if (!PcSecure.AppRows(apps, kev, now, false).Any(r => r[1] == "Apps with attacked flaws" && r[0] == "3")) bad.Add("no list: doesn't say so");
+                if (Security.DefVerdict(DateTime.Now.AddDays(-10), DateTime.Now)[0][0] != "2" || Security.DefVerdict(DateTime.Now.AddHours(-3), DateTime.Now)[0][0] != "0" || Security.DefVerdict(DateTime.MinValue, DateTime.Now)[0][0] != "3") bad.Add("defender age");
+                if (Security.DefTime("20261130081500.000000-300") != new DateTime(2026, 11, 30, 8, 15, 0)) bad.Add("WMI time");
+                if (Security.PauseVerdict("2026-12-15T00:00:00Z", false, new DateTime(2026, 12, 2))[0][0] != "1" || Security.PauseVerdict("2026-11-01T00:00:00Z", false, new DateTime(2026, 12, 2))[0][0] != "0" || Security.PauseVerdict("", true, new DateTime(2026, 12, 2))[0][0] != "1") bad.Add("update pause");
+                foreach (var id in new[] { "defsig", "updpause", "tlsold", "guest", "ps2" }) if (!Security.All.Any(c => c.Id == id)) bad.Add("missing check " + id);
+                if (!Cfg.Known.Contains("seclists")) bad.Add("seclists not in Cfg.Known");
+                var v = PcSecure.Verdict(new List<string[]> { new[] { "0", "A", "fine", "", "i", "" }, new[] { "1", "B", "look", "", "i", "fix:ms-settings:windowsupdate" } }, false);
+                if (v[0][1] != "Verdict" || v[0][0] != "1" || v[0][5] != "fix:ms-settings:windowsupdate") bad.Add("verdict row");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("new version: numbers compare as versions", () =>
             {
                 if (!NewVersion.Newer("v1.1.10", "1.1.9") || NewVersion.Newer("v1.1.7", "1.1.7") || NewVersion.Newer("1.1.6", "1.1.7") || !NewVersion.Newer("v1.2", "1.1.9") || NewVersion.Newer("junk", "1.1.7")) throw new InvalidOperationException("compare");

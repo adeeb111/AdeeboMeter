@@ -116,6 +116,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>在线查询</b> （默认情况下关闭，它们会在你选择的时间后自行关闭）：路径的公共 IP 地址转到 RIPEstat（<code>stat.ripe.net</code>) 和 HTTPS 上的 PeeringDB；然后安全检查还会询问 Cloudflare 的加密 DNS (<code>cloudflare-dns.com</code>) 提出一个问题并打开一次 TLS 握手 <code>www.microsoft.com</code>。 VPN 泄漏测试（工具箱，当你按下它时）询问 Cloudflare 的 STUN 服务器（<code>stun.cloudflare.com</code>，UDP 3478），一次通过正常路线，一次通过你的 Wi-Fi 或直接电缆，它会看到哪个地址。加密的 DNS (DoH / DoT) 工具会在运行时询问你选择的服务器。</li>
   <li><b>我的互联网地图</b>（网络实验室）：开启在线查询时，你追踪路径中的公网地址会像上面一样发往 RIPEstat 和 PeeringDB。<b>国家列表</b>（默认关闭）：每月最多一次，下载五个互联网注册机构的公开列表（<code>ftp.arin.net</code>、<code>ftp.ripe.net</code>、<code>ftp.apnic.net</code>、<code>ftp.lacnic.net</code>、<code>ftp.afrinic.net</code>），以显示你的应用与哪些国家通信——地址在你的电脑上查询，从不发送。</li>
   <li><b>新版本检查</b>（默认关闭，Store 版本中没有）：每周一次，向 <code>api.github.com</code> 查询最新版本号。不会发送任何关于你电脑的信息。</li>
+  <li><b>安全列表</b>（默认关闭）：每周或每天一次，从 <code>www.cisa.gov</code> 获取 CISA 公开的在真实攻击中被利用的漏洞列表，让<i>这台电脑安全吗？</i>在你的电脑上比对你的应用。不会发送任何关于你电脑的信息。</li>
   <li><b>你点击的链接</b> （GitHub，捐赠）在浏览器中打开；应用程序本身不发送任何内容。</li>
   <li><b>报告错误、发送反馈、发送你的名人堂卡：</b> 先看清要发送的内容，按下框里的<b>发送</b>后才会发出。它经 AdeeboMeter 的中继（一个小型 Cloudflare Worker）提交给 Adeeb，无需账号。它会作为公开 issue 发布在 AdeeboMeter 的 GitHub 页面上，任何人都能看到——请勿写入私人信息。如需删除，请发送一条反馈并附上标题。错误报告可以添加应用程序的版本、Windows版本、你所在的页面及其日志的最后几行，并删除名称、PC的名称、路径和地址；中继再次剥离电子邮件和 IP 地址。你的互联网地址仅用于计算发送次数（每小时五次），并且仅作为单向哈希保留一天。如果没有互联网，报告会在你的 PC 上等待，并在 AdeeboMeter 下次在线启动时发送。当你的 IT 团队关闭在线查找时关闭。</li>
   <li><b>崩溃报告：</b> 如果应用程序崩溃，下次启动时会在浏览器中打开一个 GitHub 问题页面，并填写详细信息。除非你选择提交，否则不会发送任何内容，你可以先阅读和编辑它。</li>

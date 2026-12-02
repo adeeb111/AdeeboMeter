@@ -60,15 +60,40 @@ namespace AdeeboMeter
             var o = new List<Tuple<string, DateTime>>(); checkedAt = DateTime.MinValue;
             try
             {
-                if (!File.Exists(CertFile)) return o; checkedAt = File.GetLastWriteTime(CertFile);
+                if (!File.Exists(CertFile)) { o.AddRange(PcCerts(days)); return o; } checkedAt = File.GetLastWriteTime(CertFile);
                 // Home paints this every second: the file is read again only when it changed (PC-pass review, 21 Nov)
                 lock (certCacheLock) if (certCache != null && certCacheAt == checkedAt && certCacheDays == days && certCacheDay == DateTime.Today) return new List<Tuple<string, DateTime>>(certCache);
                 foreach (var line in File.ReadAllLines(CertFile).Take(500)) { var p = line.Split('\t'); DateTime d; if (p.Length == 2 && DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out d) && (d.ToLocalTime() - DateTime.Now).TotalDays <= days) o.Add(Tuple.Create(p[0], d.ToLocalTime())); }
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            o = o.OrderBy(z => z.Item2).ToList();
+            o.AddRange(PcCerts(days)); o = o.OrderBy(z => z.Item2).ToList();
             lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }
             return o;
+        }
+        // 1.1.8 plan S4: this PC's own certificates (yours, with their private key - a VPN or Wi-Fi sign-in, a code-signing
+        // certificate) that end within `days`; expired ones aren't nagged about. Read once a day.
+        static List<Tuple<string, DateTime>> pcCerts; static DateTime pcCertsDay;
+        static List<Tuple<string, DateTime>> PcCerts(int days)
+        {
+            lock (certCacheLock)
+                if (pcCerts == null || pcCertsDay != DateTime.Today)
+                {
+                    var l = new List<Tuple<string, DateTime>>();
+                    try
+                    {
+                        using (var st = new System.Security.Cryptography.X509Certificates.X509Store(System.Security.Cryptography.X509Certificates.StoreName.My, System.Security.Cryptography.X509Certificates.StoreLocation.CurrentUser))
+                        {
+                            st.Open(System.Security.Cryptography.X509Certificates.OpenFlags.ReadOnly | System.Security.Cryptography.X509Certificates.OpenFlags.OpenExistingOnly);
+                            foreach (var c in st.Certificates.Cast<System.Security.Cryptography.X509Certificates.X509Certificate2>().Take(200))
+                                try { if (c.HasPrivateKey && c.NotAfter > DateTime.Now) l.Add(Tuple.Create("This PC: " + Draw.Trunc(c.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false), 60), c.NotAfter)); }
+                                finally { c.Reset(); }
+                        }
+                    }
+                    catch (System.Security.Cryptography.CryptographicException e) { Program.Log("pc certs: " + e.Message); }
+                    catch (System.Security.SecurityException e) { Program.Log("pc certs: " + e.Message); }
+                    pcCerts = l; pcCertsDay = DateTime.Today;
+                }
+            lock (certCacheLock) return pcCerts.Where(t => (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
         }
         static readonly object certCacheLock = new object(); static List<Tuple<string, DateTime>> certCache; static DateTime certCacheAt, certCacheDay; static int certCacheDays;
         // hosts the board found down at least `run` checks in a row, the newest check last: target, down since, how many

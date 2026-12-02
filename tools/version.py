@@ -29,5 +29,6 @@ if new:
     s = prog.read_text(encoding="utf-8"); prog.write_text(s.replace('public const string Version = "%s"' % cur, 'public const string Version = "%s"' % new), encoding="utf-8", newline="")
     log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     if "## %s " % new not in log: print("now add a '## %s (date)' section to CHANGELOG.md" % new)
+    import subprocess; subprocess.run([sys.executable, str(ROOT / "tools" / "store_listing.py")])   # the Store listing carries the version too
     print("version %s -> %s" % (cur, new)); sys.exit(0)
 print("\n".join(bad[:20]) if bad else "version: every copy says %s" % cur); sys.exit(1 if bad else 0)

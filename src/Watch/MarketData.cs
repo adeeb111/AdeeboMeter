@@ -379,10 +379,12 @@ namespace AdeeboMeter
             new[] { "ICICIBANK.NS", "ICICI Bank", "India", "Mumbai" }, new[] { "SBIN.NS", "State Bank of India", "India", "Mumbai" },
             new[] { "PETR4.SA", "Petrobras", "Brazil", "São Paulo" }, new[] { "BHP.AX", "BHP", "Australia", "Sydney" },
             new[] { "HM-B.ST", "H&M", "Sweden", "Stockholm" }, new[] { "ASSA-B.ST", "Assa Abloy", "Sweden", "Stockholm" },
+            // hunters17 ML-4: Nigeria - the price services don't carry Lagos (NGX) itself, so the two big Nigerian names also listed in London
+            new[] { "AAF.L", "Airtel Africa", "Nigeria", "London" }, new[] { "SEPL.L", "Seplat Energy", "Nigeria", "London" },
             new[] { "^GSPC", "S&P 500", "Indexes", "New York" }, new[] { "^IXIC", "Nasdaq Composite", "Indexes", "New York" }, new[] { "^DJI", "Dow Jones", "Indexes", "New York" },
             new[] { "^GSPTSE", "S&P/TSX Composite", "Indexes", "Toronto" }, new[] { "^FTSE", "FTSE 100 (London)", "Indexes", "London" }, new[] { "^N225", "Nikkei 225 (Tokyo)", "Indexes", "Tokyo" },
             new[] { "BTCUSD", "Bitcoin", "Crypto", "24/7" }, new[] { "ETHUSD", "Ethereum", "Crypto", "24/7" }, new[] { "GCUSD", "Gold", "Commodities", "futures" }, new[] { "SIUSD", "Silver", "Commodities", "futures" }, new[] { "CLUSD", "WTI crude oil", "Commodities", "futures" } };
-        public static readonly string[] CompanyGroups = { "Popular", "AI and tech", "Canada", "India", "Brazil", "Australia", "Sweden", "Indexes", "Crypto", "Commodities" };
+        public static readonly string[] CompanyGroups = { "Popular", "AI and tech", "Canada", "India", "Brazil", "Australia", "Sweden", "Nigeria", "Indexes", "Crypto", "Commodities" };
         // your list (Cfg.Follow): at most 20, in your order, junk dropped
         public static List<string> Follow() { return (Cfg.Follow ?? "").Split(',').Select(z => z.Trim()).Where(ValidSym).Distinct().Take(20).ToList(); }
         public static void SetFollow(IEnumerable<string> l) { Cfg.Follow = string.Join(",", l.Where(ValidSym).Distinct().Take(20)); Cfg.Save(); }
