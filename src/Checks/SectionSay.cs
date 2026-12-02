@@ -48,12 +48,22 @@ namespace AdeeboMeter
         public static int[] Count(List<Tile> ts) { return new[] { ts.Count(t => t.Known && t.Lv == 0), ts.Count(t => t.Known && t.Lv == 1), ts.Count(t => t.Known && t.Lv == 2), ts.Count(t => !t.Known) }; }
         public static string RingVerdict(List<Tile> ts)
         {
-            var c = Count(ts); var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ToList();
+            // polish 2 Dec (Adeeb: "too much writing"): the head and counts only - each tile says its own finding
+            var c = Count(ts);
             if (c[3] == ts.Count) return L.T("Not checked yet");
             string head = c[2] > 0 ? "Needs attention" : c[1] > 0 ? "Mostly fine" : c[3] > 0 ? "Fine so far" : "All fine";
-            var parts = bad.Take(2).Select(t => L.T(t.Title) + ": " + Short(t.Line)).ToList();
+            var parts = new List<string>();
+            if (c[2] > 0) parts.Add(string.Format(L.T(c[2] == 1 ? "{0} problem" : "{0} problems"), c[2]));
+            if (c[1] > 0) parts.Add(string.Format(L.T("{0} worth a look"), c[1]));
             if (c[3] > 0) parts.Add(string.Format(L.T("{0} not checked"), c[3]));
             return L.T(head) + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
+        }
+        // a tool's sentence made fit for a tile: the main clause only - no " · " extras, no "(...)" asides
+        public static string Tidy(string s)
+        {
+            s = (s ?? "").Trim(); int i = s.IndexOf(" · ", StringComparison.Ordinal); if (i > 8) s = s.Substring(0, i);
+            int p = s.IndexOf(" (", StringComparison.Ordinal); if (p > 8) s = s.Substring(0, p);
+            return s.TrimEnd(' ', '-', ':', ',', '.');
         }
         static string Short(string s) { s = s ?? ""; return s.Length > 60 ? s.Substring(0, 57).TrimEnd() + "…" : s; }
 
@@ -64,7 +74,8 @@ namespace AdeeboMeter
             var ts = PcTiles(get); var s = new Say();
             var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ThenBy(t => Array.FindIndex(PcAreas, a => a[0] == t.Id)).FirstOrDefault();
             bool long_ = upDays >= 14;
-            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + ": " + Short(bad.Line); s.Go = "tool:" + bad.From; }
+            int more = ts.Count(t => t.Known && t.Lv >= 1) - 1;
+            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
             else if (ts.Any(t => t.Known)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
             if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }

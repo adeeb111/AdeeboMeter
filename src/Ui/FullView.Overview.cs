@@ -173,11 +173,11 @@ namespace AdeeboMeter
             double up = 0; try { up = Native.GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { }
             var s = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
-            Theme.Fill(g, r, 10 * S, s.Lv == 1 || s.Lv == 2 ? Theme.LvSoft(s.Lv) : Theme.Soft);
-            Glyphs.Tile(g, "pc", new RectangleF(r.X + 10 * S, r.Y + 5 * S, 24 * S, 24 * S), s.Lv == 1 || s.Lv == 2 ? Theme.LvText(s.Lv) : Theme.Muted, 6 * S);
-            using (var tb = new SolidBrush(s.Lv == 1 || s.Lv == 2 ? Theme.LvText(s.Lv) : Theme.Sub))
+            Theme.Fill(g, r, 10 * S, Theme.Soft);   /* polish: a quiet line - the dot carries the colour */
+            Draw.LvDot(g, s.Lv, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
+            using (var tb = new SolidBrush(Theme.Ink))
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
-                g.DrawString(s.Text + "  ›", Draw.fBodyB, tb, new RectangleF(r.X + 42 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
+                g.DrawString(s.Text + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
             string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); });
             return y + r.Height + 10 * S;
         }

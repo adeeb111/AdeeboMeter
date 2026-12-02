@@ -197,8 +197,9 @@ namespace AdeeboMeter
                 var miss = new ToolMemory.Res { Id = "marketopen", Rows = new List<string[]> { new[] { "2", "Broker", "type your broker's address", "", "u" } } };
                 if (ToolMemory.Level(miss) != 3) throw new InvalidOperationException("a missing input is not a problem");
                 var c = SectionSay.Count(ts); if (c[0] != 1 || c[2] != 1 || c[3] != 6) throw new InvalidOperationException("count");
-                if (!SectionSay.RingVerdict(ts).Contains("96%")) throw new InvalidOperationException("ring verdict: " + SectionSay.RingVerdict(ts));
-                var h = SectionSay.HomePc(get, 3); if (h.Lv != 2 || h.Go != "tool:disk") throw new InvalidOperationException("home pc line");
+                if (!SectionSay.RingVerdict(ts).Contains("1 problem") || !SectionSay.RingVerdict(ts).Contains("6 not checked")) throw new InvalidOperationException("ring verdict: " + SectionSay.RingVerdict(ts));
+                if (SectionSay.Tidy("Devices with a problem - 1 · listed first below") != "Devices with a problem - 1" || SectionSay.Tidy("Windows updated (Tue 4 Nov) today") != "Windows updated") throw new InvalidOperationException("tidy");
+                var h = SectionSay.HomePc(get, 3); if (h.Lv != 2 || h.Go != "care" || !h.Text.Contains("Storage")) throw new InvalidOperationException("home pc line");
                 var none = SectionSay.HomePc(id => null, 3); if (none.Lv != 3 || none.Go != "ck:healthy") throw new InvalidOperationException("never checked must not read fine");
                 var up = SectionSay.HomePc(id => id == "pressure" ? res("pressure", 0, "fine") : null, 38); if (up.Lv != 1 || !up.Text.Contains("38")) throw new InvalidOperationException("restart nudge");
                 var ready = SectionSay.Ready("gready", "Ready to play?", "game", "prematch", new[] { "prematch" }, id => id == "prematch" ? new ToolMemory.Res { Id = "prematch", At = DateTime.Now.AddHours(-5), Rows = new List<string[]>() } : null, 2);

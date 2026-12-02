@@ -6736,3 +6736,7 @@ Going live?	Prêt pour le direct ?
 Ready for the open?	Prêt pour l'ouverture ?
 Will the match play smoothly?	Le match passera-t-il sans accroc ?
 call quality, Wi-Fi, this PC, background	qualité d'appel, Wi-Fi, ce PC, arrière-plan
+needs attention	à surveiller
+worth a look	à voir
++{0} more	+{0} de plus
+Checked when you open this page - nothing runs in the background.	Vérifié à l'ouverture de cette page - rien ne tourne en arrière-plan.

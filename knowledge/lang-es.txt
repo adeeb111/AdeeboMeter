@@ -6724,3 +6724,7 @@ Going live?	¿Vas a emitir en directo?
 Ready for the open?	¿Listo para la apertura?
 Will the match play smoothly?	¿Se verá el partido sin cortes?
 call quality, Wi-Fi, this PC, background	calidad de llamada, Wi-Fi, este PC, segundo plano
+needs attention	necesita atención
+worth a look	para revisar
++{0} more	+{0} más
+Checked when you open this page - nothing runs in the background.	Se comprueba al abrir esta página: nada se ejecuta en segundo plano.

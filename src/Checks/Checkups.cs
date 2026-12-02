@@ -22,7 +22,7 @@ namespace AdeeboMeter
         static void Load()
         {
             if (mem != null) return; var got = new Dictionary<string, Res>(StringComparer.Ordinal);
-            try { Read(got); } finally { mem = got; }   /* set once it's whole: a page that peeks never waits on a half-read file */
+            try { Read(got); } finally { mem = got; System.Threading.Interlocked.Increment(ref Version); }   /* set once it's whole: a page that peeks never waits on a half-read file */
         }
         static void Read(Dictionary<string, Res> mem)
         {
@@ -61,7 +61,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
-                dirty = true; if ((DateTime.UtcNow - savedAt).TotalSeconds > 30) Save();
+                dirty = true; System.Threading.Interlocked.Increment(ref Version); if ((DateTime.UtcNow - savedAt).TotalSeconds > 30) Save();
             }
         }
         public static Res Get(string id, string key, double maxMinutes)
@@ -75,6 +75,7 @@ namespace AdeeboMeter
             lock (k) { Res r; return mem.TryGetValue(id ?? "", out r) && (DateTime.Now - r.At).TotalMinutes <= maxMinutes ? r : null; }
         }
         static int warming;
+        public static int Version;   /* goes up when the kept answers are read in or a new one is kept: pages that show them redraw */
         public static void Warm()
         {
             if (mem != null || System.Threading.Interlocked.Exchange(ref warming, 1) == 1) return;

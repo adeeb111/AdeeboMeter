@@ -6724,3 +6724,7 @@ Going live?	লাইভে যাচ্ছেন?
 Ready for the open?	বাজার খোলার জন্য প্রস্তুত?
 Will the match play smoothly?	খেলা কি ঝামেলা ছাড়া চলবে?
 call quality, Wi-Fi, this PC, background	কলের মান, Wi-Fi, এই পিসি, ব্যাকগ্রাউন্ড
+needs attention	মনোযোগ দরকার
+worth a look	দেখার মতো
++{0} more	আরও +{0}
+Checked when you open this page - nothing runs in the background.	এই পাতা খুললে চেক হয় - পেছনে কিছু চলে না।

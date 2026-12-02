@@ -6724,3 +6724,7 @@ Going live?	هل ستبدأ البث؟
 Ready for the open?	هل أنت جاهز للافتتاح؟
 Will the match play smoothly?	هل ستُعرض المباراة بسلاسة؟
 call quality, Wi-Fi, this PC, background	جودة المكالمة، Wi-Fi، هذا الحاسوب، الخلفية
+needs attention	يحتاج إلى انتباه
+worth a look	يستحق نظرة
++{0} more	+{0} أخرى
+Checked when you open this page - nothing runs in the background.	يُفحص عند فتح هذه الصفحة - لا شيء يعمل في الخلفية.

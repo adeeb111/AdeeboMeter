@@ -6716,3 +6716,7 @@ Going live?	准备开播？
 Ready for the open?	准备好开盘了吗？
 Will the match play smoothly?	比赛能流畅播放吗？
 call quality, Wi-Fi, this PC, background	通话质量、Wi-Fi、这台电脑、后台
+needs attention	需要注意
+worth a look	值得一看
++{0} more	还有 {0} 项
+Checked when you open this page - nothing runs in the background.	打开此页时检查——后台不运行任何东西。

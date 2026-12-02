@@ -191,7 +191,7 @@ namespace AdeeboMeter
             using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
             {
                 g.DrawString(L.T("PC Care"), Draw.fTitle, ink, x, y); y += 38 * S;
-                string intro = L.T("Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.");
+                string intro = L.T("Checked when you open this page - nothing runs in the background.");
                 float ih = Draw.Measure(intro, Draw.fBody, (int)w).Height; g.DrawString(intro, Draw.fBody, sub, new RectangleF(x, y, w, ih + 4)); y += ih + 14 * S;
 
                 // ---- the ring and the verdict (2 Dec mockup): how many areas are fine, worth a look, a problem, not checked - words and
@@ -208,7 +208,7 @@ namespace AdeeboMeter
                 string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
                 g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 6 * S, sw, 28 * S), nowrap);
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
-                g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx, y + 34 * S, sw, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx, y + 36 * S, sw, Draw.fSmall.GetHeight(g) + 2), nowrap);
                 careCanvas.Acc.Add(Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!careBusy)
                 {
@@ -218,7 +218,7 @@ namespace AdeeboMeter
                 y += ring + 22 * S;
 
                 // ---- the eight areas: icon in its colour, the state word, the area's line, the tools it's made of
-                int cols = w > 1100 * S ? 4 : w > 480 * S ? 2 : 1; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, ch = 104 * S;
+                int cols = w > 1100 * S ? 4 : w > 480 * S ? 2 : 1; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, ch = 86 * S;   /* polish: one line under the name */
                 for (int i = 0; i < tiles.Count; i++)
                 {
                     var t = tiles[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string id = t.Id;
@@ -226,7 +226,7 @@ namespace AdeeboMeter
                     Act(careCanvas, r, delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); });
                     bool busyHere = careBusy && CareAreaOf(careNow) == id;
                     string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
-                    string line = !t.Known ? L.T("Not checked yet") : t.Lv == 0 ? L.T("Nothing to do") : t.Line;
+                    string line = !t.Known ? L.T("Not checked yet") : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Tidy(t.Line);
                     careCanvas.Acc.Add(Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
                     Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
@@ -239,17 +239,17 @@ namespace AdeeboMeter
                     using (var stb = new SolidBrush(!t.Known ? Theme.Muted : t.Lv == 0 ? Theme.LvText(0) : Theme.LvText(t.Lv))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
                     float tx = ir.Right + 10 * S;
                     g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
-                    using (var lb = new SolidBrush(!t.Known ? Theme.Muted : t.Lv == 0 ? Theme.Sub : Theme.LvText(t.Lv)))
-                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 50 * S, r.Width - 24 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
-                    // the bar: how full the Windows drive is (Storage), how much memory is in use (Speed); else how many of its tools answered
+                    // polish 2 Dec ("too much writing"): the state word carries the colour; the line is one quiet line in ink
+                    using (var lb = new SolidBrush(!t.Known ? Theme.Muted : Theme.Sub))
+                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 52 * S, r.Width - 24 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
+                    // a bar only where it measures something: how full the Windows drive is (Storage), memory in use (Speed)
                     double bar = double.NaN; string barTool = id == "storage" ? "disk" : id == "speed" ? "pressure" : "";
                     if (barTool != "") lock (careRes) { double bv; if (careBar.TryGetValue(barTool, out bv)) bar = bv; }
-                    var track = new RectangleF(r.X + 12 * S, r.Bottom - 14 * S, r.Width - 24 * S, 4 * S);
-                    Theme.Fill(g, track, 2 * S, Theme.Dark ? Theme.Line : Theme.Line2);
-                    if (t.Known)
+                    if (!double.IsNaN(bar))
                     {
-                        double f = !double.IsNaN(bar) ? bar : 1.0; int blv = !double.IsNaN(bar) ? (bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : 0) : t.Lv;
-                        Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, f))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : Theme.LvText(0));
+                        var track = new RectangleF(r.X + 12 * S, r.Bottom - 12 * S, r.Width - 24 * S, 3 * S); int blv = bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : 0;
+                        Theme.Fill(g, track, 2 * S, Theme.Dark ? Theme.Line : Theme.Line2);
+                        Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : tc);
                     }
                 }
                 y += ((tiles.Count + cols - 1) / cols) * (ch + gap) + 6 * S;
