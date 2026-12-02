@@ -15,7 +15,7 @@ Free Windows 10/11 network troubleshooter. No admin rights, no cloud, no telemet
 • Network story - Follow an app from your PC to the server, box by box, and time each step.
 • History - Replay any minute, the week as a heatmap, data usage, calls, new devices.
 • Learn - 102 topics, two lines and a picture each — from "the layers" to svchost.
-• Toolbox - 243 tools in six sections — Network, Devices, Traffic Lab, Engineer, Hardware nerds, Windows — by question or as one list, each with an Example to look at first. Type to find one.
+• Toolbox - 244 tools in six sections — Network, Devices, Traffic Lab, Engineer, Hardware nerds, Windows — by question or as one list, each with an Example to look at first. Type to find one.
 
 FEATURES (one per line, at most 20):
 Overview - The verdict, router, internet, DNS and traffic right now, what needs attention, today.
@@ -25,4 +25,4 @@ Security - One checkup: 47 defensive checks of this PC, your network and your si
 Network story - Follow an app from your PC to the server, box by box, and time each step.
 History - Replay any minute, the week as a heatmap, data usage, calls, new devices.
 Learn - 102 topics, two lines and a picture each — from "the layers" to svchost.
-Toolbox - 243 tools in six sections — Network, Devices, Traffic Lab, Engineer, Hardware nerds, Windows — by question or as one list, each with an Example to look at first. Type to find one.
+Toolbox - 244 tools in six sections — Network, Devices, Traffic Lab, Engineer, Hardware nerds, Windows — by question or as one list, each with an Example to look at first. Type to find one.

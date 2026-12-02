@@ -97,6 +97,15 @@ namespace AdeeboMeter
                 if (hs[1].Loss != 30 || hs[2].Loss != 30 || hs[0].Loss != 0) throw new InvalidOperationException("carried loss: " + hs[0].Loss + " " + hs[1].Loss + " " + hs[2].Loss);
                 if (!WorldPath.LooksGeo(620, 640) || WorldPath.LooksGeo(620, 40)) throw new InvalidOperationException("one slow router counted as a satellite");
             });
+            T("pc care security: the month blocks - installed, missing, still due, next", () =>
+            {
+                var m = FullView.CareMonths(new DateTime(2026, 12, 2), new DateTime(2026, 10, 20));   /* Patch Tuesdays: 8 Sep, 13 Oct, 10 Nov, next 8 Dec */
+                if (m.Count != 4 || m[0].Item1 != new DateTime(2026, 9, 8) || m[0].Item2 != 0 || m[1].Item2 != 0 || m[2].Item1 != new DateTime(2026, 11, 10) || m[2].Item2 != 2 || m[3].Item2 != -1 || m[3].Item1 != new DateTime(2026, 12, 8))
+                    throw new InvalidOperationException(string.Join(" ", m.Select(t => t.Item1.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture) + "=" + t.Item2)));
+                var n = FullView.CareMonths(new DateTime(2026, 11, 12), new DateTime(2026, 10, 20));
+                if (n[2].Item2 != 3) throw new InvalidOperationException("two days after Patch Tuesday is still due, not missing");
+                if (FullView.CareMonths(new DateTime(2026, 12, 2), DateTime.MinValue).Take(3).Any(t => t.Item2 != 3)) throw new InvalidOperationException("no install date: not known, not missing");
+            });
             T("world: route history - a new network in the same city is a change, and each network keeps its own (AM-003/009)", () =>
             {
                 const string target = "am003-selftest.invalid";
@@ -110,6 +119,9 @@ namespace AdeeboMeter
                     string other = WorldPath.Compare(target, new List<WorldPath.H> { hop("Montreal", "812", 9) }, out pts, out at, "812");
                     if (other != "") throw new InvalidOperationException("another network compared with home: " + other);
                     if (WorldPath.Compare(target, new List<WorldPath.H> { hop("Toronto", "577", 5), hop("Chicago", "1299", 21) }, out pts, out at, "577") != "") throw new InvalidOperationException("home's own path lost after another network's trace");
+                    var tl = WorldPath.Timeline(target, "577");
+                    if (tl.Count != 3 || tl[0].Changed || !tl[1].Changed || tl[2].Changed || tl[1].Ms != 21) throw new InvalidOperationException("route timeline: " + string.Join(" ", tl.Select(r => r.Ms + (r.Changed ? "*" : ""))));
+                    if (WorldPath.Timeline(target, "812").Count != 1) throw new InvalidOperationException("the other network's timeline");
                 }
                 finally { WorldPath.Forget(target); }
             });

@@ -73,6 +73,7 @@ namespace AdeeboMeter
                         double bar = CareBarNow(t.Id);
                         lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(t.Id); }
                     }
+                    careNow = "sec"; var sec = CareSecRun(M); lock (careRes) { careSec = sec; careChanged.Add("*"); }   /* the Security section: its boxes change height once it has answers */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }   /* a thread's escaped error would close the app */
                 finally { careNow = ""; careAt = DateTime.Now; careBusy = false; lock (careRes) careChanged.Add("*"); }
@@ -224,6 +225,9 @@ namespace AdeeboMeter
                     }
                 }
                 y += ((CareCards.Length + cols - 1) / cols) * (ch + gap) + 22 * S;
+
+                // ---- security (FullView.CareSec.cs)
+                y = PaintCareSec(g, x, y, w, ink, sub, muted, nowrap, two);
 
                 // ---- quick fixes
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;

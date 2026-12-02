@@ -6348,7 +6348,7 @@ Placing the hops and looking up the networks...	جارٍ وضع القفزات �
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	جارٍ تتبّع 1.1.1.1 ووضعه على الخريطة (10-30 ث)...
 Tracing the path to	جارٍ تتبّع المسار إلى
 Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	من ينقل حركة بياناتك: مزوّدك، ومزوّدوه في المنبع ومزوّدوهم - والمسار على خريطة العالم
-that name doesn't resolve to an IPv4 address	هذا الاسم لا يشير إلى عنوان IPv4
+that name doesn't resolve to an address	هذا الاسم لا يشير إلى أي عنوان
 At the reference rate of {0}. Banks and exchange shops add a margin.	بسعر المرجع ليوم {0}. تضيف البنوك ومكاتب الصرافة هامشًا.
 All Souls' Day	يوم الموتى
 Anzac Day	يوم أنزاك
@@ -6540,3 +6540,28 @@ thunderstorm with hail	عاصفة رعدية مع برد
 Needs 2 days of history	يحتاج إلى يومين من السجل
 Memory full - Windows is using the disk	الذاكرة ممتلئة - يستخدم Windows القرص
 redraw	إعادة الرسم
+Full security checkup	فحص الأمان الكامل
+locks fine	أقفال سليمة
+Nothing to fix	لا شيء لإصلاحه
+{0} to fix	{0} للإصلاح
+Windows' locks	أقفال Windows
+Windows fixes	إصلاحات Windows
+Apps with attacked flaws	تطبيقات بثغرات مستغلة
+Turn on Security lists to check your apps	فعّل قوائم الأمان لفحص تطبيقاتك
+None found	لم يُعثر على شيء
+Antivirus	مكافحة الفيروسات
+Definitions	التعريفات
+Firewall	جدار الحماية
+Updates	التحديثات
+Secure Boot	التمهيد الآمن
+BitLocker	BitLocker
+Admin prompt	مطالبة المسؤول
+Old file sharing	مشاركة الملفات القديمة
+Old TLS	TLS القديم
+Guest account	حساب الضيف
+PowerShell 2	PowerShell 2
+Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	يجد المخاطر المعروفة - لا يمكن لأي فحص أن يثبت أن الحاسوب آمن. لا يتغير شيء: كل زر يفتح صفحة Windows.
+Explore a network (AS)	استكشاف شبكة (AS)
+Looking up the network...	جارٍ البحث عن الشبكة...
+Network (AS13335), address or website	شبكة (AS13335) أو عنوان أو موقع
+about 5-10 seconds	حوالي 5-10 ثوانٍ

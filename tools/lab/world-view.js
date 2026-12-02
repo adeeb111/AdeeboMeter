@@ -195,9 +195,14 @@ const AMWorld = (function () {
     if (data.note) h += "<p class=\"wNote wWarn\">" + esc(data.note) + "</p>";
     if (data.cached) h += "<p class=\"wNote\">Drawn " + esc(data.at || "") + " for this network and kept a week, so it opens at once and nothing is traced or looked up. To draw it again: <b>redraw</b> on the My internet tile in AdeeboMeter's Network Lab page. A new network is drawn by itself.</p>";
     if (!data.online && !sample && data.pending == null) h +="<p class=\"wNote\">Online lookups were off, so hops are placed from router names only. Turn them on (Settings, or <b>lab world &lt;address&gt; --online</b>) for networks, exchanges and peers.</p>";
+    if (data.vs) h += "<p class=\"wNote\"><b>IPv4 vs IPv6</b> · " + esc(data.vs) + "</p>";
     P.forEach((p, i) => { h += "<h3><i class=\"wDot\" style=\"background:" + (i ? "var(--purple)" : "var(--blue)") + "\"></i>To " + esc(p.target) + "</h3>";
       if (p.change) h += "<p class=\"wWarn\">" + esc(p.change) + "</p>";
       if (p.worst) h += "<p>" + esc(p.worst) + "</p>";
+      /* the route over time (1.1.8): one bar per drawing of this path from this network, its height the delay; a purple mark where the route changed */
+      const R = (p.hist || []).filter(r => num(r.ms)); if (R.length >= 2) { const mx = Math.max(1, ...R.map(r => r.ms));
+        h += "<p class=\"wSub\">This path over time · " + R.length + " drawings</p><div style=\"display:flex;align-items:flex-end;gap:3px;height:44px;margin:4px 0 2px\">" + R.map(r => "<i title=\"" + esc(r.t + " · " + Math.round(r.ms) + " ms" + (r.ch ? " · route changed" : "")) + "\" style=\"flex:1;min-width:4px;border-radius:2px 2px 0 0;height:" + Math.max(8, Math.round(100 * r.ms / mx)) + "%;background:" + (r.ch ? "var(--purple)" : "color-mix(in srgb,var(--blue) 45%,transparent)") + "\"></i>").join("") + "</div>" +
+          "<p class=\"wFine\">" + esc(R[0].t) + " to " + esc(R[R.length - 1].t) + " · " + Math.round(Math.min(...R.map(r => r.ms))) + "-" + Math.round(mx) + " ms" + (R.some(r => r.ch) ? " · purple: the route changed" : " · the same route each time") + "</p>"; }
       const max = Math.max(1, ...p.nets.map(n => n.hops));
       if (p.nets.length) h += "<ol class=\"wNets\">" + p.nets.map(n => "<li><b>" + esc(n.name || "AS" + n.asn) + "</b><span>AS" + esc(n.asn) + " · " + n.hops + (n.hops === 1 ? " hop" : " hops") + (n.ix ? " · " + esc(n.ix) : "") + "</span><i style=\"width:" + Math.round(100 * n.hops / max) + "%\"></i></li>").join("") + "</ol>";
       if (p.rpki) h += "<p>Destination route " + esc(p.prefix) + ": RPKI <b class=\"" + (p.rpki === "valid" ? "ok" : p.rpki === "invalid" ? "bad" : "") + "\">" + esc(p.rpki) + "</b></p>"; });
@@ -209,7 +214,7 @@ const AMWorld = (function () {
       const list = (t, l) => l.length ? "<p class=\"wSub\">" + t + "</p><ul class=\"wBars\">" + l.map(n => "<li><span>" + esc(n.name || "AS" + n.asn) + "</span><i style=\"width:" + Math.round(100 * n.power / mx) + "%\"></i></li>").join("") + "</ul>" : "";
       h += list("Upstreams", ups) + list("Peers", peers) + list("Customers", cust);
       if (pr.ix.length) h += "<p class=\"wSub\">Exchanges (purple squares)</p><ul class=\"wPlain\">" + pr.ix.map(x => "<li>" + esc(x.name) + (x.city ? " · " + esc(x.city) : "") + "</li>").join("") + "</ul>";
-      h += "<p class=\"wFine\">Seen in public routing data - private peering often isn't, so this is the least it has, not all.</p>"; }
+      h += "<p class=\"wFine\">Seen in public routing data - private peering often isn't, so this is the least it has, not all. To look inside any of these networks: AdeeboMeter's Toolbox › <b>Explore a network</b>.</p>"; }
     const cn = data.conns; if (cn) h += "<h3>Where your PC is talking</h3><p>" + (cn.state === "off" ? "Off. Switch on the registries' country lists in Settings (about 15 MB a month, nothing about your PC is sent) to see the countries your apps talk to." : cn.state === "downloading" ? "Getting the country lists - open the map again in a minute." : !cn.list.length ? "No outside connections right now." : "Green circles: " + cn.list.length + " countries, sized by connections. Hover one for the apps.") + "</p>";
     h += "<p class=\"wFine\">Solid = place from the router's name or an exchange. Dashed = estimated (checked against the speed of light). Grey dotted lines: main undersea cables - not the one your traffic used. Satellite icons on the equator: geostationary internet satellites; small rings: main cities where Starlink joins the internet (not all). Anycast addresses (1.1.1.1, 8.8.8.8) show the nearest copy. The map shows the way out; the way back can differ.</p>";
     box.innerHTML = h;
@@ -276,6 +281,7 @@ const AMWorld = (function () {
       (ch.up || []).forEach(u => L.push("  Upstream: " + nm(u) + (u.top ? " - top of the internet" : (u.up || []).length ? " -> " + u.up.map(nm).join(", ") : "")));
       if ((ch.upAll || 0) > (ch.up || []).length) L.push("  (+" + (ch.upAll - ch.up.length) + " more upstreams)");
       L.push("  Seen in public routing data (RIPE, PeeringDB)."); L.push(""); }
+    if (data.vs) { L.push(data.vs); L.push(""); }
     (data.paths || []).forEach(p => { L.push("Path to " + p.target + (data.at ? " (" + data.at + ")" : ""));
       p.hops.forEach(h => L.push("  " + h.n + "  " + (h.ip && !hide ? h.ip + "  " : "") + (h.city || h.cc || "") + (h.as ? "  AS" + h.asn + " " + h.as : "") + (num(h.ms) ? "  " + Math.round(h.ms) + " ms" : "  *")));
       if (p.worst) L.push("  " + p.worst); if (p.change) L.push("  " + p.change); });

@@ -6348,7 +6348,7 @@ Placing the hops and looking up the networks...	Colocando los saltos y buscando 
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trazando 1.1.1.1 y colocándolo en el mapa (10-30 s)...
 Tracing the path to	Trazando la ruta a
 Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	Quién lleva tu tráfico: tu proveedor, sus proveedores de tránsito y los de ellos - y la ruta en un mapa mundial
-that name doesn't resolve to an IPv4 address	ese nombre no resuelve a una dirección IPv4
+that name doesn't resolve to an address	ese nombre no corresponde a ninguna dirección
 At the reference rate of {0}. Banks and exchange shops add a margin.	Al tipo de referencia del {0}. Bancos y casas de cambio añaden un margen.
 All Souls' Day	Día de los Fieles Difuntos
 Anzac Day	Día de Anzac
@@ -6540,3 +6540,28 @@ thunderstorm with hail	tormenta con granizo
 Needs 2 days of history	Necesita 2 días de historial
 Memory full - Windows is using the disk	Memoria llena - Windows está usando el disco
 redraw	volver a dibujar
+Full security checkup	Revisión de seguridad completa
+locks fine	protecciones bien
+Nothing to fix	Nada que arreglar
+{0} to fix	{0} por arreglar
+Windows' locks	Las protecciones de Windows
+Windows fixes	Parches de Windows
+Apps with attacked flaws	Apps con fallos atacados
+Turn on Security lists to check your apps	Activa las listas de seguridad para revisar tus apps
+None found	Ninguna encontrada
+Antivirus	Antivirus
+Definitions	Definiciones
+Firewall	Cortafuegos
+Updates	Actualizaciones
+Secure Boot	Arranque seguro
+BitLocker	BitLocker
+Admin prompt	Aviso de administrador
+Old file sharing	Uso compartido antiguo
+Old TLS	TLS antiguo
+Guest account	Cuenta de invitado
+PowerShell 2	PowerShell 2
+Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	Encuentra riesgos conocidos: ninguna comprobación puede demostrar que un PC es seguro. No se cambia nada: cada botón abre la página de Windows.
+Explore a network (AS)	Explorar una red (AS)
+Looking up the network...	Buscando la red...
+Network (AS13335), address or website	Red (AS13335), dirección o sitio web
+about 5-10 seconds	unos 5-10 segundos

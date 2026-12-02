@@ -28,7 +28,7 @@ namespace AdeeboMeter
                 var h = new Hop { N = ttl };
                 for (int t = 0; t < 2 && h.Ip == ""; t++)
                 {
-                    var r = Icmp.Echo(dst, 32, ttl, false, 1200, false);
+                    var r = dst.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? Icmp.Echo6(dst, 32, ttl, 1200) : Icmp.Echo(dst, 32, ttl, false, 1200, false);   /* 1.1.8: IPv6 too, for My internet's IPv4 vs IPv6 */
                     if (r.Status == Icmp.TtlExpired || r.Status == Icmp.Ok) { h.Ip = r.From; h.Rtt = r.Rtt; h.ReplyTtl = r.ReplyTtl; h.Reached = r.Status == Icmp.Ok; }
                 }
                 hops.Add(h);

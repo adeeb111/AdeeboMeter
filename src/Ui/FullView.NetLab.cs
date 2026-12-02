@@ -53,7 +53,7 @@ namespace AdeeboMeter
         public static string WorldTarget(string s)
         {
             s = (s ?? "").Trim(); if (s == "") return "1.1.1.1";
-            System.Net.IPAddress a; if (System.Net.IPAddress.TryParse(s, out a)) return a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? s : null;   /* the trace is IPv4 */
+            System.Net.IPAddress a; if (System.Net.IPAddress.TryParse(s, out a)) return a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork || a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && Online.Shareable(s) ? s : null;   /* IPv4, or a public IPv6 address */
             return System.Text.RegularExpressions.Regex.IsMatch(s, @"^[A-Za-z0-9]([A-Za-z0-9-]{0,62}\.)*[A-Za-z0-9-]{1,63}\.?$") && s.Length <= 253 ? s : null;
         }
         // keep: 0 = a target you typed (always traced, not saved), 1 = the Lab page's tile (the drawing saved for this network
@@ -72,10 +72,17 @@ namespace AdeeboMeter
                     var ips = new System.Collections.Generic.List<System.Net.IPAddress>();
                     foreach (var t in new[] { t1, t2 })
                     {
-                        if (string.IsNullOrEmpty(t)) continue; System.Net.IPAddress ip;
-                        if (!System.Net.IPAddress.TryParse(t, out ip)) { try { ip = System.Net.Dns.GetHostAddresses(t).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (System.Net.Sockets.SocketException) { ip = null; } }
-                        if (ip == null) { note = t + ": " + L.T("that name doesn't resolve to an IPv4 address"); continue; }
-                        names.Add(t); ips.Add(ip);
+                        if (string.IsNullOrEmpty(t)) continue; System.Net.IPAddress ip, ip6 = null;
+                        if (!System.Net.IPAddress.TryParse(t, out ip))
+                        {
+                            try { var all6 = System.Net.Dns.GetHostAddresses(t); ip = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); ip6 = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && Online.Shareable(x.ToString())); }
+                            catch (System.Net.Sockets.SocketException) { ip = null; }
+                        }
+                        if (ip == null && ip6 == null) { note = t + ": " + L.T("that name doesn't resolve to an address"); continue; }
+                        names.Add(t); ips.Add(ip ?? ip6);
+                        // IPv4 vs IPv6 (1.1.8): one name and no second place - when the place has an IPv6 address and this PC reaches it,
+                        // the same place over IPv6 becomes the second path, side by side on the map
+                        if (ip != null && ip6 != null && string.IsNullOrEmpty(t2) && Icmp.Echo6(ip6, 32, 128, 1500).Status == Icmp.Ok) { names.Add(t + " (IPv6)"); ips.Add(ip6); }
                     }
                     if (names.Count == 0) { if (say != null) say(note ?? L.T("Nothing to trace.")); return; }
                     string netKey = Brain.NetKey;

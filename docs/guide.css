@@ -120,3 +120,6 @@ html[dir="rtl"] main>ol:not(.posts)>li{padding:0 46px 0 0}
 html[dir="rtl"] main>ol:not(.posts)>li::before{left:auto;right:0}
 
 .blog-command{display:grid;gap:10px}.blog-command code{border-inline-start:3px solid var(--blue);padding:10px 14px}.blog-command code:first-child{border-color:var(--ok)}.blog-command code:last-child{border-color:var(--warn)}
+/* problem pages (1.1.8, tools/fix_pages.py): icon + one line */
+.fix-list{list-style:none;padding:0;margin:8px 0 0}.fix-list li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;margin:0;border-top:1px solid var(--line)}.fix-list li:last-child{border-bottom:1px solid var(--line)}.fix-list svg{color:var(--blue);flex:none;margin-top:2px}
+[dir="rtl"] .fix-list .fx-go{transform:scaleX(-1)}

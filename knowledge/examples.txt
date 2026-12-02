@@ -31,6 +31,15 @@ in: example.com
 3|Back (the site to this PC)|11 hops · seen through a public looking glass||i
 1|Different ways|the reply takes another provider back - normal on the internet, but a slow return path won't show in a normal trace||i
 
+== asexplore
+in: AS64500
+-1|THE NETWORK|||
+3|AS64500|Example Cable||m
+3|Announces|120 IPv4 and 8 IPv6 address blocks||m
+-1|UPSTREAMS - who it buys its internet from|||
+3|AS64501|Example Transit · seen on 310 route collectors||m
+3|How it's seen|public routing data (RIPE) and PeeringDB - private links between networks often don't show, so this is the least it has||i
+
 == owners
 in: example.com
 3|Hop 2 · 198.51.100.1|AS64500 Example Cable (your provider)||m

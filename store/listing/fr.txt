@@ -15,7 +15,7 @@ Trouvez pourquoi votre Internet ou votre PC ralentit. Vérifiez le Wi-Fi, le rou
 • Récit réseau - Suivez une application du PC au serveur et mesurez chaque étape.
 • Historique - Revoyez chaque minute, la semaine en carte thermique, les données, les appels et les nouveaux appareils.
 • Apprendre - 102 sujets, deux lignes et une image chacun, des couches réseau à svchost.
-• Boîte à outils - 243 outils en six sections : réseau, appareils, laboratoire de trafic, ingénieur, matériel et Windows. Cherchez par question ou dans la liste; chaque outil propose un exemple.
+• Boîte à outils - 244 outils en six sections : réseau, appareils, laboratoire de trafic, ingénieur, matériel et Windows. Cherchez par question ou dans la liste; chaque outil propose un exemple.
 
 FEATURES (one per line, at most 20):
 Aperçu - Bilan, routeur, Internet, DNS, trafic et éléments à surveiller aujourd’hui.
@@ -25,4 +25,4 @@ Sécurité - Un bilan : 47 vérifications de sécurité du PC, du réseau et des
 Récit réseau - Suivez une application du PC au serveur et mesurez chaque étape.
 Historique - Revoyez chaque minute, la semaine en carte thermique, les données, les appels et les nouveaux appareils.
 Apprendre - 102 sujets, deux lignes et une image chacun, des couches réseau à svchost.
-Boîte à outils - 243 outils en six sections : réseau, appareils, laboratoire de trafic, ingénieur, matériel et Windows. Cherchez par question ou dans la liste; chaque outil propose un exemple.
+Boîte à outils - 244 outils en six sections : réseau, appareils, laboratoire de trafic, ingénieur, matériel et Windows. Cherchez par question ou dans la liste; chaque outil propose un exemple.

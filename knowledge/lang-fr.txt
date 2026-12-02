@@ -6360,7 +6360,7 @@ Placing the hops and looking up the networks...	Placement des sauts et recherche
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trace vers 1.1.1.1 et placement sur la carte (10-30 s)...
 Tracing the path to	Trace du chemin vers
 Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	Qui transporte votre trafic : votre fournisseur, ses fournisseurs en amont et les leurs - et le chemin sur une carte du monde
-that name doesn't resolve to an IPv4 address	ce nom ne correspond à aucune adresse IPv4
+that name doesn't resolve to an address	ce nom ne correspond à aucune adresse
 At the reference rate of {0}. Banks and exchange shops add a margin.	Au taux de référence du {0}. Les banques et bureaux de change ajoutent une marge.
 All Souls' Day	Jour des défunts
 Anzac Day	Anzac Day
@@ -6552,3 +6552,28 @@ thunderstorm with hail	orage avec grêle
 Needs 2 days of history	Il faut 2 jours d'historique
 Memory full - Windows is using the disk	Mémoire pleine - Windows utilise le disque
 redraw	redessiner
+Full security checkup	Contrôle de sécurité complet
+locks fine	verrous OK
+Nothing to fix	Rien à corriger
+{0} to fix	{0} à corriger
+Windows' locks	Les verrous de Windows
+Windows fixes	Correctifs Windows
+Apps with attacked flaws	Applis aux failles attaquées
+Turn on Security lists to check your apps	Activez les listes de sécurité pour vérifier vos applis
+None found	Aucune trouvée
+Antivirus	Antivirus
+Definitions	Définitions
+Firewall	Pare-feu
+Updates	Mises à jour
+Secure Boot	Démarrage sécurisé
+BitLocker	BitLocker
+Admin prompt	Invite admin
+Old file sharing	Ancien partage de fichiers
+Old TLS	Ancien TLS
+Guest account	Compte invité
+PowerShell 2	PowerShell 2
+Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	Trouve les risques connus - aucune vérification ne peut prouver qu’un PC est sûr. Rien n’est modifié : chaque bouton ouvre la page Windows.
+Explore a network (AS)	Explorer un réseau (AS)
+Looking up the network...	Recherche du réseau...
+Network (AS13335), address or website	Réseau (AS13335), adresse ou site Web
+about 5-10 seconds	environ 5 à 10 secondes

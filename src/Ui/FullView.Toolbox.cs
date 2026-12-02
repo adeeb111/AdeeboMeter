@@ -32,6 +32,7 @@ namespace AdeeboMeter
                 T("udpmtu", "PATH", "MTU over UDP (QUIC / DNS)", "Target - a website (port 443) or a DNS server (port 53)|Port - 443 or 53", (a, r) => UdpMtu.Run(a[0], a[1], r)),
                 T("mtr", "PATH", "MTR - loss per hop over time", "Destination|Minutes (1-60) - longer runs are a recording: a graph and a file you can keep", (a, r) => { var dst = Icmp.Resolve4(a[0]); if (dst == null) return Bad("couldn't find " + a[0]); int min; if (!int.TryParse(a[1], out min)) min = 1; min = Math.Max(1, Math.Min(60, min)); r.Status = L.T("Tracing..."); var start = DateTime.Now; mtrHops = PathTools.Trace(dst, 30, () => r.Stop); r.SeriesUnit = "ms"; var hops = mtrHops; PathTools.Mtr(dst, hops, min * 60, () => r.Stop, delegate { r.Status = L.T("Probing every hop once a second... (the graph is the far end)"); var last = hops.LastOrDefault(h => h.Ip != ""); if (last != null) lock (last.Hist) r.Add(last.Hist.Count > 0 ? last.Hist[last.Hist.Count - 1] : double.NaN); }); LabViews.Remember(a[0], hops); int mlv; string mv = PathTools.MtrVerdict(hops, out mlv); var res = new List<string[]> { new[] { mlv.ToString(CultureInfo.InvariantCulture), "Verdict", mv, "", "i" } }; res.AddRange(PathTools.Flags(hops)); string csv = PathTools.SaveCsv(hops, a[0], start); if (csv != null) res.Add(new[] { "3", "Recording", System.IO.Path.GetFileName(csv) + " - every hop, every second (opens in Excel)", "Kept in AdeeboMeter's folder; nothing is sent.", "m", "show:" + csv }); return res; }),
                 T("ret", "PATH", "The way back (return path)", "Destination", (a, r) => Toolkit.ReturnPath(a[0], r)),
+                T("asexplore", "PATH", "Explore a network (AS)", "Network (AS13335), address or website", (a, r) => { if (!Online.On) return OnlineOff(); r.Status = L.T("Looking up the network..."); return Online.Explore(a[0], () => r.Stop); }),
                 T("owners", "PATH", "Who carries my traffic (BGP)", "Destination", (a, r) => { if (!Online.On) return OnlineOff(); var dst = Icmp.Resolve4(a[0]); if (dst == null) return Bad("couldn't find " + a[0]); r.Status = L.T("Tracing..."); var h = PathTools.Trace(dst, 30, () => r.Stop); r.Status = L.T("Looking up each network..."); return Online.PathOwners(h, a[0]); }),
                 T("route", "PATH", "Which route does this take?", "Destination - e.g. 10.20.30.40 or a name", (a, r) => RoutingTools.RouteFor(Host(a[0]))),
                 T("gateway", "PATH", "Your gateway and failover", null, (a, r) => RoutingTools.Gateway(M)),
@@ -285,7 +286,7 @@ namespace AdeeboMeter
         List<PathTools.Hop> mtrHops;
         // five sections, each grouped by the question you're asking, not by technology
         static readonly string[][] TbLayout = {
-            new[] { "PATH & ROUTING", "mtu", "udpmtu", "mtr", "ret", "route", "gateway", "v6routers", "rlisten", "ping6", "ip46", "overlap", "owners" },
+            new[] { "PATH & ROUTING", "mtu", "udpmtu", "mtr", "ret", "route", "gateway", "v6routers", "rlisten", "ping6", "ip46", "overlap", "owners", "asexplore" },
             new[] { "IS IT REACHABLE?", "port", "tcpping", "http", "httptime", "httpreq", "stun", "manyports", "allips", "rdpcheck", "ldapcheck", "proxy", "vpn", "teams", "ssh", "mail", "radius", "tacacs" },
             new[] { "SPEED & QUALITY", "lag", "speedtest", "ping", "twamp", "cloud", "ispreport", "marketopen", "tradetape", "gamecompare" },
             new[] { "COMPARE & WATCH", "timeline", "beforeafter", "twopc", "mysites", "board", "srvchange", "uptime", "certcal" },
@@ -702,6 +703,7 @@ namespace AdeeboMeter
                 case "icmpb": { if (!int.TryParse(a[1], out n)) n = 10; n = Math.Max(1, Math.Min(1000, n)); var mg = System.Text.RegularExpressions.Regex.Match(a[2] ?? "", @"(?:every|gap)\s*=?\s*(\d{1,5})"); int gp = mg.Success ? Math.Max(100, int.Parse(mg.Groups[1].Value, CultureInfo.InvariantCulture)) : 1000; return RunSecs(n * gp / 1000 + 1); }
                 case "udpsend": if (!int.TryParse(a[2], out n)) n = 1; return RunSecs(Math.Max(1, Math.Min(1000, n)) / 10 + 1);
                 case "cloud": case "owners": case "ret": return "about 20-40 seconds";
+                case "asexplore": return "about 5-10 seconds";
                 case "ping6": return "about 10-30 seconds";
                 case "mypc": return "about 30-60 seconds";
                 case "pcsecure": return "about 10-20 seconds";
@@ -1225,7 +1227,7 @@ namespace AdeeboMeter
                     string d = Duration(tbSel, Inputs());
                     if (d != "") { string dl = L.T("Takes {0}.").Replace("{0}", L.T(d)) + "  " + L.T("Press F1 on anything for what it means."); float dh = Draw.Measure(dl, Draw.fSmall, (int)w).Height; g.DrawString(dl, Draw.fSmall, muted, new RectangleF(x, y, w, dh + 4)); y += dh + 10 * S; }
                 }
-                if (tbSel == "owners" && !Online.On)
+                if ((tbSel == "owners" || tbSel == "asexplore") && !Online.On)
                 {
                     string lk = "Turn on online lookups for " + Cfg.OnlineMin + " min  >"; var ls = g.MeasureString(lk, Draw.fBodyB);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fBodyB, lb, x, y);

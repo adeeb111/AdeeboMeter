@@ -167,11 +167,48 @@ namespace AdeeboMeter
             lines.RemoveAll(l => l.StartsWith(key + "\t", StringComparison.Ordinal));
             lines.Insert(0, key + "\t" + DateTime.Now.ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "\t" + (double.IsNaN(ms) ? "" : ms.ToString("0", CultureInfo.InvariantCulture)) + "\t" + sig + "\t" + pts);
             try { Directory.CreateDirectory(Path.GetDirectoryName(HistFile)); SafeFile.WriteText(HistFile, string.Join("\r\n", lines.Take(50)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the last 50 places */
+            Log(key, ms, sig);
             return change;
+        }
+
+        // ---------- the route timeline (1.1.8): every drawing of a path, per place and network - its time, its delay and its
+        // route - so the map can show the last few weeks: the delay run by run and where the route changed. 30 per place, 1,500 lines.
+        static string LogFile { get { return Path.Combine(Program.DataDir, "lab", "path-log.txt"); } }
+        public sealed class Run { public DateTime T; public double Ms; public bool Changed; }
+        static void Log(string key, double ms, string sig)
+        {
+            try
+            {
+                var lines = File.Exists(LogFile) ? File.ReadAllLines(LogFile).ToList() : new List<string>();
+                lines.Add(key + "\t" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + (double.IsNaN(ms) ? "" : ms.ToString("0", CultureInfo.InvariantCulture)) + "\t" + sig);
+                int extra = lines.Count(l => l.StartsWith(key + "\t", StringComparison.Ordinal)) - 30;   /* the oldest of this place's runs go first */
+                if (extra > 0) lines = lines.Where(l => !(l.StartsWith(key + "\t", StringComparison.Ordinal) && extra-- > 0)).ToList();
+                if (lines.Count > 1500) lines = lines.Skip(lines.Count - 1500).ToList();
+                Directory.CreateDirectory(Path.GetDirectoryName(LogFile)); SafeFile.WriteText(LogFile, string.Concat(lines.Select(l => l + "\r\n")));
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+        }
+        public static List<Run> Timeline(string target, string net = "")
+        {
+            string key = net == "" ? target : target + "@" + net; var o = new List<Run>(); string prev = null;
+            try
+            {
+                if (!File.Exists(LogFile)) return o;
+                foreach (var l in File.ReadAllLines(LogFile))
+                {
+                    var f = l.Split('\t'); DateTime t; double ms;
+                    if (f.Length < 4 || f[0] != key || !DateTime.TryParseExact(f[1], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
+                    if (!double.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out ms)) ms = double.NaN;
+                    o.Add(new Run { T = t, Ms = ms, Changed = prev != null && f[3] != prev }); prev = f[3];
+                }
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            return o;
         }
 
         public static void Forget(string target)   /* the self-test's own trace leaves no history behind */
         {
+            try { if (File.Exists(LogFile)) SafeFile.WriteText(LogFile, string.Concat(File.ReadAllLines(LogFile).Where(l => !l.StartsWith(target + "\t", StringComparison.Ordinal) && !l.StartsWith(target + "@", StringComparison.Ordinal)).Select(l => l + "\r\n"))); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             try { if (File.Exists(HistFile)) SafeFile.WriteText(HistFile, string.Concat(File.ReadAllLines(HistFile).Where(l => !l.StartsWith(target + "\t", StringComparison.Ordinal) && !l.StartsWith(target + "@", StringComparison.Ordinal)).Select(l => l + "\r\n"))); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
 
@@ -189,10 +226,19 @@ namespace AdeeboMeter
         static string PlaceJson(Online.Place p, string label) { return p == null ? "null" : Obj("city", Str(p.City), "cc", Str(p.Cc), "lat", Num(p.Lat), "lon", Num(p.Lon), "label", Str(label)); }
 
         public sealed class Trace { public string Target; public List<PathTools.Hop> Hops; }
+        public static string V4V6(double v4, double v6, List<string> n4, List<string> n6)
+        {
+            if (double.IsNaN(v4) || double.IsNaN(v6)) return "IPv4 vs IPv6: one of them didn't reach the place";
+            double d = v6 - v4; string s = Math.Abs(d) < 3 ? "IPv4 and IPv6 are about the same (" + Math.Round(v4) + " / " + Math.Round(v6) + " ms)" : (d < 0 ? "IPv6" : "IPv4") + " is " + Math.Round(Math.Abs(d)) + " ms quicker (IPv4 " + Math.Round(v4) + " ms, IPv6 " + Math.Round(v6) + " ms)";
+            if (n4.Count > 0 && n6.Count > 0) s += n4.SequenceEqual(n6) ? " - through the same networks" : " - through different networks";
+            return s;
+        }
         static string TargetIp(string target)
         {
             IPAddress a; if (IPAddress.TryParse((target ?? "").Trim(), out a)) return a.ToString();
-            try { var q = Dns.GetHostAddressesAsync(target); if (q.Wait(2500)) { var v = q.Result.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? q.Result.FirstOrDefault(); if (v != null) return v.ToString(); } }
+            bool six = (target ?? "").EndsWith(" (IPv6)", StringComparison.Ordinal); if (six) target = target.Substring(0, target.Length - 7);   /* the IPv6 twin of a place (FullView.NetLab) */
+            var want = six ? System.Net.Sockets.AddressFamily.InterNetworkV6 : System.Net.Sockets.AddressFamily.InterNetwork;
+            try { var q = Dns.GetHostAddressesAsync(target); if (q.Wait(2500)) { var v = q.Result.FirstOrDefault(x => x.AddressFamily == want) ?? q.Result.FirstOrDefault(); if (v != null) return v.ToString(); } }
             catch (AggregateException) { } catch (System.Net.Sockets.SocketException) { } catch (ArgumentException) { }
             return "";
         }
@@ -218,13 +264,16 @@ namespace AdeeboMeter
             parts.Add("\"me\":" + PlaceJson(me, vpnOn ? "VPN exit" : orbit != "" ? satName + " ground station" : "You (where your address is registered)"));
             parts.Add("\"isp\":" + Obj("asn", Str(myNet.Asn), "name", Str(myNet.Name), "prefix", Str(myNet.Prefix), "ip", Str(myIp)));
             // the traces
-            var paths = new List<string>(); double firstPublic = double.NaN, endBest = double.NaN; List<H> first = null;
+            var paths = new List<string>(); double firstPublic = double.NaN, endBest = double.NaN; List<H> first = null; var endMs = new List<double>(); var netsOf = new List<List<string>>();
             foreach (var t in traces.Take(2))
             {
                 if (stop()) break;
                 var hs = Place(t.Hops, vpnOn || orbit != "" ? null : me, online, rdns); if (first == null) first = hs;
                 if (double.IsNaN(firstPublic)) { var fp = hs.FirstOrDefault(x => !x.Private && x.Ip != "" && !double.IsNaN(x.Best)); var lp = hs.LastOrDefault(x => x.Ip != "" && !double.IsNaN(x.Best)); if (fp != null) { firstPublic = fp.Best; endBest = lp.Best; } }
-                List<double[]> oldPts; string oldAt; string change = Compare(t.Target, hs, out oldPts, out oldAt, vpnOn ? "vpn" : myNet.Asn);
+                endMs.Add(hs.Where(x => x.Ip != "" && !double.IsNaN(x.Best)).Select(x => x.Best).DefaultIfEmpty(double.NaN).Last()); netsOf.Add(hs.Where(x => x.Asn != "").Select(x => x.Asn).Distinct().ToList());
+                string netId = vpnOn ? "vpn" : myNet.Asn; List<double[]> oldPts; string oldAt; string change = Compare(t.Target, hs, out oldPts, out oldAt, netId);
+                if (change != "" && m != null) m.Events.Add(1, "route", change);   /* the route change sits on the History graph, next to the delay and loss around it */
+                var runs = Timeline(t.Target, netId); runs = runs.Skip(Math.Max(0, runs.Count - 20)).ToList();
                 var nets = new List<string>(); string prevAs = null; int count = 0; H lastOf = null;
                 foreach (var x in hs.Where(y => y.Asn != ""))
                 {
@@ -235,9 +284,12 @@ namespace AdeeboMeter
                 // AM-004: the route check is for the place itself - its own address, even when the trace stopped short of it
                 string rpki = "", dest = "", endIp = TargetIp(t.Target); if (endIp == "") { var end = hs.LastOrDefault(y => !y.Private && y.Ip != ""); if (end != null && end.Ip != "" && t.Hops != null && t.Hops.Any(h => h.Reached && h.Ip == end.Ip)) endIp = end.Ip; }
                 if (online && endIp != "" && Online.Shareable(endIp)) { var n = Online.Owner(endIp); rpki = Online.Rpki(n.Asn, n.Prefix); dest = n.Prefix; }
-                paths.Add(Obj("target", Str(t.Target), "hops", Arr(hs.Select(HopJson)), "nets", Arr(nets), "worst", Str(WorstSegment(hs, orbit)), "change", Str(change), "old", Arr(oldPts.Select(p => "[" + Num(p[0]) + "," + Num(p[1]) + "]")), "oldAt", Str(oldAt), "rpki", Str(rpki), "prefix", Str(dest)));
+                paths.Add(Obj("target", Str(t.Target), "hops", Arr(hs.Select(HopJson)), "nets", Arr(nets), "worst", Str(WorstSegment(hs, orbit)), "change", Str(change), "old", Arr(oldPts.Select(p => "[" + Num(p[0]) + "," + Num(p[1]) + "]")), "oldAt", Str(oldAt), "rpki", Str(rpki), "prefix", Str(dest),
+                    "hist", Arr(runs.Select(r => Obj("t", Str(r.T.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)), "ms", Num(r.Ms), "ch", r.Changed ? "true" : "false")))));
             }
             parts.Add("\"paths\":" + Arr(paths));
+            // IPv4 vs IPv6 (1.1.8): the same place both ways - which is quicker, and whether they cross the same networks
+            if (traces.Count == 2 && traces[1].Target == traces[0].Target + " (IPv6)" && endMs.Count == 2) parts.Add("\"vs\":" + Str(V4V6(endMs[0], endMs[1], netsOf[0], netsOf[1])));
             // satellite (L9)
             bool guess = false; if (orbit == "" && LooksGeo(firstPublic, endBest)) { orbit = "geo"; satName = "Possibly satellite"; guess = true; }   /* AM-002: from the delay alone - not a known satellite network */
             if (orbit != "")

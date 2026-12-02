@@ -25,7 +25,16 @@ namespace AdeeboMeter
 
         public static bool Shareable(string ip)
         {
-            IPAddress a; if (!IPAddress.TryParse(ip ?? "", out a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false;
+            IPAddress a; if (!IPAddress.TryParse(ip ?? "", out a)) return false;
+            if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)   /* 1.1.8 IPv6 path: a router's global address (2000::/3), never documentation (2001:db8::/32) or a 6to4/Teredo wrapper of a private one */
+            {
+                var b = a.GetAddressBytes(); if ((b[0] & 0xE0) != 0x20) return false;
+                if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0d && b[3] == 0xb8) return false;
+                if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0 && b[3] == 0) return false;   /* Teredo */
+                if (b[0] == 0x20 && b[1] == 0x02) return false;   /* 6to4 */
+                return true;
+            }
+            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false;
             return Watch.IsPublic(ip);   /* excludes private, link-local, loopback and CGNAT (100.64/10) */
         }
 
@@ -58,7 +67,7 @@ namespace AdeeboMeter
             var ni = Get("https://stat.ripe.net/data/network-info/data.json?resource=" + ip);
             n.Asn = S(ni, "data.asns.0"); n.Prefix = S(ni, "data.prefix");
             if (n.Asn != "") n.Name = AsName(n.Asn);
-            var ix = Get("https://www.peeringdb.com/api/netixlan?ipaddr4=" + ip) ;
+            var ix = Get("https://www.peeringdb.com/api/netixlan?" + (ip.IndexOf(':') >= 0 ? "ipaddr6=" : "ipaddr4=") + Uri.EscapeDataString(ip)) ;
             string ixName = S(ix, "data.0.name"); if (ixName != "") n.Ix = ixName; else if (S(ix, "data.0.ix_id") != "") n.Ix = "an internet exchange (#" + S(ix, "data.0.ix_id") + ")";
             return n;
         }
@@ -111,6 +120,51 @@ namespace AdeeboMeter
             foreach (var n in l) n.Name = AsName(n.Asn);
             return l;
         }
+        // the network explorer (1.1.8): how much of the internet a network announces, from RIPE's routing data
+        public static void Announced(string asn, out int v4, out int v6)
+        {
+            v4 = v6 = -1; if (asn == "") return; var o = Get("https://stat.ripe.net/data/routing-status/data.json?resource=AS" + Uri.EscapeDataString(asn)); if (o == null) return;
+            int.TryParse(S(o, "data.announced_space.v4.prefixes"), out v4); int.TryParse(S(o, "data.announced_space.v6.prefixes"), out v6);
+        }
+        // explore any network (1.1.8): what it is, how much it announces, its upstreams, peers and customers (each one opens the
+        // same way - the chain becomes browsable), its exchanges, and for an address its route's RPKI and recent changes
+        public static List<string[]> Explore(string input, Func<bool> stop)
+        {
+            var rows = new List<string[]>(); string s = (input ?? "").Trim(), asn = "", prefix = "", ip = "";
+            var m = System.Text.RegularExpressions.Regex.Match(s, @"^(?:AS)?\s*(\d{1,10})$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success) asn = m.Groups[1].Value;
+            else
+            {
+                IPAddress a; if (!IPAddress.TryParse(s, out a)) { try { a = Dns.GetHostAddresses(s).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (System.Net.Sockets.SocketException) { a = null; } catch (ArgumentException) { a = null; } }
+                if (a == null) { rows.Add(new[] { "2", "Input", "type a network number (AS13335), an address or a website", "", "u" }); return rows; }
+                ip = a.ToString(); if (!Shareable(ip)) { rows.Add(new[] { "3", ip, "a private address - it belongs to your own network, not one on the internet", "", "u" }); return rows; }
+                var n = Owner(ip); asn = n.Asn; prefix = n.Prefix;
+                if (asn == "") { rows.Add(new[] { "3", ip, "no network found for it in public routing data", "", "u" }); return rows; }
+            }
+            string name = AsName(asn); int v4, v6; Announced(asn, out v4, out v6);
+            rows.Add(new[] { "-1", "THE NETWORK", "", "", "" });
+            rows.Add(new[] { "3", "AS" + asn, name != "" ? name : "(no name in the registry)", "", "m" });
+            if (v4 >= 0) rows.Add(new[] { "3", "Announces", v4 + " IPv4 and " + Math.Max(0, v6) + " IPv6 address blocks", "", "m" });
+            if (ip != "")
+            {
+                rows.Add(new[] { "3", "Your address's block", ip + " is in " + (prefix != "" ? prefix : "?"), "", "m" });
+                string rp = prefix != "" ? Rpki(asn, prefix) : ""; if (rp != "") rows.Add(new[] { rp == "valid" ? "0" : rp == "invalid" ? "2" : "3", "RPKI", rp + (rp == "valid" ? " - the route is signed by its owner" : rp == "invalid" ? " - the route doesn't match its owner's signature" : " - not signed"), "", "m" });
+                int up = prefix != "" ? UpdatesLastHours(prefix, 1) : -1; if (up >= 0) rows.Add(new[] { up > 50 ? "1" : "3", "Route changes", up + " in the last hour" + (up > 50 ? " - something is moving right now" : " - quiet"), "", "m" });
+            }
+            if (stop != null && stop()) return rows;
+            var nb = Neighbours(asn, 8);
+            foreach (var grp in new[] { new[] { "left", "UPSTREAMS - who it buys its internet from" }, new[] { "uncertain", "PEERS - who it swaps traffic with" }, new[] { "right", "CUSTOMERS - who buys from it" } })
+            {
+                var l = nb.Where(x => x.Type == grp[0]).ToList(); if (l.Count == 0) continue;
+                rows.Add(new[] { "-1", grp[1], "", "", "" }); int mx = Math.Max(1, l.Max(x => x.Power));
+                foreach (var x in l) rows.Add(new[] { "3", "AS" + x.Asn, (x.Name != "" ? x.Name : "?") + " · seen on " + x.Power + (x.Power == 1 ? " route collector" : " route collectors"), "", "m", "tool:asexplore|AS" + x.Asn });
+            }
+            if (stop != null && stop()) return rows;
+            var ixs = Exchanges(asn, 8);
+            if (ixs.Count > 0) { rows.Add(new[] { "-1", "EXCHANGES - where it meets other networks", "", "", "" }); foreach (var x in ixs) rows.Add(new[] { "3", x.Name, (x.City != "" ? x.City + (x.Cc != "" ? ", " + x.Cc : "") + " · " : "") + (x.Mbps >= 1000 ? (x.Mbps / 1000) + " Gb/s" : x.Mbps + " Mb/s"), "", "m" }); }
+            rows.Add(new[] { "3", "How it's seen", "public routing data (RIPE) and PeeringDB - private links between networks often don't show, so this is the least it has", "", "i" });
+            return rows;
+        }
         public sealed class Ix { public string Name = "", City = "", Cc = ""; public long Mbps; }
         public static List<Ix> Exchanges(string asn, int top)
         {
@@ -130,7 +184,7 @@ namespace AdeeboMeter
         public static string IxCity(string ip, out string cc)
         {
             cc = ""; if (!Shareable(ip)) return "";
-            string id = S(Get("https://www.peeringdb.com/api/netixlan?ipaddr4=" + ip), "data.0.ix_id"); if (id == "") return "";
+            string id = S(Get("https://www.peeringdb.com/api/netixlan?" + (ip.IndexOf(':') >= 0 ? "ipaddr6=" : "ipaddr4=") + Uri.EscapeDataString(ip)), "data.0.ix_id"); if (id == "") return "";
             var o = Get("https://www.peeringdb.com/api/ix/" + Uri.EscapeDataString(id)); cc = S(o, "data.0.country"); return S(o, "data.0.city");
         }
         public static string MyIp() { return S(Get("https://stat.ripe.net/data/whats-my-ip/data.json"), "data.ip"); }

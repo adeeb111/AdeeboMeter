@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr-CA" data-language-route="/vpn-leak.html" data-language-variants="en bn fr es ar zh">
+<head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test de fuite VPN : votre vraie adresse s’échappe-t-elle? | AdeeboMeter</title>
+<meta name="description" content="Activez votre VPN et vérifiez ce que voient les sites : votre adresse, votre fournisseur, et si votre vraie adresse fuit.">
+<link rel="canonical" href="https://adeebometer.com/fr/vpn-leak.html">
+<meta property="og:title" content="Test de fuite VPN : votre vraie adresse s’échappe-t-elle? | AdeeboMeter">
+<meta property="og:description" content="Activez votre VPN et vérifiez ce que voient les sites : votre adresse, votre fournisseur, et si votre vraie adresse fuit.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adeebometer.com/fr/vpn-leak.html">
+<meta property="og:image" content="https://adeebometer.com/img/screenshot.png">
+<meta property="og:image:width" content="2200">
+<meta property="og:image:height" content="1240">
+<meta property="og:image:alt" content="AdeeboMeter showing PC, Wi-Fi, router and internet readings">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+/* Like the app and the main page: nothing loaded from anywhere else. */
+:root{--ink:#1B2330;--sub:#4A5568;--line:#E3E8EF;--page:#FBFCFE;--card:#FFFFFF;--blue:#1F6FEB;--green:#2DA44E}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#E6EAF0;--sub:#93A6C6;--line:#22355A;--page:#0B1426;--card:#121F38;--blue:#58A6FF;--green:#3FB950}}
+:root[data-theme="dark"]{--ink:#E6EAF0;--sub:#93A6C6;--line:#22355A;--page:#0B1426;--card:#121F38;--blue:#58A6FF;--green:#3FB950}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:880px;margin:0 auto;padding:40px 16px 64px}
+a{color:var(--blue);overflow-wrap:anywhere}
+h1{font-size:32px;line-height:1.2;margin:0 0 6px}
+h2{font-size:20px;margin:36px 0 8px}
+.date{color:var(--sub);margin:0 0 24px}
+.short{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;padding:16px 18px;margin:0 0 8px}
+.short p{margin:0}
+ul{padding-left:22px}
+li{margin:6px 0}
+code{font:14px Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+footer{margin-top:48px;color:var(--sub);font-size:14px}
+.hero p{font-size:18px;color:var(--sub);margin:0 0 20px}
+.shot{width:100%;height:auto;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(27,35,48,.10);margin:8px 0 28px;display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 4px;font-size:17px}.card p{margin:0;color:var(--sub)}
+.cta{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:12px 22px;margin:24px 12px 0 0}
+.more{display:inline-block;margin-top:24px}
+.others{margin-top:40px;color:var(--sub)}
+@media (max-width:640px){.grid{grid-template-columns:1fr}h1{font-size:28px}}
+figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;height:auto;border:1px solid var(--line);border-radius:10px} figcaption{color:var(--sub);font-size:14px;margin-top:8px}
+</style>
+<link rel="stylesheet" href="/guide.css">
+<script src="/locale-messages.js"></script>
+<script src="/locale.js"></script>
+<script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<meta property="og:locale" content="fr_CA">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/vpn-leak.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/vpn-leak.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/vpn-leak.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/vpn-leak.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/vpn-leak.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/vpn-leak.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/vpn-leak.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/vpn-leak.html">
+</head>
+<body>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/fr/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<main class="fixp">
+<h1>Test de fuite VPN : votre vraie adresse s’échappe-t-elle?</h1>
+<p class="dek">Un VPN doit cacher où vous êtes. Activez-le, puis voyez ce que les sites voient vraiment.</p>
+<p><a class="btn" href="/fr/app.html?t=vpnleak"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>Vérifier maintenant</a></p>
+<ul class="meta"><li>Dans votre navigateur · gratuit · rien à installer</li><li>Environ une minute</li></ul>
+<h2>Ce que la vérification vous dit</h2>
+<ul class="fix-list"><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>L’adresse que voient les sites, et à quel réseau elle appartient</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Si votre vrai fournisseur apparaît encore</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Si l’IPv6 contourne le VPN</span></li></ul>
+<h2>Si elle le trouve</h2>
+<ul class="fix-list"><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fx-go"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Votre vrai fournisseur apparaît : le VPN ne couvre pas ce navigateur</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fx-go"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>L’IPv6 fuit : activez la protection IPv6 du VPN, ou désactivez l’IPv6</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fx-go"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Toujours des fuites : passez le VPN en tunnel complet</span></li></ul>
+<h2>Ce que l’app Windows voit en plus</h2>
+<ul class="fix-list"><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>Si le VPN est un tunnel complet ou seulement pour certaines applis</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>Quel DNS votre PC interroge vraiment quand le VPN est actif</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>Votre chemin sur une carte du monde, à partir de la sortie du VPN</span></li></ul>
+<p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/latest">Télécharger pour Windows - gratuit</a></p><p class="sc-note">Windows 10 et 11 · sans droits d’administrateur · rien sur vous ne quitte votre PC</p>
+<h2>Autres problèmes</h2><ul><li><a href="/fr/packet-loss.html">Perte de paquets : ma connexion coupe-t-elle?</a></li><li><a href="/fr/dns-not-working.html">Le DNS ne fonctionne pas? Vérifiez les recherches de noms</a></li><li><a href="/fr/bufferbloat.html">Du lag quand quelqu’un télécharge? Vérifiez le bufferbloat</a></li></ul>
+</main>
+</body>
+</html>

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the home page's "Check something now" block into the 6 language home pages and adds its texts to
 locale-messages.js. Run again after editing: it replaces the block between the markers."""
-import json, os, re, html
+import json, os, re, html, sys
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs')
 LANGS = ['en', 'fr', 'es', 'ar', 'bn', 'zh']
 
@@ -22,6 +22,7 @@ NEW = {
  "Learn & play": ["Apprendre et jouer", "Aprende y juega", "تعلّم والعب", "শিখুন ও খেলুন", "学习与游戏"],
  "Today's lesson": ["Leçon du jour", "Lección del día", "درس اليوم", "আজকের পাঠ", "今日一课"],
  "All lessons": ["Toutes les leçons", "Todas las lecciones", "كل الدروس", "সব পাঠ", "全部课程"],
+ "Common problems": ["Problèmes courants", "Problemas comunes", "مشكلات شائعة", "সাধারণ সমস্যা", "常见问题"],
  "A browser sees only so much.": ["Un navigateur ne voit pas tout.", "Un navegador no lo ve todo.", "المتصفح لا يرى كل شيء.", "ব্রাউজার সব দেখতে পায় না।", "浏览器能看到的有限。"],
  "Wi-Fi signal, each hop, what slows your PC - that's the PC app.": ["Signal Wi-Fi, chaque saut, ce qui ralentit votre PC - c’est l’app PC.", "Señal Wi-Fi, cada salto, lo que frena tu PC: eso es la app para PC.", "إشارة Wi-Fi وكل قفزة وما يبطئ حاسوبك - هذا عمل تطبيق الحاسوب.", "Wi-Fi সিগন্যাল, প্রতিটি হপ, পিসি কেন ধীর - সেটা পিসি অ্যাপের কাজ।", "Wi-Fi 信号、每一跳、是什么拖慢了电脑 - 这些交给电脑版。"],
 }
@@ -98,6 +99,7 @@ def block(l, M):
      '<a class="hu-l" id="hu-lesson" href="%s?w=%s/learn/">%s<span>%s</span><b></b></a>'
      '<a class="hu-l" href="%s?w=%s/learn/">%s<span>%s</span></a><a class="hu-l" href="%s?w=%s/games.html">%s<span>%s</span></a></div>\n'
      ' </div>\n'
+     ' <p class="hu-fix">%s</p>\n'
      ' <p class="hu-pc">%s%s <b>%s</b> <a href="https://github.com/adeeb111/AdeeboMeter/releases/latest">%s</a></p>\n'
      '</div></section>\n<!-- /hu -->\n') % (
         t("USE IT HERE · NOTHING TO INSTALL"), t("Check something now."), app, t("All tools"), tiles,
@@ -109,7 +111,13 @@ def block(l, M):
         les.replace("'", '&#39;'), t("Learn & play"),
         app, pre, svg('book'), t("Today's lesson"),
         app, pre, svg('shelf'), t("All lessons"), app, pre, svg('game'), t("Games"),
+        fixes(l, T),
         svg('pc'), t("A browser sees only so much."), t("Wi-Fi signal, each hop, what slows your PC - that's the PC app."), t("Download for Windows"))
+
+def fixes(l, T):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import fix_pages
+    pre = '' if l == 'en' else '/' + l
+    return '<span data-i18n="Common problems">%s</span>: ' % html.escape(T("Common problems")) + ' · '.join('<a href="%s/%s.html">%s</a>' % (pre, s, html.escape(ts[l][0].split(':')[0].split('?')[0].split('：')[0].split('？')[0].strip())) for s, _, _, ts in fix_pages.P)
 
 def main():
     src, M = messages()

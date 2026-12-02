@@ -6340,7 +6340,7 @@ Placing the hops and looking up the networks...	正在放置各跳并查询网�
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	正在追踪 1.1.1.1 并放到地图上（10-30 秒）...
 Tracing the path to	正在追踪路径到
 Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	谁在承载你的流量：你的运营商、它的上游以及上游的上游 - 以及世界地图上的路径
-that name doesn't resolve to an IPv4 address	该名称无法解析为 IPv4 地址
+that name doesn't resolve to an address	该名称无法解析为任何地址
 At the reference rate of {0}. Banks and exchange shops add a margin.	按 {0} 的参考汇率。银行和兑换点会加收差价。
 All Souls' Day	万灵节
 Anzac Day	澳新军团日
@@ -6532,3 +6532,28 @@ thunderstorm with hail	雷暴伴有冰雹
 Needs 2 days of history	需要 2 天的历史记录
 Memory full - Windows is using the disk	内存已满 - Windows 正在使用磁盘
 redraw	重新绘制
+Full security checkup	完整安全检查
+locks fine	项防护正常
+Nothing to fix	无需修复
+{0} to fix	{0} 项需修复
+Windows' locks	Windows 的防护
+Windows fixes	Windows 补丁
+Apps with attacked flaws	有被攻击漏洞的应用
+Turn on Security lists to check your apps	打开安全列表以检查你的应用
+None found	未发现
+Antivirus	杀毒软件
+Definitions	病毒库
+Firewall	防火墙
+Updates	更新
+Secure Boot	安全启动
+BitLocker	BitLocker
+Admin prompt	管理员提示
+Old file sharing	旧版文件共享
+Old TLS	旧版 TLS
+Guest account	来宾账户
+PowerShell 2	PowerShell 2
+Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	找出已知风险 - 任何检查都无法证明电脑是安全的。不会更改任何内容：每个按钮都会打开 Windows 页面。
+Explore a network (AS)	探索一个网络 (AS)
+Looking up the network...	正在查找网络...
+Network (AS13335), address or website	网络 (AS13335)、地址或网站
+about 5-10 seconds	大约 5-10 秒

@@ -6348,7 +6348,7 @@ Placing the hops and looking up the networks...	হপগুলো বসান�
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	1.1.1.1 ট্রেস করে ম্যাপে বসানো হচ্ছে (১০-৩০ সে)...
 Tracing the path to	পথ ট্রেস করা হচ্ছে:
 Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	আপনার ট্রাফিক কারা বহন করে: আপনার প্রোভাইডার, তার আপস্ট্রিম ও তাদের আপস্ট্রিম - এবং বিশ্ব ম্যাপে পথ
-that name doesn't resolve to an IPv4 address	এই নাম কোনো IPv4 ঠিকানায় মেলে না
+that name doesn't resolve to an address	এই নামের কোনো ঠিকানা পাওয়া যায় না
 At the reference rate of {0}. Banks and exchange shops add a margin.	{0} তারিখের রেফারেন্স রেটে। ব্যাংক ও মানি এক্সচেঞ্জ একটি মার্জিন যোগ করে।
 All Souls' Day	অল সোলস ডে
 Anzac Day	আনজাক ডে
@@ -6540,3 +6540,28 @@ thunderstorm with hail	শিলাবৃষ্টিসহ বজ্রঝড�
 Needs 2 days of history	২ দিনের ইতিহাস দরকার
 Memory full - Windows is using the disk	মেমরি পূর্ণ - Windows ডিস্ক ব্যবহার করছে
 redraw	আবার আঁকুন
+Full security checkup	পূর্ণ নিরাপত্তা পরীক্ষা
+locks fine	লক ঠিক আছে
+Nothing to fix	ঠিক করার কিছু নেই
+{0} to fix	{0}টি ঠিক করতে হবে
+Windows' locks	Windows-এর লক
+Windows fixes	Windows-এর ফিক্স
+Apps with attacked flaws	আক্রান্ত ত্রুটিযুক্ত অ্যাপ
+Turn on Security lists to check your apps	অ্যাপ যাচাই করতে নিরাপত্তা তালিকা চালু করুন
+None found	কিছু পাওয়া যায়নি
+Antivirus	অ্যান্টিভাইরাস
+Definitions	সংজ্ঞা
+Firewall	ফায়ারওয়াল
+Updates	আপডেট
+Secure Boot	Secure Boot
+BitLocker	BitLocker
+Admin prompt	অ্যাডমিন অনুমতি
+Old file sharing	পুরোনো ফাইল শেয়ারিং
+Old TLS	পুরোনো TLS
+Guest account	অতিথি অ্যাকাউন্ট
+PowerShell 2	PowerShell 2
+Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	জানা ঝুঁকি খুঁজে পায় - কোনো পরীক্ষাই প্রমাণ করতে পারে না যে পিসি নিরাপদ। কিছুই বদলানো হয় না: প্রতিটি বোতাম Windows-এর পাতা খোলে।
+Explore a network (AS)	একটি নেটওয়ার্ক দেখুন (AS)
+Looking up the network...	নেটওয়ার্ক খোঁজা হচ্ছে...
+Network (AS13335), address or website	নেটওয়ার্ক (AS13335), ঠিকানা বা ওয়েবসাইট
+about 5-10 seconds	প্রায় 5-10 সেকেন্ড

@@ -15,7 +15,7 @@ Descubre por qué tu Internet o tu PC va lento. Comprueba Wi-Fi, router y DNS co
 • Historia de la red - Sigue una app hasta el servidor, cuadro a cuadro, y mide cada paso.
 • Historial - Reproduce minutos, mapa semanal, consumo, llamadas y dispositivos nuevos.
 • Aprender - 102 temas con dos líneas e imagen, de las capas a svchost.
-• Herramientas - 243 herramientas en seis secciones: Red, Dispositivos, Laboratorio de tráfico, Ingeniero, Hardware y Windows. Por preguntas o lista, con un Ejemplo previo. Escribe para encontrar una.
+• Herramientas - 244 herramientas en seis secciones: Red, Dispositivos, Laboratorio de tráfico, Ingeniero, Hardware y Windows. Por preguntas o lista, con un Ejemplo previo. Escribe para encontrar una.
 
 FEATURES (one per line, at most 20):
 Resumen - Resultado, router, internet, DNS, tráfico actual y lo que requiere atención hoy.
@@ -25,4 +25,4 @@ Seguridad - Una revisión: 47 pruebas defensivas del PC, red y sitios. Solo lee;
 Historia de la red - Sigue una app hasta el servidor, cuadro a cuadro, y mide cada paso.
 Historial - Reproduce minutos, mapa semanal, consumo, llamadas y dispositivos nuevos.
 Aprender - 102 temas con dos líneas e imagen, de las capas a svchost.
-Herramientas - 243 herramientas en seis secciones: Red, Dispositivos, Laboratorio de tráfico, Ingeniero, Hardware y Windows. Por preguntas o lista, con un Ejemplo previo. Escribe para encontrar una.
+Herramientas - 244 herramientas en seis secciones: Red, Dispositivos, Laboratorio de tráfico, Ingeniero, Hardware y Windows. Por preguntas o lista, con un Ejemplo previo. Escribe para encontrar una.
