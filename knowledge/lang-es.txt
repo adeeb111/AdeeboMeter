@@ -6686,3 +6686,5 @@ jitter, upload, Wi-Fi, VPN, under load	jitter, subida, Wi-Fi, VPN, con carga
 game servers, route, Wi-Fi, this PC	servidores del juego, ruta, Wi-Fi, este PC
 name, route, door, lock, answer	nombre, ruta, puerta, candado, respuesta
 all of the above, once (no speed test)	todo lo anterior, una vez (sin prueba de velocidad)
+Security - Windows' locks, Windows fixes and apps with attacked flaws	Seguridad - los cerrojos de Windows, las correcciones de Windows y las apps con fallos atacados
+Windows fixes and apps	Correcciones de Windows y apps

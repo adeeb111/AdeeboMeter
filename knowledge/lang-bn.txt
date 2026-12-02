@@ -6686,3 +6686,5 @@ jitter, upload, Wi-Fi, VPN, under load	জিটার, আপলোড, Wi-Fi, 
 game servers, route, Wi-Fi, this PC	গেম সার্ভার, পথ, Wi-Fi, এই পিসি
 name, route, door, lock, answer	নাম, পথ, দরজা, তালা, উত্তর
 all of the above, once (no speed test)	উপরের সবকিছু, একবার (স্পিড টেস্ট ছাড়া)
+Security - Windows' locks, Windows fixes and apps with attacked flaws	নিরাপত্তা - Windows-এর তালা, Windows-এর সংশোধন আর আক্রান্ত ত্রুটিওয়ালা অ্যাপ
+Windows fixes and apps	Windows-এর সংশোধন আর অ্যাপ

@@ -74,7 +74,6 @@ namespace AdeeboMeter
                         double bar = CareBarNow(t.Id);
                         lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(t.Id); }
                     }
-                    careNow = "sec"; var sec = CareSecRun(M); lock (careRes) { careSec = sec; careChanged.Add("*"); }   /* the Security section: its boxes change height once it has answers */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }   /* a thread's escaped error would close the app */
                 finally { careNow = ""; careAt = DateTime.Now; careBusy = false; lock (careRes) careChanged.Add("*"); }
@@ -227,8 +226,14 @@ namespace AdeeboMeter
                 }
                 y += ((CareCards.Length + cols - 1) / cols) * (ch + gap) + 22 * S;
 
-                // ---- security (FullView.CareSec.cs)
-                y = PaintCareSec(g, x, y, w, ink, sub, muted, nowrap, two);
+                // ---- security: one line to My PC › Security (2 Dec, Adeeb: "it should be in security, and merge both" - the ring,
+                // locks, Windows fixes and apps moved there and are filled by the security checkup; PC Care no longer runs them)
+                {
+                    string sl = L.T("Security - Windows' locks, Windows fixes and apps with attacked flaws") + " ›"; var ss = g.MeasureString(sl, Draw.fBody); var sr = new RectangleF(x, y, Math.Min(w, ss.Width), ss.Height);
+                    using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(sl, Draw.fBody, lb, sr, nowrap);
+                    Act(careCanvas, sr, delegate { OpenNav("security"); }); careCanvas.Acc.Add(Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("security"); }));
+                    y += ss.Height + 22 * S;
+                }
 
                 // ---- quick fixes
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;

@@ -43,7 +43,7 @@ namespace AdeeboMeter
         {
             if (secBusy) return; secBusy = true; secStop = false; secRun.Text = AdeeboMeter.L.T("Stop");
             var sites = SecSites(); var list = Security.All.Where(c => only == null || c.Id == only).ToList();
-            if (only == null) { lock (secRes) secRes.Clear(); Program.Log("security checkup started"); }
+            if (only == null) { lock (secRes) secRes.Clear(); secVis = null; Program.Log("security checkup started"); }
             secCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Running the security checkup")); try { 
@@ -52,6 +52,15 @@ namespace AdeeboMeter
                     if (secStop) break; secNow = c.Title;
                     try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                     var r = Security.RunOne(c, M, sites); lock (secRes) secRes[c.Id] = r;
+                }
+                // the picture (FullView.SecVisual.cs): the locks from these answers, plus this month's Windows fixes and the apps -
+                // after a whole run, or a single check again once there is a picture to update
+                if (!secStop && (only == null || secVis != null))
+                {
+                    secNow = L.T("Windows fixes and apps");
+                    try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    try { secVis = SecVisual(id => { List<string[]> r0; lock (secRes) return secRes.TryGetValue(id, out r0) ? r0 : null; }); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 }
                 secNow = ""; secAt = DateTime.Now;
                 try { BeginInvoke((Action)delegate { secBusy = false; secRun.Text = AdeeboMeter.L.T("Run security checkup"); secCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
@@ -112,9 +121,13 @@ namespace AdeeboMeter
                     }
                     y += card.Height + 14 * S;
                 }
+                // the picture: ring, Windows' locks, Windows fixes and apps (merged in from PC Care, 2 Dec)
+                var vis = secVis; if (vis != null) using (var subB = new SolidBrush(Theme.Sub)) y = PaintSecVisual(g, x, y, w, vis, ink, subB, muted);
                 // the things to fix first: every risky or worth-a-look row, with the button that opens its Windows setting
                 var fix = new List<Tuple<string, string[]>>();
                 foreach (var c in Security.All) { List<string[]> rr; if (!res.TryGetValue(c.Id, out rr)) continue; foreach (var o in rr.Where(o => o[0] == "2").Concat(rr.Where(o => o[0] == "1"))) fix.Add(Tuple.Create(c.Id, o)); }
+                // ...then the picture's own: missing Windows fixes (unless the updates check already said so) and apps with attacked flaws
+                if (vis != null) { bool upd = fix.Any(t => t.Item1 == "updates"); foreach (var t in vis.Fix.Where(t => t.Item1 == "" && (t.Item2 != vis.Patch || !upd))) fix.Add(Tuple.Create("", t.Item2)); }
                 if (fix.Count > 0)
                 {
                     float rowH = 62 * S; var fc = new RectangleF(x, y, w, fix.Count * rowH); Kit.Box(g, fc, 14 * S); float ry = y;

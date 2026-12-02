@@ -82,7 +82,7 @@ namespace AdeeboMeter
                     {
                         string on = Policy.NoOnline ? L.T("Online lookups are off on this PC") : L.T("Turn on the outage map") + " ›"; var os = g.MeasureString(on, Draw.fSmall); var orr = new RectangleF(x + w - os.Width, y + 8 * S, os.Width, os.Height);
                         using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(on, Draw.fSmall, lb, orr.X, orr.Y);
-                        if (!Policy.NoOnline) Act(outCanvas, orr, delegate { OpenNav("settings"); });
+                        if (!Policy.NoOnline) Act(outCanvas, orr, delegate { Cfg.OutMap = true; Cfg.Save(); OutRefresh(); });   /* 2 Dec (Adeeb: "clicking turn on the outage map, it's not working") - it opened Settings' first page and left you to find the switch; the click is the yes, so it turns the map on here and fetches once (Settings › Privacy & online lookups turns it off) */
                     }
                 }
                 y += 46 * S;

@@ -6686,3 +6686,5 @@ jitter, upload, Wi-Fi, VPN, under load	التذبذب، الرفع، Wi-Fi، VPN
 game servers, route, Wi-Fi, this PC	خوادم اللعبة، المسار، Wi-Fi، هذا الحاسوب
 name, route, door, lock, answer	الاسم، المسار، الباب، القفل، الرد
 all of the above, once (no speed test)	كل ما سبق، مرة واحدة (دون اختبار سرعة)
+Security - Windows' locks, Windows fixes and apps with attacked flaws	الأمان - أقفال Windows وإصلاحات Windows والتطبيقات ذات الثغرات المُستغلَّة
+Windows fixes and apps	إصلاحات Windows والتطبيقات

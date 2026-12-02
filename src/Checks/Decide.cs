@@ -87,7 +87,7 @@ namespace AdeeboMeter
             Try(() => { int nb; double b = Bloat.Extra(out nb); if (!double.IsNaN(b) && b >= 60 && nb >= 3) f["bufferbloat"] = Math.Round(b).ToString(CultureInfo.CurrentCulture); });
             Try(() =>
             {
-                var cs = FullView.CareSecNow; if (cs == null) return;
+                var cs = FullView.SecVisualNow; if (cs == null) return;   /* the last security checkup's picture (My PC › Security) */
                 if (cs.Patch != null && cs.Patch[0] == "2") f["fixes_missing"] = cs.Patch[2];
                 int bad = cs.Fix.Count(t => t.Item2[0] == "2"); if (bad > 0) f["pc_risky"] = bad.ToString(CultureInfo.CurrentCulture);
             });

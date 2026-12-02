@@ -6678,3 +6678,5 @@ jitter, upload, Wi-Fi, VPN, under load	抖动、上传、Wi-Fi、VPN、负载下
 game servers, route, Wi-Fi, this PC	游戏服务器、路由、Wi-Fi、这台电脑
 name, route, door, lock, answer	域名、路由、端口、加密、响应
 all of the above, once (no speed test)	以上全部，一次完成（不含测速）
+Security - Windows' locks, Windows fixes and apps with attacked flaws	安全 - Windows 的防护锁、Windows 修复和有被利用漏洞的应用
+Windows fixes and apps	Windows 修复和应用
