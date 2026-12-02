@@ -268,7 +268,7 @@ namespace AdeeboMeter
                     n = st.Read(buf, 0, buf.Length); st.ReadTimeout = 2000;
                     try { while (n > 0 && n < buf.Length && Array.IndexOf(buf, (byte)'\n', 0, n) < 0 && (got = st.Read(buf, n, buf.Length - n)) > 0) n += got; } catch (IOException) { }   /* the rest of a banner that came in pieces   // the banner may arrive in pieces */
                     string b = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n)).Split('\r', '\n')[0]; string old = SshAge(b);
-                    rows.Add(R(b.StartsWith("SSH-", StringComparison.Ordinal) ? 0 : 1, h + ":" + p + " (" + sw.ElapsedMilliseconds + " ms)", b.StartsWith("SSH-", StringComparison.Ordinal) ? b : "connected, but it isn't SSH: " + Draw.Trunc(b, 80), b.StartsWith("SSH-1", StringComparison.Ordinal) ? "SSH version 1 is broken and should be off." : "", "m"));
+                    rows.Add(R(b.StartsWith("SSH-1.99", StringComparison.Ordinal) ? 1 : b.StartsWith("SSH-1", StringComparison.Ordinal) ? 2 : b.StartsWith("SSH-", StringComparison.Ordinal) ? 0 : 1, h + ":" + p + " (" + sw.ElapsedMilliseconds + " ms)", b.StartsWith("SSH-", StringComparison.Ordinal) ? b : "connected, but it isn't SSH: " + Draw.Trunc(b, 80), b.StartsWith("SSH-1", StringComparison.Ordinal) ? "SSH version 1 is broken and should be off." : "", "m"));
                     if (old != null) rows.Add(R(1, "Version", old, "Distributions often patch without changing the number (the banner then carries their own tag, e.g. 'Ubuntu-3ubuntu13.4') - check the server's package updates before worrying.", "m"));
                 }
             }
@@ -278,11 +278,17 @@ namespace AdeeboMeter
         // bug-hunt ML-9: what the banner's own version number says - only OpenSSH, whose public advisories map cleanly to versions
         static string SshAge(string banner)
         {
-            var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d+)\.(\d+)"); if (!m.Success) return null;
+            /* hunters17: the 2023-25 flaws too, and the patch level (9.9p2 fixes what 9.9p1 has) */
+            var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d+)\.(\d+)(?:p(\d+))?"); if (!m.Success) return null;
             int v = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * 100 + int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
-            if (v >= 805 && v < 908) return "OpenSSH " + m.Groups[1].Value + "." + m.Groups[2].Value + " - in the range of the 2024 'regreSSHion' flaw (CVE-2024-6387, fixed in 9.8)";
-            if (v < 704) return "OpenSSH " + m.Groups[1].Value + "." + m.Groups[2].Value + " - many years old, with several published flaws since";
-            return null;
+            int pl = m.Groups[3].Success ? int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            string ver = "OpenSSH " + m.Groups[1].Value + "." + m.Groups[2].Value + (m.Groups[3].Success ? "p" + pl : "");
+            var f = new List<string>();
+            if (v >= 805 && v < 908) f.Add("the 2024 'regreSSHion' flaw (CVE-2024-6387, fixed in 9.8)");
+            if (v < 906) f.Add("Terrapin (CVE-2023-48795, fixed in 9.6)");
+            if (v < 909 || (v == 909 && pl < 2)) f.Add("the 2025 pair CVE-2025-26465 / -26466 (fixed in 9.9p2)");
+            if (v < 704) f.Add("many years of other published flaws");
+            return f.Count == 0 ? null : ver + " - in the range of " + string.Join("; ", f);
         }
 
         // ---------- SNMP v2c GET (system group)

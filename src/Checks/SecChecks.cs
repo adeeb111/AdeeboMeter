@@ -173,7 +173,9 @@ namespace AdeeboMeter
         }
         static List<string[]> SmbSign(Monitor m, List<string> s)
         {
-            int c = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "RequireSecuritySignature", 0), v = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "RequireSecuritySignature", 0);
+            int build; int.TryParse(Convert.ToString(Reg(LM, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild"), CultureInfo.InvariantCulture), out build);
+            int def = build >= 26100 ? 1 : 0;   /* hunters17: Windows 11 24H2 requires signing when nothing is set - an absent value isn't "off" there */
+            int c = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "RequireSecuritySignature", def), v = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "RequireSecuritySignature", def);
             return One(c == 1 ? 0 : 3, "SMB signing", (c == 1 ? "required when this PC opens shares" : "not required when this PC opens shares") + (v == 1 ? " · required for its own shares" : ""), c == 1 ? "" : "Signing stops someone on the network from changing file-share traffic. Windows 11 24H2 requires it by default; on older PCs it's set by policy (IT).", null);
         }
         static List<string[]> Rdp(Monitor m, List<string> s)
@@ -271,7 +273,8 @@ namespace AdeeboMeter
             var items = new List<Tuple<string, string>>(); var offSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* switched off in Task Manager */
             // the 64-bit Run keys, and LM's 32-bit one (WOW6432Node) where 32-bit programs register themselves
             foreach (var hv in new[] { Tuple.Create(CU, RegistryView.Registry64), Tuple.Create(LM, RegistryView.Registry64), Tuple.Create(LM, RegistryView.Registry32) } /* HKCU isn't split for 32-bit apps: one view, or every entry counts twice */)
-                try { using (var b = RegistryKey.OpenBaseKey(hv.Item1, hv.Item2)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k != null) foreach (var n in k.GetValueNames()) { items.Add(Tuple.Create(n, Convert.ToString(k.GetValue(n), CultureInfo.InvariantCulture) ?? "")); if (HwSpecs.Disabled(hv.Item1 == CU ? Registry.CurrentUser : Registry.LocalMachine, hv.Item1 == LM && hv.Item2 == RegistryView.Registry32 ? "Run32" : "Run", n)) offSet.Add(n); } }
+                foreach (var sub in new[] { "Run", "RunOnce" })   /* hunters17: RunOnce starts things too */
+                try { using (var b = RegistryKey.OpenBaseKey(hv.Item1, hv.Item2)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\" + sub)) if (k != null) foreach (var n in k.GetValueNames()) { items.Add(Tuple.Create(n, Convert.ToString(k.GetValue(n), CultureInfo.InvariantCulture) ?? "")); if (HwSpecs.Disabled(hv.Item1 == CU ? Registry.CurrentUser : Registry.LocalMachine, hv.Item1 == LM && hv.Item2 == RegistryView.Registry32 ? "Run32" : "Run", n)) offSet.Add(n); } }
                 catch (System.Security.SecurityException) { }
             foreach (var d in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) })
                 try { if (Directory.Exists(d)) foreach (var f in Directory.GetFiles(d).Where(f => !f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase))) { items.Add(Tuple.Create(Path.GetFileName(f), f)); if (HwSpecs.Disabled(d == Environment.GetFolderPath(Environment.SpecialFolder.Startup) ? Registry.CurrentUser : Registry.LocalMachine, "StartupFolder", Path.GetFileName(f))) offSet.Add(Path.GetFileName(f)); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -312,7 +315,7 @@ namespace AdeeboMeter
                 var c = Regex.Matches(l, "\"((?:[^\"]|\"\")*)\"").Cast<Match>().Select(x => x.Groups[1].Value.Replace("\"\"", "\"")).ToList(); if (c.Count < 9 || c[1] == "TaskName") continue; n++;   /* L-34: "" inside a field is one quote */
                 if (c.Count > 11 && Regex.IsMatch(c[11], "^(Disabled|Deaktiviert|Désactivé|Desactivado|Disabilitato|Desabilitado|Uitgeschakeld|Wyłączone|Отключено|無効|已禁用|사용 안 함)", RegexOptions.IgnoreCase)) continue;   /* L-34: a disabled task doesn't run */
                 string run = Environment.ExpandEnvironmentVariables(c[8]).ToLowerInvariant();   /* %TEMP%\x.exe is still Temp */
-                if (Regex.IsMatch(run, @"\\(temp|downloads)\\|\\appdata\\roaming\\[^\\]+\.exe|\\users\\public\\") && !bad.Contains(c[1])) bad.Add(c[1]);
+                if (Regex.IsMatch(run, @"\\(temp|downloads)\\|\\appdata\\roaming\\[^\\]+\.exe|\\users\\public\\|\\programdata\\[^\\]+\.(exe|bat|cmd|ps1|vbs|js)\b") && !bad.Contains(c[1])) bad.Add(c[1]);   /* hunters17: a program loose in ProgramData (any user can write there) too */
             }
             return One(bad.Count == 0 ? 0 : 1, "Scheduled tasks", bad.Count == 0 ? "none run from Temp, Downloads or other folders anyone can write to" : bad.Count + " run from a folder anyone can write to: " + string.Join(", ", bad.Take(4)), bad.Count > 0 ? "A common trick to keep malware running. Check them in Task Scheduler; delete any you don't recognise." : "", "taskschd.msc");
         }
@@ -491,7 +494,7 @@ namespace AdeeboMeter
             var open = OldPorts.Where(p => TcpOpen(gw, p[0], 700)).ToList();
             var bad = open.Where(p => p[1] < 3).ToList();
             string names = string.Join(", ", open.Select(p => p[0] == 21 ? "FTP (21)" : p[0] == 23 ? "Telnet (23)" : p[0] == 7547 ? "TR-069 (7547)" : p[0] == 8080 ? "web (8080)" : "SSH (22)"));
-            return One(bad.Count == 0 ? 0 : bad.Any(p => p[1] == 2) ? 2 : 1, "Router old services", open.Count == 0 ? "no FTP, Telnet or remote-management port open toward you" : names + " open on " + gw, bad.Any(p => p[0] == 23 || p[0] == 21) ? "Telnet and FTP send passwords in clear text - turn them off in the router." : bad.Count > 0 ? "TR-069 is the ISP's remote management - normal for ISP routers, but it shouldn't answer from your side." : "", null);
+            return One(bad.Count == 0 ? (open.Count == 0 ? 0 : 3) : bad.Any(p => p[1] == 2) ? 2 : 1, "Router old services",   /* hunters17: 8080 or 22 open is worth knowing, not a green tick */ open.Count == 0 ? "no FTP, Telnet or remote-management port open toward you" : names + " open on " + gw, bad.Any(p => p[0] == 23 || p[0] == 21) ? "Telnet and FTP send passwords in clear text - turn them off in the router." : bad.Count > 0 ? "TR-069 is the ISP's remote management - normal for ISP routers, but it shouldn't answer from your side." : "", null);
         }
         static List<string[]> PublicV6(Monitor m, List<string> s)
         {

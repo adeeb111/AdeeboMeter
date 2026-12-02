@@ -245,9 +245,11 @@ namespace AdeeboMeter
                 rows.Add(R(keyed.Count == 1 ? 0 : 1, label, col.Count + " certificates · " + (keyed.Count == 0 ? "NO private key" : keyed.Count == 1 ? "1 with its private key" : keyed.Count + " with private keys"), keyed.Count == 0 ? "Without the key a server can't use it - export again with \"include the private key\"." : "The key was checked in memory only - it's never exported, shown or saved.", "m"));
                 foreach (var c in keyed)
                 {
-                    bool match = false; try { using (var r = c.GetRSAPrivateKey()) if (r != null) match = true; } catch (CryptographicException) { }
-                    if (!match) try { using (var e = c.GetECDsaPrivateKey()) if (e != null) match = true; } catch (CryptographicException) { } catch (NotSupportedException) { }
-                    rows.Add(R(match ? 0 : 2, "Key", match ? "present and usable for " + c.GetNameInfo(X509NameType.SimpleName, false) : "present but Windows can't use it", "", "m"));
+                    /* hunters17: the key is proved to belong to this certificate - it signs a test, the certificate's public key checks it */
+                    bool usable = false, pair = false; var probe = Encoding.ASCII.GetBytes("adeebometer key check");
+                    try { using (var r = c.GetRSAPrivateKey()) if (r != null) { usable = true; using (var pub = c.GetRSAPublicKey()) pair = pub != null && pub.VerifyData(probe, r.SignData(probe, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1); } } catch (CryptographicException) { }
+                    if (!usable) try { using (var e = c.GetECDsaPrivateKey()) if (e != null) { usable = true; using (var pub = c.GetECDsaPublicKey()) pair = pub != null && pub.VerifyData(probe, e.SignData(probe, HashAlgorithmName.SHA256), HashAlgorithmName.SHA256); } } catch (CryptographicException) { } catch (NotSupportedException) { }
+                    rows.Add(R(pair ? 0 : 2, "Key", pair ? "matches the certificate and is usable for " + c.GetNameInfo(X509NameType.SimpleName, false) : usable ? "present, but it doesn't match this certificate" : "present but Windows can't use it", usable && !pair ? "The file pairs a certificate with someone else's key - a server can't use it. Export it again from where the certificate was made." : "", "m"));
                 }
                 foreach (var c in col.Cast<X509Certificate2>().OrderBy(c => c.HasPrivateKey ? 0 : 1).Take(10)) Describe(rows, c, c.HasPrivateKey ? "Certificate (with key)" : c.Subject == c.Issuer ? "Root CA" : "Issuer");
                 var leaf = keyed.FirstOrDefault();
