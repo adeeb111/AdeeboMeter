@@ -41,10 +41,10 @@ function put(key, e) {
   while (memo.size >= MAX) memo.delete(memo.keys().next().value);   // oldest first
   memo.delete(key); memo.set(key, e);
 }
-async function get(url, ttl, type) {
+async function get(url, ttl, type, ms) {
   // bug-hunt L-228: a URL that carries a key is never put in Cloudflare's cache (the answer is memoised in memory instead)
   const keyed = /[?&](apikey|api_key|token|key)=/i.test(url);
-  const r = await fetch(url, { cf: keyed ? { cacheTtl: 0, cacheEverything: false } : { cacheTtl: ttl, cacheEverything: true }, headers: { "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(url, { cf: keyed ? { cacheTtl: 0, cacheEverything: false } : { cacheTtl: ttl, cacheEverything: true }, headers: { "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(ms || 8000) });
   if (!r.ok) throw new Error(new URL(url).hostname + " answered " + r.status);
   // bug-hunt ML-22: the 2 MB cap holds while reading, not after the whole body is in memory
   if (+(r.headers.get("Content-Length") || 0) > 2000000) { try { await r.body.cancel(); } catch (e) {} throw new Error("too big"); }
@@ -58,10 +58,20 @@ const out = e => Object.assign({ at: e.at, stale: e.stale ? 1 : 0 }, e.v);
 // each kept to code, name, start, minutes, score - a few hundred entries at most
 function iodaEvents(kind) {
   return cached("ioda:" + kind, 600, 3600, async () => {
-    const now = Math.floor(Date.now() / 1000), j = await get("https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=" + kind + "&from=" + (now - 86400) + "&until=" + now + "&format=codf&overall=true&limit=2000", 600);
-    const L = (Array.isArray(j.data) ? j.data : []).map(e => { const loc = String(e.location || ""), code = loc.slice(loc.indexOf("/") + 1);
-      return { c: code.slice(0, 12), n: String(e.location_name || code).slice(0, 80), s: +e.start || 0, m: Math.max(0, Math.round((+e.duration || 0) / 60)), sc: Math.round(+e.score || 0) }; })
-      .filter(e => e.c && e.s).sort((x, y) => y.sc - x.sc).slice(0, kind === "asn" ? 600 : 120);
+    // 2 Dec: "&overall=true" made IODA answer 500 every time (the map showed nothing), and it takes 6-9 s - so no "overall",
+    // 15 s to answer, and the merge across data sources done here: one entry per place, its strongest score, earliest start
+    // and latest end (the answer is kept 10 minutes, so only the first look waits)
+    const now = Math.floor(Date.now() / 1000), j = await get("https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=" + kind + "&from=" + (now - 86400) + "&until=" + now + "&format=codf&limit=2000", 600, "", 15000);
+    const by = new Map();
+    for (const e of (Array.isArray(j.data) ? j.data : [])) {
+      const loc = String(e.location || ""), code = loc.slice(loc.indexOf("/") + 1).slice(0, 12), s = +e.start || 0, end = s + Math.max(0, +e.duration || 0), sc = Math.round(+e.score || 0);
+      if (!code || !s) continue;
+      const o = by.get(code);
+      if (!o) by.set(code, { c: code, n: String(e.location_name || code).slice(0, 80), s, end, sc });
+      else { o.s = Math.min(o.s, s); o.end = Math.max(o.end, end); o.sc = Math.max(o.sc, sc); }
+    }
+    const L = [...by.values()].map(o => ({ c: o.c, n: o.n, s: o.s, m: Math.round((o.end - o.s) / 60), sc: o.sc }))
+      .sort((x, y) => y.sc - x.sc).slice(0, kind === "asn" ? 600 : 120);
     return { list: L };
   });
 }
