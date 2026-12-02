@@ -83,6 +83,34 @@ namespace AdeeboMeter
                 if (!WorldPath.WorstSegment(hs, "").Contains("London") || hs[3].St != "warn") throw new InvalidOperationException(WorldPath.WorstSegment(hs, "") + " / " + hs[3].St);
                 var j = WorldPath.HopJson(hs[3]); if (!j.Contains("\"city\":\"London\"") || j.Contains("NaN")) throw new InvalidOperationException(j);
             });
+            T("world: a slow-to-answer router isn't the worst part, loss shows where it starts, satellite needs proof (AM-001/002/005)", () =>
+            {
+                Func<int, string, long, int, PathTools.Hop> h = (n, ip, ms, lost) => new PathTools.Hop { N = n, Ip = ip, Rtt = ms, Sent = 10, Lost = lost, Sum = ms * (10 - lost), Best = ms };
+                /* hop 4 answers pings slowly (150 ms) but hop 5 is back at 14: no carried delay, no "worst" at hop 4 */
+                var hs = WorldPath.Place(new List<PathTools.Hop> { h(1, "192.168.1.1", 1, 0), h(3, "203.0.113.5", 12, 0), h(4, "203.0.113.9", 150, 5), h(5, "203.0.113.20", 14, 0), h(6, "203.0.113.30", 15, 0) }, null, false, ip => "");
+                if (WorldPath.WorstSegment(hs, "") != "" || hs[2].St != "") throw new InvalidOperationException("a ping-slow router: " + WorldPath.WorstSegment(hs, "") + " / " + hs[2].St);
+                if (hs[2].Loss != 0) throw new InvalidOperationException("50% at a router that later hops don't lose: " + hs[2].Loss);
+                /* hop 3 drops 60% but every later hop only 30%: 30% from hop 3 on, none before it */
+                hs = WorldPath.Place(new List<PathTools.Hop> { h(1, "192.168.1.1", 1, 0), h(3, "203.0.113.5", 12, 6), h(5, "203.0.113.20", 14, 3), h(6, "203.0.113.30", 15, 3) }, null, false, ip => "");
+                if (hs[1].Loss != 30 || hs[2].Loss != 30 || hs[0].Loss != 0) throw new InvalidOperationException("carried loss: " + hs[0].Loss + " " + hs[1].Loss + " " + hs[2].Loss);
+                if (!WorldPath.LooksGeo(620, 640) || WorldPath.LooksGeo(620, 40)) throw new InvalidOperationException("one slow router counted as a satellite");
+            });
+            T("world: route history - a new network in the same city is a change, and each network keeps its own (AM-003/009)", () =>
+            {
+                const string target = "am003-selftest.invalid";
+                Func<string, string, double, WorldPath.H> hop = (city, asn, ms) => new WorldPath.H { City = city, Asn = asn, Ms = ms };
+                try
+                {
+                    List<double[]> pts; string at;
+                    WorldPath.Compare(target, new List<WorldPath.H> { hop("Toronto", "577", 5), hop("Chicago", "3356", 20) }, out pts, out at, "577");
+                    string ch = WorldPath.Compare(target, new List<WorldPath.H> { hop("Toronto", "577", 5), hop("Chicago", "1299", 21) }, out pts, out at, "577");
+                    if (ch.IndexOf("Chicago (AS1299)", StringComparison.Ordinal) < 0) throw new InvalidOperationException("same city, new carrier: \"" + ch + "\"");
+                    string other = WorldPath.Compare(target, new List<WorldPath.H> { hop("Montreal", "812", 9) }, out pts, out at, "812");
+                    if (other != "") throw new InvalidOperationException("another network compared with home: " + other);
+                    if (WorldPath.Compare(target, new List<WorldPath.H> { hop("Toronto", "577", 5), hop("Chicago", "1299", 21) }, out pts, out at, "577") != "") throw new InvalidOperationException("home's own path lost after another network's trace");
+                }
+                finally { WorldPath.Forget(target); }
+            });
             T("world: registry lists - parse, merge, look up", () =>
             {
                 uint s0, n0; string cc;
