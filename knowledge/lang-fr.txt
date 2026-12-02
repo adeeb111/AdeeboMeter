@@ -6535,3 +6535,20 @@ Weekly	Chaque semaine
 Daily	Chaque jour
 A scores feed couldn't be read	Un flux de scores n’a pas pu être lu
 Explorer is running - nothing needed restarting.	L’Explorateur tourne - rien à redémarrer.
+clear	dégagé
+mostly clear	plutôt dégagé
+partly cloudy	partiellement nuageux
+cloudy	nuageux
+fog	brouillard
+freezing drizzle	bruine verglaçante
+drizzle	bruine
+freezing rain	pluie verglaçante
+rain	pluie
+snow	neige
+showers	averses
+snow showers	averses de neige
+thunderstorm	orage
+thunderstorm with hail	orage avec grêle
+Needs 2 days of history	Il faut 2 jours d'historique
+Memory full - Windows is using the disk	Mémoire pleine - Windows utilise le disque
+redraw	redessiner

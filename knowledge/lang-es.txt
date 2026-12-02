@@ -6523,3 +6523,20 @@ Weekly	Semanal
 Daily	Diario
 A scores feed couldn't be read	No se pudo leer una fuente de resultados
 Explorer is running - nothing needed restarting.	El Explorador está en marcha: no hacía falta reiniciar nada.
+clear	despejado
+mostly clear	mayormente despejado
+partly cloudy	parcialmente nublado
+cloudy	nublado
+fog	niebla
+freezing drizzle	llovizna helada
+drizzle	llovizna
+freezing rain	lluvia helada
+rain	lluvia
+snow	nieve
+showers	chubascos
+snow showers	chubascos de nieve
+thunderstorm	tormenta
+thunderstorm with hail	tormenta con granizo
+Needs 2 days of history	Necesita 2 días de historial
+Memory full - Windows is using the disk	Memoria llena - Windows está usando el disco
+redraw	volver a dibujar

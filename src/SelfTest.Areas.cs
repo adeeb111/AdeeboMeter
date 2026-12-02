@@ -11,7 +11,15 @@ namespace AdeeboMeter
         {
             CoreTests(T, sb, M); ShellTests(T, sb, M); LabWidgetTests(T, sb, M); SiteTests(T, sb, M);
             PhoneTests(T, sb, M); I18nTests(T, sb, M); PerfTests(T, sb, M); DataTests(T, sb, M);
+            Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); ChainTests(T, sb, M);
         }
+        static partial void ChainTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        // the 1.1.8 PC-session hunt (1 Dec): one file per area, SelfTest.Hunt<N>.cs
+        static partial void Hunt1Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void Hunt2Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void Hunt3Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void Hunt4Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void Hunt5Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void CoreTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void ShellTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M);

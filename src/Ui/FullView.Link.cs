@@ -175,7 +175,8 @@ namespace AdeeboMeter
                 try { BeginInvoke((Action)delegate { switchBusy = false; switchInfo = si; switchErr = err; linkCanvas.Invalidate(); }); } catch { switchBusy = false; }
             }, TaskCreationOptions.LongRunning);
         }
-        static readonly string[] Legend = { "your channel", "overlaps yours", "other channels (bar = strongest signal, number = access points)" };
+        LinkSnap nbFor; Font nbFont; float nbS, nbW, nbFact, nbName, nbBand; List<Ap> nbTop = new List<Ap>();   /* the strongest-neighbours card, worked out once per reading and width */
+        static readonly string[] Legend ={ "your channel", "overlaps yours", "other channels (bar = strongest signal, number = access points)" };
         float PaintChannelMap(Graphics g, LinkSnap ls, float x, float y, float w)
         {
             string band = ls.MyBand;
@@ -222,7 +223,8 @@ namespace AdeeboMeter
             }
             if (tips.Count > 0) y = TextCard(g, "WHAT TO DO ABOUT IT", tips, "link.CHANNEL MAP", x, y, w);
 
-            var top = ls.Aps.OrderByDescending(a => a.Signal).Take(12).ToList();
+            if (nbFor != ls || nbS != S || nbW != w || nbFont != Draw.fSmall) { nbFor = null; nbTop = ls.Aps.OrderByDescending(a => a.Signal).Take(12).ToList(); }   /* Hunt4: the neighbour list and its column widths once per reading, not ~40 text measures every paint */
+            var top = nbTop;
             float rh = 24 * S; var card2 = new RectangleF(x, y, w, 40 * S + top.Count * rh);
             Kit.Box(g, card2);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("STRONGEST NEIGHBOURS"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
@@ -232,9 +234,14 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
                     Func<Ap, string> facts = a => a.Signal + "%" + (a.Rssi < 0 ? " · " + a.Rssi + " dBm" : "") + (a.Width > 20 ? " · " + a.Width + " MHz" : "") + (a.Util >= 0 ? " · air " + a.Util + "%" : "") + (a.Sec != "" ? " · " + a.Sec : "");
-                    float factW = top.Count == 0 ? 0 : top.Max(a => g.MeasureString(facts(a), Draw.fSmall).Width) + 6 * S;
-                    float nameW = Math.Min(w * 0.30f, Math.Max(120 * S, top.Count == 0 ? 0 : top.Max(a => g.MeasureString(a.Ssid + "  (you)", Draw.fBodyB).Width) + 10 * S));
-                    float bandW = Math.Min(w * 0.28f, top.Count == 0 ? 0 : top.Max(a => g.MeasureString(a.Band + " · ch " + a.Channel + (a.Radio != "" ? " · " + LinkInfo.Gen(a.Radio) : ""), Draw.fSmall).Width) + 16 * S);
+                    if (nbFor == null)
+                    {
+                        nbFact = top.Count == 0 ? 0 : top.Max(a => g.MeasureString(facts(a), Draw.fSmall).Width) + 6 * S;
+                        nbName = Math.Min(w * 0.30f, Math.Max(120 * S, top.Count == 0 ? 0 : top.Max(a => g.MeasureString(a.Ssid + "  (you)", Draw.fBodyB).Width) + 10 * S));
+                        nbBand = Math.Min(w * 0.28f, top.Count == 0 ? 0 : top.Max(a => g.MeasureString(a.Band + " · ch " + a.Channel + (a.Radio != "" ? " · " + LinkInfo.Gen(a.Radio) : ""), Draw.fSmall).Width) + 16 * S);
+                        nbFor = ls; nbS = S; nbW = w; nbFont = Draw.fSmall;
+                    }
+                    float factW = nbFact, nameW = nbName, bandW = nbBand;
                     float left = x + 30 * S, bandX = left + nameW, bx = bandX + bandW, bw = Math.Max(40 * S, Math.Min(w * 0.22f, x + w - 14 * S - factW - 10 * S - bx));
                     foreach (var a in top)
                     {

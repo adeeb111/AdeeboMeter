@@ -1,0 +1,68 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace AdeeboMeter
+{
+    // Hunt1 (Network Lab and the My internet map): regression checks for the fixes of 1 Dec
+    static partial class SelfTest
+    {
+        static partial void Hunt1Tests(Action<string, Action> T, StringBuilder sb, Monitor M)
+        {
+            T("lab: CLLI router names with an unlisted state part", () =>
+            {
+                Func<string, string> c = h => { var x = WorldPath.FromHostName(h); return x == null ? "" : x.Name; };
+                if (c("ae2.mtrlqc02.example.net") != "Montreal") throw new InvalidOperationException("mtrlqc02 -> \"" + c("ae2.mtrlqc02.example.net") + "\"");
+                if (c("fortinet.gw.example.net") != "" || c("customer.example.net") != "") throw new InvalidOperationException("a plain word read as a CLLI city");
+            });
+            T("lab: route history survives an offline trace, and a missing time isn't a change in ms", () =>
+            {
+                const string target = "hunt1-selftest.invalid";
+                Func<string, double, WorldPath.H> hop = (city, ms) => { var cy = WorldPath.ByName(city); return new WorldPath.H { City = city, Ms = ms, Lat = cy != null ? cy.Lat : double.NaN, Lon = cy != null ? cy.Lon : double.NaN }; };
+                try
+                {
+                    List<double[]> pts; string at;
+                    WorldPath.Compare(target, new List<WorldPath.H> { hop("Toronto", double.NaN), hop("New York", double.NaN) }, out pts, out at);
+                    string off = WorldPath.Compare(target, new List<WorldPath.H> { new WorldPath.H { Ms = 30 } }, out pts, out at);
+                    if (off != "") throw new InvalidOperationException("an offline trace said: " + off);
+                    string ch = WorldPath.Compare(target, new List<WorldPath.H> { hop("Toronto", 10), hop("Chicago", 25) }, out pts, out at);
+                    if (ch.IndexOf("now via Chicago", StringComparison.Ordinal) < 0) throw new InvalidOperationException("the offline trace wiped the last path: \"" + ch + "\"");
+                    if (ch.IndexOf(" ms", StringComparison.Ordinal) >= 0) throw new InvalidOperationException("no time kept last time, yet: " + ch);
+                    if (pts.Count != 2) throw new InvalidOperationException("old path points: " + pts.Count);
+                }
+                finally { WorldPath.Forget(target); }
+            });
+            T("lab: the map's waiting view is valid JSON and says when it stopped", () =>
+            {
+                var o = Json.Parse(WorldPath.Waiting(new[] { "1.1.1.1", null, "" }, null)) as Dictionary<string, object>;
+                if (o == null || (string)o["kind"] != "world" || !Convert.ToString(o["pending"]).Equals("true", StringComparison.OrdinalIgnoreCase) || o.ContainsKey("note")) throw new InvalidOperationException("pending view");
+                var ts = o["targets"] as List<object>; if (ts == null || ts.Count != 1 || (o["paths"] as List<object>) == null) throw new InvalidOperationException("targets / paths");
+                var f = Json.Parse(WorldPath.Waiting(new[] { "a\"b<c" }, "Couldn't draw the map: x")) as Dictionary<string, object>;
+                if (f == null || !Convert.ToString(f["pending"]).Equals("false", StringComparison.OrdinalIgnoreCase) || (string)f["note"] != "Couldn't draw the map: x") throw new InvalidOperationException("failed view");
+                if (WorldPath.Waiting(new[] { "<script>" }, null).Contains("<")) throw new InvalidOperationException("a raw < in the page's data");
+            });
+            T("lab: hops are placed in order when looked up side by side", () =>
+            {
+                var hops = new List<PathTools.Hop>();
+                for (int i = 1; i <= 16; i++) hops.Add(new PathTools.Hop { N = i, Ip = i == 5 ? "" : i <= 2 ? "192.168.1." + i : "203.0.113." + i, Rtt = i == 5 ? -1 : i * 3 });
+                Func<string, string> rdns = ip => { System.Threading.Thread.Sleep(20); return ip == "203.0.113.9" ? "be1.lhr01.example.net" : "h-" + ip + ".example.net"; };
+                var t0 = DateTime.UtcNow; var hs = WorldPath.Place(hops, null, false, rdns); double ms = (DateTime.UtcNow - t0).TotalMilliseconds;
+                if (hs.Count != 16) throw new InvalidOperationException("hops: " + hs.Count);
+                for (int i = 0; i < 16; i++) if (hs[i].N != i + 1) throw new InvalidOperationException("out of order at " + i);
+                if (hs[4].Ip != "" || hs[4].Host != "" || hs[0].Conf != "near" || hs[8].City != "London" || hs[3].Host != "h-203.0.113.4.example.net") throw new InvalidOperationException("placed wrong: " + hs[4].Host + "/" + hs[0].Conf + "/" + hs[8].City + "/" + hs[3].Host);
+                if (Math.Abs(hs[5].Add - 6) > 0.01) throw new InvalidOperationException("the jump over the silent hop: " + hs[5].Add);
+                if (ms > 260) throw new InvalidOperationException("15 lookups of 20 ms took " + Math.Round(ms) + " ms - one after the other again?");
+                if (WorldPath.Place(null, null, false, rdns).Count != 0 || WorldPath.Place(new List<PathTools.Hop>(), null, false, rdns).Count != 0) throw new InvalidOperationException("no hops");
+            });
+            T("lab: page - loop needs two routers, My internet waits for its path", () =>
+            {
+                var html = LabLink.PageText();
+                var m = System.Text.RegularExpressions.Regex.Match(html, @"const isRouter = n => ([^;]*);");
+                if (!m.Success || m.Groups[1].Value.Contains("\"switch\"") || m.Groups[1].Value.Contains("\"olt\"")) throw new InvalidOperationException("isRouter: " + (m.Success ? m.Groups[1].Value : "not found"));
+                if (!html.Contains("d.pending") || !html.Contains("location.reload()") || !html.Contains("hideIps = $(\"#wHide\").checked")) throw new InvalidOperationException("the world view doesn't wait for its path, or shows addresses with the box ticked");
+            });
+        }
+    }
+}

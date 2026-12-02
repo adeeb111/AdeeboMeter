@@ -175,8 +175,15 @@ namespace AdeeboMeter
         string CvRateNote()
         {
             DateTime d = DateTime.MaxValue; foreach (var c in new[] { mkCvFrom, mkCvTo }) { var s = MarketData.FxIn(c); if (s != null && s.Count > 0 && s.LastDay < d) d = s.LastDay; }
-            if (d == DateTime.MaxValue || d >= DateTime.Today.AddDays(-3)) return L.T("At today's reference rate. Banks and exchange shops add a margin.");
+            if (d == DateTime.MaxValue || CvCurrent(d, DateTime.Today)) return L.T("At today's reference rate. Banks and exchange shops add a margin.");
             return string.Format(L.T("At the reference rate of {0}. Banks and exchange shops add a margin."), d.ToString(AdeeboMeter.Draw.Loc("MMM d"), CultureInfo.CurrentCulture));
+        }
+        // Hunt5: a rate is "today's" when it is from today or the business day before (the Bank posts at 16:30) - the old
+        // "3 days" let Monday's rate be "today's" on a Thursday
+        internal static bool CvCurrent(DateTime rateDay, DateTime today)
+        {
+            var prev = today.Date.AddDays(-1); while (prev.DayOfWeek == DayOfWeek.Saturday || prev.DayOfWeek == DayOfWeek.Sunday) prev = prev.AddDays(-1);
+            return rateDay.Date >= prev;
         }
         static double FxOver(string c, int days) { var s = MarketData.FxIn(c); if (s == null || s.LastDay < DateTime.Today.AddDays(-10)) return double.NaN; return MarketData.ChangeOver(s, TimeSpan.FromDays(days)); }
         void MkText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
@@ -323,7 +330,7 @@ namespace AdeeboMeter
                 Paper.Change(g, FxDay(c), Paper.Small, c2, ty + 12 * S, "0.00"); Paper.Change(g, FxOver(c, 7), Paper.Small, c3, ty + 12 * S, "0.00");
                 var hs = MarketData.Window(MarketData.FxIn(c), DateTime.Today.AddDays(-30));
                 if (hs.Count >= 2) { double wk = FxOver(c, 30); Paper.Spark(g, new RectangleF(c4, ty + 8 * S, Math.Min(130 * S, c5 - c4 - 120 * S), 24 * S), hs.V, double.IsNaN(wk) || Math.Abs(wk) < 0.05 ? Paper.Muted : wk > 0 ? Paper.Up : Paper.Down, false); MkTextR(g, F4(hs.V.Min()) + " – " + F4(hs.V.Max()), Paper.Small, Paper.Muted, c5 - 8 * S, ty + 12 * S); }
-                else MkText(g, MyMarket.IsExtra(c) ? L.T("today's rate only") : L.T("history on its way"), Paper.Small, Paper.Muted, c4, ty + 12 * S);   /* hunters17 L-1: the free source has no history for these - it never comes */
+                else MkText(g, MarketData.FxSource(c) != "Bank of Canada" ? L.T("today's rate only") : L.T("history on its way"), Paper.Small, Paper.Muted, c4, ty + 12 * S);   /* hunters17 L-1: the free source has no history for these - it never comes; Hunt5: also a Bank currency seen from a keyless home (USD in taka) */
                 var xr = new RectangleF(x + w - 48 * S, ty + 5 * S, 30 * S, 30 * S); Theme.Fill(g, xr, 6 * S, Paper.DeskBg); Theme.Stroke(g, xr, 6 * S, Paper.Line, 1); MkText(g, "×", Paper.BodyB, Paper.Muted, xr.X + 10 * S, xr.Y + 5 * S);
                 if (list.Count > 1) { string cc = c; Act(tradeCanvas, xr, delegate { MarketData.RemoveFx(cc); tradeCanvas.Invalidate(); }); }
                 ty += rh;

@@ -6515,3 +6515,20 @@ Weekly	每周
 Daily	每天
 A scores feed couldn't be read	有一个比分来源无法读取
 Explorer is running - nothing needed restarting.	资源管理器正在运行 - 无需重启。
+clear	晴
+mostly clear	大致晴朗
+partly cloudy	局部多云
+cloudy	多云
+fog	雾
+freezing drizzle	冻毛毛雨
+drizzle	毛毛雨
+freezing rain	冻雨
+rain	雨
+snow	雪
+showers	阵雨
+snow showers	阵雪
+thunderstorm	雷暴
+thunderstorm with hail	雷暴伴有冰雹
+Needs 2 days of history	需要 2 天的历史记录
+Memory full - Windows is using the disk	内存已满 - Windows 正在使用磁盘
+redraw	重新绘制

@@ -56,31 +56,51 @@ namespace AdeeboMeter
             System.Net.IPAddress a; if (System.Net.IPAddress.TryParse(s, out a)) return a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? s : null;   /* the trace is IPv4 */
             return System.Text.RegularExpressions.Regex.IsMatch(s, @"^[A-Za-z0-9]([A-Za-z0-9-]{0,62}\.)*[A-Za-z0-9-]{1,63}\.?$") && s.Length <= 253 ? s : null;
         }
-        void OpenWorld(string t1, string t2, bool goOnline, Action<string> say)
+        // keep: 0 = a target you typed (always traced, not saved), 1 = the Lab page's tile (the drawing saved for this network
+        // when there is one - no trace, no lookups), 2 = Redraw (everything fresh, saved for this network)
+        void OpenWorld(string t1, string t2, bool goOnline, Action<string> say) { OpenWorld(t1, t2, goOnline, say, 0); }
+        void OpenWorld(string t1, string t2, bool goOnline, Action<string> say, int keep)
         {
             if (worldBusy) { if (say != null) say(L.T("Already drawing the map - one moment.")); return; }
             worldBusy = true; if (goOnline && !Online.On) Online.Start();
             System.Threading.Tasks.Task.Factory.StartNew(() =>
             {
-                string note = null;
+                string note = null, all = null; bool opened = false; var names = new System.Collections.Generic.List<string>();
                 try
                 {
                     var traces = new System.Collections.Generic.List<WorldPath.Trace>(); Func<bool> stop = () => IsDisposed;
+                    var ips = new System.Collections.Generic.List<System.Net.IPAddress>();
                     foreach (var t in new[] { t1, t2 })
                     {
                         if (string.IsNullOrEmpty(t)) continue; System.Net.IPAddress ip;
                         if (!System.Net.IPAddress.TryParse(t, out ip)) { try { ip = System.Net.Dns.GetHostAddresses(t).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (System.Net.Sockets.SocketException) { ip = null; } }
                         if (ip == null) { note = t + ": " + L.T("that name doesn't resolve to an IPv4 address"); continue; }
-                        if (say != null) say(L.T("Tracing the path to") + " " + t + "...");
-                        var hops = PathTools.Trace(ip, 30, stop); LabViews.Remember(t, hops); traces.Add(new WorldPath.Trace { Target = t, Hops = hops });
+                        names.Add(t); ips.Add(ip);
                     }
-                    if (traces.Count == 0) { if (say != null) say(note ?? L.T("Nothing to trace.")); return; }
+                    if (names.Count == 0) { if (say != null) say(note ?? L.T("Nothing to trace.")); return; }
+                    string netKey = Brain.NetKey;
+                    if (keep == 1) { string saved = WorldChain.Saved(M, netKey); if (saved != null) { note = LabLink.Open(null, false, AddView(LabViews.All(M), "world", saved), "world", null); return; } }
+                    // Adeeb, 1 Dec: My internet opened far slower than the other views - the window waited for the trace and every
+                    // lookup. Now the map opens at once (the same cost as any other view) and the page reloads itself into the path
+                    // when the full view is written below.
+                    all = LabViews.All(M);
+                    note = LabLink.Open(null, false, AddView(all, "world", WorldPath.Waiting(names, null)), "world", null); opened = true;
+                    for (int i = 0; i < names.Count && !stop(); i++)
+                    {
+                        if (say != null) say(L.T("Tracing the path to") + " " + names[i] + "...");
+                        var hops = PathTools.Trace(ips[i], 30, stop); LabViews.Remember(names[i], hops); traces.Add(new WorldPath.Trace { Target = names[i], Hops = hops });
+                    }
                     if (say != null) say(Online.On ? L.T("Placing the hops and looking up the networks...") : L.T("Placing the hops (online lookups are off - names and exchanges need them)..."));
-                    string world = WorldPath.Build(M, traces, Online.On, stop);
-                    string views = AddView(LabViews.All(M), "world", world);
-                    note = LabLink.Open(null, false, views, "world", null);
+                    string world = WorldPath.Build(M, traces, Online.On, stop, keep == 2);
+                    if (keep > 0 && !stop() && traces.Any(t => t.Hops != null && t.Hops.Count > 0)) WorldChain.Save(netKey, world);
+                    string path = LabViews.Path(M); if (path != null) all = AddView(all, "path", path);   /* this trace is now the Path view too (a later key wins in the page) */
+                    LabLink.PagePath(AddView(all, "world", world));   /* the open window picks this up itself - no second window */
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab world: " + e.Message); note = L.T("Couldn't draw the map:") + " " + e.Message; }
+                catch (Exception e)
+                {
+                    if (e is OutOfMemoryException) throw; Program.Log("lab world: " + e.Message); note = L.T("Couldn't draw the map:") + " " + e.Message;
+                    if (opened && all != null) try { LabLink.PagePath(AddView(all, "world", WorldPath.Waiting(names, note))); } catch (FormatException) { }   /* the waiting page stops waiting and says why */
+                }
                 finally { worldBusy = false; }
                 try { BeginInvoke((Action)(() => LabDone(note))); } catch (InvalidOperationException) { }
             }, System.Threading.Tasks.TaskCreationOptions.LongRunning);

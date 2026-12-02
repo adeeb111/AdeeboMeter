@@ -60,7 +60,7 @@ namespace AdeeboMeter
             var o = new List<Tuple<string, DateTime>>(); checkedAt = DateTime.MinValue;
             try
             {
-                if (!File.Exists(CertFile)) { o.AddRange(PcCerts(days)); return o; } checkedAt = File.GetLastWriteTime(CertFile);
+                if (!File.Exists(CertFile)) { o.AddRange(PcCerts(days)); return o.OrderBy(z => z.Item2).ToList(); } checkedAt = File.GetLastWriteTime(CertFile);
                 // Home paints this every second: the file is read again only when it changed (PC-pass review, 21 Nov)
                 lock (certCacheLock) if (certCache != null && certCacheAt == checkedAt && certCacheDays == days && certCacheDay == DateTime.Today) return new List<Tuple<string, DateTime>>(certCache);
                 foreach (var line in File.ReadAllLines(CertFile).Take(500)) { var p = line.Split('\t'); DateTime d; if (p.Length == 2 && DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out d) && (d.ToLocalTime() - DateTime.Now).TotalDays <= days) o.Add(Tuple.Create(p[0], d.ToLocalTime())); }
@@ -84,9 +84,13 @@ namespace AdeeboMeter
                         using (var st = new System.Security.Cryptography.X509Certificates.X509Store(System.Security.Cryptography.X509Certificates.StoreName.My, System.Security.Cryptography.X509Certificates.StoreLocation.CurrentUser))
                         {
                             st.Open(System.Security.Cryptography.X509Certificates.OpenFlags.ReadOnly | System.Security.Cryptography.X509Certificates.OpenFlags.OpenExistingOnly);
+                            // a renewed certificate leaves the old one in the store until it ends: only the newest per subject counts, so a
+                            // certificate that was already renewed isn't nagged about
+                            var newest = new Dictionary<string, Tuple<string, DateTime>>(StringComparer.OrdinalIgnoreCase);
                             foreach (var c in st.Certificates.Cast<System.Security.Cryptography.X509Certificates.X509Certificate2>().Take(200))
-                                try { if (c.HasPrivateKey && c.NotAfter > DateTime.Now) l.Add(Tuple.Create("This PC: " + Draw.Trunc(c.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false), 60), c.NotAfter)); }
+                                try { Tuple<string, DateTime> was; if (c.HasPrivateKey && (!newest.TryGetValue(c.Subject, out was) || c.NotAfter > was.Item2)) newest[c.Subject] = Tuple.Create("This PC: " + Draw.Trunc(c.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false), 60), c.NotAfter); }
                                 finally { c.Reset(); }
+                            l.AddRange(newest.Values.Where(t => t.Item2 > DateTime.Now));
                         }
                     }
                     catch (System.Security.Cryptography.CryptographicException e) { Program.Log("pc certs: " + e.Message); }

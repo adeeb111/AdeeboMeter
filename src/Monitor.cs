@@ -85,6 +85,7 @@ namespace AdeeboMeter
         long pRx = -1, pTx = -1; DateTime pNetT;
         long pRetx = -1, pRst, pFail, pUnr, pUdp;
         volatile PerformanceCounter pcIdle, pcRead, pcWrite;
+        volatile DiskPdh pdh;   /* Hunt4: the disk numbers through PDH (one collect a second); the counters above are the fallback */
         volatile bool stop;
         readonly AutoResetEvent wake = new AutoResetEvent(false);
         readonly ManualResetEvent stopping = new ManualResetEvent(false); Thread samplerT, probeT;
@@ -141,6 +142,14 @@ namespace AdeeboMeter
             // from the first second and shows the disk once they're ready
             System.Threading.Tasks.Task.Factory.StartNew(() =>
             {
+                // Hunt4 (widget-only CPU, 1 Dec): one PDH query reads all three disk numbers in one look at the counters.
+                // .NET's PerformanceCounter re-read and parsed the whole PhysicalDisk block once per counter - three times a second.
+                try
+                {
+                    var q = DiskPdh.Open();
+                    if (q != null) { if (stopping.WaitOne(0)) { q.Dispose(); return; } pdh = q; return; }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("disk pdh: " + e.Message); }
                 PerformanceCounter r = null, w = null, i = null;
                 try
                 {
@@ -172,6 +181,7 @@ namespace AdeeboMeter
                 if (wait > 0) stopping.WaitOne(wait);   /* Stop wakes it at once */
             }
             foreach (var pc in new[] { pcIdle, pcRead, pcWrite }) if (pc != null) try { pc.Dispose(); } catch { }
+            var pq = pdh; pdh = null; if (pq != null) pq.Dispose();
         }
 
         public void Tick()
@@ -191,7 +201,9 @@ namespace AdeeboMeter
             }
             try
             {
-                if (pcIdle != null) { Disk.Add(Clamp(100 - pcIdle.NextValue())); DiskReadMBs = pcRead.NextValue() / 1048576.0; DiskWriteMBs = pcWrite.NextValue() / 1048576.0; }
+                var pq = pdh; double pIdleV, pRd, pWr;
+                if (pq != null) { if (pq.Read(out pIdleV, out pRd, out pWr)) { Disk.Add(Clamp(100 - pIdleV)); DiskReadMBs = pRd / 1048576.0; DiskWriteMBs = pWr / 1048576.0; } else Disk.Add(double.NaN); }
+                else if (pcIdle != null) { Disk.Add(Clamp(100 - pcIdle.NextValue())); DiskReadMBs = pcRead.NextValue() / 1048576.0; DiskWriteMBs = pcWrite.NextValue() / 1048576.0; }
                 else Disk.Add(double.NaN);
             }
             catch { Disk.Add(double.NaN); }
@@ -1166,5 +1178,66 @@ namespace AdeeboMeter
             int me; using (var p = Process.GetCurrentProcess()) me = p.Id;
             return Tcp(true, new Dictionary<int, string>()).Any(c => c.Pid == me && c.State == "LISTEN");
         }
+    }
+
+    // Hunt4 (widget-only CPU): the three disk numbers from one PDH query - one collect a second instead of three full reads of
+    // the PhysicalDisk counter block by PerformanceCounter. English counter names, so it works in any Windows language.
+    // any set of counters in one PDH query (English paths, so any Windows language): one collect reads them all - a .NET
+    // PerformanceCounter reads and parses its whole category block for every single value. A counter this PC doesn't have
+    // reads NaN; null from Open = PDH isn't usable here (the caller falls back to PerformanceCounter).
+    sealed class Pdh : IDisposable
+    {
+        [StructLayout(LayoutKind.Explicit)] struct FmtValue { [FieldOffset(0)] public uint CStatus; [FieldOffset(8)] public double Value; }
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern uint PdhOpenQuery(string dataSource, IntPtr userData, out IntPtr query);
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern uint PdhAddEnglishCounter(IntPtr query, string path, IntPtr userData, out IntPtr counter);
+        [DllImport("pdh.dll")] static extern uint PdhCollectQueryData(IntPtr query);
+        [DllImport("pdh.dll")] static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint format, IntPtr type, out FmtValue value);
+        [DllImport("pdh.dll")] static extern uint PdhCloseQuery(IntPtr query);
+        const uint FmtDouble = 0x200, NoCap100 = 0x8000;
+        IntPtr q; IntPtr[] cs;
+        Pdh() { }
+        public static Pdh Open(string[] paths)
+        {
+            var d = new Pdh { cs = new IntPtr[paths.Length] };
+            try
+            {
+                if (PdhOpenQuery(null, IntPtr.Zero, out d.q) != 0) return null;
+                int ok = 0; for (int i = 0; i < paths.Length; i++) { IntPtr c; if (PdhAddEnglishCounter(d.q, paths[i], IntPtr.Zero, out c) == 0) { d.cs[i] = c; ok++; } }
+                if (ok == 0 || PdhCollectQueryData(d.q) != 0) { d.Dispose(); return null; }
+                return d;
+            }
+            catch (DllNotFoundException) { d.Dispose(); return null; } catch (EntryPointNotFoundException) { d.Dispose(); return null; }
+        }
+        // one collect, every value (a rate is over the time since the last Read); false = the collect failed
+        public bool Read(double[] into)
+        {
+            for (int i = 0; i < into.Length; i++) into[i] = double.NaN;
+            if (q == IntPtr.Zero || PdhCollectQueryData(q) != 0) return false;
+            for (int i = 0; i < cs.Length && i < into.Length; i++)
+            {
+                FmtValue f; if (cs[i] == IntPtr.Zero || PdhGetFormattedCounterValue(cs[i], FmtDouble | NoCap100, IntPtr.Zero, out f) != 0 || (f.CStatus != 0 && f.CStatus != 1)) continue;   /* PDH_CSTATUS_VALID_DATA / NEW_DATA */
+                if (!double.IsNaN(f.Value) && !double.IsInfinity(f.Value)) into[i] = f.Value;
+            }
+            return true;
+        }
+        public void Dispose() { if (q != IntPtr.Zero) { PdhCloseQuery(q); q = IntPtr.Zero; } }
+    }
+    // the sampler's disk numbers (Hunt4): idle %, read and write bytes a second - one PDH collect a second
+    sealed class DiskPdh : IDisposable
+    {
+        readonly Pdh p; readonly double[] v = new double[3];
+        DiskPdh(Pdh p) { this.p = p; }
+        public static DiskPdh Open()
+        {
+            var p = Pdh.Open(new[] { @"\PhysicalDisk(_Total)\% Idle Time", @"\PhysicalDisk(_Total)\Disk Read Bytes/sec", @"\PhysicalDisk(_Total)\Disk Write Bytes/sec" });
+            return p == null ? null : new DiskPdh(p);
+        }
+        // false until two collects exist (a rate needs two) or when a read failed
+        public bool Read(out double idle, out double read, out double write)
+        {
+            bool ok = p.Read(v); idle = v[0]; read = v[1]; write = v[2];
+            return ok && !double.IsNaN(idle) && !double.IsNaN(read) && !double.IsNaN(write);
+        }
+        public void Dispose() { p.Dispose(); }
     }
 }

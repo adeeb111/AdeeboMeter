@@ -310,9 +310,9 @@ namespace AdeeboMeter
             string head = Temp(h.Temp), w = Words(h.Code); var next = Ahead(nowUtc, 13).Where(z => z.Utc > nowUtc).ToList();
             var known = next.TakeWhile(z => z.Code >= 0).ToList();   /* AM-CG-157: a missing hour ends what can be said */
             string zone = PlaceOffset != int.MinValue && Math.Abs(PlaceOffset - (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalSeconds) >= 3600 ? " " + L.T("(your PC's time)") : "";
-            if (Wet(h.Code)) { var dry = known.FirstOrDefault(z => !Wet(z.Code)); return head + " · " + w + (dry != null ? " " + L.T("until") + " " + At(dry.Utc) + zone : ""); }
-            var wet = known.FirstOrDefault(z => Wet(z.Code)); if (wet != null) return head + " · " + Words(wet.Code) + " " + L.T("from") + " " + At(wet.Utc) + zone;
-            return head + (w != "" ? " · " + L.T(w) : "");
+            if (Wet(h.Code)) { var dry = known.FirstOrDefault(z => !Wet(z.Code)); return head + " · " + L.T(w) + (dry != null ? " " + L.T("until") + " " + At(dry.Utc) + zone : ""); }
+            var wet = known.FirstOrDefault(z => Wet(z.Code)); if (wet != null) return head + " · " + L.T(Words(wet.Code)) + " " + L.T("from") + " " + At(wet.Utc) + zone;
+            return head + (w != "" ? " · " + L.T(w) : "");   /* Hunt5: the rain and snow lines above went out in English in every language */
         }
         // the chip's few characters: "4°" with the hour's emoji beside it (drawn as a picture)
         public static string Chip(DateTime nowUtc) { if (!Active || !Cfg.WWeather) return null; var h = Now(nowUtc); return h == null ? null : TempShort(h.Temp); }

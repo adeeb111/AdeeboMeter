@@ -725,8 +725,16 @@ namespace AdeeboMeter
                 catch (Exception e) { rows.Add(R(2, "Request", Draw.Trunc(e.Message, 100), "", "m")); break; }
             }
             if (followed) rows.Add(R(1, "Stopped", "after 8 redirects - the chain goes on (a redirect loop?)", "", "m"));
-            if (u.Scheme == "https") rows.AddRange(Tls(u.Host, u.Port, u.Host == first && sni != "" ? sni : u.Host));
+            // a redirect's host gets the TLS rows only when every address it has is on the internet: the TLS check connects
+            // straight to it, so a refused *.nip.io hop must not be reached that way either (any port the redirect names)
+            if (u.Scheme == "https" && (u.Host.Equals(first, StringComparison.OrdinalIgnoreCase) || PublicOnly(u.DnsSafeHost))) rows.AddRange(Tls(u.Host, u.Port, u.Host == first && sni != "" ? sni : u.Host));
             return rows;
+        }
+        internal static bool PublicOnly(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;   /* "" would give this PC's own addresses */
+            IPAddress[] a; try { a = Dns.GetHostAddresses(host); } catch (SocketException) { return false; } catch (ArgumentException) { return false; }
+            return a.Length > 0 && a.All(SpeedTest.Reachable);
         }
         // the headers that make a site safer in a browser - present or missing, each in one plain line
         static readonly string[][] SecHdr = {

@@ -53,7 +53,7 @@ namespace AdeeboMeter
     {
         sealed class S { public DateTime T; public double Gw, Net, Down, Up; public int Sig, Rate; }
         static readonly List<S> rows = new List<S>(); static readonly List<Timeline.Ev> evs = new List<Timeline.Ev>();
-        static bool inCall; static DateTime started;
+        static bool inCall; static DateTime started, startedUtc;   /* Hunt5: the length from UTC - a call across a clock change isn't an hour longer or shorter */
         public static readonly List<string[]> Summaries = new List<string[]>();   /* { when, sentence, level } newest first, max 10 */
         static readonly object k = new object();
         public static void Second(Monitor m, bool call, double gw, double net, int sig, int rate, double down, double up)
@@ -62,7 +62,7 @@ namespace AdeeboMeter
             {
                 if (call)
                 {
-                    if (!inCall) { inCall = true; started = DateTime.Now; rows.Clear(); evs.Clear(); }
+                    if (!inCall) { inCall = true; started = DateTime.Now; startedUtc = DateTime.UtcNow; rows.Clear(); evs.Clear(); }
                     if (rows.Count < 4 * 3600) rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up });
                 }
                 else if (inCall) { inCall = false; Summarise(); rows.Clear(); evs.Clear(); }
@@ -72,7 +72,7 @@ namespace AdeeboMeter
         static void Summarise()
         {
             if (rows.Count < 20) return;
-            var mins = Math.Max(1, (int)Math.Round((DateTime.Now - started).TotalMinutes));   /* never a "0-minute call" */
+            var mins = Math.Max(1, (int)Math.Round((DateTime.UtcNow - startedUtc).TotalMinutes));   /* never a "0-minute call" */
             // loss only when the internet check really ran: with it off (Settings or policy) every sample is empty, which says nothing
             bool checking = Cfg.NetSec > 0 && !Policy.NoInternetCheck && rows.Any(r => !double.IsNaN(r.Net));
             var lost = rows.Count(r => double.IsNaN(r.Net)); double lossPct = checking ? 100.0 * lost / rows.Count : 0;

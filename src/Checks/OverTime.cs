@@ -110,7 +110,9 @@ namespace AdeeboMeter
             else if (w == "this" || w == "now") first = thisMonth;
             else
             {
-                DateTime d; int mi = Array.FindIndex(CultureInfo.CurrentCulture.DateTimeFormat.MonthNames, n => n != "" && n.ToLowerInvariant().StartsWith(w, StringComparison.Ordinal) && w.Length >= 3);
+                // Hunt5: the region's own month names only where its calendar is the Gregorian one - an Um al-Qura (ar-SA) or Thai
+                // Buddhist month name is another month altogether
+                DateTime d; int mi = !(CultureInfo.CurrentCulture.Calendar is GregorianCalendar) ? -1 : Array.FindIndex(CultureInfo.CurrentCulture.DateTimeFormat.MonthNames, n => n != "" && n.ToLowerInvariant().StartsWith(w, StringComparison.Ordinal) && w.Length >= 3);
                 if (mi < 0) mi = Array.FindIndex(CultureInfo.InvariantCulture.DateTimeFormat.MonthNames, n => n != "" && n.ToLowerInvariant().StartsWith(w, StringComparison.Ordinal) && w.Length >= 3);
                 if (mi >= 0) { first = new DateTime(t.Year, mi + 1, 1); if (first > thisMonth) first = first.AddYears(-1); }
                 else if (DateTime.TryParseExact(w, new[] { "yyyy-MM", "yyyy-M", "MM/yyyy", "M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) first = d;

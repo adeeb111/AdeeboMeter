@@ -16,11 +16,11 @@ namespace AdeeboMeter
     {
         static string[] Row(params string[] a) { return a; }
         static DateTime until = DateTime.MinValue; static readonly object k = new object();
-        static readonly Dictionary<string, object> cache = new Dictionary<string, object>();
+        static readonly Dictionary<string, object> cache = new Dictionary<string, object>(); static long cachedChars;
         public static bool On { get { return DateTime.UtcNow < until; } }
         public static TimeSpan Left { get { var l = until - DateTime.UtcNow; return l < TimeSpan.Zero ? TimeSpan.Zero : l; } }
         public static void Start() { if (Policy.NoOnline) { Program.Log("online lookups: off by policy"); return; } until = DateTime.UtcNow.AddMinutes(Math.Max(5, Math.Min(180, Cfg.OnlineMin))); Program.Log("online lookups on for " + Cfg.OnlineMin + " min"); }
-        public static void Stop() { until = DateTime.MinValue; lock (k) cache.Clear(); Program.Log("online lookups off"); }
+        public static void Stop() { until = DateTime.MinValue; lock (k) { cache.Clear(); cachedChars = 0; } Program.Log("online lookups off"); }
         public static void Tick() { if (until != DateTime.MinValue && !On) Stop(); }
 
         public static bool Shareable(string ip)
@@ -42,7 +42,7 @@ namespace AdeeboMeter
                     var sb = new StringBuilder(); var buf = new char[16384]; int n;   /* read at most 4 MB, in small pieces - never the whole thing first */
                     while ((n = r.Read(buf, 0, buf.Length)) > 0) { sb.Append(buf, 0, n); if (sb.Length > 1500000) return null; }   /* review 1.1.6 P2 #11: 1.5 M characters at most (an answer that big parses to ~10 MB) */
                     var text = sb.ToString();
-                    var o = Json.Parse(text); if (o != null && text.Length <= 300000) lock (k)   /* hunters17 NET-L4: a failed parse is tried again next time, never remembered */ { if (cache.Count >= 40) cache.Clear(); cache[url] = o; } return o;   /* big answers aren't kept; at most 40 small ones */
+                    var o = Json.Parse(text); if (o != null && text.Length <= 300000) lock (k)   /* hunters17 NET-L4: a failed parse is tried again next time, never remembered */ { if (cache.Count >= 150 || cachedChars + text.Length > 3000000) { cache.Clear(); cachedChars = 0; } cache[url] = o; cachedChars += text.Length; } return o;   /* big answers aren't kept; at most 150 small ones and 3 M characters (one My internet map is ~60 lookups - 40 emptied it halfway) */
                 }
             }
             catch (Exception e) { Program.Log("online: " + Draw.Trunc(e.Message, 80)); return null; }
@@ -99,6 +99,17 @@ namespace AdeeboMeter
             var keep = l.Where(n => n.Type == "left").Take(top).Concat(l.Where(n => n.Type == "uncertain").Take(top)).Concat(l.Where(n => n.Type == "right").Take(top)).ToList();
             foreach (var n in keep) n.Name = AsName(n.Asn);
             return keep;
+        }
+        // the chain view (Adeeb, 1 Dec): a network's upstreams only (RIPE's "left" neighbours), strongest first; all = how many there are
+        public static List<Nb> Upstreams(string asn, int top, out int all)
+        {
+            all = 0; var l = new List<Nb>(); if (asn == "") return l;
+            var ns = P(Get("https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS" + Uri.EscapeDataString(asn)), "data.neighbours") as List<object>;
+            if (ns == null) { all = -1; return l; }   /* -1: no answer (not "no upstreams") */
+            foreach (var o in ns) { if (S(o, "type") != "left") continue; int pw; int.TryParse(S(o, "power"), out pw); string a = S(o, "asn"); if (a != "") l.Add(new Nb { Asn = a, Type = "left", Power = pw }); }
+            all = l.Count; l = l.OrderByDescending(n => n.Power).Take(top).ToList();
+            foreach (var n in l) n.Name = AsName(n.Asn);
+            return l;
         }
         public sealed class Ix { public string Name = "", City = "", Cc = ""; public long Mbps; }
         public static List<Ix> Exchanges(string asn, int top)

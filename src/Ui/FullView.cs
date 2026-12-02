@@ -490,7 +490,7 @@ namespace AdeeboMeter
             connPage.Visible = tab == "conn"; destPage.Visible = tab == "dest"; healthPage.Visible = tab == "health"; livePage.Visible = tab == "live"; changesPage.Visible = tab == "changes";
             procPage.Visible = tab == "procs"; settingsPage.Visible = tab == "settings"; settingsBtn.Selected = tab == "settings"; gearBtn.Selected = tab == "settings"; dotsBtn.Selected = tab == "about" || tab == "points"; M.ProcsTab = tab == "procs";
             aboutPage.Visible = tab == "about"; aboutBtn.Selected = tab == "about"; pointsPage.Visible = tab == "points"; if (phonePage != null) { phonePage.Visible = tab == "phone"; if (tab == "phone") phoneCanvas.Invalidate(); } if (tab == "points") pointsCanvas.Invalidate();
-            linkPage.Visible = tab == "link"; if (tab == "link") RefreshLink(true);
+            linkPage.Visible = tab == "link"; if (tab == "link") RefreshLink(linkSnap == null);   /* Hunt4 (perf: 103 ms on every open): the last read is shown; a new one only when it is over 10 s old - not two netsh runs, a Wi-Fi scan and two event-log reads per visit */
             travelPage.Visible = tab == "travel"; insidePage.Visible = tab == "windows"; learnPage.Visible = tab == "learn";
             // Review-1: coming back to What's wrong? opens at the verdict, not halfway down the last result
             bool enterGuide = tab == "guide" && !guidePage.Visible;

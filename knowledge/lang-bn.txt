@@ -6523,3 +6523,20 @@ Weekly	সাপ্তাহিক
 Daily	দৈনিক
 A scores feed couldn't be read	একটি স্কোর ফিড পড়া যায়নি
 Explorer is running - nothing needed restarting.	এক্সপ্লোরার চলছে - কিছুই আবার চালু করতে হয়নি।
+clear	পরিষ্কার
+mostly clear	প্রায় পরিষ্কার
+partly cloudy	আংশিক মেঘলা
+cloudy	মেঘলা
+fog	কুয়াশা
+freezing drizzle	জমাট গুঁড়ি গুঁড়ি বৃষ্টি
+drizzle	গুঁড়ি গুঁড়ি বৃষ্টি
+freezing rain	জমাট বৃষ্টি
+rain	বৃষ্টি
+snow	তুষার
+showers	বৃষ্টির ঝাপটা
+snow showers	তুষারের ঝাপটা
+thunderstorm	বজ্রঝড়
+thunderstorm with hail	শিলাবৃষ্টিসহ বজ্রঝড়
+Needs 2 days of history	২ দিনের ইতিহাস দরকার
+Memory full - Windows is using the disk	মেমরি পূর্ণ - Windows ডিস্ক ব্যবহার করছে
+redraw	আবার আঁকুন

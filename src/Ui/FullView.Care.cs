@@ -40,6 +40,7 @@ namespace AdeeboMeter
         static volatile bool careBusy; static DateTime careAt; static string careNow = ""; static CareFix.TempScan careTemp;
         static readonly Dictionary<string, KeyValuePair<int, string>> careMsg = new Dictionary<string, KeyValuePair<int, string>>(StringComparer.Ordinal);   /* a fix's answer: level, text */
         static volatile string careFixing = "";
+        static readonly Dictionary<string, double> careBar = new Dictionary<string, double>(StringComparer.Ordinal);   /* a tile's bar, 0..1: Disk = the Windows drive's space used, Memory = memory in use (Hunt5: a number people read at a glance) */
         Panel carePage; DB careCanvas; readonly Dictionary<string, RectangleF> careRects = new Dictionary<string, RectangleF>(StringComparer.Ordinal); string careCopied = ""; DateTime careCopiedAt;
 
         Panel BuildCarePage()
@@ -57,7 +58,7 @@ namespace AdeeboMeter
         {
             if (careBusy) return; careBusy = true; careNow = "";
             var tools = Tools2(); var jobs = CareCards.Select(c => tools.FirstOrDefault(t => t.Id == c[0])).Where(t => t != null).ToList();
-            lock (careRes) { careRes.Clear(); careMsg.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
+            lock (careRes) { careRes.Clear(); careMsg.Clear(); careBar.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
             {
                 try
@@ -69,7 +70,8 @@ namespace AdeeboMeter
                         List<string[]> rows;
                         try { rows = t.Do(new[] { "", "", "", "" }, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }) ?? new List<string[]>(); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care " + t.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
-                        lock (careRes) { careRes[t.Id] = rows; careChanged.Add(t.Id); }
+                        double bar = CareBarNow(t.Id);
+                        lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(t.Id); }
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }   /* a thread's escaped error would close the app */
@@ -91,12 +93,27 @@ namespace AdeeboMeter
             int lv = 3; foreach (var o in rows) { if (o.Length < 2) continue; if (o[0] == "2") return 2; if (o[0] == "1") lv = 1; else if (o[0] == "0" && lv == 3) lv = 0; }
             return lv;
         }
-        static string CareLine(List<string[]> rows, int lv)
+        // a tile's bar, read on the check's thread: Disk = how full the Windows drive is, Memory = how much memory is in use
+        static double CareBarNow(string id)
+        {
+            try
+            {
+                if (id == "disk") { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); if (d.IsReady && d.TotalSize > 0) return 1 - d.AvailableFreeSpace / (double)d.TotalSize; }
+                if (id == "pressure") { var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) return ms.dwMemoryLoad / 100.0; }
+            }
+            catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
+            return double.NaN;
+        }
+        internal static string CareLine(List<string[]> rows, int lv)
         {
             string want = lv.ToString(CultureInfo.InvariantCulture);
-            var hits = rows.Where(o => o.Length > 2 && o[0] == want && o[1] != "How this works").ToList();
+            // a note ("How", "How it's counted", kind "i") is never the tile's line when nothing else is there to say
+            var hits = rows.Where(o => o.Length > 2 && o[0] == want && o[1] != "How this works" && !(lv == 3 && o.Length > 4 && o[4] == "i")).ToList();
             if (lv == 0) return L.T("Nothing to do");
             if (hits.Count == 0) return "";
+            // Hunt5 (PC Care tiles, 1 Dec screenshot): the tool's own words were cut mid-sentence or were jargon on a tile
+            if (hits[0][1] == "Verdict" && hits[0][2] == L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install")) return L.T("Needs 2 days of history");
+            if (hits[0][1] == "Memory read back from disk") return L.T("Memory full - Windows is using the disk") + (hits.Count > 1 ? "  " + string.Format(L.T("(+{0} more)"), hits.Count - 1) : "");
             string s = hits[0][1].TrimEnd(':', ' ') + (hits[0][2] != "" ? ": " + hits[0][2] : "");   /* "Space on C:" already ends in one */
             return hits.Count > 1 ? s + "  " + string.Format(L.T("(+{0} more)"), hits.Count - 1) : s;
         }
@@ -115,7 +132,8 @@ namespace AdeeboMeter
             {
                 var ts = careTemp; if (ts == null && careBusy) return;   /* still counting: the button says so and does nothing yet (QA 29 Nov CORE-M7) */
                 if (ts == null || ts.Files == 0) { SecFix("folder:Temp files"); return; }
-                ask = string.Format(L.T(ts.Partial ? "Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?" : "Delete {0} files ({1}) from your temp folder that haven't been touched for a week?"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes)) + "\n\n" + L.T("Files in use or marked read-only are left alone. Apps make these again if they need them.");
+                /* Hunt5: exactly the files counted - even when the count stopped early, the clean-up deletes only those (CareFix.CleanTemp) */
+                ask = string.Format(L.T("Delete {0} files ({1}) from your temp folder that haven't been touched for a week?"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes)) + "\n\n" + L.T("Files in use or marked read-only are left alone. Apps make these again if they need them.");
             }
             else if (id == "explorer") ask = L.T("Restart Windows Explorer?") + "\n\n" + L.T("The taskbar disappears for a few seconds and open folder windows close. Your apps and files stay open.");
             else if (id == "store") ask = L.T("Reset the Microsoft Store's cache?") + "\n\n" + L.T("A black window shows for a moment, then the Store opens. Your apps and purchases stay.");
@@ -161,7 +179,7 @@ namespace AdeeboMeter
                 int slv = careBusy || res.Count == 0 ? 3 : probs > 0 ? 2 : looks > 0 ? 1 : failed > 0 ? 3 : 0;
                 var sumR = new RectangleF(x, y, w, 34 * S); careRects["summary"] = sumR;
                 Draw.LvDot(g, slv, x, y + 10 * S, 12 * S, 12 * S);   /* the dot carries the colour; the line stays readable ink - a count, not an alarm */
-                g.DrawString(sum, Draw.fBodyB, slv == 3 ? sub : ink, new RectangleF(x + 22 * S, y + 6 * S, w - 200 * S, 24 * S), nowrap);
+                g.DrawString(sum, Draw.fBodyB, slv == 3 ? sub : ink, new RectangleF(x + 22 * S, y + 6 * S, Math.Max(40 * S, w - 22 * S - (careBusy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S)), 24 * S), nowrap);   /* Hunt5: up to the button, whatever its language */
                 if (!careBusy)
                 {
                     float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var b = MkPill(g, L.T("Check again"), x + w - pw, y, false);
@@ -191,8 +209,19 @@ namespace AdeeboMeter
                     float tx = ir.Right + 10 * S, tw = r.Right - tx - 30 * S;
                     g.DrawString(L.T(c[1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, tw, 22 * S), nowrap);
                     if (rows != null && lv < 3) Draw.LvDot(g, lv, r.Right - 24 * S, r.Y + 19 * S, 11 * S, 11 * S);
+                    double bar = 0; bool hasBar = false; if (rows != null) lock (careRes) hasBar = careBar.TryGetValue(id, out bar);
                     using (var lb = new SolidBrush(rows == null ? Theme.Muted : lv == 3 || lv == 0 ? Theme.Sub : Theme.LvText(lv)))
-                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(tx, r.Y + 38 * S, r.Right - tx - 12 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(tx, r.Y + 38 * S, r.Right - tx - 12 * S, (hasBar ? 1 : 2) * Draw.fSmall.GetHeight(g) + 1), hasBar ? nowrap : two);
+                    if (hasBar)
+                    {   /* Hunt5: Disk space and Memory as a bar under the line - how full, and the percent at its end */
+                        string pc = (Math.Max(0, Math.Min(1, bar)) * 100).ToString("0", CultureInfo.CurrentCulture) + "%"; float pcw = g.MeasureString(pc, Draw.fSmall).Width;
+                        var track = new RectangleF(tx, r.Bottom - 20 * S, Math.Max(10 * S, r.Right - tx - 18 * S - pcw), 6 * S);
+                        int blv = bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : 0;
+                        Theme.Fill(g, track, 3 * S, Theme.Dark ? Theme.Line : Theme.Line2);
+                        var fillR = new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height);
+                        Theme.Fill(g, fillR, 3 * S, blv > 0 ? Theme.LvText(blv) : tc);
+                        g.DrawString(pc, Draw.fSmall, sub, track.Right + 6 * S, track.Y + track.Height / 2 - Draw.fSmall.GetHeight(g) / 2);
+                    }
                 }
                 y += ((CareCards.Length + cols - 1) / cols) * (ch + gap) + 22 * S;
 
@@ -234,7 +263,7 @@ namespace AdeeboMeter
                 bool copied = admin && careCopied == id && (DateTime.Now - careCopiedAt).TotalSeconds < 4;
                 if (counting) btn = L.T("Counting..."); else if (busy) btn = L.T("Working..."); else if (copied) btn = L.T("Copied");
                 var bs = g.MeasureString(btn, Draw.fPill); float brX = x + w - bs.Width - 36 * S;
-                bool folderLink = !admin && id == "temp" && careTemp != null && careTemp.Files > 0; float tw = w - 180 * S;
+                bool folderLink = !admin && id == "temp" && careTemp != null && careTemp.Files > 0; float tw = Math.Max(60 * S, Math.Min(w - 180 * S, brX - x - 32 * S));   /* Hunt5: a long (translated) button never sits on the words */
                 if (folderLink) tw = Math.Min(tw, brX - g.MeasureString(L.T("Open the folder"), Draw.fSmall).Width - 16 * S - x - 32 * S);   /* narrowed BEFORE the text is measured, so the row grows instead of clipping (QA 29 Nov CORE-L9) */
                 float dh = Draw.Measure(it[2], Draw.fSmall, (int)tw).Height, mh = has ? Draw.Measure(m.Value, Draw.fSmall, (int)tw).Height + 4 * S : 0;
                 float rh = Math.Max(64 * S, 40 * S + dh + mh + (admin && !id.StartsWith("ms-settings:", StringComparison.Ordinal) ? 20 * S : 0));   /* a command gets its own line */

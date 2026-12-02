@@ -62,6 +62,13 @@ namespace AdeeboMeter
             return ud == uu ? "↓ " + Rate(s.Down, false) + "  ↑ " + Rate(s.Up, false) + " " + ud : "↓ " + Rate(s.Down, true) + "  ↑ " + Rate(s.Up, true);
         }
         static double Num(double v) { return double.IsNaN(v) ? 0 : v; }
+        // Hunt4 (widget, first minute): the last n samples, right-aligned with gaps in front - a 3-sample history drawn over the whole
+        // width read as a full Download/Upload bar
+        internal static double[] RightAlign(double[] v, int n)
+        {
+            if (v == null) v = new double[0]; if (v.Length >= n) return v.Length == n ? v : v.Skip(v.Length - n).ToArray();
+            var o = new double[n]; for (int i = 0; i < n - v.Length; i++) o[i] = double.NaN; Array.Copy(v, 0, o, n - v.Length, v.Length); return o;
+        }
         // AM-CG-206: all 30 plotted samples, as the pixel rows they land on (and the scale they share)
         static string Spark30(double[] h)
         {
@@ -95,7 +102,7 @@ namespace AdeeboMeter
                 if (Cfg.WGraph)
                 {
                     var gr = new RectangleF(x, 6 * S, 40 * S, H - 12 * S);
-                    var v = ((Cfg.WDir == "up" ? s.UpHist : s.DownHist) ?? Array.Empty<double>()); v = v.Skip(Math.Max(0, v.Length - 30)).ToArray(); double cap = 1; foreach (var q in v) if (!double.IsNaN(q) && q > cap) cap = q;
+                    var v = RightAlign((Cfg.WDir == "up" ? s.UpHist : s.DownHist) ?? Array.Empty<double>(), 30);   /* Hunt4: a short history sits at the right at its own pace - two samples are not stretched into a full-width block */ double cap = 1; foreach (var q in v) if (!double.IsNaN(q) && q > cap) cap = q;
                     Theme.Spark(g, v, gr, Cfg.WDir == "up" ? Theme.Green : Theme.BlueLine, cap * 1.1, true);
                     x += gw;
                 }
@@ -147,7 +154,7 @@ namespace AdeeboMeter
                 if (Cfg.WGraph)
                 {
                     var sr = new RectangleF(pad, y, inner, 38 * S); Theme.Fill(g, sr, 9 * S, Theme.Soft);
-                    var dv = s.DownHist ?? Array.Empty<double>(); var uv = s.UpHist ?? Array.Empty<double>(); double cap = 1; foreach (var q in (Cfg.WDir == "up" ? uv : Cfg.WDir == "down" ? dv : dv.Concat(uv))) if (!double.IsNaN(q) && q > cap) cap = q;   /* AM-CG-194: scaled to what's drawn */
+                    var dv = RightAlign(s.DownHist ?? Array.Empty<double>(), 60); var uv = RightAlign(s.UpHist ?? Array.Empty<double>(), 60);   /* Hunt4: the first minute fills from the right */ double cap = 1; foreach (var q in (Cfg.WDir == "up" ? uv : Cfg.WDir == "down" ? dv : dv.Concat(uv))) if (!double.IsNaN(q) && q > cap) cap = q;   /* AM-CG-194: scaled to what's drawn */
                     if (Cfg.WDir != "up") Theme.Spark(g, dv, sr, Theme.BlueLine, cap * 1.1, true);
                     if (Cfg.WDir != "down") Theme.Spark(g, uv, sr, Theme.Green, cap * 1.1, false);
                     y += 46 * S;

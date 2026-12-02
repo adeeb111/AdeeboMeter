@@ -15,13 +15,16 @@ namespace AdeeboMeter
     static class CareFix
     {
         // ---------- temp files: only the user's own temp folder, only files untouched for a week, never through a link
-        public sealed class TempScan { public int Files; public long Bytes; public bool Partial; public DateTime Cut; }   /* Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5) */
+        // Hunt5 (2 Dec): the scan remembers WHICH files it counted (a 64-bit key of path, size, written and created times - 8 bytes
+        // a file, not the paths), and the clean-up deletes only those: nothing that was made, changed or grew after the count, and
+        // never more files or bytes than the question said. Times are UTC, so a DST change can't move the week line.
+        public sealed class TempScan { public int Files; public long Bytes; public bool Partial; public DateTime Cut; internal HashSet<long> Keys = new HashSet<long>(); }   /* Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5); Cut is UTC */
         static readonly TimeSpan TempAge = TimeSpan.FromDays(7);
+        static string TempRoot() { return Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar; }
         // every old file under the temp folder - a folder that is a link or junction is never entered (it could point anywhere)
-        static IEnumerable<FileInfo> OldTemp(DateTime cut, DateTime deadline) { return OldTemp(cut, deadline, null); }
-        static IEnumerable<FileInfo> OldTemp(DateTime cut, DateTime deadline, TempScan scan)
+        static IEnumerable<FileInfo> OldTemp(DateTime cutUtc, DateTime deadline, TempScan scan)
         {
-            string root = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string root = TempRoot();
             var stack = new List<DirectoryInfo> { new DirectoryInfo(root) }; int seen = 0;
             while (stack.Count > 0 && DateTime.UtcNow < deadline && seen < 200000)
             {
@@ -34,49 +37,70 @@ namespace AdeeboMeter
                     if ((it.Attributes & FileAttributes.ReparsePoint) != 0) continue;   /* a link: not followed, not deleted */
                     if (!it.FullName.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
                     var sub = it as DirectoryInfo; if (sub != null) { stack.Add(sub); continue; }
-                    var f = it as FileInfo; if (f != null && f.LastWriteTime < cut && f.LastAccessTime < cut) yield return f;
+                    var f = it as FileInfo; if (f != null && f.LastWriteTimeUtc < cutUtc && f.LastAccessTimeUtc < cutUtc) yield return f;
                 }
             }
             if (scan != null && stack.Count > 0) scan.Partial = true;   /* stopped with folders still to look in */
         }
+        // the file as it was counted: its path (any case), size and times - a file changed or made again since has another key
+        internal static long TempKey(FileInfo f)
+        {
+            ulong h = 14695981039346656037UL; string n = f.FullName.ToUpperInvariant();
+            foreach (char c in n) { h ^= c; h *= 1099511628211UL; }
+            foreach (long v in new[] { f.Length, f.LastWriteTimeUtc.Ticks, f.CreationTimeUtc.Ticks }) { h ^= (ulong)v; h *= 1099511628211UL; h ^= h >> 29; }
+            return (long)h;
+        }
         public static TempScan ScanTemp()
         {
-            var s = new TempScan(); var cut = DateTime.Now - TempAge; s.Cut = cut;
-            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(20), s)) { try { s.Bytes += f.Length; s.Files++; } catch (IOException) { } }
+            var s = new TempScan(); var cut = DateTime.UtcNow - TempAge; s.Cut = cut;
+            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(20), s)) { try { long k = TempKey(f); long len = f.Length; if (s.Keys.Add(k)) { s.Bytes += len; s.Files++; } } catch (IOException) { } }
             return s;
         }
-        // deletes what ScanTemp counts; a file in use is skipped (Windows won't let it go), then empty old folders go too
-        // hunters17 LAB17-L2: with the count you confirmed, the same age line and at most that many files (a second, longer pass
-        // found more than the dialog had said)
+        // deletes what ScanTemp counted; a file in use is skipped (Windows won't let it go), then the folders this run emptied go
+        // too (only those, never the temp folder itself). hunters17 LAB17-L2: never more than the count you confirmed.
         public static string CleanTemp() { return CleanTemp(null); }
         public static string CleanTemp(TempScan confirmed)
         {
-            var cut = confirmed != null && confirmed.Cut != DateTime.MinValue ? confirmed.Cut : DateTime.Now - TempAge; long freed = 0; int done = 0, kept = 0, ro = 0;
-            int max = confirmed != null && !confirmed.Partial ? confirmed.Files : int.MaxValue; var emptied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(60)).ToList())
+            if (confirmed == null || confirmed.Keys == null) confirmed = ScanTemp();
+            var cut = confirmed.Cut; long freed = 0; int done = 0, kept = 0, ro = 0;
+            var left = new HashSet<long>(confirmed.Keys); var emptied = new List<string>();
+            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(60), null).ToList())
             {
-                if (done >= max) break;
-                try { long len = f.Length; if ((f.Attributes & FileAttributes.ReadOnly) != 0) { ro++; continue; }   /* read-only: said so, not "in use" (QA 29 Nov CORE-ML7) */ string dn = f.DirectoryName; f.Delete(); freed += len; done++; if (dn != null) emptied.Add(dn); }
+                if (left.Count == 0 || done >= confirmed.Files) break;
+                try
+                {
+                    long k = TempKey(f); if (!left.Contains(k)) continue;   /* not counted, or changed since the count */
+                    long len = f.Length; if (freed + len > confirmed.Bytes) continue;
+                    if ((f.Attributes & FileAttributes.ReadOnly) != 0) { ro++; left.Remove(k); continue; }   /* read-only: said so, not "in use" (QA 29 Nov CORE-ML7) */
+                    string dn = f.DirectoryName; f.Delete(); left.Remove(k); freed += len; done++; if (dn != null) emptied.Add(dn);
+                }
                 catch (IOException) { kept++; } catch (UnauthorizedAccessException) { kept++; } catch (System.Security.SecurityException) { kept++; }
             }
-            string root = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
-            try
-            {
-                var dirs = new List<string>(); var stack = new List<string> { root };
-                while (stack.Count > 0 && dirs.Count < 20000)
-                {
-                    string d = stack[stack.Count - 1]; stack.RemoveAt(stack.Count - 1);
-                    try { foreach (var s in Directory.GetDirectories(d)) { if ((File.GetAttributes(s) & FileAttributes.ReparsePoint) != 0) continue; dirs.Add(s); stack.Add(s); } }
-                    catch (IOException) { } catch (UnauthorizedAccessException) { }
-                }
-                foreach (var d in dirs.OrderByDescending(z => z.Length))   /* deepest first */
-                    try { if ((Directory.GetLastWriteTime(d) < cut || emptied.Contains(d)) && !Directory.EnumerateFileSystemEntries(d).Any()) { Directory.Delete(d, false); var up = Path.GetDirectoryName(d); if (up != null) emptied.Add(up); } }   /* LAB17-L3: a folder this run emptied counts as old (deleting its files made it look new) */
-                    catch (IOException) { } catch (UnauthorizedAccessException) { }
-            }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            RemoveEmptied(emptied);
             Program.Log("pc care: temp cleanup freed " + freed + " bytes, " + done + " files, " + kept + " in use, " + ro + " read-only");
             return string.Format(L.T("Freed {0} · {1} files deleted"), Size(freed), done.ToString("N0", CultureInfo.CurrentCulture)) + (kept > 0 ? " · " + string.Format(L.T("{0} in use were left"), kept.ToString("N0", CultureInfo.CurrentCulture)) : "")
                  + (ro > 0 ? " · " + string.Format(L.T("{0} read-only were left"), ro.ToString("N0", CultureInfo.CurrentCulture)) : "");
+        }
+        // the folders a file was deleted from, deepest first; one that is now empty goes, and then its parent is looked at too -
+        // never the temp folder itself, never a link, never a folder this run took nothing out of (an app's empty folder stays)
+        internal static int RemoveEmptied(IEnumerable<string> dirs)
+        {
+            string root = TempRoot(), rootNo = root.TrimEnd(Path.DirectorySeparatorChar); int gone = 0;
+            var todo = new SortedSet<string>(Comparer<string>.Create((a, b) => a.Length != b.Length ? b.Length.CompareTo(a.Length) : string.Compare(a, b, StringComparison.OrdinalIgnoreCase)));
+            foreach (var d in dirs) if (d != null) todo.Add(d.TrimEnd(Path.DirectorySeparatorChar));
+            while (todo.Count > 0)
+            {
+                string d = todo.Min; todo.Remove(d);
+                if (string.Equals(d, rootNo, StringComparison.OrdinalIgnoreCase) || !d.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0 || Directory.EnumerateFileSystemEntries(d).Any()) continue;
+                    Directory.Delete(d, false); gone++;
+                    var up = Path.GetDirectoryName(d); if (up != null) todo.Add(up.TrimEnd(Path.DirectorySeparatorChar));
+                }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            return gone;
         }
         public static string Size(long b) { return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : b >= 1L << 20 ? (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB" : (b / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB"; }   /* under 1 MB in KB, never "0 MB" (QA 29 Nov CORE-ML1) */
 

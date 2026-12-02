@@ -47,7 +47,7 @@ namespace AdeeboMeter
             var s = DateTime.Now - t; if (t == DateTime.MinValue) return "";
             return s.TotalMinutes < 2 ? "just now" : s.TotalHours < 1 ? (int)s.TotalMinutes + " min ago" : s.TotalDays < 1 ? (int)s.TotalHours + " h ago" : (int)s.TotalDays + (s.TotalDays < 2 ? " day ago" : " days ago");
         }
-        static bool Laptop() { try { return System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus != System.Windows.Forms.BatteryChargeStatus.NoSystemBattery; } catch (Exception) { return false; } }
+        internal static bool Laptop() { try { return System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus != System.Windows.Forms.BatteryChargeStatus.NoSystemBattery; } catch (Exception) { return false; } }
         public static object TestPc() { return new N { Id = "pc", K = "laptop", Name = "This PC", Sub = "192.168.1.50", Ms = "Wi-Fi" }; }
         static N ThisPc(Monitor m, int x, int y)
         {
@@ -69,7 +69,7 @@ namespace AdeeboMeter
         }
 
         // ================================================================== See my LAN
-        static string KindOf(Picks.LanDev d, out string group)
+        internal static string KindOf(Picks.LanDev d, out string group)
         {
             string k = (d.Kind ?? "").ToLowerInvariant(), mk = (d.Maker + " " + d.Model + " " + d.Name).ToLowerInvariant();
             Func<string, bool> has = w => w.Split('|').Any(x => mk.Contains(x));

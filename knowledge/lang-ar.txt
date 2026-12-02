@@ -6523,3 +6523,20 @@ Weekly	أسبوعيًا
 Daily	يوميًا
 A scores feed couldn't be read	تعذّرت قراءة مصدر للنتائج
 Explorer is running - nothing needed restarting.	المستكشف يعمل - لا شيء يحتاج إلى إعادة تشغيل.
+clear	صافٍ
+mostly clear	صافٍ في الغالب
+partly cloudy	غائم جزئياً
+cloudy	غائم
+fog	ضباب
+freezing drizzle	رذاذ متجمد
+drizzle	رذاذ
+freezing rain	مطر متجمد
+rain	مطر
+snow	ثلج
+showers	زخات مطر
+snow showers	زخات ثلج
+thunderstorm	عاصفة رعدية
+thunderstorm with hail	عاصفة رعدية مع برد
+Needs 2 days of history	يحتاج إلى يومين من السجل
+Memory full - Windows is using the disk	الذاكرة ممتلئة - يستخدم Windows القرص
+redraw	إعادة الرسم
