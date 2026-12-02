@@ -60,6 +60,7 @@ namespace AdeeboMeter
                     case "casual": y = MkCasual(g, x, y, w); break;
                     default: y = MkOverview(g, x, y, w); break;
                 }
+            y = PaintWidgetSuggest(g, tradeCanvas, x, y, w, "markets", "Your symbols in the corner all day, with how the day is going.");
             using (var mb = new SolidBrush(Paper.Muted)) { string foot = L.T("Numbers only - AdeeboMeter never tells you what to buy or sell."); var fs = g.MeasureString(foot, Paper.Italic); g.DrawString(foot, Paper.Italic, mb, x + (w - fs.Width) / 2, y + 6 * S); y += fs.Height + 30 * S; }
             Need(tradeCanvas, y);
         }

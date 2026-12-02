@@ -6631,3 +6631,16 @@ Compare my connections	قارن اتصالاتي
 Best for calls and games	الأفضل للمكالمات والألعاب
 Mostly steady	ثابت غالبًا
 Often unsteady	غير ثابت غالبًا
+Adding what AdeeboMeter already knows...	إضافة ما يعرفه AdeeboMeter مسبقًا...
+Also known	معروف أيضًا
+Change it any time in Settings › Widget.	غيّره متى شئت من الإعدادات › الأداة.
+Use this widget	استخدم هذه الأداة
+What's wrong? here - the finding, what was seen, what's already known, the next step	ما المشكلة؟ هنا - النتيجة، وما شوهد، وما هو معروف، والخطوة التالية
+never fetched	لم تُجلب قط
+what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	ما يعرفه AdeeboMeter مسبقًا (الانقطاعات والمسارات والسجل والعناية بالحاسوب) وأي القواعد يُطلقها
+On your widget now	على أداتك الآن
+Put this on your widget	ضع هذا على أداتك
+Your teams' scores in the corner all day - live, final, next game.	نتائج فرقك في الزاوية طوال اليوم - مباشر ونهائي والمباراة التالية.
+Your symbols in the corner all day, with how the day is going.	رموزك في الزاوية طوال اليوم، مع سير اليوم.
+Your game's ping and whose lag it is, in the corner while you play.	زمن استجابة لعبتك ومن المسؤول عن التأخير، في الزاوية أثناء اللعب.
+Today's weather in the corner, next to your connection.	طقس اليوم في الزاوية، بجانب اتصالك.

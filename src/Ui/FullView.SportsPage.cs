@@ -42,6 +42,7 @@ namespace AdeeboMeter
                 default: y = SpOverview(g, x, y, w); linkShown = true; break;
             }
             if (!linkShown && spLink != null) spLink.Visible = false;
+            y = PaintWidgetSuggest(g, sportsCanvas, x, y, w, "sports", "Your teams' scores in the corner all day - live, final, next game.");
             Need(sportsCanvas, y + 20 * S);
         }
         // scores and headlines are off until turned on: say so on the tabs that need them (the stream check doesn't)

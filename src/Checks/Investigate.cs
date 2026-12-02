@@ -58,6 +58,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("investigate " + id + ": " + e); if (r.Finding == "") r.Conclude(3, "Couldn't finish: " + e.Message); }
             try { Connect(id, m, r); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("connect " + id + ": " + e.Message); }   /* 28 Nov: this PC, what changed, the next tool */
+            try { r.Status = L.T("Adding what AdeeboMeter already knows..."); Decide.Apply(id, m, r); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("decide " + id + ": " + e.Message); }   /* 1.1.8: outages, routes, history, PC Care - knowledge/decide.txt */
             r.Status = ""; r.Done = true; changed();
         }
 

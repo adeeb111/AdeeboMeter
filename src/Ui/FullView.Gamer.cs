@@ -170,6 +170,7 @@ namespace AdeeboMeter
                 string foot = "How it measures: a ping, or a timed TCP connection when a server ignores ping - never game traffic. \"Estimate\" rows measure the cloud region the game runs in; Valve rows are Valve's own servers. At most " + GamePing.MaxServers + " servers while you play (16 on the Gamer preset), " + GamePing.MaxPerSecond + " probes a second.";
                 var fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height; g.DrawString(foot, Draw.fSmall, muted, new RectangleF(x, y, w, fh + 4)); y += fh + 16 * S;
             }
+            y = PaintWidgetSuggest(g, gamerCanvas, x, y, w, "gamer", "Your game's ping and whose lag it is, in the corner while you play.");
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(gamerCanvas, need);
         }
 

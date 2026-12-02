@@ -188,6 +188,23 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
+        // the route changes of the last hours, any place, any network: (place, when) - for the decisions (Decide.cs)
+        public static List<KeyValuePair<string, DateTime>> RecentChanges(double hours)
+        {
+            var o = new List<KeyValuePair<string, DateTime>>(); var prev = new Dictionary<string, string>(StringComparer.Ordinal);
+            try
+            {
+                if (!File.Exists(LogFile)) return o; var since = DateTime.Now.AddHours(-hours);
+                foreach (var l in File.ReadAllLines(LogFile))
+                {
+                    var f = l.Split('\t'); DateTime t; if (f.Length < 4 || !DateTime.TryParseExact(f[1], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
+                    string was; if (prev.TryGetValue(f[0], out was) && was != f[3] && t >= since) { int at = f[0].IndexOf('@'); o.Add(new KeyValuePair<string, DateTime>(at > 0 ? f[0].Substring(0, at) : f[0], t)); }
+                    prev[f[0]] = f[3];
+                }
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            return o;
+        }
         public static List<Run> Timeline(string target, string net = "")
         {
             string key = net == "" ? target : target + "@" + net; var o = new List<Run>(); string prev = null;

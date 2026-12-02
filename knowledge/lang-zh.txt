@@ -6623,3 +6623,16 @@ Compare my connections	比较我的连接
 Best for calls and games	最适合通话和游戏
 Mostly steady	大体稳定
 Often unsteady	经常不稳定
+Adding what AdeeboMeter already knows...	正在加入 AdeeboMeter 已知的信息...
+Also known	已知信息
+Change it any time in Settings › Widget.	可随时在 设置 › 小组件 中更改。
+Use this widget	使用这个小组件
+What's wrong? here - the finding, what was seen, what's already known, the next step	这里运行“哪里出了问题？” - 结论、观察到的、已知的、下一步
+never fetched	从未获取
+what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	AdeeboMeter 已知的信息（中断、路由、历史记录、电脑保养）以及触发了哪些规则
+On your widget now	已在你的小组件上
+Put this on your widget	放到你的小组件上
+Your teams' scores in the corner all day - live, final, next game.	全天在角落显示你关注球队的比分 - 直播、终场、下一场。
+Your symbols in the corner all day, with how the day is going.	全天在角落显示你的代码，以及当天的走势。
+Your game's ping and whose lag it is, in the corner while you play.	玩游戏时在角落显示延迟，以及卡顿出在哪一方。
+Today's weather in the corner, next to your connection.	在角落显示今天的天气，和你的连接放在一起。

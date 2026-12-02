@@ -6643,3 +6643,16 @@ Compare my connections	Comparer mes connexions
 Best for calls and games	Idéal pour les appels et les jeux
 Mostly steady	Plutôt stable
 Often unsteady	Souvent instable
+Adding what AdeeboMeter already knows...	Ajout de ce qu’AdeeboMeter sait déjà...
+Also known	Déjà connu
+Change it any time in Settings › Widget.	Changez-le à tout moment dans Paramètres › Widget.
+Use this widget	Utiliser ce widget
+What's wrong? here - the finding, what was seen, what's already known, the next step	Qu’est-ce qui ne va pas? ici - le constat, ce qui a été vu, ce qui est déjà connu, l’étape suivante
+never fetched	jamais récupérée
+what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	ce qu’AdeeboMeter sait déjà (pannes, routes, historique, Entretien du PC) et les règles que cela déclenche
+On your widget now	Sur votre widget maintenant
+Put this on your widget	Mettre ceci sur votre widget
+Your teams' scores in the corner all day - live, final, next game.	Les scores de vos équipes dans le coin toute la journée - en direct, final, prochain match.
+Your symbols in the corner all day, with how the day is going.	Vos symboles dans le coin toute la journée, avec l’allure de la journée.
+Your game's ping and whose lag it is, in the corner while you play.	Le ping de votre jeu et à qui revient le lag, dans le coin pendant que vous jouez.
+Today's weather in the corner, next to your connection.	La météo du jour dans le coin, à côté de votre connexion.

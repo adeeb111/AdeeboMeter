@@ -29,6 +29,7 @@ namespace AdeeboMeter
             public DateTime At;
         }
         static CareSecData careSec;
+        internal static CareSecData CareSecNow { get { return careSec; } }   /* PC Care's last security look, for the decisions (Decide.cs) */
 
         // on PC Care's own thread, after the cards: the same checks as "Is this PC secure?"
         internal static CareSecData CareSecRun(Monitor m)

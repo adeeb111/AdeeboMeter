@@ -97,6 +97,19 @@ namespace AdeeboMeter
                 if (hs[1].Loss != 30 || hs[2].Loss != 30 || hs[0].Loss != 0) throw new InvalidOperationException("carried loss: " + hs[0].Loss + " " + hs[1].Loss + " " + hs[2].Loss);
                 if (!WorldPath.LooksGeo(620, 640) || WorldPath.LooksGeo(620, 40)) throw new InvalidOperationException("one slow router counted as a satellite");
             });
+            T("decide: every rule in knowledge/decide.txt reads and names known facts; a provider outage leads the finding", () =>
+            {
+                var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky" };
+                var raw = Knowledge.RawText("decide").Split('\n').Where(l => l.Trim() != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
+                if (raw.Count < 15 || Decide.Rules().Count != raw.Count) throw new InvalidOperationException("rules read: " + Decide.Rules().Count + " of " + raw.Count);
+                foreach (var r in Decide.Rules()) foreach (var w in r.When) if (!known.Contains(w.TrimStart('!'))) throw new InvalidOperationException(r.Id + ": unknown fact " + w);
+                foreach (var r in Decide.Rules()) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(r.Finding + r.Next, @"\{(\w+)\}")) if (!r.When.Contains(mm.Groups[1].Value)) throw new InvalidOperationException(r.Id + ": {" + mm.Groups[1].Value + "} isn't one of its own facts");
+                var g = new GuideRun(); g.Conclude(2, "The internet is down.");
+                Decide.Apply("whats", new Dictionary<string, string> { { "out_now", "01:12" }, { "provider_reported", "Example Cable · 01:05" } }, g);
+                if (!g.Finding.StartsWith("Your provider has a reported outage (Example Cable", StringComparison.Ordinal) || !g.Finding.EndsWith("The internet is down.", StringComparison.Ordinal) || g.Next.Count == 0) throw new InvalidOperationException(g.Finding);
+                var h = new GuideRun(); h.Conclude(0, "Fine."); Decide.Apply("calls", new Dictionary<string, string> { { "on_wifi", "1" } }, h);
+                if (h.Finding != "Fine." || !h.ObservedCopy().Any(o => o[0] == "i")) throw new InvalidOperationException("an information rule changed the finding: " + h.Finding);
+            });
             T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>
             {
                 const string j = "{\"at\":1764660000000,\"countries\":{\"at\":1,\"stale\":0,\"list\":[{\"c\":\"IR\",\"n\":\"Iran\",\"s\":1764600000,\"m\":90,\"sc\":5000}]},\"nets\":{\"at\":1,\"stale\":0,\"list\":[{\"c\":\"577\",\"n\":\"AS577 (Example)\",\"s\":1764650000,\"m\":20,\"sc\":300},{\"c\":\"bad\",\"n\":\"x\",\"s\":0}]},\"services\":[{\"n\":\"Zoom\",\"i\":\"minor\",\"d\":\"Partial outage\"}]}";

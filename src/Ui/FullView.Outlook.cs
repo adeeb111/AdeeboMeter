@@ -54,7 +54,9 @@ namespace AdeeboMeter
             g.TranslateTransform(outlookCanvas.AutoScrollPosition.X, outlookCanvas.AutoScrollPosition.Y);
             Begin(outlookCanvas);
             float x = 24 * S, y = 20 * S, w = outlookCanvas.ClientSize.Width - 48 * S;
-            y = PaintOutlookBody(g, outlookCanvas, x, y, w, true); Need(outlookCanvas, y);
+            y = PaintOutlookBody(g, outlookCanvas, x, y, w, true);
+            y = PaintWidgetSuggest(g, outlookCanvas, x, y, w, "weather", "Today's weather in the corner, next to your connection.");
+            Need(outlookCanvas, y);
         }
         // the Outlook itself - on its own page and on Home (22 Nov: "everything should be in the page")
         float PaintOutlookBody(Graphics g, Control oc, float x, float y, float w, bool own)

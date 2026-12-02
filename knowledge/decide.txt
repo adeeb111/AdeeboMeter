@@ -1,0 +1,34 @@
+# The decisions (src/Checks/Decide.cs): what AdeeboMeter already knows, matched after every investigation.
+# id | flows (whats slow site calls drops vpn pc full, or *) | when (facts: comma = and, ! = not) | level 0-3 | lead or - | finding | next
+# Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported route_changed vpn_on
+#        on_wifi wifi_weak dns_failing gw_moved roams_many history_off evening_worse bufferbloat fixes_missing pc_risky
+# {fact} puts its value in the text. Level 3 = information only. "lead" puts the finding first when it says more.
+#
+# ---- outages: what this PC saw next to what was reported
+provider-out-now | * | out_now,provider_reported | 2 | lead | Your provider has a reported outage ({provider_reported}) and this PC lost the internet at {out_now} - it's on their side, not your PC or Wi-Fi. | Wait for your provider; their status page or support line has the estimate. Check › Outages shows when it started.
+country-out-now | * | out_now,country_reported,!provider_reported | 2 | lead | A country-wide outage is reported ({country_reported}) and this PC lost the internet at {out_now} - it's not your home network. | Nothing to fix at home. Check › Outages, Refresh, shows when it clears.
+out-not-reported | whats,drops,slow,full | out_now,!provider_reported,!country_reported,!world_stale | 2 | - | No outage is reported for your provider or country - the trouble is more likely in your home or on your own line. | Restart the router and modem. If the modem's internet light stays off, call your provider - that line is yours alone.
+out-unknown | whats,drops,full | out_now,world_stale | 3 | - | Whether others are down too isn't known yet (outage list: {world_stale}). | Check › Outages, Refresh: one look at whether your provider has a reported outage.
+provider-reported | * | provider_reported,!out_now | 1 | - | Your provider has a reported outage ({provider_reported}) - it hasn't reached this PC, but it might. | If things get worse, it's probably that - Check › Outages.
+country-reported | whats,slow,site,full | country_reported,!out_now | 1 | - | An outage is reported in your country ({country_reported}) - some sites and services may be slow or out. |
+services-reported | site,whats,calls,full | service_reported | 1 | - | Big services with a problem right now: {service_reported}. If yours is one of them, it's on their side. | Their status pages are in Check › Outages.
+outages-many | drops,whats,slow,full | out_week_many | 1 | - | {out_week_many} internet outages in the last 7 days on this PC - more than a line should have. | History › ISP report puts the times together for your provider.
+outages-today | drops,whats | out_today,!out_now | 1 | - | {out_today} outage(s) earlier today - the line came back by itself. | If it keeps happening, the ISP report has the times.
+#
+# ---- the path
+route-changed | slow,calls,whats,full | route_changed | 1 | - | A route changed recently ({route_changed}) - a new way can add delay. | My internet draws the old and new path side by side, with the delay over time.
+#
+# ---- this connection
+vpn-slow | slow,calls,site,full | vpn_on | 1 | - | A VPN is on ({vpn_on}) - it adds delay and changes the route. | Try once without it. Compare my connections shows what it adds over 30 days.
+wifi-weak | slow,calls,drops,whats,full | wifi_weak | 1 | - | The Wi-Fi signal is weak ({wifi_weak}%). | Move closer, or use a cable for calls and games. Compare my connections shows Wi-Fi against cable.
+wifi-compare | slow,calls | on_wifi,!wifi_weak | 3 | - | You're on Wi-Fi. | If you've used a cable here too, Check › Outages › Compare my connections shows which was steadier.
+dns-failing | whats,site,slow,full | dns_failing | 2 | - | Name lookups are failing right now - sites won't open even when the internet works. | PC Care › Flush the DNS cache, or switch to another DNS service (Toolbox › Fastest DNS).
+gw-moved | drops,whats,full | gw_moved | 1 | - | {gw_moved} | A router that changes by itself is a failover, a second router, or someone else's device answering - check the router's own page.
+roams | drops,calls | roams_many | 1 | - | Wi-Fi switched access points {roams_many} times in the last day - each switch is a short drop. | Mesh or several access points: fix this PC to the nearest one, or use a cable.
+evenings | slow,full,whats | evening_worse | 1 | - | Evenings are worse than the rest of the day on this network - busy hours at your provider, or everyone at home online. | The ISP report shows evenings next to mornings for your provider.
+bufferbloat | slow,calls,full | bufferbloat | 1 | - | Delay grows by about {bufferbloat} ms when the line is busy (bufferbloat). | Turn on the router's SQM, Smart Queue or QoS - it's made for this.
+history-off | drops,slow,whats | history_off | 3 | - | History is off, so only the last 2 hours can be compared. | Settings › History keeps the days that make patterns visible.
+#
+# ---- this PC (PC Care's security look)
+fixes-missing | pc,full,whats | fixes_missing | 2 | - | Windows security fixes: {fixes_missing}. | Settings › Windows Update › Check for updates, then restart.
+pc-risky | pc,full | pc_risky | 1 | - | PC Care › Security has {pc_risky} thing(s) to fix. | PC Care › Security lists them, each with the Windows page that changes it.

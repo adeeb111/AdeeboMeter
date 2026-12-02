@@ -1417,7 +1417,7 @@ namespace AdeeboMeter
             catch (ShCancel) { return 130; }
             catch (Exception e) { if (e is OutOfMemoryException || e is ThreadAbortException || e is ShFlow) throw; Err(c, cmd + ": " + e.Message); if (!(e is ShTooBig)) Program.Log("shell " + cmd + ": " + e); return 2; }
         }
-        static readonly string[] ShCmds = { "help", "man", "tools", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
+        static readonly string[] ShCmds = { "help", "man", "tools", "whatswrong", "diagnose", "evidence", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
             /* 29 Nov (FullView.ShellMore.cs) */ "tac", "paste", "column", "fold", "comm", "diff", "split", "strings", "expr", "bc", "numfmt", "xxd", "hexdump", "od", "jq", "[[", "alias", "unalias", "tool", "cal", "file",
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall" };
@@ -1582,6 +1582,8 @@ namespace AdeeboMeter
                         throw new ShFlow(cmd, 0, Math.Min(lv, loopDepth));
                     }
                 case "lab": return ShLab(args, c);
+                case "whatswrong": case "diagnose": return ShDiagnose(args, c);
+                case "evidence": return ShEvidence(c);
                 case "source": case ".": case "sh": case "bash": if (args.Count == 0) { Err(c, "usage: source <file.sh> [args] [--yes]"); return 1; } return Source(args[0], args.Skip(1).ToList(), c, cmd == "source" || cmd == ".");
                 case "alltools": return AllTools(args.Contains("--yes"), c);
                 case "parallel": return Parallel(args, c);
@@ -2498,6 +2500,36 @@ namespace AdeeboMeter
             if (tabNames.ContainsKey(p) || p == "about" || p == "settings") { OL(c, "opening " + p, ShGreen); Ui(delegate { tab = p; ShowTab(); SyncNav(); }); return 0; }
             Err(c, "open: no page called " + p + " (ls /pages lists them)"); return 1;
         }
+        // 1.1.8: the investigations from the Terminal - the same flows as What's wrong?, with the decisions (Decide.cs) at the end
+        static readonly string[] DiagFlows = { "whats", "slow", "site", "calls", "drops", "vpn", "pc", "full" };
+        int ShDiagnose(List<string> args, ShCtx c)
+        {
+            string id = args.Count > 0 ? args[0].ToLowerInvariant() : "whats"; if (id == "-h" || id == "--help") { OL(c, "usage: whatswrong [" + string.Join("|", DiagFlows) + "] [site] - the same as What's wrong? on the Problem page, with what AdeeboMeter already knows (evidence)", ShDim); return 0; }
+            if (!DiagFlows.Contains(id)) { Err(c, "whatswrong: no check \"" + id + "\" - try " + string.Join(", ", DiagFlows)); return 1; }
+            var r = new GuideRun { Input = args.Count > 1 ? args[1] : "" };
+            if (id == "site" && r.Input == "") { Err(c, "whatswrong site: which site? (whatswrong site example.com)"); return 1; }
+            OL(c, "running: " + id + (r.Input != "" ? " " + r.Input : "") + " (a few seconds; nothing is changed)", ShGreen);
+            Investigate.Run(id, M, r, delegate { });
+            int lv = r.Lv; Color col = lv == 2 ? ShRed : lv == 1 ? ShAmber : lv == 0 ? ShGreen : ShDim;
+            OL(c, ""); OL(c, Kit.Sent("FINDING"), ShBlue); OL(c, "  " + (r.Finding == "" ? "(none)" : r.Finding), col);
+            OL(c, Kit.Sent("WHAT WAS OBSERVED"), ShBlue);
+            foreach (var o in r.ObservedCopy()) { int l; int.TryParse(o[1], out l); OL(c, "  " + (l == 2 ? "x " : l == 1 ? "! " : l == 0 ? "ok " : "- ") + o[2] + ": " + o[3] + "  [" + Evidence.Label(o[0]) + "]", l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShFg : ShDim); }
+            if (r.NotEst.Count > 0) { OL(c, Kit.Sent("NOT ESTABLISHED"), ShBlue); foreach (var n in r.NotEst) OL(c, "  " + n, ShDim); }
+            if (r.Next.Count > 0) { OL(c, Kit.Sent("NEXT"), ShBlue); foreach (var n in r.Next) OL(c, "  > " + n, ShCyan); }
+            return lv == 2 ? 2 : lv == 1 ? 1 : 0;
+        }
+        // what AdeeboMeter already knows, as facts, and which rules they set off - nothing measured
+        int ShEvidence(ShCtx c)
+        {
+            var f = Decide.Facts(M);
+            OL(c, Kit.Sent("WHAT IS KNOWN") + " (from outages, routes, History, PC Care - nothing measured now)", ShBlue);
+            if (f.Count == 0) OL(c, "  nothing notable", ShDim);
+            foreach (var kv in f.OrderBy(z => z.Key)) OL(c, "  " + kv.Key.PadRight(18) + (kv.Value == "1" ? "yes" : kv.Value), ShFg);
+            OL(c, Kit.Sent("RULES THAT FIRE") + " (knowledge/decide.txt)", ShBlue); int n = 0;
+            foreach (var rule in Decide.Rules()) foreach (var fl in DiagFlows) if (Decide.Matches(rule, fl, f)) { OL(c, "  " + rule.Id.PadRight(18) + Decide.Fill(rule.Finding, f), rule.Lv == 2 ? ShRed : rule.Lv == 1 ? ShAmber : ShDim); n++; break; }
+            if (n == 0) OL(c, "  none - nothing known that changes a verdict", ShDim);
+            return 0;
+        }
         int ShLab(List<string> args, ShCtx c)
         {
             bool ask = args.Remove("--ask"); string v = args.Count > 0 ? args[0].ToLowerInvariant() : "";
@@ -2527,6 +2559,8 @@ namespace AdeeboMeter
             h("ip a · ip route · ss -tlp · ifconfig", L.T("addresses, routes, connections and listeners")); h("cat /proc/meminfo · watch -n 2 df -h", L.T("/proc as files; re-run anything every few seconds"));
             OL(c, Kit.Sent("TOOLS AND PAGES"), ShBlue);
             h("<tool> [args] · tool <id> [args]", L.T("every Toolbox tool is a command: ping 1.1.1.1 20 · dig example.com MX"));
+            h("whatswrong [slow|site x|calls|drops|vpn|pc|full]", L.T("What's wrong? here - the finding, what was seen, what's already known, the next step"));
+            h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
             h("systemctl status x · journalctl -p err · dmesg", L.T("services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl"));

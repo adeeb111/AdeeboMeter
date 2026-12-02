@@ -6631,3 +6631,16 @@ Compare my connections	আমার সংযোগ তুলনা করুন
 Best for calls and games	কল আর গেমের জন্য সেরা
 Mostly steady	বেশিরভাগ সময় স্থির
 Often unsteady	প্রায়ই অস্থির
+Adding what AdeeboMeter already knows...	AdeeboMeter যা আগে থেকেই জানে তা যোগ হচ্ছে...
+Also known	আরও জানা আছে
+Change it any time in Settings › Widget.	যেকোনো সময় সেটিংস › উইজেট থেকে বদলান।
+Use this widget	এই উইজেট ব্যবহার করুন
+What's wrong? here - the finding, what was seen, what's already known, the next step	কী সমস্যা? এখানেই - সিদ্ধান্ত, যা দেখা গেছে, যা আগে থেকে জানা, পরের ধাপ
+never fetched	কখনো আনা হয়নি
+what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	AdeeboMeter আগে থেকে যা জানে (বিভ্রাট, পথ, ইতিহাস, পিসি কেয়ার) আর তা কোন নিয়ম চালু করে
+On your widget now	এখন আপনার উইজেটে
+Put this on your widget	এটা আপনার উইজেটে রাখুন
+Your teams' scores in the corner all day - live, final, next game.	সারাদিন কোণে আপনার দলের স্কোর - লাইভ, শেষ ফল, পরের খেলা।
+Your symbols in the corner all day, with how the day is going.	সারাদিন কোণে আপনার সিম্বলগুলো, দিন কেমন যাচ্ছে সহ।
+Your game's ping and whose lag it is, in the corner while you play.	খেলার সময় কোণে আপনার গেমের পিং আর ল্যাগ কার দিকে।
+Today's weather in the corner, next to your connection.	কোণে আজকের আবহাওয়া, আপনার সংযোগের পাশে।

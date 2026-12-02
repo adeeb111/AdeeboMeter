@@ -1,0 +1,115 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// The decisions (1.1.8, Adeeb 2 Dec: "What's wrong and the other diagnostics should use everything we have"): after every
+// investigation (What's wrong?, slow, site, calls, drops, VPN, this PC, the full checkup - on the page, in the Terminal, from
+// the phone or a report) the facts AdeeboMeter already keeps are read - nothing is sent, nothing new is measured - and
+// matched against the rules in knowledge/decide.txt:
+//   outages this PC saw (Brain/Outages) · the world's outage list from the last Refresh (WorldOutages) · route changes
+//   (WorldPath's timeline) · the VPN, the Wi-Fi signal, DNS failures, the router moving, Wi-Fi roams (Monitor, events) ·
+//   evenings against the rest of the day (History.Week) · delay under load (Bloat) · PC Care's security look.
+// A rule adds what it knows as a row ("inferred"), its next step, and - when it says more than the flow could - leads the
+// finding ("Your provider has a reported outage - it's not your PC"). The rules are text so they grow without code.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace AdeeboMeter
+{
+    static class Decide
+    {
+        public sealed class Rule { public string Id = "", Finding = "", Next = ""; public string[] Flows = new string[0], When = new string[0]; public int Lv; public bool Lead; }
+        static List<Rule> rules; static readonly object k = new object();
+        public static List<Rule> Rules()
+        {
+            lock (k)
+            {
+                if (rules != null) return rules; var l = new List<Rule>();
+                foreach (var line in Knowledge.RawText("decide").Split('\n')) { var r = Parse(line); if (r != null) l.Add(r); }
+                return rules = l;
+            }
+        }
+        // id | flows (* = all) | when (facts, comma = and, ! = not) | level 0-3 | lead | finding | next
+        public static Rule Parse(string line)
+        {
+            line = (line ?? "").TrimEnd('\r'); if (line.Trim() == "" || line.StartsWith("#", StringComparison.Ordinal)) return null;
+            var f = line.Split('|').Select(s => s.Trim()).ToArray(); int lv;
+            if (f.Length < 6 || !int.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) return null;
+            return new Rule { Id = f[0], Flows = f[1].Split(',').Select(s => s.Trim()).Where(s => s != "").ToArray(), When = f[2].Split(',').Select(s => s.Trim()).Where(s => s != "").ToArray(), Lv = Math.Max(0, Math.Min(3, lv)), Lead = f[4] == "lead", Finding = f[5], Next = f.Length > 6 ? f[6] : "" };
+        }
+        public static bool Matches(Rule r, string flow, Dictionary<string, string> facts)
+        {
+            if (!r.Flows.Contains("*") && !r.Flows.Contains(flow)) return false;
+            foreach (var w in r.When) { bool not = w.StartsWith("!", StringComparison.Ordinal); string n = not ? w.Substring(1) : w; if (facts.ContainsKey(n) == not) return false; }
+            return r.When.Length > 0;
+        }
+        public static string Fill(string text, Dictionary<string, string> facts) { foreach (var kv in facts) text = text.Replace("{" + kv.Key + "}", kv.Value); return text; }
+
+        // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
+        public static Dictionary<string, string> Facts(Monitor m)
+        {
+            var f = new Dictionary<string, string>(StringComparer.Ordinal); Func<DateTime, string> hm = t => t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
+            Try(() =>
+            {
+                var today = Outages.Last(m, 1); var now = today.FirstOrDefault(o => o.Ongoing);
+                if (now != null) f["out_now"] = hm(now.From);
+                if (today.Count > 0) f["out_today"] = today.Count.ToString(CultureInfo.CurrentCulture);
+                var week = Outages.Last(m, 7); if (week.Count >= 3) f["out_week_many"] = week.Count.ToString(CultureInfo.CurrentCulture);
+            });
+            Try(() =>
+            {
+                var s = WorldOutages.Last(); bool fresh = s != null && (DateTime.Now - s.At).TotalHours < 6;
+                if (!fresh) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.At);
+                if (fresh)
+                {
+                    var p = WorldOutages.Mine(s.Nets, WorldOutages.MyAsn(m)); if (p != null) f["provider_reported"] = p.Name + " · " + hm(p.Start);
+                    var c = WorldOutages.Mine(s.Countries, WorldOutages.MyCountry()); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
+                    if (s.Services.Count > 0) f["service_reported"] = string.Join(", ", s.Services.Take(4).Select(x => x.Name));
+                }
+            });
+            Try(() => { var rc = WorldPath.RecentChanges(48); if (rc.Count > 0) { var last = rc.OrderBy(x => x.Value).Last(); f["route_changed"] = last.Key + " · " + last.Value.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture); } });
+            Try(() =>
+            {
+                bool vpn, wifi, dnsBad; int sig; string vname; lock (m.L) { vpn = m.VpnUp; vname = m.VpnName; wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; dnsBad = m.DnsFailedLast; }
+                if (vpn) f["vpn_on"] = vname != "" ? vname : "VPN";
+                if (wifi) f["on_wifi"] = "1";
+                if (wifi && sig >= 0 && sig < 50) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
+                if (dnsBad) f["dns_failing"] = "1";
+                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && (DateTime.Now - e.T).TotalHours < 24).Select(e => e.Text).LastOrDefault(); if (gw != null) f["gw_moved"] = gw;
+            });
+            Try(() => { int n = Investigate.Roams(m).Count(r => r.Length > 1 && r[0] != "-1"); if (n >= 6) f["roams_many"] = n.ToString(CultureInfo.CurrentCulture); });
+            Try(() =>
+            {
+                if (!Cfg.History) { f["history_off"] = "1"; return; }
+                double[,] gw; var w = History.Week(out gw); double ev = 0, rest = 0; int ne = 0, nr = 0;
+                for (int d = 0; d < w.GetLength(0); d++) for (int h = 0; h < 24; h++) { int lv = w[d, h]; if (lv < 0) continue; if (h >= 18 && h <= 23) { ev += lv; ne++; } else if (h >= 7) { rest += lv; nr++; } }
+                if (ne >= 6 && nr >= 12 && ev / ne >= rest / nr + 0.4) f["evening_worse"] = "1";
+            });
+            Try(() => { int nb; double b = Bloat.Extra(out nb); if (!double.IsNaN(b) && b >= 60 && nb >= 3) f["bufferbloat"] = Math.Round(b).ToString(CultureInfo.CurrentCulture); });
+            Try(() =>
+            {
+                var cs = FullView.CareSecNow; if (cs == null) return;
+                if (cs.Patch != null && cs.Patch[0] == "2") f["fixes_missing"] = cs.Patch[2];
+                int bad = cs.Fix.Count(t => t.Item2[0] == "2"); if (bad > 0) f["pc_risky"] = bad.ToString(CultureInfo.CurrentCulture);
+            });
+            return f;
+        }
+        static void Try(Action a) { try { a(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("decide: " + e.Message); } }
+
+        // ---------- after an investigation: every matching rule adds what it knows; the strongest "lead" one leads the finding
+        public static void Apply(string flow, Monitor m, GuideRun r) { Apply(flow, Facts(m), r); }
+        public static void Apply(string flow, Dictionary<string, string> facts, GuideRun r)
+        {
+            var hits = Rules().Where(x => Matches(x, flow, facts)).OrderByDescending(x => x.Lv == 3 ? -1 : x.Lv).ToList(); if (hits.Count == 0) return;
+            var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal);
+            foreach (var h in hits.Take(6))
+            {
+                string text = Fill(h.Finding, facts), what = L.T("Also known");
+                if (!seen.Add(what + ":" + text)) continue;
+                r.Obs("i", h.Lv, what, text);
+                if (h.Next != "") { string n = Fill(h.Next, facts); if (!r.Next.Contains(n)) r.Next.Insert(0, n); }
+            }
+            var lead = hits.FirstOrDefault(x => x.Lead && x.Lv >= Math.Max(0, r.Lv == 3 ? 0 : r.Lv));
+            if (lead != null) r.Conclude(Math.Max(lead.Lv, r.Lv == 3 ? 0 : r.Lv), Fill(lead.Finding, facts) + (r.Finding != "" ? " " + r.Finding : ""));
+        }
+    }
+}
