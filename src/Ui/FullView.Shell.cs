@@ -1900,7 +1900,8 @@ namespace AdeeboMeter
         [ThreadStatic] static int lsMore;
         int Ls(List<string> args, bool longForm, ShCtx c)
         {
-            string fl = Flags(args); bool all = fl.Contains('a'); longForm |= fl.Contains('l');
+            // Flags() skips "-<digit>..." (head -5); ls takes no numbers, so -1 and -1r are its flags here
+            string fl = string.Concat(args.Where(z => z.Length > 1 && z.StartsWith("-", StringComparison.Ordinal) && !z.StartsWith("--", StringComparison.Ordinal)).Select(z => z.Substring(1))); bool all = fl.Contains('a'); longForm |= fl.Contains('l');
             bool byTime = fl.Contains('t'), bySize = fl.Contains('S'), rev = fl.Contains('r'), selfOnly = fl.Contains('d'), onePer = fl.Contains('1');   /* hunters11 shell L-1 */
             { var odd = fl.Where(ch => "alhtrS1d".IndexOf(ch) < 0).ToList(); if (odd.Count > 0) { Err(c, "ls: -" + odd[0] + ": not an option this ls knows (-a -l -h -t -S -r)"); return 2; } }
             var targets = Files(args); if (targets.Count == 0) targets.Add(".");
