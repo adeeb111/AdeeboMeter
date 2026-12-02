@@ -101,21 +101,30 @@ namespace AdeeboMeter
         // your provider's (or country's) strongest event in a list; null when it isn't there
         public static Ev Mine(List<Ev> l, string code)
         {
-            if (l == null || string.IsNullOrEmpty(code)) return null; string c = code.Trim().TrimStart('A', 'S', 'a', 's');
-            return l.Where(e => e.Code.Equals(code, StringComparison.OrdinalIgnoreCase) || e.Code == c).OrderByDescending(e => e.Score).FirstOrDefault();
+            if (l == null || string.IsNullOrEmpty(code)) return null; string c = code.Trim();
+            if (c.Length > 2 && c.StartsWith("AS", StringComparison.OrdinalIgnoreCase) && char.IsDigit(c[2])) c = c.Substring(2);   /* "AS577" -> 577; never the country codes AS and SA */
+            return l.Where(e => !string.IsNullOrEmpty(e.Code)).Where(e => e.Code.Equals(code, StringComparison.OrdinalIgnoreCase) || e.Code == c).OrderByDescending(e => e.Score).FirstOrDefault();
         }
         // your provider's network number, as My internet last drew it for this network (no lookup of its own)
         // kept a minute per network: the Outages page asks on every paint, and this reads and parses a saved file (potato PCs)
-        static string asnKey = "", asnVal = ""; static DateTime asnAt = DateTime.MinValue;
-        public static string MyAsn(Monitor m)
+        static string asnKey = "", asnVal = "", ccVal = ""; static DateTime asnAt = DateTime.MinValue;
+        public static string MyAsn(Monitor m) { Saved(m); lock (k) return asnVal; }
+        // your country: where My internet placed your address (not through a VPN or a satellite), else the Windows region
+        // (a region is only the format setting - en-US formats in Canada would match US outages)
+        public static string MyCountry(Monitor m) { Saved(m); string c; lock (k) c = ccVal; return c != "" ? c : MyCountry(); }
+        static void Saved(Monitor m)
         {
-            string net = Brain.NetKey ?? ""; lock (k) if (net == asnKey && (DateTime.UtcNow - asnAt).TotalSeconds < 60) return asnVal;
-            string v = "";
-            try { var w = WorldChain.Saved(m, net); if (w != null) { var o = Json.Parse(w) as Dictionary<string, object>; v = S(P(o, "isp"), "asn"); } }
+            string net = Brain.NetKey ?? ""; lock (k) if (net == asnKey && (DateTime.UtcNow - asnAt).TotalSeconds < 60) return;
+            string v = "", cc = "";
+            try
+            {
+                var w = WorldChain.Saved(m, net);
+                if (w != null) { var o = Json.Parse(w) as Dictionary<string, object>; v = S(P(o, "isp"), "asn"); var me = P(o, "me"); cc = HomeCc(S(me, "label"), S(me, "cc")); }
+            }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            lock (k) { asnKey = net; asnVal = v; asnAt = DateTime.UtcNow; }
-            return v;
+            lock (k) { asnKey = net; asnVal = v; ccVal = cc; asnAt = DateTime.UtcNow; }
         }
+        internal static string HomeCc(string label, string cc) { return label.StartsWith("You", StringComparison.Ordinal) && cc != null && cc.Length == 2 ? cc.ToUpperInvariant() : ""; }
         public static string MyCountry() { try { return new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName; } catch (ArgumentException) { try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; } catch (ArgumentException) { return ""; } } }
 
         // ================================================================== Compare my connections (from History)

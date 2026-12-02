@@ -32,7 +32,7 @@ namespace AdeeboMeter
         void OutRefresh()
         {
             if (outBusy) return; outBusy = true; outMsg = ""; outCanvas.Invalidate();
-            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry();
+            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
             new System.Threading.Thread(() =>
             {
                 string r = ""; try { r = WorldOutages.Refresh(asn, cc); } catch (Exception e) { if (e is OutOfMemoryException) throw; r = e.Message; }
@@ -138,7 +138,7 @@ namespace AdeeboMeter
             bool wide = w > 760 * S; float sideW = wide ? 270 * S : w, mapW = wide ? w - sideW - 14 * S : w, mapH = mapW * (MapTop - MapBottom) / 360f;
             var box = new RectangleF(x, y, mapW, mapH + 44 * S); Kit.Box(g, box, 14 * S);
             var mr = new RectangleF(x + 12 * S, y + 12 * S, mapW - 24 * S, mapH - 24 * S * (MapTop - MapBottom) / 360f);
-            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry();
+            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
             var mineNet = snap != null ? WorldOutages.Mine(snap.Nets, asn) : null; var mineCc = snap != null ? WorldOutages.Mine(snap.Countries, cc) : null;
             // the map: drawn once per size, theme and list into a bitmap
             string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + (snap != null ? snap.At.Ticks.ToString(CultureInfo.InvariantCulture) : "-");
@@ -243,7 +243,7 @@ namespace AdeeboMeter
         // ---------- the last 24 hours as lanes, then each event tagged by where it was seen
         float PaintOutDay(Graphics g, float x, float y, float w, WorldOutages.Snap snap, Brush ink, Brush sub, Brush muted, StringFormat nowrap)
         {
-            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(); DateTime to = DateTime.Now, from = to.AddHours(-24);
+            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M); DateTime to = DateTime.Now, from = to.AddHours(-24);
             var here = Outages.Last(M, 2).Where(o => o.To >= from).ToList();
             var prov = snap == null || asn == "" ? new List<WorldOutages.Ev>() : snap.Nets.Where(e => WorldOutages.Mine(new List<WorldOutages.Ev> { e }, asn) != null && e.End >= from).ToList();
             var ctry = snap == null || cc == "" ? new List<WorldOutages.Ev>() : snap.Countries.Where(e => e.Code.Equals(cc, StringComparison.OrdinalIgnoreCase) && e.End >= from).ToList();

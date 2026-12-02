@@ -62,7 +62,7 @@ namespace AdeeboMeter
                 if (fresh)
                 {
                     var p = WorldOutages.Mine(s.Nets, WorldOutages.MyAsn(m)); if (p != null) f["provider_reported"] = p.Name + " · " + hm(p.Start);
-                    var c = WorldOutages.Mine(s.Countries, WorldOutages.MyCountry()); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
+                    var c = WorldOutages.Mine(s.Countries, WorldOutages.MyCountry(m)); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
                     if (s.Services.Count > 0) f["service_reported"] = string.Join(", ", s.Services.Take(4).Select(x => x.Name));
                 }
             });

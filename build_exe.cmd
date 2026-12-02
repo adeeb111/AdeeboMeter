@@ -25,7 +25,7 @@ for %%F in (knowledge\*.txt) do >> "%RSP%" echo /resource:obj\%%~nF.gz,AdeeboMet
 rem the fonts (assets\fonts, SIL Open Font License) ride compressed the same way - without them the app falls back to Segoe UI
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem assets\fonts\*.ttf | ForEach-Object { $b=[IO.File]::ReadAllBytes($_.FullName); $o=[IO.File]::Create('obj\'+$_.BaseName+'.ttf.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close() }"
 for %%F in (assets\fonts\*.ttf) do >> "%RSP%" echo /resource:obj\%%~nF.ttf.gz,AdeeboMeter.font.%%~nF.gz
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=[IO.File]::ReadAllBytes('docs\lab.html'); $o=[IO.File]::Create('obj\lab.html.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close()"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=[IO.File]::ReadAllBytes('docs\lab.html'); $o=[IO.File]::Create('obj\lab.html.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close()" || goto fail
 >> "%RSP%" echo /resource:obj\lab.html.gz,AdeeboMeter.lab.html.gz
 for %%F in (assets\emoji\*.png) do >> "%RSP%" echo /resource:assets\emoji\%%~nF.png,AdeeboMeter.emoji.%%~nF.png
 "%CSC%" @"%RSP%" || goto fail

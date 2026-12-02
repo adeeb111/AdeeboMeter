@@ -149,6 +149,13 @@ namespace AdeeboMeter
                 finally { try { Directory.Delete(box, true); } catch (IOException) { } }
                 if (!LabLink.PageText().Contains("const WORLD = ")) throw new InvalidOperationException("lab page gzipped in the exe");
             });
+            T("outages: your country is where your address is (not a VPN exit); AS577 is a network, AS is a country", () =>
+            {
+                if (WorldOutages.HomeCc("You (where your address is registered)", "ca") != "CA" || WorldOutages.HomeCc("VPN exit", "NL") != "" || WorldOutages.HomeCc("You", "") != "") throw new InvalidOperationException("HomeCc");
+                var l = new List<WorldOutages.Ev> { new WorldOutages.Ev { Code = "", Name = "blank" }, new WorldOutages.Ev { Code = "577", Name = "Bell" }, new WorldOutages.Ev { Code = "AS", Name = "American Samoa" } };
+                var a = WorldOutages.Mine(l, "AS577"); var b = WorldOutages.Mine(l, "AS"); var c = WorldOutages.Mine(l, "SA");
+                if (a == null || a.Name != "Bell" || b == null || b.Name != "American Samoa" || c != null) throw new InvalidOperationException("Mine");
+            });
             T("outages: a gap you made, or slept through, isn't an outage", () =>
             {
                 var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };

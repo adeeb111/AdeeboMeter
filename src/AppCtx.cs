@@ -156,6 +156,7 @@ namespace AdeeboMeter
             };
             Relay.Flush();   /* reports written while offline go now */
             Task.Factory.StartNew(() => History.Tidy());
+            Task.Factory.StartNew(() => { try { Outages.All(M, 7); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); } });   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
             Task.Factory.StartNew(() => { Remote.Sweep(); OverTime.SweepFriend(); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).
             try
@@ -757,7 +758,7 @@ namespace AdeeboMeter
         static void FreeMemory()
         {
             Draw.ClearMeasured();
-            long now = Environment.TickCount; if (now - System.Threading.Interlocked.Read(ref freedAt) < 60000 && freedAt != 0) return;
+            long now = Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond, at = System.Threading.Interlocked.Read(ref freedAt); if (at != 0 && now - at < 60000) return;   /* review: Environment.TickCount went negative after 25 days up - trims stopped */
             if (System.Threading.Interlocked.CompareExchange(ref freeing, 1, 0) != 0) return;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -767,7 +768,7 @@ namespace AdeeboMeter
                     GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
                     try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
                 }
-                finally { System.Threading.Interlocked.Exchange(ref freedAt, Environment.TickCount); System.Threading.Interlocked.Exchange(ref freeing, 0); }
+                finally { System.Threading.Interlocked.Exchange(ref freedAt, Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond); System.Threading.Interlocked.Exchange(ref freeing, 0); }
             });
         }
         // the phone's hidden window goes after 3 quiet minutes (28 Nov, Adeeb: lighter) - it was kept for the whole session,
