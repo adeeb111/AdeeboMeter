@@ -6680,3 +6680,6 @@ name, route, door, lock, answer	域名、路由、端口、加密、响应
 all of the above, once (no speed test)	以上全部，一次完成（不含测速）
 Security - Windows' locks, Windows fixes and apps with attacked flaws	安全 - Windows 的防护锁、Windows 修复和有被利用漏洞的应用
 Windows fixes and apps	Windows 修复和应用
+since {0} · {1}	自 {0} 起 · {1}
+{0} min	{0} 分钟
+{0} days	{0} 天

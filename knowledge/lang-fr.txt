@@ -6700,3 +6700,6 @@ name, route, door, lock, answer	nom, route, porte, cadenas, réponse
 all of the above, once (no speed test)	tout ce qui précède, une fois (sans test de vitesse)
 Security - Windows' locks, Windows fixes and apps with attacked flaws	Sécurité - les verrous de Windows, les correctifs Windows et les applications aux failles attaquées
 Windows fixes and apps	Correctifs Windows et applications
+since {0} · {1}	depuis {0} · {1}
+{0} min	{0} min
+{0} days	{0} jours

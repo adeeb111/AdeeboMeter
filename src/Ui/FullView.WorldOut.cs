@@ -93,6 +93,10 @@ namespace AdeeboMeter
                 Need(outCanvas, y + 16 * S);
             }
         }
+        // 2 Dec (first live list): IODA reports outages that began days ago (the Netherlands: 22 Nov, 15,129 min) - a start
+        // shown as "02:31" read as today, and "15129 min" as nothing. A start before today carries its date; a length reads in min, hours or days
+        static string OutWhen(DateTime t) { return t.Date == DateTime.Today ? t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : t.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture); }
+        static string OutLen(int min) { return min < 120 ? string.Format(L.T("{0} min"), min) : min < 2880 ? string.Format(L.T("{0} hours"), min / 60) : string.Format(L.T("{0} days"), min / 1440); }
         static Color OutPurple { get { return Theme.C(Theme.Dark ? "#C9A7FF" : "#6D4BD8"); } }   /* "reported" - the My internet map's purple */
         static string CountryName(string cc) { try { return cc != "" ? new RegionInfo(cc).DisplayName : L.T("Your country"); } catch (ArgumentException) { return L.T("Your country"); } }
         static string Ago(DateTime t)
@@ -188,9 +192,9 @@ namespace AdeeboMeter
             rows.Add(Tuple.Create(now != null ? 2 : 0, L.T("This PC"), now != null ? L.T("no internet right now") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : L.T("fine right now")));
             if (snap != null)
             {
-                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : 0, L.T("Your provider"), asn == "" ? L.T("draw My internet once so it knows your provider") : mineNet != null ? string.Format(L.T("reported since {0}"), mineNet.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : L.T("nothing reported")));
-                if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), mineCc.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture))));
-                foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1} min"), c.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), c.Min)));
+                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : 0, L.T("Your provider"), asn == "" ? L.T("draw My internet once so it knows your provider") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : L.T("nothing reported")));
+                if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), OutWhen(mineCc.Start))));
+                foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
                 foreach (var s2 in snap.Services.Take(3)) rows.Add(Tuple.Create(5, s2.Name, s2.Desc));
             }
             float tilesH = snap != null ? 62 * S : 0;
@@ -269,7 +273,7 @@ namespace AdeeboMeter
                 evs.Add(Tuple.Create(rep ? 0 : 1, o.From, o.From.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (o.Ongoing ? " - " + L.T("no internet, now") : "-" + o.To.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + L.T("no internet")), rep ? L.T("Reported at the same time - so it wasn't you") : L.T("Nothing reported - look at your Wi-Fi or router")));
             }
             foreach (var e in prov.Concat(ctry).Where(e => !here.Any(o => e.Start <= (o.Ongoing ? to : o.To) && e.End >= o.From)))
-                evs.Add(Tuple.Create(2, e.Start, e.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + e.Name, L.T("This PC didn't notice")));
+                evs.Add(Tuple.Create(2, e.Start, OutWhen(e.Start) + " - " + e.Name, L.T("This PC didn't notice")));
             if (snap != null) foreach (var s2 in snap.Services) evs.Add(Tuple.Create(2, snap.At, s2.Name + " - " + s2.Desc, L.T("from its status page")));
             if (evs.Count == 0) { g.DrawString(snap == null && !WorldOutages.Allowed ? L.T("Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.") : L.T("Nothing in the last 24 hours."), Draw.fBody, muted, x, y); return y + 30 * S; }
             float rowH = 44 * S; var card = new RectangleF(x, y, w, Math.Min(12, evs.Count) * rowH); Kit.Box(g, card, 14 * S); float ry = y;

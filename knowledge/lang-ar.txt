@@ -6688,3 +6688,6 @@ name, route, door, lock, answer	الاسم، المسار، الباب، الق�
 all of the above, once (no speed test)	كل ما سبق، مرة واحدة (دون اختبار سرعة)
 Security - Windows' locks, Windows fixes and apps with attacked flaws	الأمان - أقفال Windows وإصلاحات Windows والتطبيقات ذات الثغرات المُستغلَّة
 Windows fixes and apps	إصلاحات Windows والتطبيقات
+since {0} · {1}	منذ {0} · {1}
+{0} min	{0} دقيقة
+{0} days	{0} أيام

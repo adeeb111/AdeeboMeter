@@ -6688,3 +6688,6 @@ name, route, door, lock, answer	nombre, ruta, puerta, candado, respuesta
 all of the above, once (no speed test)	todo lo anterior, una vez (sin prueba de velocidad)
 Security - Windows' locks, Windows fixes and apps with attacked flaws	Seguridad - los cerrojos de Windows, las correcciones de Windows y las apps con fallos atacados
 Windows fixes and apps	Correcciones de Windows y apps
+since {0} · {1}	desde {0} · {1}
+{0} min	{0} min
+{0} days	{0} días
