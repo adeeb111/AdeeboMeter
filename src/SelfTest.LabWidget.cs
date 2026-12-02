@@ -129,6 +129,11 @@ namespace AdeeboMeter
                 var ok = new Checkups.Verdict(); ok.All.Add(new Checkups.Fact { Lv = 0, Area = "Disk", Name = "Verdict", Val = "fine" }); Checkups.Judge(ok, d, new Dictionary<string, string>());
                 if (ok.Lv != 0 || !ok.Sentence.StartsWith("Nothing wrong found", StringComparison.Ordinal)) throw new InvalidOperationException("all fine: " + ok.Sentence);
             });
+            T("potato PCs: two cores or 4 GB start on Penny; a gamer on a light PC is still told Penny", () =>
+            {
+                if (!Program.IsLowEnd(2, 16) || !Program.IsLowEnd(8, 4) || Program.IsLowEnd(4, 8) || Program.IsLowEnd(4, 0)) throw new InvalidOperationException("IsLowEnd");
+                if (FullView.SuggestedPreset(new List<string> { "home" }, true) != "penny" || FullView.SuggestedPreset(new List<string> { "game" }, true) != "penny" || FullView.SuggestedPreset(new List<string> { "game" }, false) != "gamer" || FullView.SuggestedPreset(new List<string> { "home" }, false) != "balanced") throw new InvalidOperationException("SuggestedPreset");
+            });
             T("outages: a gap you made, or slept through, isn't an outage", () =>
             {
                 var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };

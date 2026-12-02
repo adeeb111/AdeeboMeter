@@ -325,7 +325,8 @@ namespace AdeeboMeter
             if (first) { string ui = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; if (L.Languages.Any(z => z[0] == ui)) Cfg.Lang = ui; }
             if (!first && !pendingSetup && Cfg.Mode == "") Cfg.Mode = "pro";   /* upgrading: keep every tab it already had */
             // a named preset means its timings: an upgrade picks up what the preset is now. Your own mix ("custom") is kept; a named preset sets the game timings too.
-            if (Cfg.PresetSaved && Cfg.Preset != "custom") Cfg.ApplyPreset(Cfg.Preset);   /* the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings */
+            if (Cfg.PresetSaved && Cfg.Preset != "custom") Cfg.ApplyPreset(Cfg.Preset);
+            if (first && Program.LowEnd) { Cfg.ApplyPreset("penny"); Program.Log("a light PC (" + Environment.ProcessorCount + " cores, " + Program.RamGB.ToString("0.#", CultureInfo.InvariantCulture) + " GB): starting on Penny"); }   /* 1.1.8: potato PCs start light; setup or Settings changes it */   /* the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings */
             Policy.Load(); Policy.Apply();
             L.Use(Cfg.Lang);   /* an IT team's AdeeboMeter.policy wins over the user's settings (it can only switch things off) */
             if (first) { Cfg.SetupDone = false; ApplyAutoStart(); SaveSettings(); }

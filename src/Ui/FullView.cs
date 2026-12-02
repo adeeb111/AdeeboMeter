@@ -393,6 +393,7 @@ namespace AdeeboMeter
                 timer.Start(); RefreshConns(true);
                 // warm the Toolbox while you look at the home page: its explanations are parsed off the UI thread, and the
                 // page itself is built a moment later when the app is idle - so the first click on Toolbox is instant
+                if (Program.LowEnd) return;   /* 1.1.8 potato PCs: nothing built ahead - the Toolbox builds on its first click instead */
                 Task.Factory.StartNew(() => { try { Knowledge.Guide("terms"); } catch (Exception e) { Program.Log("warm: " + e.Message); } });
                 var warm = new System.Windows.Forms.Timer { Interval = 2500 };
                 warm.Tick += delegate { warm.Stop(); warm.Dispose(); if (!IsDisposed && tab != "toolbox") EnsureToolbox(); };
@@ -510,7 +511,7 @@ namespace AdeeboMeter
             bool enterGuide = tab == "guide" && !guidePage.Visible;
             doctorPage.Visible = tab == "doctor"; if (tab == "doctor") DoctorShown();
             carePage.Visible = tab == "care"; if (tab == "care") CareShown();
-            overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
+            overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); else OutagesHidden(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
             if (tab == "replay") ReplayOpen();
             // 28 Nov (perf): a hidden page's live spots and their painters (each holding that paint's data) go - its next paint makes them again
             foreach (var c in liveSpots.Keys.Where(k => !k.Visible).ToList()) liveSpots.Remove(c);

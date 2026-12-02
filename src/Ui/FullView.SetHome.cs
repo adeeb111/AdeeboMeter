@@ -130,7 +130,8 @@ namespace AdeeboMeter
             if (uses.Contains("fix") && setMode != null) setMode("pro");
         }
         // the pace that suits the answer: games want Gamer, a light look wants Penny
-        internal static string SuggestedPreset(ICollection<string> uses) { return uses.Contains("game") ? "gamer" : uses.Count > 0 && uses.All(u => u == "check") ? "penny" : "balanced"; }
+        internal static string SuggestedPreset(ICollection<string> uses) { return SuggestedPreset(uses, Program.LowEnd); }
+        internal static string SuggestedPreset(ICollection<string> uses, bool lowEnd) { return uses.Contains("game") && !lowEnd ? "gamer" : lowEnd || uses.Count > 0 && uses.All(u => u == "check") ? "penny" : "balanced"; }   /* 1.1.8: a light PC is suggested Penny */
         // ---------- the welcome (28 Nov, a user review: "hard to use for non-networking audiences"): four short cards on Home after
         // setup - what it does, getting around, changing things, when something's wrong. Next / Back / Skip on every card; each
         // links to its Learn lesson. Once only (Settings › General › "Show the welcome again" brings it back).

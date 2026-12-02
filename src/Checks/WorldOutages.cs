@@ -105,10 +105,16 @@ namespace AdeeboMeter
             return l.Where(e => e.Code.Equals(code, StringComparison.OrdinalIgnoreCase) || e.Code == c).OrderByDescending(e => e.Score).FirstOrDefault();
         }
         // your provider's network number, as My internet last drew it for this network (no lookup of its own)
+        // kept a minute per network: the Outages page asks on every paint, and this reads and parses a saved file (potato PCs)
+        static string asnKey = "", asnVal = ""; static DateTime asnAt = DateTime.MinValue;
         public static string MyAsn(Monitor m)
         {
-            try { var w = WorldChain.Saved(m, Brain.NetKey); if (w == null) return ""; var o = Json.Parse(w) as Dictionary<string, object>; return S(P(o, "isp"), "asn"); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; }
+            string net = Brain.NetKey ?? ""; lock (k) if (net == asnKey && (DateTime.UtcNow - asnAt).TotalSeconds < 60) return asnVal;
+            string v = "";
+            try { var w = WorldChain.Saved(m, net); if (w != null) { var o = Json.Parse(w) as Dictionary<string, object>; v = S(P(o, "isp"), "asn"); } }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            lock (k) { asnKey = net; asnVal = v; asnAt = DateTime.UtcNow; }
+            return v;
         }
         public static string MyCountry() { try { return new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName; } catch (ArgumentException) { try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; } catch (ArgumentException) { return ""; } } }
 

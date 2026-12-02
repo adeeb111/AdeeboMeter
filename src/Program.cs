@@ -67,6 +67,11 @@ namespace AdeeboMeter
     static class Program
     {
         public static string Dir;
+        // 1.1.8 a light ("potato") PC: two cores or fewer, or about 4 GB of memory or less - it starts on Penny and is told so
+        static double ramGB = -1;
+        public static double RamGB { get { if (ramGB < 0) { ramGB = 0; try { var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) ramGB = ms.ullTotalPhys / 1073741824.0; } catch (Exception e) { if (e is OutOfMemoryException) throw; } catch { } } return ramGB; } }
+        public static bool LowEnd { get { return IsLowEnd(Environment.ProcessorCount, RamGB); } }
+        internal static bool IsLowEnd(int cores, double ram) { return cores <= 2 || ram > 0 && ram <= 4.5; }
         public static readonly DateTime Started = DateTime.Now;   /* the greeting lines speak for the first minute */
         // Installed from the Microsoft Store (an MSIX package): its own folder is read-only and Windows / the Store install,
         // update, start and remove it - so settings and reports go to AppData and the self-install / Run key are left alone.

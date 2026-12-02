@@ -37,12 +37,16 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }
         }
         // a tool's answer, kept (inputs make the key: "mtr 1.1.1.1" and "mtr 8.8.8.8" aren't the same answer)
+        // only the tools a checkup uses are kept (about 20), each to 80 rows: the store stays small in memory and on disk
+        static HashSet<string> wanted;
         public static void Put(string id, string[] inputs, List<string[]> rows)
         {
             if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
+            if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id), StringComparer.Ordinal); } catch (Exception e) { if (e is OutOfMemoryException) throw; wanted = new HashSet<string>(); } }
+            if (!wanted.Contains(id)) return;
             lock (k)
             {
-                Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(200).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
+                Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
                 dirty = true; if ((DateTime.UtcNow - savedAt).TotalSeconds > 30) Save();
             }
         }

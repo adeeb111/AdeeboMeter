@@ -2103,7 +2103,7 @@ namespace AdeeboMeter
                     Cfg.HiddenSecs = ""; FullView.ApplyUses(new HashSet<string> { "stream", "calls" }, null);
                     if (Cfg.Off("stream") || !Cfg.Off("trade") || !Cfg.Off("gamer") || !Cfg.Call) throw new InvalidOperationException("first question: " + Cfg.HiddenSecs);
                     Cfg.HiddenSecs = ""; FullView.ApplyUses(new HashSet<string>(), null); if (Cfg.HiddenSecs != "") throw new InvalidOperationException("nothing picked must hide nothing");
-                    if (FullView.SuggestedPreset(new HashSet<string> { "game", "stream" }) != "gamer" || FullView.SuggestedPreset(new HashSet<string> { "check" }) != "penny" || FullView.SuggestedPreset(new HashSet<string> { "trade" }) != "balanced") throw new InvalidOperationException("suggested pace");
+                    if (FullView.SuggestedPreset(new HashSet<string> { "game", "stream" }, false) != "gamer" || FullView.SuggestedPreset(new HashSet<string> { "check" }, false) != "penny" || FullView.SuggestedPreset(new HashSet<string> { "trade" }, false) != "balanced")   /* the PC's own power aside (a light PC is told Penny) */ throw new InvalidOperationException("suggested pace");
                 }
                 finally { Cfg.HiddenSecs = hid0; Cfg.Call = call0; }
                 // the bug report keeps nothing personal

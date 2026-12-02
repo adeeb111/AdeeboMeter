@@ -16,29 +16,53 @@ namespace AdeeboMeter
         // says by the user), or "That was me"; "sleep" = the PC slept; "nonet" = no network on this PC at all (Wi-Fi off, cable
         // out, airplane mode); "moved" = it changed networks. Only real ones count - in verdicts, the 7-day count, the ISP report.
         public sealed class O { public DateTime From, To; public bool Ongoing, EndUnseen; public string Cause = ""; public bool Marked; public bool Counts { get { return Cause == ""; } } public TimeSpan Len { get { var d = To - From; return d < TimeSpan.Zero ? TimeSpan.Zero : d; } } /* local times: a DST fall-back mid-outage must not give a negative length */ }
-        // one cache per length: the Overview asks for today, the outage list for 7 days - a single slot made them reload each other every tick
-        static readonly Dictionary<int, KeyValuePair<DateTime, List<O>>> cache = new Dictionary<int, KeyValuePair<DateTime, List<O>>>();
         static readonly object k = new object();
         // the outages that count (what every count, verdict and report uses)
         public static List<O> Last(Monitor m, int days) { return All(m, days).Where(o => o.Counts).ToList(); }
         // every gap, with its cause - the outage list shows these, the ones you made in grey
+        // 1.1.8 (potato PCs): one list for the last 7 days (or more when asked), filtered for shorter asks - it was read three
+        // times a minute (1, 2 and 7 days). After the first read, a stale list is returned at once and refreshed on a
+        // background thread: the History files and Windows' Wi-Fi log are never read on the window's thread again.
+        static List<O> all; static DateTime allAt = DateTime.MinValue; static int allDays; static volatile bool refreshing;
         public static List<O> All(Monitor m, int days)
         {
+            int want = Math.Max(7, days); List<O> have = null;
             lock (k)
             {
-                KeyValuePair<DateTime, List<O>> c; if (cache.TryGetValue(days, out c) && (DateTime.UtcNow - c.Key).TotalSeconds < 60) return c.Value;
-                var evs = new List<Timeline.Ev>();
-                if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-(days - 1)))) evs.AddRange(History.EventsOf(d));
-                // carry-over (round-2 ML2): keyed to the second - History keeps whole seconds, the live list doesn't, so the same event now matches
-                // bug-hunt ML-137: one set lookup per event (it was a scan of every event per event)
-                var seen = new HashSet<string>(evs.Select(x => (x.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + x.Text));
-                if (m != null) foreach (var e in m.Events.Recent(300)) if (seen.Add((e.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + e.Text)) evs.Add(e);
-                var res = Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), DateTime.Now, m != null && m.NetQuiet);
-                var mine = Mine(); List<DateTime> wlan; try { wlan = UserWifiOffs(DateTime.Now.AddDays(-days)); } catch (TypeLoadException) { wlan = new List<DateTime>(); }   /* no Windows event log here */
-                foreach (var o in res) o.Cause = CauseOf(o, evs, wlan, mine);
-                cache[days] = new KeyValuePair<DateTime, List<O>>(DateTime.UtcNow, res);
-                return res;
+                if (all != null && allDays >= want)
+                {
+                    have = all;
+                    if ((DateTime.UtcNow - allAt).TotalSeconds >= 60 && !refreshing)
+                    {
+                        refreshing = true; int d0 = allDays;
+                        new System.Threading.Thread(() =>
+                        {
+                            try { var r = Compute(m, d0); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = d0; } }
+                            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); }
+                            finally { refreshing = false; }
+                        }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+                    }
+                }
             }
+            if (have == null) { have = Compute(m, want); lock (k) { all = have; allAt = DateTime.UtcNow; allDays = want; } }
+            var from = DateTime.Today.AddDays(-(days - 1)); return days >= allDays ? have : have.Where(o => o.From >= from).ToList();
+        }
+        static List<O> Compute(Monitor m, int days)
+        {
+            var evs = new List<Timeline.Ev>();
+            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-(days - 1)))) evs.AddRange(History.EventsOf(d));
+            // carry-over (round-2 ML2): keyed to the second - History keeps whole seconds, the live list doesn't, so the same event now matches
+            // bug-hunt ML-137: one set lookup per event (it was a scan of every event per event)
+            var seen = new HashSet<string>(evs.Select(x => (x.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + x.Text));
+            if (m != null) foreach (var e in m.Events.Recent(300)) if (seen.Add((e.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + e.Text)) evs.Add(e);
+            var res = Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), DateTime.Now, m != null && m.NetQuiet);
+            var mine = Mine(); var none = new List<DateTime>();
+            foreach (var o in res)
+            {
+                o.Cause = CauseOf(o, evs, none, mine);
+                if (o.Cause == "" && UserTurnedWifiOff(o.From)) o.Cause = "you";   /* Windows' Wi-Fi log: only around a real outage's start, once each */
+            }
+            return res;
         }
         // what made a gap (see O.Cause): the PC's own events around its start, Windows' Wi-Fi log, and "That was me"
         internal static string CauseOf(O o, List<Timeline.Ev> evs, List<DateTime> userWifiOff, HashSet<string> mine)
@@ -69,31 +93,34 @@ namespace AdeeboMeter
             string cut = Key(DateTime.Now.AddDays(-60));
             try { SafeFile.WriteText(MineFile, string.Concat(s.Where(x => string.CompareOrdinal(x, cut) >= 0).OrderBy(x => x).Select(x => x + "\r\n"))); }
             catch (System.IO.IOException e) { Program.Log("outages mine: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("outages mine: " + e.Message); }
-            lock (k) cache.Clear();
+            lock (k) { all = null; allAt = DateTime.MinValue; }
         }
-        // Windows' own Wi-Fi log: "disconnected by the user" (WLAN-AutoConfig 8003, reason 1 / "by the user") - read where a
-        // normal account may; nothing when it may not
-        static DateTime wlanAt = DateTime.MinValue; static List<DateTime> wlanCache = new List<DateTime>();
-        internal static List<DateTime> UserWifiOffs(DateTime since)
+        // Windows' own Wi-Fi log: "disconnected by the user" (WLAN-AutoConfig 8003) in the 4 minutes around an outage's start - read
+        // where a normal account may; nothing when it may not. One small query per outage, remembered (the log doesn't change).
+        static readonly Dictionary<string, bool> wlanSeen = new Dictionary<string, bool>(StringComparer.Ordinal);
+        static bool UserTurnedWifiOff(DateTime from)
         {
-            if ((DateTime.UtcNow - wlanAt).TotalSeconds < 60) return wlanCache;
-            var l = new List<DateTime>();
+            string key = Key(from); lock (wlanSeen) { bool b; if (wlanSeen.TryGetValue(key, out b)) return b; }
+            bool hit = false; try { hit = WlanUserOff(from.AddSeconds(-180), from.AddSeconds(60)); } catch (TypeLoadException) { }   /* no Windows event log here (Mono) */
+            lock (wlanSeen) { if (wlanSeen.Count > 500) wlanSeen.Clear(); wlanSeen[key] = hit; }
+            return hit;
+        }
+        static bool WlanUserOff(DateTime a, DateTime b)
+        {
             try
             {
-                var q = new System.Diagnostics.Eventing.Reader.EventLogQuery("Microsoft-Windows-WLAN-AutoConfig/Operational", System.Diagnostics.Eventing.Reader.PathType.LogName, "*[System[(EventID=8003) and TimeCreated[timediff(@SystemTime) <= " + (long)Math.Min(30L * 86400000, Math.Max(60000, (DateTime.Now - since).TotalMilliseconds)) + "]]]") { ReverseDirection = true };
-                using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q))
-                    for (int n = 0; n < 400; n++)
-                    {
+                string q = "*[System[(EventID=8003) and TimeCreated[@SystemTime>='" + a.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture) + "' and @SystemTime<='" + b.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture) + "']]]";
+                using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("Microsoft-Windows-WLAN-AutoConfig/Operational", System.Diagnostics.Eventing.Reader.PathType.LogName, q)))
+                    for (int n = 0; n < 10; n++)
                         using (var e = r.ReadEvent())
                         {
                             if (e == null) break; string d = "";
                             try { d = e.FormatDescription() ?? ""; } catch (Exception fe) { if (fe is OutOfMemoryException) throw; }
-                            if (d.IndexOf("by the user", StringComparison.OrdinalIgnoreCase) >= 0 && e.TimeCreated.HasValue) l.Add(e.TimeCreated.Value);
+                            if (d.IndexOf("by the user", StringComparison.OrdinalIgnoreCase) >= 0) return true;
                         }
-                    }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no log, no right to read it, not Windows: nothing known */
-            wlanCache = l; wlanAt = DateTime.UtcNow; return l;
+            return false;
         }
         // went quiet (level 2) ... back (level 0) -> one outage; a quiet with no "back" yet is ongoing
         // A "went quiet" long after another with no "back" between (the app closed, the PC slept, the check was switched

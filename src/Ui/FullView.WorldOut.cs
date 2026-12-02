@@ -27,6 +27,7 @@ namespace AdeeboMeter
             outPage.Controls.Add(outCanvas);
             return outPage;
         }
+        void OutagesHidden() { if (outMapBmp != null) { outMapBmp.Dispose(); outMapBmp = null; outMapKey = ""; } outConns = null; }   /* potato PCs: the map's bitmap (~1 MB) and the 30-day comparison go when the page does */
         void OutagesShown() { if (outTab == "compare") OutCompare(false); }
         void OutRefresh()
         {
