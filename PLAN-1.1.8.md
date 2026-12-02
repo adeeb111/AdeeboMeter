@@ -206,13 +206,13 @@ are open security holes; the lines below are enough to work from. Work top to bo
 - [x] Speed test: no silent HTTPS -> HTTP fallback on any failure (`SpeedTest.cs:205`).
 
 ### 3. Wrong answers people see
-- [ ] "Delete all saved history" leaves the Doctor's snapshots and the in-memory day cache (`Settings.cs:361`, `Doctor.cs:33`, `UpdateBreak.cs:65`).
-- [ ] Doctor says "things got worse" on a healthy PC with no suspect (`Doctor.cs:198`); cap the hosts-file lines in snapshots.
-- [ ] PC Care: a missing tool or empty result still says "Everything looks fine"; old fix messages stay after "Check again" (`Care.cs:59,60,70`).
-- [ ] Checkup speed test (up to 1 GB) runs on a phone hotspot - no hotspot detection (`Guide.cs:43`).
-- [ ] Sports: background fetches hide headlines for 5 min; "Updated" uses the last attempt on 2 of 3 surfaces;
+- [x] "Delete all saved history" leaves the Doctor's snapshots and the in-memory day cache (`Settings.cs:361`, `Doctor.cs:33`, `UpdateBreak.cs:65`).
+- [x] Doctor says "things got worse" on a healthy PC with no suspect (`Doctor.cs:198`); cap the hosts-file lines in snapshots.
+- [x] PC Care: a missing tool or empty result still says "Everything looks fine"; old fix messages stay after "Check again" (`Care.cs:59,60,70`).
+- [x] Checkup speed test (up to 1 GB) runs on a phone hotspot - no hotspot detection (`Guide.cs:43`).
+- [x] Sports: background fetches hide headlines for 5 min; "Updated" uses the last attempt on 2 of 3 surfaces;
       `ToLocalTime()` on a dateless game breaks the paint (`Sports.cs:84`); an unknown `leagues=` code breaks the page.
-- [ ] Phone: STUN reads `e.url` (never set) so "easy-going NAT" can't show; one short download kills the speed test;
+- [x] Phone: STUN reads `e.url` (never set) so "easy-going NAT" can't show; one short download kills the speed test;
       "spread null ms"; watch chart joins across pauses.
 - [ ] Security checkup verdicts: 8080 open shows green; SMB signing on Win11 24H2; SSH-1 shows green; RunOnce and
       ProgramData tasks unchecked; PFX key never matched to the cert; OpenSSH ranges (Terrapin, CVE-2025-26466, patch level).

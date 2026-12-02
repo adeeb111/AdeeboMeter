@@ -913,7 +913,7 @@ textarea.in{resize:vertical;min-height:120px}
         var g = pick(GAMES, S.game) || GAMES[0], out = await Promise.all(gregs(g).map(function (r) { return timeHost("https://dynamodb." + r[2] + ".amazonaws.com/", 4).then(function (x) { x.r = r; return x; }); }));
         out.sort(function (a, b) { return (a.med == null ? 1e9 : a.med) - (b.med == null ? 1e9 : b.med); });
         DAY.game[g[0]] = { at: Date.now(), regs: out.map(function (x) { return [x.r[0], x.r[1], x.med, x.jit, x.n]; }) };
-        var b = out[0]; addAct("gaming", g[1] + ": lowest delay " + (b.med != null ? b.med + " ms" : "not measured"), b.med != null ? b.r[0] + " · spread " + b.jit + " ms" : "No region answered", lvOf(b, 60, 120));
+        var b = out[0]; addAct("gaming", g[1] + ": lowest delay " + (b.med != null ? b.med + " ms" : "not measured"), b.med != null ? b.r[0] + (b.jit != null ? " · spread " + b.jit + " ms" : "") : "No region answered", lvOf(b, 60, 120));
       } else if (kind === "svc" || kind === "call") {
         var L = kind === "svc" ? SVC.filter(function (x) { return mySvc.indexOf(x[0]) >= 0; }) : CALL.filter(function (x) { return myCalls.indexOf(x[0]) >= 0; });
         var res = await Promise.all(L.map(function (x) { return timeHost(x[3], 5); }));
@@ -1454,8 +1454,8 @@ textarea.in{resize:vertical;min-height:120px}
     var s = watchSum(), a = '<div class="mini" style="grid-template-columns:repeat(4,1fr);margin:0 0 12px">' + [1, 3, 5, 10].map(function (m) { return '<button class="' + (W.mins === m ? "on" : "") + '" data-wmin="' + m + '"' + (W.on ? " disabled" : "") + '>' + m + ' min</button>'; }).join("") + '</div>' +
       (W.on ? '<button class="btn ghost" data-wstop="1">' + ic("stop", 18) + ' Stop · ' + Math.max(0, Math.ceil((W.t0 + W.mins * 60000 - Date.now()) / 1000)) + ' s left</button>' : '<button class="btn" data-wgo="1">' + ic("play", 18) + ' Start watching</button>');
     if (W.pts.length) {
-      var w = 320, h = 90, mx = Math.max(100, s.max || 0), n = Math.max(W.pts.length, 2), d = "", bars = "";
-      W.pts.forEach(function (p, i) { var x = Math.round(i * (w - 4) / (n - 1)) + 2; if (p[1] === undefined) bars += '<rect x="' + (x - 2) + '" y="0" width="4" height="' + h + '" fill="var(--sub)" opacity=".35"/>'; else if (p[1] == null) bars += '<rect x="' + (x - 2) + '" y="0" width="4" height="' + h + '" fill="var(--red)" opacity=".7"/>'; else d += (d ? "L" : "M") + x + " " + Math.round(h - 4 - (h - 8) * p[1] / mx); });
+      var w = 320, h = 90, mx = Math.max(100, s.max || 0), n = Math.max(W.pts.length, 2), d = "", bars = "", brk = false;   /* hunters17: the line breaks at a pause or a lost check instead of joining across it */
+      W.pts.forEach(function (p, i) { var x = Math.round(i * (w - 4) / (n - 1)) + 2; if (p[1] === undefined) { bars += '<rect x="' + (x - 2) + '" y="0" width="4" height="' + h + '" fill="var(--sub)" opacity=".35"/>'; brk = true; } else if (p[1] == null) { bars += '<rect x="' + (x - 2) + '" y="0" width="4" height="' + h + '" fill="var(--red)" opacity=".7"/>'; brk = true; } else { d += (d && !brk ? "L" : "M") + x + " " + Math.round(h - 4 - (h - 8) * p[1] / mx); brk = false; } });
       a += '<div class="card vcard" style="margin-top:14px">' + stamp(W.t0, s.n + " CHECKS") + '<div class="vh">' + (s.drops ? s.drops + " dropout" + (s.drops > 1 ? "s" : "") + " · longest " + s.gap + " s" : s.max > 300 ? tr("No dropouts, some spikes") : tr("Steady, no dropouts")) + '</div><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block;margin-top:8px" role="img" aria-label="Delay over time">' + bars + '<path d="' + d + '" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/></svg>' +
         '<div class="big3"><div><small>Median</small><b>' + ms(s.med) + '</b></div><div><small>Worst</small><b>' + ms(s.max) + '</b></div><div><small>Dropouts</small><b>' + s.drops + '</b></div></div><p class="fine">' + esc(tr("Red is a check that got no answer in 3 seconds; grey is time the phone paused this page, so nothing was measured")) + (s.holes ? " (" + s.holeS + " s here)" : "") + '. Keep this page open while it runs.</p></div>';
     }
@@ -1513,16 +1513,22 @@ textarea.in{resize:vertical;min-height:120px}
   function lvS(x) { return String(x); }
 
   // ---- STUN: the address and port that calls and games are seen from (WebRTC, the same way a video call starts)
+  /* hunters17: one connection per STUN server, so each answer is known to come from that server (the event's url is never set) -
+     two servers seeing the same mapping is what "easy-going NAT" needs */
   function stunGather() {
+    var S = ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"];
+    if (!window.RTCPeerConnection) return Promise.resolve({ c: [], at: Date.now(), none: 1 });
+    return Promise.all(S.map(stunOne)).then(function (all) { var out = { c: [], at: Date.now() }; all.forEach(function (o) { if (o.none) out.none = 1; out.c = out.c.concat(o.c); }); return out; });
+  }
+  function stunOne(server) {
     return new Promise(function (res) {
       var out = { c: [], at: Date.now() }, done = false, pc;
-      if (!window.RTCPeerConnection) { out.none = 1; res(out); return; }
-      try { pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] }); } catch (e) { out.none = 1; res(out); return; }
+      try { pc = new RTCPeerConnection({ iceServers: [{ urls: server }] }); } catch (e) { out.none = 1; res(out); return; }
       var fin = function () { if (done) return; done = true; try { pc.close(); } catch (e) {} res(out); };
       pc.onicecandidate = function (e) {
         if (!e.candidate) { fin(); return; }
         var p = String(e.candidate.candidate || "").split(" ");   /* candidate:f 1 udp prio IP PORT typ TYPE ... */
-        if (p.length > 7 && p[6] === "typ") out.c.push({ ip: p[4], port: +p[5], typ: p[7], proto: p[2].toLowerCase(), url: e.url || "" });
+        if (p.length > 7 && p[6] === "typ") out.c.push({ ip: p[4], port: +p[5], typ: p[7], proto: p[2].toLowerCase(), url: p[7] === "srflx" ? server : "" });
       };
       try { pc.createDataChannel("am"); pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(fin); } catch (e) { fin(); }
       setTimeout(fin, 6000);
@@ -1990,8 +1996,8 @@ textarea.in{resize:vertical;min-height:120px}
     if (o.idle.length < 3) throw fail("Cloudflare's speed test servers didn't answer - check the connection.");
     var lat = pct(o.idle, 0.5); o.phase = "Download"; redraw();
     var pinging = true, pl = (async function () { while (pinging) { try { o.load.push(await spdPing()); } catch (e) {} await new Promise(function (z) { setTimeout(z, 250); }); } })();
-    var DS = [[1e5, 1], [1e6, 3], [1e7, 3], [2.5e7, 3]];
-    try { for (var a = 0; a < DS.length; a++) for (var b = 0; b < DS[a][1]; b++) { if (used + DS[a][0] > budD || Date.now() - t0 > 20000) break; var m = await spdDown(DS[a][0], lat); used += DS[a][0]; o.down.push([DS[a][0], m]); o.dnow = m; redraw(); if (DS[a][0] * 8 / (m * 1e6) < 0.25 && a < DS.length - 1) break; } }   /* a transfer over in a blink: on to the next size */
+    var DS = [[1e5, 1], [1e6, 3], [1e7, 3], [2.5e7, 3]], dFail = 0;
+    try { for (var a = 0; a < DS.length; a++) for (var b = 0; b < DS[a][1]; b++) { if (used + DS[a][0] > budD || Date.now() - t0 > 20000) break; var m; try { m = await spdDown(DS[a][0], lat); } catch (e) { used += DS[a][0]; if (++dFail >= 2) throw e; continue; }   /* hunters17: one short download that fails is skipped - two in a row stop the test */ used += DS[a][0]; o.down.push([DS[a][0], m]); o.dnow = m; redraw(); if (DS[a][0] * 8 / (m * 1e6) < 0.25 && a < DS.length - 1) break; } }   /* a transfer over in a blink: on to the next size */
     finally { pinging = false; await pl; }
     o.phase = "Upload"; redraw(); var usedU = 0, t1 = Date.now(), US = [[1e5, 1], [1e6, 3], [1e7, 2]];
     for (var c2 = 0; c2 < US.length; c2++) for (var d2 = 0; d2 < US[c2][1]; d2++) { if (usedU + US[c2][0] > budU || Date.now() - t1 > 15000) break; try { var mu = await spdUp(US[c2][0], lat); usedU += US[c2][0]; o.up.push([US[c2][0], mu]); o.unow = mu; redraw(); if (US[c2][0] * 8 / (mu * 1e6) < 0.25 && c2 < US.length - 1) break; } catch (e) { break; } }
