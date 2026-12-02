@@ -252,13 +252,18 @@ namespace AdeeboMeter
         }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hot = false; down = false; Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnMouseDown(MouseEventArgs e) { down = true; Focus(); Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { down = true; byMouse = true; Focus(); byMouse = false; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
-        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
-        protected override void OnLostFocus(EventArgs e) { held = false; Invalidate(); base.OnLostFocus(e); }
+        // Hunt4 (My PC tabs boxed): a tab focused by a click shows no ring - with Windows' "always show focus" setting on, the clicked
+        // tab wore a box; the ring is for a tab reached with the keyboard
+        bool byMouse, keyFocus;
+        protected override void OnGotFocus(EventArgs e) { keyFocus = !byMouse; Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { held = false; keyFocus = false; Invalidate(); base.OnLostFocus(e); }
+        // Hunt4: a tab taken out of its strip while the mouse was on it (a section switch) never hears MouseLeave - it came back hovered
+        protected override void OnVisibleChanged(EventArgs e) { hot = false; down = false; base.OnVisibleChanged(e); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
         // moved to another strip (sections share their tab buttons): paint fresh there, and make the old strip repaint where it stood
-        protected override void OnParentChanged(EventArgs e) { Invalidate(); if (Parent != null) Parent.Invalidate(Bounds); base.OnParentChanged(e); }
+        protected override void OnParentChanged(EventArgs e) { hot = false; down = false; Invalidate(); if (Parent != null) Parent.Invalidate(Bounds); base.OnParentChanged(e); }
         protected override bool IsInputKey(Keys k) { return k == Keys.Enter || k == Keys.Space || base.IsInputKey(k); }
         // a held key repeats KeyDown: press once per press, not once per repeat (a held Enter mustn't start and stop a capture 30 times)
         bool held;
@@ -286,8 +291,8 @@ namespace AdeeboMeter
             else
             {
                 // 24 Nov (mockups): a page tab is its words and a line under the open one - no pill, no fill
-                if (hot && !sel) Theme.Fill(g, new RectangleF(2, 6 * S, Width - 4, Height - 14 * S), 8 * S, Theme.Soft);
-                fg = sel ? Theme.Ink : Theme.Sub;
+                // Hunt4 (1 Dec, My PC tabs boxed): no hover box either - a hovered tab's words darken, as the Markets/Sports tab rows
+                fg = sel || hot ? Theme.Ink : Theme.Sub;
                 if (sel) Theme.Fill(g, new RectangleF(8 * S, Height - 3 * S, Width - 16 * S, 2.5f * S), 1.25f * S, accent == null ? Theme.Blue : ac);
             }
             int bw = BadgeW;
@@ -301,8 +306,10 @@ namespace AdeeboMeter
                 Theme.Fill(g, br, 9 * S, bb);
                 TextRenderer.DrawText(g, badge, Draw.fTiny, Rectangle.Round(br), bf, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
-            if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 3, Height - 3), (Kind == K.Chip ? r.Height / 2 : 8 * S), Theme.BlueDark, 2);
+            if (Focused && ShowFocusCues && (Kind != K.Tab || keyFocus)) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 3, Height - 3), (Kind == K.Chip ? r.Height / 2 : 8 * S), Theme.BlueDark, 2);
         }
+        // the self-test's look at a tab's paint (Hunt4): what a tab draws, hovered or not
+        internal void TestState(bool hover, bool selected) { hot = hover; Selected = selected; }
     }
 
     // The Classic layout's tab row as ONE window (28 Nov, perf - smooth on a low-end PC): its 8-12 tab buttons were 8-12

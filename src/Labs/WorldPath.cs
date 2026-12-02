@@ -51,7 +51,7 @@ namespace AdeeboMeter
                     if (w.Length < 2) continue; var m = Regex.Match(w, "^([a-z]{2,6})([0-9]{0,3})([a-z]{0,2}[0-9]{0,3})$"); if (!m.Success) continue;
                     string word = m.Groups[1].Value; if (NotPlaces.Contains(word)) continue;
                     City c; if (codes.TryGetValue(word, out c)) return c;
-                    if (word.Length == 6 && codes.TryGetValue(word.Substring(0, 6), out c)) return c;   /* CLLI: nycmny */
+                    if (word.Length == 6 && m.Groups[2].Value != "" && codes.TryGetValue(word.Substring(0, 4), out c)) return c;   /* CLLI with its number (mtrlqc02): the city's four letters (mtrl of mtrlqc, toro of torong) when the state part isn't listed */
                 }
             return null;
         }
@@ -82,28 +82,37 @@ namespace AdeeboMeter
         public sealed class H { public int N; public string Ip = "", Host = "", Asn = "", As = "", Ix = "", City = "", Cc = "", Conf = "", St = ""; public double Lat = double.NaN, Lon = double.NaN, Ms = double.NaN, Best = double.NaN, Add = double.NaN, Loss = double.NaN; public bool Private; }
         public static List<H> Place(List<PathTools.Hop> hops, Online.Place me, bool online, Func<string, string> rdns)
         {
-            var o = new List<H>(); double prev = 0; var endHop = hops.LastOrDefault(h => h.Ip != ""); double endLoss = endHop != null && endHop.Sent > 0 ? 100.0 * endHop.Lost / endHop.Sent : double.NaN;
+            var o = new List<H>(); if (hops == null) return o; double prev = 0; var endHop = hops.LastOrDefault(h => h.Ip != ""); double endLoss = endHop != null && endHop.Sent > 0 ? 100.0 * endHop.Lost / endHop.Sent : double.NaN;
             foreach (var h in hops.Take(40))
             {
-                var x = new H { N = h.N, Ip = h.Ip };
+                var x = new H { N = h.N, Ip = h.Ip ?? "" };
                 x.Ms = h.Sent - h.Lost > 0 && h.Sum > 0 ? h.Sum / (h.Sent - h.Lost) : h.Rtt >= 0 ? h.Rtt : double.NaN;
                 x.Best = !double.IsNaN(h.Best) ? h.Best : x.Ms;
                 if (h.Sent > 0) x.Loss = Math.Min(100.0 * h.Lost / h.Sent, double.IsNaN(endLoss) ? 100 : endLoss);   /* only loss that carries on to the end is real */
-                if (h.Ip == "") { o.Add(x); continue; }
-                x.Private = !Online.Shareable(h.Ip);
+                o.Add(x); if (x.Ip == "") continue;
+                x.Private = !Online.Shareable(x.Ip);
                 if (!double.IsNaN(x.Ms)) { x.Add = Math.Max(0, x.Ms - prev); prev = Math.Max(prev, x.Ms); }
-                try { x.Host = rdns(h.Ip) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                if (x.Private) { x.Conf = "near"; o.Add(x); continue; }   /* your router, your provider's inside: drawn at you */
-                if (online) { var n = Online.Owner(h.Ip); x.Asn = n.Asn; x.As = n.Name; x.Ix = n.Ix; }
-                var c = FromHostName(x.Host);
-                if (c != null) { x.City = c.Name; x.Cc = c.Cc; x.Lat = c.Lat; x.Lon = c.Lon; x.Conf = "city"; }
-                else if (online && x.Ix != "") { string cc; var ic = Online.IxCity(h.Ip, out cc); var cy = ByName(ic); if (cy != null) { x.City = cy.Name; x.Cc = cy.Cc; x.Lat = cy.Lat; x.Lon = cy.Lon; x.Conf = "ix"; } else if (cc != "") { x.City = ic; x.Cc = cc; x.Conf = "country"; } }
-                if (x.Conf == "" && online) { var g = Online.Geo(h.Ip); if (!double.IsNaN(g.Lat)) { x.City = g.City; x.Cc = g.Cc; x.Lat = g.Lat; x.Lon = g.Lon; x.Conf = "est"; } else if (g.Cc != "") { x.Cc = g.Cc; x.Conf = "country"; } }
-                // the light-speed check against where you are
-                if (!double.IsNaN(x.Lat) && me != null && !double.IsNaN(me.Lat) && !Possible(Km(me.Lat, me.Lon, x.Lat, x.Lon), x.Best))
-                { x.Conf = x.Conf == "city" || x.Conf == "ix" ? "est" : "country"; if (x.Conf == "country") { x.Lat = double.NaN; x.Lon = double.NaN; x.City = ""; } }
-                o.Add(x);
             }
+            // the slow part - a name lookup and up to four online lookups per hop - runs for several hops at once (Adeeb, 1 Dec: the
+            // map took far longer than the other views; one hop after the other it was the sum of every wait, now about the longest)
+            System.Threading.Tasks.Parallel.ForEach(o.Where(x => x.Ip != "").ToList(), new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 6 }, x => Locate(x, me, online, rdns));
+            return Delays(o);
+        }
+        static void Locate(H x, Online.Place me, bool online, Func<string, string> rdns)
+        {
+            try { x.Host = rdns(x.Ip) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            if (x.Private) { x.Conf = "near"; return; }   /* your router, your provider's inside: drawn at you */
+            if (online) { var n = Online.Owner(x.Ip); x.Asn = n.Asn; x.As = n.Name; x.Ix = n.Ix; }
+            var c = FromHostName(x.Host);
+            if (c != null) { x.City = c.Name; x.Cc = c.Cc; x.Lat = c.Lat; x.Lon = c.Lon; x.Conf = "city"; }
+            else if (online && x.Ix != "") { string cc; var ic = Online.IxCity(x.Ip, out cc); var cy = ByName(ic); if (cy != null) { x.City = cy.Name; x.Cc = cy.Cc; x.Lat = cy.Lat; x.Lon = cy.Lon; x.Conf = "ix"; } else if (cc != "") { x.City = ic; x.Cc = cc; x.Conf = "country"; } }
+            if (x.Conf == "" && online) { var g = Online.Geo(x.Ip); if (!double.IsNaN(g.Lat)) { x.City = g.City; x.Cc = g.Cc; x.Lat = g.Lat; x.Lon = g.Lon; x.Conf = "est"; } else if (g.Cc != "") { x.Cc = g.Cc; x.Conf = "country"; } }
+            // the light-speed check against where you are
+            if (!double.IsNaN(x.Lat) && me != null && !double.IsNaN(me.Lat) && !Possible(Km(me.Lat, me.Lon, x.Lat, x.Lon), x.Best))
+            { x.Conf = x.Conf == "city" || x.Conf == "ix" ? "est" : "country"; if (x.Conf == "country") { x.Lat = double.NaN; x.Lon = double.NaN; x.City = ""; } }
+        }
+        static List<H> Delays(List<H> o)
+        {
             // where the delay comes from (L2): the biggest real jump, not a router that's slow to answer pings
             for (int i = 0; i < o.Count; i++)
             {
@@ -128,12 +137,12 @@ namespace AdeeboMeter
         public static string Compare(string target, List<H> now, out List<double[]> oldPts, out string oldAt)
         {
             oldPts = new List<double[]>(); oldAt = ""; string sig = Sig(now); double ms = now.Where(x => !double.IsNaN(x.Ms)).Select(x => x.Ms).DefaultIfEmpty(double.NaN).Last();
-            var lines = new List<string>(); try { if (File.Exists(HistFile)) lines = File.ReadAllLines(HistFile).ToList(); } catch (IOException) { }
+            var lines = new List<string>(); try { if (File.Exists(HistFile)) lines = File.ReadAllLines(HistFile).ToList(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             string change = "";
             var old = lines.Select(l => l.Split('\t')).FirstOrDefault(f => f.Length >= 5 && f[0] == target);
             if (old != null)
             {
-                oldAt = old[1]; double oms; double.TryParse(old[2], NumberStyles.Float, CultureInfo.InvariantCulture, out oms);
+                oldAt = old[1]; double oms; if (!double.TryParse(old[2], NumberStyles.Float, CultureInfo.InvariantCulture, out oms)) oms = double.NaN;   /* no time kept last time: no "+N ms", never the whole round trip as the change */
                 foreach (var p in old[4].Split(' ')) { var ll = p.Split(','); double a, b; if (ll.Length == 2 && double.TryParse(ll[0], NumberStyles.Float, CultureInfo.InvariantCulture, out a) && double.TryParse(ll[1], NumberStyles.Float, CultureInfo.InvariantCulture, out b)) oldPts.Add(new[] { a, b }); }
                 if (old[3] != sig && sig != "" && old[3] != "")
                 {
@@ -142,6 +151,7 @@ namespace AdeeboMeter
                 }
                 else oldPts.Clear();   /* same way: nothing to draw faint */
             }
+            if (sig == "") return change;   /* nothing placed (offline, or every hop silent): keep the last real path to compare with next time */
             string pts = string.Join(" ", now.Where(x => !double.IsNaN(x.Lat)).Select(x => x.Lat.ToString("0.##", CultureInfo.InvariantCulture) + "," + x.Lon.ToString("0.##", CultureInfo.InvariantCulture)));
             lines.RemoveAll(l => l.StartsWith(target + "\t", StringComparison.Ordinal));
             lines.Insert(0, target + "\t" + DateTime.Now.ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "\t" + (double.IsNaN(ms) ? "" : ms.ToString("0", CultureInfo.InvariantCulture)) + "\t" + sig + "\t" + pts);
@@ -168,11 +178,19 @@ namespace AdeeboMeter
         static string PlaceJson(Online.Place p, string label) { return p == null ? "null" : Obj("city", Str(p.City), "cc", Str(p.Cc), "lat", Num(p.Lat), "lon", Num(p.Lon), "label", Str(label)); }
 
         public sealed class Trace { public string Target; public List<PathTools.Hop> Hops; }
+        // the map before the path (Adeeb, 1 Dec: it opened far slower than the other views): the lab opens on this at once and
+        // reloads itself into the full view when the app has written it; note: why it stopped (then the page stops waiting)
+        public static string Waiting(IEnumerable<string> targets, string note)
+        {
+            long t = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+            return Obj("kind", Str("world"), "pending", note == null ? "true" : "false", "t", t.ToString(CultureInfo.InvariantCulture), "note", note == null ? null : Str(note),
+                "at", Str(DateTime.Now.ToString("d MMM HH:mm", CultureInfo.CurrentCulture)), "online", "false", "targets", Arr((targets ?? new string[0]).Where(x => !string.IsNullOrEmpty(x)).Select(Str)), "paths", "[]");
+        }
         // everything for the view; slow (a few seconds of lookups) - call it on a worker thread
-        public static string Build(Monitor m, List<Trace> traces, bool online, Func<bool> stop)
+        public static string Build(Monitor m, List<Trace> traces, bool online, Func<bool> stop, bool fresh = false)
         {
             var dns = new Dictionary<string, string>();
-            Func<string, string> rdns = ip => { string h; if (dns.TryGetValue(ip, out h)) return h; h = ""; try { if (!stop()) { var e = Dns.GetHostEntry(IPAddress.Parse(ip)); h = e.HostName == ip ? "" : e.HostName; } } catch (System.Net.Sockets.SocketException) { } catch (ArgumentException) { } dns[ip] = h; return h; };
+            Func<string, string> rdns = ip => { string h; lock (dns) if (dns.TryGetValue(ip, out h)) return h; h = ""; try { if (!stop()) { var e = Dns.GetHostEntry(IPAddress.Parse(ip)); h = e.HostName == ip ? "" : e.HostName; } } catch (System.Net.Sockets.SocketException) { } catch (ArgumentException) { } catch (FormatException) { } lock (dns) dns[ip] = h; return h; };   /* Place asks from several threads */
             var parts = new List<string> { "\"kind\":\"world\"", "\"at\":" + Str(DateTime.Now.ToString("d MMM HH:mm", CultureInfo.CurrentCulture)), "\"online\":" + (online ? "true" : "false") };
             // you: your public address, its network, where it's registered
             string myIp = online ? Online.MyIp() : ""; Online.Net myNet = myIp != "" ? Online.Owner(myIp) : new Online.Net(); Online.Place me = myIp != "" ? Online.Geo(myIp) : new Online.Place();
@@ -220,6 +238,8 @@ namespace AdeeboMeter
                     "ix", Arr(ixs.Select(x => { var c = ByName(x.City); return Obj("name", Str(x.Name), "city", Str(x.City), "cc", Str(x.Cc), "mbps", x.Mbps.ToString(CultureInfo.InvariantCulture), "lat", Num(c != null ? c.Lat : double.NaN), "lon", Num(c != null ? c.Lon : double.NaN)); }))));
             }
             // where your PC is talking now (L5): countries from the registries' lists, read here - nothing sent
+            // the chain (who carries your traffic): home, provider, upstreams, their upstreams - WorldChain.cs
+            if (!stop()) parts.Add("\"chain\":" + WorldChain.FromApp(m, first, myNet, online, stop, fresh));
             parts.Add("\"conns\":" + Conns(m));
             return "{" + string.Join(",", parts) + "}";
         }

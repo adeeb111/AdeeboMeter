@@ -6339,7 +6339,7 @@ Placing the hops (online lookups are off - names and exchanges need them)...	正
 Placing the hops and looking up the networks...	正在放置各跳并查询网络...
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	正在追踪 1.1.1.1 并放到地图上（10-30 秒）...
 Tracing the path to	正在追踪路径到
-Your path across the world map - networks, exchanges, cables	你在世界地图上的路径 - 网络、交换中心、海缆
+Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	谁在承载你的流量：你的运营商、它的上游以及上游的上游 - 以及世界地图上的路径
 that name doesn't resolve to an IPv4 address	该名称无法解析为 IPv4 地址
 At the reference rate of {0}. Banks and exchange shops add a margin.	按 {0} 的参考汇率。银行和兑换点会加收差价。
 All Souls' Day	万灵节
@@ -6515,3 +6515,20 @@ Weekly	每周
 Daily	每天
 A scores feed couldn't be read	有一个比分来源无法读取
 Explorer is running - nothing needed restarting.	资源管理器正在运行 - 无需重启。
+clear	晴
+mostly clear	大致晴朗
+partly cloudy	局部多云
+cloudy	多云
+fog	雾
+freezing drizzle	冻毛毛雨
+drizzle	毛毛雨
+freezing rain	冻雨
+rain	雨
+snow	雪
+showers	阵雨
+snow showers	阵雪
+thunderstorm	雷暴
+thunderstorm with hail	雷暴伴有冰雹
+Needs 2 days of history	需要 2 天的历史记录
+Memory full - Windows is using the disk	内存已满 - Windows 正在使用磁盘
+redraw	重新绘制

@@ -874,7 +874,7 @@ namespace AdeeboMeter
                 y += 30 * S;
                 string row = L.T("jitter") + " " + Fmt(jit, "0.0", " ms") + "   " + L.T("loss") + " " + Fmt(loss, "0.#", "%") + "   " + Pair(s.Down, s.Up);
                 g.DrawString(row, fSmall, muted, pad, y); y += 20 * S;
-                hits["path"] = new RectangleF(pad - 4 * S, y - 4 * S, inner + 8 * S, 30 * S);
+                hits["path"] = new RectangleF(pad - 4 * S, y - 4 * S, inner + 8 * S, 14 * S + PathStripH + 8 * S);   /* Hunt4: the server line, the dots and the names under them (30 px stopped above the names) */
                 g.DrawString(t.Item2.Where + " · " + L.T(t.Item2.Kind == "estimate" ? "region estimate" : t.Item2.Kind == "valve" ? "Valve server" : "exact"), fTiny, muted, pad, y); y += 14 * S;
                 PathStrip(g, s, new RectangleF(pad, y, inner, 12 * S), false);
             }
@@ -1041,8 +1041,8 @@ namespace AdeeboMeter
                 var gr = new RectangleF(pad, y, inner, 34 * S);   /* the traffic graph under the readings (the speeds are in the Traffic row) */
                 Theme.Fill(g, gr, 9 * S, Theme.Soft);
                 double cap = 1; foreach (var v in s.DownHist) if (!double.IsNaN(v) && v > cap) cap = v; foreach (var v in s.UpHist) if (!double.IsNaN(v) && v > cap) cap = v;
-                Theme.Spark(g, s.DownHist, gr, Theme.BlueLine, cap * 1.15, true);
-                Theme.Spark(g, s.UpHist, gr, Theme.Orange, cap * 1.15, false);
+                Theme.Spark(g, RightAlign(s.DownHist, 60), gr, Theme.BlueLine, cap * 1.15, true);   /* Hunt4: the first minute fills from the right, not stretched full width */
+                Theme.Spark(g, RightAlign(s.UpHist, 60), gr, Theme.Orange, cap * 1.15, false);
                 // data used today, in the graph's top corners (no extra height); this month against a cap at the bottom right
                 var du = Usage.TodayDU();
                 using (var tb = new SolidBrush(Theme.Sub))   /* hunters13 display L-4: on the graph's panel, muted grey was 4.3:1 in dark */

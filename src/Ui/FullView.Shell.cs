@@ -359,6 +359,8 @@ namespace AdeeboMeter
         // the language: words, operators, and the structures scripts use (for / while / if)
         // In a word: \u0001 is a literal $ ('...' or \$), \u0005...\u0006 a $(command), \u0007...\u0006 a $((sum)).
         sealed class Tok { public string W, Op, M, Delim; public bool Q, Here, Raw, Strip; public List<Tok> Arr; }   /* Here: a here-document's text (Raw: <<'EOF', nothing expanded; Strip: <<-EOF)   // M: per character of W, '1' where it was quoted (case patterns)   // Arr: the words of a=( ... ) */
+        // Hunt3: an earlier word of this command is a pasted Windows path (C:/...) - so a \ inside a later word is that path's \, not an escape
+        static bool WinPathBefore(List<Tok> l) { for (int k = l.Count - 1; k >= 0 && l[k].Op == null; k--) if (l[k].W != null && l[k].W.Length >= 3 && char.IsLetter(l[k].W[0]) && l[k].W[1] == ':' && l[k].W[2] == '/') return true; return false; }
         internal static List<string> LexWords(string s) { return Lex(s).Where(t => t.Op == null).Select(t => t.W).ToList(); }   /* for the self-test */
         static List<Tok> Lex(string s)
         {
@@ -405,6 +407,7 @@ namespace AdeeboMeter
                 }
                 if (ch == '"' || ch == '\'') { edge(); quote = ch; had = true; q = true; continue; }
                 if (ch == '\\' && sb.Length >= 2 && char.IsLetter(sb[0]) && sb[1] == ':' && (sb.Length == 2 || sb[2] == '/')) { sb.Append('/'); had = true; continue; }   /* hunters17 / Adeeb 1 Dec: a pasted Windows path (C:\Users\me\Documents) keeps its backslashes, as / */
+                if (ch == '\\' && sb.Length > 0 && i + 1 < s.Length && (char.IsLetterOrDigit(s[i + 1]) || "._-(".IndexOf(s[i + 1]) >= 0) && WinPathBefore(l)) { sb.Append('/'); had = true; continue; }   /* Hunt3: the words after a space in a pasted path (C:\Program Files\Common Files) keep theirs too - "Files\Common" became "FilesCommon" */
                 if (ch == '\\' && i + 1 < s.Length) { char n2 = s[++i]; if (n2 == '\n') continue; edge(); pad(); lit = true; sb.Append(n2 == '$' ? '\u0001' : n2); had = true; q = true; continue; }
                 if (ch == '#' && sb.Length == 0 && !had) { while (i + 1 < s.Length && s[i + 1] != '\n') i++; continue; }   /* a comment: to the end of its line only (#1) */
                 if (ch == ' ' || ch == '\t') { flush(); continue; }
@@ -1462,7 +1465,8 @@ namespace AdeeboMeter
                         for (int k = 0; k < args.Count; k++)
                         {
                             string w = args[k]; Match km; string kspec = null;
-                            if ((km = Regex.Match(w, @"^-k(.+)$")).Success) kspec = km.Groups[1].Value; else if (w == "-k" && k + 1 < args.Count) kspec = args[++k];
+                            /* Hunt3: -nk2 / -rnk3,3 (flags, then k and its field) are one word - the key was dropped and the whole line sorted */
+                            if ((km = Regex.Match(w, @"^-([a-su-zA-Z]*)k(.*)$")).Success && !w.StartsWith("--", StringComparison.Ordinal)) { if (km.Groups[1].Value != "") rest.Add("-" + km.Groups[1].Value); if (km.Groups[2].Value != "") kspec = km.Groups[2].Value; else if (k + 1 < args.Count) kspec = args[++k]; }
                             if (kspec != null)
                             {
                                 var ks = Regex.Match(kspec, @"^(\d+)(?:\.\d+)?([a-zA-Z]*)(?:,(\d+)(?:\.\d+)?([a-zA-Z]*))?$"); if (!ks.Success) { Err(c, "sort: -k " + kspec + ": a field number, e.g. -k2 or -k2,2n"); return 2; }
@@ -1529,7 +1533,7 @@ namespace AdeeboMeter
                         foreach (var x in outL) OL(c, x); return 0;
                     }
                 case "wc": return Wc(args, c);
-                case "tee": { string txt = c.Stdin ?? ""; foreach (var f in Files(args)) { string r = Real(Abs(f)); if (r == null) { Err(c, "tee: " + f + ": can't write there"); return 1; } if (!Writable(r, f, "tee", c)) return 1; if (args.Contains("-a")) File.AppendAllText(r, txt); else File.WriteAllText(r, txt); } O(c, txt, ShFg); return 0; }
+                case "tee": { string txt = c.Stdin ?? ""; foreach (var f in Files(args)) { string r = Real(Abs(f)); if (r == null) { Err(c, "tee: " + f + ": can't write there"); return 1; } if (!Writable(r, f, "tee", c)) return 1; if (Flags(args).Contains('a')) File.AppendAllText(r, txt); else File.WriteAllText(r, txt); } O(c, txt, ShFg); return 0; }
                 case "echo":   /* #31: -n leaves the newline off; -e reads \n \t \\ escapes */
                     {
                         bool nl = true, esc = false; int k = 0;
@@ -1539,7 +1543,7 @@ namespace AdeeboMeter
                     }
                 case "printf": return Printf(args, c);
                 case "cp": case "mv": return CpMv(cmd == "mv", args, c);
-                case "mkdir": { if (Files(args).Count == 0) { Err(c, "mkdir: missing operand"); return 1; } int mbad = 0; foreach (var d in Files(args)) { string r = Real(Abs(d)); if (r == null) { Err(c, "mkdir: " + d + ": not on a disk"); mbad = 1; continue; } if (!Writable(r, d, "mkdir", c)) { mbad = 1; continue; } if (Directory.Exists(r) && !args.Contains("-p")) { Err(c, "mkdir: " + d + ": already exists"); mbad = 1; continue; } Directory.CreateDirectory(r); } return mbad; }   /* L4: each one tried */
+                case "mkdir": { if (Files(args).Count == 0) { Err(c, "mkdir: missing operand"); return 1; } int mbad = 0; foreach (var d in Files(args)) { string r = Real(Abs(d)); if (r == null) { Err(c, "mkdir: " + d + ": not on a disk"); mbad = 1; continue; } if (!Writable(r, d, "mkdir", c)) { mbad = 1; continue; } if (Directory.Exists(r) && !Flags(args).Contains('p')) { Err(c, "mkdir: " + d + ": already exists"); mbad = 1; continue; } Directory.CreateDirectory(r); } return mbad; }   /* L4: each one tried */
                 case "touch":   /* #91: flags are flags; -c never creates */
                     {
                         bool noCreate = Flags(args).Contains('c');
@@ -1611,17 +1615,23 @@ namespace AdeeboMeter
                 case "sleep": { double s = 0; if (args.Count == 0) { Err(c, "sleep: missing operand"); return 1; } foreach (var sa in args) { var sm = Regex.Match(sa, @"^([0-9.]+)([smhd]?)$"); double one; if (!sm.Success || !double.TryParse(sm.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out one)) { Err(c, "sleep: " + sa + ": a number of seconds (or 2m, 1h)"); return 1; } s += one * (sm.Groups[2].Value == "m" ? 60 : sm.Groups[2].Value == "h" ? 3600 : sm.Groups[2].Value == "d" ? 86400 : 1); }   /* round 6 D2-22: every argument counts, as GNU */ if (s > 3600) Err(c, "sleep: at most 1 hour here - sleeping 1h");   /* hunters11 shell L-15 */ var until = DateTime.UtcNow.AddSeconds(Math.Min(3600, s)); while (!c.Job.Cancel && DateTime.UtcNow < until) Thread.Sleep(50); return c.Job.Cancel ? 130 : 0; }
                 case "seq":   /* round 6 D2-22: fractions (0 0.5 2) with as many decimals as the inputs have; -w pads with zeros */
                     {
-                        bool pad = args.Contains("-w"); var raw = args.Where(z => z != "-w" && (!z.StartsWith("-", StringComparison.Ordinal) || Regex.IsMatch(z, @"^-[\d.]"))).ToList();
+                        bool pad = args.Contains("-w"); string ssep = null; var sargs = new List<string>(args);
+                        for (int k = 0; k < sargs.Count; k++) { string w = sargs[k]; if (w == "-s" && k + 1 < sargs.Count) { ssep = Escapes(sargs[k + 1]); sargs.RemoveRange(k--, 2); } else if (w.StartsWith("-s", StringComparison.Ordinal) && w.Length > 2) { ssep = Escapes(w.Substring(2)); sargs.RemoveAt(k--); } }   /* Hunt3: seq -s, 1 5 (and -s ' ') - the separator was taken for a number or dropped */
+                        var raw = sargs.Where(z => z != "-w" && (!z.StartsWith("-", StringComparison.Ordinal) || Regex.IsMatch(z, @"^-[\d.]"))).ToList();
                         var nums = raw.Select(z => { decimal v; return decimal.TryParse(z, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? (decimal?)v : null; }).ToList();
-                        if (nums.Count == 0 || nums.Count > 3 || nums.Any(z => z == null)) { Err(c, "usage: seq [-w] [first [step]] last"); return 1; }
+                        if (nums.Count == 0 || nums.Count > 3 || nums.Any(z => z == null)) { Err(c, "usage: seq [-w] [-s sep] [first [step]] last"); return 1; }
                         decimal a0 = nums.Count > 1 ? nums[0].Value : 1, st = nums.Count > 2 ? nums[1].Value : 1, b0 = nums[nums.Count - 1].Value; if (st == 0) { Err(c, "seq: the step can't be 0"); return 1; }
                         int dec = raw.Select(z => z.Contains(".") ? z.Length - z.IndexOf('.') - 1 : 0).DefaultIfEmpty(0).Max(); string fmt = dec > 0 ? "0." + new string('0', dec) : "0";
-                        int width = pad ? new[] { a0, b0 }.Select(z => z.ToString(fmt, CultureInfo.InvariantCulture).Length).Max() : 0; int n = 0;
+                        int width = pad ? new[] { a0, b0 }.Select(z => z.ToString(fmt, CultureInfo.InvariantCulture).Length).Max() : 0; int n = 0; var joined = ssep != null ? new StringBuilder() : null;
                         for (decimal v = a0; st > 0 ? v <= b0 : v >= b0; v += st)
                         {
                             string t = v.ToString(fmt, CultureInfo.InvariantCulture); if (pad) t = v < 0 ? "-" + t.Substring(1).PadLeft(width - 1, '0') : t.PadLeft(width, '0');
-                            OL(c, t); if (++n >= 1000000) { Err(c, "seq: stopped at 1,000,000 numbers"); break; }
+                            if (joined != null) { if (n > 0) joined.Append(ssep); joined.Append(t); } else OL(c, t);
+                            if (++n >= 1000000) { Err(c, "seq: stopped at 1,000,000 numbers"); break; }
+                            if ((n & 4095) == 0 && c.Job.Cancel) break;   /* Hunt3: Ctrl+C stops it */
+                            if ((st > 0 && v > decimal.MaxValue - st) || (st < 0 && v < decimal.MinValue - st)) break;   /* Hunt3: no overflow at decimal's end */
                         }
+                        if (joined != null && n > 0) OL(c, joined.ToString());
                         return 0;
                     }
                 case "date": return ShDate(args, c);   /* 29 Nov: -u, -d, +%a %b %s %Z ... (FullView.ShellMore.cs) */
@@ -1900,10 +1910,16 @@ namespace AdeeboMeter
         [ThreadStatic] static int lsMore;
         int Ls(List<string> args, bool longForm, ShCtx c)
         {
-            string fl = Flags(args); bool all = fl.Contains('a'); longForm |= fl.Contains('l');
+            // Flags() skips "-<digit>..." (head -5); ls takes no numbers, so -1 and -1r are its flags here
+            string fl = string.Concat(args.Where(z => z.Length > 1 && z.StartsWith("-", StringComparison.Ordinal) && !z.StartsWith("--", StringComparison.Ordinal)).Select(z => z.Substring(1))); bool all = fl.Contains('a'); longForm |= fl.Contains('l');
             bool byTime = fl.Contains('t'), bySize = fl.Contains('S'), rev = fl.Contains('r'), selfOnly = fl.Contains('d'), onePer = fl.Contains('1');   /* hunters11 shell L-1 */
             { var odd = fl.Where(ch => "alhtrS1d".IndexOf(ch) < 0).ToList(); if (odd.Count > 0) { Err(c, "ls: -" + odd[0] + ": not an option this ls knows (-a -l -h -t -S -r)"); return 2; } }
             var targets = Files(args); if (targets.Count == 0) targets.Add(".");
+            if (targets.Count > 1)   /* Hunt3: ls C:\Users\me\My Documents without quotes, as cd - the words together name one real folder */
+            {
+                Func<string, bool> there = t => { string v0 = Abs(t); if (IsDir(v0) || ProcExists(v0)) return true; string r0 = Real(v0); return r0 != null && File.Exists(r0); };
+                string joined = string.Join(" ", targets); if (!targets.All(there) && there(joined)) targets = new List<string> { joined };
+            }
             int ex = 0;
             foreach (var tg in targets)
             {
@@ -2129,12 +2145,12 @@ namespace AdeeboMeter
             bool ic = false, inv = false, num = false, count = false, ere = false, fx = false, word = false, only = false, quiet = false, list = false, names = false, noNames = false, recurse = false;
             // 29 Nov (Adeeb: "lacking searching"): -A -B -C lines around a match, -m a match limit, -x the whole line, -P Perl patterns, -L files without one
             bool whole = false, perl = false, listNot = false; int before = 0, after = 0, maxCount = -1;
-            string pat = null; var files = new List<string>(); bool opts = true; var incl = new List<string>(); var excl = new List<string>();
+            string pat = null; var files = new List<string>(); bool opts = true; var incl = new List<string>(); var excl = new List<string>(); var epats = new List<string>();
             for (int i = 0; i < args.Count; i++)
             {
                 string a = args[i];
                 if (opts && a == "--") { opts = false; continue; }
-                if (opts && a == "-e" && i + 1 < args.Count) { pat = args[++i]; continue; }
+                if (opts && a == "-e" && i + 1 < args.Count) { pat = args[++i]; epats.Add(pat); continue; }   /* Hunt3: every -e counts (grep -e a -e b), not only the last */
                 // hunt-5: long options read, and an option grep here doesn't know is an error - never quietly turned into other flags
                 if (opts && a.StartsWith("--", StringComparison.Ordinal) && a.Length > 2)
                 {
@@ -2152,7 +2168,7 @@ namespace AdeeboMeter
                                 int nv0; if (!int.TryParse(lv, NumberStyles.None, CultureInfo.InvariantCulture, out nv0)) { Err(c, "grep: --" + ln + "=" + lv + ": a number"); return 2; }
                                 if (ln == "after-context") after = nv0; else if (ln == "before-context") before = nv0; else if (ln == "context") after = before = nv0; else maxCount = nv0; continue;
                             }
-                        case "regexp": if (lv == null) { if (i + 1 >= args.Count) { Err(c, "grep: --regexp needs a pattern"); return 2; } lv = args[++i]; } pat = lv; continue;
+                        case "regexp": if (lv == null) { if (i + 1 >= args.Count) { Err(c, "grep: --regexp needs a pattern"); return 2; } lv = args[++i]; } pat = lv; epats.Add(lv); continue;
                         case "include": case "exclude": if (lv == null) { if (i + 1 >= args.Count) { Err(c, "grep: --" + ln + " needs a pattern like *.txt"); return 2; } lv = args[++i]; } (ln == "include" ? incl : excl).Add(lv); continue;
                     }
                     Err(c, "grep: " + a + ": not an option grep here knows (-i -v -n -c -E -F -P -w -x -o -l -L -q -r -H -h -A -B -C -m, --include=, --exclude=)"); return 2;
@@ -2165,14 +2181,17 @@ namespace AdeeboMeter
                     switch (cm.Groups[1].Value) { case "A": after = nv; break; case "B": before = nv; break; case "C": after = before = nv; break; default: maxCount = nv; break; }
                     continue;
                 }
-                if (opts && a.StartsWith("-", StringComparison.Ordinal) && a.Length > 1 && !(pat == null && Regex.IsMatch(a, @"^-\d"))) { foreach (char f in a.Substring(1)) switch (f) { case 'i': ic = true; break; case 'v': inv = true; break; case 'n': num = true; break; case 'c': count = true; break; case 'E': ere = true; break; case 'F': fx = true; break; case 'w': word = true; break; case 'o': only = true; break; case 'q': quiet = true; break; case 'l': list = true; break; case 'H': names = true; break; case 'h': noNames = true; break; case 'r': case 'R': recurse = true; break; case 's': break; case 'x': whole = true; break; case 'P': perl = true; break; case 'L': listNot = true; break; default: Err(c, "grep: -" + f + ": not an option grep here knows (-i -v -n -c -E -F -P -w -x -o -l -L -q -r -H -h -A -B -C -m)"); return 2; } continue; }
+                { var dm = opts ? Regex.Match(a, @"^-([a-zA-Z]*)(\d+)$") : Match.Empty; int dn; if (dm.Success && int.TryParse(dm.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out dn)) { after = before = dn; if (dm.Groups[1].Value == "") continue; a = "-" + dm.Groups[1].Value; } }   /* Hunt3: -NUM is -C NUM (GNU): grep -2 err log searched for "-2" in files "err" and "log" */
+                if (opts && a.StartsWith("-", StringComparison.Ordinal) && a.Length > 1) { foreach (char f in a.Substring(1)) switch (f) { case 'i': ic = true; break; case 'v': inv = true; break; case 'n': num = true; break; case 'c': count = true; break; case 'E': ere = true; break; case 'F': fx = true; break; case 'w': word = true; break; case 'o': only = true; break; case 'q': quiet = true; break; case 'l': list = true; break; case 'H': names = true; break; case 'h': noNames = true; break; case 'r': case 'R': recurse = true; break; case 's': break; case 'x': whole = true; break; case 'P': perl = true; break; case 'L': listNot = true; break; default: Err(c, "grep: -" + f + ": not an option grep here knows (-i -v -n -c -E -F -P -w -x -o -l -L -q -r -H -h -A -B -C -m)"); return 2; } continue; }
                 if (pat == null) pat = a; else files.Add(a);
             }
             if (pat == null) { Err(c, "usage: grep [-i -v -n -c -E -F -w -o -l -q -r] pattern [file...]"); return 2; }
             Regex rx;
             try
             {
-                rx = perl ? new Regex(word ? @"(?<![\w])(?:" + pat + @")(?![\w])" : pat, (ic ? RegexOptions.IgnoreCase : RegexOptions.None) | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)) : ShRegex(pat, ere, fx, ic, word);   /* -P: .NET's own patterns are Perl's (\d \w \s, lookarounds, lazy) */
+                Func<string, Regex> mk = p0 => perl ? new Regex(word ? @"(?<![\w])(?:" + p0 + @")(?![\w])" : p0, (ic ? RegexOptions.IgnoreCase : RegexOptions.None) | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)) : ShRegex(p0, ere, fx, ic, word);   /* -P: .NET's own patterns are Perl's (\d \w \s, lookarounds, lazy) */
+                rx = mk(pat);
+                if (epats.Count > 1) rx = new Regex(string.Join("|", epats.Select(z => "(?:" + mk(z) + ")")), rx.Options, TimeSpan.FromSeconds(2));   /* Hunt3: grep -e a -e b matches either */
                 if (whole) rx = new Regex("^(?:" + rx + ")$", rx.Options, TimeSpan.FromSeconds(2));
             } catch (ArgumentException e) { Err(c, "grep: " + pat + ": not a pattern (" + e.Message.Split('-').Last().Trim() + ")"); return 2; }
             // #47 (28 Nov): -r walks folder by folder - a folder it can't read is named and skipped (its siblings are still
@@ -2238,7 +2257,7 @@ namespace AdeeboMeter
                         here++; hits++; if (quiet) return 0; if (list || listNot) break; if (count) continue;
                         if (ctx) { int first = back.Count > 0 ? back.Peek().Key : i; if (lastOut > 0 && first > lastOut + 1) OL(c, "--"); foreach (var b in back) OL(c, side(b.Key, b.Value)); back.Clear(); }
                         string pre = (prefix ? f + ":" : "") + (num ? i + ":" : "");
-                        if (only && !inv) foreach (Match mm in rx.Matches(x)) OL(c, pre + mm.Value); else OL(c, pre + x);
+                        if (only && !inv) { foreach (Match mm in rx.Matches(x)) if (mm.Length > 0) OL(c, pre + mm.Value); } else OL(c, pre + x);   /* Hunt3: -o never prints an empty match (grep -o 'x*') */
                         lastOut = i; afterLeft = after;
                     }
                 }
@@ -2489,7 +2508,7 @@ namespace AdeeboMeter
                 bool on = args.Remove("--online"); string a1 = WorldTarget(args.Count > 1 ? args[1] : ""), a2 = args.Count > 2 ? WorldTarget(args[2]) : null;
                 if (a1 == null || (args.Count > 2 && a2 == null)) { Err(c, "lab world: give an IPv4 address or a name (lab world 8.8.8.8 [example.com] [--online])"); return 1; }
                 if (!Online.On && !on) OL(c, "online lookups are off: hops are placed from router names only - add --online for networks, exchanges and peers", ShAmber);
-                OL(c, "drawing My internet: " + a1 + (a2 != null ? " and " + a2 : "") + " (a trace takes 10-30 s; the lab opens when it's done)", ShGreen);
+                OL(c, "drawing My internet: " + a1 + (a2 != null ? " and " + a2 : "") + " (the lab opens now; the path fills in when the trace is done, 10-30 s)", ShGreen);
                 Ui(delegate { OpenWorld(a1, a2, on, null); }); return 0;
             }
             if (!views.Contains(v)) { Err(c, "lab: no view \"" + v + "\" - try " + string.Join(", ", views)); return 1; }

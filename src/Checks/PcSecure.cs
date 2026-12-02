@@ -58,18 +58,20 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
             catch (UnauthorizedAccessException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
         }
-        static volatile bool fetching;
-        // from the app's slow tick (about once an hour): fetches only when it's on and the saved list is older than its period
+        static volatile bool fetching; static DateTime lastTry = DateTime.MinValue;
+        // from the app's slow tick (about once an hour): fetches only when it's on and the saved list is older than its period.
+        // The look happens off the UI thread (the first read of the saved list parses ~1.5 MB); a saved list that doesn't read
+        // (a damaged file) counts as none; a failed fetch (offline, a portal page) is tried again after 6 hours, not every hour.
         public static void Tick()
         {
-            if (!Applies || fetching) return;
-            DateTime at; try { var fi = new FileInfo(KevFile); at = fi.Exists ? fi.LastWriteTime : DateTime.MinValue; } catch (IOException) { return; }
-            if ((DateTime.Now - at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
+            if (!Applies || fetching || (DateTime.UtcNow - lastTry).TotalHours < 6) return;
             fetching = true;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
+                    DateTime at; if (Load(out at).Count > 0 && (DateTime.Now - at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
+                    lastTry = DateTime.UtcNow;
                     string j = HttpSmall.Get(KevUrl, 8192, null, null) ?? "";
                     if (Parse(j).Count < 100) { Program.Log("kev: the list didn't look right - kept the old one"); return; }   /* never replace a good list with a broken answer */
                     string tmp = KevFile + ".new"; File.WriteAllText(tmp, j); if (File.Exists(KevFile)) File.Delete(KevFile); File.Move(tmp, KevFile);
@@ -104,7 +106,7 @@ namespace AdeeboMeter
         // ================================================================== S3: apps on CISA's list
         public static List<App> Installed()
         {
-            var l = new List<App>();
+            var l = new List<App>(); var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
@@ -114,7 +116,7 @@ namespace AdeeboMeter
                                     {
                                         if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;
                                         DateTime t; DateTime.TryParseExact(Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
-                                        if (!l.Any(x => x.Name == n)) l.Add(new App { Name = n, Version = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim(), Installed = t });
+                                        if (seen.Add(n)) l.Add(new App { Name = n, Version = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim(), Installed = t });
                                     }
                     }
                     catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; Program.Log("pcsecure apps: " + e.Message); }
@@ -137,7 +139,7 @@ namespace AdeeboMeter
         static bool Names(App a, Kev k)
         {
             string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
-            string[] al; if (Alias.TryGetValue(p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));
+            string[] al; if (Alias.TryGetValue(p.StartsWith("chromium", StringComparison.Ordinal) ? "chromium" : p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));   /* every "Chromium ..." part (V8, Mojo, Skia, ANGLE) is Chrome's and Edge's too */
             if (p.Length < 4 || p == "windows" || k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && (p.StartsWith("windows", StringComparison.Ordinal) || p.StartsWith("win32k", StringComparison.Ordinal))) return false;   /* Windows itself is S2 */
             for (int i = n.IndexOf(p, StringComparison.Ordinal); i >= 0; i = n.IndexOf(p, i + 1, StringComparison.Ordinal))   /* a whole word: "zoom" in "Zoom Workplace", not in "Zoomify" - no regex, 3,000 apps x the year's list */
             {

@@ -5,7 +5,7 @@
 const AMWorld = (function () {
   "use strict";
   const $ = s => document.querySelector(s);
-  let data = null, shapes = null, cv, ctx, view = {cx: 0, cy: 20, z: 1}, dirty = false, hover = null, pins = [], layers = {countries: true, cables: true, sats: true, path: true, path2: true, provider: true, apps: true}, hideIps = false, sample = false;
+  let data = null, shapes = null, cv, ctx, view = {cx: 0, cy: 20, z: 1}, dirty = false, hover = null, pins = [], layers = {countries: true, cables: true, sats: true, path: true, path2: true, provider: true, apps: true}, hideIps = false, sample = false, mode = "chain";
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const C = () => ({page: css("--page"), card: css("--card"), line: css("--line"), ink: css("--ink"), sub: css("--sub"), mute: css("--mute"), blue: css("--blue"), red: css("--red"), amber: css("--amber"), green: css("--green"), purple: css("--purple"), dot: css("--dot"), bar: css("--bar")});
   const num = v => typeof v === "number" && isFinite(v);
@@ -54,6 +54,7 @@ const AMWorld = (function () {
   function paint(){
     const k = C(), c = ctx, W = cv.width, H = cv.height, s = scale(), dpr = window.devicePixelRatio || 1; pins = [];
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = k.page; c.fillRect(0, 0, W, H);
+    if (mode === "chain") { chain(c, k, W, H, dpr); c.setTransform(1, 0, 0, 1, 0, 0); } else {
     /* countries */
     c.save(); c.setTransform(s, 0, 0, s, W / 2 - view.cx * s, H / 2 + view.cy * s);
     shapes.forEach(sh => { if (!sh.path) return; c.fillStyle = k.card; c.fill(sh.path); c.lineWidth = 0.7 * dpr / s; c.strokeStyle = k.line; c.stroke(sh.path); });
@@ -91,13 +92,13 @@ const AMWorld = (function () {
       if (p.old && p.old.length > 1) for (let i = 1; i < p.old.length; i++) seg(c, [p.old[i - 1][1], p.old[i - 1][0]], [p.old[i][1], p.old[i][0]], {col: k.mute, w: 1.5 * dpr, dash: [6 * dpr, 5 * dpr], a: 0.6});
       const pts = pathPoints(p);
       for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i];
-        if (i === 1 && data.sat) continue;   /* the space part is drawn as dish, satellite and far end, never as a line on the ground */
+        if (i === 1 && data.sat && a.me) continue;   /* the space part is drawn as dish, satellite and far end, never as a line on the ground */
         const est = b.h.conf === "est" || b.h.conf === "country" || a.h.conf === "est" || a.h.conf === "country";
         const st = b.h.st === "bad" ? k.red : b.h.st === "warn" ? k.amber : col;
         seg(c, a.at, b.at, {col: st, w: (st === col ? 2.2 : 3) * dpr, dash: est ? [7 * dpr, 6 * dpr] : null}); }
       pts.forEach((q, i) => { const [px, py] = toScreen(q.at[0], q.at[1]), last = i === pts.length - 1, r = (q.me || last ? 6 : 4.5) * dpr;
         c.beginPath(); c.arc(px, py, r, 0, 7); c.fillStyle = q.me ? k.ink : last ? col : k.bar; c.fill(); c.lineWidth = 2 * dpr; c.strokeStyle = q.h.st === "bad" ? k.red : q.h.st === "warn" ? k.amber : col; c.stroke();
-        const lab = q.me ? (data.vpn ? "VPN exit" : data.sat ? "" : "You") : last ? p.target : (q.h.city || ""); if (lab && view.z >= (last || q.me ? 1 : 2.2)) { c.font = "700 " + Math.round(12 * dpr) + "px Barlow, 'Segoe UI', system-ui, sans-serif"; c.textAlign = "left"; c.fillStyle = k.ink; c.fillText(lab, px + r + 4 * dpr, py - r - 2 * dpr); }
+        const lab = q.me ? (data.vpn ? "VPN exit" : data.sat ? "" : "You") : last ? (hideIps && /^[\d.:]+$/.test(p.target) ? "Destination" : p.target) : (q.h.city || ""); if (lab && view.z >= (last || q.me ? 1 : 2.2)) { c.font = "700 " + Math.round(12 * dpr) + "px Barlow, 'Segoe UI', system-ui, sans-serif"; c.textAlign = "left"; c.fillStyle = k.ink; c.fillText(lab, px + r + 4 * dpr, py - r - 2 * dpr); }
         pins.push({x: px, y: py, r: r + 3 * dpr, tip: tipOf(q, p)}); }); });
     /* satellite (L9): your dish, the satellite above, the far end - two beams, no ground line */
     if (data.sat && layers.path) { const p0 = (data.paths || [])[0], pts = p0 ? pathPoints(p0) : []; const far = pts.length > 1 ? pts[1] : pts[0];
@@ -106,11 +107,77 @@ const AMWorld = (function () {
         glyph(c, "dish", dx, dy, 22 * dpr, k.ink); glyph(c, "sat", sx, sy, 26 * dpr, k.blue);
         c.font = "600 " + Math.round(11 * dpr) + "px Barlow, 'Segoe UI', system-ui, sans-serif"; c.textAlign = "center"; c.fillStyle = k.sub; c.fillText(data.sat.name + " · " + data.sat.label, sx, sy - 22 * dpr); c.fillText("Your dish", dx, dy + 22 * dpr);
         pins.push({x: sx, y: sy, r: 16 * dpr, tip: data.sat.name + "\n" + data.sat.label + "\nA symbol - nobody outside the provider can see which satellite or ground station carried your traffic."}); } }
+    }
     /* hover card */
     if (hover) { const lines = hover.tip.split("\n"); c.font = "600 " + Math.round(12 * dpr) + "px Barlow, 'Segoe UI', system-ui, sans-serif"; const pad = 8 * dpr, lh = 16 * dpr;
       const w = Math.max(...lines.map(l => c.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 1.4; let x = hover.x + 14 * dpr, y = hover.y + 10 * dpr; if (x + w > W) x = hover.x - w - 14 * dpr; if (y + h > H) y = H - h - 4;
       c.fillStyle = k.bar; c.strokeStyle = k.line; c.lineWidth = dpr; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 8 * dpr) : c.rect(x, y, w, h); c.fill(); c.stroke();
       c.textAlign = "left"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillStyle = i ? k.sub : k.ink; c.fillText(l, x + pad, y + pad * 0.7 + i * lh); }); c.textBaseline = "middle"; }
+  }
+  /* ---------- the chain (Adeeb, 1 Dec): who carries your traffic - your home, your router, your provider, its upstreams, theirs.
+     Laid out at a fixed size and scaled to the canvas; boxes are hover / tap targets like the map's pins. */
+  const FONT = (w, s) => w + " " + s + "px Barlow, 'Segoe UI', system-ui, sans-serif";
+  function fitText(c, s, w){ s = String(s || ""); if (c.measureText(s).width <= w) return s; while (s.length > 1 && c.measureText(s + "…").width > w) s = s.slice(0, -1); return s + "…"; }
+  function chain(c, k, W, H, dpr){
+    const ch = data.chain;
+    if (!ch) { c.font = FONT(600, Math.round(15 * dpr)); c.fillStyle = k.sub; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(data.pending ? "Finding who carries your traffic (10-30 s)..." : "This drawing has no chain - Redraw it from AdeeboMeter's Network Lab page.", W / 2, H / 2); return; }
+    const VW = 1160, X = {home: 12, router: 236, isp: 432, up: 712, up2: 962}, BW = {home: 180, router: 150, isp: 236, up: 206, up2: 190}, top = 40;
+    const ups = ch.up || [], devs = (ch.home && ch.home.devices) || [], mx = Math.max(1, ...ups.map(u => u.power || 0));
+    const rowH = ups.map(u => Math.max(76, (u.top ? 1 : Math.max(1, (u.up || []).length)) * 46 + ((u.upAll || 0) > (u.up || []).length && !u.top ? 18 : 0)));
+    const upH = rowH.reduce((a, b) => a + b + 14, 0) + ((ch.upAll || 0) > ups.length ? 24 : 0), homeH = 74 + devs.length * 40 + (ch.home && ch.home.more ? 22 : 0);
+    const bodyH = Math.max(upH, homeH, 260), CH = top + bodyH + 64, sc = Math.min(W / VW, H / CH, 1.6 * dpr), ox = Math.max(0, (W - VW * sc) / 2), oy = 6 * dpr, mid = top + bodyH / 2;
+    c.setTransform(sc, 0, 0, sc, ox, oy); c.textBaseline = "alphabetic"; c.textAlign = "left";
+    const box = (x, y, w, h, title, lines, o) => { o = o || {};
+      c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 9) : c.rect(x, y, w, h); c.fillStyle = k.card; c.fill(); c.lineWidth = o.strong ? 2 : 1; c.strokeStyle = o.col || k.line; c.stroke();
+      if (o.dot) { c.beginPath(); c.arc(x + 12, y + h / 2, 4, 0, 7); c.fillStyle = o.dot; c.fill(); }
+      const tx = x + (o.dot ? 22 : 12); c.font = FONT(700, o.small ? 12.5 : 14); c.fillStyle = k.ink; c.fillText(fitText(c, title, w - (tx - x) - 10), tx, y + (o.small ? (h + 9) / 2 - (lines.length ? 7 : 0) : 22));
+      c.font = FONT(500, 11.5); c.fillStyle = k.sub; lines.filter(Boolean).forEach((l, i) => c.fillText(fitText(c, l, w - (tx - x) - 10), tx, y + (o.small ? (h + 9) / 2 + 8 : 40) + i * 15));
+      if (o.bar != null) { c.fillStyle = k.line; c.fillRect(x + 12, y + h - 12, w - 24, 4); c.fillStyle = k.blue; c.fillRect(x + 12, y + h - 12, Math.max(3, (w - 24) * o.bar), 4); }
+      if (o.tip) pins.push({rect: [ox + x * sc, oy + y * sc, ox + (x + w) * sc, oy + (y + h) * sc], x: ox + (x + w) * sc, y: oy + y * sc, tip: o.tip}); };
+    const link = (ax, ay, bx, by, col, dash) => { c.beginPath(); c.moveTo(ax, ay); const m = (ax + bx) / 2; c.bezierCurveTo(m, ay, m, by, bx, by); c.strokeStyle = col; c.lineWidth = 1.6; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
+    const note = (s, x, y, w, col) => { c.font = FONT(500, 11.5); c.fillStyle = col || k.mute; c.fillText(fitText(c, s, w), x, y); };
+    /* column heads */
+    c.font = FONT(700, 11); c.fillStyle = k.mute; [["YOUR HOME", X.home], ["ROUTER", X.router], ["YOUR PROVIDER", X.isp], ["ITS UPSTREAMS", X.up], ["THEIR UPSTREAMS", X.up2]].forEach(([t, x]) => c.fillText(t, x, top - 14));
+    /* home: this PC, the devices the network has seen, the router */
+    const hm = ch.home || {}, pc = hm.pc || {}, rt = hm.router || {}, ry = mid - 32;
+    const linkName = {wifi: "Wi-Fi", cell: "SIM", eth: "cable", cable: "cable"}[pc.link] || pc.link || "";
+    box(X.home, top, BW.home, 60, "This PC", [(pc.kind === "laptop" ? "laptop" : "computer") + (linkName ? " · " + linkName : ""), hideIps ? "" : pc.ip], {strong: true, col: k.blue, tip: "This PC" + (linkName ? "\nConnected by " + linkName : "") + (hideIps || !pc.ip ? "" : "\n" + pc.ip)});
+    link(X.home + BW.home, top + 30, X.router, ry + 32, k.blue);
+    devs.forEach((d, i) => { const y = top + 74 + i * 40; link(X.home + BW.home, y + 17, X.router, ry + 32, k.line);
+      box(X.home + 14, y, BW.home - 14, 34, d.name, d.kind && d.kind.toLowerCase() !== String(d.name).toLowerCase() ? [d.kind] : [], {small: true, dot: d.here ? k.green : k.mute, tip: d.name + "\n" + d.kind + "\n" + (d.here ? "on the network now" : "seen before, not now")}); });
+    if (hm.more) note("+" + hm.more + " more on this network (LAN view)", X.home + 14, top + 74 + devs.length * 40 + 12, BW.home);
+    box(X.router, ry, BW.router, 64, rt.name || "Your router", [hideIps ? "" : rt.ip, num(rt.ms) ? rt.ms + " ms" : ""], {tip: (rt.name || "Your router") + (hideIps ? "" : "\n" + (rt.ip || "")) + (num(rt.ms) ? "\n" + rt.ms + " ms from this PC" : "")});
+    /* your provider */
+    const isp = ch.isp || {}, iy = mid - 48, ixs = (data.provider && data.provider.ix) || [];
+    link(X.router + BW.router, ry + 32, X.isp, iy + 48, k.blue);
+    const ispLines = ch.state === "offline" ? ["Online lookups are off -", "turn them on in Settings"] : [isp.asn ? "AS" + isp.asn + (isp.rpki ? " · RPKI " + isp.rpki : "") : "network not known",
+      hideIps ? (isp.host || "") : (isp.hop || ""), num(isp.ms) ? "first hop outside: " + isp.ms + " ms" : ""];
+    box(X.isp, iy, BW.isp, 96, isp.name || "Your provider", ispLines, {strong: true, col: k.blue, tip: (isp.name || "Your provider") + (isp.asn ? "\nAS" + isp.asn : "") + (isp.prefix ? "\nYour address block " + isp.prefix : "") + (isp.rpki ? "\nRPKI " + isp.rpki : "") + (isp.top ? "\nA tier-1 network: it buys from nobody" : "")});
+    if (ixs.length) { note("Peers at:", X.isp, iy + 114, BW.isp, k.sub); ixs.slice(0, 3).forEach((x, i) => note(x.name + (x.city ? " · " + x.city : ""), X.isp + 8, iy + 130 + i * 15, BW.isp - 8)); if (ixs.length > 3) note("+" + (ixs.length - 3) + " more exchanges", X.isp + 8, iy + 130 + 3 * 15, BW.isp - 8); }
+    /* its upstreams, and theirs */
+    let y = top;
+    ups.forEach((u, i) => { const h = rowH[i], by = y + (h - 64) / 2;
+      link(X.isp + BW.isp, iy + 48, X.up, by + 32, k.blue);
+      box(X.up, by, BW.up, 64, u.name || "AS" + u.asn, ["AS" + u.asn + (u.top ? " · tier 1" : "")], {bar: (u.power || 0) / mx,
+        tip: (u.name || "") + "\nAS" + u.asn + "\nSeen by " + (u.power || 0) + " of RIPE's route-collector peers" + (u.top ? "\nA tier-1 network: it buys from nobody" : "")});
+      if (u.top) { const py = by + 18; link(X.up + BW.up, by + 32, X.up2, py + 14, k.green, [5, 4]);
+        c.beginPath(); c.roundRect ? c.roundRect(X.up2, py, BW.up2, 28, 14) : c.rect(X.up2, py, BW.up2, 28); c.fillStyle = k.green; c.globalAlpha = 0.14; c.fill(); c.globalAlpha = 1; c.strokeStyle = k.green; c.lineWidth = 1; c.stroke();
+        c.font = FONT(700, 12); c.fillStyle = k.green; c.fillText("top of the internet", X.up2 + 14, py + 18); }
+      else { const sub = u.up || [];
+        if (!sub.length) note("no upstream seen", X.up2, by + 36, BW.up2);
+        sub.forEach((s, j) => { const sy = y + j * 46 + (h - sub.length * 46 - ((u.upAll || 0) > sub.length ? 18 : 0)) / 2 + 4; link(X.up + BW.up, by + 32, X.up2, sy + 19, s.top ? k.green : k.line);
+          box(X.up2, sy, BW.up2, 38, s.name || "AS" + s.asn, ["AS" + s.asn + (s.top ? " · tier 1" : "")], {small: true, dot: s.top ? k.green : null, tip: (s.name || "") + "\nAS" + s.asn + "\nAn upstream of " + (u.name || "AS" + u.asn) + (s.top ? "\nA tier-1 network: it buys from nobody" : "")}); });
+        if ((u.upAll || 0) > sub.length) note("+" + (u.upAll - sub.length) + " more", X.up2 + 8, y + h - 6, BW.up2); }
+      y += h + 14; });
+    if (!ups.length) { const t = ch.state === "offline" ? ["Turn on online lookups to see", "who your provider buys from."] : isp.top ? ["Your provider is a tier-1 network:", "the top of the internet."] : ch.state === "noasn" ? ["Your provider's network", "couldn't be found."] : ["No upstreams seen in", "public routing data."];
+      t.forEach((s, i) => note(s, X.up, mid - 6 + i * 16, BW.up + BW.up2 + 40, k.sub)); }
+    else if ((ch.upAll || 0) > ups.length) note("+" + (ch.upAll - ups.length) + " more upstreams (the strongest 3 are drawn)", X.up, y + 4, BW.up + 250);
+    /* the honest small print */
+    const fy = top + bodyH + 28;
+    note("Seen in public routing data (RIPE, PeeringDB). Upstreams are inferred from routes, like bgp.he.net; private peering often doesn't show.", X.home, fy, VW - 24);
+    if (sample) note("A sample (documentation networks). Open My internet from AdeeboMeter's Network Lab to draw yours.", X.home, fy + 17, VW - 24, k.sub);
+    if (data.cached) note("Drawn " + (data.at || "") + " for this network and kept a week - Redraw it from AdeeboMeter's Network Lab page.", X.home, fy + 17, VW - 24, k.sub);
   }
   function tipOf(q, p){ if (q.me) return (data.me.label || "You") + (data.me.city ? "\n" + data.me.city : "") + "\nPlaced from where your public address is registered - a guess, not your street.";
     const all = [q.h].concat(q.more || []), h = all[all.length - 1], ms = num(h.ms) ? Math.round(h.ms) + " ms" : "no answer";
@@ -124,7 +191,10 @@ const AMWorld = (function () {
   function side(){
     const box = $("#wSide"), P = data.paths || [], pr = data.provider; let h = "";
     if (sample) h += "<p class=\"wNote\">A sample path (Ottawa to London). Open the Lab from AdeeboMeter, or type <b>lab world 8.8.8.8</b> in its Terminal, to draw yours.</p>";
-    if (!data.online && !sample) h += "<p class=\"wNote\">Online lookups were off, so hops are placed from router names only. Turn them on (Settings, or <b>lab world &lt;address&gt; --online</b>) for networks, exchanges and peers.</p>";
+    if (data.pending) h += "<p class=\"wNote\">" + (Date.now() - (data.t || 0) < 120000 ? "Tracing the path to " + esc((data.targets || []).join(" and ")) + " - the map fills in by itself when it's done (10-30 s)." : "The path didn't arrive - open My internet again from AdeeboMeter.") + "</p>";
+    if (data.note) h += "<p class=\"wNote wWarn\">" + esc(data.note) + "</p>";
+    if (data.cached) h += "<p class=\"wNote\">Drawn " + esc(data.at || "") + " for this network and kept a week, so it opens at once and nothing is traced or looked up. To draw it again: <b>redraw</b> on the My internet tile in AdeeboMeter's Network Lab page. A new network is drawn by itself.</p>";
+    if (!data.online && !sample && data.pending == null) h +="<p class=\"wNote\">Online lookups were off, so hops are placed from router names only. Turn them on (Settings, or <b>lab world &lt;address&gt; --online</b>) for networks, exchanges and peers.</p>";
     P.forEach((p, i) => { h += "<h3><i class=\"wDot\" style=\"background:" + (i ? "var(--purple)" : "var(--blue)") + "\"></i>To " + esc(p.target) + "</h3>";
       if (p.change) h += "<p class=\"wWarn\">" + esc(p.change) + "</p>";
       if (p.worst) h += "<p>" + esc(p.worst) + "</p>";
@@ -158,37 +228,54 @@ const AMWorld = (function () {
   function wire(){
     if (wired) return; wired = true; const ptr = new Map(); let last = null, pinch = 0;
     const pos = e => { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; };
-    cv.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = pos(e); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, x, y); }, {passive: false});
-    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, pos(e)); last = pos(e); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    const hitAt = p => pins.find(q => q.rect ? p[0] >= q.rect[0] && p[0] <= q.rect[2] && p[1] >= q.rect[1] && p[1] <= q.rect[3] : Math.hypot(q.x - p[0], q.y - p[1]) <= q.r) || null;
+    cv.addEventListener("wheel", e => { if (mode === "chain") return; e.preventDefault(); const [x, y] = pos(e); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, x, y); }, {passive: false});
+    cv.addEventListener("pointerdown", e => { if (mode === "chain") { const h = hitAt(pos(e)); hover = h ? {x: h.x, y: h.y, tip: h.tip} : null; redraw(); return; }   /* a tap opens a box's card (touch has no hover) */
+      cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, pos(e)); last = pos(e); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     cv.addEventListener("pointermove", e => { const p = pos(e);
       if (ptr.has(e.pointerId)) { ptr.set(e.pointerId, p);
         if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; return; }
         const s = scale(); view.cx -= (p[0] - last[0]) / s; view.cy += (p[1] - last[1]) / s; clamp(); last = p; hover = null; redraw(); return; }
-      const hit = pins.find(q => Math.hypot(q.x - p[0], q.y - p[1]) <= q.r) || null; if (hit !== hover) { hover = hit ? {x: hit.x, y: hit.y, tip: hit.tip} : null; cv.style.cursor = hit ? "pointer" : "grab"; redraw(); } });
+      const hit = hitAt(p); if (hit ? !hover || hover.tip !== hit.tip : hover) { hover = hit ? {x: hit.x, y: hit.y, tip: hit.tip} : null; cv.style.cursor = hit ? "pointer" : "grab"; redraw(); } });
     const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     cv.addEventListener("pointerleave", () => { if (hover) { hover = null; redraw(); } });
     $("#wIn").onclick = () => zoomAt(1.5, cv.width / 2, cv.height / 2); $("#wOut").onclick = () => zoomAt(1 / 1.5, cv.width / 2, cv.height / 2);
     $("#wFit").onclick = () => { fit(); redraw(); }; $("#wWorld").onclick = () => { view = {cx: 0, cy: 20, z: 1}; redraw(); };
     $("#wClose").onclick = close; $("#wPng").onclick = png; $("#wCopy").onclick = copy;
+    $("#wModeChain").onclick = () => setMode("chain"); $("#wModeMap").onclick = () => setMode("map");
     $("#wHide").onchange = e => { hideIps = e.target.checked; redraw(); };
     document.querySelectorAll("#wLayers input").forEach(i => i.onchange = () => { layers[i.dataset.l] = i.checked; redraw(); });
     addEventListener("resize", () => { if (document.body.classList.contains("world")) size(); });
     addEventListener("keydown", e => { if (!document.body.classList.contains("world")) return; if (e.key === "Escape") close(); else if (e.key === "+" || e.key === "=") zoomAt(1.5, cv.width / 2, cv.height / 2); else if (e.key === "-") zoomAt(1 / 1.5, cv.width / 2, cv.height / 2); });
   }
   let onClose = null;
+  /* Chain (who carries your traffic) or Map (where it goes) - one canvas; layers and zoom belong to the map */
+  function setMode(m){ mode = m; document.body.classList.toggle("wchain", m === "chain"); hover = null; if (cv) requestAnimationFrame(size);   /* the side panel comes and goes: the canvas changes size */
+    $("#wModeChain").setAttribute("aria-pressed", m === "chain"); $("#wModeMap").setAttribute("aria-pressed", m === "map"); if (cv) redraw(); }
   function open(d, isSample, back){
-    data = d; sample = !!isSample; onClose = back; decode(); cv = $("#wCanvas"); ctx = cv.getContext("2d"); wire();
+    setMode(d.chain || d.pending || isSample ? "chain" : "map");
+    data = d; sample = !!isSample; onClose = back; decode(); cv = $("#wCanvas"); ctx = cv.getContext("2d"); wire(); hideIps = $("#wHide").checked;   /* the box starts ticked: hover cards hide addresses too, not only the picture and the text */
     document.body.classList.add("world"); $("#wTitle").textContent = sample ? "My internet (sample)" : "My internet" + (d.at ? " · " + d.at : "");
     $("#wL2").parentNode.hidden = !(d.paths && d.paths.length > 1); $("#wLp").parentNode.hidden = !d.provider; $("#wLa").parentNode.hidden = !(d.conns && d.conns.list);
     side(); requestAnimationFrame(() => { size(); fit(); redraw(); });
+    /* the map came up before the path (the app is still tracing): look again every 2.5 s - the app rewrites this page when it's
+       done. Only while this view is open, and for 2 minutes at most (an app closed meanwhile never writes it). */
+    if (d.pending && Date.now() - (d.t || 0) < 120000) setTimeout(() => { if (data === d && document.body.classList.contains("world")) location.reload(); }, 2500);
   }
   function close(){ document.body.classList.remove("world"); data = null; hover = null; if (onClose) onClose(); }
   /* L8 share: a picture (addresses hidden unless you untick it) and a short text summary - nothing is uploaded */
   function png(){ const was = hideIps; hideIps = $("#wHide").checked; hover = null; paint();
     const k = C(), c = ctx, d = window.devicePixelRatio || 1; c.font = "600 " + Math.round(12 * d) + "px Barlow, 'Segoe UI', system-ui, sans-serif"; c.textAlign = "left"; c.fillStyle = k.sub;
-    c.fillText("AdeeboMeter · My internet" + (data.at ? " · " + data.at : "") + " · places are estimates", 12 * d, cv.height - 14 * d);
+    c.fillText("AdeeboMeter · My internet" + (data.at ? " · " + data.at : "") + (mode === "chain" ? " · from public routing data" : " · places are estimates"), 12 * d, cv.height - 14 * d);
     cv.toBlob(b => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "my-internet.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); hideIps = was; redraw(); }, "image/png"); }
-  function copy(){ const hide = $("#wHide").checked, L = [];
+  function copy(){ const hide = $("#wHide").checked, L = [], ch = data.chain;
+    if (ch) { const isp = ch.isp || {}, rt = (ch.home && ch.home.router) || {}, nm = n => (n.name || "AS" + n.asn) + " AS" + n.asn;
+      L.push("Who carries my traffic" + (data.at ? " (" + data.at + ")" : ""));
+      L.push("  This PC -> " + (rt.name || "router") + (rt.ip && !hide ? " " + rt.ip : "") + (num(rt.ms) ? " " + rt.ms + " ms" : ""));
+      L.push("  Provider: " + (isp.name || "?") + (isp.asn ? " AS" + isp.asn : "") + (isp.rpki ? " (RPKI " + isp.rpki + ")" : "") + (isp.hop && !hide ? ", first hop " + isp.hop : "") + (num(isp.ms) ? " " + isp.ms + " ms" : ""));
+      (ch.up || []).forEach(u => L.push("  Upstream: " + nm(u) + (u.top ? " - top of the internet" : (u.up || []).length ? " -> " + u.up.map(nm).join(", ") : "")));
+      if ((ch.upAll || 0) > (ch.up || []).length) L.push("  (+" + (ch.upAll - ch.up.length) + " more upstreams)");
+      L.push("  Seen in public routing data (RIPE, PeeringDB)."); L.push(""); }
     (data.paths || []).forEach(p => { L.push("Path to " + p.target + (data.at ? " (" + data.at + ")" : ""));
       p.hops.forEach(h => L.push("  " + h.n + "  " + (h.ip && !hide ? h.ip + "  " : "") + (h.city || h.cc || "") + (h.as ? "  AS" + h.asn + " " + h.as : "") + (num(h.ms) ? "  " + Math.round(h.ms) + " ms" : "  *")));
       if (p.worst) L.push("  " + p.worst); if (p.change) L.push("  " + p.change); });
@@ -201,6 +288,10 @@ const AMWorld = (function () {
         {n: 3, ip: "198.51.100.9", city: "Toronto", cc: "CA", lat: 43.65, lon: -79.38, conf: "ix", ms: 9, add: 5, asn: "64501", as: "Example Transit", ix: "an exchange in Toronto"}, {n: 4, ip: "198.51.100.17", city: "New York", cc: "US", lat: 40.71, lon: -74.01, conf: "city", ms: 19, add: 10, asn: "64501", as: "Example Transit"},
         {n: 5, ip: "", conf: ""}, {n: 6, ip: "198.51.100.33", city: "London", cc: "GB", lat: 51.51, lon: -0.13, conf: "city", ms: 87, add: 68, asn: "64501", as: "Example Transit"}, {n: 7, ip: "203.0.113.10", city: "London", cc: "GB", lat: 51.51, lon: -0.13, conf: "est", ms: 88, add: 1, asn: "64502", as: "Example Host"}]}],
     provider: {asn: "64500", name: "Example ISP", updates: 3, nb: [{asn: "64501", name: "Example Transit", type: "left", power: 40}, {asn: "64503", name: "Another Transit", type: "left", power: 22}, {asn: "64504", name: "A peer", type: "uncertain", power: 8}], ix: [{name: "Toronto exchange", city: "Toronto", cc: "CA", lat: 43.65, lon: -79.38}, {name: "Ottawa exchange", city: "Ottawa", cc: "CA", lat: 45.42, lon: -75.7}]},
-    conns: {state: "off"}};
+    conns: {state: "off"},
+    chain: {state: "ok", home: {pc: {kind: "laptop", ip: "192.168.1.20", link: "wifi"}, router: {ip: "192.168.1.1", name: "Your router", ms: 1}, devices: [{name: "Phone", kind: "phone", here: true}, {name: "TV", kind: "tv", here: false}], more: 0},
+      isp: {asn: "64500", name: "Example ISP", prefix: "198.51.100.0/24", rpki: "valid", hop: "198.51.100.1", host: "", ms: 4, top: false},
+      up: [{asn: "64501", name: "Example Transit", power: 40, top: false, up: [{asn: "64510", name: "Example Tier 1", power: 90, top: true}, {asn: "64511", name: "Another Tier 1", power: 70, top: true}], upAll: 2},
+           {asn: "64503", name: "Another Transit", power: 22, top: false, up: [{asn: "64510", name: "Example Tier 1", power: 90, top: true}], upAll: 1}], upAll: 2}};
   return {open, close, SAMPLE};
 })();

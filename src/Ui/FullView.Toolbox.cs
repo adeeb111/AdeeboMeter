@@ -1131,7 +1131,7 @@ namespace AdeeboMeter
         float PaintTbSummary(Graphics g, float x, float y, float w)
         {
             int[] n = new int[3]; int lv;
-            foreach (var o in tbRows) if (o.Length > 2 && int.TryParse(o[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) && lv >= 0 && lv <= 2) n[lv]++;
+            foreach (var o in tbRows) if (o.Length > 2 && o[1] != "Verdict" && int.TryParse(o[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) && lv >= 0 && lv <= 2) n[lv]++;   /* 1 Dec PC run: "2 things to fix" sat over "3 problems" - the verdict row is the sum, not one more problem */
             if (n[0] + n[1] + n[2] < 3) return y;
             // 24 Nov: one quiet line of counts on a card (the three tinted tiles read as three more results)
             string[] names = { "fine", "to watch", "problems" }; float h = 46 * S; Kit.Box(g, new RectangleF(x, y, w, h), 12 * S); float cx = x + 18 * S;

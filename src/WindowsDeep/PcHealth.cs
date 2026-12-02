@@ -21,7 +21,7 @@ namespace AdeeboMeter
         static string Gb(double b) { return (b / 1073741824.0).ToString(b >= 10737418240 ? "0" : "0.0", CultureInfo.CurrentCulture) + " GB"; }
 
         // ---------- performance counters (made once, read every few seconds by Brain; NaN when Windows won't give them)
-        static readonly object k = new object(); static Dictionary<string, PerformanceCounter> pc; static DateTime pcBrokenAt = DateTime.MinValue;
+        static readonly object k = new object(); static Dictionary<string, PerformanceCounter> pc; static DateTime pcBrokenAt = DateTime.MinValue; static Pdh hp; static DateTime hpBrokenAt = DateTime.MinValue;
         static readonly string[][] Wanted = {
             new[] { "faults", "Memory", "Pages Input/sec", "" }, new[] { "commit", "Memory", "Committed Bytes", "" }, new[] { "limit", "Memory", "Commit Limit", "" },
             new[] { "diskms", "PhysicalDisk", "Avg. Disk sec/Transfer", "_Total" }, new[] { "queue", "PhysicalDisk", "Current Disk Queue Length", "_Total" },
@@ -32,6 +32,24 @@ namespace AdeeboMeter
             var v = new Dictionary<string, double>();
             lock (k)
             {
+                // 1 Dec (widget idle cost): the ten numbers come from one PDH collect every 5 s - ten PerformanceCounters each read and
+                // parsed their whole category block. The counters below are the fallback where PDH isn't usable.
+                if (hp == null && pc == null && (DateTime.UtcNow - hpBrokenAt).TotalSeconds > 60)
+                {
+                    hp = Pdh.Open(Wanted.Select(w => "\\" + w[1] + (w[3] != "" ? "(" + w[3] + ")" : "") + "\\" + w[2]).ToArray());
+                    if (hp == null) hpBrokenAt = DateTime.UtcNow;
+                }
+                if (hp != null)
+                {
+                    var vals = new double[Wanted.Length];
+                    if (hp.Read(vals))
+                    {
+                        for (int i = 0; i < Wanted.Length; i++) v[Wanted[i][0]] = vals[i];
+                        if (!double.IsNaN(v["diskms"])) v["diskms"] *= 1000;
+                        return v;
+                    }
+                    hp.Dispose(); hp = null; hpBrokenAt = DateTime.UtcNow;   /* the collect failed: the counters take over for a minute */
+                }
                 if (pc == null && (DateTime.UtcNow - pcBrokenAt).TotalSeconds > 60)   /* PC-044: tried again a minute later - Windows' counters can come back */
                 {
                     pc = new Dictionary<string, PerformanceCounter>();
@@ -43,7 +61,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(v["diskms"])) v["diskms"] *= 1000;
             return v;
         }
-        public static void Release() { lock (k) { if (pc != null) foreach (var c in pc.Values) c.Dispose(); pc = null; pcBrokenAt = DateTime.MinValue; } }
+        public static void Release() { lock (k) { if (hp != null) { hp.Dispose(); hp = null; } hpBrokenAt = DateTime.MinValue; if (pc != null) foreach (var c in pc.Values) c.Dispose(); pc = null; pcBrokenAt = DateTime.MinValue; } }
 
         public static List<string[]> Pressure(Monitor m)
         {

@@ -869,7 +869,7 @@ namespace AdeeboMeter
                 if (dragFrom != null && !touchDrag && (Control.MouseButtons != MouseButtons.Left)) { if (dragging) WidgetDrop(false); else dragFrom = null; }   /* ML-3: the button came up somewhere else (Alt+Tab, UAC) - the drag ends here; a new press is a new click (L-3) */
                 if (dragging) { if ((Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc"); Lock("esc"); } return; }   /* the window follows the mouse by itself; drawn again on the drop */
                 if (dragFrom != null) return;   /* pressed, not moved yet: not drawn again, so the press point and the window agree (hunters13 L-2) */
-                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 && !hovered ? 800 : 2000))   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
+                if ((Clock.Mono - lastCover).TotalMilliseconds >= (want == 50 && !hovered ? 800 : hovered ? 1500 : 2000))   /* Hunt4: the open card looks every 1.5 s, so a window Alt+Tabbed over it folds it inside 2 s (2 s + a tick was over) */   /* AM-CG-214; bug-hunt ML-146: the window walk every 0.8 s near the corner, not 0.4   // AM-CG-192: re-judged when folded again, not by the open card's size */
                 {
                     lastCover = Clock.Mono;
                     bool c = WindowOver(Zone());

@@ -82,7 +82,15 @@ namespace AdeeboMeter
         public void Status(List<Seg> row)
         {
             if (!CanStatus) return; bool again = statusOn && scroll == 0 && liveAt == lines.Count - 1 && Editor == null;
-            if (again) { held -= lines[liveAt].Len; lines[liveAt] = new Line(); foreach (var sg in row) lines[liveAt].Add(sg); held += lines[liveAt].Len; DirtyFrom(liveAt); int band = (int)(chh * 4 + Pad); Invalidate(new Rectangle(0, Math.Max(0, ClientSize.Height - band), ClientSize.Width, band)); return; }   /* hunters17: the ticking status line repaints only the bottom rows, not the whole terminal */
+            if (again)
+            {   /* hunters17: the ticking status line repaints only its own rows, not the whole terminal */
+                int was = Relayout();
+                held -= lines[liveAt].Len; lines[liveAt] = new Line(); foreach (var sg in row) lines[liveAt].Add(sg); held += lines[liveAt].Len; DirtyFrom(liveAt);
+                // Hunt3: from the status row down - on a screen that isn't full yet (after clear) that row is near the top, and the old
+                // fixed bottom band missed it, so the status froze; a row count that changes on a full screen moves every row
+                int now = Relayout(), vis = VisibleRows; if (now != was && Math.Max(now, was) > vis) { Invalidate(); return; }
+                int y0 = Math.Max(0, (int)(TopY + (cache.Count - Math.Max(0, now - vis)) * chh) - 2); Invalidate(new Rectangle(0, y0, ClientSize.Width, Math.Max(1, ClientSize.Height - y0))); return;
+            }
             Live(new List<List<Seg>> { row }); statusOn = true;
         }
         public void ClearStatus() { if (statusOn) EndLive(); }
@@ -183,12 +191,15 @@ namespace AdeeboMeter
             g.FillRectangle(bgBrush, e.ClipRectangle);
             float S = Draw.S;
             // the window bar: three dots and the title
+            if (e.ClipRectangle.Top <= 31 * S)   /* Hunt3: the window bar only when the repaint reaches it */
+            {
             using (var bar = new SolidBrush(Color.FromArgb(22, 27, 34))) g.FillRectangle(bar, 0, 0, Width, 30 * S);
             using (var line = new Pen(Color.FromArgb(40, 48, 58))) g.DrawLine(line, 0, 30 * S, Width, 30 * S);
             var dots = new[] { Color.FromArgb(255, 95, 86), Color.FromArgb(255, 189, 46), Color.FromArgb(39, 201, 63) };
             for (int i = 0; i < 3; i++) using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, 14 * S + i * 18 * S, 10 * S, 11 * S, 11 * S);
             using (var tb = new SolidBrush(Color.FromArgb(139, 148, 158))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(Title, Draw.fSmall, tb, new RectangleF(0, 0, Width, 30 * S), cf);
             PaintBarButtons(g);
+            }
             if (Editor != null) { Editor.Bg = Bg; Editor.Fg = Fg; Editor.Paint(g, mono, cw, chh, Pad, TopY, ClientSize, caretOn, Focused); return; }
 
             bool rewrap = scroll > 0 && anchorLine >= 0 && Cols != cacheCols && cacheCols > 0;
@@ -205,8 +216,10 @@ namespace AdeeboMeter
             int first = Math.Max(0, count - vis - scroll), cols = Cols;
             if (scroll > 0 && first < count) { var ar = RowAt(first); anchorLine = ar.Line; anchorFrom = ar.From; } else anchorLine = -1;
             float y = TopY; var sel = SelRange();
+            var clip = e.ClipRectangle;
             for (int r = first; r < count && r < first + vis; r++, y += chh)
             {
+                if (y + chh + 4 < clip.Top || y - 4 > clip.Bottom) continue;   /* Hunt3: a caret blink or a status tick repaints a row or two - the other rows aren't drawn again */
                 float x = Pad; var row = RowAt(r); int col = 0;
                 if (sel != null)
                 {

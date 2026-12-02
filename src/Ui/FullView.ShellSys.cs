@@ -54,7 +54,11 @@ namespace AdeeboMeter
                 case "xargs": return Xargs(a, c);
                 case "rev": { var l = InLines(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   /* #71: characters, not UTF-16 halves */
                 case "nl": { var l = InLines(Files(a), c); if (l == null) return 1; int n = 0; foreach (var x in l) OL(c, (x.Trim() == "" ? "" : (++n).ToString(CultureInfo.InvariantCulture)).PadLeft(6) + (x.Trim() == "" ? "" : "\t" + x)); return 0; }
-                case "shuf": { var l = InLines(Files(a), c); if (l == null) return 1; var rnd = new Random(); foreach (var x in l.OrderBy(z => rnd.Next())) OL(c, x); return 0; }
+                case "shuf":   /* Hunt3: -n N (shuf -n 1 file read "1" as a file name) */
+                    {
+                        a = new List<string>(a); int take; string nv = OptVal(a, "-n", OptVal(a, "--head-count", null)); if (nv == null) take = int.MaxValue; else if (!int.TryParse(nv, NumberStyles.None, CultureInfo.InvariantCulture, out take)) { Err(c, "shuf: -n " + nv + ": a number of lines"); return 1; }
+                        var l = InLines(Files(a), c); if (l == null) return 1; var rnd = new Random(); foreach (var x in l.OrderBy(z => rnd.Next()).Take(take)) OL(c, x); return 0;
+                    }
                 case "yes": { string w = a.Count > 0 ? string.Join(" ", a) : "y"; for (int i = 0; i < 10000 && !c.Job.Cancel; i++) OL(c, w); return 0; }
                 case "base64": return B64(a, c);
                 case "md5sum": case "sha1sum": case "sha256sum": case "sha512sum": return HashSum(cmd, a, c);
@@ -351,9 +355,9 @@ namespace AdeeboMeter
         int Du(List<string> a, ShCtx c)
         {
             string fl = Flags(a); bool sum = fl.Contains('s'), h = fl.Contains('h'), mb = fl.Contains('m'), apparent = a.Contains("--apparent-size") || fl.Contains('b'), allLinks = fl.Contains('l') || a.Contains("--count-links"); int depth = sum ? 0 : int.MaxValue;
-            foreach (var x in a) { var m = Regex.Match(x, @"^(?:--max-depth=|-d)(\d+)$"); if (m.Success) depth = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); }
-            int di = a.IndexOf("-d"); if (di >= 0) { if (di + 1 >= a.Count || !int.TryParse(a[di + 1], out depth) || depth < 0) { Err(c, "du: -d needs a number of levels, like -d 1"); return 1; } }   /* hunters11 shell L-22 */
-            var paths = a.Where((z, i) => !z.StartsWith("-", StringComparison.Ordinal) && !(i > 0 && a[i - 1] == "-d")).DefaultIfEmpty(".").ToList();
+            foreach (var x in a) { var m = Regex.Match(x, @"^(?:--max-depth=|-[a-zA-Z]*d)(\d+)$"); if (m.Success && !int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out depth)) depth = int.MaxValue; }   /* Hunt3: -hd1 too; -d99999999999 was an overflow crash */
+            int di = a.FindIndex(z => Regex.IsMatch(z, "^-[a-zA-Z]*d$")); if (di >= 0) { if (di + 1 >= a.Count || !int.TryParse(a[di + 1], out depth) || depth < 0) { Err(c, "du: -d needs a number of levels, like -d 1"); return 1; } }   /* hunters11 shell L-22 */
+            var paths = a.Where((z, i) => !z.StartsWith("-", StringComparison.Ordinal) && !(i > 0 && i - 1 == di)).DefaultIfEmpty(".").ToList();
             int files = 0, denied = 0; var sw = Stopwatch.StartNew(); bool ex1 = false;
             Func<long, string> unit = v => h ? Human(v) : mb ? ((v + 1048575) / 1048576).ToString(CultureInfo.InvariantCulture) : ((v + 1023) / 1024).ToString(CultureInfo.InvariantCulture);
             Func<string, long> fileSize = f => { if (!apparent) { uint hi; uint lo = GetCompressedFileSizeW(f, out hi); if (!(lo == 0xFFFFFFFF && Marshal.GetLastWin32Error() != 0)) return ((long)hi << 32) | lo; } try { return new FileInfo(f).Length; } catch (IOException) { return 0; } };
@@ -882,6 +886,7 @@ namespace AdeeboMeter
         int B64(List<string> a, ShCtx c)
         {
             bool dec = a.Contains("-d") || a.Contains("--decode"); int wrap = 76; int wi = a.IndexOf("-w"); if (wi >= 0 && wi + 1 < a.Count) int.TryParse(a[wi + 1], out wrap);
+            { var wm = a.Select(z => Regex.Match(z, @"^(?:-w|--wrap=)(\d+)$")).FirstOrDefault(m => m.Success); if (wm != null) int.TryParse(wm.Groups[1].Value, out wrap); }   /* Hunt3: base64 -w0 (one line) - the joined form was ignored and it wrapped at 76 */
             var f = a.Where((z, i) => !z.StartsWith("-", StringComparison.Ordinal) && !(i > 0 && a[i - 1] == "-w")).FirstOrDefault();
             byte[] data;
             if (f != null && f != "-") { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, "base64: " + f + ": no such file"); return 1; } if (new FileInfo(r).Length > 20 * 1048576) { Err(c, "base64: over 20 MB"); return 1; } data = File.ReadAllBytes(r); }

@@ -70,14 +70,14 @@ namespace AdeeboMeter
         static List<string[]> Antivirus(Monitor m, List<string> s)
         {
             var av = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct");
-            if (av == null) return One(3, "Antivirus", "Windows doesn't say here (Security Center isn't on servers)", "", "windowsdefender:");
-            if (av.Count == 0) return One(2, "Antivirus", "none registered", "Turn on Microsoft Defender Antivirus in Windows Security.", "windowsdefender:");
+            if (av == null) return One(3, "Antivirus", "Windows doesn't say here (Security Center isn't on servers)", "", "windowsdefender://threat");
+            if (av.Count == 0) return One(2, "Antivirus", "none registered", "Turn on Microsoft Defender Antivirus in Windows Security.", "windowsdefender://threat");
             var rows = new List<string[]>();
             bool anyOn = av.Any(a => ((Convert.ToInt64(a["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1);   /* review 1.1.6 P3 #14 */
             foreach (var a in av)
             {
                 long st = Convert.ToInt64(a["productState"] ?? 0, CultureInfo.InvariantCulture); bool on = ((st >> 12) & 0xF) == 1, fresh = ((st >> 4) & 0xF) == 0;
-                rows.Add(R(!on ? (anyOn ? 3 : 2) : !fresh ? 1 : 0, "Antivirus", a["displayName"] + (on ? " · on" : " · off") + (fresh ? " · up to date" : " · OUT OF DATE"), !on && anyOn ? "Off because another antivirus is on - that's normal." : !on ? "Nothing is protecting this PC - turn on real-time protection in Windows Security." : !fresh ? "Update it in Windows Security (or your antivirus)." : "", "windowsdefender:"));
+                rows.Add(R(!on ? (anyOn ? 3 : 2) : !fresh ? 1 : 0, "Antivirus", a["displayName"] + (on ? " · on" : " · off") + (fresh ? " · up to date" : " · OUT OF DATE"), !on && anyOn ? "Off because another antivirus is on - that's normal." : !on ? "Nothing is protecting this PC - turn on real-time protection in Windows Security." : !fresh ? "Update it in Windows Security (or your antivirus)." : "", "windowsdefender://threat"));
             }
             return rows;
         }
@@ -382,6 +382,8 @@ namespace AdeeboMeter
         {
             var st = Wmi(@"root\Microsoft\Windows\Defender", "SELECT AntivirusSignatureLastUpdated, AntivirusEnabled FROM MSFT_MpComputerStatus");
             DateTime at = DateTime.MinValue;
+            // Defender switched off (another antivirus is in charge): its old definitions date isn't a risk - "doesn't show" instead of a red row
+            if (st != null && st.Count > 0 && st[0]["AntivirusEnabled"] is bool && !(bool)st[0]["AntivirusEnabled"]) return DefVerdict(DateTime.MinValue, DateTime.Now);
             if (st != null && st.Count > 0 && st[0]["AntivirusSignatureLastUpdated"] != null) at = DefTime(Convert.ToString(st[0]["AntivirusSignatureLastUpdated"], CultureInfo.InvariantCulture));
             if (at == DateTime.MinValue)
             {   /* the registry keeps the same time as a FILETIME */
@@ -397,17 +399,23 @@ namespace AdeeboMeter
         }
         internal static List<string[]> DefVerdict(DateTime at, DateTime now)
         {
-            if (at == DateTime.MinValue) return One(3, "Defender definitions", "Windows doesn't show their age here (another antivirus, or it needs admin)", "", "windowsdefender:");
+            if (at == DateTime.MinValue) return One(3, "Defender definitions", "Windows doesn't show their age here (another antivirus, or it needs admin)", "", "windowsdefender://threat");
             int days = (int)Math.Floor((now - at).TotalDays);
             int lv = days > 7 ? 2 : days > 2 ? 1 : 0;
-            return One(lv, "Defender definitions", days <= 0 ? "updated today" : days == 1 ? "updated yesterday" : "updated " + days + " days ago", lv == 0 ? "" : "Defender learns new threats several times a day. Windows Security › Virus & threat protection › Protection updates › Check for updates.", "windowsdefender:");
+            return One(lv, "Defender definitions", days <= 0 ? "updated today" : days == 1 ? "updated yesterday" : "updated " + days + " days ago", lv == 0 ? "" : "Defender learns new threats several times a day. Windows Security › Virus & threat protection › Protection updates › Check for updates.", "windowsdefender://threat");
         }
         static List<string[]> UpdPause(Monitor m, List<string> s)
         {
             const string ux = @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
-            string until = Convert.ToString(Reg(LM, ux, "PauseUpdatesExpiryTime") ?? Reg(LM, ux, "PauseQualityUpdatesEndTime") ?? "", CultureInfo.InvariantCulture);
+            string until = Later(Convert.ToString(Reg(LM, ux, "PauseUpdatesExpiryTime") ?? "", CultureInfo.InvariantCulture), Convert.ToString(Reg(LM, ux, "PauseQualityUpdatesEndTime") ?? "", CultureInfo.InvariantCulture));
             int noAuto = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", 0);
             return PauseVerdict(until, noAuto == 1, DateTime.UtcNow);
+        }
+        // the later of two pause end times: an old, expired PauseUpdatesExpiryTime must not hide a security-update pause that is still on
+        internal static string Later(string a, string b)
+        {
+            DateTime x, y; bool hx = DateTime.TryParse(a ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out x), hy = DateTime.TryParse(b ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out y);
+            return !hx ? (hy ? b : "") : !hy || x >= y ? a : b;
         }
         internal static List<string[]> PauseVerdict(string until, bool noAuto, DateTime nowUtc)
         {

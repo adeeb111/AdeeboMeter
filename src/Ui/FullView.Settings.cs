@@ -355,13 +355,13 @@ namespace AdeeboMeter
                     if (setSec == "Companion") y = PaintCompanion(g, x, y + 6 * S, w);
                     if (setSec == "History & data" && HistDaysCached() > 0)
                     {
-                        var clr = new RectangleF(x, y, 240 * S, 22 * S);
+                        var clr = new RectangleF(x, y, Math.Max(240 * S, g.MeasureString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB).Width + 4 * S), 22 * S);   /* Hunt5: the whole (translated) words can be clicked */
                         using (var cb = new SolidBrush(Theme.LvText(2))) g.DrawString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB, cb, clr.X, clr.Y);
                         Act(settingsCanvas, clr, delegate
                         {
                             int nd = History.Days().Count;
                             if (AskCard.Show(this, AdeeboMeter.L.T("Delete all saved history?") + "\n\n" + nd + " " + AdeeboMeter.L.T("days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too."), "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-                            History.Clear(); AirLog.Clear(); Doctor.ClearSnapshots(); UpdateBreak.Forget(); histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); settingsCanvas.Invalidate();
+                            History.Clear(); AirLog.Clear(); Doctor.ClearSnapshots(); UpdateBreak.Forget(); histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); try { File.Delete(Store.PathOf("space.txt")); } catch (Exception de) { if (!(de is IOException || de is UnauthorizedAccessException)) throw; }   /* the 30 days of free space per drive are history too */ docRes = null; docDiff = null; docDiffKey = ""; settingsCanvas.Invalidate();   /* Hunt5: the Doctor page's last analysis (kept 10 minutes) went on showing the deleted days */
                         });
                         y += 30 * S;
                     }
