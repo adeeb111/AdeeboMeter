@@ -123,7 +123,8 @@ namespace AdeeboMeter
                     {
                         var f = Investigate.All[i]; string[] look; if (!GuideLook.TryGetValue(f.Id, out look)) look = new[] { "question", "home", "" };
                         var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
-                        Kit.Tile(g, cr, look[0], f.Title.Replace(" (I can't name it)", ""), look[2], look[1], false, -1);
+                        bool fits = snap != null && snap.Level >= 1 && snap.Flow == f.Id;   /* review r2: like Gamer's chip, the check that fits the live problem is ringed */
+                        Kit.Tile(g, cr, look[0], f.Title.Replace(" (I can't name it)", ""), look[2], look[1], fits, -1);
                         string id = f.Id; Act(guideCanvas, cr, delegate { StartGuide(id, false); }); Hint(guideCanvas, cr, "guide." + id);
                     }
                     // more problems (22 Nov): each opens a check that already exists - a guide, a case, a page or a tool

@@ -226,11 +226,11 @@ namespace AdeeboMeter
                 g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 6 * S, sw, 28 * S), nowrap);
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
                 g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx, y + 36 * S, sw, Draw.fSmall.GetHeight(g) + 2), nowrap);
-                careCanvas.Acc.Add(Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
+                AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!careBusy)
                 {
                     float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = MkPill(g, L.T("Check again"), x + w - pw, y + 16 * S, false);
-                    Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); careCanvas.Acc.Add(Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
+                    Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); AccAt(careCanvas, Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
                 }
                 y += ring + 22 * S;
 
@@ -244,7 +244,7 @@ namespace AdeeboMeter
                     bool busyHere = careBusy && CareAreaOf(careNow) == id;
                     string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
                     string line = !t.Known ? (t.Failed ? L.T("Couldn't check") : L.T("Not checked yet")) : t.Info ? SectionSay.Brief(t.Line) : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
-                    careCanvas.Acc.Add(Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
+                    AccAt(careCanvas, Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
                     Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
                     Theme.Fill(g, r, 14 * S, Theme.Card);
@@ -292,7 +292,7 @@ namespace AdeeboMeter
                             using (var lp = new Pen(Theme.Line2)) g.DrawLine(lp, x, rr.Bottom, x + w, rr.Bottom);
                         }
                         Action open = kept == null ? (Action)delegate { FixGo("run:" + go); } : delegate { CareOpen(go); };   /* review: "click to run it" runs it */
-                        Act(careCanvas, rr, open); careCanvas.Acc.Add(Tuple.Create(L.T(td.Title) + ": " + ln, Rectangle.Round(rr), open));
+                        Act(careCanvas, rr, open); AccAt(careCanvas, Tuple.Create(L.T(td.Title) + ": " + ln, Rectangle.Round(rr), open));
                         y += 30 * S;
                     }
                     y += 10 * S; careRects["list"] = new RectangleF(x, listTop, w, y - listTop);   /* redrawn with the tiles while a check runs */
@@ -304,7 +304,7 @@ namespace AdeeboMeter
                 {
                     string sl = L.T("Security - Windows' locks, Windows fixes and apps with attacked flaws") + " ›"; var ss = g.MeasureString(sl, Draw.fBody); var sr = new RectangleF(x, y, Math.Min(w, ss.Width), ss.Height);
                     using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(sl, Draw.fBody, lb, sr, nowrap);
-                    Act(careCanvas, sr, delegate { OpenNav("security"); }); careCanvas.Acc.Add(Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("security"); }));
+                    Act(careCanvas, sr, delegate { OpenNav("security"); }); AccAt(careCanvas, Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("security"); }));
                     y += ss.Height + 22 * S;
                 }
 
@@ -354,11 +354,11 @@ namespace AdeeboMeter
                 var br = new RectangleF(brX, r.Y + (rh - 32 * S) / 2, bs.Width + 20 * S, 32 * S);
                 Action go = admin ? (id.StartsWith("ms-settings:", StringComparison.Ordinal) ? (Action)delegate { SecFix(id); } : delegate { try { Clipboard.SetText(id); careCopied = id; careCopiedAt = DateTime.Now; careCanvas.Invalidate(); var t = new System.Windows.Forms.Timer { Interval = 4100 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!careCanvas.IsDisposed) careCanvas.Invalidate(); }; t.Start(); } catch (Exception ce) { CopyFailed(ce); } })
                     : (Action)delegate { CareFixRun(id); };
-                if (!busy) { Act(careCanvas, br, go); careCanvas.Acc.Add(Tuple.Create(btn + " - " + L.T(it[1]), Rectangle.Round(br), go)); }
+                if (!busy) { Act(careCanvas, br, go); AccAt(careCanvas, Tuple.Create(btn + " - " + L.T(it[1]), Rectangle.Round(br), go)); }
                 if (folderLink)
                 {   /* the folder too, for a look first */
                     var fs = g.MeasureString(L.T("Open the folder"), Draw.fSmall); var fr = new RectangleF(br.X - fs.Width - 16 * S, br.Y + (32 * S - fs.Height) / 2, fs.Width, fs.Height);
-                    Action open = delegate { SecFix("folder:Temp files"); }; Act(careCanvas, fr, open); careCanvas.Acc.Add(Tuple.Create(L.T("Open the folder"), Rectangle.Round(fr), open));
+                    Action open = delegate { SecFix("folder:Temp files"); }; Act(careCanvas, fr, open); AccAt(careCanvas, Tuple.Create(L.T("Open the folder"), Rectangle.Round(fr), open));
                     if (!Kit.Off(g, r)) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Open the folder"), Draw.fSmall, lb, fr.X, fr.Y);
                 }
                 if (!Kit.Off(g, r))

@@ -90,7 +90,7 @@ namespace AdeeboMeter
                     {
                         bool on = tbFilter == "" && tbQ == it[0];
                         if (chx + Kit.ChipWidth(g, it[1], null) > cx + cw && chx > cx) { chx = cx; chy += 36 * S; }   /* wrap first, then draw (a chip was drawn twice: cut at the edge, then again below) */
-                        var r = Kit.Chip(g, it[1], chx, chy, it[0] == "" ? "mine" : QAccent(it[0]), on, null);
+                        var r = Kit.Chip(g, it[1], chx, chy, it[0] == "" ? "mine" : it[0] == "*" ? "home" : QAccent(it[0]), on, null);   /* review r2: "All tools" in the app's own blue, not a group's amber */
                         string q = it[0]; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); });
                         chx = r.Right + 8 * S;
                     }
@@ -114,7 +114,7 @@ namespace AdeeboMeter
                 else if (tbQ == "*")
                 {
                     rows = Tools2().Where(t => !SnmpView(t.Id) || t.Id == "snmp").ToList();
-                    title = L.T("All tools"); int snmpIn = Tools2().Count(t => SnmpView(t.Id) && t.Id != "snmp"); count = Tools2().Count + " " + L.T("tools") + (snmpIn > 0 ? " · " + snmpIn + " " + L.T("of them inside SNMP") : "") + " · " + L.T("hover one for what it does");
+                    int snmpIn = Tools2().Count(t => SnmpView(t.Id) && t.Id != "snmp"); title = Tools2().Count + " " + L.T("tools"); count = (snmpIn > 0 ? snmpIn + " " + L.T("of them inside SNMP") + " · " : "") + L.T("hover one for what it does");   /* review r2: "All tools" was said three times (switch, chip, heading) - the heading gives the count */
                 }
                 else if (tbQ == "" || Questions.All(z => z[0] != tbQ))
                 {

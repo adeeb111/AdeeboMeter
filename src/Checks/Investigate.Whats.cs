@@ -76,8 +76,8 @@ namespace AdeeboMeter
             try
             {
                 var sys = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
-                if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", free < 5 ? 2 : free < 10 ? 1 : 0, "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB)");
-                    if (free < 5) r.Next.Add("Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."); }
+                if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", PcHealth.SpaceLevel(free / 100), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB)");
+                    if (free < 10) r.Next.Add("Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."); }
             }
             catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
             if ((cpu > 95 || mem > 95) && !fullMode)   /* in a full checkup it notes this and still checks the network */

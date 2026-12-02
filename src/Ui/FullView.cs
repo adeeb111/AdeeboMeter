@@ -632,7 +632,7 @@ namespace AdeeboMeter
         }
         void OnTimer2()
         {
-            if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string hk = snap.Level + "|" + snap.Headline + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + Mood.Quip(snap);   /* the mood line changes on its own (excuses, koans) */ if (hk != headKey) { headKey = hk; pathPanel.Invalidate(); header.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
+            if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string hk = snap.Level + "|" + snap.Headline + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + Mood.Quip(snap);   /* the mood line changes on its own (excuses, koans) */ if (hk != headKey) { headKey = hk; pathPanel.Invalidate(); header.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); if (tab == "guide" && guideCanvas != null && guideRun == null && !ckShow) guideCanvas.Invalidate(); }   /* the ringed check follows the problem */
                 { int ilv; string ik = Regex.Replace(LiveIssue(out ilv), @"[\d.,]+", "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); } }   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
                 // the path strip and the side panel repaint only when what they print changed
                 string pk = ToolMemory.Version + "|" + snap.Hint + "|" + string.Join(",", snap.Path) + "|" + string.Join("|", snap.PathLabel) + "|" + string.Join("|", snap.PathMain) + "|" + string.Join("|", snap.PathSub);
@@ -1098,6 +1098,8 @@ namespace AdeeboMeter
             var t = Tuple.Create(label.Trim(' ', '›', '▾', '+'), Rectangle.Round(r), a); db.Acc.Add(t);
             List<Tuple<string, Rectangle, Action>> mine; if (!actAcc.TryGetValue(c, out mine)) actAcc[c] = mine = new List<Tuple<string, Rectangle, Action>>(); mine.Add(t);
         }
+        // a screen-reader entry from a page painted with its scroll applied: moved to where it is on screen, as Act does (review r2)
+        void AccAt(DB c, Tuple<string, Rectangle, Action> t) { var sp = ScrollOf(c); var r = t.Item2; r.Offset(sp.X, sp.Y); c.Acc.Add(Tuple.Create(t.Item1, r, t.Item3)); }
         readonly Dictionary<Control, List<Tuple<string, Rectangle, Action>>> actAcc = new Dictionary<Control, List<Tuple<string, Rectangle, Action>>>();   /* what Act put in a page's Acc: taken out again by its next full paint (Begin) */
         // keyboard: the painted actions of a page in reading order; Tab walks them, Enter presses
         readonly Dictionary<Control, int> actFocus = new Dictionary<Control, int>();

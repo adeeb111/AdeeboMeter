@@ -77,7 +77,7 @@ namespace AdeeboMeter
                 foreach (var t in new[] { new[] { "map", "Map" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })
                 {
                     var r = MkPill(g, L.T(t[1]), tx, y, outTab == t[0]); string id = t[0];
-                    Act(outCanvas, r, delegate { outTab = id; if (id == "compare") OutCompare(false); outCanvas.Invalidate(); }); outCanvas.Acc.Add(Tuple.Create(L.T(t[1]), Rectangle.Round(r), (Action)delegate { outTab = id; outCanvas.Invalidate(); }));
+                    Act(outCanvas, r, delegate { outTab = id; if (id == "compare") OutCompare(false); outCanvas.Invalidate(); }); AccAt(outCanvas, Tuple.Create(L.T(t[1]), Rectangle.Round(r), (Action)delegate { outTab = id; outCanvas.Invalidate(); }));
                     tx = r.Right + 8 * S;
                 }
                 var snap = WorldOutages.Last();
@@ -86,7 +86,7 @@ namespace AdeeboMeter
                     string rl = outBusy ? L.T("Refreshing...") : L.T("Refresh"); float rw = g.MeasureString(rl, Draw.fBody).Width + 28 * S;
                     if (WorldOutages.Allowed)
                     {
-                        var rb = MkPill(g, rl, x + w - rw, y, false); if (!outBusy) { Act(outCanvas, rb, OutRefresh); outCanvas.Acc.Add(Tuple.Create(rl, Rectangle.Round(rb), (Action)OutRefresh)); }
+                        var rb = MkPill(g, rl, x + w - rw, y, false); if (!outBusy) { Act(outCanvas, rb, OutRefresh); AccAt(outCanvas, Tuple.Create(rl, Rectangle.Round(rb), (Action)OutRefresh)); }
                         string when = snap == null ? L.T("Not fetched yet") : L.T("updated") + " " + Ago(snap.At);
                         var ws = g.MeasureString(when, Draw.fSmall); g.DrawString(when, Draw.fSmall, muted, rb.X - ws.Width - 10 * S, y + 8 * S);
                     }

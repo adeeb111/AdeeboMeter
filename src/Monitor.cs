@@ -977,7 +977,10 @@ namespace AdeeboMeter
             int inet = !netEver ? (gwEver && never >= 6 && !proxied ? 2 : 3) : loss >= 20 ? 2 : loss >= 10 ? 1 : 0;   /* web only through a proxy here: unknown, not red */
             // a new network where only TCP 443 has answered (no ping reply, no name lookup yet): a sign-in page can accept TCP
             // and still block everything - not confirmed, so not green
-            bool tcpOnly = netEver && !icmpEver && dnsN == 0 && !dnsFail;
+            // review r2: a sign-in page answers DNS too, so a name lookup alone doesn't confirm it - Windows' own verdict (the network
+            // icon's, read without sending anything: WinNet) saying "local network only" keeps it unconfirmed. Not behind a proxy,
+            // where Windows' own test can fail while the web works.
+            bool tcpOnly = netEver && !icmpEver && !dnsFail && (dnsN == 0 || (!proxied && WinNet.Internet() == 0));
             if (tcpOnly && inet < 2) inet = 3;
             // not checked (Settings › Internet check off) or nothing measured lately: grey, never a verdict
             bool netStale; lock (L) netStale = Cfg.NetSec == 0 || (Clock.Mono - netAt).TotalSeconds > 3 * Math.Max(Cfg.NetSec, 15) + 10;
