@@ -9,7 +9,7 @@ on:
   push:
     branches: [main, "dev-*"]
   pull_request:
-    branches: [main]
+    branches: [main, "dev-*"]   # hunters17: PRs into a dev branch are scanned too
   schedule:
     - cron: "17 6 * * 1"   # every Monday - new CodeQL rules find old code too
   workflow_dispatch:

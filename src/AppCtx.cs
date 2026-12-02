@@ -126,7 +126,7 @@ namespace AdeeboMeter
             menu.Items.Add(miFull); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);
             menu.Opened += delegate { LayeredForm.HoldTop = true; }; menu.Closed += delegate { LayeredForm.HoldTop = false; };
-            menu.Opening += delegate { var ls = M.Latest; miState.Text = "AdeeboMeter " + Program.Version; ((Menus.Row)miState).Line = ls == null ? "" : (ls.Level == 1 || ls.Level == 2 ? "● " : "") + ls.Headline;
+            menu.Opening += delegate { var ls = M.Latest; miState.Text = "AdeeboMeter " + Program.Version + (NewVersion.Latest != "" ? "  ·  " + string.Format(L.T("{0} is out"), NewVersion.Latest) : ""); ((Menus.Row)miState).Line = ls == null ? "" : (ls.Level == 1 || ls.Level == 2 ? "● " : "") + ls.Headline;
                 bool past = ls != null && ls.Path.Length > 2 && (ls.Path[0] == 0 || ls.Path[0] == 3) && ls.Path.Skip(2).Any(p => p == 1 || p == 2); miIsp.Visible = past;
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
@@ -836,6 +836,7 @@ namespace AdeeboMeter
             try
             {
                 uiTick++;
+                if ((uiTick & 4095) == 16) NewVersion.Tick();   /* about once an hour; the request itself once a week */
                 if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
                 var wscr = WidgetScreen();   /* bug-hunt L-49: asked once per tick - a screen unplugged between two calls can't null the second */
                 if (wscr == null) { Lock(); hovered = false; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = 1000; return; }   /* no screen: nothing to draw on, nothing to log */

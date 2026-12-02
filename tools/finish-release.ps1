@@ -88,4 +88,15 @@ $sig = Get-AuthenticodeSignature (Join-Path $chk "AdeeboMeter.exe")
 $who = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject.Split(',')[0] } else { "no signer" }   # bug-hunt ML-90: an unsigned or broken file has no certificate to name
 Write-Host "  signature: $($sig.Status) - $who"
 if ($bad -or $sig.Status -ne "Valid") { throw "something doesn't match - look before announcing the release" }
+$live = gh release view $tag -R adeeb111/AdeeboMeter --json body --jq .body | Out-String   # hunters17: the notes must carry the signed fingerprint
+if ($live.IndexOf($signed) -lt 0) { throw "the release notes don't show the signed exe's fingerprint ($signed) - fix the notes before announcing" }
+
+# hunters17 + plan 7: the winget manifest, written from the signed zip's fingerprint so winget can't lag GitHub. Submit the
+# folder to github.com/microsoft/winget-pkgs (manifests/a/AdeebKhan/AdeeboMeter/<version>) - nothing is sent from here.
+$wg = Join-Path $out "winget\$Version"; New-Item -ItemType Directory -Force $wg | Out-Null
+$url = "https://github.com/adeeb111/AdeeboMeter/releases/download/$tag/$win"
+[IO.File]::WriteAllText((Join-Path $wg "AdeebKhan.AdeeboMeter.yaml"), "PackageIdentifier: AdeebKhan.AdeeboMeter`nPackageVersion: $Version`nDefaultLocale: en-US`nManifestType: version`nManifestVersion: 1.6.0`n")
+[IO.File]::WriteAllText((Join-Path $wg "AdeebKhan.AdeeboMeter.installer.yaml"), "PackageIdentifier: AdeebKhan.AdeeboMeter`nPackageVersion: $Version`nInstallerType: zip`nNestedInstallerType: portable`nNestedInstallerFiles:`n- RelativeFilePath: AdeeboMeter\AdeeboMeter.exe`n  PortableCommandAlias: adeebometer`nInstallers:`n- Architecture: x64`n  InstallerUrl: $url`n  InstallerSha256: $($winSum.ToUpperInvariant())`nManifestType: installer`nManifestVersion: 1.6.0`n")
+[IO.File]::WriteAllText((Join-Path $wg "AdeebKhan.AdeeboMeter.locale.en-US.yaml"), "PackageIdentifier: AdeebKhan.AdeeboMeter`nPackageVersion: $Version`nPackageLocale: en-US`nPublisher: MdAhasanul Adeeb Khan`nPackageName: AdeeboMeter`nLicense: GPL-3.0`nShortDescription: Network and PC monitor that says whether a problem is your PC, Wi-Fi, router or provider.`nPackageUrl: https://adeebometer.com`nManifestType: defaultLocale`nManifestVersion: 1.6.0`n")
+Write-Host "  winget manifest: $wg (submit it to microsoft/winget-pkgs)"
 Write-Host "Done: $tag is signed. GitHub built $built, signed $signed."

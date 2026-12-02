@@ -85,6 +85,9 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./store/pack.ps1 -Exe ./AdeeboMeter.exe
+      - if: steps.store.outcome == 'failure'   # hunters17: a Store package that failed is said, not silent
+        shell: pwsh
+        run: Write-Output "::warning::The Microsoft Store package failed to build - see the 'Store package' step. The release itself is fine."
       - if: steps.store.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
@@ -123,6 +126,10 @@ jobs:
           # publishes it. Publishing runs this workflow again - it must not put the unsigned files back over the signed ones.
           # review 1.1.6 P5 #2: a by-hand run (workflow_dispatch) is held to the same rule - files already on the release stay
           $have = gh release view $tag --json assets --jq '.assets[].name'
-          if ($have -contains "AdeeboMeter.exe") { Write-Host "The release already has its files (signed by hand) - leaving them as they are."; exit 0 }
+          if ($have -contains "AdeeboMeter.exe") {
+            # hunters17: only a complete set counts - the signed exe alone (zip or sums missing) is a half-finished release, not a pass
+            $want = @("AdeeboMeter-$ver-win64.zip", "SHA256SUMS"); $missing = $want | Where-Object { $have -notcontains $_ }
+            if ($missing) { throw "the release has AdeeboMeter.exe but not: $($missing -join ', ') - finish it with tools\finish-release.ps1" }
+            Write-Host "The release already has its files (signed by hand) - leaving them as they are."; exit 0 }
           gh release upload $tag (Get-ChildItem dist -File | Where-Object Name -notlike "RELEASE-NOTES-*").FullName --clobber
           gh release edit $tag --title "AdeeboMeter $ver" --notes-file "dist/RELEASE-NOTES-$ver.md"

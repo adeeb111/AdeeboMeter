@@ -121,5 +121,8 @@ except FileNotFoundError: pass
 # rule 9 (hunters17): the offline cache's version V matches the files it lists
 r9 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'site_cache.py'), '--check'], capture_output=True, text=True)
 if r9.returncode != 0: bad.append('rule 9: ' + (r9.stdout + r9.stderr).strip()[:200])
+# rule 10 (hunters17, plan 7): every place that states the current version agrees with Program.Version
+r10 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'version.py')], capture_output=True, text=True)
+if r10.returncode != 0: bad.append('rule 10: ' + (r10.stdout + r10.stderr).strip()[:300])
 print('\n'.join(bad) if bad else 'ci checks: all clean (%d scripts parsed, %d matching words agree)' % (checked[0], len(pc_words)))
 sys.exit(1 if bad else 0)

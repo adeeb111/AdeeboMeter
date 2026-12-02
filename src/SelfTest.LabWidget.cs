@@ -14,6 +14,11 @@ namespace AdeeboMeter
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
+            T("new version: numbers compare as versions", () =>
+            {
+                if (!NewVersion.Newer("v1.1.10", "1.1.9") || NewVersion.Newer("v1.1.7", "1.1.7") || NewVersion.Newer("1.1.6", "1.1.7") || !NewVersion.Newer("v1.2", "1.1.9") || NewVersion.Newer("junk", "1.1.7")) throw new InvalidOperationException("compare");
+                if (!Cfg.Known.Contains("newver") || !Cfg.Known.Contains("worldcc")) throw new InvalidOperationException("settings missing from Cfg.Known");
+            });
             T("world: city codes in router names", () =>
             {
                 Func<string, string> c = h => { var x = WorldPath.FromHostName(h); return x == null ? "" : x.Name; };

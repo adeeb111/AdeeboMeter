@@ -6423,3 +6423,11 @@ Tiradentes	蒂拉登特斯日
 Victoria Day	维多利亚日
 Victory Day	胜利日
 Weekend	周末
+AdeeboMeter {0} is out - adeebometer.com/get.	AdeeboMeter {0} 已发布 - adeebometer.com/get。
+Look for a new version	检查新版本
+New version check	新版本检查
+Off: AdeeboMeter never asks.	关闭：AdeeboMeter 从不查询。
+On: once a week, one request to GitHub's latest-release address. Nothing about your PC is sent.	开启：每周一次，向 GitHub 的最新版本地址发一个请求。不会发送任何关于你电脑的信息。
+Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	每周一次：向 api.github.com 查询最新版本号。不会发送任何关于你电脑的信息。
+The Microsoft Store keeps this copy up to date.	Microsoft Store 会保持此副本为最新。
+{0} is out	{0} 已发布

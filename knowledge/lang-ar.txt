@@ -6431,3 +6431,11 @@ Tiradentes	تيرادينتيس
 Victoria Day	يوم فيكتوريا
 Victory Day	يوم النصر
 Weekend	عطلة نهاية الأسبوع
+AdeeboMeter {0} is out - adeebometer.com/get.	صدر AdeeboMeter {0} - adeebometer.com/get.
+Look for a new version	البحث عن إصدار جديد
+New version check	التحقق من إصدار جديد
+Off: AdeeboMeter never asks.	متوقف: لا يسأل AdeeboMeter أبدًا.
+On: once a week, one request to GitHub's latest-release address. Nothing about your PC is sent.	مفعّل: مرة أسبوعيًا، طلب واحد إلى عنوان أحدث إصدار على GitHub. لا يُرسل أي شيء عن جهازك.
+Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	مرة أسبوعيًا: طلب واحد إلى api.github.com لمعرفة رقم أحدث إصدار. لا يُرسل أي شيء عن جهازك.
+The Microsoft Store keeps this copy up to date.	يحدّث Microsoft Store هذه النسخة.
+{0} is out	صدر {0}

@@ -63,7 +63,7 @@ internet (S1 still works, S2/S3 say "no list yet").
   Privacy & online lookups > Country lists for the world map). Listed in "What leaves this PC".
 - L8: picture (PNG) and "Copy as text", addresses hidden by default. **QR/link not done** - the Lab's QR opens
   diagrams, not this view; add later if wanted.
-- Not done yet: the privacy page lines (website, 6 languages) for the country lists and the map's lookups.
+- Privacy page lines (6 languages) for the map, the country lists and the new-version check: done 1 Dec.
 - The click-through on Windows is still to do - nothing here has been seen on a real PC yet.
 
 **Lab views today** (`src/Labs/LabViews.cs`, handed to `docs/lab.html` as `AM_VIEWS`; app only, hidden on the public
@@ -254,15 +254,15 @@ are open security holes; the lines below are enough to work from. Work top to bo
       poster and the 512 px icons; English manifest has no `lang`; hreflang on get/shell/lab.
 
 ### 7. Release machinery
-- [ ] One source for the version + a CI check that every copy agrees (~20 spots: site JSON-LD, dialog, NEWS, Theory).
-- [ ] Release job: don't exit 0 when only the exe is attached; `finish-release.ps1` should check the notes carry the signed hash.
-- [ ] Store package failure should be visible; CodeQL on PRs to `dev-*`; winget manifest from the signed hash.
-- [ ] Sitemap `lastmod` for the hand-written top pages.
+- [x] One source for the version + a CI check that every copy agrees (~20 spots: site JSON-LD, dialog, NEWS, Theory). (done: tools/version.py check + bump, CI rule 10)
+- [x] Release job: don't exit 0 when only the exe is attached; `finish-release.ps1` should check the notes carry the signed hash.
+- [x] Store package failure should be visible; CodeQL on PRs to `dev-*`; winget manifest from the signed hash. (done; winget manifest written by finish-release.ps1)
+- [x] Sitemap `lastmod` for the hand-written top pages. (tools/sitemap_dates.py)
 - [ ] **Store listing in the repo** (`store/listing/<lang>.txt`) and in the version/count CI check. On 1 Dec the Store
       page still said "232 tools" with 1.1.5-era screenshots (Time machine, old tabs) - only "What's new" was updated.
       Release checklist: package + description + What's new + screenshots, every language.
-- [ ] **winget manifest** written by `finish-release.ps1` from the signed hash, so winget can't lag GitHub.
-- [ ] **"New version available" line** in Settings + tray (not Store installs): one anonymous request a week to the
+- [x] **winget manifest** written by `finish-release.ps1` from the signed hash, so winget can't lag GitHub. (done)
+- [x] **"New version available" line** in Settings + tray (not Store installs): one anonymous request a week to the (built 1 Dec: OFF by default - Settings > Privacy > Look for a new version; flip the default if you want it on)
       GitHub latest-release API, nothing about the PC sent, no pop-up. Decide: on by default (disclosed) or opt-in.
 
 ### 8. Lows (106) - batch by file after 1-7

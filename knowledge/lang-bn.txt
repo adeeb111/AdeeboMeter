@@ -6431,3 +6431,11 @@ Tiradentes	তিরাদেন্তেস
 Victoria Day	ভিক্টোরিয়া দিবস
 Victory Day	বিজয় দিবস
 Weekend	সপ্তাহান্ত
+AdeeboMeter {0} is out - adeebometer.com/get.	AdeeboMeter {0} এসেছে - adeebometer.com/get।
+Look for a new version	নতুন সংস্করণ খুঁজুন
+New version check	নতুন সংস্করণ যাচাই
+Off: AdeeboMeter never asks.	বন্ধ: AdeeboMeter কখনো জিজ্ঞাসা করে না।
+On: once a week, one request to GitHub's latest-release address. Nothing about your PC is sent.	চালু: সপ্তাহে একবার, GitHub-এর সর্বশেষ রিলিজের ঠিকানায় একটি অনুরোধ। আপনার পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	সপ্তাহে একবার: সর্বশেষ রিলিজের নম্বরের জন্য api.github.com-এ একটি অনুরোধ। আপনার পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+The Microsoft Store keeps this copy up to date.	Microsoft Store এই কপি হালনাগাদ রাখে।
+{0} is out	{0} এসেছে

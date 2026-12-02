@@ -6443,3 +6443,11 @@ Tiradentes	Tiradentes
 Victoria Day	Fête de la Reine
 Victory Day	Jour de la Victoire
 Weekend	Week-end
+AdeeboMeter {0} is out - adeebometer.com/get.	AdeeboMeter {0} est sorti - adeebometer.com/get.
+Look for a new version	Chercher une nouvelle version
+New version check	Recherche de nouvelle version
+Off: AdeeboMeter never asks.	Désactivé : AdeeboMeter ne demande jamais.
+On: once a week, one request to GitHub's latest-release address. Nothing about your PC is sent.	Activé : une fois par semaine, une requête à l'adresse de la dernière version sur GitHub. Rien sur votre PC n'est envoyé.
+Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.	Une fois par semaine : une requête à api.github.com pour le numéro de la dernière version. Rien sur votre PC n'est envoyé.
+The Microsoft Store keeps this copy up to date.	Le Microsoft Store tient cette copie à jour.
+{0} is out	{0} est sorti
