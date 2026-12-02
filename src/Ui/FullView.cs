@@ -649,7 +649,7 @@ namespace AdeeboMeter
             { int bzMore; bool bzOn = Busy.Oldest(out bzMore) != null; if (bzOn || footBusy) footer.Invalidate(); footBusy = bzOn; }   /* the footer's "waiting on" note ticks, then clears */
             if (tab == "link") { RefreshLink(false); if (switchBusy) linkCanvas.Invalidate(); else if (linkSnap == null && linkBusy && footTick % 2 == 0) { if (linkAskRect.IsEmpty) linkCanvas.Invalidate(); else linkCanvas.Invalidate(linkAskRect); } }   /* the first read ticks its seconds */
             if (tab == "changes") changesSeen = DateTime.Now;
-            UpdateBadges();
+            if (footTick % 2 == 0) UpdateBadges();   /* hunters17 / 1.1.7 M6: badges once a second, not every 500 ms - they change slower than that */
             if (live.Running && ++liveTick % 2 == 0)
             {
                 var map = list.PortToApp();

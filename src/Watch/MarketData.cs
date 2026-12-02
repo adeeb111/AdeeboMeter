@@ -594,7 +594,7 @@ namespace AdeeboMeter
                         if (q == null) { if (qi == 2) lock (k) { NoQuoteDay(); int n; noQuote.TryGetValue(sym, out n); noQuote[sym] = n + 1; } continue; }
                         if (string.IsNullOrEmpty(q.Ccy)) { var ex = Exchanges.FirstOrDefault(e => e.Name == Venue(sym)); q.Ccy = sym.EndsWith("USD", StringComparison.Ordinal) ? "USD" : ex != null ? ex.Ccy : "USD"; }   /* PX-ML7 */
                         if (qi == 2) lock (k) noQuote.Remove(sym);
-                        lock (k) { Quotes[sym] = q; Ver++; List<double> h; if (!Hist.TryGetValue(sym, out h)) Hist[sym] = h = new List<double>(); if (h.Count == 0 || h[h.Count - 1] != q.Price) h.Add(q.Price); if (h.Count > 40) h.RemoveAt(0); } got++;
+                        lock (k) { Quote was; bool same = Quotes.TryGetValue(sym, out was) && was.Price.Equals(q.Price) && was.Pct.Equals(q.Pct) && was.Lo.Equals(q.Lo) && was.Hi.Equals(q.Hi); Quotes[sym] = q; if (!same) Ver++;   /* hunters17: an unchanged quote doesn't redraw the Markets page */ List<double> h; if (!Hist.TryGetValue(sym, out h)) Hist[sym] = h = new List<double>(); if (h.Count == 0 || h[h.Count - 1] != q.Price) h.Add(q.Price); if (h.Count > 40) h.RemoveAt(0); } got++;
                     }
                     // one honest note for the round, most important first (never the provider's own text: it can carry the key)
                     string note = badKey ? "The quote service didn't accept the key. Check it in Settings › Markets."

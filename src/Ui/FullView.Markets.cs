@@ -115,7 +115,7 @@ namespace AdeeboMeter
         // ---------- the Line Check strip (every tab but its own)
         float LineStrip(Graphics g, float x, float y, float w)
         {
-            var r = LineCheck.Now(MkMon); int lv = r.Score < 0 ? 3 : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2;
+            var r = LineNow(); int lv = r.Score < 0 ? 3 : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2;
             var tip = r.Tips.FirstOrDefault(t => !t.Title.StartsWith("This PC is ready", StringComparison.Ordinal));
             Paper.StripHits sh; y = Paper.Strip(g, x, y, w, Kit.Sent("LINE CHECK"), true, LineCheck.Checking ? L.T("Checking your line...") : L.T(r.Verdict), r.Line, tip == null ? null : L.T(tip.Title), L.T("Check my line"), LineCheck.Checking ? 3 : lv, out sh);
             Act(tradeCanvas, sh.Button, delegate { if (Cfg.TradeHost == "") { mkTab = "line"; tradeCanvas.Invalidate(); return; } LineCheck.Check(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { tradeCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }); tradeCanvas.Invalidate(); });
@@ -168,6 +168,9 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep it light: " + e.Message); }
         }
         // a kept series that stopped more than 10 days ago has no "this week" (U2 #2: the numbers turned off, weeks back)
+        // 1.1.7 M7 / hunters17: the line check is worked out at most once a second, not on every paint
+        DateTime lineNowAt; object lineNowRes;
+        LineCheck.Result LineNow() { if (lineNowRes == null || (DateTime.UtcNow - lineNowAt).TotalMilliseconds >= 1000) { lineNowRes = LineCheck.Now(MkMon); lineNowAt = DateTime.UtcNow; } return (LineCheck.Result)lineNowRes; }
         // hunters17: "today's" only when the rate is from today (or yesterday, over a weekend's gap) - an old one says its date
         string CvRateNote()
         {
@@ -838,7 +841,7 @@ namespace AdeeboMeter
         // ---------- Line Check: the verdict and the tips, then the broker watch itself
         float MkLine(Graphics g, float x, float y, float w)
         {
-            var lr = LineCheck.Now(MkMon); float lw = Math.Max(300 * S, w * 0.34f);
+            var lr = LineNow(); float lw = Math.Max(300 * S, w * 0.34f);
             var tips = lr.Tips; float th = 70 * S + Math.Max(1, tips.Count) * 64 * S;
             float h = Math.Max(330 * S, th); var vr = new RectangleF(x, y, lw, h); Paper.Desk(g, vr);
             var ring = new RectangleF(x + (lw - 160 * S) / 2, y + 22 * S, 160 * S, 160 * S); Paper.Ring(g, ring, LineCheck.Checking ? -1 : lr.Score);

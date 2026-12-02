@@ -77,7 +77,12 @@ namespace AdeeboMeter
         public DateTime LastWrite = DateTime.UtcNow;
         bool statusOn; public bool StatusOn { get { return statusOn; } }
         public bool CanStatus { get { return statusOn || (liveAt < 0 && AtLineStart && Editor == null); } }
-        public void Status(List<Seg> row) { if (!CanStatus) return; Live(new List<List<Seg>> { row }); statusOn = true; }
+        public void Status(List<Seg> row)
+        {
+            if (!CanStatus) return; bool again = statusOn && scroll == 0 && liveAt == lines.Count - 1 && Editor == null;
+            if (again) { lines[liveAt] = new Line(); foreach (var sg in row) lines[liveAt].Add(sg); DirtyFrom(liveAt); int band = (int)(chh * 4 + Pad); Invalidate(new Rectangle(0, Math.Max(0, ClientSize.Height - band), ClientSize.Width, band)); return; }   /* hunters17: the ticking status line repaints only the bottom rows, not the whole terminal */
+            Live(new List<List<Seg>> { row }); statusOn = true;
+        }
         public void ClearStatus() { if (statusOn) EndLive(); }
         public void Live(List<List<Seg>> rows)
         {

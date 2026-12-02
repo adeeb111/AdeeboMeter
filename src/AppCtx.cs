@@ -740,12 +740,24 @@ namespace AdeeboMeter
                 using (var p = Theme.Round(r, Math.Min(r.Height / 2f, 14 * Draw.S))) g.DrawPath(pen, p);
             }
         }
+        // hunters17 + 1.1.7 M8: the full collection runs on a worker thread, at most once a minute - it paused the corner widget
+        // when it ran on the window's thread (every 5 minutes over budget, and on every window close)
+        static int freeing; static long freedAt;
         static void FreeMemory()
         {
             Draw.ClearMeasured();
-            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-            try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+            long now = Environment.TickCount; if (now - System.Threading.Interlocked.Read(ref freedAt) < 60000 && freedAt != 0) return;
+            if (System.Threading.Interlocked.CompareExchange(ref freeing, 1, 0) != 0) return;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                    try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+                }
+                finally { System.Threading.Interlocked.Exchange(ref freedAt, Environment.TickCount); System.Threading.Interlocked.Exchange(ref freeing, 0); }
+            });
         }
         // the phone's hidden window goes after 3 quiet minutes (28 Nov, Adeeb: lighter) - it was kept for the whole session,
         // hours for a remembered phone; the next request builds it again
