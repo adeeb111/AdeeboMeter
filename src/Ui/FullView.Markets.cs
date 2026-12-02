@@ -49,6 +49,7 @@ namespace AdeeboMeter
             y = TryThis(g, tradeCanvas, "trade", x, y + 6 * S, w, true);
             y = NowLine(g, tradeCanvas, x, y, w);   /* router, internet, Wi-Fi and how busy the PC is, live (back 24 Nov) */
             if (mkTab != "line") y = LineStrip(g, x, y, w);
+            if (mkTab == "overview" || mkTab == "line") y = PaintReady(g, tradeCanvas, "trade", x, y + 4 * S, w);   /* 2 Dec: Ready for the open? - the line to your broker, your clock, the order's trip */
             bool need = mkTab != "line" && mkTab != "world";
             if (need && (!Cfg.TradeFx || Policy.NoOnline)) y = MkTurnOn(g, x, y, w);
             else switch (mkTab)

@@ -1,0 +1,227 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+
+namespace AdeeboMeter
+{
+    // 2 Dec ("put the 245 tools to work", PC Care's Start-up and Stability tiles): three tools that were missing.
+    // All read-only and without admin: the Run lists and Start-up folders, the System log, and the printer list.
+    static class PcMore
+    {
+        static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
+
+        // ================================================================== startup: what starts with Windows, and how long start-up took
+        // Boot timing is in a log Windows usually keeps for admins only - then it says so and gives the last start instead.
+        public static List<string[]> Startup()
+        {
+            var rows = new List<string[]>();
+            var items = AdeeboMeter.Startup.List();
+            var on = items.Where(i => !i.Off).ToList(); var gone = on.Where(i => Missing(PathOf(i))).ToList();
+            double boot = double.NaN, main = double.NaN; string err;
+            var evs = EvLog.Recent("Microsoft-Windows-Diagnostics-Performance/Operational", "EventID=100", 24 * 30, 5, out err);
+            if (evs.Count > 0) { boot = Ms(EvLog.Field(evs[0].Xml, "BootTime")) / 1000; main = Ms(EvLog.Field(evs[0].Xml, "MainPathBootTime")) / 1000; }
+            DateTime last = DateTime.MinValue; try { last = DateTime.Now - TimeSpan.FromMilliseconds(Native.GetTickCount64()); } catch (EntryPointNotFoundException) { }
+            int lv = StartupLevel(on.Count, boot, gone.Count);
+            rows.Add(R(lv, "Verdict", StartupVerdict(on.Count, boot, gone.Count), lv > 0 ? "Turn off what you don't need right away: Task Manager › Startup apps. Nothing here is changed for you." : "", "w"));
+            rows.Add(R(3, "Start-up took", !double.IsNaN(boot) ? Secs(boot) + (!double.IsNaN(main) && main > 0 ? " · " + Secs(main) + " before the desktop" : "") : "not readable without admin on this PC",
+                       double.IsNaN(boot) ? "Windows keeps start-up timing in a log only admins can read here." : "", "w"));
+            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", last.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + Math.Max(0, (int)(DateTime.Now - last).TotalDays) + " days ago", "", "w"));
+            rows.Add(R(-1, "STARTS WITH WINDOWS (" + on.Count + ")", "", "", ""));
+            foreach (var i in on.OrderBy(x => x.User ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(40))
+            {
+                bool miss = gone.Contains(i);
+                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : Publisher(PathOf(i)), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
+            }
+            var off = items.Where(i => i.Off).ToList();
+            if (off.Count > 0) rows.Add(R(3, "Switched off", off.Count + ": " + string.Join(", ", off.Select(x => x.Name).Take(8)) + (off.Count > 8 ? "…" : ""), "", "w"));
+            return rows;
+        }
+        // the program's full path from its command line ("%ProgramFiles%\x\x.exe" --tray, "C:\a b\x.exe" -m); "" when it isn't
+        // a full path (rundll32 x.dll, a shortcut in the Start-up folder) - those are never called missing
+        internal static string PathOf(AdeeboMeter.Startup.Item i)
+        {
+            if (i == null || i.Bucket == "StartupFolder") return "";
+            string cmd = (i.Command ?? "").Trim(); try { cmd = Environment.ExpandEnvironmentVariables(cmd); } catch (ArgumentException) { }
+            string exe;
+            if (cmd.StartsWith("\"", StringComparison.Ordinal)) { int e = cmd.IndexOf('"', 1); exe = e > 1 ? cmd.Substring(1, e - 1) : ""; }
+            else { var m = Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", RegexOptions.IgnoreCase); exe = m.Success ? m.Groups[1].Value : ""; }
+            return Regex.IsMatch(exe, @"^([A-Za-z]:\\|\\\\)") && exe.IndexOfAny(new[] { '<', '>', '|', '"', '\0' }) < 0 ? exe : "";   /* a Windows full path: a drive or a share */
+        }
+        static bool Missing(string exe) { try { return !string.IsNullOrEmpty(exe) && Path.IsPathRooted(exe) && !File.Exists(exe); } catch (ArgumentException) { return false; } }
+        static string Publisher(string exe)
+        {
+            try { if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return ""; var v = FileVersionInfo.GetVersionInfo(exe); return (v.CompanyName ?? "").Trim() != "" ? v.CompanyName.Trim() : "no publisher named"; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; }
+        }
+        static double Ms(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
+        static string Secs(double s) { return s >= 90 ? (int)(s / 60) + " min " + (int)(s % 60) + " s" : Math.Round(s) + " s"; }
+        // 1 = worth a look: many apps, a slow start (over 90 s), or an entry left behind. A slow start is never "a problem" alone.
+        internal static int StartupLevel(int on, double bootSec, int gone) { return on > 15 || (!double.IsNaN(bootSec) && bootSec > 90) || gone > 0 ? 1 : 0; }
+        internal static string StartupVerdict(int on, double bootSec, int gone)
+        {
+            var parts = new List<string>();
+            if (!double.IsNaN(bootSec)) parts.Add("start-up took " + Secs(bootSec));
+            parts.Add(on + (on == 1 ? " app starts" : " apps start") + " with Windows");
+            if (gone > 0) parts.Add(gone + " left behind by removed apps");
+            string s = string.Join(" · ", parts); return char.ToUpperInvariant(s[0]) + s.Substring(1);
+        }
+
+        // ================================================================== bsod: blue screens and sudden restarts (30 days)
+        // 1001 BugCheck (the blue screen and its code), 41 Kernel-Power (restarted without shutting down cleanly)
+        public static List<string[]> BlueScreens()
+        {
+            string err;
+            var evs = EvLog.Recent("System", "(EventID=1001 and Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting']) or (EventID=41 and Provider[@Name='Microsoft-Windows-Kernel-Power'])", 24 * 30, 200, out err);
+            if (err != "") return new List<string[]> { R(3, "System log", err, "", "w") };
+            var list = new List<Tuple<DateTime, int, string>>();
+            foreach (var e in evs) list.Add(Tuple.Create(e.T, e.Id, e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : EvLog.Field(e.Xml, "BugcheckCode")));
+            return BsodRows(list);
+        }
+        // pure, for the self-test: (when, event id, code text) newest first -> rows
+        internal static List<string[]> BsodRows(List<Tuple<DateTime, int, string>> evs)
+        {
+            var rows = new List<string[]>();
+            var blue = evs.Where(e => e.Item2 == 1001).Select(e => Tuple.Create(e.Item1, Code(e.Item3))).ToList();
+            // review: a 41 with a code but no 1001 near it is a blue screen whose report wasn't written (no dump) - still counted
+            foreach (var e in evs.Where(e => e.Item2 == 41 && Code(e.Item3) != 0))
+                if (!blue.Any(b => Math.Abs((b.Item1 - e.Item1).TotalMinutes) <= 15)) blue.Add(Tuple.Create(e.Item1, Code(e.Item3)));
+            blue = blue.OrderByDescending(b => b.Item1).ToList();
+            // a 41 with a bug check code is the same blue screen seen again after the restart; only the ones with none are sudden power-offs
+            var cut = evs.Where(e => e.Item2 == 41 && (Code(e.Item3) == 0)).Select(e => e.Item1).ToList();
+            var same = blue.GroupBy(b => b.Item2).Where(g => g.Count() >= 2).OrderByDescending(g => g.Count()).FirstOrDefault();
+            int lv = blue.Count >= 2 ? 2 : blue.Count == 1 || cut.Count > 0 ? 1 : 0;
+            string v = blue.Count == 0 && cut.Count == 0 ? "No blue screens and no sudden restarts in 30 days"
+                     : (blue.Count > 0 ? blue.Count + (blue.Count == 1 ? " blue screen" : " blue screens") : "no blue screens") + (cut.Count > 0 ? " · " + cut.Count + " sudden " + (cut.Count == 1 ? "restart" : "restarts") + " (power lost or held power button)" : "") + " in 30 days"
+                       + (same != null ? " - the same code " + same.Count() + " times: " + Name(same.Key) : "");
+            rows.Add(R(lv, "Verdict", v, same != null ? Hint(same.Key) : blue.Count > 0 ? Hint(blue[0].Item2) : cut.Count > 0 ? "Restarts without a blue screen: power cut, a loose cable, or a battery or power supply that gives up under load." : "", "w"));
+            foreach (var b in blue.Take(12)) rows.Add(R(2, b.Item1.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Name(b.Item2), Hint(b.Item2), "w"));
+            foreach (var c in cut.Take(6)) rows.Add(R(1, c.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "restarted without shutting down", "", "w"));
+            return rows;
+        }
+        // "0x0000009f (0x0000000000000003, ...)" or a decimal "159" -> 0x9F
+        internal static long Code(string s)
+        {
+            s = (s ?? "").Trim(); if (s == "") return 0;
+            var m = Regex.Match(s, @"^0x([0-9a-fA-F]+)"); long v;
+            if (m.Success) return long.TryParse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v) ? v : 0;
+            return long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : 0;
+        }
+        static readonly Dictionary<long, string[]> Codes = new Dictionary<long, string[]> {
+            { 0x0A, new[] { "IRQL_NOT_LESS_OR_EQUAL", "driver" } }, { 0x1A, new[] { "MEMORY_MANAGEMENT", "memory" } }, { 0x1E, new[] { "KMODE_EXCEPTION_NOT_HANDLED", "driver" } },
+            { 0x3B, new[] { "SYSTEM_SERVICE_EXCEPTION", "driver" } }, { 0x50, new[] { "PAGE_FAULT_IN_NONPAGED_AREA", "memory" } }, { 0x7A, new[] { "KERNEL_DATA_INPAGE_ERROR", "disk" } },
+            { 0x7E, new[] { "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED", "driver" } }, { 0x9F, new[] { "DRIVER_POWER_STATE_FAILURE", "sleep" } }, { 0xC2, new[] { "BAD_POOL_CALLER", "driver" } },
+            { 0xD1, new[] { "DRIVER_IRQL_NOT_LESS_OR_EQUAL", "driver" } }, { 0xEF, new[] { "CRITICAL_PROCESS_DIED", "windows" } }, { 0x101, new[] { "CLOCK_WATCHDOG_TIMEOUT", "hardware" } },
+            { 0x116, new[] { "VIDEO_TDR_FAILURE", "graphics" } }, { 0x124, new[] { "WHEA_UNCORRECTABLE_ERROR", "hardware" } }, { 0x133, new[] { "DPC_WATCHDOG_VIOLATION", "driver" } },
+            { 0x139, new[] { "KERNEL_SECURITY_CHECK_FAILURE", "driver" } }, { 0x1000007E, new[] { "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED", "driver" } }, { 0x1000008E, new[] { "KERNEL_MODE_EXCEPTION_NOT_HANDLED", "driver" } } };
+        internal static string Name(long c) { string[] n; return (Codes.TryGetValue(c, out n) ? n[0] + " " : "") + "(0x" + c.ToString("X", CultureInfo.InvariantCulture) + ")"; }
+        internal static string Hint(long c)
+        {
+            string[] n; string kind = Codes.TryGetValue(c, out n) ? n[1] : "";
+            switch (kind)
+            {
+                case "driver": return "Usually a driver. Drivers, device problems and USB history shows what changed around that day.";
+                case "memory": return "Often memory (or a driver using it badly) - Windows Memory Diagnostic tests the memory at the next restart.";
+                case "disk": return "Windows couldn't read from the drive - Disk: who, health, space checks the drive's health.";
+                case "sleep": return "A device didn't wake up or go to sleep in time - often a Wi-Fi, USB or graphics driver.";
+                case "graphics": return "The graphics driver stopped answering - update it from the maker's site (NVIDIA, AMD, Intel).";
+                case "hardware": return "The hardware reported the error itself - heat, overclocking, or a failing part.";
+                case "windows": return "A Windows process ended unexpectedly - often damaged system files or a bad update.";
+                default: return "Search the code with the maker's name of your PC - the same code twice points at one cause.";
+            }
+        }
+
+        // ================================================================== printer: why it won't print
+        public sealed class Prn { public string Name = "", Port = ""; public bool Default, Offline, Network; public int Status, Error, Jobs, StuckJobs; }
+        public static List<string[]> Printers()
+        {
+            var list = new List<Prn>(); string spooler = "";
+            try
+            {
+                using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, Default, PrinterStatus, DetectedErrorState, WorkOffline, PortName, Network FROM Win32_Printer"))
+                    foreach (System.Management.ManagementObject o in s.Get()) using (o)
+                        list.Add(new Prn { Name = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? "", Port = Convert.ToString(o["PortName"], CultureInfo.InvariantCulture) ?? "", Default = o["Default"] is bool && (bool)o["Default"],
+                                           Offline = o["WorkOffline"] is bool && (bool)o["WorkOffline"], Network = o["Network"] is bool && (bool)o["Network"], Status = I(o["PrinterStatus"]), Error = I(o["DetectedErrorState"]) });
+                using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, JobStatus, TimeSubmitted FROM Win32_PrintJob"))
+                    foreach (System.Management.ManagementObject o in s.Get()) using (o)
+                    {
+                        string n = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? ""; int c = n.LastIndexOf(','); var p = list.FirstOrDefault(x => c > 0 && x.Name == n.Substring(0, c)); if (p == null) continue;
+                        p.Jobs++; string st = (Convert.ToString(o["JobStatus"], CultureInfo.InvariantCulture) ?? "").ToLowerInvariant();
+                        if (st.Contains("error") || st.Contains("paused") || st.Contains("blocked") || st.Contains("offline")) p.StuckJobs++;
+                    }
+                using (var s = new System.Management.ManagementObjectSearcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
+                    foreach (System.Management.ManagementObject o in s.Get()) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }
+            var reach = new Dictionary<string, bool>();
+            foreach (var p in list.Where(x => !Virtual(x.Name)))
+            {
+                string ip = PortIp(p.Port); if (ip == "" || reach.ContainsKey(p.Name)) continue;
+                reach[p.Name] = Tcp(ip, 9100) || Tcp(ip, 631) || Tcp(ip, 515);
+            }
+            return PrinterRows(list, spooler, reach);
+        }
+        static int I(object o) { try { return o == null ? 0 : Convert.ToInt32(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
+        static bool Tcp(string ip, int port)
+        {
+            try { using (var c = new TcpClient()) { var t = c.BeginConnect(ip, port, null, null); bool ok = t.AsyncWaitHandle.WaitOne(1200) && c.Connected; try { if (ok) c.EndConnect(t); } catch (SocketException) { ok = false; } return ok; } }
+            catch (SocketException) { return false; } catch (ObjectDisposedException) { return false; }
+        }
+        // the printer's own address in its port name: "IP_192.168.1.40", "192.168.1.40", "192.168.1.40_1" (WSD and USB ports have none)
+        internal static string PortIp(string port)
+        {
+            var m = Regex.Match(port ?? "", @"(?<![\d.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?![\d.])"); System.Net.IPAddress a;
+            return m.Success && System.Net.IPAddress.TryParse(m.Groups[1].Value, out a) ? m.Groups[1].Value : "";
+        }
+        internal static bool Virtual(string name)
+        {
+            string n = (name ?? "").ToLowerInvariant();
+            return n.Contains("pdf") || n.Contains("xps") || n.Contains("onenote") || n == "fax" || n.StartsWith("fax ", StringComparison.Ordinal) || n.Contains("send to ");
+        }
+        static readonly string[] Errs = { "", "", "", "low on paper", "out of paper", "low on toner", "out of toner", "a door is open", "paper jam", "offline", "asks for service", "output tray full" };
+        // pure, for the self-test
+        internal static List<string[]> PrinterRows(List<Prn> list, string spooler, Dictionary<string, bool> reach)
+        {
+            var rows = new List<string[]>(); var real = list.Where(p => !Virtual(p.Name)).OrderByDescending(p => p.Default).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            bool spOk = spooler == "" || spooler.Equals("Running", StringComparison.OrdinalIgnoreCase);
+            var probs = new List<Tuple<Prn, string>>();
+            foreach (var p in real)
+            {
+                bool r; string why = Problem(p, reach.TryGetValue(p.Name, out r) ? (bool?)r : null);
+                probs.Add(Tuple.Create(p, why));
+            }
+            var first = !spOk ? null : probs.FirstOrDefault(x => x.Item2 != "" && x.Item1.Default) ?? probs.FirstOrDefault(x => x.Item2 != "");
+            string verdict = !spOk ? "The print service (Spooler) is " + spooler.ToLowerInvariant() + " - nothing prints until it runs"
+                           : real.Count == 0 ? "No printer is set up on this PC (only PDF and similar)"
+                           : first != null ? first.Item1.Name + ": " + first.Item2 : (real.Any(p => p.Default) ? real.First(p => p.Default).Name + " is ready" : "Printers look ready") + " - nothing stuck";
+            rows.Add(R(!spOk ? 2 : first != null ? (Minor(first.Item2) ? 1 : 2) : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
+            foreach (var x in probs.Take(10))
+                rows.Add(R(x.Item2 != "" ? (Minor(x.Item2) ? 1 : 2) : 0, x.Item1.Name + (x.Item1.Default ? " (default)" : ""), x.Item2 != "" ? x.Item2 : "ready" + (x.Item1.Jobs > 0 ? " · " + x.Item1.Jobs + " waiting" : ""), "", "w"));
+            int virt = list.Count - real.Count; if (virt > 0) rows.Add(R(3, "Not real printers", virt + " (PDF, XPS, OneNote) - left out", "", "w"));
+            return rows;
+        }
+        static bool Minor(string why) { return why.StartsWith("low on", StringComparison.Ordinal); }   /* low paper or toner still prints */
+        static string Problem(Prn p, bool? reachable)
+        {
+            if (p.StuckJobs > 0) return p.StuckJobs + (p.StuckJobs == 1 ? " document is stuck" : " documents are stuck") + " in the queue";
+            if (p.Offline) return "set to Use printer offline";
+            if (p.Error >= 3 && p.Error < Errs.Length && Errs[p.Error] != "") return Errs[p.Error];
+            if (p.Status == 7) return "offline";
+            if (reachable == false) return "doesn't answer on the network";
+            return "";
+        }
+        static string Fix(string why)
+        {
+            if (why.Contains("stuck")) return "Settings › Bluetooth & devices › Printers › the printer › Open print queue › Cancel all, then print again.";
+            if (why.Contains("Use printer offline")) return "Open the print queue › Printer menu › untick Use printer offline.";
+            if (why.Contains("network")) return "Is it switched on and on the same network? A printer that got a new address needs its port updated (or re-add it).";
+            if (why.Contains("paper") || why.Contains("toner") || why.Contains("jam") || why.Contains("door") || why.Contains("tray")) return "The printer itself needs a hand - its own screen says which.";
+            return "Turn the printer off and on, then print a test page.";
+        }
+    }
+}

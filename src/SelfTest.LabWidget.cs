@@ -103,7 +103,7 @@ namespace AdeeboMeter
                 var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky" };
                 var raw = Knowledge.RawText("decide").Split('\n').Where(l => l.Trim() != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (raw.Count < 15 || Decide.Rules().Count != raw.Count) throw new InvalidOperationException("rules read: " + Decide.Rules().Count + " of " + raw.Count);
-                var toolIds = Checkups.All().SelectMany(d => d.Steps).Select(s => s.Id).Distinct().ToList(); var areas = Checkups.All().SelectMany(d => d.Steps).Select(s => "area." + s.Area.ToLowerInvariant().Replace(' ', '_')).Distinct().ToList();
+                var toolIds = Checkups.All().SelectMany(d => d.Steps).Select(s => s.Id).Concat(ToolMemory.Sections).Distinct().ToList();   /* 2 Dec: a kept answer is a fact too */ var areas = Checkups.All().SelectMany(d => d.Steps).Select(s => "area." + s.Area.ToLowerInvariant().Replace(' ', '_')).Distinct().ToList();
                 foreach (var r in Decide.Rules()) foreach (var w in r.When) { string n = w.TrimStart('!'); int c = n.LastIndexOf(':'); bool tf = c > 0 && (n.Substring(c) == ":1" || n.Substring(c) == ":2") && (toolIds.Contains(n.Substring(0, c)) || areas.Contains(n.Substring(0, c))); if (!known.Contains(n) && !tf) throw new InvalidOperationException(r.Id + ": unknown fact " + w); }
                 foreach (var r in Decide.Rules()) foreach (var fl in r.Flows) if (fl != "*" && !new[] { "whats", "slow", "site", "calls", "drops", "vpn", "pc", "full" }.Contains(fl) && Checkups.Find(fl) == null) throw new InvalidOperationException(r.Id + ": unknown checkup " + fl);
                 foreach (var r in Decide.Rules()) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(r.Finding + r.Next, @"\{([\w.:-]+)\}")) if (!r.When.Contains(mm.Groups[1].Value)) throw new InvalidOperationException(r.Id + ": {" + mm.Groups[1].Value + "} isn't one of its own facts");
@@ -155,6 +155,59 @@ namespace AdeeboMeter
                 var l = new List<WorldOutages.Ev> { new WorldOutages.Ev { Code = "", Name = "blank" }, new WorldOutages.Ev { Code = "577", Name = "Bell" }, new WorldOutages.Ev { Code = "AS", Name = "American Samoa" } };
                 var a = WorldOutages.Mine(l, "AS577"); var b = WorldOutages.Mine(l, "AS"); var c = WorldOutages.Mine(l, "SA");
                 if (a == null || a.Name != "Bell" || b == null || b.Name != "American Samoa" || c != null) throw new InvalidOperationException("Mine");
+            });
+            T("new PC tools: blue screens grouped by code, sudden restarts apart; printers: stuck job, offline, spooler; start-up verdict", () =>
+            {
+                var t0 = new DateTime(2026, 11, 24, 7, 58, 0);
+                var ev = new List<Tuple<DateTime, int, string>> { Tuple.Create(t0, 1001, "0x0000009f (0x0000000000000003, 0xffff)"), Tuple.Create(t0.AddSeconds(-30), 41, "159"),
+                    Tuple.Create(t0.AddDays(-4), 1001, "0x0000009f (0x3)"), Tuple.Create(t0.AddDays(-9), 41, "0") };
+                var b = PcMore.BsodRows(ev);
+                if (b[0][0] != "2" || !b[0][2].Contains("2 blue screens") || !b[0][2].Contains("1 sudden restart") || !b[0][2].Contains("DRIVER_POWER_STATE_FAILURE")) throw new InvalidOperationException("bsod verdict: " + b[0][2]);
+                if (PcMore.BsodRows(new List<Tuple<DateTime, int, string>>())[0][0] != "0" || PcMore.Code("159") != 0x9F || PcMore.Code("0x00000124 (0x0)") != 0x124) throw new InvalidOperationException("bsod codes");
+                var ps = new List<PcMore.Prn> { new PcMore.Prn { Name = "Microsoft Print to PDF" }, new PcMore.Prn { Name = "Office", Default = true, Port = "IP_192.0.2.40", Jobs = 1, StuckJobs = 1 } };
+                var p = PcMore.PrinterRows(ps, "Running", new Dictionary<string, bool>());
+                if (p[0][0] != "2" || !p[0][2].Contains("stuck") || !p.Any(r => r[1] == "Not real printers")) throw new InvalidOperationException("printer stuck");
+                if (PcMore.PrinterRows(ps, "Stopped", new Dictionary<string, bool>())[0][2].IndexOf("Spooler", StringComparison.Ordinal) < 0) throw new InvalidOperationException("spooler");
+                var off = new List<PcMore.Prn> { new PcMore.Prn { Name = "Home", Default = true, Port = "192.0.2.9" } };
+                if (!PcMore.PrinterRows(off, "Running", new Dictionary<string, bool> { { "Home", false } })[0][2].Contains("doesn't answer")) throw new InvalidOperationException("printer unreachable");
+                if (PcMore.PortIp("IP_192.0.2.40") != "192.0.2.40" || PcMore.PortIp("WSD-1234") != "" || PcMore.PortIp("USB001") != "") throw new InvalidOperationException("PortIp");
+                if (PcMore.StartupLevel(9, 40, 0) != 0 || PcMore.StartupLevel(9, 120, 0) != 1 || PcMore.StartupLevel(20, double.NaN, 0) != 1 || PcMore.StartupLevel(3, double.NaN, 1) != 1) throw new InvalidOperationException("startup level");
+                if (PcMore.StartupVerdict(1, double.NaN, 0) != "1 app starts with Windows") throw new InvalidOperationException("startup verdict");
+                Func<string, string, string> po = (cmd, bk) => PcMore.PathOf(new Startup.Item { Command = cmd, Bucket = bk });
+                if (po("\"C:\\Program Files\\X\\x.exe\" --tray", "Run") != "C:\\Program Files\\X\\x.exe" || po("C:\\Tools\\y.exe -m", "Run") != "C:\\Tools\\y.exe"
+                    || po("rundll32.exe shell32.dll,Control_RunDLL", "Run") != "" || po("C:\\x\\a.lnk", "StartupFolder") != "") throw new InvalidOperationException("startup path");
+            });
+            T("kept answers: a tool's last answer judges like a card and becomes a rule fact", () =>
+            {
+                var r = new ToolMemory.Res { Id = "clock", Rows = new List<string[]> { new[] { "3", "Source", "time.windows.com", "", "w" }, new[] { "2", "Verdict", "4 min off", "", "w" } } };
+                if (ToolMemory.Level(r) != 2 || ToolMemory.Line(r) != "4 min off" || ToolMemory.Level(null) != 3) throw new InvalidOperationException("Level/Line");
+                if (!Decide.Rules().Any(x => x.Id == "clock-off") || !Decide.Rules().Any(x => x.Id == "bsod-seen")) throw new InvalidOperationException("new rules not read");
+                if (Checkups.Find("after-update") == null || Checkups.Find("before-call") == null) throw new InvalidOperationException("new checkups");
+            });
+            T("sections: PC Care areas from kept answers (unknown is never fine), Home's PC line, the ready cards, did the fix work", () =>
+            {
+                Func<string, int, string, ToolMemory.Res> res = (id, lv, val) => new ToolMemory.Res { Id = id, At = DateTime.Now.AddHours(-2), Rows = new List<string[]> { new[] { lv.ToString(System.Globalization.CultureInfo.InvariantCulture), "Verdict", val, "", "w" } } };
+                var kept = new Dictionary<string, ToolMemory.Res> { { "disk", res("disk", 2, "C: 96% full") }, { "pressure", res("pressure", 0, "fine") }, { "endurance", res("endurance", 0, "2% worn") } };
+                Func<string, ToolMemory.Res> get = id => { ToolMemory.Res r; return kept.TryGetValue(id, out r) ? r : null; };
+                var ts = SectionSay.PcTiles(get);
+                var st = ts.First(t => t.Id == "storage"); var sp = ts.First(t => t.Id == "speed"); var bat = ts.First(t => t.Id == "battery");
+                if (ts.Count != 8 || !st.Known || st.Lv != 2 || st.Line != "C: 96% full" || st.From != "disk" || !sp.Known || sp.Lv != 0 || bat.Known) throw new InvalidOperationException("tiles");
+                var info = SectionSay.PcTiles(id => id == "bsod" ? new ToolMemory.Res { Id = "bsod", At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "System log", "can't read", "", "w" } } } : null);
+                if (info.First(t => t.Id == "stability").Known) throw new InvalidOperationException("an answer that judges nothing must not read Fine");
+                var miss = new ToolMemory.Res { Id = "marketopen", Rows = new List<string[]> { new[] { "2", "Broker", "type your broker's address", "", "u" } } };
+                if (ToolMemory.Level(miss) != 3) throw new InvalidOperationException("a missing input is not a problem");
+                var c = SectionSay.Count(ts); if (c[0] != 1 || c[2] != 1 || c[3] != 6) throw new InvalidOperationException("count");
+                if (!SectionSay.RingVerdict(ts).Contains("96%")) throw new InvalidOperationException("ring verdict: " + SectionSay.RingVerdict(ts));
+                var h = SectionSay.HomePc(get, 3); if (h.Lv != 2 || h.Go != "tool:disk") throw new InvalidOperationException("home pc line");
+                var none = SectionSay.HomePc(id => null, 3); if (none.Lv != 3 || none.Go != "ck:healthy") throw new InvalidOperationException("never checked must not read fine");
+                var up = SectionSay.HomePc(id => id == "pressure" ? res("pressure", 0, "fine") : null, 38); if (up.Lv != 1 || !up.Text.Contains("38")) throw new InvalidOperationException("restart nudge");
+                var ready = SectionSay.Ready("gready", "Ready to play?", "game", "prematch", new[] { "prematch" }, id => id == "prematch" ? new ToolMemory.Res { Id = "prematch", At = DateTime.Now.AddHours(-5), Rows = new List<string[]>() } : null, 2);
+                if (ready.Known) throw new InvalidOperationException("a ready card older than its hours is Unknown");
+                foreach (var a in SectionSay.PcAreas.SelectMany(z => z.Skip(4)).Concat(ToolMemory.Sections))
+                    if (!Knowledge.RawText("examples").Contains("== " + a + "\n") && !Knowledge.RawText("examples").Contains("== " + a + "\r\n")) throw new InvalidOperationException("not a tool: " + a);
+                var was = new Checkups.Verdict { At = DateTime.Now.AddMinutes(-10) }; was.Areas.Add(new Checkups.Area { Name = "Disk", Lv = 2 }); was.Areas.Add(new Checkups.Area { Name = "Memory", Lv = 1 });
+                var now = new Checkups.Verdict(); now.Areas.Add(new Checkups.Area { Name = "Disk", Lv = 0 }); now.Areas.Add(new Checkups.Area { Name = "Memory", Lv = 1 });
+                string since = Checkups.SinceText(was, now); if (!since.Contains("fixed: Disk") || !since.Contains("still there: Memory")) throw new InvalidOperationException("since: " + since);
             });
             T("outages: a gap you made, or slept through, isn't an outage", () =>
             {

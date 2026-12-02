@@ -19,10 +19,13 @@ namespace AdeeboMeter
     {
         // tool, title, glyph, colour - the same icon, colour and name as Hardware & health › Look deeper, so a tool looks the same
         // wherever it's met
-        static readonly string[][] CareCards = {
-            new[] { "tidy", "Quick tidy", "cabinet", "#BA7517" }, new[] { "winupdate", "Windows Update", "win", "#378ADD" }, new[] { "drivers", "Drivers and devices", "board", "#7F77DD" },
-            new[] { "crash", "Crashes and hangs", "shield", "#E24B4A" }, new[] { "disk", "Disk", "database", "#378ADD" }, new[] { "pressure", "Memory, disk, heat", "pc", "#1D9E75" },
-            new[] { "battery", "Battery", "bolt", "#BA7517" }, new[] { "unwanted", "Adware and unwanted programs", "firewall", "#D4537E" } };
+        // 2 Dec ("put the 245 tools to work", the approved tile mockup): eight areas, each made of the Toolbox's own PC tools
+        // (SectionSay.PcAreas). Opening the page runs one quick tool per area (CareRun); the area's other tools add their kept
+        // answers (ToolMemory, 7 days) when someone ran them. An area with no answer at all is Unknown, never fine.
+        static string[][] CareCards { get { return SectionSay.PcAreas; } }
+        static readonly string[] CareRun = { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
+        static string CareAreaOf(string tool) { var a = SectionSay.PcAreas.FirstOrDefault(z => z.Skip(4).Contains(tool)); return a != null ? a[0] : tool; }
+        string careArea = "";   /* the area opened under the tiles: its tools, each with its last answer */
         int careHot = -1;
         // the mouse over a card: only that card and the one it left are drawn again (page coordinates, the canvas scrolls)
         void CareHover(Point client)
@@ -57,7 +60,7 @@ namespace AdeeboMeter
         void CareCheck()
         {
             if (careBusy) return; careBusy = true; careNow = "";
-            var tools = Tools2(); var jobs = CareCards.Select(c => tools.FirstOrDefault(t => t.Id == c[0])).Where(t => t != null).ToList();
+            var tools = Tools2(); var jobs = CareRun.Select(c => tools.FirstOrDefault(t => t.Id == c)).Where(t => t != null).ToList();
             lock (careRes) { careRes.Clear(); careMsg.Clear(); careBar.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
             {
@@ -66,13 +69,13 @@ namespace AdeeboMeter
                     var ts = CareFix.ScanTemp(); careTemp = ts; lock (careRes) careChanged.Add("fix:temp");
                     foreach (var t in jobs)
                     {
-                        careNow = t.Id; lock (careRes) careChanged.Add(t.Id);
+                        careNow = t.Id; lock (careRes) careChanged.Add(CareAreaOf(t.Id));
                         List<string[]> rows;
                         try { rows = t.Do(new[] { "", "", "", "" }, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }) ?? new List<string[]>(); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care " + t.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
                         RememberTool(t, new[] { "", "", "", "" }, rows);
                         double bar = CareBarNow(t.Id);
-                        lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(t.Id); }
+                        lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(CareAreaOf(t.Id)); }
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }   /* a thread's escaped error would close the app */
@@ -86,7 +89,7 @@ namespace AdeeboMeter
             if (tab != "care" || careCanvas == null) return;
             List<string> ch; lock (careRes) { if (careChanged.Count == 0) return; ch = careChanged.ToList(); careChanged.Clear(); }
             RectangleF r; if (ch.Contains("*") || ch.Any(k => !careRects.ContainsKey(k))) { careCanvas.Invalidate(); return; }
-            foreach (var k in ch.Concat(new[] { "summary", careNow })) if (careRects.TryGetValue(k, out r)) CareInvalidate(r);
+            foreach (var k in ch.Concat(new[] { "summary", "list", CareAreaOf(careNow) })) if (careRects.TryGetValue(k, out r)) CareInvalidate(r);
         }
         // 0 fine · 1 worth a look · 2 a problem · 3 only information (table lines and notes don't count)
         static int CareLevel(List<string[]> rows)
@@ -154,6 +157,30 @@ namespace AdeeboMeter
             }) { IsBackground = true, Name = "pc care fix" }.Start();
         }
 
+        // a tool's answer for the tiles: this page's own run first, else what was kept (7 days)
+        ToolMemory.Res CareKept(Dictionary<string, List<string[]>> res, string id)
+        {
+            List<string[]> rows; if (res.TryGetValue(id, out rows) && rows != null && rows.Count > 0) return new ToolMemory.Res { Id = id, At = careAt == DateTime.MinValue ? DateTime.Now : careAt, Rows = rows };
+            return ToolMemory.Latest(id, 7 * 1440);
+        }
+        List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)); }
+        // the ring: fine (green), worth a look (amber), a problem (red), not checked (track) - the count of fine areas in the middle
+        void CareRing(Graphics g, RectangleF r, int[] c, int total)
+        {
+            var sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            float pw = 7 * S; var rr = new RectangleF(r.X + pw / 2, r.Y + pw / 2, r.Width - pw, r.Height - pw);
+            using (var tp = new Pen(Theme.Dark ? Theme.Line : Theme.Line2, pw)) g.DrawEllipse(tp, rr);
+            float a0 = -90; int[] order = { 0, 1, 2 };
+            foreach (int k in order)
+            {
+                if (c[k] == 0 || total == 0) continue; float sweep = 360f * c[k] / total;
+                using (var p = new Pen(Theme.LvText(k), pw)) g.DrawArc(p, rr, a0 + 1, Math.Max(1, sweep - 2)); a0 += sweep;
+            }
+            g.SmoothingMode = sm;
+            string mid = c[3] == total ? "-" : c[0] + "/" + total;
+            using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(mid, Draw.fBodyB, b, r, sf);
+        }
+
         void PaintCare(Graphics g)
         {
             g.TranslateTransform(careCanvas.AutoScrollPosition.X, careCanvas.AutoScrollPosition.Y);
@@ -167,64 +194,92 @@ namespace AdeeboMeter
                 string intro = L.T("Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.");
                 float ih = Draw.Measure(intro, Draw.fBody, (int)w).Height; g.DrawString(intro, Draw.fBody, sub, new RectangleF(x, y, w, ih + 4)); y += ih + 14 * S;
 
-                // ---- the summary line and Check again
+                // ---- the ring and the verdict (2 Dec mockup): how many areas are fine, worth a look, a problem, not checked - words and
+                // a count, never a score; then Check again
                 Dictionary<string, List<string[]>> res; lock (careRes) res = new Dictionary<string, List<string[]>>(careRes);
-                int probs = res.Values.Count(r => CareLevel(r) == 2), looks = res.Values.Count(r => CareLevel(r) == 1);
-                int failed = res.Values.Count(r => r.Count == 0 || CareLevel(r) == 3 && r.Any(o => o.Length > 1 && o[1] == "Couldn't check"));   /* a check that failed is never "fine" (QA 29 Nov CORE-M3) */
-                if (!careBusy && res.Count > 0) failed += Math.Max(0, CareCards.Length - res.Count);   /* hunters17: a card whose tool is missing, or a check that gave nothing, isn't "fine" either */
-                string sum = careBusy ? string.Format(L.T("Checking this PC... {0} of {1}"), Math.Min(res.Count + 1, CareCards.Length), CareCards.Length)
-                    : res.Count == 0 ? L.T("Not checked yet")
-                    : probs + looks + failed == 0 ? L.T("Everything looks fine")
-                    : string.Join(" · ", new[] { probs > 0 ? string.Format(L.T(probs == 1 ? "{0} problem" : "{0} problems"), probs) : "", looks > 0 ? string.Format(L.T("{0} worth a look"), looks) : "", failed > 0 ? string.Format(L.T("{0} couldn't be checked"), failed) : "" }.Where(z => z != ""));
+                var tiles = CareTiles(res);
+                var cnt = SectionSay.Count(tiles);
+                string sum = careBusy ? string.Format(L.T("Checking this PC... {0} of {1}"), Math.Min(res.Count + 1, CareRun.Length), CareRun.Length) : SectionSay.RingVerdict(tiles);
                 if (!careBusy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
-                int slv = careBusy || res.Count == 0 ? 3 : probs > 0 ? 2 : looks > 0 ? 1 : failed > 0 ? 3 : 0;
-                var sumR = new RectangleF(x, y, w, 34 * S); careRects["summary"] = sumR;
-                Draw.LvDot(g, slv, x, y + 10 * S, 12 * S, 12 * S);   /* the dot carries the colour; the line stays readable ink - a count, not an alarm */
-                g.DrawString(sum, Draw.fBodyB, slv == 3 ? sub : ink, new RectangleF(x + 22 * S, y + 6 * S, Math.Max(40 * S, w - 22 * S - (careBusy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S)), 24 * S), nowrap);   /* Hunt5: up to the button, whatever its language */
+                float ring = 64 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
+                CareRing(g, new RectangleF(x, y, ring, ring), cnt, tiles.Count);
+                float bw = careBusy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
+                float sx = x + ring + 16 * S, sw = Math.Max(60 * S, w - ring - 16 * S - bw);
+                string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
+                g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 6 * S, sw, 28 * S), nowrap);
+                string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
+                g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx, y + 34 * S, sw, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                careCanvas.Acc.Add(Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!careBusy)
                 {
-                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var b = MkPill(g, L.T("Check again"), x + w - pw, y, false);
-                    Act(careCanvas, b, delegate { careAt = DateTime.MinValue; CareCheck(); }); careCanvas.Acc.Add(Tuple.Create(L.T("Check again"), Rectangle.Round(b), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
+                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = MkPill(g, L.T("Check again"), x + w - pw, y + 16 * S, false);
+                    Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); careCanvas.Acc.Add(Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
                 }
-                y += 48 * S;
+                y += ring + 22 * S;
 
-                // ---- the cards
-                // Look deeper's tile (FullView.Deeper.cs): white at rest, a hairline edge, the tool's icon in its own colour; under the
-                // mouse a faint tint and the edge in that colour. Taller here: the finding gets two lines under the name.
-                int cols = w > 1100 * S ? 4 : w > 760 * S ? 3 : w > 480 * S ? 2 : 1; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, ch = 92 * S;
-                for (int i = 0; i < CareCards.Length; i++)
+                // ---- the eight areas: icon in its colour, the state word, the area's line, the tools it's made of
+                int cols = w > 1100 * S ? 4 : w > 480 * S ? 2 : 1; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, ch = 104 * S;
+                for (int i = 0; i < tiles.Count; i++)
                 {
-                    var c = CareCards[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string id = c[0];
+                    var t = tiles[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string id = t.Id;
                     careRects[id] = r;
-                    Act(careCanvas, r, delegate { CareOpen(id); }); Hint(careCanvas, r, "tb." + id);
-                    List<string[]> rows; res.TryGetValue(id, out rows);
-                    int lv = rows != null ? CareLevel(rows) : 3; string line = rows != null ? CareLine(rows, lv) : careNow == id ? L.T("Checking...") : careBusy ? L.T("Waiting...") : "";
-                    careCanvas.Acc.Add(Tuple.Create(L.T(c[1]) + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { CareOpen(id); }));
+                    Act(careCanvas, r, delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); });
+                    bool busyHere = careBusy && CareAreaOf(careNow) == id;
+                    string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
+                    string line = !t.Known ? L.T("Not checked yet") : t.Lv == 0 ? L.T("Nothing to do") : t.Line;
+                    careCanvas.Acc.Add(Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
-                    Color tc = Hex(c[3]); bool hot = i == careHot;
+                    Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
                     Theme.Fill(g, r, 14 * S, Theme.Card);
-                    if (hot) Theme.Fill(g, r, 14 * S, Color.FromArgb(Theme.Dark ? 22 : 14, tc));
-                    Theme.Stroke(g, r, 14 * S, hot ? tc : (Theme.Dark ? Theme.Line : Theme.Line2), 1);
-                    float ic = 34 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + 14 * S, ic, ic);
-                    Glyphs.Tile(g, c[2], ir, tc, 9 * S);
-                    float tx = ir.Right + 10 * S, tw = r.Right - tx - 30 * S;
-                    g.DrawString(L.T(c[1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, tw, 22 * S), nowrap);
-                    if (rows != null && lv < 3) Draw.LvDot(g, lv, r.Right - 24 * S, r.Y + 19 * S, 11 * S, 11 * S);
-                    double bar = 0; bool hasBar = false; if (rows != null) lock (careRes) hasBar = careBar.TryGetValue(id, out bar);
-                    using (var lb = new SolidBrush(rows == null ? Theme.Muted : lv == 3 || lv == 0 ? Theme.Sub : Theme.LvText(lv)))
-                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(tx, r.Y + 38 * S, r.Right - tx - 12 * S, (hasBar ? 1 : 2) * Draw.fSmall.GetHeight(g) + 1), hasBar ? nowrap : two);
-                    if (hasBar)
-                    {   /* Hunt5: Disk space and Memory as a bar under the line - how full, and the percent at its end */
-                        string pc = (Math.Max(0, Math.Min(1, bar)) * 100).ToString("0", CultureInfo.CurrentCulture) + "%"; float pcw = g.MeasureString(pc, Draw.fSmall).Width;
-                        var track = new RectangleF(tx, r.Bottom - 20 * S, Math.Max(10 * S, r.Right - tx - 18 * S - pcw), 6 * S);
-                        int blv = bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : 0;
-                        Theme.Fill(g, track, 3 * S, Theme.Dark ? Theme.Line : Theme.Line2);
-                        var fillR = new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height);
-                        Theme.Fill(g, fillR, 3 * S, blv > 0 ? Theme.LvText(blv) : tc);
-                        g.DrawString(pc, Draw.fSmall, sub, track.Right + 6 * S, track.Y + track.Height / 2 - Draw.fSmall.GetHeight(g) / 2);
+                    if (hot || open) Theme.Fill(g, r, 14 * S, Color.FromArgb(Theme.Dark ? 22 : 14, tc));
+                    Theme.Stroke(g, r, 14 * S, hot || open ? tc : (Theme.Dark ? Theme.Line : Theme.Line2), 1);
+                    float ic = 30 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + 12 * S, ic, ic);
+                    Glyphs.Tile(g, t.Icon, ir, tc, 8 * S);
+                    var sw2 = g.MeasureString(state, Draw.fSmall).Width;
+                    using (var stb = new SolidBrush(!t.Known ? Theme.Muted : t.Lv == 0 ? Theme.LvText(0) : Theme.LvText(t.Lv))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
+                    float tx = ir.Right + 10 * S;
+                    g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
+                    using (var lb = new SolidBrush(!t.Known ? Theme.Muted : t.Lv == 0 ? Theme.Sub : Theme.LvText(t.Lv)))
+                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 50 * S, r.Width - 24 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                    // the bar: how full the Windows drive is (Storage), how much memory is in use (Speed); else how many of its tools answered
+                    double bar = double.NaN; string barTool = id == "storage" ? "disk" : id == "speed" ? "pressure" : "";
+                    if (barTool != "") lock (careRes) { double bv; if (careBar.TryGetValue(barTool, out bv)) bar = bv; }
+                    var track = new RectangleF(r.X + 12 * S, r.Bottom - 14 * S, r.Width - 24 * S, 4 * S);
+                    Theme.Fill(g, track, 2 * S, Theme.Dark ? Theme.Line : Theme.Line2);
+                    if (t.Known)
+                    {
+                        double f = !double.IsNaN(bar) ? bar : 1.0; int blv = !double.IsNaN(bar) ? (bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : 0) : t.Lv;
+                        Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, f))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : Theme.LvText(0));
                     }
                 }
-                y += ((CareCards.Length + cols - 1) / cols) * (ch + gap) + 22 * S;
+                y += ((tiles.Count + cols - 1) / cols) * (ch + gap) + 6 * S;
+
+                // ---- the opened area: each of its tools with its last answer and age; a click opens the tool with that answer
+                var oa = tiles.FirstOrDefault(t => t.Id == careArea); careRects.Remove("list"); float listTop = y;
+                if (oa != null)
+                {
+                    g.DrawString(L.T(oa.Title) + " - " + L.T("each check, with what it last found"), Draw.fBodyB, ink, x, y + 6 * S); y += 34 * S;
+                    var tools = Tools2();
+                    foreach (var tid in oa.Tools)
+                    {
+                        var td = tools.FirstOrDefault(z => z.Id == tid); if (td == null) continue;
+                        var kept = CareKept(res, tid); int lv = kept == null ? 3 : ToolMemory.Level(kept);
+                        string ln = kept == null ? L.T("not run yet - click to run it") : (lv == 0 || lv == 3 ? (ToolMemory.Line(kept) != "" ? ToolMemory.Line(kept) : L.T("Nothing to do")) : ToolMemory.Line(kept)) + "  ·  " + Checkups.Ago(kept.At);
+                        var rr = new RectangleF(x, y, w, 30 * S); string go = tid;
+                        if (!Kit.Off(g, rr))
+                        {
+                            Draw.LvDot(g, kept == null ? 3 : lv, x + 4 * S, y + 9 * S, 10 * S, 10 * S);
+                            float nw = Math.Min(w * 0.42f, 300 * S);
+                            g.DrawString(L.T(td.Title), Draw.fBody, ink, new RectangleF(x + 22 * S, y + 5 * S, nw, 22 * S), nowrap);
+                            using (var lb = new SolidBrush(kept == null ? Theme.Muted : lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) g.DrawString(ln, Draw.fSmall, lb, new RectangleF(x + 30 * S + nw, y + 7 * S, w - nw - 40 * S, 20 * S), nowrap);
+                            using (var lp = new Pen(Theme.Line2)) g.DrawLine(lp, x, rr.Bottom, x + w, rr.Bottom);
+                        }
+                        Act(careCanvas, rr, delegate { CareOpen(go); }); careCanvas.Acc.Add(Tuple.Create(L.T(td.Title) + ": " + ln, Rectangle.Round(rr), (Action)delegate { CareOpen(go); }));
+                        y += 30 * S;
+                    }
+                    y += 10 * S; careRects["list"] = new RectangleF(x, listTop, w, y - listTop);   /* redrawn with the tiles while a check runs */
+                }
+                y += 16 * S;
 
                 // ---- security: one line to My PC › Security (2 Dec, Adeeb: "it should be in security, and merge both" - the ring,
                 // locks, Windows fixes and apps moved there and are filled by the security checkup; PC Care no longer runs them)

@@ -6691,3 +6691,36 @@ Windows fixes and apps	إصلاحات Windows والتطبيقات
 since {0} · {1}	منذ {0} · {1}
 {0} min	{0} دقيقة
 {0} days	{0} أيام
+Blue screens and sudden restarts (30 days)	الشاشات الزرقاء وإعادات التشغيل المفاجئة (30 يومًا)
+Start-up apps and boot time	تطبيقات بدء التشغيل ومدة الإقلاع
+Why won't it print?	لماذا لا تطبع؟
+It broke after an update	تعطّل بعد تحديث
+updates, drivers, services, crashes, blue screens	التحديثات، التعريفات، الخدمات، الأعطال، الشاشات الزرقاء
+Before a call or meeting	قبل مكالمة أو اجتماع
+upload, delay under load, this PC, background	الرفع، التأخير تحت الحمل، هذا الحاسوب، الخلفية
+Services	الخدمات
+Blue screens	الشاشات الزرقاء
+Under load	تحت الحمل
+All fine	كل شيء بخير
+Fine so far	بخير حتى الآن
+Look	للمراجعة
+More checks for this page	فحوصات أخرى لهذه الصفحة
+Mostly fine	بخير في الغالب
+Needs attention	يحتاج إلى انتباه
+Run the check before you start - it takes a few seconds.	شغّل الفحص قبل أن تبدأ - يستغرق بضع ثوانٍ.
+Since {0}	منذ {0}
+each check, with what it last found	كل فحص، مع آخر ما وجده
+fine when last checked	بخير عند آخر فحص
+fixed	تم الإصلاح
+last restart {0} days ago	آخر إعادة تشغيل قبل {0} يومًا
+not run yet - click to run it	لم يُشغَّل بعد - انقر لتشغيله
+still there	ما زال موجودًا
+{0} not checked	{0} لم يُفحص
+Storage	التخزين
+Battery and sleep	البطارية والسكون
+Stability	الاستقرار
+Start-up	بدء التشغيل
+Going live?	هل ستبدأ البث؟
+Ready for the open?	هل أنت جاهز للافتتاح؟
+Will the match play smoothly?	هل ستُعرض المباراة بسلاسة؟
+call quality, Wi-Fi, this PC, background	جودة المكالمة، Wi-Fi، هذا الحاسوب، الخلفية

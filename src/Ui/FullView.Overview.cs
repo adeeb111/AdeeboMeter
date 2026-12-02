@@ -155,6 +155,7 @@ namespace AdeeboMeter
         {
             if (go.StartsWith("case:", StringComparison.Ordinal)) { OpenCase(go.Substring(5), "home", "", null, null); return; }
             if (go == "checkup") { StartCheckup(); return; }
+            if (go.StartsWith("ck:", StringComparison.Ordinal)) { tab = "guide"; ShowTab(); SyncNav(); StartCheckup(go.Substring(3)); return; }   /* 2 Dec: one checkup (Home's PC line, the section cards) */
             if (go.StartsWith("guide:", StringComparison.Ordinal)) GoGuide(go.Substring(6));
             else if (go == "gamer" || go == "link" || go == "changes") { tab = go; ShowTab(); }
             else if (go.StartsWith("tool:", StringComparison.Ordinal) || go.StartsWith("run:", StringComparison.Ordinal))
@@ -167,6 +168,19 @@ namespace AdeeboMeter
             else if (go != "") { tab = go; ShowTab(); SyncNav(); }   /* any page by its id (doctor, health, dest...) */
         }
 
+        float PaintHomePc(Graphics g, float x, float y, float w)
+        {
+            double up = 0; try { up = Native.GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { }
+            var s = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
+            var r = new RectangleF(x, y - 8 * S, w, 34 * S);
+            Theme.Fill(g, r, 10 * S, s.Lv == 1 || s.Lv == 2 ? Theme.LvSoft(s.Lv) : Theme.Soft);
+            Glyphs.Tile(g, "pc", new RectangleF(r.X + 10 * S, r.Y + 5 * S, 24 * S, 24 * S), s.Lv == 1 || s.Lv == 2 ? Theme.LvText(s.Lv) : Theme.Muted, 6 * S);
+            using (var tb = new SolidBrush(s.Lv == 1 || s.Lv == 2 ? Theme.LvText(s.Lv) : Theme.Sub))
+            using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
+                g.DrawString(s.Text + "  ›", Draw.fBodyB, tb, new RectangleF(r.X + 42 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
+            string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); });
+            return y + r.Height + 10 * S;
+        }
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute
         string weather = ""; DateTime weatherAt = DateTime.MinValue; volatile bool weatherBusy;
         string WeatherLine()
@@ -323,6 +337,9 @@ namespace AdeeboMeter
                     LiveSpot(overviewCanvas, "ov.now", new RectangleF(ix, ty, iw, ny + 22 * S - ty), nowBg, gg => PaintOvNow(gg, nX, nY, nW, nCols, nTw, nTh, nNy));
                     y += vr.Height + 18 * S; OvLap("verdict");
                 }
+                // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a
+                // run of its own; a PC never checked says so (Unknown is not fine), and 14+ days without a restart is worth a look
+                y = PaintHomePc(g, x, y, w); OvLap("pc");
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
                 y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it

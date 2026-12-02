@@ -156,6 +156,7 @@ namespace AdeeboMeter
             };
             Relay.Flush();   /* reports written while offline go now */
             Task.Factory.StartNew(() => History.Tidy());
+            ToolMemory.Warm();   /* 2 Dec: the kept answers Home, PC Care and the sections show, read once off the window thread */
             Task.Factory.StartNew(() => { try { Outages.All(M, 7); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); } });   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
             Task.Factory.StartNew(() => { Remote.Sweep(); OverTime.SweepFriend(); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).

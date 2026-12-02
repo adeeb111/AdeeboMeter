@@ -819,6 +819,24 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 0|Battery health|86% of its design capacity (48 of 56 Wh)||w
 3|Charge cycles|212||w
 
+== startup
+1|Verdict|Start-up took 1 min 42 s · 14 apps start with Windows · 1 left behind by removed apps|Turn off what you don't need right away: Task Manager › Startup apps. Nothing here is changed for you.|w
+3|Start-up took|1 min 42 s · 48 s before the desktop||w
+3|Last start|Mon 30 Nov 08:12 · 2 days ago||w
+-1|STARTS WITH WINDOWS (14)|||
+3|Example Cloud Drive|Example Corp|your Run list (HKCU) - you or an app you installed|w
+1|OldUpdater|points at a file that's gone|Left behind by an app that was removed - safe to turn off.|w
+
+== bsod
+2|Verdict|2 blue screens in 30 days - the same code 2 times: DRIVER_POWER_STATE_FAILURE (0x9F)|A device didn't wake up or go to sleep in time - often a Wi-Fi, USB or graphics driver.|w
+2|Tue 24 Nov 07:58|DRIVER_POWER_STATE_FAILURE (0x9F)|A device didn't wake up or go to sleep in time - often a Wi-Fi, USB or graphics driver.|w
+2|Fri 20 Nov 08:03|DRIVER_POWER_STATE_FAILURE (0x9F)||w
+
+== printer
+2|Verdict|Office Printer: 1 document is stuck in the queue|Settings › Bluetooth & devices › Printers › the printer › Open print queue › Cancel all, then print again.|w
+2|Office Printer (default)|1 document is stuck in the queue||w
+3|Not real printers|2 (PDF, XPS, OneNote) - left out||w
+
 == mypc
 1|Verdict|Mostly fine: the disk is nearly full - everything else is healthy|Click a row to open the tool that digs deeper.|i
 -1|WHAT'S INSIDE|||

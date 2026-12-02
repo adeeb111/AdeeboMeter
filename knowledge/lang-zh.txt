@@ -6683,3 +6683,36 @@ Windows fixes and apps	Windows 修复和应用
 since {0} · {1}	自 {0} 起 · {1}
 {0} min	{0} 分钟
 {0} days	{0} 天
+Blue screens and sudden restarts (30 days)	蓝屏和意外重启（30 天）
+Start-up apps and boot time	开机启动的应用和开机时间
+Why won't it print?	为什么打印不了？
+It broke after an update	更新后出了问题
+updates, drivers, services, crashes, blue screens	更新、驱动、服务、崩溃、蓝屏
+Before a call or meeting	通话或会议之前
+upload, delay under load, this PC, background	上传、负载下的延迟、这台电脑、后台
+Services	服务
+Blue screens	蓝屏
+Under load	负载下
+All fine	一切正常
+Fine so far	目前正常
+Look	需留意
+More checks for this page	本页的更多检查
+Mostly fine	基本正常
+Needs attention	需要注意
+Run the check before you start - it takes a few seconds.	开始前先运行检查——只需几秒钟。
+Since {0}	自 {0} 起
+each check, with what it last found	每项检查及其最近的结果
+fine when last checked	上次检查时正常
+fixed	已修复
+last restart {0} days ago	上次重启是 {0} 天前
+not run yet - click to run it	尚未运行——点击运行
+still there	仍然存在
+{0} not checked	{0} 项未检查
+Storage	存储
+Battery and sleep	电池和睡眠
+Stability	稳定性
+Start-up	启动
+Going live?	准备开播？
+Ready for the open?	准备好开盘了吗？
+Will the match play smoothly?	比赛能流畅播放吗？
+call quality, Wi-Fi, this PC, background	通话质量、Wi-Fi、这台电脑、后台

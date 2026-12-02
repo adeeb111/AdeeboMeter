@@ -6691,3 +6691,36 @@ Windows fixes and apps	Windows-এর সংশোধন আর অ্যাপ
 since {0} · {1}	{0} থেকে · {1}
 {0} min	{0} মিনিট
 {0} days	{0} দিন
+Blue screens and sudden restarts (30 days)	ব্লু স্ক্রিন ও হঠাৎ রিস্টার্ট (30 দিন)
+Start-up apps and boot time	স্টার্ট-আপ অ্যাপ ও বুট সময়
+Why won't it print?	প্রিন্ট হচ্ছে না কেন?
+It broke after an update	আপডেটের পরে সমস্যা শুরু
+updates, drivers, services, crashes, blue screens	আপডেট, ড্রাইভার, সার্ভিস, ক্র্যাশ, ব্লু স্ক্রিন
+Before a call or meeting	কল বা মিটিংয়ের আগে
+upload, delay under load, this PC, background	আপলোড, লোডে দেরি, এই পিসি, ব্যাকগ্রাউন্ড
+Services	সার্ভিস
+Blue screens	ব্লু স্ক্রিন
+Under load	লোডে
+All fine	সব ঠিক আছে
+Fine so far	এখন পর্যন্ত ঠিক
+Look	দেখুন
+More checks for this page	এই পাতার আরও চেক
+Mostly fine	মোটামুটি ঠিক
+Needs attention	মনোযোগ দরকার
+Run the check before you start - it takes a few seconds.	শুরু করার আগে চেকটি চালান - কয়েক সেকেন্ড লাগে।
+Since {0}	{0} থেকে
+each check, with what it last found	প্রতিটি চেক, শেষবার যা পেয়েছে সহ
+fine when last checked	শেষ চেকে ঠিক ছিল
+fixed	ঠিক হয়েছে
+last restart {0} days ago	শেষ রিস্টার্ট {0} দিন আগে
+not run yet - click to run it	এখনও চালানো হয়নি - চালাতে ক্লিক করুন
+still there	এখনও আছে
+{0} not checked	{0}টি চেক হয়নি
+Storage	স্টোরেজ
+Battery and sleep	ব্যাটারি ও স্লিপ
+Stability	স্থিতিশীলতা
+Start-up	স্টার্ট-আপ
+Going live?	লাইভে যাচ্ছেন?
+Ready for the open?	বাজার খোলার জন্য প্রস্তুত?
+Will the match play smoothly?	খেলা কি ঝামেলা ছাড়া চলবে?
+call quality, Wi-Fi, this PC, background	কলের মান, Wi-Fi, এই পিসি, ব্যাকগ্রাউন্ড

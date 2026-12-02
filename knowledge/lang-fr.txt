@@ -6703,3 +6703,36 @@ Windows fixes and apps	Correctifs Windows et applications
 since {0} · {1}	depuis {0} · {1}
 {0} min	{0} min
 {0} days	{0} jours
+Blue screens and sudden restarts (30 days)	Écrans bleus et redémarrages soudains (30 jours)
+Start-up apps and boot time	Applis au démarrage et temps de démarrage
+Why won't it print?	Pourquoi ça n'imprime pas ?
+It broke after an update	Ça a cassé après une mise à jour
+updates, drivers, services, crashes, blue screens	mises à jour, pilotes, services, plantages, écrans bleus
+Before a call or meeting	Avant un appel ou une réunion
+upload, delay under load, this PC, background	envoi, délai sous charge, ce PC, arrière-plan
+Services	Services
+Blue screens	Écrans bleus
+Under load	Sous charge
+All fine	Tout va bien
+Fine so far	Bien jusqu'ici
+Look	À voir
+More checks for this page	Autres vérifications pour cette page
+Mostly fine	Plutôt bien
+Needs attention	À surveiller
+Run the check before you start - it takes a few seconds.	Lancez la vérification avant de commencer - quelques secondes.
+Since {0}	Depuis {0}
+each check, with what it last found	chaque vérification, avec son dernier résultat
+fine when last checked	bien à la dernière vérification
+fixed	réglé
+last restart {0} days ago	dernier redémarrage il y a {0} jours
+not run yet - click to run it	pas encore lancé - cliquez pour le lancer
+still there	toujours là
+{0} not checked	{0} non vérifiés
+Storage	Stockage
+Battery and sleep	Batterie et veille
+Stability	Stabilité
+Start-up	Démarrage
+Going live?	Prêt pour le direct ?
+Ready for the open?	Prêt pour l'ouverture ?
+Will the match play smoothly?	Le match passera-t-il sans accroc ?
+call quality, Wi-Fi, this PC, background	qualité d'appel, Wi-Fi, ce PC, arrière-plan

@@ -96,6 +96,14 @@ namespace AdeeboMeter
                     using (var cf = new StringFormat(nowrap) { Alignment = StringAlignment.Center }) g.DrawString(L.T(a.Name), Draw.fSmall, sub, new RectangleF(ar.X + 2 * S, ar.Y + 22 * S, ar.Width - 4 * S, 18 * S), cf);
                 }
                 y = top.Bottom + 12 * S;
+                if (v.Since != "")
+                {   /* 2 Dec: did the fix work? - this run next to the last one */
+                    float shh = Draw.Measure(v.Since, Draw.fBodyB, (int)(w - 48 * S)).Height; var sr = new RectangleF(x, y, w, shh + 20 * S);
+                    bool better = v.Since.Contains(L.T("fixed")) && !v.Since.Contains(L.T("still there")) && !v.Since.Contains(L.T("new") + ":");
+                    Theme.Fill(g, sr, 10 * S, Theme.LvSoft(better ? 0 : 1));
+                    using (var sb2 = new SolidBrush(Theme.LvText(better ? 0 : 1))) g.DrawString(v.Since, Draw.fBodyB, sb2, new RectangleF(x + 16 * S, y + 10 * S, w - 32 * S, shh + 4));
+                    y = sr.Bottom + 12 * S;
+                }
                 // why (left) and do this + ruled out (right)
                 bool two = w > 820 * S; float lw = two ? w * 0.58f : w, rw = two ? w - lw - 12 * S : w;
                 float wy = y, rowH = 52 * S;

@@ -1,0 +1,81 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace AdeeboMeter
+{
+    // 2 Dec ("put the 245 tools to work in every section"): what a page says from the tools' kept answers (ToolMemory).
+    // Nothing runs here - a page reads what was last found, with its age, and a tool that never ran is Unknown, never fine.
+    // Pure functions over a lookup, so the self-test can feed made-up answers.
+    static class SectionSay
+    {
+        public sealed class Tile
+        {
+            public string Id = "", Title = "", Icon = "", Color = "", Run = ""; public string[] Tools = new string[0];
+            public bool Known; public int Lv = 3; public string Line = "", From = ""; public DateTime At;
+        }
+        // PC Care's eight areas: the tools each one is made of (the first is the one Check runs when nothing is kept)
+        public static readonly string[][] PcAreas = {
+            new[] { "storage", "Storage", "database", "#378ADD", "disk", "endurance", "disklat", "space", "diskspeed" },
+            new[] { "speed", "Speed", "pc", "#1D9E75", "pressure", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy" },
+            new[] { "battery", "Battery and sleep", "bolt", "#BA7517", "battery", "wakeup", "laptop" },
+            new[] { "devices", "Devices", "board", "#7F77DD", "drivers", "usbtree", "pcie", "edid", "bluetooth", "usb" },
+            new[] { "windows", "Windows", "win", "#378ADD", "winupdate", "svcfail", "changed", "hidden" },
+            new[] { "stability", "Stability", "pulse", "#E24B4A", "crash", "bsod", "events" },
+            new[] { "security", "Security", "shield", "#D4537E", "pcsecure", "unwanted" },
+            new[] { "startup", "Start-up", "clock", "#888780", "startup", "tidy" } };
+
+        // one area from the kept answers of its tools (7 days): the worst answer leads; nothing kept = Unknown
+        public static Tile Area(string[] def, Func<string, ToolMemory.Res> get)
+        {
+            var t = new Tile { Id = def[0], Title = def[1], Icon = def[2], Color = def[3], Tools = def.Skip(4).ToArray(), Run = def[4] };
+            ToolMemory.Res worst = null; int wl = -1;
+            foreach (var id in t.Tools)
+            {
+                var r = get(id); if (r == null) continue;
+                t.Known = true; if (r.At > t.At) t.At = r.At;
+                int lv = ToolMemory.Level(r); int rank = lv == 3 ? 0 : lv + 1;   /* info-only answers rank below fine */
+                if (rank > wl) { wl = rank; worst = r; }
+            }
+            if (worst != null && ToolMemory.Level(worst) == 3) { t.Known = false; t.From = worst.Id; }   /* review: answers that judge nothing (couldn't check, information only) never make an area fine */
+            else if (worst != null) { t.Lv = ToolMemory.Level(worst); t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
+            return t;
+        }
+        public static List<Tile> PcTiles(Func<string, ToolMemory.Res> get) { return PcAreas.Select(a => Area(a, get)).ToList(); }
+        // the ring: how many areas are fine, worth a look, a problem, unknown
+        public static int[] Count(List<Tile> ts) { return new[] { ts.Count(t => t.Known && t.Lv == 0), ts.Count(t => t.Known && t.Lv == 1), ts.Count(t => t.Known && t.Lv == 2), ts.Count(t => !t.Known) }; }
+        public static string RingVerdict(List<Tile> ts)
+        {
+            var c = Count(ts); var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ToList();
+            if (c[3] == ts.Count) return L.T("Not checked yet");
+            string head = c[2] > 0 ? "Needs attention" : c[1] > 0 ? "Mostly fine" : c[3] > 0 ? "Fine so far" : "All fine";
+            var parts = bad.Take(2).Select(t => L.T(t.Title) + ": " + Short(t.Line)).ToList();
+            if (c[3] > 0) parts.Add(string.Format(L.T("{0} not checked"), c[3]));
+            return L.T(head) + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
+        }
+        static string Short(string s) { s = s ?? ""; return s.Length > 60 ? s.Substring(0, 57).TrimEnd() + "…" : s; }
+
+        // Home's PC line (Home judged only the network: "All good" while the drive failed). Restart nudge after 14 days up.
+        public sealed class Say { public int Lv = 3; public string Text = "", Go = ""; }
+        public static Say HomePc(Func<string, ToolMemory.Res> get, double upDays)
+        {
+            var ts = PcTiles(get); var s = new Say();
+            var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ThenBy(t => Array.FindIndex(PcAreas, a => a[0] == t.Id)).FirstOrDefault();
+            bool long_ = upDays >= 14;
+            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + ": " + Short(bad.Line); s.Go = "tool:" + bad.From; }
+            else if (ts.Any(t => t.Known)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
+            else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
+            if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
+            return s;
+        }
+
+        // a section's "ready?" card: the kept answer of its check tool, else Unknown with the button that runs it
+        public static Tile Ready(string id, string title, string icon, string run, string[] tools, Func<string, ToolMemory.Res> get, double maxHours)
+        {
+            var t = Area(new[] { id, title, icon, "" }.Concat(tools.Take(1)).ToArray(),   /* review: judged on its own check only - another tool's answer never makes it Fine */ x => { var r = get(x); return r != null && (DateTime.Now - r.At).TotalHours <= maxHours ? r : null; });
+            t.Run = run; return t;
+        }
+    }
+}

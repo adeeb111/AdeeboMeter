@@ -253,6 +253,9 @@ namespace AdeeboMeter
                 T("gpu", "THE PC", "Graphics card per app", null, (a, r) => PcHealth.Gpu()),
                 T("changed", "THE PC", "What changed in 7 days", null, (a, r) => PcHealth.Changes()),
                 T("battery", "THE PC", "Battery health", null, (a, r) => PcHealth.Battery()),
+                T("startup", "THE PC", "Start-up apps and boot time", null, (a, r) => PcMore.Startup()),
+                T("bsod", "THE PC", "Blue screens and sudden restarts (30 days)", null, (a, r) => PcMore.BlueScreens()),
+                T("printer", "THE PC", "Why won't it print?", null, (a, r) => PcMore.Printers()),
                 // Hardware nerds: every part against its own ceiling, and how it works
                 T("pcwhy", "HARDWARE NERDS", "Why is this PC struggling? (step by step)", null, (a, r) => HwTools.WhySlow(M)),
                 T("hwmap", "HARDWARE NERDS", "How this PC works - every part, live", null, (a, r) => HwTools.Map(M)),
@@ -320,7 +323,7 @@ namespace AdeeboMeter
             new[] { "INSIDE WINDOWS", "dlls", "handles", "envvars" },
             new[] { "PARTS & LINKS", "usbtree", "pcie", "endurance", "disklat", "edid" },
             new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap", "laptop", "screentest", "keytest", "soundtest" },
-            new[] { "THE PC", "mypc", "pcsecure", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth" } };
+            new[] { "THE PC", "mypc", "pcsecure", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth", "startup", "bsod", "printer" } };
         static readonly Dictionary<string, string> GroupSection = new Dictionary<string, string> {
             { "PATH & ROUTING", "net" }, { "IS IT REACHABLE?", "net" }, { "SPEED & QUALITY", "net" }, { "NAMES & TIME", "net" }, { "COMPARE & WATCH", "net" }, { "GAMING", "net" }, { "OVER TIME", "net" }, { "PRIVACY & IPV6", "net" }, { "SHARE A DIAGNOSIS", "net" }, { "JUST FOR FUN", "net" }, { "NETWORK MATHS", "net" }, { "WIRELESS MATHS", "net" }, { "SERVERS & IT MATHS", "net" }, { "STREAMING & HOME MATHS", "net" }, { "VOICE & TDM MATHS", "net" }, { "MONEY & MARKETS MATHS", "net" }, { "COMMODITY MATHS", "net" }, { "GAMING MATHS", "net" },
             { "INSIDE WINDOWS", "pc" }, { "PARTS & LINKS", "hw" }, { "THIS PC AND YOUR PHONE", "net" } /* bug-hunt L-220: on purpose - they compare the two connections */, { "SWITCHES & ROUTERS (SNMP)", "dev" }, { "ON YOUR NETWORK", "dev" }, { "REMOTE ACCESS", "dev" }, { "BUILD A PACKET", "lab" }, { "TEST A COLLECTOR", "lab" }, { "LOAD & QUEUES", "lab" }, { "CERTIFICATES & HTTPS", "pc" }, { "KEYS & ENCRYPTION", "pc" }, { "WHY CAN'T IT JOIN?", "eng" }, { "REPLAY A CAPTURE", "eng" }, { "TRUST & MAIL", "eng" }, { "WINDOWS", "pc" }, { "THE PC", "health" }, { "HARDWARE NERDS", "hw" } };   /* the PC checks live in Investigate › Health */
@@ -702,6 +705,7 @@ namespace AdeeboMeter
                 case "allips": return "up to 2 seconds per address";
                 case "rdpcheck": case "ldapcheck": case "nbname": return "a few seconds";
                 case "svcfail": return "a few seconds";
+                case "printer": return "a few seconds (a printer that doesn't answer adds about 4)";
                 case "icmpb": { if (!int.TryParse(a[1], out n)) n = 10; n = Math.Max(1, Math.Min(1000, n)); var mg = System.Text.RegularExpressions.Regex.Match(a[2] ?? "", @"(?:every|gap)\s*=?\s*(\d{1,5})"); int gp = mg.Success ? Math.Max(100, int.Parse(mg.Groups[1].Value, CultureInfo.InvariantCulture)) : 1000; return RunSecs(n * gp / 1000 + 1); }
                 case "udpsend": if (!int.TryParse(a[2], out n)) n = 1; return RunSecs(Math.Max(1, Math.Min(1000, n)) / 10 + 1);
                 case "cloud": case "owners": case "ret": return "about 20-40 seconds";

@@ -42,3 +42,23 @@ healthy-security | healthy,all | pcsecure:2 | 2 | lead | Not safe yet: {pcsecure
 healthy-drive | healthy,all | disk:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk:2}. | Back up what matters, then look at Disk: who, health, space.
 net-pc-bottleneck | slow-net,calls,game | pressure:2,!area.network:2 | 2 | lead | This PC is the bottleneck, not the internet: {pressure:2}. | Close what's using memory, then try again.
 game-server | game | lag:2,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag is on the game's side: {lag:2}. | Nothing to fix at home - try another server or region.
+#
+# ---- 2 Dec: any tool's kept answer (a day at most, ToolMemory.Facts) - the tools people ran tell What's wrong what they saw
+clock-off | whats,site,full,all,healthy | clock:2 | 2 | lead | This PC's clock is off ({clock:2}) - secure sites and sign-ins fail when the time is wrong. | Settings › Time & language › Date & time › Sync now.
+proxy-in-way | site,whats,slow,full | proxy:1 | 1 | - | A proxy is in the way: {proxy:1}. | If you didn't set one, Settings › Network › Proxy - turn off what you don't know.
+dns-slower | slow,site,full,slow-net | dnscmp:1 | 1 | - | Your name lookups are slower than they need to be: {dnscmp:1}. | Toolbox › Fastest DNS shows which service answers you quickest.
+mtu-small | site,vpn,slow,full | mtu:1 | 1 | - | Big packets are cut on the way ({mtu:1}) - that can stall VPNs and some sites. | Toolbox › MTU shows where; a VPN usually needs a lower MTU set in its own app.
+vpn-leaks | vpn,full | vpnleak:2 | 2 | - | Your VPN leaks: {vpnleak:2}. | Toolbox › VPN leaks lists each one and the setting that closes it.
+addr-conflict | drops,whats,full,no-net | dupip:1 | 1 | - | Another device used this PC's address: {dupip:1}. | A device with a fixed address inside the router's own range - give it one outside the range, or let it ask.
+driver-changed | drops,whats,slow,full,after-update,all | changed:1 | 1 | - | Something changed on this PC recently: {changed:1}. | What changed when it broke lines changes up with the moment it broke.
+usb-changed | drops,whats,no-net | usb:1 | 1 | - | A USB device came or went: {usb:1}. | A USB network adapter or dock unplugged takes the connection with it.
+woke-drops | drops,whats,full | wakeup:1 | 1 | - | {wakeup:1}. | Drops right after waking are the adapter coming back slowly - Device Manager › the adapter › Power Management.
+service-failed | whats,site,full,after-update,healthy,all | svcfail:1 | 1 | - | A Windows service failed: {svcfail:1}. | Services that fail again and again usually come back after a restart or the next update.
+pc-not-net | slow,slow-net,calls,game,full | feltslow:2 | 2 | lead | When it felt slow, it was this PC: {feltslow:2}. | It felt slow shows what was busy at that moment.
+v6-half | site,slow,full | ipv6score:1 | 1 | - | IPv6 is only half set up ({ipv6score:1}) - some sites try it first and wait. | Toolbox › IPv6 readiness names the part that's missing.
+roams-kept | drops,calls | roams:1 | 1 | - | Wi-Fi keeps changing access point: {roams:1}. | Fix this PC to the nearest access point, or use a cable.
+update-failed | after-update,healthy,pc,all | winupdate:2 | 2 | lead | Windows Update is failing: {winupdate:2}. | Windows Update shows the error code and what it means.
+update-crash | after-update,all | crash:1,winupdate:1 | 1 | - | Crashes came with the update: {crash:1}. | Crashes and hangs shows if they started the day it installed.
+bsod-seen | healthy,after-update,slow-pc,all | bsod:2 | 2 | lead | This PC stopped with a blue screen: {bsod:2}. | Blue screens lists each one with its code - the same code twice points at one driver.
+startup-heavy | slow-pc,all | startup:1 | 1 | - | Start-up is slow: {startup:1}. | Start-up apps shows what starts with Windows - turn off what you don't need in Task Manager › Startup apps.
+call-upload | before-call | speedtest:1 | 1 | - | {speedtest:1}. | Calls need about 3 Mbps up - pause uploads (cloud backup, OneDrive) for the call.

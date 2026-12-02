@@ -6691,3 +6691,36 @@ Windows fixes and apps	Correcciones de Windows y apps
 since {0} · {1}	desde {0} · {1}
 {0} min	{0} min
 {0} days	{0} días
+Blue screens and sudden restarts (30 days)	Pantallazos azules y reinicios repentinos (30 días)
+Start-up apps and boot time	Apps de inicio y tiempo de arranque
+Why won't it print?	¿Por qué no imprime?
+It broke after an update	Se rompió tras una actualización
+updates, drivers, services, crashes, blue screens	actualizaciones, controladores, servicios, cierres, pantallazos azules
+Before a call or meeting	Antes de una llamada o reunión
+upload, delay under load, this PC, background	subida, retardo con carga, este PC, segundo plano
+Services	Servicios
+Blue screens	Pantallazos azules
+Under load	Con carga
+All fine	Todo bien
+Fine so far	Bien por ahora
+Look	Revisar
+More checks for this page	Más comprobaciones para esta página
+Mostly fine	Casi todo bien
+Needs attention	Necesita atención
+Run the check before you start - it takes a few seconds.	Haz la comprobación antes de empezar: tarda unos segundos.
+Since {0}	Desde las {0}
+each check, with what it last found	cada comprobación, con lo último que encontró
+fine when last checked	bien en la última comprobación
+fixed	arreglado
+last restart {0} days ago	último reinicio hace {0} días
+not run yet - click to run it	aún no se ha ejecutado: haz clic para ejecutarlo
+still there	sigue ahí
+{0} not checked	{0} sin comprobar
+Storage	Almacenamiento
+Battery and sleep	Batería y suspensión
+Stability	Estabilidad
+Start-up	Inicio
+Going live?	¿Vas a emitir en directo?
+Ready for the open?	¿Listo para la apertura?
+Will the match play smoothly?	¿Se verá el partido sin cortes?
+call quality, Wi-Fi, this PC, background	calidad de llamada, Wi-Fi, este PC, segundo plano

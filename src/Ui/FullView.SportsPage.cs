@@ -39,7 +39,7 @@ namespace AdeeboMeter
                 case "fixtures": y = SpScores(g, x, y, w, false); break;
                 case "headlines": y = SpNeedsOn(g, x, y, w) ? PaintSportsHeadlines(g, x, y, w) : y + 140 * S; break;
                 case "stream": y = SpStream(g, x, y, w); linkShown = true; break;
-                default: y = SpOverview(g, x, y, w); linkShown = true; break;
+                default: y = PaintReady(g, sportsCanvas, "sports", x, y, w); y = SpOverview(g, x, y, w); linkShown = true; break;   /* 2 Dec: will the match play smoothly? from the last speed test */
             }
             if (!linkShown && spLink != null) spLink.Visible = false;
             y = PaintWidgetSuggest(g, sportsCanvas, x, y, w, "sports", "Your teams' scores in the corner all day - live, final, next game.");

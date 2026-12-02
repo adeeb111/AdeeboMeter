@@ -1,0 +1,81 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// "Ready?" cards (2 Dec, Adeeb: "we have 200+ tools - use them to improve the dashboards"): Gamer, Streaming, Markets and
+// Sports each get one card on top with the last answer of the check made for that moment (Ready to play?, Going live?,
+// Ready for the open?, Will the match play smoothly?) and its age - or Unknown and a Check button that runs it. Under it,
+// the other Toolbox checks made for that page, one tap each. Nothing runs by itself: kept answers only (ToolMemory).
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace AdeeboMeter
+{
+    sealed partial class FullView
+    {
+        // page -> { card id, title, icon, the tool Check runs, the tools whose kept answers judge it (hours kept) }, then the chips
+        static readonly Dictionary<string, string[][]> ReadyCards = new Dictionary<string, string[][]>(StringComparer.Ordinal) {
+            { "gamer", new[] { new[] { "gready", "Ready to play?", "game", "prematch", "2", "prematch", "cpuheld", "bg" },
+                               new[] { "tonight", "besttime", "lag", "gpn", "tickrate", "console", "board", "srvchange", "gpucheck", "feltslow" } } },
+            { "stream", new[] { new[] { "sready", "Going live?", "camera", "golive", "2", "golive", "obs", "cpuheld" },
+                                new[] { "obs", "afterstream", "uptime", "bloat", "netcap", "capfc", "datause", "gpucheck" } } },
+            { "trade", new[] { new[] { "mready", "Ready for the open?", "chart", "marketopen", "4", "marketopen", "clock", "tradelat" },
+                               new[] { "tradelat", "tradetape", "clock", "ntp", "board", "fxconv", "pnl", "possize", "avgcost", "pctback" } } },
+            { "sports", new[] { new[] { "pready", "Will the match play smoothly?", "play", "speedtest", "6", "speedtest" },
+                                new[] { "rushhour", "besttime", "speedtest", "datause", "capfc", "dltime", "console" } } } };
+
+        float PaintReady(Graphics g, DB canvas, string page, float x, float y, float w)
+        {
+            string[][] def; if (!ReadyCards.TryGetValue(page, out def)) return y;
+            var c = def[0]; double hours; if (!double.TryParse(c[4], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hours)) hours = 2;
+            var t = SectionSay.Ready(c[0], c[1], c[2], c[3], c.Skip(5).ToArray(), id => ToolMemory.Latest(id, hours * 60), hours);
+            var tools = Tools2();
+            var chips = def[1].Select(id => tools.FirstOrDefault(z => z.Id == id)).Where(z => z != null).ToList();
+            float cw = Math.Min(w, 980 * S), chipH = 28 * S, cx0 = x + 18 * S, chipsW = cw - 36 * S;
+            // the chips wrap: measure the rows first, so the card is the right height
+            var placed = new List<Tuple<Tool, RectangleF>>(); float px = cx0, prow = 0;
+            foreach (var tl in chips)
+            {
+                string lab = L.T(tl.Title); float lw = Math.Min(chipsW, g.MeasureString(lab, Draw.fSmall).Width + 22 * S);
+                if (px > cx0 && px + lw > cx0 + chipsW) { px = cx0; prow++; }
+                placed.Add(Tuple.Create(tl, new RectangleF(px, prow * (chipH + 6 * S), lw, chipH))); px += lw + 6 * S;
+            }
+            float chipsH = chips.Count == 0 ? 0 : (prow + 1) * (chipH + 6 * S) + 26 * S;
+            var r = new RectangleF(x, y, cw, 84 * S + chipsH);
+            if (Kit.Off(g, r)) return r.Bottom + 14 * S;
+            Kit.Box(g, r, 14 * S);
+            Color tc = !t.Known ? Theme.Muted : Theme.LvText(t.Lv);
+            Glyphs.Tile(g, t.Icon, new RectangleF(r.X + 16 * S, r.Y + 16 * S, 40 * S, 40 * S), t.Known && t.Lv > 0 ? tc : Theme.Blue, 10 * S);
+            string state = !t.Known ? L.T("Not checked yet") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
+            string line = !t.Known ? L.T("Run the check before you start - it takes a few seconds.") : (t.Line != "" ? t.Line : L.T("Nothing to do")) + "  ·  " + Checkups.Ago(t.At);
+            string bt = L.T(t.Known ? "Check again" : "Check"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(r.Right - 18 * S - bs.Width - 28 * S, r.Y + 22 * S, bs.Width + 28 * S, 36 * S);
+            float tx = r.X + 70 * S, tw = Math.Max(60 * S, br.X - tx - 12 * S);
+            using (var ink = new SolidBrush(Theme.Ink)) using (var sb = new SolidBrush(tc)) using (var sub = new SolidBrush(Theme.Sub))
+            using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
+            {
+                string title = L.T(t.Title); float ttw = Math.Min(tw, g.MeasureString(title, Draw.fHead).Width + 2);
+                g.DrawString(title, Draw.fHead, ink, new RectangleF(tx, r.Y + 16 * S, ttw, 26 * S), nw);
+                if (tw - ttw > 40 * S) g.DrawString(state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 22 * S, tw - ttw - 10 * S, 20 * S), nw);
+                g.DrawString(line, Draw.fSmall, t.Known && t.Lv > 0 ? sb : sub, new RectangleF(tx, r.Y + 46 * S, tw, 20 * S), nw);
+                if (chips.Count > 0)
+                {
+                    float cy = r.Y + 84 * S;
+                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("More checks for this page"), Draw.fTiny, mb, cx0, cy);
+                    cy += 20 * S;
+                    foreach (var p in placed)
+                    {
+                        var pr = new RectangleF(p.Item2.X, cy + p.Item2.Y, p.Item2.Width, p.Item2.Height); string id = p.Item1.Id;
+                        var kept = ToolMemory.Latest(id, 7 * 1440); int lv = kept == null ? 3 : ToolMemory.Level(kept);
+                        Theme.Fill(g, pr, 14 * S, Theme.Soft); if (lv == 1 || lv == 2) Theme.Stroke(g, pr, 14 * S, Theme.LvText(lv), 1);
+                        g.DrawString(L.T(p.Item1.Title), Draw.fSmall, lv == 1 || lv == 2 ? sb : sub, new RectangleF(pr.X + 11 * S, pr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, pr.Width - 16 * S, chipH), nw);
+                        string go = "tool:" + id; Act(canvas, pr, delegate { FixGo(go); }); canvas.Acc.Add(Tuple.Create(L.T(p.Item1.Title), Rectangle.Round(pr), (Action)delegate { FixGo(go); }));
+                    }
+                }
+            }
+            Theme.Fill(g, br, 18 * S, t.Known ? Theme.Soft : Theme.Blue);
+            using (var bb = new SolidBrush(t.Known ? Theme.Ink : Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
+            string run = "run:" + t.Run; Act(canvas, br, delegate { FixGo(run); }); canvas.Acc.Add(Tuple.Create(L.T(t.Title) + ": " + bt, Rectangle.Round(br), (Action)delegate { FixGo(run); }));
+            return r.Bottom + 14 * S;
+        }
+    }
+}

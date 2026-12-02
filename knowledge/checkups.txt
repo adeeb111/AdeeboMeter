@@ -3,11 +3,13 @@
 # A step: Area=tool:<toolbox id>[@minutes][#input...] or Area=flow:<investigation> (whats slow site calls drops vpn pc).
 #   @minutes: an answer that fresh is reused instead of running the tool again (none = always run). {in} = the ask's answer.
 # "all" = every other checkup's steps once (those without an ask).
-slow-pc | My PC is slow | pc | memory, disk, startup, crashes, drivers, updates | 40 | - | Right now=flow:pc, Memory=tool:pressure, Disk=tool:disk@120, Startup=tool:tidy@120, Background=tool:bg, Crashes=tool:crash@120, Drivers=tool:drivers@240, Updates=tool:winupdate@240
-healthy | Is my PC healthy and safe? | shield | security, Windows fixes, drive, battery, crashes | 50 | - | Security=tool:pcsecure@60, Updates=tool:winupdate@240, Disk=tool:disk@120, Battery=tool:battery@720, Crashes=tool:crash@120, Drivers=tool:drivers@240, Adware=tool:unwanted@1440, Space=tool:space@240
+slow-pc | My PC is slow | pc | memory, disk, startup, crashes, drivers, updates | 40 | - | Right now=flow:pc, Memory=tool:pressure, Disk=tool:disk@120, Startup=tool:startup@240, Background=tool:bg, Crashes=tool:crash@120, Drivers=tool:drivers@240, Updates=tool:winupdate@240
+healthy | Is my PC healthy and safe? | shield | security, Windows fixes, drive, battery, crashes | 50 | - | Security=tool:pcsecure@60, Updates=tool:winupdate@240, Disk=tool:disk@120, Battery=tool:battery@720, Crashes=tool:crash@120, Drivers=tool:drivers@240, Adware=tool:unwanted@1440, Space=tool:space@240, Blue screens=tool:bsod@240
 slow-net | The internet is slow | chart | Wi-Fi, router, provider, DNS, under load | 45 | - | Network=flow:slow, Wi-Fi=flow:drops, This PC=tool:pressure, Background=tool:bg
 no-net | No internet | internet | link, router, names, the way out | 15 | - | Network=flow:whats, Router=tool:gateway, VPN=flow:vpn
 calls | Calls freeze | phone | jitter, upload, Wi-Fi, VPN, under load | 35 | - | Call quality=flow:calls, Wi-Fi=flow:drops, This PC=tool:pressure, Background=tool:bg
 game | Game lag | game | game servers, route, Wi-Fi, this PC | 40 | Game (optional, e.g. valorant) | Game=tool:lag#{in}, Network=flow:slow, Wi-Fi=flow:drops, This PC=tool:pressure
 site | A site won't open | dns | name, route, door, lock, answer | 20 | Website (e.g. outlook.office.com) | Site=flow:site, Web=tool:http#{in}, Names=tool:dig#{in}, Proxy=tool:proxy#https://{in}
+after-update | It broke after an update | win | updates, drivers, services, crashes, blue screens | 40 | - | Updates=tool:winupdate@240, Changes=tool:changed@60, Drivers=tool:drivers@120, Services=tool:svcfail@60, Crashes=tool:crash@120, Blue screens=tool:bsod@240
+before-call | Before a call or meeting | phone | call quality, Wi-Fi, this PC, background | 35 | - | Call quality=flow:calls, Wi-Fi=flow:drops, This PC=tool:pressure, Background=tool:bg
 all | Everything | tool | all of the above, once (no speed test) | 120 | - | all
