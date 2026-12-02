@@ -6345,3 +6345,19 @@ Ports go from 1 to 65535.	Les ports vont de 1 à 65535.
 first address	première adresse
 last address	dernière adresse
 the only address	la seule adresse
+Already drawing the map - one moment.	Carte en cours - un instant.
+At most once a month: the five internet registries' public lists (ftp.arin.net, ftp.ripe.net, ftp.apnic.net, ftp.lacnic.net, ftp.afrinic.net). Nothing about your PC is sent.	Au plus une fois par mois : les listes publiques des cinq registres d'internet (ftp.arin.net, ftp.ripe.net, ftp.apnic.net, ftp.lacnic.net, ftp.afrinic.net). Rien sur votre PC n'est envoyé.
+Couldn't draw the map:	Impossible de dessiner la carte :
+Country lists (world map)	Listes de pays (carte du monde)
+Country lists for the world map	Listes de pays pour la carte du monde
+My internet	Mon internet
+My internet: the path on a world map	Mon internet : le chemin sur une carte du monde
+Nothing to trace.	Rien à tracer.
+Off: My internet shows your path, not the countries your apps talk to.	Désactivé : Mon internet montre votre chemin, pas les pays avec lesquels vos applis communiquent.
+On: the five internet registries' public lists (about 15 MB, at most once a month) so My internet can show which countries your apps talk to. Addresses are looked up on this PC - none are sent.	Activé : les listes publiques des cinq registres d'internet (environ 15 Mo, au plus une fois par mois) pour que Mon internet montre avec quels pays vos applis communiquent. Les adresses sont cherchées sur ce PC - aucune n'est envoyée.
+Placing the hops (online lookups are off - names and exchanges need them)...	Placement des sauts (recherches en ligne désactivées - les noms et points d'échange en ont besoin)...
+Placing the hops and looking up the networks...	Placement des sauts et recherche des réseaux...
+Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trace vers 1.1.1.1 et placement sur la carte (10-30 s)...
+Tracing the path to	Trace du chemin vers
+Your path across the world map - networks, exchanges, cables	Votre chemin sur la carte du monde - réseaux, points d'échange, câbles
+that name doesn't resolve to an IPv4 address	ce nom ne correspond à aucune adresse IPv4

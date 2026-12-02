@@ -2456,6 +2456,14 @@ namespace AdeeboMeter
             bool ask = args.Remove("--ask"); string v = args.Count > 0 ? args[0].ToLowerInvariant() : "";
             var views = new[] { "lan", "path", "wifi", "phone", "vpn", "new" };
             if (v == "") { OL(c, "opening Network Lab", ShGreen); Ui(delegate { OpenNav("lab"); }); return 0; }
+            if (v == "world" || v == "internet")   /* 1.1.8: My internet - lab world [address] [second address] [--online] */
+            {
+                bool on = args.Remove("--online"); string a1 = WorldTarget(args.Count > 1 ? args[1] : ""), a2 = args.Count > 2 ? WorldTarget(args[2]) : null;
+                if (a1 == null || (args.Count > 2 && a2 == null)) { Err(c, "lab world: give an IPv4 address or a name (lab world 8.8.8.8 [example.com] [--online])"); return 1; }
+                if (!Online.On && !on) OL(c, "online lookups are off: hops are placed from router names only - add --online for networks, exchanges and peers", ShAmber);
+                OL(c, "drawing My internet: " + a1 + (a2 != null ? " and " + a2 : "") + " (a trace takes 10-30 s; the lab opens when it's done)", ShGreen);
+                Ui(delegate { OpenWorld(a1, a2, on, null); }); return 0;
+            }
             if (!views.Contains(v)) { Err(c, "lab: no view \"" + v + "\" - try " + string.Join(", ", views)); return 1; }
             if (v == "path" && LabViews.Path(M) == null) { Err(c, "lab path: run a trace or MTR first (mtr 1.1.1.1 1), then lab path"); return 1; }
             if (ask && v != "lan") OL(c, "(--ask is for lab lan; ignored)", ShAmber);
@@ -2475,7 +2483,7 @@ namespace AdeeboMeter
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
             h("systemctl status x · journalctl -p err · dmesg", L.T("services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl"));
-            h("iperf3 -c 10.0.0.5 -R -t 10 -P 4", L.T("iperf3 with its real flags (-p -u -b --bidir too); AdeeboMeter is the client")); h("tools [word] · man <tool>", L.T("list them, or what one does")); h("open <page> · cd pages/markets; open", L.T("go to a page")); h("lab [lan|path|wifi|phone|vpn|new]", L.T("Network Lab")); h("status · debug · log [n]", L.T("the NOW line · raw values · the app's log"));
+            h("iperf3 -c 10.0.0.5 -R -t 10 -P 4", L.T("iperf3 with its real flags (-p -u -b --bidir too); AdeeboMeter is the client")); h("tools [word] · man <tool>", L.T("list them, or what one does")); h("open <page> · cd pages/markets; open", L.T("go to a page")); h("lab [lan|path|wifi|phone|vpn|new]", L.T("Network Lab")); h("lab world 8.8.8.8 [b.com] [--online]", L.T("My internet: the path on a world map")); h("status · debug · log [n]", L.T("the NOW line · raw values · the app's log"));
             OL(c, Kit.Sent("POWER"), ShBlue);
             h("cmd | grep x | sort | head", L.T("pipes; > file, >> file, < file, 2>/dev/null, &> file"));
             h("x=$(cmd) · $((n * 2)) · cut sed awk tr xargs", L.T("command output and sums in a line; the text tools"));
@@ -3001,7 +3009,7 @@ namespace AdeeboMeter
             if (firstWord && !word.Contains("/") && !word.StartsWith(".", StringComparison.Ordinal) && !word.StartsWith("~", StringComparison.Ordinal)) pool.AddRange(ShCmds.Concat(shTools.Select(t => t.Id)));
             else if ((prevCmd == "open" || prevCmd == "go") && !word.Contains("/")) pool.AddRange(ShPageIds());
             else if ((prevCmd == "man" || prevCmd == "help" || prevCmd == "which") && !word.Contains("/")) pool.AddRange(shTools.Select(t => t.Id).Concat(ShCmds));
-            else if (prevCmd == "lab") pool.AddRange(new[] { "lan", "path", "wifi", "phone", "vpn", "new", "--ask" });
+            else if (prevCmd == "lab") pool.AddRange(new[] { "lan", "path", "wifi", "phone", "vpn", "world", "new", "--ask", "--online" });
             if (pool.Count == 0 || word.Contains("/") || (!firstWord && prevCmd != "open" && prevCmd != "man" && prevCmd != "lab")) { pathMode = true; pool.AddRange(PathCandidates(word)); }
             var hits = pool.Where(z => z.StartsWith(word, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(z => z, StringComparer.OrdinalIgnoreCase).ToList();
             if (hits.Count == 0) return;

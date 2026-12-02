@@ -47,6 +47,44 @@ namespace AdeeboMeter
                 try { BeginInvoke((Action)(() => LabDone(note))); } catch (InvalidOperationException) { }
             }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
         }
+        // 1.1.8 "My internet" (plan L): trace one or two places, place every hop on the world map, open the lab's world view.
+        // Slow: a trace (~10-30 s) and, with online lookups on, ~10-30 small lookups - all off the UI thread.
+        volatile bool worldBusy;
+        public static string WorldTarget(string s)
+        {
+            s = (s ?? "").Trim(); if (s == "") return "1.1.1.1";
+            System.Net.IPAddress a; if (System.Net.IPAddress.TryParse(s, out a)) return a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? s : null;   /* the trace is IPv4 */
+            return System.Text.RegularExpressions.Regex.IsMatch(s, @"^[A-Za-z0-9]([A-Za-z0-9-]{0,62}\.)*[A-Za-z0-9-]{1,63}\.?$") && s.Length <= 253 ? s : null;
+        }
+        void OpenWorld(string t1, string t2, bool goOnline, Action<string> say)
+        {
+            if (worldBusy) { if (say != null) say(L.T("Already drawing the map - one moment.")); return; }
+            worldBusy = true; if (goOnline && !Online.On) Online.Start();
+            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            {
+                string note = null;
+                try
+                {
+                    var traces = new System.Collections.Generic.List<WorldPath.Trace>(); Func<bool> stop = () => IsDisposed;
+                    foreach (var t in new[] { t1, t2 })
+                    {
+                        if (string.IsNullOrEmpty(t)) continue; System.Net.IPAddress ip;
+                        if (!System.Net.IPAddress.TryParse(t, out ip)) { try { ip = System.Net.Dns.GetHostAddresses(t).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (System.Net.Sockets.SocketException) { ip = null; } }
+                        if (ip == null) { note = t + ": " + L.T("that name doesn't resolve to an IPv4 address"); continue; }
+                        if (say != null) say(L.T("Tracing the path to") + " " + t + "...");
+                        var hops = PathTools.Trace(ip, 30, stop); LabViews.Remember(t, hops); traces.Add(new WorldPath.Trace { Target = t, Hops = hops });
+                    }
+                    if (traces.Count == 0) { if (say != null) say(note ?? L.T("Nothing to trace.")); return; }
+                    if (say != null) say(Online.On ? L.T("Placing the hops and looking up the networks...") : L.T("Placing the hops (online lookups are off - names and exchanges need them)..."));
+                    string world = WorldPath.Build(M, traces, Online.On, stop);
+                    string views = AddView(LabViews.All(M), "world", world);
+                    note = LabLink.Open(null, false, views, "world", null);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab world: " + e.Message); note = L.T("Couldn't draw the map:") + " " + e.Message; }
+                finally { worldBusy = false; }
+                try { BeginInvoke((Action)(() => LabDone(note))); } catch (InvalidOperationException) { }
+            }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+        }
         // finding 24: one more view into the views object - checked, not string surgery on an assumed "}"
         static string AddView(string views, string key, string json)
         {

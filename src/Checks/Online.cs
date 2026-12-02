@@ -77,6 +77,51 @@ namespace AdeeboMeter
             var o = Get("https://stat.ripe.net/data/bgp-updates/data.json?resource=" + Uri.EscapeDataString(prefix) + "&starttime=" + DateTime.UtcNow.AddHours(-hours).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture));
             var l = P(o, "data.updates") as List<object>; return l == null ? -1 : l.Count;
         }
+        // ---------- 1.1.8 "My internet" map: where an address is, a network's neighbours and exchanges (same opt-in, same two sites)
+        public sealed class Place { public string City = "", Cc = ""; public double Lat = double.NaN, Lon = double.NaN; }
+        public static Place Geo(string ip)
+        {
+            var p = new Place(); if (!Shareable(ip)) return p;
+            var o = Get("https://stat.ripe.net/data/maxmind-geo-lite/data.json?resource=" + ip);
+            p.City = S(o, "data.located_resources.0.locations.0.city"); p.Cc = S(o, "data.located_resources.0.locations.0.country");
+            double v; if (double.TryParse(S(o, "data.located_resources.0.locations.0.latitude"), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) p.Lat = v;
+            if (double.TryParse(S(o, "data.located_resources.0.locations.0.longitude"), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) p.Lon = v;
+            return p;
+        }
+        public sealed class Nb { public string Asn = "", Name = "", Type = ""; public int Power; }
+        public static List<Nb> Neighbours(string asn, int top)
+        {
+            var l = new List<Nb>(); if (asn == "") return l;
+            var ns = P(Get("https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS" + Uri.EscapeDataString(asn)), "data.neighbours") as List<object>;
+            if (ns == null) return l;
+            foreach (var o in ns) { int pw; int.TryParse(S(o, "power"), out pw); l.Add(new Nb { Asn = S(o, "asn"), Type = S(o, "type"), Power = pw }); }
+            l = l.Where(n => n.Asn != "").OrderBy(n => n.Type == "left" ? 0 : n.Type == "right" ? 2 : 1).ThenByDescending(n => n.Power).ToList();
+            var keep = l.Where(n => n.Type == "left").Take(top).Concat(l.Where(n => n.Type == "uncertain").Take(top)).Concat(l.Where(n => n.Type == "right").Take(top)).ToList();
+            foreach (var n in keep) n.Name = AsName(n.Asn);
+            return keep;
+        }
+        public sealed class Ix { public string Name = "", City = "", Cc = ""; public long Mbps; }
+        public static List<Ix> Exchanges(string asn, int top)
+        {
+            var l = new List<Ix>(); if (asn == "") return l;
+            var rows = P(Get("https://www.peeringdb.com/api/netixlan?asn=" + Uri.EscapeDataString(asn)), "data") as List<object>;
+            if (rows == null) return l;
+            var by = new Dictionary<string, Ix>();
+            foreach (var o in rows) { string id = S(o, "ix_id"); long sp; long.TryParse(S(o, "speed"), out sp); Ix x; if (!by.TryGetValue(id, out x)) by[id] = x = new Ix { Name = S(o, "name") }; x.Mbps += sp; }
+            var ids = by.OrderByDescending(kv => kv.Value.Mbps).Take(top).ToList();
+            if (ids.Count > 0)
+            {
+                var ixs = P(Get("https://www.peeringdb.com/api/ix?id__in=" + string.Join(",", ids.Select(kv => kv.Key))), "data") as List<object>;
+                if (ixs != null) foreach (var o in ixs) { Ix x; if (by.TryGetValue(S(o, "id"), out x)) { x.City = S(o, "city"); x.Cc = S(o, "country"); } }
+            }
+            return ids.Select(kv => kv.Value).ToList();
+        }
+        public static string IxCity(string ip, out string cc)
+        {
+            cc = ""; if (!Shareable(ip)) return "";
+            string id = S(Get("https://www.peeringdb.com/api/netixlan?ipaddr4=" + ip), "data.0.ix_id"); if (id == "") return "";
+            var o = Get("https://www.peeringdb.com/api/ix/" + Uri.EscapeDataString(id)); cc = S(o, "data.0.country"); return S(o, "data.0.city");
+        }
         public static string MyIp() { return S(Get("https://stat.ripe.net/data/whats-my-ip/data.json"), "data.ip"); }
 
         // ---------- the path, network by network (the trace's public hops)

@@ -1,0 +1,6 @@
+# Satellite internet providers for the "My internet" map (1.1.8, L9): AS number<TAB>name<TAB>orbit (leo/geo)
+# The network that owns your public address says "satellite"; the orbit sets the label (~30 ms low orbit, ~600 ms GEO).
+14593	Starlink (SpaceX)	leo
+801	Amazon Leo	leo
+7155	Viasat	geo
+6621	HughesNet	geo

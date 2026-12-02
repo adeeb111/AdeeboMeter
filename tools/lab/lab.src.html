@@ -67,6 +67,21 @@ body.break #hint,body.chal #hint,body.show #hint{display:none}
 #edit{position:absolute;display:none;z-index:30}#edit input{height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--card);padding:0 8px;width:190px}
 #zoom{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:4px}
 body.break #zoom{top:auto;bottom:80px}body.chal #zoom,body.show #zoom{top:auto;bottom:14px}
+#world{position:absolute;top:calc(56px + var(--sb, 0px));left:0;right:0;bottom:0;background:var(--page);z-index:16;display:none;flex-direction:column}
+body.world #world{display:flex}body.world #zoom,body.world #hint{display:none}body.world .top-main>*:not(.brand),body.world .top-actions>*:not(#theme):not(#getApp){visibility:hidden}
+#wBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bar)}#wBar h2{margin:0 8px 0 0;font-size:15px}
+#wLayers{display:flex;flex-wrap:wrap;gap:4px}#wLayers label,#wBar>label{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);border:1px solid var(--line);border-radius:9px;padding:4px 8px;cursor:pointer}
+#wBody{flex:1;display:flex;min-height:0}#wMap{flex:1;position:relative;min-width:0}#wCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#wZoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}
+#wSide{width:320px;overflow-y:auto;padding:12px 14px;border-left:1px solid var(--line);background:var(--bar);font-size:13px}
+#wSide h3{font-size:14px;margin:14px 0 6px;display:flex;align-items:center;gap:6px}#wSide h3:first-child{margin-top:0}#wSide p{margin:4px 0;color:var(--sub)}
+.wDot{width:10px;height:10px;border-radius:50%;display:inline-block}.wNote{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+.wWarn{color:var(--amber)!important}.wSub{font-weight:700;color:var(--ink)!important;margin-top:8px!important}.wFine{font-size:11.5px;color:var(--mute)!important;margin-top:10px!important}
+.wNets{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px}.wNets li{position:relative;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);overflow:hidden}
+.wNets li b{display:block;color:var(--ink)}.wNets li span{font-size:11.5px;color:var(--mute)}.wNets li i{position:absolute;left:0;bottom:0;height:3px;background:var(--blue)}
+.wBars,.wPlain{list-style:none;padding:0;margin:4px 0}.wBars li{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}.wBars i{display:block;height:6px;border-radius:4px;background:var(--purple)}
+.wPlain li{font-size:12.5px;color:var(--sub);margin:2px 0}b.ok{color:var(--green)}b.bad{color:var(--red)}
+@media (max-width:760px){#wBody{flex-direction:column}#wSide{width:auto;max-height:40%;border-left:0;border-top:1px solid var(--line)}}
 #home{position:absolute;top:calc(56px + var(--sb, 0px));left:0;right:0;bottom:0;background:var(--page);overflow-y:auto;z-index:15;display:none;padding:26px clamp(16px,4vw,48px) 40px}
 body.home #home{display:block}body.home #zoom,body.home #hint{display:none}
 #home h1{margin:0;font-size:26px}#home h1 b{color:var(--blue)}#home .lead{color:var(--sub);margin:4px 0 22px;max-width:720px}
@@ -149,6 +164,13 @@ dialog{max-width:440px;width:calc(100% - 24px);max-height:90dvh;overflow:auto;bo
   <div id="showBox" class="box"></div>
  </aside>
 </div>
+<section id="world" aria-label="My internet: your path on a world map">
+ <div id="wBar"><button class="b" id="wClose">Back</button><h2 id="wTitle">My internet</h2>
+  <div id="wLayers"><label><input type="checkbox" data-l="countries" checked>Names</label><label><input type="checkbox" data-l="cables" checked>Cables</label><label><input type="checkbox" data-l="path" checked>Path</label><label><input id="wL2" type="checkbox" data-l="path2" checked>2nd path</label><label><input id="wLp" type="checkbox" data-l="provider" checked>Provider</label><label><input id="wLa" type="checkbox" data-l="apps" checked>Apps</label></div>
+  <div class="sp" style="flex:1"></div><label title="Leave addresses out of the picture and the text"><input type="checkbox" id="wHide" checked>Hide addresses</label><button class="b" id="wCopy">Copy as text</button><button class="b" id="wPng">Picture (PNG)</button></div>
+ <div id="wBody"><div id="wMap"><canvas id="wCanvas" role="img" aria-label="World map with your path"></canvas><div id="wZoom"><button class="b i" id="wIn" aria-label="Zoom in">+</button><button class="b i" id="wOut" aria-label="Zoom out">−</button><button class="b i" id="wFit" aria-label="Fit the path" title="Fit the path">⤢</button><button class="b i" id="wWorld" aria-label="Whole world" title="Whole world">◯</button></div></div>
+ <aside id="wSide" aria-label="The path, network by network"></aside></div>
+</section>
 <section id="home" aria-label="Lab start page">
  <h1>Lab Playground</h1>
  <p class="lead">Your network playground. Build a diagram on your phone or computer, then try a simulated fault. No account. No installation.</p>
@@ -163,6 +185,7 @@ dialog{max-width:440px;width:calc(100% - 24px);max-height:90dvh;overflow:auto;bo
 <dialog id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-head"><h2 id="shareTitle">Open a copy on another device</h2><button class="b" id="closeShare">Close</button></div><p>This is a snapshot, not live sync. Anyone with the QR code or link can read this project.</p><div id="shareQR"></div><p id="shareStatus" role="status"></p><label for="shareLink">Project link</label><textarea id="shareLink" readonly rows="3"></textarea><div class="dialog-actions"><button class="b p" id="copyShare">Copy link</button><button class="b" id="shareSave">Save project instead</button></div></dialog>
 <script>/*__QR__*/</script>
 <script>/*__PROJECT_TRANSFER__*/</script>
+<script>/*__WORLD__*/</script>
 <script>
 "use strict";
 (function () {
@@ -786,6 +809,7 @@ function renderHome(){ const C = COL();
   tile(sh, {icon: "firewall", col: C.red, title: "Challenges", sub: "8 broken networks. Find the fault with as few tools as you can.", go: () => { if (document.body.classList.contains("home")) openDoc(doc.scene ? lastDoc() : doc); setMode("chal"); }});   /* lab L-11: never over a scene's drawing */
   tile(sh, {icon: "tv", col: C.green, title: "Multicast theater", sub: "How one TV channel reaches many homes: IGMP, PIM and the copies.", go: () => openScene("mcast")});
   tile(sh, {icon: "tower", col: C.cell, title: "Cellular: phone to internet", sub: "Attach, the data session and the tunnel - and what breaks where.", go: () => openScene("cell")});
+  tile(sh, {icon: "internet", col: C.blue, title: "My internet", sub: AMV && AMV.world ? "Your last path on the world map - networks, exchanges, cables" : AMV ? "A sample path. In AdeeboMeter: Network Lab > My internet, or lab world 8.8.8.8 in Terminal" : "A sample path on the world map. The app draws yours.", go: () => openWorld()});   /* 1.1.8, plan L */
   const vw = $("#hViews"); vw.textContent = ""; vw.hidden = $("#hViewsH").hidden = !AMV;
   VIEWS.forEach(([k, n, ic, sub]) => { const d = AMV && AMV[k];
     tile(vw, {icon: ic, col: k === "lan" ? C.green : k === "path" ? C.blue : k === "wifi" ? C.wifi : k === "phone" ? C.cell : C.purple, title: n, off: !d,
@@ -795,6 +819,7 @@ function renderHome(){ const C = COL();
   mine.forEach(f => tile(mb, {thumb: thumb(f.doc), title: f.name || "My network", sub: "edited " + ago(f.t), del: true, id: f.id, go: () => { const d = valid(f.doc); if (d) { d.fid = f.id; openDoc(d); } }}));
   const ex = $("#hEx"); ex.textContent = "";
   EXNAMES.forEach(([k, n]) => tile(ex, {thumb: thumb(fromExample(k)), title: n, sub: EX[k].name, go: () => { const d = fromExample(k); applyAccess(d, store.get("adeebometer-lab:access") || "fibre"); openDoc(d); }})); }
+function openWorld(){ const real = AMV && AMV.world && AMV.world.kind === "world"; AMWorld.open(real ? AMV.world : AMWorld.SAMPLE, !real, () => { if (!document.body.classList.contains("home")) showHome(); }); }
 function openView(k){ const d = valid(AMV && AMV[k]); if (!d) return; d.measured = true; const v = VIEWS.find(x => x[0] === k); openDoc(d, (v ? v[1] : "Your network") + (AMV.at ? " · " + AMV.at : "") + "."); }
 
 /* ---------- go */
@@ -810,6 +835,7 @@ setTimeout(fit, 0); addEventListener("resize", () => fit());
 if (qBreak) setMode("break");
 else if (/[?&]mode=chal/.test(location.search) || qView === "chal") setMode("chal");
 else if (qView === "mcast" || qView === "cell") openScene(qView);
+else if (qView === "world") { showHome(); openWorld(); }
 else if (qView && AMV && AMV[qView]) openView(qView);
 else if (qView === "new") openDoc(blank());   /* the app's Network Lab page chose these (1.1.6, 22 Nov): new, one of your diagrams, an example, a file */
 else if (qView === "file" && qArg) { const f = files().find(x => x.id === qArg); const d = f && valid(f.doc); if (d) { d.fid = f.id; openDoc(d); } else showHome(); }

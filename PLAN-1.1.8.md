@@ -16,6 +16,7 @@ done: hardening ─► Sat 5 Dec: fix order 1-8 ─► S. "Is this PC secure?" �
 | Signed win64 zip written with `/` paths (PowerShell 5.1 wrote `\`) | 322f1cb5 |
 | Night mode: scrollbars turn dark with the theme (a call swallowed by a `//` comment) | 06049e59 |
 | Every comment after code is `/* */` - C# (2,387) and website JS (452); CI fails on `//` after code | 1d69dd80, 8a56a0f4 |
+| **L. My internet** built (L1-L10): world map with every country name, ~23 main undersea cables, path placed from router names / exchanges / registered place with a light-speed check, delay per stretch, route changes, 2nd path, VPN exit, provider changes + upstreams/peers/exchanges, satellite (dish → satellite → far end), apps by country (registry lists, off by default), PNG + text export. Lab tile, `lab world <a> [b] [--online]`. 7 self-tests. exe +~100 KB | (this commit) |
 
 ## S. "Is this PC secure?" - agreed 30 Nov
 One check (a Toolbox tool and a Home quick check result row), verdict first, a few red/amber rows, each with a
@@ -54,7 +55,17 @@ cleanly to NVD product IDs, so it would raise many false "vulnerable" alarms - n
 **Tests:** self-test checks for the KEV and MSRC parsers (saved sample files), the version compare, and a PC with no
 internet (S1 still works, S2/S3 say "no list yet").
 
-## L. Lab views + "My internet" map - idea 1 Dec, design first
+## L. Lab views + "My internet" map - idea 1 Dec, **built 1 Dec** (look at it on Windows: Network Lab > My internet)
+**As built (1 Dec) - differences from the notes below:**
+- The website's Lab can't reach any server (`connect-src 'none'`), so there it opens a **sample path** (documentation
+  addresses and networks), not RIPE's view. Your own map needs the app.
+- L5 country lists are ~15 MB a download (not 1-2 MB) - so **at most once a month**, off by default (Settings >
+  Privacy & online lookups > Country lists for the world map). Listed in "What leaves this PC".
+- L8: picture (PNG) and "Copy as text", addresses hidden by default. **QR/link not done** - the Lab's QR opens
+  diagrams, not this view; add later if wanted.
+- Not done yet: the privacy page lines (website, 6 languages) for the country lists and the map's lookups.
+- The click-through on Windows is still to do - nothing here has been seen on a real PC yet.
+
 **Lab views today** (`src/Labs/LabViews.cs`, handed to `docs/lab.html` as `AM_VIEWS`; app only, hidden on the public
 playground): All, LAN, Path (traceroute), Wi-Fi, Phone, VPN. **New: L1 "My internet"** - a world map of how traffic
 really goes, instead of plain AS numbers (like bgp.he.net, but drawn on the globe).

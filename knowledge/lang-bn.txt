@@ -6333,3 +6333,19 @@ Ports go from 1 to 65535.	পোর্ট 1 থেকে 65535 পর্যন�
 first address	প্রথম ঠিকানা
 last address	শেষ ঠিকানা
 the only address	একমাত্র ঠিকানা
+Already drawing the map - one moment.	ম্যাপ আঁকা চলছে - একটু অপেক্ষা করুন।
+At most once a month: the five internet registries' public lists (ftp.arin.net, ftp.ripe.net, ftp.apnic.net, ftp.lacnic.net, ftp.afrinic.net). Nothing about your PC is sent.	মাসে সর্বোচ্চ একবার: পাঁচটি ইন্টারনেট রেজিস্ট্রির পাবলিক তালিকা (ftp.arin.net, ftp.ripe.net, ftp.apnic.net, ftp.lacnic.net, ftp.afrinic.net)। আপনার পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+Couldn't draw the map:	ম্যাপ আঁকা গেল না:
+Country lists (world map)	দেশের তালিকা (বিশ্ব ম্যাপ)
+Country lists for the world map	বিশ্ব ম্যাপের জন্য দেশের তালিকা
+My internet	আমার ইন্টারনেট
+My internet: the path on a world map	আমার ইন্টারনেট: বিশ্ব ম্যাপে পথ
+Nothing to trace.	ট্রেস করার কিছু নেই।
+Off: My internet shows your path, not the countries your apps talk to.	বন্ধ: আমার ইন্টারনেট আপনার পথ দেখায়, আপনার অ্যাপগুলো কোন দেশের সাথে কথা বলে তা নয়।
+On: the five internet registries' public lists (about 15 MB, at most once a month) so My internet can show which countries your apps talk to. Addresses are looked up on this PC - none are sent.	চালু: পাঁচটি ইন্টারনেট রেজিস্ট্রির পাবলিক তালিকা (প্রায় ১৫ MB, মাসে সর্বোচ্চ একবার), যাতে আমার ইন্টারনেট দেখাতে পারে আপনার অ্যাপগুলো কোন দেশের সাথে কথা বলে। ঠিকানাগুলো এই পিসিতেই খোঁজা হয় - কোনোটি পাঠানো হয় না।
+Placing the hops (online lookups are off - names and exchanges need them)...	হপগুলো বসানো হচ্ছে (অনলাইন লুকআপ বন্ধ - নাম ও এক্সচেঞ্জের জন্য এগুলো দরকার)...
+Placing the hops and looking up the networks...	হপগুলো বসানো ও নেটওয়ার্ক খোঁজা হচ্ছে...
+Tracing 1.1.1.1 and placing it on the map (10-30 s)...	1.1.1.1 ট্রেস করে ম্যাপে বসানো হচ্ছে (১০-৩০ সে)...
+Tracing the path to	পথ ট্রেস করা হচ্ছে:
+Your path across the world map - networks, exchanges, cables	বিশ্ব ম্যাপে আপনার পথ - নেটওয়ার্ক, এক্সচেঞ্জ, কেবল
+that name doesn't resolve to an IPv4 address	এই নাম কোনো IPv4 ঠিকানায় মেলে না

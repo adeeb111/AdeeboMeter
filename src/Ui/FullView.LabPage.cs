@@ -19,7 +19,8 @@ namespace AdeeboMeter
             new[] { "path", "My path", L.T("The route your last trace or MTR took, hop by hop"), "route" },
             new[] { "wifi", L.T("Wi-Fi around you"), L.T("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
             new[] { "phone", L.T("Your phone vs this PC"), L.T("Measured here, the usual setup there - where each one's way out goes"), "phone" },
-            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" } };
+            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" },
+            new[] { "world", L.T("My internet"), L.T("Your path across the world map - networks, exchanges, cables"), "internet" } };
         static readonly string[][] LabExamples = { new[] { "gamer", "Gamer" }, new[] { "cell", "On 4G / 5G" }, new[] { "trader", "Trader" }, new[] { "streamer", "Streamer" }, new[] { "iptv", "IPTV viewer" }, new[] { "server", "Server owner" } };
 
         Panel BuildLabPage()
@@ -137,7 +138,9 @@ namespace AdeeboMeter
                     Glyphs.Tile(g, t[3], new RectangleF(r.X + 14 * S, r.Y + 14 * S, 38 * S, 38 * S), off ? Theme.Muted : acc, 10 * S);
                     using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(L.T(t[1]), Draw.fBodyB, tb, new RectangleF(r.X + 14 * S, r.Y + 60 * S, r.Width - 22 * S, 20 * S), nf);
                     g.DrawString(off ? L.T("Run a trace or MTR first") : L.T(t[2]), Draw.fSmall, mut, new RectangleF(r.X + 14 * S, r.Y + 82 * S, r.Width - 22 * S, r.Bottom - (r.Y + 82 * S) - 6 * S));
-                    string v = t[0]; if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
+                    string v = t[0];
+                    if (v == "world") Act(labCanvas, r, delegate { Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null); });   /* 1.1.8: lab world <address> in Terminal for any other place */
+                    else if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
                     if (v == "lan")   /* ask the devices their names first (about 8 s) */
                     {
                         string at = L.T("ask them") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + 16 * S, asz.Width, asz.Height);

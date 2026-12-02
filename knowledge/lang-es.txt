@@ -6333,3 +6333,19 @@ Ports go from 1 to 65535.	Los puertos van del 1 al 65535.
 first address	primera dirección
 last address	última dirección
 the only address	la única dirección
+Already drawing the map - one moment.	Ya se está dibujando el mapa - un momento.
+At most once a month: the five internet registries' public lists (ftp.arin.net, ftp.ripe.net, ftp.apnic.net, ftp.lacnic.net, ftp.afrinic.net). Nothing about your PC is sent.	Como mucho una vez al mes: las listas públicas de los cinco registros de internet (ftp.arin.net, ftp.ripe.net, ftp.apnic.net, ftp.lacnic.net, ftp.afrinic.net). No se envía nada de tu PC.
+Couldn't draw the map:	No se pudo dibujar el mapa:
+Country lists (world map)	Listas de países (mapa mundial)
+Country lists for the world map	Listas de países para el mapa mundial
+My internet	Mi internet
+My internet: the path on a world map	Mi internet: la ruta en un mapa mundial
+Nothing to trace.	Nada que trazar.
+Off: My internet shows your path, not the countries your apps talk to.	Desactivado: Mi internet muestra tu ruta, no los países con los que hablan tus apps.
+On: the five internet registries' public lists (about 15 MB, at most once a month) so My internet can show which countries your apps talk to. Addresses are looked up on this PC - none are sent.	Activado: las listas públicas de los cinco registros de internet (unos 15 MB, como mucho una vez al mes) para que Mi internet muestre con qué países hablan tus apps. Las direcciones se buscan en este PC - no se envía ninguna.
+Placing the hops (online lookups are off - names and exchanges need them)...	Colocando los saltos (búsquedas en línea desactivadas - los nombres y puntos de intercambio las necesitan)...
+Placing the hops and looking up the networks...	Colocando los saltos y buscando las redes...
+Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trazando 1.1.1.1 y colocándolo en el mapa (10-30 s)...
+Tracing the path to	Trazando la ruta a
+Your path across the world map - networks, exchanges, cables	Tu ruta en el mapa mundial - redes, puntos de intercambio, cables
+that name doesn't resolve to an IPv4 address	ese nombre no resuelve a una dirección IPv4

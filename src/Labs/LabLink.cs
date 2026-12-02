@@ -135,6 +135,10 @@ namespace AdeeboMeter
         {
             lock (pageLock) { if (!string.IsNullOrEmpty(views)) lastViews = views; else views = lastViews; return PagePath1(views); }
         }
+        public static string PageText()   /* the lab page as shipped (for the self-test) */
+        {
+            using (var rs = typeof(LabLink).Assembly.GetManifestResourceStream("AdeeboMeter.lab.html")) { if (rs == null) return ""; using (var r = new StreamReader(rs, Encoding.UTF8)) return r.ReadToEnd(); }
+        }
         static string PagePath1(string views)
         {
             string dir = Path.Combine(Program.DataDir, "lab"), file = Path.Combine(dir, "lab.html");

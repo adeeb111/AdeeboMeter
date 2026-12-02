@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Net;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -11,6 +13,71 @@ namespace AdeeboMeter
     {
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
+            T("world: city codes in router names", () =>
+            {
+                Func<string, string> c = h => { var x = WorldPath.FromHostName(h); return x == null ? "" : x.Name; };
+                var want = new[] { new[] { "be12.tor2.example.net", "Toronto" }, new[] { "ae-1.r20.nycmny01.example.net", "New York" }, new[] { "xe-0-0-1.lhr01.example.com", "London" }, new[] { "customer.sea.example.net", "Seattle" },
+                                   new[] { "core1.fra.example.de", "Frankfurt" }, new[] { "100ge1-2.core2.ash1.example.net", "Ashburn / Washington DC" }, new[] { "router.example.net", "" }, new[] { "tor.net", "" }, new[] { "sw1.tor.example.net", "Toronto" }, new[] { "ae1.edge.example.net", "" }, new[] { "", "" } };
+                foreach (var w in want) if (c(w[0]) != w[1]) throw new InvalidOperationException(w[0] + " -> \"" + c(w[0]) + "\", want \"" + w[1] + "\"");
+                if (WorldPath.ByName("Singapore") == null || WorldPath.ByName("Dhaka") == null) throw new InvalidOperationException("city names missing");
+            });
+            T("world: the speed of light rules out impossible places", () =>
+            {
+                double km = WorldPath.Km(45.42, -75.70, 51.51, -0.13);   /* Ottawa - London, ~5,350 km */
+                if (km < 5200 || km > 5500) throw new InvalidOperationException("Ottawa-London " + km + " km");
+                if (WorldPath.Possible(km, 8)) throw new InvalidOperationException("8 ms can't reach London from Ottawa");
+                if (!WorldPath.Possible(km, 80)) throw new InvalidOperationException("80 ms can reach London");
+                if (!WorldPath.Possible(km, double.NaN)) throw new InvalidOperationException("no number means no verdict");
+            });
+            T("world: satellite internet is recognised", () =>
+            {
+                string n; if (WorldPath.SatOrbit("AS14593", out n) != "leo" || !n.Contains("Starlink")) throw new InvalidOperationException("Starlink: " + n);
+                if (WorldPath.SatOrbit("801", out n) != "leo" || !n.Contains("Amazon")) throw new InvalidOperationException("Amazon Leo: " + n);
+                if (WorldPath.SatOrbit("15169", out n) != "") throw new InvalidOperationException("a normal network counted as satellite");
+                if (!WorldPath.LooksGeo(620) || WorldPath.LooksGeo(40) || WorldPath.LooksGeo(double.NaN)) throw new InvalidOperationException("the geostationary round trip");
+            });
+            T("world: delay per hop, and the biggest jump named", () =>
+            {
+                Func<int, string, long, PathTools.Hop> h = (n, ip, ms) => { var x = new PathTools.Hop { N = n, Ip = ip, Rtt = ms }; return x; };
+                var hops = new List<PathTools.Hop> { h(1, "192.168.1.1", 1), h(2, "", -1), h(3, "203.0.113.5", 12), h(4, "203.0.113.9", 95), h(5, "203.0.113.20", 96) };
+                var hs = WorldPath.Place(hops, null, false, ip => ip == "203.0.113.9" ? "xe-1.lhr01.example.net" : "");
+                if (hs[0].Conf != "near" || hs[3].City != "London" || Math.Abs(hs[3].Add - 83) > 0.1) throw new InvalidOperationException(hs[0].Conf + " " + hs[3].City + " " + hs[3].Add);
+                if (!WorldPath.WorstSegment(hs, "").Contains("London") || hs[3].St != "warn") throw new InvalidOperationException(WorldPath.WorstSegment(hs, "") + " / " + hs[3].St);
+                var j = WorldPath.HopJson(hs[3]); if (!j.Contains("\"city\":\"London\"") || j.Contains("NaN")) throw new InvalidOperationException(j);
+            });
+            T("world: registry lists - parse, merge, look up", () =>
+            {
+                uint s0, n0; string cc;
+                if (!RirCountry.ParseLine("ripencc|DE|ipv4|5.1.0.0|256|20120101|allocated", out s0, out n0, out cc) || cc != "DE" || n0 != 256) throw new InvalidOperationException("a normal line");
+                if (RirCountry.ParseLine("ripencc|*|ipv4|*|123|summary", out s0, out n0, out cc) || RirCountry.ParseLine("arin|US|ipv6|2001:db8::|32|20100101|allocated", out s0, out n0, out cc) || RirCountry.ParseLine("apnic|ZZ|ipv4|1.0.0.0|256|0|reserved", out s0, out n0, out cc)) throw new InvalidOperationException("summary, IPv6 and ZZ lines are skipped");
+                var m = RirCountry.Merge(new List<Tuple<uint, uint, string>> { Tuple.Create(256u, 256u, "CA"), Tuple.Create(0u, 256u, "CA"), Tuple.Create(512u, 256u, "US") });
+                if (m.Count != 2 || m[0].Item2 != 512) throw new InvalidOperationException("merge: " + m.Count);
+                try
+                {
+                    RirCountry.TestUse(new[] { RirCountry.ToU(IPAddress.Parse("5.1.0.0")), RirCountry.ToU(IPAddress.Parse("8.8.8.0")) }, new[] { RirCountry.ToU(IPAddress.Parse("5.1.0.255")), RirCountry.ToU(IPAddress.Parse("8.8.8.255")) }, new[] { "DE", "US" });
+                    if (RirCountry.Country("5.1.0.9") != "DE" || RirCountry.Country("8.8.8.8") != "US" || RirCountry.Country("5.1.1.1") != "" || RirCountry.Country("x") != "") throw new InvalidOperationException("look-up");
+                }
+                finally { RirCountry.Release(); }
+            });
+            T("world: the whole view is valid JSON with online lookups off", () =>
+            {
+                var hops = new List<PathTools.Hop> { new PathTools.Hop { N = 1, Ip = "192.168.1.1", Rtt = 1 }, new PathTools.Hop { N = 2, Ip = "" }, new PathTools.Hop { N = 3, Ip = "203.0.113.7", Rtt = 20, Reached = true } };
+                bool was = Cfg.WorldCc; Cfg.WorldCc = false;
+                try
+                {
+                    string j = WorldPath.Build(M, new List<WorldPath.Trace> { new WorldPath.Trace { Target = "self-test.invalid", Hops = hops } }, false, () => false);
+                    var o = Json.Parse(j) as Dictionary<string, object>; if (o == null || (string)o["kind"] != "world") throw new InvalidOperationException("not a world view: " + Draw.Trunc(j, 120));
+                    var ps = o["paths"] as List<object>; if (ps == null || ps.Count != 1 || ((ps[0] as Dictionary<string, object>)["hops"] as List<object>).Count != 3) throw new InvalidOperationException("paths: " + Draw.Trunc(j, 200));
+                    if (j.Contains("NaN") || j.Contains("Infinity")) throw new InvalidOperationException("a number JavaScript can't read");
+                }
+                finally { Cfg.WorldCc = was; WorldPath.Forget("self-test.invalid"); }
+            });
+            T("world: the lab page carries the map, the cables and the view", () =>
+            {
+                var html = LabLink.PageText();
+                foreach (var w in new[] { "const WORLD = ", "const CABLES = ", "const AMWorld = ", "id=\"wCanvas\"", "\"Singapore\"", "\"Bangladesh\"" }) if (!html.Contains(w)) throw new InvalidOperationException("lab.html has no " + w);
+            });
             // 29 Nov (Adeeb: "make lab outside as Lab"): the Lab is its own bar entry - a saved bar keeps it, the default bar has it
             T("lab: the Lab is its own bar entry", () =>
             {
