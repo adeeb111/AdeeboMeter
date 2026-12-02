@@ -197,12 +197,15 @@ namespace AdeeboMeter
         internal static List<string[]> Verdict(List<string[]> rows, bool stopped)
         {
             var bad = rows.Where(r => Lv(r) == 1 || Lv(r) == 2).OrderByDescending(Lv).ToList();
-            string v = bad.Count == 0 ? "Yes - nothing risky found in its settings, its Windows fixes or your apps."
+            // review 2 Dec: three answers, never "secure" - nothing risky found, some of it not checked, or things to fix. A check
+            // finds known risks; it can't prove a PC is safe.
+            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && (r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
+            string v = bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
-            top.Add(R(bad.Count == 0 ? 0 : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "", "i", bad.Count > 0 ? bad[0][5] : ""));
+            top.Add(R(bad.Count == 0 ? (unk > 0 ? 3 : 0) : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "It looks for known risks - no check can prove a PC is safe.", "i", bad.Count > 0 ? bad[0][5] : ""));
             top.AddRange(rows); return top;
         }
     }

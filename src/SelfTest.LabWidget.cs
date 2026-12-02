@@ -44,6 +44,8 @@ namespace AdeeboMeter
                 if (!Cfg.Known.Contains("seclists")) bad.Add("seclists not in Cfg.Known");
                 var v = PcSecure.Verdict(new List<string[]> { new[] { "0", "A", "fine", "", "i", "" }, new[] { "1", "B", "look", "", "i", "fix:ms-settings:windowsupdate" } }, false);
                 if (v[0][1] != "Verdict" || v[0][0] != "1" || v[0][5] != "fix:ms-settings:windowsupdate") bad.Add("verdict row");
+                var v2 = PcSecure.Verdict(new List<string[]> { new[] { "0", "A", "fine", "", "i", "" }, new[] { "3", "Apps with attacked flaws", "no list yet", "", "i", "settings" } }, false);
+                if (v2[0][0] != "3" || v2[0][2].IndexOf("couldn't be checked", StringComparison.Ordinal) < 0 || v2[0][2].IndexOf("secure", StringComparison.OrdinalIgnoreCase) >= 0) bad.Add("a part not checked must say so: " + v2[0][2]);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("new version: numbers compare as versions", () =>
