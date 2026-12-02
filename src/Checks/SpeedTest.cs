@@ -153,8 +153,12 @@ namespace AdeeboMeter
             }
             return rows;
         }
-        static bool Head(string url)
+        static bool Head(string url) { WebExceptionStatus why; return Head(url, out why); }
+        // hunters17: why HTTPS failed - only "nothing listens on 443" may fall back to plain HTTP; a certificate or TLS
+        // failure (someone in the middle) or a timeout never does
+        static bool Head(string url, out WebExceptionStatus why)
         {
+            why = WebExceptionStatus.Success;
             try
             {
                 var req = Req(url); req.AddRange(0, 1023);
@@ -165,7 +169,7 @@ namespace AdeeboMeter
                     var b = new byte[1024]; return s.Read(b, 0, b.Length) > 0;
                 }
             }
-            catch (WebException) { return false; } catch (IOException) { return false; }
+            catch (WebException we) { why = we.Status; return false; } catch (IOException) { why = WebExceptionStatus.UnknownError; return false; }
         }
         static HttpWebRequest Req(string url)
         {
@@ -202,7 +206,8 @@ IPAddress[] found;
                 // some providers' test-file servers have no HTTPS: then the file comes over plain HTTP (it's only test data, and
                 // nothing is sent) - the result says so
                 string downUrl = srv.Down;
-                if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl) && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP (this server has no HTTPS)"; }
+                WebExceptionStatus hw;
+                if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl, out hw) && hw == WebExceptionStatus.ConnectFailure && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP (this server has no HTTPS)"; }
                 long down = 0, up = 0; var pd = new List<double>(); string colo = "";
                 if (run != null) run.Status = string.Format(L.T("Downloading from {0} for {1} s..."), srv.Label, Seconds);
                 Stage = 2; SetLive(double.NaN);

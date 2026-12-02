@@ -90,7 +90,7 @@ namespace AdeeboMeter
                     string j = HttpSmall.Get("https://adeebometer-live.orkoadeeb.workers.dev/ping?pc" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture), 4) ?? "";
                     double t1 = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
                     var m = System.Text.RegularExpressions.Regex.Match(j, @"""now""\s*:\s*(\d{12,14})");
-                    if (m.Success && t1 - t0 < 5000) { double off = (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - (t0 + t1) / 2) / 1000; clockOff = Math.Abs(off) > 20 && Math.Abs(off) < 86400 ? off : 0; }
+                    if (m.Success && t1 - t0 < 5000) { double off = (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - (t0 + t1) / 2) / 1000; clockOff = Math.Abs(off) > 20 && Math.Abs(off) <= 900 ? off : 0; }   /* hunters17: the relay's time isn't signed, so it may move this PC's slot by 15 min at most - enough for a clock that drifted, too little to steer the rooms */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; clockAt = DateTime.UtcNow.AddMinutes(-50); }   /* offline: try again in 10 minutes */
                 finally { clockBusy = false; }

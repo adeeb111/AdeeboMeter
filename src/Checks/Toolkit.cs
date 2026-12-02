@@ -692,6 +692,12 @@ namespace AdeeboMeter
                 {
                     var req = (HttpWebRequest)WebRequest.Create(u); req.AllowAutoRedirect = false; req.Method = "GET"; req.Timeout = 8000; req.UserAgent = "AdeeboMeter/" + Program.Version; req.Proxy = HttpSmall.Proxy();
                     if (sni != "" && u.Host == first) req.Host = sni + (u.IsDefaultPort ? "" : ":" + u.Port.ToString(CultureInfo.InvariantCulture));
+                    if (!u.Host.Equals(first, StringComparison.OrdinalIgnoreCase))   /* hunters17: a redirect's name was checked by name; its address is checked too, when it connects (a *.nip.io name can point at the LAN) */
+                    {
+                        Uri via = null; try { via = req.Proxy != null ? req.Proxy.GetProxy(u) : null; } catch (Exception pe) { if (!(pe is WebException || pe is InvalidOperationException)) throw; }
+                        string host = u.Host; if (via == null || via == u) req.ServicePoint.BindIPEndPointDelegate = (sp, remote, retry) => { if (remote != null && !SpeedTest.Reachable(remote.Address)) throw new WebException(host + " points to a private address - not followed"); return null; };
+                    }
+                    else req.ServicePoint.BindIPEndPointDelegate = null;
                     // asking by address for another name: the certificate is for the name, so only that mismatch is let through (the
                     // chain must still be trusted) - the TLS rows below check the certificate against the name you gave
                     if (sni != "" && u.Host == first) req.ServerCertificateValidationCallback = (o, c, ch, e) => (e & ~SslPolicyErrors.RemoteCertificateNameMismatch) == SslPolicyErrors.None;

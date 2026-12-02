@@ -185,25 +185,25 @@ are open security holes; the lines below are enough to work from. Work top to bo
 ```
 
 ### 1. Release blockers (small, do first)
-- [ ] **Version identity.** `Program.Version` is still "1.1.7" and CHANGELOG has no 1.1.8 section. Correction to the
+- [x] **Version identity.** (release.ps1 now refuses a version already tagged at another commit; bump at release time) `Program.Version` is still "1.1.7" and CHANGELOG has no 1.1.8 section. Correction to the
       report: `release.ps1` does **not** throw - it finds the existing `## 1.1.7` section and would build and tag the
       1.1.8 code as **v1.1.7 again**. Make `release.ps1` refuse a version that's already tagged; bump at release time.
-- [ ] `docs/sw.js:23` - the navigate timeout branch's `.catch(() => {})` must call `done` (last bit of R2-002).
-- [ ] `FullView.Gateway.cs:132` - "232 tools" -> 242 (better: the live count).
-- [ ] `release.ps1:33` - dirty check must include `docs/` (`docs/lab.html` is embedded in the exe).
-- [ ] Deep test INCOMPLETE must fail the release, not warn (`build.yml`, `DeepTest.cs:224`).
-- [ ] README:94 says releases are signed - say they're signed within a day of publishing.
+- [x] `docs/sw.js:23` - the navigate timeout branch's `.catch(() => {})` must call `done` (last bit of R2-002).
+- [x] `FullView.Gateway.cs:132` - "232 tools" -> 242 (better: the live count).
+- [x] `release.ps1:33` - dirty check must include `docs/` (`docs/lab.html` is embedded in the exe).
+- [x] Deep test INCOMPLETE must fail the release, not warn (`build.yml`, `DeepTest.cs:224`).
+- [x] README:94 says releases are signed - say they're signed within a day of publishing.
 
 ### 2. Security (Medium / Medium-Low)
-- [ ] Terminal AllTools transcript write: add the `InData` check (`FullView.Shell.cs:2744`).
-- [ ] StreamCheck: run the private-address check for the same host too, at connect time (`StreamCheck.cs:163-172`).
-- [ ] `SafeUrl`: a hostname is checked by name only (`*.nip.io` reaches the LAN) - check the resolved address at
+- [x] Terminal AllTools transcript write: add the `InData` check (`FullView.Shell.cs:2744`).
+- [x] StreamCheck: run the private-address check for the same host too, at connect time (`StreamCheck.cs:163-172`).
+- [x] `SafeUrl`: a hostname is checked by name only (`*.nip.io` reaches the LAN) - check the resolved address at
       connect, like StreamCheck (`SpeedTest.cs:84-95`, `Toolkit.cs:708`).
-- [ ] Whole-file reads with no size check: `Valve.Cached`, `EcKeys.All`, `Relay.WaitingText/Flush` (an OOM on the
+- [x] Whole-file reads with no size check: `Valve.Cached`, `EcKeys.All`, `Relay.WaitingText/Flush` (an OOM on the
       outbox thread ends the app), `SecChecks.Hosts`, `ReadShaped`/`sed -i`.
-- [ ] CSV formula guard: trim every Unicode space, not three (`FullView.Export.cs:322`).
-- [ ] Remote: put `v` inside the `ok` MAC; `forget` only the paired phone's own id; don't trust an unsigned `now`.
-- [ ] Speed test: no silent HTTPS -> HTTP fallback on any failure (`SpeedTest.cs:205`).
+- [x] CSV formula guard: trim every Unicode space, not three (`FullView.Export.cs:322`).
+- [x] Remote: put `v` inside the `ok` MAC (`mac2`, all 6 app pages); `forget` only the paired phone's own id; the relay's `now` moves the clock 15 min at most. Was: `forget` only the paired phone's own id; don't trust an unsigned `now`.
+- [x] Speed test: no silent HTTPS -> HTTP fallback on any failure (`SpeedTest.cs:205`).
 
 ### 3. Wrong answers people see
 - [ ] "Delete all saved history" leaves the Doctor's snapshots and the in-memory day cache (`Settings.cs:361`, `Doctor.cs:33`, `UpdateBreak.cs:65`).

@@ -5,7 +5,7 @@
 const AMWorld = (function () {
   "use strict";
   const $ = s => document.querySelector(s);
-  let data = null, shapes = null, cv, ctx, view = {cx: 0, cy: 20, z: 1}, dirty = false, hover = null, pins = [], layers = {countries: true, cables: true, path: true, path2: true, provider: true, apps: true}, hideIps = false, sample = false;
+  let data = null, shapes = null, cv, ctx, view = {cx: 0, cy: 20, z: 1}, dirty = false, hover = null, pins = [], layers = {countries: true, cables: true, sats: true, path: true, path2: true, provider: true, apps: true}, hideIps = false, sample = false;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const C = () => ({page: css("--page"), card: css("--card"), line: css("--line"), ink: css("--ink"), sub: css("--sub"), mute: css("--mute"), blue: css("--blue"), red: css("--red"), amber: css("--amber"), green: css("--green"), purple: css("--purple"), dot: css("--dot"), bar: css("--bar")});
   const num = v => typeof v === "number" && isFinite(v);
@@ -67,6 +67,15 @@ const AMWorld = (function () {
         const fs = Math.round((sh.size > 2000 ? 12.5 : 11) * dpr); c.font = "600 " + fs + "px Barlow, 'Segoe UI', system-ui, sans-serif"; const tw = c.measureText(sh.name).width;
         const r = [x - tw / 2 - 3, y - fs / 2 - 2, x + tw / 2 + 3, y + fs / 2 + 2]; if (taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) return; taken.push(r);
         c.fillStyle = k.mute; c.fillText(sh.name, x, y); }); }
+    /* satellite internet (1 Dec): geostationary satellites over the equator, Starlink's main entry cities - background, like the cables */
+    if (layers.sats) {
+      c.save(); c.setLineDash([2 * dpr, 6 * dpr]); c.strokeStyle = k.mute; c.globalAlpha = 0.5; c.lineWidth = dpr; const [, ey] = toScreen(0, 0); c.beginPath(); c.moveTo(0, ey); c.lineTo(W, ey); c.stroke(); c.restore();
+      SAT_GEO.forEach(([n, lon, op]) => { const [px, py] = toScreen(lon, 0); glyph(c, "sat", px, py, 18 * dpr, k.sub);
+        if (view.z >= 2) { c.font = "600 " + Math.round(10.5 * dpr) + "px Barlow, 'Segoe UI', system-ui, sans-serif"; c.textAlign = "center"; c.fillStyle = k.mute; c.fillText(n, px, py - 14 * dpr); }
+        pins.push({x: px, y: py, r: 10 * dpr, tip: n + " · " + op + "\nGeostationary: 36,000 km above the equator at " + Math.abs(lon) + "° W - ~600 ms round trip"}); });
+      SAT_POPS.forEach(([n, la, lo]) => { const [px, py] = toScreen(lo, la); c.beginPath(); c.arc(px, py, 3.5 * dpr, 0, 7); c.lineWidth = 1.3 * dpr; c.strokeStyle = k.sub; c.stroke();
+        pins.push({x: px, y: py, r: 7 * dpr, tip: "Starlink · " + n + "\nA main city where Starlink's traffic joins the internet (low-orbit satellites, ~30 ms)"}); });
+    }
     /* your apps' countries (L5) */
     const cn = data.conns; if (layers.apps && cn && cn.list) cn.list.forEach(x => { const sh = byCc(x.cc); if (!sh) return; const [px, py] = toScreen(sh.lx, -sh.ly), r = (4 + Math.sqrt(x.n) * 3) * dpr;
       c.beginPath(); c.arc(px, py, r, 0, 7); c.fillStyle = k.green; c.globalAlpha = 0.22; c.fill(); c.globalAlpha = 1; c.lineWidth = 1.2 * dpr; c.strokeStyle = k.green; c.stroke();
@@ -132,7 +141,7 @@ const AMWorld = (function () {
       if (pr.ix.length) h += "<p class=\"wSub\">Exchanges (purple squares)</p><ul class=\"wPlain\">" + pr.ix.map(x => "<li>" + esc(x.name) + (x.city ? " · " + esc(x.city) : "") + "</li>").join("") + "</ul>";
       h += "<p class=\"wFine\">Seen in public routing data - private peering often isn't, so this is the least it has, not all.</p>"; }
     const cn = data.conns; if (cn) h += "<h3>Where your PC is talking</h3><p>" + (cn.state === "off" ? "Off. Switch on the registries' country lists in Settings (about 15 MB a month, nothing about your PC is sent) to see the countries your apps talk to." : cn.state === "downloading" ? "Getting the country lists - open the map again in a minute." : !cn.list.length ? "No outside connections right now." : "Green circles: " + cn.list.length + " countries, sized by connections. Hover one for the apps.") + "</p>";
-    h += "<p class=\"wFine\">Solid = place from the router's name or an exchange. Dashed = estimated (checked against the speed of light). Grey dotted lines: main undersea cables - not the one your traffic used. Anycast addresses (1.1.1.1, 8.8.8.8) show the nearest copy. The map shows the way out; the way back can differ.</p>";
+    h += "<p class=\"wFine\">Solid = place from the router's name or an exchange. Dashed = estimated (checked against the speed of light). Grey dotted lines: main undersea cables - not the one your traffic used. Satellite icons on the equator: geostationary internet satellites; small rings: main cities where Starlink joins the internet (not all). Anycast addresses (1.1.1.1, 8.8.8.8) show the nearest copy. The map shows the way out; the way back can differ.</p>";
     box.innerHTML = h;
   }
 

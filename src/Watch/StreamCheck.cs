@@ -132,7 +132,7 @@ namespace AdeeboMeter
             Running = true; Step = "Finding the server"; Progress = 0;
             new Thread(() =>
             {
-                var r = new Result { Host = u.Host, Secure = u.Scheme == "https" }; origin = u.Host;
+                var r = new Result { Host = u.Host, Secure = u.Scheme == "https" }; origin = u.Host; originKind = new int[1];
                 try { Run(u, r, m); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r.Error = Friendly(e); Program.Log("stream check " + u.Host + ": " + e.GetType().Name); }
                 finally
@@ -159,6 +159,7 @@ namespace AdeeboMeter
         // metadata address. Redirects are followed by hand so each hop is checked; a foreign host's address is checked again at
         // connect time (a name that resolves to a private address is refused, as in the speed test).
         [ThreadStatic] static string origin;
+        [ThreadStatic] static int[] originKind;   /* hunters17: 1 = the link's own host was a public address the first time, 2 = private (a home box) */
         internal static bool AllowedFor(string originHost, Uri x) { string keep = origin; origin = originHost; try { return Allowed(x); } finally { origin = keep; } }   /* for the self-test */
         static bool Allowed(Uri x)
         {
@@ -175,7 +176,16 @@ namespace AdeeboMeter
                 bool foreign = !string.Equals(u.Host, origin, StringComparison.OrdinalIgnoreCase); Uri via = null; try { via = q.Proxy != null ? q.Proxy.GetProxy(u) : null; } catch (Exception e) { if (!(e is WebException || e is InvalidOperationException)) throw; }
                 bool direct = via == null || via == u;
                 if (foreign && direct) { string host = u.Host; q.ServicePoint.BindIPEndPointDelegate = (sp, remote, retry) => { if (remote != null && !SpeedTest.Reachable(remote.Address)) throw new WebException(host + " points to a private address - refused"); return null; }; }
-                else if (!foreign) q.ServicePoint.BindIPEndPointDelegate = null;
+                else if (!foreign && direct)   /* hunters17: the link's own host may be private (your IPTV box) - but a name that was public can't turn private mid-check (DNS rebinding) */
+                {
+                    string host = u.Host; var kind = originKind ?? (originKind = new int[1]); q.ServicePoint.BindIPEndPointDelegate = (sp, remote, retry) =>   /* the box is captured: the connect may run on another thread */
+                    {
+                        if (remote == null) return null; bool pub = SpeedTest.Reachable(remote.Address);
+                        lock (kind) { if (kind[0] == 0) kind[0] = pub ? 1 : 2; else if (kind[0] == 1 && !pub) throw new WebException(host + " changed to a private address during the check - refused"); }
+                        return null;
+                    };
+                }
+                else q.ServicePoint.BindIPEndPointDelegate = null;
                 HttpWebResponse resp;
                 try { resp = (HttpWebResponse)q.GetResponse(); }
                 catch (WebException we) { var er = we.Response as HttpWebResponse; if (er == null || (int)er.StatusCode < 300 || (int)er.StatusCode >= 400) throw; resp = er; }

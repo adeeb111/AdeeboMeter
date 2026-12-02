@@ -89,7 +89,7 @@ namespace AdeeboMeter
         // ---------- the outbox: reports written while offline
         static string Box { get { return Path.Combine(Program.DataDir, "outbox"); } }
         public static int Waiting { get { try { return Directory.Exists(Box) ? new DirectoryInfo(Box).GetFiles("*.json").Length : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } } }
-        public static string WaitingText() { try { return Directory.Exists(Box) ? string.Join("\n\n---\n\n", new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.Name).Select(f => File.ReadAllText(f.FullName)).ToArray()) : ""; } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+        public static string WaitingText() { try { return Directory.Exists(Box) ? string.Join("\n\n---\n\n", new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.Name).Select(f => SafeFile.ReadText(f.FullName, 2 << 20)).ToArray()) : ""; } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
         public static bool DropWaiting() { try { if (Directory.Exists(Box)) foreach (var f in new DirectoryInfo(Box).GetFiles("*.json")) f.Delete(); return true; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } }
         static bool Keep(string json)
         {
@@ -117,6 +117,7 @@ namespace AdeeboMeter
                     foreach (var f in new DirectoryInfo(Box).GetFiles("*.json").OrderBy(x => x.Name))
                     {
                         if ((DateTime.UtcNow - f.LastWriteTimeUtc).TotalDays > 7) { f.Delete(); continue; }
+                        if (f.Length > 2 << 20) { f.Delete(); Program.Log("outbox: dropped an oversized file"); continue; }   /* hunters17: a report is never 2 MB - an out-of-memory here would end the app */
                         var r = Post(File.ReadAllText(f.FullName));
                         if (r.Why == "offline" || Retryable(r.Why)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
                         if (r.Ok) { f.Delete(); Program.Log("outbox: sent #" + r.Number); continue; }

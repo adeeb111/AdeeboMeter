@@ -457,9 +457,13 @@ textarea.in{resize:vertical;min-height:120px}
           }
           if (m.t !== "ok") return;
           if (!quiet && !keyPk) { why = "The PC skipped the matching words - the session was closed to be safe."; sock.close(); return; }   /* review 1.1.6: a code session always shows the words first */
-          if (m.v && +m.v > PROTO) { why = "Your PC has a newer AdeeboMeter than this page. Close the app and open it again to update (it updates itself when it's online)."; if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update(); }); sock.close(); return; }
           var pcPk = unb64u(m.pk || "");
           if (pcPk.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("ok"), pk, pcPk)))) { why = "This isn't your PC - the answer wasn't signed with your key."; sock.close(); return; }
+          /* hunters17: the version is believed only when the PC signed it too (mac2, 1.1.8); an older app's unsigned v is ignored */
+          var vSigned = m.mac2 != null && m.v != null && same(unb64u(m.mac2 || ""), await hmac(auth, cat2(te.encode("ok|" + (+m.v)), pk, pcPk)));
+          if (!vSigned) m.v = null;
+          if (m.v && +m.v > PROTO) { why = "Your PC has a newer AdeeboMeter than this page. Close the app and open it again to update (it updates itself when it's online)."; if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update(); }); sock.close(); return; }
+
           if (keyPk && !same(keyPk, pcPk)) { why = "The PC's key changed after the words were shown - the session was closed to be safe."; sock.close(); return; }
           pcWords = "";
           var pcKey = await subtle.importKey("raw", pcPk, { name: "ECDH", namedCurve: "P-256" }, false, []);

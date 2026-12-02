@@ -286,7 +286,7 @@ namespace AdeeboMeter
         static string FilePath { get { return Path.Combine(Program.DataDir, "valve-servers.txt"); } }
         public static List<GameServer> Cached()
         {
-            try { return File.Exists(FilePath) ? Parse(File.ReadAllText(FilePath)) : null; } catch (IOException) { return null; }
+            try { return File.Exists(FilePath) ? Parse(SafeFile.ReadText(FilePath, 16 << 20)) : null; } catch (IOException) { return null; }   /* hunters17: a 16 MB cap - a swollen cache file can't take the app's memory */
         }
         // GetSDRConfig: "pops": { "iad": { "desc": "Sterling (Washington DC)", "geo": [...], "relays": [ { "ipv4": "1.2.3.4", ... } ] } ... }
         public static List<GameServer> Parse(string json)

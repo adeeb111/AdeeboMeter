@@ -45,7 +45,7 @@ namespace AdeeboMeter
             try
             {
                 if (File.Exists(IndexFile))
-                    foreach (var line in File.ReadAllLines(IndexFile).Take(MaxKeys))
+                    foreach (var line in File.ReadLines(IndexFile).Take(MaxKeys))   /* hunters17: read line by line, never the whole file */
                     {
                         var p = line.Split('|'); DateTime t; if (p.Length != 5 || p[0] != "ec" || !DateTime.TryParseExact(p[4], "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
                         // a damaged line is skipped: the public key must be a whole P-384 key (104 bytes of valid base64)

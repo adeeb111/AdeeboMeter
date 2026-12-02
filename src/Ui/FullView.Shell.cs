@@ -2749,7 +2749,7 @@ namespace AdeeboMeter
             }
             string tail = (c.Job.Cancel ? "== STOPPED " : "== DONE ") + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " · " + ran + " run · " + failed + " failed · " + skipped + " left out" + (yes ? "" : " (test-traffic tools need --yes, typed at the prompt)") + " · " + pictures + " pictures (Toolbox only)";
             log.AppendLine(tail); OL(c, tail, failed > 0 || c.Job.Cancel ? ShAmber : ShGreen);
-            string f = Path.Combine(Program.WriteDir, "alltools.out.txt"); try { if (File.Exists(f)) File.Copy(f, Path.Combine(Program.WriteDir, "alltools.out.previous.txt"), true);   /* hunters11 shell L-18: the run before is kept */ File.WriteAllText(f, log.ToString()); OL(c, "transcript: " + f, ShDim); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            string f = Path.Combine(Program.DataDir, "alltools.out.txt"), fp = Path.Combine(Program.DataDir, "alltools.out.previous.txt"); try { if (!InData(f) || !InData(fp)) throw new IOException("the transcript would be written outside AdeeboMeter's folder - not written");   /* hunters17: like every Terminal write, only inside /data (a link planted there can't carry it out) */ if (File.Exists(f)) File.Copy(f, fp, true);   /* hunters11 shell L-18: the run before is kept */ File.WriteAllText(f, log.ToString()); OL(c, "transcript: " + f, ShDim); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "alltools: " + e.Message); }
             return failed > 0 ? 1 : 0;
         }
 
@@ -2823,8 +2823,10 @@ namespace AdeeboMeter
         // Windows code page), its line endings and its last newline - and is written to a side file first, then swapped in, so a
         // failed save never leaves half a file. #93: a file with a line too long to edit here is refused, not frozen on.
         sealed class TextShape { public Encoding Enc = new UTF8Encoding(false); public bool Bom, Crlf, FinalNewline = true; }
+        const long ShMaxFile = 32L << 20;   /* hunters17: nano, sed -i and friends work on files up to 32 MB - bigger ones are refused, not read whole */
         static string ReadShaped(string path, TextShape sh)
         {
+            var fi = new FileInfo(path); if (fi.Exists && fi.Length > ShMaxFile) throw new IOException(fi.Name + " is over 32 MB - too big to edit here");
             var b = File.ReadAllBytes(path);
             if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) { sh.Enc = new UTF8Encoding(true); sh.Bom = true; return Shape(sh, new UTF8Encoding(false).GetString(b, 3, b.Length - 3)); }
             if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) { sh.Enc = new UnicodeEncoding(false, true); sh.Bom = true; return Shape(sh, Encoding.Unicode.GetString(b, 2, b.Length - 2)); }

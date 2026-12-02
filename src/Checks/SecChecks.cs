@@ -243,7 +243,7 @@ namespace AdeeboMeter
         static List<string[]> Hosts(Monitor m, List<string> s)
         {
             string f = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts"); string[] lines;
-            try { lines = File.ReadAllLines(f).Take(5000).ToArray(); } catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
+            try { lines = File.ReadLines(f).Take(5000).ToArray(); }   /* hunters17: a huge hosts file is read only as far as needed */ catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
             var redirect = new List<string>(); int blocked = 0;
             foreach (var l in lines)
             {

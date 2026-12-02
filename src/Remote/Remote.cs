@@ -69,6 +69,7 @@ namespace AdeeboMeter
         // a remembered phone (RemoteKnown.cs): the room and the handshake keyed by that phone's own key; no QR, no question -
         // you said yes when you remembered it. The PC waits up to 25 minutes, then a new room.
         public readonly RemotePhones.P Known; public readonly long Slot; public readonly int Attempt;
+        volatile string myId;   /* the id this session's phone was given when you said Remember it */
         Remote(Monitor m, RemotePhones.P p, long slot, int attempt)
         {
             M = m; Known = p; Slot = slot; Attempt = attempt; secret = p.Key; auth = RemoteCrypto.AuthKey(secret);
@@ -162,7 +163,7 @@ namespace AdeeboMeter
                 if (!yes || St != State.Asking) { me.Dispose(); mine = null; Send("{\"t\":\"no\"}"); End("you said no"); return; }
                 var z = RemoteCrypto.SharedHash(me, pk);
                 tx = new RemoteCrypto.Lane(secret, z, 1); rx = new RemoteCrypto.Lane(secret, z, 2);
-                Send("{\"t\":\"ok\",\"v\":" + Proto.ToString(CultureInfo.InvariantCulture) + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok"), pk, myPk)) + "\"}");
+                Send("{\"t\":\"ok\",\"v\":" + Proto.ToString(CultureInfo.InvariantCulture) + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok"), pk, myPk)) + "\",\"mac2\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok|" + Proto.ToString(CultureInfo.InvariantCulture)), pk, myPk)) + "\"}");   /* hunters17: mac2 signs the version too */
                 mine.Dispose(); mine = null;   /* the one-time private key goes as soon as the session keys exist */
                 Started = DateTime.UtcNow;   /* the 30 minutes run from pairing (bug-hunt ML-110 - the relay starts its clock at the same moment) */
                 St = State.Paired; Note(); SendLive(); try { var cat = Catalog != null ? Catalog() : null; if (cat != null) foreach (var part in cat) Seal(part); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote catalog: " + e.Message); } return;
@@ -228,11 +229,11 @@ namespace AdeeboMeter
                     {
                         bool yes = AskRemember != null && AskRemember(PhoneName);
                         if (!yes || St != State.Paired) { Seal("{\"t\":\"rememberno\"}"); return; }
-                        var p = RemotePhones.Add(PhoneName);
+                        var p = RemotePhones.Add(PhoneName); myId = p.Id;
                         Seal("{\"t\":\"remembered\",\"id\":\"" + p.Id + "\",\"key\":\"" + RemoteCrypto.B64u(p.Key) + "\",\"pc\":\"" + J(Clip(Environment.MachineName, 40)) + "\"}");
                     });
                     return;
-                case "forget": { string id = Clip(c.S("id") ?? "", 24); bool gone = id.Length > 0 && RemotePhones.Remove(id); Seal("{\"t\":\"forgot\",\"id\":\"" + J(id) + "\",\"ok\":" + (gone ? "true" : "false") + "}"); return; }   /* AM-CG-329: only the phone it names, and say whether it was here */
+                case "forget": { string id = Clip(c.S("id") ?? "", 24); bool own = id.Length > 0 && (Known != null && Known.Id == id || myId == id); bool gone = own && RemotePhones.Remove(id);   /* hunters17: a phone forgets only itself, never another remembered phone */ Seal("{\"t\":\"forgot\",\"id\":\"" + J(id) + "\",\"ok\":" + (gone ? "true" : "false") + "}"); return; }   /* AM-CG-329: only the phone it names, and say whether it was here */
                 // the phone's answer to an ask: rows come flat (level, name, value, advice, ...) - only text, clipped, at most 40
                 case "pres":
                     {
