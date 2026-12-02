@@ -1,0 +1,13 @@
+# Checkups (src/Checks/Checkups.cs): a problem, and the tools that answer it - one verdict at the end.
+# id | title | icon | what it looks at | seconds (about) | ask (an input, or -) | steps
+# A step: Area=tool:<toolbox id>[@minutes][#input...] or Area=flow:<investigation> (whats slow site calls drops vpn pc).
+#   @minutes: an answer that fresh is reused instead of running the tool again (none = always run). {in} = the ask's answer.
+# "all" = every other checkup's steps once (those without an ask).
+slow-pc | My PC is slow | pc | memory, disk, startup, crashes, drivers, updates | 40 | - | Right now=flow:pc, Memory=tool:pressure, Disk=tool:disk@120, Startup=tool:tidy@120, Background=tool:bg, Crashes=tool:crash@120, Drivers=tool:drivers@240, Updates=tool:winupdate@240
+healthy | Is my PC healthy and safe? | shield | security, Windows fixes, drive, battery, crashes | 50 | - | Security=tool:pcsecure@60, Updates=tool:winupdate@240, Disk=tool:disk@120, Battery=tool:battery@720, Crashes=tool:crash@120, Drivers=tool:drivers@240, Adware=tool:unwanted@1440, Space=tool:space@240
+slow-net | The internet is slow | chart | Wi-Fi, router, provider, DNS, under load | 45 | - | Network=flow:slow, Wi-Fi=flow:drops, This PC=tool:pressure, Background=tool:bg
+no-net | No internet | internet | link, router, names, the way out | 15 | - | Network=flow:whats, Router=tool:gateway, VPN=flow:vpn
+calls | Calls freeze | phone | jitter, upload, Wi-Fi, VPN, under load | 35 | - | Call quality=flow:calls, Wi-Fi=flow:drops, This PC=tool:pressure, Background=tool:bg
+game | Game lag | game | game servers, route, Wi-Fi, this PC | 40 | Game (optional, e.g. valorant) | Game=tool:lag#{in}, Network=flow:slow, Wi-Fi=flow:drops, This PC=tool:pressure
+site | A site won't open | dns | name, route, door, lock, answer | 20 | Website (e.g. outlook.office.com) | Site=flow:site, Web=tool:http#{in}, Names=tool:dig#{in}, Proxy=tool:proxy#https://{in}
+all | Everything | tool | all of the above, once (no speed test) | 120 | - | all

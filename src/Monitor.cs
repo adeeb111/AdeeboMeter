@@ -886,6 +886,7 @@ namespace AdeeboMeter
             bool joining = offline && InJoinGrace && pAdapter == null;   /* D1-A1: just started, never been online yet - give Windows a moment */
             if (joining) offline = false;
             if (offline) link = 2;
+            if (offline && !offlineNow) Events.Add(1, "net", "No network on this PC (Wi-Fi off, cable out or airplane mode)");   /* 1.1.8: Outages.CauseOf - a gap you made isn't an outage */
             offlineNow = offline;
             int isp = 3;
             if (!double.IsNaN(net) && !double.IsNaN(gw)) { double d = net - gw; isp = d > 100 ? 2 : d > 40 ? 1 : 0; }

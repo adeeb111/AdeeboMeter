@@ -108,6 +108,7 @@ namespace AdeeboMeter
             g.TranslateTransform(guideCanvas.AutoScrollPosition.X, guideCanvas.AutoScrollPosition.Y);
             float x = 14 * S, y = 8 * S, w = guideCanvas.ClientSize.Width - 28 * S;
             Begin(guideCanvas);
+            if (ckShow) { PaintCheckupView(g, x, y, w); return; }   /* 1.1.8: a checkup's verdict (FullView.Checkups.cs) */
             var r = guideRun;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
@@ -115,6 +116,7 @@ namespace AdeeboMeter
                 {
                     if (guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(0))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }
                     y = Kit.Header(g, x, y, w, "question", "What's wrong?", L.T("Pick what it feels like - I check it step by step."), "home");
+                    y = PaintCheckupCards(g, x, y, w);   /* 1.1.8: the tools together, one verdict */
                     // icon tiles, one line each (PLAN 11.5); the full description shows on hover
                     int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
                     for (int i = 0; i < Investigate.All.Length; i++)

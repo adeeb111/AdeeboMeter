@@ -32,3 +32,13 @@ history-off | drops,slow,whats | history_off | 3 | - | History is off, so only t
 # ---- this PC (PC Care's security look)
 fixes-missing | pc,full,whats | fixes_missing | 2 | - | Windows security fixes: {fixes_missing}. | Settings › Windows Update › Check for updates, then restart.
 pc-risky | pc,full | pc_risky | 1 | - | PC Care › Security has {pc_risky} thing(s) to fix. | PC Care › Security lists them, each with the Windows page that changes it.
+#
+# ---- checkups (Checkups.cs): their own facts are <tool id>:1 / <tool id>:2 (worth a look / a problem) and area.<area>:1 / :2
+slowpc-disk-memory | slow-pc,all | disk:2,pressure:1 | 2 | lead | Your PC is slow because of the drive ({disk:2}) - and memory is spilling onto it, so everything waits for the drive. | Free space or replace the drive first; then check again.
+slowpc-memory | slow-pc,all | pressure:2,!disk:2 | 2 | lead | Your PC is slow because memory is full ({pressure:2}). | Close what you don't need (What's running shows the biggest), or add memory if it's always full.
+slowpc-crashes | slow-pc,healthy,all | crash:2 | 1 | - | Apps or drivers crash: {crash:2}. A crashing app often feels like a slow PC. | Crashes and hangs lists which one, and when.
+slowpc-background | slow-pc,slow-net,calls,game | bg:1 | 1 | - | Something is busy in the background: {bg:1}. | It usually finishes by itself; Background jobs shows what it is.
+healthy-security | healthy,all | pcsecure:2 | 2 | lead | Not safe yet: {pcsecure:2}. | PC Care › Security has the Windows page for each fix.
+healthy-drive | healthy,all | disk:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk:2}. | Back up what matters, then look at Disk: who, health, space.
+net-pc-bottleneck | slow-net,calls,game | pressure:2,!area.network:2 | 2 | lead | This PC is the bottleneck, not the internet: {pressure:2}. | Close what's using memory, then try again.
+game-server | game | lag:2,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag is on the game's side: {lag:2}. | Nothing to fix at home - try another server or region.

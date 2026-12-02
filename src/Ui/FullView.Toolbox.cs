@@ -345,6 +345,8 @@ namespace AdeeboMeter
             if (shown.Length > 0) shown[0] = Reach.NoUser(shown[0] ?? "");   /* a user:password@ in the URL isn't kept */
             if (shown.Length > 3) { shown[2] = Regex.Replace(shown[2] ?? "", @"(?i)\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|x-amz-security-token)\s*:[^;]*(?:;(?!\s*[A-Za-z][\w-]*\s*:)[^;]*)*", "$1: (hidden)"); if (!string.IsNullOrEmpty(shown[3])) shown[3] = "(" + shown[3].Length + " characters - not kept)"; }
         }
+        // a tool's answer kept for the checkups - never one with a secret box (shared secrets, community strings, passwords, codes)
+        static void RememberTool(Tool t, string[] inputs, List<string[]> rows) { if (t == null || t.Inputs.Any(SecretInput) || IsSnmp(t.Id)) return; try { ToolMemory.Put(t.Id, inputs, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: " + e.Message); } }
         static bool SecretInput(string label) { return label.StartsWith("Shared secret", StringComparison.Ordinal) || label.StartsWith("Community", StringComparison.Ordinal) || label.StartsWith("Password", StringComparison.Ordinal) || label.StartsWith("Code", StringComparison.Ordinal); }
         static bool SnmpView(string id) { return IsSnmp(id) || id == "mibs"; }
         string tbSection = "net"; bool tbHome = true; PillButton[] tbChips;
@@ -943,6 +945,7 @@ namespace AdeeboMeter
                     else res = t.Do(a, run);
                 }
                 catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
+                if (res != null && !run.Stop) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
                 if (IsSnmp(t.Id)) { var part = SnmpTools.TakePartial(); if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
                 try { BeginInvoke((Action)delegate { tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);

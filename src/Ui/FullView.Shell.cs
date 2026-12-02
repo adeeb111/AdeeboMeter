@@ -1417,7 +1417,7 @@ namespace AdeeboMeter
             catch (ShCancel) { return 130; }
             catch (Exception e) { if (e is OutOfMemoryException || e is ThreadAbortException || e is ShFlow) throw; Err(c, cmd + ": " + e.Message); if (!(e is ShTooBig)) Program.Log("shell " + cmd + ": " + e); return 2; }
         }
-        static readonly string[] ShCmds = { "help", "man", "tools", "whatswrong", "diagnose", "evidence", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
+        static readonly string[] ShCmds = { "help", "man", "tools", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
             /* 29 Nov (FullView.ShellMore.cs) */ "tac", "paste", "column", "fold", "comm", "diff", "split", "strings", "expr", "bc", "numfmt", "xxd", "hexdump", "od", "jq", "[[", "alias", "unalias", "tool", "cal", "file",
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall" };
@@ -1584,6 +1584,8 @@ namespace AdeeboMeter
                 case "lab": return ShLab(args, c);
                 case "whatswrong": case "diagnose": return ShDiagnose(args, c);
                 case "evidence": return ShEvidence(c);
+                case "checkup": return ShCheckup(args, c);
+                case "verdict": return ShVerdict(Checkups.LastVerdict, c);
                 case "source": case ".": case "sh": case "bash": if (args.Count == 0) { Err(c, "usage: source <file.sh> [args] [--yes]"); return 1; } return Source(args[0], args.Skip(1).ToList(), c, cmd == "source" || cmd == ".");
                 case "alltools": return AllTools(args.Contains("--yes"), c);
                 case "parallel": return Parallel(args, c);
@@ -2519,6 +2521,35 @@ namespace AdeeboMeter
             return lv == 2 ? 2 : lv == 1 ? 1 : 0;
         }
         // what AdeeboMeter already knows, as facts, and which rules they set off - nothing measured
+        // 1.1.8 checkups from the Terminal: checkup [id] [input] - the same tools together, one verdict (Checkups.cs)
+        int ShCheckup(List<string> args, ShCtx c)
+        {
+            if (args.Count == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "list")
+            {
+                OL(c, "usage: checkup <id> [input] - then verdict shows the last answer again", ShDim);
+                foreach (var d0 in Checkups.All()) OL(c, "  " + d0.Id.PadRight(10) + L.T(d0.Title) + "  (" + d0.Steps.Count + " checks, ~" + d0.Seconds + " s" + (d0.Ask != "" ? ", " + d0.Ask : "") + ")", ShFg);
+                return 0;
+            }
+            var d = Checkups.Find(args[0]); if (d == null) { Err(c, "checkup: no checkup \"" + args[0] + "\" - checkup list"); return 1; }
+            string input = args.Count > 1 ? args[1] : ""; if (d.Id == "site" && input == "") { Err(c, "checkup site: which site? (checkup site example.com)"); return 1; }
+            if (shTools == null) shTools = Tools2(); var tools = shTools;
+            OL(c, "checkup: " + L.T(d.Title) + " - " + d.Steps.Count + " checks, about " + d.Seconds + " s (fresh answers are reused; nothing is changed)", ShGreen);
+            var v = Checkups.Run(d, M, input, (tid, ins, run) => { var t = tools.FirstOrDefault(z => z.Id == tid); return t == null ? new List<string[]> { new[] { "3", "Not in this build", tid, "", "u" } } : t.Do(ins, run); },
+                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, s => OL(c, "  " + s, ShDim), () => c.Job != null && c.Job.Cancel);
+            return ShVerdict(v, c);
+        }
+        int ShVerdict(Checkups.Verdict v, ShCtx c)
+        {
+            if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 1; }
+            Func<int, Color> col = l => l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShGreen : ShDim;
+            OL(c, ""); OL(c, Kit.Sent("VERDICT") + " · " + L.T(v.Title) + " · " + v.At.ToString("HH:mm", CultureInfo.CurrentCulture) + (v.Stopped ? " (stopped early)" : ""), ShBlue);
+            OL(c, "  " + v.Sentence, col(v.Lv)); if (v.Also != "") OL(c, "  " + v.Also, ShDim);
+            OL(c, "  " + string.Join("  ", v.Areas.Select(a => (a.Lv == 2 ? "x " : a.Lv == 1 ? "! " : a.Lv == 0 ? "ok " : "- ") + a.Name)), ShFg);
+            if (v.Why.Count > 0) { OL(c, Kit.Sent("WHY"), ShBlue); foreach (var f in v.Why) OL(c, "  " + f.Name + (f.Val != "" ? ": " + f.Val : "") + "  [" + f.Src + ", " + (f.Kept ? Checkups.Ago(f.At) : "now") + "]", col(f.Lv)); }
+            if (v.Do.Count > 0) { OL(c, Kit.Sent("DO THIS"), ShBlue); int n = 1; foreach (var dd in v.Do) OL(c, "  " + n++ + ". " + dd.Key, ShCyan); }
+            if (v.RuledOut.Count > 0) { OL(c, Kit.Sent("RULED OUT"), ShBlue); foreach (var r in v.RuledOut) OL(c, "  ok " + r, ShDim); }
+            return v.Lv == 2 ? 2 : v.Lv == 1 ? 1 : 0;
+        }
         int ShEvidence(ShCtx c)
         {
             var f = Decide.Facts(M);
@@ -2561,6 +2592,7 @@ namespace AdeeboMeter
             h("<tool> [args] · tool <id> [args]", L.T("every Toolbox tool is a command: ping 1.1.1.1 20 · dig example.com MX"));
             h("whatswrong [slow|site x|calls|drops|vpn|pc|full]", L.T("What's wrong? here - the finding, what was seen, what's already known, the next step"));
             h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off"));
+            h("checkup <id> [x] · checkup list · verdict", L.T("the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
             h("systemctl status x · journalctl -p err · dmesg", L.T("services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl"));
@@ -2667,7 +2699,7 @@ namespace AdeeboMeter
                 List<string[]> res = null; Exception err = null; bool done = false; var sw = System.Diagnostics.Stopwatch.StartNew();
                 var th = new Thread(() =>
                 {
-                    try { if (sender != null) { var g0 = new List<string[]>(); res = Lab.Allowed(M, sender, g0) ? g0.Concat(t.Do(a, run) ?? new List<string[]>()).ToList() : g0; } else res = t.Do(a, run) ?? new List<string[]>(); }
+                    try { if (sender != null) { var g0 = new List<string[]>(); res = Lab.Allowed(M, sender, g0) ? g0.Concat(t.Do(a, run) ?? new List<string[]>()).ToList() : g0; } else res = t.Do(a, run) ?? new List<string[]>(); if (!run.Stop) RememberTool(t, a.ToArray(), res); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; err = e; }
                     done = true;
                 }) { IsBackground = true, Name = "shell tool " + t.Id };

@@ -6636,3 +6636,45 @@ Your teams' scores in the corner all day - live, final, next game.	全天在角�
 Your symbols in the corner all day, with how the day is going.	全天在角落显示你的代码，以及当天的走势。
 Your game's ping and whose lag it is, in the corner while you play.	玩游戏时在角落显示延迟，以及卡顿出在哪一方。
 Today's weather in the corner, next to your connection.	在角落显示今天的天气，和你的连接放在一起。
+Also	另外
+Check again after	之后再检查一次
+Checkups	体检
+Do this	这样做
+Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	每条信息都标明来自哪个工具、何时 - 灰色的是足够新、直接复用的。这台电脑上没有任何更改。
+Each one runs the right tools together and gives one answer.	每项都会一起运行合适的工具，给出一个答案。
+Nothing could be checked.	什么都没能检查。
+Nothing found that needs you.	没有发现需要你处理的问题。
+Nothing wrong found in {0} areas.	{0} 个方面都没有发现问题。
+Nothing yet	暂时没有
+Ruled out	已排除
+That was me	是我自己
+Type the site in the box above first, then pick A site won't open.	请先在上方框中输入网站，再选择“网站打不开”。
+Why	原因
+Worth a look	值得一看
+the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	工具一起运行，一个结论 - slow-pc、healthy、slow-net、no-net、calls、game、site、all
+what AdeeboMeter already knew	AdeeboMeter 已知的信息
+{0} checks · ~{1} s	{0} 项检查 · 约 {1} 秒
+{0} other areas checked out.	另外 {0} 个方面都正常。
+Is my PC healthy and safe?	我的电脑健康安全吗？
+No internet	没有网络
+Calls freeze	通话卡顿
+Game lag	游戏卡顿
+A site won't open	网站打不开
+Startup	开机启动
+Background	后台
+Crashes	崩溃
+Drivers	驱动
+Adware	广告软件
+Space	空间
+Call quality	通话质量
+Game	游戏
+Web	网页
+Proxy	代理
+memory, disk, startup, crashes, drivers, updates	内存、磁盘、启动项、崩溃、驱动、更新
+security, Windows fixes, drive, battery, crashes	安全、Windows 补丁、硬盘、电池、崩溃
+Wi-Fi, router, provider, DNS, under load	Wi-Fi、路由器、运营商、DNS、负载下
+link, router, names, the way out	链路、路由器、域名、出口
+jitter, upload, Wi-Fi, VPN, under load	抖动、上传、Wi-Fi、VPN、负载下
+game servers, route, Wi-Fi, this PC	游戏服务器、路由、Wi-Fi、这台电脑
+name, route, door, lock, answer	域名、路由、端口、加密、响应
+all of the above, once (no speed test)	以上全部，一次完成（不含测速）

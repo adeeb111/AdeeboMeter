@@ -1,0 +1,192 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// Checkups (1.1.8, Adeeb 2 Dec: "we have 200+ tools - make them work together and give a verdict"):
+//   ToolMemory  - every tool run (Toolbox, Terminal, PC Care, a checkup) keeps its rows and time, so a checkup reuses a
+//                 fresh answer instead of running it again (tool-results.json, the last run of each tool, 7 days).
+//   Checkups    - recipes in knowledge/checkups.txt: a problem, its areas, and the tools or investigations that answer each.
+//   Verdict     - one sentence (the decision rules may lead it), an area strip, why (each fact with its tool and when), what
+//                 to do (the rows' own buttons first), and what was ruled out. The same from the Problem page, the
+//                 Terminal (checkup / verdict) and reports.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace AdeeboMeter
+{
+    static class ToolMemory
+    {
+        public sealed class Res { public string Id = "", Key = ""; public DateTime At; public List<string[]> Rows = new List<string[]>(); }
+        static Dictionary<string, Res> mem; static readonly object k = new object(); static DateTime savedAt = DateTime.MinValue; static bool dirty;
+        static string FileName { get { return Path.Combine(Program.DataDir, "tool-results.json"); } }
+        static void Load()
+        {
+            if (mem != null) return; mem = new Dictionary<string, Res>(StringComparer.Ordinal);
+            try
+            {
+                if (!File.Exists(FileName) || new FileInfo(FileName).Length > 3000000) return;
+                var all = Json.Parse(File.ReadAllText(FileName)) as List<object>; if (all == null) return;
+                foreach (var o in all.OfType<Dictionary<string, object>>())
+                {
+                    object id, key, at, rows; if (!o.TryGetValue("id", out id) || !o.TryGetValue("at", out at) || !o.TryGetValue("rows", out rows)) continue; o.TryGetValue("key", out key);
+                    DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || (DateTime.Now - t).TotalDays > 7) continue;
+                    var rs = (rows as List<object> ?? new List<object>()).OfType<List<object>>().Select(r => r.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture)).ToArray()).ToList();
+                    mem[(string)id] = new Res { Id = (string)id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs };
+                }
+            }
+            catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }
+        }
+        // a tool's answer, kept (inputs make the key: "mtr 1.1.1.1" and "mtr 8.8.8.8" aren't the same answer)
+        public static void Put(string id, string[] inputs, List<string[]> rows)
+        {
+            if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
+            lock (k)
+            {
+                Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(200).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
+                dirty = true; if ((DateTime.UtcNow - savedAt).TotalSeconds > 30) Save();
+            }
+        }
+        public static Res Get(string id, string key, double maxMinutes)
+        {
+            lock (k) { Load(); Res r; return mem.TryGetValue(id, out r) && (r.Key == (key ?? "")) && (DateTime.Now - r.At).TotalMinutes <= maxMinutes ? r : null; }
+        }
+        public static void Save()
+        {
+            lock (k)
+            {
+                if (mem == null || !dirty) return; dirty = false; savedAt = DateTime.UtcNow;
+                var list = mem.Values.Where(r => (DateTime.Now - r.At).TotalDays <= 7).Select(r => (object)new Dictionary<string, object> { { "id", r.Id }, { "key", r.Key }, { "at", r.At.ToString("o", CultureInfo.InvariantCulture) }, { "rows", r.Rows.Select(x => (object)x.Cast<object>().ToList()).ToList() } }).ToList();
+                try { SafeFile.WriteText(FileName, Json.Write(list)); }
+                catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }
+            }
+        }
+    }
+
+    static class Checkups
+    {
+        public sealed class Step { public string Area = "", Kind = "", Id = ""; public string[] Inputs = new string[0]; public double Ttl; }
+        public sealed class Def { public string Id = "", Title = "", Icon = "", Blurb = "", Ask = ""; public List<Step> Steps = new List<Step>(); public int Seconds; }
+        static List<Def> defs; static readonly object k = new object();
+        public static List<Def> All()
+        {
+            lock (k)
+            {
+                if (defs != null) return defs; var l = new List<Def>();
+                foreach (var line in Knowledge.RawText("checkups").Split('\n')) { var d = Parse(line); if (d != null) l.Add(d); }
+                foreach (var d in l.Where(x => x.Steps.Count == 1 && x.Steps[0].Kind == "all").ToList())   /* "all": every other checkup's steps, once each */
+                {
+                    var st = new List<Step>(); foreach (var o in l.Where(x => x != d)) foreach (var s in o.Steps) if (!st.Any(z => z.Kind == s.Kind && z.Id == s.Id && z.Area == s.Area) && !(s.Inputs.Any(i => i.Contains("{in}")))) st.Add(s);
+                    d.Steps = st;
+                }
+                return defs = l;
+            }
+        }
+        // id | title | icon | what it looks at | seconds | ask (an input, or -) | steps: Area=tool:id[@minutes][#input#input] or Area=flow:id
+        public static Def Parse(string line)
+        {
+            line = (line ?? "").TrimEnd('\r'); if (line.Trim() == "" || line.StartsWith("#", StringComparison.Ordinal)) return null;
+            var f = line.Split('|').Select(s => s.Trim()).ToArray(); int sec; if (f.Length < 7 || !int.TryParse(f[4], out sec)) return null;
+            var d = new Def { Id = f[0], Title = f[1], Icon = f[2], Blurb = f[3], Seconds = sec, Ask = f[5] == "-" ? "" : f[5] };
+            foreach (var part in f[6].Split(',').Select(s => s.Trim()).Where(s => s != ""))
+            {
+                if (part == "all") { d.Steps.Add(new Step { Kind = "all" }); continue; }
+                int eq = part.IndexOf('='); if (eq <= 0) continue; string area = part.Substring(0, eq), src = part.Substring(eq + 1);
+                var ins = src.Split('#'); string head = ins[0]; double ttl = 0; int at = head.IndexOf('@'); if (at > 0) { double.TryParse(head.Substring(at + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out ttl); head = head.Substring(0, at); }
+                int c = head.IndexOf(':'); if (c <= 0) continue;
+                d.Steps.Add(new Step { Area = area, Kind = head.Substring(0, c), Id = head.Substring(c + 1), Inputs = ins.Skip(1).ToArray(), Ttl = ttl });
+            }
+            return d.Steps.Count > 0 ? d : null;
+        }
+
+        // ---------- the verdict
+        public sealed class Area { public string Name = ""; public int Lv = 3; public string Line = ""; }
+        public sealed class Fact { public int Lv; public string Area = "", Name = "", Val = "", Adv = "", Src = "", SrcId = "", Act = ""; public DateTime At; public bool Kept; }
+        public sealed class Verdict
+        {
+            public string Id = "", Title = "", Sentence = "", Also = ""; public int Lv = 3; public DateTime At = DateTime.Now; public bool Stopped;
+            public List<Area> Areas = new List<Area>(); public List<Fact> Why = new List<Fact>(); public List<KeyValuePair<string, string>> Do = new List<KeyValuePair<string, string>>(); public List<string> RuledOut = new List<string>();
+            public List<Fact> All = new List<Fact>();
+        }
+        public static volatile Verdict LastVerdict;
+        static int Lv(string[] r) { int l; return r != null && r.Length > 0 && int.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out l) ? l : 3; }
+
+        // run a checkup: tool(id, inputs, run) runs one Toolbox tool; titles names it. input fills {in}. status says what's on.
+        public static Verdict Run(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop)
+        {
+            var v = new Verdict { Id = d.Id, Title = d.Title };
+            foreach (var s in d.Steps)
+            {
+                if (stop != null && stop()) { v.Stopped = true; break; }
+                var ins = s.Inputs.Select(i => i.Replace("{in}", input ?? "")).ToArray(); string key = string.Join("|", ins).TrimEnd('|');
+                if (s.Kind == "tool")
+                {
+                    string title = titleOf != null ? titleOf(s.Id) : s.Id; var kept = s.Ttl > 0 ? ToolMemory.Get(s.Id, key, s.Ttl) : null; List<string[]> rows; DateTime at;
+                    if (kept != null) { rows = kept.Rows; at = kept.At; }
+                    else
+                    {
+                        if (status != null) status(L.T("Running") + ": " + L.T(title) + "...");
+                        try { rows = tool(s.Id, ins.Concat(Enumerable.Repeat("", 4)).Take(Math.Max(4, ins.Length)).ToArray(), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }) ?? new List<string[]>(); }
+                        catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + s.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
+                        at = DateTime.Now; ToolMemory.Put(s.Id, ins, rows);
+                    }
+                    foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0) v.All.Add(new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = at, Kept = kept != null });
+                }
+                else if (s.Kind == "flow")
+                {
+                    if (status != null) status(L.T("Running") + ": " + s.Area + "...");
+                    var g = new GuideRun { Input = input ?? "" }; Investigate.Run(s.Id, m, g, delegate { });
+                    foreach (var o in g.ObservedCopy()) v.All.Add(new Fact { Lv = int.Parse(o[1], CultureInfo.InvariantCulture), Area = s.Area, Name = o[2], Val = o[3], Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now });
+                    if (g.Lv >= 0 && g.Finding != "") v.All.Add(new Fact { Lv = g.Lv, Area = s.Area, Name = "Verdict", Val = g.Finding, Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now, Act = g.GoTab });
+                }
+            }
+            Judge(v, d, Decide.Facts(m));
+            ToolMemory.Save(); LastVerdict = v; return v;
+        }
+
+        // the facts the rules can name: <tool id>:1 / :2 when that tool found something worth a look / a problem, <area>:2 ...
+        public static Dictionary<string, string> ToolFacts(Verdict v)
+        {
+            var f = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var x in v.All.Where(z => z.Lv == 1 || z.Lv == 2))
+            {
+                string id = x.SrcId.StartsWith("flow:", StringComparison.Ordinal) ? x.SrcId.Substring(5) : x.SrcId, area = x.Area.ToLowerInvariant().Replace(' ', '_');
+                if (!f.ContainsKey(id + ":1")) f[id + ":1"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
+                if (x.Lv == 2 && !f.ContainsKey(id + ":2")) f[id + ":2"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
+                if (!f.ContainsKey("area." + area + ":" + x.Lv)) f["area." + area + ":" + x.Lv] = x.Name + (x.Val != "" ? ": " + x.Val : "");
+            }
+            return f;
+        }
+        // one verdict from every fact: the areas, the sentence (a rule may lead it), why, what to do, what's ruled out
+        public static void Judge(Verdict v, Def d, Dictionary<string, string> known)
+        {
+            var areas = d.Steps.Select(s => s.Area).Distinct().ToList();
+            foreach (var a in areas)
+            {
+                var fs = v.All.Where(x => x.Area == a && x.Lv <= 2).ToList(); int lv = fs.Count == 0 ? 3 : fs.Max(x => x.Lv);
+                var top = fs.Where(x => x.Lv == lv).OrderBy(x => x.Name == "Verdict" ? 0 : 1).FirstOrDefault();
+                v.Areas.Add(new Area { Name = a, Lv = lv, Line = top == null ? "" : top.Name == "Verdict" ? top.Val : top.Name + (top.Val != "" ? " - " + top.Val : "") });
+            }
+            v.Lv = v.Areas.Where(a => a.Lv <= 2).Select(a => a.Lv).DefaultIfEmpty(3).Max();
+            var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(x => x.Lv).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
+            v.Why = bad.GroupBy(x => x.Name + "|" + x.Val).Select(g => g.First()).Take(8).ToList();
+            // the rules: the shared facts and every tool's own, for this checkup
+            var facts = new Dictionary<string, string>(known, StringComparer.Ordinal); foreach (var kv in ToolFacts(v)) facts[kv.Key] = kv.Value;
+            var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
+            var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)));
+            var worst = v.Why.FirstOrDefault(x => x.Name != "Verdict") ?? v.Why.FirstOrDefault();
+            if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
+            else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + worst.Name + (worst.Val != "" ? ": " + worst.Val : "");
+            else v.Sentence = v.Areas.Any(a => a.Lv == 0) ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) : L.T("Nothing could be checked.");
+            var second = v.Areas.Where(a => (a.Lv == 1 || a.Lv == 2) && (worst == null || a.Name != worst.Area)).OrderByDescending(a => a.Lv).FirstOrDefault();
+            int fine = v.Areas.Count(a => a.Lv == 0);
+            v.Also = (second != null ? L.T("Also") + ": " + second.Name + " - " + second.Line + ". " : "") + (fine > 0 && v.Lv >= 1 ? string.Format(L.T("{0} other areas checked out."), fine) : "");
+            foreach (var r in rules.Where(r => r != lead && r.Lv <= 2).Take(4)) v.Why.Insert(Math.Min(v.Why.Count, 1), new Fact { Lv = r.Lv, Area = "", Name = L.T("Also known"), Val = Decide.Fill(r.Finding, facts), Src = L.T("what AdeeboMeter already knew"), SrcId = "decide", At = DateTime.Now, Kept = true });
+            // what to do: the rows' own buttons first (worst first), then the rules' next steps
+            foreach (var x in bad.Where(x => x.Act != "")) { string t = x.Adv != "" ? x.Adv : x.Name; if (v.Do.Count < 3 && !v.Do.Any(z => z.Value == x.Act)) v.Do.Add(new KeyValuePair<string, string>(t, x.Act)); }
+            foreach (var r in rules.Where(r => r.Next != "").Take(3)) if (v.Do.Count < 4) v.Do.Add(new KeyValuePair<string, string>(Decide.Fill(r.Next, facts), ""));
+            foreach (var a in v.Areas.Where(a => a.Lv == 0)) v.RuledOut.Add(a.Name + (a.Line != "" ? " - " + a.Line : ""));
+        }
+        public static Def Find(string id) { return All().FirstOrDefault(d => d.Id.Equals(id ?? "", StringComparison.OrdinalIgnoreCase)); }
+        public static string Ago(DateTime t) { var d = DateTime.Now - t; return d.TotalMinutes < 2 ? L.T("now") : d.TotalHours < 1 ? string.Format(L.T("{0} min ago"), (int)d.TotalMinutes) : d.TotalDays < 1 ? string.Format(L.T("{0} h ago"), (int)d.TotalHours) : t.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture); }
+    }
+}

@@ -70,6 +70,7 @@ namespace AdeeboMeter
                         List<string[]> rows;
                         try { rows = t.Do(new[] { "", "", "", "" }, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }) ?? new List<string[]>(); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care " + t.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
+                        RememberTool(t, new[] { "", "", "", "" }, rows);
                         double bar = CareBarNow(t.Id);
                         lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(t.Id); }
                     }

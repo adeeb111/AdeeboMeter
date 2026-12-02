@@ -6644,3 +6644,45 @@ Your teams' scores in the corner all day - live, final, next game.	সারা�
 Your symbols in the corner all day, with how the day is going.	সারাদিন কোণে আপনার সিম্বলগুলো, দিন কেমন যাচ্ছে সহ।
 Your game's ping and whose lag it is, in the corner while you play.	খেলার সময় কোণে আপনার গেমের পিং আর ল্যাগ কার দিকে।
 Today's weather in the corner, next to your connection.	কোণে আজকের আবহাওয়া, আপনার সংযোগের পাশে।
+Also	আরও
+Check again after	পরে আবার যাচাই করুন
+Checkups	চেকআপ
+Do this	এটা করুন
+Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	প্রতিটি তথ্য বলে কোন টুল থেকে এসেছে আর কখন - ধূসরগুলো আবার ব্যবহারের মতো নতুন ছিল। এই পিসিতে কিছুই বদলানো হয়নি।
+Each one runs the right tools together and gives one answer.	প্রতিটি ঠিক টুলগুলো একসাথে চালিয়ে একটি উত্তর দেয়।
+Nothing could be checked.	কিছুই যাচাই করা যায়নি।
+Nothing found that needs you.	আপনার কিছু করার মতো কিছু পাওয়া যায়নি।
+Nothing wrong found in {0} areas.	{0}টি জায়গায় কোনো সমস্যা পাওয়া যায়নি।
+Nothing yet	এখনও কিছু নেই
+Ruled out	বাদ দেওয়া হয়েছে
+That was me	ওটা আমি করেছিলাম
+Type the site in the box above first, then pick A site won't open.	আগে উপরের ঘরে সাইটটি লিখুন, তারপর একটি সাইট খুলছে না বেছে নিন।
+Why	কেন
+Worth a look	দেখার মতো
+the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	টুলগুলো একসাথে, একটি রায় - slow-pc, healthy, slow-net, no-net, calls, game, site, all
+what AdeeboMeter already knew	AdeeboMeter আগে থেকে যা জানত
+{0} checks · ~{1} s	{0}টি যাচাই · ~{1} সে
+{0} other areas checked out.	আরও {0}টি জায়গা ঠিক আছে।
+Is my PC healthy and safe?	আমার পিসি কি সুস্থ আর নিরাপদ?
+No internet	ইন্টারনেট নেই
+Calls freeze	কল আটকে যায়
+Game lag	গেমে ল্যাগ
+A site won't open	একটি সাইট খুলছে না
+Startup	স্টার্টআপ
+Background	ব্যাকগ্রাউন্ড
+Crashes	ক্র্যাশ
+Drivers	ড্রাইভার
+Adware	অ্যাডওয়্যার
+Space	জায়গা
+Call quality	কলের মান
+Game	গেম
+Web	ওয়েব
+Proxy	প্রক্সি
+memory, disk, startup, crashes, drivers, updates	মেমরি, ডিস্ক, স্টার্টআপ, ক্র্যাশ, ড্রাইভার, আপডেট
+security, Windows fixes, drive, battery, crashes	নিরাপত্তা, Windows ফিক্স, ড্রাইভ, ব্যাটারি, ক্র্যাশ
+Wi-Fi, router, provider, DNS, under load	Wi-Fi, রাউটার, প্রোভাইডার, DNS, চাপের মধ্যে
+link, router, names, the way out	লিংক, রাউটার, নাম, বের হওয়ার পথ
+jitter, upload, Wi-Fi, VPN, under load	জিটার, আপলোড, Wi-Fi, VPN, চাপের মধ্যে
+game servers, route, Wi-Fi, this PC	গেম সার্ভার, পথ, Wi-Fi, এই পিসি
+name, route, door, lock, answer	নাম, পথ, দরজা, তালা, উত্তর
+all of the above, once (no speed test)	উপরের সবকিছু, একবার (স্পিড টেস্ট ছাড়া)

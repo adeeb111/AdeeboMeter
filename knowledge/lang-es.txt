@@ -6644,3 +6644,45 @@ Your teams' scores in the corner all day - live, final, next game.	Los resultado
 Your symbols in the corner all day, with how the day is going.	Tus símbolos en la esquina todo el día, con cómo va la jornada.
 Your game's ping and whose lag it is, in the corner while you play.	El ping de tu juego y de quién es el lag, en la esquina mientras juegas.
 Today's weather in the corner, next to your connection.	El tiempo de hoy en la esquina, junto a tu conexión.
+Also	También
+Check again after	Comprobar de nuevo después
+Checkups	Revisiones
+Do this	Haz esto
+Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	Cada dato dice de qué herramienta viene y cuándo; los grises eran lo bastante recientes para reutilizarlos. No se cambió nada en este PC.
+Each one runs the right tools together and gives one answer.	Cada una ejecuta juntas las herramientas adecuadas y da una sola respuesta.
+Nothing could be checked.	No se pudo comprobar nada.
+Nothing found that needs you.	Nada que necesite tu atención.
+Nothing wrong found in {0} areas.	Nada mal en {0} áreas.
+Nothing yet	Nada todavía
+Ruled out	Descartado
+That was me	Fui yo
+Type the site in the box above first, then pick A site won't open.	Primero escribe el sitio en el cuadro de arriba y luego elige Una web no abre.
+Why	Por qué
+Worth a look	Merece un vistazo
+the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	las herramientas juntas, un veredicto: slow-pc, healthy, slow-net, no-net, calls, game, site, all
+what AdeeboMeter already knew	lo que AdeeboMeter ya sabía
+{0} checks · ~{1} s	{0} comprobaciones · ~{1} s
+{0} other areas checked out.	{0} áreas más están bien.
+Is my PC healthy and safe?	¿Mi PC está sano y seguro?
+No internet	Sin internet
+Calls freeze	Las llamadas se congelan
+Game lag	Lag en juegos
+A site won't open	Una web no abre
+Startup	Inicio
+Background	Segundo plano
+Crashes	Bloqueos
+Drivers	Controladores
+Adware	Adware
+Space	Espacio
+Call quality	Calidad de llamada
+Game	Juego
+Web	Web
+Proxy	Proxy
+memory, disk, startup, crashes, drivers, updates	memoria, disco, inicio, bloqueos, controladores, actualizaciones
+security, Windows fixes, drive, battery, crashes	seguridad, parches de Windows, disco, batería, bloqueos
+Wi-Fi, router, provider, DNS, under load	Wi-Fi, router, proveedor, DNS, con carga
+link, router, names, the way out	enlace, router, nombres, la salida
+jitter, upload, Wi-Fi, VPN, under load	jitter, subida, Wi-Fi, VPN, con carga
+game servers, route, Wi-Fi, this PC	servidores del juego, ruta, Wi-Fi, este PC
+name, route, door, lock, answer	nombre, ruta, puerta, candado, respuesta
+all of the above, once (no speed test)	todo lo anterior, una vez (sin prueba de velocidad)

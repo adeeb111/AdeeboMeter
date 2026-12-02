@@ -6656,3 +6656,45 @@ Your teams' scores in the corner all day - live, final, next game.	Les scores de
 Your symbols in the corner all day, with how the day is going.	Vos symboles dans le coin toute la journée, avec l’allure de la journée.
 Your game's ping and whose lag it is, in the corner while you play.	Le ping de votre jeu et à qui revient le lag, dans le coin pendant que vous jouez.
 Today's weather in the corner, next to your connection.	La météo du jour dans le coin, à côté de votre connexion.
+Also	Aussi
+Check again after	Vérifier à nouveau après
+Checkups	Bilans
+Do this	À faire
+Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	Chaque fait indique l’outil d’où il vient et quand - les gris étaient assez récents pour être réutilisés. Rien n’a été modifié sur ce PC.
+Each one runs the right tools together and gives one answer.	Chacun lance les bons outils ensemble et donne une seule réponse.
+Nothing could be checked.	Rien n’a pu être vérifié.
+Nothing found that needs you.	Rien qui vous demande d’agir.
+Nothing wrong found in {0} areas.	Rien d’anormal dans {0} domaines.
+Nothing yet	Rien pour l’instant
+Ruled out	Écarté
+That was me	C’était moi
+Type the site in the box above first, then pick A site won't open.	Tapez d’abord le site dans la case ci-dessus, puis choisissez Un site ne s’ouvre pas.
+Why	Pourquoi
+Worth a look	À regarder
+the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	les outils ensemble, un seul verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all
+what AdeeboMeter already knew	ce qu’AdeeboMeter savait déjà
+{0} checks · ~{1} s	{0} vérifications · ~{1} s
+{0} other areas checked out.	{0} autres domaines sont en ordre.
+Is my PC healthy and safe?	Mon PC est-il sain et sûr?
+No internet	Pas d’Internet
+Calls freeze	Les appels gèlent
+Game lag	Lag en jeu
+A site won't open	Un site ne s’ouvre pas
+Startup	Démarrage
+Background	Arrière-plan
+Crashes	Plantages
+Drivers	Pilotes
+Adware	Logiciels publicitaires
+Space	Espace
+Call quality	Qualité d’appel
+Game	Jeu
+Web	Web
+Proxy	Proxy
+memory, disk, startup, crashes, drivers, updates	mémoire, disque, démarrage, plantages, pilotes, mises à jour
+security, Windows fixes, drive, battery, crashes	sécurité, correctifs Windows, disque, batterie, plantages
+Wi-Fi, router, provider, DNS, under load	Wi-Fi, routeur, fournisseur, DNS, sous charge
+link, router, names, the way out	lien, routeur, noms, la sortie
+jitter, upload, Wi-Fi, VPN, under load	gigue, envoi, Wi-Fi, VPN, sous charge
+game servers, route, Wi-Fi, this PC	serveurs de jeu, route, Wi-Fi, ce PC
+name, route, door, lock, answer	nom, route, porte, cadenas, réponse
+all of the above, once (no speed test)	tout ce qui précède, une fois (sans test de vitesse)

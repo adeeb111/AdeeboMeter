@@ -6644,3 +6644,45 @@ Your teams' scores in the corner all day - live, final, next game.	نتائج ف
 Your symbols in the corner all day, with how the day is going.	رموزك في الزاوية طوال اليوم، مع سير اليوم.
 Your game's ping and whose lag it is, in the corner while you play.	زمن استجابة لعبتك ومن المسؤول عن التأخير، في الزاوية أثناء اللعب.
 Today's weather in the corner, next to your connection.	طقس اليوم في الزاوية، بجانب اتصالك.
+Also	أيضًا
+Check again after	افحص مجددًا بعدها
+Checkups	الفحوص
+Do this	افعل هذا
+Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	كل معلومة تذكر الأداة التي جاءت منها ومتى - الرمادية كانت حديثة بما يكفي لإعادة استخدامها. لم يتغير شيء على هذا الحاسوب.
+Each one runs the right tools together and gives one answer.	كل منها يشغّل الأدوات المناسبة معًا ويعطي إجابة واحدة.
+Nothing could be checked.	تعذّر فحص أي شيء.
+Nothing found that needs you.	لم يُعثر على ما يحتاجك.
+Nothing wrong found in {0} areas.	لم يُعثر على مشكلة في {0} مجالات.
+Nothing yet	لا شيء بعد
+Ruled out	مستبعد
+That was me	كان ذلك أنا
+Type the site in the box above first, then pick A site won't open.	اكتب الموقع في المربع أعلاه أولًا، ثم اختر موقع لا يفتح.
+Why	لماذا
+Worth a look	يستحق النظر
+the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	الأدوات معًا، حكم واحد - slow-pc وhealthy وslow-net وno-net وcalls وgame وsite وall
+what AdeeboMeter already knew	ما كان AdeeboMeter يعرفه
+{0} checks · ~{1} s	{0} فحوص · ~{1} ث
+{0} other areas checked out.	{0} مجالات أخرى سليمة.
+Is my PC healthy and safe?	هل حاسوبي سليم وآمن؟
+No internet	لا إنترنت
+Calls freeze	المكالمات تتجمّد
+Game lag	تأخير الألعاب
+A site won't open	موقع لا يفتح
+Startup	بدء التشغيل
+Background	الخلفية
+Crashes	الأعطال
+Drivers	التعريفات
+Adware	برامج إعلانية
+Space	المساحة
+Call quality	جودة المكالمة
+Game	اللعبة
+Web	الويب
+Proxy	الوكيل
+memory, disk, startup, crashes, drivers, updates	الذاكرة، القرص، بدء التشغيل، الأعطال، التعريفات، التحديثات
+security, Windows fixes, drive, battery, crashes	الأمان، إصلاحات Windows، القرص، البطارية، الأعطال
+Wi-Fi, router, provider, DNS, under load	Wi-Fi، الراوتر، المزوّد، DNS، تحت الحمل
+link, router, names, the way out	الرابط، الراوتر، الأسماء، طريق الخروج
+jitter, upload, Wi-Fi, VPN, under load	التذبذب، الرفع، Wi-Fi، VPN، تحت الحمل
+game servers, route, Wi-Fi, this PC	خوادم اللعبة، المسار، Wi-Fi، هذا الحاسوب
+name, route, door, lock, answer	الاسم، المسار، الباب، القفل، الرد
+all of the above, once (no speed test)	كل ما سبق، مرة واحدة (دون اختبار سرعة)

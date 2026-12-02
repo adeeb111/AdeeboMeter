@@ -400,15 +400,22 @@ namespace AdeeboMeter
         // the outage log: every time the internet went quiet in the last 7 days (from history + the last 2 hours)
         float PaintOutages(Graphics g, float x, float y, float w)
         {
-            var list = Outages.Last(M, 7);
+            var list = Outages.All(M, 7);   /* 1.1.8: every gap - the ones you made (or the PC slept through) in grey, not counted */
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
                 g.DrawString(AdeeboMeter.Kit.Sent("INTERNET OUTAGES · LAST 7 DAYS") + (Cfg.History ? "" : " · HISTORY IS OFF, SO ONLY THE LAST 2 HOURS"), Draw.fTiny, muted, x, y); y += 20 * S;
                 if (list.Count == 0) { g.DrawString(Cfg.NetSec == 0 ? L.T("The internet check is off in Settings, so outages can't be noticed.") : L.T("None - the internet answered every time AdeeboMeter checked."), Draw.fBody, muted, x, y); y += 26 * S; }
                 foreach (var o in list.Take(8))
                 {
-                    using (var b = new SolidBrush(o.Ongoing ? Theme.Red : Theme.Amber)) g.FillEllipse(b, x + 2 * S, y + 6 * S, 9 * S, 9 * S);
-                    g.DrawString(Outages.Text(o), Draw.fBody, ink, x + 20 * S, y); y += 24 * S;
+                    using (var b = new SolidBrush(!o.Counts ? Theme.Grey : o.Ongoing ? Theme.Red : Theme.Amber)) g.FillEllipse(b, x + 2 * S, y + 6 * S, 9 * S, 9 * S);
+                    string tx = Outages.Text(o); g.DrawString(tx, Draw.fBody, o.Counts ? ink : muted, x + 20 * S, y);
+                    // "That was me": an outage you caused (the router unplugged to move it...) - kept, but not counted; again to undo
+                    if (o.Counts || o.Marked)
+                    {
+                        string lk = o.Counts ? L.T("That was me") : L.T("Undo"); float lx = x + 20 * S + g.MeasureString(tx, Draw.fBody).Width + 14 * S; var ls = g.MeasureString(lk, Draw.fSmall);
+                        if (lx + ls.Width < x + w) { var lr = new RectangleF(lx, y + 2 * S, ls.Width, ls.Height); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y); var oo = o; bool mark = o.Counts; Act(changesCanvas, lr, delegate { Outages.MarkMine(oo, mark); changesCanvas.Invalidate(); }); }
+                    }
+                    y += 24 * S;
                 }
                 if (list.Count > 8) { g.DrawString(AdeeboMeter.L.T("and ") + (list.Count - 8) + " more", Draw.fSmall, muted, x + 20 * S, y); y += 22 * S; }
             }

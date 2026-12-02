@@ -102,13 +102,44 @@ namespace AdeeboMeter
                 var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky" };
                 var raw = Knowledge.RawText("decide").Split('\n').Where(l => l.Trim() != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (raw.Count < 15 || Decide.Rules().Count != raw.Count) throw new InvalidOperationException("rules read: " + Decide.Rules().Count + " of " + raw.Count);
-                foreach (var r in Decide.Rules()) foreach (var w in r.When) if (!known.Contains(w.TrimStart('!'))) throw new InvalidOperationException(r.Id + ": unknown fact " + w);
-                foreach (var r in Decide.Rules()) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(r.Finding + r.Next, @"\{(\w+)\}")) if (!r.When.Contains(mm.Groups[1].Value)) throw new InvalidOperationException(r.Id + ": {" + mm.Groups[1].Value + "} isn't one of its own facts");
+                var toolIds = Checkups.All().SelectMany(d => d.Steps).Select(s => s.Id).Distinct().ToList(); var areas = Checkups.All().SelectMany(d => d.Steps).Select(s => "area." + s.Area.ToLowerInvariant().Replace(' ', '_')).Distinct().ToList();
+                foreach (var r in Decide.Rules()) foreach (var w in r.When) { string n = w.TrimStart('!'); int c = n.LastIndexOf(':'); bool tf = c > 0 && (n.Substring(c) == ":1" || n.Substring(c) == ":2") && (toolIds.Contains(n.Substring(0, c)) || areas.Contains(n.Substring(0, c))); if (!known.Contains(n) && !tf) throw new InvalidOperationException(r.Id + ": unknown fact " + w); }
+                foreach (var r in Decide.Rules()) foreach (var fl in r.Flows) if (fl != "*" && !new[] { "whats", "slow", "site", "calls", "drops", "vpn", "pc", "full" }.Contains(fl) && Checkups.Find(fl) == null) throw new InvalidOperationException(r.Id + ": unknown checkup " + fl);
+                foreach (var r in Decide.Rules()) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(r.Finding + r.Next, @"\{([\w.:-]+)\}")) if (!r.When.Contains(mm.Groups[1].Value)) throw new InvalidOperationException(r.Id + ": {" + mm.Groups[1].Value + "} isn't one of its own facts");
                 var g = new GuideRun(); g.Conclude(2, "The internet is down.");
                 Decide.Apply("whats", new Dictionary<string, string> { { "out_now", "01:12" }, { "provider_reported", "Example Cable · 01:05" } }, g);
                 if (!g.Finding.StartsWith("Your provider has a reported outage (Example Cable", StringComparison.Ordinal) || !g.Finding.EndsWith("The internet is down.", StringComparison.Ordinal) || g.Next.Count == 0) throw new InvalidOperationException(g.Finding);
                 var h = new GuideRun(); h.Conclude(0, "Fine."); Decide.Apply("calls", new Dictionary<string, string> { { "on_wifi", "1" } }, h);
                 if (h.Finding != "Fine." || !h.ObservedCopy().Any(o => o[0] == "i")) throw new InvalidOperationException("an information rule changed the finding: " + h.Finding);
+            });
+            T("checkups: the recipes read, everything expands, a full drive plus memory pressure leads the verdict", () =>
+            {
+                var all = Checkups.All(); if (all.Count < 8 || Checkups.Find("all") == null || Checkups.Find("all").Steps.Count < 15) throw new InvalidOperationException("recipes: " + all.Count);
+                var flows = new[] { "whats", "slow", "site", "calls", "drops", "vpn", "pc" };
+                foreach (var d0 in all) foreach (var s in d0.Steps) if (!(s.Kind == "tool" || s.Kind == "flow" && flows.Contains(s.Id)) || s.Area == "") throw new InvalidOperationException(d0.Id + ": step " + s.Kind + ":" + s.Id);
+                if (Checkups.Find("all").Steps.Any(s => s.Inputs.Any(i => i.Contains("{in}")))) throw new InvalidOperationException("Everything must not need an answer");
+                var d = Checkups.Find("slow-pc"); var v = new Checkups.Verdict { Id = d.Id, Title = d.Title };
+                v.All.Add(new Checkups.Fact { Lv = 2, Area = "Disk", Name = "Space on C:", Val = "4 GB free of 237 GB", SrcId = "disk", Src = "Disk", Act = "tool:space" });
+                v.All.Add(new Checkups.Fact { Lv = 1, Area = "Memory", Name = "Memory read back from disk", Val = "340 pages/s", SrcId = "pressure", Src = "Memory" });
+                v.All.Add(new Checkups.Fact { Lv = 0, Area = "Crashes", Name = "Verdict", Val = "no crashes in 7 days", SrcId = "crash", Src = "Crashes" });
+                Checkups.Judge(v, d, new Dictionary<string, string>());
+                if (!v.Sentence.StartsWith("Your PC is slow because of the drive (Space on C:", StringComparison.Ordinal) || v.Lv != 2) throw new InvalidOperationException(v.Sentence);
+                if (!v.RuledOut.Any(r => r.StartsWith("Crashes", StringComparison.Ordinal)) || v.Areas.First(a => a.Name == "Disk").Lv != 2 || v.Areas.First(a => a.Name == "Drivers").Lv != 3) throw new InvalidOperationException("areas");
+                if (!v.Do.Any(z => z.Value == "tool:space")) throw new InvalidOperationException("the row's own button isn't in Do this");
+                var ok = new Checkups.Verdict(); ok.All.Add(new Checkups.Fact { Lv = 0, Area = "Disk", Name = "Verdict", Val = "fine" }); Checkups.Judge(ok, d, new Dictionary<string, string>());
+                if (ok.Lv != 0 || !ok.Sentence.StartsWith("Nothing wrong found", StringComparison.Ordinal)) throw new InvalidOperationException("all fine: " + ok.Sentence);
+            });
+            T("outages: a gap you made, or slept through, isn't an outage", () =>
+            {
+                var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };
+                var none = new List<Timeline.Ev>(); var noWlan = new List<DateTime>(); var noMine = new HashSet<string>();
+                if (Outages.CauseOf(o(), none, noWlan, noMine) != "") throw new InvalidOperationException("a plain outage");
+                if (Outages.CauseOf(o(), none, new List<DateTime> { t0.AddSeconds(-30) }, noMine) != "you") throw new InvalidOperationException("Wi-Fi turned off by the user");
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(-40), Lv = 1, Kind = "power", Text = "PC going to sleep" } }, noWlan, noMine) != "sleep") throw new InvalidOperationException("sleep");
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(5), Lv = 1, Kind = "net", Text = "No network on this PC (Wi-Fi off, cable out or airplane mode)" } }, noWlan, noMine) != "nonet") throw new InvalidOperationException("no network");
+                if (Outages.CauseOf(o(), none, noWlan, new HashSet<string> { "2026-12-01T14:02" }) != "you") throw new InvalidOperationException("That was me");
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddHours(-2), Lv = 1, Kind = "power", Text = "PC going to sleep" } }, noWlan, noMine) != "") throw new InvalidOperationException("a sleep hours before isn't this one");
+                if (new Outages.O { Cause = "sleep" }.Counts || !new Outages.O().Counts) throw new InvalidOperationException("Counts");
             });
             T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>
             {
