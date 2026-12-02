@@ -70,7 +70,7 @@ namespace AdeeboMeter
                     return cr.Bottom + 30 * S;
                 }
                 List<Sports.Game> games; List<Sports.Story> stories; Dictionary<string, string> notes; DateTime at;
-                lock (Sports.k) { games = Sports.Games.ToList(); stories = Sports.Stories.ToList(); notes = new Dictionary<string, string>(Sports.Note); at = Sports.FetchedAt;
+                lock (Sports.k) { games = Sports.Games.ToList(); stories = Sports.Stories.ToList(); notes = new Dictionary<string, string>(Sports.Note); at = Sports.FeedAt.Count == 0 ? DateTime.MinValue : Sports.FeedAt.Values.Max();
                     // QA data L-15: a scores feed that failed this time keeps its older scores - "Updated" is when those came in
                     foreach (var kv in Sports.Note) { DateTime fa; if (!kv.Key.StartsWith("news-", StringComparison.Ordinal) && kv.Value != "" && kv.Value != "nokey" && Sports.FeedAt.TryGetValue(kv.Key, out fa) && fa < at) at = fa; } }
                 if (at == DateTime.MinValue) { g.DrawString(L.T("Fetching today's scores and headlines..."), Draw.fBody, sub, x, y); return y + 60 * S; }
@@ -81,7 +81,7 @@ namespace AdeeboMeter
                     g.DrawString(Kit.Sent("YOUR TEAMS"), Draw.fTiny, muted, x, y); y += 18 * S; float cx = x;
                     foreach (var m in mine.Take(6))
                     {
-                        string t = m.Away + " " + Or(m.AwayScore, "") + "  ·  " + m.Home + " " + Or(m.HomeScore, "") + (m.State == "live" ? "  " + Kit.Sent("LIVE") : m.State == "soon" ? "  " + m.StartUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) : "  " + m.Detail);
+                        string t = m.Away + " " + Or(m.AwayScore, "") + "  ·  " + m.Home + " " + Or(m.HomeScore, "") + (m.State == "live" ? "  " + Kit.Sent("LIVE") : m.State == "soon" ? "  " + (m.StartUtc == DateTime.MinValue ? "" : m.StartUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)) : "  " + m.Detail);   /* hunters17: a game with no date has no time to show */
                         var ts = g.MeasureString(t, Draw.fBodyB); if (cx + ts.Width + 30 * S > x + w) { cx = x; y += 40 * S; }
                         var rr = new RectangleF(cx, y, ts.Width + 26 * S, 32 * S); Theme.Fill(g, rr, 16 * S, m.State == "live" ? Theme.LvSoft(2) : Theme.Soft);
                         using (var b = new SolidBrush(m.State == "live" ? Theme.LvText(2) : Theme.Ink)) g.DrawString(t, Draw.fBodyB, b, rr.X + 13 * S, rr.Y + (32 * S - ts.Height) / 2);

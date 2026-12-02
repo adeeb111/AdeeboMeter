@@ -5710,7 +5710,7 @@ Windows update	تحديث Windows
 Crash	تعطّل
 Doctor	الطبيب
 History is off, so there's nothing to line changes up against. Turn it on in Settings › General.	السجل متوقف، فلا شيء نقارن به التغييرات. شغّله من الإعدادات › عام.
-Nothing changed just before things got worse - no suspect.	لم يتغيّر شيء قبل أن يسوء الوضع مباشرة - لا مشتبه به.
+No change lines up with a worse network - nothing to suspect.	لا يتزامن أي تغيير مع تراجع الشبكة - لا شيء مشتبه به.
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	ساء الوضع، لكن لم يسبقه تغيير مباشرة - يبدو أنها الخط أو المزوّد، لا هذا الجهاز.
 # 28 Nov 2026: Flow
 (pick this block and add steps - they go inside)	(اختر هذه الكتلة وأضف خطوات - ستدخل داخلها)

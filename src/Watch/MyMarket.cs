@@ -250,7 +250,7 @@ namespace AdeeboMeter
             var picks = (Cfg.SportLeagues ?? "").Split(',').Select(z => z.Trim()).Where(z => z.Length > 1).ToList();
             var lead = Current.Leagues.Split(',').Where(z => z != "").ToList();
             Func<string, bool> on = c => picks.Contains("+" + c) || (!picks.Contains("-" + c) && (lead.Contains(c) || Classic.Contains(c)));
-            return lead.Concat(Leagues.Select(l => l[0])).Distinct().Where(on).Select(c => Leagues.First(l => l[0] == c)).ToList();
+            return lead.Concat(Leagues.Select(l => l[0])).Distinct().Where(on).Select(c => Leagues.FirstOrDefault(l => l[0] == c)).Where(l => l != null).ToList();   /* hunters17: a code we don't know is skipped, not a broken page */
         }
         public static bool LeadLeague(string code) { return Current.Leagues.Split(',').Contains(code); }
         public static void ToggleLeague(string code)

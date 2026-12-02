@@ -18,6 +18,7 @@ namespace AdeeboMeter
         public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 
         static readonly Dictionary<DateTime, DayStat> dayCache = new Dictionary<DateTime, DayStat>(); static readonly object k = new object();
+        public static void Forget() { lock (k) dayCache.Clear(); }   /* hunters17: Delete all saved history leaves nothing behind in memory */
         public static List<DateTime> ChangeDays = new List<DateTime>();   /* for the week heatmap: days something was installed */
         public static string Strong = "";                                  /* one line for the Overview when a match is strong (empty = none) */
 

@@ -359,7 +359,7 @@ namespace AdeeboMeter
                         {
                             int nd = History.Days().Count;
                             if (AskCard.Show(this, AdeeboMeter.L.T("Delete all saved history?") + "\n\n" + nd + " " + AdeeboMeter.L.T("days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too."), "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-                            History.Clear(); AirLog.Clear(); histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); settingsCanvas.Invalidate();
+                            History.Clear(); AirLog.Clear(); Doctor.ClearSnapshots(); UpdateBreak.Forget(); histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); settingsCanvas.Invalidate();
                         });
                         y += 30 * S;
                     }

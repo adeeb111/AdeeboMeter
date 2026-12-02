@@ -5710,7 +5710,7 @@ Windows update	Windows আপডেট
 Crash	ক্র্যাশ
 Doctor	ডাক্তার
 History is off, so there's nothing to line changes up against. Turn it on in Settings › General.	ইতিহাস বন্ধ, তাই পরিবর্তনের সাথে মেলানোর কিছু নেই। সেটিংস › সাধারণ-এ চালু করুন।
-Nothing changed just before things got worse - no suspect.	খারাপ হওয়ার ঠিক আগে কিছু বদলায়নি - কোনো সন্দেহভাজন নেই।
+No change lines up with a worse network - nothing to suspect.	কোনো পরিবর্তন খারাপ নেটওয়ার্কের সাথে মেলে না - সন্দেহ করার কিছু নেই।
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	সমস্যা হয়েছে, কিন্তু ঠিক আগে কিছু বদলায়নি - এটি লাইন বা প্রোভাইডারের মনে হচ্ছে, এই পিসির নয়।
 # 28 Nov 2026: Flow
 (pick this block and add steps - they go inside)	(এই ব্লকটি বেছে ধাপ যোগ করুন - সেগুলো ভেতরে যাবে)

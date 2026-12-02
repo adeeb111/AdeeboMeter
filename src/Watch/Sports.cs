@@ -26,7 +26,8 @@ namespace AdeeboMeter
         internal static List<Game> Games = new List<Game>(); internal static List<Story> Stories = new List<Story>();
         internal static readonly Dictionary<string, string> Note = new Dictionary<string, string>();   /* sport -> why nothing shows ("no key", "limit reached", an error) */
         internal static DateTime FetchedAt = DateTime.MinValue; static int busy; static int keyGen;   /* bug-hunt L-67: taken with one atomic step */
-        internal static readonly Dictionary<string, DateTime> FeedAt = new Dictionary<string, DateTime>();   /* AM-CG-278: when each feed last came in */
+        internal static readonly Dictionary<string, DateTime> FeedAt = new Dictionary<string, DateTime>();
+        internal static DateTime UpdatedAt { get { lock (k) return FeedAt.Count == 0 ? DateTime.MinValue : FeedAt.Values.Max(); } }   /* hunters17: "Updated" = the last feed that came in, not the last try */   /* AM-CG-278: when each feed last came in */
         internal static long Ver;
         public static readonly string[] Kinds = { "football", "cricket", "hockey" };
         public static string Name(string sport) { return sport == "football" ? "Football" : sport == "cricket" ? "Cricket" : sport == "hockey" ? "Hockey" : "Sport"; }
@@ -199,7 +200,7 @@ namespace AdeeboMeter
                         try { publish(feed, null, Rss(Get(f.Item2, null, null), f.Item1).Take(10).ToList(), null); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; publish(feed, null, null, Why(e)); Program.Log("sports " + feed + ": " + e.Message); }
                     }
-                    lock (k) if (gen == keyGen) FetchedAt = DateTime.UtcNow;
+                    lock (k) if (gen == keyGen && !background) FetchedAt = DateTime.UtcNow;   /* hunters17: the quiet kick-off pass fetches no headlines, so it doesn't count as the page's fetch (they showed up 5 min late) */
                 }
                 finally { Interlocked.Exchange(ref busy, 0); MarketData.Done(done); }   /* bug-hunt M-3 */
             }) { IsBackground = true, Name = "sports" }.Start();

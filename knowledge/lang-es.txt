@@ -5710,7 +5710,7 @@ Windows update	Actualización de Windows
 Crash	Fallo
 Doctor	Doctor
 History is off, so there's nothing to line changes up against. Turn it on in Settings › General.	El Historial está desactivado, así que no hay con qué comparar los cambios. Actívalo en Ajustes › General.
-Nothing changed just before things got worse - no suspect.	Nada cambió justo antes de que empeorara: no hay sospechoso.
+No change lines up with a worse network - nothing to suspect.	Ningún cambio coincide con una red peor - nada que sospechar.
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	Algo falló, pero no hubo cambios justo antes: parece la línea o el proveedor, no este PC.
 # 28 Nov 2026: Flow
 (pick this block and add steps - they go inside)	(elige este bloque y añade pasos: van dentro)

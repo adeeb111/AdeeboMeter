@@ -42,9 +42,18 @@ namespace AdeeboMeter
         string checkupTickFor;
         // hunt-5 M-2: decided again whenever what it reads changes (a cap set, Penny picked, a phone hotspot) - your own tick lasts until then
         bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = !metered && Cfg.Preset != "penny"; checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
+        // a phone sharing its connection: iPhones always hand out 172.20.10.x (gateway .1), older Androids 192.168.43.1;
+        // otherwise the name people leave on them ("Adeeb's iPhone", "Galaxy S24", "AndroidAP")
+        internal static bool PhoneHotspot(string gw, string ssid)
+        {
+            if (gw == "172.20.10.1" || gw == "192.168.43.1") return true;
+            return System.Text.RegularExpressions.Regex.IsMatch(ssid ?? "", @"\b(iphone|ipad|android|androidap|galaxy|pixel|oneplus|redmi|xiaomi|poco|moto|hotspot)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
         bool CheckupMetered()
         {
             if (Cfg.CapGB > 0) return true;   /* a monthly cap set in Alerts: don't spend it without asking */
+            string gw, ssid; lock (M.L) { gw = M.Gateway ?? ""; ssid = M.Ssid ?? ""; }
+            if (PhoneHotspot(gw, ssid)) return true;   /* hunters17: a phone's hotspot - the checkup's speed test could spend up to 1 GB of its data */
             try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
             catch (InvalidOperationException) { return false; }
         }

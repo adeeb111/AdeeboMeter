@@ -57,7 +57,7 @@ namespace AdeeboMeter
         {
             if (careBusy) return; careBusy = true; careNow = "";
             var tools = Tools2(); var jobs = CareCards.Select(c => tools.FirstOrDefault(t => t.Id == c[0])).Where(t => t != null).ToList();
-            lock (careRes) { careRes.Clear(); careChanged.Clear(); careChanged.Add("*"); }
+            lock (careRes) { careRes.Clear(); careMsg.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
             {
                 try
@@ -151,7 +151,8 @@ namespace AdeeboMeter
                 // ---- the summary line and Check again
                 Dictionary<string, List<string[]>> res; lock (careRes) res = new Dictionary<string, List<string[]>>(careRes);
                 int probs = res.Values.Count(r => CareLevel(r) == 2), looks = res.Values.Count(r => CareLevel(r) == 1);
-                int failed = res.Values.Count(r => CareLevel(r) == 3 && r.Any(o => o.Length > 1 && o[1] == "Couldn't check"));   /* a check that failed is never "fine" (QA 29 Nov CORE-M3) */
+                int failed = res.Values.Count(r => r.Count == 0 || CareLevel(r) == 3 && r.Any(o => o.Length > 1 && o[1] == "Couldn't check"));   /* a check that failed is never "fine" (QA 29 Nov CORE-M3) */
+                if (!careBusy && res.Count > 0) failed += Math.Max(0, CareCards.Length - res.Count);   /* hunters17: a card whose tool is missing, or a check that gave nothing, isn't "fine" either */
                 string sum = careBusy ? string.Format(L.T("Checking this PC... {0} of {1}"), Math.Min(res.Count + 1, CareCards.Length), CareCards.Length)
                     : res.Count == 0 ? L.T("Not checked yet")
                     : probs + looks + failed == 0 ? L.T("Everything looks fine")

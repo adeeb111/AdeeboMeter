@@ -157,15 +157,15 @@ namespace AdeeboMeter
             bool spFailed; lock (Sports.k) spFailed = Sports.Note.Count > 0 && Sports.FeedAt.Count == 0;   /* review 1.1.6 D1 #7: a failed fetch isn't "no game today" */
             var rows = next == null ? new[] { new[] { L.T("Next game"), !Cfg.Sports ? L.T("scores are off") : spFailed ? L.T("the scores couldn't be reached - it tries again in 5 minutes") : SpNotYet() ? L.T("Looking for today's games...") : L.T("none in today's fixtures") } } : new[] {
                 new[] { L.T("Competition:"), next.League == "" ? L.T(Sports.Name(next.Sport)) : next.League },
-                new[] { L.T("Kick-off (your time):"), next.State == "live" ? L.T("playing now") + (next.Detail != "" ? " · " + next.Detail : "") : next.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture) },
-                new[] { L.T("Starts in:"), next.State == "live" ? L.T("it's on") : SpUntil(next.StartUtc.ToLocalTime()) },
+                new[] { L.T("Kick-off (your time):"), next.State == "live" ? L.T("playing now") + (next.Detail != "" ? " · " + next.Detail : "") : (next.StartUtc == DateTime.MinValue ? "-" : next.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd h:mm tt"), CultureInfo.CurrentCulture)) },   /* hunters17: no date, no time */
+                new[] { L.T("Starts in:"), next.State == "live" ? L.T("it's on") : (next.StartUtc == DateTime.MinValue ? "-" : SpUntil(next.StartUtc.ToLocalTime())) },
                 new[] { L.T("Score:"), next.State == "live" ? next.Home + " " + next.HomeScore + " - " + next.AwayScore + " " + next.Away : "-" } };
             float vx = Math.Max(rx + rw * 0.45f, rx + 16 * S + rows.Max(z => g.MeasureString(z[0], Paper.BodyB).Width) + 12 * S);   /* never into a long label (QA 29 Nov CORE-L11) */
             foreach (var rw2 in rows) { MkSpText(g, rw2[0], Paper.BodyB, Paper.Head, rx + 16 * S, dy); MkSpText(g, rw2[1], Paper.Body, Paper.Ink, vx, dy); dy += 27 * S; }
             y = Math.Max(ly, dr.Bottom) + 16 * S;
 
             // weather at kick-off (your place) | your network | this PC
-            float tw = (w - 32 * S) / 3; DateTime ko = next == null ? DateTime.Now : next.State == "live" ? DateTime.Now : next.StartUtc.ToLocalTime();
+            float tw = (w - 32 * S) / 3; DateTime ko = next == null ? DateTime.Now : next.State == "live" || next.StartUtc == DateTime.MinValue ? DateTime.Now : next.StartUtc.ToLocalTime();
             float b1 = SpWeatherDesk(g, x, y, tw, ko, next != null), b2 = SpNetDesk(g, x + tw + 16 * S, y, tw), b3 = SpPcDesk(g, x + 2 * (tw + 16 * S), y, tw);
             y = Math.Max(b1, Math.Max(b2, b3));
 
@@ -387,7 +387,7 @@ namespace AdeeboMeter
         float SpScores(Graphics g, float x, float y, float w, bool liveTab)
         {
             if (!SpNeedsOn(g, x, y, w)) return y + 140 * S;
-            List<Sports.Game> games; DateTime at; lock (Sports.k) { games = Sports.Games.ToList(); at = Sports.FetchedAt; }
+            List<Sports.Game> games; DateTime at; lock (Sports.k) { games = Sports.Games.ToList(); at = Sports.FeedAt.Count == 0 ? DateTime.MinValue : Sports.FeedAt.Values.Max(); }
             // filter chips
             float cx = x; foreach (var f in new[] { new[] { "all", "All" }, new[] { "hockey", "Hockey" }, new[] { "football", "Football" }, new[] { "cricket", "Cricket" } })
             {

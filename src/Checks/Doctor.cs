@@ -30,6 +30,7 @@ namespace AdeeboMeter
         }
 
         static string Dir { get { return Path.Combine(Program.DataDir, "doctor"); } }
+        public static void ClearSnapshots() { try { if (Directory.Exists(Dir)) foreach (var f in Directory.GetFiles(Dir, "snap-*.txt")) File.Delete(f); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("doctor clear: " + e.Message); } }   /* hunters17: they're history too */
         static string SnapFile(DateTime d) { return Path.Combine(Dir, "snap-" + d.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".txt"); }
 
         // ---------- the daily snapshot ("Windows Git"): one sorted text file a day, "section | key | value"
@@ -51,7 +52,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is NetworkInformationException || e is InvalidOperationException)) throw; }
             Reg(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", (k, n, v) => { if (n == "ProxyEnable" || n == "ProxyServer" || n == "AutoConfigURL") add("Proxy", n, v); });
-            try { string hosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts"); if (File.Exists(hosts)) foreach (var line in File.ReadAllLines(hosts)) { var t = line.Trim(); if (t != "" && !t.StartsWith("#", StringComparison.Ordinal)) add("Hosts file", t, "entry"); } }
+            try { string hosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts"); if (File.Exists(hosts)) foreach (var line in File.ReadLines(hosts).Where(z => z.Trim() != "" && !z.TrimStart().StartsWith("#", StringComparison.Ordinal)).Take(300)) {   /* hunters17: a blocklist hosts file (100,000 lines) stays a few hundred lines in a snapshot */ var t = line.Trim(); if (t != "" && !t.StartsWith("#", StringComparison.Ordinal)) add("Hosts file", t, "entry"); } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             foreach (var prof in new[] { "DomainProfile", "StandardProfile", "PublicProfile" })
                 Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\" + prof, (k, n, v) => { if (n == "EnableFirewall") add("Firewall", prof.Replace("Profile", "") == "Standard" ? "Private" : prof.Replace("Profile", ""), v == "1" ? "on" : "off"); });
@@ -197,7 +198,7 @@ namespace AdeeboMeter
             if (Cfg.History && dataDays < 4) r.WhyT = fewDays;
             r.Why = !Cfg.History ? "History is off, so there's nothing to line changes up against. Turn it on in Settings › General."
                   : dataDays < 4 ? fewDays.Replace("{0}", dataDays.ToString(CultureInfo.InvariantCulture))
-                  : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC." : "Nothing changed just before things got worse - no suspect.")
+                  : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC." : "No change lines up with a worse network - nothing to suspect.")
                   : "";
             return r;
         }
