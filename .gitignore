@@ -27,3 +27,5 @@ __pycache__/
 *.pyc
 lang-*-todo.txt
 node_modules/
+# Cloudflare's wrangler keeps your account details here after a deploy - never commit
+.wrangler/
