@@ -60,21 +60,32 @@ namespace AdeeboMeter
             var o = new List<Tuple<string, DateTime>>(); checkedAt = DateTime.MinValue;
             try
             {
-                if (!File.Exists(CertFile)) { o.AddRange(PcCerts(days)); return o.OrderBy(z => z.Item2).ToList(); } checkedAt = File.GetLastWriteTime(CertFile);
+                if (!File.Exists(CertFile)) { bool r0; o.AddRange(PcCerts(days, out r0)); return o.OrderBy(z => z.Item2).ToList(); } checkedAt = File.GetLastWriteTime(CertFile);
                 // Home paints this every second: the file is read again only when it changed (PC-pass review, 21 Nov)
                 lock (certCacheLock) if (certCache != null && certCacheAt == checkedAt && certCacheDays == days && certCacheDay == DateTime.Today) return new List<Tuple<string, DateTime>>(certCache);
                 foreach (var line in File.ReadAllLines(CertFile).Take(500)) { var p = line.Split('\t'); DateTime d; if (p.Length == 2 && DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out d) && (d.ToLocalTime() - DateTime.Now).TotalDays <= days) o.Add(Tuple.Create(p[0], d.ToLocalTime())); }
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            o.AddRange(PcCerts(days)); o = o.OrderBy(z => z.Item2).ToList();
-            lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }
+            bool ready; o.AddRange(PcCerts(days, out ready)); o = o.OrderBy(z => z.Item2).ToList();
+            if (ready) lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }   /* not kept while this PC's own are still being read */
             return o;
         }
         // 1.1.8 plan S4: this PC's own certificates (yours, with their private key - a VPN or Wi-Fi sign-in, a code-signing
         // certificate) that end within `days`; expired ones aren't nagged about. Read once a day.
         static List<Tuple<string, DateTime>> pcCerts; static DateTime pcCertsDay;
-        static List<Tuple<string, DateTime>> PcCerts(int days)
+        // 2 Dec (the freeze at the first Home paint, a busy PC): the certificate store is never opened on the window's thread - a
+        // paint gets what was read (nothing yet: ready = false) and the read happens on a worker; the window warms it when it opens
+        static volatile bool pcCertsBusy;
+        static List<Tuple<string, DateTime>> PcCerts(int days, out bool ready)
         {
+            bool stale; lock (certCacheLock) stale = pcCerts == null || pcCertsDay != DateTime.Today;
+            ready = !stale;
+            if (stale && System.Windows.Forms.Application.MessageLoop)
+            {
+                if (!pcCertsBusy) { pcCertsBusy = true; System.Threading.Tasks.Task.Factory.StartNew(() => { try { bool r1; PcCerts(days, out r1); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc certs: " + e.Message); } finally { pcCertsBusy = false; } }); }
+                lock (certCacheLock) return pcCerts == null ? new List<Tuple<string, DateTime>>() : pcCerts.Where(t => (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
+            }
+            ready = true;
             lock (certCacheLock)
                 if (pcCerts == null || pcCertsDay != DateTime.Today)
                 {

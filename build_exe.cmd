@@ -39,7 +39,7 @@ echo.
 echo Running the self-test (a few seconds; small windows may flash) ...
 start "" /wait AdeeboMeter.exe --selftest
 set "RC=!errorlevel!"
-findstr /b /c:"FAIL" /c:"ALL PASSED" /c:"FAILED" AdeeboMeter-selftest.txt
+findstr /b /c:"FAIL" /c:"SKIP" /c:"ALL PASSED" /c:"FAILED" AdeeboMeter-selftest.txt
 if not "!RC!"=="0" (
     echo Self-test FAILED - exit code !RC!. Don't release this build.
     pause

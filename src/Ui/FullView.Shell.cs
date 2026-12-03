@@ -1429,6 +1429,7 @@ namespace AdeeboMeter
         int Builtin(string cmd, List<string> args, ShCtx c)
         {
             bool was = shTextCmd; shTextCmd = ShTextCmds.Contains(cmd);
+            if (shTools == null) shTools = Tools2();   /* 2 Dec: Home's first paint no longer builds the list, so a command run before the Terminal was shown builds it here */
             try { return Builtin0(cmd, args, c); }
             // hunters17 shell L1: a number too big for a command (${x:99999999999}, sort -k 99999999999, nc -w 1e12, date -d @9e18,
             // bc scale=..., jq has(...) and the rest) is that command's error with a plain word - never "shell: Value was either too

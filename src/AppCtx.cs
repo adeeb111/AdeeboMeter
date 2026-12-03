@@ -221,7 +221,7 @@ namespace AdeeboMeter
                 if (d != Theme.Dark || Theme.ContrastChanged()) { Theme.Apply(d); drawnKey = ""; if (full != null && !full.IsDisposed) full.ApplyTheme(); }
             };
             SystemEvents.UserPreferenceChanged += prefHandler;
-            ui.Interval = 50; ui.Tick += delegate { OnUi(); }; ui.Start();
+            ui.Interval = 50; ui.Tick += delegate { var cm = Cost.Start(); OnUi(); Cost.Stop(full != null ? "window-open.corner-tick" : "widget.tick", cm); }; ui.Start();
             // after sleep, unlock or a screen change: draw again from scratch (place, layer and size can all have changed)
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged += OnPower; Microsoft.Win32.SystemEvents.SessionSwitch += OnSession;
 
@@ -987,7 +987,7 @@ namespace AdeeboMeter
         void Render(Snap s, bool compact)
         {
             float keep = Draw.S; Draw.Use(Draw.Base);   /* the corner widget is drawn at the screen's own scale - the window's zoom isn't for it */
-            try { RenderAt(s, compact); } finally { Draw.Use(keep); }
+            var cm = Cost.Start(); try { RenderAt(s, compact); } finally { Draw.Use(keep); Cost.Stop("widget.draw", cm); }
         }
         string traceKey = "";
         void RenderAt(Snap s, bool compact)

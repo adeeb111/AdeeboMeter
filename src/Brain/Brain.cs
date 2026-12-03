@@ -71,12 +71,12 @@ namespace AdeeboMeter
                 tick++;
                 // (off the sampler thread: reading counters the first time can take seconds, and the corner widget must never wait)
                 int k = Cfg.Preset == "penny" ? 3 : 1;   /* Penny watches the PC three times less often */
-                if (tick % (5 * k) == 0) Bg(delegate { var pv = PcHealth.Sample(); PcRecord.Add(m, pv); double dm = pv["diskms"], pf = pv["faults"]; lock (pcLock) { if (!double.IsNaN(dm)) { diskMs += dm; diskN++; } if (!double.IsNaN(pf)) { faults += pf; faultN++; } } });
-                if (tick % (10 * k) == 0) Bg(delegate { PcHealth.HungTick(m); });
-                if (tick % (60 * k) == 30) Bg(PcHealth.IoTick);
-                if (tick % (30 * k) == 7) Bg(delegate { RoutingTools.GwTick(m); });
-                if (tick % (300 * k) == 150) Bg(PcHealth.LeakTick);
-                if (tick % 21600 == 20) Bg(PcHealth.SpaceTick);
+                if (tick % (5 * k) == 0) Bg("pc.counters", delegate { var pv = PcHealth.Sample(); PcRecord.Add(m, pv); double dm = pv["diskms"], pf = pv["faults"]; lock (pcLock) { if (!double.IsNaN(dm)) { diskMs += dm; diskN++; } if (!double.IsNaN(pf)) { faults += pf; faultN++; } } });
+                if (tick % (10 * k) == 0) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
+                if (tick % (60 * k) == 30) Bg("pc.disk-users", PcHealth.IoTick);
+                if (tick % (30 * k) == 7) Bg("pc.router-mac", delegate { RoutingTools.GwTick(m); });
+                if (tick % (300 * k) == 150) Bg("pc.leaks", PcHealth.LeakTick);
+                if (tick % 21600 == 20) Bg("pc.space", PcHealth.SpaceTick);
             }
             catch (Exception e) { Program.Log("brain: " + e.Message); }
         }
@@ -84,19 +84,19 @@ namespace AdeeboMeter
         // one PC job at a time, on a background thread, lowest priority; skipped if the previous one is still running
         // one long-lived, lowest-priority worker for the PC jobs (not a new thread every 5 s); a job that comes while the last
         // one still runs is skipped
-        static System.Threading.Thread bgThread; static readonly System.Threading.AutoResetEvent bgGo = new System.Threading.AutoResetEvent(false); static volatile Action bgJob;
-        static void Bg(Action a)
+        static System.Threading.Thread bgThread; static readonly System.Threading.AutoResetEvent bgGo = new System.Threading.AutoResetEvent(false); static volatile Action bgJob; static volatile string bgName = "";
+        static void Bg(string name, Action a)
         {
             if (System.Threading.Interlocked.CompareExchange(ref pcBusy, 1, 0) != 0) return;
-            bgJob = a;
+            bgName = name; bgJob = a;
             if (bgThread == null)
             {
                 bgThread = new System.Threading.Thread(() =>
                 {
                     while (true)
                     {
-                        bgGo.WaitOne(); var job = bgJob; bgJob = null;
-                        try { if (job != null) job(); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref pcBusy, 0); }
+                        bgGo.WaitOne(); var job = bgJob; bgJob = null; string jn = bgName; var cm = Cost.Start();
+                        try { if (job != null) job(); Cost.Stop(jn, cm); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref pcBusy, 0); }
                     }
                 }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest, Name = "pc jobs" };
                 bgThread.Start();

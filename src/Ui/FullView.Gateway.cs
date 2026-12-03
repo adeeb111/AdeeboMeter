@@ -129,8 +129,9 @@ namespace AdeeboMeter
             // id, icon, accent, name, live line, go
             var l = new List<object[]>();
             Action<string, string, string, string, string, Action> add = (id, ic, acc, name, live, go) => l.Add(new object[] { id, ic, acc, name, live, go });
-            if (shTools == null) shTools = Tools2();   /* hunters17: the live count, never a number that goes stale (it said 232 with 242) */
-            add("toolbox", "tool", "toolbox", "Toolbox", shTools.Count + " tools - type a name to find one; hover for what it does", delegate { OpenNav("toolbox"); EnsureToolbox(); SetTbView("list"); });
+            // 2 Dec (the freeze at the first Home paint): the Toolbox door is filtered out below, so its count no longer builds the
+            // whole tool list (240+ tools, one of the biggest methods to compile) on the window's thread at the first paint
+            add("toolbox", "tool", "toolbox", "Toolbox", (shTools != null ? shTools.Count + " tools - " : "") + "type a name to find one; hover for what it does", delegate { OpenNav("toolbox"); EnsureToolbox(); SetTbView("list"); });
             add("encrypt", "encrypt", "q.keys", "Encryption", "Lock a file with a code or for named people; open one; your keys.", delegate { OpenToolFromHome("encrypt"); });
             add("dest", "dns", "dest", "Check a destination", "Name, route, door, lock and answer for any site.", delegate { OpenNav("dest"); });
             add("time", "clock", "time", "History", Cfg.History ? "Replay any minute, what changed, the week." : "History is off - turn it on to replay.", delegate { OpenNav("time"); });

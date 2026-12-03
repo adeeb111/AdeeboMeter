@@ -139,8 +139,11 @@ namespace AdeeboMeter
         public static void LeakTick()
         {
             var d = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in Process.GetProcesses())
-                using (p) try { long[] o; if (!d.TryGetValue(p.ProcessName, out o)) d[p.ProcessName] = o = new long[3]; o[0] += p.PrivateMemorySize64; o[1] += p.HandleCount; o[2]++; } catch { }
+            var all = ProcSnap.Take();   /* 2 Dec: memory and handles per program from Windows' one list */
+            if (all != null) { foreach (var q in all) { if (q.Pid == 0 || q.Name == "") continue; long[] o; if (!d.TryGetValue(q.Name, out o)) d[q.Name] = o = new long[3]; o[0] += q.Private; o[1] += q.Handles; o[2]++; } }
+            else
+                foreach (var p in Process.GetProcesses())
+                    using (p) try { long[] o; if (!d.TryGetValue(p.ProcessName, out o)) d[p.ProcessName] = o = new long[3]; o[0] += p.PrivateMemorySize64; o[1] += p.HandleCount; o[2]++; } catch { }
             lock (snaps) { snaps.Add(Tuple.Create(DateTime.Now, d)); while (snaps.Count > 25) snaps.RemoveAt(0); }
         }
         public static List<string[]> Leaks()
@@ -284,7 +287,10 @@ namespace AdeeboMeter
         public static void IoTick()
         {
             var cur = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in Process.GetProcesses()) using (p) try { var io = ProcIo.Of(p.Id); if (io == null) continue; long o; cur.TryGetValue(p.ProcessName, out o); cur[p.ProcessName] = o + (long)(io[0] + io[1]); } catch { }
+            var all = ProcSnap.Take();   /* 2 Dec: the bytes each program read and wrote come in Windows' one list - no program opened */
+            if (all != null) { foreach (var q in all) { if (q.Pid == 0 || q.Name == "") continue; long o; cur.TryGetValue(q.Name, out o); cur[q.Name] = o + q.ReadBytes + q.WriteBytes; } }
+            else
+                foreach (var p in Process.GetProcesses()) using (p) try { var io = ProcIo.Of(p.Id); if (io == null) continue; long o; cur.TryGetValue(p.ProcessName, out o); cur[p.ProcessName] = o + (long)(io[0] + io[1]); } catch { }
             var delta = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             lock (ioMin)
             {
