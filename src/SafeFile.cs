@@ -100,7 +100,7 @@ namespace AdeeboMeter
         }
         public static int JudgeBytes(byte[] data, Func<string, bool> lineOk, out string text)
         {
-            text = new UTF8Encoding(false, false).GetString(data); if (text.Length > 0 && text[0] == '﻿') text = text.Substring(1);   /* a bad byte reads as U+FFFD */
+            text = new UTF8Encoding(false, false).GetString(data); if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);   /* a bad byte reads as U+FFFD */
             if (data.Length == 0) return Empty;
             int lines = 0, known = 0;
             foreach (var raw in text.Split('\n'))
@@ -111,7 +111,7 @@ namespace AdeeboMeter
             return known > 0 && known * 3 >= lines ? Good : Damaged;
         }
         // no control character (a tab is fine), no DEL, no U+FFFD (what a byte that isn't UTF-8 reads as)
-        public static bool Clean(string l) { foreach (char c in l) if ((c < ' ' && c != '\t') || c == '\x7f' || c == '�') return false; return true; }
+        public static bool Clean(string l) { foreach (char c in l) if ((c < ' ' && c != '\t') || c == '\x7f' || c == '\uFFFD') return false; return true; }
         // Settings and points: the text to read, or null when there's nothing usable (a first start, or damaged with no good backup).
         // A damaged file is moved aside as <name>.damaged; when the .bak is good its text is written back under the real name at
         // once (2 Dec: with only .bak and .damaged left, the next start took the missing file for a reset and began fresh, and the
