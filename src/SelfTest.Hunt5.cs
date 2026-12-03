@@ -80,6 +80,61 @@ namespace AdeeboMeter
                 if (FullView.CareLine(mem, 2) != L.T("Memory full - Windows is using the disk")) bad.Add("Memory tile: " + FullView.CareLine(mem, 2));
                 var notes = new List<string[]> { new[] { "3", "How it's counted", "one look a minute", "", "i" } };
                 if (FullView.CareLine(notes, 3) != "") bad.Add("a note became the tile's line: " + FullView.CareLine(notes, 3));
+                // 2 Dec Windows test: the tile lines are page words - plain, in the app's language, never a program's file name
+                string was = L.Code;
+                try
+                {
+                    L.Use("en");
+                    foreach (var bt in new[] {
+                        new[] { "Space on C: - 3.1 GB free of 380 GB · 2 GB less than a week ago", "C: 3.1 GB free of 380 GB" },
+                        new[] { "Space on C: - 3.1 GB free (1%)", "C: 3.1 GB free (1%)" },
+                        new[] { "VLC.Universal.exe - 3 times this week · last Tue 10:04 · in libvlc.dll", "VLC crashed 3 times this week" },
+                        new[] { "msedge.exe - 1 time this week · last Tue 10:04", "Edge crashed once this week" },
+                        new[] { "Tool.exe (hang) - 4 times (at least) this week · last Tue 10:04", "Tool froze 4 times this week" },
+                        new[] { "Memory read back from disk - 400 pages/s", "Memory full - Windows is using the disk" },
+                        new[] { "History is off - AdeeboMeter needs a few days of History to compare", "History is off" },
+                        new[] { "no blue screens · 1 sudden restart (power lost or held power button) in 30 days", "1 sudden restart in 30 days" },
+                        new[] { "14 apps start with Windows · 2 left behind by removed apps", "14 apps start with Windows" },
+                        new[] { "Battery - this PC has no battery", "No battery in this PC" } })
+                        if (SectionSay.Brief(bt[0]) != bt[1]) bad.Add("tile line \"" + bt[0] + "\" reads \"" + SectionSay.Brief(bt[0]) + "\", want \"" + bt[1] + "\"");
+                    // every one of them has its words in all five languages, with the same {0} {1} {2} places
+                    var texts = SectionSay.Briefs.SelectMany(b => new[] { b[1], b[2] }).Where(z => z != null).Concat(SectionSay.CrashSays).Concat(new[] { "A program" }).Distinct().ToList();
+                    foreach (var code in new[] { "fr", "es", "ar", "bn", "zh" })
+                        foreach (var en in texts)
+                        {
+                            string tr = L.In(code, en); if (tr == en) { bad.Add(code + ": no words for \"" + en + "\""); continue; }
+                            for (int k = 0; k < 3; k++) if (en.Contains("{" + k + "}") != tr.Contains("{" + k + "}")) bad.Add(code + ": \"" + en + "\" has other {" + k + "} places");
+                        }
+                    L.Use("fr");
+                    string frLine = SectionSay.Brief("Space on C: - 3,1 GB free of 380 GB");
+                    if (frLine.Contains("free") || !frLine.Contains("3,1 GB")) bad.Add("French tile line: " + frLine);
+                }
+                finally { L.Use(was); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("data: PC Care's count, bar and tiles agree while it checks - never \"Couldn't check\" before a tile's turn", () =>
+            {
+                var bad = new List<string>(); var areas = SectionSay.PcAreas.Select(a => a[0]).ToList();
+                Func<string[], string, int> step = (done, now) => FullView.CareStep(new HashSet<string>(done), true, now);
+                // the count is out of the eight areas on the bar, not the ten checks behind them
+                if (step(new string[0], "") != 1 || step(new[] { "disk" }, "pressure") != 2) bad.Add("count while checking: " + step(new string[0], "") + ", " + step(new[] { "disk" }, "pressure"));
+                var allRun = new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
+                if (step(allRun, "") != areas.Count) bad.Add("count when every check answered: " + step(allRun, ""));
+                if (step(new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash" }, "bsod") != 6) bad.Add("Stability counted done with one of its two checks still running");
+                foreach (var a in areas) if (FullView.CareRunState(a, new HashSet<string>(), true, "") != 2 || FullView.CareRunState(a, new HashSet<string>(), false, "") != 0) bad.Add(a + ": state before its turn / after the run");
+                if (FullView.CareRunState("speed", new HashSet<string> { "disk" }, true, "pressure") != 1 || FullView.CareRunState("storage", new HashSet<string> { "disk" }, true, "pressure") != 0) bad.Add("state of the area being checked / already answered");
+                // the tile: an old "couldn't check" never shows while it waits; the colour follows the state, not an old problem
+                var failed = new SectionSay.Tile { Id = "devices", Title = "Devices", Failed = true, Line = "Couldn't check" };
+                var problem = new SectionSay.Tile { Id = "storage", Title = "Storage", Known = true, Lv = 2, Line = "Space on C: - 1.0 GB free of 380 GB" };
+                string st, ln; int lv;
+                FullView.CareTileSays(failed, 2, out st, out ln, out lv);
+                if (st != L.T("Waiting...") || ln == L.T("Couldn't check") || lv != -1) bad.Add("waiting tile: " + st + " / " + ln + " / " + lv);
+                FullView.CareTileSays(problem, 1, out st, out ln, out lv);
+                if (st != L.T("Checking...") || lv != -1) bad.Add("tile being checked shows the old problem's colour: " + st + " / " + lv);
+                FullView.CareTileSays(failed, 0, out st, out ln, out lv);
+                if (ln != L.T("Couldn't check") || lv != -1) bad.Add("a check that failed this run: " + st + " / " + ln);
+                FullView.CareTileSays(problem, 0, out st, out ln, out lv);
+                if (st != L.T("Problem") || lv != 2) bad.Add("a problem found: " + st + " / " + lv);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
         }

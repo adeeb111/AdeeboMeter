@@ -205,7 +205,7 @@ namespace AdeeboMeter
                 T("hotel", "YOUR NETWORK", "Is this Wi-Fi OK to use? (hotel, cafe)", null, (a, r) => Picks.Hotel(M, r)),
                 T("dnsrace", "NAMES", "DNS race - which server is fastest here", "Extra servers to race (optional) - e.g. 208.67.222.222", (a, r) => Picks.DnsRace(M, a[0], r)),
                 T("inventory", "YOUR NETWORK", "Devices on this network", "Label one (optional) - e.g. aa:bb:cc:dd:ee:ff = Living room TV|Watch one (optional) - its address or label, pinged every minute; -name stops", (a, r) => Picks.Inventory(M, a[0], a[1], r)),
-                T("drivers", "THE PC", "Drivers, device problems and USB history", null, (a, r) => Picks.Drivers()),
+                T("drivers", "THE PC", "Drivers, device problems and USB history", null, (a, r) => Picks.Drivers(r)),
                 T("mypc", "THE PC", "Check my PC - one report, everything that matters", null, (a, r) => PcReport.Run(M, r)),
                 T("pcsecure", "THE PC", "Is this PC secure? - settings, Windows fixes, apps", null, (a, r) => PcSecure.Run(M, r)),   /* 1.1.8 plan S */   /* 28 Nov (Adeeb): your own PC, like the used-laptop check */
                 T("usb", "THE PC", "Why isn't my USB device working?", "Which device (optional) - part of its name, e.g. headset, mouse, disk", (a, r) => Guided.Usb(a[0])),

@@ -32,7 +32,12 @@ namespace AdeeboMeter
         }
 
         // enumerator "" = every device; "USB", "USBSTOR", "BTHENUM", "PCI" ... = those only. err says why the list is empty.
-        public static List<Dev> List(string enumerator, bool presentOnly, out string err)
+        public static List<Dev> List(string enumerator, bool presentOnly, out string err) { return List(enumerator, presentOnly, out err, Want.All, null); }
+        // what to read for each device: every property read is two calls into Plug and Play, and a PC that has seen many USB
+        // devices lists thousands - read only what the caller shows (2 Dec: PC Care's drivers check took over 90 s under load)
+        [Flags] public enum Want { Driver = 1, Times = 2, All = 3 }
+        // stop: asked between devices - a check that ran out of time ends here instead of reading on in the background
+        public static List<Dev> List(string enumerator, bool presentOnly, out string err, Want want, Func<bool> stop)
         {
             var res = new List<Dev>(); err = "";
             try
@@ -48,14 +53,15 @@ namespace AdeeboMeter
                 if (rc != 0) { err = "Windows wouldn't list the devices (" + rc + ")."; return res; }
                 foreach (var id in new string(buf).Split(Nul, StringSplitOptions.RemoveEmptyEntries).Take(3000))
                 {
+                    if (stop != null && stop()) { err = "stopped"; break; }
                     int inst; if (CM_Locate_DevNodeW(out inst, id, 1 /*phantom: devices not plugged in too*/) != 0) continue;
                     var d = new Dev { Id = id };
                     int st, pr; int s2 = CM_Get_DevNode_Status(out st, out pr, inst, 0);
                     if (s2 == 0 && (st & 0x400) != 0) d.Problem = pr;   /* DN_HAS_PROBLEM */
                     d.Present = s2 == 0 && d.Problem != 45;   /* bug-hunt M-19: code 45 = remembered but not plugged in right now */
                     d.Name = Str(inst, Name); if (d.Name == "") d.Name = Str(inst, Desc);
-                    d.Class = Str(inst, Class); d.DriverVer = Str(inst, DrvVer); d.Provider = Str(inst, DrvProv);
-                    d.DriverDate = Time(inst, DrvDate, true); d.Arrived = Time(inst, Arrived); d.Removed = Time(inst, Removed);
+                    if ((want & Want.Driver) != 0) { d.Class = Str(inst, Class); d.DriverVer = Str(inst, DrvVer); d.Provider = Str(inst, DrvProv); d.DriverDate = Time(inst, DrvDate, true); }
+                    if ((want & Want.Times) != 0) { d.Arrived = Time(inst, Arrived); d.Removed = Time(inst, Removed); }
                     res.Add(d);
                 }
             }

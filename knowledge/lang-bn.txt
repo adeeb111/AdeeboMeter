@@ -6748,3 +6748,28 @@ Overlaps, proxy, VPN names, MTU	ওভারল্যাপ, প্রক্স�
 hidden by Windows	Windows লুকিয়ে রেখেছে
 Weather on the buddy and the widget?	সঙ্গী আর উইজেটে আবহাওয়া?
 Do you stream or trade?	আপনি কি স্ট্রিম বা ট্রেড করেন?
+Slower since update {0}	আপডেট {0} থেকে ধীর
+Slow back from sleep ({0})	স্লিপ থেকে ফিরতে ধীর ({0})
+{0} things to look at	দেখার মতো {0}টি বিষয়
+1 thing to look at	দেখার মতো 1টি বিষয়
+{0} devices with a problem	{0}টি ডিভাইসে সমস্যা
+1 device with a problem	1টি ডিভাইসে সমস্যা
+{0} blue screens in 30 days	30 দিনে {0}টি ব্লু স্ক্রিন
+1 blue screen in 30 days	30 দিনে 1টি ব্লু স্ক্রিন
+{0} sudden restarts in 30 days	30 দিনে {0}বার হঠাৎ রিস্টার্ট
+1 sudden restart in 30 days	30 দিনে 1বার হঠাৎ রিস্টার্ট
+Start-up took {0}	চালু হতে {0} লেগেছে
+{0} apps start with Windows	Windows-এর সঙ্গে {0}টি অ্যাপ চালু হয়
+1 app starts with Windows	Windows-এর সঙ্গে 1টি অ্যাপ চালু হয়
+Memory almost at its limit ({0}%)	মেমরি প্রায় সীমায় ({0}%)
+Disk slow - {0} ms per request	ডিস্ক ধীর - প্রতি অনুরোধে {0} ms
+{0} {1} free of {2}	{0} {2}-এর মধ্যে {1} খালি
+{0} {1} free ({2}%)	{0} {1} খালি ({2}%)
+No battery in this PC	এই পিসিতে ব্যাটারি নেই
+Battery holds {0}% of its first charge	ব্যাটারি শুরুর চার্জের {0}% ধরে রাখে
+Updates paused	আপডেট বিরতিতে
+{0} crashed once this week	এই সপ্তাহে {0} একবার ক্র্যাশ করেছে
+{0} crashed {1} times this week	এই সপ্তাহে {0} {1}বার ক্র্যাশ করেছে
+{0} froze once this week	এই সপ্তাহে {0} একবার আটকে গেছে
+{0} froze {1} times this week	এই সপ্তাহে {0} {1}বার আটকে গেছে
+A program	একটি প্রোগ্রাম

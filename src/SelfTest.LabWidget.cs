@@ -223,9 +223,10 @@ namespace AdeeboMeter
             {
                 string lad = @"C:\Users\a\AppData\Local", pr = @"C:\Users\a", win = @"C:\Windows"; var per = new[] { @"C:\Users\a\Documents", @"C:\Users\a\Desktop", @"C:\Users\a\OneDrive", null };
                 Func<string, bool> ok = c => CareFix.TempRootOk(c, lad, pr, win, per);
-                foreach (var good in new[] { @"C:\Users\a\AppData\Local\Temp", @"c:\users\A\appdata\local\TEMP\", @"C:\Temp", @"D:\tmp", @"C:\Users\a\AppData\Local\Temp\am-box\temp", "/tmp/am-care-1/temp", @"C:\Users\a\AppData\Local\Temp\2", @"\\?\C:\Users\a\AppData\Local\Temp" })
+                foreach (var good in new[] { @"C:\Users\a\AppData\Local\Temp", @"c:\users\A\appdata\local\TEMP\", @"C:\Users\a\AppData\Local\Temp\am-box\temp", @"C:\Users\a\AppData\Local\Temp\2", @"\\?\C:\Users\a\AppData\Local\Temp" })
                     if (!ok(good)) throw new InvalidOperationException("temp refused: " + good);
-                foreach (var bad in new[] { @"C:\", @"C:\Users\a", @"C:\Users\a\Documents", @"C:\Users\a\Documents\Temp", @"C:\Users\a\Desktop\tmp", @"C:\Users\a\OneDrive\x\Temp", @"C:\Windows\Temp", @"C:\Users", @"D:\Data", @"\\server\Temp", "Temp", "", null, @"\\?\C:\Users\a\Documents\Temp", @"\\?\UNC\srv\Temp" })
+                foreach (var bad in new[] { @"C:\", @"C:\Users\a", @"C:\Users\a\Documents", @"C:\Users\a\Documents\Temp", @"C:\Users\a\Desktop\tmp", @"C:\Users\a\OneDrive\x\Temp", @"C:\Windows\Temp", @"C:\Users", @"D:\Data", @"\\server\Temp", "Temp", "", null, @"\\?\C:\Users\a\Documents\Temp", @"\\?\UNC\srv\Temp",
+                    /* 1.1.8: only the user's own %LOCALAPPDATA%\Temp - another Temp folder TMP points at is refused */ @"C:\Temp", @"D:\tmp", "/tmp/am-care-1/temp", @"C:\Users\a\AppData\Local", @"C:\Users\a\AppData\Local\Temporary", @"C:\Users\b\AppData\Local\Temp" })
                     if (ok(bad)) throw new InvalidOperationException("temp allowed: " + (bad ?? "null"));
                 if (!CareFix.TempRootOk(@"C:\Users\TEMP\AppData\Local\Temp", @"C:\Users\TEMP\AppData\Local", @"C:\Users\TEMP", win, per) || CareFix.TempRootOk(@"C:\Users\TEMP", "", @"C:\Users\TEMP", win, per)) throw new InvalidOperationException("Windows' temporary profile");
                 var uOnly = new ToolMemory.Res { Id = "disk", At = DateTime.Now, Rows = new List<string[]> { new[] { "-1", "DISK", "", "", "" }, new[] { "3", "Couldn't check", "didn't answer in 90 s", "", "u" } } };

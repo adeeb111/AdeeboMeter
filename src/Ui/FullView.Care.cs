@@ -25,6 +25,20 @@ namespace AdeeboMeter
         static string[][] CareCards { get { return SectionSay.PcAreas; } }
         static readonly string[] CareRun = { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
         static string CareAreaOf(string tool) { var a = SectionSay.PcAreas.FirstOrDefault(z => z.Skip(4).Contains(tool)); return a != null ? a[0] : tool; }
+        // 2 Dec Windows test ("1 of 10" beside an 8-part bar; "Waiting..." over "Couldn't check"): an area in the run going now is
+        // 0 answered (or no run going), 1 being checked, 2 waiting for its turn - the count, the bar and the tile all read this
+        internal static int CareRunState(string area, ICollection<string> answered, bool busy, string now)
+        {
+            if (!busy) return 0;
+            var mine = CareRun.Where(c => CareAreaOf(c) == area).ToList();
+            if (mine.Count == 0 || mine.All(answered.Contains)) return 0;
+            return now != "" && CareAreaOf(now) == area ? 1 : 2;
+        }
+        // "Checking this PC... n of 8": the area being checked now, out of the eight on the bar
+        internal static int CareStep(ICollection<string> answered, bool busy, string now)
+        {
+            return Math.Min(SectionSay.PcAreas.Length, SectionSay.PcAreas.Count(a => CareRunState(a[0], answered, busy, now) == 0) + 1);
+        }
         string careArea = "";   /* the area opened under the tiles: its tools, each with its last answer */
         int careHot = -1;
         // the mouse over a card: only that card and the one it left are drawn again (page coordinates, the canvas scrolls)
@@ -150,10 +164,10 @@ namespace AdeeboMeter
         void CareFixRun(string id)
         {
             if (careFixing != "") return;
-            string ask = null;
+            string ask = null; CareFix.TempScan asked = null;   /* the count the question showed - what the clean-up may delete */
             if (id == "temp")
             {
-                var ts = careTemp; if (ts == null && careBusy) return;   /* still counting: the button says so and does nothing yet (QA 29 Nov CORE-M7) */
+                var ts = careTemp; asked = ts; if (ts == null && careBusy) return;   /* still counting: the button says so and does nothing yet (QA 29 Nov CORE-M7) */
                 if (ts == null || ts.Files == 0) { SecFix("folder:Temp files"); return; }
                 /* Hunt5: exactly the files counted - even when the count stopped early, the clean-up deletes only those (CareFix.CleanTemp) */
                 ask = string.Format(L.T("Delete {0} files ({1}) from your temp folder that haven't been touched for a week?"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes)) + "\n\n" + L.T("Files in use or marked read-only are left alone. Apps make these again if they need them.");
@@ -165,10 +179,11 @@ namespace AdeeboMeter
             else if (id == "scan") { SecFix("windowsdefender://threat"); return; }
             if (ask != null && AskCard.Show(this, ask, "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             careFixing = id; lock (careRes) careChanged.Add("fix:" + id); careCanvas.Invalidate();
+            /* not careTemp read later: Check again empties it, and CleanTemp(null) would count afresh and delete more than was asked */
             new Thread(() =>
             {
                 string msg; int lv = 0;
-                try { msg = id == "temp" ? CareFix.CleanTemp(careTemp) : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
+                try { msg = id == "temp" ? CareFix.CleanTemp(asked) : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care fix " + id + ": " + e.Message); msg = L.T("That didn't work") + ": " + Draw.Trunc(e.Message, 80); lv = 2; }
                 try { if (id == "temp") careTemp = CareFix.ScanTemp(); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care rescan: " + e.Message); }
@@ -181,6 +196,19 @@ namespace AdeeboMeter
         {
             List<string[]> rows; if (res.TryGetValue(id, out rows) && rows != null && rows.Count > 0) return new ToolMemory.Res { Id = id, At = careBusy || careAt == DateTime.MinValue ? DateTime.Now : careAt, Rows = rows };   /* review r2: an answer from the run going now is now, not the last run's time */
             return ToolMemory.Latest(id, 7 * 1440);
+        }
+        // a tile's state word, its line, and the level its colour follows (-1: no judgement, muted). The colour follows the state,
+        // never the words (2 Dec, Bengali: "Checking..." showed in red - the colour of the old answer's problem)
+        internal static void CareTileSays(SectionSay.Tile t, int runState, out string state, out string line, out int lv)
+        {
+            lv = -1;
+            if (runState == 1) { state = L.T("Checking..."); line = ""; return; }
+            if (runState == 2) { state = L.T("Waiting..."); line = L.T("Not checked yet"); return; }   /* never "Couldn't check" before its turn */
+            if (!t.Known) { state = L.T("Unknown"); line = t.Failed ? L.T("Couldn't check") : L.T("Not checked yet"); return; }
+            if (t.Info) { state = L.T("Checked"); line = SectionSay.Brief(t.Line); return; }
+            lv = t.Lv == 2 ? 2 : t.Lv == 1 ? 1 : 0;
+            state = lv == 2 ? L.T("Problem") : lv == 1 ? L.T("Look") : L.T("Fine");
+            line = lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
         }
         List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)); }
 
@@ -200,24 +228,25 @@ namespace AdeeboMeter
                 Dictionary<string, List<string[]>> res; lock (careRes) res = new Dictionary<string, List<string[]>>(careRes);
                 var tiles = CareTiles(res);
                 var cnt = SectionSay.Count(tiles);
-                string sum = careBusy ? string.Format(L.T("Checking this PC... {0} of {1}"), Math.Min(res.Count + 1, CareRun.Length), CareRun.Length) : SectionSay.RingVerdict(tiles);
-                if (!careBusy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
+                bool busy = careBusy; string now = careNow; var answered = new HashSet<string>(res.Keys, StringComparer.Ordinal);   /* read once: the count, the bar and the tiles agree within one paint */
+                string sum = busy ? string.Format(L.T("Checking this PC... {0} of {1}"), CareStep(answered, busy, now), tiles.Count) : SectionSay.RingVerdict(tiles);
+                if (!busy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
                 /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
                    of eight parts under it, one per area in the order of the cards below (grey = not checked) */
                 float ring = 50 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
-                float bw = careBusy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
+                float bw = busy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
                 float sx = x, sw = Math.Max(60 * S, w - bw);
                 {
                     float segW = Math.Min(28 * S, (sw - 7 * 3 * S) / Math.Max(1, tiles.Count)), segX = sx;
-                    foreach (var t in tiles) { Color sc = !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Muted : Theme.Lv(t.Lv);   /* "Checked" (information only) is never green */ Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
+                    foreach (var t in tiles) { Color sc = CareRunState(t.Id, answered, busy, now) != 0 || !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Muted : Theme.Lv(t.Lv);   /* "Checked" (information only) is never green; an area not re-checked yet in this run is grey, like the count says */ Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
                 }
-                string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
+                string head = busy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
                 float hw = Math.Min(sw, g.MeasureString(head, Draw.fHead).Width + 4 * S);
                 g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
                 g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 10 * S, Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), nowrap);   /* the counts beside the verdict, one line */
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
-                if (!careBusy)
+                if (!busy)
                 {
                     float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = MkPill(g, L.T("Check again"), x + w - pw, y + 4 * S, false);
                     Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); AccAt(careCanvas, Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
@@ -231,9 +260,8 @@ namespace AdeeboMeter
                     var t = tiles[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string id = t.Id;
                     careRects[id] = r;
                     Act(careCanvas, r, delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); });
-                    bool busyHere = careBusy && CareAreaOf(careNow) == id;
-                    string state = busyHere ? L.T("Checking...") : !t.Known ? (careBusy ? L.T("Waiting...") : L.T("Unknown")) : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
-                    string line = !t.Known ? (t.Failed ? L.T("Couldn't check") : L.T("Not checked yet")) : t.Info ? SectionSay.Brief(t.Line) : t.Lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
+                    int rs = CareRunState(id, answered, busy, now); string state, line; int shown;
+                    CareTileSays(t, rs, out state, out line, out shown);
                     AccAt(careCanvas, Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
                     Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
@@ -243,11 +271,11 @@ namespace AdeeboMeter
                     float ic = 30 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + 12 * S, ic, ic);
                     Glyphs.Tile(g, t.Icon, ir, tc, 8 * S);
                     var sw2 = g.MeasureString(state, Draw.fSmall).Width;
-                    using (var stb = new SolidBrush(!t.Known || t.Info ? Theme.Muted : t.Lv == 0 ? Theme.LvText(0) : Theme.LvText(t.Lv))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
+                    using (var stb = new SolidBrush(shown < 0 ? Theme.Muted : Theme.LvText(shown))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
                     float tx = ir.Right + 10 * S;
                     g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
                     // polish 2 Dec ("too much writing"): the state word carries the colour; the line is one quiet line in ink
-                    using (var lb = new SolidBrush(!t.Known ? Theme.Muted : Theme.Sub))
+                    using (var lb = new SolidBrush(rs != 0 || !t.Known ? Theme.Muted : Theme.Sub))
                         g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 52 * S, r.Width - 24 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
                     // a bar only where it measures something: how full the Windows drive is (Storage), memory in use (Speed)
                     double bar = double.NaN; string barTool = id == "storage" ? "disk" : id == "speed" ? "pressure" : "";
