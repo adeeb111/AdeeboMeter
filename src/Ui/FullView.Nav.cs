@@ -358,6 +358,7 @@ namespace AdeeboMeter
             for (int i = 2; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] >= 0 && snap.Path[i] <= 2 && snap.Path[i] > lvNet) lvNet = snap.Path[i];
             bool netKnown = false; for (int i = 2; i < 5 && i < snap.Path.Length; i++) netKnown |= snap.Path[i] >= 0 && snap.Path[i] <= 2;
             if (!netKnown) lvNet = 3;
+            if (!netKnown && lvLan == 2) lvNet = 2;   /* 3 Dec (Wi-Fi off for 45 s): "Internet · checking..." beside "not connected" - no network is no internet */
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {
                 lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */

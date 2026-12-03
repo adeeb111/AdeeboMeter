@@ -204,7 +204,8 @@ namespace AdeeboMeter
         internal static StringFormat RtlLine(string text, StringFormat basis)
         {
             var f = (StringFormat)basis.Clone();
-            if (L.RunsRtl(text)) { f.FormatFlags |= StringFormatFlags.DirectionRightToLeft; f.Alignment = StringAlignment.Far; }
+            bool ar = false; if (L.IsRtl) foreach (char c in text ?? "") if (c >= '؀' && c <= 'ࣿ') { ar = true; break; }   /* any Arabic: "C: ..." starts with a Latin letter */
+            if (ar) { f.FormatFlags |= StringFormatFlags.DirectionRightToLeft; f.Alignment = StringAlignment.Far; }
             return f;
         }
         internal static void CareTileSays(SectionSay.Tile t, int runState, out string state, out string line, out int lv)
