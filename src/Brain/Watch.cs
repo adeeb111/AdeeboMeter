@@ -33,6 +33,11 @@ namespace AdeeboMeter
         }
         // Windows drops in a row, internet gone, router hardware changed: learned from the timeline as it happens
         static readonly List<DateTime> drops = new List<DateTime>();
+        // 1.1.8: the router is blamed only as Monitor blames it (a home router that missed 3 pings in a row - it writes that note just
+        // before "the internet went quiet"), never from one lost ping or a provider's box going quiet
+        static DateTime routerSilentAt = DateTime.MinValue;
+        internal static bool RouterNoted(DateTime gwNoteAt, DateTime inetAt) { double s = (inetAt - gwNoteAt).TotalSeconds; return s >= 0 && s <= 5; }
+        internal static string InetDownText(bool routerSilent) { return routerSilent ? "The internet went quiet, and your router isn't answering either - check the Wi-Fi or cable first, then the router." : "The internet went quiet. Your router still answers - it's your provider or the line, not your PC."; }
         public static void OnEvent(Timeline.Ev e)
         {
             if (e.Kind == "wifi" && e.Lv == 2)
@@ -40,7 +45,8 @@ namespace AdeeboMeter
                 lock (drops) { drops.Add(e.T); drops.RemoveAll(t => (e.T - t).TotalMinutes > 10); if (drops.Count >= 3) Raise("drops", "Wi-Fi dropped " + drops.Count + " times in 10 minutes. Move closer to the router, or switch to 5 GHz if it's offered.", 30); }
             }
             else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ Raise("arp", "Your router's hardware address changed on the same network - possible spoofing. Use the VPN until you know why.", 60);
-            else if (e.Kind == "inet" && e.Lv == 2) inetDownSaid |= Raise("inet", Monitor.GwAnswering ? "The internet went quiet. Your router still answers - it's your provider or the line, not your PC." : "The internet went quiet, and your router isn't answering either - check the Wi-Fi or cable first, then the router.", 20);
+            else if (e.Kind == "gw" && e.Lv == 2) routerSilentAt = e.T;   /* Monitor's "your router isn't answering either": a home router, 3 misses in a row */
+            else if (e.Kind == "inet" && e.Lv == 2) inetDownSaid |= Raise("inet", InetDownText(RouterNoted(routerSilentAt, e.T)), 20);
             else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; Raise("inetback", e.Text + ". Every outage is listed in History.", 1); } }   /* round 6: "back" only follows a "went quiet" that was shown */
         }
     }
