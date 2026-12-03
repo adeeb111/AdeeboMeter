@@ -31,9 +31,9 @@ namespace AdeeboMeter
         // ---------- painting
         // ---- the logo's needle (16 Nov, Motion board): it sweeps when the window opens and settles where the connection is
         // (23 Nov: the 5-minute breath is gone).
-        // ~1.2 s at 60 frames, then nothing redraws. Off with Windows' "Show animations" off, and while a game is being played.
+        // ~1 s at 60 frames, then nothing redraws (2 Dec: 1.2 s cut to 1 s - Adeeb, after the motion review). Off with Windows' "Show animations" off, and while a game is being played.
         DateTime logoAt = DateTime.MinValue; int logoKind; System.Windows.Forms.Timer logoTimer;
-        const double LogoMs = 1200;
+        const double LogoMs = 1000;
         float LogoRest() { int lv = snap != null ? snap.Level : 3; return lv == 0 ? -42f : lv == 1 ? 0f : lv == 2 ? 44f : 36f; }
         void LogoAnim(int kind)
         {
