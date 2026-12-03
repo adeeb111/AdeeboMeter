@@ -99,7 +99,7 @@ namespace AdeeboMeter
                 if (since.TotalSeconds >= 2 && Visible0) FreezeCard.Show(lastBounds, (int)since.TotalSeconds, UiActivity.Doing);   /* the card on its own thread: you see it even while this window is stuck */
                 if (!pinged) { pinged = true; try { BeginInvoke((Action)delegate { pinged = false; if (frozenLogged) { frozenLogged = false; Program.Log("window answered again after " + (DateTime.UtcNow - lastPong).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s (" + frozeDoing + (GC.CollectionCount(2) > pongGc2 ? " · full memory clean-ups since: " + (GC.CollectionCount(2) - pongGc2) : "") + ")"); } lastPong = DateTime.UtcNow; pongGc2 = GC.CollectionCount(2); FreezeCard.Hide(); Visible0 = Visible && WindowState != FormWindowState.Minimized; if (Visible0) lastBounds = Bounds; }); } catch (Exception) { pinged = false; } }   /* the window may be closing: an exception here would end the whole process (a timer thread) */
             }, null, 1000, 1000);
-            Text = AdeeboMeter.L.T("AdeeboMeter - ") + Program.Tagline; Icon = icon; BackColor = Theme.Bg; Font = Draw.fBody;
+            Text = WindowTitle(); Icon = icon; BackColor = Theme.Bg; Font = Draw.fBody;
             // Start at the size of the screen it opens on, so it fits even if maximizing is refused.
             var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
             StartPosition = FormStartPosition.Manual; Bounds = wa; MinimumSize = new Size(Math.Min(Sc(980), wa.Width), Math.Min(Sc(640), wa.Height));

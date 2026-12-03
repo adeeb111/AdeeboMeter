@@ -6760,3 +6760,46 @@ Overlaps, proxy, VPN names, MTU	Chevauchements, proxy, noms VPN, MTU
 hidden by Windows	masqué par Windows
 Weather on the buddy and the widget?	La météo sur le compagnon et le widget ?
 Do you stream or trade?	Vous faites du streaming ou du trading ?
+PC	PC
+LAN	LAN
+Still up, boss?	Encore debout, patron?
+Good morning, boss.	Bonjour, patron.
+Good afternoon, boss.	Bon après-midi, patron.
+Good evening, boss.	Bonsoir, patron.
+Waking up... give me ten seconds, boss.	Je me réveille... donnez-moi dix secondes, patron.
+{0} and {1}	{0} et {1}
+A packet that is never lost was never really sent.	Un paquet jamais perdu n'a jamais vraiment été envoyé.
+The fastest route is the one you never notice.	La route la plus rapide est celle qu'on ne remarque jamais.
+Two hours, all green. Somewhere a router is smiling.	Deux heures, tout au vert. Quelque part, un routeur sourit.
+The ping returns. The ping always returns.	Le ping revient. Le ping revient toujours.
+Bandwidth is what you buy. Latency is what you feel.	La bande passante, vous l'achetez. La latence, vous la ressentez.
+In the quiet between packets, the network rests.	Dans le silence entre les paquets, le réseau se repose.
+Probably a router reboot somewhere. Give it a minute.	Sans doute un routeur qui redémarre quelque part. Donnez-lui une minute.
+Maybe a cable got bumped at their end.	Peut-être un câble accroché de leur côté.
+A technician is definitely on it. Probably. Maybe having lunch first.	Un technicien s'en occupe, c'est sûr. Probablement. Après son dîner, peut-être.
+Their status page says 'all systems normal'. Of course it does.	Leur page d'état dit « tout fonctionne normalement ». Évidemment.
+A squirrel has chewed through a fibre. A very determined squirrel.	Un écureuil a rongé une fibre. Un écureuil très déterminé.
+Someone tripped over the internet. The whole internet.	Quelqu'un a trébuché sur Internet. Tout Internet.
+Their servers are being updated by a single intern with one USB stick.	Leurs serveurs sont mis à jour par un seul stagiaire avec une seule clé USB.
+The packets have unionized and are on strike for better routes.	Les paquets se sont syndiqués et font la grève pour de meilleures routes.
+A solar flare, a backhoe and a full moon - all at once. Rare, but here we are.	Une éruption solaire, une rétrocaveuse et la pleine lune - tout en même temps. Rare, mais nous y voilà.
+They've misplaced the internet. They're checking behind the couch.	Ils ont égaré Internet. Ils regardent derrière le divan.
+Your provider's excuse, after {0}: {1}	L'excuse de votre fournisseur, après {0} : {1}
+{0}'s excuse, after {1}: {2}	L'excuse de {0}, après {1} : {2}
+Name, route, door, lock, answer	Nom, route, porte, cadenas, réponse
+Jitter, loss, upload, Wi-Fi, VPN	Gigue, pertes, envoi, Wi-Fi, VPN
+CPU, memory, disk, heat, drivers	Processeur, mémoire, disque, chaleur, pilotes
+YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser	YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN et plus - dans une appli ou un navigateur
+IPTV and network video in VLC, Kodi and other players	IPTV et vidéo réseau dans VLC, Kodi et d'autres lecteurs
+DOWNLOAD NOW	RÉCEPTION ACTUELLE
+the whole PC	tout le PC
+YOUR ROUTER	VOTRE ROUTEUR
+THE INTERNET	INTERNET
+STREAM SERVER	SERVEUR DU FLUX
+HOURS WATCHED	HEURES REGARDÉES
+DIPS	CREUX
+PAST YOUR ROUTER	APRÈS VOTRE ROUTEUR
+{0} dip	{0} creux
+{0} dips	{0} creux
+Your home network	Votre réseau maison
+The far end	L'autre bout

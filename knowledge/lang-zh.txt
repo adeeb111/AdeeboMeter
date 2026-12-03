@@ -6740,3 +6740,46 @@ Overlaps, proxy, VPN names, MTU	网段重叠、代理、VPN 名称、MTU
 hidden by Windows	被 Windows 隐藏
 Weather on the buddy and the widget?	在小伙伴和小组件上显示天气？
 Do you stream or trade?	你会直播或交易吗？
+PC	电脑
+LAN	局域网
+Still up, boss?	老板，还没睡？
+Good morning, boss.	早上好，老板。
+Good afternoon, boss.	下午好，老板。
+Good evening, boss.	晚上好，老板。
+Waking up... give me ten seconds, boss.	正在启动……给我十秒钟，老板。
+{0} and {1}	{0} 和 {1}
+A packet that is never lost was never really sent.	从未丢失的数据包，从未真正被发送。
+The fastest route is the one you never notice.	最快的路由，是你从未察觉的那条。
+Two hours, all green. Somewhere a router is smiling.	两小时，一切正常。某处有台路由器在微笑。
+The ping returns. The ping always returns.	ping 会回来。ping 总会回来。
+Bandwidth is what you buy. Latency is what you feel.	带宽是你买的，延迟是你感受到的。
+In the quiet between packets, the network rests.	在数据包之间的静默里，网络在休息。
+Probably a router reboot somewhere. Give it a minute.	大概是哪里的路由器在重启。等一分钟。
+Maybe a cable got bumped at their end.	也许他们那边有根线被碰了。
+A technician is definitely on it. Probably. Maybe having lunch first.	肯定有技术员在处理了。大概吧。也许先去吃午饭了。
+Their status page says 'all systems normal'. Of course it does.	他们的状态页写着“所有系统正常”。当然了。
+A squirrel has chewed through a fibre. A very determined squirrel.	一只松鼠咬断了光纤。一只非常执着的松鼠。
+Someone tripped over the internet. The whole internet.	有人被互联网绊倒了。整个互联网。
+Their servers are being updated by a single intern with one USB stick.	他们的服务器正由一个实习生拿着一个 U 盘在更新。
+The packets have unionized and are on strike for better routes.	数据包成立了工会，正在罢工争取更好的路由。
+A solar flare, a backhoe and a full moon - all at once. Rare, but here we are.	太阳耀斑、挖掘机加满月——同时发生。少见，但就是这样。
+They've misplaced the internet. They're checking behind the couch.	他们把互联网弄丢了，正在沙发后面找。
+Your provider's excuse, after {0}: {1}	{0}后，运营商的借口：{1}
+{0}'s excuse, after {1}: {2}	{1}后，{0} 的借口：{2}
+Name, route, door, lock, answer	名称、路由、端口、加密、响应
+Jitter, loss, upload, Wi-Fi, VPN	抖动、丢包、上传、Wi-Fi、VPN
+CPU, memory, disk, heat, drivers	CPU、内存、磁盘、温度、驱动
+YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser	YouTube、Netflix、Prime Video、Hulu、Disney+、Max、Twitch、Crunchyroll、Hotstar、DAZN 等，应用或浏览器均可
+IPTV and network video in VLC, Kodi and other players	在 VLC、Kodi 等播放器中观看的 IPTV 和网络视频
+DOWNLOAD NOW	当前下载
+the whole PC	整台电脑
+YOUR ROUTER	你的路由器
+THE INTERNET	互联网
+STREAM SERVER	播放服务器
+HOURS WATCHED	观看小时数
+DIPS	降速次数
+PAST YOUR ROUTER	路由器之外
+{0} dip	{0} 次降速
+{0} dips	{0} 次降速
+Your home network	你的家庭网络
+The far end	对端

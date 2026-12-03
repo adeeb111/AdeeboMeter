@@ -37,8 +37,10 @@ namespace AdeeboMeter
         static string TallyText(WatchKit.Session s)
         {
             if (s.Dips.Count == 0) return L.T("smooth");
-            var t = s.Tally().Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).Select(kv => WatchKit.BlameName(kv.Key, "stream server").ToLowerInvariant().Replace("your ", "").Replace("the ", "") + " " + kv.Value);
-            return s.Dips.Count + (s.Dips.Count == 1 ? " dip · " : " dips · ") + string.Join(" · ", t);
+            // 2 Dec: in your language - the English keeps its short lower-case names ("router 2"), the others the whole name
+            bool en = L.Code == "en";
+            var t = s.Tally().Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).Select(kv => (en ? WatchKit.BlameName(kv.Key, "stream server").ToLowerInvariant().Replace("your ", "").Replace("the ", "") : L.T(WatchKit.BlameName(kv.Key, "stream server"))) + " " + kv.Value.ToString(CultureInfo.CurrentCulture));
+            return string.Format(s.Dips.Count == 1 ? L.T("{0} dip") : L.T("{0} dips"), s.Dips.Count) + " · " + string.Join(" · ", t);
         }
 
         void PaintStream(Graphics g)
@@ -136,7 +138,7 @@ namespace AdeeboMeter
             }
             Need(streamCanvas, y + 10 * S);
         }
-        static readonly string[] StreamPoints = { "YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser", "IPTV and network video in VLC, Kodi and other players", L.T("Kept on this PC for 90 days; about 2 KB a stream") };
+        static readonly string[] StreamPoints = { L.N("YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser"), L.N("IPTV and network video in VLC, Kodi and other players"), L.N("Kept on this PC for 90 days; about 2 KB a stream") };   /* English here, translated where drawn (Kit.Empty) */
 
         float PaintStreamNow(Graphics g, float x, float y, float w)
         {
@@ -161,7 +163,7 @@ namespace AdeeboMeter
                 float cx = x + 22 * S, cy = y + 16 * S;
                 g.DrawString(Kit.Sent("NOW STREAMING") + (s.Via != "" ? " · " + L.T("in") + " " + s.Via : "") + (s.Via != "you said so" ? " · " + L.T("recognised by its servers, not by reading your tabs") : ""), Draw.fTiny, muted, cx, cy); cy += 20 * S;
                 g.DrawString(s.What + " · " + Dur(DateTime.Now - s.Start) + " · " + (s.Dips.Count == 0 ? L.T("smooth so far") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip so far") : L.T(" dips so far"))), Draw.fTitle, ink, cx, cy); cy += 34 * S;
-                if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(ld.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + WatchKit.BlameName(ld.Blame, Streams.FarName) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
+                if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(ld.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T(WatchKit.BlameName(ld.Blame, Streams.FarName)) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
                 cy += 28 * S;
                 // four numbers
                 string[][] tiles = {

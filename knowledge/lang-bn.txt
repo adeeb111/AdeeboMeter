@@ -6748,3 +6748,46 @@ Overlaps, proxy, VPN names, MTU	ওভারল্যাপ, প্রক্স�
 hidden by Windows	Windows লুকিয়ে রেখেছে
 Weather on the buddy and the widget?	সঙ্গী আর উইজেটে আবহাওয়া?
 Do you stream or trade?	আপনি কি স্ট্রিম বা ট্রেড করেন?
+PC	পিসি
+LAN	ল্যান
+Still up, boss?	এখনও জেগে আছেন, বস?
+Good morning, boss.	সুপ্রভাত, বস।
+Good afternoon, boss.	শুভ অপরাহ্ন, বস।
+Good evening, boss.	শুভ সন্ধ্যা, বস।
+Waking up... give me ten seconds, boss.	জেগে উঠছি... দশ সেকেন্ড দিন, বস।
+{0} and {1}	{0} ও {1}
+A packet that is never lost was never really sent.	যে প্যাকেট কখনো হারায় না, সেটি আসলে কখনো পাঠানোই হয়নি।
+The fastest route is the one you never notice.	সবচেয়ে দ্রুত পথ সেটিই, যা আপনি কখনো টেরই পান না।
+Two hours, all green. Somewhere a router is smiling.	দুই ঘণ্টা, সব সবুজ। কোথাও একটি রাউটার হাসছে।
+The ping returns. The ping always returns.	পিং ফিরে আসে। পিং সবসময় ফিরে আসে।
+Bandwidth is what you buy. Latency is what you feel.	ব্যান্ডউইথ আপনি কেনেন। ল্যাটেন্সি আপনি টের পান।
+In the quiet between packets, the network rests.	প্যাকেটের মাঝের নীরবতায় নেটওয়ার্ক বিশ্রাম নেয়।
+Probably a router reboot somewhere. Give it a minute.	সম্ভবত কোথাও কোনো রাউটার রিস্টার্ট হচ্ছে। এক মিনিট সময় দিন।
+Maybe a cable got bumped at their end.	হয়তো ওদের দিকে কেউ একটা তারে ধাক্কা দিয়েছে।
+A technician is definitely on it. Probably. Maybe having lunch first.	একজন টেকনিশিয়ান নিশ্চয়ই কাজ করছেন। সম্ভবত। হয়তো আগে দুপুরের খাবার খাচ্ছেন।
+Their status page says 'all systems normal'. Of course it does.	ওদের স্ট্যাটাস পেজে লেখা 'সব ঠিক আছে'। তা তো থাকবেই।
+A squirrel has chewed through a fibre. A very determined squirrel.	একটা কাঠবিড়ালি ফাইবার কেটে ফেলেছে। খুবই নাছোড়বান্দা কাঠবিড়ালি।
+Someone tripped over the internet. The whole internet.	কেউ ইন্টারনেটে হোঁচট খেয়েছে। পুরো ইন্টারনেটে।
+Their servers are being updated by a single intern with one USB stick.	ওদের সার্ভার আপডেট করছে একজন মাত্র ইন্টার্ন, একটা USB স্টিক দিয়ে।
+The packets have unionized and are on strike for better routes.	প্যাকেটগুলো ইউনিয়ন করে ভালো রুটের দাবিতে ধর্মঘট করছে।
+A solar flare, a backhoe and a full moon - all at once. Rare, but here we are.	সৌরঝড়, একটা খননযন্ত্র আর পূর্ণিমা - সব একসাথে। বিরল, কিন্তু এই হলো অবস্থা।
+They've misplaced the internet. They're checking behind the couch.	ওরা ইন্টারনেট কোথাও রেখে ভুলে গেছে। সোফার পেছনে খুঁজছে।
+Your provider's excuse, after {0}: {1}	{0} পর আপনার সেবাদাতার অজুহাত: {1}
+{0}'s excuse, after {1}: {2}	{1} পর {0}-এর অজুহাত: {2}
+Name, route, door, lock, answer	নাম, পথ, দরজা, তালা, উত্তর
+Jitter, loss, upload, Wi-Fi, VPN	জিটার, লস, আপলোড, Wi-Fi, VPN
+CPU, memory, disk, heat, drivers	সিপিইউ, মেমরি, ডিস্ক, তাপ, ড্রাইভার
+YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser	YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN ও আরও - অ্যাপে বা ব্রাউজারে
+IPTV and network video in VLC, Kodi and other players	VLC, Kodi ও অন্যান্য প্লেয়ারে IPTV ও নেটওয়ার্ক ভিডিও
+DOWNLOAD NOW	এখন ডাউনলোড
+the whole PC	পুরো পিসি
+YOUR ROUTER	আপনার রাউটার
+THE INTERNET	ইন্টারনেট
+STREAM SERVER	স্ট্রিম সার্ভার
+HOURS WATCHED	দেখার ঘণ্টা
+DIPS	পতন
+PAST YOUR ROUTER	রাউটারের ওপারে
+{0} dip	{0}টি পতন
+{0} dips	{0}টি পতন
+Your home network	আপনার বাসার নেটওয়ার্ক
+The far end	অপর প্রান্ত

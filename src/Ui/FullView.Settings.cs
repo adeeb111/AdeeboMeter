@@ -628,7 +628,7 @@ namespace AdeeboMeter
 
                 y = Sec(y) + 10 * S; secTop = -1;
                 y += 14 * S;
-                g.DrawString(AdeeboMeter.L.T("AdeeboMeter ") + Program.Version + AdeeboMeter.L.T("  ·  made by Adeeb Khan  ·  ") + Program.Tagline, Draw.fSmall, muted, x, y); y += 26 * S;
+                g.DrawString(AdeeboMeter.L.T("AdeeboMeter ") + Program.Version + AdeeboMeter.L.T("  ·  made by Adeeb Khan  ·  ") + AdeeboMeter.L.T(Program.Tagline), Draw.fSmall, muted, x, y); y += 26 * S;
                 var upd = new RectangleF(x, y, 420 * S, 22 * S);
                 g.DrawString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB, blue, upd.X, upd.Y);
                 g.DrawString(AdeeboMeter.L.T("opens the website in your browser - AdeeboMeter itself never checks"), Draw.fSmall, muted, x + g.MeasureString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB).Width + 10 * S, y + 2 * S);

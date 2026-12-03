@@ -72,10 +72,12 @@ namespace AdeeboMeter
             if (!L.Languages.Any(l => l[0] == code)) return;
             var back = L.Reverse();   /* the old language's words, before it goes */
             Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang);
-            Relabel(this, back);
+            Relabel(this, back); Text = WindowTitle();
             if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);
         }
+        // the title bar: the name stays, the tagline is in your language (2 Dec: it stayed English in every language)
+        internal static string WindowTitle() { return "AdeeboMeter - " + L.T(Program.Tagline); }
         // every caption that was a translation goes to the new language now - buttons made while another language was on
         // (My PC's buttons, Back to corner) kept it until a restart, and going back to the language it started in offered none
         static void Relabel(Control c, Dictionary<string, string> back)

@@ -526,6 +526,10 @@ namespace AdeeboMeter
             Box.GotFocus += delegate { Invalidate(); }; Box.LostFocus += delegate { Invalidate(); };
             cueLbl = new Label { Text = cue, Dock = DockStyle.Fill, Font = font, ForeColor = Theme.Muted, BackColor = Theme.Card, AutoSize = false, AutoEllipsis = true, Cursor = Cursors.IBeam, UseMnemonic = false };   /* one line, never half a second line */
             cueLbl.Click += delegate { Box.Focus(); };
+            // 2 Dec (Arabic test: What's wrong?'s example came out as "...o"): an Arabic hint reads right to left from the box's
+            // right edge, its "..." at its end - set again whenever the hint changes (a language switch relabels it)
+            Action dir = delegate { cueLbl.RightToLeft = L.RunsRtl(cueLbl.Text) ? RightToLeft.Yes : RightToLeft.No; };
+            dir(); cueLbl.TextChanged += delegate { dir(); };
             Controls.Add(cueLbl); Controls.Add(Box); cueLbl.BringToFront();
             Action sync = delegate { cueLbl.Visible = !Box.Focused && Box.TextLength == 0; };
             Box.GotFocus += delegate { sync(); }; Box.LostFocus += delegate { sync(); }; Box.TextChanged += delegate { sync(); };
