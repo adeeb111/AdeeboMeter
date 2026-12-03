@@ -30,7 +30,7 @@ namespace AdeeboMeter
             if (langBtn != null) { langBtn.Short = p[4] != langBtn.FullWidth; langBtn.Location = new Point(p[3], my(langBtn)); langBtn.Visible = true; }
             if (viewBtn.Width != p[6]) viewBtn.Width = p[6];
             viewBtn.Location = new Point(p[5], my(viewBtn));
-            if (rs) restartBtn.Location = new Point(p[7], my(restartBtn));
+            if (rs) { restartBtn.Visible = p[7] >= 0; if (p[7] >= 0) restartBtn.Location = new Point(p[7], my(restartBtn)); }
             headSearch.Visible = p[9] > 0;   /* the one search, in both layouts (the side bar's own box is gone); Ctrl+K opens it too */
             if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }   /* bug-hunt ML-78: a usable box down to 140 px; narrower, the icon alone */
             header.Invalidate();
@@ -52,8 +52,15 @@ namespace AdeeboMeter
                 if (r >= Sc(40)) sw = Sc(36);
                 else { sw = 0; if (r < 0) vw = Math.Max(Math.Min(viewW, viewMin), viewW + r); }
             }
+            // 2 Dec (self-test, 1024 px window in fr/es/bn/ar): with the view at its smallest the line still didn't fit and Restart sat
+            // over the language. Last steps: Restart goes (a language switch already applies without it), then the view's name is
+            // cut down to its icon. Restart x = -1: hidden
+            int restartX = logoEnd + vw + Sc(10);
+            if (rest > 0 && restartX + restartW > xr - langW - Sc(8)) restartX = -1;
+            int over = logoEnd + vw + (restartX >= 0 ? rest : 0) + Sc(8) - (xr - langW);
+            if (over > 0) vw = Math.Max(Sc(44), vw - over);
             int langX = xr - langW, searchRight = langFull > 0 ? langX - Sc(18) : xr - Sc(6);
-            return new[] { backX, dotsX, themeX, langX, langW, logoEnd, vw, logoEnd + vw + Sc(10), searchRight - sw, sw };
+            return new[] { backX, dotsX, themeX, langX, langW, logoEnd, vw, restartX, searchRight - sw, sw };
         }
         void SetDetails(bool on)
         {

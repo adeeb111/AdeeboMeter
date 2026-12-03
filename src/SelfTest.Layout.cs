@@ -24,7 +24,9 @@ namespace AdeeboMeter
                         foreach (var sc in new[] { 1f, 1.25f, 1.5f })
                         {
                             Draw.Use(sc); Draw.UseLanguageFonts(); float S = Draw.S;
-                            int W = (int)(984 * S), logo = FullView.LogoEnd();
+                            foreach (int lw in new[] { 984, 640 })   /* 640: the sitting test's 1024 px window beside the side bar */
+                            {
+                            int W = (int)(lw * S), logo = FullView.LogoEnd();
                             int back = (int)Math.Ceiling(Draw.Measure(L.T("Back to corner"), Draw.fBtn, 0).Width) + (int)(30 * S), dots = (int)(36 * S), theme = (int)(64 * S);
                             int restart = (int)Math.Ceiling(Draw.Measure(L.T("Restart"), Draw.fBody, 0).Width) + (int)(22 * S);
                             int lf = LangButton.WidthFor(lang[0], lang[1]), ls = LangButton.WidthFor(lang[0], LangButton.ShortName(lang[0]));
@@ -37,13 +39,17 @@ namespace AdeeboMeter
                                     var p = FullView.TopPlan(W, logo, back, dots, theme, lf, ls, vn, ViewButton.MinWidth(), rw);
                                     // left to right: logo, view, Restart, search, language, theme, the menu, Back - each starts after the last ends
                                     var edges = new List<int[]> { new[] { 0, logo - (int)(16 * S) }, new[] { p[5], p[5] + p[6] } };
-                                    if (rw > 0) edges.Add(new[] { p[7], p[7] + rw });
+                                    if (rw > 0 && p[7] >= 0) edges.Add(new[] { p[7], p[7] + rw });   /* -1: Restart gave way */
+                                    if (rw > 0 && p[7] < 0 && lw == 984) bad.Add(lang[0] + " " + (int)(sc * 100) + "%: Restart hidden at a 984 px window");
                                     if (p[9] > 0) edges.Add(new[] { p[8], p[8] + p[9] });
                                     edges.Add(new[] { p[3], p[3] + p[4] }); edges.Add(new[] { p[2], p[2] + theme }); edges.Add(new[] { p[1], p[1] + dots }); edges.Add(new[] { p[0], p[0] + back });
+                                    /* 640: too narrow to promise the whole line - only that a Restart still shown never sits over the language */
+                                    if (lw == 640) { if (rw > 0 && p[7] >= 0 && p[7] + rw > p[3]) bad.Add(lang[0] + " " + (int)(sc * 100) + "% \"" + n + "\": Restart over the language at 640 px"); continue; }
                                     for (int i = 1; i < edges.Count; i++) if (edges[i][0] < edges[i - 1][1]) { bad.Add(lang[0] + " " + (int)(sc * 100) + "% \"" + n + "\"" + (rw > 0 ? " +Restart" : "") + ": piece " + i + " starts at " + edges[i][0] + ", the one before ends at " + edges[i - 1][1]); break; }
                                     if (edges[edges.Count - 1][1] > W) bad.Add(lang[0] + " " + (int)(sc * 100) + "%: Back runs off the edge");
-                                    if (p[6] < Math.Min(vn, ViewButton.MinWidth())) bad.Add(lang[0] + ": the view button squeezed below its minimum");
+                                    if (p[6] < Math.Min(vn, ViewButton.MinWidth()) && (lw == 984 || (rw > 0 && p[7] >= 0))) bad.Add(lang[0] + ": the view button squeezed below its minimum" + (lw == 984 ? "" : " while Restart still showed"));
                                 }
+                            }
                         }
                     }
                 }
