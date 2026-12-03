@@ -62,6 +62,19 @@
     if (nextLanguage === pageCode) return false;
     var url = new URL(location.href);
     url.pathname = (nextLanguage === "en" ? "" : "/" + nextLanguage) + languageRoute;
+    /* review r3: Wi-Fi with no internet still reports "online" - with the offline copy in charge, the move happens only when the other
+       page is saved or the site answers; otherwise this page stays (once per visit) instead of landing on the offline note */
+    var stayKey = "am-stay:" + location.pathname;
+    try { if (sessionStorage.getItem(stayKey)) return false; } catch (_) {}
+    if (navigator.serviceWorker && navigator.serviceWorker.controller && window.caches && window.fetch) {
+      var go = function () { location.replace(url.href); }, stay = function () { try { sessionStorage.setItem(stayKey, "1"); } catch (_) {} location.reload(); };
+      caches.match(url.pathname.slice(-1) === "/" ? url.pathname + "index.html" : url.pathname).then(function (hit) {
+        if (hit) { go(); return; }
+        var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
+        fetch(url.pathname, { method: "HEAD", cache: "no-store", signal: ctl ? ctl.signal : undefined }).then(function (r) { clearTimeout(timer); if (r.ok) go(); else stay(); }, function () { clearTimeout(timer); stay(); });
+      }, go);
+      return true;
+    }
     location.replace(url.href);
     return true;
   }
@@ -79,7 +92,7 @@
   function apply() {
     if (followLanguageRoute()) return;
     root.dir = code === "ar" ? "rtl" : "ltr";
-    root.lang = pageCode === "bn" || pageCode === "fr" || pageCode === "es" || pageCode === "ar" || pageCode === "zh" ? pageLanguage : tags[code] || code;
+    root.lang = pageCode === "bn" || pageCode === "fr" || pageCode === "es" || pageCode === "ar" || pageCode === "zh" ? pageLanguage : languageRoute && routeLanguages.indexOf(code) < 0 ? "en" : tags[code] || code;
     root.dataset.locale = code;
     document.querySelectorAll("[data-blog-link]").forEach(function (link) {
       link.href = code === "bn" || code === "fr" || code === "es" || code === "ar" || code === "zh" ? "/" + code + "/blog/" : "/blog/";
@@ -142,6 +155,15 @@
       ensure(function () { apply(); document.dispatchEvent(new Event("adeebometerlanguagechange")); });
       return;
     }
+    /* review r3: a page with its own translated copies goes straight to the picked one (its route, not a guessed address - the Bengali
+       teams page sent other languages to a 404), with no dictionary fetched first */
+    if (languageRoute && /^https?:$/.test(location.protocol)) {
+      var want = value === "auto" ? preferred() : value, go = routeLanguages.indexOf(want) >= 0 ? want : "en";
+      if (go !== pageCode) {
+        var dest = new URL(location.href); dest.pathname = (go === "en" ? "" : "/" + go) + languageRoute; dest.searchParams.delete("lang");
+        location.assign(dest.href); return;
+      }
+    }
     var routed = /^\/(bn|fr|es|ar|zh)\//.exec(location.pathname);
     if (routed && value !== routed[1]) {
       var destination = new URL(location.href);
@@ -161,7 +183,7 @@
     ensure(function () { apply(); document.dispatchEvent(new Event("adeebometerlanguagechange")); });
   }
 
-  root.lang = pageCode === "bn" || pageCode === "fr" || pageCode === "es" || pageCode === "ar" || pageCode === "zh" ? pageLanguage : tags[code] || code;
+  root.lang = pageCode === "bn" || pageCode === "fr" || pageCode === "es" || pageCode === "ar" || pageCode === "zh" ? pageLanguage : languageRoute && routeLanguages.indexOf(code) < 0 ? "en" : tags[code] || code;   /* review r3: an English-only page stays lang="en" - only its site bar is translated, and those nodes say so themselves */
   var mounted = new WeakSet();
   // 1.1.6 (Adeeb): every page has the language picker at the top, so a wrong pick is one click from undone. Pages whose
   // header doesn't carry one get it here: inside their top bar when they have one, otherwise pinned to the top corner.

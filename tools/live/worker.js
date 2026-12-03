@@ -230,7 +230,7 @@ function net(a) { const v4m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a); if (v4m)
   if (!a.includes(":")) return a.split(".").slice(0, 3).join("."); const [h, t = ""] = a.split("::"), L = h ? h.split(":") : [], R2 = t ? t.split(":") : [], all = L.concat(Array(Math.max(0, 8 - L.length - R2.length)).fill("0"), R2); return all.slice(0, 3).map(x => parseInt(x || "0", 16)).join(":"); }
 const PRIV = /^(localhost|.*\.local|.*\.internal|.*\.localhost|10\.\d+\.\d+\.\d+|127\.\d+\.\d+\.\d+|169\.254\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|0\.\d+\.\d+\.\d+|\[.*\])$/i;   // bug-hunt ML-21: CGNAT 100.64/10 too
 // bug-hunt ML-21: a public name can point at a private address - ask DNS (over HTTPS) first and refuse those
-const PRIV6 = /^(::1?$|::ffff:|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:|64:ff9b::)/i;   /* loopback, mapped v4, unique-local, link-local, NAT64 */
+const PRIV6 = /^(::1?$|::ffff:|::[0-9a-f]{1,4}:[0-9a-f]{1,4}$|f[cd][0-9a-f]{2}:|fe[89a-f][0-9a-f]:|64:ff9b::|64:ff9b:1:)/i;   /* loopback, mapped and old v4-compatible, unique-local, link- and site-local, NAT64 (well-known and local) */
 async function privateName(host) {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
   try {
@@ -279,7 +279,7 @@ async function route(req, env) {
         return reply(req, { t: Date.now(), markets: { fx: out(f), idx: out(i) }, hockey: out(h), news: out(n) }, 60);
       }
       case "/weather": {
-        if ((u.searchParams.has("lat") || u.searchParams.has("lon")) && siteBusy(req.headers.get("CF-Connecting-IP") || "?", "wx", 30)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
+        if ((u.searchParams.has("lat") || u.searchParams.has("lon")) && siteBusy(req.headers.get("CF-Connecting-IP") || "?", "wx", 30)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         // the visitor's rough area from Cloudflare (city level) unless they picked a place; used for this answer only
         const given = u.searchParams.has("lat") || u.searchParams.has("lon");
         let lat = coord(u.searchParams.get("lat"), 90), lon = coord(u.searchParams.get("lon"), 180), name = (u.searchParams.get("n") || "").slice(0, 60);
@@ -290,7 +290,7 @@ async function route(req, env) {
         return reply(req, Object.assign({ place: name, lat, lon }, out(await weather(lat, lon))), given ? 600 : -1);
       }
       case "/place": {
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "place", 30)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "place", 30)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const q = (u.searchParams.get("q") || "").trim().slice(0, 60);
         return reply(req, q.length < 2 ? { places: [] } : out(await places(q.toLowerCase())), 3600);
       }
@@ -314,7 +314,7 @@ async function route(req, env) {
       case "/movers": return reply(req, await moversShared(env), 3600);
       // a person's own key: X-Key header, one call, nothing kept; only these five services
       case "/k": {
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "k", 20)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "k", 20)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const svc = u.searchParams.get("svc") || "", key = req.headers.get("X-Key") || "";
         if (!["ap", "av", "fd", "cd", "gn"].includes(svc) || !(svc === "ap" ? /^[A-Za-z0-9]{8,40}:[A-Za-z0-9]{8,80}$/ : /^[A-Za-z0-9_-]{8,80}$/).test(key)) return reply(req, { error: "bad request" }, 0);
         try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { return reply(req, { error: scrub(String(e && e.message || e)).slice(0, 160) }, -1); }
@@ -339,7 +339,7 @@ async function route(req, env) {
       }
       // "Who made this device?" - only the maker part of a hardware address (first 3 bytes) is looked up; cached a day
       case "/mac": {
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "mac", 30)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "mac", 30)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const p = (u.searchParams.get("p") || "").toUpperCase();
         if (!/^[0-9A-F]{6}$/.test(p)) return reply(req, { error: "bad prefix" }, 0);
         const e = await cached("mac:" + p, 86400, 86400 * 7, async () => {
@@ -360,7 +360,7 @@ async function route(req, env) {
       case "/port": {
         const ip = req.headers.get("CF-Connecting-IP") || "", p = Number(u.searchParams.get("p")), v6 = ip.includes(":") ? 1 : 0;
         if (!ip || !Number.isInteger(p) || p < 1 || p > 65535) return reply(req, { error: "bad port" }, 0);
-        if (siteBusy(ip, "port", 10)) return reply(req, { error: "a lot of port checks from you just now - try again in a minute" }, 0);   // only ever your own address, and never a sweep
+        if (siteBusy(ip, "port", 10)) return reply(req, { busy: true, error: "a lot of port checks from you just now - try again in a minute" }, 0);   // only ever your own address, and never a sweep
         if (p === 25) return reply(req, { v6, open: false, why: "25" }, -1);
         // never await close(): on a socket that never opened it may not settle, and the visitor would get no answer at all
         const t0 = Date.now(); let sock = null, open = false, why = "", timer = null;
@@ -381,7 +381,7 @@ async function route(req, env) {
         let start; try { start = new URL(t); } catch (e) { return reply(req, { error: "bad address" }, 0); }
         // bug-hunt M-14: 10 checks a minute from one address (best effort: per Cloudflare location, in memory), and the
         // cache keyed without the query string, so ?x=1, ?x=2... can't be used to send many requests at a site
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?")) return reply(req, { error: "a lot of checks from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?")) return reply(req, { busy: true, error: "a lot of checks from you just now - try again in a minute" }, 0);
         start.search = ""; start.hash = "";
         const e = await cached("site:" + start.href, 30, 30, () => siteHops(start));
         return reply(req, Object.assign({ colo: (req.cf && req.cf.colo) || "" }, e.v.error ? { hops: [{ u: start.href.slice(0, 200), err: "couldn't check" }] } : e.v), 0);
