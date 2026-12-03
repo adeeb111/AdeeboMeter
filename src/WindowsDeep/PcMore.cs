@@ -56,10 +56,18 @@ namespace AdeeboMeter
         // review: a share (\\server\x) or a mapped network drive is never looked at - off the VPN File.Exists waits long, and
         // "not there" only means "not reachable now": unknown, never "left behind"
         internal static bool IsUnc(string exe) { return (exe ?? "").StartsWith("\\\\", StringComparison.Ordinal) || (exe ?? "").StartsWith("//", StringComparison.Ordinal); }
+        static readonly Dictionary<string, KeyValuePair<DateTime, bool>> driveSeen = new Dictionary<string, KeyValuePair<DateTime, bool>>(StringComparer.OrdinalIgnoreCase);
         static bool OnNetwork(string exe)
         {
             if (string.IsNullOrEmpty(exe)) return false; if (IsUnc(exe)) return true;
-            try { string root = Path.GetPathRoot(exe); if (string.IsNullOrEmpty(root)) return true; var d = new DriveInfo(root); return d.DriveType == DriveType.Network || d.DriveType == DriveType.NoRootDirectory || !d.IsReady; }   /* review r2: a mapped drive not restored, an unplugged USB drive - not here now, unknown, never "gone" */
+            try
+            {
+                string root = Path.GetPathRoot(exe); if (string.IsNullOrEmpty(root)) return true;
+                lock (driveSeen) { KeyValuePair<DateTime, bool> c; if (driveSeen.TryGetValue(root, out c) && (DateTime.UtcNow - c.Key).TotalSeconds < 30) return c.Value; }   /* review r3: each drive asked once per list, not twice per item (a sleeping CD drive spins up each time) */
+                var d = new DriveInfo(root); bool away = d.DriveType == DriveType.Network || d.DriveType == DriveType.NoRootDirectory || !d.IsReady;
+                lock (driveSeen) driveSeen[root] = new KeyValuePair<DateTime, bool>(DateTime.UtcNow, away);
+                return away;
+            }   /* review r2: a mapped drive not restored, an unplugged USB drive - not here now, unknown, never "gone" */
             catch (Exception e) { if (e is OutOfMemoryException) throw; return true; }   /* can't tell: treated as network - unknown, never "gone" */
         }
         static bool Missing(string exe) { try { return !string.IsNullOrEmpty(exe) && !OnNetwork(exe) && Path.IsPathRooted(exe) && !File.Exists(exe); } catch (ArgumentException) { return false; } }

@@ -22,8 +22,10 @@ namespace AdeeboMeter
             var s = snap; lv = 0;
             if (s == null || s.Waiting || s.Level < 1 || s.Level > 2) return "";
             lv = s.Level; string h = (s.Headline ?? "").Trim();
-            foreach (var cut in new[] { " - ", ". ", "; ", " (", ", ", ": " }) { int i = h.IndexOf(cut, StringComparison.Ordinal); if (i > 8) h = h.Substring(0, i); }
-            h = h.TrimEnd('.', ' ');
+            /* review r3: the Chinese, Bengali and Arabic stops too - and Chinese says a lot in few characters, so a short first part counts */
+            int min = h.Any(c => c >= 0x3000 && c <= 0x9FFF) ? 2 : 8;
+            foreach (var cut in new[] { " - ", ". ", "; ", " (", ", ", ": ", "\u3002", "\uFF0C", "\uFF08", "\uFF1B", "\uFF1A", "\u0964", "\u060C ", "\u061B " }) { int i = h.IndexOf(cut, StringComparison.Ordinal); if (i > min) h = h.Substring(0, i); }
+            h = h.TrimEnd('.', ' ', '\u3002', '\u0964');
             return h == "" ? L.T("Problem - see Investigate") : Draw.Trunc(h, 44);
         }
         // the problem Home leads with, as a kind and the number that measures it (NaN when there's no single number)

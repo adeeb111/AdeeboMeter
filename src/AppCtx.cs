@@ -290,7 +290,7 @@ namespace AdeeboMeter
             /* review r2: text there but not one setting line in it (garbage, not zeros) - the .bak is read and the damaged file moved aside, so the next save can't make it the .bak */
             Func<string, bool> hasSetting = fp => { try { return SafeFile.ReadText(fp).Split('\n').Any(l => l.IndexOf('=') > 0); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } };
             if (readFrom == settingsPath && File.Exists(settingsPath) && new FileInfo(settingsPath).Length > 0 && !hasSetting(settingsPath) && File.Exists(settingsPath + ".bak") && hasSetting(settingsPath + ".bak"))
-            { SafeFile.Aside(settingsPath); Program.Log("settings file damaged - moved aside as " + Path.GetFileName(settingsPath) + ".damaged, reading the backup copy"); readFrom = settingsPath + ".bak"; }
+            { setKeepBak = false; SafeFile.Aside(settingsPath); Program.Log("settings file damaged - moved aside as " + Path.GetFileName(settingsPath) + ".damaged, reading the backup copy"); readFrom = settingsPath + ".bak"; }
             bool first = !File.Exists(readFrom); int keys = 0, parsed = 0; bool unreadable = false;   /* keys: lines other than the installer's own "autostart" */
             try
             {
@@ -310,7 +310,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; unreadable = true; Program.Log("settings unreadable: " + e.GetType().Name); }
             // bug-hunt ML-134: a damaged settings file is kept aside (AdeeboMeter.settings.damaged) and said in the log, never
             // silently overwritten with defaults as if this were a first start
-            try { if (!first && (unreadable || (parsed == 0 && new FileInfo(readFrom).Length > 0))) { if (readFrom == settingsPath) SafeFile.Aside(settingsPath); else File.Copy(readFrom, settingsPath + ".damaged", true); Program.Log("settings file damaged - kept as " + Path.GetFileName(settingsPath) + ".damaged, starting from defaults"); } }
+            try { if (!first && (unreadable || (parsed == 0 && new FileInfo(readFrom).Length > 0))) { setKeepBak = false;   /* review r3: the next save must not make a damaged file the .bak, even if moving it aside failed */ if (readFrom == settingsPath) SafeFile.Aside(settingsPath); else File.Copy(readFrom, settingsPath + ".damaged", true); Program.Log("settings file damaged - kept as " + Path.GetFileName(settingsPath) + ".damaged, starting from defaults"); } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
             Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < Cfg.NavMax) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
@@ -352,9 +352,23 @@ namespace AdeeboMeter
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */
-                SafeFile.WriteKeep(settingsPath, string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines())) + "\r\n");   /* flushed to disk, last good copy kept as .bak */
+                string text = string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines())) + "\r\n";
+                /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
+                   worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
+                lock (setLock) { setPending = text; if (setBusy) return; setBusy = true; }
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Thread.Sleep(300); FlushSettings(); });
             }
             catch (Exception e) { Program.Log("settings: " + e.Message); }
+        }
+        readonly object setLock = new object(); string setPending; bool setBusy, setKeepBak = true;
+        void FlushSettings()
+        {
+            while (true)
+            {
+                string t; lock (setLock) { t = setPending; setPending = null; if (t == null) { setBusy = false; return; } }
+                try { SafeFile.WriteKeep(settingsPath, t, setKeepBak); setKeepBak = true; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("settings: " + e.Message); }
+            }
         }
         const string OldName = "Ade" + "boMeter";
         void ApplyAutoStart()
@@ -531,6 +545,7 @@ namespace AdeeboMeter
             // bug-hunt ML-38: at most 3 s for the UI thread - a blocked one doesn't stop the cleanup below
             try { if (marshal.InvokeRequired) { var ar = marshal.BeginInvoke(stop); if (!ar.AsyncWaitHandle.WaitOne(3000)) Program.Log("session end: the window didn't answer - cleaning up without it"); } else stop(); } catch (InvalidOperationException ex) { Program.Log("session end: " + ex.Message); }
             Program.CleanCaptures();
+            try { string st; lock (setLock) { st = setPending; setPending = null; } if (st != null) SafeFile.WriteKeep(settingsPath, st, setKeepBak); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; }   /* a settings change not yet written */
             try { Usage.Save(); ToolMemory.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("session end: usage " + ex.Message); }   /* Windows ends us after this: keep the last minutes of data used */
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
@@ -555,7 +570,7 @@ namespace AdeeboMeter
             Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   /* static events: always let go */
             if (quitting) return;
-            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
+            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { string t; lock (setLock) { t = setPending; setPending = null; } if (t != null) SafeFile.WriteKeep(settingsPath, t, setKeepBak); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: settings " + e.Message); }   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
             try { SystemEvents.UserPreferenceChanged -= prefHandler; } catch { }
             if (hotkey != null) hotkey.Dispose(); if (slowKey != null) slowKey.Dispose();

@@ -22,27 +22,30 @@ namespace AdeeboMeter
             [PreserveSig] int GetConnectivity(out int flags);
         }
         const int V4Local = 0x20, V4Internet = 0x40, V6Local = 0x200, V6Internet = 0x400;
-        static readonly object k = new object(); static DateTime at = DateTime.MinValue; static int last = -1; static bool broken;
+        static readonly object k = new object(); static DateTime at = DateTime.MinValue; static volatile int last = -1; static volatile bool broken;
         // 1 = Windows says internet, 0 = Windows says only the local network (a sign-in page, or nothing past the router),
-        // -1 = not known (not Windows, the service didn't answer). Asked at most every 10 s.
+        // -1 = not known (not Windows, the service didn't answer). Never waits: the answer kept from the last ask is returned, and a
+        // fresh one is asked on a worker at most every 10 s (review r3: the Windows network service can be slow just after waking -
+        // the sampler must never stop for it)
+        static volatile bool asking;
         public static int Internet()
         {
-            lock (k)
+            if (broken) return -1;
+            bool due; lock (k) { due = !asking && (DateTime.UtcNow - at).TotalSeconds >= 10; if (due) { asking = true; at = DateTime.UtcNow; } }
+            if (due) new System.Threading.Thread(Ask) { IsBackground = true, Name = "winnet", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+            return last;
+        }
+        static void Ask()
+        {
+            object o = null;
+            try
             {
-                if (broken) return -1;
-                if ((DateTime.UtcNow - at).TotalSeconds < 10) return last;
-                at = DateTime.UtcNow; object o = null;
-                try
-                {
-                    var t = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"), false); if (t == null) { broken = true; return last = -1; }
-                    o = Activator.CreateInstance(t); var nlm = (INetworkListManager)o; int f;
-                    if (nlm.GetConnectivity(out f) != 0) return last = -1;
-                    last = (f & (V4Internet | V6Internet)) != 0 ? 1 : (f & (V4Local | V6Local)) != 0 ? 0 : -1;
-                }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; broken = !(e is COMException); last = -1; }   /* no such COM class (Mono, a stripped Windows): stop asking */
-                finally { if (o != null && Marshal.IsComObject(o)) try { Marshal.ReleaseComObject(o); } catch (ArgumentException) { } }
-                return last;
+                var t = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"), false); if (t == null) { broken = true; last = -1; return; }
+                o = Activator.CreateInstance(t); var nlm = (INetworkListManager)o; int f;
+                last = nlm.GetConnectivity(out f) != 0 ? -1 : (f & (V4Internet | V6Internet)) != 0 ? 1 : (f & (V4Local | V6Local)) != 0 ? 0 : -1;
             }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; broken = e is TypeLoadException || e is NotSupportedException || e is DllNotFoundException || e is EntryPointNotFoundException; last = -1; }   /* only "there's no such thing here" (Mono, a stripped Windows) stops the asking; a refusal or a busy service is asked again later */
+            finally { if (o != null && Marshal.IsComObject(o)) try { Marshal.ReleaseComObject(o); } catch (ArgumentException) { } asking = false; }
         }
     }
 }

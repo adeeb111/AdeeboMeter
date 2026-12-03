@@ -217,9 +217,10 @@ namespace AdeeboMeter
         // off screen (scrolled away): nothing to draw
         // 2 Dec (History › Replay red X): GDI+ answers a NaN, infinite or empty shape with OutOfMemoryException - such a card is
         // never drawn, so a paint can't throw over it
+        static bool Bad(float f) { return float.IsNaN(f) || float.IsInfinity(f); }
         public static bool BadRect(RectangleF r)
         {
-            float[] v = { r.X, r.Y, r.Width, r.Height }; foreach (var f in v) if (float.IsNaN(f) || float.IsInfinity(f)) return true;
+            if (Bad(r.X) || Bad(r.Y) || Bad(r.Width) || Bad(r.Height)) return true;   /* review r3: no array per call - this runs hundreds of times a paint */
             return r.Width <= 0 || r.Height <= 0;
         }
         public static bool Off(Graphics g, RectangleF r) { if (BadRect(r)) return true; var c = g.ClipBounds; return r.Bottom + 8 * S < c.Top || r.Top - 8 * S > c.Bottom || r.Right + 8 * S < c.Left || r.Left - 8 * S > c.Right; }
@@ -269,7 +270,9 @@ namespace AdeeboMeter
 
         // ---------- a tile: round icon, bold title, a 3-word hint. Used for the "What's wrong?" picks, the Security checkup,
         // the More menu and anywhere a choice was a paragraph.
-        public static void Tile(Graphics g, RectangleF r, string icon, string title, string hint, string accent, bool hot, int level)
+        public static void Tile(Graphics g, RectangleF r, string icon, string title, string hint, string accent, bool hot, int level) { Tile(g, r, icon, title, hint, accent, hot, level, 0); }
+        // reserve: room kept free at the title's end (a tag drawn there, e.g. "Fits now")
+        public static void Tile(Graphics g, RectangleF r, string icon, string title, string hint, string accent, bool hot, int level, float reserve)
         {
             if (Off(g, r)) return;
             Card(g, r, null, hot);
@@ -284,7 +287,7 @@ namespace AdeeboMeter
                 if (L.IsRtl) sf.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
                 bool two = !string.IsNullOrEmpty(hint);
                 float th = Draw.fHead.GetHeight(g), hh = Draw.fSmall.GetHeight(g), top = r.Y + (r.Height - (two ? th + hh + 2 * S : th)) / 2;
-                g.DrawString(L.T(title), Draw.fHead, b, new RectangleF(tx, top, tw, th + 2), sf);
+                g.DrawString(L.T(title), Draw.fHead, b, new RectangleF(L.IsRtl ? tx + reserve : tx, top, Math.Max(10 * S, tw - reserve), th + 2), sf);
                 if (two) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, new RectangleF(tx, top + th + 2 * S, tw, hh + 2), sf);
             }
         }
@@ -295,8 +298,8 @@ namespace AdeeboMeter
             text = L.T(text); var f = Draw.fHead; var sz = g.MeasureString(text, f);
             var r = new RectangleF(x, y, sz.Width + 46 * S, 36 * S);
             Theme.Fill(g, r, 10 * S, hot ? Soft(accent) : Theme.Soft);
-            Icon(g, L.IsRtl ? "go" : "back", new RectangleF(x + 12 * S, y + 10 * S, 16 * S, 16 * S), hot ? Accent(accent) : Theme.Sub);   /* design 4: in Arabic "back" points right */
-            using (var b = new SolidBrush(hot ? Ink(accent) : Theme.Ink)) g.DrawString(text, f, b, x + 34 * S, y + (r.Height - sz.Height) / 2);
+            Icon(g, L.IsRtl ? "go" : "back", new RectangleF(L.IsRtl ? r.Right - 28 * S : x + 12 * S, y + 10 * S, 16 * S, 16 * S), hot ? Accent(accent) : Theme.Sub);   /* design 4: in Arabic "back" points right, on the right */
+            using (var b = new SolidBrush(hot ? Ink(accent) : Theme.Ink)) g.DrawString(text, f, b, L.IsRtl ? x + 12 * S : x + 34 * S, y + (r.Height - sz.Height) / 2);
             return r;
         }
 
@@ -307,7 +310,7 @@ namespace AdeeboMeter
             {
                 using (var bar = new SolidBrush(Accent(accent))) g.FillRectangle(bar, x + w - 3 * S, y + 2 * S, 3 * S, 34 * S);
                 Icon(g, icon, new RectangleF(x + w - 36 * S, y + 7 * S, 24 * S, 24 * S), Accent(accent));
-                using (var sf = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft, Trimming = StringTrimming.EllipsisCharacter })
+                using (var sf = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft | StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* review r3: one line, "…" at its end, as in LTR */
                 {
                     using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x, y, w - 44 * S, 24 * S), sf);
                     if (!string.IsNullOrEmpty(hint)) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, new RectangleF(x, y + 24 * S, w - 45 * S, 22 * S), sf);

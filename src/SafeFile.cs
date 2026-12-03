@@ -30,7 +30,9 @@ namespace AdeeboMeter
         // to the disk before it takes the real name, and the last good copy stays as <name>.bak for Pick to fall back on.
         // review r2: one save at a time per process, each with its own temp name - two saves at once never take each other's file
         static readonly object keepLock = new object();
-        public static void WriteKeep(string path, string text)
+        public static void WriteKeep(string path, string text) { WriteKeep(path, text, true); }
+        // keepBak false: the file on disk now is known to be damaged (it couldn't be read) - it never becomes the .bak
+        public static void WriteKeep(string path, string text, bool keepBak)
         {
             var data = new UTF8Encoding(false).GetBytes(text);
             lock (keepLock)
@@ -40,7 +42,7 @@ namespace AdeeboMeter
                 {
                     using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { f.Write(data, 0, data.Length); f.Flush(true); }
                     if (!File.Exists(path)) { File.Move(tmp, path); tmp = null; return; }
-                    bool keep = !Bad(path);   /* a damaged file never replaces the good .bak (callers move an unreadable one aside first) */
+                    bool keep = keepBak && !Bad(path);   /* a damaged file never replaces the good .bak (callers move an unreadable one aside first) */
                     try { File.Replace(tmp, path, keep ? path + ".bak" : null, true); tmp = null; return; }
                     catch (IOException) { } catch (PlatformNotSupportedException) { }
                     /* a scanner holding the file: the .bak is copied here and ReplaceFile moves the old file to a name of its own - it never touches .bak */
@@ -62,7 +64,11 @@ namespace AdeeboMeter
             try
             {
                 var fi = new FileInfo(path); if (!fi.Exists || fi.Length > Cap) return false;
-                foreach (var b in File.ReadAllBytes(path)) if (b != 0) return false;
+                if (fi.Length == 0) return true;
+                /* review r3: the first 4 KB tell - a power cut leaves the whole file zeros; no need to read all of it on every save */
+                var buf = new byte[(int)Math.Min(4096, fi.Length)]; int got;
+                using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) got = f.Read(buf, 0, buf.Length);
+                for (int i = 0; i < got; i++) if (buf[i] != 0) return false;
                 return true;
             }
             catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }

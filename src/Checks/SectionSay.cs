@@ -39,7 +39,9 @@ namespace AdeeboMeter
             DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
             got = got.Where(r => r.At >= newest.AddHours(-24)).ToList();
             if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }
+            bool mainFailed = got.Any(r => r.Id == t.Run && ToolMemory.OnlyUnknown(r));   /* review r3: the area's own check didn't answer */
             got = got.Where(r => !ToolMemory.OnlyUnknown(r)).ToList();
+            if (mainFailed && !got.Any(r => { int l = ToolMemory.Level(r); return l == 1 || l == 2; })) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* ...so another tool's "fine" never stands in for it; a problem another tool found still shows */
             foreach (var r in got)
             {
                 t.Known = true; if (r.At > t.At) t.At = r.At;

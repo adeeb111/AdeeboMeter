@@ -15,7 +15,7 @@ namespace AdeeboMeter
         {
             if (tab != "gamer" || gamerCanvas == null) return;
             var s = snap; string bg = HudBackground();
-            string k = Ms(s.Ping) + "|" + Ms(s.Jitter) + "|" + (double.IsNaN(s.LossPct) ? "-" : s.LossPct.ToString("0.#", CultureInfo.InvariantCulture)) /* R2-154: the tenth the panel shows */ + "|" + bg + "|" + s.Level + System.Text.RegularExpressions.Regex.Replace(s.Headline ?? "", @"[\d.,]+", "#") + "|" + (s.NetHist.Length > 0 ? s.NetHist[s.NetHist.Length - 1].ToString(CultureInfo.InvariantCulture) : "");
+            string k = Ms(s.Ping) + "|" + Ms(s.Jitter) + "|" + (double.IsNaN(s.LossPct) ? "-" : s.LossPct.ToString("0.#", CultureInfo.InvariantCulture)) /* R2-154: the tenth the panel shows */ + "|" + bg + "|" + s.Level + NumRx.Replace(s.Headline ?? "", "#") + "|" + (s.NetHist.Length > 0 ? s.NetHist[s.NetHist.Length - 1].ToString(CultureInfo.InvariantCulture) : "");
             if (k != hudKey) { hudKey = k; if (!RedrawSpots(gamerCanvas, "gm.hud")) gamerCanvas.Invalidate(); }
         }
         static DateTime hudBgAt; static volatile string hudBg = ""; static int hudBgBusy;

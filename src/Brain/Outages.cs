@@ -24,6 +24,7 @@ namespace AdeeboMeter
         // times a minute (1, 2 and 7 days). After the first read, a stale list is returned at once and refreshed on a
         // background thread: the History files and Windows' Wi-Fi log are never read on the window's thread again.
         static List<O> all; static DateTime allAt = DateTime.MinValue; static int allDays, gen; static volatile bool refreshing; static readonly object cold = new object();
+        public static volatile int Landed;   /* review r3: goes up when the first list lands after the window was handed an empty one - pages draw again */
         // review r2 (perf): a past day's events, only the kinds the outage list reads, kept while its file is unchanged - the minute's
         // refresh read 7 whole files (up to 28k events) each time, and the 6 past days never change
         static readonly Dictionary<DateTime, KeyValuePair<string, List<Timeline.Ev>>> dayEvs = new Dictionary<DateTime, KeyValuePair<string, List<Timeline.Ev>>>();
@@ -65,7 +66,7 @@ namespace AdeeboMeter
                    the window gets an empty list and draws again when it lands; other threads wait for the one read, never start a second */
                 if (System.Windows.Forms.Application.MessageLoop)
                 {
-                    lock (k) if (!refreshing) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; lock (k) need = all == null; if (need) { var r = Compute(m, 7); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
+                    lock (k) if (!refreshing) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; lock (k) need = all == null; if (need) { var r = Compute(m, 7); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = 7; } Landed++; } } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
                     return new List<O>();
                 }
                 lock (cold)
@@ -102,7 +103,7 @@ namespace AdeeboMeter
             if (near(300, 120, e => e.Kind == "power" && e.Text.StartsWith("PC going to sleep", StringComparison.Ordinal))) return "sleep";
             if (near(120, 120, e => e.Kind == "net" && e.Text.StartsWith("No network on this PC", StringComparison.Ordinal))) return "nonet";
             // the router stopped answering too (Monitor writes a level-2 "gw" note beside "the internet went quiet"): home, not the provider
-            if (near(30, 30, e => e.Kind == "gw" && e.Lv == 2)) return "router";
+            if (near(30, 180, e => e.Kind == "gw" && e.Lv == 2)) return "router";   /* review r3: the router note can land a few misses after the start */
             if (o.EndUnseen && evs.Any(e => e.Kind == "inet" && e.Lv == 1 && e.Text.StartsWith("Network changed", StringComparison.Ordinal) && e.T >= o.From && e.T <= o.From.AddHours(12))) return "moved";
             return "";
         }

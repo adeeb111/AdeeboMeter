@@ -1503,7 +1503,6 @@ Made-up numbers, for learning - not advice.	أرقام مصورة، للتعلم
 Market-open check (GO / HOLD)	التحقق عند فتح السوق (GO / HOLD)
 Market:	السوق:
 Mbit/s each way, retransmits	مبت/س في كل اتجاه، إعادة الإرسال
-Me	أنا
 Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	قياس = AdeeboMeter قياسها. Windows-مبلغ = Windows قال ذلك. إستنتاج = العمل من البقية. المصنعة من AdeeboMeter
 Memory: sticks, channels, speed	الذاكرة: العصا، القنوات، السرعة
 More voices	أصوات أخرى
@@ -4520,8 +4519,6 @@ memory that only grows	ذاكرة لا تتوقف عن النمو
 who draws the most	من يستهلك أكثر
 installs and updates	التثبيتات والتحديثات
 health and charge cycles	الحالة ودورات الشحن
-Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.	اختر المشكلة — سأُجري الفحوص وأخبرك بما رأيت، وما لا يمكنني معرفته، وما تجربه بعد ذلك.
-Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps.	اختر المشكلة. يُجري AdeeboMeter الفحوص ويعرض النتائج والأدلة والحدود والخطوات التالية.
 Not established: 	لم يثبت: 
 Layer by layer, stops at the first broken one	طبقة بطبقة، ويتوقف عند أول طبقة معطلة
 Finds where the delay starts	يحدد أين يبدأ التأخير
@@ -5060,7 +5057,7 @@ Windows took the keyboard (Win, Alt+Tab or a notification) - click here to carry
 Arabic text reads right to left.	النص العربي يُقرأ من اليمين إلى اليسار.
 Added as "My match" and watched from now on.	أُضيفت باسم «مباراتي» وستُراقَب من الآن.
 An app	تطبيق
-This PC is busy - the processor is at {0}%. {1} uses the most.	هذا الحاسوب مشغول - المعالج عند {0}%. ‏{1} يستخدم أكثر.
+This PC is busy - the processor is at {0}%. {1} uses the most.	هذا الحاسوب مشغول - المعالج عند {0}%. ‏{1} يستخدم أكثر من غيره.
 Capturing packets is turned off by your IT team (AdeeboMeter.policy).	أوقف فريق تقنية المعلومات التقاط الحزم (AdeeboMeter.policy).
 Checking the destination	جارٍ فحص الوجهة
 Collecting - one row a second while the session is open.	جارٍ الجمع - صف كل ثانية ما دامت الجلسة مفتوحة.
@@ -5090,7 +5087,7 @@ Listing this program's connections	جارٍ سرد اتصالات هذا الب�
 Looking up where programs live	جارٍ البحث عن أماكن البرامج
 Marked - the 30 seconds around it are in the match summary.	تم التعليم - الثواني الـ 30 المحيطة موجودة في ملخص المباراة.
 Measured here, the usual setup there - where each one's way out goes	قيس هنا، والإعداد المعتاد هناك - إلى أين يخرج كل منها
-This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.	هذا الحاسوب ينقصه الذاكرة ({0}%) - ينقل Windows البرامج إلى القرص باستمرار، وهذا سبب البطء. ‏{1} تستخدم أكثر.
+This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.	هذا الحاسوب تنقصه الذاكرة ({0}%) - ينقل Windows البرامج إلى القرص باستمرار، وهذا سبب البطء. ‏{1} تستخدم أكثر.
 Memory read back from disk	ذاكرة أُعيدت قراءتها من القرص
 Needs Wireshark (tshark) and Npcap - not found on this PC.	يحتاج Wireshark (tshark) وNpcap - غير موجودين على هذا الحاسوب.
 Needs Wireshark and Npcap on this PC.	يحتاج Wireshark وNpcap على هذا الحاسوب.
@@ -5122,7 +5119,7 @@ The file doesn't describe itself.	الملف لا يصف نفسه.
 The internet check is off in Settings, so outages can't be noticed.	فحص الإنترنت متوقف في الإعدادات، لذا لا يمكن ملاحظة الانقطاعات.
 The networks this PC hears, by channel - yours and the loud neighbours	الشبكات التي يلتقطها هذا الحاسوب، حسب القناة - شبكتك والجيران المزعجون
 The route your last trace or MTR took, hop by hop	المسار الذي سلكه آخر traceroute أو MTR، قفزة بقفزة
-Your {0} is slow to answer ({1}). The PC is not the cause.	‏{0} بطيء في الاستجابة ({1}). الحاسوب ليس السبب.
+Your {0} is slow to answer ({1}). The PC is not the cause.	‏{0}: استجابة بطيئة ({1}). الحاسوب ليس السبب.
 Top by memory	الأعلى استهلاكًا للذاكرة
 Want to look back at yesterday? Turn on 7-day history in Settings  >	تريد النظر إلى الأمس؟ فعّل سجل 7 أيام في الإعدادات  >
 What goes through the tunnel and what goes straight out	ما يمر عبر النفق وما يخرج مباشرة
@@ -5135,7 +5132,6 @@ Your Line at Kick-off Time	خطك وقت انطلاق المباراة
 Your phone vs this PC	هاتفك مقابل هذا الحاسوب
 local network	الشبكة المحلية
 {0} MB (live capture on)	{0} MB (الالتقاط المباشر مُفعَّل)
-{0} MB of 99 MB budget	{0} MB من ميزانية 99 MB
 {0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} متصل لكنه لم يحصل على عنوان من الموجّه (169.254.x.x - لم يستجب DHCP). أعد تشغيل الموجّه أو أعد الاتصال.
 Every network connection just dropped.	انقطعت كل اتصالات الشبكة للتو.
 All network connections dropped.	انقطعت كل اتصالات الشبكة.
@@ -6649,7 +6645,6 @@ Check again after	افحص مجددًا بعدها
 Checkups	الفحوص
 Do this	افعل هذا
 Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	كل معلومة تذكر الأداة التي جاءت منها ومتى - الرمادية كانت حديثة بما يكفي لإعادة استخدامها. لم يتغير شيء على هذا الحاسوب.
-Each one runs the right tools together and gives one answer.	كل منها يشغّل الأدوات المناسبة معًا ويعطي إجابة واحدة.
 Nothing could be checked.	تعذّر فحص أي شيء.
 Nothing found that needs you.	لم يُعثر على ما يحتاجك.
 Nothing wrong found in {0} areas.	لم يُعثر على مشكلة في {0} مجالات.
@@ -6661,7 +6656,6 @@ Why	لماذا
 Worth a look	يستحق النظر
 the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	الأدوات معًا، حكم واحد - slow-pc وhealthy وslow-net وno-net وcalls وgame وsite وall
 what AdeeboMeter already knew	ما كان AdeeboMeter يعرفه
-{0} checks · ~{1} s	{0} فحوص · ~{1} ث
 {0} other areas checked out.	{0} مجالات أخرى سليمة.
 Is my PC healthy and safe?	هل حاسوبي سليم وآمن؟
 No internet	لا إنترنت
@@ -6750,3 +6744,7 @@ struggling	متعثّر
 slow	بطيء
 Your streams, and what spoils them	بثّك، وما يُفسده
 Your games, their servers, and your ping	ألعابك وخوادمها وزمن الاستجابة
+Overlaps, proxy, VPN names, MTU	تداخل الشبكات، الوكيل، أسماء VPN، MTU
+hidden by Windows	مخفي بواسطة Windows
+Weather on the buddy and the widget?	الطقس على الرفيق والأداة؟
+Do you stream or trade?	هل تبث أو تتداول؟

@@ -61,6 +61,8 @@ namespace AdeeboMeter
         {
             guideNote = "";
             if (guideBusy) return;
+            if (!test && ckBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); guideCanvas.Invalidate(); return; }   /* review r3: never two runs sending traffic at once */
+            if (!test) { ckShow = false; ckVerdict = null; }   /* review r3: a new run shows its own result, never an older checkup's */
             var r = new GuideRun { Input = guideBox.Box.Text };
             guideRun = r; guideCanvas.AutoScrollPosition = Point.Empty;
             if (test) { if (id == "slow" || id == "drops") Investigate.Run(id, M, r, delegate { }); else { r.Id = id; r.Title = id == "full" ? "Full checkup" : Investigate.All.First(f => f.Id == id).Title; r.Conclude(3, "(self-test: not run - it would send traffic)"); r.Done = true; } guideCanvas.Invalidate(); return; }
@@ -130,7 +132,7 @@ namespace AdeeboMeter
         {
             var s = snap; if (s == null || s.Level < 1) return "";
             if (s.Offline) return "ck:no-net";
-            switch (s.Flow) { case "pc": return "ck:slow-pc"; case "slow": return "ck:slow-net"; case "site": return "ck:site"; case "calls": return "ck:calls"; case "drops": return "guide:drops"; default: return ""; }
+            switch (s.Flow) { case "pc": return "ck:slow-pc"; case "slow": return "ck:slow-net"; case "site": return guideBox != null && guideBox.Box.Text.Trim() != "" ? "ck:site" : "ck:no-net";   /* review r3: the site check needs a site typed - with an empty box the names check (No internet) fits */ case "calls": return "ck:calls"; case "drops": return "guide:drops"; default: return ""; }
         }
         float PaintProblemList(Graphics g, float x, float y, float w)
         {
@@ -140,23 +142,25 @@ namespace AdeeboMeter
             int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
             for (int i = 0; i < items.Count; i++)
             {
-                var it = items[i]; var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
+                int col = i % cols; if (L.IsRtl) col = cols - 1 - col;   /* review r3: Arabic reads the grid from the right - the first item is top right */
+                var it = items[i]; var cr = new RectangleF(x + col * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
                 bool hot = fit != "" && it[0] + ":" + it[1] == fit;
-                Kit.Tile(g, cr, it[2], it[3], it[4], it[5], hot, -1);
+                string pl = L.T("Fits now"); var ps = g.MeasureString(pl, Draw.fTiny);
+                Kit.Tile(g, cr, it[2], it[3], it[4], it[5], hot, -1, hot ? ps.Width + 26 * S : 0);   /* the title stops before the tag */
                 if (hot)
                 {
-                    string pl = L.T("Fits now"); var ps = g.MeasureString(pl, Draw.fTiny); var pr = new RectangleF(cr.Right - ps.Width - 22 * S, cr.Y + 8 * S, ps.Width + 12 * S, 18 * S);
+                    var pr = new RectangleF(cr.Right - ps.Width - 22 * S, cr.Y + 8 * S, ps.Width + 12 * S, 18 * S);
                     if (L.IsRtl) pr.X = cr.X + 10 * S;
                     Theme.Fill(g, pr, 9 * S, Kit.Soft(it[5])); using (var pb = new SolidBrush(Kit.Ink(it[5]))) g.DrawString(pl, Draw.fTiny, pb, pr.X + 6 * S, pr.Y + (pr.Height - ps.Height) / 2);
                 }
                 string kind = it[0], id = it[1];
                 Action open = kind == "ck" ? (Action)delegate { StartCheckup(id); } : kind == "guide" ? (Action)delegate { StartGuide(id, false); } : delegate { FixGo(id); };
-                Act(guideCanvas, cr, open, it[3]); if (kind == "guide") Hint(guideCanvas, cr, "guide." + id);
+                Act(guideCanvas, cr, open, hot ? it[3] + ", " + pl : it[3]); if (kind == "guide") Hint(guideCanvas, cr, "guide." + id);
             }
             y += ((items.Count + cols - 1) / cols) * (chh + 14 * S);
             string ml = guideMore ? L.T("Fewer") : string.Format(L.T("+{0} more problems"), MoreProblems.Length); var ms = g.MeasureString(ml, Draw.fBodyB);
-            var mr = new RectangleF(x, y, ms.Width + 8 * S, 28 * S);
-            using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(ml, Draw.fBodyB, mb, mr.X, mr.Y + 4 * S);
+            var mr = new RectangleF(L.IsRtl ? x + w - ms.Width - 8 * S : x, y, ms.Width + 8 * S, 28 * S);
+            using (var mb = new SolidBrush(Theme.BlueText)) using (var mf = new StringFormat { FormatFlags = L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0 }) g.DrawString(ml, Draw.fBodyB, mb, new RectangleF(mr.X, mr.Y + 4 * S, mr.Width + 4, 24 * S), mf);
             Act(guideCanvas, mr, delegate { guideMore = !guideMore; guideCanvas.Invalidate(); }, ml);
             return y + 40 * S;
         }

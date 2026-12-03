@@ -59,7 +59,7 @@ namespace AdeeboMeter
         // every card's tool, one after another, at a low priority - the window keeps answering
         void CareCheck()
         {
-            if (careBusy) return; careBusy = true; careNow = ""; careHung = false;
+            if (careBusy) return; careBusy = true; careNow = ""; careHung = false; careTemp = null;   /* review r3: the old temp count isn't shown while the new one is counted */
             var tools = Tools2(); var jobs = CareRun.Select(c => tools.FirstOrDefault(t => t.Id == c)).Where(t => t != null).ToList();
             lock (careRes) { careRes.Clear(); careMsg.Clear(); careBar.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
@@ -78,7 +78,7 @@ namespace AdeeboMeter
                         if (stuck) rows = new List<string[]> { new[] { "3", "Couldn't check", "the last check is still running", "", "u" } };
                         else
                         {
-                            var tool = t; var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) };
+                            var tool = t; var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(careHung ? 25 : 60) };   /* review r3: after a hang a slow tool is told to finish sooner, so it answers with what it has inside its 30 s */
                             var th = new Thread(() =>
                             {
                                 try { box[0] = tool.Do(new[] { "", "", "", "" }, run) ?? new List<string[]>(); }
@@ -170,9 +170,9 @@ namespace AdeeboMeter
                 string msg; int lv = 0;
                 try { msg = id == "temp" ? CareFix.CleanTemp(careTemp) : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care fix " + id + ": " + e.Message); msg = L.T("That didn't work") + ": " + Draw.Trunc(e.Message, 80); lv = 2; }
-                if (id == "temp") careTemp = CareFix.ScanTemp();
-                lock (careRes) { careMsg[id] = new KeyValuePair<int, string>(lv, msg); careChanged.Add("*"); }
-                careFixing = "";
+                try { if (id == "temp") careTemp = CareFix.ScanTemp(); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care rescan: " + e.Message); }
+                finally { lock (careRes) { careMsg[id] = new KeyValuePair<int, string>(lv, msg); careChanged.Add("*"); } careFixing = ""; }   /* review r3: the buttons always come back */
             }) { IsBackground = true, Name = "pc care fix" }.Start();
         }
 
@@ -209,7 +209,7 @@ namespace AdeeboMeter
                 float sx = x, sw = Math.Max(60 * S, w - bw);
                 {
                     float segW = Math.Min(28 * S, (sw - 7 * 3 * S) / Math.Max(1, tiles.Count)), segX = sx;
-                    foreach (var t in tiles) { Color sc = !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Lv(0) : Theme.Lv(t.Lv); Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
+                    foreach (var t in tiles) { Color sc = !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Muted : Theme.Lv(t.Lv);   /* "Checked" (information only) is never green */ Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
                 }
                 string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;

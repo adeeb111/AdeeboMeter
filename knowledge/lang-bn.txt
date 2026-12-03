@@ -1503,7 +1503,6 @@ Made-up numbers, for learning - not advice.	শেখার জন্য কা�
 Market-open check (GO / HOLD)	বাজার খোলার আগে সংযোগ পরীক্ষা (GO / HOLD)
 Market:	বাজার:
 Mbit/s each way, retransmits	প্রতি দিকে Mbit/s, আবার পাঠানো প্যাকেট
-Me	আমি
 Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	মাপা = AdeeboMeter মেপেছে। Windows-এর তথ্য = Windows জানিয়েছে। হিসাব করা = অন্য তথ্য থেকে বের করা। AdeeboMeter তৈরি করেছে
 Memory: sticks, channels, speed	মেমরি: মডিউল, চ্যানেল, গতি
 More voices	আরও কণ্ঠ
@@ -4520,8 +4519,6 @@ memory that only grows	যে মেমরি শুধু বাড়তেই
 who draws the most	কে সবচেয়ে বেশি খরচ করে
 installs and updates	ইনস্টল ও আপডেট
 health and charge cycles	অবস্থা ও চার্জ সাইকেল
-Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.	কী সমস্যা বাছুন—আমি পরীক্ষাগুলো চালিয়ে বলব কী দেখলাম, কী জানা সম্ভব নয়, আর এরপর কী চেষ্টা করবেন।
-Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps.	সমস্যাটি বাছুন। AdeeboMeter পরীক্ষা চালিয়ে ফলাফল, প্রমাণ, সীমাবদ্ধতা ও পরের ধাপ জানায়।
 Not established: 	নিশ্চিত হয়নি: 
 Layer by layer, stops at the first broken one	স্তর ধরে ধরে, প্রথম ভাঙা জায়গায় থামে
 Finds where the delay starts	দেরি কোথায় শুরু হয় খুঁজে বের করে
@@ -5135,7 +5132,6 @@ Your Line at Kick-off Time	কিক-অফের সময় আপনার �
 Your phone vs this PC	আপনার ফোন বনাম এই পিসি
 local network	লোকাল নেটওয়ার্ক
 {0} MB (live capture on)	{0} MB (লাইভ ক্যাপচার চালু)
-{0} MB of 99 MB budget	99 MB বাজেটের {0} MB
 {0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} সংযুক্ত, কিন্তু রাউটার থেকে কোনো ঠিকানা পায়নি (169.254.x.x - DHCP সাড়া দেয়নি)। রাউটার রিস্টার্ট করুন বা আবার সংযোগ করুন।
 Every network connection just dropped.	সব নেটওয়ার্ক সংযোগ এইমাত্র চলে গেল।
 All network connections dropped.	সব নেটওয়ার্ক সংযোগ বিচ্ছিন্ন।
@@ -6649,7 +6645,6 @@ Check again after	পরে আবার যাচাই করুন
 Checkups	চেকআপ
 Do this	এটা করুন
 Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	প্রতিটি তথ্য বলে কোন টুল থেকে এসেছে আর কখন - ধূসরগুলো আবার ব্যবহারের মতো নতুন ছিল। এই পিসিতে কিছুই বদলানো হয়নি।
-Each one runs the right tools together and gives one answer.	প্রতিটি ঠিক টুলগুলো একসাথে চালিয়ে একটি উত্তর দেয়।
 Nothing could be checked.	কিছুই যাচাই করা যায়নি।
 Nothing found that needs you.	আপনার কিছু করার মতো কিছু পাওয়া যায়নি।
 Nothing wrong found in {0} areas.	{0}টি জায়গায় কোনো সমস্যা পাওয়া যায়নি।
@@ -6661,7 +6656,6 @@ Why	কেন
 Worth a look	দেখার মতো
 the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	টুলগুলো একসাথে, একটি রায় - slow-pc, healthy, slow-net, no-net, calls, game, site, all
 what AdeeboMeter already knew	AdeeboMeter আগে থেকে যা জানত
-{0} checks · ~{1} s	{0}টি যাচাই · ~{1} সে
 {0} other areas checked out.	আরও {0}টি জায়গা ঠিক আছে।
 Is my PC healthy and safe?	আমার পিসি কি সুস্থ আর নিরাপদ?
 No internet	ইন্টারনেট নেই
@@ -6750,3 +6744,7 @@ struggling	হিমশিম
 slow	ধীর
 Your streams, and what spoils them	আপনার স্ট্রিম, আর কী সেগুলো নষ্ট করে
 Your games, their servers, and your ping	আপনার গেম, সেগুলোর সার্ভার, আর আপনার পিং
+Overlaps, proxy, VPN names, MTU	ওভারল্যাপ, প্রক্সি, VPN নাম, MTU
+hidden by Windows	Windows লুকিয়ে রেখেছে
+Weather on the buddy and the widget?	সঙ্গী আর উইজেটে আবহাওয়া?
+Do you stream or trade?	আপনি কি স্ট্রিম বা ট্রেড করেন?

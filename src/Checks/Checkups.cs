@@ -32,10 +32,16 @@ namespace AdeeboMeter
                 var all = Json.Parse(File.ReadAllText(FileName)) as List<object>; if (all == null) return;
                 foreach (var o in all.OfType<Dictionary<string, object>>())
                 {
-                    object id, key, at, rows; if (!o.TryGetValue("id", out id) || !o.TryGetValue("at", out at) || !o.TryGetValue("rows", out rows)) continue; o.TryGetValue("key", out key);
-                    DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || (DateTime.Now - t).TotalDays > 7) continue;
-                    var rs = (rows as List<object> ?? new List<object>()).OfType<List<object>>().Select(r => r.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture)).ToArray()).ToList();
-                    mem[(string)id] = new Res { Id = (string)id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs };
+                    /* review r3: one odd entry (an id that isn't text, a null) is skipped - it used to stop the read and the rest was lost at the next save */
+                    try
+                    {
+                        object idO, key, at, rows; if (!o.TryGetValue("id", out idO) || !o.TryGetValue("at", out at) || !o.TryGetValue("rows", out rows)) continue; o.TryGetValue("key", out key);
+                        string id = idO as string; if (string.IsNullOrEmpty(id)) continue;
+                        DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || (DateTime.Now - t).TotalDays > 7) continue;
+                        var rs = (rows as List<object> ?? new List<object>()).OfType<List<object>>().Select(r => r.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? "").ToArray()).ToList();
+                        mem[id] = new Res { Id = id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs };
+                    }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: an entry skipped - " + e.GetType().Name); }
                 }
             }
             catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }

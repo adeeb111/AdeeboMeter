@@ -50,7 +50,7 @@ namespace AdeeboMeter
             var f = new Dictionary<string, string>(StringComparer.Ordinal); DateTime outFrom = DateTime.MinValue; Func<DateTime, string> hm = t => t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
             Try(() =>
             {
-                var today = Outages.Last(m, 1); var week = Outages.Last(m, 7); var now = week.FirstOrDefault(o => o.Ongoing);   /* review r2: an outage that started before midnight is still "now" */
+                var today = Outages.Last(m, 1); var week = Outages.Last(m, 7); var now = m.NetQuiet ? week.FirstOrDefault(o => o.Ongoing) : null;   /* review r3: the kept list can be minutes old - "now" only while the internet is quiet now */   /* review r2: an outage that started before midnight is still "now" */
                 if (now != null) { f["out_now"] = hm(now.From); outFrom = now.From; }
                 if (today.Count > 0) f["out_today"] = today.Count.ToString(CultureInfo.CurrentCulture);
                 if (week.Count >= 3) f["out_week_many"] = week.Count.ToString(CultureInfo.CurrentCulture);
@@ -74,8 +74,8 @@ namespace AdeeboMeter
             {
                 bool vpn, wifi, dnsBad, gwEver; int sig; string vname; DateTime gAt; lock (m.L) { vpn = m.VpnUp; vname = m.VpnName; wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; dnsBad = m.DnsFailedLast; gwEver = m.GwEverReplied; gAt = m.GwAt; }
                 // no network at all, or the router that answered is silent now and nothing past it answers: the trouble is at home
-                var snap = m.Latest; string gwIp; lock (m.L) gwIp = m.Gateway != "" ? m.Gateway : m.Gateway6;
-                if ((snap != null && snap.Offline) || (gwEver && !Monitor.GwAnswering && Monitor.HomeRouter(gwIp) && (Clock.Mono - gAt).TotalSeconds < 60 && double.IsNaN(m.NetPing.Last))) f["link_dead"] = "1";   /* review r2: only a home router - the provider's box going quiet is the provider */
+                var snap = m.Latest;
+                if ((snap != null && snap.Offline) || (m.RouterSilentNow() && m.NetQuiet)) f["link_dead"] = "1";   /* review r3: the sampler's own rule - 3 router misses in a row on a home router, and the internet quiet - never one lost ping */   /* review r2: only a home router - the provider's box going quiet is the provider */
                 if (vpn) f["vpn_on"] = vname != "" ? vname : "VPN";
                 if (wifi) f["on_wifi"] = "1";
                 if (wifi && sig >= 0 && sig < 50) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);

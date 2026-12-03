@@ -1503,7 +1503,6 @@ Made-up numbers, for learning - not advice.	Números ficticios para aprender, no
 Market-open check (GO / HOLD)	Prueba antes de abrir el mercado (LISTO / ESPERA)
 Market:	Mercado:
 Mbit/s each way, retransmits	Mbit/s en cada sentido, retransmisiones
-Me	Yo
 Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	Medido = AdeeboMeter lo midió. Informado por Windows = dato de Windows. Deducido = calculado de otros datos. Creado por AdeeboMeter
 Memory: sticks, channels, speed	Memoria: módulos, canales y velocidad
 More voices	Más voces
@@ -4520,8 +4519,6 @@ memory that only grows	memoria que solo crece
 who draws the most	quién gasta más
 installs and updates	instalaciones y actualizaciones
 health and charge cycles	salud y ciclos de carga
-Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.	Elige qué falla: hago las revisiones y te digo qué vi, qué no puedo saber y qué probar después.
-Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps.	Elige el problema. AdeeboMeter hace las revisiones e informa hallazgos, pruebas, límites y siguientes pasos.
 Not established: 	No establecido: 
 Layer by layer, stops at the first broken one	Capa por capa, se detiene en la primera rota
 Finds where the delay starts	Encuentra dónde empieza el retraso
@@ -5135,7 +5132,6 @@ Your Line at Kick-off Time	Tu línea a la hora del saque inicial
 Your phone vs this PC	Tu teléfono frente a este PC
 local network	red local
 {0} MB (live capture on)	{0} MB (captura en directo activada)
-{0} MB of 99 MB budget	{0} MB de un presupuesto de 99 MB
 {0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} está conectado pero el router no le dio dirección (169.254.x.x: el DHCP no respondió). Reinicia el router o vuelve a conectar.
 Every network connection just dropped.	Todas las conexiones de red acaban de caerse.
 All network connections dropped.	Se cayeron todas las conexiones de red.
@@ -6649,7 +6645,6 @@ Check again after	Comprobar de nuevo después
 Checkups	Revisiones
 Do this	Haz esto
 Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	Cada dato dice de qué herramienta viene y cuándo; los grises eran lo bastante recientes para reutilizarlos. No se cambió nada en este PC.
-Each one runs the right tools together and gives one answer.	Cada una ejecuta juntas las herramientas adecuadas y da una sola respuesta.
 Nothing could be checked.	No se pudo comprobar nada.
 Nothing found that needs you.	Nada que necesite tu atención.
 Nothing wrong found in {0} areas.	Nada mal en {0} áreas.
@@ -6661,7 +6656,6 @@ Why	Por qué
 Worth a look	Merece un vistazo
 the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	las herramientas juntas, un veredicto: slow-pc, healthy, slow-net, no-net, calls, game, site, all
 what AdeeboMeter already knew	lo que AdeeboMeter ya sabía
-{0} checks · ~{1} s	{0} comprobaciones · ~{1} s
 {0} other areas checked out.	{0} áreas más están bien.
 Is my PC healthy and safe?	¿Mi PC está sano y seguro?
 No internet	Sin internet
@@ -6750,3 +6744,7 @@ struggling	con dificultades
 slow	lento
 Your streams, and what spoils them	Tus emisiones y lo que las estropea
 Your games, their servers, and your ping	Tus juegos, sus servidores y tu ping
+Overlaps, proxy, VPN names, MTU	Solapamientos, proxy, nombres de VPN, MTU
+hidden by Windows	oculto por Windows
+Weather on the buddy and the widget?	¿El tiempo en el compañero y el widget?
+Do you stream or trade?	¿Haces streaming o trading?

@@ -1512,7 +1512,6 @@ Made-up numbers, for learning - not advice.	Chiffres simulés à des fins éduca
 Market-open check (GO / HOLD)	Test à l’ouverture du marché (GO / HOLD)
 Market:	Marché :
 Mbit/s each way, retransmits	Mbit/s dans chaque sens, retransmissions
-Me	Moi
 Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	Mesuré : AdeeboMeter l’a mesuré. Fourni par Windows : Windows l’indique. Déduit : conclusion des autres données. Créé par AdeeboMeter
 Memory: sticks, channels, speed	Mémoire : modules, canaux et vitesse
 More voices	Plus de voix
@@ -3237,8 +3236,6 @@ memory that only grows	la mémoire qui ne fait que grossir
 who draws the most	qui en tire le plus
 installs and updates	installations et mises à jour
 health and charge cycles	état et cycles de charge
-Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.	Choisissez ce qui cloche : je lance les vérifications et je vous dis ce que j'ai vu, ce que je ne peux pas savoir et quoi essayer ensuite.
-Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps.	Choisissez le problème. AdeeboMeter lance les vérifications et présente constats, preuves, limites et prochaines étapes.
 Not established: 	Non établi : 
 Layer by layer, stops at the first broken one	Couche par couche, s'arrête à la première qui est brisée
 Finds where the delay starts	Trouve où le délai commence
@@ -3855,7 +3852,6 @@ Your Line at Kick-off Time	Votre ligne à l’heure du coup d’envoi
 Your phone vs this PC	Votre téléphone contre ce PC
 local network	réseau local
 {0} MB (live capture on)	{0} Mo (capture en direct activée)
-{0} MB of 99 MB budget	{0} Mo sur un budget de 99 Mo
 {0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} est connecté, mais n’a reçu aucune adresse du routeur (169.254.x.x - le DHCP n’a pas répondu). Redémarrez le routeur ou reconnectez-vous.
 Every network connection just dropped.	Toutes les connexions réseau viennent de tomber.
 All network connections dropped.	Toutes les connexions réseau sont tombées.
@@ -6661,7 +6657,6 @@ Check again after	Vérifier à nouveau après
 Checkups	Bilans
 Do this	À faire
 Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	Chaque fait indique l’outil d’où il vient et quand - les gris étaient assez récents pour être réutilisés. Rien n’a été modifié sur ce PC.
-Each one runs the right tools together and gives one answer.	Chacun lance les bons outils ensemble et donne une seule réponse.
 Nothing could be checked.	Rien n’a pu être vérifié.
 Nothing found that needs you.	Rien qui vous demande d’agir.
 Nothing wrong found in {0} areas.	Rien d’anormal dans {0} domaines.
@@ -6673,7 +6668,6 @@ Why	Pourquoi
 Worth a look	À regarder
 the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	les outils ensemble, un seul verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all
 what AdeeboMeter already knew	ce qu’AdeeboMeter savait déjà
-{0} checks · ~{1} s	{0} vérifications · ~{1} s
 {0} other areas checked out.	{0} autres domaines sont en ordre.
 Is my PC healthy and safe?	Mon PC est-il sain et sûr?
 No internet	Pas d’Internet
@@ -6754,7 +6748,7 @@ Connected, but the internet isn't confirmed yet - only a TCP connection answered
 Problem - see Investigate	Problème - voir Enquêter
 {0} outage(s) today	{0} panne(s) aujourd’hui
 {0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	{0} n’a reçu aucune adresse IPv4 du routeur (169.254.x.x) - seul IPv6 fonctionne, certains sites et applis peuvent échouer. Redémarrez le routeur ou reconnectez-vous.
-Fits now	Correspond
+Fits now	Votre cas
 +{0} more problems	+{0} autres problèmes
 problem	problème
 shaky	instable
@@ -6762,3 +6756,7 @@ struggling	en difficulté
 slow	lent
 Your streams, and what spoils them	Vos flux, et ce qui les gâche
 Your games, their servers, and your ping	Vos jeux, leurs serveurs et votre ping
+Overlaps, proxy, VPN names, MTU	Chevauchements, proxy, noms VPN, MTU
+hidden by Windows	masqué par Windows
+Weather on the buddy and the widget?	La météo sur le compagnon et le widget ?
+Do you stream or trade?	Vous faites du streaming ou du trading ?

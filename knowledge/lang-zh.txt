@@ -1502,7 +1502,6 @@ Made-up numbers, for learning - not advice.	虚构数值，仅供学习，不构
 Market-open check (GO / HOLD)	开市连接检查（可用 / 等待）
 Market:	市场：
 Mbit/s each way, retransmits	各方向 Mbit/s 与重传
-Me	我
 Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	实测 = AdeeboMeter 测得。Windows 报告 = 来自 Windows。推断 = 根据其他数据推算。由 AdeeboMeter 生成
 Memory: sticks, channels, speed	内存：内存条、通道、速度
 More voices	更多角色
@@ -4518,8 +4517,6 @@ memory that only grows	只增不减的内存占用
 who draws the most	谁占用最多图形资源
 installs and updates	安装与更新
 health and charge cycles	健康与充电循环
-Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.	选择问题，我会运行检查，说明发现、无法判断的部分和下一步尝试。
-Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps.	选择问题后，AdeeboMeter 会检查并报告发现、证据、限制和后续步骤。
 Not established: 	无法确定： 
 Layer by layer, stops at the first broken one	逐层检查，在首个故障环节停止
 Finds where the delay starts	找出延迟从哪里开始
@@ -5112,7 +5109,7 @@ The file doesn't describe itself.	文件未提供自描述信息。
 The internet check is off in Settings, so outages can't be noticed.	设置中已关闭互联网检查，无法检测断网。
 The networks this PC hears, by channel - yours and the loud neighbours	按信道查看本机检测到的网络，包括你的和信号较强的邻居网络
 The route your last trace or MTR took, hop by hop	上次路由追踪或 MTR 的逐跳路径
-Your {0} is slow to answer ({1}). The PC is not the cause.	你的{0}响应很慢 ({1})。不是这台电脑的问题。
+Your {0} is slow to answer ({1}). The PC is not the cause.	你的 {0} 响应很慢 ({1})。不是这台电脑的问题。
 Top by memory	按内存占用排序
 Want to look back at yesterday? Turn on 7-day history in Settings  >	想回看昨天？在设置中开启 7 天历史 >
 What goes through the tunnel and what goes straight out	哪些流量经过隧道，哪些直接出网
@@ -5125,7 +5122,6 @@ Your Line at Kick-off Time	开赛时的线路表现
 Your phone vs this PC	手机与电脑对比
 local network	本地网络
 {0} MB (live capture on)	{0} MB（实时抓包已开启）
-{0} MB of 99 MB budget	{0} MB，总预算 99 MB
 {0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} 已连接，但未从路由器获得地址（169.254.x.x，DHCP 未响应）。请重启路由器或重新连接。
 Every network connection just dropped.	所有网络连接刚刚中断。
 All network connections dropped.	所有网络连接已中断。
@@ -6641,7 +6637,6 @@ Check again after	之后再检查一次
 Checkups	体检
 Do this	这样做
 Each fact says which tool it came from and when - grey ones were fresh enough to reuse. Nothing was changed on this PC.	每条信息都标明来自哪个工具、何时 - 灰色的是足够新、直接复用的。这台电脑上没有任何更改。
-Each one runs the right tools together and gives one answer.	每项都会一起运行合适的工具，给出一个答案。
 Nothing could be checked.	什么都没能检查。
 Nothing found that needs you.	没有发现需要你处理的问题。
 Nothing wrong found in {0} areas.	{0} 个方面都没有发现问题。
@@ -6653,7 +6648,6 @@ Why	原因
 Worth a look	值得一看
 the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all	工具一起运行，一个结论 - slow-pc、healthy、slow-net、no-net、calls、game、site、all
 what AdeeboMeter already knew	AdeeboMeter 已知的信息
-{0} checks · ~{1} s	{0} 项检查 · 约 {1} 秒
 {0} other areas checked out.	另外 {0} 个方面都正常。
 Is my PC healthy and safe?	我的电脑健康安全吗？
 No internet	没有网络
@@ -6742,3 +6736,7 @@ struggling	吃力
 slow	慢
 Your streams, and what spoils them	你的串流，以及影响它的因素
 Your games, their servers, and your ping	你的游戏、它们的服务器和你的延迟
+Overlaps, proxy, VPN names, MTU	网段重叠、代理、VPN 名称、MTU
+hidden by Windows	被 Windows 隐藏
+Weather on the buddy and the widget?	在小伙伴和小组件上显示天气？
+Do you stream or trade?	你会直播或交易吗？

@@ -17,6 +17,7 @@ namespace AdeeboMeter
         void StartCheckup(string id)
         {
             var d = Checkups.Find(id); if (d == null || ckBusy) return;
+            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); guideCanvas.Invalidate(); return; }   /* review r3 */
             string input = d.Ask != "" ? (guideBox != null ? guideBox.Box.Text.Trim() : "") : "";
             if (d.Id == "site" && input == "") { guideNote = L.T("Type the site in the box above first, then pick A site won't open."); guideCanvas.Invalidate(); return; }
             ckDef = d; ckVerdict = null; ckShow = true; ckBusy = true; ckStop = false; ckStatus = L.T("Starting..."); guideNote = ""; guideCanvas.AutoScrollPosition = Point.Empty; guideCanvas.Invalidate();

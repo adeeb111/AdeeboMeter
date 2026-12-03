@@ -28,16 +28,28 @@ namespace AdeeboMeter
             try
             {
                 string cand = Path.GetFullPath(Path.GetTempPath());
+                /* review r3: short 8.3 names (ADEEBK~1) are read as their long names before any check, and a path with ".." is refused */
+                cand = LongName(cand); if (cand.Replace('/', '\\').Split('\\').Any(p => p == "..")) { Program.Log("pc care: temp folder refused (..): " + cand); return null; }
                 Func<Environment.SpecialFolder, string> sf = f => { try { return Environment.GetFolderPath(f); } catch (PlatformNotSupportedException) { return ""; } };
                 Func<string, string, string> or = (a, b) => string.IsNullOrEmpty(a) ? (b ?? "") : a;   /* review r2: an empty folder lookup falls back to the environment */
                 string prof = or(sf(Environment.SpecialFolder.UserProfile), Environment.GetEnvironmentVariable("USERPROFILE")), win = or(sf(Environment.SpecialFolder.Windows), Environment.GetEnvironmentVariable("SystemRoot"));
-                var keep = new List<string> { sf(Environment.SpecialFolder.MyDocuments), sf(Environment.SpecialFolder.DesktopDirectory), Environment.GetEnvironmentVariable("OneDrive"), Environment.GetEnvironmentVariable("OneDriveConsumer"), Environment.GetEnvironmentVariable("OneDriveCommercial"), prof == "" ? "" : Path.Combine(prof, "OneDrive") };
+                var keep = new List<string> { sf(Environment.SpecialFolder.MyDocuments), sf(Environment.SpecialFolder.DesktopDirectory), Environment.GetEnvironmentVariable("OneDrive"), Environment.GetEnvironmentVariable("OneDriveConsumer"), Environment.GetEnvironmentVariable("OneDriveCommercial"), prof == "" ? "" : Path.Combine(prof, "OneDrive"), sf(Environment.SpecialFolder.MyPictures), sf(Environment.SpecialFolder.MyMusic), sf(Environment.SpecialFolder.MyVideos), prof == "" ? "" : Path.Combine(prof, "Downloads") };   /* review r3: every personal folder, not only Documents and Desktop */
                 if (!TempRootOk(cand, sf(Environment.SpecialFolder.LocalApplicationData), prof, win, keep.ToArray())) { Program.Log("pc care: temp folder refused: " + cand); return null; }
                 /* review r2: a temp folder that is itself a link or junction could point at Documents - refused, nothing deleted through it */
-                try { if ((File.GetAttributes(cand) & FileAttributes.ReparsePoint) != 0) { Program.Log("pc care: temp folder is a link, refused: " + cand); return null; } } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
+                /* review r3: the temp folder and every folder above it - a link higher up could lead into Documents too */
+                try { for (var d = new DirectoryInfo(cand); d != null; d = d.Parent) if (d.Exists && (d.Attributes & FileAttributes.ReparsePoint) != 0) {   /* a refusal is safe: nothing is counted or deleted, the card says the folder looks wrong */ Program.Log("pc care: temp folder goes through a link, refused: " + d.FullName); return null; } }
+                catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
                 return cand.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             }
             catch (ArgumentException) { return null; } catch (System.Security.SecurityException) { return null; } catch (NotSupportedException) { return null; } catch (PathTooLongException) { return null; }
+        }
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        static extern uint GetLongPathName(string shortPath, System.Text.StringBuilder longPath, uint size);
+        static string LongName(string p)
+        {
+            if (p.IndexOf('~') < 0) return p;
+            try { var sb = new System.Text.StringBuilder(1024); uint n = GetLongPathName(p, sb, (uint)sb.Capacity); return n > 0 && n < sb.Capacity ? sb.ToString() : p; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return p; }   /* not Windows: as it was */
         }
         // pure, for the self-test: paths compared without case, '/' read as '\', no trailing separator
         internal static bool TempRootOk(string cand, string localAppData, string profile, string windows, string[] personal)

@@ -157,6 +157,13 @@ namespace AdeeboMeter
             Wire(sideNav);
             return sideNav;
         }
+        // review r3 (perf): PC Care's kept verdict for the PC chip, worked out again only when a kept answer changes or a minute passed
+        int careLvVer = -1, careLvVal = 3; DateTime careLvAt;
+        int CareLvCached()
+        {
+            if (ToolMemory.Version != careLvVer || (DateTime.UtcNow - careLvAt).TotalMinutes >= 1) { careLvVer = ToolMemory.Version; careLvAt = DateTime.UtcNow; careLvVal = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), 0).Lv; }
+            return careLvVal;
+        }
         void PaintSideNav(Graphics g, Rectangle r)
         {
             Begin(sideNav); bool hc = Theme.HighContrast; sideNav.Acc.Clear();
@@ -188,7 +195,7 @@ namespace AdeeboMeter
             };
             foreach (var id in bar) row(id, false);
             y += 6 * S;
-            using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) g.DrawString(L.T("More"), Draw.fTiny, b, x + 14 * S, y); y += 18 * S;
+            using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
             foreach (var id in more.Take(fitMore)) row(id, true);
             if (fitMore < more.Count)
             {
@@ -218,7 +225,7 @@ namespace AdeeboMeter
                     if (psel) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
                     Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                     Kit.Icon(g, "link", mir(new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S)), pc);
-                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, 80 * S, Draw.fBody.GetHeight(g) + 2)), tf);
+                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, plb == "" ? prr.Width - 50 * S : 78 * S, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
                     if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = brtl ? StringAlignment.Near : StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                         g.DrawString(plb, Draw.fSmall, b, mir(new RectangleF(prr.X + 120 * S, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, prr.Width - 128 * S, 20 * S)), nf);
                     Act(sideNav, prr, LinkClicked); sideNav.Acc.Add(Tuple.Create(L.T("Your phone"), Rectangle.Round(prr), (Action)LinkClicked));
@@ -345,7 +352,7 @@ namespace AdeeboMeter
         {
             Begin(pathPanel);
             float x = Sc(20), y = (r.Height - 30 * S) / 2;
-            int lvPc = snap.Path.Length > 0 ? snap.Path[0] : 3, lvCare = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), 0).Lv, lvLan = snap.Path.Length > 1 ? snap.Path[1] : 3, lvNet = 0;
+            int lvPc = snap.Path.Length > 0 ? snap.Path[0] : 3, lvCare = CareLvCached(), lvLan = snap.Path.Length > 1 ? snap.Path[1] : 3, lvNet = 0;
             for (int i = 2; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] >= 0 && snap.Path[i] <= 2 && snap.Path[i] > lvNet) lvNet = snap.Path[i];
             bool netKnown = false; for (int i = 2; i < 5 && i < snap.Path.Length; i++) netKnown |= snap.Path[i] >= 0 && snap.Path[i] <= 2;
             if (!netKnown) lvNet = 3;

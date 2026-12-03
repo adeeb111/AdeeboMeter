@@ -609,7 +609,8 @@ namespace AdeeboMeter
             foreach (Control c in chips.Controls) { var b = c as PillButton; if (b != null && b != idle) b.Selected = (string)b.Tag == list.Filter; }
         }
 
-        string headKey = "", pathKey = "", sideKey = "", sideShape = "", sideH = "", sideP = "", sideT = "", footKey = "", outIssueKey = "";
+        string headKey = "", pathKey = "", sideKey = "", sideShape = "", sideH = "", sideP = "", sideT = "", footKey = "", outIssueKey = "", guideFitKey = "";
+        internal static readonly Regex NumRx = new Regex(@"[\d.,]+", RegexOptions.Compiled);   /* live numbers left out of a redraw key */
         string gamerVer = "";
         void OnTimer()
         {
@@ -630,10 +631,13 @@ namespace AdeeboMeter
             double mx = double.NaN, mn = double.NaN; foreach (var z in h) { if (double.IsNaN(z)) continue; if (double.IsNaN(mx) || z > mx) mx = z; if (double.IsNaN(mn) || z < mn) mn = z; }
             var ic = CultureInfo.InvariantCulture; return h.Length + ":" + h[0].ToString("0.#", ic) + ":" + h[h.Length - 1].ToString("0.#", ic) + ":" + (double.IsNaN(mx) ? 0 : mx).ToString("0.#", ic) + ":" + (double.IsNaN(mn) ? 0 : mn).ToString("0.#", ic);
         }
+        int outLanded;
         void OnTimer2()
         {
-            if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string hk = snap.Level + "|" + snap.Headline + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + Mood.Quip(snap);   /* the mood line changes on its own (excuses, koans) */ if (hk != headKey) { headKey = hk; pathPanel.Invalidate(); header.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); if (tab == "guide" && guideCanvas != null && guideRun == null && !ckShow) guideCanvas.Invalidate(); }   /* the ringed check follows the problem */
-                { int ilv; string ik = Regex.Replace(LiveIssue(out ilv), @"[\d.,]+", "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); } }   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
+            if (Outages.Landed != outLanded) { outLanded = Outages.Landed; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); else if (tab == "overview" && overviewCanvas != null) overviewCanvas.Invalidate(); }
+            if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string hk = snap.Level + "|" + snap.Headline + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + Mood.Quip(snap);   /* the mood line changes on its own (excuses, koans) */ if (hk != headKey) { headKey = hk; pathPanel.Invalidate(); header.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
+                if (tab == "outages" && outCanvas != null) { int ilv; string ik = NumRx.Replace(LiveIssue(out ilv), "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; outCanvas.Invalidate(); } }   /* review r3: only on Outages, one compiled pattern */
+                if (tab == "guide" && guideCanvas != null && guideRun == null && !ckShow) { string fk = FitsNow(); if (fk != guideFitKey) { guideFitKey = fk; guideCanvas.Invalidate(); } }   /* review r3: What's wrong? redraws when the ringed item changes, not on every headline */   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
                 // the path strip and the side panel repaint only when what they print changed
                 string pk = ToolMemory.Version + "|" + snap.Hint + "|" + string.Join(",", snap.Path) + "|" + string.Join("|", snap.PathLabel) + "|" + string.Join("|", snap.PathMain) + "|" + string.Join("|", snap.PathSub);
                 if (pk != pathKey) { pathKey = pk; pathPanel.Invalidate(); }
@@ -790,10 +794,10 @@ namespace AdeeboMeter
             tipBar.Controls.Add(msg); tipBar.Controls.Add(ok); ok.BringToFront();
             tipBar.Resize += delegate { ok.Location = new Point(tipBar.Width - ok.Width - Sc(20), (tipBar.Height - ok.Height) / 2); msg.Padding = new Padding(Sc(20), 0, ok.Width + Sc(32), 0); };   /* 2 Dec UX fix: a narrow window wrapped the tip under "Got it" - the text stops before the button (it sits on the right in every language) */
             msg.Padding = new Padding(Sc(20), 0, ok.Width + Sc(32), 0); msg.AutoEllipsis = true;
-            Controls.Add(tipBar); tipBar.BringToFront();
-            // keep the header above the tip
-            foreach (Control c in Controls) if (c == header) { c.SendToBack(); break; }
-            tipBar.SendToBack(); header.SendToBack();
+            Controls.Add(tipBar);
+            // review r3: the tip docks right under the header, beside the sidebar - sending the header to the back made it (and the tip)
+            // run across the top above the sidebar for the rest of the session
+            Controls.SetChildIndex(tipBar, Controls.GetChildIndex(header));
         }
         // the tool-run test (toolbox:<tool>:fillreal): the examples' documentation addresses (192.0.2.x, 198.51.100.x, 203.0.113.x)
         // never answer - this network's router stands in for them, so the tools measure something real

@@ -121,6 +121,8 @@ namespace AdeeboMeter
             Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
             Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20);
             Prune(Path.Combine(d, "outbox", "not-sent"), "*", 90, 0);
+            /* review r3: a save cut off by a power cut or a kill leaves <name>.<8 hex>.tmp / .old (SafeFile, ReplaceFile) - a day later they go */
+            foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); }
         }
         // deletes files older than maxDays (0 = no age limit), and beyond the newest `keep` (0 = no count limit); returns how many went
         public static int Prune(string dir, string pattern, int maxDays, int keep)

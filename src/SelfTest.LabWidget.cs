@@ -236,7 +236,9 @@ namespace AdeeboMeter
                 if (st.Known || !st.Failed || st.Info || !bt.Known || !bt.Info) throw new InvalidOperationException("an all-\"u\" answer is Unknown, information is Checked");
                 if (SectionSay.Count(ts)[4] != 1 || SectionSay.Count(ts)[3] != 7) throw new InvalidOperationException("count with a failed area");
                 var mixed = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now, Rows = new List<string[]> { new[] { "0", "Verdict", "2% worn", "", "w" } } } : null).First(t => t.Id == "storage");
-                if (!mixed.Known || mixed.Lv != 0 || mixed.From != "endurance") throw new InvalidOperationException("a couldn't-check answer must not hide another tool's");
+                if (mixed.Known || !mixed.Failed) throw new InvalidOperationException("the area's own check failed - another tool's fine doesn't stand in for it");
+                var mixedBad = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now, Rows = new List<string[]> { new[] { "2", "Verdict", "90% worn", "", "w" } } } : null).First(t => t.Id == "storage");
+                if (!mixedBad.Known || mixedBad.Lv != 2 || mixedBad.From != "endurance") throw new InvalidOperationException("a couldn't-check answer must not hide another tool's problem");
                 var stale = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now.AddDays(-3), Rows = new List<string[]> { new[] { "1", "Verdict", "slow reads", "", "w" } } } : null).First(t => t.Id == "storage");
                 if (stale.Known || !stale.Failed) throw new InvalidOperationException("a failed re-check must not bring back a days-old answer");
                 if (PcHealth.SpaceLevel(0.05) != 2 || PcHealth.SpaceLevel(0.15) != 1 || PcHealth.SpaceLevel(0.5) != 0 || PcHealth.SpaceLevel(double.NaN) != 3) throw new InvalidOperationException("space level");
