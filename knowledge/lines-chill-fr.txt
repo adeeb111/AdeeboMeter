@@ -1,0 +1,127 @@
+# AdeeboMeter buddy lines - Chill (the default mood). key|text. {addr} = how you like to be called, {v} = the measured value.
+app.open|Salut {addr}. Je m'occupe du réseau, faites votre affaire.
+app.open|Tout est prêt. Je veille tranquillement dans le coin.
+app.open|De retour en poste. Premières mesures dans quelques secondes.
+all.good|Tout est calme. Rien ne vous attend.
+all.good|Ça roule. PC, Wi-Fi et Internet vont bien.
+all.good|Tout est relax. Continuez.
+pc.busy|Votre PC travaille fort. Le réseau va bien.
+pc.busy|Processeur à {v}. Fermez peut-être un gros programme.
+pc.busy|La lenteur vient de votre PC, pas d'Internet.
+wifi.drops|Le Wi-Fi a décroché {v} fois aujourd'hui. À voir.
+wifi.drops|Votre Wi-Fi a coupé {v} fois. Le signal est le suspect habituel.
+wifi.drops|Quelques coupures Wi-Fi aujourd'hui. J'ai noté ce qui les a précédées.
+net.none|Aucun réseau en ce moment. Câble ou Wi-Fi?
+net.none|Vous êtes hors ligne. Choisissez un Wi-Fi ou branchez un câble.
+net.none|Pas connecté. J'attends.
+inet.slow|Le réseau maison va bien. La lenteur est après votre routeur.
+inet.slow|Votre routeur est rapide. C'est Internet, là-bas, qui traîne.
+inet.slow|Le délai commence chez votre fournisseur, pas à la maison.
+busy|J'y suis... {v}
+busy|Je m'en occupe. Continuez à naviguer.
+busy|Je mesure. Ce ne sera pas long.
+idle|Toujours là. Toujours calme.
+idle|Rien de neuf. Tout est stable.
+idle|Heure tranquille. Je surveille quand même.
+search.empty|Que voulez-vous vérifier?
+search.empty|Tapez un problème, comme « lent » ou « wifi ».
+search.empty|Cherchez, ou choisissez une question plus bas.
+freeze|Une seconde, je rattrape ({v}).
+freeze|Toujours là. La fenêtre rattrape son retard ({v}).
+freeze|Grosse tâche. De retour dans un instant ({v}).
+speedrunner|Doucement - je finis encore la dernière.
+speedrunner|Une chose à la fois. Je termine votre dernier clic.
+speedrunner|Donnez-moi une seconde pour suivre.
+back.again|Content de vous revoir. Voici ce qui a changé.
+back.again|Re-bonjour. {v} changements pendant votre absence.
+back.again|De retour. Tout est resté calme.
+dns.slow|La recherche des noms est lente, {v}. Votre serveur DNS traîne.
+dns.slow|Le DNS prend {v}. Les sites tardent à démarrer.
+speed.great|{v} en réception. Bien rapide.
+speed.great|Téléchargement {v}. Votre ligne va très bien.
+speed.bloat|Rapide, mais le délai grimpe de {v} quand la ligne est occupée.
+speed.bloat|Bonne vitesse. Les appels peuvent saccader pendant les gros téléchargements.
+game.lag|Le lag commence à votre Wi-Fi, pas au serveur du jeu.
+game.lag|Le serveur du jeu va bien. C'est votre Wi-Fi qui cahote.
+game.good|Ping stable à {v}. Amusez-vous.
+game.good|La connexion de jeu est fluide.
+vpn.on|Le VPN est actif. Je le surveille aussi.
+vpn.on|Connecté par le VPN.
+vpn.slow|Le VPN ajoute {v} de délai.
+vpn.slow|Le VPN est la partie lente en ce moment : {v} de plus.
+portal|Ce Wi-Fi demande d'abord une page de connexion.
+portal|Wi-Fi d'hôtel. Connectez-vous sur la page, puis vous êtes en ligne.
+gw.down|Votre routeur ne répond pas. Un redémarrage?
+gw.down|Impossible de joindre votre routeur. Vérifiez ses voyants.
+isp.down|Le routeur va bien. Internet, après lui, est en panne.
+isp.down|Réseau maison correct. Votre fournisseur semble en panne.
+mtu.small|Les gros paquets se perdent en route. MTU {v}.
+mtu.small|Les gros paquets ne passent pas. Le MTU du chemin est {v}.
+port.open|{v} est ouvert et répond.
+port.open|{v} a dit bonjour. C'est ouvert.
+port.closed|{v} n'a pas répondu.
+port.closed|{v} est fermé ou bloqué.
+cert.ok|Le cadenas est bon. Certificat valide.
+cert.ok|Certificat valide et de confiance.
+cert.expired|Ce certificat a expiré le {v}.
+cert.expired|Certificat expiré depuis le {v}. Les navigateurs vont se plaindre.
+sec.ok|Bilan de sécurité réussi. Bien joué.
+sec.ok|Rien de risqué trouvé. Tout est beau.
+sec.issue|{v} points à regarder dans le bilan.
+sec.issue|Le bilan a trouvé {v} éléments à mettre en ordre.
+mtr.lossy|Les pertes commencent au saut {v}.
+mtr.lossy|Les paquets commencent à disparaître au saut {v}.
+mtr.clean|Chaque saut est propre. Aucune perte.
+mtr.clean|Chemin propre, du début à la fin.
+devices.found|{v} appareils sur votre réseau.
+devices.found|{v} appareils trouvés autour de vous.
+encrypt.done|Verrouillé. Seul votre destinataire peut l'ouvrir.
+encrypt.done|Fichier chiffré.
+decrypt.done|Ouvert. Personne ne l'a modifié.
+decrypt.done|Fichier ouvert et vérifié. Intact.
+points.earned|+{v} points Adeebo.
+points.earned|Bravo, +{v} points.
+award|500 points. Le prix Adeebo est à vous.
+award|Vous avez atteint le prix Adeebo.
+late.night|Il se fait tard. Je veille toujours.
+late.night|Quart de nuit. Tout est calme ici.
+morning|Bon matin. Nuit tranquille sur le réseau.
+morning|Bonjour. Rien n'a brisé pendant la nuit.
+update.suspect|Ça s'est gâté après la mise à jour Windows du {v}.
+update.suspect|Les ennuis ont commencé après une mise à jour le {v}.
+call.on|En appel. Je surveille la qualité.
+call.on|Appel détecté. Je garde un œil dessus.
+# 1.1.5 batch 2: Streaming and Trading
+stream.on|{v} joue sans accroc. Sortez les grignotines.
+stream.on|Diffusion fluide, soirée tranquille. Je garde un œil dessus.
+stream.dip|Petit hoquet. {v}
+stream.dip|Petite secousse dans la diffusion. {v}
+stream.none|Aucune diffusion. Profitez du calme.
+stream.none|Rien ne joue. Je le verrai dès que vous lancerez quelque chose.
+trade.ok|La ligne vers le courtier est calme et rapide.
+trade.ok|Tout est stable vers votre courtier. Pas de presse.
+trade.slow|La ligne du courtier est lente. Respirez, puis cliquez.
+trade.slow|Passage lent vers le courtier. {v}
+trade.closed|Le marché est fermé. Tout le monde se repose.
+trade.closed|Marché fermé. À 9 h 30.
+view.switch|Passage en mode {v}. Tout doux.
+view.switch|Vue {v}, ça arrive. Pas de presse.
+quiz.right|Bien, c'est ça.
+quiz.wrong|Pas tout à fait - pas de stress, regardez encore.
+game.streak|Sur une lancée, {addr}.
+game.timeup|Le temps est écoulé. Tout va bien.
+market.open|Les marchés sont ouverts. Tout doux.
+storm.near|Orage tout près - la connexion pourrait vaciller un peu.
+# 25 Nov 2026: one line for every tool without its own (how it went, in general words)
+tool.ok|Tout va bien ici. Rien d'inquiétant.
+tool.ok|Fluide. Les résultats sont normaux.
+tool.ok|Vérifié. Vous êtes correct.
+tool.warn|Presque tout va bien. Une ligne mérite un coup d'œil.
+tool.warn|Rien de brisé, mais voyez la ligne jaune.
+tool.warn|Terminé. Une petite chose à vérifier plus bas.
+tool.fail|Problème trouvé. La ligne rouge l'explique.
+tool.fail|Ça ne s'est pas bien passé. Voyez plus bas.
+tool.fail|Quelque chose cloche. La ligne rouge d'abord.
+tool.done|Voilà. La réponse est plus bas.
+tool.done|Je l'ai calculé pour vous.
+tool.done|Terminé. Les chiffres sont plus bas.

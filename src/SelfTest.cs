@@ -2387,6 +2387,43 @@ namespace AdeeboMeter
                 try { L.Use("fr"); if (L.T("Settings") != "Paramètres" || L.T("not in the table at all") != "not in the table at all") throw new InvalidOperationException("lookup"); L.Use("xx"); if (L.Code != "en" || L.T("Settings") != "Settings") throw new InvalidOperationException("unknown language must fall back to English"); }
                 finally { L.Use(old); }
             });
+            T("languages: the status chips, the greetings and the start-up line in all five; a name in Arabic kept apart (L.Iso)", () =>
+            {
+                // 2 Dec Windows test: "PC" stayed English in ar/zh/bn, "Good evening, boss. Waking up..." stayed English in Bengali,
+                // and an Arabic headline read "...مشغول هذاrustc يستخدم"
+                var keys = new List<string> { "PC", "LAN", "Wi-Fi", "Internet", "fine", "busy", "struggling", "worth a look", "shaky", "problem", "slow", "checking...", "hidden by Windows",
+                    "Still up, boss?", "Good morning, boss.", "Good afternoon, boss.", "Good evening, boss.", "Waking up... give me ten seconds, boss.", "Checking your connection...", "{0} and {1}", "Your apps", "An app", Program.Tagline };
+                var bad = new List<string>();
+                foreach (var lc in new[] { "fr", "es", "ar", "bn", "zh" })
+                {
+                    var tb = L.Parse(Knowledge.RawText("lang-" + lc));
+                    foreach (var k in keys)
+                    {
+                        string v; if (!tb.TryGetValue(k, out v) || v.Trim() == "") { bad.Add(lc + ": no line for '" + k + "'"); continue; }
+                        if (v == k && k != "Wi-Fi" && (lc == "ar" || lc == "bn" || lc == "zh")) bad.Add(lc + ": still English: '" + k + "'");   /* French and Spanish say PC, LAN and Internet too */
+                    }
+                }
+                string was = L.Code;
+                try
+                {
+                    L.Use("ar");
+                    string s = L.F("This PC is busy - the processor is at {0}%. {1} uses the most.", "94", "rustc");
+                    if (s.IndexOf(L.Lrm + "rustc" + L.Lrm, StringComparison.Ordinal) < 0) bad.Add("ar: the app name isn't kept apart: " + s);
+                    if (s.IndexOf("94%", StringComparison.Ordinal) < 0 || s.IndexOf(L.Lrm + "94", StringComparison.Ordinal) >= 0) bad.Add("ar: the number lost its % or got marks: " + s);
+                    if (L.Iso(L.Iso("Chrome (1.2 GB)")) != L.Lrm + "Chrome (1.2 GB)" + L.Lrm) bad.Add("ar: a name marked twice");
+                    if (L.Iso("الحاسوب") != "الحاسوب" || L.Iso("") != "") bad.Add("ar: Arabic or empty text got marks");
+                    if (!L.RunsRtl(Voice.Greet() + " " + s)) bad.Add("ar: the headline doesn't start in Arabic: " + Voice.Greet());
+                    foreach (var lc in new[] { "fr", "es", "bn", "zh" })
+                    {
+                        L.Use(lc); string gr = Voice.Greet(), wk = L.T("Waking up... give me ten seconds, boss.");
+                        if (gr.IndexOf("boss", StringComparison.Ordinal) >= 0 || wk.IndexOf("boss", StringComparison.Ordinal) >= 0) bad.Add(lc + ": English greeting: " + gr + " / " + wk);
+                        if (L.Iso("rustc") != "rustc") bad.Add(lc + ": marks outside Arabic");
+                    }
+                    L.Use("en"); if (L.F("{0} uses the most.", "rustc") != "rustc uses the most.") bad.Add("en: marks in English");
+                }
+                finally { L.Use(was); }
+                if (bad.Count > 0) throw new InvalidOperationException(bad.Count + ": " + string.Join(" · ", bad.Take(8)));
+            });
             T(".adeebo: round trip, wrong code refused, a changed byte refused, safe names", () =>
             {
                 var data = Enumerable.Range(0, 100000).Select(i => (byte)(i * 7)).ToArray(); string code = FileCrypt.NewCode();

@@ -26,7 +26,8 @@ for d, _, fs in os.walk(os.path.join(root, 'src')):
         if not f.endswith('.cs'): continue
         if f == 'SelfTest.cs': continue  # sentinel strings exercise fallback; they are not UI
         t = open(os.path.join(d, f), encoding='utf-8').read()
-        for m in re.finditer(r'L\.T\("((?:[^"\\]|\\.)*)"\)', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))
+        for m in re.finditer(r'L\.[TN]\("((?:[^"\\]|\\.)*)"\)', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))
+        for m in re.finditer(r'L\.F\("((?:[^"\\]|\\.)*)"\s*,', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))   # L.F(format, args): translated like L.T
         if f == 'FullView.Toolbox.cs':
             for m in re.finditer(r'T\("[a-z0-9]+", "([A-Z0-9 &/,\'?.-]+)", "((?:[^"\\]|\\.)*)"', t): want.add(m.group(1)); want.add(m.group(2))
 # 1 Dec (hunters17): names that reach L.T() as data, not as literals - the markets, their exchanges, the currencies, the

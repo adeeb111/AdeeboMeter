@@ -990,7 +990,7 @@ All tools (list)	جميع الأدوات (القائمة)
 Filter by app, host, IP or port	تصفية حسب التطبيق، المضيف، IP أو منفذ
 host, IP or URL - e.g. github.com:443	المضيف أو عنوان IP أو عنوان URL - على سبيل المثال github.com:443
 Find a process or app	ابحث عن عملية أو تطبيق
-Site, app or server - e.g. outlook.office.com	الموقع أو التطبيق أو الخادم - على سبيل المثال outlook.office.com
+Site, app or server - e.g. outlook.office.com	موقع أو تطبيق أو خادم - مثل outlook.office.com
 Find a process	ابحث عن عملية
 Search: DNS, TCP, svchost, jitter...	البحث: DNS، TCP ، svchost، jitter...
 Find a feature... mtr, dns, wifi, certificate	إبحث عن ميزة...
@@ -5416,8 +5416,8 @@ exact	دقيق
 Not measured yet.	لم يُقَس بعد.
 up to 1 GB to the speed server you picked	حتى 1 GB إلى خادم السرعة الذي اخترته
 Same network twice	الشبكة نفسها مرتين
-The internet past your router / VPN is slow. Your PC and {0} are fine.	الإنترنت بعد الموجّه / VPN بطيء. حاسوبك و{0} بخير.
-The internet past your router is slow. Your PC and {0} are fine.	الإنترنت بعد الموجّه بطيء. حاسوبك و{0} بخير.
+The internet past your router / VPN is slow. Your PC and {0} are fine.	الإنترنت بعد الموجّه / VPN بطيء. حاسوبك و {0} بخير.
+The internet past your router is slow. Your PC and {0} are fine.	الإنترنت بعد الموجّه بطيء. حاسوبك و {0} بخير.
 start game monitoring on its own when a game opens	بدء مراقبة اللعبة تلقائيًا عند فتحها
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب صغير إلى صفحة الاختبار نفسها التي يستخدمها Windows، لاكتشاف صفحات تسجيل الدخول في الفنادق والمطارات.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).
@@ -6773,3 +6773,46 @@ Updates paused	التحديثات متوقفة مؤقتًا
 {0} froze once this week	توقف {0} عن الاستجابة مرة واحدة هذا الأسبوع
 {0} froze {1} times this week	توقف {0} عن الاستجابة {1} مرات هذا الأسبوع
 A program	برنامج
+PC	الحاسوب
+LAN	الشبكة المحلية
+Still up, boss?	ما زلت مستيقظًا يا زعيم؟
+Good morning, boss.	صباح الخير يا زعيم.
+Good afternoon, boss.	نهارك سعيد يا زعيم.
+Good evening, boss.	مساء الخير يا زعيم.
+Waking up... give me ten seconds, boss.	أستيقظ الآن... أمهلني عشر ثوانٍ يا زعيم.
+{0} and {1}	{0} و {1}
+A packet that is never lost was never really sent.	الحزمة التي لا تضيع أبدًا لم تُرسل حقًا.
+The fastest route is the one you never notice.	أسرع طريق هو الذي لا تلاحظه أبدًا.
+Two hours, all green. Somewhere a router is smiling.	ساعتان وكل شيء أخضر. في مكان ما، موجّه يبتسم.
+The ping returns. The ping always returns.	يعود البينغ. البينغ يعود دائمًا.
+Bandwidth is what you buy. Latency is what you feel.	عرض النطاق هو ما تشتريه، والتأخير هو ما تشعر به.
+In the quiet between packets, the network rests.	في الهدوء بين الحزم، ترتاح الشبكة.
+Probably a router reboot somewhere. Give it a minute.	على الأرجح موجّه يُعاد تشغيله في مكان ما. أمهله دقيقة.
+Maybe a cable got bumped at their end.	ربما اصطدم أحدهم بكابل من جهتهم.
+A technician is definitely on it. Probably. Maybe having lunch first.	فنّي يعمل عليها بالتأكيد. على الأرجح. ربما بعد الغداء.
+Their status page says 'all systems normal'. Of course it does.	صفحة الحالة لديهم تقول «كل الأنظمة تعمل». طبعًا.
+A squirrel has chewed through a fibre. A very determined squirrel.	سنجاب قضم كابل ألياف. سنجاب عنيد جدًا.
+Someone tripped over the internet. The whole internet.	تعثّر أحدهم بالإنترنت. بالإنترنت كلّه.
+Their servers are being updated by a single intern with one USB stick.	يحدّث خوادمهم متدرّب واحد بذاكرة USB واحدة.
+The packets have unionized and are on strike for better routes.	شكّلت الحزم نقابة وأضربت من أجل مسارات أفضل.
+A solar flare, a backhoe and a full moon - all at once. Rare, but here we are.	توهّج شمسي وحفّارة وبدر - كلها معًا. نادر، لكن هذا ما حدث.
+They've misplaced the internet. They're checking behind the couch.	أضاعوا الإنترنت. يبحثون عنه خلف الأريكة.
+Your provider's excuse, after {0}: {1}	عذر مزوّد الخدمة بعد {0}: {1}
+{0}'s excuse, after {1}: {2}	عذر {0} بعد {1}: {2}
+Name, route, door, lock, answer	الاسم، المسار، الباب، القفل، الرد
+Jitter, loss, upload, Wi-Fi, VPN	التذبذب، الفقد، الرفع، Wi-Fi، VPN
+CPU, memory, disk, heat, drivers	المعالج، الذاكرة، القرص، الحرارة، التعريفات
+YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser	في تطبيق أو متصفح: YouTube و Netflix و Prime Video و Hulu و Disney+ و Max و Twitch و Crunchyroll و Hotstar و DAZN وغيرها
+IPTV and network video in VLC, Kodi and other players	بث IPTV وفيديو الشبكة في VLC و Kodi ومشغلات أخرى
+DOWNLOAD NOW	التنزيل الآن
+the whole PC	الحاسوب كله
+YOUR ROUTER	الموجّه لديك
+THE INTERNET	الإنترنت
+STREAM SERVER	خادم البث
+HOURS WATCHED	ساعات المشاهدة
+DIPS	حالات الهبوط
+PAST YOUR ROUTER	بعد الموجّه
+{0} dip	{0} هبوط
+{0} dips	{0} حالات هبوط
+Your home network	شبكتك المنزلية
+The far end	الطرف الآخر

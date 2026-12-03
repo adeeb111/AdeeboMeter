@@ -1084,7 +1084,7 @@ namespace AdeeboMeter
             {
                 float cx = r.X + slot * i + slot / 2; int lv = s.Path[i];
                 Draw.LvDot(g, lv, cx - dot / 2, r.Y, dot, dot);
-                string lab = s.PathLabel[i] ?? ""; var ls = Measure(lab, lf, 0);
+                string lab = L.T(s.PathLabel[i] ?? ""); var ls = Measure(lab, lf, 0);   /* 2 Dec: "PC" stayed English in Arabic, Chinese and Bengali */
                 using (var b = new SolidBrush(lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(lab, lf, b, cx - ls.Width / 2, r.Y + dot + 3 * S);
                 if (big)
                 {

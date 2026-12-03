@@ -222,12 +222,14 @@ namespace AdeeboMeter
                 // Your phone, the second way in (Adeeb, 16 Nov: "connect option should also be in the left bar") - its state on the right
                 {
                     var prr = new RectangleF(x, srr.Y - 40 * S, w, 38 * S); bool psel = tab == "phone"; string plb; string pst = PhoneHub.StateOf(out plb);
+                    // 2 Dec (French test): with a state showing, the name kept 78 px and "Votre téléphone" was cut - it takes what it needs, the state the rest
+                    float pnw = plb == "" ? prr.Width - 50 * S : Math.Max(78 * S, Math.Min(g.MeasureString(L.T("Your phone"), Draw.fBody).Width + 4 * S, prr.Width - 50 * S - 40 * S)), psx = Math.Max(prr.X + 120 * S, prr.X + 42 * S + pnw + 6 * S);
                     if (psel) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
                     Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                     Kit.Icon(g, "link", mir(new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S)), pc);
-                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, plb == "" ? prr.Width - 50 * S : 78 * S, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
+                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, pnw, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
                     if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = brtl ? StringAlignment.Near : StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        g.DrawString(plb, Draw.fSmall, b, mir(new RectangleF(prr.X + 120 * S, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, prr.Width - 128 * S, 20 * S)), nf);
+                        g.DrawString(plb, Draw.fSmall, b, mir(new RectangleF(psx, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, Math.Max(1, prr.Right - 8 * S - psx), 20 * S)), nf);
                     Act(sideNav, prr, LinkClicked); sideNav.Acc.Add(Tuple.Create(L.T("Your phone"), Rectangle.Round(prr), (Action)LinkClicked));
                 }
                 if (ssel) Theme.Fill(g, srr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
@@ -360,7 +362,7 @@ namespace AdeeboMeter
             var items = new[] {
                 lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */
                 new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : "?"), "link" },
-                new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "OK" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };
+                new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
             foreach (var it in items)
             {
                 int lv = (int)it[2]; string t = L.T((string)it[1]) + "  ·  " + L.T((string)it[3]); var ts = g.MeasureString(t, Draw.fBtn);

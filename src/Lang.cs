@@ -25,6 +25,27 @@ namespace AdeeboMeter
                 if (char.IsLetter(c)) return (c >= '\u0600' && c <= '\u08ff');
             return false;
         }
+        // 2 Dec (Arabic test: "الحاسوب مشغول هذاrustc يستخدم"): a name put into a right-to-left sentence - an app, an adapter,
+        // "Chrome (1.2 GB)" - is wrapped in left-to-right marks (U+200E) so it stays one piece beside the Arabic around it.
+        // Not FSI/PDI (U+2068/2069): GDI+ DrawString draws those as boxes (measured: "a"+FSI+PDI+"b" is 3x as wide as "ab");
+        // an LRM has no width. Only text with a Latin letter: a bare number already sits right in Arabic, and "94%" stays glued.
+        public const string Lrm = "‎";
+        public static string Iso(string s)
+        {
+            if (!IsRtl || string.IsNullOrEmpty(s) || s.StartsWith(Lrm, StringComparison.Ordinal)) return s;
+            foreach (char c in s) if (c < '؀' && char.IsLetter(c)) return Lrm + s + Lrm;
+            return s;
+        }
+        // the translated sentence with its pieces filled in, each name kept apart in Arabic (Iso) - the one place headlines go through
+        public static string F(string en, params object[] args)
+        {
+            var a = new object[args == null ? 0 : args.Length];
+            for (int i = 0; i < a.Length; i++) { var s = args[i] as string; a[i] = s != null ? Iso(s) : args[i]; }
+            return string.Format(T(en), a);
+        }
+        // an English text kept in a static list and translated where it's drawn (L.T then): a list filled with L.T at start keeps
+        // the language it started in after a switch. Returns the English as it is; tools/langcheck.py lists L.N("...") like L.T.
+        public static string N(string en) { return en; }
         static Dictionary<string, string> map;   /* null = English */
         public static string Code = "en";
         public static void Use(string code)

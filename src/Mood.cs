@@ -81,7 +81,7 @@ namespace AdeeboMeter
             string day = DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture); if (koanDone == day) return "";
             if (koanFrom == DateTime.MinValue) koanFrom = DateTime.Now;
             if ((DateTime.Now - koanFrom).TotalMinutes > 10) { koanDone = day; koanFrom = DateTime.MinValue; return ""; }   /* ten minutes, then quiet until tomorrow */
-            return Koans[DateTime.Today.DayOfYear % Koans.Length];
+            return L.T(Koans[DateTime.Today.DayOfYear % Koans.Length]);   /* 2 Dec: the header line in your language */
         }
         // the provider's excuses, longer outage - wilder story
         static readonly string[][] Excuses = {
@@ -93,8 +93,9 @@ namespace AdeeboMeter
         static string Excuse(double minutes, string isp)
         {
             int tier = minutes < 10 ? 0 : minutes < 30 ? 1 : minutes < 60 ? 2 : minutes < 180 ? 3 : 4;
-            string who = string.IsNullOrEmpty(isp) ? "Your provider's" : isp + "'s";
-            return who + " excuse, after " + (minutes < 120 ? (int)minutes + " min" : (int)(minutes / 60) + " h") + ": " + Pick(Excuses[tier], 0);
+            // 2 Dec: in your language - the provider's name and "12 min" kept apart in Arabic (L.Iso)
+            string after = L.Iso(minutes < 120 ? ((int)minutes).ToString(CultureInfo.CurrentCulture) + " min" : ((int)(minutes / 60)).ToString(CultureInfo.CurrentCulture) + " h"), why = L.T(Pick(Excuses[tier], 0));
+            return string.IsNullOrEmpty(isp) ? string.Format(L.T("Your provider's excuse, after {0}: {1}"), after, why) : string.Format(L.T("{0}'s excuse, after {1}: {2}"), L.Iso(isp), after, why);
         }
 
         // ---------- seasons: a word or two, never more (the widget card and the header)

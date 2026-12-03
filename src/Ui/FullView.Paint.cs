@@ -79,12 +79,13 @@ namespace AdeeboMeter
             string link = L.T("Investigate") + "  ›"; float lw = snap.Level > 0 && snap.Flow != "" ? g.MeasureString(link, Draw.fBodyB).Width + 16 * S : 0;
             float room = Math.Max(0, right - x - lw); if (room < 60 * S) return x;
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            using (var hf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(head) ? StringFormatFlags.DirectionRightToLeft : 0) })   /* 2 Dec (Arabic test): an Arabic verdict read left to right put "rustc" among the wrong words */
             {
                 float full = g.MeasureString(head, Draw.fBodyB).Width + 2, hw = Math.Min(full, room);
                 // the buddy's line must not be cut off (Adeeb, 14 Nov): when both don't fit on one line, the line goes under the verdict
                 float qneed = quip == "" ? 0 : g.MeasureString("  ·  " + quip, Draw.fBody).Width + 2; bool stack = quip != "" && full + qneed > room;
                 float hy = stack ? cy - 19 * S : cy - 10 * S;
-                using (var hb = new SolidBrush(snap.Level == 0 || snap.Level == 3 ? Theme.Ink : Theme.LvText(snap.Level))) g.DrawString(head, Draw.fBodyB, hb, new RectangleF(x, hy, hw, 22 * S), sf);
+                using (var hb = new SolidBrush(snap.Level == 0 || snap.Level == 3 ? Theme.Ink : Theme.LvText(snap.Level))) g.DrawString(head, Draw.fBodyB, hb, new RectangleF(x, hy, hw, 22 * S), hf);
                 // 2 Dec (Windows test at 1000 px): a line cut to "…" keeps its whole text one hover away - the ? at its end opens it
                 if (fullHead.Length > 0 && (full > room || g.MeasureString(fullHead, Draw.fBodyB).Width + 2 > room)) Hint(on, new RectangleF(x, hy, hw, 22 * S), "say:" + fullHead);
                 float qx = x + hw;

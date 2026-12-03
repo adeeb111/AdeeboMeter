@@ -6773,3 +6773,46 @@ Updates paused	Actualizaciones en pausa
 {0} froze once this week	{0} se colgó una vez esta semana
 {0} froze {1} times this week	{0} se colgó {1} veces esta semana
 A program	Un programa
+PC	PC
+LAN	LAN
+Still up, boss?	¿Sigues despierto, jefe?
+Good morning, boss.	Buenos días, jefe.
+Good afternoon, boss.	Buenas tardes, jefe.
+Good evening, boss.	Buenas noches, jefe.
+Waking up... give me ten seconds, boss.	Despertando... dame diez segundos, jefe.
+{0} and {1}	{0} y {1}
+A packet that is never lost was never really sent.	Un paquete que nunca se pierde nunca se envió de verdad.
+The fastest route is the one you never notice.	La ruta más rápida es la que nunca notas.
+Two hours, all green. Somewhere a router is smiling.	Dos horas, todo en verde. En algún lugar, un router sonríe.
+The ping returns. The ping always returns.	El ping vuelve. El ping siempre vuelve.
+Bandwidth is what you buy. Latency is what you feel.	El ancho de banda es lo que compras. La latencia es lo que sientes.
+In the quiet between packets, the network rests.	En el silencio entre paquetes, la red descansa.
+Probably a router reboot somewhere. Give it a minute.	Seguramente un router reiniciándose en algún sitio. Dale un minuto.
+Maybe a cable got bumped at their end.	Quizá alguien tropezó con un cable en su lado.
+A technician is definitely on it. Probably. Maybe having lunch first.	Seguro que hay un técnico en ello. Probablemente. Quizá después de comer.
+Their status page says 'all systems normal'. Of course it does.	Su página de estado dice «todo funciona con normalidad». Cómo no.
+A squirrel has chewed through a fibre. A very determined squirrel.	Una ardilla ha roído una fibra. Una ardilla muy decidida.
+Someone tripped over the internet. The whole internet.	Alguien tropezó con internet. Con todo internet.
+Their servers are being updated by a single intern with one USB stick.	Sus servidores los actualiza un único becario con una sola memoria USB.
+The packets have unionized and are on strike for better routes.	Los paquetes se han sindicado y están en huelga por mejores rutas.
+A solar flare, a backhoe and a full moon - all at once. Rare, but here we are.	Una tormenta solar, una excavadora y luna llena, todo a la vez. Raro, pero aquí estamos.
+They've misplaced the internet. They're checking behind the couch.	Han perdido internet. Lo están buscando detrás del sofá.
+Your provider's excuse, after {0}: {1}	La excusa de tu proveedor, tras {0}: {1}
+{0}'s excuse, after {1}: {2}	La excusa de {0}, tras {1}: {2}
+Name, route, door, lock, answer	Nombre, ruta, puerta, candado, respuesta
+Jitter, loss, upload, Wi-Fi, VPN	Jitter, pérdida, subida, Wi-Fi, VPN
+CPU, memory, disk, heat, drivers	CPU, memoria, disco, calor, controladores
+YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser	YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN y más, en una app o un navegador
+IPTV and network video in VLC, Kodi and other players	IPTV y vídeo en red en VLC, Kodi y otros reproductores
+DOWNLOAD NOW	DESCARGA AHORA
+the whole PC	todo el PC
+YOUR ROUTER	TU ROUTER
+THE INTERNET	INTERNET
+STREAM SERVER	SERVIDOR DE TRANSMISIÓN
+HOURS WATCHED	HORAS VISTAS
+DIPS	BAJONES
+PAST YOUR ROUTER	MÁS ALLÁ DE TU ROUTER
+{0} dip	{0} bajón
+{0} dips	{0} bajones
+Your home network	Tu red doméstica
+The far end	El otro extremo

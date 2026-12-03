@@ -89,22 +89,22 @@ namespace AdeeboMeter
         // icon, colour and one line per problem (the long description stays for hover and the result page)
         static readonly Dictionary<string, string[]> GuideLook = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            { "whats", new[] { "question", "home", L.T("Layer by layer, stops at the first broken one") } }, { "slow", new[] { "speed", "q.slow", L.T("Finds where the delay starts") } },
-            { "site", new[] { "dest", "q.reach", "Name, route, door, lock, answer" } }, { "calls", new[] { "phone", "q.join", "Jitter, loss, upload, Wi-Fi, VPN" } },
-            { "drops", new[] { "wifioff", "q.break", L.T("Today's drops and what came just before") } }, { "vpn", new[] { "lock", "q.padlock", "Overlaps, proxy, VPN names, MTU" } },
-            { "pc", new[] { "cpu", "q.windows", "CPU, memory, disk, heat, drivers" } }
+            { "whats", new[] { "question", "home", L.N("Layer by layer, stops at the first broken one") } }, { "slow", new[] { "speed", "q.slow", L.N("Finds where the delay starts") } },
+            { "site", new[] { "dest", "q.reach", L.N("Name, route, door, lock, answer") } }, { "calls", new[] { "phone", "q.join", L.N("Jitter, loss, upload, Wi-Fi, VPN") } },
+            { "drops", new[] { "wifioff", "q.break", L.N("Today's drops and what came just before") } }, { "vpn", new[] { "lock", "q.padlock", L.N("Overlaps, proxy, VPN names, MTU") } },
+            { "pc", new[] { "cpu", "q.windows", L.N("CPU, memory, disk, heat, drivers") } }
         };
         // { where it goes, title, icon, one line, accent }
         static readonly string[][] MoreProblems = {
-            new[] { "guide:whats", L.T("No internet at all"), "wifioff", L.T("Nothing opens - checks every step"), "q.break" },
-            new[] { "guide:whats", "Wi-Fi says \"No internet\"", "wifi", L.T("Connected, but nothing works"), "q.break" },
-            new[] { "link", L.T("Can't find my Wi-Fi"), "wifi", L.T("The network isn't in the list"), "q.join" },
-            new[] { "tool:netcap", L.T("Downloads are slow"), "speed", L.T("Your plan vs this PC's link and disk"), "q.slow" },
-            new[] { "tool:lag", L.T("My game lags"), "game", L.T("Your Wi-Fi, your line, or the game"), "q.traffic" },
-            new[] { "case:buffer", L.T("Videos keep buffering"), "traffic", L.T("Speed now and what else is busy"), "q.slow" },
-            new[] { "tool:wakeup", L.T("Slow after sleep or waking"), "time", L.T("How long it takes to get back online"), "q.hw" },
-            new[] { "tool:mail", "Email won't send", "app", L.T("Can this PC reach your mail server?"), "q.reach" },
-            new[] { "tool:inventory", L.T("A device on my network is missing"), "devices", L.T("Everything seen on this network"), "q.network" } };
+            new[] { "guide:whats", L.N("No internet at all"), "wifioff", L.N("Nothing opens - checks every step"), "q.break" },
+            new[] { "guide:whats", L.N("Wi-Fi says \"No internet\""), "wifi", L.N("Connected, but nothing works"), "q.break" },
+            new[] { "link", L.N("Can't find my Wi-Fi"), "wifi", L.N("The network isn't in the list"), "q.join" },
+            new[] { "tool:netcap", L.N("Downloads are slow"), "speed", L.N("Your plan vs this PC's link and disk"), "q.slow" },
+            new[] { "tool:lag", L.N("My game lags"), "game", L.N("Your Wi-Fi, your line, or the game"), "q.traffic" },
+            new[] { "case:buffer", L.N("Videos keep buffering"), "traffic", L.N("Speed now and what else is busy"), "q.slow" },
+            new[] { "tool:wakeup", L.N("Slow after sleep or waking"), "time", L.N("How long it takes to get back online"), "q.hw" },
+            new[] { "tool:mail", L.N("Email won't send"), "app", L.N("Can this PC reach your mail server?"), "q.reach" },
+            new[] { "tool:inventory", L.N("A device on my network is missing"), "devices", L.N("Everything seen on this network"), "q.network" } };
         // design 2 (go all, 2 Dec): What's wrong? as one list. The checkups (several tools, one verdict) lead; the two step-by-step
         // checks no checkup covers (drops, VPN) join them; the one that fits the live problem comes first, ringed; the rarer
         // problems fold behind "+N more". Each item: { kind (ck / guide / go), id or target, Kit icon, title, line, accent }
@@ -138,7 +138,7 @@ namespace AdeeboMeter
         {
             var items = ProblemItems(); string fit = FitsNow();
             int fi = items.FindIndex(i => i[0] + ":" + i[1] == fit); if (fi > 0) { var it = items[fi]; items.RemoveAt(fi); items.Insert(0, it); }
-            if (guideMore) foreach (var p in MoreProblems) items.Add(new[] { "go", p[0], p[2], p[1], p[3], p[4] });
+            if (guideMore) foreach (var p in MoreProblems) items.Add(new[] { "go", p[0], p[2], L.T(p[1]), L.T(p[3]), p[4] });   /* 2 Dec: translated here, so a language switch shows the new one */
             int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
             foreach (var it in items) chh = Math.Max(chh, Kit.TileHeight(g, cw, it[4], 76 * S));   /* 2 Dec: one height for the grid - tall enough that no hint is cut */
             for (int i = 0; i < items.Count; i++)
