@@ -6740,3 +6740,28 @@ Overlaps, proxy, VPN names, MTU	网段重叠、代理、VPN 名称、MTU
 hidden by Windows	被 Windows 隐藏
 Weather on the buddy and the widget?	在小伙伴和小组件上显示天气？
 Do you stream or trade?	你会直播或交易吗？
+Slower since update {0}	自更新 {0} 后变慢
+Slow back from sleep ({0})	从睡眠恢复慢（{0}）
+{0} things to look at	{0} 项值得一看
+1 thing to look at	1 项值得一看
+{0} devices with a problem	{0} 个设备有问题
+1 device with a problem	1 个设备有问题
+{0} blue screens in 30 days	30 天内 {0} 次蓝屏
+1 blue screen in 30 days	30 天内 1 次蓝屏
+{0} sudden restarts in 30 days	30 天内 {0} 次意外重启
+1 sudden restart in 30 days	30 天内 1 次意外重启
+Start-up took {0}	启动用了 {0}
+{0} apps start with Windows	{0} 个应用随 Windows 启动
+1 app starts with Windows	1 个应用随 Windows 启动
+Memory almost at its limit ({0}%)	内存接近上限（{0}%）
+Disk slow - {0} ms per request	磁盘慢 - 每次请求 {0} 毫秒
+{0} {1} free of {2}	{0} 剩余 {1}，共 {2}
+{0} {1} free ({2}%)	{0} 剩余 {1}（{2}%）
+No battery in this PC	此电脑没有电池
+Battery holds {0}% of its first charge	电池容量为原来的 {0}%
+Updates paused	更新已暂停
+{0} crashed once this week	{0} 本周崩溃 1 次
+{0} crashed {1} times this week	{0} 本周崩溃 {1} 次
+{0} froze once this week	{0} 本周卡死 1 次
+{0} froze {1} times this week	{0} 本周卡死 {1} 次
+A program	某个程序

@@ -384,10 +384,14 @@ namespace AdeeboMeter
         }
 
         // ================================================================== drivers and USB history
-        public static List<string[]> Drivers()
+        public static List<string[]> Drivers() { return Drivers(null); }
+        // run: told to stop (PC Care's time limit), the device lists end at the next device (the check's thread is freed, not left
+        // reading for minutes); each list reads only what is shown (the devices: drivers; USB history: names and times)
+        public static List<string[]> Drivers(Toolkit.Run run)
         {
-            var rows = new List<string[]>(); string err;
-            var all = DevInfo.List("", true, out err);
+            var rows = new List<string[]>(); string err; Func<bool> stop = () => run != null && run.Stop;   /* only a real stop (PC Care's 90 s / 30 s limit, Stop in the Toolbox): a part of the list is no answer */
+            var all = DevInfo.List("", true, out err, DevInfo.Want.Driver, stop);
+            if (err == "stopped") { rows.Add(R(3, "Devices", "didn't finish in time - Windows was slow to list the devices", "", "u")); return rows; }   /* a part of the list never reads as "no problems" */
             if (all.Count == 0) { rows.Add(R(2, "Devices", err != "" ? err : "Windows listed no devices", "", "u")); return rows; }
             var probs = all.Where(d => d.Problem != 0 && d.Problem != 45 && d.Problem != 22).ToList();   /* review: 22 = turned off on purpose (Disable device) - information, not a problem */
             var off = all.Where(d => d.Problem == 22).ToList();
@@ -407,7 +411,8 @@ namespace AdeeboMeter
                 }
             }
             // USB history: every USB device Windows has seen, by when it last came or went
-            var usb = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Composite Device", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
+            if (stop()) { rows.Add(R(3, "USB HISTORY", "not read - the check ran out of time", "", "u")); return rows; }
+            var usb = DevInfo.List("USB", false, out err, DevInfo.Want.Times, stop).Concat(DevInfo.List("USBSTOR", false, out err, DevInfo.Want.Times, stop)).Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Composite Device", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
                          .OrderByDescending(d => d.Arrived > d.Removed ? d.Arrived : d.Removed).Take(25).ToList();
             if (usb.Count > 0)
             {

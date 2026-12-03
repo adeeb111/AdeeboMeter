@@ -6760,3 +6760,28 @@ Overlaps, proxy, VPN names, MTU	Chevauchements, proxy, noms VPN, MTU
 hidden by Windows	masqué par Windows
 Weather on the buddy and the widget?	La météo sur le compagnon et le widget ?
 Do you stream or trade?	Vous faites du streaming ou du trading ?
+Slower since update {0}	Plus lent depuis la mise à jour {0}
+Slow back from sleep ({0})	Réveil lent ({0})
+{0} things to look at	{0} points à regarder
+1 thing to look at	1 point à regarder
+{0} devices with a problem	{0} appareils ont un problème
+1 device with a problem	1 appareil a un problème
+{0} blue screens in 30 days	{0} écrans bleus en 30 jours
+1 blue screen in 30 days	1 écran bleu en 30 jours
+{0} sudden restarts in 30 days	{0} redémarrages brusques en 30 jours
+1 sudden restart in 30 days	1 redémarrage brusque en 30 jours
+Start-up took {0}	Démarrage en {0}
+{0} apps start with Windows	{0} applis démarrent avec Windows
+1 app starts with Windows	1 appli démarre avec Windows
+Memory almost at its limit ({0}%)	Mémoire presque à sa limite ({0} %)
+Disk slow - {0} ms per request	Disque lent - {0} ms par requête
+{0} {1} free of {2}	{0} {1} libres sur {2}
+{0} {1} free ({2}%)	{0} {1} libres ({2} %)
+No battery in this PC	Ce PC n'a pas de batterie
+Battery holds {0}% of its first charge	La batterie garde {0} % de sa charge d'origine
+Updates paused	Mises à jour en pause
+{0} crashed once this week	{0} a planté une fois cette semaine
+{0} crashed {1} times this week	{0} a planté {1} fois cette semaine
+{0} froze once this week	{0} s'est figé une fois cette semaine
+{0} froze {1} times this week	{0} s'est figé {1} fois cette semaine
+A program	Un programme

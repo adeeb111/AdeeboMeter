@@ -6748,3 +6748,28 @@ Overlaps, proxy, VPN names, MTU	تداخل الشبكات، الوكيل، أس�
 hidden by Windows	مخفي بواسطة Windows
 Weather on the buddy and the widget?	الطقس على الرفيق والأداة؟
 Do you stream or trade?	هل تبث أو تتداول؟
+Slower since update {0}	أبطأ منذ التحديث {0}
+Slow back from sleep ({0})	بطيء بعد الاستيقاظ من السكون ({0})
+{0} things to look at	{0} أمور تستحق النظر
+1 thing to look at	أمر واحد يستحق النظر
+{0} devices with a problem	{0} أجهزة بها مشكلة
+1 device with a problem	جهاز واحد به مشكلة
+{0} blue screens in 30 days	{0} شاشات زرقاء خلال 30 يومًا
+1 blue screen in 30 days	شاشة زرقاء واحدة خلال 30 يومًا
+{0} sudden restarts in 30 days	{0} عمليات إعادة تشغيل مفاجئة خلال 30 يومًا
+1 sudden restart in 30 days	إعادة تشغيل مفاجئة واحدة خلال 30 يومًا
+Start-up took {0}	استغرق بدء التشغيل {0}
+{0} apps start with Windows	{0} تطبيقات تبدأ مع Windows
+1 app starts with Windows	تطبيق واحد يبدأ مع Windows
+Memory almost at its limit ({0}%)	الذاكرة قاربت حدها ({0}%)
+Disk slow - {0} ms per request	القرص بطيء - {0} مللي ثانية لكل طلب
+{0} {1} free of {2}	{0} {1} متاحة من {2}
+{0} {1} free ({2}%)	{0} {1} متاحة ({2}%)
+No battery in this PC	لا توجد بطارية في هذا الكمبيوتر
+Battery holds {0}% of its first charge	البطارية تحتفظ بـ {0}% من سعتها الأصلية
+Updates paused	التحديثات متوقفة مؤقتًا
+{0} crashed once this week	تعطل {0} مرة واحدة هذا الأسبوع
+{0} crashed {1} times this week	تعطل {0} {1} مرات هذا الأسبوع
+{0} froze once this week	توقف {0} عن الاستجابة مرة واحدة هذا الأسبوع
+{0} froze {1} times this week	توقف {0} عن الاستجابة {1} مرات هذا الأسبوع
+A program	برنامج

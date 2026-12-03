@@ -72,24 +72,58 @@ namespace AdeeboMeter
         }
         // 2 Dec (Adeeb: "give all short wording"): a finding in a few words for a tile, a card or Home - the tool's own page
         // keeps the full sentence. Known long ones get their own words; the rest keep their main clause, at most ~40 letters.
-        static readonly string[][] Briefs = {
-            new[] { @"^Things got worse starting the day after (KB\d+)", "Slower since update $1" },
-            new[] { @"^Back online after waking - ([\d.]+ s)", "Slow back from sleep ($1)" },
-            new[] { @"^(\d+) small things? to look at", "$1 things to look at" },
-            new[] { @"^Devices with a problem - (\d+)", "$1 device(s) with a problem" },
-            new[] { @"^(\d+) blue screens? in 30 days", "$1 blue screen(s) in 30 days" },
-            new[] { @"^Start-up took ([^·]+?) ·", "Start-up took $1" },
-            new[] { @"^Memory read back from disk", "Memory full - using the disk" },
-            new[] { @"^Updates paused", "Updates paused" } };
+        // 2 Dec Windows test (the tiles were English in every language): the known ones are page words - each is an L.T text
+        // with {0}, {1}... for the pattern's groups, and its own text when the count (group 1) is 1. Pattern, text, text for 1.
+        internal static readonly string[][] Briefs = {
+            new[] { @"^Things got worse starting the day after (KB\d+)", "Slower since update {0}", null },
+            new[] { @"^Back online after waking - ([\d.,]+ s)", "Slow back from sleep ({0})", null },
+            new[] { @"^(\d+) small things? to look at", "{0} things to look at", "1 thing to look at" },
+            new[] { @"^Devices with a problem - (\d+)", "{0} devices with a problem", "1 device with a problem" },
+            new[] { @"^(\d+) blue screens?\b", "{0} blue screens in 30 days", "1 blue screen in 30 days" },
+            new[] { @"^no blue screens · (\d+) sudden restarts?", "{0} sudden restarts in 30 days", "1 sudden restart in 30 days" },
+            new[] { @"^Start-up took ([^·]+?) ·", "Start-up took {0}", null },
+            new[] { @"^(\d+) apps? starts? with Windows", "{0} apps start with Windows", "1 app starts with Windows" },
+            new[] { @"^Memory read back from disk", "Memory full - Windows is using the disk", null },
+            new[] { @"^Committed memory - .*\((\d+)%\)", "Memory almost at its limit ({0}%)", null },
+            new[] { @"^(?:Disk latency|Latency now) - ([\d.,]+) ms per request", "Disk slow - {0} ms per request", null },
+            new[] { @"^Space on ([A-Za-z]:) - ([\d.,]+ [KMGT]?B) free of ([\d.,]+ [KMGT]?B)", "{0} {1} free of {2}", null },
+            new[] { @"^Space on ([A-Za-z]:) - ([\d.,]+ [KMGT]?B) free \((\d+)%\)", "{0} {1} free ({2}%)", null },
+            new[] { @"^Battery - this PC has no battery", "No battery in this PC", null },
+            new[] { @"^Battery health[^-]* - (\d+)% of its design capacity", "Battery holds {0}% of its first charge", null },
+            new[] { @"^History is off\b", "History is off", null },
+            new[] { @"^Updates paused", "Updates paused", null } };
         static readonly System.Text.RegularExpressions.Regex[] BriefRx = Briefs.Select(b => new System.Text.RegularExpressions.Regex(b[0], System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToArray();   /* built once */
+        // Crashes and hangs: "VLC.Universal.exe - 3 times this week · last ..." (the event's program file)
+        static readonly System.Text.RegularExpressions.Regex CrashRx = new System.Text.RegularExpressions.Regex(@"^(.+?)( \(hang\))? - (\d+) times?(?: \(at least\))? this week", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        internal static readonly string[] CrashSays = { "{0} crashed once this week", "{0} crashed {1} times this week", "{0} froze once this week", "{0} froze {1} times this week" };
+        static readonly Dictionary<string, string> AppNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "VLC.Universal", "VLC" }, { "vlc", "VLC" }, { "Microsoft.Photos", "Photos" }, { "WindowsTerminal", "Terminal" }, { "notepad", "Notepad" }, { "Spotify", "Spotify" },
+            { "Discord", "Discord" }, { "steam", "Steam" }, { "Acrobat", "Acrobat" }, { "AcroRd32", "Adobe Reader" }, { "mspaint", "Paint" } };   /* product names only - they read the same in every language */
+        // a program file in plain words: "VLC.Universal.exe" is VLC, "msedge.exe" is Edge; unknown ones lose the ".exe"
+        internal static string AppName(string exe)
+        {
+            string n = (exe ?? "").Trim(); if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
+            if (n == "" || n == "a program") return L.T("A program");
+            string f; if (AppNames.TryGetValue(n, out f)) return f;
+            f = Monitor.Friendly(n); if (f != n) return f;
+            foreach (var tail in new[] { ".Universal", ".App", ".Desktop" }) if (n.Length > tail.Length && n.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return n.Substring(0, n.Length - tail.Length);
+            return n;
+        }
         public static string Brief(string s)
         {
             s = (s ?? "").Trim(); if (s == "") return "";
-            for (int i = 0; i < Briefs.Length; i++) { var m = BriefRx[i].Match(s); if (m.Success) { s = m.Result(Briefs[i][1]); break; } }
+            for (int i = 0; i < Briefs.Length; i++)
+            {
+                var m = BriefRx[i].Match(s); if (!m.Success) continue;
+                var g = m.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(x => (object)x.Value).ToArray();
+                return string.Format(L.T(Briefs[i][2] != null && g.Length > 0 && (string)g[0] == "1" ? Briefs[i][2] : Briefs[i][1]), g);
+            }
+            var c = CrashRx.Match(s);
+            if (c.Success) { bool hang = c.Groups[2].Success, once = c.Groups[3].Value == "1"; return string.Format(L.T(CrashSays[(hang ? 2 : 0) + (once ? 0 : 1)]), AppName(c.Groups[1].Value), c.Groups[3].Value); }
             s = Tidy(s);
             int d = s.IndexOf(" - ", StringComparison.Ordinal); if (d >= 12) s = s.Substring(0, d);
             if (s.Length > 42) { int sp = s.LastIndexOf(' ', 40); s = (sp > 20 ? s.Substring(0, sp) : s.Substring(0, 40)).TrimEnd(' ', ',', '-') + "…"; }
-            return s.Replace("1 device(s)", "1 device").Replace("(s)", "s").Replace("1 blue screens", "1 blue screen");
+            return s;
         }
         // a tool's sentence made fit for a tile: the main clause only - no " · " extras, no "(...)" asides
         public static string Tidy(string s)

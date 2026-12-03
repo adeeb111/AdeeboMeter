@@ -21,8 +21,8 @@ namespace AdeeboMeter
         public sealed class TempScan { public int Files; public long Bytes; public bool Partial, Refused; public DateTime Cut; internal HashSet<long> Keys = new HashSet<long>(); }   /* Refused: the temp folder looks wrong (TempRootOk) - nothing counted, nothing deleted */   /* Partial: the count stopped at its time or item limit, so there are more (QA 29 Nov CORE-L5); Cut is UTC */
         static readonly TimeSpan TempAge = TimeSpan.FromDays(7);
         // review (blocker): TMP/TEMP can point anywhere (a script, a bad setting: C:\, the profile, Documents). Only the user's own
-        // %LOCALAPPDATA%\Temp, or a folder named Temp/Tmp that isn't a share's root, isn't the profile or above it, and isn't
-        // in or above Documents, Desktop, OneDrive or Windows. null = refused: PC Care counts nothing and deletes nothing.
+        // %LOCALAPPDATA%\Temp (or inside it), never the profile or above it, never in or above Documents, Desktop, OneDrive or
+        // Windows. null = refused: PC Care counts nothing and deletes nothing.
         static string TempRoot()
         {
             try
@@ -58,11 +58,10 @@ namespace AdeeboMeter
             Func<string, string, bool> same = (a, b) => a != "" && b != "" && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
             Func<string, string, bool> inside = (a, b) => a != "" && b != "" && (same(a, b) || a.StartsWith(b + "\\", StringComparison.OrdinalIgnoreCase));   /* a is b or under it */
             string c = n(cand), lad = n(localAppData), pr = n(profile), win = n(windows);
-            if (c == "") return false;
-            if (lad != "" && inside(c, lad + "\\Temp")) return true;   /* review r2: a Remote Desktop session's own Temp\2 is inside the user's temp */
-            int cut = c.LastIndexOf('\\'); string last = cut < 0 ? c : c.Substring(cut + 1), parent = cut < 0 ? "" : c.Substring(0, cut);
-            if (!last.Equals("Temp", StringComparison.OrdinalIgnoreCase) && !last.Equals("Tmp", StringComparison.OrdinalIgnoreCase)) return false;
-            if (parent == "" || parent.TrimStart('\\') == "" || (c.StartsWith("\\\\", StringComparison.Ordinal) && parent.Substring(2).IndexOf('\\') < 0)) return false;   /* no folder above it, or a share's root (\\server\Temp) */
+            if (c == "" || lad == "" || lad.StartsWith("\\\\", StringComparison.Ordinal)) return false;
+            /* 1.1.8 spec: only the user's own %LOCALAPPDATA%\Temp, or a folder inside it (a Remote Desktop session's Temp\2). TMP or TEMP
+               pointed anywhere else (C:\Temp, D:\tmp, a share) is refused: nothing counted, nothing deleted */
+            if (!inside(c, lad + "\\Temp")) return false;
             if (inside(c, win) || same(c, pr) || inside(pr, c)) return false;
             foreach (var p in personal ?? new string[0]) { string q = n(p); if (inside(c, q) || inside(q, c)) return false; }
             return true;
