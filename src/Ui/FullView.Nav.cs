@@ -362,7 +362,7 @@ namespace AdeeboMeter
                 Draw.LvDot(g, lv, cr.X + 12 * S, cr.Y + 10 * S, 10 * S, 10 * S);
                 Kit.Icon(g, (string)it[0], new RectangleF(cr.X + 27 * S, cr.Y + 7 * S, 16 * S, 16 * S), lv >= 0 && lv <= 2 ? Theme.LvText(lv) : Theme.Muted);
                 using (var b = new SolidBrush(lv >= 1 && lv <= 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(t, Draw.fBtn, b, cr.X + 47 * S, cr.Y + (cr.Height - ts.Height) / 2);
-                string go = (string)it[4]; Act(pathPanel, cr, delegate { tab = go; ShowTab(); SyncNav(); }); Hint(pathPanel, cr, "path." + it[1]);
+                string go = (string)it[4]; Act(pathPanel, cr, delegate { tab = go; ShowTab(); SyncNav(); }, t);   /* screen readers hear "PC · fine" */ Hint(pathPanel, cr, "path." + it[1]);
                 x += cr.Width + 10 * S;
             }
             PaintVerdict(g, pathPanel, x + 10 * S, r.Height / 2f, r.Width - (onlineChip.Visible ? onlineChip.Width + 40 * S : 20 * S));

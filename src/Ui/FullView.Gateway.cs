@@ -219,7 +219,7 @@ namespace AdeeboMeter
                 cx += 38 * S + ts.Width + 18 * S;
             }
             using (var bl = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(hm, Draw.fBodyB, bl, hr.X + 4 * S, y + (40 * S - hs.Height) / 2);
-            Act(c, hr, delegate { tab = "overview"; ShowTab(); SyncNav(); });
+            Act(c, hr, delegate { tab = "overview"; ShowTab(); SyncNav(); }, hm);   /* screen readers hear the link */
             return y + 52 * S;
         }
 

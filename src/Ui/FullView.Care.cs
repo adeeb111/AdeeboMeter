@@ -40,7 +40,7 @@ namespace AdeeboMeter
         // shared by every window: one check at a time, kept 10 minutes
         static readonly Dictionary<string, List<string[]>> careRes = new Dictionary<string, List<string[]>>(StringComparer.Ordinal);
         static readonly HashSet<string> careChanged = new HashSet<string>(StringComparer.Ordinal);   /* cards that got a result since the page last looked */
-        static volatile bool careBusy; static DateTime careAt; static readonly HashSet<string> careStuck = new HashSet<string>(); static string careNow = ""; static CareFix.TempScan careTemp;
+        static volatile bool careBusy, careHung; static DateTime careAt; static readonly HashSet<string> careStuck = new HashSet<string>(); static string careNow = ""; static CareFix.TempScan careTemp;
         static readonly Dictionary<string, KeyValuePair<int, string>> careMsg = new Dictionary<string, KeyValuePair<int, string>>(StringComparer.Ordinal);   /* a fix's answer: level, text */
         static volatile string careFixing = "";
         static readonly Dictionary<string, double> careBar = new Dictionary<string, double>(StringComparer.Ordinal);   /* a tile's bar, 0..1: Disk = the Windows drive's space used, Memory = memory in use (Hunt5: a number people read at a glance) */
@@ -59,7 +59,7 @@ namespace AdeeboMeter
         // every card's tool, one after another, at a low priority - the window keeps answering
         void CareCheck()
         {
-            if (careBusy) return; careBusy = true; careNow = "";
+            if (careBusy) return; careBusy = true; careNow = ""; careHung = false;
             var tools = Tools2(); var jobs = CareRun.Select(c => tools.FirstOrDefault(t => t.Id == c)).Where(t => t != null).ToList();
             lock (careRes) { careRes.Clear(); careMsg.Clear(); careBar.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
@@ -70,7 +70,7 @@ namespace AdeeboMeter
                     foreach (var t in jobs)
                     {
                         careNow = t.Id; lock (careRes) careChanged.Add(CareAreaOf(t.Id));
-                        List<string[]> rows = null; Exception err = null;
+                        List<string[]> rows = null; var box = new object[2];   /* the job's answer [0] or error [1]: read only once it has finished - a late answer never lands in this run */
                         /* review: a tool that hangs (WMI, a log) never keeps the page on "Checking..." - after 90 s it's left behind and the run moves on.
                            review r2: on its own low-priority thread (a pool thread ran at Normal), told to stop when left behind, and never started
                            again while an earlier copy is still stuck */
@@ -81,14 +81,16 @@ namespace AdeeboMeter
                             var tool = t; var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) };
                             var th = new Thread(() =>
                             {
-                                try { var got = tool.Do(new[] { "", "", "", "" }, run); rows = got ?? new List<string[]>(); }
-                                catch (Exception e) { if (e is OutOfMemoryException) throw; err = e; }
+                                try { box[0] = tool.Do(new[] { "", "", "", "" }, run) ?? new List<string[]>(); }
+                                catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
                                 finally { lock (careStuck) careStuck.Remove(tool.Id); }
                             }) { IsBackground = true, Name = "pc care " + t.Id, Priority = ThreadPriority.BelowNormal };
                             lock (careStuck) careStuck.Add(t.Id); th.Start();
-                            if (!th.Join(TimeSpan.FromSeconds(90))) { run.Stop = true; Program.Log("pc care " + t.Id + ": no answer in 90 s"); rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in 90 s", "", "u" } }; }
-                            else if (err != null) { Program.Log("pc care " + t.Id + ": " + err.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(err.Message, 90), "", "u" } }; }
-                            else if (rows == null) rows = new List<string[]>();
+                            /* once one tool hung (WMI stuck), the others get 30 s each - ten WMI tools used to wait 90 s in turn, 15 minutes */
+                            int waitS = careHung ? 30 : 90;
+                            if (!th.Join(TimeSpan.FromSeconds(waitS))) { run.Stop = true; careHung = true; Program.Log("pc care " + t.Id + ": no answer in " + waitS + " s"); rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in " + waitS + " s", "", "u" } }; }
+                            else if (box[1] != null) { var err = (Exception)box[1]; Program.Log("pc care " + t.Id + ": " + err.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", "Windows didn't answer this check", "", "u" } }; }
+                            else rows = (List<string[]>)box[0] ?? new List<string[]>();
                         }
                         RememberTool(t, new[] { "", "", "", "" }, rows);   /* a failed re-check is kept too: the area then says "Couldn't check", never an older answer (SectionSay) */
                         double bar = CareBarNow(t.Id);
@@ -181,22 +183,6 @@ namespace AdeeboMeter
             return ToolMemory.Latest(id, 7 * 1440);
         }
         List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)); }
-        // the ring: fine (green), worth a look (amber), a problem (red), not checked (track) - the count of fine areas in the middle
-        void CareRing(Graphics g, RectangleF r, int[] c, int total)
-        {
-            var sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            float pw = 7 * S; var rr = new RectangleF(r.X + pw / 2, r.Y + pw / 2, r.Width - pw, r.Height - pw);
-            using (var tp = new Pen(Theme.Dark ? Theme.Line : Theme.Line2, pw)) g.DrawEllipse(tp, rr);
-            float a0 = -90; int[] order = { 0, 4, 1, 2 };   /* fine, checked (grey), worth a look, a problem */
-            foreach (int k in order)
-            {
-                if (c[k] == 0 || total == 0) continue; float sweep = 360f * c[k] / total;
-                using (var p = new Pen(k == 4 ? Theme.Muted : Theme.LvText(k), pw)) g.DrawArc(p, rr, a0 + 1, Math.Max(1, sweep - 2)); a0 += sweep;
-            }
-            g.SmoothingMode = sm;
-            string mid = c[3] == total ? "-" : (c[0] + c[4]) + "/" + total;   /* fine and checked-with-nothing-to-judge are both "no trouble" */
-            using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(mid, Draw.fBodyB, b, r, sf);
-        }
 
         void PaintCare(Graphics g)
         {

@@ -202,7 +202,7 @@ namespace AdeeboMeter
                 int rc4 = QueryAll(host, 1, addrs); if (t6.Join(12000)) addrs.AddRange(six); double ms = sw.Elapsed.TotalMilliseconds; r.DnsMs = ms;
                 if (addrs.Count == 0)
                 {
-                    step(0, 2, rc4 == 9003 ? "no such name" : rc4 == 1460 ? "timed out" : "failed (" + rc4 + ")");
+                    step(0, 2, rc4 == 9003 ? "no such name" : rc4 == 1460 ? "timed out" : "the lookup failed (Windows error " + rc4 + ")");   /* review r2: never a bare number */
                     r.AddCard("DNS", new List<string[]> { new[] { "Server", (dnsSrv != "" ? dnsSrv : "system default") + (vpn ? " (VPN)" : "") }, new[] { "Answer", rc4 == 9003 ? "NXDOMAIN - no such name" : "error " + rc4, "2" } });
                     skipRest(1);
                     CompareDns(r, host, new List<string>(), m);

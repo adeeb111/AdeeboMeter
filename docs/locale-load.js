@@ -15,5 +15,9 @@
   }
   code = v;
   window.AdeeboMeterMessages = window.AdeeboMeterMessages || {};
+  /* review r2: an English page with its own translated copy, online - locale.js moves to that copy at once, so its words
+     aren't fetched here first (they were downloaded twice) */
+  var variants = (root.dataset.languageVariants || "en bn").split(" ");
+  if (root.dataset.languageRoute && page === "en" && variants.indexOf(code) >= 0 && navigator.onLine !== false && /^https?:$/.test(location.protocol)) return;
   if (known[code]) document.write('<script src="/locale/' + code + '.js"><\/script>');
 })();

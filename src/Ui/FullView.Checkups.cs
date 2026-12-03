@@ -36,33 +36,6 @@ namespace AdeeboMeter
             }) { IsBackground = true, Name = "checkup", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
 
-        // the cards, on top of the Problem page
-        float PaintCheckupCards(Graphics g, float x, float y, float w)
-        {
-            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-            using (var wordEnd = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.LineLimit })   /* 2 Dec UX fix: a card's line ends on a whole word and "…", never half a word */
-            {
-                g.DrawString(L.T("Checkups"), Draw.fHead, ink, x, y);
-                g.DrawString(L.T("Each one runs the right tools together and gives one answer."), Draw.fSmall, muted, x + g.MeasureString(L.T("Checkups"), Draw.fHead).Width + 12 * S, y + 6 * S); y += 32 * S;
-                var all = Checkups.All(); int cols = w > 900 * S ? 4 : w > 600 * S ? 2 : 1; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, ch = 92 * S;
-                for (int i = 0; i < all.Count; i++)
-                {
-                    var d = all[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
-                    Kit.Box(g, r, 14 * S);
-                    Glyphs.Draw(g, d.Icon, new RectangleF(r.X + 14 * S, r.Y + 14 * S, 20 * S, 20 * S), Theme.BlueText);
-                    g.DrawString(L.T(d.Title), Draw.fBodyB, ink, new RectangleF(r.X + 42 * S, r.Y + 14 * S, r.Width - 54 * S, 20 * S), nowrap);
-                    g.DrawString(L.T(d.Blurb), Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, Math.Max(18 * S, Draw.fSmall.GetHeight(g) + 2)), wordEnd);
-                    // one small bar per tool: how much it runs, at a glance
-                    string cl = string.Format(L.T("{0} checks · ~{1} s"), d.Steps.Count, d.Seconds); float clw = g.MeasureString(cl, Draw.fTiny).Width + 8 * S;
-                    int n = d.Steps.Count; float bw = Math.Max(2 * S, Math.Min(14 * S, (r.Width - 28 * S - clw - (n - 1) * 3 * S) / Math.Max(1, n)));   /* review: the label always fits after the bars */
-                    for (int k = 0; k < n; k++) Theme.Fill(g, new RectangleF(r.X + 14 * S + k * (bw + 3 * S), r.Y + 64 * S, bw, 5 * S), 2.5f * S, Color.FromArgb(Theme.Dark ? 160 : 200, Theme.Blue));
-                    g.DrawString(cl, Draw.fTiny, muted, new RectangleF(r.X + 14 * S + n * (bw + 3 * S) + 6 * S, r.Y + 59 * S, Math.Max(10 * S, r.Right - 14 * S - (r.X + 14 * S + n * (bw + 3 * S) + 6 * S)), 18 * S), nowrap);
-                    string id = d.Id; Act(guideCanvas, r, delegate { StartCheckup(id); }); guideCanvas.Acc.Add(Tuple.Create(L.T(d.Title), Rectangle.Round(r), (Action)delegate { StartCheckup(id); }));
-                }
-                y += ((all.Count + cols - 1) / cols) * (ch + gap) + 18 * S;
-            }
-            return y;
-        }
 
         // the verdict (or the run in progress)
         void PaintCheckupView(Graphics g, float x, float y, float w)
