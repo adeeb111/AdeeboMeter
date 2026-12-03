@@ -141,7 +141,12 @@ namespace AdeeboMeter
             new[] { "use-change", "Changing things", "Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." },
             new[] { "use-wrong", "When something's wrong", "A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider." } };
         // the welcome finished or skipped: the next onboarding card (the Esc tip) may show now - one at a time
-        void WelcomeDone() { if (!Cfg.SeenTip && tipBar == null) BuildTipBar(); overviewCanvas.Invalidate(); }
+        void WelcomeDone() { if (TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) && tipBar == null) BuildTipBar(); overviewCanvas.Invalidate(); }
+        // 2 Dec (Windows test: "--view settings" on a profile whose onboarding wasn't done showed the Esc tip at once): the one rule
+        // for the tip, on every page and every path - setup answered, the welcome done, the tip not yet seen
+        internal static bool TipDue(bool setupDone, int welcomeStep, bool seenTip) { return setupDone && welcomeStep >= 4 && !seenTip; }
+        // the most lines any of these second lines takes at this width (1 to 3) - a card row is as tall as its longest
+        static int SubLines(Graphics g, IEnumerable<string> texts, float w) { int n = 1; foreach (var t in texts) n = Math.Max(n, Kit.LinesOf(g, L.T(t), Draw.fSmall, w, 3)); return n; }
         float PaintWelcome(Graphics g, float x, float y, float w)
         {
             int st = Math.Max(0, Math.Min(3, Cfg.WelcomeStep)); var c = Welcome[st];
@@ -197,17 +202,18 @@ namespace AdeeboMeter
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(qs[st]), Draw.fTitle, ink, x + 18 * S, y); y += 38 * S;
             var o = opts[st]; int cols = Math.Min(o.Length, w > 760 * S ? 4 : 2); float cw = (w - 36 * S - (cols - 1) * 10 * S) / cols, ch = st == 0 ? 112 * S : 70 * S;
+            int nl = SubLines(g, o.Select(z => z[2]), cw - 28 * S); float lh = Draw.fSmall.GetHeight(g), extra = (nl - 1) * lh; ch += extra;   /* 2 Dec: a second line wraps (taller cards) instead of ending in "…" */
             for (int i = 0; i < o.Length; i++)
             {
                 var r = new RectangleF(x + 18 * S + (i % cols) * (cw + 10 * S), y + (i / cols) * (ch + 10 * S), cw, ch);
                 Theme.Fill(g, r, 12 * S, Theme.Card); Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
-                using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = nl > 1 ? StringFormatFlags.LineLimit : StringFormatFlags.NoWrap, Trimming = nl > 1 ? StringTrimming.EllipsisWord : StringTrimming.EllipsisCharacter })
                 {
                     g.DrawString(L.T(o[i][1]), Draw.fHead, ink, r.X + 14 * S, r.Y + 12 * S);
                     if (st == 1 && o[i][0] == sugg) { string rt = L.T("Suits you"); var rs = g.MeasureString(rt, Draw.fTiny); var rr = new RectangleF(r.Right - rs.Width - 26 * S, r.Y + 12 * S, rs.Width + 14 * S, 20 * S); Theme.Fill(g, rr, 10 * S, Kit.Soft("home")); using (var rb = new SolidBrush(Kit.Ink("home"))) g.DrawString(rt, Draw.fTiny, rb, rr.X + 7 * S, rr.Y + (20 * S - rs.Height) / 2); }
-                    g.DrawString(L.T(o[i][2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 36 * S, r.Width - 28 * S, 18 * S), sf);
+                    g.DrawString(L.T(o[i][2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 36 * S, r.Width - 28 * S, Math.Max(18 * S, nl * lh + 2)), sf);
                 }
-                if (st == 0) { var pic = WPic(o[i][0], false); if (pic != null) { float k = Math.Min(1f, (r.Width - 28 * S) / pic.Width); g.DrawImage(pic, new RectangleF(r.X + 14 * S, r.Y + 62 * S, pic.Width * k, pic.Height * k)); } }
+                if (st == 0) { var pic = WPic(o[i][0], false); if (pic != null) { float k = Math.Min(1f, (r.Width - 28 * S) / pic.Width); g.DrawImage(pic, new RectangleF(r.X + 14 * S, r.Y + 62 * S + extra, pic.Width * k, pic.Height * k)); } }
                 string id = o[i][0]; int step = st;
                 Act(overviewCanvas, r, delegate
                 {
@@ -234,16 +240,17 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("What do you use your internet for?"), Draw.fTitle, ink, x + 18 * S, y); y += 34 * S;
             using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings."), Draw.fBody, m, x + 18 * S, y); y += 30 * S;
             int cols = w > 900 * S ? 3 : 2; float cw = (w - 36 * S - (cols - 1) * 10 * S) / cols, ch = 66 * S;
+            int nl = SubLines(g, SetupUses.Select(z => z[2]), cw - 28 * S); float lh = Draw.fSmall.GetHeight(g); ch += (nl - 1) * lh;   /* 2 Dec: a second line wraps (taller cards), not "watches cl..." */
             for (int i = 0; i < SetupUses.Length; i++)
             {
                 var u = SetupUses[i]; bool on = setupUses.Contains(u[0]);
                 var r = new RectangleF(x + 18 * S + (i % cols) * (cw + 10 * S), y + (i / cols) * (ch + 10 * S), cw, ch);
                 Theme.Fill(g, r, 12 * S, on ? Kit.Soft(u[3]) : Theme.Card); Theme.Stroke(g, r, 12 * S, on ? Kit.Accent(u[3]) : Theme.Line, on ? 2 : 1);
                 if (on) Kit.Icon(g, "check", new RectangleF(r.Right - 26 * S, r.Y + 10 * S, 16 * S, 16 * S), Kit.Accent(u[3]));
-                using (var ink = new SolidBrush(on ? Kit.Ink(u[3]) : Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                using (var ink = new SolidBrush(on ? Kit.Ink(u[3]) : Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = nl > 1 ? StringFormatFlags.LineLimit : StringFormatFlags.NoWrap, Trimming = nl > 1 ? StringTrimming.EllipsisWord : StringTrimming.EllipsisCharacter })
                 {
                     g.DrawString(L.T(u[1]), Draw.fHead, ink, r.X + 14 * S, r.Y + 11 * S);
-                    g.DrawString(L.T(u[2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 38 * S, r.Width - 28 * S, 18 * S), sf);
+                    g.DrawString(L.T(u[2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 38 * S, r.Width - 28 * S, Math.Max(18 * S, nl * lh + 2)), sf);
                 }
                 string id = u[0]; Act(overviewCanvas, r, delegate { if (!setupUses.Remove(id)) setupUses.Add(id); Cfg.SetupUses = string.Join(",", setupUses); Cfg.Save(); overviewCanvas.Invalidate(); });
             }

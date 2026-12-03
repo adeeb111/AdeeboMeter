@@ -283,13 +283,25 @@ namespace AdeeboMeter
             Icon(g, icon, new RectangleF(cx + d * 0.24f, cy + d * 0.24f, d * 0.52f, d * 0.52f), ic);
             float tx = L.IsRtl ? r.X + 10 * S : cx + d + 12 * S, tw = r.Width - d - 36 * S;
             using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            using (var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
             {
-                if (L.IsRtl) sf.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
-                bool two = !string.IsNullOrEmpty(hint);
-                float th = Draw.fHead.GetHeight(g), hh = Draw.fSmall.GetHeight(g), top = r.Y + (r.Height - (two ? th + hh + 2 * S : th)) / 2;
+                if (L.IsRtl) { sf.FormatFlags |= StringFormatFlags.DirectionRightToLeft; wrap.FormatFlags |= StringFormatFlags.DirectionRightToLeft; }
+                bool two = !string.IsNullOrEmpty(hint); string ht = two ? L.T(hint) : "";
+                float th = Draw.fHead.GetHeight(g), hh = Draw.fSmall.GetHeight(g);
+                // 2 Dec (Windows test at 1000 px: "memory, disk, startup, crashes, drivers, upd..."): the hint wraps onto the lines the
+                // tile has room for (TileHeight makes the room) - "…" only when even that isn't enough
+                int n = two ? LinesOf(g, ht, Draw.fSmall, tw, 3) : 0; while (n > 1 && th + n * hh + 2 * S > r.Height - 12 * S) n--;
+                float top = r.Y + (r.Height - (two ? th + n * hh + 2 * S : th)) / 2;
                 g.DrawString(L.T(title), Draw.fHead, b, new RectangleF(L.IsRtl ? tx + reserve : tx, top, Math.Max(10 * S, tw - reserve), th + 2), sf);
-                if (two) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, new RectangleF(tx, top + th + 2 * S, tw, hh + 2), sf);
+                if (two) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(ht, Draw.fSmall, m, new RectangleF(tx, top + th + 2 * S, tw, n * hh + 2), n > 1 ? wrap : sf);
             }
+        }
+        // the height a tile needs so its hint is never cut (up to three lines), never below min
+        public static float TileHeight(Graphics g, float w, string hint, float min)
+        {
+            if (string.IsNullOrEmpty(hint)) return min;
+            float d = Math.Min(38 * S, min - 20 * S), tw = w - d - 36 * S, th = Draw.fHead.GetHeight(g), hh = Draw.fSmall.GetHeight(g);
+            return Math.Max(min, th + LinesOf(g, L.T(hint), Draw.fSmall, tw, 3) * hh + 2 * S + 14 * S);
         }
 
         // ---------- the big back button (11.6): an arrow and where it goes, in that section's colour. Returns its rectangle.
@@ -306,25 +318,40 @@ namespace AdeeboMeter
         // ---------- a section header: coloured bar, icon, title, a short hint
         public static float Header(Graphics g, float x, float y, float w, string icon, string title, string hint, string accent)
         {
-            if (L.IsRtl)
+            // 2 Dec (Windows test at 1000 x 760: "It names a suspect a..."): a status line that doesn't fit takes a second line
+            // instead of losing its words; only past two lines does it end in "…". The header grows by that line.
+            string h = string.IsNullOrEmpty(hint) ? "" : L.T(hint); float hw = Math.Max(10 * S, w - 45 * S), hh = Draw.fSmall.GetHeight(g);
+            int n = h == "" ? 1 : LinesOf(g, h, Draw.fSmall, hw, 2), rtl = L.IsRtl ? 1 : 0;
+            if (rtl == 1)
             {
                 using (var bar = new SolidBrush(Accent(accent))) g.FillRectangle(bar, x + w - 3 * S, y + 2 * S, 3 * S, 34 * S);
                 Icon(g, icon, new RectangleF(x + w - 36 * S, y + 7 * S, 24 * S, 24 * S), Accent(accent));
                 using (var sf = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft | StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* review r3: one line, "…" at its end, as in LTR */
+                using (var two = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft | StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })
                 {
                     using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x, y, w - 44 * S, 24 * S), sf);
-                    if (!string.IsNullOrEmpty(hint)) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, new RectangleF(x, y + 24 * S, w - 45 * S, 22 * S), sf);
+                    if (h != "") using (var m = new SolidBrush(Theme.Muted)) g.DrawString(h, Draw.fSmall, m, new RectangleF(x, y + 24 * S, hw, Math.Max(22 * S, n * hh + 2)), n > 1 ? two : sf);
                 }
-                return y + 50 * S;
+                return y + 50 * S + (n - 1) * hh;
             }
             using (var b = new SolidBrush(Accent(accent))) g.FillRectangle(b, x, y + 2 * S, 3 * S, 34 * S);
             Icon(g, icon, new RectangleF(x + 12 * S, y + 7 * S, 24 * S, 24 * S), Accent(accent));
-            using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* design 3: the one page header - a long status line ends in "…", never runs off */
+            using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* design 3: the one page header */
+            using (var two = new StringFormat { FormatFlags = StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })
             {
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x + 44 * S, y, Math.Max(10 * S, w - 44 * S), 24 * S), ef);
-                if (!string.IsNullOrEmpty(hint)) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(hint), Draw.fSmall, m, new RectangleF(x + 45 * S, y + 23 * S, Math.Max(10 * S, w - 45 * S), 22 * S), ef);
+                if (h != "") using (var m = new SolidBrush(Theme.Muted)) g.DrawString(h, Draw.fSmall, m, new RectangleF(x + 45 * S, y + 23 * S, hw, Math.Max(22 * S, n * hh + 2)), n > 1 ? two : ef);
             }
-            return y + 50 * S;
+            return y + 50 * S + (n - 1) * hh;
+        }
+        // how many lines a text takes when wrapped at this width (as GDI+ draws it), from 1 to max
+        public static int LinesOf(Graphics g, string t, Font f, float w, int max)
+        {
+            if (string.IsNullOrEmpty(t) || w <= 1 || max <= 1) return 1;
+            int chars, lines;
+            using (var sf = new StringFormat { FormatFlags = L.RunsRtl(t) ? StringFormatFlags.DirectionRightToLeft : 0, Trimming = StringTrimming.Word })
+                g.MeasureString(t, f, new SizeF(w, 100000), sf, out chars, out lines);
+            return Math.Max(1, Math.Min(max, lines));
         }
 
         // ---------- icons: a small set drawn with lines, sized to any square. Unknown names draw a dot, never nothing.

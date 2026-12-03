@@ -1829,6 +1829,9 @@ namespace AdeeboMeter
                                             if (lv.TestWidest(c) > c.ClientSize.Width + 4) bad.Add(lcv + " " + pg + ": " + c.Name + " runs past the window");
                                         }
                                     }
+                                    // 2 Dec (Windows test, French: the View picker sat over the language; Bengali: an empty band under My PC's tabs)
+                                    { string ov = lv.TestTopOverlap(); if (ov != "") bad.Add(lcv + ": top line: " + ov); }
+                                    try { lv.TestShow("care"); pump(300); string tr = lv.TestTabRow(); if (tr != "") bad.Add(lcv + " My PC: " + tr); } catch (Exception e) { bad.Add(lcv + " My PC tabs threw " + e.GetType().Name); }
                                 }
                                 finally { lv.Close(); lv.Dispose(); }
                             }

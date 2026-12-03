@@ -12,6 +12,7 @@ namespace AdeeboMeter
             CoreTests(T, sb, M); ShellTests(T, sb, M); LabWidgetTests(T, sb, M); SiteTests(T, sb, M);
             PhoneTests(T, sb, M); I18nTests(T, sb, M); PerfTests(T, sb, M); DataTests(T, sb, M);
             Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); ChainTests(T, sb, M);
+            LayoutTests(T, sb, M);   /* 2 Dec: narrow windows, the top line, the onboarding order (SelfTest.Layout.cs) */
         }
         static partial void ChainTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         // the 1.1.8 PC-session hunt (1 Dec): one file per area, SelfTest.Hunt<N>.cs
@@ -28,5 +29,6 @@ namespace AdeeboMeter
         static partial void I18nTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void PerfTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void DataTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void LayoutTests(Action<string, Action> T, StringBuilder sb, Monitor M);
     }
 }

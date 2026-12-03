@@ -16,25 +16,44 @@ namespace AdeeboMeter
         {
             if (header == null || backBtn == null) return;
             Func<Control, int> my = c => (header.Height - c.Height) / 2;
-            int xr = header.Width - Sc(20);
-            xr -= backBtn.Width; backBtn.Location = new Point(xr, my(backBtn)); xr -= Sc(12);
-            xr -= dotsBtn.Width; dotsBtn.Location = new Point(xr, my(dotsBtn)); xr -= Sc(8);
             gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
             // hidden for good, whatever Visible reads: it reads false while the window is still opening, so "if (x.Visible) x.Visible = false"
             // never ran and the buttons showed up later at their first position, over the logo (24 Nov, Adeeb's screenshot)
             if (linkBtn != null) linkBtn.Visible = false;   /* Your phone: in the ⋯ menu and the side bar */
-            xr -= themeSw.Width; themeSw.Location = new Point(xr, my(themeSw)); xr -= Sc(12);
-            /* 1.1.6 (Adeeb): the language is always in sight at the top - a wrong pick is one click from undone */
-            if (langBtn != null) { xr -= langBtn.Width; langBtn.Location = new Point(xr, my(langBtn)); langBtn.Visible = true; xr -= Sc(18); } else xr -= Sc(6);
-            int xl = Sc(18) + Sc(40) + (int)Math.Ceiling(Draw.Measure(L.T("AdeeboMeter"), Draw.fBig, 0).Width) + Sc(16);
-            viewBtn.Location = new Point(xl, my(viewBtn)); xl = viewBtn.Right + Sc(20);
-            if (restartBtn != null && restartShown) { restartBtn.Location = new Point(xl - Sc(10), my(restartBtn)); xl = restartBtn.Right + Sc(20); }
-            int room = xr - xl;
-            bool show = room >= Sc(40);   /* the one search, in both layouts (the side bar's own box is gone) */
-            headSearch.Visible = show;
-            int sw = room >= Sc(140) ? Math.Min(Sc(300), room) : Sc(36);   /* bug-hunt ML-78: a usable box down to 140 px; only narrower than that the icon alone */
-            headSearch.Size = new Size(sw, Sc(36)); headSearch.Location = new Point(xr - sw, (header.Height - headSearch.Height) / 2);
+            // 2 Dec (Windows test, French at 1000 px: "Mon installation" sat over "Français (Canada)"): the whole line is planned from
+            // measured widths before anything moves - the search shrinks, then becomes its icon, then the language shows its code,
+            // then the search goes, and only then is the view's name cut. Nothing overlaps (self-test "top line fits").
+            bool rs = restartBtn != null && restartShown;
+            var p = TopPlan(header.Width, LogoEnd(), backBtn.Width, dotsBtn.Width, themeSw.Width, langBtn != null ? langBtn.FullWidth : 0, langBtn != null ? langBtn.ShortWidth : 0, viewBtn.NaturalWidth, ViewButton.MinWidth(), rs ? restartBtn.Width : 0);
+            backBtn.Location = new Point(p[0], my(backBtn)); dotsBtn.Location = new Point(p[1], my(dotsBtn)); themeSw.Location = new Point(p[2], my(themeSw));
+            /* 1.1.6 (Adeeb): the language is always in sight at the top - a wrong pick is one click from undone (its code when the line is full) */
+            if (langBtn != null) { langBtn.Short = p[4] != langBtn.FullWidth; langBtn.Location = new Point(p[3], my(langBtn)); langBtn.Visible = true; }
+            if (viewBtn.Width != p[6]) viewBtn.Width = p[6];
+            viewBtn.Location = new Point(p[5], my(viewBtn));
+            if (rs) restartBtn.Location = new Point(p[7], my(restartBtn));
+            headSearch.Visible = p[9] > 0;   /* the one search, in both layouts (the side bar's own box is gone); Ctrl+K opens it too */
+            if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }   /* bug-hunt ML-78: a usable box down to 140 px; narrower, the icon alone */
             header.Invalidate();
+        }
+        internal static int LogoEnd() { return Sc(18) + Sc(40) + (int)Math.Ceiling(Draw.Measure("AdeeboMeter", Draw.fBig, 0).Width) + Sc(16); }
+        // the top line from measured widths. From the right: Back to corner, ⋯, the theme switch, the language; from the left: the
+        // logo, the view, Restart (when shown); the search in between. Returns { back x, ⋯ x, theme x, language x, language width,
+        // view x, view width, Restart x, search x, search width (0 = hidden) }.
+        internal static int[] TopPlan(int width, int logoEnd, int backW, int dotsW, int themeW, int langFull, int langShort, int viewW, int viewMin, int restartW)
+        {
+            int xr = width - Sc(20) - backW, backX = xr; xr -= Sc(12) + dotsW; int dotsX = xr; xr -= Sc(8) + themeW; int themeX = xr; xr -= Sc(12);
+            int gaps = langFull > 0 ? Sc(38) : Sc(26), rest = restartW > 0 ? restartW + Sc(10) : 0, free = xr - logoEnd - rest - gaps;
+            int langW = langFull, vw = viewW, sw, r = free - viewW - langFull;
+            if (r >= Sc(140)) sw = Math.Min(Sc(300), r);
+            else if (r >= Sc(40)) sw = Sc(36);
+            else
+            {
+                if (langFull > 0) langW = langShort; r = free - viewW - langW;
+                if (r >= Sc(40)) sw = Sc(36);
+                else { sw = 0; if (r < 0) vw = Math.Max(Math.Min(viewW, viewMin), viewW + r); }
+            }
+            int langX = xr - langW, searchRight = langFull > 0 ? langX - Sc(18) : xr - Sc(6);
+            return new[] { backX, dotsX, themeX, langX, langW, logoEnd, vw, logoEnd + vw + Sc(10), searchRight - sw, sw };
         }
         void SetDetails(bool on)
         {
