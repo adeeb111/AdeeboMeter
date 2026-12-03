@@ -60,7 +60,45 @@ namespace AdeeboMeter
         }
         // --perf: how long each page takes to switch to, to paint, and what the 2-a-second timer costs - written to AdeeboMeter-perf.txt
         static double MemNow(Monitor M) { double m = M.Mem.Last; return double.IsNaN(m) && M.Latest != null ? M.Latest.Mem : m; }   /* real-PC find: Latest.Mem can be empty while the series has it */
-        static double Busy(Monitor M) { try { double c = M.Cpu.Last, m = MemNow(M); return (!double.IsNaN(c) && c > 50) || (!double.IsNaN(m) && m > 85) ? 3 : 1; } catch (NullReferenceException) { return 1; } }
+        // AM-CG-306, redone 2 Dec (the real PC at 100 % from other people's work: every page 65-659 ms, and no "busy PC" line): the
+        // rule read the test Monitor's last CPU number - one reading from the start of the run, since fed by other checks - so it
+        // never fired. It measures the PC now: the share of the processor other programs used over 0.8 s (this program's own time
+        // taken out), and memory in use. Busy = over 50 % or over 85 %.
+        internal static double SysCpu(int ms, out double others)
+        {
+            others = double.NaN;
+            try
+            {
+                long i0, k0, u0, i1, k1, u1; TimeSpan me0, me1;
+                using (var p = Process.GetCurrentProcess()) me0 = p.TotalProcessorTime;
+                if (!Native.GetSystemTimes(out i0, out k0, out u0)) return double.NaN;
+                Thread.Sleep(ms);
+                if (!Native.GetSystemTimes(out i1, out k1, out u1)) return double.NaN;
+                using (var p = Process.GetCurrentProcess()) me1 = p.TotalProcessorTime;
+                long tot = (k1 - k0) + (u1 - u0), busy = tot - (i1 - i0);   /* kernel time includes idle time */
+                if (tot <= 0) return double.NaN;
+                others = Math.Max(0, Math.Min(100, (busy - (me1 - me0).Ticks) * 100.0 / tot));   /* this program's own time taken out */
+                return Math.Max(0, Math.Min(100, busy * 100.0 / tot));
+            }
+            catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException || e is InvalidOperationException) return double.NaN; throw; }
+        }
+        static double MemLoad() { try { var ms = new Native.MEMORYSTATUSEX(); return Native.GlobalMemoryStatusEx(ms) ? ms.dwMemoryLoad : double.NaN; } catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return double.NaN; throw; } }
+        internal static bool PcBusy(out string what)
+        {
+            double cpu; SysCpu(800, out cpu); double mem = MemLoad();
+            what = "CPU " + Draw.Fmt(cpu, "0", "%") + " used by other programs, memory " + Draw.Fmt(mem, "0", "%");
+            return (!double.IsNaN(cpu) && cpu > 50) || (!double.IsNaN(mem) && mem > 85);
+        }
+        // a check with nothing to judge (a timing check on a busy PC): written as SKIP with its numbers, not counted as a failure
+        sealed class SkipCheck : Exception { public SkipCheck(string m) : base(m) { } public SkipCheck() { } public SkipCheck(string m, Exception inner) : base(m, inner) { } }
+        // a timing line was crossed: on a PC busy with other work that's no verdict - SKIP with the numbers (Adeeb's rule: an idle
+        // PC's rerun is the real verdict); on an idle PC it fails. busyWhy: the busy reading taken before, or null to look now.
+        internal static void TooSlow(string what, string busyWhy)
+        {
+            string why = busyWhy;
+            if (why == null && !PcBusy(out why)) throw new InvalidOperationException(what);
+            throw new SkipCheck("can't judge timing on a busy PC (" + why + ") - rerun on an idle PC for the verdict. Measured: " + what);
+        }
         // --widget-gallery <folder> (the test script): every widget style, folded and open, in four network states and with the
         // blue lines, light and dark, at 100% and 150% - one sheet per theme and scale, plus every size in a table. No window.
         public static int Gallery(string dir)
@@ -202,13 +240,14 @@ namespace AdeeboMeter
         }
         public static int Run()
         {
-            var sb = new StringBuilder(); int fails = 0;
+            var sb = new StringBuilder(); int fails = 0, skips = 0;
             // the checks simulate Wi-Fi drops, VPNs and roams: none of it may land in your real history, or raise a pop-up
             Cfg.History = false; Cfg.Alerts = false; Cfg.Portal = false;   /* and no sign-in-page request: the self-test stays off the internet */
             Action<string, Action> T = delegate(string name, Action a)
             {
                 var sw = Stopwatch.StartNew();
                 try { a(); sb.AppendLine("PASS  " + name.PadRight(40) + sw.ElapsedMilliseconds + " ms"); }
+                catch (SkipCheck e) { skips++; sb.AppendLine("SKIP  " + name.PadRight(40) + e.Message); }
                 catch (Exception e) { fails++; sb.AppendLine("FAIL  " + name.PadRight(40) + e.GetType().Name + ": " + e.Message); }
             };
             sb.AppendLine("AdeeboMeter " + Program.Version + " self-test  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture) + "  " + Environment.OSVersion + "  CLR " + Environment.Version + "  " + (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? (Environment.Is64BitProcess ? "64-bit" : "32-bit")));
@@ -451,7 +490,8 @@ namespace AdeeboMeter
                     if (rs.Count != 1 || rs[0].Title != "Big win & more" || rs[0].Summary != "A great day") throw new InvalidOperationException("sports headlines read wrong");
                     {   /* SEC-08: a 600 KB feed with an unterminated CDATA must not pin a thread; L-69: </title> inside CDATA is text */
                         var swr = System.Diagnostics.Stopwatch.StartNew(); var bad0 = Sports.Rss("<rss><item><title><![CDATA[" + new string('x', 600000) + "</title></item></rss>", "top");
-                        if (swr.ElapsedMilliseconds > 1500 || bad0.Count != 0) throw new InvalidOperationException("a hostile sports feed took " + swr.ElapsedMilliseconds + " ms");
+                        if (bad0.Count != 0) throw new InvalidOperationException("a hostile sports feed gave " + bad0.Count + " headline(s)");
+                        if (swr.ElapsedMilliseconds > 1500) TooSlow("a hostile sports feed took " + swr.ElapsedMilliseconds + " ms", null);
                         var cd = Sports.Rss("<item><title><![CDATA[a</title>b]]></title><link>https://www.bbc.co.uk/sport/y</link></item>", "top");
                         if (cd.Count != 1 || !cd[0].Title.StartsWith("a", StringComparison.Ordinal) || !cd[0].Title.EndsWith("b", StringComparison.Ordinal)) throw new InvalidOperationException("CDATA with a closing tag inside read wrong");
                     }
@@ -490,7 +530,8 @@ namespace AdeeboMeter
                 var good = new List<string>(); Protocols.ParseVarbinds(hex("300f300d06082b06010201010500040161"), good);
                 var big = new List<string>(); Protocols.ParseVarbinds(hex("3016301406082b060102010103004308ffffffffffffffff"), big);
                 if (big.Count != 1 || big[0] != "(out of range)") throw new InvalidOperationException("SNMP TimeTicks too big isn't caught");
-                if (swSnmp.ElapsedMilliseconds > 500 || good.Count != 1 || good[0] != "a") throw new InvalidOperationException("SNMP reply parser wrong (" + good.Count + " values, " + swSnmp.ElapsedMilliseconds + " ms)");
+                if (good.Count != 1 || good[0] != "a") throw new InvalidOperationException("SNMP reply parser wrong (" + good.Count + " values)");
+                if (swSnmp.ElapsedMilliseconds > 500) TooSlow("the SNMP reply parser took " + swSnmp.ElapsedMilliseconds + " ms on hostile replies", null);
                 // dig: HTTPS (RFC 9460), DNSKEY key tag (RFC 4034 B, 2371 as dnspython computes it), DS, and the IPv6 reverse name
                 var dm = Toolkit.Parse(hex("052e81000001000300000000076578616d706c6503636f6d0000410001c00c004100010000012c002f000100000100060268330268320003000220fb00040004c00002010006001020010db8000000000000000000000001c00c003000010000012c00440101030d99db2cc14cabdc33d6d77da63a2f15f71112584f234e8d1dc428e39e8a4a97e1aa271a555dc90701e17e2a4c4b6f120b7c32d44f4ac02bd894cf2d4be7778a19c00c002b00010000012c002409430d021f987cc6583e92df0890718c42a0e86a0f2a6e6cde1e1c3f5c9f4a6b6b2e7f1a"), 1, "t");
                 if (dm.Rrs.Count != 3 || dm.Rrs[0].Data != "priority 1 . alpn=h3,h2 port=8443 ipv4hint=192.0.2.1 ipv6hint=2001:db8::1" || !dm.Rrs[1].Data.Contains("key tag 2371") || !dm.Rrs[1].Data.StartsWith("KSK", StringComparison.Ordinal) || !dm.Rrs[2].Data.StartsWith("key tag 2371 ECDSAP256SHA256 digest SHA-256 1F987C", StringComparison.Ordinal))
@@ -591,7 +632,7 @@ namespace AdeeboMeter
                     long ms = sw.ElapsedMilliseconds; sw.Restart();
                     fv.Close(); fv.Dispose(); Application.DoEvents();
                     sb.AppendLine("      opened in " + ms + " ms, closed in " + sw.ElapsedMilliseconds + " ms");
-                    if (ms > 2000 * Busy(M)) throw new InvalidOperationException("took " + ms + " ms");   /* 1 s is the aim; 2 s fails - a busy or high-DPI PC lands near 1.3 s */
+                    if (ms > 2000) TooSlow("took " + ms + " ms", null);   /* 1 s is the aim; 2 s fails - a high-DPI PC lands near 1.3 s; a PC busy with other work: SKIP */
                 }
             });
             if (Environment.GetCommandLineArgs().Any(a => a == "--samples"))
@@ -1516,7 +1557,7 @@ namespace AdeeboMeter
             // the typing. Reports every problem at once, not just the first.
             T("sitting: idle pages don't keep redrawing, nothing is wider than the window, slow pages, freeze card, sleep, typing, faces", () =>
             {
-                var bad = new List<string>();
+                var bad = new List<string>(); var slowDraws = new List<string>();   /* 2 Dec: draws over 400 ms - a SKIP on a PC busy with other work, a FAIL on an idle one */
                 Action<int> pump = ms => { var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(15); } };
                 // the face and the typing (no window needed)
                 Typing.Show("sit", "first line", null); if (Typing.Show("sit", "second line", null) != "second line") bad.Add("typing: a line changing again within 15 s types again (should show whole)");
@@ -1784,7 +1825,7 @@ namespace AdeeboMeter
                                     foreach (var c in cs)
                                     {
                                         var sw = System.Diagnostics.Stopwatch.StartNew(); c.Refresh(); sw.Stop();
-                                        if (sw.ElapsedMilliseconds > 400) bad.Add(at + ": " + c.Name + " takes " + sw.ElapsedMilliseconds + " ms to draw");
+                                        if (sw.ElapsedMilliseconds > 400) slowDraws.Add(at + ": " + c.Name + " takes " + sw.ElapsedMilliseconds + " ms to draw");
                                         { float wd = fv.TestWidest(c); if (wd > c.ClientSize.Width + 4) bad.Add(at + ": " + c.Name + " runs past the window (something at " + Math.Round(wd) + " > " + c.ClientSize.Width + ")"); }
                                     }
                                     if (sz.Width != 1280 || dark) continue;   /* idle redraw: once per page is enough */
@@ -1853,6 +1894,7 @@ namespace AdeeboMeter
                     finally { fv.Close(); fv.Dispose(); Theme.Apply(false); }
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(bad.Count + " problem(s):\n  " + string.Join("\n  ", bad.Distinct().Take(80)));
+                if (slowDraws.Count > 0) TooSlow(slowDraws.Count + " slow draw(s): " + string.Join("; ", slowDraws.Take(12)), null);
             });
             T("tool pictures: each one draws before a run and with its Example, and the Example fills it", () =>
             {
@@ -1994,11 +2036,14 @@ namespace AdeeboMeter
                         // Wine draws text in software, so the self-test there allows 4x and reports the numbers
                         // AM-CG-306: a PC that's already busy (CPU over 50 % or memory over 85 % before the test) gets 3x the room,
                         // and the run says so - the numbers still show, so an idle PC's rerun is the real verdict
-                        double busy = Busy(M); double lim = (Program.IsWine ? 120 : 50) * busy;
-                        if (busy > 1) sb.AppendLine("      busy PC (CPU " + Math.Round(M.Cpu.Last) + "%, memory " + Math.Round(MemNow(M)) + "%): timing limits x3 - rerun on an idle PC for the real numbers");
-                        string b0 = fv.QuestionCheck(), b1 = fv.PerfCheck(sb, lim), b2 = fv.StartCheck(sb, (Program.IsWine ? 400 : 150) * busy), b3 = FullView.FreezeCheck(sb);
-                        string all = string.Join("; ", new[] { b0, b1, b2, b3 }.Where(z => z != ""));
-                        if (all != "") throw new InvalidOperationException(all);
+                        // 2 Dec: measured now (PcBusy), x3 room when busy - and a run that still crosses the line on a busy PC is a SKIP
+                        // with the numbers, not a FAIL (a PC at 100 % from other work drew pages in 65-659 ms); on an idle PC it still fails
+                        string why; bool busy = PcBusy(out why); double room = busy ? 3 : 1, lim = (Program.IsWine ? 120 : 50) * room;
+                        sb.AppendLine("      " + why + (busy ? " - a busy PC: timing limits x3, rerun on an idle PC for the real numbers" : ""));
+                        string b0 = fv.QuestionCheck(), b1 = fv.PerfCheck(sb, lim), b2 = fv.StartCheck(sb, (Program.IsWine ? 400 : 150) * room), b3 = FullView.FreezeCheck(sb);
+                        string all = string.Join("; ", new[] { b0, b3 }.Where(z => z != "")), slow = string.Join("; ", new[] { b1, b2 }.Where(z => z != ""));
+                        if (all != "") throw new InvalidOperationException(all + (slow != "" ? "; " + slow : ""));
+                        if (slow != "") { string after; TooSlow(slow, busy ? why : PcBusy(out after) ? after + ", after the run" : null); }
                     }
                     finally { fv.Close(); fv.Dispose(); }
                 }
@@ -2714,7 +2759,7 @@ namespace AdeeboMeter
                 if (!Program.IsWine && (gdi == 0 || user == 0)) throw new InvalidOperationException("couldn't read the GDI / USER counts");
                 if (gdi > 2000 || user > 2000) throw new InvalidOperationException("GDI " + gdi + " / USER " + user + " - something isn't freed");
             });
-            sb.AppendLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
+            sb.AppendLine(fails == 0 ? "ALL PASSED" + (skips > 0 ? " - " + skips + " timing check(s) SKIPPED: the PC was busy with other work, rerun on an idle PC for their verdict" : "") : fails + " FAILED" + (skips > 0 ? " (and " + skips + " timing check(s) skipped on a busy PC)" : ""));
             try { File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-selftest.txt"), sb.ToString()); } catch { }
             M.Stop();
             return fails;

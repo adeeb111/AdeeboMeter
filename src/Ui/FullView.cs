@@ -84,6 +84,13 @@ namespace AdeeboMeter
             if (!jitWindow) { jitWindow = true; try { System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-window.jit"); } catch (Exception) { } }   /* the window's own first-open compile, remembered too (Program.cs) */
             Draw.Use(Draw.ViewScale);   /* the window's zoom (the corner widget keeps the screen's own scale) */
             M = m; snap = m.Latest; Knowledge.Hold = true; FreezeCard.On();
+            // 2 Dec (the freeze at every first Home paint on a busy PC): what Home's first paint reads from disk - the service board's
+            // log and this PC's certificates - is read on a worker while the window is being built, not on the window's thread
+            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            {
+                try { DateTime ca; int n = Sectors.CertsDue(30, out ca).Count + Sectors.DownNow(3).Count; if (n > 0 && IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (overviewCanvas != null && !overviewCanvas.IsDisposed) overviewCanvas.Invalidate(); }); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; if (!(e is InvalidOperationException || e is ObjectDisposedException)) Program.Log("home warm: " + e.Message); }
+            });
             // freeze watchdog: the window answers a ping every second; if it doesn't for 2 s, the log says what it was doing
             watchdog = new System.Threading.Timer(delegate
             {
@@ -659,7 +666,7 @@ namespace AdeeboMeter
         string gamerVer = "";
         void OnTimer()
         {
-            UiActivity.Doing = "timer on " + tab; var tsw = Stopwatch.StartNew(); try { OnTimer2(); } finally { if (tsw.ElapsedMilliseconds > 60) Program.Log("slow tick: " + tab + " " + tsw.ElapsedMilliseconds + " ms"); }
+            UiActivity.Doing = "timer on " + tab; var tsw = Stopwatch.StartNew(); var cm = Cost.Start(); try { OnTimer2(); } finally { Cost.Stop("window.tick", cm); if (tsw.ElapsedMilliseconds > 60) Program.Log("slow tick: " + tab + " " + tsw.ElapsedMilliseconds + " ms"); }
         }
         // after a reading lands: the needle rests where the connection is now; every 5 minutes it breathes once
         int logoLv = -9;
@@ -677,6 +684,12 @@ namespace AdeeboMeter
             var ic = CultureInfo.InvariantCulture; return h.Length + ":" + h[0].ToString("0.#", ic) + ":" + h[h.Length - 1].ToString("0.#", ic) + ":" + (double.IsNaN(mx) ? 0 : mx).ToString("0.#", ic) + ":" + (double.IsNaN(mn) ? 0 : mn).ToString("0.#", ic);
         }
         int outLanded;
+        internal static string PathKey(Snap s, int toolVer, int care)
+        {
+            string lan = s.PathLabel.Length > 1 ? s.PathLabel[1] : "";
+            bool hidden = s.PathMain.Length > 1 && (s.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0;
+            return toolVer + "|" + care + "|" + s.Hint + "|" + string.Join(",", s.Path) + "|" + lan + "|" + hidden + "|" + s.Waiting;
+        }
         void OnTimer2()
         {
             if (Outages.Landed != outLanded) { outLanded = Outages.Landed; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); else if (tab == "overview" && overviewCanvas != null) overviewCanvas.Invalidate(); }
@@ -684,7 +697,9 @@ namespace AdeeboMeter
                 if (tab == "outages" && outCanvas != null) { int ilv; string ik = NumRx.Replace(LiveIssue(out ilv), "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; outCanvas.Invalidate(); } }   /* review r3: only on Outages, one compiled pattern */
                 if (tab == "guide" && guideCanvas != null && guideRun == null && !ckShow) { string fk = FitsNow(); if (fk != guideFitKey) { guideFitKey = fk; guideCanvas.Invalidate(); } }   /* review r3: What's wrong? redraws when the ringed item changes, not on every headline */   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
                 // the path strip and the side panel repaint only when what they print changed
-                string pk = ToolMemory.Version + "|" + snap.Hint + "|" + string.Join(",", snap.Path) + "|" + string.Join("|", snap.PathLabel) + "|" + string.Join("|", snap.PathMain) + "|" + string.Join("|", snap.PathSub);
+                // 2 Dec (Home idle CPU): only what the strip prints - its levels, the link's name and "hidden by Windows". The live
+                // numbers in PathMain / PathSub (CPU %, router ms) changed every second and redrew the whole strip on every page
+                string pk = PathKey(snap, ToolMemory.Version, CareLvCached());
                 if (pk != pathKey) { pathKey = pk; pathPanel.Invalidate(); }
                 // the side panel: each card redraws alone when only its numbers moved; a new shape (rows, collapsed) redraws the panel
                 string skH = string.Join("|", snap.Health.Select(h => h[1] + h[2])) + "|" + string.Join("|", snap.HealthHist.Select(HistKey)),

@@ -167,14 +167,15 @@ namespace AdeeboMeter
                 var t0 = Clock.Mono;
                 try
                 {
-                    Tick();
+                    var cm = Cost.Start(); Tick(); Cost.Stop("sampler.counters", cm);
                     if (--countdown <= 0)
                     {
-                        Judge(); countdown = 10;
+                        cm = Cost.Start(); Judge(); countdown = 10; Cost.Stop("sampler.verdict", cm);
                     }
-                    Latest = BuildSnap(); Mood.Track(Latest);   /* the outage and quiet clocks run here, every second - not only when something is drawn */
+                    cm = Cost.Start(); Latest = BuildSnap(); Mood.Track(Latest); Cost.Stop("sampler.snapshot", cm);   /* the outage and quiet clocks run here, every second - not only when something is drawn */
                     Interlocked.Increment(ref Version);
-                    Brain.Second(this);     /* history, usage, baselines, alerts, calls - arithmetic on what was just measured */
+                    cm = Cost.Start(); Brain.Second(this); Cost.Stop("sampler.brain", cm);     /* history, usage, baselines, alerts, calls - arithmetic on what was just measured */
+                    Cost.Tick();   /* 2 Dec: every 10 minutes, where the processor time went - one line in the log */
                 }
                 catch (Exception e) { Program.Log("sampler: " + e.Message); }
                 int wait = 1000 - (int)(Clock.Mono - t0).TotalMilliseconds;
@@ -258,7 +259,7 @@ namespace AdeeboMeter
                 {
                     bool fast = ViewOpen || CallLikely || (Streams.Active && Cfg.Preset != "penny");   /* a stream playing counts like a call: the internet check every 5 s */
                     // Every interval comes from Settings; the open engineer view (or a call) always gets the fast pace.
-                    int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : ViewOpen ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : ViewOpen ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : ViewOpen ? 2 : Cfg.AppsSec, procSec = Cfg.AppsSec == 0 ? 0 : ViewOpen ? (ProcsTab ? 2 : 4) : AppsShown ? Cfg.AppsSec : Math.Max(Cfg.AppsSec, 15);   /* 28 Nov (perf): with only a widget that shows no apps, every process's CPU time (~300 OpenProcess) at most every 15 s, not 5 */
+                    int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : ViewOpen ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : ViewOpen ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : ViewOpen ? 2 : Cfg.AppsSec, procSec = ProcEvery(Cfg.AppsSec, ViewOpen, ProcsTab, AppsShown);
                     GwSecNow = gwSec; NetSecNow = netSec;   /* the pace the rings fill at (the overlay plots them by time) */
                     /* review r2: an address event alone (a VPN reconnecting, a new IPv6 prefix, a DHCP renew) isn't a new network - everything
                        is asked afresh only when the adapter or the router changed, after waking, or when every connection dropped */
@@ -278,12 +279,12 @@ namespace AdeeboMeter
                     {
                         lastGw = t0;
                         string gw; lock (L) gw = Gateway != "" ? Gateway : Gateway6;   /* an IPv6-only network: its router is the IPv6 one */
-                        double g = PingMs(gw); WakeStep(t0, !double.IsNaN(g), false);
+                        var cm = Cost.Start(); double g = PingMs(gw); Cost.Stop("probe.router-ping", cm); WakeStep(t0, !double.IsNaN(g), false);
                         GwSample(g);
                     }
                     if (netSec > 0 && (t0 - lastNet).TotalSeconds >= netSec - 0.2)
                     {
-                        lastNet = t0;
+                        lastNet = t0; var cmNet = Cost.Start();
                         string tgt; lock (L) tgt = Gateway == "" && Gateway6 != "" ? V6Target : NetTarget;   /* IPv6-only (NAT64): an IPv4 address can't be reached at all */
                         double n = PingMs(tgt);
                         if (!double.IsNaN(n)) { icmpMiss = 0; lock (L) { NetIcmpEver = true; NetViaTcp = false; } }
@@ -308,18 +309,19 @@ namespace AdeeboMeter
                         string gwNow; lock (L) gwNow = Gateway != "" ? Gateway : Gateway6;
                         // the DNS lookup skips the cache, so it reaches the DNS server: at most once a minute, every 15 s with the view open
                         if ((gwNow != "" || VpnUp) && ((t0 - lastDns).TotalSeconds >= (ViewOpen ? 15 : 60) - 0.2 || (Waking(t0) && !double.IsNaN(wakeGw) && (t0 - lastDns).TotalSeconds >= WakeStepSec(t0) - 0.2))) { lastDns = t0; ProbeDns(); bool dok; lock (L) dok = !DnsFailedLast; WakeStep(t0, false, dok); }   /* no way out: a DNS failure would only be noise */
+                        Cost.Stop("probe.internet+dns", cmNet);
                     }
                     // internet check turned off: forget what it measured, so old pings and loss are never judged as now
                     if (netSec == 0 && Cfg.NetSec == 0 && netDown >= 3) { Events.Add(1, "inet", "Internet check switched off while the internet was quiet - the outage log stops here"); netDown = 0; }
                     if (netSec == 0 && Cfg.NetSec == 0) lock (L) if (NetEverReplied || !double.IsNaN(NetPing.Last)) { NetPing.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; }
                     // 1.1.8: a VPN or another Wi-Fi that the regular refresh notices first (its address event came before the adapter was up,
                     // or never came) is a new network too - it used to change the VPN flag quietly and keep the old network's history
-                    if ((t0 - lastIf).TotalSeconds >= IfEvery) { lastIf = t0; RefreshInterfaces(); WatchGatewayMac(); LearnIsp(); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
-                    if (wifiSec > 0 && (t0 - lastWifi).TotalSeconds >= wifiSec - 0.2) { lastWifi = t0; ProbeWifi(); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
-                    if (appsSec > 0 && (t0 - lastConnT).TotalSeconds >= appsSec - 0.2) ProbeConns();
-                    if (procSec > 0 && (t0 - lastProc).TotalSeconds >= procSec - 0.2) { lastProc = t0; ProbeProcesses(lastCpu, ref lastProcT); }
-                    if (Cfg.Call || ViewOpen) ProbeCall(); else lock (L) CallLikely = false;
-                    if (Streams.Active) Streams.Tick(this);
+                    if ((t0 - lastIf).TotalSeconds >= IfEvery) { lastIf = t0; var cm = Cost.Start(); RefreshInterfaces(); WatchGatewayMac(); LearnIsp(); Cost.Stop("probe.adapters", cm); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
+                    if (wifiSec > 0 && (t0 - lastWifi).TotalSeconds >= wifiSec - 0.2) { lastWifi = t0; var cm = Cost.Start(); ProbeWifi(); Cost.Stop("probe.wifi", cm); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
+                    if (appsSec > 0 && (t0 - lastConnT).TotalSeconds >= appsSec - 0.2) { var cm = Cost.Start(); ProbeConns(); Cost.Stop("probe.connections", cm); }
+                    if (procSec > 0 && (t0 - lastProc).TotalSeconds >= procSec - 0.2) { lastProc = t0; var cm = Cost.Start(); ProbeProcesses(lastCpu, ref lastProcT); Cost.Stop("probe.programs", cm); }
+                    if (Cfg.Call || ViewOpen) { var cm = Cost.Start(); ProbeCall(); Cost.Stop("probe.call", cm); } else lock (L) CallLikely = false;
+                    if (Streams.Active) { var cm = Cost.Start(); Streams.Tick(this); Cost.Stop("probe.stream", cm); }
                     if (Cfg.TradeLive) Trading.Ensure(this);   /* market open: the broker check runs on its own thread, every 2 s   // a stream playing: one look at the whole path every 5 s */
                 }
                 catch (Exception e) { Program.Log("probe: " + e.Message); }
@@ -851,20 +853,30 @@ namespace AdeeboMeter
         {
             DateTime now = Clock.Mono; double el = (now - lastT).TotalSeconds; lastT = now;
             var groups = new Dictionary<string, AppStat>(); var names = new Dictionary<int, string>(); var cur = new Dictionary<int, TimeSpan>();
-            foreach (var p in Process.GetProcesses())
+            Action<int, string, long, TimeSpan?> one = (pid, raw, ws, t) =>
             {
-                try
+                string fn = Friendly(raw); names[pid] = fn;
+                AppStat a; if (!groups.TryGetValue(fn, out a)) { a = new AppStat { Name = fn }; groups[fn] = a; }
+                a.Count++; if (a.Pid == 0) a.Pid = pid;
+                a.Mem += ws;
+                if (t.HasValue) { cur[pid] = t.Value; TimeSpan pt; if (el > 0 && lastCpu.TryGetValue(pid, out pt)) a.Cpu += Math.Max(0, (t.Value - pt).TotalSeconds / el / Cores * 100); }
+            };
+            // 2 Dec: one list from Windows, nothing opened (ProcSnap); Process only where that list isn't available
+            var all = ProcSnap.Take();
+            if (all != null) { foreach (var p in all) if (p.Pid != 0) one(p.Pid, p.Name, p.WorkingSet, p.Cpu); }
+            else
+                foreach (var p in Process.GetProcesses())
                 {
-                    if (p.Id == 0) continue;
-                    string fn = Friendly(p.ProcessName); names[p.Id] = fn;
-                    AppStat a; if (!groups.TryGetValue(fn, out a)) { a = new AppStat { Name = fn }; groups[fn] = a; }
-                    a.Count++; if (a.Pid == 0) a.Pid = p.Id;
-                    try { a.Mem += p.WorkingSet64; } catch { }
-                    try { TimeSpan t = p.TotalProcessorTime; cur[p.Id] = t; TimeSpan pt; if (el > 0 && lastCpu.TryGetValue(p.Id, out pt)) a.Cpu += Math.Max(0, (t - pt).TotalSeconds / el / Cores * 100); } catch { }
+                    try
+                    {
+                        if (p.Id == 0) continue;
+                        long ws = 0; try { ws = p.WorkingSet64; } catch { }
+                        TimeSpan? t = null; try { t = p.TotalProcessorTime; } catch { }
+                        one(p.Id, p.ProcessName, ws, t);
+                    }
+                    catch { }
+                    finally { p.Dispose(); }
                 }
-                catch { }
-                finally { p.Dispose(); }
-            }
             lastCpu.Clear(); foreach (var kv in cur) lastCpu[kv.Key] = kv.Value;
             lock (L) { Apps = groups.Values.ToList(); PidNames = names; }
         }
@@ -993,6 +1005,9 @@ namespace AdeeboMeter
             return list;
         }
 
+        // how often every program's processor time is read (the "who uses the most" line and the top lists come from it): with
+        // only a widget that shows no apps at most every 15 s - the busy-PC line reads the last list, it never reads one itself
+        internal static int ProcEvery(int appsSec, bool viewOpen, bool procsTab, bool appsShown) { return appsSec == 0 ? 0 : viewOpen ? (procsTab ? 2 : 4) : appsShown ? appsSec : Math.Max(appsSec, 15); }
         // ---------- verdict, every 10 s
         public List<AppStat> TopApps(bool byCpu, int n, bool closableOnly)
         {
