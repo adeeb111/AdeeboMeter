@@ -22,7 +22,7 @@ namespace AdeeboMeter
             guideBox = new RoundBox(Sc(320), Draw.fInput, L.T("Site, app or server - e.g. outlook.office.com"));
             guideBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartGuide("site", false); } };
             bar.Controls.Add(guideBox);
-            bar.Controls.Add(new Label { Text = Voice.P("Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.", "Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps."), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(10), Sc(10), 0, 0) });
+            /* 2 Dec (fix all): no second "pick what's wrong" line beside the box - the page header already says it */
             guideCanvas = new DB { Name = "guideCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             guideCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintGuide(e.Graphics); }; Wire(guideCanvas);
             guidePage.Controls.Add(guideCanvas); guidePage.Controls.Add(bar);

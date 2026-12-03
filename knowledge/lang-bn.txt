@@ -6748,3 +6748,5 @@ problem	সমস্যা
 shaky	অস্থির
 struggling	হিমশিম
 slow	ধীর
+Your streams, and what spoils them	আপনার স্ট্রিম, আর কী সেগুলো নষ্ট করে
+Your games, their servers, and your ping	আপনার গেম, সেগুলোর সার্ভার, আর আপনার পিং

@@ -6740,3 +6740,5 @@ problem	有问题
 shaky	不稳定
 struggling	吃力
 slow	慢
+Your streams, and what spoils them	你的串流，以及影响它的因素
+Your games, their servers, and your ping	你的游戏、它们的服务器和你的延迟

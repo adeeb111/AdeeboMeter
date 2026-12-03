@@ -6748,3 +6748,5 @@ problem	problema
 shaky	inestable
 struggling	con dificultades
 slow	lento
+Your streams, and what spoils them	Tus emisiones y lo que las estropea
+Your games, their servers, and your ping	Tus juegos, sus servidores y tu ping

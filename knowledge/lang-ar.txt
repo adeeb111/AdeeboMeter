@@ -6748,3 +6748,5 @@ problem	مشكلة
 shaky	غير مستقر
 struggling	متعثّر
 slow	بطيء
+Your streams, and what spoils them	بثّك، وما يُفسده
+Your games, their servers, and your ping	ألعابك وخوادمها وزمن الاستجابة

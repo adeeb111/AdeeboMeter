@@ -200,11 +200,14 @@ namespace AdeeboMeter
             // under it when there's room - the gear at the top right is the other way in
             float mh = 77 * S; bool meter = r.Height - 12 * S - mh - 46 * S - 40 * S > y + 8 * S;
             float my = r.Height - mh - 12 * S;
+            bool brtl = L.IsRtl; float sx0 = x, sw0 = w;
+            Func<RectangleF, RectangleF> mir = q => brtl ? new RectangleF(2 * sx0 + sw0 - q.X - q.Width, q.Y, q.Width, q.Height) : q;   /* design 4: the bottom rows mirror in Arabic too */
+            Func<StringFormat> tfmt = () => new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (brtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter };
             {
-                var srr = new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w - 44 * S, 38 * S); bool ssel = tab == "settings";
+                var srr = mir(new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w - 44 * S, 38 * S)); bool ssel = tab == "settings";
                 // the heart beside Settings (Adeeb, 22 Nov): community and support - small, always there, never in the way
                 {
-                    var hr = new RectangleF(x + w - 42 * S, srr.Y + 2 * S, 34 * S, 34 * S);
+                    var hr = mir(new RectangleF(x + w - 42 * S, srr.Y + 2 * S, 34 * S, 34 * S));
                     heartRect = hr; HeartGlow(g, hr);
                     SupportCard.Heart(g, new RectangleF(hr.X + 8 * S, hr.Y + 9 * S, 18 * S, 16 * S), hc ? SystemColors.WindowText : Color.FromArgb(0xE6, 0x49, 0x80));
                     Act(sideNav, hr, OpenSupport); sideNav.Acc.Add(Tuple.Create(L.T("Community and support"), Rectangle.Round(hr), (Action)OpenSupport));
@@ -214,33 +217,34 @@ namespace AdeeboMeter
                     var prr = new RectangleF(x, srr.Y - 40 * S, w, 38 * S); bool psel = tab == "phone"; string plb; string pst = PhoneHub.StateOf(out plb);
                     if (psel) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
                     Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
-                    Kit.Icon(g, "link", new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S), pc);
-                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) g.DrawString(L.T("Your phone"), Draw.fBody, b, x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2);
-                    if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        g.DrawString(plb, Draw.fSmall, b, new RectangleF(prr.X + 120 * S, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, prr.Width - 128 * S, 20 * S), nf);
+                    Kit.Icon(g, "link", mir(new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S)), pc);
+                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, 80 * S, Draw.fBody.GetHeight(g) + 2)), tf);
+                    if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = brtl ? StringAlignment.Near : StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                        g.DrawString(plb, Draw.fSmall, b, mir(new RectangleF(prr.X + 120 * S, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, prr.Width - 128 * S, 20 * S)), nf);
                     Act(sideNav, prr, LinkClicked); sideNav.Acc.Add(Tuple.Create(L.T("Your phone"), Rectangle.Round(prr), (Action)LinkClicked));
                 }
                 if (ssel) Theme.Fill(g, srr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
-                Kit.Icon(g, "settings", new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S), ssel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
-                using (var b = new SolidBrush(ssel && !hc ? Theme.OnBlue : ssel ? ink : sub)) g.DrawString(L.T("Settings"), Draw.fBody, b, x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2);
+                Kit.Icon(g, "settings", mir(new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S)), ssel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                using (var b = new SolidBrush(ssel && !hc ? Theme.OnBlue : ssel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Settings"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, w - 100 * S, Draw.fBody.GetHeight(g) + 2)), tf);
                 Act(sideNav, srr, delegate { tab = "settings"; ShowTab(); SyncNav(); }); Hint(sideNav, srr, "nav.settings"); sideNav.Acc.Add(Tuple.Create(L.T("Settings"), Rectangle.Round(srr), (Action)delegate { tab = "settings"; ShowTab(); SyncNav(); }));
             }
             if (meter)
             {
                 var mr = new RectangleF(x, my, w, mh);
                 Theme.Fill(g, mr, 10 * S, hc ? SystemColors.Window : Navy2);
-                int lv = snap.Level; Draw.LvDot(g, lv, mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S); meterRect = mr;
+                int lv = snap.Level; var dr = mir(new RectangleF(mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S)); Draw.LvDot(g, lv, dr.X, dr.Y, 9 * S, 9 * S); meterRect = mr;
                 int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: the same live state as the headline - a problem is named, never "All quiet" */
                 string mt = issue != "" ? issue : lv == 1 ? L.T("Busy · holding") : snap.Waiting ? L.T("Checking") : L.T("All quiet");
-                using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(mt, Draw.fBtn, b, new RectangleF(mr.X + 28 * S, mr.Y + 8 * S, mr.Width - 36 * S, 22 * S), ef);
+                using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = tfmt())
+                    g.DrawString(mt, Draw.fBtn, b, mir(new RectangleF(mr.X + 28 * S, mr.Y + 8 * S, mr.Width - 36 * S, 22 * S)), ef);
                 using (var b = new SolidBrush(hc ? SystemColors.GrayText : NavyText))
                 {
                     float ly = mr.Y + 34 * S;
                     foreach (var kv in new[] { new[] { "CPU", Draw.Fmt(snap.Cpu, "0", "%") }, new[] { "RAM", Draw.Fmt(snap.Mem, "0", "%") } })   /* review r2: the app's own memory is in the footer only - two readings disagreed */
                     {
-                        g.DrawString(kv[0], Draw.fBody, b, mr.X + 12 * S, ly); var vs = g.MeasureString(kv[1], Draw.fBody);
-                        g.DrawString(kv[1], Draw.fBody, b, mr.Right - 12 * S - vs.Width, ly); ly += 19 * S;
+                        var ks = g.MeasureString(kv[0], Draw.fBody); var vs = g.MeasureString(kv[1], Draw.fBody);
+                        var kr = mir(new RectangleF(mr.X + 12 * S, ly, ks.Width, ks.Height)); var vr = mir(new RectangleF(mr.Right - 12 * S - vs.Width, ly, vs.Width, vs.Height));
+                        g.DrawString(kv[0], Draw.fBody, b, kr.X, ly); g.DrawString(kv[1], Draw.fBody, b, vr.X, ly); ly += 19 * S;
                     }
                 }
                 Act(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); });

@@ -216,18 +216,24 @@ namespace AdeeboMeter
                 var cnt = SectionSay.Count(tiles);
                 string sum = careBusy ? string.Format(L.T("Checking this PC... {0} of {1}"), Math.Min(res.Count + 1, CareRun.Length), CareRun.Length) : SectionSay.RingVerdict(tiles);
                 if (!careBusy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
-                float ring = 64 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
-                CareRing(g, new RectangleF(x, y, ring, ring), cnt, tiles.Count);
+                /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
+                   of eight parts under it, one per area in the order of the cards below (grey = not checked) */
+                float ring = 50 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
                 float bw = careBusy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
-                float sx = x + ring + 16 * S, sw = Math.Max(60 * S, w - ring - 16 * S - bw);
+                float sx = x, sw = Math.Max(60 * S, w - bw);
+                {
+                    float segW = Math.Min(28 * S, (sw - 7 * 3 * S) / Math.Max(1, tiles.Count)), segX = sx;
+                    foreach (var t in tiles) { Color sc = !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Lv(0) : Theme.Lv(t.Lv); Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
+                }
                 string head = careBusy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
-                g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 6 * S, sw, 28 * S), nowrap);
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
-                g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx, y + 36 * S, sw, Draw.fSmall.GetHeight(g) + 2), nowrap);
+                float hw = Math.Min(sw, g.MeasureString(head, Draw.fHead).Width + 4 * S);
+                g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
+                g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 10 * S, Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), nowrap);   /* the counts beside the verdict, one line */
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!careBusy)
                 {
-                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = MkPill(g, L.T("Check again"), x + w - pw, y + 16 * S, false);
+                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = MkPill(g, L.T("Check again"), x + w - pw, y + 4 * S, false);
                     Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); AccAt(careCanvas, Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
                 }
                 y += ring + 22 * S;
