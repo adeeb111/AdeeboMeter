@@ -199,6 +199,14 @@ namespace AdeeboMeter
         }
         // a tile's state word, its line, and the level its colour follows (-1: no judgement, muted). The colour follows the state,
         // never the words (2 Dec, Bengali: "Checking..." showed in red - the colour of the old answer's problem)
+        // 3 Dec (Arabic screenshot: "C: 2.5 GB 380 من متاحة GB"): an Arabic line is drawn as a right-to-left paragraph, still
+        // starting at the left like the English one (Far is the left edge when the direction is right to left)
+        internal static StringFormat RtlLine(string text, StringFormat basis)
+        {
+            var f = (StringFormat)basis.Clone();
+            if (L.RunsRtl(text)) { f.FormatFlags |= StringFormatFlags.DirectionRightToLeft; f.Alignment = StringAlignment.Far; }
+            return f;
+        }
         internal static void CareTileSays(SectionSay.Tile t, int runState, out string state, out string line, out int lv)
         {
             lv = -1;
@@ -244,7 +252,7 @@ namespace AdeeboMeter
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
                 float hw = Math.Min(sw, g.MeasureString(head, Draw.fHead).Width + 4 * S);
                 g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
-                g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 10 * S, Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), nowrap);   /* the counts beside the verdict, one line */
+                using (var rf = RtlLine(rest, nowrap)) g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 10 * S, Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), rf);   /* the counts beside the verdict, one line */
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!busy)
                 {
@@ -276,7 +284,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
                     // polish 2 Dec ("too much writing"): the state word carries the colour; the line is one quiet line in ink
                     using (var lb = new SolidBrush(rs != 0 || !t.Known ? Theme.Muted : Theme.Sub))
-                        g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 52 * S, r.Width - 24 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
+                        using (var lf = RtlLine(line, nowrap)) g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 52 * S, r.Width - 24 * S, Draw.fSmall.GetHeight(g) + 2), lf);
                     // a bar only where it measures something: how full the Windows drive is (Storage), memory in use (Speed)
                     double bar = double.NaN; string barTool = id == "storage" ? "disk" : id == "speed" ? "pressure" : "";
                     if (barTool != "") lock (careRes) { double bv; if (careBar.TryGetValue(barTool, out bv)) bar = bv; }

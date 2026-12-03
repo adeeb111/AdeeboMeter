@@ -6816,3 +6816,25 @@ PAST YOUR ROUTER	রাউটারের ওপারে
 {0} dips	{0}টি পতন
 Your home network	আপনার বাসার নেটওয়ার্ক
 The far end	অপর প্রান্ত
+Work calls	কাজের কল
+Teams, Zoom, Meet - notices a call and watches closer	Teams, Zoom, Meet - কল চললে টের পায় আর আরও কাছ থেকে নজর রাখে
+Your game servers' ping and whose lag it is	আপনার গেম সার্ভারের পিং আর ল্যাগটা কার দিকে
+Netflix, YouTube, IPTV - why it buffered	Netflix, YouTube, IPTV - কেন বাফার হলো
+Currencies, commodities, world markets, your broker line	মুদ্রা, পণ্য, বিশ্ববাজার, আপনার ব্রোকারের সংযোগ
+Troubleshooting	সমস্যা সমাধান
+Every tool: ping, trace, DNS, Wi-Fi, certificates	সব টুল: ping, trace, DNS, Wi-Fi, সার্টিফিকেট
+Just checking	শুধু দেখে নেওয়া
+Is it me or the network? - the light version	সমস্যা আমার, না নেটওয়ার্কের? - হালকা সংস্করণ
+Just the speeds, like DU Meter	শুধু গতি, DU Meter-এর মতো
+Speeds plus OK / Busy / Problem	গতির সাথে ঠিক / ব্যস্ত / সমস্যা
+The verdict, dots, CPU and speed	সিদ্ধান্ত, বিন্দু, CPU আর গতি
+Changes for games and calls	গেম আর কলের সময় বদলে যায়
+The lightest touch	সবচেয়ে হালকা
+Notices trouble in seconds	কয়েক সেকেন্ডে সমস্যা টের পায়
+Plus your game servers	সাথে আপনার গেম সার্ভারও
+A new personality each day	প্রতিদিন নতুন ব্যক্তিত্ব
+Easy-going, no character	সহজ-সরল, কোনো চরিত্র ছাড়া
+Just the facts, no jokes	শুধু তথ্য, কোনো রসিকতা নয়
+Windows didn't answer this check	Windows এই পরীক্ষার উত্তর দেয়নি
+Processor speed	প্রসেসরের গতি
+Processor at {0}% of its rated speed	প্রসেসর তার নির্ধারিত গতির {0}%-এ চলছে

@@ -6816,3 +6816,25 @@ PAST YOUR ROUTER	MÁS ALLÁ DE TU ROUTER
 {0} dips	{0} bajones
 Your home network	Tu red doméstica
 The far end	El otro extremo
+Work calls	Llamadas de trabajo
+Teams, Zoom, Meet - notices a call and watches closer	Teams, Zoom, Meet: detecta una llamada y vigila más de cerca
+Your game servers' ping and whose lag it is	El ping de tus servidores de juego y de quién es el lag
+Netflix, YouTube, IPTV - why it buffered	Netflix, YouTube, IPTV: por qué se quedó cargando
+Currencies, commodities, world markets, your broker line	Divisas, materias primas, mercados mundiales, la línea con tu bróker
+Troubleshooting	Resolver problemas
+Every tool: ping, trace, DNS, Wi-Fi, certificates	Todas las herramientas: ping, trace, DNS, Wi-Fi, certificados
+Just checking	Solo comprobar
+Is it me or the network? - the light version	¿Soy yo o la red? La versión ligera
+Just the speeds, like DU Meter	Solo las velocidades, como DU Meter
+Speeds plus OK / Busy / Problem	Velocidades más OK / Ocupado / Problema
+The verdict, dots, CPU and speed	El veredicto, los puntos, la CPU y la velocidad
+Changes for games and calls	Cambia para juegos y llamadas
+The lightest touch	Lo más ligero
+Notices trouble in seconds	Detecta problemas en segundos
+Plus your game servers	Además, tus servidores de juego
+A new personality each day	Una personalidad nueva cada día
+Easy-going, no character	Tranquilo, sin personaje
+Just the facts, no jokes	Solo los hechos, sin bromas
+Windows didn't answer this check	Windows no respondió a esta comprobación
+Processor speed	Velocidad del procesador
+Processor at {0}% of its rated speed	Procesador al {0} % de su velocidad nominal

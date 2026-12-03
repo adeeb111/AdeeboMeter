@@ -6816,3 +6816,25 @@ PAST YOUR ROUTER	بعد الموجّه
 {0} dips	{0} حالات هبوط
 Your home network	شبكتك المنزلية
 The far end	الطرف الآخر
+Work calls	مكالمات العمل
+Teams, Zoom, Meet - notices a call and watches closer	Teams وZoom وMeet - يلاحظ المكالمة ويراقب عن قرب
+Your game servers' ping and whose lag it is	بينغ خوادم ألعابك ومن المسؤول عن التأخير
+Netflix, YouTube, IPTV - why it buffered	Netflix وYouTube وIPTV - لماذا توقف للتحميل
+Currencies, commodities, world markets, your broker line	العملات والسلع والأسواق العالمية واتصالك بالوسيط
+Troubleshooting	استكشاف الأعطال
+Every tool: ping, trace, DNS, Wi-Fi, certificates	كل الأدوات: ping وtrace وDNS وWi-Fi والشهادات
+Just checking	مجرد اطمئنان
+Is it me or the network? - the light version	هل المشكلة عندي أم في الشبكة؟ - النسخة الخفيفة
+Just the speeds, like DU Meter	السرعات فقط، مثل DU Meter
+Speeds plus OK / Busy / Problem	السرعات مع سليم / مشغول / مشكلة
+The verdict, dots, CPU and speed	الحكم والنقاط والمعالج والسرعة
+Changes for games and calls	يتغيّر مع الألعاب والمكالمات
+The lightest touch	الأخف على الإطلاق
+Notices trouble in seconds	يلاحظ المشكلة خلال ثوانٍ
+Plus your game servers	إضافةً إلى خوادم ألعابك
+A new personality each day	شخصية جديدة كل يوم
+Easy-going, no character	هادئ، بلا شخصية
+Just the facts, no jokes	الحقائق فقط، بلا مزاح
+Windows didn't answer this check	لم يُجب Windows على هذا الفحص
+Processor speed	سرعة المعالج
+Processor at {0}% of its rated speed	المعالج يعمل بـ {0}% من سرعته الاسمية

@@ -91,7 +91,9 @@ namespace AdeeboMeter
             new[] { @"^Battery - this PC has no battery", "No battery in this PC", null },
             new[] { @"^Battery health[^-]* - (\d+)% of its design capacity", "Battery holds {0}% of its first charge", null },
             new[] { @"^History is off\b", "History is off", null },
-            new[] { @"^Updates paused", "Updates paused", null } };
+            new[] { @"^Updates paused", "Updates paused", null },
+            new[] { @"^Processor speed\D*?([\d.,]+)% of its rated speed", "Processor at {0}% of its rated speed", null },
+            new[] { @"^Processor speed", "Processor speed", null } };
         static readonly System.Text.RegularExpressions.Regex[] BriefRx = Briefs.Select(b => new System.Text.RegularExpressions.Regex(b[0], System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToArray();   /* built once */
         // Crashes and hangs: "VLC.Universal.exe - 3 times this week · last ..." (the event's program file)
         static readonly System.Text.RegularExpressions.Regex CrashRx = new System.Text.RegularExpressions.Regex(@"^(.+?)( \(hang\))? - (\d+) times?(?: \(at least\))? this week", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -116,10 +118,10 @@ namespace AdeeboMeter
             {
                 var m = BriefRx[i].Match(s); if (!m.Success) continue;
                 var g = m.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(x => (object)x.Value).ToArray();
-                return string.Format(L.T(Briefs[i][2] != null && g.Length > 0 && (string)g[0] == "1" ? Briefs[i][2] : Briefs[i][1]), g);
+                return L.F(Briefs[i][2] != null && g.Length > 0 && (string)g[0] == "1" ? Briefs[i][2] : Briefs[i][1], g);   /* L.F: "380 GB" stays one piece in Arabic */
             }
             var c = CrashRx.Match(s);
-            if (c.Success) { bool hang = c.Groups[2].Success, once = c.Groups[3].Value == "1"; return string.Format(L.T(CrashSays[(hang ? 2 : 0) + (once ? 0 : 1)]), AppName(c.Groups[1].Value), c.Groups[3].Value); }
+            if (c.Success) { bool hang = c.Groups[2].Success, once = c.Groups[3].Value == "1"; return L.F(CrashSays[(hang ? 2 : 0) + (once ? 0 : 1)], AppName(c.Groups[1].Value), c.Groups[3].Value); }
             s = Tidy(s);
             int d = s.IndexOf(" - ", StringComparison.Ordinal); if (d >= 12) s = s.Substring(0, d);
             if (s.Length > 42) { int sp = s.LastIndexOf(' ', 40); s = (sp > 20 ? s.Substring(0, sp) : s.Substring(0, 40)).TrimEnd(' ', ',', '-') + "…"; }

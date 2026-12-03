@@ -6808,3 +6808,25 @@ PAST YOUR ROUTER	路由器之外
 {0} dips	{0} 次降速
 Your home network	你的家庭网络
 The far end	对端
+Work calls	工作通话
+Teams, Zoom, Meet - notices a call and watches closer	Teams、Zoom、Meet——发现通话后更仔细地监测
+Your game servers' ping and whose lag it is	游戏服务器的延迟，以及卡顿出在哪一方
+Netflix, YouTube, IPTV - why it buffered	Netflix、YouTube、IPTV——为什么会缓冲
+Currencies, commodities, world markets, your broker line	货币、大宗商品、全球市场、你的券商线路
+Troubleshooting	故障排查
+Every tool: ping, trace, DNS, Wi-Fi, certificates	全部工具：ping、trace、DNS、Wi-Fi、证书
+Just checking	随便看看
+Is it me or the network? - the light version	是我的问题还是网络的问题？——轻量版
+Just the speeds, like DU Meter	只显示速度，像 DU Meter 一样
+Speeds plus OK / Busy / Problem	速度加上 正常 / 繁忙 / 有问题
+The verdict, dots, CPU and speed	结论、圆点、CPU 和速度
+Changes for games and calls	游戏和通话时自动切换
+The lightest touch	最轻量
+Notices trouble in seconds	几秒内发现问题
+Plus your game servers	外加你的游戏服务器
+A new personality each day	每天换一个性格
+Easy-going, no character	随和，不扮演角色
+Just the facts, no jokes	只讲事实，不开玩笑
+Windows didn't answer this check	Windows 没有回应这项检查
+Processor speed	处理器速度
+Processor at {0}% of its rated speed	处理器以额定速度的 {0}% 运行
