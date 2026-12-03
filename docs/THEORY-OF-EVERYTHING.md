@@ -668,3 +668,59 @@ Prices come from your own key at Financial Modeling Prep, Finnhub or Twelve Data
 - **The QA round.** A code-only bug hunt by ten hunters found 244 findings. Eight fixers checked each finding in the code and fixed it, or said why not, each in their own branch.
 - **New self-test checks.** Each area has its own file (`src/SelfTest.<Area>.cs`) with regression checks for the fixes, for example: every Break it fault earns points, the kept Network Lab tick, holiday calendars, the Flow round trip and the shell's depth caps.
 - **The usual gates.** These are `--selftest`, `--deeptest`, `--perf`, langcheck at 100 % in all five languages, and the site's source checks (`tools/ci_checks.py`).
+
+## 15. What 1.1.8 adds so far (not released yet)
+
+1.1.8 started as a test of 1.1.7 on a real Windows PC. Every finding from that test was fixed in its own branch and
+checked by the self-test before it was merged. The theme is the same as 1.1.7's: fewer surprises.
+
+```
+   start ── settings file judged ──┬─ good ─────────────► use it
+                                   ├─ damaged, .bak good ► write the .bak back, keep the bad one as .damaged
+                                   └─ both damaged ──────► defaults, both kept for a look
+   network ── sample ── same network? ── offline? router down? DNS? ── one rule each, each with its own test
+   window  ── measure every piece of the top line first ── then place it ── nothing overlaps
+```
+
+### 15.1 Settings that survive a bad day (`SafeFile`, `Single`)
+A settings file is good only when at least one line is a known setting (`Cfg.Known`) and at least a third of its lines
+are. A file of junk, a half-written file or a file from another program no longer counts as "settings". When the main
+file is damaged and the `.bak` is good, the `.bak`'s text is written back to the main file, so the next start doesn't
+recover again; the damaged file is kept beside it as `.damaged`. Settings are written at once on quit and when Windows
+ends the session. A byte-order mark and the U+FFFD replacement character are read as damage, not as text. The points
+file is handled the same way. The single-start lock takes over a lock left behind by a copy that crashed, so the app
+never says "already running" when it isn't.
+
+### 15.2 Network rules as small, tested functions (`Monitor`, `WinNet`)
+The verdict's rules are pure functions that take a sample and return an answer: `Offline`, `RouterDown` (only for a
+home router), `NeverLevel`, `DnsLevel` and `Unconfirmed`. A new network (`NetId`, `SameNet`, `StillSameNet`) resets
+what was learned about the old one, and `WinNet.Forget()` drops the cached answers. A VPN and a cable that's physically
+up are read separately (`VpnSet`, `PhysUp`). Each rule has its own self-test ("network rules 1.1.8").
+
+### 15.3 PC Care says the same thing twice (`FullView.Care`, `CareRunState`)
+The count and the bar always agree ("n of 8"). Each card's state (waiting, running, done, failed) has one colour, and
+the tile lines are translated. The drivers check stops at its time limit and asks Windows only for the fields it uses.
+Temp clean-up deletes exactly the files it counted and showed, and only inside `%LOCALAPPDATA%\Temp`.
+
+### 15.4 A top line that fits (`FullView.Top`, `TopPlan`)
+The top line is planned from measured widths before anything moves. When space runs out, the pieces give way in a
+fixed order: the search box shrinks to its icon, the language shows its short code, the search goes, Restart goes (a
+language switch applies without it), and only then is the view's name cut. Page headers and tiles wrap a long second
+line instead of cutting it, a wrapping tab row is exactly as tall as its rows, and the Esc tip waits until setup and the
+welcome are done. The self-test checks the top line in every language at 100, 125 and 150 %.
+
+### 15.5 Languages, closer to complete (`L`, `knowledge/lang-*.txt`)
+The status chips, the greeting, "Waking up", the window title and the search hint are translated. In Arabic, Latin names
+inside a sentence are wrapped in left-to-right marks (`L.Iso`, `L.F`) so they don't jump to the wrong end, and the
+headline is drawn right to left. Numbers in a key must survive in its translation (the self-test checks every line).
+`tools/langcheck.py` now also finds texts passed through `L.F` and `L.N`.
+
+### 15.6 Lighter (`ProcSnap`, `Cost`)
+The process list comes from one Windows call (`NtQuerySystemInformation`) instead of one call per process. Every ten
+minutes the log gets one line saying which jobs used the CPU (`Cost`), so a slow PC can be explained from its log.
+Live numbers no longer redraw the status strip, and the gateway and certificate work moved off the first Home paint.
+Timing checks in the self-test say SKIP, not FAIL, when the PC is busy with something else.
+
+### 15.7 Testing 1.1.8
+On the test PC the self-test runs 191 checks and all pass. The corner widget alone used 7.9 s of CPU in 10 minutes at
+about 42 MB; GDI and USER handles came back down after the full window closed.

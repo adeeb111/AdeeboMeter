@@ -2,6 +2,18 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
+## 1.1.8 (not released yet)
+
+Fixes from a full test of 1.1.7 on a real Windows PC. Every fix has a self-test check; 191 checks pass.
+
+### Fixed
+- Settings: a file of junk is no longer taken as settings; a damaged file is recovered from its backup and the backup is written back, so it recovers once, not at every start. Settings are saved at once on quit and at Windows sign-out. A copy that crashed no longer leaves "already running" behind.
+- PC Care: the count and the bar agree; each card's state has one colour; the drivers check keeps to its time limit; temp clean-up deletes only the files it showed.
+- Network: offline, router down, DNS and "not confirmed" are each one small rule with its own test; a new network starts fresh.
+- Layout: the top line never overlaps, in any language or scale - the search, the language name and Restart give way before the view name is cut. Long header and tile lines wrap. The Bengali tab row is as tall as its rows. The Esc tip waits for setup and the welcome. The Toolbox has its page header.
+- Languages: chips, greeting, window title and search hint translated; Latin names stay in place inside Arabic sentences; the Arabic headline reads right to left; numbers are kept in every translation.
+- Lighter: one Windows call for the process list, a CPU-by-job line in the log every 10 minutes, less work on the first Home paint. Timing checks say SKIP on a busy PC instead of failing.
+
 ## 1.1.7 (2026-11-29)
 
 Simpler for people who aren't network engineers, and more for the ones who are: plain names and a grouped sidebar, a welcome and four "Using AdeeboMeter" lessons, PC Care, Network Doctor, Flow, a deeper Terminal, a bigger Lab of its own, markets for 16 countries and Chinese - 242 tools - plus the fixes from a 244-finding QA round. From 1.1.7 the code is under the GNU GPL v3.
