@@ -81,6 +81,60 @@ namespace AdeeboMeter
             if (Bad(path) && File.Exists(bak) && !Bad(bak)) { Program.Log(Path.GetFileName(path) + ": empty or damaged - reading the backup copy"); return bak; }
             return path;
         }
+        // 2 Dec (Windows test): 1,500 random bytes with an '=' somewhere were read as good settings, every setting quietly went
+        // back to default and the next save made the junk the .bak. A file is good only when its lines are mostly ones the reader
+        // knows: at least one known line, and one for every three lines there. A line with a control character or a byte that
+        // isn't UTF-8 never counts as known. One read of a file under 1 MB - cheap.
+        public const int Missing = 0, Good = 1, Empty = 2, Damaged = 3, Locked = 4;
+        public static int Judge(string path, Func<string, bool> lineOk, out string text)
+        {
+            text = null; byte[] data;
+            try
+            {
+                var fi = new FileInfo(path); if (!fi.Exists) return Missing; if (fi.Length == 0) return Empty; if (fi.Length > Cap) return Damaged;
+                using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                { data = new byte[f.Length]; int got = 0, n; while (got < data.Length && (n = f.Read(data, got, data.Length - got)) > 0) got += n; if (got < data.Length) Array.Resize(ref data, got); }
+            }
+            catch (IOException) { return Locked; } catch (UnauthorizedAccessException) { return Locked; }
+            return JudgeBytes(data, lineOk, out text);
+        }
+        public static int JudgeBytes(byte[] data, Func<string, bool> lineOk, out string text)
+        {
+            text = new UTF8Encoding(false, false).GetString(data); if (text.Length > 0 && text[0] == '﻿') text = text.Substring(1);   /* a bad byte reads as U+FFFD */
+            if (data.Length == 0) return Empty;
+            int lines = 0, known = 0;
+            foreach (var raw in text.Split('\n'))
+            {
+                string l = raw.TrimEnd('\r'); if (l.Trim() == "") continue; lines++;
+                if (Clean(l) && lineOk(l)) known++;
+            }
+            return known > 0 && known * 3 >= lines ? Good : Damaged;
+        }
+        // no control character (a tab is fine), no DEL, no U+FFFD (what a byte that isn't UTF-8 reads as)
+        public static bool Clean(string l) { foreach (char c in l) if ((c < ' ' && c != '\t') || c == '\x7f' || c == '�') return false; return true; }
+        // Settings and points: the text to read, or null when there's nothing usable (a first start, or damaged with no good backup).
+        // A damaged file is moved aside as <name>.damaged; when the .bak is good its text is written back under the real name at
+        // once (2 Dec: with only .bak and .damaged left, the next start took the missing file for a reset and began fresh, and the
+        // save after that put the defaults into the .bak). keepBak: whether the next save may make the file on disk now the .bak.
+        // A missing file is a reset - unless a .damaged one beside it says a recovery was cut short.
+        public static string Load(string path, Func<string, bool> lineOk, out bool keepBak, out int state)
+        {
+            string text, bakText, bak = path + ".bak"; keepBak = true;
+            state = Judge(path, lineOk, out text);
+            if (state == Good) return text;
+            if (state == Locked) { keepBak = false; return Judge(bak, lineOk, out bakText) == Good ? bakText : null; }   /* a scanner holding it is not damage: nothing moved, the .bak read if good (the caller decides) */
+            if (state == Missing && !File.Exists(path + ".damaged")) return null;
+            if (Judge(bak, lineOk, out bakText) == Good)
+            {
+                if (state == Damaged) Aside(path);
+                try { WriteKeep(path, bakText, false); Program.Log(Path.GetFileName(path) + ": " + (state == Missing ? "missing after a damaged copy" : state == Empty ? "empty" : "damaged (moved aside as " + Path.GetFileName(path) + ".damaged)") + " - restored from the backup copy"); }
+                catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; keepBak = false; Program.Log(Path.GetFileName(path) + ": read from the backup copy, couldn't write it back - " + e.Message); }
+                return bakText;
+            }
+            if (state == Damaged) { Aside(path); keepBak = false; Program.Log(Path.GetFileName(path) + ": damaged and no good backup - kept as " + Path.GetFileName(path) + ".damaged, starting from defaults"); }   /* even if moving it aside failed, the next save never makes it the .bak */
+            else if (state == Empty) keepBak = false;
+            return null;
+        }
         public static string ReadText(string path, int cap = Cap)
         {
             var fi = new FileInfo(path); if (fi.Exists && fi.Length > cap) throw new IOException(fi.Name + " is over " + (cap >> 10) + " KB - far too big to be the file expected");

@@ -2593,6 +2593,79 @@ namespace AdeeboMeter
                 if (ico.Length < 2000 || ico[2] != 1 || ico[4] != 9) throw new InvalidOperationException("ico header");
                 sb.AppendLine("      installs to " + Setup.Base + " · icon " + ico.Length / 1024 + " KB");
             });
+            // 2 Dec (Windows test): junk settings with an '=' in it were read as good, the .bak was about to be replaced by the junk,
+            // and after a good recovery only .bak + .damaged were left - the next start began fresh in English
+            T("settings and points: damaged file, backup, restart, single-start lock", () =>
+            {
+                var bad = new List<string>();
+                string f = Path.Combine(Path.GetTempPath(), "AdeeboMeter-test-" + Guid.NewGuid().ToString("N") + ".settings");
+                Action clean = () => { foreach (var x in new[] { f, f + ".bak", f + ".damaged" }) try { File.Delete(x); } catch (IOException) { } };
+                Func<string, bool> line = AppCtx.SettingLine; bool keep; int st; string got;
+                string good = string.Join("\r\n", new[] { "autostart=1", "widget=1", "theme=auto" }.Concat(Cfg.Lines())) + "\r\n", fr = "lang=fr\r\nnav=home,check,pc,toolbox\r\nwidget=1\r\n";
+                // 1,500 random bytes with '=' lines (one of them a real key) inside
+                var rnd = new Random(1202); var junk = new byte[1500]; rnd.NextBytes(junk); for (int i = 75; i < junk.Length; i += 150) junk[i] = 10;   /* line breaks every 150 bytes: the test never hangs on the seed */
+                var withEq = new List<byte>(junk); withEq.InsertRange(300, Encoding.ASCII.GetBytes("\na=b\n")); withEq.InsertRange(900, Encoding.ASCII.GetBytes("\nlang=xx\n")); withEq.InsertRange(1200, Encoding.ASCII.GetBytes("\nzz=1\n"));
+                try
+                {
+                    if (SafeFile.JudgeBytes(Encoding.UTF8.GetBytes(good), line, out got) != SafeFile.Good) bad.Add("today's settings not judged good");
+                    if (SafeFile.JudgeBytes(Encoding.UTF8.GetBytes("autostart=1\r\n"), line, out got) != SafeFile.Good) bad.Add("the installer's one line not judged good");
+                    if (SafeFile.JudgeBytes(new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(fr)).ToArray(), line, out got) != SafeFile.Good || !got.StartsWith("lang=fr")) bad.Add("a file with a BOM not judged good");
+                    if (SafeFile.JudgeBytes(withEq.ToArray(), line, out got) != SafeFile.Good) { } else bad.Add("random bytes with '=' judged good");
+                    if (SafeFile.JudgeBytes(Encoding.ASCII.GetBytes("hello=world\r\nfoo=bar\r\n"), line, out got) == SafeFile.Good) bad.Add("unknown keys judged good");
+                    if (SafeFile.JudgeBytes(new byte[64], line, out got) == SafeFile.Good) bad.Add("zeros judged good");
+                    // junk main + good .bak: read from the .bak, junk aside, the .bak's text written back at once - and a save then keeps a good .bak
+                    clean(); File.WriteAllText(f + ".bak", fr); File.WriteAllBytes(f, withEq.ToArray());
+                    got = SafeFile.Load(f, line, out keep, out st);
+                    if (got != fr || st != SafeFile.Damaged) bad.Add("junk with '=': not read from the backup");
+                    if (!File.Exists(f + ".damaged") || !File.Exists(f) || File.ReadAllText(f) != fr) bad.Add("junk with '=': not moved aside / the backup not written back");
+                    SafeFile.WriteKeep(f, "lang=es\r\n", keep);
+                    if (File.ReadAllText(f + ".bak") != fr) bad.Add("after a recovery the next save lost the good .bak");
+                    // quit with nothing changed, then start again: the main file is there and good (before: only .bak + .damaged, a fresh English start)
+                    clean(); File.WriteAllText(f + ".bak", fr); File.WriteAllText(f, "just some text with no settings in it\r\n");
+                    SafeFile.Load(f, line, out keep, out st); got = SafeFile.Load(f, line, out keep, out st);
+                    if (got != fr || st != SafeFile.Good) bad.Add("restart after a recovery: not read as French");
+                    // what 1.1.8 builds before this fix left behind: no main file, .bak + .damaged - recovered, not a fresh start
+                    clean(); File.WriteAllText(f + ".bak", fr); File.WriteAllBytes(f + ".damaged", junk);
+                    got = SafeFile.Load(f, line, out keep, out st);
+                    if (got != fr || !File.Exists(f) || File.ReadAllText(f) != fr) bad.Add(".bak + .damaged with no main file: not recovered");
+                    // a file deleted on purpose (no .damaged beside it) is still a fresh start
+                    clean(); File.WriteAllText(f + ".bak", fr);
+                    if (SafeFile.Load(f, line, out keep, out st) != null || File.Exists(f)) bad.Add("a deleted settings file was brought back");
+                    // junk and no backup: moved aside, defaults, and the junk never becomes the .bak
+                    clean(); File.WriteAllBytes(f, withEq.ToArray());
+                    if (SafeFile.Load(f, line, out keep, out st) != null || keep || !File.Exists(f + ".damaged")) bad.Add("junk with no backup: not set aside");
+                    SafeFile.WriteKeep(f, "lang=en\r\n", keep);
+                    if (File.Exists(f + ".bak")) bad.Add("junk with no backup became the .bak");
+                    // junk main and junk .bak: nothing is read from either
+                    clean(); File.WriteAllBytes(f, withEq.ToArray()); File.WriteAllBytes(f + ".bak", junk);
+                    if (SafeFile.Load(f, line, out keep, out st) != null || keep) bad.Add("junk .bak read");
+                    // points.txt: the same two holes
+                    clean(); var t0 = new DateTime(2026, 11, 12, 10, 0, 0, DateTimeKind.Utc);
+                    File.WriteAllText(f + ".bak", "ping|" + t0.Ticks + "|-|2|0\r\n");
+                    var pj = new List<byte>(junk); pj.InsertRange(700, Encoding.ASCII.GetBytes("\nzz|" + t0.Ticks + "\n")); File.WriteAllBytes(f, pj.ToArray());
+                    var p1 = new Points(f); if (!p1.Has("ping") || p1.Has("zz")) bad.Add("points: junk with a readable line read instead of the backup");
+                    var p2 = new Points(f); if (!p2.Has("ping")) bad.Add("points: lost after a restart that followed a recovery");
+                    clean(); File.WriteAllBytes(f, pj.ToArray()); var p3 = new Points(f); p3.MarkTried("check.dns");
+                    if (File.Exists(f + ".bak")) bad.Add("points: junk with no backup became the .bak");
+                }
+                finally { clean(); }
+                // the single-start lock: a copy that ended without letting go (killed) leaves it abandoned - the next start takes over
+                string name = "Local\\AdeeboMeter.selftest." + Guid.NewGuid().ToString("N");
+                using (var held = new ManualResetEvent(false))
+                {
+                    Mutex dead = null;
+                    var th = new Thread(() => { bool c0; dead = new Mutex(true, name, out c0); held.Set(); });   /* the thread ends holding it: abandoned */
+                    th.Start(); held.WaitOne(5000); th.Join(5000);
+                    bool created; using (var m = new Mutex(true, name, out created))
+                    {
+                        if (created) bad.Add("single-start lock: test set-up (the lock wasn't left behind)");
+                        else if (!Single.Take(m, 0)) bad.Add("single-start lock: an abandoned lock wasn't taken over");
+                        else m.ReleaseMutex();
+                    }
+                    if (dead != null) dead.Dispose();
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("GDI / user handles", () =>
             {
                 int gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0), user = Native.GetGuiResources(Native.GetCurrentProcess(), 1);

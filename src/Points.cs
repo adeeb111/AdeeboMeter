@@ -72,48 +72,42 @@ namespace AdeeboMeter
             }
         }
 
+        bool keepBak = true;   /* false when points.txt was damaged and no good backup was there: it never becomes the .bak */
         bool loadFailed;   /* the file was there but couldn't be read (a scanner or OneDrive held it): never overwrite it from an empty map */
         void Load()
         {
             loadFailed = false;
             try
             {
-                if (!File.Exists(file)) return;
-                string src = SafeFile.Pick(file);   /* review: a file left all zeros by a power cut - the .bak of the last good save is read */
-                int lines, got = Read(src, out lines);
-                // review: text there but not one line readable - try the backup, and keep the damaged one aside before it's
-                // replaced (a file that can never be read must not stop earning for good, so the next save may go ahead)
-                if (got == 0 && lines > 0)
-                {
-                    if (src == file && File.Exists(file + ".bak") && !SafeFile.Bad(file + ".bak")) got = Read(file + ".bak", out lines);
-                    if (src == file) { SafeFile.Aside(file); Program.Log("points: points.txt unreadable - moved aside as points.txt.damaged"); }   /* review r2: moved, not copied - the next save must never make it the .bak */
-                }
+                // 2 Dec: good only when it reads as points (SafeFile.Judge - junk with one readable-looking line no longer passes, and
+                // the next save never makes it the .bak). A damaged file is moved aside as points.txt.damaged; a good .bak is written
+                // straight back as points.txt, so the next start finds it even if nothing is earned before you quit
+                bool keep; int state; string text = SafeFile.Load(file, l => Parse(l) != null, out keep, out state);
+                if (state == SafeFile.Locked) { loadFailed = true; Program.Log("points: points.txt couldn't be read (another program holds it)"); return; }
+                keepBak = keep;
+                if (text != null) foreach (var raw in text.Split('\n').Take(5000)) { string l = raw.TrimEnd('\r'); var e = SafeFile.Clean(l) ? Parse(l) : null; if (e != null) map[e.Item1] = e.Item2; }   /* carry-over: bounded */
             }
             catch (IOException e) { loadFailed = true; Program.Log("points: " + e.Message); }
             catch (UnauthorizedAccessException e) { loadFailed = true; Program.Log("points: " + e.Message); }
         }
-        int Read(string path, out int lines)
+        // one line of points.txt (id|first|again or -|points|tick), or null - a damaged line (a bit flip, ticks out of range) is
+        // skipped, it never takes the whole file down with it
+        static Tuple<string, Entry> Parse(string line)
         {
-            int got = 0; lines = 0;
-            foreach (var line in File.ReadLines(path).Take(5000).Select(l => l.Length > 400 ? l.Substring(0, 400) : l))   /* carry-over: bounded - a few hundred entries is a full file; a huge or damaged one can't eat memory */
-            {
-                if (line.Trim('\0', ' ', '\t') != "") lines++;
-                var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") continue;
-                long a, b; var e = new Entry();
-                // a damaged line (a bit flip, ticks out of range) is skipped - it never takes the whole file down with it
-                if (long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && a > 0 && a <= DateTime.MaxValue.Ticks) e.First = new DateTime(a, DateTimeKind.Utc); else continue;
-                if (p.Length > 2 && long.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && b > 0 && b <= DateTime.MaxValue.Ticks) e.Again = new DateTime(b, DateTimeKind.Utc);
-                int pts; if (p.Length > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pts) && pts >= 0 && pts <= 10) e.Pts = pts;
-                long tk; if (p.Length > 4 && long.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tk) && tk > 0) e.Tick = tk;
-                map[p[0].Trim()] = e; got++;
-            }
-            return got;
+            if (line.Length > 400) line = line.Substring(0, 400);   /* carry-over: bounded */
+            var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") return null;
+            long a, b; var e = new Entry();
+            if (long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && a > 0 && a <= DateTime.MaxValue.Ticks) e.First = new DateTime(a, DateTimeKind.Utc); else return null;
+            if (p.Length > 2 && long.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && b > 0 && b <= DateTime.MaxValue.Ticks) e.Again = new DateTime(b, DateTimeKind.Utc);
+            int pts; if (p.Length > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pts) && pts >= 0 && pts <= 10) e.Pts = pts;
+            long tk; if (p.Length > 4 && long.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tk) && tk > 0) e.Tick = tk;
+            return Tuple.Create(p[0].Trim(), e);
         }
         void Save()
         {
             if (loadFailed) { Load(); if (loadFailed) return; }   /* read what's saved first (merged with today's award), or wait for next time */
             var lines = map.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "|" + kv.Value.First.Ticks.ToString(CultureInfo.InvariantCulture) + "|" + (kv.Value.Again == default(DateTime) ? "-" : kv.Value.Again.Ticks.ToString(CultureInfo.InvariantCulture)) + "|" + kv.Value.Pts.ToString(CultureInfo.InvariantCulture) + "|" + kv.Value.Tick.ToString(CultureInfo.InvariantCulture));
-            SafeFile.WriteKeep(file, string.Join("\r\n", lines) + "\r\n");   /* never a half-written file: flushed to disk first, the last good copy kept as points.txt.bak */
+            SafeFile.WriteKeep(file, string.Join("\r\n", lines) + "\r\n", keepBak); keepBak = true;   /* never a half-written file: flushed to disk first, the last good copy kept as points.txt.bak */
         }
 
         // counted by today's values, so points earned before 1.1.5 move up with everyone else's

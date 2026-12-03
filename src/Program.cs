@@ -208,7 +208,11 @@ namespace AdeeboMeter
             var mtx = new Mutex(true, "Local\\AdeeboMeter.single", out created);
             // the Restart button: this copy was started by the running one, which is closing - wait for it to let go (20 s at most)
             Restarted = args.Any(a => string.Equals(a, "--restart", StringComparison.OrdinalIgnoreCase));
-            if (!created && Restarted) { try { created = mtx.WaitOne(20000); } catch (AbandonedMutexException) { created = true; } }
+            // 2 Dec (Windows test): a start 2-3 s after the last copy was killed asked "isn't answering - close the stuck one?". The
+            // killed copy's lock was left behind (abandoned) while a handle to it still lived, and "created" only says who made the
+            // lock, never whether anyone still holds it. A lock nobody holds is ours at once
+            if (!created) created = Single.Take(mtx, 0);
+            if (!created && Restarted) created = Single.Take(mtx, 20000);
             if (!created)
             {
                 // an OLDER copy is running and this one is newer (a fresh download, maybe renamed "AdeeboMeter (1).exe"):
@@ -216,17 +220,25 @@ namespace AdeeboMeter
                 if (Single.RunningIsOlder())
                 {
                     try { using (var q = EventWaitHandle.OpenExisting(Single.QuitName)) q.Set(); } catch (WaitHandleCannotBeOpenedException) { } catch (UnauthorizedAccessException) { }
-                    try { if (mtx.WaitOne(6000)) created = true; } catch (AbandonedMutexException) { created = true; }
+                    created = Single.Take(mtx, 6000);
                 }
             }
             if (!created)
             {
-                if (StartFile != null) try { File.WriteAllText(Path.Combine(DataDir, "open-file.txt"), StartFile); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the running copy picks it up when asked to open */
+                string handed = null;
+                if (StartFile != null) try { handed = Path.Combine(DataDir, "open-file.txt"); File.WriteAllText(handed, StartFile); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the running copy picks it up when asked to open */
                 if (Single.AskRunningToOpen()) return 0;
+                created = Single.Take(mtx, 0);   /* it ended while we knocked */
                 // 2 Dec (PC session): a second start 4 s after the first got "isn't answering - close the stuck one?" - the first copy
                 // was still starting (its window and doorbell come up seconds later), not stuck. A copy that started in the last
                 // 30 s gets up to 20 s more before we ask; a double-click on the shortcut at login is the everyday case
-                if (Single.RunningStartedWithin(30)) { var wait = Stopwatch.StartNew(); while (wait.ElapsedMilliseconds < 20000) { if (Single.AskRunningToOpen()) return 0; Thread.Sleep(1000); } }
+                if (!created && Single.RunningStartedWithin(30)) { var wait = Stopwatch.StartNew(); while (wait.ElapsedMilliseconds < 20000) { if (Single.AskRunningToOpen()) return 0; if (Single.Take(mtx, 1000)) { created = true; break; } } }
+                // no AdeeboMeter running in this session: the lock is a dead copy's on its way out - wait for it, never ask
+                if (!created) { var others = Single.Others(); int running = others.Count; foreach (var p in others) p.Dispose(); if (running == 0) { created = Single.Take(mtx, 8000); if (!created) Log("start: the single-start lock is held but no AdeeboMeter is running"); } }
+                if (created) { Log("start: the AdeeboMeter that held the single-start lock is gone - this one starts"); if (handed != null) try { File.Delete(handed); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; } }
+            }
+            if (!created)
+            {
                 // round 6 H6-L12: the running copy gave up stepping aside because a dialog of yours is open - it isn't stuck
                 try
                 {
@@ -235,11 +247,15 @@ namespace AdeeboMeter
                     { File.Delete(qb); MessageBox.Show("The AdeeboMeter that's running has a window open that's waiting for you (a dialog), so it didn't step aside.\n\nClose that window, then open this copy again.", "AdeeboMeter", MessageBoxButtons.OK, MessageBoxIcon.Information); return 0; }
                 }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
-                var r = MessageBox.Show("AdeeboMeter is already running but isn't answering.\n\nClose the stuck one and start fresh?",
-                    "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (r != DialogResult.Yes) return 0;
-                Single.KillOthers();
-                try { if (!mtx.WaitOne(5000)) return 0; } catch (AbandonedMutexException) { }
+                if (Single.Take(mtx, 2000)) Log("start: the AdeeboMeter that held the single-start lock let go - this one starts");   /* a copy still on its way out is never asked about */
+                else
+                {
+                    var r = MessageBox.Show("AdeeboMeter is already running but isn't answering.\n\nClose the stuck one and start fresh?",
+                        "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (r != DialogResult.Yes) return 0;
+                    Single.KillOthers();
+                    if (!Single.Take(mtx, 5000)) return 0;
+                }
             }
             Log("Start " + Version);
             // release check 24 Nov: the first paint of Home took 250-750 ms cold and 20-40 ms warm - .NET compiling the drawing code
@@ -652,6 +668,13 @@ namespace AdeeboMeter
     {
         public const string OpenName = "Local\\AdeeboMeter.open", AckName = "Local\\AdeeboMeter.ack", QuitName = "Local\\AdeeboMeter.quit";
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+        // the single-start lock: ours when nobody holds it, or when its holder ended without letting go (killed, crashed) -
+        // Windows then hands it on as "abandoned", which is a take-over, not an error
+        public static bool Take(Mutex m, int ms)
+        {
+            try { return m.WaitOne(ms); }
+            catch (AbandonedMutexException) { Program.Log("start: the last AdeeboMeter ended without letting go of the single-start lock (killed or crashed)"); return true; }
+        }
         public static bool AskRunningToOpen()
         {
             // we were just started by the user, so we may bring a window forward - pass that right on to the running copy,
