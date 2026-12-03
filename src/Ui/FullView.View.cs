@@ -235,10 +235,13 @@ namespace AdeeboMeter
         public void Set(string n, string acc1, string acc2, string ic)
         {
             name = n ?? ""; a1 = acc1; a2 = acc2; icon = ic; AccessibleName = L.T("View: ") + name;
-            float S = Draw.S; var f = Draw.fBodyB ?? Font;
-            Width = (int)(Math.Max(Draw.Measure(name, f, 0).Width, Draw.Measure(Kit.Sent("VIEW"), Draw.fTiny ?? Font, 0).Width) + 74 * S); Height = (int)(38 * S);
+            NaturalWidth = WidthFor(name, Font); Width = NaturalWidth; Height = (int)(38 * Draw.S);
             Invalidate();
         }
+        // the width its name wants; the top line may give it less (2 Dec) - then the name ends in "…" (the full name is in the View sheet)
+        public int NaturalWidth;
+        internal static int WidthFor(string n, Font fallback) { return (int)(Math.Max(Draw.Measure(n, Draw.fBodyB ?? fallback, 0).Width, Draw.Measure(Kit.Sent("VIEW"), Draw.fTiny ?? fallback, 0).Width) + 74 * Draw.S); }
+        internal static int MinWidth() { return (int)(150 * Draw.S); }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
@@ -257,7 +260,8 @@ namespace AdeeboMeter
             Kit.Icon(g, icon, new RectangleF(ic.X + 6 * S, ic.Y + 6 * S, 14 * S, 14 * S), Theme.OnBlue);
             float tx = ic.Right + 8 * S;
             using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(Kit.Sent("VIEW"), Draw.fTiny, mb, tx, 3 * S);
-            using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(name, Draw.fBodyB, nb, tx - 1 * S, 14 * S);
+            using (var nb = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                g.DrawString(name, Draw.fBodyB, nb, new RectangleF(tx - 1 * S, 14 * S, Math.Max(10 * S, Width - 30 * S - (tx - 1 * S)), Height - 14 * S), sf);   /* a narrow top line: "…" before the chevron, never under it */
             // the chevron, drawn (no font glyph needed)
             float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
             using (var p = new Pen(Theme.Sub, 1.8f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })

@@ -160,10 +160,10 @@ namespace AdeeboMeter
             tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Card, Padding = new Padding(Sc(10), Sc(4), 0, 0), WrapContents = false };
             // six sections, each with its own pages underneath (room to grow without the tab row falling off the edge)
             // the bar (five sections + More, the user's order) is built by BuildNavBar (FullView.Nav) once the pages exist
-            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(5), 0, 0), WrapContents = false, Visible = false };
+            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(5), 0, 0), WrapContents = true, Visible = false };
             var tabLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Track, Tag = "line" };
             // Small screens / high scaling: switch to short tab names instead of letting tabs fall off the edge.
-            subTabs.Resize += delegate { FitTabs(); };
+            subTabs.Resize += delegate { FitTabs(); SizeSubTabs(); };   /* 2 Dec: as tall as the rows it uses (SizeSubTabs) */
             ApplyMode();
 
             // Connections page
@@ -409,7 +409,7 @@ namespace AdeeboMeter
             // Minimising means "get out of my way": same as Esc / Back to corner - the view closes, frees its memory, the widget keeps watching.
             // ...except while a tool or a capture runs: then it just stays minimised (a 60-minute MTR mustn't end because of Win+D)
             Resize += delegate { if (WindowState == FormWindowState.Minimized && Visible && !tbBusy && !sniffing) BeginInvoke((Action)Close); };
-            if (!Cfg.SeenTip && Cfg.SetupDone && Cfg.WelcomeStep >= 4) BuildTipBar();   /* go all (design 1): one onboarding card at a time - the tip waits until the welcome is done */   /* 23 Nov: first open shows the setup card alone; the tip waits for the next open */
+            if (TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip)) BuildTipBar();   /* go all (design 1): one onboarding card at a time - the tip waits until the welcome is done */   /* 23 Nov: first open shows the setup card alone; the tip waits for the next open */
             Deactivate += delegate { SetTipKey(null); };
             FormClosed += delegate
             {
@@ -435,6 +435,28 @@ namespace AdeeboMeter
         internal void TestSlept() { lastWatch = DateTime.UtcNow.AddSeconds(-60); lastPong = DateTime.UtcNow.AddSeconds(-60); }
         internal string TestOpenedFrom { get { return replayFrom; } }
         internal void TestShow(string page) { tab = page; ShowTab(); }
+        // 2 Dec: the top line's pieces never overlap each other or the logo, and none runs off the right edge ("" = fine)
+        internal string TestTopOverlap()
+        {
+            PlaceTop();
+            var l = new List<KeyValuePair<string, Rectangle>> { new KeyValuePair<string, Rectangle>("logo", new Rectangle(0, 0, LogoEnd() - Sc(16), header.Height)) };
+            Action<string, Control> add = (n, c) => { if (c != null && c.Visible) l.Add(new KeyValuePair<string, Rectangle>(n, c.Bounds)); };
+            add("view", viewBtn); add("restart", restartShown ? restartBtn : null); add("search", headSearch); add("language", langBtn); add("theme", themeSw); add("menu", dotsBtn); add("back", backBtn);
+            for (int i = 0; i < l.Count; i++)
+            {
+                if (l[i].Value.Right > header.Width) return l[i].Key + " runs off the right edge";
+                for (int j = i + 1; j < l.Count; j++) if (l[i].Value.IntersectsWith(l[j].Value)) return l[i].Key + " overlaps " + l[j].Key;
+            }
+            return "";
+        }
+        // 2 Dec: the tab row is as tall as the rows its tabs really sit on - no empty band under one row ("" = fine)
+        internal string TestTabRow()
+        {
+            if (!subTabs.Visible || subTabs.Controls.Count == 0) return "";
+            subTabs.PerformLayout();
+            int bottom = subTabs.Controls.Cast<Control>().Max(c => c.Bottom + c.Margin.Bottom) + subTabs.Padding.Bottom, want = Math.Max(Sc(48), bottom);
+            return Math.Abs(subTabs.Height - want) > Sc(4) ? "tab row is " + subTabs.Height + " px, its tabs end at " + bottom + " px" : "";
+        }
         // the sitting test's width check (bug-hunt R2-001: AutoScrollMinSize is always 0 wide, so it measured nothing): the right edge
         // of the furthest button, link or hint painted on a canvas, in its client coordinates
         internal float TestWidest(Control c)
@@ -486,7 +508,7 @@ namespace AdeeboMeter
             foreach (Control c in root.Controls)
             {
                 var f = c as FlowLayoutPanel;
-                if (f != null && f.Dock == DockStyle.Top && !f.WrapContents && fitted.Add(f))
+                if (f != null && f != subTabs && f.Dock == DockStyle.Top && !f.WrapContents && fitted.Add(f))
                 {
                     int minH = f.Height; var bar = f; bar.WrapContents = true;
                     bar.Layout += delegate
@@ -517,6 +539,7 @@ namespace AdeeboMeter
             foreach (var c in liveSpots.Keys.Where(k => !k.Visible).ToList()) liveSpots.Remove(c);
             foreach (var c in spotPainters.Keys.Where(k => !k.Visible).ToList()) spotPainters.Remove(c);
             if (tab != "settings" && tab != "about" && tab != "points") lastPage = tab;
+            DropEarlyTip();   /* the welcome turned back on (Settings) or setup reopened: the Esc tip waits again */
             SyncPointsBtn(); WatchUse(tab);
             string sec = SecOf(tab); if (sec != "") lastIn[sec] = tab;
             if (sec != curSec) { curSec = sec; BuildSubTabs(sec); }
@@ -585,16 +608,38 @@ namespace AdeeboMeter
                     {
                         var b = new PillButton(tabNames[def[i]][shortTabs ? 1 : 0], PillButton.K.Tab) { Tag = def[i], Margin = new Padding(0, 0, Sc(4), 0) };   /* underlined tabs, as the mockups */
                         b.Click += delegate(object s, EventArgs e) { tab = (string)((Control)s).Tag; ShowTab(); };
+                        b.Resize += delegate(object s, EventArgs e) { if (((Control)s).Parent == subTabs) SizeSubTabs(); };   /* a badge or a short name changes its width: the rows may change */
                         btns.Add(b);
                     }
             }
             subTabs.Controls.AddRange(btns.ToArray());
             foreach (var c in btns) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
             subTabs.Visible = subTabs.Controls.Count > 0;
-            subTabs.ResumeLayout(); UpdateBadges();
+            subTabs.ResumeLayout(); UpdateBadges(); SizeSubTabs();
             subTabs.Invalidate(true);   /* V01: the strip and every tab repaint after a swap - left alone, the last section's tab edges stayed as square lines */
         }
         bool shortTabs;
+        // 2 Dec (Windows test, Bengali: an empty band under My PC's tabs): the tab row is exactly as tall as the rows its tabs use -
+        // worked out here from their widths, as the row lays them out (the row's own wrap measure left two rows' height after the
+        // names got shorter); one row never below the designed 48 px
+        void SizeSubTabs()
+        {
+            if (subTabs == null || subTabs.ClientSize.Width <= 0 || subTabs.Controls.Count == 0) return;
+            var items = subTabs.Controls.Cast<Control>().Select(c => new Size(c.Width + c.Margin.Horizontal, c.Height + c.Margin.Vertical)).ToList();
+            int h = Math.Max(Sc(48), FlowHeight(subTabs.ClientSize.Width - subTabs.Padding.Horizontal, items) + subTabs.Padding.Vertical);
+            if (Math.Abs(subTabs.Height - h) > 1) subTabs.Height = h;
+        }
+        // the height a left-to-right wrapping row of these items takes in this width (an item that doesn't fit starts a new row)
+        internal static int FlowHeight(int width, IList<Size> items)
+        {
+            int x = 0, rowH = 0, total = 0;
+            foreach (var it in items)
+            {
+                if (x > 0 && x + it.Width > width) { total += rowH; x = 0; rowH = 0; }
+                x += it.Width; rowH = Math.Max(rowH, it.Height);
+            }
+            return total + rowH;
+        }
         void FitTabs()
         {
             if (subTabs.Controls.Count == 0) return;
@@ -783,6 +828,7 @@ namespace AdeeboMeter
         }
 
         public void ShowPage(string page) { tab = page; ShowTab(); }
+        void DropEarlyTip() { if (tipBar == null || TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) || Cfg.SeenTip) return; var t = tipBar; tipBar = null; Controls.Remove(t); t.Dispose(); }
         void BuildTipBar()
         {
             tipBar = new Panel { Dock = DockStyle.Top, Height = Sc(46), BackColor = Theme.BlueSoft, Tag = "tip" };
@@ -1259,9 +1305,15 @@ namespace AdeeboMeter
         {
             if (key.StartsWith("proc:", StringComparison.Ordinal)) return ProcEntry(key.Substring(5), null, null);
             if (key.StartsWith("hour:", StringComparison.Ordinal)) return HourEntry(key);
+            if (key.StartsWith("say:", StringComparison.Ordinal)) return SayEntry(key.Substring(4));   /* a line cut to "…": its whole text (2 Dec) */
             var te = Explain.Term(key);
             if (te != null && key.StartsWith("tb.", StringComparison.Ordinal)) return ToolTip(key.Substring(3), te);
             return te;
+        }
+        internal static Explain.Entry SayEntry(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            return new Explain.Entry { Friendly = text, Cat = Explain.Other, Close = -1, Tag = "", What = "", How = "", Why = "", Without = "" };
         }
         static string CardKey(string title)
         {

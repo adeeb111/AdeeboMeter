@@ -79,7 +79,7 @@ namespace AdeeboMeter
             if (tbSearch.Parent != null) { tbSearch.Parent.PerformLayout(); tbSearch.Parent.Invalidate(true); }
             if (IsHandleCreated) BeginInvoke((Action)delegate { if (tbSearch != null && tbSearch.Parent != null && !tbSearch.IsDisposed) { foreach (Control c in tbSearch.Parent.Controls) c.Invalidate(true); tbSearch.Parent.Update(); } });
             if (q && tbHome) tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false;
-            tbHead.Visible = q && !tbHome;
+            tbHead.Visible = q && !tbHome; SyncTbPageHead();
             tbCanvas.Invalidate(); tbList.Invalidate();
         }
         void SetTbView(string v)
@@ -88,10 +88,17 @@ namespace AdeeboMeter
             navOwn = ""; Cfg.TbView = v; Cfg.Save(); ApplyTbView();
             tbSearch.Box.Text = ""; ShowQuestions(EveryTool ? "*" : "");
         }
+        // the page header shows on the Toolbox's own pages (every tool, a question, a topic, a search); an open tool has its own
+        void SyncTbPageHead() { if (tbPageHead == null) return; bool v = tbHome; if (tbPageHead.Visible != v) tbPageHead.Visible = v; }
+        void PaintTbPageHead(Graphics g)
+        {
+            Begin(tbPageHead);
+            Kit.Header(g, 20 * S, 12 * S, tbPageHead.ClientSize.Width - 40 * S, "tool", "Toolbox", Tools2().Count + " " + L.T("tools"), "home");
+        }
         void ShowQuestions(string q)
         {
             if (tbBusy) { if (tbRun0 != null) tbRun0.Status = L.T("still running - press Stop first"); tbCanvas.Invalidate(); return; }
-            tbQ = q; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; tbHead.Visible = false; tbCanvas.AutoScrollPosition = Point.Empty;
+            tbQ = q; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; tbHead.Visible = false; SyncTbPageHead(); tbCanvas.AutoScrollPosition = Point.Empty;
             // Every tool: Back from a tool lands on the same spot of the same question
             if (EveryTool && idxBackQ != null && idxBackQ == q) { int by = idxBackY; idxBackQ = null; tbCanvas.Invalidate(); tbCanvas.Update(); tbCanvas.AutoScrollPosition = new Point(0, by); }
             tbCanvas.Invalidate();
@@ -210,7 +217,7 @@ namespace AdeeboMeter
                     Need(tbCanvas, y + 10 * S); return;
                 }
                 // all questions
-                y = Kit.Header(g, x, y, w, "tool", "Toolbox", Tools2().Count + " " + L.T("tools"), "home");   /* design 3 */
+                /* design 3: the page header ("Toolbox", its count) sits above the search now, for every view (tbPageHead, 2 Dec) */
                 var sn = snap;
                 if (sn != null && sn.Level >= 1 && !string.IsNullOrEmpty(sn.Headline))
                 {

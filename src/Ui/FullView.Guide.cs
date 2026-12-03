@@ -140,6 +140,7 @@ namespace AdeeboMeter
             int fi = items.FindIndex(i => i[0] + ":" + i[1] == fit); if (fi > 0) { var it = items[fi]; items.RemoveAt(fi); items.Insert(0, it); }
             if (guideMore) foreach (var p in MoreProblems) items.Add(new[] { "go", p[0], p[2], p[1], p[3], p[4] });
             int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
+            foreach (var it in items) chh = Math.Max(chh, Kit.TileHeight(g, cw, it[4], 76 * S));   /* 2 Dec: one height for the grid - tall enough that no hint is cut */
             for (int i = 0; i < items.Count; i++)
             {
                 int col = i % cols; if (L.IsRtl) col = cols - 1 - col;   /* review r3: Arabic reads the grid from the right - the first item is top right */

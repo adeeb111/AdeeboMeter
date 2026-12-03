@@ -307,10 +307,15 @@ namespace AdeeboMeter
         public void Set(string c, string n)
         {
             code = c; name = n ?? c; AccessibleName = L.T("Language: ") + name;
-            float S = Draw.S;
-            Width = (int)(Draw.Measure(name, FullView.LangFont(code, 14.5f * S, true), 0).Width + 64 * S); Height = (int)(36 * S);
+            FullWidth = WidthFor(code, name); ShortWidth = WidthFor(code, ShortName(code));
+            Width = sh ? ShortWidth : FullWidth; Height = (int)(36 * Draw.S);
             Invalidate();
         }
+        // 2 Dec: on a full top line the button shows the language's code ("FR") instead of its name - never cut, never under the View
+        bool sh; public int FullWidth, ShortWidth;
+        public bool Short { get { return sh; } set { if (sh == value) return; sh = value; Width = sh ? ShortWidth : FullWidth; Invalidate(); } }
+        internal static string ShortName(string c) { return (c ?? "").ToUpperInvariant(); }
+        internal static int WidthFor(string c, string n) { return (int)(Draw.Measure(n, FullView.LangFont(c, 14.5f * Draw.S, true), 0).Width + 64 * Draw.S); }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
@@ -330,9 +335,9 @@ namespace AdeeboMeter
                 g.DrawEllipse(pen, gr); g.DrawEllipse(pen, gr.X + 4.5f * S, gr.Y, 7 * S, 16 * S);
                 g.DrawLine(pen, gr.X + 0.5f * S, gr.Y + 8 * S, gr.Right - 0.5f * S, gr.Y + 8 * S);
             }
-            var f = FullView.LangFont(code, 14.5f * S, true);
-            var ts = g.MeasureString(name, f);
-            using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(name, f, nb, gr.Right + 8 * S, (Height - ts.Height) / 2);
+            var f = FullView.LangFont(code, 14.5f * S, true); string shown = sh ? ShortName(code) : name;
+            var ts = g.MeasureString(shown, f);
+            using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(shown, f, nb, gr.Right + 8 * S, (Height - ts.Height) / 2);
             float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
             using (var pen = new Pen(Theme.Muted, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 g.DrawLines(pen, sel ? new[] { new PointF(cx - d, cy + d / 2), new PointF(cx, cy - d / 2), new PointF(cx + d, cy + d / 2) } : new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });

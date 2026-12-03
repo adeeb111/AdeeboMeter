@@ -17,7 +17,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         sealed class Tool { public string Id, Group, Title, Kind;   /* Kind: the tool's own group (CALC, LAB...) - Group becomes the question it sits under */ public string[] Inputs = Array.Empty<string>(); public Func<string[], Toolkit.Run, List<string[]>> Do; }
-        Panel toolboxPage; DB tbList, tbCanvas; FlowLayoutPanel tbBar; PillButton tbRun; readonly List<RoundBox> tbBoxes = new List<RoundBox>(); readonly RoundBox[] tbPool = new RoundBox[4]; CheckBox tbSweepOk; string tbIperfSrv = ""; readonly List<string> tbVisible = new List<string>(); readonly Dictionary<string, float> tbRowY = new Dictionary<string, float>();
+        Panel toolboxPage; DB tbList, tbCanvas, tbPageHead; FlowLayoutPanel tbBar; PillButton tbRun; readonly List<RoundBox> tbBoxes = new List<RoundBox>(); readonly RoundBox[] tbPool = new RoundBox[4]; CheckBox tbSweepOk; string tbIperfSrv = ""; readonly List<string> tbVisible = new List<string>(); readonly Dictionary<string, float> tbRowY = new Dictionary<string, float>();
         string tbSel = "mtu", tbRowsKey = ""; List<string[]> tbRows; Toolkit.Run tbRun0; volatile bool tbBusy; string tbTitle = ""; DateTime tbAt;
         List<PathTools.Hop> mtuHops; IPAddress mtuDst; volatile bool mtuBusy;
 
@@ -371,7 +371,7 @@ namespace AdeeboMeter
         void ShowSection(string s)
         {
             if (tbBusy) { BusyNote(); return; }   /* say why the click did nothing */
-            tbSection = s; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; if (tbHead != null) tbHead.Visible = false; foreach (var c in tbChips) c.Selected = (string)c.Tag == s;
+            tbSection = s; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; if (tbHead != null) tbHead.Visible = false; SyncTbPageHead(); foreach (var c in tbChips) c.Selected = (string)c.Tag == s;
             foreach (var t in Tools2().Where(x => SectionOf(x) == s)) tbOpen.Add(t.Group);   /* short lists: every group starts open */
             tbList.AutoScrollPosition = Point.Empty; tbCanvas.AutoScrollPosition = Point.Empty; tbList.Invalidate(); tbCanvas.Invalidate();
         }
@@ -789,7 +789,7 @@ namespace AdeeboMeter
             tbSearch.Box.TextChanged += delegate
             {
                 tbFilter = tbSearch.Box.Text.Trim(); tbList.AutoScrollPosition = Point.Empty; tbList.Invalidate();
-                if (ByQuestion && !tbBusy) { if (tbFilter != "") { tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; } tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }   /* by question, results show in the page itself */
+                if (ByQuestion && !tbBusy) { if (tbFilter != "") { tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; SyncTbPageHead(); } tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }   /* by question, results show in the page itself */
             };
             tbSearch.Box.KeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -839,7 +839,11 @@ namespace AdeeboMeter
             BuildAssist();
             right.Controls.Add(tbCanvas); right.Controls.Add(tbAssist); right.Controls.Add(tbBar); right.Controls.Add(tbHead);
             split.Controls.Add(left, 0, 0); split.Controls.Add(right, 1, 0);
-            toolboxPage.Controls.Add(split); toolboxPage.Controls.Add(topBar);
+            // 2 Dec (Windows test: "Toolbox has no page header"): the same header as PC Care, Doctor, Outages, Streaming and Gamer -
+            // icon, name, status line - on top of the page, above the search; a tool's own header (tbHead) takes over when one is open
+            tbPageHead = new DB { Name = "tbPageHead", Dock = DockStyle.Top, Height = Sc(62), BackColor = Theme.Card };
+            tbPageHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTbPageHead(e.Graphics); }; Wire(tbPageHead);
+            toolboxPage.Controls.Add(split); toolboxPage.Controls.Add(topBar); toolboxPage.Controls.Add(tbPageHead);
             toolboxPage.ResumeLayout(true);
             SelectTool(tbSel); ShowSection("net"); ThemeScrollbars(toolboxPage);
             toolboxPage.Resize += delegate { if (ByQuestion && tbSearch != null) { int want = TbSearchW(true); if (Math.Abs(tbSearch.Width - want) > 4) tbSearch.Width = want; } };
@@ -851,7 +855,7 @@ namespace AdeeboMeter
             if (SnmpView(tbSel) && SnmpView(id) && tbBoxes.Count > 1 && IsSnmp(tbSel)) { snmpDev = tbBoxes[0].Box.Text.Trim(); snmpCred = tbBoxes[1].Box.Text.Trim(); }   /* switching SNMP tabs keeps the device you typed */
             var t = Tools2().FirstOrDefault(x => x.Id == id) ?? Tools2()[0];
             if (t.Id != tbSel && tbCanvas != null) tbCanvas.AutoScrollPosition = Point.Empty;   /* AM-CG-104: a different tool starts at its top, not where the last one was scrolled */
-            tbHome = false; tbBar.Visible = true; if (tbHead != null) { tbHead.Visible = ByQuestion; tbHead.Invalidate(); } if (tbSection != SectionOf(t) && SectionOf(t) != "health") { tbSection = SectionOf(t); foreach (var c in tbChips) c.Selected = (string)c.Tag == tbSection; foreach (var o in Tools2().Where(z => SectionOf(z) == tbSection)) tbOpen.Add(o.Group); } tbSel = t.Id; tbRows = null; tbRun0 = null; tbTitle = t.Title; tbRowsKey = ""; tbAward = "";
+            tbHome = false; tbBar.Visible = true; if (tbHead != null) { tbHead.Visible = ByQuestion; tbHead.Invalidate(); } SyncTbPageHead(); if (tbSection != SectionOf(t) && SectionOf(t) != "health") { tbSection = SectionOf(t); foreach (var c in tbChips) c.Selected = (string)c.Tag == tbSection; foreach (var o in Tools2().Where(z => SectionOf(z) == tbSection)) tbOpen.Add(o.Group); } tbSel = t.Id; tbRows = null; tbRun0 = null; tbTitle = t.Title; tbRowsKey = ""; tbAward = "";
             tbShown = null; PrevRun last; if (tbLast.TryGetValue(t.Id, out last)) { tbRows = last.Rows; tbAt = last.At; tbRowsKey = last.Inputs; tbShown = last.Shown; }   /* coming back shows the last result */
             // three input boxes made once and reused - switching tools creates no new windows
             tbBar.SuspendLayout(); tbBoxes.Clear();
