@@ -27,7 +27,7 @@ namespace AdeeboMeter
         // -1 = not known (not Windows, the service didn't answer). Never waits: the answer kept from the last ask is returned, and a
         // fresh one is asked on a worker at most every 10 s (review r3: the Windows network service can be slow just after waking -
         // the sampler must never stop for it)
-        static volatile bool asking;
+        static volatile bool asking; static volatile int gen;
         public static int Internet()
         {
             if (broken) return -1;
@@ -35,16 +35,23 @@ namespace AdeeboMeter
             if (due) new System.Threading.Thread(Ask) { IsBackground = true, Name = "winnet", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
             return last;
         }
+        // 1.1.8: the PC joined another network (or a VPN went on or off): the answer kept was about the last one - a sign-in page
+        // must not borrow the last network's "internet" for 10 s. The next ask goes out at once; one already out can't land.
+        public static void Forget() { lock (k) { gen++; last = -1; at = DateTime.MinValue; } }
+        internal static int Last { get { return last; } }
+        // an answer lands only on the network it was asked on
+        internal static void Land(int askedGen, int v) { lock (k) if (askedGen == gen) last = v; }
+        internal static int Gen { get { return gen; } }
         static void Ask()
         {
-            object o = null;
+            object o = null; int g0 = gen;
             try
             {
                 var t = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"), false); if (t == null) { broken = true; last = -1; return; }
                 o = Activator.CreateInstance(t); var nlm = (INetworkListManager)o; int f;
-                last = nlm.GetConnectivity(out f) != 0 ? -1 : (f & (V4Internet | V6Internet)) != 0 ? 1 : (f & (V4Local | V6Local)) != 0 ? 0 : -1;
+                Land(g0, nlm.GetConnectivity(out f) != 0 ? -1 : (f & (V4Internet | V6Internet)) != 0 ? 1 : (f & (V4Local | V6Local)) != 0 ? 0 : -1);
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; broken = e is TypeLoadException || e is NotSupportedException || e is DllNotFoundException || e is EntryPointNotFoundException; last = -1; }   /* only "there's no such thing here" (Mono, a stripped Windows) stops the asking; a refusal or a busy service is asked again later */
+            catch (Exception e) { if (e is OutOfMemoryException) throw; broken = e is TypeLoadException || e is NotSupportedException || e is DllNotFoundException || e is EntryPointNotFoundException; Land(g0, -1); }   /* only "there's no such thing here" (Mono, a stripped Windows) stops the asking; a refusal or a busy service is asked again later */
             finally { if (o != null && Marshal.IsComObject(o)) try { Marshal.ReleaseComObject(o); } catch (ArgumentException) { } asking = false; }
         }
     }

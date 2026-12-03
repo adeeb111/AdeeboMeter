@@ -285,6 +285,131 @@ namespace AdeeboMeter
                 if (Monitor.DnsMedian(new[] { 20.0, 900, 25 }) != 25 || Monitor.DnsMedian(new[] { double.NaN, 30 }) != 30 || Monitor.DnsMedian(new[] { 400.0, 20 }) != 20 || !double.IsNaN(Monitor.DnsMedian(new double[0]))) throw new InvalidOperationException("DNS median");
                 if (!Monitor.IsVirtualNic("vEthernet (WSL) Hyper-V Virtual Ethernet Adapter") || !Monitor.IsVirtualNic("DockerNAT") || Monitor.IsVirtualNic("Wi-Fi Intel(R) Wi-Fi 6 AX201 160MHz") || Monitor.IsVirtualNic("Ethernet Realtek PCIe GbE Family Controller")) throw new InvalidOperationException("virtual adapters");
             });
+            // 1.1.8 network rules (TESTER-HANDOVER 3 / 4.D) - they can't be tried live without cutting the PC off, so made-up samples
+            // go through the same code the probe loop runs: a VPN, Wi-Fi off and on, another network, the router rule, a sign-in
+            // page, a work proxy, the DNS headline. Each has its control too: a real outage is still logged.
+            T("network rules 1.1.8: VPN on/off and network changes log no outage, the router is blamed only at home after 3 misses, sign-in pages and proxies are never green or red by mistake", () =>
+            {
+                var bad = new List<string>();
+                Func<string, Monitor> fresh = gwIp =>
+                {
+                    var m = new Monitor();
+                    lock (m.L) { m.Adapter = "Wi-Fi"; m.AdapterKind = "Wi-Fi"; m.IfaceId = "wifi0"; m.Gateway = gwIp; m.Ssid = "Home"; m.PhysUp = true; m.VpnUp = false; m.VpnSet = ""; }
+                    m.IfEvents("Wi-Fi", "Wi-Fi", gwIp, gwIp, false, "", "192.168.1.20"); m.NewNetwork();
+                    return m;
+                };
+                Func<Monitor, int> quiets = m => m.Events.Recent(300).Count(e => e.Kind == "inet" && e.Lv == 2);
+                Func<Monitor, int> counted = m =>
+                {
+                    var evs = m.Events.Recent(300);
+                    return Outages.Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), DateTime.Now, m.NetQuiet).Count(o => Outages.CauseOf(o, evs, new List<DateTime>(), new HashSet<string>()) == "");
+                };
+                Action<Monitor, int, double, int> net = (m, k, ms, route) => { for (int i = 0; i < k; i++) m.NetSample(ms, "1.1.1.1", route); };
+                Action<Monitor, int, double> gw = (m, k, ms) => { for (int i = 0; i < k; i++) m.GwSample(ms); };
+                const double X = double.NaN;
+
+                // control: a real outage on an unchanged network is still logged and counted (the provider's)
+                var c = fresh("192.168.1.1"); gw(c, 5, 3); net(c, 3, 20, 7); net(c, 3, X, 7);
+                if (quiets(c) != 1 || counted(c) != 1) bad.Add("control: a real outage wasn't logged (" + quiets(c) + "/" + counted(c) + ")");
+
+                // 1. a VPN connects: its address event is handled, then the tunnel takes the route to the internet - no outage
+                var v = fresh("192.168.1.1"); gw(v, 5, 3); net(v, 3, 20, 7);
+                net(v, 4, X, 42);   /* the tunnel took the route; ping and 443 are blocked inside it */
+                if (quiets(v) != 0) bad.Add("VPN: the route moving into the tunnel logged an outage");
+                if (!v.NetChangePending) bad.Add("VPN: the route moving wasn't taken as a new network");
+                lock (v.L) { v.VpnUp = true; v.VpnSet = "vpn0"; } v.NewNetwork();
+                net(v, 20, X, 42); gw(v, 20, 3);   /* five minutes of a tunnel that blocks ping: the internet never answered here */
+                if (quiets(v) != 0 || counted(v) != 0) bad.Add("VPN: staying up logged an outage");
+                // disconnect and reconnect 3 times: each change is a fresh start, and the misses while it switches are never an outage
+                for (int r = 0; r < 3; r++)
+                {
+                    net(v, 2, 25, 42);
+                    string before = v.NetId(); v.AddressEventForTest(); net(v, 3, X, 42);
+                    lock (v.L) { v.VpnUp = false; v.VpnSet = ""; }
+                    if (Monitor.SameNet(before, v.NetId())) bad.Add("VPN off isn't a new network");
+                    v.NewNetwork(); net(v, 2, 20, 7);
+                    net(v, 2, X, 42);   /* reconnecting: the tunnel has the route before its adapter is seen */
+                    lock (v.L) { v.VpnUp = true; v.VpnSet = "vpn0"; } v.NewNetwork();
+                }
+                if (quiets(v) != 0 || counted(v) != 0) bad.Add("VPN: 3 reconnects logged " + quiets(v) + " outage(s)");
+                // an always-on VPN (Tailscale) up the whole time: a work VPN connecting beside it is still a new network
+                string a1 = "wifi0|192.168.1.1||Wi-Fi|True|ts0|Home", a2 = "wifi0|192.168.1.1||Wi-Fi|True|ts0,work0|Home";
+                if (Monitor.SameNet(a1, a2)) bad.Add("a second VPN beside Tailscale isn't a new network");
+                if (!Monitor.SameNet(a1, "wifi0|192.168.1.1||Wi-Fi|True|ts0|") || !Monitor.SameNet("wifi0|192.168.1.1||Wi-Fi|True|ts0|", a1) || !Monitor.SameNet(null, a1)) bad.Add("a Wi-Fi name Windows hid for a moment isn't another network");
+                if (Monitor.SameNet(a1, "wifi0|192.168.1.1||Wi-Fi|True|ts0|Cafe") || Monitor.SameNet(a1, "eth0|192.168.1.1||Ethernet|True|ts0|")) bad.Add("another Wi-Fi with the same router, or the cable, is a new network");
+
+                // 2. a change event that arrives while a ping is out: that miss belongs to the old network
+                var e2 = fresh("192.168.1.1"); gw(e2, 5, 3); net(e2, 3, 20, 7); e2.AddressEventForTest(); net(e2, 5, X, -1);
+                if (quiets(e2) != 0) bad.Add("misses after the change event (before it was handled) logged an outage");
+
+                // 2. Wi-Fi off, then on: red, "No network on this PC", never a provider outage; then not red again
+                var w = fresh("192.168.1.1"); gw(w, 5, 3); lock (w.L) w.NetIcmpEver = true; net(w, 3, 20, 7);
+                w.AddressEventForTest(); net(w, 2, X, -1);
+                lock (w.L) { w.Adapter = ""; w.IfaceId = ""; w.Gateway = ""; w.Ssid = ""; w.PhysUp = false; } w.NewNetwork();
+                for (int i = 0; i < 10; i++) { w.GwSample(X); w.NetSample(X, "1.1.1.1", -1); }
+                string head; int lv = w.JudgeForTest(out head);
+                if (lv != 2) bad.Add("Wi-Fi off: the headline isn't red (" + lv + ": " + head + ")");
+                if (!w.Events.Recent(300).Any(e => e.Kind == "net" && e.Text.StartsWith("No network on this PC", StringComparison.Ordinal))) bad.Add("Wi-Fi off: no \"No network on this PC\" note");
+                if (quiets(w) != 0 || counted(w) != 0) bad.Add("Wi-Fi off: logged as a provider outage");
+                lock (w.L) { w.Adapter = "Wi-Fi"; w.IfaceId = "wifi0"; w.Gateway = "192.168.1.1"; w.Ssid = "Home"; w.PhysUp = true; } w.NewNetwork();
+                gw(w, 3, 3); lock (w.L) w.NetIcmpEver = true; net(w, 3, 20, 7);
+                lv = w.JudgeForTest(out head);
+                if (lv != 0) bad.Add("Wi-Fi back on: the headline didn't recover (" + lv + ": " + head + ")");
+                // behind a VPN adapter that stays up with no network under it (Tailscale, WireGuard): Wi-Fi off is still "no network"
+                if (!Monitor.Offline("", true, false) || Monitor.Offline("", true, true) || !Monitor.Offline("", false, true) || Monitor.Offline("192.168.1.1", false, false) || Monitor.Offline("fe80::1%12", true, false)) bad.Add("offline: Wi-Fi off behind an always-on VPN");
+
+                // 3. another network: nothing left over from the last one ("router not answering", DNS failing)
+                var s = fresh("192.168.1.1"); gw(s, 3, 3); net(s, 3, 20, 7); gw(s, 6, X); net(s, 3, X, 7); lock (s.L) { s.DnsFailedLast = true; s.Dns.Add(X); }
+                lv = s.JudgeForTest(out head);
+                if (lv != 2) bad.Add("control: a silent home router with nothing past it isn't red (" + lv + ": " + head + ")");
+                s.AddressEventForTest();
+                lock (s.L) { s.Gateway = "10.0.0.1"; s.Ssid = "Cafe"; } s.NewNetwork();
+                lv = s.JudgeForTest(out head);
+                if (lv == 2 || s.RouterSilentNow() || s.GwEverReplied || s.DnsFailedLast) bad.Add("another network: the last one's router or DNS is still judged (" + lv + ": " + head + ")");
+
+                // 4. the router: only a home (private) address, only after 3 misses in a row
+                var g = fresh("192.168.1.1"); gw(g, 1, 3); gw(g, 2, X);
+                if (g.RouterSilentNow()) bad.Add("router blamed after 2 misses");
+                gw(g, 1, X); if (!g.RouterSilentNow()) bad.Add("router not blamed after 3 misses");
+                gw(g, 1, 4); gw(g, 2, X); if (g.RouterSilentNow()) bad.Add("misses not in a row");
+                lock (g.L) g.Gateway = "100.64.0.1"; gw(g, 3, X); if (g.RouterSilentNow()) bad.Add("a provider's 100.64 first hop blamed as your router");
+                if (!Monitor.RouterDown(true, X, X, "192.168.1.1") || Monitor.RouterDown(true, X, X, "203.0.113.1") || Monitor.RouterDown(true, X, X, "100.64.0.1") || Monitor.RouterDown(true, 3, X, "192.168.1.1") || Monitor.RouterDown(false, X, X, "192.168.1.1") || Monitor.RouterDown(true, X, 20, "10.0.0.1")) bad.Add("headline: router blamed outside the rule");
+                // end to end: a silent home router makes the outage "your router"; a silent public first hop stays the provider's
+                var h1 = fresh("192.168.1.1"); gw(h1, 3, 3); net(h1, 3, 20, 7); gw(h1, 3, X); net(h1, 3, X, 7);
+                if (quiets(h1) != 1 || counted(h1) != 0 || !h1.Events.Recent(300).Any(e => e.Kind == "gw" && e.Lv == 2)) bad.Add("a silent home router: the outage isn't put on the router");
+                var h2 = fresh("203.0.113.1"); gw(h2, 3, 3); net(h2, 3, 20, 7); gw(h2, 3, X); net(h2, 3, X, 7);
+                if (quiets(h2) != 1 || counted(h2) != 1 || h2.Events.Recent(300).Any(e => e.Kind == "gw" && e.Lv == 2)) bad.Add("a silent public first hop was blamed as your router");
+                gw(h2, 3, X); lv = h2.JudgeForTest(out head);
+                if (head == string.Format(L.T("Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause."), L.T("local network"))) bad.Add("headline: a provider's first hop blamed as your router");
+                var t0 = DateTime.Now;
+                if (!Alerts.RouterNoted(t0, t0.AddSeconds(1)) || Alerts.RouterNoted(t0, t0.AddMinutes(5)) || Alerts.RouterNoted(DateTime.MinValue, t0) || Alerts.RouterNoted(t0.AddSeconds(2), t0)) bad.Add("alert: the router note");
+                if (Alerts.InetDownText(true).IndexOf("router isn't answering", StringComparison.Ordinal) < 0 || Alerts.InetDownText(false).IndexOf("provider", StringComparison.Ordinal) < 0) bad.Add("alert: wording");
+
+                // 5. sign-in page: only TCP answered - not green until Windows says "internet"; the last network's answer is never used
+                Func<int> local = () => 0, inet = () => 1, unknown = () => -1;
+                if (!Monitor.Unconfirmed(true, false, false, 0, false, 5, inet)) bad.Add("portal: TCP only, no lookup yet");
+                if (!Monitor.Unconfirmed(true, false, false, 2, false, 30, local)) bad.Add("portal: Windows says local only");
+                if (!Monitor.Unconfirmed(true, false, false, 2, false, 5, unknown)) bad.Add("portal: Windows hasn't answered yet on this network");
+                if (Monitor.Unconfirmed(true, false, false, 2, false, 30, inet)) bad.Add("portal: signed in (Windows says internet) isn't green");
+                if (Monitor.Unconfirmed(true, false, false, 2, false, 120, unknown) || Monitor.Unconfirmed(true, false, false, 2, false, 700, local) || Monitor.Unconfirmed(true, false, false, 2, true, 30, local) || Monitor.Unconfirmed(true, true, false, 2, false, 30, local) || Monitor.Unconfirmed(false, false, false, 0, false, 5, local)) bad.Add("portal: unconfirmed outside the rule");
+                int gen0 = WinNet.Gen; WinNet.Forget(); WinNet.Land(gen0, 1);
+                if (WinNet.Last != -1) bad.Add("portal: an answer asked on the last network landed on this one");
+                WinNet.Land(WinNet.Gen, 0); if (WinNet.Last != 0) bad.Add("portal: this network's answer didn't land");
+                WinNet.Forget(); if (WinNet.Last != -1) bad.Add("portal: a network change didn't forget Windows' answer");
+
+                // 6. a work proxy: ping and 443 blocked is never red, nor DNS for outside names
+                var p = fresh("10.20.0.1"); gw(p, 3, 3); net(p, 8, X, 7); lock (p.L) { p.DnsFailedLast = true; p.Dns.Add(X); }
+                lv = p.JudgeForTest(out head); if (lv != 2) bad.Add("control: no proxy, nothing answers - not red (" + lv + ": " + head + ")");
+                p.NetProxied = true; lv = p.JudgeForTest(out head); if (lv == 2) bad.Add("proxy: red because ping is blocked (" + head + ")");
+                if (Monitor.NeverLevel(true, 6, true, false) != 3 || Monitor.NeverLevel(true, 6, false, false) != 2 || Monitor.NeverLevel(true, 6, false, true) != 3 || Monitor.NeverLevel(true, 5, false, false) != 3 || Monitor.NeverLevel(false, 9, false, false) != 3) bad.Add("never answered: level");
+                if (Monitor.DnsLevel(true, X, 0, true) != 3 || Monitor.DnsLevel(true, X, 0, false) != 2 || Monitor.DnsLevel(false, 400, 3, false) != 2 || Monitor.DnsLevel(false, 400, 1, false) != 1 || Monitor.DnsLevel(false, 150, 1, false) != 1 || Monitor.DnsLevel(false, 20, 3, false) != 0 || Monitor.DnsLevel(false, X, 0, false) != 3) bad.Add("DNS level");
+
+                // 7. plain words first: the internet answers but names don't
+                var d = fresh("192.168.1.1"); gw(d, 3, 3); lock (d.L) d.NetIcmpEver = true; net(d, 3, 20, 7); lock (d.L) { d.DnsFailedLast = true; d.Dns.Add(X); }
+                lv = d.JudgeForTest(out head);
+                if (lv != 2 || head != L.T("Sites won't open by name - DNS isn't answering.")) bad.Add("DNS headline: " + lv + ": " + head);
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>
             {
                 const string j = "{\"at\":1764660000000,\"countries\":{\"at\":1,\"stale\":0,\"list\":[{\"c\":\"IR\",\"n\":\"Iran\",\"s\":1764600000,\"m\":90,\"sc\":5000}]},\"nets\":{\"at\":1,\"stale\":0,\"list\":[{\"c\":\"577\",\"n\":\"AS577 (Example)\",\"s\":1764650000,\"m\":20,\"sc\":300},{\"c\":\"bad\",\"n\":\"x\",\"s\":0}]},\"services\":[{\"n\":\"Zoom\",\"i\":\"minor\",\"d\":\"Partial outage\"}]}";
