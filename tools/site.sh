@@ -14,4 +14,5 @@ python3 tools/site_sync.py   # last: the one site bar on every page (the scripts
 python3 tools/navigation_layout.py # final menu and browser-playground layout
 python3 tools/blog_visuals.py # card index and contextual article illustrations
 python3 tools/traceroute_tutorial.py # published video and matching English guides
+python3 tools/destination_tutorial.py # published destination check; English lesson only
 python3 tools/site_cache.py  # hash the final pages, including all new language copies
