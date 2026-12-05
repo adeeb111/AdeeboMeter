@@ -1,8 +1,9 @@
 # AdeeboMeter - notes for Claude Code
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
-GitHub Pages) and phone page. Owner: Adeeb Khan. Start every session by reading `HANDOVER-CLAUDE.md`, then
-`PLAN-1.1.8.md` (its "Saturday 5 Dec - fix order" is the work list). Work on branch **dev-1.1.8**; `main` is the live
+GitHub Pages) and phone page. Owner: Adeeb Khan. Start every session by reading
+`PLAN-1.1.8.md` (its "Saturday 5 Dec - fix order" is the work list); `HANDOVER-CLAUDE.md` is from 1.1.7
+and out of date, background only. Work on branch **dev-1.1.8**; `main` is the live
 website and release source (1.1.7 is released).
 
 ## Build and test
@@ -50,7 +51,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - Commit and push to dev-1.1.8 when a piece of work is done and tested. Never rewrite history or force-push.
 - The app needs no admin rights anywhere. No Defender exclusions, no keylogger-like scanning, no SendInput replay.
 - Corner widget: never takes clicks except in move mode, never steals focus, stays faded. No full-window redraws -
-  invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone, 80 MB).
+  invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone, 99 MB).
 - **Never:** commit `secrets/hof.key` or `HALL-OF-FAME-SETUP.txt`, print the key, handle his passwords, tokens or API keys
   (he types them himself), mention his employer or its products, add tracking, use pop-up alerts in the product.
 

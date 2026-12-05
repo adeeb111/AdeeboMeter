@@ -67,7 +67,7 @@ Run `build_exe.cmd`.
 - Every line of `AdeeboMeter-selftest.txt` must pass. There is no allowed-failure list on Windows.
 - Report any FAILED line word for word.
 
-### B. Performance (budget: about 0% CPU and under 80-99 MB with only the corner widget)
+### B. Performance (budget: about 0% CPU and under 99 MB with only the corner widget)
 
 Paste this once in PowerShell. It defines a counter for GDI and USER objects:
 

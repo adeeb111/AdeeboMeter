@@ -23,7 +23,7 @@ Everything else in this document is detail behind those two.
 | Promise | What it means in the code |
 |---|---|
 | **A penny app** | The background work is a few dozen tiny jobs a minute. Anything heavy (capture, traces, the process guide) runs only while you are looking at it, and stops by itself. |
-| **No cloud. No telemetry. Never listens.** | There is no server, no account, no update check. AdeeboMeter never opens a listening port — and checks that about itself every time it starts. Every packet it sends is listed in *About*, and each can be switched off. |
+| **No cloud. No telemetry. Never listens.** | There is no server and no account. The one check for a new version is off until you turn it on. AdeeboMeter never opens a listening port — and checks that about itself every time it starts. Every packet it sends is listed in *About*, and each can be switched off. |
 | **No admin rights** | Everything comes from what Windows already shows a normal user. If Windows says no, that part simply doesn't show. |
 | **Readable source** | Plain C# in `src/`, one file per part, built by the compiler that already ships inside Windows. Nothing to install, nothing hidden. |
 | **A companion, not a robot** | Every message has two versions: a friendly one ("Good morning boss, your PC looks cooked") and a plain one (*Serious* mode). The fix always comes right after the joke. |
