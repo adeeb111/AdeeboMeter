@@ -14,6 +14,7 @@
 param(
     [string]$Exe = "",
     [int]$IdleMinutes = 10,
+    [int]$WidgetWarmSeconds = 60,
     [int]$WarmSeconds = 15,
     [int]$PageSeconds = 60,
     [string[]]$Pages = @("overview", "mynet", "break", "outages", "dest", "toolbox", "guide", "doctor", "care", "lab", "shell", "health"),
@@ -71,10 +72,17 @@ function Measure-App($p, [string]$phase, [int]$seconds) {
 function Stop-App { $p = Find-App; if ($p) { Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 3 } }
 
 # ---- the app and the PC
+# Which build: -Exe, else the one built in this repo (tools\..\AdeeboMeter.exe), else the current folder's. Never "whatever is
+# running": only one AdeeboMeter runs at a time, so starting a fresh build while the installed one runs just wakes the
+# installed one (5 Dec: the first run measured the installed 1.1.7 that way).
 $running = Find-App
-if ($Exe -eq "") { if ($running) { $Exe = $running.Path } elseif (Test-Path ".\AdeeboMeter.exe") { $Exe = (Resolve-Path ".\AdeeboMeter.exe").Path } }
-if ($Exe -eq "" -or -not (Test-Path $Exe)) { Write-Host "Can't find AdeeboMeter.exe - start AdeeboMeter, run this from its folder, or pass -Exe <path>." -ForegroundColor Red; exit 1 }
-$ver = (Get-Item $Exe).VersionInfo.FileVersion
+if ($Exe -eq "") {
+    $repoExe = Join-Path (Split-Path $PSScriptRoot -Parent) "AdeeboMeter.exe"
+    if (Test-Path $repoExe) { $Exe = (Resolve-Path $repoExe).Path } elseif (Test-Path ".\AdeeboMeter.exe") { $Exe = (Resolve-Path ".\AdeeboMeter.exe").Path } elseif ($running) { $Exe = $running.Path }
+}
+if ($Exe -eq "" -or -not (Test-Path $Exe)) { Write-Host "Can't find AdeeboMeter.exe - run this from the repo after build_exe.cmd, or pass -Exe <path>." -ForegroundColor Red; exit 1 }
+$ver = (Get-Item $Exe).VersionInfo.FileVersion + " - built " + (Get-Item $Exe).LastWriteTime.ToString("yyyy-MM-dd HH:mm")
+$other = $running -and ($running.Path -ne $Exe)
 $os = (Get-CimInstance Win32_OperatingSystem)
 $dpi = "?"; try { $dpi = (Get-ItemProperty "HKCU:\Control Panel\Desktop\WindowMetrics" -Name AppliedDPI -ErrorAction Stop).AppliedDPI } catch { }
 $head = @(
@@ -86,13 +94,18 @@ $head = @(
 )
 $head | ForEach-Object { Write-Host $_ }
 Write-Host "This closes and restarts AdeeboMeter a few times. Keep the full window closed during the first part, and don't use the PC heavily." -ForegroundColor Cyan
+if ($other) { Write-Host "Another AdeeboMeter is running ($($running.Path)). It will be closed so this build can be measured, and started again at the end." -ForegroundColor Yellow }
 $go = Read-Host "Start? (y/n)"; if ($go -ne "y") { exit 0 }
+$backTo = if ($running) { $running.Path } else { $Exe }
 
 $results = @()
 # ---- 1. the widget alone, as it runs now
 if (-not $SkipIdle) {
-    if (-not $running) { Start-Process $Exe; Start-Sleep -Seconds 20; $running = Find-App }
-    Write-Host "1. Widget alone for $IdleMinutes min (full window closed)..."
+    # always this build, freshly started, so every run is comparable (a copy running since morning carries the day's history)
+    Stop-App; Start-Process $Exe; Write-Host "1. Widget alone: started, $WidgetWarmSeconds s to settle..."; Start-Sleep -Seconds $WidgetWarmSeconds; $running = Find-App
+    if (-not $running) { Write-Host "  didn't start" -ForegroundColor Red; exit 1 }
+    if ($running.Path -ne $Exe) { Write-Host "  a different AdeeboMeter answered: $($running.Path)" -ForegroundColor Red; exit 1 }
+    Write-Host "   measuring for $IdleMinutes min (full window closed)..."
     $r = Measure-App $running "widget" ($IdleMinutes * 60); if ($r) { $results += $r }
 }
 # ---- 2. each page, from a fresh start
@@ -103,10 +116,11 @@ foreach ($pg in $Pages) {
     Start-Process $Exe -ArgumentList "--view", $pg
     Start-Sleep -Seconds $WarmSeconds
     $p = Find-App; if (-not $p) { Write-Host "  didn't start" -ForegroundColor Yellow; continue }
+    if ($p.Path -ne $Exe) { Write-Host "  a different AdeeboMeter answered: $($p.Path) - skipped" -ForegroundColor Yellow; continue }
     $r = Measure-App $p $pg $PageSeconds; if ($r) { $results += $r }
 }
-# ---- 3. back to normal
-Stop-App; Start-Process $Exe
+# ---- 3. back to normal: the copy that was running before (or this build)
+Stop-App; Start-Process $backTo
 
 # ---- the report
 $lines = $head + @(
