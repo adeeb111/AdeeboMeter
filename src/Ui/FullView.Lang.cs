@@ -71,7 +71,7 @@ namespace AdeeboMeter
         {
             if (!L.Languages.Any(l => l[0] == code)) return;
             var back = L.Reverse();   /* the old language's words, before it goes */
-            Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang);
+            Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang); Draw.UseLanguageFonts();   /* the type for the new language at once, not at the next tick */
             Relabel(this, back); Text = WindowTitle();
             if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);

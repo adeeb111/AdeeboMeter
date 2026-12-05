@@ -809,7 +809,7 @@ namespace AdeeboMeter
                     { string vNew = Cfg.View; if (vNew != viewBefore && vNew != "") { Cfg.View = viewBefore; try { SwitchView(vNew); } catch (Exception e) { if (e is OutOfMemoryException) throw; Cfg.View = vNew; Program.Log("import view: " + e.Message); } } }
                     Cfg.Save(); M.Nudge(); BuildPinBar();
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
-                    L.Use(Cfg.Lang); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
+                    L.Use(Cfg.Lang); Draw.UseLanguageFonts(); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
                     settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
                 }
                 catch (Exception e) { settingsNote = AdeeboMeter.L.T("Couldn't read it: ") + e.Message; }

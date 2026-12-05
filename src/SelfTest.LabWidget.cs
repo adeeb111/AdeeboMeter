@@ -566,6 +566,13 @@ namespace AdeeboMeter
                     L.Use("ar"); Draw.UseLanguageFonts(); string ar = Draw.fBody.FontFamily.Name;
                     L.Use("en"); Draw.UseLanguageFonts(); string back = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
                     if (back != en) throw new InvalidOperationException("English came back in " + back + ", it started in " + en + " (Arabic: " + ar + ")");
+                    // the widget (screen scale) and the window (zoom) switch scale every second: both come back in English's type
+                    float s0 = Draw.S, s1 = s0 * 1.25f;
+                    Draw.Use(s1); Draw.Use(s0);
+                    L.Use("bn"); Draw.UseLanguageFonts(); Draw.Use(s1); Draw.Use(s0);
+                    L.Use("en"); Draw.Use(s1); string wBack = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name; Draw.UseLanguageFonts(); Draw.Use(s0);
+                    string vBack = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    if (wBack != en || vBack != en) throw new InvalidOperationException("Bangla and back, two scales: " + wBack + " and " + vBack + ", not " + en);
                     // Settings > Text: Windows' type, then back to AdeeboMeter's - and Bangla over the Windows choice and back
                     string was = Cfg.TextFont;
                     try

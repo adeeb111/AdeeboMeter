@@ -363,20 +363,25 @@ namespace AdeeboMeter
         }
         public static float S = 1;
         public static float Base = 1;   /* the screen's own scale; the window adds its zoom on top (Cfg.Zoom), the corner widget never does */
-        // switch the drawing scale: each scale's fonts are made once and kept (at most three sets), so swapping is instant
-        static readonly Dictionary<int, Font[]> sets = new Dictionary<int, Font[]>();
+        // switch the drawing scale: each scale's fonts are made once and kept, so swapping is instant
+        // 5 Dec (Adeeb: Bangla -> English left the text in the wrong type): a set is kept per scale AND per type - the language's
+        // script and Settings > Text. Before, the sets were per scale only: the widget (screen scale) and the window (zoom) each
+        // kept one, a language change remade only the one in use, and the other could come back in the old language's type.
+        static readonly Dictionary<string, Font[]> sets = new Dictionary<string, Font[]>();
         static int K(float s) { return (int)Math.Round(s * 1000); }
+        static string SetKey(float s, string fk) { return K(s).ToString(CultureInfo.InvariantCulture) + "|" + fk; }
         static Font[] Grab() { return new[] { fName, fHead, fBody, fBodyB, fMono, fMonoS, fTiny, fPill, fSmall, fBig, fTitle, fInput, fHero, fValue, fCardNum, fZ, fBtn }; }
         static void Put(Font[] a) { fName = a[0]; fHead = a[1]; fBody = a[2]; fBodyB = a[3]; fMono = a[4]; fMonoS = a[5]; fTiny = a[6]; fPill = a[7]; fSmall = a[8]; fBig = a[9]; fTitle = a[10]; fInput = a[11]; fHero = a[12]; fValue = a[13]; fCardNum = a[14]; fZ = a[15]; fBtn = a[16]; }
         public static void Use(float s)
         {
             if (fName == null) { Init(s); return; }
-            if (Math.Abs(s - S) < 0.0005f) return;
-            if (!sets.ContainsKey(K(S))) sets[K(S)] = Grab();
-            Font[] f; if (sets.TryGetValue(K(s), out f)) { Put(f); S = s; return; }
-            // 1.1.6 PC test: an old zoom's fonts are kept, never disposed - a button made at that zoom still holds one, and a
-            // disposed font throws "Parameter is not valid" on its next paint. Zoom is 80-175 % in steps, so the sets stay few.
-            fName = null; Init(s); sets[K(s)] = Grab();
+            string fk = FontKey();
+            if (K(s) == K(S) && fk == fontKey) return;   /* the usual case: nothing to do */
+            if (fontKey != null) sets[SetKey(S, fontKey)] = Grab();   /* what's in use now stays, for a switch back */
+            Font[] f; if (sets.TryGetValue(SetKey(s, fk), out f)) { Put(f); S = s; fontKey = fk; return; }
+            // 1.1.6 PC test: an old set is kept, never disposed - a button made with it still holds one, and a disposed font
+            // throws "Parameter is not valid" on its next paint. Zoom steps times the few types keep the sets few.
+            fName = null; Init(s); sets[SetKey(s, fontKey)] = Grab();
         }
         public static float ViewBase = 1;   /* the scale of the screen the window is on (28 Nov: it can differ from the widget's screen) */
         public static float ViewScale { get { return ViewBase * Math.Max(80, Math.Min(175, Cfg.Zoom)) / 100f; } }
@@ -484,34 +489,12 @@ namespace AdeeboMeter
         static Font Ui(string fam, float px, FontStyle st) { px = Px(px); return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? new Font(LangFamily, px, st, GraphicsUnit.Pixel) : new Font(UiFamily(fam), px, st, GraphicsUnit.Pixel); }
         // the self-test's language pass switches fonts for bn / ar and back: it keeps the set it started with and puts it back
         public static object SaveFonts() { return new object[] { Grab(), S, fontKey }; }
-        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; sets.Clear(); }
+        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; }
         // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
         static string fontKey;
         static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : ""; }
-        public static void UseLanguageFonts()
-        {
-            string k = FontKey(); if (k == fontKey) return;
-            // 5 Dec (Adeeb: English -> Arabic -> English left the text lighter until a restart): back to a Latin-script
-            // language the Barlow set is made again - before, only the swap to Segoe UI happened, never the way back
-            if (k == "" || k == "windows") { sets.Clear(); fName = null; Init(S); return; }   /* the old fonts aren't disposed: a button may still hold one */   /* also a change of Settings > Text */
-            fontKey = k;
-            // R2-079: the zoom cache may hold these very fonts - empty it first (fonts not in use now are let go), so a zoom back
-            // never puts a disposed font in use
-            sets.Clear();   /* fonts aren't disposed here: a window or button made earlier may still hold one (a disposed font throws on paint) */
-            fName = ArabicFont(fName); fHead = ArabicFont(fHead);
-            fBody = ArabicFont(fBody); fBodyB = ArabicFont(fBodyB);
-            fSmall = ArabicFont(fSmall); fTiny = ArabicFont(fTiny);
-            fPill = ArabicFont(fPill); fBig = ArabicFont(fBig);
-            fTitle = ArabicFont(fTitle); fHero = ArabicFont(fHero);
-            fValue = ArabicFont(fValue); fCardNum = ArabicFont(fCardNum);
-            fBtn = ArabicFont(fBtn); fInput = ArabicFont(fInput);
-        }
-        static Font ArabicFont(Font old)
-        {
-            if (old == null) return old;
-            var font = new Font(LangFamily, old.Size, old.Style, GraphicsUnit.Pixel);
-            return font;   /* the old one stays valid for whoever holds it */
-        }
+        // after a language or Text change: the set for this scale and the new type (made once, then kept)
+        public static void UseLanguageFonts() { if (fName != null) Use(S); }
         public static void Init(float s)
         {
             if (fName != null) return;
