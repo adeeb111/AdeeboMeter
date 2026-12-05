@@ -231,6 +231,7 @@ namespace AdeeboMeter
         }
 
         static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   /* DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path */
+        static readonly string[] DestWhat = { "name to address", "which way out", "reach and delay", "port opens", "certificate", "site answers", "biggest packet", "the hops" };   /* the ready page: what each step looks at */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)
         {
@@ -282,6 +283,24 @@ namespace AdeeboMeter
                     }
                     y = cy0 + 46 * S;
                 }
+                // the busiest addresses My Internet saw: one tap checks the way there (5 Dec - links the section's two halves)
+                var seen = MyNet.Current.Top.Take(4).ToList();
+                if (seen.Count > 0)
+                {
+                    string lab = Kit.Sent("FROM MY INTERNET"); float cx0 = x, cy0 = y;
+                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(lab, Draw.fTiny, mb, cx0, y + 8 * S);
+                    cx0 += g.MeasureString(lab, Draw.fTiny).Width + 12 * S;
+                    foreach (var a0 in seen)
+                    {
+                        string ip = a0.Ip, t = ip + (a0.App != "?" ? "  ·  " + a0.App : ""); var cs = g.MeasureString(t, Draw.fSmall); float cw = cs.Width + 24 * S;
+                        if (cx0 + cw > x + w) { cx0 = x; cy0 += 36 * S; }
+                        var cr = new RectangleF(cx0, cy0, cw, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Soft); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
+                        using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, cr.X + 12 * S, cr.Y + (cr.Height - cs.Height) / 2);
+                        Act(destCanvas, cr, delegate { if (destRunning) return; destBox.Box.Text = ip; StartDest(); }, L.T("Check") + " " + ip);
+                        cx0 += cw + 8 * S;
+                    }
+                    y = cy0 + 46 * S;
+                }
             }
             if (done)
             {
@@ -306,8 +325,8 @@ namespace AdeeboMeter
                     Kit.Icon(g, DestIcons[i], new RectangleF(dr.X + 8 * S, dr.Y + 8 * S, dot - 16 * S, dot - 16 * S), cur ? Theme.Blue : sl < 0 ? Theme.Muted : Theme.Lv(sl));
                     using (var b = new SolidBrush(Theme.Ink)) g.DrawString(DestResult.Steps[i], Draw.fName, b, new RectangleF(cx - slot / 2, y + dot + 3 * S, slot, 18 * S), center);
                     Hint(destCanvas, new RectangleF(cx - slot / 2, y - 4 * S, slot, dot + 44 * S), "step." + DestResult.Steps[i]);
-                    string v = d == null ? "-" : cur ? "checking..." : d.Val[i] ?? "-";
-                    using (var b = new SolidBrush(Theme.Sub)) g.DrawString(v, Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 16 * S), center);
+                    string v = d == null ? L.T(DestWhat[i]) : cur ? "checking..." : d.Val[i] ?? "-";
+                    using (var b = new SolidBrush(d == null ? Theme.Muted : Theme.Sub)) g.DrawString(v, d == null ? Draw.fSmall : Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 18 * S), center);
                 }
             y += dot + 48 * S;
             if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);

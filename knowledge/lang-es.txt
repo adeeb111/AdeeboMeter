@@ -6873,3 +6873,30 @@ show countries	mostrar países
 {0} more counted, not kept in detail	{0} más contadas, sin detalle
 {0} with no country	{0} sin país
 Unknown app	App desconocida
++{0} unknown	+{0} desconocidos
+Busiest addresses	Direcciones más activas
+Nothing seen yet	Nada visto todavía
+Open it to see the countries you talk to	Ábralo para ver los países con los que se comunica
+Other ports	Otros puertos
+Secure web	Web seguro
+Waiting for the country lists	Esperando las listas de países
+Watching · {0} left	Observando · quedan {0}
+What kind of traffic	Qué tipo de tráfico
+Where you connect	Adónde se conecta
+darker = more connections	más oscuro = más conexiones
+earlier	antes
+of {0}	de {0}
+outages not checked	cortes no comprobados
+{0} connections	{0} conexiones
+{0} waiting for the country lists	{0} esperando las listas de países
+{0} with no country in the registry lists	{0} sin país en las listas de los registros
+name to address	nombre a dirección
+which way out	por dónde sale
+reach and delay	alcance y retardo
+port opens	el puerto abre
+certificate	certificado
+site answers	el sitio responde
+biggest packet	paquete más grande
+the hops	los saltos
+FROM MY INTERNET	DESDE MI INTERNET
+1 country	1 país

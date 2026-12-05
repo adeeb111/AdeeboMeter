@@ -64,6 +64,15 @@ namespace AdeeboMeter
         public static string Palette = "standard";
         // text on the main accent: white on deep blues, near-black on Neon's cyan and Midnight's aqua
         public static Color OnBlue { get { return OnColor(Blue); } }
+        // series colours (5 Dec, My Internet): one per top app - never green, amber or red, which mean OK / look / problem everywhere.
+        // A touch lighter on dark themes so a thin line still stands out on the dark card.
+        static readonly Color[] series = { Color.Empty, C("#0F8B8D"), C("#6E56CF"), C("#E36209") };
+        public static Color Series(int i)
+        {
+            if (i < 0 || i >= series.Length) return Grey;
+            var c = i == 0 ? Blue : series[i];
+            return Dark ? Kit.Mix(c, Color.White, 0.22f) : c;
+        }
         // AM-CG-198: Mint's white-on-green was 3.47:1 - choose the foreground by computed contrast
         // round 6 H6-ML3: the accent used as text - itself where it reads at 4.5:1 on a card, otherwise moved toward the text colour
         // step by step until it does (Mint's green and the dark theme's blue were 3.5-3.7:1)

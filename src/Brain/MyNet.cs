@@ -27,9 +27,12 @@ namespace AdeeboMeter
         // what the pages draw - a copy, never the live data
         public sealed class Place { public string Cc; public int Flows, Active; public List<KeyValuePair<string, int>> Apps = new List<KeyValuePair<string, int>>(); public List<string> Ips = new List<string>(); }
         public sealed class AppRow { public string Name; public int Flows, Active, Countries; }
+        public sealed class Addr { public string Ip, App, Cc; public int Port, Conns; public bool Open; }   /* one remote address: its busiest app and port */
         public sealed class View
         {
             public int Gen, Secs, Samples, Unique, Active, Truncated, Unplaced, NoList; public State State; public string Error = "";
+            public int Secure, Web, OtherPort, V4, V6;   /* the kept connections by remote port (443 / 80 / the rest) and by address family */
+            public List<Addr> Top = new List<Addr>();   /* the busiest remote addresses, up to 8 */
             public DateTime Started, Ended; public double Elapsed;
             public List<Place> Places = new List<Place>(); public List<AppRow> Apps = new List<AppRow>();
             public List<string[]> UnplacedRows = new List<string[]>();   /* ip, app, why */
@@ -137,6 +140,17 @@ namespace AdeeboMeter
                 Active = flows.Values.Count(f => f.App.Equals(a.Key, StringComparison.OrdinalIgnoreCase) && active.Contains(f.Key)),
                 Countries = flows.Values.Where(f => f.App.Equals(a.Key, StringComparison.OrdinalIgnoreCase) && f.Cc != "").Select(f => f.Cc).Distinct().Count()
             }).OrderByDescending(a => a.Flows).Take(40).ToList();
+            foreach (var f in flows.Values)
+            {
+                if (f.Port == 443) v.Secure++; else if (f.Port == 80) v.Web++; else v.OtherPort++;
+                if (f.Ip.Contains(":")) v.V6++; else v.V4++;
+            }
+            v.Top = flows.Values.GroupBy(f => f.Ip).Select(a => new Addr
+            {
+                Ip = a.Key, Conns = a.Count(), Cc = a.First().Cc, Open = a.Any(f => active.Contains(f.Key)),
+                App = a.GroupBy(f => f.App).OrderByDescending(z => z.Count()).First().Key,
+                Port = a.GroupBy(f => f.Port).OrderByDescending(z => z.Count()).First().Key
+            }).OrderByDescending(a => a.Conns).ThenByDescending(a => a.Open).ThenBy(a => a.Ip, StringComparer.Ordinal).Take(8).ToList();
             var unplaced = flows.Values.Where(f => f.Cc == "").ToList();
             if (lists) { v.Unplaced = unplaced.Count; v.UnplacedRows = unplaced.OrderByDescending(f => f.Last).Take(30).Select(f => new[] { f.Ip, f.App, Unplaceable(f.Ip) }).ToList(); }
             else v.NoList = unplaced.Count;
@@ -151,11 +165,19 @@ namespace AdeeboMeter
         // why an address has no country: the registries hand out some blocks without one (anycast pools, reserved space)
         static string Unplaceable(string ip) { return ip.Contains(":") ? "IPv6 block with no country in the registry lists" : "no country in the registry lists"; }
 
+        // the names people know for the common ones (Windows hands over the file name: chrome, msedge, ms-teams)
+        static readonly Dictionary<string, string> Nice = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "chrome", "Chrome" }, { "firefox", "Firefox" }, { "msedge", "Edge" }, { "msedgewebview2", "Edge WebView" }, { "brave", "Brave" }, { "opera", "Opera" },
+            { "teams", "Teams" }, { "ms-teams", "Teams" }, { "outlook", "Outlook" }, { "olk", "Outlook" }, { "onedrive", "OneDrive" }, { "code", "VS Code" },
+            { "slack", "Slack" }, { "zoom", "Zoom" }, { "discord", "Discord" }, { "spotify", "Spotify" }, { "steam", "Steam" }, { "whatsapp", "WhatsApp" }
+        };
         public static string AppName(string proc)
         {
             if (string.IsNullOrEmpty(proc)) return "?";
             string p = proc.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? proc.Substring(0, proc.Length - 4) : proc;
-            return p.Length == 0 ? "?" : p;
+            if (p.Length == 0) return "?";
+            string nice; return Nice.TryGetValue(p, out nice) ? nice : p;
         }
 
         // for the self-test: the per-sample counting without Windows' table

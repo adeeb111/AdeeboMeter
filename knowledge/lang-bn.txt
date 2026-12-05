@@ -6873,3 +6873,30 @@ show countries	দেশ দেখান
 {0} more counted, not kept in detail	আরও {0}টি গোনা হয়েছে, বিস্তারিত রাখা হয়নি
 {0} with no country	{0}টির দেশ নেই
 Unknown app	অজানা অ্যাপ
++{0} unknown	+{0} অজানা
+Busiest addresses	সবচেয়ে ব্যস্ত ঠিকানা
+Nothing seen yet	এখনও কিছু দেখা যায়নি
+Open it to see the countries you talk to	খুলে দেখুন কোন কোন দেশের সঙ্গে আপনি যুক্ত হন
+Other ports	অন্যান্য পোর্ট
+Secure web	নিরাপদ ওয়েব
+Waiting for the country lists	দেশের তালিকার অপেক্ষায়
+Watching · {0} left	দেখা চলছে · আর {0}
+What kind of traffic	কী ধরনের ট্রাফিক
+Where you connect	আপনি কোথায় যুক্ত হন
+darker = more connections	গাঢ় = বেশি সংযোগ
+earlier	আগে
+of {0}	{0}-এর মধ্যে
+outages not checked	বিভ্রাট যাচাই হয়নি
+{0} connections	{0}টি সংযোগ
+{0} waiting for the country lists	{0}টি দেশের তালিকার অপেক্ষায়
+{0} with no country in the registry lists	{0}টির রেজিস্ট্রির তালিকায় কোনো দেশ নেই
+name to address	নাম থেকে ঠিকানা
+which way out	কোন পথে বের হয়
+reach and delay	পৌঁছানো ও বিলম্ব
+port opens	পোর্ট খোলে
+certificate	সার্টিফিকেট
+site answers	সাইট সাড়া দেয়
+biggest packet	সবচেয়ে বড় প্যাকেট
+the hops	হপগুলো
+FROM MY INTERNET	আমার ইন্টারনেট থেকে
+1 country	1টি দেশ

@@ -6865,3 +6865,30 @@ show countries	显示国家/地区
 {0} more counted, not kept in detail	另有 {0} 个已计数，未保留详情
 {0} with no country	{0} 个没有国家/地区
 Unknown app	未知应用
++{0} unknown	+{0} 未知
+Busiest addresses	最活跃的地址
+Nothing seen yet	尚未看到任何内容
+Open it to see the countries you talk to	打开它，查看你连接的国家
+Other ports	其他端口
+Secure web	安全网页
+Waiting for the country lists	正在等待国家列表
+Watching · {0} left	正在观察 · 剩余 {0}
+What kind of traffic	哪种流量
+Where you connect	你连接到哪里
+darker = more connections	越深 = 连接越多
+earlier	之前
+of {0}	共 {0}
+outages not checked	未检查中断
+{0} connections	{0} 个连接
+{0} waiting for the country lists	{0} 个正在等待国家列表
+{0} with no country in the registry lists	{0} 个在注册机构列表中没有国家
+name to address	名称到地址
+which way out	从哪条路出去
+reach and delay	可达与延迟
+port opens	端口能打开
+certificate	证书
+site answers	网站有响应
+biggest packet	最大数据包
+the hops	各跳
+FROM MY INTERNET	来自我的网络
+1 country	1 个国家

@@ -491,6 +491,12 @@ namespace AdeeboMeter
                 if (v.Unplaced != 1 || v.UnplacedRows[0][0] != "9.9.9.9") throw new InvalidOperationException("unplaced");
                 var teams = v.Apps.FirstOrDefault(a => a.Name.Equals("teams", StringComparison.OrdinalIgnoreCase)); if (teams == null || teams.Flows != 2) throw new InvalidOperationException("apps by name, any case, .exe dropped");
                 if (MyNet.Current.State != MyNet.State.Idle) throw new InvalidOperationException("the test run leaves nothing watching");
+                // 5 Dec polish: traffic kinds, address families, the busiest addresses, the names people know
+                if (v.Secure != 4 || v.Web != 0 || v.OtherPort != 0) throw new InvalidOperationException("ports " + v.Secure + "/" + v.Web + "/" + v.OtherPort);
+                if (v.V4 != 3 || v.V6 != 1) throw new InvalidOperationException("families " + v.V4 + "/" + v.V6);
+                if (v.Top.Count != 4 || !v.Top[0].Open || v.Top.Any(a => a.Port != 443)) throw new InvalidOperationException("busiest addresses: open ones first, their port");
+                if (MyNet.AppName("chrome.exe") != "Chrome" || MyNet.AppName("msedge.exe") != "Edge" || MyNet.AppName("svchost.exe") != "svchost" || MyNet.AppName("") != "?") throw new InvalidOperationException("app names");
+                var rk = FullView.AppRanks(v); if (rk.ContainsKey("?") || rk.Count > 4) throw new InvalidOperationException("app colours: top four, never the unknown one");
             });
             T("my internet: the shared map finds a country and keeps the band's shape", () =>
             {

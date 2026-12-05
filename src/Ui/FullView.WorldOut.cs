@@ -169,8 +169,19 @@ namespace AdeeboMeter
                 foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
                 foreach (var s2 in snap.Services.Take(3)) rows.Add(Tuple.Create(5, s2.Name, s2.Desc));
             }
+            // where this PC connects (My Internet's last look), each with or without a reported outage - only what's already here
+            var mn = MyNet.Current;
+            rows.Add(Tuple.Create(-1, L.T("Where you connect"), ""));
+            if (mn.Places.Count == 0) rows.Add(Tuple.Create(6, L.T("My Internet"), L.T("Open it to see the countries you talk to")));
+            foreach (var pl in mn.Places.Take(5))
+            {
+                var hitEv = snap == null ? null : snap.Countries.FirstOrDefault(e => e.Code.Equals(pl.Cc, StringComparison.OrdinalIgnoreCase));
+                string cn = string.Format(L.T("{0} connections"), pl.Flows.ToString("N0", CultureInfo.CurrentCulture));
+                rows.Add(Tuple.Create(snap == null ? 3 : hitEv != null ? 4 : 0, CountryName(pl.Cc),
+                    cn + " · " + (snap == null ? L.T("outages not checked") : hitEv != null ? string.Format(L.T("reported since {0}"), OutWhen(hitEv.Start)) : L.T("nothing reported"))));
+            }
             float tilesH = snap != null ? 62 * S : 0;
-            float sideH = 14 * S + (snap != null ? 26 * S + tilesH + 10 * S : 0) + rows.Count * 46 * S + 10 * S;
+            float sideH = 14 * S + (snap != null ? 26 * S + tilesH + 10 * S : 0) + rows.Sum(r => r.Item1 == -1 ? 38 * S : 46 * S) + 10 * S;
             side.Height = Math.Max(wide ? box.Height : 0, sideH); Kit.Box(g, side, 14 * S);
             if (snap != null)
             {
@@ -187,8 +198,10 @@ namespace AdeeboMeter
             using (var lp = new Pen(Theme.Line2))
                 foreach (var r in rows)
                 {
+                    if (r.Item1 == -1) { g.DrawString(r.Item2, Draw.fBodyB, ink, px, py + 14 * S); py += 38 * S; continue; }   /* a heading, no dot */
+                    if (r.Item1 == 6) Act(outCanvas, new RectangleF(px, py, pw, 46 * S), delegate { tab = "mynet"; ShowTab(); SyncNav(); }, L.T("My Internet"));
                     g.DrawLine(lp, px, py, px + pw, py);
-                    Color dc = r.Item1 == 2 ? Theme.Red : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 || r.Item1 == 1 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : Theme.Green;
+                    Color dc = r.Item1 == 2 ? Theme.Red : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 || r.Item1 == 1 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : r.Item1 == 6 ? Theme.Blue : Theme.Green;
                     using (var db = new SolidBrush(dc)) g.FillEllipse(db, px, py + 12 * S, 9 * S, 9 * S);
                     g.DrawString(r.Item2, Draw.fBodyB, ink, new RectangleF(px + 18 * S, py + 6 * S, pw - 18 * S, 20 * S), nowrap);
                     g.DrawString(r.Item3, Draw.fSmall, muted, new RectangleF(px + 18 * S, py + 26 * S, pw - 18 * S, 18 * S), nowrap);

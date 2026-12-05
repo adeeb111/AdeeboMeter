@@ -3,7 +3,8 @@
 // The map zooms (wheel) and pans (drag); hovering a country shows its apps and addresses; the list on the right switches
 // between countries and apps, and picking an app keeps only its countries on the map.
 // Quiet by design: lines to countries with connections open now brighten and dim slowly (about 12 frames a second, only while
-// watching, visible and not paused) - no moving packets. Hidden or minimized, nothing is drawn; closed, everything is let go.
+// watching, visible, not paused and Windows' "Show animations" on) - no moving packets. Hidden or minimized, nothing is drawn;
+// closed, everything is let go. Colours: the same app colours as the My Internet tab (FullView.AppRanks).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -45,7 +46,7 @@ namespace AdeeboMeter
             FormClosed += delegate { timer.Stop(); timer.Dispose(); if (baseBmp != null) { baseBmp.Dispose(); baseBmp = null; } };
         }
 
-        bool Animating { get { var v = MyNet.Current; return Visible && WindowState != FormWindowState.Minimized && !paused && v.Running && v.Places.Any(p => p.Active > 0); } }
+        bool Animating { get { var v = MyNet.Current; return Visible && WindowState != FormWindowState.Minimized && !paused && Motion.On && v.Running && v.Places.Any(p => p.Active > 0); } }
         void Retime() { int want = Animating ? 80 : 500; if (timer.Interval != want) timer.Interval = want; }
         void OnTick(object s, EventArgs e)
         {
@@ -81,7 +82,7 @@ namespace AdeeboMeter
             };
             if (v.Running) btn(L.T("Stop"), false, delegate { MyNet.Stop(); canvas.Invalidate(); });
             else btn(L.T("Live"), false, delegate { MyNet.Start(fv.Monitor, MyNet.Live); canvas.Invalidate(); });
-            btn(paused ? L.T("Resume animation") : L.T("Pause animation"), paused, delegate { paused = !paused; Retime(); canvas.Invalidate(); });
+            if (Motion.On) btn(paused ? L.T("Resume animation") : L.T("Pause animation"), paused, delegate { paused = !paused; Retime(); canvas.Invalidate(); });   /* animations off in Windows: nothing to pause */
             btn(L.T("Reset view"), false, delegate { zoom = 1; pan = PointF.Empty; canvas.Invalidate(); });
             btn(L.T("Apps"), byApp, delegate { byApp = true; canvas.Invalidate(); });
             btn(L.T("Countries"), !byApp, delegate { byApp = false; onlyApp = ""; canvas.Invalidate(); });
@@ -104,9 +105,9 @@ namespace AdeeboMeter
             }
             var clip = g.Clip; g.SetClip(mapRect);
             if (baseBmp != null) g.DrawImageUnscaled(baseBmp, (int)(mapRect.X + pan.X - bmpPan.X), (int)(mapRect.Y + pan.Y - bmpPan.Y));   /* while dragging: the last drawing, moved */
-            float glow = Animating ? (float)(0.5 + 0.5 * Math.Sin(clock.Elapsed.TotalSeconds * 2.2)) : 0.6f;
+            float glow = Animating ? (float)(0.5 + 0.5 * Math.Sin(clock.Elapsed.TotalSeconds * 2.2)) : 0.6f;   /* still: a steady middle brightness */
             var shown = new MyNet.View { Places = places };
-            fv.MyNetArcs(g, world, shown, 50, glow);
+            fv.MyNetArcs(g, world, shown, 50, glow, FullView.AppRanks(v));
             foreach (var p in places.Take(80)) { var c = WorldMap.Find(p.Cc); if (c != null) dots.Add(Tuple.Create(WorldMap.Proj(c.Lon, c.Lat, world), p)); }
             g.Clip = clip;
         }
@@ -121,22 +122,27 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 g.DrawString(string.Format(L.T("{0} connections · {1} open now"), v.Unique.ToString("N0", CultureInfo.CurrentCulture), v.Active.ToString("N0", CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf); y += 28 * S;
+                var ranks = FullView.AppRanks(v);
                 var rows = byApp
-                    ? v.Apps.Select(a => Tuple.Create(a.Name == "?" ? L.T("Unknown app") : a.Name, a.Flows, a.Active, string.Format(L.T("{0} countries"), a.Countries))).ToList()
-                    : ShownPlaces(v).Select(p => Tuple.Create(FullView.CountryLabel(p.Cc), p.Flows, p.Active, string.Join(", ", p.Apps.Take(3).Select(a => a.Key)))).ToList();
+                    ? v.Apps.Select(a => Tuple.Create(FullView.AppLabel(a.Name), a.Flows, a.Active, a.Countries == 1 ? L.T("1 country") : string.Format(L.T("{0} countries"), a.Countries))).ToList()
+                    : ShownPlaces(v).Select(p => Tuple.Create(FullView.CountryLabel(p.Cc), p.Flows, p.Active, string.Join(", ", p.Apps.Take(3).Select(a => FullView.AppLabel(a.Key))))).ToList();
+                var cols = byApp ? v.Apps.Select(a => FullView.AppColor(ranks, a.Name)).ToList() : ShownPlaces(v).Select(p => FullView.AppColor(ranks, p.Apps.Count > 0 ? p.Apps[0].Key : null)).ToList();
                 int top = rows.Count > 0 ? Math.Max(1, rows.Max(z => z.Item2)) : 1;
                 if (byApp && onlyApp != "") { var cr = new RectangleF(x, y, w, 22 * S); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Show all apps") + " ✕", Draw.fSmall, bb, cr, nf); hits.Add(Tuple.Create(cr, (Action)delegate { onlyApp = ""; canvas.Invalidate(); }, L.T("Show all apps"))); y += 26 * S; }
-                foreach (var row in rows)
+                for (int ri = 0; ri < rows.Count; ri++)
                 {
-                    if (y > r.Bottom - 44 * S) { g.DrawString(string.Format(L.T("+{0} more"), rows.Count - rows.IndexOf(row)), Draw.fSmall, mut, x, y); break; }
+                    var row = rows[ri];
+                    if (y > r.Bottom - 44 * S) { g.DrawString(string.Format(L.T("+{0} more"), rows.Count - ri), Draw.fSmall, mut, x, y); break; }
                     string rowApp = byApp && row.Item1 == L.T("Unknown app") ? "?" : row.Item1;
                     bool sel = byApp && rowApp.Equals(onlyApp, StringComparison.OrdinalIgnoreCase);
                     var rr = new RectangleF(x - 6 * S, y - 4 * S, w + 12 * S, 44 * S);
                     if (sel) Theme.Fill(g, rr, 8 * S, Theme.BlueSoft);
-                    g.DrawString(row.Item1, Draw.fBodyB, ink, new RectangleF(x, y, w - 50 * S, 20 * S), nf);
+                    var col = cols[ri];
+                    using (var db = new SolidBrush(col)) g.FillEllipse(db, x, y + 6 * S, 9 * S, 9 * S);
+                    g.DrawString(row.Item1, Draw.fBodyB, ink, new RectangleF(x + 16 * S, y, w - 66 * S, 20 * S), nf);
                     var ns = row.Item2.ToString("N0", CultureInfo.CurrentCulture); var nsz = g.MeasureString(ns, Draw.fSmall); g.DrawString(ns, Draw.fSmall, mut, x + w - nsz.Width, y + 2 * S);
                     Theme.Fill(g, new RectangleF(x, y + 22 * S, w, 4 * S), 2 * S, Theme.Track);
-                    Theme.Fill(g, new RectangleF(x, y + 22 * S, Math.Max(3 * S, w * row.Item2 / (float)top), 4 * S), 2 * S, row.Item3 > 0 ? Theme.Blue : Kit.Mix(Theme.Track, Theme.Blue, 0.5f));
+                    Theme.Fill(g, new RectangleF(x, y + 22 * S, Math.Max(3 * S, w * row.Item2 / (float)top), 4 * S), 2 * S, row.Item3 > 0 ? col : Kit.Mix(Theme.Track, col, 0.5f));
                     g.DrawString(row.Item4, Draw.fTiny, mut, new RectangleF(x, y + 27 * S, w, 14 * S), nf);
                     if (byApp) { string app = rowApp; hits.Add(Tuple.Create(rr, (Action)delegate { onlyApp = onlyApp == app ? "" : app; canvas.Invalidate(); }, app)); }
                     y += 50 * S;
@@ -151,7 +157,7 @@ namespace AdeeboMeter
             var near = dots.Where(d => Math.Abs(d.Item1.X - mouse.X) < 10 * S && Math.Abs(d.Item1.Y - mouse.Y) < 10 * S).OrderBy(d => Math.Abs(d.Item1.X - mouse.X) + Math.Abs(d.Item1.Y - mouse.Y)).FirstOrDefault();
             if (near == null) return; var p = near.Item2;
             var lines = new List<string> { FullView.CountryLabel(p.Cc), string.Format(L.T("{0} connections · {1} open now"), p.Flows, p.Active) };
-            lines.AddRange(p.Apps.Take(4).Select(a => a.Key + " · " + a.Value));
+            lines.AddRange(p.Apps.Take(4).Select(a => FullView.AppLabel(a.Key) + " · " + a.Value));
             lines.AddRange(p.Ips.Take(4));
             float w = lines.Max(l => g.MeasureString(l, Draw.fSmall).Width) + 24 * S, h = lines.Count * 19 * S + 16 * S;
             float x = Math.Min(mouse.X + 14 * S, canvas.ClientSize.Width - w - 8 * S), y = Math.Min(mouse.Y + 14 * S, canvas.ClientSize.Height - h - 8 * S);

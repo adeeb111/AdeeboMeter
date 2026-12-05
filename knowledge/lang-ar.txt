@@ -6873,3 +6873,30 @@ show countries	إظهار الدول
 {0} more counted, not kept in detail	{0} أخرى محسوبة، بلا تفاصيل
 {0} with no country	{0} بلا دولة
 Unknown app	تطبيق غير معروف
++{0} unknown	+{0} غير معروف
+Busiest addresses	العناوين الأكثر نشاطًا
+Nothing seen yet	لم يُرَ شيء بعد
+Open it to see the countries you talk to	افتحه لترى البلدان التي تتصل بها
+Other ports	منافذ أخرى
+Secure web	ويب آمن
+Waiting for the country lists	بانتظار قوائم البلدان
+Watching · {0} left	قيد المراقبة · متبقٍّ {0}
+What kind of traffic	نوع حركة المرور
+Where you connect	أين تتصل
+darker = more connections	الأغمق = اتصالات أكثر
+earlier	سابقًا
+of {0}	من {0}
+outages not checked	لم يتم التحقق من الانقطاعات
+{0} connections	{0} اتصالات
+{0} waiting for the country lists	{0} بانتظار قوائم البلدان
+{0} with no country in the registry lists	{0} بلا بلد في قوائم السجلات
+name to address	الاسم إلى عنوان
+which way out	طريق الخروج
+reach and delay	الوصول والتأخير
+port opens	المنفذ يُفتح
+certificate	الشهادة
+site answers	الموقع يستجيب
+biggest packet	أكبر حزمة
+the hops	القفزات
+FROM MY INTERNET	من الإنترنت لديّ
+1 country	1 بلد
