@@ -523,7 +523,7 @@ supersedes: -
 ## D-AM-025 - A release is published only after a human has tested it or given the go
 ```
 id: D-AM-025
-product: AdeeboMeter (applies to every product ProjectONE maintains)
+product: AdeeboMeter
 versions: "all"
 status: verified
 source: founder instruction, 2026-12-05 ("before release publish a human always tests or give verdict to go")
@@ -535,5 +535,5 @@ supersedes: -
 - **Decision:** no release, tag, store upload or website publish happens on an agent's say-so. Passing builds,
   self-tests and hidden tests make a release *ready*; a human tests it or gives an explicit go before it is *published*.
 - **Why:** automated checks prove what they check, not that the release is right for users; the founder owns the verdict.
-- **Applies when:** anything that ships to users: release.ps1, tags, GitHub releases, Microsoft Store, `main` (the live site).
+- **Applies when:** every product ProjectONE maintains, not only AdeeboMeter; anything that ships to users: release.ps1, tags, GitHub releases, Microsoft Store, `main` (the live site).
 - **Do not reuse when:** -. Agents may prepare everything up to the publish step and say it is ready.
