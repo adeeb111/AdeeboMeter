@@ -68,7 +68,11 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted))
             {
                 if (seq.Count == 0 || (d.Cc ?? "") == "")
-                    g.DrawString(RirCountry.Busy || !RirCountry.Fresh() ? L.T("Getting the country lists (once a month)...") + " " + L.T("Check again when they're here.") : L.T("No country in the registry lists for this address"), Draw.fSmall, mut, new RectangleF(tx, ty, tw, 40 * S));
+                {
+                    bool failed = !RirCountry.Busy && !RirCountry.Fresh() && RirCountry.LastError != "";
+                    g.DrawString(failed ? L.T("Couldn't get the country lists") : RirCountry.Busy || !RirCountry.Fresh() ? L.T("Getting the country lists (once a month)...") + " " + L.T("Check again when they're here.") : L.T("No country in the registry lists for this address"), Draw.fSmall, mut, new RectangleF(tx, ty, tw, 40 * S));
+                    if (failed) { var tr = new RectangleF(tx, ty + 22 * S, g.MeasureString(L.T("Try again"), Draw.fSmall).Width, 20 * S); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fSmall, lb, tr.X, tr.Y); Act(destCanvas, tr, delegate { RirCountry.Refresh(); destCanvas.Invalidate(); }, L.T("Try again")); }
+                }
                 else
                 {
                     for (int i = 0; i < seq.Count; i++)
@@ -157,7 +161,11 @@ namespace AdeeboMeter
             switch (key)
             {
                 case "DNS": return double.IsNaN(d.DnsMs) ? L.T("The name was found") : string.Format(L.T("Answered in {0} ms"), d.DnsMs.ToString("0", CultureInfo.CurrentCulture));
-                case "DNS SECOND OPINION": return L.T("A second DNS server agrees");
+                case "DNS SECOND OPINION":   /* the card's own verdict row - "agrees" only when it says so (review 5 Dec) */
+                    {
+                        var vr = rows.FirstOrDefault(r => r[0] == "Verdict"); if (vr == null) return rows.Count > 0 ? PointText(rows[0]) : Kit.Sent(key);
+                        return vr[1].StartsWith("same", StringComparison.Ordinal) ? L.T("A second DNS server agrees") : vr[1].Length > 0 ? char.ToUpperInvariant(vr[1][0]) + vr[1].Substring(1) : vr[1];
+                    }
                 case "ROUTE": return val(1) != "" ? string.Format(L.T("Leaves through {0}"), val(1)) : L.T("The way out from this PC");
                 case "PATH (3 ROUNDS PER HOP)": return val(7) != "" && val(7) != "not traced" ? string.Format(L.T("{0} · no loss on the way"), val(7)) : L.T("The hops on the way");
                 case "PATH MTU": return val(6) == "1500" ? L.T("Full-size packets pass") : val(6) != "" ? string.Format(L.T("Largest packet that passes: {0}"), val(6)) : L.T("Packet size on the way");

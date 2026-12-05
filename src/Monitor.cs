@@ -1032,9 +1032,11 @@ namespace AdeeboMeter
             // hurts: Windows close to running out (commit over 92%), or memory over 95% while the disk is busy (swapping). Full but
             // calm is amber; "full" starts at 90% and ends below 85% (no flicker); amber that hasn't changed in 10 minutes is said
             // once on Home in a quiet line and stops colouring the corner (MemCalm)
-            bool wasHigh = memHigh; int memLv = MemLevel(mem, com, disk, ref memHigh); if (memHigh && !wasHigh) memSince = Clock.Mono;
+            bool wasHigh = memHigh; int memLv = MemLevel(mem, com, disk, ref memHigh); if ((memHigh && !wasHigh) || memLv == 2) memSince = Clock.Mono;   /* a red spike starts the 10 minutes again */
             int cpuLv = cpu > 88 ? 2 : cpu > 60 ? 1 : 0;
             int pc = Math.Max(memLv, cpuLv);
+            bool memCalm = memLv == 1 && cpuLv == 0 && memHigh && (Clock.Mono - memSince).TotalMinutes >= MemCalmMin;
+            if (memCalm) pc = 0;   /* said once on Home; the corner's This PC dot and the buddy calm down too (review 5 Dec) */
             int link = 3;
             if (hasWifi && sig >= 0) link = sig < 30 ? 2 : sig < 55 ? 1 : 0;   /* signal unknown (hidden by Windows): no verdict from it */
             if (!double.IsNaN(gw)) link = Math.Max(link == 3 ? 0 : link, gw > 50 ? 2 : gw > 15 ? 1 : 0);
@@ -1090,10 +1092,10 @@ namespace AdeeboMeter
             else if (tcpOnlyNow && pc < 2) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.")); waiting = true; }
             else if (call) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.", apipaNow));
-            else if (pc == 1 && memHigh && cpuLv == 0)
+            else if ((memCalm && link != 1 && isp != 1 && dn != 1 && inet != 1) || (pc == 1 && memHigh && cpuLv == 0))   /* calm memory never hides a slow network */
             {
                 double calmMin = (Clock.Mono - memSince).TotalMinutes;
-                if (calmMin >= MemCalmMin) Set(0, AdeeboMeter.L.F("Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.", ((int)calmMin).ToString(CultureInfo.CurrentCulture), hogsT));
+                if (memCalm) Set(0, AdeeboMeter.L.F("Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.", ((int)calmMin).ToString(CultureInfo.CurrentCulture), hogsT));
                 else Set(1, AdeeboMeter.L.F("Memory is nearly full ({0}%) but Windows is coping - {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));
             }
             else if (pc == 1) Set(1, Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "Busy but fine. Avoid opening big apps for now."));

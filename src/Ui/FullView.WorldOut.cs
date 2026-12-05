@@ -1,5 +1,5 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
-// Check › Outages (1.1.8, Adeeb's go on the 2 Dec mockup): three tabs - Map (the world's outages, your provider and this PC),
+// My Internet › World outages (1.1.8, Adeeb's go on the 2 Dec mockup): three tabs - Map (the world's outages, your provider and this PC),
 // Last 24 hours (lanes: seen here / your provider / your country / big services) and Compare my connections (History by
 // network and link). The world list is fetched only by Refresh (WorldOutages.cs); the map is drawn once into a bitmap per
 // size, theme and list, so the page costs nothing while it sits there.
@@ -172,7 +172,7 @@ namespace AdeeboMeter
             // where this PC connects (My Internet's last look), each with or without a reported outage - only what's already here
             var mn = MyNet.Current;
             rows.Add(Tuple.Create(-1, L.T("Where you connect"), ""));
-            if (mn.Places.Count == 0) rows.Add(Tuple.Create(6, L.T("Internet traffic"), L.T("Open it to see the countries you talk to")));
+            if (mn.Places.Count == 0) rows.Add(Tuple.Create(6, L.T("Internet traffic"), Cfg.WorldCc ? L.T("Open it to see the countries you talk to") : L.T("Countries are off - say Yes there to see them")));
             foreach (var pl in mn.Places.Take(5))
             {
                 var hitEv = snap == null ? null : snap.Countries.FirstOrDefault(e => e.Code.Equals(pl.Cc, StringComparison.OrdinalIgnoreCase));

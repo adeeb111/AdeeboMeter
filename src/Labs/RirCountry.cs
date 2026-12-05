@@ -49,7 +49,18 @@ namespace AdeeboMeter
         public static uint ToU(IPAddress a) { var b = a.GetAddressBytes(); return ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3]; }
 
         // fresh: under a month old, and from the version that has IPv6 (a 1.1.8-beta file without it is fetched again)
-        public static bool Fresh() { try { return System.IO.File.Exists(File) && (DateTime.Now - System.IO.File.GetLastWriteTime(File)).TotalDays < MaxAgeDays && HasV6(); } catch (IOException) { return false; } }
+        // review 5 Dec: asked from paints too - the answer is kept 10 s (it opened the file each time), and any I/O trouble is "not fresh"
+        static bool freshV; static DateTime freshAt = DateTime.MinValue;
+        public static bool Fresh()
+        {
+            if ((DateTime.UtcNow - freshAt).TotalSeconds < 10) return freshV;
+            bool v; try { v = System.IO.File.Exists(File) && (DateTime.Now - System.IO.File.GetLastWriteTime(File)).TotalDays < MaxAgeDays && HasV6(); } catch (Exception e) { if (e is OutOfMemoryException) throw; v = false; }
+            freshV = v; freshAt = DateTime.UtcNow; return v;
+        }
+        public static volatile string LastError = "";   /* the last download's trouble ("" = none) - pages say "couldn't get them" instead of waiting forever */
+        // users: each reader holds the lists while it reads; the memory goes back only when the last one lets go (review 5 Dec)
+        static int users;
+        public static void Use() { lock (k) users++; }
 
         // the download, on a worker thread - only asked for by the map, never on a timer
         public static void Refresh()
@@ -69,16 +80,16 @@ namespace AdeeboMeter
                             while ((line = r.ReadLine()) != null) { read += line.Length; if (read > 40000000) break; uint s, c; string cc; ulong s6, e6; if (ParseLine(line, out s, out c, out cc)) rows.Add(Tuple.Create(s, c, cc)); else if (ParseLine6(line, out s6, out e6, out cc)) rows6.Add(Tuple.Create(s6, e6, cc)); }   /* 40 MB at most per list */
                         }
                     }
-                    if (rows.Count < 1000) { Program.Log("country lists: too few rows (" + rows.Count + ") - kept the old file"); return; }
+                    if (rows.Count < 1000) { Program.Log("country lists: too few rows (" + rows.Count + ") - kept the old file"); LastError = "too few rows"; return; }
                     Directory.CreateDirectory(Path.GetDirectoryName(File));
                     var sb = new StringBuilder("# v2 from the five registries' delegated lists, " + DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ": start count cc; IPv6 lines: 6 start end cc (first 64 bits)\n");
                     foreach (var x in Merge(rows)) sb.Append(x.Item1).Append(' ').Append(x.Item2).Append(' ').Append(x.Item3).Append('\n');
                     foreach (var x in Merge6(rows6)) sb.Append("6 ").Append(x.Item1).Append(' ').Append(x.Item2).Append(' ').Append(x.Item3).Append('\n');
                     string tmp = File + ".tmp"; System.IO.File.WriteAllText(tmp, sb.ToString()); if (System.IO.File.Exists(File)) System.IO.File.Delete(File); System.IO.File.Move(tmp, File);
-                    lock (k) starts = null;
+                    lock (k) starts = null; freshAt = DateTime.MinValue; LastError = "";
                     Program.Log("country lists: " + rows.Count + " IPv4 and " + rows6.Count + " IPv6 ranges");
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("country lists: " + Draw.Trunc(e.Message, 80)); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("country lists: " + Draw.Trunc(e.Message, 80)); LastError = Draw.Trunc(e.Message, 80); }
                 finally { busy = false; }
             }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
         }
@@ -123,7 +134,7 @@ namespace AdeeboMeter
                 starts = s.ToArray(); ends = e.ToArray(); ccs = c.ToArray(); starts6 = s6.ToArray(); ends6 = e6.ToArray(); ccs6 = c6.ToArray(); return true;
             }
         }
-        public static void Release() { lock (k) { starts = null; ends = null; ccs = null; starts6 = null; ends6 = null; ccs6 = null; } }   /* the map is built: give the memory back */
+        public static void Release() { lock (k) { if (users > 0) users--; if (users > 0) return; starts = null; ends = null; ccs = null; starts6 = null; ends6 = null; ccs6 = null; } }   /* the map is built: give the memory back */
         public static string Country(string ip)
         {
             IPAddress a; if (!IPAddress.TryParse(ip ?? "", out a) || !Load()) return "";

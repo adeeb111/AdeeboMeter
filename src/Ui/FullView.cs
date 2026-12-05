@@ -422,6 +422,9 @@ namespace AdeeboMeter
             {
                 if (histBmp != null) { histBmp.Dispose(); histBmp = null; }
                 if (weekBmp != null) { weekBmp.Dispose(); weekBmp = null; }
+                // review 5 Dec: minimising closes this window - a Live watch, a break check and the maps go with it (the corner keeps watching)
+                if (MyNet.Current.Running) MyNet.Stop(); breakStop = true;
+                if (mnMapBmp != null) { mnMapBmp.Dispose(); mnMapBmp = null; } if (destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; }
                 // WinForms makes a small copy of the window icon for each window; resetting the icon releases it now, not "someday".
                 try { ShowIcon = false; Icon = null; } catch { }
                 ReleaseExtras();   /* the picture animation, calculator, journey, lab, replay and switch timers, and cached bitmaps (FullView.Export.cs) */
@@ -1006,7 +1009,7 @@ namespace AdeeboMeter
             tab = "overview"; ShowTab();
             return n;
         }
-        internal static readonly string[] WalkPages = { "mynet", "break", "care", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
+        internal static readonly string[] WalkPages = { "mynet", "break", "outages", "care", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
         public int TestGuides()
         {
             int n = 0; foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }
@@ -1340,6 +1343,7 @@ namespace AdeeboMeter
                 case "TLS": case "TLS CERTIFICATE": return "step.TLS";
                 case "HTTP": return "step.HTTP";
                 case "PATH MTU": return "step.Path MTU";
+                case "TCP": return "step.TCP";
                 case "PATH (3 ROUNDS PER HOP)": return "step.Path";
                 default: return "card." + title;
             }

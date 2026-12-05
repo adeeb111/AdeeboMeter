@@ -65,12 +65,12 @@ namespace AdeeboMeter
             int lv = r == null ? 3 : !r.Done ? -2 : r.Level;
             float bw = 0; string bl = breakBusy ? L.T("Stop") : r == null ? L.T("Find the break") : L.T("Check again");
             bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;
-            float tw = w - bw - 48 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height;
-            var vb = new RectangleF(x, y, w, Math.Max(64 * S, 44 * S + bh + 22 * S));
+            float tw = w - bw - 48 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height, hh = Math.Max(26 * S, Draw.Measure(head, Draw.fHead, (int)tw).Height);   /* a long French or Arabic verdict wraps, never cut (review 5 Dec) */
+            var vb = new RectangleF(x, y, w, Math.Max(64 * S, 18 * S + hh + bh + 22 * S));
             Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Soft : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Ink : Theme.LvText(lv);
             Theme.Fill(g, vb, 12 * S, bg);
-            using (var b = new SolidBrush(fg)) g.DrawString(head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, 26 * S));
-            if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) g.DrawString(body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 40 * S, tw, bh + 4));
+            using (var b = new SolidBrush(fg)) g.DrawString(head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, hh + 2));
+            if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) g.DrawString(body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 14 * S + hh, tw, bh + 4));
             var br = new RectangleF(vb.Right - 16 * S - bw, y + 16 * S, bw, 32 * S);
             Theme.Fill(g, br, 16 * S, breakBusy ? Theme.Card : Theme.Blue); if (breakBusy) Theme.Stroke(g, br, 16 * S, Theme.Line, 1);
             using (var tb = new SolidBrush(breakBusy ? Theme.Ink : Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bl, Draw.fBody, tb, br, cf);
@@ -157,7 +157,7 @@ namespace AdeeboMeter
                     }
                 y = card.Bottom + 12 * S;
             }
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 40 * S));
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 40 * S));
             return y + 46 * S;
         }
         // "Full check: 1 problem (Names) · 1 to look at (Addressing)" - or all fine, or how many were skipped

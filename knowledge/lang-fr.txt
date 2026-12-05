@@ -6585,10 +6585,10 @@ Not enough History yet - each connection needs at least half an hour.	Pas encore
 Nothing in the last 24 hours.	Rien au cours des dernières 24 heures.
 Nothing reported - look at your Wi-Fi or router	Rien de signalé - regardez votre Wi-Fi ou votre routeur
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	Rien vu ici au cours des dernières 24 heures. Activez la carte des pannes pour voir ce qui a été signalé.
-Off: Check › Outages shows only what this PC saw.	Désactivé : Vérifier › Pannes montre seulement ce que ce PC a vu.
-On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activé : Vérifier › Pannes récupère les pannes du monde seulement quand vous appuyez sur Actualiser - depuis le service Live d’adeebometer.com (données publiques d’IODA et pages d’état des grands services). Rien sur votre PC n’est envoyé.
+Off: My Internet › World outages shows only what this PC saw.	Désactivé : Mon Internet › Pannes dans le monde montre seulement ce que ce PC a vu.
+On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activé : Mon Internet › Pannes dans le monde récupère les pannes du monde seulement quand vous appuyez sur Actualiser - depuis le service Live d’adeebometer.com (données publiques d’IODA et pages d’état des grands services). Rien sur votre PC n’est envoyé.
 Online lookups are off on this PC	Les recherches en ligne sont désactivées sur ce PC
-Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Vérifier › Pannes : adeebometer-live.orkoadeeb.workers.dev (données publiques de pannes d’IODA, pages d’état). Rien sur votre PC n’est envoyé.
+Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Mon Internet › Pannes dans le monde : adeebometer-live.orkoadeeb.workers.dev (données publiques de pannes d’IODA, pages d’état). Rien sur votre PC n’est envoyé.
 Outage map	Carte des pannes
 Outages	Pannes
 Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	Appuyez sur Actualiser pour obtenir les pannes du monde - une requête à adeebometer.com, rien sur ce PC n’est envoyé.
@@ -6853,7 +6853,6 @@ Processor at {0}% of its rated speed	Processeur à {0} % de sa vitesse nominale
 1 min	1 min
 2 min	2 min
 30 s	30 s
-Connections seen	Connexions vues
 Couldn't read the connection table	Impossible de lire la table des connexions
 Countries	Pays
 Countries show once the lists are on	Les pays s’affichent une fois les listes activées
@@ -6876,7 +6875,6 @@ Snapshot at {0}	Instantané à {0}
 Taking a snapshot...	Prise d’un instantané...
 Watched {0} · stopped	Observé {0} · arrêté
 Watching live	Observation en direct
-Watching · {0} of {1}	Observation · {0} sur {1}
 Wheel: zoom · drag: move	Molette : zoom · glisser : déplacer
 Yes, show countries	Oui, afficher les pays
 show countries	afficher les pays
@@ -6910,7 +6908,7 @@ certificate	certificat
 site answers	le site répond
 biggest packet	plus gros paquet
 the hops	les sauts
-FROM MY INTERNET	DEPUIS MON INTERNET
+FROM INTERNET TRAFFIC	DEPUIS TRAFIC INTERNET
 1 country	1 pays
 15 min	15 min
 5 min	5 min
@@ -6930,12 +6928,8 @@ No break - the way out works	Pas de coupure - la sortie fonctionne
 No country in the registry lists for this address	Aucun pays dans les listes des registres pour cette adresse
 No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	Aucune connexion réseau active - Wi-Fi coupé, câble débranché ou carte désactivée.
 On the map	Sur la carte
-One look a second, for as long as you pick	Un essai par seconde, pendant la durée choisie
-One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	Un clic part de ce PC - routeur, fournisseur, résolution des noms, grands sites, serveurs de vos applis - et nomme la première étape qui échoue. Environ 10 secondes.
-Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	Seulement quand vous appuyez. Les grands sites sont trois serveurs publics joints par adresse ; les serveurs de vos applis sont les plus actifs vus par Mon Internet. Rien sur ce PC n'est envoyé.
 See the way there on the map	Voir le chemin sur la carte
 Some routers on the way don't answer ping - that's normal.	Certains routeurs en chemin ne répondent pas au ping - c'est normal.
-TCP connect to port {0}, once a second	Connexion TCP au port {0}, une fois par seconde
 The check stopped - try again	La vérification s'est arrêtée - réessayez
 The hops weren't traced, so only the two ends are shown.	Les sauts n'ont pas été tracés : seules les deux extrémités sont affichées.
 The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	Internet répond par adresse, mais les noms ne deviennent pas des adresses. Votre serveur DNS ne répond pas.
@@ -6946,10 +6940,8 @@ Your VPN is on - everything goes through it.	Votre VPN est actif - tout passe pa
 Your connection works - those servers don't answer	Votre connexion fonctionne - ces serveurs ne répondent pas
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	Le premier routeur du fournisseur répond, mais pas Internet au-delà - leur réseau, ou un pare-feu ici.
 Your router answers; nothing past it does. Check the modem's lights, then call your provider.	Votre routeur répond ; rien au-delà. Vérifiez les voyants du modem, puis appelez votre fournisseur.
-average {0} ms · worst {1} ms · {2} lost of {3}	moyenne {0} ms · pire {1} ms · {2} perdus sur {3}
 no answer yet	pas encore de réponse
 on the way	en chemin
-one ping a second	un ping par seconde
 {0} left	encore {0}
 Where's the break?	Où est la coupure ?
 Big sites	Grands sites
@@ -6963,7 +6955,7 @@ Largest packet that passes: {0}	Plus gros paquet qui passe : {0}
 Leaves through {0}	Sort par {0}
 Now checking layer by layer	Vérification couche par couche
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	Un clic part de ce PC - routeur, fournisseur, résolution des noms, grands sites, serveurs de vos applis - et nomme la première étape qui échoue. Puis il vérifie chaque couche, du lien au web, avec les outils déjà présents dans l'appli. Environ une minute.
-Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	Seulement quand vous appuyez. Les grands sites sont trois serveurs publics joints par adresse ; les couches utilisent un site connu ; les serveurs de vos applis sont les plus actifs vus par Mon Internet. Rien sur ce PC n'est envoyé.
+Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	Seulement quand vous appuyez. Les grands sites sont serveurs publics joints par adresse ; les couches utilisent un site connu ; les serveurs de vos applis sont les plus actifs vus par Trafic Internet. Rien sur ce PC n'est envoyé.
 Packet size on the way	Taille des paquets en chemin
 Secure connection set up	Connexion sécurisée établie
 Secure connection set up · {0}	Connexion sécurisée établie · {0}
@@ -7009,3 +7001,17 @@ Break	Coupure
 One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic trouve où votre connexion coupe, puis vérifie chaque couche, du lien au web.
 Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La mémoire est presque pleine depuis {0} min - normal pour ce PC, rien ne ralentit. Fermer {1} libère le plus.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	La mémoire est presque pleine ({0} %) mais Windows s'en sort - {1} en utilisent le plus.
+Couldn't get the country lists	Impossible d'obtenir les listes de pays
+Countries are off - say Yes there to see them	Les pays sont désactivés - répondez Oui là-bas pour les voir
+A sign-in page is waiting	Une page de connexion attend
+This network wants you to sign in first (hotel, airport, guest Wi-Fi). Open a browser - the page should appear.	Ce réseau veut que vous vous connectiez d'abord (hôtel, aéroport, Wi-Fi invité). Ouvrez un navigateur - la page devrait apparaître.
+No break - this network goes out through a proxy	Pas de coupure - ce réseau sort par un proxy
+Direct connections are blocked here; the web works through the proxy, as on many company networks.	Les connexions directes sont bloquées ici ; le web passe par le proxy, comme sur beaucoup de réseaux d'entreprise.
+Break inside the VPN	Coupure dans le VPN
+Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team.	Votre routeur répond, mais rien ne passe par le VPN au-delà. Reconnectez le VPN ou demandez à votre service informatique.
+Break past your router	Coupure après votre routeur
+Names still resolve, but direct connections don't get out - a firewall here, or your provider.	Les noms se résolvent encore, mais les connexions directes ne sortent pas - un pare-feu ici, ou votre fournisseur.
+No break - your apps get out	Pas de coupure - vos applis sortent
+The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	Les grands serveurs publics sont bloqués d'ici, mais les serveurs de vos applis répondent - un pare-feu sur ce réseau, pas une coupure.
+skipped - direct connections are blocked here; the proxy carries the web	ignoré - les connexions directes sont bloquées ici ; le proxy transporte le web
+skipped - sign in first	ignoré - connectez-vous d'abord

@@ -32,7 +32,7 @@ namespace AdeeboMeter
         void MyNetShown()
         {
             if (MyNet.Current.State == MyNet.State.Idle) MyNet.Start(M, 0);   /* one snapshot: a local table read, nothing leaves the PC */
-            if (Cfg.WorldCc && !RirCountry.Fresh()) { RirCountry.Refresh(); mnWaitLists = true; }
+            if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError == "") { RirCountry.Refresh(); mnWaitLists = true; }   /* after a failed download: only when you press Try again */
         }
         // leaving the page: the bitmap goes; leaving the section stops the watching - unless the Explorer is open
         void MyNetHidden(string next)
@@ -93,6 +93,16 @@ namespace AdeeboMeter
             // ---- the countries' lists: asked here, switched on here
             if (!Cfg.WorldCc && !mnAskedNo) y = PaintMyNetAsk(g, x, y, w);
             else if (Cfg.WorldCc && (mnWaitLists || RirCountry.Busy)) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Getting the country lists (once a month)..."), Draw.fBody, mb, x, y); y += 30 * S; }
+            else if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError != "")
+            {
+                /* review 5 Dec: a blocked download said "Getting..." forever - now it says so, with a way to try again */
+                string t = L.T("Couldn't get the country lists") + " · "; var ts = g.MeasureString(t, Draw.fBody);
+                using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(t, Draw.fBody, eb, x, y);
+                var tr = new RectangleF(x + ts.Width, y, g.MeasureString(L.T("Try again"), Draw.fBody).Width, ts.Height);
+                using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fBody, lb, tr.X, tr.Y);
+                Act(mynetCanvas, tr, delegate { RirCountry.Refresh(); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Try again"));
+                y += 30 * S;
+            }
 
             // ---- the map, with the summary beside it (or under it on a narrow window)
             bool wide = w > 760 * S; float sideW = wide ? 290 * S : w, mapW = wide ? w - sideW - 14 * S : w, mapH = WorldMap.HeightFor(mapW - 24 * S);

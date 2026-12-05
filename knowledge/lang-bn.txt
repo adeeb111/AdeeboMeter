@@ -6573,10 +6573,10 @@ Not enough History yet - each connection needs at least half an hour.	এখন�
 Nothing in the last 24 hours.	শেষ 24 ঘণ্টায় কিছু নেই।
 Nothing reported - look at your Wi-Fi or router	কিছু জানানো হয়নি - আপনার Wi-Fi বা রাউটার দেখুন
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	শেষ 24 ঘণ্টায় এখানে কিছু দেখা যায়নি। কী জানানো হয়েছে দেখতে বিভ্রাটের মানচিত্র চালু করুন।
-Off: Check › Outages shows only what this PC saw.	বন্ধ: যাচাই › বিভ্রাট শুধু এই পিসি যা দেখেছে তা দেখায়।
-On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	চালু: যাচাই › বিভ্রাট শুধু রিফ্রেশ চাপলে বিশ্বের বিভ্রাট আনে - adeebometer.com-এর Live সেবা থেকে (IODA-র পাবলিক ডেটা আর বড় সেবাগুলোর স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Off: My Internet › World outages shows only what this PC saw.	বন্ধ: আমার ইন্টারনেট › বিশ্বের বিভ্রাট শুধু এই পিসি যা দেখেছে তা দেখায়।
+On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	চালু: আমার ইন্টারনেট › বিশ্বের বিভ্রাট শুধু রিফ্রেশ চাপলে বিশ্বের বিভ্রাট আনে - adeebometer.com-এর Live সেবা থেকে (IODA-র পাবলিক ডেটা আর বড় সেবাগুলোর স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Online lookups are off on this PC	এই পিসিতে অনলাইন খোঁজা বন্ধ
-Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	শুধু যাচাই › বিভ্রাট-এ রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (IODA-র পাবলিক বিভ্রাট ডেটা, স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	শুধু আমার ইন্টারনেট › বিশ্বের বিভ্রাট-এ রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (IODA-র পাবলিক বিভ্রাট ডেটা, স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Outage map	বিভ্রাটের মানচিত্র
 Outages	বিভ্রাট
 Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	বিশ্বের বিভ্রাট পেতে রিফ্রেশ চাপুন - adeebometer.com-এ একটি অনুরোধ, এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
@@ -6838,10 +6838,9 @@ Just the facts, no jokes	শুধু তথ্য, কোনো রসিকত
 Windows didn't answer this check	Windows এই পরীক্ষার উত্তর দেয়নি
 Processor speed	প্রসেসরের গতি
 Processor at {0}% of its rated speed	প্রসেসর তার নির্ধারিত গতির {0}%-এ চলছে
-1 min	১ মিনিট
-2 min	২ মিনিট
-30 s	৩০ সেকেন্ড
-Connections seen	দেখা সংযোগ
+1 min	1 মিনিট
+2 min	2 মিনিট
+30 s	30 সেকেন্ড
 Couldn't read the connection table	সংযোগের তালিকা পড়া যায়নি
 Countries	দেশ
 Countries show once the lists are on	তালিকা চালু হলে দেশ দেখাবে
@@ -6864,7 +6863,6 @@ Snapshot at {0}	{0}-এর স্ন্যাপশট
 Taking a snapshot...	স্ন্যাপশট নেওয়া হচ্ছে...
 Watched {0} · stopped	{0} দেখা হয়েছে · থেমেছে
 Watching live	লাইভ দেখা হচ্ছে
-Watching · {0} of {1}	দেখা হচ্ছে · {1}-এর {0}
 Wheel: zoom · drag: move	চাকা: জুম · টানুন: সরান
 Yes, show countries	হ্যাঁ, দেশ দেখান
 show countries	দেশ দেখান
@@ -6898,10 +6896,10 @@ certificate	সার্টিফিকেট
 site answers	সাইট সাড়া দেয়
 biggest packet	সবচেয়ে বড় প্যাকেট
 the hops	হপগুলো
-FROM MY INTERNET	আমার ইন্টারনেট থেকে
+FROM INTERNET TRAFFIC	ইন্টারনেট ট্রাফিক থেকে
 1 country	1টি দেশ
-15 min	১৫ মিনিট
-5 min	৫ মিনিট
+15 min	15 মিনিট
+5 min	5 মিনিট
 Break at: name lookups	বিচ্ছেদ: নাম খোঁজা
 Break at: this PC	বিচ্ছেদ: এই পিসি
 Break at: your provider	বিচ্ছেদ: আপনার প্রোভাইডার
@@ -6918,12 +6916,8 @@ No break - the way out works	কোনো বিচ্ছেদ নেই - ব�
 No country in the registry lists for this address	রেজিস্ট্রির তালিকায় এই ঠিকানার কোনো দেশ নেই
 No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	কোনো নেটওয়ার্ক সংযোগ চালু নেই - Wi-Fi বন্ধ, কেবল খোলা, বা অ্যাডাপ্টার বন্ধ।
 On the map	মানচিত্রে
-One look a second, for as long as you pick	প্রতি সেকেন্ডে একবার, আপনি যতক্ষণ বেছে নেন
-One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	এক চাপে এই পিসি থেকে বাইরে যায় - রাউটার, প্রোভাইডার, নাম খোঁজা, বড় সাইট, আপনার অ্যাপের সার্ভার - এবং প্রথম ব্যর্থ ধাপটি জানায়। প্রায় 10 সেকেন্ড।
-Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	শুধু আপনি চাপলেই। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো তিনটি পাবলিক সার্ভার; আপনার অ্যাপের সার্ভার হলো আমার ইন্টারনেটে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
 See the way there on the map	মানচিত্রে পথটি দেখুন
 Some routers on the way don't answer ping - that's normal.	পথের কিছু রাউটার ping-এ সাড়া দেয় না - এটা স্বাভাবিক।
-TCP connect to port {0}, once a second	পোর্ট {0}-এ TCP সংযোগ, প্রতি সেকেন্ডে একবার
 The check stopped - try again	যাচাই থেমে গেছে - আবার চেষ্টা করুন
 The hops weren't traced, so only the two ends are shown.	হপগুলো ট্রেস করা হয়নি, তাই শুধু দুই প্রান্ত দেখানো হচ্ছে।
 The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	ইন্টারনেট ঠিকানায় সাড়া দেয়, কিন্তু নাম ঠিকানায় রূপান্তর হয় না। আপনার DNS সার্ভার সাড়া দিচ্ছে না।
@@ -6934,10 +6928,8 @@ Your VPN is on - everything goes through it.	আপনার VPN চালু - 
 Your connection works - those servers don't answer	আপনার সংযোগ কাজ করছে - ওই সার্ভারগুলো সাড়া দিচ্ছে না
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	প্রোভাইডারের প্রথম রাউটার সাড়া দেয়, কিন্তু তার পরের ইন্টারনেট দেয় না - তাদের নেটওয়ার্ক, বা এখানে কোনো ফায়ারওয়াল।
 Your router answers; nothing past it does. Check the modem's lights, then call your provider.	আপনার রাউটার সাড়া দেয়; তার পরে কিছুই না। মডেমের বাতি দেখুন, তারপর প্রোভাইডারকে ফোন করুন।
-average {0} ms · worst {1} ms · {2} lost of {3}	গড় {0} ms · সবচেয়ে খারাপ {1} ms · {3}-এর মধ্যে {2} হারানো
 no answer yet	এখনও উত্তর নেই
 on the way	পথে
-one ping a second	প্রতি সেকেন্ডে একটি ping
 {0} left	আর {0}
 Where's the break?	বিচ্ছেদ কোথায়?
 Big sites	বড় সাইট
@@ -6951,7 +6943,7 @@ Largest packet that passes: {0}	সবচেয়ে বড় যে প্য
 Leaves through {0}	{0} দিয়ে বের হয়
 Now checking layer by layer	এখন স্তর ধরে ধরে যাচাই হচ্ছে
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	এক চাপে এই পিসি থেকে বাইরে যায় - রাউটার, প্রোভাইডার, নাম খোঁজা, বড় সাইট, আপনার অ্যাপের সার্ভার - এবং প্রথম ব্যর্থ ধাপটি জানায়। তারপর অ্যাপের আগের টুলগুলো দিয়ে লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে। প্রায় এক মিনিট।
-Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	শুধু আপনি চাপলেই। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো তিনটি পাবলিক সার্ভার; স্তরগুলো একটি পরিচিত সাইট ব্যবহার করে; আপনার অ্যাপের সার্ভার হলো আমার ইন্টারনেটে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	শুধু আপনি চাপলেই। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো পাবলিক সার্ভার; স্তরগুলো একটি পরিচিত সাইট ব্যবহার করে; আপনার অ্যাপের সার্ভার হলো ইন্টারনেট ট্রাফিকে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
 Packet size on the way	পথে প্যাকেটের আকার
 Secure connection set up	নিরাপদ সংযোগ তৈরি হয়েছে
 Secure connection set up · {0}	নিরাপদ সংযোগ তৈরি হয়েছে · {0}
@@ -6997,3 +6989,17 @@ Break	বিচ্ছেদ
 One press finds where your connection breaks, then checks every layer from the link to the web.	এক চাপে খুঁজে পায় আপনার সংযোগ কোথায় ভাঙছে, তারপর লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে।
 Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	মেমরি {0} মিনিট ধরে প্রায় পূর্ণ - এই পিসির জন্য স্বাভাবিক, কিছুই ধীর হচ্ছে না। {1} বন্ধ করলে সবচেয়ে বেশি খালি হয়।
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	মেমরি প্রায় পূর্ণ ({0}%) কিন্তু Windows সামলে নিচ্ছে - {1} সবচেয়ে বেশি ব্যবহার করে।
+Couldn't get the country lists	দেশের তালিকা পাওয়া যায়নি
+Countries are off - say Yes there to see them	দেশ দেখানো বন্ধ - দেখতে সেখানে হ্যাঁ বলুন
+A sign-in page is waiting	একটি সাইন-ইন পেজ অপেক্ষা করছে
+This network wants you to sign in first (hotel, airport, guest Wi-Fi). Open a browser - the page should appear.	এই নেটওয়ার্ক আগে সাইন ইন চায় (হোটেল, বিমানবন্দর, অতিথি Wi-Fi)। একটি ব্রাউজার খুলুন - পেজটি আসা উচিত।
+No break - this network goes out through a proxy	কোনো বিচ্ছেদ নেই - এই নেটওয়ার্ক প্রক্সি দিয়ে বের হয়
+Direct connections are blocked here; the web works through the proxy, as on many company networks.	এখানে সরাসরি সংযোগ বন্ধ; অনেক অফিস নেটওয়ার্কের মতো ওয়েব প্রক্সি দিয়ে চলে।
+Break inside the VPN	VPN-এর ভেতরে বিচ্ছেদ
+Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team.	রাউটার সাড়া দেয়, কিন্তু তার পরে VPN দিয়ে কিছুই যায় না। VPN আবার সংযুক্ত করুন, বা আইটি টিমকে জিজ্ঞাসা করুন।
+Break past your router	রাউটারের পরে বিচ্ছেদ
+Names still resolve, but direct connections don't get out - a firewall here, or your provider.	নাম এখনও খুঁজে পাওয়া যায়, কিন্তু সরাসরি সংযোগ বের হয় না - এখানে কোনো ফায়ারওয়াল, বা আপনার প্রোভাইডার।
+No break - your apps get out	কোনো বিচ্ছেদ নেই - আপনার অ্যাপগুলো বের হয়
+The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	এখান থেকে বড় পাবলিক সার্ভারগুলো বন্ধ, কিন্তু আপনার অ্যাপের নিজের সার্ভার সাড়া দেয় - এটি এই নেটওয়ার্কের ফায়ারওয়াল, বিচ্ছেদ নয়।
+skipped - direct connections are blocked here; the proxy carries the web	বাদ - এখানে সরাসরি সংযোগ বন্ধ; প্রক্সি ওয়েব বহন করে
+skipped - sign in first	বাদ - আগে সাইন ইন করুন

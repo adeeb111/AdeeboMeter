@@ -287,7 +287,7 @@ namespace AdeeboMeter
                 var seen = MyNet.Current.Top.Take(4).ToList();
                 if (seen.Count > 0)
                 {
-                    string lab = Kit.Sent("FROM MY INTERNET"); float cx0 = x, cy0 = y;
+                    string lab = Kit.Sent("FROM INTERNET TRAFFIC"); float cx0 = x, cy0 = y;
                     using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(lab, Draw.fTiny, mb, cx0, y + 8 * S);
                     cx0 += g.MeasureString(lab, Draw.fTiny).Width + 12 * S;
                     foreach (var a0 in seen)

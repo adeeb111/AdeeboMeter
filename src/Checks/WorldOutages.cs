@@ -1,5 +1,5 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
-// Check › Outages (1.1.8, Adeeb 2 Dec): the world's internet outages next to what this PC saw - kept apart, so you know which
+// My Internet › World outages (1.1.8, Adeeb 2 Dec): the world's internet outages next to what this PC saw - kept apart, so you know which
 // is which - and a comparison of the connections this PC has used.
 //   The world: adeebometer.com's Live service (/outages) - IODA's public outage events (Georgia Tech) for whole countries and
 //   single networks over the last 24 hours, and the big services' own status pages. Fetched ONLY when you press Refresh, and

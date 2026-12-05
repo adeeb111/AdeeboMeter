@@ -498,7 +498,7 @@ namespace AdeeboMeter
                 if (MyNet.AppName("chrome.exe") != "Chrome" || MyNet.AppName("msedge.exe") != "Edge" || MyNet.AppName("svchost.exe") != "svchost" || MyNet.AppName("") != "?") throw new InvalidOperationException("app names");
                 var rk = FullView.AppRanks(v); if (rk.ContainsKey("?") || rk.Count > 4) throw new InvalidOperationException("app colours: top four, never the unknown one");
             });
-            T("outages: where's the break - the verdict names the first step that really fails", () =>
+            T("where's the break: the verdict names the first step that really fails", () =>
             {
                 Func<int[], BreakResult> run = lv => { var r = new BreakResult(); for (int i = 0; i < 6; i++) r.Lv[i] = lv[i]; BreakCheck.Verdict(r, false); return r; };
                 var a = run(new[] { 0, 0, 0, 0, 0, 0 }); if (a.BreakAt != -1 || a.Level != 0 || !a.Done) throw new InvalidOperationException("all fine");
@@ -509,8 +509,16 @@ namespace AdeeboMeter
                 if (run(new[] { 0, 0, 0, 0, 2, 3 }).BreakAt != 4) throw new InvalidOperationException("provider's router answers, the internet doesn't: past the provider");
                 if (run(new[] { 0, 0, 0, 0, 0, 2 }).BreakAt != 5) throw new InvalidOperationException("only the apps' servers fail: the other end");
                 if (run(new[] { 2, 3, 3, 3, 3, 3 }).BreakAt != 0) throw new InvalidOperationException("no connection: this PC");
+                // review 5 Dec: a proxy-only company network, a sign-in page, a firewall that only blocks the public servers
+                var px = new BreakResult(); int[] pl = { 0, 0, 1, 0, 1, 3 }; for (int i = 0; i < 6; i++) px.Lv[i] = pl[i]; px.Proxied = true; BreakCheck.Verdict(px, false);
+                if (px.BreakAt != -1 || px.Level != 0) throw new InvalidOperationException("the web through the proxy is no break, not the provider");
+                var cp = new BreakResult(); int[] cl = { 0, 0, 0, 0, 2, 3 }; for (int i = 0; i < 6; i++) cp.Lv[i] = cl[i]; cp.Captive = true; BreakCheck.Verdict(cp, false);
+                if (cp.BreakAt != 4 || cp.Level != 2) throw new InvalidOperationException("a sign-in page is named");
+                var fw = run(new[] { 0, 0, 1, 0, 2, 0 }); if (fw.BreakAt != -1 || fw.Level != 1) throw new InvalidOperationException("the apps' own servers answer: no break");
+                var vp = new BreakResult(); int[] vl = { 0, 0, 1, 2, 2, 3 }; for (int i = 0; i < 6; i++) vp.Lv[i] = vl[i]; BreakCheck.Verdict(vp, true);
+                if (vp.BreakAt != 2 || vp.Verdict != L.T("Break inside the VPN")) throw new InvalidOperationException("with the VPN on, the break is inside it");
             });
-            T("outages: a layer of the full check takes its worst finding, information alone never turns it green", () =>
+            T("where's the break: a layer of the full check takes its worst finding, information alone never turns it green", () =>
             {
                 var l = new LayerResult.Layer { Id = "x", Name = "X" };
                 lock (l.Facts) { l.Facts.Add(new[] { "3", "Adapter", "Wi-Fi", "This PC" }); l.Facts.Add(new[] { "0", "Gateway", "2 ms", "g" }); l.Facts.Add(new[] { "2", "Address conflicts", "2 in 30 days", "d" }); }
@@ -529,7 +537,9 @@ namespace AdeeboMeter
                 Func<string, string[]> row = n => rows.FirstOrDefault(r => r[0].StartsWith(n, StringComparison.Ordinal));
                 if (row("SYN retries") == null || row("SYN retries")[2] != "1") throw new InvalidOperationException("a lost first SYN is worth a look");
                 if (!row("Their receive window")[1].Contains("window scaling on")) throw new InvalidOperationException("a window past 64 KB means scaling");
-                if (!row("MSS")[1].Contains("VPN or PPPoE")) throw new InvalidOperationException("MSS 1380");
+                if (!row("MSS")[1].Contains("VPN or tunnel")) throw new InvalidOperationException("MSS 1380 on IPv4: a tunnel");
+                i.Mss = 1452; if (!TcpInfo.Rows(26, i, i)[3][1].Contains("PPPoE (1452)") && !TcpInfo.Rows(26, i, i).Any(z => z[1].Contains("PPPoE (1452)"))) throw new InvalidOperationException("1452 is PPPoE");
+                i.Mss = 1440; if (!TcpInfo.Rows(26, i, i, true).Any(z => z[1].Contains("full size"))) throw new InvalidOperationException("1440 is full size on IPv6");
                 if (row("Retransmitted")[2] != "1") throw new InvalidOperationException("retransmits are worth a look");
                 if (TcpInfo.Rows(30, null, null).Count != 2) throw new InvalidOperationException("no TCP info: the connect time and a note");
             });
@@ -541,6 +551,10 @@ namespace AdeeboMeter
                 if (v("Status") != "301 Moved Permanently" || v("Protocol") != "HTTP/1.1 over TLS") throw new InvalidOperationException("status line");
                 if (v("Sends you to") != "https://www.example.com/" || v("Served by") != "Cloudflare") throw new InvalidOperationException("redirect / delivery network");
                 if (!v("HTTP/3 (QUIC)").StartsWith("offered", StringComparison.Ordinal) || v("HSTS (always HTTPS)") != "on · 365 days" || v("Content") != "text/html") throw new InvalidOperationException("h3 / HSTS / content");
+                var big = DestCheck.HttpRows("HTTP/1.1 200 OK", "HTTP/1.1 200 OK\r\nStrict-Transport-Security: max-age=99999999999999999999999\r\n\r\n", 20, true);   /* must not throw */
+                var zero = DestCheck.HttpRows("HTTP/1.1 200 OK", "HTTP/1.1 200 OK\r\nStrict-Transport-Security: max-age=0\r\n\r\n", 20, true);
+                if (zero.First(z => z[0].StartsWith("HSTS", StringComparison.Ordinal))[1] != "cleared (max-age=0)") throw new InvalidOperationException("max-age=0 clears HSTS");
+                if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
             T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>

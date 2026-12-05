@@ -64,14 +64,14 @@ namespace AdeeboMeter
         }
         public static void Stop() { lock (k) stop = true; }
         // forget the session (the page's Clear, and quitting)
-        public static void Clear() { lock (k) { stop = true; gen++; view = new View { Gen = gen, State = State.Idle }; } RirCountry.Release(); Version++; }
+        public static void Clear() { lock (k) { stop = true; gen++; view = new View { Gen = gen, State = State.Idle }; } Version++; }   /* the worker gives the country lists back itself (RirCountry.Use / Release) */
 
         static void Run(Monitor m, int g, int secs)
         {
-            var flows = new Dictionary<string, Flow>(StringComparer.Ordinal);
+            var flows = new Dictionary<string, Flow>(StringComparer.Ordinal); var over = new HashSet<string>(StringComparer.Ordinal);   /* past the cap: counted once each (review 5 Dec - they were counted again every second) */
             var ccFlows = new Dictionary<string, int>(StringComparer.Ordinal); var appFlows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var t0 = Clock.Mono; int samples = 0, truncated = 0; string err = "";
-            bool lists = Cfg.WorldCc && RirCountry.Fresh();
+            bool lists = Cfg.WorldCc && RirCountry.Fresh(); if (lists) RirCountry.Use();
             try
             {
                 while (true)
@@ -91,9 +91,10 @@ namespace AdeeboMeter
                             if (!seen.Add(key)) continue;
                             Flow f;
                             if (flows.TryGetValue(key, out f)) { f.Last = stamp; f.Seen++; continue; }
+                            if (over.Contains(key)) continue;
                             string app = AppName(c.Proc), cc = lists ? RirCountry.Country(c.RemoteIp) : "";
                             int n; ccFlows.TryGetValue(cc, out n); ccFlows[cc] = n + 1; appFlows.TryGetValue(app, out n); appFlows[app] = n + 1;
-                            if (flows.Count >= MaxFlows) { truncated++; continue; }   /* counted above, not kept in detail */
+                            if (flows.Count >= MaxFlows) { truncated++; if (over.Count < 200000) over.Add(key); continue; }   /* counted above, not kept in detail */
                             flows[key] = new Flow { Key = key, Ip = c.RemoteIp, Port = c.RemotePort, App = app, Cc = cc, First = stamp, Last = stamp, Seen = 1 };
                         }
                         Publish(g, secs, flows, seen, ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, false);
@@ -134,12 +135,18 @@ namespace AdeeboMeter
                 });
             }
             v.Places = v.Places.OrderByDescending(p => p.Flows).ToList();
-            v.Apps = appFlows.Select(a => new AppRow
+            // review 5 Dec: one pass over the connections for every app's open-now and countries (it scanned them twice per app, each second)
+            var act = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); var ctr = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in flows.Values)
             {
-                Name = a.Key, Flows = a.Value,
-                Active = flows.Values.Count(f => f.App.Equals(a.Key, StringComparison.OrdinalIgnoreCase) && active.Contains(f.Key)),
-                Countries = flows.Values.Where(f => f.App.Equals(a.Key, StringComparison.OrdinalIgnoreCase) && f.Cc != "").Select(f => f.Cc).Distinct().Count()
-            }).OrderByDescending(a => a.Flows).Take(40).ToList();
+                if (active.Contains(f.Key)) { int n; act.TryGetValue(f.App, out n); act[f.App] = n + 1; }
+                if (f.Cc != "") { HashSet<string> hs; if (!ctr.TryGetValue(f.App, out hs)) ctr[f.App] = hs = new HashSet<string>(StringComparer.Ordinal); hs.Add(f.Cc); }
+            }
+            v.Apps = appFlows.OrderByDescending(a => a.Value).Take(40).Select(a =>
+            {
+                int an; act.TryGetValue(a.Key, out an); HashSet<string> cs; ctr.TryGetValue(a.Key, out cs);
+                return new AppRow { Name = a.Key, Flows = a.Value, Active = an, Countries = cs == null ? 0 : cs.Count };
+            }).ToList();
             foreach (var f in flows.Values)
             {
                 if (f.Port == 443) v.Secure++; else if (f.Port == 80) v.Web++; else v.OtherPort++;

@@ -41,7 +41,8 @@ namespace AdeeboMeter
 
         public static void Run(Monitor m, BreakResult quick, LayerResult r, Func<string, string[], List<string[]>> tool, Func<string, string> titleOf, Action changed, Func<bool> stop)
         {
-            bool pc = quick == null || quick.Lv[0] != 2, net = quick == null || quick.Lv[4] == 0 || quick.Lv[4] == 1;
+            bool pc = quick == null || quick.Lv[0] != 2, net = quick == null || ((quick.Lv[4] == 0 || quick.Lv[4] == 1) && !quick.Proxied && !quick.Captive);
+            bool proxied = quick != null && quick.Proxied;
             if (!pc) { foreach (var l in r.Layers) Skip(l, L.T("no network connection is up")); r.Done = true; changed(); return; }
             Func<bool> stopped = () => stop != null && stop();
 
@@ -64,8 +65,10 @@ namespace AdeeboMeter
 
             if (!net)
             {
-                string why = L.T("skipped - nothing past the break answers");
-                foreach (var id in new[] { "path", "mtu", "transport", "web" }) Skip(r.Get(id), why);
+                string why = proxied ? L.T("skipped - direct connections are blocked here; the proxy carries the web") : quick != null && quick.Captive ? L.T("skipped - sign in first") : L.T("skipped - nothing past the break answers");
+                foreach (var id in new[] { "path", "mtu", "transport" }) Skip(r.Get(id), why);
+                if (proxied) Layer(r, "web", changed, l => { Add(l, 0, "Through the proxy", "the web answers", L.T("Where's the break?")); Tool(l, tool, titleOf, "proxy", "https://" + Site); });
+                else Skip(r.Get("web"), why);
                 Layer(r, "names", changed, l =>
                 {
                     if (quick != null) Add(l, quick.Lv[3] == 2 ? 2 : quick.Lv[3] == 0 ? 0 : 3, "Name lookup", quick.Val[3], L.T("Where's the break?"));

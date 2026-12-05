@@ -128,7 +128,7 @@ namespace AdeeboMeter
                     : ShownPlaces(v).Select(p => Tuple.Create(FullView.CountryLabel(p.Cc), p.Flows, p.Active, string.Join(", ", p.Apps.Take(3).Select(a => FullView.AppLabel(a.Key))))).ToList();
                 var cols = byApp ? v.Apps.Select(a => FullView.AppColor(ranks, a.Name)).ToList() : ShownPlaces(v).Select(p => FullView.AppColor(ranks, p.Apps.Count > 0 ? p.Apps[0].Key : null)).ToList();
                 int top = rows.Count > 0 ? Math.Max(1, rows.Max(z => z.Item2)) : 1;
-                if (byApp && onlyApp != "") { var cr = new RectangleF(x, y, w, 22 * S); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Show all apps") + " ✕", Draw.fSmall, bb, cr, nf); hits.Add(Tuple.Create(cr, (Action)delegate { onlyApp = ""; canvas.Invalidate(); }, L.T("Show all apps"))); y += 26 * S; }
+                if (byApp && onlyApp != "") { var cr = new RectangleF(x, y, w, 22 * S); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString("‹ " + L.T("Show all apps"), Draw.fSmall, bb, cr, nf); hits.Add(Tuple.Create(cr, (Action)delegate { onlyApp = ""; canvas.Invalidate(); }, L.T("Show all apps"))); y += 26 * S; }
                 for (int ri = 0; ri < rows.Count; ri++)
                 {
                     var row = rows[ri];
@@ -160,7 +160,7 @@ namespace AdeeboMeter
             lines.AddRange(p.Apps.Take(4).Select(a => FullView.AppLabel(a.Key) + " · " + a.Value));
             lines.AddRange(p.Ips.Take(4));
             float w = lines.Max(l => g.MeasureString(l, Draw.fSmall).Width) + 24 * S, h = lines.Count * 19 * S + 16 * S;
-            float x = Math.Min(mouse.X + 14 * S, canvas.ClientSize.Width - w - 8 * S), y = Math.Min(mouse.Y + 14 * S, canvas.ClientSize.Height - h - 8 * S);
+            float x = Math.Max(mapRect.X + 4, Math.Min(mouse.X + 14 * S, mapRect.Right - w - 4 * S)), y = Math.Max(mapRect.Y + 4, Math.Min(mouse.Y + 14 * S, mapRect.Bottom - h - 4 * S));   /* kept inside the map, so a map-only repaint clears it */
             var r = new RectangleF(x, y, w, h); Theme.Fill(g, r, 10 * S, Theme.Card); Theme.Stroke(g, r, 10 * S, Theme.Line, 1);
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted))
                 for (int i = 0; i < lines.Count; i++) g.DrawString(lines[i], i == 0 ? Draw.fBodyB : Draw.fSmall, i == 0 ? ink : mut, x + 12 * S, y + 8 * S + i * 19 * S);
@@ -172,7 +172,7 @@ namespace AdeeboMeter
             if (dragging) { pan = new PointF(panFrom.X + e.X - dragFrom.X, panFrom.Y + e.Y - dragFrom.Y); canvas.Invalidate(Rectangle.Round(mapRect)); return; }
             var was = mouse; mouse = e.Location;
             canvas.Cursor = hits.Any(h => h.Item1.Contains(e.Location)) ? Cursors.Hand : mapRect.Contains(e.Location) && zoom > 1 ? Cursors.SizeAll : Cursors.Default;
-            if (mapRect.Contains(e.Location) || mapRect.Contains(was)) canvas.Invalidate();
+            if (mapRect.Contains(e.Location) || mapRect.Contains(was)) canvas.Invalidate(Rectangle.Round(RectangleF.Inflate(mapRect, 4, 4)));   /* the hover card stays inside the map's area - not the whole window each move (review 5 Dec) */
         }
         void OnDown(object s, MouseEventArgs e)
         {

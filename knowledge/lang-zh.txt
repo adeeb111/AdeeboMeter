@@ -6565,10 +6565,10 @@ Not enough History yet - each connection needs at least half an hour.	历史记�
 Nothing in the last 24 hours.	最近 24 小时内没有。
 Nothing reported - look at your Wi-Fi or router	没有报告 - 检查你的 Wi-Fi 或路由器
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	最近 24 小时这里没有发现问题。打开中断地图可查看报告。
-Off: Check › Outages shows only what this PC saw.	关闭：检查 › 中断 只显示这台电脑看到的情况。
-On: Check › Outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	开启：检查 › 中断 只在你按刷新时获取全球中断 - 来自 adeebometer.com 的 Live 服务（IODA 公开数据和大型服务的状态页）。不会发送你电脑的任何信息。
+Off: My Internet › World outages shows only what this PC saw.	关闭：我的互联网 › 全球中断 只显示这台电脑看到的情况。
+On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	开启：我的互联网 › 全球中断 只在你按刷新时获取全球中断 - 来自 adeebometer.com 的 Live 服务（IODA 公开数据和大型服务的状态页）。不会发送你电脑的任何信息。
 Online lookups are off on this PC	这台电脑的在线查询已关闭
-Only when you press Refresh on Check › Outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	只在你在 检查 › 中断 中按刷新时：adeebometer-live.orkoadeeb.workers.dev（IODA 公开中断数据、状态页）。不会发送你电脑的任何信息。
+Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	只在你在 我的互联网 › 全球中断 中按刷新时：adeebometer-live.orkoadeeb.workers.dev（IODA 公开中断数据、状态页）。不会发送你电脑的任何信息。
 Outage map	中断地图
 Outages	中断
 Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	按刷新获取全球中断 - 向 adeebometer.com 发一个请求，不发送这台电脑的任何信息。
@@ -6833,7 +6833,6 @@ Processor at {0}% of its rated speed	处理器以额定速度的 {0}% 运行
 1 min	1 分钟
 2 min	2 分钟
 30 s	30 秒
-Connections seen	看到的连接
 Couldn't read the connection table	无法读取连接表
 Countries	国家/地区
 Countries show once the lists are on	打开列表后显示国家/地区
@@ -6856,7 +6855,6 @@ Snapshot at {0}	{0} 的快照
 Taking a snapshot...	正在拍摄快照...
 Watched {0} · stopped	已观察 {0} · 已停止
 Watching live	正在实时观察
-Watching · {0} of {1}	正在观察 · {0} / {1}
 Wheel: zoom · drag: move	滚轮：缩放 · 拖动：移动
 Yes, show countries	是，显示国家/地区
 show countries	显示国家/地区
@@ -6890,7 +6888,7 @@ certificate	证书
 site answers	网站有响应
 biggest packet	最大数据包
 the hops	各跳
-FROM MY INTERNET	来自我的网络
+FROM INTERNET TRAFFIC	来自网络流量
 1 country	1 个国家
 15 min	15 分钟
 5 min	5 分钟
@@ -6910,12 +6908,8 @@ No break - the way out works	没有断点 - 出口正常
 No country in the registry lists for this address	注册机构列表中没有这个地址的国家
 No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	没有可用的网络连接 - Wi-Fi 关闭、网线拔出或网卡已禁用。
 On the map	在地图上
-One look a second, for as long as you pick	每秒一次，持续你选择的时长
-One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	按一下，从这台电脑向外逐步检查 - 路由器、运营商、域名解析、大型网站、你的应用服务器 - 并指出第一个失败的步骤。约 10 秒。
-Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的三台公共服务器；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
 See the way there on the map	在地图上查看路线
 Some routers on the way don't answer ping - that's normal.	路上有些路由器不回应 ping - 这很正常。
-TCP connect to port {0}, once a second	每秒一次 TCP 连接到端口 {0}
 The check stopped - try again	检查已停止 - 请重试
 The hops weren't traced, so only the two ends are shown.	没有追踪各跳，所以只显示两端。
 The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	按地址可以访问互联网，但名称无法解析成地址。你的 DNS 服务器没有响应。
@@ -6926,10 +6920,8 @@ Your VPN is on - everything goes through it.	你的 VPN 已开启 - 所有流量
 Your connection works - those servers don't answer	你的连接正常 - 是那些服务器没有响应
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	运营商的第一台路由器有响应，但之后的互联网没有 - 是他们的网络，或这里的防火墙。
 Your router answers; nothing past it does. Check the modem's lights, then call your provider.	你的路由器有响应；之后的都没有。检查调制解调器的指示灯，然后联系运营商。
-average {0} ms · worst {1} ms · {2} lost of {3}	平均 {0} 毫秒 · 最差 {1} 毫秒 · {3} 次中丢失 {2} 次
 no answer yet	尚无响应
 on the way	途经
-one ping a second	每秒一次 ping
 {0} left	剩余 {0}
 Where's the break?	断在哪里？
 Big sites	大型网站
@@ -6943,7 +6935,7 @@ Largest packet that passes: {0}	能通过的最大数据包：{0}
 Leaves through {0}	经由 {0} 出去
 Now checking layer by layer	正在逐层检查
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	按一下，从这台电脑向外逐步检查 - 路由器、运营商、域名解析、大型网站、你的应用服务器 - 并指出第一个失败的步骤。然后用应用里已有的工具，从链路到网页逐层检查。约一分钟。
-Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的三台公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
+Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
 Packet size on the way	途中的数据包大小
 Secure connection set up	已建立安全连接
 Secure connection set up · {0}	已建立安全连接 · {0}
@@ -6989,3 +6981,17 @@ Break	断点
 One press finds where your connection breaks, then checks every layer from the link to the web.	按一下找出连接断在哪里，然后从链路到网页逐层检查。
 Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	内存已接近满 {0} 分钟 - 这台电脑一向如此，没有变慢。关闭 {1} 释放最多。
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	内存接近满（{0}%），但 Windows 应付得了 - {1} 用得最多。
+Couldn't get the country lists	无法获取国家列表
+Countries are off - say Yes there to see them	国家显示已关闭 - 在那里选“是”即可查看
+A sign-in page is waiting	有登录页面在等待
+This network wants you to sign in first (hotel, airport, guest Wi-Fi). Open a browser - the page should appear.	这个网络要求先登录（酒店、机场、访客 Wi-Fi）。打开浏览器，登录页面应该会出现。
+No break - this network goes out through a proxy	没有断点 - 这个网络通过代理出去
+Direct connections are blocked here; the web works through the proxy, as on many company networks.	这里直接连接被阻止；网页通过代理正常工作，许多公司网络都是这样。
+Break inside the VPN	断在 VPN 内部
+Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team.	路由器有响应，但之后没有任何流量能通过 VPN。请重新连接 VPN，或询问 IT 团队。
+Break past your router	断在路由器之后
+Names still resolve, but direct connections don't get out - a firewall here, or your provider.	名称仍能解析，但直接连接出不去 - 这里的防火墙，或你的运营商。
+No break - your apps get out	没有断点 - 你的应用能出去
+The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	这里访问大型公共服务器被阻止，但你的应用自己的服务器有响应 - 是这个网络的防火墙，不是断点。
+skipped - direct connections are blocked here; the proxy carries the web	已跳过 - 这里直接连接被阻止；网页由代理承载
+skipped - sign in first	已跳过 - 请先登录

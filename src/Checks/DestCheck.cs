@@ -72,10 +72,16 @@ namespace AdeeboMeter
             if (get("Server") != "") rows.Add(new[] { "Server", Draw.Trunc(get("Server"), 40) });
             string cdn = Cdn(h); if (cdn != "") rows.Add(new[] { "Served by", cdn });
             string alt = get("Alt-Svc"); rows.Add(new[] { "HTTP/3 (QUIC)", alt.Contains("h3") ? "offered - browsers may use UDP 443" : "not offered" });
-            if (tls) { var hsts = Regex.Match(get("Strict-Transport-Security"), @"max-age=([0-9]+)"); rows.Add(new[] { "HSTS (always HTTPS)", hsts.Success ? "on · " + (long.Parse(hsts.Groups[1].Value, CultureInfo.InvariantCulture) / 86400) + " days" : "not set" }); }
+            if (tls)
+            {
+                var hsts = Regex.Match(get("Strict-Transport-Security"), @"max-age=""?([0-9]{1,12})"); long age;
+                bool on = hsts.Success && long.TryParse(hsts.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out age) && age > 0;
+                rows.Add(new[] { "HSTS (always HTTPS)", on ? "on · " + (long.Parse(hsts.Groups[1].Value, CultureInfo.InvariantCulture) / 86400) + " days" : hsts.Success ? "cleared (max-age=0)" : "not set" });
+            }
             if (get("Content-Type") != "") rows.Add(new[] { "Content", Draw.Trunc(get("Content-Type").Split(';')[0], 40) });
             DateTime when; if (DateTime.TryParse(get("Date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out when))
-            { double off = (DateTime.UtcNow - when).TotalMinutes; if (Math.Abs(off) >= 2) rows.Add(new[] { "This PC's clock", "off by " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min against the server - certificates can fail", "1" }); }
+            { long agedS; long.TryParse(get("Age"), NumberStyles.Integer, CultureInfo.InvariantCulture, out agedS); double off = (DateTime.UtcNow - when).TotalMinutes - Math.Max(0, Math.Min(agedS, 86400 * 365)) / 60.0;   /* a cached answer's Date is old by its Age */
+              if (Math.Abs(off) >= 2) rows.Add(new[] { "This PC's clock", "off by " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min against the server - certificates can fail", "1" }); }
             return rows;
         }
         // which delivery network answered, from the headers they add
@@ -378,8 +384,12 @@ namespace AdeeboMeter
                     var sw = Stopwatch.StartNew(); stream.ReadTimeout = 6000; stream.Write(req, 0, req.Length);
                     var buf = new byte[8192]; int n = stream.Read(buf, 0, buf.Length); double ttfb = sw.Elapsed.TotalMilliseconds; r.TtfbMs = ttfb;
                     // 5 Dec: the whole header block (up to 8 KB, at most 2 s more) - the card reads the server, redirects, HSTS, HTTP/3, the CDN
-                    while (n > 0 && n < buf.Length && Encoding.ASCII.GetString(buf, 0, n).IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && sw.Elapsed.TotalMilliseconds < ttfb + 2000)
-                    { int more; try { more = stream.Read(buf, n, buf.Length - n); } catch (IOException) { break; } if (more <= 0) break; n += more; }
+                    while (n > 0 && n < buf.Length && Encoding.ASCII.GetString(buf, 0, n).IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && sw.Elapsed.TotalMilliseconds < ttfb + 2000 && DateTime.UtcNow < deadline)
+                    {
+                        int more; try { stream.ReadTimeout = Math.Max(100, (int)(ttfb + 2000 - sw.Elapsed.TotalMilliseconds)); more = stream.Read(buf, n, buf.Length - n); }   /* each read waits only what's left of the 2 s (review 5 Dec) */
+                        catch (IOException) { break; } catch (ObjectDisposedException) { break; }
+                        if (more <= 0) break; n += more;
+                    }
                     string head = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n));
                     var line = head.Split('\n')[0].Trim();
                     var mm = Regex.Match(line, @"^HTTP/[0-9](\.[0-9])?\s+([0-9]{3})");
@@ -394,7 +404,7 @@ namespace AdeeboMeter
                 catch { step(5, 1, "no answer"); }
             }
             else if (webPort || !tls || stream == Stream.Null) step(5, 3, "skipped");
-            r.AddCard("TCP", TcpInfo.Rows(tcpMs, tcpAt, TcpInfo.Read(sock)));   /* 5 Dec (Adeeb: "where is TCP - window size and the others"): after the exchange too, for retransmits */
+            r.AddCard("TCP", TcpInfo.Rows(tcpMs, tcpAt, TcpInfo.Read(sock), target.AddressFamily == AddressFamily.InterNetworkV6));   /* 5 Dec (Adeeb: "where is TCP - window size and the others"): after the exchange too, for retransmits */
             try { stream.Dispose(); } catch { }
             try { sock.Close(); } catch { }
 
@@ -434,8 +444,8 @@ namespace AdeeboMeter
                     else mtu = -1;   /* no don't-fragment ping passed at any size: unknown, not 576 */
                 }
                 int lmtu; lock (m.L) lmtu = viaVpn && m.VpnMtu > 0 ? m.VpnMtu : m.PrimaryMtu;
-                step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1500 ? 1 : 0, mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
-                r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : mtu + " bytes", mtu < 0 ? "3" : mtu < 1500 ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
+                step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1492 ? 1 : 0,   /* 1492 is PPPoE's normal size, not a finding */ mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
+                r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : mtu + " bytes" + (mtu == 1492 ? " (PPPoE - normal)" : ""), mtu < 0 ? "3" : mtu < 1492 ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
             }
             else step(6, 3, icmp ? "IPv6" : "ICMP blocked");
 
@@ -462,9 +472,10 @@ namespace AdeeboMeter
             else step(7, 3, "skipped");
 
             // where it all is registered, for the map under the result - the lists are read here, nothing is looked up online
+            if (Cfg.WorldCc && !RirCountry.Fresh()) RirCountry.Refresh();   /* stale or old lists: fetch them for next time (review 5 Dec) */
             if (Cfg.WorldCc && RirCountry.Fresh())
-                try { r.Cc = RirCountry.Country(target.ToString()); r.HopCcs = hopIps.Select(h => RirCountry.Country(h)).ToList(); }
-                finally { if (!MyNet.Current.Running) RirCountry.Release(); }
+                try { RirCountry.Use(); r.Cc = RirCountry.Country(target.ToString()); r.HopCcs = hopIps.Select(h => RirCountry.Country(h)).ToList(); }
+                finally { RirCountry.Release(); }
             Who(r, m, addrs);
             if (tlsStalled && mtu > 0 && mtu < 1500) Finish(r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));

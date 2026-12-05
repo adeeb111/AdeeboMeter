@@ -74,7 +74,7 @@ namespace AdeeboMeter
             string normal = Baseline.Normal(Brain.NetKey);
 
             r.Obs("w", cpu > 90 ? 2 : cpu > 75 ? 1 : 0, "Your PC: processor", F(cpu, "% busy (10 s average)"));
-            if (!double.IsNaN(mem)) r.Obs("w", mem > 80 ? 1 : 0, "Your PC: memory", F(mem, "% in use"));   /* full alone is worth a look - the paging line ("Memory read back") is the one that says it hurts */
+            if (!double.IsNaN(mem)) { bool hi = mem > 90; r.Obs("w", Monitor.MemLevel(mem, m.Commit.Avg(10), m.Disk.Avg(10), ref hi), "Your PC: memory", F(mem, "% in use")); }   /* the same rule as the headline: red only when it hurts */   /* full alone is worth a look - the paging line ("Memory read back") is the one that says it hurts */
             if (wifi) r.Obs(sig < 0 ? "u" : "w", sig >= 0 && sig < 40 ? 1 : sig < 0 ? 3 : 0, "Wi-Fi signal and link rate", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
             else r.Obs("w", 0, "Connection", kind);
             bool gwOff = m.GwPing.Values(60).Length == 0, netOff = m.NetPing.Values(60).Length == 0;   /* no samples at all = the check is off (or just started), not "no answer" */

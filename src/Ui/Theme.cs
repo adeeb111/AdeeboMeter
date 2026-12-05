@@ -66,12 +66,13 @@ namespace AdeeboMeter
         public static Color OnBlue { get { return OnColor(Blue); } }
         // series colours (5 Dec, My Internet): one per top app - never green, amber or red, which mean OK / look / problem everywhere.
         // A touch lighter on dark themes so a thin line still stands out on the dark card.
-        static readonly Color[] series = { Color.Empty, C("#0F8B8D"), C("#6E56CF"), C("#E36209") };
+        // fixed, not from the palette: a palette's own accent can be green (Mint) or coral (Sunset) - review 5 Dec. Blue, violet,
+        // petrol and magenta stay clear of every palette's OK / look / problem colours
+        static readonly Color[] series = { C("#2F6FE4"), C("#7B5BE6"), C("#0E7490"), C("#C2417B") };
         public static Color Series(int i)
         {
             if (i < 0 || i >= series.Length) return Grey;
-            var c = i == 0 ? Blue : series[i];
-            return Dark ? Kit.Mix(c, Color.White, 0.22f) : c;
+            return Dark ? Kit.Mix(series[i], Color.White, 0.25f) : series[i];
         }
         // AM-CG-198: Mint's white-on-green was 3.47:1 - choose the foreground by computed contrast
         // round 6 H6-ML3: the accent used as text - itself where it reads at 4.5:1 on a card, otherwise moved toward the text colour

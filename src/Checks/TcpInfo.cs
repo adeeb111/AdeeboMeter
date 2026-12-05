@@ -41,15 +41,23 @@ namespace AdeeboMeter
         static string Ms(int us) { return (us / 1000.0).ToString(us < 10000 ? "0.0" : "0", CultureInfo.InvariantCulture) + " ms"; }
 
         // the card's rows: { name, value, level } - English, like every tool row
-        public static List<string[]> Rows(double connectMs, Info a, Info b)
+        public static List<string[]> Rows(double connectMs, Info a, Info b) { return Rows(connectMs, a, b, false); }
+        // a: right after the handshake (the SYN retries), b: after the exchange - the window then is the scaled one (the SYN-ACK's
+        // window is never scaled, RFC 7323), so the windows come from b. v6: the normal MSS is 1440 there, 1460 on IPv4
+        public static List<string[]> Rows(double connectMs, Info a, Info b, bool v6)
         {
             var rows = new List<string[]> { new[] { "Connected in", connectMs.ToString("0", CultureInfo.InvariantCulture) + " ms", connectMs > 300 ? "1" : "0" } };
             var i = b ?? a; if (i == null) { rows.Add(new[] { "TCP details", "Windows didn't share them (Windows 10 1703 or later)" }); return rows; }
             var first = a ?? i;
             if (first.SynRetrans > 0) rows.Add(new[] { "SYN retries", first.SynRetrans + " - the first try to connect was lost", "1" });
             if (i.RttUs > 0) rows.Add(new[] { "Round trip (TCP's own)", Ms(i.RttUs) + (i.MinRttUs > 0 && i.MinRttUs < i.RttUs ? " · lowest " + Ms(i.MinRttUs) : ""), "0" });
-            if (i.Mss > 0) rows.Add(new[] { "MSS (biggest segment)", i.Mss + " bytes" + (i.Mss < 1200 ? " - small: a tunnel or MSS clamping on the way" : i.Mss < 1400 ? " - a little under 1460: a VPN or PPPoE on the way" : ""), i.Mss < 1200 ? "1" : "0" });
-            if (first.SndWnd > 0) rows.Add(new[] { "Their receive window", Kb(first.SndWnd) + (first.SndWnd > 65535 ? " (window scaling on)" : first.SndWnd < 16384 ? " - small: slow downloads from far away" : ""), first.SndWnd < 16384 ? "1" : "0" });
+            if (i.Mss > 0)
+            {
+                int full = v6 ? 1440 : 1460, gap = full - i.Mss;
+                string note = i.Mss < 1200 ? " - small: a tunnel or MSS clamping on the way" : gap <= 0 ? " - full size" : gap <= 20 ? " - PPPoE (" + (full - 8) + ") or a light tunnel on the way" : " - a VPN or tunnel on the way";
+                rows.Add(new[] { "MSS (biggest segment)", i.Mss + " bytes" + note, i.Mss < 1200 ? "1" : "0" });
+            }
+            if (i.SndWnd > 0) rows.Add(new[] { "Their receive window", Kb(i.SndWnd) + (i.SndWnd > 65535 ? " (window scaling on)" : b != null && i.SndWnd < 16384 ? " - small: slow downloads from far away" : ""), b != null && i.SndWnd < 16384 ? "1" : "0" });
             if (i.RcvWnd > 0) rows.Add(new[] { "Your receive window", Kb(i.RcvWnd) + (i.RcvBuf > 0 ? " · buffer " + Kb(i.RcvBuf) : ""), "0" });
             if (i.Cwnd > 0) rows.Add(new[] { "Congestion window", Kb(i.Cwnd), "0" });
             int lost = i.BytesRetrans > 0 || i.Timeouts > 0 || i.FastRetrans > 0 ? 1 : 0;

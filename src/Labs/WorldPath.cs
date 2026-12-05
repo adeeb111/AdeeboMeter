@@ -335,6 +335,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.WorldCc) return Obj("state", Str("off"));
             if (!RirCountry.Fresh()) { RirCountry.Refresh(); if (!File.Exists(RirCountry.File)) return Obj("state", Str("downloading")); }
+            RirCountry.Use();
             try
             {
                 Dictionary<int, string> names; lock (m.L) names = m.PidNames;
