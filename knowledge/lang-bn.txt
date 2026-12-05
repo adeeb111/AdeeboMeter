@@ -6942,3 +6942,50 @@ one ping a second	প্রতি সেকেন্ডে একটি ping
 Where's the break?	বিচ্ছেদ কোথায়?
 Big sites	বড় সাইট
 Your apps' servers	আপনার অ্যাপের সার্ভার
+A second DNS server agrees	দ্বিতীয় একটি DNS সার্ভারও একমত
+Answered in {0} ms	{0} ms-এ উত্তর দিয়েছে
+Checking the way to a well-known site...	একটি পরিচিত সাইটের পথ যাচাই হচ্ছে...
+Full-size packets pass	পূর্ণ আকারের প্যাকেট যায়
+IPv6 to it, compared with IPv4	এটিতে IPv6, IPv4-এর সঙ্গে তুলনা
+Largest packet that passes: {0}	সবচেয়ে বড় যে প্যাকেট যায়: {0}
+Leaves through {0}	{0} দিয়ে বের হয়
+Now checking layer by layer	এখন স্তর ধরে ধরে যাচাই হচ্ছে
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	এক চাপে এই পিসি থেকে বাইরে যায় - রাউটার, প্রোভাইডার, নাম খোঁজা, বড় সাইট, আপনার অ্যাপের সার্ভার - এবং প্রথম ব্যর্থ ধাপটি জানায়। তারপর অ্যাপের আগের টুলগুলো দিয়ে লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে। প্রায় এক মিনিট।
+Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	শুধু আপনি চাপলেই। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো তিনটি পাবলিক সার্ভার; স্তরগুলো একটি পরিচিত সাইট ব্যবহার করে; আপনার অ্যাপের সার্ভার হলো আমার ইন্টারনেটে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+Packet size on the way	পথে প্যাকেটের আকার
+Secure connection set up	নিরাপদ সংযোগ তৈরি হয়েছে
+Secure connection set up · {0}	নিরাপদ সংযোগ তৈরি হয়েছে · {0}
+Skipped	বাদ দেওয়া হয়েছে
+The apps on this PC connected to it	এই পিসির যে অ্যাপগুলো এতে যুক্ত
+The certificate checks out	সার্টিফিকেট ঠিক আছে
+The hops on the way	পথের হপগুলো
+The name was found	নামটি পাওয়া গেছে
+The site answers	সাইট সাড়া দেয়
+The site answers · {0}	সাইট সাড়া দেয় · {0}
+The way out from this PC	এই পিসি থেকে বের হওয়ার পথ
+The way out, step by step	বের হওয়ার পথ, ধাপে ধাপে
+no network connection is up	কোনো নেটওয়ার্ক সংযোগ চালু নেই
+nothing to report	জানানোর মতো কিছু নেই
+skipped - nothing past the break answers	বাদ - বিচ্ছেদের পরে কিছুই সাড়া দেয় না
+{0} · no loss on the way	{0} · পথে কোনো ক্ষতি নেই
+Local network	লোকাল নেটওয়ার্ক
+Addressing	ঠিকানা
+Path	পথ
+MTU	MTU
+Transport	ট্রান্সপোর্ট
+Wi-Fi or cable, drops	Wi-Fi বা কেবল, বিচ্ছিন্নতা
+your router, address clashes	আপনার রাউটার, ঠিকানার সংঘাত
+IPv4 and IPv6	IPv4 ও IPv6
+the hops on the way	পথের হপগুলো
+the biggest packet that passes	সবচেয়ে বড় যে প্যাকেট যায়
+TCP and ping	TCP ও ping
+DNS, encrypted DNS	DNS, এনক্রিপ্টেড DNS
+HTTPS, certificate, proxy	HTTPS, সার্টিফিকেট, প্রক্সি
+1 problem ({0})	1টি সমস্যা ({0})
+{1} problems ({0})	{1}টি সমস্যা ({0})
+{1} to look at ({0})	{1}টি দেখার মতো ({0})
+all {0} layers fine	{0}টি স্তরই ঠিক আছে
+{0} skipped	{0}টি বাদ
+Full check	পূর্ণ যাচাই
+{0} · loss at the last one	{0} · শেষটিতে ক্ষতি
+Loss on the way - see the hop below	পথে ক্ষতি - নিচের হপটি দেখুন

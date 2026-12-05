@@ -6942,3 +6942,50 @@ one ping a second	un ping por segundo
 Where's the break?	¿Dónde está el corte?
 Big sites	Grandes sitios
 Your apps' servers	Servidores de sus apps
+A second DNS server agrees	Un segundo servidor DNS coincide
+Answered in {0} ms	Respondió en {0} ms
+Checking the way to a well-known site...	Comprobando el camino hacia un sitio conocido...
+Full-size packets pass	Pasan los paquetes de tamaño completo
+IPv6 to it, compared with IPv4	IPv6 hacia él, comparado con IPv4
+Largest packet that passes: {0}	Paquete más grande que pasa: {0}
+Leaves through {0}	Sale por {0}
+Now checking layer by layer	Ahora comprobando capa por capa
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	Un clic sale desde este PC (router, proveedor, resolución de nombres, grandes sitios, servidores de sus apps) y nombra el primer paso que falla. Después comprueba cada capa, del enlace a la web, con las herramientas que ya tiene la app. Alrededor de un minuto.
+Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	Solo cuando lo pulsa. Los grandes sitios son tres servidores públicos alcanzados por dirección; las capas usan un sitio conocido; los servidores de sus apps son los más activos que vio Mi Internet. No se envía nada sobre este PC.
+Packet size on the way	Tamaño de paquete en el camino
+Secure connection set up	Conexión segura establecida
+Secure connection set up · {0}	Conexión segura establecida · {0}
+Skipped	Omitido
+The apps on this PC connected to it	Las apps de este PC conectadas a él
+The certificate checks out	El certificado es correcto
+The hops on the way	Los saltos del camino
+The name was found	Se encontró el nombre
+The site answers	El sitio responde
+The site answers · {0}	El sitio responde · {0}
+The way out from this PC	El camino de salida de este PC
+The way out, step by step	El camino de salida, paso a paso
+no network connection is up	no hay ninguna conexión de red activa
+nothing to report	nada que señalar
+skipped - nothing past the break answers	omitido: nada responde más allá del corte
+{0} · no loss on the way	{0} · sin pérdidas en el camino
+Local network	Red local
+Addressing	Direccionamiento
+Path	Ruta
+MTU	MTU
+Transport	Transporte
+Wi-Fi or cable, drops	Wi-Fi o cable, cortes
+your router, address clashes	su router, conflictos de dirección
+IPv4 and IPv6	IPv4 e IPv6
+the hops on the way	los saltos del camino
+the biggest packet that passes	el paquete más grande que pasa
+TCP and ping	TCP y ping
+DNS, encrypted DNS	DNS, DNS cifrado
+HTTPS, certificate, proxy	HTTPS, certificado, proxy
+1 problem ({0})	1 problema ({0})
+{1} problems ({0})	{1} problemas ({0})
+{1} to look at ({0})	{1} para revisar ({0})
+all {0} layers fine	las {0} capas están bien
+{0} skipped	{0} omitidas
+Full check	Comprobación completa
+{0} · loss at the last one	{0} · pérdida en el último
+Loss on the way - see the hop below	Pérdida en el camino: vea el salto abajo

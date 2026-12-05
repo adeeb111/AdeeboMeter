@@ -6942,3 +6942,50 @@ one ping a second	ping واحد كل ثانية
 Where's the break?	أين الانقطاع؟
 Big sites	المواقع الكبيرة
 Your apps' servers	خوادم تطبيقاتك
+A second DNS server agrees	خادم DNS ثانٍ يوافق
+Answered in {0} ms	أجاب خلال {0} مللي ثانية
+Checking the way to a well-known site...	جارٍ فحص الطريق إلى موقع معروف...
+Full-size packets pass	الحزم كاملة الحجم تمر
+IPv6 to it, compared with IPv4	IPv6 إليه، مقارنةً بـ IPv4
+Largest packet that passes: {0}	أكبر حزمة تمر: {0}
+Leaves through {0}	يخرج عبر {0}
+Now checking layer by layer	الآن الفحص طبقة بطبقة
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	ضغطة واحدة تخرج من هذا الحاسوب - الراوتر، المزوّد، البحث عن الأسماء، المواقع الكبيرة، خوادم تطبيقاتك - وتسمّي أول خطوة تفشل. ثم تفحص كل طبقة، من الرابط إلى الويب، بالأدوات الموجودة في التطبيق. نحو دقيقة.
+Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	فقط عندما تضغط. المواقع الكبيرة ثلاثة خوادم عامة يُوصل إليها بالعنوان؛ والطبقات تستخدم موقعًا معروفًا؛ وخوادم تطبيقاتك هي الأكثر نشاطًا التي رآها الإنترنت لديّ. لا يُرسل شيء عن هذا الحاسوب.
+Packet size on the way	حجم الحزم في الطريق
+Secure connection set up	تم إنشاء اتصال آمن
+Secure connection set up · {0}	تم إنشاء اتصال آمن · {0}
+Skipped	تم التخطي
+The apps on this PC connected to it	التطبيقات على هذا الحاسوب المتصلة به
+The certificate checks out	الشهادة سليمة
+The hops on the way	القفزات في الطريق
+The name was found	تم العثور على الاسم
+The site answers	الموقع يستجيب
+The site answers · {0}	الموقع يستجيب · {0}
+The way out from this PC	طريق الخروج من هذا الحاسوب
+The way out, step by step	طريق الخروج، خطوة بخطوة
+no network connection is up	لا يوجد اتصال شبكة نشط
+nothing to report	لا شيء للإبلاغ عنه
+skipped - nothing past the break answers	تم التخطي - لا شيء بعد الانقطاع يستجيب
+{0} · no loss on the way	{0} · لا فقد في الطريق
+Local network	الشبكة المحلية
+Addressing	العنونة
+Path	المسار
+MTU	MTU
+Transport	النقل
+Wi-Fi or cable, drops	واي فاي أو كابل، انقطاعات
+your router, address clashes	الراوتر، تعارض العناوين
+IPv4 and IPv6	IPv4 و IPv6
+the hops on the way	القفزات في الطريق
+the biggest packet that passes	أكبر حزمة تمر
+TCP and ping	TCP و ping
+DNS, encrypted DNS	DNS، DNS مشفّر
+HTTPS, certificate, proxy	HTTPS، الشهادة، البروكسي
+1 problem ({0})	1 مشكلة ({0})
+{1} problems ({0})	{1} مشكلات ({0})
+{1} to look at ({0})	{1} يستحق نظرة ({0})
+all {0} layers fine	كل الطبقات الـ {0} سليمة
+{0} skipped	{0} تم تخطيها
+Full check	الفحص الكامل
+{0} · loss at the last one	{0} · فقد عند الأخيرة
+Loss on the way - see the hop below	فقد في الطريق - انظر القفزة أدناه

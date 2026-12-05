@@ -6954,3 +6954,50 @@ one ping a second	un ping par seconde
 Where's the break?	Où est la coupure ?
 Big sites	Grands sites
 Your apps' servers	Serveurs de vos applis
+A second DNS server agrees	Un second serveur DNS est d'accord
+Answered in {0} ms	Répondu en {0} ms
+Checking the way to a well-known site...	Vérification du chemin vers un site connu...
+Full-size packets pass	Les paquets pleine taille passent
+IPv6 to it, compared with IPv4	IPv6 vers lui, comparé à IPv4
+Largest packet that passes: {0}	Plus gros paquet qui passe : {0}
+Leaves through {0}	Sort par {0}
+Now checking layer by layer	Vérification couche par couche
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	Un clic part de ce PC - routeur, fournisseur, résolution des noms, grands sites, serveurs de vos applis - et nomme la première étape qui échoue. Puis il vérifie chaque couche, du lien au web, avec les outils déjà présents dans l'appli. Environ une minute.
+Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	Seulement quand vous appuyez. Les grands sites sont trois serveurs publics joints par adresse ; les couches utilisent un site connu ; les serveurs de vos applis sont les plus actifs vus par Mon Internet. Rien sur ce PC n'est envoyé.
+Packet size on the way	Taille des paquets en chemin
+Secure connection set up	Connexion sécurisée établie
+Secure connection set up · {0}	Connexion sécurisée établie · {0}
+Skipped	Ignoré
+The apps on this PC connected to it	Les applis de ce PC connectées à lui
+The certificate checks out	Le certificat est valide
+The hops on the way	Les sauts en chemin
+The name was found	Le nom a été trouvé
+The site answers	Le site répond
+The site answers · {0}	Le site répond · {0}
+The way out from this PC	Le chemin de sortie de ce PC
+The way out, step by step	Le chemin de sortie, étape par étape
+no network connection is up	aucune connexion réseau active
+nothing to report	rien à signaler
+skipped - nothing past the break answers	ignoré - rien ne répond après la coupure
+{0} · no loss on the way	{0} · aucune perte en chemin
+Local network	Réseau local
+Addressing	Adressage
+Path	Chemin
+MTU	MTU
+Transport	Transport
+Wi-Fi or cable, drops	Wi-Fi ou câble, coupures
+your router, address clashes	votre routeur, conflits d'adresse
+IPv4 and IPv6	IPv4 et IPv6
+the hops on the way	les sauts en chemin
+the biggest packet that passes	le plus gros paquet qui passe
+TCP and ping	TCP et ping
+DNS, encrypted DNS	DNS, DNS chiffré
+HTTPS, certificate, proxy	HTTPS, certificat, proxy
+1 problem ({0})	1 problème ({0})
+{1} problems ({0})	{1} problèmes ({0})
+{1} to look at ({0})	{1} à regarder ({0})
+all {0} layers fine	les {0} couches vont bien
+{0} skipped	{0} ignorées
+Full check	Vérification complète
+{0} · loss at the last one	{0} · perte au dernier
+Loss on the way - see the hop below	Perte en chemin - voir le saut ci-dessous

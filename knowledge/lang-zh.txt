@@ -6934,3 +6934,50 @@ one ping a second	每秒一次 ping
 Where's the break?	断在哪里？
 Big sites	大型网站
 Your apps' servers	你的应用服务器
+A second DNS server agrees	第二台 DNS 服务器结果一致
+Answered in {0} ms	{0} 毫秒内响应
+Checking the way to a well-known site...	正在检查到一个知名网站的路径...
+Full-size packets pass	全尺寸数据包可以通过
+IPv6 to it, compared with IPv4	到它的 IPv6，与 IPv4 对比
+Largest packet that passes: {0}	能通过的最大数据包：{0}
+Leaves through {0}	经由 {0} 出去
+Now checking layer by layer	正在逐层检查
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	按一下，从这台电脑向外逐步检查 - 路由器、运营商、域名解析、大型网站、你的应用服务器 - 并指出第一个失败的步骤。然后用应用里已有的工具，从链路到网页逐层检查。约一分钟。
+Only when you press it. The big sites are three public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的三台公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
+Packet size on the way	途中的数据包大小
+Secure connection set up	已建立安全连接
+Secure connection set up · {0}	已建立安全连接 · {0}
+Skipped	已跳过
+The apps on this PC connected to it	这台电脑上连接到它的应用
+The certificate checks out	证书没有问题
+The hops on the way	途中的各跳
+The name was found	已找到该名称
+The site answers	网站有响应
+The site answers · {0}	网站有响应 · {0}
+The way out from this PC	从这台电脑出去的路径
+The way out, step by step	出去的路径，逐步查看
+no network connection is up	没有可用的网络连接
+nothing to report	没有可报告的内容
+skipped - nothing past the break answers	已跳过 - 断点之后都没有响应
+{0} · no loss on the way	{0} · 途中无丢包
+Local network	本地网络
+Addressing	寻址
+Path	路径
+MTU	MTU
+Transport	传输
+Wi-Fi or cable, drops	Wi-Fi 或网线，掉线
+your router, address clashes	你的路由器，地址冲突
+IPv4 and IPv6	IPv4 和 IPv6
+the hops on the way	途中的各跳
+the biggest packet that passes	能通过的最大数据包
+TCP and ping	TCP 和 ping
+DNS, encrypted DNS	DNS，加密 DNS
+HTTPS, certificate, proxy	HTTPS、证书、代理
+1 problem ({0})	1 个问题（{0}）
+{1} problems ({0})	{1} 个问题（{0}）
+{1} to look at ({0})	{1} 个值得一看（{0}）
+all {0} layers fine	全部 {0} 层正常
+{0} skipped	{0} 个已跳过
+Full check	完整检查
+{0} · loss at the last one	{0} · 最后一跳丢包
+Loss on the way - see the hop below	途中有丢包 - 见下方的那一跳

@@ -2,8 +2,8 @@
 // My Internet › Check a destination, under the result (5 Dec 2026, Adeeb's go):
 //   On the map - where you, the hops and the destination are registered, on the shared world map (WorldMap). The countries come
 //                from the registries' lists read on this PC (asked for right here, like My Internet); nothing is looked up online.
-//   Watch it   - 1, 5 or 15 minutes of one look a second at the destination: ping when it answers ping, otherwise a TCP connect to
-//                its port. Only while you're in the section; a new check or leaving the section stops it. Nothing is saved.
+//   The detail cards (5 Dec, Adeeb: "present it better - a 2D icon, a clear verdict on the first line in bold, then step by step"):
+//                each card's icon in its result's colour, its name, one bold verdict, then its facts as numbered points.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -11,7 +11,6 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
 using System.Net;
-using System.Threading;
 using System.Windows.Forms;
 
 namespace AdeeboMeter
@@ -19,9 +18,6 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Bitmap destMapBmp; string destMapKey = "";
-        // the watch: one at a time, a session number so a late sample from an old watch is dropped
-        readonly object dwK = new object(); List<double> dwVals = new List<double>(); string dwTarget = ""; int dwSecs, dwGen; bool dwTcp; volatile bool dwRunning;
-        RectangleF dwRect;
 
         // ---------- On the map
         float PaintDestMap(Graphics g, DestResult d, float x, float y, float w)
@@ -90,68 +86,85 @@ namespace AdeeboMeter
             return y + card.Height + 14 * S;
         }
 
-        // ---------- Watch it
-        float PaintDestWatch(Graphics g, DestResult d, float x, float y, float w)
+        // ---------- the detail cards: icon, name, one bold verdict, then the facts as numbered points - two to a row
+        float PaintDestCards(Graphics g, DestResult d, List<KeyValuePair<string, List<string[]>>> cards, float x, float y, float w)
         {
-            if (d.Ip == "") return y;
-            List<double> vals; string tgt; int secs; bool tcp, run; lock (dwK) { vals = dwVals.ToList(); tgt = dwTarget; secs = dwSecs; tcp = dwTcp; run = dwRunning; }
-            bool mine = tgt == d.Ip; if (!mine) { vals = new List<double>(); run = false; }
-            var card = new RectangleF(x, y, w, (vals.Count > 1 ? 150 : 64) * S); Kit.Box(g, card, 12 * S); dwRect = card;
-            using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted))
+            int per = w > 620 * S ? 2 : 1; float gap = 12 * S, cw = (w - (per - 1) * gap) / per, inner = cw - 28 * S, numW = 20 * S;
+            var heights = new float[cards.Count]; var verdicts = new string[cards.Count]; var levels = new int[cards.Count];
+            for (int i = 0; i < cards.Count; i++)
             {
-                g.DrawString(L.T("Watch it"), Draw.fBodyB, ink, x + 14 * S, y + 12 * S);
-                string how = mine && vals.Count > 0 ? (tcp ? string.Format(L.T("TCP connect to port {0}, once a second"), d.Port > 0 ? d.Port : 443) : L.T("one ping a second")) : L.T("One look a second, for as long as you pick");
-                if (run) how += " · " + string.Format(L.T("{0} left"), TimeSpan.FromSeconds(Math.Max(0, secs - vals.Count)).ToString(@"m\:ss", CultureInfo.InvariantCulture));
-                g.DrawString(how, Draw.fSmall, mut, x + 14 * S, y + 36 * S);
-                // the lengths, and Stop while it runs
-                float bx = x + w - 14 * S;
-                var opts = run ? new[] { 0 } : new[] { 900, 300, 60 };
-                foreach (var o in opts)
-                {
-                    string t = o == 0 ? L.T("Stop") : o == 60 ? L.T("1 min") : o == 300 ? L.T("5 min") : L.T("15 min");
-                    float pw = g.MeasureString(t, Draw.fBody).Width + 28 * S; var r = MkPill(g, t, bx - pw, y + 14 * S, false); int oo = o;
-                    Act(destCanvas, r, delegate { if (oo == 0) StopDestWatch(); else StartDestWatch(d, oo); destCanvas.Invalidate(); }, t);
-                    bx = r.X - 8 * S;
-                }
-                if (vals.Count > 1)
-                {
-                    var ok = vals.Where(v => !double.IsNaN(v)).ToList(); int lost = vals.Count - ok.Count;
-                    var cr = new RectangleF(x + 14 * S, y + 62 * S, w - 28 * S, 56 * S);
-                    double prev = ok.Count > 0 ? ok[0] : 0; var line = new double[vals.Count];
-                    for (int i = 0; i < vals.Count; i++) { if (!double.IsNaN(vals[i])) prev = vals[i]; line[i] = prev; }   /* a lost one holds the line (a dip to 0 would read as fast) - the red tick says lost */
-                    Theme.Spark(g, line, cr, Theme.Blue, 0, true);
-                    using (var red = new SolidBrush(Theme.Red)) for (int i = 0; i < vals.Count; i++) if (double.IsNaN(vals[i])) g.FillRectangle(red, cr.X + (float)i / (vals.Count - 1) * cr.Width - 1, cr.Bottom - 6 * S, 2 * S, 6 * S);
-                    string st = ok.Count == 0 ? L.T("no answer yet") : string.Format(L.T("average {0} ms · worst {1} ms · {2} lost of {3}"), ok.Average().ToString("0", CultureInfo.CurrentCulture), ok.Max().ToString("0", CultureInfo.CurrentCulture), lost, vals.Count);
-                    using (var sb = new SolidBrush(lost > 0 ? Theme.LvText(1) : Theme.Sub)) g.DrawString(st, Draw.fSmall, sb, x + 14 * S, cr.Bottom + 8 * S);
-                }
+                int lv; verdicts[i] = CardVerdict(d, cards[i].Key, cards[i].Value, out lv); levels[i] = lv;
+                float h = 14 * S + 30 * S + 8 * S + Draw.Measure(verdicts[i], Draw.fBodyB, (int)inner).Height + 8 * S;
+                foreach (var row in cards[i].Value) h += Draw.Measure(PointText(row), Draw.fSmall, (int)(inner - numW)).Height + 5 * S;
+                heights[i] = h + 10 * S;
             }
-            return card.Bottom + 14 * S;
-        }
-
-        void StartDestWatch(DestResult d, int secs)
-        {
-            IPAddress ip; if (!IPAddress.TryParse(d.Ip, out ip)) return;
-            bool tcp = d.Lv[2] != 0 && d.Lv[2] != 1;   /* ping didn't answer in the check: watch with a TCP connect instead */
-            int port = d.Port > 0 ? d.Port : 443, g0;
-            lock (dwK) { g0 = ++dwGen; dwVals = new List<double>(); dwTarget = d.Ip; dwSecs = secs; dwTcp = tcp; dwRunning = true; }
-            new Thread(() =>
-            {
-                try
+            using (var mut = new SolidBrush(Theme.Muted))
+                for (int i = 0; i < cards.Count; i += per)
                 {
-                    for (int i = 0; i < secs; i++)
+                    float rowH = 0; for (int j = i; j < Math.Min(cards.Count, i + per); j++) rowH = Math.Max(rowH, heights[j]);
+                    for (int j = i; j < Math.Min(cards.Count, i + per); j++)
                     {
-                        var t0 = Clock.Mono; double ms = tcp ? BreakCheck.TcpMs(ip, port) : Monitor.PingMs(ip.ToString());
-                        lock (dwK) { if (g0 != dwGen) return; dwVals.Add(ms); }
-                        try { BeginInvoke((Action)(() => { if (tab == "dest" && destCanvas != null) destCanvas.Invalidate(Rectangle.Round(new RectangleF(dwRect.X + destCanvas.AutoScrollPosition.X, dwRect.Y + destCanvas.AutoScrollPosition.Y, dwRect.Width, dwRect.Height + 2))); })); } catch (InvalidOperationException) { return; }
-                        int wait = Math.Max(50, 1000 - (int)(Clock.Mono - t0).TotalMilliseconds);
-                        for (int z = 0; z < wait; z += 50) { Thread.Sleep(50); lock (dwK) if (g0 != dwGen) return; }
+                        var cr = new RectangleF(x + (j - i) * (cw + gap), y, cw, rowH); Kit.Box(g, cr, 12 * S);
+                        int lv = levels[j]; Color ic = lv >= 0 && lv <= 2 ? Theme.Lv(lv) : Theme.Muted;
+                        var ir = new RectangleF(cr.X + 14 * S, cr.Y + 14 * S, 30 * S, 30 * S); Glyphs.Tile(g, CardGlyph(cards[j].Key), ir, ic, 8 * S);
+                        g.DrawString(Kit.Sent(cards[j].Key), Draw.fSmall, mut, ir.Right + 10 * S, ir.Y + 7 * S);
+                        Hint(destCanvas, new RectangleF(cr.X, cr.Y, cr.Width, 50 * S), CardKey(cards[j].Key));
+                        float ty = ir.Bottom + 8 * S, vh = Draw.Measure(verdicts[j], Draw.fBodyB, (int)inner).Height;
+                        using (var vb = new SolidBrush(lv >= 0 && lv <= 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(verdicts[j], Draw.fBodyB, vb, new RectangleF(cr.X + 14 * S, ty, inner, vh + 2));
+                        ty += vh + 8 * S; int n = 1; bool hops = cards[j].Key.StartsWith("PATH (", StringComparison.Ordinal);
+                        foreach (var row in cards[j].Value)
+                        {
+                            string t = PointText(row); float th = Draw.Measure(t, Draw.fSmall, (int)(inner - numW)).Height;
+                            int rl; if (!(row.Length > 2 && int.TryParse(row[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out rl))) rl = 3;
+                            if (!hops) g.DrawString(n.ToString(CultureInfo.CurrentCulture) + ".", Draw.fSmall, mut, cr.X + 14 * S, ty);   /* the path's rows carry their own hop numbers */
+                            using (var pb = new SolidBrush(rl == 1 || rl == 2 ? Theme.LvText(rl) : Theme.Sub)) g.DrawString(t, Draw.fSmall, pb, new RectangleF(cr.X + 14 * S + numW, ty, inner - numW, th + 2));
+                            ty += th + 5 * S; n++;
+                        }
                     }
+                    y += rowH + gap;
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("watch it: " + e.Message); }
-                finally { lock (dwK) if (g0 == dwGen) dwRunning = false; try { BeginInvoke((Action)(() => { if (destCanvas != null) destCanvas.Invalidate(); })); } catch (InvalidOperationException) { } }
-            }) { IsBackground = true, Name = "watch it", Priority = ThreadPriority.BelowNormal }.Start();
+            return y;
         }
-        void StopDestWatch() { lock (dwK) { dwGen++; dwRunning = false; } }
-
+        static string PointText(string[] row) { string n = row.Length > 0 ? row[0] : "", v = row.Length > 1 ? row[1] : ""; return v == "" ? n : n == "" || n == "..." ? v : n + ": " + v; }
+        static string CardGlyph(string key)
+        {
+            switch (key)
+            {
+                case "DNS": case "DNS SECOND OPINION": return "dns";
+                case "HTTP": return "internet";
+                case "IPV6": return "switch";
+                case "PATH MTU": return "pkt";
+                case "ROUTE": case "PATH (3 ROUNDS PER HOP)": return "route";
+                case "TLS": return "lock";
+                case "TLS CERTIFICATE": return "cert";
+                case "SIGN-IN PAGE (CAPTIVE PORTAL)": return "key";
+                case "WHO'S TALKING TO IT": return "users";
+                default: return "pkt";
+            }
+        }
+        // one bold line per card: a problem names itself; a fine card says what it found, in words
+        static string CardVerdict(DestResult d, string key, List<string[]> rows, out int lv)
+        {
+            lv = -1; string[] worst = null;
+            foreach (var r in rows) { int l; if (r.Length > 2 && int.TryParse(r[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out l) && l >= 0 && l <= 2 && l > lv) { lv = l; worst = r; } }
+            if ((lv == 1 || lv == 2) && key.StartsWith("PATH (", StringComparison.Ordinal))   /* the path names where it hurts, in words */
+                return rows.IndexOf(worst) == rows.Count - 1 ? string.Format(L.T("{0} · loss at the last one"), d.Val[7] ?? "") : L.T("Loss on the way - see the hop below");
+            if (lv == 1 || lv == 2) return PointText(worst);
+            Func<int, string> val = i => d.Val[i] ?? "";
+            switch (key)
+            {
+                case "DNS": return double.IsNaN(d.DnsMs) ? L.T("The name was found") : string.Format(L.T("Answered in {0} ms"), d.DnsMs.ToString("0", CultureInfo.CurrentCulture));
+                case "DNS SECOND OPINION": return L.T("A second DNS server agrees");
+                case "ROUTE": return val(1) != "" ? string.Format(L.T("Leaves through {0}"), val(1)) : L.T("The way out from this PC");
+                case "PATH (3 ROUNDS PER HOP)": return val(7) != "" && val(7) != "not traced" ? string.Format(L.T("{0} · no loss on the way"), val(7)) : L.T("The hops on the way");
+                case "PATH MTU": return val(6) == "1500" ? L.T("Full-size packets pass") : val(6) != "" ? string.Format(L.T("Largest packet that passes: {0}"), val(6)) : L.T("Packet size on the way");
+                case "TLS": return d.TlsProto != "" ? string.Format(L.T("Secure connection set up · {0}"), d.TlsProto) : L.T("Secure connection set up");
+                case "TLS CERTIFICATE": return L.T("The certificate checks out");
+                case "HTTP": return val(5) != "" ? string.Format(L.T("The site answers · {0}"), val(5)) : L.T("The site answers");
+                case "IPV6": return L.T("IPv6 to it, compared with IPv4");
+                case "WHO'S TALKING TO IT": return L.T("The apps on this PC connected to it");
+                default: return rows.Count > 0 ? PointText(rows[0]) : Kit.Sent(key);
+            }
+        }
     }
 }

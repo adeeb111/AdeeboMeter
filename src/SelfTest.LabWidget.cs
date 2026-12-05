@@ -510,6 +510,15 @@ namespace AdeeboMeter
                 if (run(new[] { 0, 0, 0, 0, 0, 2 }).BreakAt != 5) throw new InvalidOperationException("only the apps' servers fail: the other end");
                 if (run(new[] { 2, 3, 3, 3, 3, 3 }).BreakAt != 0) throw new InvalidOperationException("no connection: this PC");
             });
+            T("outages: a layer of the full check takes its worst finding, information alone never turns it green", () =>
+            {
+                var l = new LayerResult.Layer { Id = "x", Name = "X" };
+                lock (l.Facts) { l.Facts.Add(new[] { "3", "Adapter", "Wi-Fi", "This PC" }); l.Facts.Add(new[] { "0", "Gateway", "2 ms", "g" }); l.Facts.Add(new[] { "2", "Address conflicts", "2 in 30 days", "d" }); }
+                LayerCheck.Done(l); if (l.Lv != 2 || l.Line != "Address conflicts · 2 in 30 days" || l.State != 2) throw new InvalidOperationException("worst leads: " + l.Lv + " " + l.Line);
+                var i = new LayerResult.Layer(); lock (i.Facts) i.Facts.Add(new[] { "3", "Adapter", "Wi-Fi", "" }); LayerCheck.Done(i);
+                if (i.Lv != 3) throw new InvalidOperationException("information only: Checked, not Fine");
+                if (new LayerResult().Layers.Length != 8) throw new InvalidOperationException("eight layers");
+            });
             T("my internet: the shared map finds a country and keeps the band's shape", () =>
             {
                 var ca = WorldMap.Find("ca"); if (ca == null || ca.Rings.Count == 0) throw new InvalidOperationException("Canada");

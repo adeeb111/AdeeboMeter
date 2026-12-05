@@ -40,7 +40,7 @@ namespace AdeeboMeter
             if (mnMapBmp != null) { mnMapBmp.Dispose(); mnMapBmp = null; mnMapKey = ""; }
             bool explorer = mnExplorer != null && !mnExplorer.IsDisposed;
             if (SecOf(next) != "check" && !explorer && MyNet.Current.Running) MyNet.Stop();
-            if (SecOf(next) != "check") { StopDestWatch(); if (destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; destMapKey = ""; } }   /* Check a destination's watch and map stay in the section too */
+            if (SecOf(next) != "check") { if (destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; destMapKey = ""; } }   /* Check a destination's map bitmap goes when you leave the section */
         }
         void MyNetTick()
         {

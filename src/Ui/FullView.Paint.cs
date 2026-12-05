@@ -330,55 +330,9 @@ namespace AdeeboMeter
                 }
             y += dot + 48 * S;
             if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
-            if (done) { y = PaintDestMap(g, d, x, y, w); y = PaintDestWatch(g, d, x, y, w); }   /* 5 Dec: the way there on the map, and watching it for a while */
+            if (done) y = PaintDestMap(g, d, x, y, w);   /* 5 Dec: the way there on the map */
             var cards = d != null ? d.CardsCopy() : new List<KeyValuePair<string, List<string[]>>>();
-            if (cards.Count > 0)
-            {
-                int per = Math.Max(1, (int)(w / (300 * S))); float cw = (w - (per - 1) * 12 * S) / per, inner = cw - 28 * S;
-                // each row: name and value on one line when they fit, otherwise the value gets its own (wrapping) line - nothing is cut
-                var rowHs = new Dictionary<string[], float>();   /* bug-hunt ML-138: each row measured once per paint, not twice */
-                Func<string[], float> rowH0 = row =>
-                {
-                    string rn = row[0], rv = row.Length > 1 ? row[1] : "";
-                    float nw = g.MeasureString(rn, Draw.fBody).Width, vw = g.MeasureString(rv, Draw.fMonoS).Width;
-                    if (nw + vw + 12 * S <= inner) return 19 * S;
-                    return Draw.Measure(rn, Draw.fBody, (int)inner).Height + Draw.Measure(rv, Draw.fMonoS, (int)inner).Height + 6 * S;
-                };
-                Func<string[], float> rowH = row => { float hh; if (!rowHs.TryGetValue(row, out hh)) { hh = rowH0(row); rowHs[row] = hh; } return hh; };
-                for (int i = 0; i < cards.Count; i += per)
-                {
-                    float rowsH = 0;
-                    for (int j = i; j < Math.Min(cards.Count, i + per); j++) rowsH = Math.Max(rowsH, 38 * S + cards[j].Value.Sum(rowH));
-                    for (int j = i; j < Math.Min(cards.Count, i + per); j++)
-                    {
-                        var cr = new RectangleF(x + (j - i) * (cw + 12 * S), y, cw, rowsH);
-                        Kit.Box(g, cr);
-                        using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(cards[j].Key, Draw.fTiny, mb, new RectangleF(cr.X + 14 * S, cr.Y + 12 * S, inner, 16 * S));
-                        Hint(destCanvas, new RectangleF(cr.X, cr.Y, cr.Width, 26 * S), CardKey(cards[j].Key));
-                        float ry = cr.Y + 30 * S;
-                        foreach (var row in cards[j].Value)
-                        {
-                            string v = row.Length > 1 ? row[1] : ""; float h = rowH(row);
-                            using (var mb = new SolidBrush(Theme.Muted)) using (var vb2 = new SolidBrush(row.Length > 2 ? Theme.LvText(int.Parse(row[2], CultureInfo.InvariantCulture)) : Theme.Ink))
-                            {
-                                if (h <= 19 * S + 0.5f)
-                                {
-                                    g.DrawString(row[0], Draw.fBody, mb, cr.X + 14 * S, ry);
-                                    var vs = g.MeasureString(v, Draw.fMonoS); g.DrawString(v, Draw.fMonoS, vb2, cr.Right - 14 * S - vs.Width, ry + 1 * S);
-                                }
-                                else
-                                {
-                                    float nh = Draw.Measure(row[0], Draw.fBody, (int)inner).Height;
-                                    g.DrawString(row[0], Draw.fBody, mb, new RectangleF(cr.X + 14 * S, ry, inner, nh + 2));
-                                    g.DrawString(v, Draw.fMonoS, vb2, new RectangleF(cr.X + 14 * S, ry + nh, inner, h - nh));
-                                }
-                            }
-                            ry += h;
-                        }
-                    }
-                    y += rowsH + 12 * S;
-                }
-            }
+            if (cards.Count > 0) y = PaintDestCards(g, d, cards, x, y, w);
             Need(destCanvas, y);
         }
 
