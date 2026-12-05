@@ -325,7 +325,7 @@ namespace AdeeboMeter
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(1.5f, 1.5f, Width - 4, Height - 4);
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             // 24 Nov (Adeeb: "it should be treated like the website's calm one"): the site bar's language button - a quiet outlined
             // button, a line globe, the name and a chevron; no gradient, no rainbow
             float rad = 9 * S;

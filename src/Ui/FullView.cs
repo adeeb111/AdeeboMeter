@@ -62,7 +62,7 @@ namespace AdeeboMeter
         readonly Panel linkPage; readonly DB linkCanvas; LinkSnap linkSnap; bool linkBusy; DateTime lastLink = DateTime.MinValue;
         LiveCapture.SwitchInfo switchInfo; volatile bool switchBusy; string switchErr = ""; DateTime switchStart;
         // What's running
-        readonly Panel procPage; readonly DB procList, procInfo; readonly RoundBox procSearch;
+        readonly Panel procPage; readonly DB procList, procInfo, procHead; readonly RoundBox procSearch;
         List<AppStat> procs = new List<AppStat>(); string procSel; string[] procFacts; string procPathSel = ""; DateTime lastProcs = DateTime.MinValue;
         readonly Dictionary<string, string> procWhere = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); bool whereBusy;
         // Settings
@@ -301,12 +301,17 @@ namespace AdeeboMeter
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52)); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
             procList = new DB { Name = "procList", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
             procList.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcList(e.Graphics); }; Wire(procList);
-            // the pinned column header: a scroll moves the picture, so paint it all again or the header smears. Both events on purpose
-            // (bug-hunt L-260): a wheel doesn't always raise Scroll here; two Invalidates before a paint merge into one paint
-            procList.Scroll += delegate { procList.Invalidate(); }; procList.MouseWheel += delegate { procList.Invalidate(); };
+            // 5 Dec (Adeeb: a quick scroll back stacked ghost headers): the column header was pinned inside the scrolling canvas, and
+            // Windows copies the canvas's pixels on every scroll step before any repaint lands. Now it's its own strip above the list -
+            // nothing pinned scrolls, nothing smears, and a scroll no longer repaints the whole list
+            procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(30), BackColor = Theme.Card, Margin = new Padding(0) };
+            procHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcHead(e.Graphics); }; Wire(procHead);
+            procList.Resize += delegate { procHead.Invalidate(); };   /* the scroll bar coming or going moves the columns */
+            var listBox = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
+            listBox.Controls.Add(procList); listBox.Controls.Add(procHead);
             procInfo = new DB { Name = "procInfo", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
             procInfo.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcInfo(e.Graphics); }; Wire(procInfo);
-            split.Controls.Add(procList, 0, 0); split.Controls.Add(procInfo, 1, 0);
+            split.Controls.Add(listBox, 0, 0); split.Controls.Add(procInfo, 1, 0);
             procPage.Controls.Add(split); procPage.Controls.Add(pbar);
 
             // Settings page

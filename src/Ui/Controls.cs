@@ -275,7 +275,7 @@ namespace AdeeboMeter
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
             Color ac = Kit.Accent(accent), acSoft = accent == null ? Theme.BlueSoft : Kit.Soft(accent), acInk = accent == null ? Theme.BlueDark : Kit.Ink(accent);
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             Color fg;
             if (Kind == K.Primary)
             {
@@ -447,7 +447,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; float S = Draw.S; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2); float h = r.Height;
             // calm: a soft grey pill with no hard edge; the blue magnifier is what catches the eye
             Theme.Fill(g, r, h / 2, hot || Focused ? Kit.Soft("home") : Theme.Soft);
@@ -487,7 +487,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; float S = Draw.S; g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
             using (var f = new SolidBrush(sel ? Kit.Soft("home") : hot ? Theme.Soft : Theme.Card)) g.FillEllipse(f, r);
             using (var p = new Pen(sel || Focused ? Kit.Accent("home") : Theme.Line, sel || Focused ? 1.5f * S : 1)) g.DrawEllipse(p, r);
@@ -538,7 +538,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : Theme.Card)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Card);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             float lh = label != "" ? 18 * Draw.S : 0;
             if (lh > 0) using (var lb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(label, Draw.fSmall, lb, new RectangleF(2, 0, Width - 4, lh), nf);
             var r = new RectangleF(0.5f, 0.5f + lh, Width - 2, Height - 2 - lh);
@@ -840,7 +840,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs pe)
         {
             var g = pe.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast; float S = Draw.S;
-            using (var bg = new SolidBrush(Parent != null ? Parent.BackColor : Theme.Card)) g.FillRectangle(bg, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Card);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             string t = L.T(Text); var ts = g.MeasureString(t, Draw.fBody);
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fBody, ink, 0, (Height - ts.Height) / 2);
             var tr = new RectangleF(Width - 40 * S, (Height - 20 * S) / 2, 38 * S, 20 * S);
@@ -879,7 +879,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs pe)
         {
             var g = pe.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; float S = Draw.S;
-            using (var bg = new SolidBrush(Parent != null ? Parent.BackColor : Theme.Card)) g.FillRectangle(bg, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Card);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             var tr = new RectangleF(1, 2 * S, Width - 2, Height - 4 * S);
             Theme.Fill(g, tr, tr.Height / 2, Theme.Dark ? Theme.C("#2B3445") : Theme.C("#E8EEF7"));
             bool ring = Focused && ShowFocusCues; Theme.Stroke(g, tr, tr.Height / 2, ring ? Theme.Blue : Theme.Line, ring ? 2 : 1);
@@ -946,7 +946,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs pe)
         {
             var g = pe.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-            using (var b = new SolidBrush(Theme.Card)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Theme.Card);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             using (var p = new Pen(Theme.Line)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
             if (e != null) ExplainPaint.Paint(g, e, 16 * Draw.S, 14 * Draw.S, Width - 52 * Draw.S, true);
             // the close button, top right

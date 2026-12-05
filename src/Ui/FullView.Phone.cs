@@ -402,7 +402,7 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; float S = Draw.S; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
             Color acc = state == "on" ? Theme.Green : state == "ask" ? Theme.Amber : state == "wait" ? Theme.Blue : Theme.Line;
             Color ink = state == "on" ? Theme.LvText(0) : state == "ask" ? Theme.LvText(1) : state == "wait" ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : hot ? Kit.Accent("home") : Theme.Sub;
