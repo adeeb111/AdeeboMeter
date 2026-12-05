@@ -378,7 +378,7 @@ namespace AdeeboMeter
             string fk = FontKey();
             if (K(s) == K(S) && fk == fontKey) return;   /* the usual case: nothing to do */
             if (fontKey != null) sets[SetKey(S, fontKey)] = Grab();   /* what's in use now stays, for a switch back */
-            Font[] f; if (sets.TryGetValue(SetKey(s, fk), out f)) { Put(f); S = s; fontKey = fk; return; }
+            Font[] f; if (sets.TryGetValue(SetKey(s, fk), out f)) { Put(f); S = s; if (fk != fontKey) PickFamilies(); fontKey = fk; return; }   /* review 5 Dec: UiFam & co follow a kept set too (the newspaper's figures read them) */
             // 1.1.6 PC test: an old set is kept, never disposed - a button made with it still holds one, and a disposed font
             // throws "Parameter is not valid" on its next paint. Zoom steps times the few types keep the sets few.
             fName = null; Init(s); sets[SetKey(s, fontKey)] = Grab();
@@ -488,6 +488,18 @@ namespace AdeeboMeter
         public static float Px(float px) { return Math.Max(12f, (float)Math.Round(px)); }
         static Font Ui(string fam, float px, FontStyle st) { px = Px(px); return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? new Font(LangFamily, px, st, GraphicsUnit.Pixel) : new Font(UiFamily(fam), px, st, GraphicsUnit.Pixel); }
         // the self-test's language pass switches fonts for bn / ar and back: it keeps the set it started with and puts it back
+        // the fonts in use now, in a fixed order - a language change swaps controls' fonts from one set to the next (review 5 Dec)
+        public static Font[] FontsNow() { return Grab(); }
+        sealed class SameFont : IEqualityComparer<Font> { public static readonly SameFont One = new SameFont(); public bool Equals(Font a, Font b) { return ReferenceEquals(a, b); } public int GetHashCode(Font f) { return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(f); } }
+        // a control and everything in it: a font from the old set becomes the one in the same role in the set in use now
+        public static void SwapFonts(Control root, Font[] before)
+        {
+            var now = Grab(); var map = new Dictionary<Font, Font>(SameFont.One);   /* by object, not by value: in Bangla the heading and the body can be equal fonts in different roles */
+            for (int i = 0; i < before.Length && i < now.Length; i++) if (before[i] != null && now[i] != null && !ReferenceEquals(before[i], now[i]) && !map.ContainsKey(before[i])) map[before[i]] = now[i];
+            if (map.Count == 0 || root == null) return;
+            Action<Control> walk = null; walk = c => { Font nf; if (map.TryGetValue(c.Font, out nf)) c.Font = nf; foreach (Control k in c.Controls) walk(k); };
+            walk(root);
+        }
         public static object SaveFonts() { return new object[] { Grab(), S, fontKey }; }
         public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; }
         // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use

@@ -304,6 +304,14 @@ namespace AdeeboMeter
                 if (settingsNote != "") { var nh0 = Draw.Measure(settingsNote, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(settingsNote, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, nh0 + 4)); my += nh0 + 8 * S; }
                 string where = Program.Packaged ? AdeeboMeter.L.T("Saved in your AppData folder. Nothing leaves this PC.") : AdeeboMeter.L.T("Saved next to AdeeboMeter.exe. Nothing leaves this PC.");
                 var wh = Draw.Measure(where, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(where, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, wh + 4)); my += wh + 8 * S;
+                // 5 Dec (Adeeb): community and support - the heart that sat beside Settings in the sidebar
+                {
+                    my += 6 * S; using (var line = new Pen(Theme.Line)) g.DrawLine(line, mx, my, mx + mw, my); my += 12 * S;
+                    var hr = new RectangleF(mx + 4 * S, my - 4 * S, mw - 4 * S, 32 * S);
+                    SupportCard.Heart(g, new RectangleF(hr.X + 8 * S, my + 1 * S, 18 * S, 16 * S), Theme.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xE6, 0x49, 0x80));
+                    g.DrawString(AdeeboMeter.L.T("Community and support"), Draw.fBodyB, blue, new RectangleF(hr.X + 34 * S, my - 1 * S, hr.Width - 34 * S, 24 * S), nowrap);
+                    Act(settingsCanvas, hr, OpenSupport, AdeeboMeter.L.T("Community and support")); my += 34 * S;
+                }
 
                 // header: what this PC sends right now
                 string now = SendingNow();
@@ -786,7 +794,7 @@ namespace AdeeboMeter
                         if (filePins.Count > 0 && !(filePins.Count == mine.Count && filePins.All(p => mine.Contains(p, StringComparer.OrdinalIgnoreCase))))
                             asks.Add(new[] { "pin", AdeeboMeter.L.T("replace your pinned addresses with: ") + string.Join(", ", filePins.Take(5).Select(p => Program.Plain(p.Length > 40 ? p.Substring(0, 40) + "..." : p))) });
                     }
-                    string viewBefore = Cfg.View;   /* round 6: a view in the file is switched to, like picking it */
+                    string viewBefore = Cfg.View, fontBefore = Cfg.TextFont;   /* round 6: a view in the file is switched to, like picking it */
                     kv.RemoveAll(x => x.Key == "histdays" && !asks.Any(o => o[0] == "histdays"));   /* L-162: a value that isn't a choice never lands either */
                     if (asks.Count > 0)
                     {
@@ -809,7 +817,8 @@ namespace AdeeboMeter
                     { string vNew = Cfg.View; if (vNew != viewBefore && vNew != "") { Cfg.View = viewBefore; try { SwitchView(vNew); } catch (Exception e) { if (e is OutOfMemoryException) throw; Cfg.View = vNew; Program.Log("import view: " + e.Message); } } }
                     Cfg.Save(); M.Nudge(); BuildPinBar();
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
-                    L.Use(Cfg.Lang); Draw.UseLanguageFonts(); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
+                    var fontsBefore = Draw.FontsNow(); L.Use(Cfg.Lang); Draw.UseLanguageFonts(); SwapFonts(fontsBefore); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
+                    if (Cfg.TextFont != fontBefore) { string fNew = Cfg.TextFont; Cfg.TextFont = fontBefore; SetTextFont(fNew); }   /* review 5 Dec: a new Settings > Text reopens the window, as picking it does - buttons keep the font they were made with */
                     settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
                 }
                 catch (Exception e) { settingsNote = AdeeboMeter.L.T("Couldn't read it: ") + e.Message; }

@@ -306,7 +306,7 @@ namespace AdeeboMeter
             // nothing pinned scrolls, nothing smears, and a scroll no longer repaints the whole list
             procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(30), BackColor = Theme.Card, Margin = new Padding(0) };
             procHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcHead(e.Graphics); }; Wire(procHead);
-            procList.Resize += delegate { procHead.Invalidate(); };   /* the scroll bar coming or going moves the columns */
+            procList.ClientSizeChanged += delegate { procHead.Invalidate(); };   /* review 5 Dec: the scroll bar coming or going changes only the inner width - the header's columns follow it */   /* the scroll bar coming or going moves the columns */
             var listBox = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
             listBox.Controls.Add(procList); listBox.Controls.Add(procHead);
             procInfo = new DB { Name = "procInfo", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };

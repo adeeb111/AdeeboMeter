@@ -71,10 +71,19 @@ namespace AdeeboMeter
         {
             if (!L.Languages.Any(l => l[0] == code)) return;
             var back = L.Reverse();   /* the old language's words, before it goes */
+            var fontsBefore = Draw.FontsNow();
             Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang); Draw.UseLanguageFonts();   /* the type for the new language at once, not at the next tick */
+            SwapFonts(fontsBefore);
             Relabel(this, back); Text = WindowTitle();
             if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);
+        }
+        // review 5 Dec (tester): buttons keep the font they were made with - a chip made while Bangla was on stayed in Nirmala
+        // back in English. Every control (and the section tabs kept off-screen) moves from the old set to the same role in the new
+        internal void SwapFonts(Font[] before)
+        {
+            Draw.SwapFonts(this, before);
+            foreach (var l in subBtns.Values) foreach (var b in l) Draw.SwapFonts(b, before);
         }
         // the title bar: the name stays, the tagline is in your language (2 Dec: it stayed English in every language)
         internal static string WindowTitle() { return "AdeeboMeter - " + L.T(Program.Tagline); }

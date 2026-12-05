@@ -573,6 +573,13 @@ namespace AdeeboMeter
                     L.Use("en"); Draw.Use(s1); string wBack = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name; Draw.UseLanguageFonts(); Draw.Use(s0);
                     string vBack = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
                     if (wBack != en || vBack != en) throw new InvalidOperationException("Bangla and back, two scales: " + wBack + " and " + vBack + ", not " + en);
+                    // review 5 Dec (tester): a button made while Bangla was on moves back to English's type with the language
+                    L.Use("bn"); Draw.UseLanguageFonts();
+                    using (var chip = new PillButton("Ping", PillButton.K.Chip)) using (var tabB = new PillButton("Ping", PillButton.K.Tab))
+                    {
+                        var bnSet = Draw.FontsNow(); L.Use("en"); Draw.UseLanguageFonts(); Draw.SwapFonts(chip, bnSet); Draw.SwapFonts(tabB, bnSet);
+                        if (chip.Font.FontFamily.Name != Draw.fBody.FontFamily.Name || tabB.Font.FontFamily.Name != Draw.fBtn.FontFamily.Name) throw new InvalidOperationException("a chip made in Bangla stayed in " + chip.Font.FontFamily.Name + " / " + tabB.Font.FontFamily.Name + " back in English");
+                    }
                     // Settings > Text: Windows' type, then back to AdeeboMeter's - and Bangla over the Windows choice and back
                     string was = Cfg.TextFont;
                     try
@@ -600,6 +607,17 @@ namespace AdeeboMeter
                 if (Monitor.MemLevel(85, 95, 5, ref h) != 2) throw new InvalidOperationException("commit over 92%: about to run out - red");
                 if (Monitor.MemLevel(97, 70, double.NaN, ref h) != 1) throw new InvalidOperationException("no disk reading: not red from memory alone");
                 if (Monitor.MemCalmMin != 10) throw new InvalidOperationException("the calm-down is 10 minutes");
+                // review 5 Dec: memory-only amber calms after 10 min, staying calm as memory improves; 82% steady calms too
+                bool on = false; var since = DateTime.MinValue; var t0 = new DateTime(2026, 12, 5, 9, 0, 0);
+                Func<int, int, double, bool> at = (min, lv, m) => Monitor.MemCalm(lv, 0, m, ref on, ref since, t0.AddMinutes(min));
+                if (at(0, 1, 92) || at(9, 1, 92)) throw new InvalidOperationException("calm before 10 minutes");
+                if (!at(10, 1, 92)) throw new InvalidOperationException("92% for 10 minutes isn't calm");
+                if (!at(11, 1, 84)) throw new InvalidOperationException("going down to 84% brought the amber back");
+                if (at(12, 0, 78) || !at(13, 1, 88)) throw new InvalidOperationException("dipping to 78% and back to 88% started a new 10 minutes");
+                if (at(14, 2, 97) || at(20, 1, 92) || !at(24, 1, 92)) throw new InvalidOperationException("a red spike must start the 10 minutes again");
+                if (at(25, 0, 70) || at(26, 1, 82)) throw new InvalidOperationException("below 75% and back up: a fresh 10 minutes");
+                if (!at(36, 1, 82)) throw new InvalidOperationException("82% steady for 10 minutes never calmed down");
+                if (Monitor.MemCalm(1, 1, 92, ref on, ref since, t0.AddMinutes(60))) throw new InvalidOperationException("a busy processor isn't calm");
             });
             T("diagnostic confidence (IDEA-001): every network situation gets its break, level and Confirmed/Likely - Likely says what it rests on", () =>
             {

@@ -47,11 +47,11 @@ namespace AdeeboMeter
         public static Color Lv(int lv) { return lv == 0 ? Up : lv == 1 ? Amber : lv == 2 ? Down : Muted; }
 
         // ---------- fonts (built for the current scale; rebuilt when it changes)
-        static float fontsAt = -1; static string fontsLang = ""; static bool fontsApp;
+        static float fontsAt = -1; static string fontsLang = "", fontsText = ""; static bool fontsApp;   /* fontsText: Settings > Text (review 5 Dec) */
         public static Font Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS;   /* Num: figures in Inter (lining digits - the serif's old-style digits are hard to read in tables) */
         public static void Fonts()
         {
-            if (fontsAt == S && fontsLang == L.Code && fontsApp == App) return;
+            if (fontsAt == S && fontsLang == L.Code && fontsApp == App && fontsText == Cfg.TextFont) return;
             foreach (var f in new[] { Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS }) if (f != null) f.Dispose();
             Mast = Draw.Serif(52 * S, true); MastSmall = Draw.Serif(34 * S, true); Head1 = Draw.Serif(40 * S, false); Head2 = Draw.Serif(22 * S, false); Head3 = Draw.Serif(17 * S, false); Big = Draw.Serif(34 * S, true); Num = new Font(Draw.UiFamilyName(), 30 * S, FontStyle.Bold, GraphicsUnit.Pixel); NumS = new Font(Draw.UiFamilyName(), 19 * S, FontStyle.Bold, GraphicsUnit.Pixel);
             string body = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Georgia";
@@ -67,7 +67,7 @@ namespace AdeeboMeter
                 Body = new Font(Draw.fBody.FontFamily, Draw.Px(14.5f * S), Draw.fBody.Style, GraphicsUnit.Pixel); BodyB = new Font(Draw.fHead.FontFamily, Draw.Px(14.5f * S), Draw.fHead.Style, GraphicsUnit.Pixel);
                 Small = new Font(Draw.fSmall.FontFamily, Draw.Px(13 * S), Draw.fSmall.Style, GraphicsUnit.Pixel); Italic = new Font(Draw.fBody.FontFamily, Draw.Px(15 * S), Draw.fBody.Style, GraphicsUnit.Pixel);
             }
-            fontsAt = S; fontsLang = L.Code; fontsApp = App;
+            fontsAt = S; fontsLang = L.Code; fontsApp = App; fontsText = Cfg.TextFont;
         }
 
         // ---------- the paper itself: a fill, and on cream a faint dot texture (one small tile, drawn once)

@@ -857,10 +857,12 @@ namespace AdeeboMeter
         // widget ML-3 / L-10: a language picked in the full view reaches the corner too - the widget draws its new words in
         // fonts that have them (Barlow and Segoe UI have no Bengali or Chinese: boxes until a restart), and the tray menu's
         // captions follow. The menu's words are turned back to English through the language they were made in.
-        ContextMenuStrip trayMenu; ToolStripMenuItem menuBold; string menuLang; Dictionary<string, string> menuBack;
+        ContextMenuStrip trayMenu; ToolStripMenuItem menuBold; string menuLang, menuText = Cfg.TextFont; Dictionary<string, string> menuBack;
         void LanguageTick()
         {
-            if (L.Code == menuLang || trayMenu == null) return;
+            if ((L.Code == menuLang && Cfg.TextFont == menuText) || trayMenu == null) return;
+            menuText = Cfg.TextFont;   /* review 5 Dec: Settings > Text reaches the tray menu too */
+            if (L.Code == menuLang) { Draw.UseLanguageFonts(); drawnKey = ""; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB; return; }
             menuLang = L.Code; Draw.UseLanguageFonts(); drawnKey = "";
             var back = menuBack; menuBack = L.Reverse();
             trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB;   /* the menu's fonts too */

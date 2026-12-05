@@ -211,14 +211,8 @@ namespace AdeeboMeter
             Func<RectangleF, RectangleF> mir = q => brtl ? new RectangleF(2 * sx0 + sw0 - q.X - q.Width, q.Y, q.Width, q.Height) : q;   /* design 4: the bottom rows mirror in Arabic too */
             Func<StringFormat> tfmt = () => new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (brtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter };
             {
-                var srr = mir(new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w - 44 * S, 38 * S)); bool ssel = tab == "settings";
-                // the heart beside Settings (Adeeb, 22 Nov): community and support - small, always there, never in the way
-                {
-                    var hr = mir(new RectangleF(x + w - 42 * S, srr.Y + 2 * S, 34 * S, 34 * S));
-                    heartRect = hr; HeartGlow(g, hr);
-                    SupportCard.Heart(g, new RectangleF(hr.X + 8 * S, hr.Y + 9 * S, 18 * S, 16 * S), hc ? SystemColors.WindowText : Color.FromArgb(0xE6, 0x49, 0x80));
-                    Act(sideNav, hr, OpenSupport); sideNav.Acc.Add(Tuple.Create(L.T("Community and support"), Rectangle.Round(hr), (Action)OpenSupport));
-                }
+                var srr = mir(new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w, 38 * S)); bool ssel = tab == "settings";
+                /* 5 Dec (Adeeb): the heart moved from beside Settings to inside it (Settings, under Export / Import) */
                 // Your phone, the second way in (Adeeb, 16 Nov: "connect option should also be in the left bar") - its state on the right
                 {
                     var prr = new RectangleF(x, srr.Y - 40 * S, w, 38 * S); bool psel = tab == "phone"; string plb; string pst = PhoneHub.StateOf(out plb);
@@ -266,7 +260,7 @@ namespace AdeeboMeter
         // the heart glows once (Adeeb, 22 Nov): after about 35 minutes with the window open - three soft pulses, then never again
         // this run; missing it is fine. Nothing glows if the heart was already opened.
         RectangleF meterRect;   /* the live meter at the foot of the sidebar: redrawn alone when the verdict changes */
-        RectangleF heartRect; double heartOpenSec; bool heartSeen; DateTime heartGlowAt = DateTime.MinValue; System.Windows.Forms.Timer heartTimer;
+        RectangleF heartRect; double heartOpenSec; bool heartSeen = true;   /* 5 Dec: the heart lives in Settings now - the sidebar glow is off */ DateTime heartGlowAt = DateTime.MinValue; System.Windows.Forms.Timer heartTimer;
         const double HeartAfterSec = 35 * 60, HeartGlowSec = 3.6;
         void HeartTick()
         {
