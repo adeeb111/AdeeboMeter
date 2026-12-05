@@ -6981,3 +6981,9 @@ all {0} layers fine	全部 {0} 层正常
 Full check	完整检查
 {0} · loss at the last one	{0} · 最后一跳丢包
 Loss on the way - see the hop below	途中有丢包 - 见下方的那一跳
+Connected in {0}	{0} 内连接
+window {0}	窗口 {0}
+Internet traffic	网络流量
+World outages	全球中断
+Break	断点
+One press finds where your connection breaks, then checks every layer from the link to the web.	按一下找出连接断在哪里，然后从链路到网页逐层检查。

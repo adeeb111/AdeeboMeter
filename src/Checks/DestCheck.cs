@@ -58,6 +58,40 @@ namespace AdeeboMeter
         static readonly string[] NoHop = { "No hop answered", "routers on the way filter ICMP" }, Nobody = { "Nobody", "no app is connected to it now" }, MtuMethod = { "Method", "ping, don't fragment" };
         static readonly Regex hostRx = new Regex(@"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$");
 
+        // the HTTP card (5 Dec, Adeeb: "same with HTTP"): what the answer's headers say - English rows, like every tool row
+        public static List<string[]> HttpRows(string statusLine, string head, double ttfbMs, bool tls)
+        {
+            var h = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var l in (head ?? "").Split('\n').Skip(1)) { var t = l.TrimEnd('\r'); if (t == "") break; int c = t.IndexOf(':'); if (c > 0) { var k = t.Substring(0, c).Trim(); if (!h.ContainsKey(k)) h[k] = t.Substring(c + 1).Trim(); } }
+            Func<string, string> get = k => { string v; return h.TryGetValue(k, out v) ? v : ""; };
+            var m = Regex.Match(statusLine ?? "", @"^(HTTP/[0-9.]+)\s+([0-9]{3})\s*(.*)$"); int code = m.Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
+            var rows = new List<string[]> { new[] { "Status", m.Success ? code + (m.Groups[3].Value != "" ? " " + Draw.Trunc(m.Groups[3].Value, 24) : "") : Draw.Trunc(statusLine ?? "", 32), code >= 500 ? "2" : code >= 400 ? "1" : "0" } };
+            rows.Add(new[] { "Time to first byte", ttfbMs.ToString("0", CultureInfo.InvariantCulture) + " ms", ttfbMs > 1500 ? "1" : "0" });
+            if (m.Success) rows.Add(new[] { "Protocol", m.Groups[1].Value + (tls ? " over TLS" : " (not encrypted)") });
+            if (get("Location") != "" && code >= 300 && code < 400) rows.Add(new[] { "Sends you to", Draw.Trunc(get("Location"), 60) });
+            if (get("Server") != "") rows.Add(new[] { "Server", Draw.Trunc(get("Server"), 40) });
+            string cdn = Cdn(h); if (cdn != "") rows.Add(new[] { "Served by", cdn });
+            string alt = get("Alt-Svc"); rows.Add(new[] { "HTTP/3 (QUIC)", alt.Contains("h3") ? "offered - browsers may use UDP 443" : "not offered" });
+            if (tls) { var hsts = Regex.Match(get("Strict-Transport-Security"), @"max-age=([0-9]+)"); rows.Add(new[] { "HSTS (always HTTPS)", hsts.Success ? "on · " + (long.Parse(hsts.Groups[1].Value, CultureInfo.InvariantCulture) / 86400) + " days" : "not set" }); }
+            if (get("Content-Type") != "") rows.Add(new[] { "Content", Draw.Trunc(get("Content-Type").Split(';')[0], 40) });
+            DateTime when; if (DateTime.TryParse(get("Date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out when))
+            { double off = (DateTime.UtcNow - when).TotalMinutes; if (Math.Abs(off) >= 2) rows.Add(new[] { "This PC's clock", "off by " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min against the server - certificates can fail", "1" }); }
+            return rows;
+        }
+        // which delivery network answered, from the headers they add
+        static string Cdn(Dictionary<string, string> h)
+        {
+            Func<string, bool> has = k => h.ContainsKey(k); string sv; h.TryGetValue("Server", out sv); sv = (sv ?? "").ToLowerInvariant();
+            if (has("cf-ray") || sv.Contains("cloudflare")) return "Cloudflare";
+            if (has("x-amz-cf-id") || sv.Contains("cloudfront")) return "Amazon CloudFront";
+            if (has("x-akamai-transformed") || sv.Contains("akamai")) return "Akamai";
+            if (has("x-served-by") && (has("x-fastly-request-id") || h.ContainsKey("x-cache"))) return "Fastly";
+            if (has("x-azure-ref") || has("x-msedge-ref")) return "Azure Front Door";
+            if (sv == "gws" || sv.Contains("gfe") || sv.Contains("google")) return "Google";
+            string via; if (h.TryGetValue("Via", out via) && via != "") return "a proxy or cache (" + Draw.Trunc(via, 30) + ")";
+            return "";
+        }
+
         // Only a host name, an IP address or an http(s) URL gets through. Nothing typed ever reaches a shell.
         public static bool Parse(string input, out string host, out int port, out bool tls, out string err)
         {
@@ -273,6 +307,7 @@ namespace AdeeboMeter
                 Who(r, m, addrs); changed(); return;
             }
             step(3, tcpMs > 300 ? 1 : 0, tcpMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
+            var tcpAt = TcpInfo.Read(sock);   /* the connection's own TCP numbers right after the handshake (Windows' TCP info - no admin) */
 
             // 5. TLS - TLS 1.2 / 1.3 only, and real Windows certificate validation (never TLS 1.0/1.1, never skip certificate checks).
             // The callback only *records* the certificate and the verdict so they can be reported; it returns Windows' own answer,
@@ -341,20 +376,25 @@ namespace AdeeboMeter
                 {
                     var req = Encoding.ASCII.GetBytes("HEAD / HTTP/1.1\r\nHost: " + (host.Contains(":") ? "[" + host + "]" : host) + "\r\nUser-Agent: AdeeboMeter\r\nConnection: close\r\n\r\n");
                     var sw = Stopwatch.StartNew(); stream.ReadTimeout = 6000; stream.Write(req, 0, req.Length);
-                    var buf = new byte[256]; int n = stream.Read(buf, 0, buf.Length); double ttfb = sw.Elapsed.TotalMilliseconds; r.TtfbMs = ttfb;
-                    var line = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n)).Split('\n')[0].Trim();
+                    var buf = new byte[8192]; int n = stream.Read(buf, 0, buf.Length); double ttfb = sw.Elapsed.TotalMilliseconds; r.TtfbMs = ttfb;
+                    // 5 Dec: the whole header block (up to 8 KB, at most 2 s more) - the card reads the server, redirects, HSTS, HTTP/3, the CDN
+                    while (n > 0 && n < buf.Length && Encoding.ASCII.GetString(buf, 0, n).IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && sw.Elapsed.TotalMilliseconds < ttfb + 2000)
+                    { int more; try { more = stream.Read(buf, n, buf.Length - n); } catch (IOException) { break; } if (more <= 0) break; n += more; }
+                    string head = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n));
+                    var line = head.Split('\n')[0].Trim();
                     var mm = Regex.Match(line, @"^HTTP/[0-9](\.[0-9])?\s+([0-9]{3})");
                     if (mm.Success)
                     {
                         status = int.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture);
                         step(5, status >= 500 ? 2 : status >= 400 ? 1 : 0, status + " · " + ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms");
-                        r.AddCard("HTTP", new List<string[]> { new[] { "Status", Draw.Trunc(line, 32) }, new[] { "Time to first byte", ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms" } });
+                        r.AddCard("HTTP", HttpRows(line, head, ttfb, tls));
                     }
                     else step(5, 3, "not HTTP");
                 }
                 catch { step(5, 1, "no answer"); }
             }
             else if (webPort || !tls || stream == Stream.Null) step(5, 3, "skipped");
+            r.AddCard("TCP", TcpInfo.Rows(tcpMs, tcpAt, TcpInfo.Read(sock)));   /* 5 Dec (Adeeb: "where is TCP - window size and the others"): after the exchange too, for retransmits */
             try { stream.Dispose(); } catch { }
             try { sock.Close(); } catch { }
 

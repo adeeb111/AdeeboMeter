@@ -6989,3 +6989,9 @@ all {0} layers fine	las {0} capas están bien
 Full check	Comprobación completa
 {0} · loss at the last one	{0} · pérdida en el último
 Loss on the way - see the hop below	Pérdida en el camino: vea el salto abajo
+Connected in {0}	Conectado en {0}
+window {0}	ventana {0}
+Internet traffic	Tráfico de Internet
+World outages	Cortes en el mundo
+Break	Corte
+One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic encuentra dónde se corta su conexión y luego comprueba cada capa, del enlace a la web.

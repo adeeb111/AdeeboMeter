@@ -6989,3 +6989,9 @@ all {0} layers fine	كل الطبقات الـ {0} سليمة
 Full check	الفحص الكامل
 {0} · loss at the last one	{0} · فقد عند الأخيرة
 Loss on the way - see the hop below	فقد في الطريق - انظر القفزة أدناه
+Connected in {0}	اتصل خلال {0}
+window {0}	النافذة {0}
+Internet traffic	حركة الإنترنت
+World outages	انقطاعات العالم
+Break	الانقطاع
+One press finds where your connection breaks, then checks every layer from the link to the web.	ضغطة واحدة تجد أين ينقطع اتصالك، ثم تفحص كل طبقة من الرابط إلى الويب.

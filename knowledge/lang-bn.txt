@@ -6989,3 +6989,9 @@ all {0} layers fine	{0}টি স্তরই ঠিক আছে
 Full check	পূর্ণ যাচাই
 {0} · loss at the last one	{0} · শেষটিতে ক্ষতি
 Loss on the way - see the hop below	পথে ক্ষতি - নিচের হপটি দেখুন
+Connected in {0}	{0}-এ সংযুক্ত
+window {0}	উইন্ডো {0}
+Internet traffic	ইন্টারনেট ট্রাফিক
+World outages	বিশ্বের বিভ্রাট
+Break	বিচ্ছেদ
+One press finds where your connection breaks, then checks every layer from the link to the web.	এক চাপে খুঁজে পায় আপনার সংযোগ কোথায় ভাঙছে, তারপর লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে।

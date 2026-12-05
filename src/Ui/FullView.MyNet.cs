@@ -62,7 +62,7 @@ namespace AdeeboMeter
             var sp = mynetCanvas.AutoScrollPosition; g.TranslateTransform(sp.X, sp.Y); Begin(mynetCanvas);
             float x = 18 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 36 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
-            y = Kit.Header(g, x, y, w, "world", "My Internet", MyNetStatus(v), "dest");
+            y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
 
             // ---- the controls: a snapshot, three timed watches, Live; Stop while it runs; the Explorer
             float bx = x, by = y;

@@ -89,6 +89,8 @@ namespace AdeeboMeter
         // ---------- the detail cards: icon, name, one bold verdict, then the facts as numbered points - two to a row
         float PaintDestCards(Graphics g, DestResult d, List<KeyValuePair<string, List<string[]>>> cards, float x, float y, float w)
         {
+            string[] order = { "DNS", "DNS SECOND OPINION", "ROUTE", "TCP", "TLS", "TLS CERTIFICATE", "HTTP", "PATH MTU", "PATH (3 ROUNDS PER HOP)", "IPV6" };   /* up the stack, then the path */
+            cards = cards.Select((c, k) => new { c, k }).OrderBy(z => { int o = Array.IndexOf(order, z.c.Key); return o < 0 ? 100 + z.k : o; }).Select(z => z.c).ToList();
             int per = w > 620 * S ? 2 : 1; float gap = 12 * S, cw = (w - (per - 1) * gap) / per, inner = cw - 28 * S, numW = 20 * S;
             var heights = new float[cards.Count]; var verdicts = new string[cards.Count]; var levels = new int[cards.Count];
             for (int i = 0; i < cards.Count; i++)
@@ -134,6 +136,7 @@ namespace AdeeboMeter
                 case "HTTP": return "internet";
                 case "IPV6": return "switch";
                 case "PATH MTU": return "pkt";
+                case "TCP": return "port";
                 case "ROUTE": case "PATH (3 ROUNDS PER HOP)": return "route";
                 case "TLS": return "lock";
                 case "TLS CERTIFICATE": return "cert";
@@ -158,9 +161,19 @@ namespace AdeeboMeter
                 case "ROUTE": return val(1) != "" ? string.Format(L.T("Leaves through {0}"), val(1)) : L.T("The way out from this PC");
                 case "PATH (3 ROUNDS PER HOP)": return val(7) != "" && val(7) != "not traced" ? string.Format(L.T("{0} · no loss on the way"), val(7)) : L.T("The hops on the way");
                 case "PATH MTU": return val(6) == "1500" ? L.T("Full-size packets pass") : val(6) != "" ? string.Format(L.T("Largest packet that passes: {0}"), val(6)) : L.T("Packet size on the way");
+                case "TCP":
+                    {
+                        var w = rows.FirstOrDefault(r => r[0] == "Their receive window"); var m = rows.FirstOrDefault(r => r[0].StartsWith("MSS", StringComparison.Ordinal));
+                        return string.Format(L.T("Connected in {0}"), rows[0][1]) + (w != null ? " · " + string.Format(L.T("window {0}"), w[1].Split(' ')[0] + " " + w[1].Split(' ')[1]) : "") + (m != null ? " · MSS " + m[1].Split(' ')[0] : "");
+                    }
                 case "TLS": return d.TlsProto != "" ? string.Format(L.T("Secure connection set up · {0}"), d.TlsProto) : L.T("Secure connection set up");
                 case "TLS CERTIFICATE": return L.T("The certificate checks out");
-                case "HTTP": return val(5) != "" ? string.Format(L.T("The site answers · {0}"), val(5)) : L.T("The site answers");
+                case "HTTP":
+                    {
+                        var by = rows.FirstOrDefault(r => r[0] == "Served by"); var h3 = rows.FirstOrDefault(r => r[0] == "HTTP/3 (QUIC)");
+                        string extra = (by != null ? " · " + by[1] : "") + (h3 != null && h3[1].StartsWith("offered", StringComparison.Ordinal) ? " · HTTP/3" : "");
+                        return (val(5) != "" ? string.Format(L.T("The site answers · {0}"), val(5)) : L.T("The site answers")) + extra;
+                    }
                 case "IPV6": return L.T("IPv6 to it, compared with IPv4");
                 case "WHO'S TALKING TO IT": return L.T("The apps on this PC connected to it");
                 default: return rows.Count > 0 ? PointText(rows[0]) : Kit.Sent(key);

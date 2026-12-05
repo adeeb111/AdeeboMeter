@@ -1,5 +1,5 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
-// My Internet › Outages › Where's the break? (5 Dec 2026, Adeeb's go): one press - the quick ladder (BreakCheck, ~10 s) names the
+// My Internet › Where's the break? (its own tab since 5 Dec, Adeeb: "outside of its own section") (5 Dec 2026, Adeeb's go): one press - the quick ladder (BreakCheck, ~10 s) names the
 // break first, then the full check (LayerCheck, about a minute) fills eight layer tiles, PC Care's way: the icon in its result's
 // colour, the layer and its tag (L1-L7), the state word, one line. A click on a tile shows its facts, each with the tool it came from.
 // Under the tiles, the quick ladder step by step.
@@ -15,15 +15,30 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
+        Panel breakPage; DB breakCanvas;
+        Panel BuildBreakPage()
+        {
+            breakPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
+            breakCanvas = new DB { Name = "breakCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            breakCanvas.Paint += delegate(object s, PaintEventArgs e)
+            {
+                Prep(e.Graphics); e.Graphics.TranslateTransform(breakCanvas.AutoScrollPosition.X, breakCanvas.AutoScrollPosition.Y); Begin(breakCanvas);
+                float x = 24 * S, y = 18 * S, w = breakCanvas.ClientSize.Width - 48 * S;
+                y = Kit.Header(e.Graphics, x, y, w, "route", "Where's the break?", "One press finds where your connection breaks, then checks every layer from the link to the web.", "dest") + 10 * S;
+                y = PaintOutBreak(e.Graphics, x, y, w); Need(breakCanvas, y + 16 * S);
+            };
+            Wire(breakCanvas); breakPage.Controls.Add(breakCanvas);
+            return breakPage;
+        }
         BreakResult breakRes; LayerResult layerRes; volatile bool breakBusy, breakStop; string breakSel = "";
         static readonly string[] BreakNames = { "This PC", "Your router", "Your provider", "Name lookups", "Big sites", "Your apps' servers" };   /* translated where drawn (L.T) */
 
         void StartBreak()
         {
             if (breakBusy) return;
-            var r = new BreakResult(); var lr = new LayerResult(); breakRes = r; layerRes = lr; breakSel = ""; breakBusy = true; breakStop = false; outCanvas.Invalidate();
+            var r = new BreakResult(); var lr = new LayerResult(); breakRes = r; layerRes = lr; breakSel = ""; breakBusy = true; breakStop = false; breakCanvas.Invalidate();
             var apps = MyNet.Current.Top.ToList(); var tools = Tools2();
-            Action changed = delegate { try { BeginInvoke((Action)(() => { if (tab == "outages") outCanvas.Invalidate(); })); } catch (InvalidOperationException) { } };
+            Action changed = delegate { try { BeginInvoke((Action)(() => { if (tab == "break") breakCanvas.Invalidate(); })); } catch (InvalidOperationException) { } };
             new Thread(() =>
             {
                 var __bz = Busy.Begin(L.T("Looking for the break"));
@@ -59,7 +74,7 @@ namespace AdeeboMeter
             var br = new RectangleF(vb.Right - 16 * S - bw, y + 16 * S, bw, 32 * S);
             Theme.Fill(g, br, 16 * S, breakBusy ? Theme.Card : Theme.Blue); if (breakBusy) Theme.Stroke(g, br, 16 * S, Theme.Line, 1);
             using (var tb = new SolidBrush(breakBusy ? Theme.Ink : Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bl, Draw.fBody, tb, br, cf);
-            Act(outCanvas, br, breakBusy ? (Action)delegate { breakStop = true; } : StartBreak, bl);
+            Act(breakCanvas, br, breakBusy ? (Action)delegate { breakStop = true; } : StartBreak, bl);
             // the strip of eight, one part a layer, in the order of the tiles (grey = not checked or skipped)
             if (lr != null)
             {
@@ -89,7 +104,7 @@ namespace AdeeboMeter
                     g.DrawString(nm, Draw.fBodyB, ink, new RectangleF(tx, tr.Y + 14 * S, tr.Right - tx - sw - 18 * S, 22 * S), nf);
                     if (tx + ns.Width + 30 * S < tr.Right - sw - 14 * S) { var tg = new RectangleF(tx + ns.Width + 6 * S, tr.Y + 17 * S, g.MeasureString(l.Tag, Draw.fTiny).Width + 10 * S, 16 * S); Theme.Fill(g, tg, 4 * S, Theme.Soft); using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(l.Tag, Draw.fTiny, mut, tg, cf); }
                     using (var lb = new SolidBrush(shown >= 0 ? Theme.Sub : Theme.Muted)) g.DrawString(line, Draw.fSmall, lb, new RectangleF(tr.X + 12 * S, tr.Y + 52 * S, tr.Width - 24 * S, 20 * S), nf);
-                    if (lr != null && (l.State == 2 || l.State == 3)) Act(outCanvas, tr, delegate { breakSel = breakSel == id ? "" : id; outCanvas.Invalidate(); }, nm + ", " + state);
+                    if (lr != null && (l.State == 2 || l.State == 3)) Act(breakCanvas, tr, delegate { breakSel = breakSel == id ? "" : id; breakCanvas.Invalidate(); }, nm + ", " + state);
                 }
                 y += ((layers.Length + cols - 1) / cols) * (ch + gap) + 4 * S;
 

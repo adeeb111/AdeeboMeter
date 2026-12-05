@@ -7001,3 +7001,9 @@ all {0} layers fine	les {0} couches vont bien
 Full check	Vérification complète
 {0} · loss at the last one	{0} · perte au dernier
 Loss on the way - see the hop below	Perte en chemin - voir le saut ci-dessous
+Connected in {0}	Connecté en {0}
+window {0}	fenêtre {0}
+Internet traffic	Trafic Internet
+World outages	Pannes dans le monde
+Break	Coupure
+One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic trouve où votre connexion coupe, puis vérifie chaque couche, du lien au web.

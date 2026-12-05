@@ -519,6 +519,30 @@ namespace AdeeboMeter
                 if (i.Lv != 3) throw new InvalidOperationException("information only: Checked, not Fine");
                 if (new LayerResult().Layers.Length != 8) throw new InvalidOperationException("eight layers");
             });
+            T("check a destination: the TCP card reads Windows' TCP info - windows, MSS, retransmits", () =>
+            {
+                var b = new byte[88]; Action<int, uint> put = (o, v) => Array.Copy(BitConverter.GetBytes(v), 0, b, o, 4);
+                put(4, 1380); b[16] = 1; put(20, 24000); put(24, 21000); put(32, 14600); put(36, 262144); put(40, 65536); put(44, 131072); put(68, 2920); put(72, 2); put(80, 0); b[84] = 1;
+                var i = TcpInfo.Parse(b);
+                if (i.Mss != 1380 || i.SndWnd != 262144 || i.RttUs != 24000 || !i.Timestamps || i.SynRetrans != 1 || i.BytesRetrans != 2920) throw new InvalidOperationException("parse");
+                var rows = TcpInfo.Rows(26, i, i);
+                Func<string, string[]> row = n => rows.FirstOrDefault(r => r[0].StartsWith(n, StringComparison.Ordinal));
+                if (row("SYN retries") == null || row("SYN retries")[2] != "1") throw new InvalidOperationException("a lost first SYN is worth a look");
+                if (!row("Their receive window")[1].Contains("window scaling on")) throw new InvalidOperationException("a window past 64 KB means scaling");
+                if (!row("MSS")[1].Contains("VPN or PPPoE")) throw new InvalidOperationException("MSS 1380");
+                if (row("Retransmitted")[2] != "1") throw new InvalidOperationException("retransmits are worth a look");
+                if (TcpInfo.Rows(30, null, null).Count != 2) throw new InvalidOperationException("no TCP info: the connect time and a note");
+            });
+            T("check a destination: the HTTP card reads the headers - server, delivery network, HTTP/3, HSTS, a redirect", () =>
+            {
+                string head = "HTTP/1.1 301 Moved Permanently\r\nServer: cloudflare\r\nLocation: https://www.example.com/\r\nStrict-Transport-Security: max-age=31536000\r\nAlt-Svc: h3=\":443\"; ma=86400\r\nCF-RAY: 1\r\nContent-Type: text/html; charset=utf-8\r\n\r\n";
+                var rows = DestCheck.HttpRows("HTTP/1.1 301 Moved Permanently", head, 41, true);
+                Func<string, string> v = n => { var r = rows.FirstOrDefault(z => z[0] == n); return r == null ? null : r[1]; };
+                if (v("Status") != "301 Moved Permanently" || v("Protocol") != "HTTP/1.1 over TLS") throw new InvalidOperationException("status line");
+                if (v("Sends you to") != "https://www.example.com/" || v("Served by") != "Cloudflare") throw new InvalidOperationException("redirect / delivery network");
+                if (!v("HTTP/3 (QUIC)").StartsWith("offered", StringComparison.Ordinal) || v("HSTS (always HTTPS)") != "on · 365 days" || v("Content") != "text/html") throw new InvalidOperationException("h3 / HSTS / content");
+                if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
+            });
             T("my internet: the shared map finds a country and keeps the band's shape", () =>
             {
                 var ca = WorldMap.Find("ca"); if (ca == null || ca.Rings.Count == 0) throw new InvalidOperationException("Canada");

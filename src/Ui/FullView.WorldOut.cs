@@ -70,10 +70,10 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                y = Kit.Header(g, x, y, w, "outlook", "Outages", "What this PC saw, next to what was reported publicly - kept apart, so you know which is which.", "home") + 6 * S;   /* design 3 */
+                y = Kit.Header(g, x, y, w, "outlook", "World outages", "What this PC saw, next to what was reported publicly - kept apart, so you know which is which.", "home") + 6 * S;   /* design 3 */
                 // the tabs, and Refresh on the right (the only thing that fetches)
                 float tx = x;
-                foreach (var t in new[] { new[] { "map", "Map" }, new[] { "break", "Where's the break?" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })
+                foreach (var t in new[] { new[] { "map", "Map" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })
                 {
                     var r = MkPill(g, L.T(t[1]), tx, y, outTab == t[0]); string id = t[0];
                     Act(outCanvas, r, delegate { outTab = id; if (id == "compare") OutCompare(false); outCanvas.Invalidate(); }); AccAt(outCanvas, Tuple.Create(L.T(t[1]), Rectangle.Round(r), (Action)delegate { outTab = id; outCanvas.Invalidate(); }));
@@ -100,7 +100,6 @@ namespace AdeeboMeter
                 if (outMsg != "") { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(outMsg, Draw.fSmall, eb, new RectangleF(x, y, w, 20 * S), nowrap); y += 24 * S; }
                 if (outTab == "map") y = PaintOutMap(g, x, y, w, snap, ink, sub, muted, nowrap);
                 else if (outTab == "day") y = PaintOutDay(g, x, y, w, snap, ink, sub, muted, nowrap);
-                else if (outTab == "break") y = PaintOutBreak(g, x, y, w);
                 else y = PaintOutCompare(g, x, y, w, ink, sub, muted, nowrap);
                 Need(outCanvas, y + 16 * S);
             }
@@ -173,7 +172,7 @@ namespace AdeeboMeter
             // where this PC connects (My Internet's last look), each with or without a reported outage - only what's already here
             var mn = MyNet.Current;
             rows.Add(Tuple.Create(-1, L.T("Where you connect"), ""));
-            if (mn.Places.Count == 0) rows.Add(Tuple.Create(6, L.T("My Internet"), L.T("Open it to see the countries you talk to")));
+            if (mn.Places.Count == 0) rows.Add(Tuple.Create(6, L.T("Internet traffic"), L.T("Open it to see the countries you talk to")));
             foreach (var pl in mn.Places.Take(5))
             {
                 var hitEv = snap == null ? null : snap.Countries.FirstOrDefault(e => e.Code.Equals(pl.Cc, StringComparison.OrdinalIgnoreCase));
@@ -200,7 +199,7 @@ namespace AdeeboMeter
                 foreach (var r in rows)
                 {
                     if (r.Item1 == -1) { g.DrawString(r.Item2, Draw.fBodyB, ink, px, py + 14 * S); py += 38 * S; continue; }   /* a heading, no dot */
-                    if (r.Item1 == 6) Act(outCanvas, new RectangleF(px, py, pw, 46 * S), delegate { tab = "mynet"; ShowTab(); SyncNav(); }, L.T("My Internet"));
+                    if (r.Item1 == 6) Act(outCanvas, new RectangleF(px, py, pw, 46 * S), delegate { tab = "mynet"; ShowTab(); SyncNav(); }, L.T("Internet traffic"));
                     g.DrawLine(lp, px, py, px + pw, py);
                     Color dc = r.Item1 == 2 ? Theme.Red : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 || r.Item1 == 1 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : r.Item1 == 6 ? Theme.Blue : Theme.Green;
                     using (var db = new SolidBrush(dc)) g.FillEllipse(db, px, py + 12 * S, 9 * S, 9 * S);

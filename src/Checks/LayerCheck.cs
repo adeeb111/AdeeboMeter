@@ -85,7 +85,7 @@ namespace AdeeboMeter
             Action<LayerResult.Layer, string> card = (l, title) => { foreach (var c in cards.Where(c => c.Key == title)) foreach (var row in c.Value) if (row.Length > 1) { int lv; if (!(row.Length > 2 && int.TryParse(row[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv))) lv = 3; Add(l, Math.Min(3, Math.Max(0, lv)), row[0], row[1], src); } };
             var path = r.Get("path"); step(path, 7); step(path, 1); card(path, "PATH (3 ROUNDS PER HOP)"); card(path, "ROUTE"); Done(path); changed();
             var mtu = r.Get("mtu"); step(mtu, 6); card(mtu, "PATH MTU"); Done(mtu); changed();
-            var tr = r.Get("transport"); step(tr, 3); step(tr, 2); Done(tr); changed();
+            var tr = r.Get("transport"); step(tr, 3); step(tr, 2); card(tr, "TCP"); Done(tr); changed();
             var names = r.Get("names"); step(names, 0); card(names, "DNS"); changed();
             if (!stopped()) { Tool(names, tool, titleOf, "dnscmp", Site, "1.1.1.1"); Tool(names, tool, titleOf, "doh"); }
             Done(names); changed();
