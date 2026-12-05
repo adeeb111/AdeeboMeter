@@ -7012,3 +7012,7 @@ the proxy answered for a well-known site	代理为一个知名网站做了响应
 the public servers connect; these didn't	公共服务器能连接；这些不能
 your DNS server was asked directly and didn't answer, while servers connect by address	直接询问了你的 DNS 服务器，它没有响应，而按地址可以连接服务器
 your apps' servers connect	你的应用服务器能连接
+Text	文字
+Windows: Segoe UI, the type Windows uses.	Windows：Segoe UI，Windows 自带的字体。
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter：Barlow，与网站相同的字体。
+Bangla, Arabic and Chinese always use Windows' fonts.	孟加拉语、阿拉伯语和中文始终使用 Windows 字体。

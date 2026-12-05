@@ -76,6 +76,14 @@ namespace AdeeboMeter
             if (zoomPending) return; zoomPending = true;   /* review 1.1.6 U4 #7: one rebuild for a burst of steps - it opens at the latest Cfg.Zoom */
             var a = ReopenAsked; BeginInvoke(a);   /* after this click is done: the window closes and comes back at the new size */
         }
+        // Settings > Text: the fonts are made again, then the window opens again in them (buttons keep the font they were made with)
+        void SetTextFont(string f)
+        {
+            if (f == Cfg.TextFont) return;
+            Cfg.TextFont = f; Cfg.Save(); Draw.UseLanguageFonts(); Program.Log("text font " + f);
+            if (ReopenAsked == null) { Invalidate(true); return; }
+            StartTab = tab; if (zoomPending) return; zoomPending = true; var a = ReopenAsked; BeginInvoke(a);
+        }
         bool IsPopup(Control c) { return c == viewSheet || c == topMenu || c == buddySheet || c == pageMenu; }
 
         // ---------- the right-click menu: a small card at the mouse

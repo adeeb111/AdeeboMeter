@@ -7020,3 +7020,7 @@ the proxy answered for a well-known site	el proxy respondió para un sitio conoc
 the public servers connect; these didn't	los servidores públicos conectan; estos no
 your DNS server was asked directly and didn't answer, while servers connect by address	se preguntó directamente a su servidor DNS y no respondió, mientras los servidores conectan por dirección
 your apps' servers connect	los servidores de sus apps conectan
+Text	Texto
+Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI, la letra de Windows.
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow, la misma letra que el sitio web.
+Bangla, Arabic and Chinese always use Windows' fonts.	El bengalí, el árabe y el chino siempre usan las letras de Windows.

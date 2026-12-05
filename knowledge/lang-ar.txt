@@ -7020,3 +7020,7 @@ the proxy answered for a well-known site	البروكسي أجاب لموقع م
 the public servers connect; these didn't	الخوادم العامة تتصل؛ هذه لم تتصل
 your DNS server was asked directly and didn't answer, while servers connect by address	سُئل خادم DNS مباشرة ولم يُجب، بينما تتصل الخوادم بالعنوان
 your apps' servers connect	خوادم تطبيقاتك تتصل
+Text	النص
+Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI، خط Windows.
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow، نفس خط الموقع.
+Bangla, Arabic and Chinese always use Windows' fonts.	البنغالية والعربية والصينية تستخدم دائمًا خطوط Windows.

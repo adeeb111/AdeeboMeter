@@ -557,7 +557,7 @@ namespace AdeeboMeter
                 if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
-            T("language fonts: English -> Arabic -> English puts the same type back (5 Dec: the text stayed lighter)", () =>
+            T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow and Segoe UI both ways", () =>
             {
                 string lang = L.Code; var saved = Draw.SaveFonts();
                 try
@@ -566,6 +566,19 @@ namespace AdeeboMeter
                     L.Use("ar"); Draw.UseLanguageFonts(); string ar = Draw.fBody.FontFamily.Name;
                     L.Use("en"); Draw.UseLanguageFonts(); string back = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
                     if (back != en) throw new InvalidOperationException("English came back in " + back + ", it started in " + en + " (Arabic: " + ar + ")");
+                    // Settings > Text: Windows' type, then back to AdeeboMeter's - and Bangla over the Windows choice and back
+                    string was = Cfg.TextFont;
+                    try
+                    {
+                        Cfg.TextFont = "windows"; Draw.UseLanguageFonts(); string win = Draw.fBody.FontFamily.Name;
+                        if (win != "Segoe UI" && Draw.fBody.FontFamily.Name == en.Split('/')[0] && en.Split('/')[0] != "Segoe UI") throw new InvalidOperationException("the Windows choice still draws in " + win);
+                        L.Use("bn"); Draw.UseLanguageFonts(); L.Use("en"); Draw.UseLanguageFonts();
+                        if (Draw.fBody.FontFamily.Name != win) throw new InvalidOperationException("Bangla and back left " + Draw.fBody.FontFamily.Name + ", not the chosen " + win);
+                        Cfg.TextFont = "brand"; Draw.UseLanguageFonts();
+                        string again = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                        if (again != en) throw new InvalidOperationException("AdeeboMeter's type came back as " + again + ", not " + en);
+                    }
+                    finally { Cfg.TextFont = was; }
                 }
                 finally { L.Use(lang); Draw.RestoreFonts(saved); }
             });

@@ -435,8 +435,24 @@ namespace AdeeboMeter
                 // one missing weight borrows its neighbour, so the type stays one family
                 if (UiSemi == "Segoe UI" && UiFam != "Segoe UI") { UiSemi = UiFam; UiSemiStyle = FontStyle.Bold; }
                 if (UiDisp == "Segoe UI" && UiSemi != "Segoe UI") { UiDisp = UiSemi; UiDispStyle = UiSemiStyle; }
+                brandFams = new object[] { UiFam, UiFamStyle, UiSemi, UiSemiStyle, UiDisp, UiDispStyle };
             }
             catch (Exception e) { Program.Log("Barlow font: " + e.Message); UiFam = UiSemi = UiDisp = "Segoe UI"; UiFamStyle = FontStyle.Regular; UiSemiStyle = UiDispStyle = FontStyle.Bold; }
+        }
+        // 5 Dec (Adeeb): Settings > Text - "AdeeboMeter" (Barlow, as the website) or "Windows" (Segoe UI). Arabic, Bengali and
+        // Chinese always use Windows' faces: Barlow has none of their letters.
+        static object[] brandFams; static string winSemi;
+        static void PickFamilies()
+        {
+            if (Cfg.TextFont != "windows" && brandFams != null)
+            {
+                var b = brandFams; UiFam = (string)b[0]; UiFamStyle = (FontStyle)b[1]; UiSemi = (string)b[2]; UiSemiStyle = (FontStyle)b[3]; UiDisp = (string)b[4]; UiDispStyle = (FontStyle)b[5];
+                return;
+            }
+            if (winSemi == null) winSemi = Fam("Segoe UI Semibold", "Segoe UI");   /* once: it lists the installed fonts */
+            UiFam = "Segoe UI"; UiFamStyle = FontStyle.Regular;
+            UiSemi = winSemi; UiSemiStyle = winSemi == "Segoe UI" ? FontStyle.Bold : FontStyle.Regular;
+            UiDisp = "Segoe UI"; UiDispStyle = FontStyle.Bold;
         }
         // the newspaper mastheads (Sports, Markets): Windows' Georgia - a serif every PC has, no extra font in the exe
         public static Font Serif(float px, bool black)
@@ -471,13 +487,13 @@ namespace AdeeboMeter
         public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; sets.Clear(); }
         // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
         static string fontKey;
-        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : ""; }
+        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : ""; }
         public static void UseLanguageFonts()
         {
             string k = FontKey(); if (k == fontKey) return;
             // 5 Dec (Adeeb: English -> Arabic -> English left the text lighter until a restart): back to a Latin-script
             // language the Barlow set is made again - before, only the swap to Segoe UI happened, never the way back
-            if (k == "") { sets.Clear(); fName = null; Init(S); return; }   /* the old fonts aren't disposed: a button may still hold one */
+            if (k == "" || k == "windows") { sets.Clear(); fName = null; Init(S); return; }   /* the old fonts aren't disposed: a button may still hold one */   /* also a change of Settings > Text */
             fontKey = k;
             // R2-079: the zoom cache may hold these very fonts - empty it first (fonts not in use now are let go), so a zoom back
             // never puts a disposed font in use
@@ -499,7 +515,7 @@ namespace AdeeboMeter
         public static void Init(float s)
         {
             if (fName != null) return;
-            S = s; LoadBrand();
+            S = s; LoadBrand(); PickFamilies();
             string mono = Fam("Cascadia Mono", "Consolas"), tb = "Segoe UI";
             // one family, three weights, the same roles as the website: headings and big numbers in Barlow Semi Condensed Bold,
             // labels and buttons in Barlow Bold, the writing in Barlow SemiBold (24 Nov). Barlow is narrower than Inter, so the

@@ -7032,3 +7032,7 @@ the proxy answered for a well-known site	le proxy a répondu pour un site connu
 the public servers connect; these didn't	les serveurs publics se connectent ; ceux-ci non
 your DNS server was asked directly and didn't answer, while servers connect by address	votre serveur DNS a été interrogé directement sans répondre, alors que les serveurs se connectent par adresse
 your apps' servers connect	les serveurs de vos applis se connectent
+Text	Texte
+Windows: Segoe UI, the type Windows uses.	Windows : Segoe UI, la police de Windows.
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter : Barlow, la même police que le site.
+Bangla, Arabic and Chinese always use Windows' fonts.	Le bengali, l'arabe et le chinois utilisent toujours les polices de Windows.

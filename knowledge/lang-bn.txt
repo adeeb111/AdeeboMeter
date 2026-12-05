@@ -7020,3 +7020,7 @@ the proxy answered for a well-known site	প্রক্সি একটি প�
 the public servers connect; these didn't	পাবলিক সার্ভার সংযুক্ত হয়; এগুলো হয়নি
 your DNS server was asked directly and didn't answer, while servers connect by address	আপনার DNS সার্ভারকে সরাসরি জিজ্ঞাসা করা হয়েছিল, সাড়া দেয়নি, অথচ ঠিকানা দিয়ে সার্ভার সংযুক্ত হয়
 your apps' servers connect	আপনার অ্যাপের সার্ভার সংযুক্ত হয়
+Text	লেখা
+Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI, Windows-এর নিজের ফন্ট।
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow, ওয়েবসাইটের মতো একই ফন্ট।
+Bangla, Arabic and Chinese always use Windows' fonts.	বাংলা, আরবি ও চীনা সবসময় Windows-এর ফন্ট ব্যবহার করে।
