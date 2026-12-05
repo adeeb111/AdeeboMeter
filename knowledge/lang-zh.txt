@@ -6892,3 +6892,45 @@ biggest packet	最大数据包
 the hops	各跳
 FROM MY INTERNET	来自我的网络
 1 country	1 个国家
+15 min	15 分钟
+5 min	5 分钟
+Break at: name lookups	断在：域名解析
+Break at: this PC	断在：这台电脑
+Break at: your provider	断在：你的运营商
+Break at: your router	断在：你的路由器
+Break at: your router or the line behind it	断在：你的路由器或其后的线路
+Break past your provider	断在运营商之后
+Check again when they're here.	列表到了之后再检查一次。
+Find the break	查找断点
+Find where your connection breaks	找出你的连接断在哪里
+Looking for the break	正在查找断点
+Looking for the break...	正在查找断点...
+Neither your router nor anything past it answers.	你的路由器及其后都没有响应。
+No break - the way out works	没有断点 - 出口正常
+No country in the registry lists for this address	注册机构列表中没有这个地址的国家
+No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	没有可用的网络连接 - Wi-Fi 关闭、网线拔出或网卡已禁用。
+On the map	在地图上
+One look a second, for as long as you pick	每秒一次，持续你选择的时长
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	按一下，从这台电脑向外逐步检查 - 路由器、运营商、域名解析、大型网站、你的应用服务器 - 并指出第一个失败的步骤。约 10 秒。
+Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的三台公共服务器；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
+See the way there on the map	在地图上查看路线
+Some routers on the way don't answer ping - that's normal.	路上有些路由器不回应 ping - 这很正常。
+TCP connect to port {0}, once a second	每秒一次 TCP 连接到端口 {0}
+The check stopped - try again	检查已停止 - 请重试
+The hops weren't traced, so only the two ends are shown.	没有追踪各跳，所以只显示两端。
+The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	按地址可以访问互联网，但名称无法解析成地址。你的 DNS 服务器没有响应。
+The way out is fine; the trouble is at the other end.	出口没问题；问题在另一端。
+This PC has no router to send traffic to.	这台电脑没有可以发送流量的路由器。
+Uses the registries' country lists, read on this PC	使用注册机构的国家列表，在这台电脑上读取
+Your VPN is on - everything goes through it.	你的 VPN 已开启 - 所有流量都经过它。
+Your connection works - those servers don't answer	你的连接正常 - 是那些服务器没有响应
+Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	运营商的第一台路由器有响应，但之后的互联网没有 - 是他们的网络，或这里的防火墙。
+Your router answers; nothing past it does. Check the modem's lights, then call your provider.	你的路由器有响应；之后的都没有。检查调制解调器的指示灯，然后联系运营商。
+average {0} ms · worst {1} ms · {2} lost of {3}	平均 {0} 毫秒 · 最差 {1} 毫秒 · {3} 次中丢失 {2} 次
+no answer yet	尚无响应
+on the way	途经
+one ping a second	每秒一次 ping
+{0} left	剩余 {0}
+Where's the break?	断在哪里？
+Big sites	大型网站
+Your apps' servers	你的应用服务器

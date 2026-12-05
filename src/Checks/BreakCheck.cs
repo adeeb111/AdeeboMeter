@@ -1,0 +1,127 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// Outages › Where's the break? (5 Dec 2026, Adeeb's go): one press walks out from this PC and names the first step that fails -
+//   this PC (a connection up) → your router (ping) → your provider (the first public router on the way out, by TTL) →
+//   name lookups (one name through your DNS) → big sites (three public servers by address, a TCP connect on 443 - no DNS needed) →
+//   your apps' servers (the busiest addresses My Internet saw, a TCP connect to their port).
+// Every step runs (a router that ignores ping isn't the break if the internet answers); the verdict is read from all of them.
+// About 10-15 s at most. Only when pressed; nothing about this PC is sent - the only traffic is the probes themselves.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+
+namespace AdeeboMeter
+{
+    sealed class BreakResult
+    {
+        public static readonly string[] Names = { "This PC", "Your router", "Your provider", "Name lookups", "Big sites", "Your apps' servers" };
+        public static readonly string[] Icons = { "windows", "home", "route", "search", "world", "app" };
+        public readonly int[] Lv = { -1, -1, -1, -1, -1, -1 };   /* -1 waiting, -2 running, 0 fine, 1 note, 2 failed, 3 skipped */
+        public readonly string[] Val = { "", "", "", "", "", "" };
+        public volatile int BreakAt = -1, Level = -1; public volatile bool Done; public volatile string Verdict = "", Why = ""; public DateTime At = DateTime.Now;
+    }
+
+    static class BreakCheck
+    {
+        // the big sites: public servers reached by address, so a DNS failure can't hide whether the internet itself answers
+        static readonly string[] Big = { "1.1.1.1", "8.8.8.8", "9.9.9.9" };
+
+        public static void Run(Monitor m, BreakResult r, List<MyNet.Addr> apps, Action changed)
+        {
+            string ad, kind, gw, dns; bool vpn; lock (m.L) { ad = m.Adapter; kind = m.AdapterKind; gw = m.Gateway != "" ? m.Gateway : m.Gateway6; dns = m.DnsServer; vpn = m.VpnUp; }
+            Action<int, int, string> set = (i, lv, v) => { r.Lv[i] = lv; r.Val[i] = v; changed(); };
+
+            // 1. this PC
+            set(0, -2, "");
+            if (ad == "") { set(0, 2, "no network connection is up"); for (int i = 1; i < 6; i++) set(i, 3, "skipped"); Verdict(r, vpn); changed(); return; }
+            set(0, 0, kind + (vpn ? " · VPN on" : ""));
+
+            // 2. your router: the best of three pings
+            set(1, -2, "");
+            if (gw == "") set(1, 2, "no router (no default gateway)");
+            else { double best = Best(3, () => Monitor.PingMs(gw)); set(1, double.IsNaN(best) ? 1 : 0, double.IsNaN(best) ? gw + " · doesn't answer ping" : gw + " · " + best.ToString("0", CultureInfo.InvariantCulture) + " ms"); }
+
+            // 3. your provider: the first public router on the way out (TTL 2, 3, ... toward a big public server)
+            set(2, -2, "");
+            try
+            {
+                string hop = ""; long rtt = -1; var far = IPAddress.Parse(Big[0]);
+                for (int ttl = 1; ttl <= 6 && hop == ""; ttl++)
+                {
+                    var e = Icmp.Echo(far, 32, ttl, false, 1000, false);
+                    if (e.From != "" && Online.Shareable(e.From) && (e.Status == Icmp.TtlExpired || e.Status == Icmp.Ok)) { hop = e.From; rtt = e.Rtt; }
+                }
+                set(2, hop == "" ? 1 : 0, hop == "" ? "no router on the way answered" : hop + " · " + Math.Max(1, rtt).ToString(CultureInfo.InvariantCulture) + " ms");
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; set(2, 3, "couldn't send the probe here"); }
+
+            // 4. name lookups: one well-known name through your DNS
+            set(3, -2, "");
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = false;
+                try { var t = Task.Factory.StartNew(() => Dns.GetHostAddresses("www.microsoft.com")); ok = t.Wait(3000) && t.Result.Length > 0; }
+                catch (AggregateException) { ok = false; }
+                set(3, ok ? 0 : 2, ok ? sw.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms" + (dns != "" ? " · " + dns : "") : "no answer" + (dns != "" ? " from " + dns : ""));
+            }
+
+            // 5. big sites: by address, a TCP connect on 443
+            set(4, -2, "");
+            {
+                var ms = Big.AsParallel().Select(b => TcpMs(IPAddress.Parse(b), 443)).ToList(); int ok = ms.Count(v => !double.IsNaN(v));
+                set(4, ok == Big.Length ? 0 : ok > 0 ? 1 : 2, ok + " of " + Big.Length + " answer" + (ok > 0 ? " · best " + ms.Where(v => !double.IsNaN(v)).Min().ToString("0", CultureInfo.InvariantCulture) + " ms" : ""));
+            }
+
+            // 6. your apps' servers: the busiest addresses My Internet saw
+            set(5, -2, "");
+            var mine = (apps ?? new List<MyNet.Addr>()).Where(a => Online.Shareable(a.Ip) && a.Port > 0).Take(3).ToList();
+            if (mine.Count == 0) set(5, 3, "open My Internet first, so it knows them");
+            else
+            {
+                var res = mine.AsParallel().Select(a => { IPAddress ip; return IPAddress.TryParse(a.Ip, out ip) ? TcpMs(ip, a.Port) : double.NaN; }).ToList();
+                int ok = res.Count(v => !double.IsNaN(v));
+                set(5, ok == mine.Count ? 0 : ok > 0 ? 1 : 2, ok + " of " + mine.Count + " answer" + (ok < mine.Count ? " · " + string.Join(", ", mine.Where((a, i) => double.IsNaN(res[i])).Select(a => a.App == "?" ? a.Ip : a.App).Distinct()) + " didn't" : ""));
+            }
+            Verdict(r, vpn); changed();
+        }
+
+        // read all six steps into one answer: where it breaks, and why that's the place
+        public static void Verdict(BreakResult r, bool vpn)
+        {
+            int[] l = r.Lv;
+            if (l[0] == 2) Say(r, 0, 2, L.T("Break at: this PC"), L.T("No network connection is up - Wi-Fi off, the cable out, or the adapter turned off."));
+            else if (l[4] == 0 || l[4] == 1)
+            {
+                if (l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), L.T("The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering."));
+                else if (l[5] == 2) Say(r, 5, 1, L.T("Your connection works - those servers don't answer"), L.T("The way out is fine; the trouble is at the other end."));
+                else Say(r, -1, l[4] == 1 || l[3] == 1 ? 1 : 0, L.T("No break - the way out works"), l[1] == 1 || l[2] == 1 ? L.T("Some routers on the way don't answer ping - that's normal.") : "");
+            }
+            else if (l[1] == 2) Say(r, 1, 2, L.T("Break at: your router"), L.T("This PC has no router to send traffic to."));
+            else if (l[1] == 1 && l[2] != 0) Say(r, 1, 2, L.T("Break at: your router or the line behind it"), L.T("Neither your router nor anything past it answers."));
+            else if (l[2] != 0) Say(r, 2, 2, L.T("Break at: your provider"), L.T("Your router answers; nothing past it does. Check the modem's lights, then call your provider."));
+            else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
+            if (vpn) r.Why = (r.Why + " " + L.T("Your VPN is on - everything goes through it.")).Trim();
+            r.Done = true;
+        }
+        static void Say(BreakResult r, int at, int lv, string v, string why) { r.BreakAt = at; r.Level = lv; r.Verdict = v; r.Why = why; }
+
+        static double Best(int n, Func<double> f) { double b = double.NaN; for (int i = 0; i < n; i++) { var v = f(); if (!double.IsNaN(v) && (double.IsNaN(b) || v < b)) b = v; } return b; }
+        public static double TcpMs(IPAddress ip, int port)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                using (var s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
+                {
+                    var ar = s.BeginConnect(ip, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(2000)) return double.NaN;
+                    s.EndConnect(ar); return Math.Max(1, sw.Elapsed.TotalMilliseconds);
+                }
+            }
+            catch (SocketException) { return double.NaN; }
+            catch (ObjectDisposedException) { return double.NaN; }
+        }
+    }
+}

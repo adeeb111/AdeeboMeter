@@ -330,6 +330,7 @@ namespace AdeeboMeter
                 }
             y += dot + 48 * S;
             if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
+            if (done) { y = PaintDestMap(g, d, x, y, w); y = PaintDestWatch(g, d, x, y, w); }   /* 5 Dec: the way there on the map, and watching it for a while */
             var cards = d != null ? d.CardsCopy() : new List<KeyValuePair<string, List<string[]>>>();
             if (cards.Count > 0)
             {

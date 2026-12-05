@@ -35,6 +35,9 @@ namespace AdeeboMeter
         // for "How it travels": the handshake timings and what the TLS step saw
         public double DnsMs = double.NaN, TcpMs = double.NaN, TlsMs = double.NaN, TtfbMs = double.NaN; public string Ip = "", TlsProto = "", TlsIssuer = "", Inspected = ""; public int Port;
         public readonly List<KeyValuePair<string, List<string[]>>> Cards = new List<KeyValuePair<string, List<string[]>>>();
+        // for "On the map" (5 Dec): where the destination and each answering hop are registered - read on this PC from the
+        // registries' lists, only when they're on (Cfg.WorldCc); "" = no country (private, unknown or lists off)
+        public volatile string Cc = ""; public volatile List<string> HopCcs = new List<string>();
         public void AddCard(string title, List<string[]> rows) { lock (Cards) Cards.Add(new KeyValuePair<string, List<string[]>>(title, rows)); }
         public List<KeyValuePair<string, List<string[]>>> CardsCopy() { lock (Cards) return Cards.ToList(); }
         // Copy as text / Save: the verdict, each step and every card's rows
@@ -397,11 +400,13 @@ namespace AdeeboMeter
             else step(6, 3, icmp ? "IPv6" : "ICMP blocked");
 
             // 8. Path: MTR-style, 3 rounds per hop, all hops at once (~3 s)
+            var hopIps = new List<string>();
             if (target.AddressFamily == AddressFamily.InterNetwork && DateTime.UtcNow < deadline)
             {
                 var multi = new List<int>();
                 var hops = Trace(target, 20, multi);
                 int last = hops.FindIndex(hp => hp.Item1 == target.ToString());
+                for (int i = 0; i <= (last >= 0 ? last : hops.Count - 1) && i < hops.Count; i++) if (hops[i].Item1 != null) hopIps.Add(hops[i].Item1);
                 var rows = new List<string[]>();
                 int upto = last >= 0 ? last : Math.Min(hops.Count, 12) - 1;
                 for (int i = 0; i <= upto && i < hops.Count; i++)
@@ -416,6 +421,10 @@ namespace AdeeboMeter
             }
             else step(7, 3, "skipped");
 
+            // where it all is registered, for the map under the result - the lists are read here, nothing is looked up online
+            if (Cfg.WorldCc && RirCountry.Fresh())
+                try { r.Cc = RirCountry.Country(target.ToString()); r.HopCcs = hopIps.Select(h => RirCountry.Country(h)).ToList(); }
+                finally { if (!MyNet.Current.Running) RirCountry.Release(); }
             Who(r, m, addrs);
             if (tlsStalled && mtu > 0 && mtu < 1500) Finish(r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));

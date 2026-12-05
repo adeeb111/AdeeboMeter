@@ -6900,3 +6900,45 @@ biggest packet	সবচেয়ে বড় প্যাকেট
 the hops	হপগুলো
 FROM MY INTERNET	আমার ইন্টারনেট থেকে
 1 country	1টি দেশ
+15 min	১৫ মিনিট
+5 min	৫ মিনিট
+Break at: name lookups	বিচ্ছেদ: নাম খোঁজা
+Break at: this PC	বিচ্ছেদ: এই পিসি
+Break at: your provider	বিচ্ছেদ: আপনার প্রোভাইডার
+Break at: your router	বিচ্ছেদ: আপনার রাউটার
+Break at: your router or the line behind it	বিচ্ছেদ: রাউটার বা তার পেছনের লাইন
+Break past your provider	বিচ্ছেদ প্রোভাইডারের পরে
+Check again when they're here.	এগুলো এলে আবার যাচাই করুন।
+Find the break	বিচ্ছেদ খুঁজুন
+Find where your connection breaks	খুঁজুন আপনার সংযোগ কোথায় ভাঙছে
+Looking for the break	বিচ্ছেদ খোঁজা হচ্ছে
+Looking for the break...	বিচ্ছেদ খোঁজা হচ্ছে...
+Neither your router nor anything past it answers.	রাউটার বা তার পরের কিছুই সাড়া দেয় না।
+No break - the way out works	কোনো বিচ্ছেদ নেই - বের হওয়ার পথ কাজ করছে
+No country in the registry lists for this address	রেজিস্ট্রির তালিকায় এই ঠিকানার কোনো দেশ নেই
+No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	কোনো নেটওয়ার্ক সংযোগ চালু নেই - Wi-Fi বন্ধ, কেবল খোলা, বা অ্যাডাপ্টার বন্ধ।
+On the map	মানচিত্রে
+One look a second, for as long as you pick	প্রতি সেকেন্ডে একবার, আপনি যতক্ষণ বেছে নেন
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	এক চাপে এই পিসি থেকে বাইরে যায় - রাউটার, প্রোভাইডার, নাম খোঁজা, বড় সাইট, আপনার অ্যাপের সার্ভার - এবং প্রথম ব্যর্থ ধাপটি জানায়। প্রায় 10 সেকেন্ড।
+Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	শুধু আপনি চাপলেই। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো তিনটি পাবলিক সার্ভার; আপনার অ্যাপের সার্ভার হলো আমার ইন্টারনেটে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+See the way there on the map	মানচিত্রে পথটি দেখুন
+Some routers on the way don't answer ping - that's normal.	পথের কিছু রাউটার ping-এ সাড়া দেয় না - এটা স্বাভাবিক।
+TCP connect to port {0}, once a second	পোর্ট {0}-এ TCP সংযোগ, প্রতি সেকেন্ডে একবার
+The check stopped - try again	যাচাই থেমে গেছে - আবার চেষ্টা করুন
+The hops weren't traced, so only the two ends are shown.	হপগুলো ট্রেস করা হয়নি, তাই শুধু দুই প্রান্ত দেখানো হচ্ছে।
+The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	ইন্টারনেট ঠিকানায় সাড়া দেয়, কিন্তু নাম ঠিকানায় রূপান্তর হয় না। আপনার DNS সার্ভার সাড়া দিচ্ছে না।
+The way out is fine; the trouble is at the other end.	বের হওয়ার পথ ঠিক আছে; সমস্যা অন্য প্রান্তে।
+This PC has no router to send traffic to.	এই পিসির ট্রাফিক পাঠানোর মতো কোনো রাউটার নেই।
+Uses the registries' country lists, read on this PC	রেজিস্ট্রির দেশের তালিকা ব্যবহার করে, এই পিসিতেই পড়া হয়
+Your VPN is on - everything goes through it.	আপনার VPN চালু - সবকিছু এর মধ্য দিয়ে যায়।
+Your connection works - those servers don't answer	আপনার সংযোগ কাজ করছে - ওই সার্ভারগুলো সাড়া দিচ্ছে না
+Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	প্রোভাইডারের প্রথম রাউটার সাড়া দেয়, কিন্তু তার পরের ইন্টারনেট দেয় না - তাদের নেটওয়ার্ক, বা এখানে কোনো ফায়ারওয়াল।
+Your router answers; nothing past it does. Check the modem's lights, then call your provider.	আপনার রাউটার সাড়া দেয়; তার পরে কিছুই না। মডেমের বাতি দেখুন, তারপর প্রোভাইডারকে ফোন করুন।
+average {0} ms · worst {1} ms · {2} lost of {3}	গড় {0} ms · সবচেয়ে খারাপ {1} ms · {3}-এর মধ্যে {2} হারানো
+no answer yet	এখনও উত্তর নেই
+on the way	পথে
+one ping a second	প্রতি সেকেন্ডে একটি ping
+{0} left	আর {0}
+Where's the break?	বিচ্ছেদ কোথায়?
+Big sites	বড় সাইট
+Your apps' servers	আপনার অ্যাপের সার্ভার

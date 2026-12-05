@@ -73,14 +73,14 @@ namespace AdeeboMeter
                 y = Kit.Header(g, x, y, w, "outlook", "Outages", "What this PC saw, next to what was reported publicly - kept apart, so you know which is which.", "home") + 6 * S;   /* design 3 */
                 // the tabs, and Refresh on the right (the only thing that fetches)
                 float tx = x;
-                foreach (var t in new[] { new[] { "map", "Map" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })
+                foreach (var t in new[] { new[] { "map", "Map" }, new[] { "break", "Where's the break?" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })
                 {
                     var r = MkPill(g, L.T(t[1]), tx, y, outTab == t[0]); string id = t[0];
                     Act(outCanvas, r, delegate { outTab = id; if (id == "compare") OutCompare(false); outCanvas.Invalidate(); }); AccAt(outCanvas, Tuple.Create(L.T(t[1]), Rectangle.Round(r), (Action)delegate { outTab = id; outCanvas.Invalidate(); }));
                     tx = r.Right + 8 * S;
                 }
                 var snap = WorldOutages.Last();
-                if (outTab != "compare")
+                if (outTab == "map" || outTab == "day")   /* Refresh fetches the world's outages - Where's the break? has its own button */
                 {
                     string rl = outBusy ? L.T("Refreshing...") : L.T("Refresh"); float rw = g.MeasureString(rl, Draw.fBody).Width + 28 * S;
                     if (WorldOutages.Allowed)
@@ -100,6 +100,7 @@ namespace AdeeboMeter
                 if (outMsg != "") { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(outMsg, Draw.fSmall, eb, new RectangleF(x, y, w, 20 * S), nowrap); y += 24 * S; }
                 if (outTab == "map") y = PaintOutMap(g, x, y, w, snap, ink, sub, muted, nowrap);
                 else if (outTab == "day") y = PaintOutDay(g, x, y, w, snap, ink, sub, muted, nowrap);
+                else if (outTab == "break") y = PaintOutBreak(g, x, y, w);
                 else y = PaintOutCompare(g, x, y, w, ink, sub, muted, nowrap);
                 Need(outCanvas, y + 16 * S);
             }

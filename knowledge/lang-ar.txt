@@ -6900,3 +6900,45 @@ biggest packet	أكبر حزمة
 the hops	القفزات
 FROM MY INTERNET	من الإنترنت لديّ
 1 country	1 بلد
+15 min	15 دقيقة
+5 min	5 دقائق
+Break at: name lookups	الانقطاع عند: البحث عن الأسماء
+Break at: this PC	الانقطاع عند: هذا الحاسوب
+Break at: your provider	الانقطاع عند: مزوّد الخدمة
+Break at: your router	الانقطاع عند: الراوتر
+Break at: your router or the line behind it	الانقطاع عند: الراوتر أو الخط خلفه
+Break past your provider	الانقطاع بعد مزوّد الخدمة
+Check again when they're here.	تحقّق مجددًا عند وصولها.
+Find the break	ابحث عن الانقطاع
+Find where your connection breaks	اعرف أين ينقطع اتصالك
+Looking for the break	البحث عن الانقطاع
+Looking for the break...	البحث عن الانقطاع...
+Neither your router nor anything past it answers.	لا الراوتر ولا ما بعده يستجيب.
+No break - the way out works	لا انقطاع - طريق الخروج يعمل
+No country in the registry lists for this address	لا بلد لهذا العنوان في قوائم السجلات
+No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	لا يوجد اتصال شبكة نشط - الواي فاي مطفأ، أو الكابل مفصول، أو المحوّل معطّل.
+On the map	على الخريطة
+One look a second, for as long as you pick	فحص واحد كل ثانية، للمدة التي تختارها
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	ضغطة واحدة تخرج من هذا الحاسوب - الراوتر، المزوّد، البحث عن الأسماء، المواقع الكبيرة، خوادم تطبيقاتك - وتسمّي أول خطوة تفشل. نحو 10 ثوانٍ.
+Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	فقط عندما تضغط. المواقع الكبيرة ثلاثة خوادم عامة يُوصل إليها بالعنوان؛ وخوادم تطبيقاتك هي الأكثر نشاطًا التي رآها الإنترنت لديّ. لا يُرسل شيء عن هذا الحاسوب.
+See the way there on the map	شاهد الطريق على الخريطة
+Some routers on the way don't answer ping - that's normal.	بعض الراوترات في الطريق لا ترد على ping - هذا طبيعي.
+TCP connect to port {0}, once a second	اتصال TCP بالمنفذ {0}، مرة كل ثانية
+The check stopped - try again	توقف الفحص - حاول مرة أخرى
+The hops weren't traced, so only the two ends are shown.	لم تُتتبَّع القفزات، لذا يظهر الطرفان فقط.
+The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	الإنترنت يستجيب بالعنوان، لكن الأسماء لا تتحول إلى عناوين. خادم DNS لا يستجيب.
+The way out is fine; the trouble is at the other end.	طريق الخروج سليم؛ المشكلة في الطرف الآخر.
+This PC has no router to send traffic to.	لا يوجد راوتر يرسل إليه هذا الحاسوب حركة المرور.
+Uses the registries' country lists, read on this PC	يستخدم قوائم البلدان من السجلات، تُقرأ على هذا الحاسوب
+Your VPN is on - everything goes through it.	الـ VPN يعمل - كل شيء يمر عبره.
+Your connection works - those servers don't answer	اتصالك يعمل - تلك الخوادم لا تستجيب
+Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	أول راوتر لدى المزوّد يستجيب، لكن الإنترنت بعده لا - شبكتهم، أو جدار حماية هنا.
+Your router answers; nothing past it does. Check the modem's lights, then call your provider.	الراوتر يستجيب؛ لا شيء بعده. تحقّق من أضواء المودم، ثم اتصل بمزوّد الخدمة.
+average {0} ms · worst {1} ms · {2} lost of {3}	المتوسط {0} مللي ثانية · الأسوأ {1} مللي ثانية · {2} مفقود من {3}
+no answer yet	لا رد بعد
+on the way	في الطريق
+one ping a second	ping واحد كل ثانية
+{0} left	متبقٍّ {0}
+Where's the break?	أين الانقطاع؟
+Big sites	المواقع الكبيرة
+Your apps' servers	خوادم تطبيقاتك

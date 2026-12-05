@@ -6912,3 +6912,45 @@ biggest packet	plus gros paquet
 the hops	les sauts
 FROM MY INTERNET	DEPUIS MON INTERNET
 1 country	1 pays
+15 min	15 min
+5 min	5 min
+Break at: name lookups	Coupure : résolution des noms
+Break at: this PC	Coupure : ce PC
+Break at: your provider	Coupure : votre fournisseur
+Break at: your router	Coupure : votre routeur
+Break at: your router or the line behind it	Coupure : votre routeur ou la ligne derrière
+Break past your provider	Coupure après votre fournisseur
+Check again when they're here.	Vérifiez à nouveau quand elles seront là.
+Find the break	Trouver la coupure
+Find where your connection breaks	Trouver où votre connexion coupe
+Looking for the break	Recherche de la coupure
+Looking for the break...	Recherche de la coupure...
+Neither your router nor anything past it answers.	Ni votre routeur ni rien au-delà ne répond.
+No break - the way out works	Pas de coupure - la sortie fonctionne
+No country in the registry lists for this address	Aucun pays dans les listes des registres pour cette adresse
+No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	Aucune connexion réseau active - Wi-Fi coupé, câble débranché ou carte désactivée.
+On the map	Sur la carte
+One look a second, for as long as you pick	Un essai par seconde, pendant la durée choisie
+One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. About 10 seconds.	Un clic part de ce PC - routeur, fournisseur, résolution des noms, grands sites, serveurs de vos applis - et nomme la première étape qui échoue. Environ 10 secondes.
+Only when you press it. The big sites are three public servers reached by address; your apps' servers are the busiest ones My Internet saw. Nothing about this PC is sent.	Seulement quand vous appuyez. Les grands sites sont trois serveurs publics joints par adresse ; les serveurs de vos applis sont les plus actifs vus par Mon Internet. Rien sur ce PC n'est envoyé.
+See the way there on the map	Voir le chemin sur la carte
+Some routers on the way don't answer ping - that's normal.	Certains routeurs en chemin ne répondent pas au ping - c'est normal.
+TCP connect to port {0}, once a second	Connexion TCP au port {0}, une fois par seconde
+The check stopped - try again	La vérification s'est arrêtée - réessayez
+The hops weren't traced, so only the two ends are shown.	Les sauts n'ont pas été tracés : seules les deux extrémités sont affichées.
+The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	Internet répond par adresse, mais les noms ne deviennent pas des adresses. Votre serveur DNS ne répond pas.
+The way out is fine; the trouble is at the other end.	La sortie va bien ; le problème est à l'autre bout.
+This PC has no router to send traffic to.	Ce PC n'a aucun routeur vers qui envoyer le trafic.
+Uses the registries' country lists, read on this PC	Utilise les listes de pays des registres, lues sur ce PC
+Your VPN is on - everything goes through it.	Votre VPN est actif - tout passe par lui.
+Your connection works - those servers don't answer	Votre connexion fonctionne - ces serveurs ne répondent pas
+Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	Le premier routeur du fournisseur répond, mais pas Internet au-delà - leur réseau, ou un pare-feu ici.
+Your router answers; nothing past it does. Check the modem's lights, then call your provider.	Votre routeur répond ; rien au-delà. Vérifiez les voyants du modem, puis appelez votre fournisseur.
+average {0} ms · worst {1} ms · {2} lost of {3}	moyenne {0} ms · pire {1} ms · {2} perdus sur {3}
+no answer yet	pas encore de réponse
+on the way	en chemin
+one ping a second	un ping par seconde
+{0} left	encore {0}
+Where's the break?	Où est la coupure ?
+Big sites	Grands sites
+Your apps' servers	Serveurs de vos applis

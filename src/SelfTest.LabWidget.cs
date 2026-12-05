@@ -498,6 +498,18 @@ namespace AdeeboMeter
                 if (MyNet.AppName("chrome.exe") != "Chrome" || MyNet.AppName("msedge.exe") != "Edge" || MyNet.AppName("svchost.exe") != "svchost" || MyNet.AppName("") != "?") throw new InvalidOperationException("app names");
                 var rk = FullView.AppRanks(v); if (rk.ContainsKey("?") || rk.Count > 4) throw new InvalidOperationException("app colours: top four, never the unknown one");
             });
+            T("outages: where's the break - the verdict names the first step that really fails", () =>
+            {
+                Func<int[], BreakResult> run = lv => { var r = new BreakResult(); for (int i = 0; i < 6; i++) r.Lv[i] = lv[i]; BreakCheck.Verdict(r, false); return r; };
+                var a = run(new[] { 0, 0, 0, 0, 0, 0 }); if (a.BreakAt != -1 || a.Level != 0 || !a.Done) throw new InvalidOperationException("all fine");
+                if (run(new[] { 0, 1, 1, 0, 0, 0 }).BreakAt != -1) throw new InvalidOperationException("routers that ignore ping aren't the break when the internet answers");
+                if (run(new[] { 0, 0, 1, 0, 2, 3 }).BreakAt != 2) throw new InvalidOperationException("router answers, nothing past it: the provider");
+                if (run(new[] { 0, 0, 0, 2, 0, 0 }).BreakAt != 3) throw new InvalidOperationException("internet by address, names fail: DNS");
+                if (run(new[] { 0, 1, 1, 0, 2, 3 }).BreakAt != 1) throw new InvalidOperationException("nothing answers from the router on: the router or the line");
+                if (run(new[] { 0, 0, 0, 0, 2, 3 }).BreakAt != 4) throw new InvalidOperationException("provider's router answers, the internet doesn't: past the provider");
+                if (run(new[] { 0, 0, 0, 0, 0, 2 }).BreakAt != 5) throw new InvalidOperationException("only the apps' servers fail: the other end");
+                if (run(new[] { 2, 3, 3, 3, 3, 3 }).BreakAt != 0) throw new InvalidOperationException("no connection: this PC");
+            });
             T("my internet: the shared map finds a country and keeps the band's shape", () =>
             {
                 var ca = WorldMap.Find("ca"); if (ca == null || ca.Rings.Count == 0) throw new InvalidOperationException("Canada");
