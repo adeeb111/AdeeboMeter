@@ -30,7 +30,7 @@ namespace AdeeboMeter
             bool bytes = Cfg.WUnits == "bytes"; double v = bytes ? mbps / 8 : mbps; string u;
             // hunters12 L3: the unit is chosen after rounding - 999.6 is "1.0 Gb/s", 0.9996 is "1.0 Mb/s", never "1000"
             if (Math.Round(v) >= 1000) { v /= 1000; u = bytes ? "GB/s" : "Gb/s"; } else if (v < 1 && Math.Round(v * 1000) < 1000) { v *= 1000; u = bytes ? "kB/s" : "kb/s"; } else u = bytes ? "MB/s" : "Mb/s";
-            string n = v == 0 ? "0" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture);   /* a quiet line reads "0 kb/s", not "0.0" */
+            string n = v == 0 ? "0" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.CurrentCulture);   /* a quiet line reads "0 kb/s", not "0.0"; decimals chosen after rounding too: 9.96 is "10", not "10.0" */
             return unit ? n + " " + u : n;
         }
         // down and up together: one unit when they share it ("↓ 850  ↑ 120 kb/s"), each its own when they don't
