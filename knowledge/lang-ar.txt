@@ -7003,3 +7003,20 @@ No break - your apps get out	لا انقطاع - تطبيقاتك تخرج
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	الخوادم العامة الكبيرة محظورة من هنا، لكن خوادم تطبيقاتك تستجيب - جدار حماية على هذه الشبكة، وليس انقطاعًا.
 skipped - direct connections are blocked here; the proxy carries the web	تم التخطي - الاتصالات المباشرة محظورة هنا؛ البروكسي يحمل الويب
 skipped - sign in first	تم التخطي - سجّل الدخول أولًا
+Confirmed	مؤكَّد
+Likely	مرجَّح
+based on	بناءً على
+based on direct connections to public servers - a firewall can block them too	بناءً على اتصالات مباشرة بخوادم عامة - يمكن لجدار حماية حظرها أيضًا
+based on ping - some routers ignore it	بناءً على ping - بعض الراوترات تتجاهله
+based on ping past your router - some networks block it	بناءً على ping بعد الراوتر - بعض الشبكات تحظره
+based on ping through the tunnel	بناءً على ping عبر النفق
+Windows has no default gateway	لا توجد بوابة افتراضية في Windows
+Windows' test page came back as something else	صفحة اختبار Windows عادت بشيء مختلف
+no network adapter is connected	لا يوجد محوّل شبكة متصل
+nothing in the list from {0} - press Refresh	لا شيء في القائمة من {0} - اضغط تحديث
+only some public servers connect	بعض الخوادم العامة فقط تتصل
+public servers connect directly	الخوادم العامة تتصل مباشرة
+the proxy answered for a well-known site	البروكسي أجاب لموقع معروف
+the public servers connect; these didn't	الخوادم العامة تتصل؛ هذه لم تتصل
+your DNS server was asked directly and didn't answer, while servers connect by address	سُئل خادم DNS مباشرة ولم يُجب، بينما تتصل الخوادم بالعنوان
+your apps' servers connect	خوادم تطبيقاتك تتصل

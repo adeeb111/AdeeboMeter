@@ -460,11 +460,11 @@ namespace AdeeboMeter
                 var rows = new List<string[]>();
                 int upto = last >= 0 ? last : Math.Min(hops.Count, 12) - 1;
                 for (int i = 0; i <= upto && i < hops.Count; i++)
-                    rows.Add(new[] { (i + 1) + "  " + (hops[i].Item1 ?? "*"), hops[i].Item1 == null ? "no reply" : hops[i].Item2.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + hops[i].Item3 + "%", hops[i].Item3 > 0 && i == upto ? "1" : "0" });
+                    rows.Add(new[] { (i + 1) + "  " + (hops[i].Item1 ?? "*"), hops[i].Item1 == null ? "no reply" : hops[i].Item2.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + hops[i].Item3 + "%" + (i == upto ? EndLossNote(hops[i].Item3, r.Lv[3]) : ""), i == upto ? EndLossLevel(hops[i].Item3, r.Lv[3]).ToString(CultureInfo.InvariantCulture) : "0" });
                 if (hops.All(hp => hp.Item1 == null)) rows = new List<string[]> { NoHop };
                 if (rows.Count > 10) rows = rows.Take(4).Concat(new[] { new[] { "...", (rows.Count - 7) + " more hops" } }).Concat(rows.Skip(rows.Count - 3)).ToList();
                 r.AddCard("PATH (3 ROUNDS PER HOP)", rows);
-                step(7, last >= 0 ? (hops[last].Item3 > 0 ? 1 : 0) : 3, last >= 0 ? (last + 1) + " hops" : "not traced");
+                step(7, last >= 0 ? EndLossLevel(hops[last].Item3, r.Lv[3]) : 3, last >= 0 ? (last + 1) + " hops" : "not traced");
                 r.Note = Voice.P("Reading the router names along the way...", "Naming the hops..."); changed();
                 Story(r, target, hops, last, localIp, viaVpn, mtu, "", tcpMs, 0, icmp ? sum / ok : double.NaN, port, null, multi);
                 r.Note = null;
@@ -633,7 +633,7 @@ namespace AdeeboMeter
                 string sub = curCount + (curCount == 1 ? " hop" : " hops") + (curEnd > curStart + 1 ? " · +" + ms(curEnd - curStart) : "") + (curCity != null ? " · " + curCity + "?" + (curCityEnd != null && curCityEnd != curCity ? " → " + curCityEnd + "?" : "") : curCityEnd != null ? " · " + curCityEnd + "?" : "");
                 seg.Add(new[] { curKey, sub, kind, (curFirst + 1).ToString(CultureInfo.InvariantCulture) });
             };
-            double prevMs = 0; string bigFrom = null, bigTo = null; double bigJump = 0; int privateHops = 0; bool sawCgnat = false, sawPublic = false; int silentMid = 0;
+            double prevMs = 0; string bigFrom = null, bigTo = null; double bigJump = 0; int privateHops = 0; bool sawCgnat = false, sawPublic = false, byName = false; int silentMid = 0;
             for (int i = 0; i <= upto; i++)
             {
                 var h = hops[i];
@@ -641,7 +641,7 @@ namespace AdeeboMeter
                 string kind = Kind(h.Item1), name = P(h.Item1), owner;
                 if (kind == "private" || kind == "linklocal") { owner = sawPublic ? "Unnamed routers" : "Your network"; if (!sawPublic) privateHops++; }
                 else if (kind == "cgnat") { owner = "Carrier-grade NAT"; sawCgnat = true; }
-                else { sawPublic = true; owner = OwnerOf(name) ?? "Unnamed routers"; }
+                else { sawPublic = true; owner = OwnerOf(name) ?? "Unnamed routers"; if (owner != "Unnamed routers") byName = true; }
                 if (i == last) owner = OwnerOf(name) ?? "Destination";
                 if (owner != curKey)
                 {
@@ -694,6 +694,8 @@ namespace AdeeboMeter
                     find.Add(new[] { "The reply started life with TTL " + init + " - the far end looks like " + os + ".", "-1" });
                 }
             }
+            // IDEA-001: who runs each part comes from the routers' own names - say so, it isn't an ownership record
+            if (byName) find.Add(Row("Who runs each part is read from the routers' names (reverse DNS) - a good guess, not an ownership (ASN) record.", "-1"));
             r.Story = seg; r.Findings = find;
         }
 
@@ -714,6 +716,10 @@ namespace AdeeboMeter
             if (v == 12288) return "TLS 1.3"; if (v == 3072) return "TLS 1.2"; if (v == 768) return "TLS 1.1"; if (v == 192) return "TLS 1.0";
             return p.ToString();
         }
+        // IDEA-001: ping loss at the destination while its port connected cleanly is the server rationing its ping replies - not a
+        // problem with your connection. It's only worth a look when TCP struggled too; all lost (95%+) is the trace's own "dark" case.
+        internal static int EndLossLevel(int lossPct, int tcpLevel) { return lossPct <= 0 ? 0 : tcpLevel == 0 && lossPct < 95 ? 0 : 1; }
+        internal static string EndLossNote(int lossPct, int tcpLevel) { return lossPct > 0 && lossPct < 95 && tcpLevel == 0 ? " - it rations ping replies; your connection to it is clean" : ""; }
         static void Finish(DestResult r, int level, string verdict) { r.Verdict = verdict; r.Level = level; r.Running = -1; }   /* Run() marks it done */
 
         static void Who(DestResult r, Monitor m, List<IPAddress> addrs)

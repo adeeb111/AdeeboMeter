@@ -7003,3 +7003,20 @@ No break - your apps get out	কোনো বিচ্ছেদ নেই - আ�
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	এখান থেকে বড় পাবলিক সার্ভারগুলো বন্ধ, কিন্তু আপনার অ্যাপের নিজের সার্ভার সাড়া দেয় - এটি এই নেটওয়ার্কের ফায়ারওয়াল, বিচ্ছেদ নয়।
 skipped - direct connections are blocked here; the proxy carries the web	বাদ - এখানে সরাসরি সংযোগ বন্ধ; প্রক্সি ওয়েব বহন করে
 skipped - sign in first	বাদ - আগে সাইন ইন করুন
+Confirmed	নিশ্চিত
+Likely	সম্ভবত
+based on	ভিত্তি:
+based on direct connections to public servers - a firewall can block them too	ভিত্তি: পাবলিক সার্ভারে সরাসরি সংযোগ - ফায়ারওয়ালও এগুলো আটকাতে পারে
+based on ping - some routers ignore it	ভিত্তি: ping - কিছু রাউটার এটি উপেক্ষা করে
+based on ping past your router - some networks block it	ভিত্তি: রাউটারের পরে ping - কিছু নেটওয়ার্ক এটি আটকায়
+based on ping through the tunnel	ভিত্তি: টানেলের ভেতর দিয়ে ping
+Windows has no default gateway	Windows-এ কোনো ডিফল্ট গেটওয়ে নেই
+Windows' test page came back as something else	Windows-এর টেস্ট পেজ অন্য কিছু হয়ে ফিরেছে
+no network adapter is connected	কোনো নেটওয়ার্ক অ্যাডাপ্টার সংযুক্ত নেই
+nothing in the list from {0} - press Refresh	{0}-এর তালিকায় কিছু নেই - রিফ্রেশ চাপুন
+only some public servers connect	শুধু কিছু পাবলিক সার্ভার সংযুক্ত হয়
+public servers connect directly	পাবলিক সার্ভার সরাসরি সংযুক্ত হয়
+the proxy answered for a well-known site	প্রক্সি একটি পরিচিত সাইটের জন্য সাড়া দিয়েছে
+the public servers connect; these didn't	পাবলিক সার্ভার সংযুক্ত হয়; এগুলো হয়নি
+your DNS server was asked directly and didn't answer, while servers connect by address	আপনার DNS সার্ভারকে সরাসরি জিজ্ঞাসা করা হয়েছিল, সাড়া দেয়নি, অথচ ঠিকানা দিয়ে সার্ভার সংযুক্ত হয়
+your apps' servers connect	আপনার অ্যাপের সার্ভার সংযুক্ত হয়

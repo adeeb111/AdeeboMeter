@@ -6995,3 +6995,20 @@ No break - your apps get out	没有断点 - 你的应用能出去
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	这里访问大型公共服务器被阻止，但你的应用自己的服务器有响应 - 是这个网络的防火墙，不是断点。
 skipped - direct connections are blocked here; the proxy carries the web	已跳过 - 这里直接连接被阻止；网页由代理承载
 skipped - sign in first	已跳过 - 请先登录
+Confirmed	已确认
+Likely	可能
+based on	依据
+based on direct connections to public servers - a firewall can block them too	依据：直接连接公共服务器 - 防火墙也可能阻止它们
+based on ping - some routers ignore it	依据：ping - 有些路由器会忽略它
+based on ping past your router - some networks block it	依据：路由器之后的 ping - 有些网络会阻止它
+based on ping through the tunnel	依据：经过隧道的 ping
+Windows has no default gateway	Windows 没有默认网关
+Windows' test page came back as something else	Windows 的测试页面返回了别的内容
+no network adapter is connected	没有已连接的网卡
+nothing in the list from {0} - press Refresh	{0} 的列表中没有 - 请按刷新
+only some public servers connect	只有部分公共服务器能连接
+public servers connect directly	公共服务器能直接连接
+the proxy answered for a well-known site	代理为一个知名网站做了响应
+the public servers connect; these didn't	公共服务器能连接；这些不能
+your DNS server was asked directly and didn't answer, while servers connect by address	直接询问了你的 DNS 服务器，它没有响应，而按地址可以连接服务器
+your apps' servers connect	你的应用服务器能连接

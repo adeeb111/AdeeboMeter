@@ -569,6 +569,39 @@ namespace AdeeboMeter
                 if (Monitor.MemLevel(97, 70, double.NaN, ref h) != 1) throw new InvalidOperationException("no disk reading: not red from memory alone");
                 if (Monitor.MemCalmMin != 10) throw new InvalidOperationException("the calm-down is 10 minutes");
             });
+            T("diagnostic confidence (IDEA-001): every network situation gets its break, level and Confirmed/Likely - Likely says what it rests on", () =>
+            {
+                // { name, pc, router, provider, dns, big sites, apps, flags (p proxy, c captive, v vpn), expected break, level, sure }
+                var fx = new object[][] {
+                    new object[] { "home, all fine",            0, 0, 0, 0, 0, 0, "",  -1, 0, true },
+                    new object[] { "routers ignore ping",       0, 1, 1, 0, 0, 0, "",  -1, 0, true },
+                    new object[] { "cable out",                 2, 3, 3, 3, 3, 3, "",   0, 2, true },
+                    new object[] { "no default gateway",        0, 2, 3, 3, 2, 3, "",   1, 2, true },
+                    new object[] { "router or line dead",       0, 1, 1, 2, 2, 3, "",   1, 2, false },
+                    new object[] { "provider down",             0, 0, 1, 2, 2, 3, "",   2, 2, false },
+                    new object[] { "names work, nothing else",  0, 0, 1, 0, 2, 3, "",   2, 2, false },
+                    new object[] { "past the provider",         0, 0, 0, 0, 2, 3, "",   4, 2, false },
+                    new object[] { "DNS server down",           0, 0, 0, 2, 0, 0, "",   3, 2, true },
+                    new object[] { "the apps' servers down",    0, 0, 0, 0, 0, 2, "",   5, 1, true },
+                    new object[] { "public servers firewalled", 0, 0, 1, 0, 2, 0, "",  -1, 1, true },
+                    new object[] { "proxy-only company",        0, 0, 1, 0, 1, 3, "p", -1, 0, true },
+                    new object[] { "hotel sign-in page",        0, 0, 0, 0, 2, 3, "c",  4, 2, true },
+                    new object[] { "VPN broken",                0, 0, 1, 2, 2, 3, "v",  2, 2, false },
+                    new object[] { "IPv6-only network",         0, 0, 3, 0, 0, 3, "",  -1, 0, true } };
+                foreach (var f in fx)
+                {
+                    var r = new BreakResult(); for (int i = 0; i < 6; i++) r.Lv[i] = (int)f[1 + i];
+                    string fl = (string)f[7]; r.Proxied = fl.Contains("p"); r.Captive = fl.Contains("c");
+                    BreakCheck.Verdict(r, fl.Contains("v"));
+                    if (r.BreakAt != (int)f[8] || r.Level != (int)f[9] || r.Sure != (bool)f[10])
+                        throw new InvalidOperationException(f[0] + ": got break " + r.BreakAt + " level " + r.Level + (r.Sure ? " confirmed" : " likely") + " - " + r.Verdict);
+                    if (r.Basis == "") throw new InvalidOperationException(f[0] + ": no basis");
+                    if (!r.Sure && !r.Basis.StartsWith(L.T("based on"), StringComparison.Ordinal)) throw new InvalidOperationException(f[0] + ": a Likely verdict must say what it rests on");
+                }
+                // the destination's own ping loss while its port connected: it rations replies - fine; with TCP trouble, or all lost: a look
+                if (DestCheck.EndLossLevel(33, 0) != 0 || DestCheck.EndLossNote(33, 0) == "") throw new InvalidOperationException("rationed ping replies aren't a problem");
+                if (DestCheck.EndLossLevel(33, 1) != 1 || DestCheck.EndLossLevel(100, 0) != 1 || DestCheck.EndLossLevel(0, 2) != 0) throw new InvalidOperationException("end loss levels");
+            });
             T("my internet: the shared map finds a country and keeps the band's shape", () =>
             {
                 var ca = WorldMap.Find("ca"); if (ca == null || ca.Rings.Count == 0) throw new InvalidOperationException("Canada");

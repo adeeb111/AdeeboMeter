@@ -20,7 +20,8 @@ namespace AdeeboMeter
         public static readonly string[] Icons = { "windows", "home", "route", "search", "world", "app" };
         public readonly int[] Lv = { -1, -1, -1, -1, -1, -1 };   /* -1 waiting, -2 running, 0 fine, 1 note, 2 failed, 3 skipped */
         public readonly string[] Val = { "", "", "", "", "", "" };
-        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive;   /* Proxied: direct ways out blocked, the web works through the system proxy; Captive: a sign-in page answers instead of the internet */ public volatile string Verdict = "", Why = ""; public DateTime At = DateTime.Now;
+        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive;
+        public volatile bool Sure; public volatile string Basis = "";   /* IDEA-001: Confirmed (a direct test proved it) or Likely, and what the verdict rests on */   /* Proxied: direct ways out blocked, the web works through the system proxy; Captive: a sign-in page answers instead of the internet */ public volatile string Verdict = "", Why = ""; public DateTime At = DateTime.Now;
     }
 
     static class BreakCheck
@@ -117,8 +118,23 @@ namespace AdeeboMeter
             else if ((l[2] != 0 && l[3] == 0) || l[2] == 3) Say(r, 2, 2, L.T("Break past your router"), L.T("Names still resolve, but direct connections don't get out - a firewall here, or your provider."));
             else if (l[2] != 0) Say(r, 2, 2, L.T("Break at: your provider"), L.T("Your router answers; nothing past it does. Check the modem's lights, then call your provider."));
             else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
+            Confidence(r, vpn);
             if (vpn && r.Verdict != L.T("Break inside the VPN")) r.Why = (r.Why + " " + L.T("Your VPN is on - everything goes through it.")).Trim();
             r.Done = true;
+        }
+        // IDEA-001 (Adeeb, 5 Dec - "no unsupported root-cause claims"): a verdict is Confirmed only when a direct test showed it
+        // (no connection, no gateway, a sign-in page, the proxy answering, DNS failing while addresses connect, the servers refusing
+        // while the way out works). Anything read from ping silence or blocked probes is Likely, and says what it rests on.
+        static void Confidence(BreakResult r, bool vpn)
+        {
+            int[] l = r.Lv; int at = r.BreakAt;
+            if (l[0] == 2 || r.Captive || r.Proxied) { r.Sure = true; r.Basis = r.Captive ? L.T("Windows' test page came back as something else") : r.Proxied ? L.T("the proxy answered for a well-known site") : L.T("no network adapter is connected"); return; }
+            if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("only some public servers connect"); return; }
+            if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
+            if (at == 5) { r.Sure = true; r.Basis = L.T("the public servers connect; these didn't"); return; }
+            if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows has no default gateway"); return; }
+            r.Sure = false;
+            r.Basis = at == 1 ? L.T("based on ping - some routers ignore it") : vpn && at == 2 ? L.T("based on ping through the tunnel") : at == 2 && l[2] == 1 ? L.T("based on ping past your router - some networks block it") : L.T("based on direct connections to public servers - a firewall can block them too");
         }
         static void Say(BreakResult r, int at, int lv, string v, string why) { r.BreakAt = at; r.Level = lv; r.Verdict = v; r.Why = why; }
 

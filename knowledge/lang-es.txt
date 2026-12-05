@@ -7003,3 +7003,20 @@ No break - your apps get out	Sin corte: sus apps salen
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	Los grandes servidores públicos están bloqueados desde aquí, pero los servidores de sus apps responden: un cortafuegos en esta red, no un corte.
 skipped - direct connections are blocked here; the proxy carries the web	omitido: las conexiones directas están bloqueadas aquí; el proxy lleva la web
 skipped - sign in first	omitido: inicie sesión primero
+Confirmed	Confirmado
+Likely	Probable
+based on	según
+based on direct connections to public servers - a firewall can block them too	según conexiones directas a servidores públicos; un cortafuegos también puede bloquearlas
+based on ping - some routers ignore it	según el ping; algunos routers lo ignoran
+based on ping past your router - some networks block it	según el ping más allá de su router; algunas redes lo bloquean
+based on ping through the tunnel	según el ping a través del túnel
+Windows has no default gateway	Windows no tiene puerta de enlace predeterminada
+Windows' test page came back as something else	la página de prueba de Windows volvió distinta
+no network adapter is connected	ningún adaptador de red está conectado
+nothing in the list from {0} - press Refresh	nada en la lista de {0}: pulse Actualizar
+only some public servers connect	solo algunos servidores públicos conectan
+public servers connect directly	los servidores públicos conectan directamente
+the proxy answered for a well-known site	el proxy respondió para un sitio conocido
+the public servers connect; these didn't	los servidores públicos conectan; estos no
+your DNS server was asked directly and didn't answer, while servers connect by address	se preguntó directamente a su servidor DNS y no respondió, mientras los servidores conectan por dirección
+your apps' servers connect	los servidores de sus apps conectan

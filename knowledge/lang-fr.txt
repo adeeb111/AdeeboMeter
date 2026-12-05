@@ -7015,3 +7015,20 @@ No break - your apps get out	Pas de coupure - vos applis sortent
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	Les grands serveurs publics sont bloqués d'ici, mais les serveurs de vos applis répondent - un pare-feu sur ce réseau, pas une coupure.
 skipped - direct connections are blocked here; the proxy carries the web	ignoré - les connexions directes sont bloquées ici ; le proxy transporte le web
 skipped - sign in first	ignoré - connectez-vous d'abord
+Confirmed	Confirmé
+Likely	Probable
+based on	d'après
+based on direct connections to public servers - a firewall can block them too	d'après des connexions directes à des serveurs publics - un pare-feu peut aussi les bloquer
+based on ping - some routers ignore it	d'après le ping - certains routeurs l'ignorent
+based on ping past your router - some networks block it	d'après le ping au-delà de votre routeur - certains réseaux le bloquent
+based on ping through the tunnel	d'après le ping dans le tunnel
+Windows has no default gateway	Windows n'a pas de passerelle par défaut
+Windows' test page came back as something else	la page de test de Windows est revenue différente
+no network adapter is connected	aucune carte réseau n'est connectée
+nothing in the list from {0} - press Refresh	rien dans la liste d'il y a {0} - appuyez sur Actualiser
+only some public servers connect	seuls certains serveurs publics se connectent
+public servers connect directly	les serveurs publics se connectent directement
+the proxy answered for a well-known site	le proxy a répondu pour un site connu
+the public servers connect; these didn't	les serveurs publics se connectent ; ceux-ci non
+your DNS server was asked directly and didn't answer, while servers connect by address	votre serveur DNS a été interrogé directement sans répondre, alors que les serveurs se connectent par adresse
+your apps' servers connect	les serveurs de vos applis se connectent

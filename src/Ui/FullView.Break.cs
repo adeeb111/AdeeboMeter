@@ -59,9 +59,11 @@ namespace AdeeboMeter
             var r = breakRes; var lr = layerRes;
             // ---- the verdict (or what pressing does), the button on the right
             string head = r == null ? L.T("Find where your connection breaks") : !r.Done ? L.T("Looking for the break...") : r.Verdict;
+            string sure = r != null && r.Done && r.Basis != "" ? (r.Sure ? L.T("Confirmed") : L.T("Likely")) + " · " + r.Basis + ". " : "";   /* IDEA-001: how sure, and on what */
             string body = r == null ? L.T("One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.") : !r.Done ? "" : r.Why;
             if (r != null && r.Done && lr != null && !lr.Done) body = (body + " " + L.T("Now checking layer by layer") + (lr.Status != "" ? ": " + lr.Status : "...")).Trim();
             if (r != null && r.Done && lr != null && lr.Done) body = (body + " " + LayerSummary(lr)).Trim();   /* the full check's own line, so the headline never hides a problem tile */
+            if (sure != "") body = sure + body;
             int lv = r == null ? 3 : !r.Done ? -2 : r.Level;
             float bw = 0; string bl = breakBusy ? L.T("Stop") : r == null ? L.T("Find the break") : L.T("Check again");
             bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;
