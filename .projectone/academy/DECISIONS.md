@@ -14,7 +14,7 @@ reviewed, evidence, supersedes`), then: Decision / Why / Rejected alternatives (
 Applies when / Do not reuse when. Line numbers refer to the files as they were at `ea74d78b`.
 
 **Founder decisions (2026-12-05)**, settling contradictions between sources:
-- Memory budget is **99 MB** (D-AM-011). CLAUDE.md:53 "80 MB" is out of date.
+- Memory: **target 64 MB, hard maximum 99 MB** (D-AM-011). CLAUDE.md:53 "80 MB" is out of date.
 - There **is** an update check (D-AM-010). THEORY-OF-EVERYTHING.md:26 is out of date.
 - **HANDOVER-CLAUDE.md is out of date** (1.1.7 era). Records citing it are weaker evidence; prefer PLAN-1.1.8.md,
   CLAUDE.md and the code where they disagree.
@@ -245,13 +245,13 @@ supersedes: -
 ```
 - **Decision:** background work is a few dozen tiny jobs a minute; anything heavy runs only while the user is looking
   and stops by itself. No full-window redraws except the first paint - invalidate only what changed. Fixed-size rings
-  and capped lists. Memory budget: 99 MB.
+  and capped lists. Memory: target 64 MB, hard maximum 99 MB.
 - **Why:** design promise 1 "A penny app" (Theory:25). Concrete causes fixed in 1.1.8: a repaint key bumped by
   unchanged quotes, badges every 500 ms, a line check per paint (PLAN-1.1.8.md:244-246).
 - **Applies when:** any timer, paint or background job.
 - **Do not reuse when:** a hidden page's painters are dropped to save memory, so one full repaint on return is the
   accepted price (perf L8, kept on purpose, PLAN-1.1.8.md:285).
-- **Memory budget: 99 MB** (founder decision, 2026-12-05). CLAUDE.md:53 (80 MB) and TESTER-HANDOVER.md:70 ("80-99 MB")
+- **Memory: target 64 MB, hard maximum 99 MB** (founder decisions, 2026-12-05). CLAUDE.md:53 (80 MB) and TESTER-HANDOVER.md:70 ("80-99 MB")
   are out of date; Theory:154, 290, 662 and CHANGELOG:46, 98 are right. Measured use is ~40 MB (Theory:343).
 
 ## D-AM-012 - The window thread never waits: paints get only what's ready, slow work runs elsewhere

@@ -51,7 +51,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - Commit and push to dev-1.1.8 when a piece of work is done and tested. Never rewrite history or force-push.
 - The app needs no admin rights anywhere. No Defender exclusions, no keylogger-like scanning, no SendInput replay.
 - Corner widget: never takes clicks except in move mode, never steals focus, stays faded. No full-window redraws -
-  invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone, 99 MB).
+  invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone; memory target 64 MB, hard maximum 99 MB).
 - **Never:** commit `secrets/hof.key` or `HALL-OF-FAME-SETUP.txt`, print the key, handle his passwords, tokens or API keys
   (he types them himself), mention his employer or its products, add tracking, use pop-up alerts in the product.
 
