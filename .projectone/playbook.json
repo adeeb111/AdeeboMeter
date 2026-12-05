@@ -1,0 +1,26 @@
+{
+  "app": { "name": "AdeeboMeter", "status": "active", "owner": "Adeeb" },
+  "build": {
+    "os": "windows",
+    "needs_gui": true,
+    "build_cmd": "build_exe.cmd notest",
+    "test_cmd": "start \"\" /wait AdeeboMeter.exe --selftest && findstr /b /c:\"ALL PASSED\" AdeeboMeter-selftest.txt || (findstr /b /c:\"FAIL\" /c:\"SKIP\" /c:\"FAILED\" AdeeboMeter-selftest.txt & exit 1)",
+    "max_minutes": 15
+  },
+  "allowed_paths": ["src/"],
+  "ai_may": ["small_fixes", "tests"],
+  "ai_may_not": ["ui", "new_features", "release", "settings_or_storage_format"],
+  "ui_rules": [
+    "keep the existing restrained palette, no extra colour",
+    "short text, icons where they help",
+    "numbers as small bars, not bare figures",
+    "no decorative animation"
+  ],
+  "agent_notes": [
+    "C# 5 only: no $\"...\", no ?., no out var, no => properties",
+    "a comment after code is always /* ... */, never //",
+    "every new setting goes in Cfg.Known; every new tool needs a knowledge/examples.txt entry"
+  ],
+  "privacy": { "offline": true, "test_data": "synthetic" },
+  "release": { "style": "batched", "approver": "Adeeb" }
+}
