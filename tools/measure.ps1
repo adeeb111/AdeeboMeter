@@ -11,6 +11,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\measure.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\measure.ps1 -Quick          (2 min idle, 20 s per page - a first look)
 #   powershell -ExecutionPolicy Bypass -File tools\measure.ps1 -Pages overview,mynet,break
+#   powershell -ExecutionPolicy Bypass -File tools\measure.ps1 -WidgetOnly -IdleMinutes 480   (8 h soak - is memory growing?)
 param(
     [string]$Exe = "",
     [int]$IdleMinutes = 10,
@@ -19,6 +20,7 @@ param(
     [int]$PageSeconds = 60,
     [string[]]$Pages = @("overview", "mynet", "break", "outages", "dest", "toolbox", "guide", "doctor", "care", "lab", "shell", "health"),
     [switch]$Quick,
+    [switch]$WidgetOnly,   # the long run (soak): only the widget, e.g. -WidgetOnly -IdleMinutes 480
     [switch]$SkipIdle
 )
 $ErrorActionPreference = "Stop"
@@ -110,6 +112,7 @@ if (-not $SkipIdle) {
 }
 # ---- 2. each page, from a fresh start
 $i = 0
+if ($WidgetOnly) { $Pages = @() }
 foreach ($pg in $Pages) {
     $i++; Write-Host "2.$i Page '$pg': restart with --view $pg, $WarmSeconds s to settle, $PageSeconds s measured..."
     Stop-App
