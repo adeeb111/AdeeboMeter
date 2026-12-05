@@ -557,6 +557,18 @@ namespace AdeeboMeter
                 if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
+            T("language fonts: English -> Arabic -> English puts the same type back (5 Dec: the text stayed lighter)", () =>
+            {
+                string lang = L.Code; var saved = Draw.SaveFonts();
+                try
+                {
+                    L.Use("en"); Draw.UseLanguageFonts(); string en = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    L.Use("ar"); Draw.UseLanguageFonts(); string ar = Draw.fBody.FontFamily.Name;
+                    L.Use("en"); Draw.UseLanguageFonts(); string back = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    if (back != en) throw new InvalidOperationException("English came back in " + back + ", it started in " + en + " (Arabic: " + ar + ")");
+                }
+                finally { L.Use(lang); Draw.RestoreFonts(saved); }
+            });
             T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>
             {
                 bool h = false;

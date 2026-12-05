@@ -467,11 +467,18 @@ namespace AdeeboMeter
         public static float Px(float px) { return Math.Max(12f, (float)Math.Round(px)); }
         static Font Ui(string fam, float px, FontStyle st) { px = Px(px); return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? new Font(LangFamily, px, st, GraphicsUnit.Pixel) : new Font(UiFamily(fam), px, st, GraphicsUnit.Pixel); }
         // the self-test's language pass switches fonts for bn / ar and back: it keeps the set it started with and puts it back
-        public static object SaveFonts() { return new object[] { Grab(), S }; }
-        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; sets.Clear(); }
+        public static object SaveFonts() { return new object[] { Grab(), S, fontKey }; }
+        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; sets.Clear(); }
+        // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
+        static string fontKey;
+        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : ""; }
         public static void UseLanguageFonts()
         {
-            if (!L.IsRtl && L.Code != "bn" && L.Code != "zh") return;
+            string k = FontKey(); if (k == fontKey) return;
+            // 5 Dec (Adeeb: English -> Arabic -> English left the text lighter until a restart): back to a Latin-script
+            // language the Barlow set is made again - before, only the swap to Segoe UI happened, never the way back
+            if (k == "") { sets.Clear(); fName = null; Init(S); return; }   /* the old fonts aren't disposed: a button may still hold one */
+            fontKey = k;
             // R2-079: the zoom cache may hold these very fonts - empty it first (fonts not in use now are let go), so a zoom back
             // never puts a disposed font in use
             sets.Clear();   /* fonts aren't disposed here: a window or button made earlier may still hold one (a disposed font throws on paint) */
@@ -512,6 +519,7 @@ namespace AdeeboMeter
             fValue = Ui(UiDisp, 15 * S, UiDispStyle);
             fCardNum = Ui(UiDisp, 27 * S, UiDispStyle); fBtn = Ui(UiSemi, 13f * S, UiSemiStyle); fZ = new Font(tb, 5f * S, FontStyle.Bold, GraphicsUnit.Pixel);
             fInput = Ui(UiFam, 13.5f * S, UiFamStyle);
+            fontKey = FontKey();
             lock (measureBmp)   /* 28 Nov: the old one leaked a GDI+ object on every scale change - swapped under the same lock Measure uses */
             {
                 var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; ng.TextContrast = Contrast;   /* measured as the windows draw */
