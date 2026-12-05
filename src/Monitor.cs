@@ -1019,7 +1019,7 @@ namespace AdeeboMeter
 
         void Judge()
         {
-            double cpu = Cpu.Avg(10), mem = Mem.Avg(10), com = Commit.Avg(10);
+            double cpu = Cpu.Avg(10), mem = Mem.Avg(10), com = Commit.Avg(10), disk = Disk.Avg(10);
             double gw, net, dns, loss, jit; bool hasWifi, vpn, netEver, gwEver, call, dnsFail, noV4, physUp; int sig; string gwAddr; string apipaNow;
             lock (L)
             {
@@ -1027,7 +1027,14 @@ namespace AdeeboMeter
                 gw = GwPing.Avg(5); net = NetPing.Avg(3); dns = DnsMedian(Dns.Values(3)); loss = NetEverReplied ? Loss.Avg(10) * 100 : double.NaN; jit = NetPing.Jitter(10);
                 hasWifi = HasWifi; sig = WifiSignal; vpn = VpnUp; netEver = NetEverReplied; gwEver = GwEverReplied; call = CallLikely; dnsFail = DnsFailedLast; apipaNow = Apipa; noV4 = Gateway == "" && Gateway6 != ""; physUp = PhysUp;
             }
-            int pc = (cpu > 88 || mem > 90 || com > 92) ? 2 : (cpu > 60 || mem > 80) ? 1 : 0;
+            // 5 Dec (Adeeb, from 1.1.7: "memory was full, the warning never went away"): memory over 90% alone was red for as long as
+            // it stayed there - and Windows runs at 90%+ on many PCs with nothing wrong (cache, compressed memory). Now red only when it
+            // hurts: Windows close to running out (commit over 92%), or memory over 95% while the disk is busy (swapping). Full but
+            // calm is amber; "full" starts at 90% and ends below 85% (no flicker); amber that hasn't changed in 10 minutes is said
+            // once on Home in a quiet line and stops colouring the corner (MemCalm)
+            bool wasHigh = memHigh; int memLv = MemLevel(mem, com, disk, ref memHigh); if (memHigh && !wasHigh) memSince = Clock.Mono;
+            int cpuLv = cpu > 88 ? 2 : cpu > 60 ? 1 : 0;
+            int pc = Math.Max(memLv, cpuLv);
             int link = 3;
             if (hasWifi && sig >= 0) link = sig < 30 ? 2 : sig < 55 ? 1 : 0;   /* signal unknown (hidden by Windows): no verdict from it */
             if (!double.IsNaN(gw)) link = Math.Max(link == 3 ? 0 : link, gw > 50 ? 2 : gw > 15 ? 1 : 0);
@@ -1074,7 +1081,7 @@ namespace AdeeboMeter
             else if (link == 2 && hasWifi && sig >= 0 && sig < 30) Set(2, Voice.Red("Boss, your Wi-Fi is whispering (signal " + sig + "%). Not the PC's fault - move closer or plug in a cable.", string.Format(AdeeboMeter.L.T("Wi-Fi signal is weak ({0}%). Move closer to the access point or use a cable."), sig)));
             else if (link == 2 && double.IsNaN(gw)) Set(2, AdeeboMeter.L.F("Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.", linkName));
             else if (link == 2) Set(2, Voice.Red("Found it: your " + linkName + " is dragging (gateway " + Draw.Fmt(gw, "0", " ms") + "). The PC is innocent.", AdeeboMeter.L.F("Your {0} is slow to answer ({1}). The PC is not the cause.", linkName, Draw.Fmt(gw, "0", " ms"))));
-            else if (pc == 2 && (mem > 90 || com > 92)) Set(2, Voice.Red("Your PC is cooked, boss - memory is full (" + mem.ToString("0", CultureInfo.CurrentCulture) + "%), so Windows keeps swapping programs to the disk. " + hogs + " are the hungry ones.", AdeeboMeter.L.F("This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT)));
+            else if (pc == 2 && memLv == 2) Set(2, Voice.Red("Your PC is cooked, boss - memory is full (" + mem.ToString("0", CultureInfo.CurrentCulture) + "%), so Windows keeps swapping programs to the disk. " + hogs + " are the hungry ones.", AdeeboMeter.L.F("This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT)));
             else if (pc == 2) Set(2, Voice.Red("CPU is running a marathon (" + cpu.ToString("0", CultureInfo.CurrentCulture) + "%). " + (topC.Count > 0 ? topC[0].Name : "Something") + " is doing the running.", AdeeboMeter.L.F("This PC is busy - the processor is at {0}%. {1} uses the most.", cpu.ToString("0", CultureInfo.CurrentCulture), topC.Count > 0 ? topC[0].Name : AdeeboMeter.L.T("An app"))));
             else if (call && (jit > 30 || loss > 2)) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Calls may stutter - jitter is {0}. Turn video off if it does."), Draw.Fmt(jit, "0", " ms")));
             else if (inet == 2 && !netEver) Set(2, Voice.Red("The internet isn't answering at all - your router is fine, so it's the line or your provider.", "The internet isn't answering (your router does) - the line or the provider."));
@@ -1083,6 +1090,12 @@ namespace AdeeboMeter
             else if (tcpOnlyNow && pc < 2) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.")); waiting = true; }
             else if (call) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.", apipaNow));
+            else if (pc == 1 && memHigh && cpuLv == 0)
+            {
+                double calmMin = (Clock.Mono - memSince).TotalMinutes;
+                if (calmMin >= MemCalmMin) Set(0, AdeeboMeter.L.F("Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.", ((int)calmMin).ToString(CultureInfo.CurrentCulture), hogsT));
+                else Set(1, AdeeboMeter.L.F("Memory is nearly full ({0}%) but Windows is coping - {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));
+            }
             else if (pc == 1) Set(1, Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "Busy but fine. Avoid opening big apps for now."));
             else if (link == 1 || isp == 1 || dn == 1 || inet == 1) Set(1, Voice.P("Network's a bit sleepy; your PC is fine.", "Network a bit slow; your PC is fine."));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
@@ -1157,6 +1170,15 @@ namespace AdeeboMeter
             int w = winNet(); return w == 0 || (w < 0 && secOnNet < 60);
         }
         void Set(int l, string h) { level = l; headline = h; }
+        // memory's level: 2 only when it hurts (commit over 92%, or over 95% with the disk busy); "high" comes on at 90% and goes
+        // off below 85%; 80% and up is worth a look
+        internal static int MemLevel(double mem, double com, double disk, ref bool high)
+        {
+            if (!double.IsNaN(mem)) { if (!high && mem > 90) high = true; else if (high && mem < 85) high = false; }
+            if (com > 92 || (mem > 95 && !double.IsNaN(disk) && disk > 50)) return 2;
+            return high || mem > 80 ? 1 : 0;
+        }
+        bool memHigh; DateTime memSince; public const double MemCalmMin = 10;   /* memory "full" (90% in, below 85% out) and since when - the calm-down after 10 min (Adeeb) */
         bool waiting = true; volatile bool offlineNow, tcpOnlyNow, proxiedNow;
         string flow = ""; DateTime netAt;
         public volatile int GwSecNow = 2, NetSecNow = 5;

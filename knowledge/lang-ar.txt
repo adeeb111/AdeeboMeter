@@ -6995,3 +6995,5 @@ Internet traffic	حركة الإنترنت
 World outages	انقطاعات العالم
 Break	الانقطاع
 One press finds where your connection breaks, then checks every layer from the link to the web.	ضغطة واحدة تجد أين ينقطع اتصالك، ثم تفحص كل طبقة من الرابط إلى الويب.
+Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	الذاكرة شبه ممتلئة منذ {0} دقيقة - هذا طبيعي لهذا الحاسوب ولا شيء يتباطأ. إغلاق {1} يحرر الأكثر.
+Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	الذاكرة شبه ممتلئة ({0}%) لكن Windows يتعامل معها - {1} يستخدم الأكثر.

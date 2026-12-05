@@ -543,6 +543,18 @@ namespace AdeeboMeter
                 if (!v("HTTP/3 (QUIC)").StartsWith("offered", StringComparison.Ordinal) || v("HSTS (always HTTPS)") != "on · 365 days" || v("Content") != "text/html") throw new InvalidOperationException("h3 / HSTS / content");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
+            T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>
+            {
+                bool h = false;
+                if (Monitor.MemLevel(92, 70, 5, ref h) != 1 || !h) throw new InvalidOperationException("92% with a quiet disk: worth a look, not red");
+                if (Monitor.MemLevel(88, 70, 5, ref h) != 1 || !h) throw new InvalidOperationException("stays on until below 85%");
+                if (Monitor.MemLevel(84, 70, 5, ref h) != 1 || h) throw new InvalidOperationException("below 85% it's off (80%+ is still a look)");
+                if (Monitor.MemLevel(78, 70, 5, ref h) != 0) throw new InvalidOperationException("fine");
+                if (Monitor.MemLevel(97, 70, 80, ref h) != 2) throw new InvalidOperationException("over 95% with the disk busy: swapping - red");
+                if (Monitor.MemLevel(85, 95, 5, ref h) != 2) throw new InvalidOperationException("commit over 92%: about to run out - red");
+                if (Monitor.MemLevel(97, 70, double.NaN, ref h) != 1) throw new InvalidOperationException("no disk reading: not red from memory alone");
+                if (Monitor.MemCalmMin != 10) throw new InvalidOperationException("the calm-down is 10 minutes");
+            });
             T("my internet: the shared map finds a country and keeps the band's shape", () =>
             {
                 var ca = WorldMap.Find("ca"); if (ca == null || ca.Rings.Count == 0) throw new InvalidOperationException("Canada");

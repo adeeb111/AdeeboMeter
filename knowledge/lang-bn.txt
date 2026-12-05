@@ -6995,3 +6995,5 @@ Internet traffic	ইন্টারনেট ট্রাফিক
 World outages	বিশ্বের বিভ্রাট
 Break	বিচ্ছেদ
 One press finds where your connection breaks, then checks every layer from the link to the web.	এক চাপে খুঁজে পায় আপনার সংযোগ কোথায় ভাঙছে, তারপর লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে।
+Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	মেমরি {0} মিনিট ধরে প্রায় পূর্ণ - এই পিসির জন্য স্বাভাবিক, কিছুই ধীর হচ্ছে না। {1} বন্ধ করলে সবচেয়ে বেশি খালি হয়।
+Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	মেমরি প্রায় পূর্ণ ({0}%) কিন্তু Windows সামলে নিচ্ছে - {1} সবচেয়ে বেশি ব্যবহার করে।

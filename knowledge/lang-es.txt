@@ -6995,3 +6995,5 @@ Internet traffic	Tráfico de Internet
 World outages	Cortes en el mundo
 Break	Corte
 One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic encuentra dónde se corta su conexión y luego comprueba cada capa, del enlace a la web.
+Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La memoria lleva {0} min casi llena: es normal en este PC, nada se ralentiza. Cerrar {1} libera más.
+Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	La memoria está casi llena ({0} %) pero Windows lo lleva bien: {1} usan más.

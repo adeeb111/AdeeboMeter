@@ -6987,3 +6987,5 @@ Internet traffic	网络流量
 World outages	全球中断
 Break	断点
 One press finds where your connection breaks, then checks every layer from the link to the web.	按一下找出连接断在哪里，然后从链路到网页逐层检查。
+Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	内存已接近满 {0} 分钟 - 这台电脑一向如此，没有变慢。关闭 {1} 释放最多。
+Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	内存接近满（{0}%），但 Windows 应付得了 - {1} 用得最多。

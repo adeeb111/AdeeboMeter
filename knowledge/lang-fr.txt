@@ -7007,3 +7007,5 @@ Internet traffic	Trafic Internet
 World outages	Pannes dans le monde
 Break	Coupure
 One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic trouve où votre connexion coupe, puis vérifie chaque couche, du lien au web.
+Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La mémoire est presque pleine depuis {0} min - normal pour ce PC, rien ne ralentit. Fermer {1} libère le plus.
+Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	La mémoire est presque pleine ({0} %) mais Windows s'en sort - {1} en utilisent le plus.
