@@ -580,6 +580,14 @@ namespace AdeeboMeter
                         var bnSet = Draw.FontsNow(); L.Use("en"); Draw.UseLanguageFonts(); Draw.SwapFonts(chip, bnSet); Draw.SwapFonts(tabB, bnSet);
                         if (chip.Font.FontFamily.Name != Draw.fBody.FontFamily.Name || tabB.Font.FontFamily.Name != Draw.fBtn.FontFamily.Name) throw new InvalidOperationException("a chip made in Bangla stayed in " + chip.Font.FontFamily.Name + " / " + tabB.Font.FontFamily.Name + " back in English");
                     }
+                    // review 5 Dec (tester): captions made in English follow a switch to French, and back
+                    using (var host = new System.Windows.Forms.Panel()) using (var cap = new System.Windows.Forms.Label { Text = "Back to corner" })
+                    {
+                        host.Controls.Add(cap);
+                        L.Use("en"); var fromEn = L.Reverse(); L.Use("fr"); FullView.Relabel(host, fromEn);
+                        string fr = cap.Text; var fromFr = L.Reverse(); L.Use("en"); FullView.Relabel(host, fromFr);
+                        if (fr == "Back to corner" || cap.Text != "Back to corner") throw new InvalidOperationException("English -> French -> English captions: " + fr + " then " + cap.Text);
+                    }
                     // Settings > Text: Windows' type, then back to AdeeboMeter's - and Bangla over the Windows choice and back
                     string was = Cfg.TextFont;
                     try

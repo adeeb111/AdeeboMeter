@@ -81,8 +81,16 @@ namespace AdeeboMeter
         {
             Draw.UseLanguageFonts();   /* the type for the new language at once, not at the next tick */
             SwapFonts(fontsBefore);
-            Relabel(this, back); Text = WindowTitle();
+            Relabel(this, back); foreach (var l in subBtns.Values) foreach (var b in l) Relabel(b, back);   /* the section tabs kept off-screen too */
+            Text = WindowTitle();
             if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */
+            // review 5 Dec (tester): windows open beside this one (the traffic explorer, the stream overlay) take the type and side too
+            foreach (Form f in Application.OpenForms.Cast<Form>().Where(f => f != this && !f.IsDisposed).ToList())
+            {
+                Draw.SwapFonts(f, fontsBefore);
+                if (f is MyNetExplorer) { f.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; f.RightToLeftLayout = L.IsRtl; }
+                f.Invalidate(true);
+            }
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);
         }
         // review 5 Dec (tester): buttons keep the font they were made with - a chip made while Bangla was on stayed in Nirmala
@@ -96,9 +104,11 @@ namespace AdeeboMeter
         internal static string WindowTitle() { return "AdeeboMeter - " + L.T(Program.Tagline); }
         // every caption that was a translation goes to the new language now - buttons made while another language was on
         // (My PC's buttons, Back to corner) kept it until a restart, and going back to the language it started in offered none
-        static void Relabel(Control c, Dictionary<string, string> back)
+        internal static void Relabel(Control c, Dictionary<string, string> back)
         {
-            string en; if (back.Count > 0 && !string.IsNullOrEmpty(c.Text) && !(c is TextBoxBase) && back.TryGetValue(c.Text, out en)) c.Text = L.T(en);
+            // review 5 Dec (tester): from English there's no table to go back through (back is empty) - the caption itself is the
+            // English key; before, English -> French left "Back to corner" and the tabs in English
+            string en = c.Text; if (!string.IsNullOrEmpty(en) && !(c is TextBoxBase) && (back.Count == 0 || back.TryGetValue(c.Text, out en))) c.Text = L.T(en);
             foreach (Control k in c.Controls) Relabel(k, back);
         }
 
