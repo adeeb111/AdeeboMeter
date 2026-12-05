@@ -269,6 +269,7 @@ namespace AdeeboMeter
         bool held;
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { e.Handled = true; if (!held) { held = true; OnClick(EventArgs.Empty); } } base.OnKeyDown(e); }
         protected override void OnKeyUp(KeyEventArgs e) { held = false; base.OnKeyUp(e); }
+        protected override void OnFontChanged(EventArgs e) { Fit(); Invalidate(); base.OnFontChanged(e); }   /* review 5 Dec: a new type (language change) - the width fits it, even when the caption stays the same */
         protected override void OnTextChanged(EventArgs e) { Fit(); Invalidate(); AccessibleName = Text; AccessibilityNotifyClients(AccessibleEvents.NameChange, -1); base.OnTextChanged(e); }   /* "Start live capture" -> "Stop" is announced */
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -531,6 +532,8 @@ namespace AdeeboMeter
             Action dir = delegate { cueLbl.RightToLeft = L.RunsRtl(cueLbl.Text) ? RightToLeft.Yes : RightToLeft.No; };
             dir(); cueLbl.TextChanged += delegate { dir(); };
             Controls.Add(cueLbl); Controls.Add(Box); cueLbl.BringToFront();
+            // review 5 Dec: a language change gives the box another type (Draw.SwapFonts) - its text stays centred in the new line height
+            Box.FontChanged += delegate { int lh = label != "" ? (int)(18 * Draw.S) : 0; Padding = new Padding(Padding.Left, Math.Max(2, (int)((36 * Draw.S - Box.PreferredHeight) / 2) + 1) + lh, Padding.Right, Padding.Bottom); };
             Action sync = delegate { cueLbl.Visible = !Box.Focused && Box.TextLength == 0; };
             Box.GotFocus += delegate { sync(); }; Box.LostFocus += delegate { sync(); }; Box.TextChanged += delegate { sync(); };
             Click += delegate { Box.Focus(); };

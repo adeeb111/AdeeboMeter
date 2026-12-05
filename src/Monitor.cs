@@ -1035,7 +1035,7 @@ namespace AdeeboMeter
             int memLv = MemLevel(mem, com, disk, ref memHigh);
             int cpuLv = cpu > 88 ? 2 : cpu > 60 ? 1 : 0;
             int pc = Math.Max(memLv, cpuLv);
-            bool memCalm = MemCalm(memLv, cpuLv, mem, ref memOn, ref memSince, Clock.Mono);
+            bool memCalm = MemCalm(memLv, cpuLv, mem, ref memOn, ref memSince, ref memLast, Clock.Mono);
             if (memCalm) pc = 0;   /* said once on Home; the corner's This PC dot and the buddy calm down too (review 5 Dec) */
             int link = 3;
             if (hasWifi && sig >= 0) link = sig < 30 ? 2 : sig < 55 ? 1 : 0;   /* signal unknown (hidden by Windows): no verdict from it */
@@ -1182,14 +1182,16 @@ namespace AdeeboMeter
         }
         // review 5 Dec: the calm-down covers any amber from memory alone (80%+), not only "full" (90%+) - before, going from 92%
         // down to 84% brought the amber back, and a PC sitting at 82% never calmed down. The 10 minutes start when memory first
-        // turns amber; a red spike starts them again; they end only when memory is clearly lower (under 75%)
-        internal static bool MemCalm(int memLv, int cpuLv, double mem, ref bool on, ref DateTime since, DateTime now)
+        // turns amber; a red spike starts them again; they end when memory is clearly lower (under 75%) or has been under amber
+        // for 10 minutes (review 5 Dec: hours at 77% then 85% said "nearly full for 190 min")
+        internal static bool MemCalm(int memLv, int cpuLv, double mem, ref bool on, ref DateTime since, ref DateTime last, DateTime now)
         {
+            if (on && memLv == 0 && (now - last).TotalMinutes >= MemCalmMin) on = false;
             if (memLv == 2 || (memLv >= 1 && !on)) since = now;
-            if (memLv >= 1) on = true; else if (!double.IsNaN(mem) && mem < 75) on = false;
+            if (memLv >= 1) { on = true; last = now; } else if (!double.IsNaN(mem) && mem < 75) on = false;
             return memLv == 1 && cpuLv == 0 && on && (now - since).TotalMinutes >= MemCalmMin;
         }
-        bool memHigh, memOn; DateTime memSince; public const double MemCalmMin = 10;   /* memory "full" (90% in, below 85% out) and since when - the calm-down after 10 min (Adeeb) */
+        bool memHigh, memOn; DateTime memSince, memLast; public const double MemCalmMin = 10;   /* memHigh: "full" (90% in, below 85% out) for the wording; memOn / memSince / memLast: memory amber, since when, last seen (MemCalm) */
         bool waiting = true; volatile bool offlineNow, tcpOnlyNow, proxiedNow;
         string flow = ""; DateTime netAt;
         public volatile int GwSecNow = 2, NetSecNow = 5;

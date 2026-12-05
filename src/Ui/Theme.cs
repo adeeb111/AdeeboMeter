@@ -501,7 +501,7 @@ namespace AdeeboMeter
             walk(root);
         }
         public static object SaveFonts() { return new object[] { Grab(), S, fontKey }; }
-        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; }
+        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; PickFamilies(); }
         // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
         static string fontKey;
         static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : ""; }

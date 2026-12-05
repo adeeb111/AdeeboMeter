@@ -862,11 +862,22 @@ namespace AdeeboMeter
         {
             if ((L.Code == menuLang && Cfg.TextFont == menuText) || trayMenu == null) return;
             menuText = Cfg.TextFont;   /* review 5 Dec: Settings > Text reaches the tray menu too */
-            if (L.Code == menuLang) { Draw.UseLanguageFonts(); drawnKey = ""; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB; return; }
-            menuLang = L.Code; Draw.UseLanguageFonts(); drawnKey = "";
-            var back = menuBack; menuBack = L.Reverse();
-            trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB;   /* the menu's fonts too */
-            RelabelItems(trayMenu.Items, back);
+            Draw.UseLanguageFonts(); drawnKey = "";
+            if (L.Code != menuLang)
+            {
+                menuLang = L.Code;
+                var back = menuBack; menuBack = L.Reverse();
+                trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
+                RelabelItems(trayMenu.Items, back);
+            }
+            // review 5 Dec: the menu's fonts at the screen's own scale (Draw.S here can be the window's zoom), submenus too
+            float keep = Draw.S; Draw.Use(Draw.Base);
+            try { trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB; MenuFonts(trayMenu.Items); }
+            finally { Draw.Use(keep); }
+        }
+        static void MenuFonts(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem it in items) { var mi = it as ToolStripMenuItem; if (mi == null || !mi.HasDropDownItems) continue; mi.DropDown.Font = Draw.fBody; MenuFonts(mi.DropDownItems); }
         }
         static void RelabelItems(ToolStripItemCollection items, Dictionary<string, string> back)
         {
@@ -874,7 +885,6 @@ namespace AdeeboMeter
             {
                 string en; if (!string.IsNullOrEmpty(it.Text)) it.Text = L.T(back.TryGetValue(it.Text, out en) ? en : it.Text);
                 var mi = it as ToolStripMenuItem; if (mi == null) continue;
-                if (mi.HasDropDownItems) mi.DropDown.Font = Draw.fBody;
                 if (!string.IsNullOrEmpty(mi.ShortcutKeyDisplayString) && back.TryGetValue(mi.ShortcutKeyDisplayString, out en)) mi.ShortcutKeyDisplayString = L.T(en);
                 else if (!string.IsNullOrEmpty(mi.ShortcutKeyDisplayString)) mi.ShortcutKeyDisplayString = L.T(mi.ShortcutKeyDisplayString);
                 RelabelItems(mi.DropDownItems, back);

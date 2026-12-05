@@ -72,7 +72,14 @@ namespace AdeeboMeter
             if (!L.Languages.Any(l => l[0] == code)) return;
             var back = L.Reverse();   /* the old language's words, before it goes */
             var fontsBefore = Draw.FontsNow();
-            Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang); Draw.UseLanguageFonts();   /* the type for the new language at once, not at the next tick */
+            Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang);
+            ApplyLanguage(back, fontsBefore);
+        }
+        // the open window takes up the language now in L: its type, captions, title and side (review 5 Dec: one way for the
+        // picker and a settings import - the import left the sidebar on the wrong side and the captions unchanged)
+        internal void ApplyLanguage(Dictionary<string, string> back, Font[] fontsBefore)
+        {
+            Draw.UseLanguageFonts();   /* the type for the new language at once, not at the next tick */
             SwapFonts(fontsBefore);
             Relabel(this, back); Text = WindowTitle();
             if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */

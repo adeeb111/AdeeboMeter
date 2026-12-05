@@ -19,11 +19,11 @@ namespace AdeeboMeter
         // QA 1.1.7 CORE-L10: the team just removed with × (its old place, the Undo deadline, its row on the page)
         string spGone; int spGoneAt; DateTime spGoneUntil; RectangleF spGoneR;
         void SpGoneRepaint() { var rr = Rectangle.Round(spGoneR); rr.Offset(sportsCanvas.AutoScrollPosition); rr.Inflate(2, 2); sportsCanvas.Invalidate(rr); }
-        static Font serifHead, serifLead, serifBody, serifSmall; static float serifAt;
+        static Font serifHead, serifLead, serifBody, serifSmall; static float serifAt; static string serifLang;
         static void SerifFonts()
         {
-            if (serifHead != null && serifAt == S) return;   /* rebuilt when the window moves to a screen with another scale */
-            foreach (var f in new[] { serifHead, serifLead, serifBody, serifSmall }) if (f != null) f.Dispose(); serifAt = S;
+            if (serifHead != null && serifAt == S && serifLang == L.Code) return;   /* rebuilt for another scale, and (review 5 Dec) another language - Arabic -> English stayed in Segoe UI */
+            foreach (var f in new[] { serifHead, serifLead, serifBody, serifSmall }) if (f != null) f.Dispose(); serifAt = S; serifLang = L.Code;
             // Georgia ships with Windows; if a PC lacks it, Windows picks its own serif
             string sf = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Georgia";   /* 28 Nov: Georgia has no Chinese, Bengali or Arabic */
             serifHead = new Font(sf, 26 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifLead = new Font(sf, 22 * S, FontStyle.Bold, GraphicsUnit.Pixel);

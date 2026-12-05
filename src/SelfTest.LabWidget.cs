@@ -608,8 +608,8 @@ namespace AdeeboMeter
                 if (Monitor.MemLevel(97, 70, double.NaN, ref h) != 1) throw new InvalidOperationException("no disk reading: not red from memory alone");
                 if (Monitor.MemCalmMin != 10) throw new InvalidOperationException("the calm-down is 10 minutes");
                 // review 5 Dec: memory-only amber calms after 10 min, staying calm as memory improves; 82% steady calms too
-                bool on = false; var since = DateTime.MinValue; var t0 = new DateTime(2026, 12, 5, 9, 0, 0);
-                Func<int, int, double, bool> at = (min, lv, m) => Monitor.MemCalm(lv, 0, m, ref on, ref since, t0.AddMinutes(min));
+                bool on = false; var since = DateTime.MinValue; var last = DateTime.MinValue; var t0 = new DateTime(2026, 12, 5, 9, 0, 0);
+                Func<int, int, double, bool> at = (min, lv, m) => Monitor.MemCalm(lv, 0, m, ref on, ref since, ref last, t0.AddMinutes(min));
                 if (at(0, 1, 92) || at(9, 1, 92)) throw new InvalidOperationException("calm before 10 minutes");
                 if (!at(10, 1, 92)) throw new InvalidOperationException("92% for 10 minutes isn't calm");
                 if (!at(11, 1, 84)) throw new InvalidOperationException("going down to 84% brought the amber back");
@@ -617,7 +617,8 @@ namespace AdeeboMeter
                 if (at(14, 2, 97) || at(20, 1, 92) || !at(24, 1, 92)) throw new InvalidOperationException("a red spike must start the 10 minutes again");
                 if (at(25, 0, 70) || at(26, 1, 82)) throw new InvalidOperationException("below 75% and back up: a fresh 10 minutes");
                 if (!at(36, 1, 82)) throw new InvalidOperationException("82% steady for 10 minutes never calmed down");
-                if (Monitor.MemCalm(1, 1, 92, ref on, ref since, t0.AddMinutes(60))) throw new InvalidOperationException("a busy processor isn't calm");
+                if (Monitor.MemCalm(1, 1, 92, ref on, ref since, ref last, t0.AddMinutes(60))) throw new InvalidOperationException("a busy processor isn't calm");
+                if (at(61, 0, 77) || at(200, 0, 77) || at(201, 1, 85)) throw new InvalidOperationException("hours at 77% then 85%: a fresh 10 minutes, not calm at once");
             });
             T("diagnostic confidence (IDEA-001): every network situation gets its break, level and Confirmed/Likely - Likely says what it rests on", () =>
             {

@@ -255,38 +255,9 @@ namespace AdeeboMeter
         }
 
         // the heart's card: community and support (SupportCard.cs); its "share an idea" / "report a bug" open the app's own boxes
-        void OpenSupport() { heartSeen = true; SupportCard.Open(this, k => ReportDialog(k, "")); }
+        void OpenSupport() { SupportCard.Open(this, k => ReportDialog(k, "")); }
 
-        // the heart glows once (Adeeb, 22 Nov): after about 35 minutes with the window open - three soft pulses, then never again
-        // this run; missing it is fine. Nothing glows if the heart was already opened.
         RectangleF meterRect;   /* the live meter at the foot of the sidebar: redrawn alone when the verdict changes */
-        RectangleF heartRect; double heartOpenSec; bool heartSeen = true;   /* 5 Dec: the heart lives in Settings now - the sidebar glow is off */ DateTime heartGlowAt = DateTime.MinValue; System.Windows.Forms.Timer heartTimer;
-        const double HeartAfterSec = 35 * 60, HeartGlowSec = 3.6;
-        void HeartTick()
-        {
-            if (heartSeen || heartGlowAt != DateTime.MinValue || sideNav == null || !sideNav.Visible || WindowState == FormWindowState.Minimized || !Visible) return;
-            heartOpenSec += 0.5; if (heartOpenSec < HeartAfterSec) return;
-            if (!Motion.On) { heartSeen = true; return; }   /* no pulse when Windows animations are off or in Penny */
-            heartGlowAt = DateTime.Now;
-            heartTimer = new System.Windows.Forms.Timer { Interval = 33 };
-            heartTimer.Tick += delegate
-            {
-                bool done = (DateTime.Now - heartGlowAt).TotalSeconds > HeartGlowSec;
-                if (sideNav != null && heartRect.Width > 0) sideNav.Invalidate(Rectangle.Round(RectangleF.Inflate(heartRect, 14 * S, 14 * S)));
-                if (done) { heartTimer.Stop(); heartTimer.Dispose(); heartTimer = null; heartSeen = true; }
-            };
-            heartTimer.Start();
-        }
-        void HeartGlow(Graphics g, RectangleF hr)
-        {
-            if (heartGlowAt == DateTime.MinValue || heartSeen || Theme.HighContrast) return;
-            double t = (DateTime.Now - heartGlowAt).TotalSeconds / HeartGlowSec; if (t < 0 || t > 1) return;
-            float ph = (float)((t * 3) % 1.0);   /* three pulses */
-            float k = 1 + ph * 0.55f; int a = (int)(150 * (1 - ph) * (t > 0.9 ? (1 - t) * 10 : 1));
-            var c = new RectangleF(hr.X + hr.Width / 2 - hr.Width * k / 2, hr.Y + hr.Height / 2 - hr.Height * k / 2, hr.Width * k, hr.Height * k);
-            using (var b = new SolidBrush(Color.FromArgb(Math.Max(0, Math.Min(255, a / 3)), 0xE6, 0x49, 0x80))) g.FillEllipse(b, c);
-            using (var p = new Pen(Color.FromArgb(Math.Max(0, Math.Min(255, a)), 0xE6, 0x49, 0x80), 2 * S)) g.DrawEllipse(p, c);
-        }
 
         // ---------- applying a layout: which frame shows, how wide the right-hand panel is
         TableLayoutPanel bodyGrid;

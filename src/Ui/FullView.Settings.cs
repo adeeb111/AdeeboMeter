@@ -794,7 +794,7 @@ namespace AdeeboMeter
                         if (filePins.Count > 0 && !(filePins.Count == mine.Count && filePins.All(p => mine.Contains(p, StringComparer.OrdinalIgnoreCase))))
                             asks.Add(new[] { "pin", AdeeboMeter.L.T("replace your pinned addresses with: ") + string.Join(", ", filePins.Take(5).Select(p => Program.Plain(p.Length > 40 ? p.Substring(0, 40) + "..." : p))) });
                     }
-                    string viewBefore = Cfg.View, fontBefore = Cfg.TextFont;   /* round 6: a view in the file is switched to, like picking it */
+                    string viewBefore = Cfg.View, fontBefore = Cfg.TextFont; var langBack = L.Reverse(); var langFonts = Draw.FontsNow();   /* round 6: a view in the file is switched to, like picking it */
                     kv.RemoveAll(x => x.Key == "histdays" && !asks.Any(o => o[0] == "histdays"));   /* L-162: a value that isn't a choice never lands either */
                     if (asks.Count > 0)
                     {
@@ -817,7 +817,7 @@ namespace AdeeboMeter
                     { string vNew = Cfg.View; if (vNew != viewBefore && vNew != "") { Cfg.View = viewBefore; try { SwitchView(vNew); } catch (Exception e) { if (e is OutOfMemoryException) throw; Cfg.View = vNew; Program.Log("import view: " + e.Message); } } }
                     Cfg.Save(); M.Nudge(); BuildPinBar();
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
-                    var fontsBefore = Draw.FontsNow(); L.Use(Cfg.Lang); Draw.UseLanguageFonts(); SwapFonts(fontsBefore); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
+                    L.Use(Cfg.Lang); ApplyLanguage(langBack, langFonts);   /* hunt-5: the language button and the Restart pill follow an import too */
                     if (Cfg.TextFont != fontBefore) { string fNew = Cfg.TextFont; Cfg.TextFont = fontBefore; SetTextFont(fNew); }   /* review 5 Dec: a new Settings > Text reopens the window, as picking it does - buttons keep the font they were made with */
                     settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
                 }
