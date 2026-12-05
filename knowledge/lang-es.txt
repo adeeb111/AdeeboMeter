@@ -6838,3 +6838,38 @@ Just the facts, no jokes	Solo los hechos, sin bromas
 Windows didn't answer this check	Windows no respondió a esta comprobación
 Processor speed	Velocidad del procesador
 Processor at {0}% of its rated speed	Procesador al {0} % de su velocidad nominal
+1 min	1 min
+2 min	2 min
+30 s	30 s
+Connections seen	Conexiones vistas
+Couldn't read the connection table	No se pudo leer la tabla de conexiones
+Countries	Países
+Countries show once the lists are on	Los países aparecen al activar las listas
+Country = where the address is registered, not where the server stands.	País = donde está registrada la dirección, no donde está el servidor.
+Downloads the five internet registries' public address lists (once a month). Your connections are matched on this PC - no address is sent anywhere.	Descarga las listas públicas de direcciones de los cinco registros de internet (una vez al mes). Tus conexiones se comparan en este PC: no se envía ninguna dirección.
+Getting the country lists (once a month)...	Obteniendo las listas de países (una vez al mes)...
+Live Explorer	Explorador en directo
+My Internet	Mi Internet
+Nothing seen yet - press Live	Aún no se ve nada: pulsa En directo
+Nothing watched yet	Aún no se ha observado nada
+Open Explorer	Abrir el explorador
+Open now	Abiertas ahora
+Pause animation	Pausar la animación
+Reset view	Restablecer la vista
+Resume animation	Reanudar la animación
+Show all apps	Mostrar todas las apps
+Show which countries?	¿Mostrar los países?
+Snapshot	Instantánea
+Snapshot at {0}	Instantánea a las {0}
+Taking a snapshot...	Tomando una instantánea...
+Watched {0} · stopped	Observado {0} · detenido
+Watching live	Observando en directo
+Watching · {0} of {1}	Observando · {0} de {1}
+Wheel: zoom · drag: move	Rueda: zoom · arrastrar: mover
+Yes, show countries	Sí, mostrar los países
+show countries	mostrar países
+{0} connections · {1} open now	{0} conexiones · {1} abiertas ahora
+{0} countries	{0} países
+{0} more counted, not kept in detail	{0} más contadas, sin detalle
+{0} with no country	{0} sin país
+Unknown app	App desconocida

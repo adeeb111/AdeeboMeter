@@ -6850,3 +6850,38 @@ Just the facts, no jokes	Juste les faits, sans blagues
 Windows didn't answer this check	Windows n'a pas répondu à cette vérification
 Processor speed	Vitesse du processeur
 Processor at {0}% of its rated speed	Processeur à {0} % de sa vitesse nominale
+1 min	1 min
+2 min	2 min
+30 s	30 s
+Connections seen	Connexions vues
+Couldn't read the connection table	Impossible de lire la table des connexions
+Countries	Pays
+Countries show once the lists are on	Les pays s’affichent une fois les listes activées
+Country = where the address is registered, not where the server stands.	Pays = où l’adresse est enregistrée, pas où se trouve le serveur.
+Downloads the five internet registries' public address lists (once a month). Your connections are matched on this PC - no address is sent anywhere.	Télécharge les listes publiques d’adresses des cinq registres Internet (une fois par mois). Vos connexions sont comparées sur ce PC - aucune adresse n’est envoyée.
+Getting the country lists (once a month)...	Récupération des listes de pays (une fois par mois)...
+Live Explorer	Explorateur en direct
+My Internet	Mon Internet
+Nothing seen yet - press Live	Rien de vu pour l’instant - appuyez sur En direct
+Nothing watched yet	Rien d’observé pour l’instant
+Open Explorer	Ouvrir l’explorateur
+Open now	Ouvertes maintenant
+Pause animation	Mettre l’animation en pause
+Reset view	Réinitialiser la vue
+Resume animation	Reprendre l’animation
+Show all apps	Afficher toutes les applis
+Show which countries?	Afficher les pays ?
+Snapshot	Instantané
+Snapshot at {0}	Instantané à {0}
+Taking a snapshot...	Prise d’un instantané...
+Watched {0} · stopped	Observé {0} · arrêté
+Watching live	Observation en direct
+Watching · {0} of {1}	Observation · {0} sur {1}
+Wheel: zoom · drag: move	Molette : zoom · glisser : déplacer
+Yes, show countries	Oui, afficher les pays
+show countries	afficher les pays
+{0} connections · {1} open now	{0} connexions · {1} ouvertes maintenant
+{0} countries	{0} pays
+{0} more counted, not kept in detail	{0} de plus comptées, sans le détail
+{0} with no country	{0} sans pays
+Unknown app	Appli inconnue

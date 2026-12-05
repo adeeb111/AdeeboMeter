@@ -6830,3 +6830,38 @@ Just the facts, no jokes	只讲事实，不开玩笑
 Windows didn't answer this check	Windows 没有回应这项检查
 Processor speed	处理器速度
 Processor at {0}% of its rated speed	处理器以额定速度的 {0}% 运行
+1 min	1 分钟
+2 min	2 分钟
+30 s	30 秒
+Connections seen	看到的连接
+Couldn't read the connection table	无法读取连接表
+Countries	国家/地区
+Countries show once the lists are on	打开列表后显示国家/地区
+Country = where the address is registered, not where the server stands.	国家/地区 = 地址的登记地，不是服务器的所在地。
+Downloads the five internet registries' public address lists (once a month). Your connections are matched on this PC - no address is sent anywhere.	下载五个互联网注册机构的公开地址列表（每月一次）。你的连接在这台电脑上比对 - 不会发送任何地址。
+Getting the country lists (once a month)...	正在获取国家/地区列表（每月一次）...
+Live Explorer	实时浏览器
+My Internet	我的互联网
+Nothing seen yet - press Live	还没看到任何内容 - 请按实时
+Nothing watched yet	尚未观察
+Open Explorer	打开浏览器
+Open now	当前打开
+Pause animation	暂停动画
+Reset view	重置视图
+Resume animation	继续动画
+Show all apps	显示所有应用
+Show which countries?	显示国家/地区？
+Snapshot	快照
+Snapshot at {0}	{0} 的快照
+Taking a snapshot...	正在拍摄快照...
+Watched {0} · stopped	已观察 {0} · 已停止
+Watching live	正在实时观察
+Watching · {0} of {1}	正在观察 · {0} / {1}
+Wheel: zoom · drag: move	滚轮：缩放 · 拖动：移动
+Yes, show countries	是，显示国家/地区
+show countries	显示国家/地区
+{0} connections · {1} open now	{0} 个连接 · 当前 {1} 个打开
+{0} countries	{0} 个国家/地区
+{0} more counted, not kept in detail	另有 {0} 个已计数，未保留详情
+{0} with no country	{0} 个没有国家/地区
+Unknown app	未知应用

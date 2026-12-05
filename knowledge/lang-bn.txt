@@ -6838,3 +6838,38 @@ Just the facts, no jokes	শুধু তথ্য, কোনো রসিকত
 Windows didn't answer this check	Windows এই পরীক্ষার উত্তর দেয়নি
 Processor speed	প্রসেসরের গতি
 Processor at {0}% of its rated speed	প্রসেসর তার নির্ধারিত গতির {0}%-এ চলছে
+1 min	১ মিনিট
+2 min	২ মিনিট
+30 s	৩০ সেকেন্ড
+Connections seen	দেখা সংযোগ
+Couldn't read the connection table	সংযোগের তালিকা পড়া যায়নি
+Countries	দেশ
+Countries show once the lists are on	তালিকা চালু হলে দেশ দেখাবে
+Country = where the address is registered, not where the server stands.	দেশ = ঠিকানাটি যেখানে নিবন্ধিত, সার্ভার যেখানে আছে তা নয়।
+Downloads the five internet registries' public address lists (once a month). Your connections are matched on this PC - no address is sent anywhere.	পাঁচটি ইন্টারনেট রেজিস্ট্রির সর্বজনীন ঠিকানার তালিকা নামায় (মাসে একবার)। আপনার সংযোগ এই পিসিতেই মেলানো হয় - কোনো ঠিকানা কোথাও পাঠানো হয় না।
+Getting the country lists (once a month)...	দেশের তালিকা আনা হচ্ছে (মাসে একবার)...
+Live Explorer	লাইভ এক্সপ্লোরার
+My Internet	আমার ইন্টারনেট
+Nothing seen yet - press Live	এখনও কিছু দেখা যায়নি - লাইভ চাপুন
+Nothing watched yet	এখনও কিছু দেখা হয়নি
+Open Explorer	এক্সপ্লোরার খুলুন
+Open now	এখন খোলা
+Pause animation	অ্যানিমেশন থামান
+Reset view	ভিউ রিসেট
+Resume animation	অ্যানিমেশন আবার চালু
+Show all apps	সব অ্যাপ দেখান
+Show which countries?	কোন দেশ, দেখাবে?
+Snapshot	স্ন্যাপশট
+Snapshot at {0}	{0}-এর স্ন্যাপশট
+Taking a snapshot...	স্ন্যাপশট নেওয়া হচ্ছে...
+Watched {0} · stopped	{0} দেখা হয়েছে · থেমেছে
+Watching live	লাইভ দেখা হচ্ছে
+Watching · {0} of {1}	দেখা হচ্ছে · {1}-এর {0}
+Wheel: zoom · drag: move	চাকা: জুম · টানুন: সরান
+Yes, show countries	হ্যাঁ, দেশ দেখান
+show countries	দেশ দেখান
+{0} connections · {1} open now	{0}টি সংযোগ · এখন {1}টি খোলা
+{0} countries	{0}টি দেশ
+{0} more counted, not kept in detail	আরও {0}টি গোনা হয়েছে, বিস্তারিত রাখা হয়নি
+{0} with no country	{0}টির দেশ নেই
+Unknown app	অজানা অ্যাপ

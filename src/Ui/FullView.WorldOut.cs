@@ -116,32 +116,10 @@ namespace AdeeboMeter
             return d.TotalHours < 1 ? string.Format(L.T("{0} min ago"), (int)d.TotalMinutes) : d.TotalDays < 1 ? string.Format(L.T("{0} h ago"), (int)d.TotalHours) : t.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture);
         }
 
-        // ---------- the world outline (knowledge/net-world.txt), read once: each country's rings in degrees
-        internal sealed class Land { public string Cc, Name; public float Lon, Lat; public List<PointF[]> Rings = new List<PointF[]>(); }
-        static List<Land> lands; static readonly object landK = new object();
-        internal static List<Land> WorldLands()
-        {
-            lock (landK)
-            {
-                if (lands != null) return lands; var l = new List<Land>();
-                foreach (var line in Knowledge.RawText("net-world").Split('\n'))
-                {
-                    if (line.StartsWith("#", StringComparison.Ordinal)) continue; var f = line.TrimEnd('\r').Split('\t'); float lo, la;
-                    if (f.Length < 5 || f[1] == "Antarctica" || !float.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out lo) || !float.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out la)) continue;
-                    var c = new Land { Cc = f[0], Name = f[1], Lon = lo, Lat = la };
-                    foreach (var ring in f[4].Split(';'))
-                    {
-                        var pts = new List<PointF>(); int ax = 0, ay = 0;
-                        foreach (var p in ring.Split(' ')) { var xy = p.Split(','); int dx, dy; if (xy.Length != 2 || !int.TryParse(xy[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out dx) || !int.TryParse(xy[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out dy)) continue; ax += dx; ay += dy; pts.Add(new PointF(ax / 10f, ay / 10f)); }
-                        if (pts.Count >= 3) c.Rings.Add(pts.ToArray());
-                    }
-                    l.Add(c);
-                }
-                return lands = l;
-            }
-        }
-        const float MapTop = 83, MapBottom = -58;   /* the inhabited band: no Antarctica, no empty Arctic */
-        static PointF Proj(float lon, float lat, RectangleF r) { return new PointF(r.X + (lon + 180) / 360f * r.Width, r.Y + (MapTop - lat) / (MapTop - MapBottom) * r.Height); }
+        // the world outline and its projection live in WorldMap (src/Ui/WorldMap.cs) - one map for Outages, My Internet and the Explorer
+        internal static List<WorldMap.Land> WorldLands() { return WorldMap.Lands(); }
+        static PointF Proj(float lon, float lat, RectangleF r) { return WorldMap.Proj(lon, lat, r); }
+        const float MapTop = WorldMap.Top, MapBottom = WorldMap.Bottom;
 
         float PaintOutMap(Graphics g, float x, float y, float w, WorldOutages.Snap snap, Brush ink, Brush sub, Brush muted, StringFormat nowrap)
         {
@@ -156,27 +134,9 @@ namespace AdeeboMeter
             {
                 if (outMapBmp != null) outMapBmp.Dispose();
                 outMapBmp = new Bitmap(Math.Max(1, (int)mr.Width), Math.Max(1, (int)mr.Height)); outMapKey = key;
-                using (var bg = Graphics.FromImage(outMapBmp))
-                {
-                    bg.SmoothingMode = SmoothingMode.AntiAlias; bg.Clear(Theme.Card); var rr = new RectangleF(0, 0, mr.Width, mr.Height);
-                    var hit = snap == null ? new Dictionary<string, int>() : snap.Countries.GroupBy(e => e.Code.ToUpperInvariant()).ToDictionary(gr => gr.Key, gr => gr.Max(e => e.Score));
-                    int top = hit.Count > 0 ? Math.Max(1, hit.Values.Max()) : 1;
-                    using (var edge = new Pen(Theme.Card, 0.6f))
-                        foreach (var c in WorldLands())
-                        {
-                            int sc; bool out1 = hit.TryGetValue(c.Cc.ToUpperInvariant(), out sc);
-                            using (var fill = new SolidBrush(out1 ? Color.FromArgb(70 + (int)(120 * Math.Min(1.0, Math.Log(1 + sc) / Math.Log(1 + top))), Theme.Red) : Theme.Track))
-                                foreach (var ring in c.Rings)
-                                {
-                                    bool wrap = false; for (int i = 1; i < ring.Length && !wrap; i++) if (Math.Abs(ring[i].X - ring[i - 1].X) > 180) wrap = true;
-                                    // a ring across the date line (Russia's far east, Fiji): unwrapped east of 180, drawn twice - once off the
-                                    // right edge, once shifted a whole map to the left - and the bitmap keeps only what's on it
-                                    var pts = ring.Select(p => Proj(wrap && p.X < 0 ? p.X + 360 : p.X, p.Y, rr)).ToArray();
-                                    bg.FillPolygon(fill, pts); bg.DrawPolygon(edge, pts);
-                                    if (wrap) { var left = pts.Select(p => new PointF(p.X - rr.Width, p.Y)).ToArray(); bg.FillPolygon(fill, left); bg.DrawPolygon(edge, left); }
-                                }
-                        }
-                }
+                var hit = snap == null ? new Dictionary<string, int>() : snap.Countries.GroupBy(e => e.Code.ToUpperInvariant()).ToDictionary(gr => gr.Key, gr => gr.Max(e => e.Score));
+                int top = hit.Count > 0 ? Math.Max(1, hit.Values.Max()) : 1;
+                WorldMap.Paint(outMapBmp, c => { int sc; return hit.TryGetValue(c.Cc.ToUpperInvariant(), out sc) ? Color.FromArgb(70 + (int)(120 * Math.Min(1.0, Math.Log(1 + sc) / Math.Log(1 + top))), Theme.Red) : Theme.Track; });
             }
             g.DrawImageUnscaled(outMapBmp, (int)mr.X, (int)mr.Y);
             // you: where your Windows region's country is (or My internet's place), ringed red when your provider has an outage

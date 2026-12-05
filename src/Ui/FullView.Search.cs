@@ -30,6 +30,7 @@ namespace AdeeboMeter
             { "live", "capture packets wireshark pcap sniff traffic" },
             { "security", "firewall antivirus defender locks safe vpn exposed" },
             { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
+            { "mynet", "my internet who talks connections countries map apps world traffic atlas explorer live" },
             { "dest", "check site website destination ping trace dns https certificate reach" },
             { "shell", "terminal command line cmd powershell console script" },
             { "lab", "lab simulate draw network diagram break playground" },

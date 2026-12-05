@@ -463,6 +463,41 @@ namespace AdeeboMeter
                 }
                 finally { RirCountry.Release(); }
             });
+            T("my internet: IPv6 registry lines - parse, merge, look up", () =>
+            {
+                ulong a, z; string cc;
+                if (!RirCountry.ParseLine6("arin|US|ipv6|2606:4700::|32|20100101|allocated", out a, out z, out cc) || cc != "US" || a != 0x2606470000000000UL || z != 0x26064700FFFFFFFFUL) throw new InvalidOperationException("a /32: " + a.ToString("X") + "-" + z.ToString("X"));
+                if (!RirCountry.ParseLine6("ripencc|DE|ipv6|2a00:1450:4001::|48|20100101|allocated", out a, out z, out cc) || z - a != 0xFFFFUL) throw new InvalidOperationException("a /48");
+                if (RirCountry.ParseLine6("ripencc|DE|ipv4|5.1.0.0|256|20120101|allocated", out a, out z, out cc) || RirCountry.ParseLine6("apnic|ZZ|ipv6|2001:200::|32|x|reserved", out a, out z, out cc) || RirCountry.ParseLine6("arin|US|ipv6|nonsense|32|x|allocated", out a, out z, out cc)) throw new InvalidOperationException("ipv4, ZZ and a bad address are not IPv6 rows");
+                var m = RirCountry.Merge6(new List<Tuple<ulong, ulong, string>> { Tuple.Create(0x10UL, 0x1FUL, "CA"), Tuple.Create(0x00UL, 0x0FUL, "CA"), Tuple.Create(0x20UL, 0x2FUL, "US"), Tuple.Create(0x24UL, 0x25UL, "US") });
+                if (m.Count != 2 || m[0].Item2 != 0x1FUL) throw new InvalidOperationException("merge6: " + m.Count);
+                try
+                {
+                    RirCountry.TestUse(new uint[0], new uint[0], new string[0]);
+                    RirCountry.TestUse6(new[] { 0x2606470000000000UL, 0x2a00145000000000UL }, new[] { 0x26064700FFFFFFFFUL, 0x2a001450FFFFFFFFUL }, new[] { "US", "IE" });
+                    if (RirCountry.Country("2606:4700::1111") != "US" || RirCountry.Country("2a00:1450:4001:80b::200e") != "IE" || RirCountry.Country("2001:4860::8888") != "") throw new InvalidOperationException("v6 lookup");
+                }
+                finally { RirCountry.Release(); }
+            });
+            T("my internet: a connection is counted once, open-now from the last look, private ends left out", () =>
+            {
+                Func<string, int, int, string, Conn> c = (ip, rp, lp, app) => new Conn { Proto = "TCP", RemoteIp = ip, RemotePort = rp, LocalPort = lp, Pid = 10, Proc = app + ".exe", State = "ESTABLISHED" };
+                var s1 = new List<Conn> { c("8.8.8.8", 443, 50001, "chrome"), c("1.1.1.1", 443, 50002, "chrome"), c("192.168.1.10", 445, 50003, "explorer"), c("2606:4700::1111", 443, 50004, "teams") };
+                var s2 = new List<Conn> { c("8.8.8.8", 443, 50001, "chrome"), c("9.9.9.9", 443, 50005, "Teams") };
+                var v = MyNet.TestRun(new List<List<Conn>> { s1, s2 }, ip => ip == "8.8.8.8" || ip == "2606:4700::1111" ? "US" : ip == "1.1.1.1" ? "AU" : "");
+                if (v.Unique != 4) throw new InvalidOperationException("unique " + v.Unique + " (want 4: the same connection twice is one, the LAN one isn't counted)");
+                if (v.Active != 2) throw new InvalidOperationException("open now " + v.Active);
+                var us = v.Places.FirstOrDefault(p => p.Cc == "US"); if (us == null || us.Flows != 2 || us.Active != 1) throw new InvalidOperationException("US place");
+                if (v.Unplaced != 1 || v.UnplacedRows[0][0] != "9.9.9.9") throw new InvalidOperationException("unplaced");
+                var teams = v.Apps.FirstOrDefault(a => a.Name.Equals("teams", StringComparison.OrdinalIgnoreCase)); if (teams == null || teams.Flows != 2) throw new InvalidOperationException("apps by name, any case, .exe dropped");
+                if (MyNet.Current.State != MyNet.State.Idle) throw new InvalidOperationException("the test run leaves nothing watching");
+            });
+            T("my internet: the shared map finds a country and keeps the band's shape", () =>
+            {
+                var ca = WorldMap.Find("ca"); if (ca == null || ca.Rings.Count == 0) throw new InvalidOperationException("Canada");
+                if (Math.Abs(WorldMap.HeightFor(360) - (WorldMap.Top - WorldMap.Bottom)) > 0.01) throw new InvalidOperationException("height");
+                var p = WorldMap.Proj(-180, WorldMap.Top, new System.Drawing.RectangleF(10, 20, 360, 141)); if (Math.Abs(p.X - 10) > 0.01 || Math.Abs(p.Y - 20) > 0.01) throw new InvalidOperationException("projection corner");
+            });
             T("world: the whole view is valid JSON with online lookups off", () =>
             {
                 var hops = new List<PathTools.Hop> { new PathTools.Hop { N = 1, Ip = "192.168.1.1", Rtt = 1 }, new PathTools.Hop { N = 2, Ip = "" }, new PathTools.Hop { N = 3, Ip = "203.0.113.7", Rtt = 20, Reached = true } };

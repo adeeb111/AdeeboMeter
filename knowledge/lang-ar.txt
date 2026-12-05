@@ -6838,3 +6838,38 @@ Just the facts, no jokes	الحقائق فقط، بلا مزاح
 Windows didn't answer this check	لم يُجب Windows على هذا الفحص
 Processor speed	سرعة المعالج
 Processor at {0}% of its rated speed	المعالج يعمل بـ {0}% من سرعته الاسمية
+1 min	1 د
+2 min	2 د
+30 s	30 ث
+Connections seen	الاتصالات المرصودة
+Couldn't read the connection table	تعذّرت قراءة جدول الاتصالات
+Countries	الدول
+Countries show once the lists are on	تظهر الدول بعد تشغيل القوائم
+Country = where the address is registered, not where the server stands.	الدولة = حيث سُجّل العنوان، لا حيث يوجد الخادم.
+Downloads the five internet registries' public address lists (once a month). Your connections are matched on this PC - no address is sent anywhere.	يُنزّل قوائم العناوين العامة لسجلات الإنترنت الخمسة (مرة في الشهر). تُطابَق اتصالاتك على هذا الحاسوب - لا يُرسَل أي عنوان.
+Getting the country lists (once a month)...	جارٍ جلب قوائم الدول (مرة في الشهر)...
+Live Explorer	المستكشف المباشر
+My Internet	الإنترنت الخاص بي
+Nothing seen yet - press Live	لا شيء بعد - اضغط مباشر
+Nothing watched yet	لم تتم المراقبة بعد
+Open Explorer	افتح المستكشف
+Open now	مفتوحة الآن
+Pause animation	إيقاف الحركة مؤقتًا
+Reset view	إعادة ضبط العرض
+Resume animation	استئناف الحركة
+Show all apps	إظهار كل التطبيقات
+Show which countries?	إظهار الدول؟
+Snapshot	لقطة
+Snapshot at {0}	لقطة في {0}
+Taking a snapshot...	جارٍ أخذ لقطة...
+Watched {0} · stopped	رُصد {0} · توقف
+Watching live	مراقبة مباشرة
+Watching · {0} of {1}	مراقبة · {0} من {1}
+Wheel: zoom · drag: move	العجلة: تكبير · السحب: تحريك
+Yes, show countries	نعم، أظهر الدول
+show countries	إظهار الدول
+{0} connections · {1} open now	{0} اتصال · {1} مفتوح الآن
+{0} countries	{0} دول
+{0} more counted, not kept in detail	{0} أخرى محسوبة، بلا تفاصيل
+{0} with no country	{0} بلا دولة
+Unknown app	تطبيق غير معروف
