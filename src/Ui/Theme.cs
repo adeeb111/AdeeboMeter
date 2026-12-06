@@ -378,10 +378,10 @@ namespace AdeeboMeter
             string fk = FontKey();
             if (K(s) == K(S) && fk == fontKey) return;   /* the usual case: nothing to do */
             if (fontKey != null) sets[SetKey(S, fontKey)] = Grab();   /* what's in use now stays, for a switch back */
-            Font[] f; if (sets.TryGetValue(SetKey(s, fk), out f)) { Put(f); S = s; if (fk != fontKey) PickFamilies(); fontKey = fk; return; }   /* review 5 Dec: UiFam & co follow a kept set too (the newspaper's figures read them) */
+            Font[] f; if (sets.TryGetValue(SetKey(s, fk), out f)) { Put(f); S = s; if (fk != fontKey) { PickFamilies(); LogFonts("kept set"); } fontKey = fk; return; }   /* review 5 Dec: UiFam & co follow a kept set too (the newspaper's figures read them) */
             // 1.1.6 PC test: an old set is kept, never disposed - a button made with it still holds one, and a disposed font
             // throws "Parameter is not valid" on its next paint. Zoom steps times the few types keep the sets few.
-            fName = null; Init(s); sets[SetKey(s, fontKey)] = Grab();
+            fName = null; Init(s); sets[SetKey(s, fontKey)] = Grab(); LogFonts("new set");
         }
         public static float ViewBase = 1;   /* the scale of the screen the window is on (28 Nov: it can differ from the widget's screen) */
         public static float ViewScale { get { return ViewBase * Math.Max(80, Math.Min(175, Cfg.Zoom)) / 100f; } }
@@ -499,6 +499,14 @@ namespace AdeeboMeter
             if (map.Count == 0 || root == null) return;
             Action<Control> walk = null; walk = c => { Font nf; if (map.TryGetValue(c.Font, out nf)) c.Font = nf; foreach (Control k in c.Controls) walk(k); };
             walk(root);
+        }
+        // 5 Dec (the Bangla -> English font bug, Windows only): one log line per change of font set, so a PC session can see
+        // which type was picked for which language and Text choice
+        static string lastFontLog = "";
+        static void LogFonts(string how)
+        {
+            string l = "fonts: " + how + " lang=" + L.Code + " text=" + Cfg.TextFont + " key=" + (fontKey ?? "") + " scale=" + S.ToString("0.###", CultureInfo.InvariantCulture) + " body=" + (fBody != null ? fBody.FontFamily.Name + " " + fBody.Size.ToString("0.#", CultureInfo.InvariantCulture) : "-") + " btn=" + (fBtn != null ? fBtn.FontFamily.Name : "-") + " uifam=" + UiFam + " brand=" + (brandFams != null ? "loaded" : "none");
+            if (l != lastFontLog) { lastFontLog = l; Program.Log(l); }
         }
         public static object SaveFonts() { return new object[] { Grab(), S, fontKey }; }
         public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; PickFamilies(); }
