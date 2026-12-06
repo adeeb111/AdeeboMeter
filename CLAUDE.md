@@ -53,7 +53,8 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - Corner widget: never takes clicks except in move mode, never steals focus, stays faded. No full-window redraws -
   invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone; memory target 64 MB, hard maximum 99 MB).
 - **Never:** commit `secrets/hof.key` or `HALL-OF-FAME-SETUP.txt`, print the key, handle his passwords, tokens or API keys
-  (he types them himself), mention his employer or its products, add tracking, use pop-up alerts in the product.
+  (he types them himself), mention his employer or its products, add tracking, use pop-up alerts in the product (one exception: Settings > AI assistants >
+  Ask before acting > Pop-up - the approval card the user opts into; it stays off by default).
 
 ## Map of the code
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.

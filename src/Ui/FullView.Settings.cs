@@ -159,6 +159,11 @@ namespace AdeeboMeter
             add("General", "Points", TagPc, () => Cfg.Points ? AdeeboMeter.L.T("On: the Adeebo button in the header - your rank, how to earn, and every feature in one place. ") + Points.Rank(Points.Me.Total) + " · " + Points.Me.Total + AdeeboMeter.L.T(" so far, kept on this PC only.") : AdeeboMeter.L.T("Off: the button is hidden and nothing is earned") + (Points.Me.Total > 0 ? AdeeboMeter.L.T(" - your ") + Points.Me.Total + AdeeboMeter.L.T(" points are kept.") : "."), SetOnOff, () => Cfg.Points ? 0 : 1, i => { Cfg.Points = i == 0; Cfg.Save(); SyncPointsBtn(); if (!Cfg.Points && tab == "points") { tab = "settings"; ShowTab(); } Invalidate(true); }, null, "points adeebo rank reward learn examples dashboard every feature");
             add("General", "Start with Windows", TagPc, () => Program.Packaged ? AdeeboMeter.L.T("Windows keeps this switch: choosing opens Settings › Apps › Startup - turn AdeeboMeter on or off there.") : AdeeboMeter.L.T("Starts quietly when you sign in. Exit from the tray stops it completely - nothing stays behind."), SetS10, () => Cfg.GetAutoStart() ? 0 : 1, i => Cfg.SetAutoStart(i == 0), null, "startup boot login autostart");
             // Navigation (the tab list itself is drawn below the rows - PaintNavSettings)
+            // 5 Dec (Adeeb): the type - Barlow as the website, or Windows' own. The window opens again in it (as a zoom change)
+            add("General", "Text", TagPc, () => (Cfg.TextFont == "windows" ? AdeeboMeter.L.T("Windows: Segoe UI, the type Windows uses.") : AdeeboMeter.L.T("AdeeboMeter: Barlow, the same type as the website.")) + " " + AdeeboMeter.L.T("Bangla, Arabic and Chinese always use Windows' fonts."), SetFontOpts, () => Cfg.TextFont == "windows" ? 1 : 0, i => SetTextFont(i == 1 ? "windows" : "brand"), null, "font text type typeface barlow segoe windows look");
+            // 5 Dec (Adeeb): an AI assistant on this PC may ask AdeeboMeter what it measures (MCP, read-only). Off until turned on
+            add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel, i => SetMcp(i), null, "ai assistant mcp claude agent chatgpt copilot");
+            add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 60 s means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
             foreach (var hs in Cfg.Hideable)
             {
@@ -302,6 +307,14 @@ namespace AdeeboMeter
                 if (settingsNote != "") { var nh0 = Draw.Measure(settingsNote, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(settingsNote, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, nh0 + 4)); my += nh0 + 8 * S; }
                 string where = Program.Packaged ? AdeeboMeter.L.T("Saved in your AppData folder. Nothing leaves this PC.") : AdeeboMeter.L.T("Saved next to AdeeboMeter.exe. Nothing leaves this PC.");
                 var wh = Draw.Measure(where, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(where, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, wh + 4)); my += wh + 8 * S;
+                // 5 Dec (Adeeb): community and support - the heart that sat beside Settings in the sidebar
+                {
+                    my += 6 * S; using (var line = new Pen(Theme.Line)) g.DrawLine(line, mx, my, mx + mw, my); my += 12 * S;
+                    var hr = new RectangleF(mx + 4 * S, my - 4 * S, mw - 4 * S, 32 * S);
+                    SupportCard.Heart(g, new RectangleF(hr.X + 8 * S, my + 1 * S, 18 * S, 16 * S), Theme.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xE6, 0x49, 0x80));
+                    g.DrawString(AdeeboMeter.L.T("Community and support"), Draw.fBodyB, blue, new RectangleF(hr.X + 34 * S, my - 1 * S, hr.Width - 34 * S, 24 * S), nowrap);
+                    Act(settingsCanvas, hr, OpenSupport, AdeeboMeter.L.T("Community and support")); my += 34 * S;
+                }
 
                 // header: what this PC sends right now
                 string now = SendingNow();
@@ -372,7 +385,41 @@ namespace AdeeboMeter
         }
         static readonly string[] SetPaperOpts = { "App", "Newspaper", "Newspaper, white", AdeeboMeter.L.T("Newspaper, app colours") };
         static readonly string[] SetSecLists = { "Off", "Weekly", "Daily" };
-        static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFace = { "Drawn", "Emoji" };
+        // AI assistants (Mcp.cs): Off / Look / Look and run checks / Act. Leaving Off copies the setup an assistant needs (the exe
+        // and --mcp), in the form Claude Desktop's config uses
+        static readonly string[] SetMcpOpts = { "Off", "Look", "Look and run checks", "Act" }, SetMcpAskOpts = { "In the window", "Pop-up", "Don't ask" };
+        string McpHelp()
+        {
+            int lv = Cfg.McpLevel;
+            string t = lv == 0 ? AdeeboMeter.L.T("An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.")
+                : lv == 1 ? AdeeboMeter.L.T("Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.")
+                : lv == 2 ? AdeeboMeter.L.T("Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.")
+                : AdeeboMeter.L.T("Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.");
+            if (lv > 0) t += " " + AdeeboMeter.L.T("What it reads goes to that assistant.");
+            string r = AdeeboMeter.Mcp.RecentText(); if (lv > 0 && r != "") t += " " + AdeeboMeter.L.T("Last asked: ") + r;
+            return t;
+        }
+        void SetMcp(int lv)
+        {
+            lv = Math.Max(0, Math.Min(3, lv)); if (lv == Cfg.McpLevel) return;
+            bool was = Cfg.McpLevel > 0; Cfg.McpLevel = lv; Cfg.Save();
+            if (lv > 0 && !was)
+            {
+                string setup = "{\"mcpServers\": {\"adeebometer\": {\"command\": " + AdeeboMeter.Json.Write(Application.ExecutablePath) + ", \"args\": [\"--mcp\"]}}}";
+                try { Clipboard.SetText(setup); settingsNote = AdeeboMeter.L.T("AI assistants are on. The setup is copied - paste it into the assistant's settings."); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; settingsNote = AdeeboMeter.L.T("AI assistants are on. Setup: ") + setup; }
+            }
+            else if (lv == 0) settingsNote = AdeeboMeter.L.T("AI assistants are off - none can ask AdeeboMeter now.");
+            if (settingsCanvas != null) settingsCanvas.Invalidate();
+        }
+        void SetMcpAsk(string mode)
+        {
+            if (mode == Cfg.McpAsk) return;
+            // full control: said plainly once, in the app's own card, before it's on
+            if (mode == "none" && AskCard.Show(this, AdeeboMeter.L.T("The assistant will flush DNS and change your watched destinations without asking you.") + "\n\n" + AdeeboMeter.L.T("It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch."), AdeeboMeter.L.T("Don't ask before acting?"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            Cfg.McpAsk = mode; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate();
+        }
+        static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows" }, SetFace = { "Drawn", "Emoji" };
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };
         static readonly string[] WStyle = { "Speed only", "Speed + status", "Speed + apps", "Everyday", "Gamer", "Calls", "Engineer", "Auto", "Markets", "Sports", "Data use", "Weather", "My widget" }, WStyleIds = { "speed", "speedstatus", "speedapps", "everyday", "gamer", "calls", "engineer", "auto", "markets", "sports", "data", "weather", "mine" };
         static readonly string[] WStyleHint = { AdeeboMeter.L.T("Just the speeds, like DU Meter."), "Speeds plus OK / Busy / Problem.", AdeeboMeter.L.T("Speeds plus the busiest apps."), AdeeboMeter.L.T("The verdict, five dots, CPU, memory, speed."), AdeeboMeter.L.T("Your game's ping, jitter, loss and grade."), AdeeboMeter.L.T("Jitter, loss and delay for calls."), "Router, internet, DNS, retransmits (Pro).", AdeeboMeter.L.T("Follows what you're doing."), AdeeboMeter.L.T("Up to four prices with a little graph."), AdeeboMeter.L.T("Your teams: live scores and what's next."), AdeeboMeter.L.T("Today, this month and your cap."), AdeeboMeter.L.T("Now, next and the hours ahead."), AdeeboMeter.L.T("Up to six readings you pick.") };
@@ -784,7 +831,7 @@ namespace AdeeboMeter
                         if (filePins.Count > 0 && !(filePins.Count == mine.Count && filePins.All(p => mine.Contains(p, StringComparer.OrdinalIgnoreCase))))
                             asks.Add(new[] { "pin", AdeeboMeter.L.T("replace your pinned addresses with: ") + string.Join(", ", filePins.Take(5).Select(p => Program.Plain(p.Length > 40 ? p.Substring(0, 40) + "..." : p))) });
                     }
-                    string viewBefore = Cfg.View;   /* round 6: a view in the file is switched to, like picking it */
+                    string viewBefore = Cfg.View, fontBefore = Cfg.TextFont; var langBack = L.Reverse(); var langFonts = Draw.FontsNow();   /* round 6: a view in the file is switched to, like picking it */
                     kv.RemoveAll(x => x.Key == "histdays" && !asks.Any(o => o[0] == "histdays"));   /* L-162: a value that isn't a choice never lands either */
                     if (asks.Count > 0)
                     {
@@ -807,7 +854,8 @@ namespace AdeeboMeter
                     { string vNew = Cfg.View; if (vNew != viewBefore && vNew != "") { Cfg.View = viewBefore; try { SwitchView(vNew); } catch (Exception e) { if (e is OutOfMemoryException) throw; Cfg.View = vNew; Program.Log("import view: " + e.Message); } } }
                     Cfg.Save(); M.Nudge(); BuildPinBar();
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
-                    L.Use(Cfg.Lang); ApplyMode(); SyncPointsBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);   /* hunt-5: the language button and the Restart pill follow an import too */
+                    L.Use(Cfg.Lang); ApplyLanguage(langBack, langFonts);   /* hunt-5: the language button and the Restart pill follow an import too */
+                    if (Cfg.TextFont != fontBefore) { string fNew = Cfg.TextFont; Cfg.TextFont = fontBefore; SetTextFont(fNew); }   /* review 5 Dec: a new Settings > Text reopens the window, as picking it does - buttons keep the font they were made with */
                     settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
                 }
                 catch (Exception e) { settingsNote = AdeeboMeter.L.T("Couldn't read it: ") + e.Message; }

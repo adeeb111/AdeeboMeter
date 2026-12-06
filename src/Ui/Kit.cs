@@ -28,7 +28,7 @@ namespace AdeeboMeter
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(0.5f, 0.5f, b.Width - 2, b.Height - 2);
             bool hot = b.Enabled && b.ClientRectangle.Contains(b.PointToClient(Control.MousePosition)), down = hot && Control.MouseButtons == MouseButtons.Left;
-            using (var bg = new SolidBrush(b.Parent != null ? b.Parent.BackColor : Theme.Card)) g.FillRectangle(bg, b.ClientRectangle);
+            g.Clear(b.Parent != null ? b.Parent.BackColor : Theme.Card);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             Color fg;
             if (main) { Theme.Fill(g, r, 10 * S, !b.Enabled ? Theme.Grey : down ? Mix(Theme.Blue, Color.Black, 0.25f) : hot ? Mix(Theme.Blue, Color.Black, 0.12f) : Theme.Blue); fg = Theme.OnBlue; }
             else { Theme.Fill(g, r, r.Height / 2, hot ? Theme.Soft : Theme.Card); Theme.Stroke(g, r, r.Height / 2, Theme.Line, 1); fg = b.Enabled ? Theme.Ink : Theme.Muted; }

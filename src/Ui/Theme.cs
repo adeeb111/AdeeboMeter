@@ -363,20 +363,25 @@ namespace AdeeboMeter
         }
         public static float S = 1;
         public static float Base = 1;   /* the screen's own scale; the window adds its zoom on top (Cfg.Zoom), the corner widget never does */
-        // switch the drawing scale: each scale's fonts are made once and kept (at most three sets), so swapping is instant
-        static readonly Dictionary<int, Font[]> sets = new Dictionary<int, Font[]>();
+        // switch the drawing scale: each scale's fonts are made once and kept, so swapping is instant
+        // 5 Dec (Adeeb: Bangla -> English left the text in the wrong type): a set is kept per scale AND per type - the language's
+        // script and Settings > Text. Before, the sets were per scale only: the widget (screen scale) and the window (zoom) each
+        // kept one, a language change remade only the one in use, and the other could come back in the old language's type.
+        static readonly Dictionary<string, Font[]> sets = new Dictionary<string, Font[]>();
         static int K(float s) { return (int)Math.Round(s * 1000); }
+        static string SetKey(float s, string fk) { return K(s).ToString(CultureInfo.InvariantCulture) + "|" + fk; }
         static Font[] Grab() { return new[] { fName, fHead, fBody, fBodyB, fMono, fMonoS, fTiny, fPill, fSmall, fBig, fTitle, fInput, fHero, fValue, fCardNum, fZ, fBtn }; }
         static void Put(Font[] a) { fName = a[0]; fHead = a[1]; fBody = a[2]; fBodyB = a[3]; fMono = a[4]; fMonoS = a[5]; fTiny = a[6]; fPill = a[7]; fSmall = a[8]; fBig = a[9]; fTitle = a[10]; fInput = a[11]; fHero = a[12]; fValue = a[13]; fCardNum = a[14]; fZ = a[15]; fBtn = a[16]; }
         public static void Use(float s)
         {
             if (fName == null) { Init(s); return; }
-            if (Math.Abs(s - S) < 0.0005f) return;
-            if (!sets.ContainsKey(K(S))) sets[K(S)] = Grab();
-            Font[] f; if (sets.TryGetValue(K(s), out f)) { Put(f); S = s; return; }
-            // 1.1.6 PC test: an old zoom's fonts are kept, never disposed - a button made at that zoom still holds one, and a
-            // disposed font throws "Parameter is not valid" on its next paint. Zoom is 80-175 % in steps, so the sets stay few.
-            fName = null; Init(s); sets[K(s)] = Grab();
+            string fk = FontKey();
+            if (K(s) == K(S) && fk == fontKey) return;   /* the usual case: nothing to do */
+            if (fontKey != null) sets[SetKey(S, fontKey)] = Grab();   /* what's in use now stays, for a switch back */
+            Font[] f; if (sets.TryGetValue(SetKey(s, fk), out f)) { Put(f); S = s; if (fk != fontKey) { PickFamilies(); LogFonts("kept set"); } fontKey = fk; return; }   /* review 5 Dec: UiFam & co follow a kept set too (the newspaper's figures read them) */
+            // 1.1.6 PC test: an old set is kept, never disposed - a button made with it still holds one, and a disposed font
+            // throws "Parameter is not valid" on its next paint. Zoom steps times the few types keep the sets few.
+            fName = null; Init(s); sets[SetKey(s, fontKey)] = Grab(); LogFonts("new set");
         }
         public static float ViewBase = 1;   /* the scale of the screen the window is on (28 Nov: it can differ from the widget's screen) */
         public static float ViewScale { get { return ViewBase * Math.Max(80, Math.Min(175, Cfg.Zoom)) / 100f; } }
@@ -435,8 +440,24 @@ namespace AdeeboMeter
                 // one missing weight borrows its neighbour, so the type stays one family
                 if (UiSemi == "Segoe UI" && UiFam != "Segoe UI") { UiSemi = UiFam; UiSemiStyle = FontStyle.Bold; }
                 if (UiDisp == "Segoe UI" && UiSemi != "Segoe UI") { UiDisp = UiSemi; UiDispStyle = UiSemiStyle; }
+                brandFams = new object[] { UiFam, UiFamStyle, UiSemi, UiSemiStyle, UiDisp, UiDispStyle };
             }
             catch (Exception e) { Program.Log("Barlow font: " + e.Message); UiFam = UiSemi = UiDisp = "Segoe UI"; UiFamStyle = FontStyle.Regular; UiSemiStyle = UiDispStyle = FontStyle.Bold; }
+        }
+        // 5 Dec (Adeeb): Settings > Text - "AdeeboMeter" (Barlow, as the website) or "Windows" (Segoe UI). Arabic, Bengali and
+        // Chinese always use Windows' faces: Barlow has none of their letters.
+        static object[] brandFams; static string winSemi;
+        static void PickFamilies()
+        {
+            if (Cfg.TextFont != "windows" && brandFams != null)
+            {
+                var b = brandFams; UiFam = (string)b[0]; UiFamStyle = (FontStyle)b[1]; UiSemi = (string)b[2]; UiSemiStyle = (FontStyle)b[3]; UiDisp = (string)b[4]; UiDispStyle = (FontStyle)b[5];
+                return;
+            }
+            if (winSemi == null) winSemi = Fam("Segoe UI Semibold", "Segoe UI");   /* once: it lists the installed fonts */
+            UiFam = "Segoe UI"; UiFamStyle = FontStyle.Regular;
+            UiSemi = winSemi; UiSemiStyle = winSemi == "Segoe UI" ? FontStyle.Bold : FontStyle.Regular;
+            UiDisp = "Segoe UI"; UiDispStyle = FontStyle.Bold;
         }
         // the newspaper mastheads (Sports, Markets): Windows' Georgia - a serif every PC has, no extra font in the exe
         public static Font Serif(float px, bool black)
@@ -467,32 +488,37 @@ namespace AdeeboMeter
         public static float Px(float px) { return Math.Max(12f, (float)Math.Round(px)); }
         static Font Ui(string fam, float px, FontStyle st) { px = Px(px); return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? new Font(LangFamily, px, st, GraphicsUnit.Pixel) : new Font(UiFamily(fam), px, st, GraphicsUnit.Pixel); }
         // the self-test's language pass switches fonts for bn / ar and back: it keeps the set it started with and puts it back
-        public static object SaveFonts() { return new object[] { Grab(), S }; }
-        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; sets.Clear(); }
-        public static void UseLanguageFonts()
+        // the fonts in use now, in a fixed order - a language change swaps controls' fonts from one set to the next (review 5 Dec)
+        public static Font[] FontsNow() { return Grab(); }
+        sealed class SameFont : IEqualityComparer<Font> { public static readonly SameFont One = new SameFont(); public bool Equals(Font a, Font b) { return ReferenceEquals(a, b); } public int GetHashCode(Font f) { return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(f); } }
+        // a control and everything in it: a font from the old set becomes the one in the same role in the set in use now
+        public static void SwapFonts(Control root, Font[] before)
         {
-            if (!L.IsRtl && L.Code != "bn" && L.Code != "zh") return;
-            // R2-079: the zoom cache may hold these very fonts - empty it first (fonts not in use now are let go), so a zoom back
-            // never puts a disposed font in use
-            sets.Clear();   /* fonts aren't disposed here: a window or button made earlier may still hold one (a disposed font throws on paint) */
-            fName = ArabicFont(fName); fHead = ArabicFont(fHead);
-            fBody = ArabicFont(fBody); fBodyB = ArabicFont(fBodyB);
-            fSmall = ArabicFont(fSmall); fTiny = ArabicFont(fTiny);
-            fPill = ArabicFont(fPill); fBig = ArabicFont(fBig);
-            fTitle = ArabicFont(fTitle); fHero = ArabicFont(fHero);
-            fValue = ArabicFont(fValue); fCardNum = ArabicFont(fCardNum);
-            fBtn = ArabicFont(fBtn); fInput = ArabicFont(fInput);
+            var now = Grab(); var map = new Dictionary<Font, Font>(SameFont.One);   /* by object, not by value: in Bangla the heading and the body can be equal fonts in different roles */
+            for (int i = 0; i < before.Length && i < now.Length; i++) if (before[i] != null && now[i] != null && !ReferenceEquals(before[i], now[i]) && !map.ContainsKey(before[i])) map[before[i]] = now[i];
+            if (map.Count == 0 || root == null) return;
+            Action<Control> walk = null; walk = c => { Font nf; if (map.TryGetValue(c.Font, out nf)) c.Font = nf; foreach (Control k in c.Controls) walk(k); };
+            walk(root);
         }
-        static Font ArabicFont(Font old)
+        // 5 Dec (the Bangla -> English font bug, Windows only): one log line per change of font set, so a PC session can see
+        // which type was picked for which language and Text choice
+        static string lastFontLog = "";
+        static void LogFonts(string how)
         {
-            if (old == null) return old;
-            var font = new Font(LangFamily, old.Size, old.Style, GraphicsUnit.Pixel);
-            return font;   /* the old one stays valid for whoever holds it */
+            string l = "fonts: " + how + " lang=" + L.Code + " text=" + Cfg.TextFont + " key=" + (fontKey ?? "") + " scale=" + S.ToString("0.###", CultureInfo.InvariantCulture) + " body=" + (fBody != null ? fBody.FontFamily.Name + " " + fBody.Size.ToString("0.#", CultureInfo.InvariantCulture) : "-") + " btn=" + (fBtn != null ? fBtn.FontFamily.Name : "-") + " uifam=" + UiFam + " brand=" + (brandFams != null ? "loaded" : "none");
+            if (l != lastFontLog) { lastFontLog = l; Program.Log(l); }
         }
+        public static object SaveFonts() { return new object[] { Grab(), S, fontKey }; }
+        public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; PickFamilies(); }
+        // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
+        static string fontKey;
+        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : ""; }
+        // after a language or Text change: the set for this scale and the new type (made once, then kept)
+        public static void UseLanguageFonts() { if (fName != null) Use(S); }
         public static void Init(float s)
         {
             if (fName != null) return;
-            S = s; LoadBrand();
+            S = s; LoadBrand(); PickFamilies();
             string mono = Fam("Cascadia Mono", "Consolas"), tb = "Segoe UI";
             // one family, three weights, the same roles as the website: headings and big numbers in Barlow Semi Condensed Bold,
             // labels and buttons in Barlow Bold, the writing in Barlow SemiBold (24 Nov). Barlow is narrower than Inter, so the
@@ -512,6 +538,7 @@ namespace AdeeboMeter
             fValue = Ui(UiDisp, 15 * S, UiDispStyle);
             fCardNum = Ui(UiDisp, 27 * S, UiDispStyle); fBtn = Ui(UiSemi, 13f * S, UiSemiStyle); fZ = new Font(tb, 5f * S, FontStyle.Bold, GraphicsUnit.Pixel);
             fInput = Ui(UiFam, 13.5f * S, UiFamStyle);
+            fontKey = FontKey();
             lock (measureBmp)   /* 28 Nov: the old one leaked a GDI+ object on every scale change - swapped under the same lock Measure uses */
             {
                 var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; ng.TextContrast = Contrast;   /* measured as the windows draw */

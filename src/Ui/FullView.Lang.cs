@@ -71,18 +71,44 @@ namespace AdeeboMeter
         {
             if (!L.Languages.Any(l => l[0] == code)) return;
             var back = L.Reverse();   /* the old language's words, before it goes */
+            var fontsBefore = Draw.FontsNow();
             Cfg.Lang = code; Cfg.Save(); L.Use(Cfg.Lang);
-            Relabel(this, back); Text = WindowTitle();
+            ApplyLanguage(back, fontsBefore);
+        }
+        // the open window takes up the language now in L: its type, captions, title and side (review 5 Dec: one way for the
+        // picker and a settings import - the import left the sidebar on the wrong side and the captions unchanged)
+        internal void ApplyLanguage(Dictionary<string, string> back, Font[] fontsBefore)
+        {
+            Draw.UseLanguageFonts();   /* the type for the new language at once, not at the next tick */
+            SwapFonts(fontsBefore);
+            Relabel(this, back); foreach (var l in subBtns.Values) foreach (var b in l) Relabel(b, back);   /* the section tabs kept off-screen too */
+            Text = WindowTitle();
             if (sideNav != null) sideNav.Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left;   /* design 4 */
+            // review 5 Dec (tester): windows open beside this one (the traffic explorer, the stream overlay) take the type and side too
+            foreach (Form f in Application.OpenForms.Cast<Form>().Where(f => f != this && !f.IsDisposed).ToList())
+            {
+                Draw.SwapFonts(f, fontsBefore);
+                if (f is MyNetExplorer) { f.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; f.RightToLeftLayout = L.IsRtl; }
+                f.Invalidate(true);
+            }
             ApplyMode(); SyncPointsBtn(); SyncViewBtn(); SyncLangBtn(); SyncRestart(); PlaceTop(); Invalidate(true);
+        }
+        // review 5 Dec (tester): buttons keep the font they were made with - a chip made while Bangla was on stayed in Nirmala
+        // back in English. Every control (and the section tabs kept off-screen) moves from the old set to the same role in the new
+        internal void SwapFonts(Font[] before)
+        {
+            Draw.SwapFonts(this, before);
+            foreach (var l in subBtns.Values) foreach (var b in l) Draw.SwapFonts(b, before);
         }
         // the title bar: the name stays, the tagline is in your language (2 Dec: it stayed English in every language)
         internal static string WindowTitle() { return "AdeeboMeter - " + L.T(Program.Tagline); }
         // every caption that was a translation goes to the new language now - buttons made while another language was on
         // (My PC's buttons, Back to corner) kept it until a restart, and going back to the language it started in offered none
-        static void Relabel(Control c, Dictionary<string, string> back)
+        internal static void Relabel(Control c, Dictionary<string, string> back)
         {
-            string en; if (back.Count > 0 && !string.IsNullOrEmpty(c.Text) && !(c is TextBoxBase) && back.TryGetValue(c.Text, out en)) c.Text = L.T(en);
+            // review 5 Dec (tester): from English there's no table to go back through (back is empty) - the caption itself is the
+            // English key; before, English -> French left "Back to corner" and the tabs in English
+            string en = c.Text; if (!string.IsNullOrEmpty(en) && !(c is TextBoxBase) && (back.Count == 0 || back.TryGetValue(c.Text, out en))) c.Text = L.T(en);
             foreach (Control k in c.Controls) Relabel(k, back);
         }
 
@@ -325,7 +351,7 @@ namespace AdeeboMeter
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(1.5f, 1.5f, Width - 4, Height - 4);
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             // 24 Nov (Adeeb: "it should be treated like the website's calm one"): the site bar's language button - a quiet outlined
             // button, a line globe, the name and a chevron; no gradient, no rainbow
             float rad = 9 * S;

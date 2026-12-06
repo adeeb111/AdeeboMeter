@@ -249,7 +249,7 @@ namespace AdeeboMeter
         {
             var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
-            using (var b = new SolidBrush(Parent != null ? Parent.BackColor : BackColor)) g.FillRectangle(b, ClientRectangle);
+            g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             // 24 Nov (Adeeb: "the View is all pink - shouldn't it follow our theme?"): the theme's own blue, the same in every view -
             // not the current view's section colour
             Theme.Fill(g, r, r.Height / 2, hot || sel ? Kit.Mix(Theme.BlueSoft, Theme.Blue, 0.10f) : Theme.BlueSoft);

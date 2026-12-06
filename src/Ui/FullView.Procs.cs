@@ -105,7 +105,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(procList.AutoScrollPosition.X, procList.AutoScrollPosition.Y);
             Begin(procList);
-            float x = 14 * S, y = 4 * S + 30 * S, w = procList.ClientSize.Width - 22 * S, rh = 42 * S;
+            float x = 14 * S, y = 4 * S, w = procList.ClientSize.Width - 22 * S, rh = 42 * S;
             string q = procSearch.Box.Text.Trim();
             // bug-hunt ML-142: filtered and sorted only when the list, the search or the order changes - not on every paint
             string pk = q + "|" + procByCpu; if (!ReferenceEquals(procRowsFor, procs) || pk != procRowsKey) { procRowsFor = procs; procRowsKey = pk; procRowsByCat.Clear();
@@ -143,9 +143,12 @@ namespace AdeeboMeter
                 }
             }
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(procList, need);
-            // the column header stays at the top while the list scrolls under it
-            g.ResetTransform(); var sp = procList.AutoScrollPosition; float hh = 30 * S;
-            using (var bg = new SolidBrush(Theme.Card)) g.FillRectangle(bg, 0, 0, procList.ClientSize.Width, hh);
+        }
+        // the column header: its own strip above the list (procHead), lined up with the list's columns
+        void PaintProcHead(Graphics g)
+        {
+            Begin(procHead);
+            float x = 14 * S, w = procList.ClientSize.Width - 22 * S, hh = procHead.ClientSize.Height;
             using (var line = new Pen(Theme.Line2)) g.DrawLine(line, x, hh - 1, x + w, hh - 1);
             using (var muted = new SolidBrush(Theme.Muted)) using (var on = new SolidBrush(Theme.Ink))
             {
@@ -154,8 +157,8 @@ namespace AdeeboMeter
                 var mz = g.MeasureString(mh, Draw.fTiny); var cz = g.MeasureString(ch, Draw.fTiny);
                 float mx = x + w - 64 * S - mz.Width, cx = x + w - cz.Width;
                 g.DrawString(mh, Draw.fTiny, procByCpu ? muted : on, mx, 9 * S); g.DrawString(ch, Draw.fTiny, procByCpu ? on : muted, cx, 9 * S);
-                Act(procList, new RectangleF(mx - 6 * S, -sp.Y, mz.Width + 12 * S, hh), delegate { procByCpu = false; procList.Invalidate(); });
-                Act(procList, new RectangleF(cx - 6 * S, -sp.Y, cz.Width + 12 * S, hh), delegate { procByCpu = true; procList.Invalidate(); });
+                Act(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); });
+                Act(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); });
             }
         }
         void PaintProcInfo(Graphics g)

@@ -557,6 +557,128 @@ namespace AdeeboMeter
                 if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
+            T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow and Segoe UI both ways", () =>
+            {
+                string lang = L.Code; var saved = Draw.SaveFonts();
+                try
+                {
+                    L.Use("en"); Draw.UseLanguageFonts(); string en = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    L.Use("ar"); Draw.UseLanguageFonts(); string ar = Draw.fBody.FontFamily.Name;
+                    L.Use("en"); Draw.UseLanguageFonts(); string back = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    if (back != en) throw new InvalidOperationException("English came back in " + back + ", it started in " + en + " (Arabic: " + ar + ")");
+                    // the widget (screen scale) and the window (zoom) switch scale every second: both come back in English's type
+                    float s0 = Draw.S, s1 = s0 * 1.25f;
+                    Draw.Use(s1); Draw.Use(s0);
+                    L.Use("bn"); Draw.UseLanguageFonts(); Draw.Use(s1); Draw.Use(s0);
+                    L.Use("en"); Draw.Use(s1); string wBack = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name; Draw.UseLanguageFonts(); Draw.Use(s0);
+                    string vBack = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    if (wBack != en || vBack != en) throw new InvalidOperationException("Bangla and back, two scales: " + wBack + " and " + vBack + ", not " + en);
+                    // review 5 Dec (tester): a button made while Bangla was on moves back to English's type with the language
+                    L.Use("bn"); Draw.UseLanguageFonts();
+                    using (var chip = new PillButton("Ping", PillButton.K.Chip)) using (var tabB = new PillButton("Ping", PillButton.K.Tab))
+                    {
+                        var bnSet = Draw.FontsNow(); L.Use("en"); Draw.UseLanguageFonts(); Draw.SwapFonts(chip, bnSet); Draw.SwapFonts(tabB, bnSet);
+                        if (chip.Font.FontFamily.Name != Draw.fBody.FontFamily.Name || tabB.Font.FontFamily.Name != Draw.fBtn.FontFamily.Name) throw new InvalidOperationException("a chip made in Bangla stayed in " + chip.Font.FontFamily.Name + " / " + tabB.Font.FontFamily.Name + " back in English");
+                    }
+                    // review 5 Dec (tester): captions made in English follow a switch to French, and back
+                    using (var host = new System.Windows.Forms.Panel()) using (var cap = new System.Windows.Forms.Label { Text = "Back to corner" })
+                    {
+                        host.Controls.Add(cap);
+                        L.Use("en"); var fromEn = L.Reverse(); L.Use("fr"); FullView.Relabel(host, fromEn);
+                        string fr = cap.Text; var fromFr = L.Reverse(); L.Use("en"); FullView.Relabel(host, fromFr);
+                        if (fr == "Back to corner" || cap.Text != "Back to corner") throw new InvalidOperationException("English -> French -> English captions: " + fr + " then " + cap.Text);
+                    }
+                    // Settings > Text: Windows' type, then back to AdeeboMeter's - and Bangla over the Windows choice and back
+                    string was = Cfg.TextFont;
+                    try
+                    {
+                        Cfg.TextFont = "windows"; Draw.UseLanguageFonts(); string win = Draw.fBody.FontFamily.Name;
+                        if (win != "Segoe UI" && Draw.fBody.FontFamily.Name == en.Split('/')[0] && en.Split('/')[0] != "Segoe UI") throw new InvalidOperationException("the Windows choice still draws in " + win);
+                        L.Use("bn"); Draw.UseLanguageFonts(); L.Use("en"); Draw.UseLanguageFonts();
+                        if (Draw.fBody.FontFamily.Name != win) throw new InvalidOperationException("Bangla and back left " + Draw.fBody.FontFamily.Name + ", not the chosen " + win);
+                        Cfg.TextFont = "brand"; Draw.UseLanguageFonts();
+                        string again = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                        if (again != en) throw new InvalidOperationException("AdeeboMeter's type came back as " + again + ", not " + en);
+                    }
+                    finally { Cfg.TextFont = was; }
+                }
+                finally { L.Use(lang); Draw.RestoreFonts(saved); }
+            });
+            T("AI assistants (MCP): the protocol answers, each level allows only its tools, acting asks first and No stops it", () =>
+            {
+                int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
+                try
+                {
+                    Cfg.McpLevel = 3; string asked = null;
+                    Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => { if (t == "__allowed") return Tuple.Create(true, Mcp.Allowed()); asked = t; return Tuple.Create(true, "answer from " + t); };
+                    Func<string, Dictionary<string, object>> rpc = line => { string r = Mcp.Handle(line, fake); return r == null ? null : Json.ParseWhole(r) as Dictionary<string, object>; };
+                    var init = rpc("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}");
+                    var res = init != null ? init["result"] as Dictionary<string, object> : null;
+                    if (res == null || (string)res["protocolVersion"] != "2025-06-18" || !(res["capabilities"] as Dictionary<string, object>).ContainsKey("tools")) throw new InvalidOperationException("initialize: " + Json.Write(init));
+                    if (rpc("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}") != null) throw new InvalidOperationException("a notification got an answer");
+                    Func<List<Dictionary<string, object>>> list = () => { var tl = rpc("{\"jsonrpc\":\"2.0\",\"id\":\"two\",\"method\":\"tools/list\"}"); return ((tl["result"] as Dictionary<string, object>)["tools"] as List<object>).Cast<Dictionary<string, object>>().ToList(); };
+                    var all = list();
+                    if (all.Count != Mcp.Tools.Length) throw new InvalidOperationException("Act lists " + all.Count + " of " + Mcp.Tools.Length + " tools");
+                    foreach (var t in all)
+                    {
+                        bool acts = Mcp.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
+                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == acts) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
+                        if (acts != ((string)t["description"]).StartsWith("ACTS", StringComparison.Ordinal)) throw new InvalidOperationException(t["name"] + ": a tool that changes things must say ACTS first");
+                    }
+                    string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install", "flush", "pin" };
+                    var bad = Mcp.Tools.Where(d => d[3] != "3" && mayChange.Any(w => d[0].Contains(w))).Select(d => d[0]).ToList();
+                    if (bad.Count > 0) throw new InvalidOperationException("tools below Act that sound like they change things: " + string.Join(", ", bad));
+                    if (Mcp.Tools.Any(d => d[0].Contains("command") || d[0].Contains("shell") || d[0].Contains("kill"))) throw new InvalidOperationException("a free-command or kill tool exists");
+                    Cfg.McpLevel = 1; var look = list().Select(t => (string)t["name"]).ToList();
+                    if (look.Contains("whats_wrong") || look.Contains("flush_dns") || look.Contains("run_check") || !look.Contains("status") || !look.Contains("list_checks") || !look.Contains("history_day") || !look.Contains("my_internet")) throw new InvalidOperationException("Look lists: " + string.Join(", ", look));
+                    var call = rpc("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"status\",\"arguments\":{}}}");
+                    var cr = call["result"] as Dictionary<string, object>; var txt = ((cr["content"] as List<object>)[0] as Dictionary<string, object>)["text"] as string;
+                    if (asked != "status" || txt != "answer from status" || (bool)cr["isError"]) throw new InvalidOperationException("tools/call: " + Json.Write(call));
+                    if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"end_process\",\"arguments\":{}}}").ContainsKey("error")) throw new InvalidOperationException("an unknown tool was run");
+                    if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\"}").ContainsKey("error")) throw new InvalidOperationException("an unknown method got a result");
+                    if (!rpc("{not json").ContainsKey("error")) throw new InvalidOperationException("bad JSON got no error");
+                    // the app's side: each level refuses what's above it
+                    if (Mcp.Run("whats_wrong", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look ran a check");
+                    if (Mcp.Run("flush_dns", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look flushed DNS");
+                    var st = Mcp.Run("status", new Dictionary<string, object>(), M); var sd = Json.ParseWhole(st.Item2) as Dictionary<string, object>;
+                    if (!st.Item1 || sd == null || !sd.ContainsKey("verdict") || !sd.ContainsKey("path") || !sd.ContainsKey("measured")) throw new InvalidOperationException("status: " + st.Item2);
+                    var ev = Mcp.Run("recent_events", new Dictionary<string, object> { { "hours", 500.0 } }, M); var ed = Json.ParseWhole(ev.Item2) as Dictionary<string, object>;
+                    if (!ev.Item1 || ed == null || (double)ed["hours"] != 72) throw new InvalidOperationException("recent_events must cap at 72 hours: " + ev.Item2);
+                    if (!Mcp.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
+                    if (Mcp.Run("history_day", new Dictionary<string, object> { { "date", "5/12/2026" } }, M).Item1) throw new InvalidOperationException("a bad date was read");
+                    var hd = Json.ParseWhole(Mcp.Run("history_day", new Dictionary<string, object>(), M).Item2) as Dictionary<string, object>;
+                    if (hd == null || !hd.ContainsKey("events") || !hd.ContainsKey("days_kept")) throw new InvalidOperationException("history_day: no events or days");
+                    if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "https" } }, M).Item1) throw new InvalidOperationException("Look ran a Toolbox check");
+                    Cfg.McpLevel = 2;
+                    // run_check: through the hook, inputs in order, heavy ones 3 per 10 minutes
+                    var ranWith = new List<string>(); var keepList = Mcp.CheckList; var keepRun = Mcp.CheckRun; var keepOk = Mcp.CheckAllowed;
+                    try
+                    {
+                        Mcp.CheckRun = (id, a, run, done) => { ranWith.Add(id + ":" + string.Join("|", a)); done("T " + id, new List<string[]> { new[] { "0", "Fine", "12 ms", "", "measured" } }); };
+                        var rc = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "https" }, { "inputs", new List<object> { "example.com", 443.0 } } }, M);
+                        var rd = Json.ParseWhole(rc.Item2) as Dictionary<string, object>;
+                        if (!rc.Item1 || ranWith.Last() != "https:example.com|443" || rd == null || (string)((rd["rows"] as List<object>)[0] as Dictionary<string, object>)["value"] != "12 ms") throw new InvalidOperationException("run_check: " + rc.Item2);
+                        Mcp.CheckAllowed = id => id != "snmpwalk";
+                        if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "snmpwalk" } }, M).Item1 || ranWith.Any(x => x.StartsWith("snmpwalk", StringComparison.Ordinal))) throw new InvalidOperationException("a check not offered to assistants ran or passed");
+                        if (!FullView.McpHeavy("speedtest")) throw new InvalidOperationException("the speed test isn't heavy");
+                        int okHeavy = 0; for (int i = 0; i < 4; i++) if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "speedtest" } }, M).Item1) okHeavy++;
+                        if (okHeavy > 3) throw new InvalidOperationException("4 heavy checks in a row were run");
+                    }
+                    finally { Mcp.CheckList = keepList; Mcp.CheckRun = keepRun; Mcp.CheckAllowed = keepOk; }
+                    if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was checked");
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "example.com" } }, M).Item1) throw new InvalidOperationException("Look and run checks pinned something");
+                    // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask
+                    Cfg.McpLevel = 3; Cfg.McpAsk = "popup"; string question = null; bool yes = false;
+                    Mcp.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
+                    lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x == "selftest.example");
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
+                    yes = true; question = null;
+                    if (!Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
+                    Cfg.McpAsk = "none"; question = null;
+                    if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
+                }
+                finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+            });
             T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>
             {
                 bool h = false;
@@ -568,6 +690,18 @@ namespace AdeeboMeter
                 if (Monitor.MemLevel(85, 95, 5, ref h) != 2) throw new InvalidOperationException("commit over 92%: about to run out - red");
                 if (Monitor.MemLevel(97, 70, double.NaN, ref h) != 1) throw new InvalidOperationException("no disk reading: not red from memory alone");
                 if (Monitor.MemCalmMin != 10) throw new InvalidOperationException("the calm-down is 10 minutes");
+                // review 5 Dec: memory-only amber calms after 10 min, staying calm as memory improves; 82% steady calms too
+                bool on = false; var since = DateTime.MinValue; var last = DateTime.MinValue; var t0 = new DateTime(2026, 12, 5, 9, 0, 0);
+                Func<int, int, double, bool> at = (min, lv, m) => Monitor.MemCalm(lv, 0, m, ref on, ref since, ref last, t0.AddMinutes(min));
+                if (at(0, 1, 92) || at(9, 1, 92)) throw new InvalidOperationException("calm before 10 minutes");
+                if (!at(10, 1, 92)) throw new InvalidOperationException("92% for 10 minutes isn't calm");
+                if (!at(11, 1, 84)) throw new InvalidOperationException("going down to 84% brought the amber back");
+                if (at(12, 0, 78) || !at(13, 1, 88)) throw new InvalidOperationException("dipping to 78% and back to 88% started a new 10 minutes");
+                if (at(14, 2, 97) || at(20, 1, 92) || !at(24, 1, 92)) throw new InvalidOperationException("a red spike must start the 10 minutes again");
+                if (at(25, 0, 70) || at(26, 1, 82)) throw new InvalidOperationException("below 75% and back up: a fresh 10 minutes");
+                if (!at(36, 1, 82)) throw new InvalidOperationException("82% steady for 10 minutes never calmed down");
+                if (Monitor.MemCalm(1, 1, 92, ref on, ref since, ref last, t0.AddMinutes(60))) throw new InvalidOperationException("a busy processor isn't calm");
+                if (at(61, 0, 77) || at(200, 0, 77) || at(201, 1, 85)) throw new InvalidOperationException("hours at 77% then 85%: a fresh 10 minutes, not calm at once");
             });
             T("diagnostic confidence (IDEA-001): every network situation gets its break, level and Confirmed/Likely - Likely says what it rests on", () =>
             {

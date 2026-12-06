@@ -7020,3 +7020,35 @@ the proxy answered for a well-known site	প্রক্সি একটি প�
 the public servers connect; these didn't	পাবলিক সার্ভার সংযুক্ত হয়; এগুলো হয়নি
 your DNS server was asked directly and didn't answer, while servers connect by address	আপনার DNS সার্ভারকে সরাসরি জিজ্ঞাসা করা হয়েছিল, সাড়া দেয়নি, অথচ ঠিকানা দিয়ে সার্ভার সংযুক্ত হয়
 your apps' servers connect	আপনার অ্যাপের সার্ভার সংযুক্ত হয়
+Text	লেখা
+Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI, Windows-এর নিজের ফন্ট।
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow, ওয়েবসাইটের মতো একই ফন্ট।
+Bangla, Arabic and Chinese always use Windows' fonts.	বাংলা, আরবি ও চীনা সবসময় Windows-এর ফন্ট ব্যবহার করে।
+AI assistants	AI সহকারী
+AI assistants are on. The setup is copied - paste it into the assistant's settings.	AI সহকারী চালু। সেটআপ কপি হয়েছে - সহকারীর সেটিংসে পেস্ট করুন।
+AI assistants are on. Setup: 	AI সহকারী চালু। সেটআপ: 
+AI assistants are off - none can ask AdeeboMeter now.	AI সহকারী বন্ধ - এখন কেউ AdeeboMeter-কে জিজ্ঞেস করতে পারবে না।
+Ask before acting	কাজের আগে জিজ্ঞেস
+Look and run checks	দেখা ও পরীক্ষা চালানো
+Act	কাজ করা
+In the window	উইন্ডোতে
+Pop-up	পপ-আপ
+Don't ask	জিজ্ঞেস করবে না
+A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no.	এই উইন্ডোর উপর একটি কার্ড। উইন্ডো বন্ধ থাকলে সহকারীকে অপেক্ষা করতে বলা হয়। 60 সে-তে উত্তর না দিলে মানে না।
+A card pops up on top of everything, even with this window closed. No answer in 60 s means no.	উইন্ডো বন্ধ থাকলেও সবকিছুর উপরে একটি কার্ড আসে। 60 সে-তে উত্তর না দিলে মানে না।
+AI assistant	AI সহকারী
+Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.	কাজ করা: DNS খালি করা এবং নজরে রাখার গন্তব্য যোগ বা বাদ দেওয়া - ছোট নির্দিষ্ট তালিকা, কখনো ইচ্ছেমতো কমান্ড নয়।
+Allow it only if you asked the assistant for this.	শুধু তখনই অনুমতি দিন যদি আপনি সহকারীকে এটা করতে বলে থাকেন।
+An AI assistant asks to {0}.	একটি AI সহকারী চাইছে: {0}।
+An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.	এই পিসির একটি AI সহকারী (Claude Desktop, Claude Code) AdeeboMeter যা মাপে তা জানতে পারে - কতটুকু, তা বেছে নিন।
+Don't ask before acting?	কাজের আগে আর জিজ্ঞেস করবে না?
+It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch.	এটি ওয়েবসাইট ও অ্যাপের লেখা পড়ে, আর সেই লেখা একে চালানোর চেষ্টা করতে পারে। শুধু এমন সহকারীর জন্য বেছে নিন যাকে আপনি নজরে রাখেন।
+Last asked: 	শেষ অনুরোধ: 
+Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.	দেখা ও পরীক্ষা চালানো: এছাড়াও কী সমস্যা?, বিচ্ছেদ কোথায়?, একটি গন্তব্য এবং প্রায় 150টি টুলবক্স পরীক্ষা - পরীক্ষার ট্রাফিক, কিছুই বদলায় না।
+Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.	দেখা: সরাসরি মাপ, ঘটনা ও ইতিহাস, এই পিসি কার সাথে কথা বলে, পিসি রিপোর্ট। নতুন কিছু পাঠানো হয় না, কিছুই বদলায় না।
+The assistant will flush DNS and change your watched destinations without asking you.	সহকারী আপনাকে না জিজ্ঞেস করেই DNS খালি করবে এবং নজরে রাখা গন্তব্য বদলাবে।
+Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.	সতর্কতা: সহকারী না জিজ্ঞেস করেই জিনিস বদলায়। এটি ওয়েবসাইট ও অ্যাপের লেখা পড়ে, আর সেই লেখা একে চালানোর চেষ্টা করতে পারে - শুধু এমন সহকারীর জন্য বেছে নিন যাকে আপনি নজরে রাখেন।
+What it reads goes to that assistant.	যা পড়ে তা সেই সহকারীর কাছে যায়।
+empty Windows' name cache (flush DNS)	Windows-এর নাম-ক্যাশ খালি করা (DNS)
+stop watching: 	নজর বন্ধ: 
+watch a destination: 	গন্তব্য নজরে রাখা: 

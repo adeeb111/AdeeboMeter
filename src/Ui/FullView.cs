@@ -62,7 +62,7 @@ namespace AdeeboMeter
         readonly Panel linkPage; readonly DB linkCanvas; LinkSnap linkSnap; bool linkBusy; DateTime lastLink = DateTime.MinValue;
         LiveCapture.SwitchInfo switchInfo; volatile bool switchBusy; string switchErr = ""; DateTime switchStart;
         // What's running
-        readonly Panel procPage; readonly DB procList, procInfo; readonly RoundBox procSearch;
+        readonly Panel procPage; readonly DB procList, procInfo, procHead; readonly RoundBox procSearch;
         List<AppStat> procs = new List<AppStat>(); string procSel; string[] procFacts; string procPathSel = ""; DateTime lastProcs = DateTime.MinValue;
         readonly Dictionary<string, string> procWhere = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); bool whereBusy;
         // Settings
@@ -301,12 +301,17 @@ namespace AdeeboMeter
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52)); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
             procList = new DB { Name = "procList", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
             procList.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcList(e.Graphics); }; Wire(procList);
-            // the pinned column header: a scroll moves the picture, so paint it all again or the header smears. Both events on purpose
-            // (bug-hunt L-260): a wheel doesn't always raise Scroll here; two Invalidates before a paint merge into one paint
-            procList.Scroll += delegate { procList.Invalidate(); }; procList.MouseWheel += delegate { procList.Invalidate(); };
+            // 5 Dec (Adeeb: a quick scroll back stacked ghost headers): the column header was pinned inside the scrolling canvas, and
+            // Windows copies the canvas's pixels on every scroll step before any repaint lands. Now it's its own strip above the list -
+            // nothing pinned scrolls, nothing smears, and a scroll no longer repaints the whole list
+            procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(30), BackColor = Theme.Card, Margin = new Padding(0) };
+            procHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcHead(e.Graphics); }; Wire(procHead);
+            procList.ClientSizeChanged += delegate { procHead.Invalidate(); };   /* review 5 Dec: the scroll bar coming or going changes only the inner width - the header's columns follow it */   /* the scroll bar coming or going moves the columns */
+            var listBox = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
+            listBox.Controls.Add(procList); listBox.Controls.Add(procHead);
             procInfo = new DB { Name = "procInfo", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
             procInfo.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcInfo(e.Graphics); }; Wire(procInfo);
-            split.Controls.Add(procList, 0, 0); split.Controls.Add(procInfo, 1, 0);
+            split.Controls.Add(listBox, 0, 0); split.Controls.Add(procInfo, 1, 0);
             procPage.Controls.Add(split); procPage.Controls.Add(pbar);
 
             // Settings page
@@ -725,7 +730,7 @@ namespace AdeeboMeter
             if (++footTick % 2 == 0 || selfMem == 0) { SelfStats();   /* v8: "0 MB" until the second tick - read at once */ string fk = selfCpu.ToString("0", CultureInfo.InvariantCulture) + "|" + (selfMem >> 22) + "|" + live.Running + (liveView != null ? liveView.TsharkMB.ToString(CultureInfo.InvariantCulture) : ""); if (fk != footKey) { footKey = fk; footer.Invalidate(); } }
             if ((destRunning || pinRunning) && footTick % 2 == 0 && tab == "dest") { string dk = DestKey(dest) + "#" + (pinResults == null ? "" : string.Join(";", pinResults.Select(DestKey))); if (dk != destKey) { destKey = dk; destCanvas.Invalidate(); } }   /* bug-hunt ML-145 + hunters17: once a second at most, and only when a step, a note or a card moved - not the whole page every tick */
             if (tbBusy && tab == "toolbox" && tbCanvas != null) { var rr = tbRun0; string tk = (rr == null ? "" : rr.Status + "|" + rr.Count) + "|" + HopsPrint(mtrHops) + "|" + HopsPrint(mtuHops);   /* 21 Nov: no more "every 2 s anyway" (the page flickered) - MTR's and MTU's hop tables are part of the key instead */ if (tk != tbBusyKey) { tbBusyKey = tk; tbCanvas.Invalidate(); } }   /* a running tool: repaint when its status or its chart moves, not twice a second regardless */
-            StreamTick(); SportsTick(); TradeTick(); OutlookTick(); CareTick(); GamerHudTick(); HeartTick(); KeptTick();
+            StreamTick(); SportsTick(); TradeTick(); OutlookTick(); CareTick(); GamerHudTick(); KeptTick();
             if (tab == "gamer" && footTick % 2 == 0 && (GamePing.Me.Playing != null || Games.MonitoredCount() > 0)) { int sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Count; var ss = GamePing.Me.Session; string gv = System.Threading.Interlocked.Read(ref GamePing.Ver).ToString(CultureInfo.InvariantCulture); string gk = GamePing.Me.Playing + "|" + sp + "|" + (ss != null && ss.Open ? ss.Rows.Count / 5 : -1) + "|" + DateTime.Now.Minute; if (gk != gamerKey) { gamerKey = gk; gamerVer = gv; gamerCanvas.Invalidate(); } else if (gv != gamerVer) { gamerVer = gv; if (!RedrawSpots(gamerCanvas, "gm.live")) gamerCanvas.Invalidate(); } }   /* a new sample only: just the cards and the map */   /* only when a new sample, a spike or the session moved (and once a minute for the "ago" times) */
             Online.Tick(); if (onlineChip != null) SyncOnlineChip();
             if (tab == "procs" && (DateTime.UtcNow - lastProcs).TotalSeconds >= 2) RefreshProcs();

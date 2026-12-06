@@ -7020,3 +7020,35 @@ the proxy answered for a well-known site	البروكسي أجاب لموقع م
 the public servers connect; these didn't	الخوادم العامة تتصل؛ هذه لم تتصل
 your DNS server was asked directly and didn't answer, while servers connect by address	سُئل خادم DNS مباشرة ولم يُجب، بينما تتصل الخوادم بالعنوان
 your apps' servers connect	خوادم تطبيقاتك تتصل
+Text	النص
+Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI، خط Windows.
+AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow، نفس خط الموقع.
+Bangla, Arabic and Chinese always use Windows' fonts.	البنغالية والعربية والصينية تستخدم دائمًا خطوط Windows.
+AI assistants	مساعدو الذكاء الاصطناعي
+AI assistants are on. The setup is copied - paste it into the assistant's settings.	مساعدو الذكاء الاصطناعي يعملون. نُسخ الإعداد - الصقه في إعدادات المساعد.
+AI assistants are on. Setup: 	مساعدو الذكاء الاصطناعي يعملون. الإعداد: 
+AI assistants are off - none can ask AdeeboMeter now.	مساعدو الذكاء الاصطناعي متوقفون - لا يمكن لأي منهم سؤال AdeeboMeter الآن.
+Ask before acting	السؤال قبل التنفيذ
+Look and run checks	عرض وتشغيل الفحوص
+Act	تنفيذ
+In the window	في النافذة
+Pop-up	نافذة منبثقة
+Don't ask	لا تسأل
+A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no.	بطاقة فوق هذه النافذة. إذا كانت النافذة مغلقة يُطلب من المساعد الانتظار. عدم الرد خلال 60 ث يعني لا.
+A card pops up on top of everything, even with this window closed. No answer in 60 s means no.	تظهر بطاقة فوق كل شيء حتى مع إغلاق هذه النافذة. عدم الرد خلال 60 ث يعني لا.
+AI assistant	مساعد الذكاء الاصطناعي
+Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.	تنفيذ: أيضًا مسح ذاكرة DNS وتثبيت وجهة للمراقبة أو إزالتها - قائمة قصيرة ثابتة، وليس أي أمر حر.
+Allow it only if you asked the assistant for this.	اسمح بذلك فقط إذا طلبته من المساعد.
+An AI assistant asks to {0}.	يطلب مساعد ذكاء اصطناعي: {0}.
+An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.	يمكن لمساعد ذكاء اصطناعي على هذا الكمبيوتر (Claude Desktop، Claude Code) أن يسأل عما يقيسه AdeeboMeter - اختر إلى أي حد.
+Don't ask before acting?	عدم السؤال قبل التنفيذ؟
+It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch.	يقرأ نصوصًا من المواقع والتطبيقات، وقد تحاول تلك النصوص توجيهه. اختر هذا فقط لمساعد تراقبه.
+Last asked: 	آخر الطلبات: 
+Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.	عرض وتشغيل الفحوص: أيضًا ما المشكلة؟ وأين الانقطاع؟ ووجهة ونحو 150 فحصًا من صندوق الأدوات - حركة اختبار، ولا يتغير شيء.
+Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.	عرض: القراءات المباشرة والأحداث والسجل، ومع من يتحدث هذا الكمبيوتر، وتقرير الكمبيوتر. لا يُرسل شيء جديد ولا يتغير شيء.
+The assistant will flush DNS and change your watched destinations without asking you.	سيمسح المساعد ذاكرة DNS ويغيّر الوجهات التي تراقبها دون أن يسألك.
+Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.	تحذير: المساعد يغيّر الأشياء دون أن يسأل. يقرأ نصوصًا من المواقع والتطبيقات، وقد تحاول تلك النصوص توجيهه - اختر هذا فقط لمساعد تراقبه.
+What it reads goes to that assistant.	ما يقرؤه يذهب إلى ذلك المساعد.
+empty Windows' name cache (flush DNS)	مسح ذاكرة أسماء Windows (DNS)
+stop watching: 	إيقاف مراقبة: 
+watch a destination: 	مراقبة وجهة: 

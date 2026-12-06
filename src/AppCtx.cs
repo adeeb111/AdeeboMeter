@@ -401,6 +401,22 @@ namespace AdeeboMeter
         // ---------- phone remote: one session, shown on the "Your phone" page, and the checks it may start
         // (Adeeb, 16 Nov: one place for the phone - the old small window and its Yes/No boxes are gone; the page asks instead)
         FullView remoteRunner; DateTime runnerAt; int runnerBusy;
+        // 5 Dec (AI assistants): the assistant's Toolbox checks run in the same never-shown view as the phone's, through the same
+        // gate (RemoteOk) - so a game in front isn't interrupted, and RunnerTick lets the view go 3 minutes after the last run
+        bool mcpWired;
+        void WireMcp()
+        {
+            Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
+            Mcp.CheckList = () => OnUi(() => runner().McpCatalog(), 15000);
+            Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
+            Mcp.CheckRun = (id, a, run, done) =>
+            {
+                if (!OnUi(() => runner().RemoteAllowed(id), 15000)) { done(id, new List<string[]> { new[] { "2", "Not available", "this check isn't offered to assistants", "" } }); return; }
+                System.Threading.Interlocked.Increment(ref runnerBusy); int once = 0;
+                Action<string, List<string[]>, List<string[]>> fin = (t, res, hops) => { if (System.Threading.Interlocked.Exchange(ref once, 1) == 0) System.Threading.Interlocked.Decrement(ref runnerBusy); done(t, res); };
+                try { marshal.BeginInvoke((Action)delegate { runner().RemoteRun(id, a, run, fin); }); } catch (InvalidOperationException) { fin(id, new List<string[]> { (string[])NotStarted.Clone() }, null); }
+            };
+        }
         static readonly string[] NotStarted = { "2", "Didn't start", "the PC is closing", "" };
         void OpenRemote()
         {
@@ -857,14 +873,27 @@ namespace AdeeboMeter
         // widget ML-3 / L-10: a language picked in the full view reaches the corner too - the widget draws its new words in
         // fonts that have them (Barlow and Segoe UI have no Bengali or Chinese: boxes until a restart), and the tray menu's
         // captions follow. The menu's words are turned back to English through the language they were made in.
-        ContextMenuStrip trayMenu; ToolStripMenuItem menuBold; string menuLang; Dictionary<string, string> menuBack;
+        ContextMenuStrip trayMenu; ToolStripMenuItem menuBold; string menuLang, menuText = Cfg.TextFont; Dictionary<string, string> menuBack;
         void LanguageTick()
         {
-            if (L.Code == menuLang || trayMenu == null) return;
-            menuLang = L.Code; Draw.UseLanguageFonts(); drawnKey = "";
-            var back = menuBack; menuBack = L.Reverse();
-            trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No; trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB;   /* the menu's fonts too */
-            RelabelItems(trayMenu.Items, back);
+            if ((L.Code == menuLang && Cfg.TextFont == menuText) || trayMenu == null) return;
+            menuText = Cfg.TextFont;   /* review 5 Dec: Settings > Text reaches the tray menu too */
+            Draw.UseLanguageFonts(); drawnKey = "";
+            if (L.Code != menuLang)
+            {
+                menuLang = L.Code;
+                var back = menuBack; menuBack = L.Reverse();
+                trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
+                RelabelItems(trayMenu.Items, back);
+            }
+            // review 5 Dec: the menu's fonts at the screen's own scale (Draw.S here can be the window's zoom), submenus too
+            float keep = Draw.S; Draw.Use(Draw.Base);
+            try { trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB; MenuFonts(trayMenu.Items); }
+            finally { Draw.Use(keep); }
+        }
+        static void MenuFonts(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem it in items) { var mi = it as ToolStripMenuItem; if (mi == null || !mi.HasDropDownItems) continue; mi.DropDown.Font = Draw.fBody; MenuFonts(mi.DropDownItems); }
         }
         static void RelabelItems(ToolStripItemCollection items, Dictionary<string, string> back)
         {
@@ -872,7 +901,6 @@ namespace AdeeboMeter
             {
                 string en; if (!string.IsNullOrEmpty(it.Text)) it.Text = L.T(back.TryGetValue(it.Text, out en) ? en : it.Text);
                 var mi = it as ToolStripMenuItem; if (mi == null) continue;
-                if (mi.HasDropDownItems) mi.DropDown.Font = Draw.fBody;
                 if (!string.IsNullOrEmpty(mi.ShortcutKeyDisplayString) && back.TryGetValue(mi.ShortcutKeyDisplayString, out en)) mi.ShortcutKeyDisplayString = L.T(en);
                 else if (!string.IsNullOrEmpty(mi.ShortcutKeyDisplayString)) mi.ShortcutKeyDisplayString = L.T(mi.ShortcutKeyDisplayString);
                 RelabelItems(mi.DropDownItems, back);
@@ -880,7 +908,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick();
+            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }

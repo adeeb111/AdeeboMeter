@@ -61,6 +61,7 @@ namespace AdeeboMeter
             }
             add("Pages", L.T("Settings"), "", "settings", "reports", null, delegate { tab = "settings"; ShowTab(); SyncNav(); });
             add("Pages", L.T("About"), "", "star", "home", null, delegate { tab = "about"; ShowTab(); SyncNav(); });
+            add("Pages", L.T("Community and support"), L.T("Settings"), "star", "reports", null, OpenSupport);   /* review 5 Dec: the heart is in Settings now - Ctrl+K finds it too */
             foreach (var f in Investigate.All) { string id = f.Id; add("Fix a problem", L.T(f.Title), "", "question", "home", null, delegate { GoGuide(id); }); }
             foreach (var it in SetItems().Where(i => i.Show == null || i.Show()))
             {
