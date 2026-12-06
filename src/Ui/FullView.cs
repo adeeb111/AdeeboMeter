@@ -481,6 +481,8 @@ namespace AdeeboMeter
             if (hints.TryGetValue(c, out h)) foreach (var kv in h) m = Math.Max(m, kv.Key.Right);
             return m;
         }
+        // every control the window holds, the section tabs kept off-screen too (the self-test's language round trip)
+        internal List<Control> TestAllControls() { var all = Descendants(this).ToList(); foreach (var l in subBtns.Values) foreach (var b in l) { all.Add(b); all.AddRange(Descendants(b)); } return all; }
         internal List<DB> TestCanvases() { return Descendants(this).OfType<DB>().Where(c => c.Visible && c.Width > 300 && c.Height > 200 && IsOnScreen(c)).ToList(); }
         bool IsOnScreen(Control c) { for (var p = c; p != null && p != this; p = p.Parent) if (!p.Visible) return false; return true; }
         static System.Collections.Generic.IEnumerable<Control> Descendants(Control r) { foreach (Control c in r.Controls) { yield return c; foreach (var d in Descendants(c)) yield return d; } }

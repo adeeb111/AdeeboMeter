@@ -604,6 +604,35 @@ namespace AdeeboMeter
                 }
                 finally { L.Use(lang); Draw.RestoreFonts(saved); }
             });
+            // 5 Dec (Adeeb: English -> Bangla -> English left Settings in a Segoe-looking type): the check above drives Draw alone;
+            // this one takes the real path - the window's language picker (PickLanguage -> ApplyLanguage -> SwapFonts) with the
+            // Settings page open and My PC's tabs made while Bangla was on. Back in English, no control may keep a Bangla font.
+            T("language fonts: the window's picker, English -> Bangla -> English, leaves no control in the Bangla type", () =>
+            {
+                string lang = L.Code, cfgLang = Cfg.Lang; var saved = Draw.SaveFonts(); var saveWas = Cfg.Save;
+                Cfg.Save = delegate { };   /* the round trip must not touch the real settings file */
+                FullView fv = null; Action pump = System.Windows.Forms.Application.DoEvents;
+                try
+                {
+                    Cfg.Lang = "en"; L.Use("en"); Draw.UseLanguageFonts(); string en = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    fv = new FullView(null, M); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); pump();
+                    fv.TestShow("settings"); pump();
+                    fv.PickLanguage("bn"); pump();
+                    var bnSet = Draw.FontsNow(); string bn = Draw.fBody.FontFamily.Name;
+                    if (bn + "/" + Draw.fBtn.FontFamily.Name == en) throw new InvalidOperationException("Bangla didn't change the type (" + bn + ")");
+                    fv.TestShow("care"); pump(); fv.TestShow("settings"); pump();   /* tabs made in Bangla */
+                    var bnFonts = new HashSet<System.Drawing.Font>(bnSet.Where(f => f != null));
+                    int inBn = fv.TestAllControls().Count(c => bnFonts.Contains(c.Font));
+                    if (inBn == 0) throw new InvalidOperationException("no control took the Bangla type - the check can't see a switch back");
+                    fv.PickLanguage("en"); pump();
+                    string back = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
+                    if (back != en) throw new InvalidOperationException("the window's fonts came back as " + back + ", not " + en);
+                    var left = fv.TestAllControls().Where(c => bnFonts.Contains(c.Font)).Select(c => (string.IsNullOrEmpty(c.Name) ? c.GetType().Name : c.Name) + " (" + c.Font.FontFamily.Name + ")").Distinct().Take(6).ToList();
+                    if (left.Count > 0) throw new InvalidOperationException(left.Count + " control(s) kept the Bangla type back in English: " + string.Join(", ", left));
+                    sb.AppendLine("      language round trip: " + inBn + " controls in " + bn + ", all back in " + en);
+                }
+                finally { if (fv != null) { fv.Close(); fv.Dispose(); } Cfg.Lang = cfgLang; L.Use(lang); Draw.RestoreFonts(saved); Cfg.Save = saveWas; }
+            });
             T("AI assistants (MCP): the protocol answers, each level allows only its tools, acting asks first and No stops it", () =>
             {
                 int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
