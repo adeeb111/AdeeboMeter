@@ -1,6 +1,6 @@
 # AdeeboMeter — The Theory of Everything
 
-*How every part of AdeeboMeter works, in plain words. Version 1.1.7.*
+*How every part of AdeeboMeter works, in plain words. Version 1.1.8.*
 
 ---
 
@@ -669,7 +669,7 @@ Prices come from your own key at Financial Modeling Prep, Finnhub or Twelve Data
 - **New self-test checks.** Each area has its own file (`src/SelfTest.<Area>.cs`) with regression checks for the fixes, for example: every Break it fault earns points, the kept Network Lab tick, holiday calendars, the Flow round trip and the shell's depth caps.
 - **The usual gates.** These are `--selftest`, `--deeptest`, `--perf`, langcheck at 100 % in all five languages, and the site's source checks (`tools/ci_checks.py`).
 
-## 15. What 1.1.8 adds so far (not released yet)
+## 15. What 1.1.8 added, part by part
 
 1.1.8 started as a test of 1.1.7 on a real Windows PC. Every finding from that test was fixed in its own branch and
 checked by the self-test before it was merged. The theme is the same as 1.1.7's: fewer surprises.
@@ -722,5 +722,34 @@ Live numbers no longer redraw the status strip, and the gateway and certificate 
 Timing checks in the self-test say SKIP, not FAIL, when the PC is busy with something else.
 
 ### 15.7 Testing 1.1.8
-On the test PC the self-test runs 191 checks and all pass. The corner widget alone used 7.9 s of CPU in 10 minutes at
+On the test PC the self-test runs 204 checks and all pass (191 when this part was first written). The corner widget alone used 7.9 s of CPU in 10 minutes at
 about 42 MB; GDI and USER handles came back down after the full window closed.
+
+### 15.8 My Internet and the world map (`MyNet`, `FullView.Break`)
+My Internet watches who this PC talks to - apps, countries, encrypted and IPv6 shares, the busiest addresses - and puts
+it on the same world map the Lab uses for your path (undersea cables, your provider's neighbours, the VPN exit,
+satellite links drawn as dish, satellite and far end). Where's the break? checks every layer from the PC to the
+internet; Check a destination shows what TCP, TLS and HTTP each saw. A country is where an address is registered, not
+where the server stands.
+
+### 15.9 How sure an answer is (`BreakCheck`: `Sure`, `Basis`)
+Every network verdict carries Confirmed or Likely and the facts it rests on. Confirmed needs a direct measurement of
+the broken layer; anything inferred from the layers around it is Likely.
+
+### 15.10 Is this PC secure? (`PcSecure`, `SecChecks`)
+Windows' locks, missing Windows fixes, apps on CISA's actively-exploited list and certificate reminders. It never says
+"secure": it says nothing risky was found, or which parts weren't checked.
+
+### 15.11 AI assistants (`Mcp`)
+`AdeeboMeter.exe --mcp` is a small MCP server on standard input and output with no window. It passes each question to
+the running app over the named pipe `AdeeboMeter.mcp.<user SID>`. The pipe's rules (`PipeRules`) allow only this
+Windows user, refuse anyone arriving over the network, and allow extra listeners so a second question is answered while
+a long check runs; the helper checks the pipe's server runs as the same user before it trusts an answer. Four levels in
+Settings - Off (default), Look, Look and run checks, Act - and Act asks first (`Approve`): in the window, a pop-up, or
+not at all if you choose so. A settings import never raises the level. Limits: 30 questions a minute, 3 heavy checks
+per 10 minutes, one check at a time, 6 minutes per check.
+
+### 15.12 Type per script and per scale (`Draw.Use`, `SwapFonts`)
+Font sets are kept per screen scale and per type: Barlow, Windows' Segoe UI (Settings > Text), or the script's own face
+for Arabic, Bengali and Chinese. A language change moves every control's font to the same role in the new set, so
+going back to English puts Barlow back everywhere. The self-test goes through the window's own language picker.

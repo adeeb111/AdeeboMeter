@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]; DOCS = ROOT / "docs"
-VERSION = "1.1.7"
+VERSION = "1.1.8"
 html = (DOCS / "index.html").read_text(encoding="utf-8")
 html = re.sub(r"The Theory of Everything · version [0-9.]+", "The Theory of Everything · version " + VERSION, html)
 html = html.replace("100+ tools. Type what you need.", "242 tools. Type what you need.")
@@ -23,34 +23,27 @@ def cards(cls, items):
         f'      <div class="card{(" " + c) if c else ""}">{("<span class=num>" + n + "</span>") if n else ""}<h3>{h}</h3><p>{p}</p></div>' for c, n, h, p in items) + "\n    </div>"
 
 NEW = [
-    slide("New in 1.1.7 · simpler", "Plain names. Pages where you'd look.",
-          cards("g3", [("b", "", "Grouped by what you look for", "Home, Check, My PC, History, Learn - with the Toolbox, Terminal, Lab and the view pages as their own entries."),
-                       ("", "", "Plain names", "Terminal (was AdeeboShell), Lab (was AdeeboLab), Points, History (was Time machine)."),
-                       ("", "", "Four buttons on Home", "Check my PC, Check my connection, Check a website, Report for my ISP."),
-                       ("", "", "Plain words under each number", "\"Your Wi-Fi is fine\" first; the engineer numbers one tap away."),
-                       ("g", "", "A welcome for new installs", "Four short cards, each with Skip, and four Using AdeeboMeter lessons in Learn."),
-                       ("", "", "Your region's dates", "Dates and times follow Windows' region; text stays sharp after a screen-scale change.")])),
-    slide("New in 1.1.7 · the PC side", "Look after the PC. Find what changed.",
-          cards("g3", [("b", "", "PC Care", "Eight cards - updates, drivers, crashes, disk, memory and heat, battery, adware - each opens its tool."),
-                       ("g", "", "Safe quick fixes", "Old temp files after asking, flush DNS, restart Explorer, reset the Store cache. No admin rights."),
-                       ("", "", "Check my PC", "One verdict on this PC; every row opens the tool that digs deeper."),
-                       ("b", "", "Network Doctor", "Updates, drivers, hardware and a daily settings snapshot, lined up with how each day went."),
-                       ("", "", "A suspect, not proof", "It names the change after which things got worse - or says there isn't one."),
-                       ("", "", "New PC tools", "DLLs, handles, PATH, the USB tree and its power, PCIe links, SSD life, disk latency, monitor EDIDs.")])),
-    slide("New in 1.1.7 · Terminal, Flow and Lab", "Type it, build it, break it.",
-          cards("g3", [("b", "", "Deeper Linux", "sort -h -V, find -exec, xargs -I, grep -A -B -C, diff, jq, bc, [[ ]] and here-documents."),
-                       ("", "", "Flow", "Build a check from blocks with the script beside it; Run goes through the Terminal's own fence."),
-                       ("g", "", "Still fenced", "Writes only inside /data; nesting, regex time and memory are capped."),
-                       ("b", "", "The Lab on its own", "Its own entry on the bar. Break it has eight faults - firewall rule and duplex mismatch are new."),
-                       ("", "", "Challenges", "Eight broken networks to diagnose, scored; a Multicast theater and a Cellular scene."),
-                       ("", "", "On the website too", "The Terminal and Lab playgrounds run in any browser, no install.")])),
-    slide("New in 1.1.7 · your market and the QA round", "Your country. Your currency. 244 findings checked.",
-          cards("g3", [("b", "", "16 markets built in", "Canada to Sweden, or Custom: rates in your currency, your exchange's hours and holidays, your index."),
-                       ("", "", "Honest limits", "Holidays not published yet say \"not checked\"; prices outside the US need a paid quote plan."),
-                       ("", "", "Chinese", "Simplified Chinese joins the other five languages, on the app, the site and the phone."),
-                       ("g", "", "A full code review", "244 findings, each checked in the code before it was changed, with self-tests for the fixes."),
-                       ("", "", "Lighter", "One window for the Classic tab row; live cards repaint only what changed."),
-                       ("", "", "GPL v3", "From 1.1.7 the code is under the GNU GPL v3; the name and logo stay Adeeb Khan's.")])),
+    slide("New in 1.1.8 · where your internet goes", "Who your PC talks to. Where it breaks.",
+          cards("g3", [("b", "", "My Internet", "Apps, countries, encrypted and IPv6 shares and the busiest addresses, on a world map."),
+                       ("", "", "Where's the break?", "Every layer checked, from this PC to the internet."),
+                       ("", "", "Check a destination", "What TCP, TLS and HTTP each saw, on the map, and watched if you like."),
+                       ("g", "", "Your path on the globe", "Undersea cables, your provider's neighbours, the VPN exit."),
+                       ("", "", "Satellites, honestly", "Starlink, Amazon Leo and geostationary links as dish, satellite and far end."),
+                       ("b", "", "Confirmed or Likely", "Every verdict says how sure it is and what it rests on.")])),
+    slide("New in 1.1.8 · the PC side", "Eight areas. One honest answer each.",
+          cards("g3", [("b", "", "PC Care in eight areas", "Storage, speed, battery, devices, Windows, stability, security, start-up."),
+                       ("", "", "Short lines", "\"Needs 2 days of history\", \"Memory full - Windows is using the disk\"."),
+                       ("g", "", "Is this PC secure?", "Windows' locks, missing fixes, apps with flaws under attack - never just \"secure\"."),
+                       ("", "", "Calmer", "A memory-only warning calms down instead of staying red."),
+                       ("", "", "Your type", "Settings > Text: AdeeboMeter's Barlow or Windows' Segoe UI, in every language."),
+                       ("b", "", "Settings that survive", "A damaged file is recovered once from its backup; one copy starts.")])),
+    slide("New in 1.1.8 · AI assistants and the test", "Ask it from your assistant. Tested on a real PC.",
+          cards("g3", [("b", "", "AI assistants", "Claude Desktop or another assistant can ask AdeeboMeter - off unless you turn it on."),
+                       ("", "", "Four levels", "Off, Look, Look and run checks, Act. Acting asks you first."),
+                       ("g", "", "Only you", "Your Windows user only, never from the network, no port, no admin rights."),
+                       ("", "", "A real Windows test", "1.1.7 tested on a real PC, then four review rounds: hundreds of fixes."),
+                       ("", "", "Security review", "Pipe, settings import and website hardened; regex time limits everywhere."),
+                       ("b", "", "204 self-tests", "Every fix has its own check; all pass on Windows.")])),
 ]
 marker = '<div class="frame"><section class="slide"><div class="in">\n  <div class="kicker">Get it</div>'
 assert marker in html, "the Get it slide moved"

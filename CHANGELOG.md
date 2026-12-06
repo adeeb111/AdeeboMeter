@@ -2,17 +2,31 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
-## 1.1.8 (not released yet)
+## 1.1.8 (2026-12-06)
 
-Fixes from a full test of 1.1.7 on a real Windows PC. Every fix has a self-test check; 191 checks pass.
+Where the internet goes, how sure each answer is, and a PC that's looked after: My Internet on a world map, Confirmed or Likely on every verdict, PC Care in eight areas, a security check, AI assistants that can ask AdeeboMeter (off unless you turn them on), and a full test of 1.1.7 on a real Windows PC. Every fix has a self-test check; 204 checks pass on Windows.
+
+### New
+- My Internet: who this PC talks to, on a shared world map - apps, countries, encrypted share, IPv6 share and the busiest addresses. Tabs: Internet traffic, Where's the break? (every layer, PC to the internet), World outages (last 24 hours, compared with your own connections) and Check a destination (TCP, TLS and HTTP cards that say what they saw).
+- Network Lab: your path on the same world map - paste an address and see it travel, with about 25 main undersea cables, your provider's upstreams, peers and exchanges, the VPN exit, and satellite links (Starlink, Amazon Leo, geostationary by delay) drawn as dish, satellite and far end instead of a fake line on the ground.
+- Confirmed or Likely: every network verdict says how sure it is and what it rests on.
+- PC Care in eight areas (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Security, Start-up), each from the Toolbox's own tools, with kept answers on every page and Ready cards. New rules and checkups, start-up, blue-screen and printer tools, and "did the fix work".
+- Is this PC secure? (My PC > Security): Windows' locks, missing Windows fixes, apps on CISA's actively-exploited list and certificate reminders. It never says "secure" - it says nothing risky was found, or which parts weren't checked.
+- AI assistants (Settings > General > AI assistants): an assistant on this PC, such as Claude Desktop, can ask AdeeboMeter through `AdeeboMeter.exe --mcp`. Four levels - Off (the default), Look, Look and run checks, Act - and acting asks first, in the window or a pop-up you choose. Only your Windows user, never from the network, no port and no admin rights. Limits: 30 questions a minute, 3 heavy checks per 10 minutes, one check at a time.
+- Settings > General > Text: AdeeboMeter's own type (Barlow) or Windows' (Segoe UI).
+- The website's home page: "Check something now" - tools you can use right on the site.
+- Terminal: pasted Windows paths keep their backslashes, `cd` into a folder with spaces, and `/home/<your name>` works.
 
 ### Fixed
-- Settings: a file of junk is no longer taken as settings; a damaged file is recovered from its backup and the backup is written back, so it recovers once, not at every start. Settings are saved at once on quit and at Windows sign-out. A copy that crashed no longer leaves "already running" behind.
-- PC Care: the count and the bar agree; each card's state has one colour; the drivers check keeps to its time limit; temp clean-up deletes only the files it showed.
-- Network: offline, router down, DNS and "not confirmed" are each one small rule with its own test; a new network starts fresh.
-- Layout: the top line never overlaps, in any language or scale - the search, the language name and Restart give way before the view name is cut. Long header and tile lines wrap. The Bengali tab row is as tall as its rows. The Esc tip waits for setup and the welcome. The Toolbox has its page header.
-- Languages: chips, greeting, window title and search hint translated; Latin names stay in place inside Arabic sentences; the Arabic headline reads right to left; numbers are kept in every translation.
-- Lighter: one Windows call for the process list, a CPU-by-job line in the log every 10 minutes, less work on the first Home paint. Timing checks say SKIP on a busy PC instead of failing.
+- The 1.1.7 test on a real Windows PC and four review rounds (hunters17: 201 findings, 108 of them Low): release blockers, security, wrong answers, speed, translations, website and release machinery, each checked in the code before it was changed.
+- Languages: English -> Bangla, Arabic or Chinese -> English puts AdeeboMeter's type back on every page and button (fonts are kept per screen scale and per script); captions already on screen change language at once, open side windows follow, and a settings import applies the language fully.
+- Security: the AI-assistant pipe takes a second question while one is being answered, turns away the network and checks it's talking to your own AdeeboMeter; an imported settings file never gives an assistant more access; the approval card shows only the parsed destination. Also: an app-wide regex time limit, private-address checks when a site is reached (not only by name), size limits on every whole-file read, no silent HTTPS -> HTTP fallback in the speed test, CSV formula guard on every Unicode space, CodeQL scanning, and a signed zip.
+- Wrong answers: "Delete all saved history" clears the Doctor's snapshots too; no "things got worse" on a healthy PC; PC Care never says fine when a tool is missing; no checkup speed test on a phone hotspot; Sports, the phone page, the security checkup and the Markets data (half days, the 2026 Shanghai calendar, old rates dated) say what's true.
+- PC Care: the count, the bar and the tiles agree; tile lines are short and translated ("Needs 2 days of history", "Memory full - Windows is using the disk"); a memory-only warning calms down instead of staying red.
+- Looks: no grey frames on tabs and chips, no ghost headers in the process list, the top line never overlaps in any language or scale, and long lines wrap.
+- Lighter: busy-PC timing checks skip instead of failing, one Windows call for the process list, badges once a second, the memory trim off the window thread, unchanged quotes don't redraw Markets, and smaller pages (Terminal, Destination, switch port) redraw only what changed.
+- Settings and Points: a junk file isn't taken as settings, a damaged one is recovered once from its backup, and only one AdeeboMeter starts.
+- Website: the offline cache always finishes loading a page, 102 topics everywhere, the live page ignores a crafted link, and every comment after code is `/* */` (CI checks it with a real parser).
 
 ## 1.1.7 (2026-11-29)
 

@@ -2,11 +2,11 @@
 
 > Free, local-first network monitor and troubleshooter for Windows 10 and 11. Compare PC, Wi-Fi, router, DNS and internet evidence, then share a visual report.
 
-Publisher-provided reference links. Released version: 1.1.7. Reviewed: 2026-12-01.
+Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-01.
 
 - [Product facts](https://adeebometer.com/product-facts.html)
 - [Privacy](https://adeebometer.com/privacy.html)
-- [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.7)
+- [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8)
 - [Guides](https://adeebometer.com/blog/)
 - [Learn](https://adeebometer.com/learn/)
 - [Network lab playground](https://adeebometer.com/lab.html)
