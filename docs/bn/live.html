@@ -403,7 +403,7 @@ function refreshKeyed(){GN={};movers();mvArm();liveTick();moreNews(1);gnArm()}
 var _drawS=drawS;drawS=function(){_drawS();if(SC&&key("gn"))moreNews()};
 drawM();markets();drawS();scores();movers();mvArm();gnArm();liveTick();
 $("lg").addEventListener("change",function(){liveTick()});
-var h0=location.hash.slice(1),tb=document.querySelector(".tabs [data-t='"+h0+"']");if(tb)tb.click();
+var h0=location.hash.slice(1),tb=/^[a-z0-9-]+$/.test(h0)?document.querySelector(".tabs [data-t='"+h0+"']"):null;if(tb)tb.click();
 // updated once a day on the relay - no live refresh here; the stamp says when
 
 
