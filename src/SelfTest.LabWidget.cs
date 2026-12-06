@@ -604,6 +604,42 @@ namespace AdeeboMeter
                 }
                 finally { L.Use(lang); Draw.RestoreFonts(saved); }
             });
+            T("AI assistants (MCP): the protocol answers, only read-only tools exist, status and events read the live monitor", () =>
+            {
+                string asked = null;
+                Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => { asked = t; return Tuple.Create(true, "answer from " + t); };
+                Func<string, Dictionary<string, object>> rpc = line => { string r = Mcp.Handle(line, fake); return r == null ? null : Json.ParseWhole(r) as Dictionary<string, object>; };
+                var init = rpc("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}");
+                var res = init != null ? init["result"] as Dictionary<string, object> : null;
+                if (res == null || (string)res["protocolVersion"] != "2025-06-18" || !(res["capabilities"] as Dictionary<string, object>).ContainsKey("tools")) throw new InvalidOperationException("initialize: " + Json.Write(init));
+                if (rpc("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}") != null) throw new InvalidOperationException("a notification got an answer");
+                var tl = rpc("{\"jsonrpc\":\"2.0\",\"id\":\"two\",\"method\":\"tools/list\"}");
+                var tools = ((tl["result"] as Dictionary<string, object>)["tools"] as List<object>).Cast<Dictionary<string, object>>().ToList();
+                if ((string)tl["id"] != "two" || tools.Count != Mcp.Tools.Length) throw new InvalidOperationException("tools/list: " + tools.Count + " tools, id " + tl["id"]);
+                foreach (var t in tools)
+                {
+                    var ann = t["annotations"] as Dictionary<string, object>;
+                    if (!(bool)ann["readOnlyHint"] || (bool)ann["destructiveHint"]) throw new InvalidOperationException(t["name"] + " isn't read-only");
+                }
+                string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install" };
+                var bad = tools.Select(t => (string)t["name"]).Where(n => mayChange.Any(w => n.Contains(w))).ToList();
+                if (bad.Count > 0) throw new InvalidOperationException("tools that sound like they change things: " + string.Join(", ", bad));
+                var call = rpc("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"status\",\"arguments\":{}}}");
+                var cr = call["result"] as Dictionary<string, object>; var txt = ((cr["content"] as List<object>)[0] as Dictionary<string, object>)["text"] as string;
+                if (asked != "status" || txt != "answer from status" || (bool)cr["isError"]) throw new InvalidOperationException("tools/call: " + Json.Write(call));
+                var unk = rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"end_process\",\"arguments\":{}}}");
+                if (!unk.ContainsKey("error")) throw new InvalidOperationException("an unknown tool was run");
+                if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\"}").ContainsKey("error")) throw new InvalidOperationException("an unknown method got a result");
+                if (!rpc("{not json").ContainsKey("error")) throw new InvalidOperationException("bad JSON got no error");
+                // the app's side: status and events from the live monitor, as JSON an assistant can read
+                var st = Mcp.Run("status", new Dictionary<string, object>(), M);
+                var sd = Json.ParseWhole(st.Item2) as Dictionary<string, object>;
+                if (!st.Item1 || sd == null || !sd.ContainsKey("verdict") || !sd.ContainsKey("path") || !sd.ContainsKey("measured")) throw new InvalidOperationException("status: " + st.Item2);
+                var ev = Mcp.Run("recent_events", new Dictionary<string, object> { { "hours", 500.0 } }, M);
+                var ed = Json.ParseWhole(ev.Item2) as Dictionary<string, object>;
+                if (!ev.Item1 || ed == null || (double)ed["hours"] != 72) throw new InvalidOperationException("recent_events must cap at 72 hours: " + ev.Item2);
+                if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was checked");
+            });
             T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>
             {
                 bool h = false;

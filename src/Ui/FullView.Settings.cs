@@ -161,6 +161,8 @@ namespace AdeeboMeter
             // Navigation (the tab list itself is drawn below the rows - PaintNavSettings)
             // 5 Dec (Adeeb): the type - Barlow as the website, or Windows' own. The window opens again in it (as a zoom change)
             add("General", "Text", TagPc, () => (Cfg.TextFont == "windows" ? AdeeboMeter.L.T("Windows: Segoe UI, the type Windows uses.") : AdeeboMeter.L.T("AdeeboMeter: Barlow, the same type as the website.")) + " " + AdeeboMeter.L.T("Bangla, Arabic and Chinese always use Windows' fonts."), SetFontOpts, () => Cfg.TextFont == "windows" ? 1 : 0, i => SetTextFont(i == 1 ? "windows" : "brand"), null, "font text type typeface barlow segoe windows look");
+            // 5 Dec (Adeeb): an AI assistant on this PC may ask AdeeboMeter what it measures (MCP, read-only). Off until turned on
+            add("General", "AI assistants", TagPc, () => AdeeboMeter.L.T("Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.") + (Cfg.McpOn ? " " + AdeeboMeter.L.T("Turning it on copied the setup - paste it into the assistant's settings.") : ""), SetOnOff, () => Cfg.McpOn ? 0 : 1, i => SetMcp(i == 0), null, "ai assistant mcp claude agent chatgpt copilot");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
             foreach (var hs in Cfg.Hideable)
             {
@@ -382,6 +384,20 @@ namespace AdeeboMeter
         }
         static readonly string[] SetPaperOpts = { "App", "Newspaper", "Newspaper, white", AdeeboMeter.L.T("Newspaper, app colours") };
         static readonly string[] SetSecLists = { "Off", "Weekly", "Daily" };
+        // AI assistants: on copies the setup an assistant needs (the exe and --mcp), in the form Claude Desktop's config uses
+        void SetMcp(bool on)
+        {
+            if (on == Cfg.McpOn) return;
+            Cfg.McpOn = on; Cfg.Save();
+            if (on)
+            {
+                string setup = "{\"mcpServers\": {\"adeebometer\": {\"command\": " + AdeeboMeter.Json.Write(Application.ExecutablePath) + ", \"args\": [\"--mcp\"]}}}";
+                try { Clipboard.SetText(setup); settingsNote = AdeeboMeter.L.T("AI assistants are on. The setup is copied - paste it into the assistant's settings."); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; settingsNote = AdeeboMeter.L.T("AI assistants are on. Setup: ") + setup; }
+            }
+            else settingsNote = AdeeboMeter.L.T("AI assistants are off - none can ask AdeeboMeter now.");
+            if (settingsCanvas != null) settingsCanvas.Invalidate();
+        }
         static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows" }, SetFace = { "Drawn", "Emoji" };
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };
         static readonly string[] WStyle = { "Speed only", "Speed + status", "Speed + apps", "Everyday", "Gamer", "Calls", "Engineer", "Auto", "Markets", "Sports", "Data use", "Weather", "My widget" }, WStyleIds = { "speed", "speedstatus", "speedapps", "everyday", "gamer", "calls", "engineer", "auto", "markets", "sports", "data", "weather", "mine" };

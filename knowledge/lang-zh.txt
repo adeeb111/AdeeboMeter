@@ -7016,3 +7016,9 @@ Text	文字
 Windows: Segoe UI, the type Windows uses.	Windows：Segoe UI，Windows 自带的字体。
 AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter：Barlow，与网站相同的字体。
 Bangla, Arabic and Chinese always use Windows' fonts.	孟加拉语、阿拉伯语和中文始终使用 Windows 字体。
+AI assistants	AI 助手
+Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.	让这台电脑上的 AI 助手（Claude Desktop、Claude Code）询问 AdeeboMeter 的测量结果。只读：它只能查看，不能更改任何内容。它读取的内容会发送给该助手。
+Turning it on copied the setup - paste it into the assistant's settings.	开启时已复制设置 - 请粘贴到助手的设置中。
+AI assistants are on. The setup is copied - paste it into the assistant's settings.	AI 助手已开启。设置已复制 - 请粘贴到助手的设置中。
+AI assistants are on. Setup: 	AI 助手已开启。设置：
+AI assistants are off - none can ask AdeeboMeter now.	AI 助手已关闭 - 现在没有助手能询问 AdeeboMeter。

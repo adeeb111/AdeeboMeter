@@ -7024,3 +7024,9 @@ Text	النص
 Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI، خط Windows.
 AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow، نفس خط الموقع.
 Bangla, Arabic and Chinese always use Windows' fonts.	البنغالية والعربية والصينية تستخدم دائمًا خطوط Windows.
+AI assistants	مساعدو الذكاء الاصطناعي
+Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.	يتيح لمساعد ذكاء اصطناعي على هذا الكمبيوتر (Claude Desktop، Claude Code) أن يسأل عما يقيسه AdeeboMeter. للقراءة فقط: يمكنه النظر ولا يغيّر شيئًا. ما يقرؤه يذهب إلى ذلك المساعد.
+Turning it on copied the setup - paste it into the assistant's settings.	عند تشغيله نُسخ الإعداد - الصقه في إعدادات المساعد.
+AI assistants are on. The setup is copied - paste it into the assistant's settings.	مساعدو الذكاء الاصطناعي يعملون. نُسخ الإعداد - الصقه في إعدادات المساعد.
+AI assistants are on. Setup: 	مساعدو الذكاء الاصطناعي يعملون. الإعداد: 
+AI assistants are off - none can ask AdeeboMeter now.	مساعدو الذكاء الاصطناعي متوقفون - لا يمكن لأي منهم سؤال AdeeboMeter الآن.

@@ -7024,3 +7024,9 @@ Text	লেখা
 Windows: Segoe UI, the type Windows uses.	Windows: Segoe UI, Windows-এর নিজের ফন্ট।
 AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter: Barlow, ওয়েবসাইটের মতো একই ফন্ট।
 Bangla, Arabic and Chinese always use Windows' fonts.	বাংলা, আরবি ও চীনা সবসময় Windows-এর ফন্ট ব্যবহার করে।
+AI assistants	AI সহকারী
+Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.	এই পিসির একটি AI সহকারী (Claude Desktop, Claude Code) AdeeboMeter যা মাপে তা জানতে চাইতে পারে। শুধু পড়া: দেখতে পারে, কিছুই বদলাতে পারে না। যা পড়ে তা সেই সহকারীর কাছে যায়।
+Turning it on copied the setup - paste it into the assistant's settings.	চালু করায় সেটআপ কপি হয়েছে - সহকারীর সেটিংসে পেস্ট করুন।
+AI assistants are on. The setup is copied - paste it into the assistant's settings.	AI সহকারী চালু। সেটআপ কপি হয়েছে - সহকারীর সেটিংসে পেস্ট করুন।
+AI assistants are on. Setup: 	AI সহকারী চালু। সেটআপ: 
+AI assistants are off - none can ask AdeeboMeter now.	AI সহকারী বন্ধ - এখন কেউ AdeeboMeter-কে জিজ্ঞেস করতে পারবে না।

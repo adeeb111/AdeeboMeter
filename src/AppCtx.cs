@@ -892,7 +892,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick();
+            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); Mcp.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
