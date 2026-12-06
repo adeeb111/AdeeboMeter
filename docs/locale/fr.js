@@ -4853,6 +4853,8 @@
  "Do I need to install Network Lab?": "Faut-il installer Labo réseau ?",
  "No. Open the simulator in your browser. Its labels and explanations are currently in English.": "Non. Ouvrez le simulateur dans votre navigateur. Ses libellés et ses explications sont actuellement en anglais.",
  "Wi-Fi or your internet provider?": "Votre Wi-Fi ou votre fournisseur Internet ?",
+ "See it in 21 seconds.": "Voyez-le en 21 secondes.",
+ "The 1.1.8 release. It plays from this site - nothing loads from anywhere else.": "La version 1.1.8. La vidéo est servie par ce site - rien ne se charge d'ailleurs.",
  "English audio": "Audio en anglais",
  "Read the Wi-Fi guide": "Lire le guide Wi-Fi",
  "Wi-Fi or your internet provider? A Windows connection check.": "Votre Wi-Fi ou votre fournisseur Internet ? Une vérification sous Windows.",

@@ -5237,6 +5237,8 @@
  "Open the Terminal in the free Windows app": "在免费 Windows 应用中打开 终端",
  "The app and its built-in tools are free. No ads or administrator rights required.": "应用及其内置工具均免费，无广告，无需管理员权限。",
  "Wi-Fi or your internet provider?": "是 Wi-Fi 还是运营商的问题？",
+ "See it in 21 seconds.": "21 秒看懂。",
+ "The 1.1.8 release. It plays from this site - nothing loads from anywhere else.": "1.1.8 版。视频由本站播放，不会从别处加载任何内容。",
  "Wi-Fi or your internet provider? A Windows connection check.": "是 Wi-Fi 还是运营商的问题？在 Windows 上检查连接。",
  "· 1 min 21 s ·": "· 1 分 21 秒 ·",
  "English audio": "英文音频",

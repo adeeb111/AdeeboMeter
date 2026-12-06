@@ -225,27 +225,7 @@
     var el = e.target.closest && e.target.closest('a[href="/img/poster.png"]'); if (!el || el.hasAttribute('download')) return;
     e.preventDefault(); [].forEach.call(document.querySelectorAll('details.sb-more[open], details.navmore[open]'), function (dd) { dd.removeAttribute('open'); }); openPoster();
   });
-  (function () {
-    var seen = true; try { seen = !!localStorage.getItem('am-poster'); } catch (e) {}
-    if (/^\/(?:bn\/|fr\/|es\/|ar\/|zh\/)?blog(?:\/|$)/.test(location.pathname) || seen || html.classList.contains('inapp') || /^\/(app|r|remote)\.html$/.test(location.pathname)) return;
-    setTimeout(function () {
-      if (document.querySelector('dialog[open]')) return;   /* never over a window someone opened */
-      try { localStorage.setItem('am-poster', '1'); } catch (e) {}
-      var c = document.createElement('aside'); c.className = 'am-pc'; c.setAttribute('aria-label', PO.poster); if (lang === 'ar') c.dir = 'rtl';
-      c.innerHTML = '<button class="pc-x" type="button" aria-label="' + esc(T.close) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><img src="/img/poster-sm.webp" width="96" height="120" alt="">' +
-        '<div><p>' + esc(PO.line) + '</p><button class="pc-see" type="button">' + esc(PO.see) + '</button></div><i class="pc-bar" aria-hidden="true"></i>';
-      document.body.appendChild(c);
-      var left = 8000, t0 = 0, timer = 0;
-      function hide() { clearTimeout(timer); c.classList.add('out'); setTimeout(function () { c.remove(); }, 180); }
-      function run() { t0 = Date.now(); c.classList.remove('hold'); timer = setTimeout(hide, left); }
-      function hold() { if (!t0) return; clearTimeout(timer); left = Math.max(1500, left - (Date.now() - t0)); t0 = 0; c.classList.add('hold'); }
-      c.addEventListener('mouseenter', hold); c.addEventListener('focusin', hold);
-      c.addEventListener('mouseleave', function () { if (!c.contains(document.activeElement)) run(); });
-      c.querySelector('.pc-x').addEventListener('click', hide);
-      c.querySelector('.pc-see').addEventListener('click', function () { hide(); openPoster(); });
-      requestAnimationFrame(function () { c.classList.add('in'); run(); });
-    }, 3000);
-  })();
+  // 6 Dec (Adeeb): the first-visit poster card is gone - it sat over the page; the poster still opens from its links
   function openNew() {
     var d = newDialog();
     if (typeof d.showModal !== 'function') { location.hash = 'new'; return; }
