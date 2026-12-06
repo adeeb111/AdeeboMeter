@@ -630,7 +630,7 @@ namespace AdeeboMeter
                     if (bad.Count > 0) throw new InvalidOperationException("tools below Act that sound like they change things: " + string.Join(", ", bad));
                     if (Mcp.Tools.Any(d => d[0].Contains("command") || d[0].Contains("shell") || d[0].Contains("kill"))) throw new InvalidOperationException("a free-command or kill tool exists");
                     Cfg.McpLevel = 1; var look = list().Select(t => (string)t["name"]).ToList();
-                    if (look.Contains("whats_wrong") || look.Contains("flush_dns") || !look.Contains("status")) throw new InvalidOperationException("Look lists: " + string.Join(", ", look));
+                    if (look.Contains("whats_wrong") || look.Contains("flush_dns") || look.Contains("run_check") || !look.Contains("status") || !look.Contains("list_checks") || !look.Contains("history_day") || !look.Contains("my_internet")) throw new InvalidOperationException("Look lists: " + string.Join(", ", look));
                     var call = rpc("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"status\",\"arguments\":{}}}");
                     var cr = call["result"] as Dictionary<string, object>; var txt = ((cr["content"] as List<object>)[0] as Dictionary<string, object>)["text"] as string;
                     if (asked != "status" || txt != "answer from status" || (bool)cr["isError"]) throw new InvalidOperationException("tools/call: " + Json.Write(call));
@@ -644,7 +644,27 @@ namespace AdeeboMeter
                     if (!st.Item1 || sd == null || !sd.ContainsKey("verdict") || !sd.ContainsKey("path") || !sd.ContainsKey("measured")) throw new InvalidOperationException("status: " + st.Item2);
                     var ev = Mcp.Run("recent_events", new Dictionary<string, object> { { "hours", 500.0 } }, M); var ed = Json.ParseWhole(ev.Item2) as Dictionary<string, object>;
                     if (!ev.Item1 || ed == null || (double)ed["hours"] != 72) throw new InvalidOperationException("recent_events must cap at 72 hours: " + ev.Item2);
+                    if (!Mcp.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
+                    if (Mcp.Run("history_day", new Dictionary<string, object> { { "date", "5/12/2026" } }, M).Item1) throw new InvalidOperationException("a bad date was read");
+                    var hd = Json.ParseWhole(Mcp.Run("history_day", new Dictionary<string, object>(), M).Item2) as Dictionary<string, object>;
+                    if (hd == null || !hd.ContainsKey("events") || !hd.ContainsKey("days_kept")) throw new InvalidOperationException("history_day: no events or days");
+                    if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "https" } }, M).Item1) throw new InvalidOperationException("Look ran a Toolbox check");
                     Cfg.McpLevel = 2;
+                    // run_check: through the hook, inputs in order, heavy ones 3 per 10 minutes
+                    var ranWith = new List<string>(); var keepList = Mcp.CheckList; var keepRun = Mcp.CheckRun; var keepOk = Mcp.CheckAllowed;
+                    try
+                    {
+                        Mcp.CheckRun = (id, a, run, done) => { ranWith.Add(id + ":" + string.Join("|", a)); done("T " + id, new List<string[]> { new[] { "0", "Fine", "12 ms", "", "measured" } }); };
+                        var rc = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "https" }, { "inputs", new List<object> { "example.com", 443.0 } } }, M);
+                        var rd = Json.ParseWhole(rc.Item2) as Dictionary<string, object>;
+                        if (!rc.Item1 || ranWith.Last() != "https:example.com|443" || rd == null || (string)((rd["rows"] as List<object>)[0] as Dictionary<string, object>)["value"] != "12 ms") throw new InvalidOperationException("run_check: " + rc.Item2);
+                        Mcp.CheckAllowed = id => id != "snmpwalk";
+                        if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "snmpwalk" } }, M).Item1 || ranWith.Any(x => x.StartsWith("snmpwalk", StringComparison.Ordinal))) throw new InvalidOperationException("a check not offered to assistants ran or passed");
+                        if (!FullView.McpHeavy("speedtest")) throw new InvalidOperationException("the speed test isn't heavy");
+                        int okHeavy = 0; for (int i = 0; i < 4; i++) if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "speedtest" } }, M).Item1) okHeavy++;
+                        if (okHeavy > 3) throw new InvalidOperationException("4 heavy checks in a row were run");
+                    }
+                    finally { Mcp.CheckList = keepList; Mcp.CheckRun = keepRun; Mcp.CheckAllowed = keepOk; }
                     if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was checked");
                     if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "example.com" } }, M).Item1) throw new InvalidOperationException("Look and run checks pinned something");
                     // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask

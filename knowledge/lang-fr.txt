@@ -7056,8 +7056,8 @@ An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMete
 Don't ask before acting?	Ne plus demander avant d'agir ?
 It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch.	Il lit le texte des sites et des applications, et ce texte peut tenter de le piloter. Ne choisissez ceci que pour un assistant que vous surveillez.
 Last asked: 	Dernières demandes : 
-Look and run checks: also What's wrong?, Where's the break? and Check a destination - test traffic, nothing is changed.	Regarder et lancer des tests : aussi Qu'est-ce qui ne va pas ?, Où est la coupure ? et Vérifier une destination - du trafic de test, rien n'est modifié.
-Look: live readings, recent events and the PC report. Nothing new is sent, nothing is changed.	Regarder : mesures en direct, événements récents et le rapport du PC. Rien de nouveau n'est envoyé, rien n'est modifié.
+Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.	Regarder et lancer des tests : aussi Qu'est-ce qui ne va pas ?, Où est la coupure ?, une destination et environ 150 tests de la boîte à outils - du trafic de test, rien n'est modifié.
+Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.	Regarder : mesures en direct, événements et historique, avec qui ce PC communique, le rapport du PC. Rien de nouveau n'est envoyé, rien n'est modifié.
 The assistant will flush DNS and change your watched destinations without asking you.	L'assistant videra le cache DNS et modifiera vos destinations surveillées sans vous demander.
 Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.	Attention : l'assistant modifie des choses sans demander. Il lit le texte des sites et des applications, et ce texte peut tenter de le piloter - ne choisissez ceci que pour un assistant que vous surveillez.
 What it reads goes to that assistant.	Ce qu'il lit part vers cet assistant.

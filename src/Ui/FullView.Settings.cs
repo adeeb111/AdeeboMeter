@@ -392,8 +392,8 @@ namespace AdeeboMeter
         {
             int lv = Cfg.McpLevel;
             string t = lv == 0 ? AdeeboMeter.L.T("An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.")
-                : lv == 1 ? AdeeboMeter.L.T("Look: live readings, recent events and the PC report. Nothing new is sent, nothing is changed.")
-                : lv == 2 ? AdeeboMeter.L.T("Look and run checks: also What's wrong?, Where's the break? and Check a destination - test traffic, nothing is changed.")
+                : lv == 1 ? AdeeboMeter.L.T("Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.")
+                : lv == 2 ? AdeeboMeter.L.T("Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.")
                 : AdeeboMeter.L.T("Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.");
             if (lv > 0) t += " " + AdeeboMeter.L.T("What it reads goes to that assistant.");
             string r = AdeeboMeter.Mcp.RecentText(); if (lv > 0 && r != "") t += " " + AdeeboMeter.L.T("Last asked: ") + r;

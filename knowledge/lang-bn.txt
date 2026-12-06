@@ -7044,8 +7044,8 @@ An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMete
 Don't ask before acting?	কাজের আগে আর জিজ্ঞেস করবে না?
 It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch.	এটি ওয়েবসাইট ও অ্যাপের লেখা পড়ে, আর সেই লেখা একে চালানোর চেষ্টা করতে পারে। শুধু এমন সহকারীর জন্য বেছে নিন যাকে আপনি নজরে রাখেন।
 Last asked: 	শেষ অনুরোধ: 
-Look and run checks: also What's wrong?, Where's the break? and Check a destination - test traffic, nothing is changed.	দেখা ও পরীক্ষা চালানো: এছাড়াও কী সমস্যা?, বিচ্ছেদ কোথায়? এবং গন্তব্য পরীক্ষা - পরীক্ষার ট্রাফিক, কিছুই বদলায় না।
-Look: live readings, recent events and the PC report. Nothing new is sent, nothing is changed.	দেখা: সরাসরি মাপ, সাম্প্রতিক ঘটনা ও পিসি রিপোর্ট। নতুন কিছু পাঠানো হয় না, কিছুই বদলায় না।
+Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.	দেখা ও পরীক্ষা চালানো: এছাড়াও কী সমস্যা?, বিচ্ছেদ কোথায়?, একটি গন্তব্য এবং প্রায় 150টি টুলবক্স পরীক্ষা - পরীক্ষার ট্রাফিক, কিছুই বদলায় না।
+Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.	দেখা: সরাসরি মাপ, ঘটনা ও ইতিহাস, এই পিসি কার সাথে কথা বলে, পিসি রিপোর্ট। নতুন কিছু পাঠানো হয় না, কিছুই বদলায় না।
 The assistant will flush DNS and change your watched destinations without asking you.	সহকারী আপনাকে না জিজ্ঞেস করেই DNS খালি করবে এবং নজরে রাখা গন্তব্য বদলাবে।
 Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.	সতর্কতা: সহকারী না জিজ্ঞেস করেই জিনিস বদলায়। এটি ওয়েবসাইট ও অ্যাপের লেখা পড়ে, আর সেই লেখা একে চালানোর চেষ্টা করতে পারে - শুধু এমন সহকারীর জন্য বেছে নিন যাকে আপনি নজরে রাখেন।
 What it reads goes to that assistant.	যা পড়ে তা সেই সহকারীর কাছে যায়।

@@ -39,6 +39,10 @@ namespace AdeeboMeter
             new[] { "check_destination", "Checks one site, app server or address end to end (up to about a minute): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.", "target", "2" },
             new[] { "pc_report", "A health report of this Windows PC (about 10-30 s): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.", "", "1" },
             new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).", "hours", "1" },
+            new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).", "", "1" },
+            new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today).", "date", "1" },
+            new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Read this before run_check.", "", "1" },
+            new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time.", "check", "2" },
             new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.", "", "3" },
             new[] { "pin_destination", "ACTS: adds a destination to AdeeboMeter's watched list (at most 5) so it is pinged in the background. Input: target. The user may be asked to allow it.", "target", "3" },
             new[] { "unpin_destination", "ACTS: removes a destination from AdeeboMeter's watched list. Input: target. The user may be asked to allow it.", "target", "3" },
@@ -98,6 +102,8 @@ namespace AdeeboMeter
                             if (names != null && !names.Contains(t[0])) continue;
                             var props = new Dictionary<string, object>(); var req = new List<object>();
                             if (t[2] == "target") { props["target"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A host name, address or URL, optionally with :port" } }; req.Add("target"); }
+                            if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
+                            if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
                             if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
                             var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
                             list.Add(new Dictionary<string, object> { { "name", t[0] }, { "description", t[1] }, { "inputSchema", schema },
@@ -134,7 +140,7 @@ namespace AdeeboMeter
                     var w = new StreamWriter(p, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
                     var r = new StreamReader(p, new UTF8Encoding(false));
                     w.WriteLine(Json.Write(new Dictionary<string, object> { { "tool", tool }, { "args", args } }));
-                    string line = ReadLineLimited(r, 4000000, 150000);
+                    string line = ReadLineLimited(r, 4000000, 400000);   /* a check runs up to 6 minutes */
                     var d = line != null ? Json.ParseWhole(line) as Dictionary<string, object> : null;
                     object ok, text;
                     if (d == null || !d.TryGetValue("ok", out ok) || !d.TryGetValue("text", out text)) return Tuple.Create(false, "AdeeboMeter didn't answer in time - try again.");
@@ -236,6 +242,7 @@ namespace AdeeboMeter
             var def = Tools.FirstOrDefault(t => t[0] == tool);
             if (def == null) return Tuple.Create(false, "Unknown tool: " + tool);
             int need = int.Parse(def[3], CultureInfo.InvariantCulture);
+            lock (askedAt) { askedAt.RemoveAll(t => (DateTime.UtcNow - t).TotalSeconds > 60); if (askedAt.Count >= 30) return Tuple.Create(false, "Resource limit: 30 questions a minute - wait a moment."); askedAt.Add(DateTime.UtcNow); }
             if (Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed: AdeeboMeter's Settings > General > AI assistants is at '" + LevelName(Cfg.McpLevel) + "'; " + tool + " needs '" + LevelName(need) + "'. Only the user can change that.");
             Program.Log("mcp: " + tool); Note(tool);
             if (need == 3)
@@ -245,6 +252,54 @@ namespace AdeeboMeter
             }
             switch (tool)
             {
+                case "my_internet":
+                    {
+                        var v = MyNet.Current;
+                        if (v == null || (v.Samples == 0 && v.Places.Count == 0 && v.Apps.Count == 0)) return Tuple.Create(true, "{\"note\":\"Nothing seen yet - open AdeeboMeter's My Internet > Internet traffic once (it watches who this PC talks to).\"}");
+                        int all = Math.Max(1, v.Secure + v.Web + v.OtherPort);
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
+                            { "watching", v.Running }, { "watched_seconds", (double)v.Secs }, { "connections_seen", (double)v.Unique }, { "open_now", (double)v.Active },
+                            { "encrypted_pct", Math.Round(100.0 * v.Secure / all) }, { "ipv6_pct", Math.Round(100.0 * v.V6 / Math.Max(1, v.V4 + v.V6)) },
+                            { "apps", v.Apps.Take(15).Select(a => (object)new Dictionary<string, object> { { "app", a.Name }, { "connections", (double)a.Flows }, { "open_now", (double)a.Active }, { "countries", (double)a.Countries } }).ToList() },
+                            { "countries", v.Places.Take(20).Select(p => (object)new Dictionary<string, object> { { "country", p.Cc }, { "connections", (double)p.Flows }, { "apps", string.Join(", ", p.Apps.Take(4).Select(x => x.Key)) } }).ToList() },
+                            { "busiest", v.Top.Select(a => (object)new Dictionary<string, object> { { "address", a.Ip }, { "app", a.App }, { "port", (double)a.Port }, { "country", a.Cc ?? "" }, { "connections", (double)a.Conns } }).ToList() },
+                            { "note", "Country = where the address is registered, not where the server stands." } }));
+                    }
+                case "history_day":
+                    {
+                        string ds = Arg(args, "date"); DateTime d = DateTime.Today;
+                        if (ds != "" && !DateTime.TryParseExact(ds, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) return Tuple.Create(false, "The date must be yyyy-mm-dd, e.g. " + DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                        var ev = AdeeboMeter.History.EventsOf(d.Date) ?? new List<Timeline.Ev>();
+                        var days = AdeeboMeter.History.Days(true).OrderByDescending(x => x).Take(60).Select(x => (object)x.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
+                            { "date", d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+                            { "events", ev.OrderBy(e => e.T).Take(300).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "level", (double)e.Lv }, { "kind", e.Kind ?? "" }, { "what", e.Text ?? "" } }).ToList() },
+                            { "days_kept", days }, { "note", ev.Count == 0 ? "Nothing recorded that day (AdeeboMeter wasn't running, or nothing happened)." : "level: 0 fine, 1 worth a look, 2 problem." } }));
+                    }
+                case "list_checks":
+                    {
+                        var f = CheckList; var l = f != null ? f() : null;
+                        if (l == null) return Tuple.Create(false, "The checks list isn't ready - try again in a moment.");
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "checks", l }, { "how", "run_check with id and inputs (strings, in this order; empty = the default)" } }));
+                    }
+                case "run_check":
+                    {
+                        string id = Arg(args, "id"); if (id == "") return Tuple.Create(false, "Give the id of a check from list_checks.");
+                        object io; var inl = args.TryGetValue("inputs", out io) ? io as List<object> : null;
+                        var ins = (inl ?? new List<object>()).Take(8).Select(x => x is string ? ((string)x).Trim() : x is double ? ((double)x).ToString(CultureInfo.InvariantCulture) : "").Select(x => x.Length > 300 ? x.Substring(0, 300) : x).ToArray();
+                        var cr = CheckRun; if (cr == null) return Tuple.Create(false, "Checks aren't ready - try again in a moment.");
+                        var ca = CheckAllowed; if (ca != null && !ca(id)) return Tuple.Create(false, "'" + id + "' isn't offered to assistants (it needs a password, sends test packets of your own making, or changes something) - pick one from list_checks.");
+                        if (FullView.McpHeavy(id))
+                        {
+                            lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 3) return Tuple.Create(false, "Resource limit: 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes - try again later or use a lighter check."); heavyAt.Add(DateTime.UtcNow); }
+                        }
+                        var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) }; var done = new ManualResetEventSlim(false); string title = id; List<string[]> rows = null;
+                        cr(id, ins, run, (t, res) => { title = t; rows = res; done.Set(); });
+                        if (!done.Wait(TimeSpan.FromMinutes(6))) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
+                        var outRows = (rows ?? new List<string[]>()).Take(400).Select(rw => (object)new Dictionary<string, object> {
+                            { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
+                    }
                 case "flush_dns": return Tuple.Create(true, OnUi(() => CareFix.FlushDns()));
                 case "pin_destination":
                 case "unpin_destination":
@@ -329,7 +384,11 @@ namespace AdeeboMeter
         // Settings > AI assistants > Ask before acting: "window" (a card over AdeeboMeter's window, only while it's open),
         // "popup" (a card on top of everything, even with the window closed - the user's choice), "none" (full control, warned).
         // Asked cards answer No by themselves after 60 s, and No is the default button.
-        public static Func<string, string, bool> AskHook;   /* the self-test answers instead of a person */
+        public static Func<string, string, bool> AskHook;
+        // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
+        public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
+        // resource limits: at most 30 questions a minute, 3 heavy checks per 10 minutes (a looping assistant can't load the PC)
+        static readonly List<DateTime> heavyAt = new List<DateTime>(), askedAt = new List<DateTime>();   /* the self-test answers instead of a person */
         static bool Approve(string what, out string why)
         {
             string mode = Cfg.McpAsk; why = "";

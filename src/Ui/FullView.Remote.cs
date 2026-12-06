@@ -67,6 +67,25 @@ namespace AdeeboMeter
             parts.Add("{\"t\":\"cat\",\"tools\":[" + sb + "],\"last\":1}");
             return parts;
         }
+        // 5 Dec (AI assistants): the same checks the phone may run, for an assistant - id, group, title, heavy, and each box
+        // (label, hint, the default). The same gate (RemoteOk) decides; locked boxes are left out, as for the phone.
+        internal List<object> McpCatalog()
+        {
+            var list = new List<object>();
+            foreach (var t in Tools2().Where(RemoteOk))
+            {
+                var ins = new List<object>();
+                for (int i = 0; i < t.Inputs.Length; i++)
+                {
+                    if (Locked(t.Id, i)) continue;
+                    string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
+                    ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) } });
+                }
+                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
+            }
+            return list;
+        }
+        internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
         static string RJs(string s)
         {
             var b = new StringBuilder();
