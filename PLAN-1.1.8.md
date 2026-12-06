@@ -225,10 +225,10 @@ are open security holes; the lines below are enough to work from. Work top to bo
 - [x] Markets data (Paris 14:05 half days, full 2026 Shanghai table, exchange's own date, converter shows an old rate's date, er-api date in UTC; Boxing Day: Euronext really is closed on 26 Dec weekdays - kept). Was: Paris and Madrid open on Boxing Day; Paris closes 14:05 on 24/31 Dec; Shanghai table (13 days
       missing, Oct 8 wrong); week facts use the PC's date; the converter says "today's" for an old rate; er-api date off by a day in the west.
 
-- [ ] **My PC sub-tabs show a box around every tab** (seen 1 Dec on Adeeb's PC). Tabs must look like every other
+- [x] **My PC sub-tabs show a box around every tab** (5 Dec: gone with the g.Clear fix 69a6cfb1 - checked on the PC at 4x, no frame pixels) (seen 1 Dec on Adeeb's PC). Tabs must look like every other
       page: words, a 2.5 px blue line under the open one, no fill, no borders (`PillButton` `K.Tab`, `Paper.TabBar`
       app look). The pushed code draws no boxes, so find what does in the build he runs (likely unpushed PC-session changes).
-- [ ] PC Care tiles, from the same screenshot: Windows Update shows raw "Verdict: not enough History yet..." cut
+- [x] PC Care tiles, from the same screenshot (5 Dec: the history wording now in SectionSay.Brief - the Hunt5 fix sat in CareLine, which no tile called; memory wording, disk bar and fit were already right): Windows Update shows raw "Verdict: not enough History yet..." cut
       mid-sentence (say "Needs 2 days of history"); Memory "read back from disk: N pages/s" is jargon ("Memory full -
       Windows is using the disk" + a bar); Disk space as a bar; right column may overflow the window. (Adeeb said the
       PC session fixed these - check before redoing.)

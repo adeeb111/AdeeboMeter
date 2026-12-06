@@ -141,19 +141,6 @@ namespace AdeeboMeter
             catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
             return double.NaN;
         }
-        internal static string CareLine(List<string[]> rows, int lv)
-        {
-            string want = lv.ToString(CultureInfo.InvariantCulture);
-            // a note ("How", "How it's counted", kind "i") is never the tile's line when nothing else is there to say
-            var hits = rows.Where(o => o.Length > 2 && o[0] == want && o[1] != "How this works" && !(lv == 3 && o.Length > 4 && o[4] == "i")).ToList();
-            if (lv == 0) return L.T("Nothing to do");
-            if (hits.Count == 0) return "";
-            // Hunt5 (PC Care tiles, 1 Dec screenshot): the tool's own words were cut mid-sentence or were jargon on a tile
-            if (hits[0][1] == "Verdict" && hits[0][2] == L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install")) return L.T("Needs 2 days of history");
-            if (hits[0][1] == "Memory read back from disk") return L.T("Memory full - Windows is using the disk") + (hits.Count > 1 ? "  " + string.Format(L.T("(+{0} more)"), hits.Count - 1) : "");
-            string s = hits[0][1].TrimEnd(':', ' ') + (hits[0][2] != "" ? ": " + hits[0][2] : "");   /* "Space on C:" already ends in one */
-            return hits.Count > 1 ? s + "  " + string.Format(L.T("(+{0} more)"), hits.Count - 1) : s;
-        }
         void CareOpen(string id)
         {
             List<string[]> rows; lock (careRes) careRes.TryGetValue(id, out rows);

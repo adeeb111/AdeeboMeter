@@ -74,12 +74,28 @@ namespace AdeeboMeter
             T("data: PC Care tiles say it plainly - history needed, memory full", () =>
             {
                 var bad = new List<string>();
-                var wu = new List<string[]> { new[] { "3", "Verdict", L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install"), L.T("Come back in a few days."), "w" }, new[] { "3", "How", "x", "", "i" } };
-                if (FullView.CareLine(wu, 3) != L.T("Needs 2 days of history")) bad.Add("Windows Update tile: " + FullView.CareLine(wu, 3));
+                // 5 Dec (PC screenshot: the Windows tile still read "not enough History yet to compare"): these went through
+                // FullView.CareLine, which the tiles no longer call - now the page's own path, kept answers -> PcTiles -> CareTileSays
+                Func<string, string, List<string[]>, string> tileSays = (area, tool, rows) =>
+                {
+                    var t = SectionSay.PcTiles(id => id == tool ? new ToolMemory.Res { Id = id, At = DateTime.Now, Rows = rows } : null).First(z => z.Id == area);
+                    string st, line; int tlv; FullView.CareTileSays(t, 0, out st, out line, out tlv); return line;
+                };
+                string hl = L.Code;
+                try
+                {
+                    foreach (var lc in new[] { "en", "fr", "bn" })
+                    {
+                        L.Use(lc);   /* the verdict is kept in the language it was checked in */
+                        var wu = new List<string[]> { new[] { "3", "Verdict", L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install"), L.T("Come back in a few days."), "w" }, new[] { "3", "How", "x", "", "i" } };
+                        string got = tileSays("windows", "winupdate", wu);
+                        if (got != L.T("Needs 2 days of history")) bad.Add(lc + " Windows tile: " + got);
+                    }
+                }
+                finally { L.Use(hl); }
                 var mem = new List<string[]> { new[] { "2", "Memory read back from disk", "400 pages/s", "", "w" }, new[] { "0", "Disk latency", "1 ms", "", "w" } };
-                if (FullView.CareLine(mem, 2) != L.T("Memory full - Windows is using the disk")) bad.Add("Memory tile: " + FullView.CareLine(mem, 2));
-                var notes = new List<string[]> { new[] { "3", "How it's counted", "one look a minute", "", "i" } };
-                if (FullView.CareLine(notes, 3) != "") bad.Add("a note became the tile's line: " + FullView.CareLine(notes, 3));
+                string mline = tileSays("speed", "pressure", mem);
+                if (mline != L.T("Memory full - Windows is using the disk")) bad.Add("Memory tile: " + mline);
                 // 2 Dec Windows test: the tile lines are page words - plain, in the app's language, never a program's file name
                 string was = L.Code;
                 try

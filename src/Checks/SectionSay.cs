@@ -114,6 +114,9 @@ namespace AdeeboMeter
         public static string Brief(string s)
         {
             s = (s ?? "").Trim(); if (s == "") return "";
+            // 5 Dec (Hunt5 left this in FullView.CareLine, which the tiles stopped calling): Windows Update's "not enough History"
+            // verdict was cut to "not enough History yet to compare" - in English or in the language it was checked in
+            if (s.StartsWith("not enough History yet to compare", StringComparison.Ordinal) || s == L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install")) return L.T("Needs 2 days of history");
             for (int i = 0; i < Briefs.Length; i++)
             {
                 var m = BriefRx[i].Match(s); if (!m.Success) continue;
