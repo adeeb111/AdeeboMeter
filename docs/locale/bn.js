@@ -4855,6 +4855,8 @@
  "Do I need to install Network Lab?": "নেটওয়ার্ক ল্যাব কি ইনস্টল করতে হবে?",
  "No. Open the simulator in your browser. Its labels and explanations are currently in English.": "না। ব্রাউজারে সিমুলেটরটি খুলুন। এর বোতাম ও ব্যাখ্যা বর্তমানে ইংরেজিতে আছে।",
  "Wi-Fi or your internet provider?": "আপনার Wi-Fi, নাকি ইন্টারনেট সেবাদাতা?",
+ "See it in 21 seconds.": "21 সেকেন্ডে দেখুন।",
+ "The 1.1.8 release. It plays from this site - nothing loads from anywhere else.": "সংস্করণ 1.1.8। এই সাইট থেকেই চলে - বাইরে থেকে কিছু লোড হয় না।",
  "English audio": "ইংরেজি অডিও",
  "Read the Wi-Fi guide": "Wi-Fi নির্দেশিকা পড়ুন",
  "Wi-Fi or your internet provider? A Windows connection check.": "আপনার Wi-Fi, নাকি ইন্টারনেট সেবাদাতা? Windows-এ সংযোগ পরীক্ষা।",

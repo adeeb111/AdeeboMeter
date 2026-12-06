@@ -4980,6 +4980,8 @@
  "Do I need to install Network Lab?": "¿Tengo que instalar Laboratorio de red?",
  "No. Open the simulator in your browser. Its labels and explanations are currently in English.": "No. Abre el simulador en tu navegador. Sus etiquetas y explicaciones están actualmente en inglés.",
  "Wi-Fi or your internet provider?": "¿Tu Wi-Fi o tu proveedor de internet?",
+ "See it in 21 seconds.": "Míralo en 21 segundos.",
+ "The 1.1.8 release. It plays from this site - nothing loads from anywhere else.": "La versión 1.1.8. Se reproduce desde este sitio: no se carga nada de fuera.",
  "English audio": "Audio en inglés",
  "Read the Wi-Fi guide": "Leer la guía de Wi-Fi",
  "Wi-Fi or your internet provider? A Windows connection check.": "¿Tu Wi-Fi o tu proveedor de internet? Una comprobación en Windows.",

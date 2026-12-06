@@ -4981,6 +4981,8 @@
  "Do I need to install Network Lab?": "هل أحتاج إلى تثبيت مختبر الشبكة؟",
  "No. Open the simulator in your browser. Its labels and explanations are currently in English.": "لا. افتح المحاكي في متصفحك. تسمياته وشروحه حاليًا باللغة الإنجليزية.",
  "Wi-Fi or your internet provider?": "هل المشكلة في Wi-Fi أم مزوّد الإنترنت؟",
+ "See it in 21 seconds.": "شاهده في 21 ثانية.",
+ "The 1.1.8 release. It plays from this site - nothing loads from anywhere else.": "الإصدار 1.1.8. يُشغَّل من هذا الموقع - لا يُحمَّل شيء من مكان آخر.",
  "English audio": "الصوت بالإنجليزية",
  "Read the Wi-Fi guide": "اقرأ دليل Wi-Fi",
  "Wi-Fi or your internet provider? A Windows connection check.": "هل المشكلة في Wi-Fi أم مزوّد الإنترنت؟ فحص الاتصال على Windows.",
