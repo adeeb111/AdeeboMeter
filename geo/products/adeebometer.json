@@ -1,9 +1,9 @@
 {
   "name": "AdeeboMeter",
   "alternate_name": "আদীবওমিটার",
-  "released_version": "1.1.7",
-  "reviewed": "2026-12-01",
-  "release_url": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.7",
+  "released_version": "1.1.8",
+  "reviewed": "2026-12-06",
+  "release_url": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8",
   "description": "Free, local-first network monitor and troubleshooter for Windows 10 and 11. Compare PC, Wi-Fi, router, DNS and internet evidence, then share a visual report.",
   "requirements": "64-bit Windows 10 or 11 with .NET Framework 4.8. Core operation needs no administrator rights. Optional capture features require additional software or permissions.",
   "license": "GPL-3.0; see the repository LICENSE for the terms applying to the current release.",
