@@ -1,10 +1,9 @@
 # AdeeboMeter - notes for Claude Code
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
-GitHub Pages) and phone page. Owner: Adeeb Khan. Start every session by reading
-`PLAN-1.1.8.md` (its "Saturday 5 Dec - fix order" is the work list); `HANDOVER-CLAUDE.md` is from 1.1.7
-and out of date, background only. Work on branch **dev-1.1.8**; `main` is the live
-website and release source (1.1.7 is released).
+GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-1.1.8**; `main` is the live website and release
+source (1.1.8 is released, 6 Dec 2026). The old plans and handovers were removed from the repo after 1.1.8; read one with
+`git show v1.1.8:PLAN-1.1.8.md`.
 
 ## Build and test
 **On Windows (Adeeb's PC - the real thing):**
