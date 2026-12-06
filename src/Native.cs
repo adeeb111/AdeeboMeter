@@ -160,6 +160,25 @@ namespace AdeeboMeter
             IntPtr t; if (!OpenProcessToken(GetCurrentProcess(), 8, out t)) return 0;
             try { int v, r; return GetTokenInformation(t, 18, out v, 4, out r) ? v : 0; } finally { CloseHandle(t); }
         }
+        // security review 5 Dec (F4): the process at the other end of a pipe runs as this Windows user - another user on the PC
+        // could make AdeeboMeter's pipe name first and answer in its place. A process we can't look into isn't ours.
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
+        public static bool PipeServerIsMe(Microsoft.Win32.SafeHandles.SafePipeHandle pipe)
+        {
+            uint pid; if (!GetNamedPipeServerProcessId(pipe, out pid)) return false;
+            IntPtr p = OpenProcess(0x1000, false, (int)pid); if (p == IntPtr.Zero) return false;   /* PROCESS_QUERY_LIMITED_INFORMATION */
+            try
+            {
+                IntPtr t; if (!OpenProcessToken(p, 8, out t)) return false;   /* TOKEN_QUERY */
+                try
+                {
+                    using (var them = new System.Security.Principal.WindowsIdentity(t)) using (var me = System.Security.Principal.WindowsIdentity.GetCurrent())
+                        return them.User != null && them.User.Equals(me.User);
+                }
+                finally { CloseHandle(t); }
+            }
+            finally { CloseHandle(p); }
+        }
         [DllImport("iphlpapi.dll")] public static extern uint SendARP(int dest, int src, byte[] mac, ref int len);
         [StructLayout(LayoutKind.Sequential)] public struct DhcpParamsArray { public uint N; public IntPtr P; }
         [DllImport("dhcpcsvc.dll")] public static extern uint DhcpCApiInitialize(out uint version);

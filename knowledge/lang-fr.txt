@@ -7064,3 +7064,4 @@ What it reads goes to that assistant.	Ce qu'il lit part vers cet assistant.
 empty Windows' name cache (flush DNS)	vider le cache de noms de Windows (DNS)
 stop watching: 	ne plus surveiller : 
 watch a destination: 	surveiller une destination : 
+ AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 L'accès des assistants IA n'a pas changé - modifiez-le dans Paramètres > Général > Assistants IA.

@@ -7052,3 +7052,4 @@ What it reads goes to that assistant.	ما يقرؤه يذهب إلى ذلك ا�
 empty Windows' name cache (flush DNS)	مسح ذاكرة أسماء Windows (DNS)
 stop watching: 	إيقاف مراقبة: 
 watch a destination: 	مراقبة وجهة: 
+ AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 بقي وصول مساعدي الذكاء الاصطناعي كما كان - غيّره من الإعدادات > عام > مساعدو الذكاء الاصطناعي.

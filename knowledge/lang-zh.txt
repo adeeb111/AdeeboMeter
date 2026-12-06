@@ -7044,3 +7044,4 @@ What it reads goes to that assistant.	它读取的内容会发送给该助手。
 empty Windows' name cache (flush DNS)	清空 Windows 名称缓存（刷新 DNS）
 stop watching: 	停止监视：
 watch a destination: 	监视目标：
+ AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 AI 助手的权限保持不变 - 请在 设置 > 常规 > AI 助手 中更改。

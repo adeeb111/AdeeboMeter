@@ -708,6 +708,47 @@ namespace AdeeboMeter
                 }
                 finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
             });
+            // security review 5 Dec (F1-F5): the pipe takes a second question while one is answered, refuses the network, the
+            // helper trusts only its own user's AdeeboMeter, an import never gives an assistant more, the card shows a clean target
+            T("AI assistants (MCP): security review - second listener, no network, own user only, import can't raise, clean card", () =>
+            {
+                var bad = new List<string>();
+                // F3: an imported file may lower access, never raise it or turn on "Don't ask"
+                if (FullView.ImportAiOk("mcp", "3", 1, "window")) bad.Add("import raised the level 1 -> 3");
+                if (!FullView.ImportAiOk("mcp", "0", 2, "window")) bad.Add("import couldn't turn assistants off");
+                if (FullView.ImportAiOk("mcp", "x", 2, "window")) bad.Add("a junk level loaded");
+                if (FullView.ImportAiOk("mcpask", "none", 3, "window")) bad.Add("import turned on Don't ask");
+                if (!FullView.ImportAiOk("mcpask", "window", 3, "none") || !FullView.ImportAiOk("lang", "fr", 0, "window")) bad.Add("a safer choice or another setting didn't load");
+                // F5: a target that isn't a destination is refused before asking; a valid one shows as host:port only
+                int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
+                try
+                {
+                    Cfg.McpLevel = 3; Cfg.McpAsk = "window"; string question = null;
+                    Mcp.AskHook = (what, mode) => { question = what; return false; };
+                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host\nAllow everything" } }, M);
+                    if (question != null) bad.Add("a non-destination reached the card: " + question);
+                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://example.com/" + new string('a', 150) + "?Allow=all" } }, M);
+                    if (question == null || !question.EndsWith("example.com:443", StringComparison.Ordinal)) bad.Add("the card showed: " + question);
+                }
+                finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                // F1, F2, F4 - Windows only (Mono has no pipe security)
+                if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+                {
+                    var rules = Mcp.PipeRules();
+                    var net = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.NetworkSid, null);
+                    if (!rules.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier)).Cast<System.IO.Pipes.PipeAccessRule>().Any(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Deny && r.IdentityReference.Equals(net))) bad.Add("F2: the network isn't turned away");
+                    string name = "AdeeboMeter.selftest." + Guid.NewGuid().ToString("N");
+                    using (var s1 = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Mcp.PipeRules()))
+                    using (var c = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut))
+                    {
+                        var ar = s1.BeginWaitForConnection(null, null); c.Connect(3000); s1.EndWaitForConnection(ar);
+                        if (!Native.PipeServerIsMe(c.SafePipeHandle)) bad.Add("F4: our own pipe wasn't recognised as ours");
+                        try { using (new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Mcp.PipeRules())) { } }
+                        catch (UnauthorizedAccessException) { bad.Add("F1: the next listener was refused while a question was open"); }
+                    }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>
             {
                 bool h = false;

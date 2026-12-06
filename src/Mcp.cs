@@ -137,6 +137,8 @@ namespace AdeeboMeter
                 using (var p = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut))
                 {
                     p.Connect(3000);
+                    if (Environment.OSVersion.Platform == PlatformID.Win32NT && !Native.PipeServerIsMe(p.SafePipeHandle))   /* F4: never a squatter's answers */
+                        return Tuple.Create(false, "Refused: what answered on AdeeboMeter's pipe isn't AdeeboMeter running as you. Close other users' copies or restart this PC, then try again.");
                     var w = new StreamWriter(p, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
                     var r = new StreamReader(p, new UTF8Encoding(false));
                     w.WriteLine(Json.Write(new Dictionary<string, object> { { "tool", tool }, { "args", args } }));
@@ -218,12 +220,22 @@ namespace AdeeboMeter
             finally { try { p.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
         }
         // only this Windows user may connect (the default would let other users on the PC read it)
+        internal static PipeSecurity PipeRules()
+        {
+            var sec = new PipeSecurity(); SecurityIdentifier me; using (var w = WindowsIdentity.GetCurrent()) me = w.User;
+            // security review 5 Dec (F2): a pipe can be opened from another PC over file sharing - anyone arriving over the network
+            // (the NETWORK group, which a remote login carries) is turned away, even as this same user
+            sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
+            // F1: without CreateNewInstance Windows refused the next listener while a question was being answered - during a
+            // 6-minute check every other question, even status, got "AdeeboMeter isn't answering"
+            sec.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance, AccessControlType.Allow));
+            return sec;
+        }
         static NamedPipeServerStream MakePipe()
         {
             try
             {
-                var sec = new PipeSecurity(); SecurityIdentifier me; using (var w = WindowsIdentity.GetCurrent()) me = w.User;
-                sec.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.ReadWrite, AccessControlType.Allow));
+                var sec = PipeRules();
                 return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.None, 65536, 65536, sec);
             }
             catch (Exception e) { if (!(e is NotImplementedException || e is PlatformNotSupportedException)) throw; return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4); }   /* Mono (the self-test on Linux) has no pipe security */
@@ -247,7 +259,16 @@ namespace AdeeboMeter
             Program.Log("mcp: " + tool); Note(tool);
             if (need == 3)
             {
-                string what = tool == "flush_dns" ? L.T("empty Windows' name cache (flush DNS)") : (tool == "pin_destination" ? L.T("watch a destination: ") : L.T("stop watching: ")) + Program.Plain(Arg(args, "target"));
+                // security review 5 Dec (F5): the card shows the destination as parsed (host:port), never the assistant's raw text,
+                // and a target that isn't a destination is turned down before anyone is asked
+                string shown = "";
+                if (tool != "flush_dns")
+                {
+                    string t0 = Arg(args, "target"), h0, e0 = ""; int p0; bool s0;
+                    if (t0 == "" || !DestCheck.Parse(t0, out h0, out p0, out s0, out e0)) return Tuple.Create(false, "Not a destination: " + (t0 == "" ? "give a host name or address" : e0));
+                    shown = (h0.Contains(":") ? "[" + h0 + "]" : h0) + ":" + p0.ToString(CultureInfo.InvariantCulture);
+                }
+                string what = tool == "flush_dns" ? L.T("empty Windows' name cache (flush DNS)") : (tool == "pin_destination" ? L.T("watch a destination: ") : L.T("stop watching: ")) + Program.Plain(shown);
                 string why; if (!Approve(what, out why)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
             switch (tool)

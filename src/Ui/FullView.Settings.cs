@@ -781,6 +781,13 @@ namespace AdeeboMeter
         // settings that make AdeeboMeter reach out to someone else's server on its own: an imported file asks first (AM-CG-124)
         static readonly string[][] OutboundKeys = { new[] { "tradelive", "watch your broker in market hours" }, new[] { "tradecrypto", "watch your broker around the clock" }, new[] { "streams2", "notice streams and check their server" },
             new[] { "weather", "fetch the weather" }, new[] { "tradefx2", "fetch the day's currency rates" }, new[] { "sports", "fetch sports scores and headlines" } };
+        // may an imported "mcp" / "mcpask" line load? Only when it gives an assistant no more than it has now (other keys: yes)
+        internal static bool ImportAiOk(string k, string v, int level, string ask)
+        {
+            if (k == "mcp") { int ml; return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) && ml <= level; }
+            if (k == "mcpask") return v != "none" || ask == "none";
+            return true;
+        }
         void ImportSettings()
         {
             using (var d = new OpenFileDialog { Filter = "AdeeboMeter settings|*.settings|All files|*.*" })
@@ -839,10 +846,13 @@ namespace AdeeboMeter
                         if (ans == DialogResult.Cancel) { settingsNote = AdeeboMeter.L.T("Nothing changed."); settingsCanvas.Invalidate(); return; }
                         if (ans != DialogResult.Yes) kv = kv.Where(x => !asks.Any(o => o[0] == x.Key)).ToList();
                     }
-                    int n = 0; if (kv.Any(x => x.Key == "pin")) lock (Cfg.Pins) Cfg.Pins.Clear();   /* pins are replaced only when the file has its own */
+                    int n = 0; bool aiKept = false; if (kv.Any(x => x.Key == "pin")) lock (Cfg.Pins) Cfg.Pins.Clear();   /* pins are replaced only when the file has its own */
                     foreach (var x in kv)
                     {
                         string k = x.Key, v = x.Value;
+                        // security review 5 Dec (F3): a file never gives an AI assistant more than you did here - a higher level or
+                        // "Don't ask" is only ever chosen in Settings, where its warning shows. Less access loads as usual.
+                        if (!ImportAiOk(k, v, Cfg.McpLevel, Cfg.McpAsk)) { aiKept = true; continue; }
                         if (k == "autostart") { if ((v == "1") != Cfg.GetAutoStart()) Cfg.SetAutoStart(v == "1"); }   /* only a real change (a Store copy would open Windows' Startup settings) */
                         else if (k == "serious") Voice.Serious = v == "1";
                         else if (k == "theme") { int pi = Array.IndexOf(Theme.Palettes, v); Cfg.SetTheme(pi >= 0 ? pi + 2 : v == "dark" ? 1 : v == "light" ? 0 : -1); }   /* AM-CG-199 */
@@ -856,7 +866,7 @@ namespace AdeeboMeter
                     // the open window takes them up at once: the tabs (Simple / Pro), the Adeebo button, the language
                     L.Use(Cfg.Lang); ApplyLanguage(langBack, langFonts);   /* hunt-5: the language button and the Restart pill follow an import too */
                     if (Cfg.TextFont != fontBefore) { string fNew = Cfg.TextFont; Cfg.TextFont = fontBefore; SetTextFont(fNew); }   /* review 5 Dec: a new Settings > Text reopens the window, as picking it does - buttons keep the font they were made with */
-                    settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "");
+                    settingsNote = string.Format(AdeeboMeter.L.T("Loaded {0} settings."), n) + (kv.Any(x => x.Key == "lang") ? AdeeboMeter.L.T(" Some captions switch language at the next start.") : "") + (aiKept ? AdeeboMeter.L.T(" AI assistant access stayed as it was - change it in Settings > General > AI assistants.") : "");
                 }
                 catch (Exception e) { settingsNote = AdeeboMeter.L.T("Couldn't read it: ") + e.Message; }
             }
