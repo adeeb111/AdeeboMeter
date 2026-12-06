@@ -20,6 +20,18 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException || e is StackOverflowException) throw; Program.Log("ask card: " + e.Message); return MessageBox.Show(owner, text, caption, b, i, d); }   /* never lose the question */
         }
 
+        // 5 Dec (AI assistants): Yes / No with No as the default, answering No by itself after ms; owner null = on top of everything
+        public static DialogResult ShowTimed(IWin32Window owner, string text, string caption, int ms)
+        {
+            using (var a = new AskCard(text, caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2))
+            using (var t = new Timer { Interval = Math.Max(1000, ms) })
+            {
+                t.Tick += delegate { t.Stop(); if (!a.IsDisposed) { a.DialogResult = DialogResult.No; a.Close(); } };
+                t.Start();
+                if (owner == null) { a.TopMost = true; a.StartPosition = FormStartPosition.CenterScreen; return a.ShowDialog(); }
+                return a.ShowDialog(owner);
+            }
+        }
         readonly string msg, cap; readonly MessageBoxIcon icon; readonly List<PillButton> btns = new List<PillButton>(); DialogResult esc;
         static float S { get { return Draw.S; } }
         AskCard(string text, string caption, MessageBoxButtons b, MessageBoxIcon i, MessageBoxDefaultButton d)

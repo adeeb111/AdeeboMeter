@@ -7037,8 +7037,30 @@ Windows: Segoe UI, the type Windows uses.	Windows : Segoe UI, la police de Windo
 AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter : Barlow, la même police que le site.
 Bangla, Arabic and Chinese always use Windows' fonts.	Le bengali, l'arabe et le chinois utilisent toujours les polices de Windows.
 AI assistants	Assistants IA
-Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.	Permet à un assistant IA de ce PC (Claude Desktop, Claude Code) de demander ce que mesure AdeeboMeter. Lecture seule : il peut regarder, jamais rien changer. Ce qu'il lit part vers cet assistant.
-Turning it on copied the setup - paste it into the assistant's settings.	L'activer a copié la configuration - collez-la dans les réglages de l'assistant.
 AI assistants are on. The setup is copied - paste it into the assistant's settings.	Assistants IA activés. La configuration est copiée - collez-la dans les réglages de l'assistant.
 AI assistants are on. Setup: 	Assistants IA activés. Configuration : 
 AI assistants are off - none can ask AdeeboMeter now.	Assistants IA désactivés - aucun ne peut interroger AdeeboMeter.
+Ask before acting	Demander avant d'agir
+Look and run checks	Regarder et lancer des tests
+Act	Agir
+In the window	Dans la fenêtre
+Pop-up	Fenêtre surgissante
+Don't ask	Ne pas demander
+A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no.	Une carte sur cette fenêtre. Fenêtre fermée, l'assistant doit attendre. Sans réponse en 60 s, c'est non.
+A card pops up on top of everything, even with this window closed. No answer in 60 s means no.	Une carte apparaît par-dessus tout, même fenêtre fermée. Sans réponse en 60 s, c'est non.
+AI assistant	Assistant IA
+Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.	Agir : aussi vider le cache DNS et épingler ou retirer une destination surveillée - une courte liste fixe, jamais une commande libre.
+Allow it only if you asked the assistant for this.	N'acceptez que si vous l'avez demandé à l'assistant.
+An AI assistant asks to {0}.	Un assistant IA demande à {0}.
+An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.	Un assistant IA de ce PC (Claude Desktop, Claude Code) peut demander ce que mesure AdeeboMeter - choisissez jusqu'où.
+Don't ask before acting?	Ne plus demander avant d'agir ?
+It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch.	Il lit le texte des sites et des applications, et ce texte peut tenter de le piloter. Ne choisissez ceci que pour un assistant que vous surveillez.
+Last asked: 	Dernières demandes : 
+Look and run checks: also What's wrong?, Where's the break? and Check a destination - test traffic, nothing is changed.	Regarder et lancer des tests : aussi Qu'est-ce qui ne va pas ?, Où est la coupure ? et Vérifier une destination - du trafic de test, rien n'est modifié.
+Look: live readings, recent events and the PC report. Nothing new is sent, nothing is changed.	Regarder : mesures en direct, événements récents et le rapport du PC. Rien de nouveau n'est envoyé, rien n'est modifié.
+The assistant will flush DNS and change your watched destinations without asking you.	L'assistant videra le cache DNS et modifiera vos destinations surveillées sans vous demander.
+Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.	Attention : l'assistant modifie des choses sans demander. Il lit le texte des sites et des applications, et ce texte peut tenter de le piloter - ne choisissez ceci que pour un assistant que vous surveillez.
+What it reads goes to that assistant.	Ce qu'il lit part vers cet assistant.
+empty Windows' name cache (flush DNS)	vider le cache de noms de Windows (DNS)
+stop watching: 	ne plus surveiller : 
+watch a destination: 	surveiller une destination : 

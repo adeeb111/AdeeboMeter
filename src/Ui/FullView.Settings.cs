@@ -162,7 +162,8 @@ namespace AdeeboMeter
             // 5 Dec (Adeeb): the type - Barlow as the website, or Windows' own. The window opens again in it (as a zoom change)
             add("General", "Text", TagPc, () => (Cfg.TextFont == "windows" ? AdeeboMeter.L.T("Windows: Segoe UI, the type Windows uses.") : AdeeboMeter.L.T("AdeeboMeter: Barlow, the same type as the website.")) + " " + AdeeboMeter.L.T("Bangla, Arabic and Chinese always use Windows' fonts."), SetFontOpts, () => Cfg.TextFont == "windows" ? 1 : 0, i => SetTextFont(i == 1 ? "windows" : "brand"), null, "font text type typeface barlow segoe windows look");
             // 5 Dec (Adeeb): an AI assistant on this PC may ask AdeeboMeter what it measures (MCP, read-only). Off until turned on
-            add("General", "AI assistants", TagPc, () => AdeeboMeter.L.T("Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.") + (Cfg.McpOn ? " " + AdeeboMeter.L.T("Turning it on copied the setup - paste it into the assistant's settings.") : ""), SetOnOff, () => Cfg.McpOn ? 0 : 1, i => SetMcp(i == 0), null, "ai assistant mcp claude agent chatgpt copilot");
+            add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel, i => SetMcp(i), null, "ai assistant mcp claude agent chatgpt copilot");
+            add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 60 s means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
             foreach (var hs in Cfg.Hideable)
             {
@@ -384,19 +385,39 @@ namespace AdeeboMeter
         }
         static readonly string[] SetPaperOpts = { "App", "Newspaper", "Newspaper, white", AdeeboMeter.L.T("Newspaper, app colours") };
         static readonly string[] SetSecLists = { "Off", "Weekly", "Daily" };
-        // AI assistants: on copies the setup an assistant needs (the exe and --mcp), in the form Claude Desktop's config uses
-        void SetMcp(bool on)
+        // AI assistants (Mcp.cs): Off / Look / Look and run checks / Act. Leaving Off copies the setup an assistant needs (the exe
+        // and --mcp), in the form Claude Desktop's config uses
+        static readonly string[] SetMcpOpts = { "Off", "Look", "Look and run checks", "Act" }, SetMcpAskOpts = { "In the window", "Pop-up", "Don't ask" };
+        string McpHelp()
         {
-            if (on == Cfg.McpOn) return;
-            Cfg.McpOn = on; Cfg.Save();
-            if (on)
+            int lv = Cfg.McpLevel;
+            string t = lv == 0 ? AdeeboMeter.L.T("An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.")
+                : lv == 1 ? AdeeboMeter.L.T("Look: live readings, recent events and the PC report. Nothing new is sent, nothing is changed.")
+                : lv == 2 ? AdeeboMeter.L.T("Look and run checks: also What's wrong?, Where's the break? and Check a destination - test traffic, nothing is changed.")
+                : AdeeboMeter.L.T("Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.");
+            if (lv > 0) t += " " + AdeeboMeter.L.T("What it reads goes to that assistant.");
+            string r = AdeeboMeter.Mcp.RecentText(); if (lv > 0 && r != "") t += " " + AdeeboMeter.L.T("Last asked: ") + r;
+            return t;
+        }
+        void SetMcp(int lv)
+        {
+            lv = Math.Max(0, Math.Min(3, lv)); if (lv == Cfg.McpLevel) return;
+            bool was = Cfg.McpLevel > 0; Cfg.McpLevel = lv; Cfg.Save();
+            if (lv > 0 && !was)
             {
                 string setup = "{\"mcpServers\": {\"adeebometer\": {\"command\": " + AdeeboMeter.Json.Write(Application.ExecutablePath) + ", \"args\": [\"--mcp\"]}}}";
                 try { Clipboard.SetText(setup); settingsNote = AdeeboMeter.L.T("AI assistants are on. The setup is copied - paste it into the assistant's settings."); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; settingsNote = AdeeboMeter.L.T("AI assistants are on. Setup: ") + setup; }
             }
-            else settingsNote = AdeeboMeter.L.T("AI assistants are off - none can ask AdeeboMeter now.");
+            else if (lv == 0) settingsNote = AdeeboMeter.L.T("AI assistants are off - none can ask AdeeboMeter now.");
             if (settingsCanvas != null) settingsCanvas.Invalidate();
+        }
+        void SetMcpAsk(string mode)
+        {
+            if (mode == Cfg.McpAsk) return;
+            // full control: said plainly once, in the app's own card, before it's on
+            if (mode == "none" && AskCard.Show(this, AdeeboMeter.L.T("The assistant will flush DNS and change your watched destinations without asking you.") + "\n\n" + AdeeboMeter.L.T("It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch."), AdeeboMeter.L.T("Don't ask before acting?"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            Cfg.McpAsk = mode; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate();
         }
         static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows" }, SetFace = { "Drawn", "Emoji" };
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };

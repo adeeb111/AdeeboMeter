@@ -7017,8 +7017,30 @@ Windows: Segoe UI, the type Windows uses.	Windows：Segoe UI，Windows 自带的
 AdeeboMeter: Barlow, the same type as the website.	AdeeboMeter：Barlow，与网站相同的字体。
 Bangla, Arabic and Chinese always use Windows' fonts.	孟加拉语、阿拉伯语和中文始终使用 Windows 字体。
 AI assistants	AI 助手
-Lets an AI assistant on this PC (Claude Desktop, Claude Code) ask what AdeeboMeter measures. Read-only: it can look, never change anything. What it reads goes to that assistant.	让这台电脑上的 AI 助手（Claude Desktop、Claude Code）询问 AdeeboMeter 的测量结果。只读：它只能查看，不能更改任何内容。它读取的内容会发送给该助手。
-Turning it on copied the setup - paste it into the assistant's settings.	开启时已复制设置 - 请粘贴到助手的设置中。
 AI assistants are on. The setup is copied - paste it into the assistant's settings.	AI 助手已开启。设置已复制 - 请粘贴到助手的设置中。
 AI assistants are on. Setup: 	AI 助手已开启。设置：
 AI assistants are off - none can ask AdeeboMeter now.	AI 助手已关闭 - 现在没有助手能询问 AdeeboMeter。
+Ask before acting	执行前询问
+Look and run checks	查看并运行检查
+Act	执行
+In the window	在窗口中
+Pop-up	弹出窗口
+Don't ask	不询问
+A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no.	在此窗口上显示卡片。窗口关闭时，助手会被告知等待。60 秒内未回答即为否。
+A card pops up on top of everything, even with this window closed. No answer in 60 s means no.	卡片会显示在所有内容之上，即使此窗口已关闭。60 秒内未回答即为否。
+AI assistant	AI 助手
+Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.	执行：还可清空 DNS 缓存，以及固定或取消固定要监视的目标 - 一份简短固定的列表，绝不是任意命令。
+Allow it only if you asked the assistant for this.	仅当您要求助手这样做时才允许。
+An AI assistant asks to {0}.	AI 助手请求：{0}。
+An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.	这台电脑上的 AI 助手（Claude Desktop、Claude Code）可以询问 AdeeboMeter 的测量结果 - 选择允许的范围。
+Don't ask before acting?	执行前不再询问？
+It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch.	它会读取网站和应用中的文字，这些文字可能试图操控它。仅对您会关注的助手选择此项。
+Last asked: 	最近请求：
+Look and run checks: also What's wrong?, Where's the break? and Check a destination - test traffic, nothing is changed.	查看并运行检查：还包括“哪里出错了？”、“断在哪里？”和“检查目标” - 发送测试流量，不更改任何内容。
+Look: live readings, recent events and the PC report. Nothing new is sent, nothing is changed.	查看：实时读数、最近事件和电脑报告。不发送新数据，不更改任何内容。
+The assistant will flush DNS and change your watched destinations without asking you.	助手将在不询问您的情况下清空 DNS 缓存并更改您监视的目标。
+Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.	警告：助手会在不询问的情况下更改内容。它会读取网站和应用中的文字，这些文字可能试图操控它 - 仅对您会关注的助手选择此项。
+What it reads goes to that assistant.	它读取的内容会发送给该助手。
+empty Windows' name cache (flush DNS)	清空 Windows 名称缓存（刷新 DNS）
+stop watching: 	停止监视：
+watch a destination: 	监视目标：
