@@ -904,6 +904,42 @@ namespace AdeeboMeter
                 if (got.Split(',').Contains("FX:" + home)) throw new InvalidOperationException("kept " + home + ": " + got);
                 if (!got.Split(',').Contains("FX:" + other) || !got.Split(',').Contains("AAPL")) throw new InvalidOperationException("dropped too much: " + got);
             });
+            // Ask (8 Dec): the meaning model understands questions in plain English, says so for other languages, and the answer
+            // names the first part of the path that's wrong, from the numbers alone
+            T("Ask: understands the question, knows it's English only, and answers from the live numbers", () =>
+            {
+                var bad = new List<string>();
+                if (Ask.Examples < 100) bad.Add("knowledge/ask.txt has only " + Ask.Examples + " examples");
+                var want = new[] { new[] { "why is my internet so slow", "slow" }, new[] { "youtube keeps buffering", "buffer" }, new[] { "fortnite lagging bad", "game" },
+                    new[] { "my teams meeting froze again", "calls" }, new[] { "wifi keeps cutting out every hour", "drops" }, new[] { "google wont open", "site" },
+                    new[] { "nothing is loading at all", "down" }, new[] { "my laptop is really hot and slow", "pc" }, new[] { "is my vpn the problem", "vpn" },
+                    new[] { "how is my connection", "full" }, new[] { "netflx keeps bufering", "buffer" }, new[] { "my stock app is slow", "trade" } };
+                foreach (var w in want) { var g = Ask.Understand(w[0]); if (!g.Sure || g.Intent != w[1]) bad.Add("\"" + w[0] + "\" -> " + g.Intent + " " + g.Score.ToString("0.00", CultureInfo.InvariantCulture) + (g.Sure ? "" : " (not sure)")); }
+                foreach (var q in new[] { "pourquoi mon internet est lent", "mi internet es muy lento", "الإنترنت بطيء جدا" }) if (Ask.Understand(q).English) bad.Add("taken for English: " + q);
+                foreach (var q in new[] { "weather tomorrow please", "how do i change my password" }) if (Ask.Understand(q).Sure) bad.Add("off-topic answered: " + q);
+                Func<double, double, double, double, double, Snap> snap = (gw, net, dns, loss, cpu) => new Snap { Waiting = false, GwMs = gw, Ping = net, DnsMs = dns, LossPct = loss, Jitter = 4, Cpu = cpu, Mem = 50, Disk = 5, Path = new[] { 0, 0, 0, 0, 0 } };
+                var a = Ask.Answer("slow", snap(3, 25, 842, 0, 10), 4, 22, 0);
+                if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dns")) bad.Add("slow DNS: " + a.Title);
+                a = Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0);
+                if (a.Lv != 2 || a.Title.IndexOf("router", StringComparison.Ordinal) < 0) bad.Add("slow router: " + a.Title);
+                a = Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0);
+                if (a.Lv < 1 || a.Title.IndexOf("past your router", StringComparison.Ordinal) < 0) bad.Add("slow past the router (usual 22 ms): " + a.Title);
+                a = Ask.Answer("game", snap(3, 25, 30, 0, 98), 4, 22, 0);
+                if (a.Title.IndexOf("might not be", StringComparison.Ordinal) < 0 || !a.Facts.Any(f => f.Name == "CPU")) bad.Add("busy CPU in a game: " + a.Title);
+                a = Ask.Answer("calls", snap(3, 25, 30, 6, 10), 4, 22, 0);
+                if (a.Lv != 2 || !a.Title.StartsWith("Packets", StringComparison.Ordinal)) bad.Add("6% loss on a call: " + a.Title);
+                a = Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0);
+                if (a.Lv != 0 || a.Acts[0][1] != "case:slow") bad.Add("all fine: " + a.Title + " / " + a.Acts[0][1]);
+                a = Ask.Answer("drops", snap(3, 25, 30, 0, 10), 4, 22, 2);
+                if (a.Lv != 1 || a.Title.IndexOf("2 times", StringComparison.Ordinal) < 0) bad.Add("two drops today: " + a.Title);
+                if (Ask.Answer("down", snap(3, 25, 30, 0, 10), 4, 22, 0).Acts[0][1] != "guide:whats") bad.Add("no internet doesn't run the layer check");
+                if (Ask.Answer("slow", new Snap { Offline = true }, double.NaN, double.NaN, 0).Lv != 2) bad.Add("offline isn't red");
+                var wait = Ask.Answer("slow", new Snap(), double.NaN, double.NaN, 0);
+                if (wait.Lv != 3 || wait.Facts.Any(f => f.Lv != 3)) bad.Add("nothing measured yet must not judge");
+                a = Ask.Answer("slow", snap(3, 25, double.NaN, 0, 10), double.NaN, double.NaN, 0);
+                if (a.Facts.Any(f => f.Value.IndexOf("NaN", StringComparison.Ordinal) >= 0)) bad.Add("a missing number shows NaN");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

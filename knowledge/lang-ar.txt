@@ -7053,3 +7053,7 @@ empty Windows' name cache (flush DNS)	مسح ذاكرة أسماء Windows (DNS)
 stop watching: 	إيقاف مراقبة: 
 watch a destination: 	مراقبة وجهة: 
  AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 بقي وصول مساعدي الذكاء الاصطناعي كما كان - غيّره من الإعدادات > عام > مساعدو الذكاء الاصطناعي.
+I only understand questions in English	أفهم الأسئلة بالإنجليزية فقط
+Search still works below	البحث يعمل كالمعتاد في الأسفل
+Enter	إدخال
+live numbers, nothing sent	أرقام مباشرة، لا يُرسل شيء

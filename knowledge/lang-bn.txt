@@ -7053,3 +7053,7 @@ empty Windows' name cache (flush DNS)	Windows-এর নাম-ক্যাশ �
 stop watching: 	নজর বন্ধ: 
 watch a destination: 	গন্তব্য নজরে রাখা: 
  AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 AI সহকারীর অনুমতি আগের মতোই আছে - বদলাতে সেটিংস > সাধারণ > AI সহকারী-তে যান।
+I only understand questions in English	আমি শুধু ইংরেজিতে প্রশ্ন বুঝি
+Search still works below	নিচে খোঁজা আগের মতোই চলে
+Enter	এন্টার
+live numbers, nothing sent	লাইভ সংখ্যা, কিছুই পাঠানো হয় না

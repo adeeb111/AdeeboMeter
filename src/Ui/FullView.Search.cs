@@ -14,6 +14,7 @@ namespace AdeeboMeter
     {
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
         public bool Header; public int Rank;
+        public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
     }
 
     partial class FullView
@@ -94,7 +95,9 @@ namespace AdeeboMeter
             // the front door: a problem in your own words opens a case ("teams keeps freezing" -> Calls freeze), above the tools
             Func<string, List<PalItem>> hits = q =>
             {
-                var l = toolHits(q); var sym = Cases.Match(q);
+                var l = toolHits(q); var ask = AskRows(q);
+                if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
+                var sym = Cases.Match(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
                 else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
@@ -109,6 +112,26 @@ namespace AdeeboMeter
             pal.Show(this);
         }
         Palette openPal;
+
+        // Ask (8 Dec): a question - three words or more, or ending in "?" - answered from the live numbers, above the results.
+        // English only: in another language (or another script) one plain line says so, and the search below works as always
+        internal List<PalItem> AskRows(string q)
+        {
+            q = (q ?? "").Trim(); int n = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
+            var g = AdeeboMeter.Ask.Understand(q);
+            if (!g.English)
+                return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
+            if (!g.Sure) return null;
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
+            int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
+            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
+            var rows = new List<PalItem>();
+            string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
+            rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
+            foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
+            return rows;
+        }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
 
         // one word against the vocabulary: the closest word one letter away (two for long words), or null
@@ -179,7 +202,7 @@ namespace AdeeboMeter
             string ex = FullView.SearchExamples[DateTime.Now.Minute % FullView.SearchExamples.Length];
             box = new RoundBox((int)(650 * S), Draw.fInput, L.T("Search anything... try") + " \"" + ex + "\"") { Dock = DockStyle.Top };
             list = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Ink, Font = Draw.fBody, IntegralHeight = false, DrawMode = DrawMode.OwnerDrawVariable };
-            list.MeasureItem += delegate(object s, MeasureItemEventArgs e) { var it = (PalItem)list.Items[e.Index]; e.ItemHeight = (int)((it.Header ? 30 : 40) * S); };
+            list.MeasureItem += delegate(object s, MeasureItemEventArgs e) { var it = (PalItem)list.Items[e.Index]; e.ItemHeight = (int)((it.Answer != null ? AnswerH(it.Answer) : it.Header ? 30 : 40) * S); };
             list.DrawItem += DrawRow;
             foot = new Label { Dock = DockStyle.Bottom, Height = (int)(26 * S), ForeColor = Theme.Muted, Font = Draw.fSmall, TextAlign = ContentAlignment.MiddleLeft, Text = L.T("↑↓ move · Enter open · Ctrl+P pin to your tab · Esc close") };
             var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
@@ -214,6 +237,7 @@ namespace AdeeboMeter
             }
             bool sel = (e.State & DrawItemState.Selected) != 0;
             var r = new RectangleF(b0.X + 2 * S, b0.Y + 2 * S, b0.Width - 4 * S, b0.Height - 4 * S);
+            if (it.Answer != null) { DrawAnswer(g, it, r, sel); return; }
             if (sel) Theme.Fill(g, r, 8 * S, Kit.Soft(it.Acc));
             var ic = new RectangleF(r.X + 8 * S, r.Y + (r.Height - 26 * S) / 2, 26 * S, 26 * S);
             using (var cb = new SolidBrush(sel ? Theme.Card : Kit.Soft(it.Acc))) g.FillEllipse(cb, ic);
@@ -223,6 +247,37 @@ namespace AdeeboMeter
             float subW = 0;
             if (it.Sub != "") { subW = Math.Min(g.MeasureString(it.Sub, Draw.fSmall).Width + 4, (right - tx) * 0.45f); using (var m = new SolidBrush(Theme.Muted)) g.DrawString(it.Sub, Draw.fSmall, m, new RectangleF(right - subW, r.Y + (r.Height - 18 * S) / 2, subW, 18 * S), SubFmt); }
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(it.Title, Draw.fBody, ink, new RectangleF(tx, r.Y + (r.Height - 20 * S) / 2, right - tx - subW - 10 * S, 22 * S), TitleFmt);
+        }
+
+        // Ask's card: the answer, the line under it, three numbers with a bar each, the step Enter takes. English, like a tool's rows
+        static float AnswerH(Ask.Reply a) { return 66 + a.Facts.Count * 30 + 26; }
+        void DrawAnswer(Graphics g, PalItem it, RectangleF r, bool sel)
+        {
+            var a = it.Answer;
+            Theme.Fill(g, r, 10 * S, sel ? Kit.Soft(it.Acc) : Theme.Soft);
+            Draw.LvDot(g, a.Lv, r.X + 12 * S, r.Y + 15 * S, 12 * S, 12 * S);
+            float tx = r.X + 34 * S, tw = r.Right - tx - 12 * S, y = r.Y + 9 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(a.Title, Draw.fBodyB, ink, new RectangleF(tx, y, tw, 22 * S), TitleFmt);
+            using (var muted = new SolidBrush(Theme.Muted))
+            {
+                if (a.Sub != "") g.DrawString(a.Sub, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), TitleFmt);
+                y = r.Y + 56 * S;
+                using (var ink = new SolidBrush(Theme.Ink))
+                using (var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far })
+                    foreach (var f in a.Facts)
+                    {
+                        Kit.Icon(g, f.Icon, new RectangleF(tx, y + 1 * S, 14 * S, 14 * S), Theme.Muted);
+                        g.DrawString(f.Name, Draw.fSmall, ink, new RectangleF(tx + 20 * S, y, tw * 0.5f, 18 * S), TitleFmt);
+                        string us = f.Usual != "" ? "  · " + f.Usual : ""; float uw = us != "" ? g.MeasureString(us, Draw.fSmall).Width : 0;
+                        if (us != "") g.DrawString(us, Draw.fSmall, muted, new RectangleF(r.Right - 12 * S - uw, y, uw + 2, 18 * S), right);
+                        g.DrawString(f.Value, Draw.fSmall, ink, new RectangleF(tx, y, tw - uw, 18 * S), right);
+                        var bar = new RectangleF(tx + 20 * S, y + 19 * S, tw - 20 * S, 4 * S);
+                        Theme.Fill(g, bar, 2 * S, Theme.Line);
+                        if (f.Lv != 3) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(4 * S, bar.Width * f.Frac), bar.Height), 2 * S, Theme.Lv(f.Lv));
+                        y += 30 * S;
+                    }
+                g.DrawString(L.T("Enter") + " · " + it.Sub + "   ·   " + L.T("live numbers, nothing sent"), Draw.fTiny, muted, new RectangleF(tx, y + 4 * S, tw, 16 * S), TitleFmt);
+            }
         }
 
         void Step(int dir)

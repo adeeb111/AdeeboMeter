@@ -7045,3 +7045,7 @@ empty Windows' name cache (flush DNS)	清空 Windows 名称缓存（刷新 DNS�
 stop watching: 	停止监视：
 watch a destination: 	监视目标：
  AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 AI 助手的权限保持不变 - 请在 设置 > 常规 > AI 助手 中更改。
+I only understand questions in English	我只能理解英文问题
+Search still works below	下方的搜索照常可用
+Enter	回车
+live numbers, nothing sent	实时数据，不发送任何内容

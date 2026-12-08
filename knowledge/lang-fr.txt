@@ -7065,3 +7065,7 @@ empty Windows' name cache (flush DNS)	vider le cache de noms de Windows (DNS)
 stop watching: 	ne plus surveiller : 
 watch a destination: 	surveiller une destination : 
  AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 L'accès des assistants IA n'a pas changé - modifiez-le dans Paramètres > Général > Assistants IA.
+I only understand questions in English	Je ne comprends que les questions en anglais
+Search still works below	La recherche fonctionne toujours en dessous
+Enter	Entrée
+live numbers, nothing sent	chiffres en direct, rien n'est envoyé

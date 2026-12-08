@@ -7053,3 +7053,7 @@ empty Windows' name cache (flush DNS)	vaciar la caché de nombres de Windows (DN
 stop watching: 	dejar de vigilar: 
 watch a destination: 	vigilar un destino: 
  AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 El acceso de los asistentes de IA no ha cambiado: cámbialo en Ajustes > General > Asistentes de IA.
+I only understand questions in English	Solo entiendo preguntas en inglés
+Search still works below	La búsqueda sigue funcionando debajo
+Enter	Intro
+live numbers, nothing sent	datos en vivo, no se envía nada

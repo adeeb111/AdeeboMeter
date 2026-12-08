@@ -1,0 +1,184 @@
+# Ask: the questions people type, and the problem each one is about (Brain/Ask.cs reads this file).
+# English only - the box says so in every other language. Add a line under a problem and the box understands it.
+# "== id" starts a problem (the ids of Cases.Symptoms, plus "down" for no internet at all).
+# "~ word: other other" teaches a word that means the same ("laggy" is "lag"). Lines are lower case; # is a comment.
+
+~ internet: net web online connection connexion
+~ slow: sluggish crawling crawl laggy slowly snail ages forever
+~ lag: lagging lags laggy latency ping spike spikes stutter stuttering rubberband rubberbanding hitch hitches delay
+~ wifi: wi-fi wireless wlan signal hotspot
+~ drop: drops dropping dropped disconnect disconnects disconnecting disconnected cuts cutting kicked
+~ buffer: buffering buffers loading spinning spinner
+~ video: youtube netflix twitch stream streaming streams movie movies disney prime hulu tv
+~ call: calls teams zoom meet meeting meetings skype webex whatsapp facetime discord voice
+~ robotic: robot choppy echo garbled breaking frozen freezes freeze freezing
+~ game: games gaming fortnite valorant steam xbox playstation ps5 cod warzone minecraft roblox apex league lol fps
+~ site: website websites page pages webpage url link app apps server
+~ open: load loads reach connect access
+~ pc: computer laptop desktop machine
+~ hot: heat fan fans noisy loud overheating
+~ vpn: tunnel globalprotect anyconnect zscaler forticlient wireguard openvpn
+~ work: office company corporate
+~ trade: trading broker stock stocks order orders quotes chart charts
+~ dns: nameserver resolve resolving names
+~ down: offline dead gone nothing
+
+== slow
+why is my internet slow
+my internet is so slow
+the internet is slow today
+internet is slow
+everything is slow online
+slow internet
+pages take ages to load
+everything takes forever to load
+my connection is crawling
+why is my wifi slow
+download speed is low
+my speed is bad
+my internet feels sluggish
+browsing is slow
+high ping
+ping is high
+latency is high
+why is everything slow
+internet speed dropped
+internet slower than usual
+is my provider slow
+is it my isp or my wifi
+
+== game
+my game is lagging
+why is my game lagging
+lag in games
+gaming lag
+ping spikes in game
+my ping keeps spiking
+rubber banding in fortnite
+valorant is lagging
+high ping in games
+game keeps stuttering
+online games lag
+is my connection good for gaming
+check my gaming connection
+my game hitches every few seconds
+lag spikes
+why do i lag
+
+== calls
+my teams call keeps freezing
+zoom is choppy
+calls sound robotic
+my voice keeps breaking up
+video calls freeze
+meetings keep dropping
+whatsapp calls are bad
+my call quality is bad
+people can't hear me properly
+teams call is laggy
+discord voice is robotic
+is my connection good for calls
+check my call quality
+
+== buffer
+youtube keeps buffering
+netflix is buffering
+videos keep buffering
+streams keep loading
+twitch keeps spinning
+video quality keeps dropping
+why does my video stop
+movies keep pausing to load
+streaming is bad
+netflix won't play
+video won't play
+
+== drops
+my wifi keeps dropping
+wifi disconnects
+internet keeps cutting out
+my connection drops every few minutes
+internet keeps disconnecting
+wifi keeps disconnecting
+the internet goes on and off
+connection is unstable
+why does my wifi disconnect
+i keep getting kicked offline
+internet drops at night
+how many times did my internet drop today
+
+== site
+a website won't open
+this site won't load
+i can't open google
+website not loading
+some sites don't open
+an app can't connect
+outlook won't connect
+page can't be reached
+dns is slow
+names are slow to resolve
+why can't i reach this site
+pages won't load but wifi is connected
+server not found
+
+== down
+no internet
+my internet is down
+internet not working
+nothing works
+nothing loads
+nothing is loading
+i'm offline
+the internet stopped working
+wifi connected but no internet
+is the internet down
+can't connect to anything
+is it down for everyone
+internet is dead
+
+== vpn
+vpn is slow
+my vpn keeps disconnecting
+works at home but not on vpn
+can't reach work sites on vpn
+check my vpn
+vpn won't connect
+work network is slow
+office apps won't load on vpn
+is it the vpn
+is my vpn the problem
+is the vpn slowing me down
+
+== trade
+my broker app is lagging
+trading platform is slow
+orders are slow to fill
+quotes are delayed
+stock charts lag
+
+== pc
+my pc is slow
+my computer is slow
+laptop is slow
+my pc keeps freezing
+computer is hot
+fan is loud
+programs are slow to start
+is my computer the problem
+check my pc health
+what is using my cpu
+my laptop is overheating
+memory is full
+why is my computer lagging
+
+== full
+check everything
+is everything ok
+is my connection ok
+how is my internet
+how's my connection today
+check my connection
+run a full check
+what's wrong
+is anything wrong
