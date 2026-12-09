@@ -9,6 +9,18 @@ namespace AdeeboMeter
     // QA round (29 Nov), perf: the checks for the perf hunt's fixes
     static partial class SelfTest
     {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool QueryInformationJobObject(IntPtr job, int cls, uint[] info, uint len, IntPtr got);
+        // the most of the whole processor Windows lets this program use: 100, or less in a job with a hard cap (a build sandbox)
+        static double CpuCap()
+        {
+            try
+            {
+                var rate = new uint[2];   /* JOBOBJECT_CPU_RATE_CONTROL_INFORMATION: flags, then 1/100 percent */
+                if (!QueryInformationJobObject(IntPtr.Zero, 15, rate, 8, IntPtr.Zero) || (rate[0] & 5) != 5) return 100;   /* 1 = on, 4 = hard cap */
+                return rate[1] > 0 && rate[1] < 10000 ? rate[1] / 100.0 : 100;
+            }
+            catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return 100; throw; }
+        }
         static partial void PerfTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // M6: the footer's memory number comes from GetProcessMemoryInfo, not from Process (which reads every process on the PC)
@@ -30,7 +42,8 @@ namespace AdeeboMeter
                 try { System.Threading.Thread.Sleep(100); raw = SysCpu(600, out others); }
                 finally { on = false; foreach (var t in spin) t.Join(2000); }
                 sb.AppendLine("      before " + Math.Round(r0) + "% (others " + Math.Round(o0) + "%) · a spin on all " + Environment.ProcessorCount + " cores: " + Math.Round(raw) + "% in all, " + Math.Round(others) + "% from other programs");
-                if (raw < 70) throw new InvalidOperationException("a spin on every core read as only " + Math.Round(raw) + "% busy");
+                double cap = CpuCap(), need = 70 * cap / 100;   /* 70 % of what this program may use: 70 on a normal PC */
+                if (raw < need) throw new InvalidOperationException("a spin on every core read as only " + Math.Round(raw) + "% busy (at least " + Math.Round(need) + "% expected, Windows allows this program " + Math.Round(cap) + "%)");
                 if (raw - others < 5) throw new InvalidOperationException("this program's own load wasn't taken out (" + Math.Round(raw) + "% vs " + Math.Round(others) + "%)");
                 string why; PcBusy(out why); if (why.IndexOf("CPU", StringComparison.Ordinal) < 0) throw new InvalidOperationException("the busy reading doesn't say its numbers: " + why);
             });
