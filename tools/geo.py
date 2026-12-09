@@ -127,7 +127,13 @@ def generate(f):
 <h2>Evidence and release notes</h2><p><a href="{e(f['release_url'])}">Release notes for {e(version)}</a> · <a href="/product-facts.json">Machine-readable facts</a></p><ul>{sources}</ul>
 <p>These are publisher-provided facts, not independent reviews or an endorsement by a search engine or AI service.</p>
 </main></body></html>\n'''
+    # Keep generated facts consistent with tools/site_sync.py without importing
+    # that command (its module-level loop rewrites the whole website).
+    theme = '<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->'
+    bar = '<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->'
+    page = page.replace('<head>', '<head>\n' + theme + '\n', 1).replace('</head>', '<link rel="stylesheet" href="/sitebar.css">\n</head>', 1).replace('<body>', '<body>\n' + bar, 1)
     links = [
+        ('See which Windows apps connect to the internet', SITE + 'blog/which-apps-connect-to-internet-windows.html'),
         ('Product facts', SITE + 'product-facts.html'), ('Privacy', SITE + 'privacy.html'),
         ('Installation and released source', f['release_url']), ('Guides', SITE + 'blog/'),
         ('Learn', SITE + 'learn/'), ('Network lab playground', SITE + 'lab.html'),

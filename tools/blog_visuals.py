@@ -20,6 +20,7 @@ def pc():return box(170,35,145,120)+''.join(line(150,50+i*26,170,50+i*26)+line(3
 ART={'lab':network(),'terminal':terminal(),'encrypt':sheet(65,38)+line(160,94,225,94,'var(--blue)')+lock(240,70)+key(370,94),'open':sheet(65,38)+key(235,60)+line(165,116,350,116,'var(--ok)')+box(365,32,70,126)+box(378,55,44,66,'var(--ok)',3),'wifi':wifi(),'buffer':buffering(),'gaming':gaming(),'evening':evening(),'loss':loss(),'pc':pc(),'report':sheet(110,25)+f'<path d="M240 130h30l20-35 20 35 20-70 20 70h50" fill="none" stroke="var(--bad)" stroke-width="4"/>'}
 ART['transfer']=box(42,30,65,126)+box(54,53,41,65,'var(--ok)',3)+line(122,94,206,94,'var(--ok)')+sheet(214,35)+line(305,94,365,94,'var(--blue)')+box(375,42,105,76)+line(395,141,460,141,'var(--blue)')+line(427,120,427,141,'var(--blue)')
 SHORT={
+'which-apps-connect-to-internet-windows':'An app. An address. A country. Find the connection before drawing a conclusion.',
 'network-lab-online-no-install':'Draw a small network. Try a fault. Save it on phone or PC.',
 'practise-terminal-commands-online':'Create a file, run commands and try a pipe inside your browser.',
 'encrypt-file-without-uploading':'Lock a file locally. Keep the code separate. Know what AES-256 protects.',
@@ -29,7 +30,8 @@ SHORT={
 'internet-slow-every-evening':'Compare a good hour with a bad one. Keep the test fair.',
 'wifi-disconnects-ethernet-works':'Same PC. Same service. Change the first link.',
 'mtr-one-hop-packet-loss':'One red row is not the whole story. Follow replies to the destination.'}
-TOPICS={'network-lab-online-no-install':'lab','practise-terminal-commands-online':'terminal','encrypt-file-without-uploading':'encrypt','open-adeebo-file-phone-pc':'open','fast-speed-test-buffering':'buffer','game-lag-or-low-fps':'gaming','internet-slow-every-evening':'evening','wifi-disconnects-ethernet-works':'wifi','mtr-one-hop-packet-loss':'loss','wifi-or-isp':'wifi','internet-speed-monitor':'evening','pc-monitoring':'pc','isp-report':'report','adeeboshell':'terminal','adeebolab-guide':'lab'}
+ART['traffic']=box(45,35,90,35)+box(45,110,90,35)+line(135,52,235,90)+line(135,127,235,90)+box(235,60,65,60,'var(--ok)')+line(300,90,390,90,'var(--ok)')+'<circle cx="430" cy="90" r="42" fill="none" stroke="var(--blue)" stroke-width="3"/><ellipse cx="430" cy="90" rx="18" ry="42" fill="none" stroke="var(--blue)" stroke-width="2"/>'+line(388,90,472,90)
+TOPICS={'which-apps-connect-to-internet-windows':'traffic','network-lab-online-no-install':'lab','practise-terminal-commands-online':'terminal','encrypt-file-without-uploading':'encrypt','open-adeebo-file-phone-pc':'open','fast-speed-test-buffering':'buffer','game-lag-or-low-fps':'gaming','internet-slow-every-evening':'evening','wifi-disconnects-ethernet-works':'wifi','mtr-one-hop-packet-loss':'loss','wifi-or-isp':'wifi','internet-speed-monitor':'evening','pc-monitoring':'pc','isp-report':'report','adeeboshell':'terminal','adeebolab-guide':'lab'}
 def svg(kind,cls='card-art'):
  return '<svg class="'+cls+'" viewBox="0 0 510 185" aria-hidden="true" focusable="false">'+ART[kind]+'</svg>'
 for lang in ('','bn','fr','es','ar','zh'):

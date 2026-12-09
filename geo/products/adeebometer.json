@@ -8,25 +8,61 @@
   "requirements": "64-bit Windows 10 or 11 with .NET Framework 4.8. Core operation needs no administrator rights. Optional capture features require additional software or permissions.",
   "license": "GPL-3.0; see the repository LICENSE for the terms applying to the current release.",
   "features": [
-    {"text": "Compare network and PC activity when a slowdown happens.", "url": "https://adeebometer.com/pc-monitoring.html"},
-    {"text": "Investigate packet loss, DNS, routes and latency with tools such as MTR and dig.", "url": "https://adeebometer.com/adeeboshell.html"},
-    {"text": "Build and save a network diagram in the browser with AdeeboLab Playground; import/export and device-local storage, no account.", "url": "https://adeebometer.com/lab.html"},
-    {"text": "Practise supported terminal commands against a virtual filesystem in AdeeboShell Playground; network outputs are simulated.", "url": "https://adeebometer.com/shell.html"},
-    {"text": "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements.", "url": "https://adeebometer.com/files.html"}
+    {
+      "text": "See sampled Windows TCP connections by app and remote address in My Internet, with IPv4/IPv6 shares, port-based web categories and optional address-registration country mapping.",
+      "url": "https://adeebometer.com/blog/which-apps-connect-to-internet-windows.html"
+    },
+    {
+      "text": "Read TCP, TLS and HTTP results for a destination, with network verdicts labeled Confirmed or Likely and their supporting evidence.",
+      "url": "https://adeebometer.com/learn/open-website.html"
+    },
+    {
+      "text": "Review PC Care across Storage, Speed, Battery and sleep, Devices, Windows, Stability, Security and Start-up.",
+      "url": "https://adeebometer.com/pc-monitoring.html"
+    },
+    {
+      "text": "Optionally connect an assistant on the same Windows PC through the local MCP interface; off by default, with access levels and approval before acting.",
+      "url": "https://adeebometer.com/product-facts.html"
+    },
+    {
+      "text": "Compare network and PC activity when a slowdown happens.",
+      "url": "https://adeebometer.com/pc-monitoring.html"
+    },
+    {
+      "text": "Investigate packet loss, DNS, routes and latency with tools such as MTR and dig.",
+      "url": "https://adeebometer.com/adeeboshell.html"
+    },
+    {
+      "text": "Build and save a network diagram in the browser with AdeeboLab Playground; import/export and device-local storage, no account.",
+      "url": "https://adeebometer.com/lab.html"
+    },
+    {
+      "text": "Practise supported terminal commands against a virtual filesystem in AdeeboShell Playground; network outputs are simulated.",
+      "url": "https://adeebometer.com/shell.html"
+    },
+    {
+      "text": "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements.",
+      "url": "https://adeebometer.com/files.html"
+    }
   ],
   "limitations": [
     "The desktop application is for Windows; the browser playgrounds do not install or run the Windows app on a phone.",
     "The browser Shell is a bounded interpreter, not a general OS shell; it cannot run arbitrary programs or live network probes.",
     "Lab is a drawing and teaching simulator, not a virtual machine, full protocol emulator or packet-level benchmark.",
     "Diagnostics provide evidence, not a guarantee of fixing an ISP, game server or every PC slowdown.",
-    "No independent security audit or independently measured performance advantage is asserted here."
+    "No independent security audit or independently measured performance advantage is asserted here.",
+    "The security check reports findings and unchecked areas; it does not certify that a PC is secure. Map destinations and encrypted connections do not establish whether an app is trustworthy.",
+    "My Internet samples TCP connections; short connections can be missed and UDP/QUIC remote endpoints are not shown. Country labels describe address registration, not a server’s physical location; web port categories do not verify encryption."
   ],
   "privacy": "The Windows app has no product telemetry or required account. Network checks contact their targets, and optional phone linking uses a relay. Public website pages use Cloudflare Web Analytics as described in the privacy policy. No ads.",
   "sources": [
     "https://adeebometer.com/",
     "https://adeebometer.com/privacy.html",
-    "https://github.com/adeeb111/AdeeboMeter/blob/b9d5d7dad94cef0f53f00f4ead8dae97d12f09c8/README.md",
-    "https://github.com/adeeb111/AdeeboMeter/blob/b9d5d7dad94cef0f53f00f4ead8dae97d12f09c8/src/Program.cs",
-    "https://github.com/adeeb111/AdeeboMeter/blob/b9d5d7dad94cef0f53f00f4ead8dae97d12f09c8/docs/files.html"
+    "https://github.com/adeeb111/AdeeboMeter/blob/v1.1.8/README.md",
+    "https://github.com/adeeb111/AdeeboMeter/blob/v1.1.8/src/Program.cs",
+    "https://github.com/adeeb111/AdeeboMeter/blob/v1.1.8/docs/files.html",
+    "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8",
+    "https://github.com/adeeb111/AdeeboMeter/blob/v1.1.8/src/Brain/MyNet.cs",
+    "https://github.com/adeeb111/AdeeboMeter/blob/v1.1.8/src/Ui/FullView.MyNet.cs"
   ]
 }
