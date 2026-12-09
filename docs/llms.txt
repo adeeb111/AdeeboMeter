@@ -4,6 +4,7 @@
 
 Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-06.
 
+- [See which Windows apps connect to the internet](https://adeebometer.com/blog/which-apps-connect-to-internet-windows.html)
 - [Product facts](https://adeebometer.com/product-facts.html)
 - [Privacy](https://adeebometer.com/privacy.html)
 - [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8)

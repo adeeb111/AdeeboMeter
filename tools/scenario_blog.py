@@ -11,6 +11,7 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 SITE = "https://adeebometer.com/"
 DATE = "2026-11-27"
 POSTS = (
+    ("which-apps-connect-to-internet-windows", ("App", "Destination")),
     ('network-lab-online-no-install', ('Build', 'Test')),
     ('practise-terminal-commands-online', ('Type', 'Create')),
     ('encrypt-file-without-uploading', ('File', 'Code')),
@@ -22,6 +23,7 @@ POSTS = (
     ("mtr-one-hop-packet-loss", ("Middle hop", "Destination")),
 )
 RELATED = {
+ "pc-monitoring.html": ("which-apps-connect-to-internet-windows", "game-lag-or-low-fps"),
  "adeebolab-guide.html": ("network-lab-online-no-install", "practise-terminal-commands-online"),
  "adeeboshell.html": ("practise-terminal-commands-online", "network-lab-online-no-install"),
  "files.html": ("encrypt-file-without-uploading", "open-adeebo-file-phone-pc"),
@@ -72,12 +74,13 @@ def install():
         page.write_text(source, encoding="utf-8", newline="\n")
     page = DOCS / "sitemap.xml"
     source = page.read_text(encoding="utf-8")
-    for route in ["blog/"] + ["blog/" + slug + ".html" for slug, _ in POSTS]:
+    for route in ["blog/", "pc-monitoring.html"] + ["blog/" + slug + ".html" for slug, _ in POSTS]:
         url = SITE + route
+        date = "2026-12-06" if route in ("blog/", "pc-monitoring.html", "blog/which-apps-connect-to-internet-windows.html") else DATE
         if '<loc>' + url + '</loc>' not in source:
-            source = source.replace('</urlset>', '  <url><loc>' + url + '</loc><lastmod>' + DATE + '</lastmod></url>\n</urlset>')
+            source = source.replace('</urlset>', '  <url><loc>' + url + '</loc><lastmod>' + date + '</lastmod></url>\n</urlset>')
         else:
-            source = re.sub(r'(<loc>' + re.escape(url) + r'</loc>)(?:<lastmod>[^<]+</lastmod>)?', lambda m: m[1] + '<lastmod>' + DATE + '</lastmod>', source)
+            source = re.sub(r'(<loc>' + re.escape(url) + r'</loc>)(?:<lastmod>[^<]+</lastmod>)?', lambda m: m[1] + '<lastmod>' + date + '</lastmod>', source)
     page.write_text(source, encoding="utf-8", newline="\n")
     print(f"Scenario blog: {len(POSTS)} articles, {len(rows)} blog cards")
 
