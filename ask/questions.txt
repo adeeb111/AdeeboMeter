@@ -1,0 +1,22 @@
+# AdeeboAsk pilot: 20 real "what's wrong" questions, worded the way people type them. One per line.
+# kind|question
+slow|my internet is really slow today
+slow|why is my download speed way lower than what i pay for
+slow|youtube keeps buffering
+slow|websites take forever to load
+wifi|my wifi keeps dropping
+wifi|wifi disconnects every few minutes
+wifi|no internet but wifi says connected
+wifi|is it my router or my isp
+pc|my pc is super slow
+pc|why is my laptop so slow after the update
+pc|what's using all my memory
+pc|my computer fan is loud and it's hot
+pc|my disk is full
+game|game lag in valorant
+game|i get high ping in fortnite at night
+game|packet loss in games
+calls|teams calls keep freezing
+calls|people say my voice is choppy on teams
+calls|zoom call quality is bad on wifi
+calls|internet stops working when i connect to vpn

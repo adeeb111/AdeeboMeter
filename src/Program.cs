@@ -128,6 +128,7 @@ namespace AdeeboMeter
         public static int StartViewMs = 1500;
         public static int TourHoldMs = 5000, TourCount;   /* --view tour: seconds on each finished result (--hold), how many tools (--count) */
         public static readonly int MyPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+        public static bool AskOpen, AskBenchRun;   /* AdeeboAsk pilot: --ask opens it at start, --askbench measures it and quits */
         public static string StartView, StartTip, StartDest, StartFile;   /* StartFile: a locked .adeebo file to open (bug-hunt ML-127)   // debug: --view <page> [--tip <key>] [--dest <host>] opens the engineer view there (used for screenshots)   // -1 follow Windows, 0 light, 1 dark */
         public static bool WantDark() { return ForceTheme >= 2 && ForceTheme < Theme.Palettes.Length + 2 ? Theme.PaletteDark[ForceTheme - 2] : ForceTheme >= 0 ? ForceTheme == 1 : Theme.SystemDark(); }   /* 0 light, 1 dark, 2+ the named themes */
 
@@ -168,6 +169,7 @@ namespace AdeeboMeter
                 int mi = Array.FindIndex(args, a => string.Equals(a, "--minutes", StringComparison.OrdinalIgnoreCase)), min; if (mi < 0 || mi + 1 >= args.Length || !int.TryParse(args[mi + 1], out min)) min = 20;
                 return SelfTest.Deep(!args.Any(a => string.Equals(a, "--local", StringComparison.OrdinalIgnoreCase)), Math.Max(2, Math.Min(60, min)));
             }
+            AskOpen = args.Any(a => string.Equals(a, "--ask", StringComparison.OrdinalIgnoreCase)); AskBenchRun = args.Any(a => string.Equals(a, "--askbench", StringComparison.OrdinalIgnoreCase));
             int vi = Array.FindIndex(args, a => string.Equals(a, "--view", StringComparison.OrdinalIgnoreCase)); if (vi >= 0 && vi + 1 < args.Length) StartView = args[vi + 1];
             // --view-after <seconds>: wait for real measurements before opening the view (screenshots; 1.5 s when not given, at most 10 min)
             int va = Array.FindIndex(args, a => string.Equals(a, "--view-after", StringComparison.OrdinalIgnoreCase)); int vs; if (va >= 0 && va + 1 < args.Length && int.TryParse(args[va + 1], out vs)) StartViewMs = Math.Max(1500, Math.Min(600000, vs * 1000));

@@ -123,7 +123,8 @@ namespace AdeeboMeter
             miCorner.DropDownItems.Add(miStyle); miCorner.DropDownItems.Add(miScreen); miCorner.DropDownItems.Add(miBig); miCorner.DropDownItems.Add(new ToolStripSeparator()); miCorner.DropDownItems.Add(miMove); miCorner.DropDownItems.Add(miReset); miCorner.DropDownItems.Add(miHold); miCorner.DropDownItems.Add(miBack); miCorner.DropDownItems.Add(new ToolStripSeparator()); miCorner.DropDownItems.Add(miWidget);
             foreach (var sub in new[] { miCorner, miStyle, miScreen }) Menus.Style(sub.DropDown);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(miFull); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(new ToolStripSeparator());
+            var miAsk = new ToolStripMenuItem("AdeeboAsk (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
+            menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);
             menu.Opened += delegate { LayeredForm.HoldTop = true; }; menu.Closed += delegate { LayeredForm.HoldTop = false; };
             menu.Opening += delegate { var ls = M.Latest; miState.Text = "AdeeboMeter " + Program.Version + (NewVersion.Latest != "" ? "  ·  " + string.Format(L.T("{0} is out"), NewVersion.Latest) : ""); ((Menus.Row)miState).Line = ls == null ? "" : (ls.Level == 1 || ls.Level == 2 ? "● " : "") + ls.Headline;
@@ -250,7 +251,9 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("single: " + e.Message); }
 
-            if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
+            if (Program.AskBenchRun) { var b = new System.Windows.Forms.Timer { Interval = 500 }; b.Tick += delegate { b.Stop(); b.Dispose(); AskBench.Run(M, marshal, Quit); }; b.Start(); }
+            else if (Program.AskOpen) { var a = new System.Windows.Forms.Timer { Interval = 1500 }; a.Tick += delegate { a.Stop(); a.Dispose(); AskWindow.Show(M); }; a.Start(); }
+            else if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
             {
                 var hello = new System.Windows.Forms.Timer { Interval = 1500 };
                 hello.Tick += delegate { hello.Stop(); hello.Dispose(); OpenFull(); };
