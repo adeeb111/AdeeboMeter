@@ -7069,3 +7069,67 @@ I only understand questions in English	Je ne comprends que les questions en angl
 Search still works below	La recherche fonctionne toujours en dessous
 Enter	Entrée
 live numbers, nothing sent	chiffres en direct, rien n'est envoyé
+Apps you don't use	Applis que vous n'utilisez pas
+Big files untouched for 6 months	Gros fichiers intouchés depuis 6 mois
+Blue: counted ({0})	Bleu : compté ({0})
+Can't see 1 folder	1 dossier invisible
+Can't see {0} folders	{0} dossiers invisibles
+Click a block to go in; a block with nothing more inside opens in Explorer.	Cliquez sur un bloc pour y entrer ; un bloc sans rien de plus s'ouvre dans l'Explorateur.
+Data folder	Dossier de données
+Downloads	Téléchargements
+Files in this folder	Fichiers de ce dossier
+Grey: can't see ({0}) - Windows' own space and folders this account can't read	Gris : invisible ({0}) - l'espace de Windows et les dossiers que ce compte ne peut pas lire
+Install	Installation
+Install folder	Dossier d'installation
+Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	L'installation est comptée exactement. Le cache et les données sont les dossiers de l'appli dans AppData, trouvés par leur nom - environ, ou « invisible » si rien ne correspond.
+Kinds of file	Types de fichiers
+Looking at your storage	Examen de votre stockage
+None over 100 MB - nothing forgotten here.	Aucun au-dessus de 100 Mo - rien d'oublié ici.
+Not scanned yet	Pas encore analysé
+Nothing leaves this PC.	Rien ne quitte ce PC.
+Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	Les plus anciens d'abord, selon leur dernière modification. Regardez avant de supprimer - certains valent la peine d'être gardés.
+Open folder	Ouvrir le dossier
+PC Care clears the ones older than a week, after asking	Soin du PC efface ceux de plus d'une semaine, après vous avoir demandé
+Press Scan to see what fills this drive.	Appuyez sur Analyser pour voir ce qui remplit ce disque.
+Reading the list of installed apps...	Lecture de la liste des applis installées...
+Recycle Bin	Corbeille
+Scan	Analyser
+Scanned {0} · {1} files in {2}	Analysé {0} · {1} fichiers en {2}
+Scanning... {0} files · {1} counted	Analyse... {0} fichiers · {1} comptés
+Show all {0}	Tout afficher ({0})
+Show fewer	Afficher moins
+Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	Les tailles sont ce que contiennent les fichiers. Les liens et jonctions ne sont pas suivis, rien n'est donc compté deux fois.
+Stopped - nothing was kept. Scan again when you like.	Arrêté - rien n'a été gardé. Relancez l'analyse quand vous voulez.
+Temp files	Fichiers temporaires
+The first look takes a few minutes. You can use the rest of the app meanwhile.	Le premier examen prend quelques minutes. Vous pouvez utiliser le reste de l'appli en attendant.
+The scan stopped - try again	L'analyse s'est arrêtée - réessayez
+Uninstall in Windows	Désinstaller dans Windows
+Where space can come back	Où récupérer de l'espace
+Windows clean-up	Nettoyage de Windows
+Windows didn't list any installed apps this account can see.	Windows n'a listé aucune appli installée visible par ce compte.
+about {0}	environ {0}
+can't see	invisible
+changed {0} ago	modifié il y a {0}
+deleted files still taking space	fichiers supprimés qui prennent encore de la place
+installers and files you've already used	installateurs et fichiers déjà utilisés
+nothing to show here	rien à afficher ici
+stopped at its 10-minute limit, so some folders are missing	arrêté à sa limite de 10 minutes, il manque donc des dossiers
+uninstalling frees their install, cache and data	désinstaller libère leur installation, leur cache et leurs données
+update leftovers, thumbnails, old Windows files - Windows' own Storage settings	restes de mises à jour, miniatures, anciens fichiers Windows - les paramètres de stockage de Windows
+{0} counted	{0} comptés
+{0} free	{0} libres
+{0} in OneDrive is online only and takes no space here.	{0} dans OneDrive est en ligne uniquement et ne prend pas de place ici.
+{0} months	{0} mois
+{0} s	{0} s
+{0} smaller folders	{0} petits dossiers
+{0} used of {1} · {2} free	{0} utilisés sur {1} · {2} libres
+{0} years	{0} ans
+My storage	Mon stockage
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	Examiné à l'ouverture de cette page, au plus une fois par jour. Rien n'est supprimé à votre place.
+Videos	Vidéos
+Pictures	Images
+Music	Musique
+Documents	Documents
+Archives	Archives
+Disk images and installers	Images disque et installateurs
+Logs and data	Journaux et données

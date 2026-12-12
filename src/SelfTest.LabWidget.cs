@@ -906,6 +906,61 @@ namespace AdeeboMeter
             });
             // Ask (8 Dec): the meaning model understands questions in plain English, says so for other languages, and the answer
             // names the first part of the path that's wrong, from the numbers alone
+            // My storage (12 Dec): a real walk of a folder of its own - sizes, kinds, old big files, data folders, install folders -
+            // then the kept text read back the same, the treemap filling its box, and apps matched only to their own folders
+            T("My storage: walks a folder, keeps it, lays out the treemap and finds apps' own folders", () =>
+            {
+                var bad = new List<string>();
+                string box = Path.Combine(Path.GetTempPath(), "am-storage-" + Guid.NewGuid().ToString("N"));
+                long bigOld = Storage.BigOld;
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(box, "Videos")); Directory.CreateDirectory(Path.Combine(box, "Work", "Old")); Directory.CreateDirectory(Path.Combine(box, "Tools", "App"));
+                    File.WriteAllBytes(Path.Combine(box, "Videos", "trip.mp4"), new byte[30000]);
+                    File.WriteAllBytes(Path.Combine(box, "Work", "notes.txt"), new byte[2000]);
+                    string old = Path.Combine(box, "Work", "Old", "backup.zip"); File.WriteAllBytes(old, new byte[9000]); File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-800));
+                    File.WriteAllBytes(Path.Combine(box, "Tools", "App", "app.exe"), new byte[5000]);
+                    File.WriteAllBytes(Path.Combine(box, "readme.md"), new byte[100]);
+                    Storage.BigOld = 4000;
+                    var s = Storage.Run(box, new Storage.Progress(), new[] { Path.Combine(box, "Tools", "App") }, TimeSpan.FromMinutes(1));
+                    if (s.Counted != 46100 || s.Files != 5) bad.Add("counted " + s.Counted + " in " + s.Files + " files (want 46100 in 5)");
+                    if (s.TypeBytes[0] != 30000 || s.TypeBytes[4] != 9000 || s.TypeBytes[6] != 5000) bad.Add("kinds " + string.Join(",", s.TypeBytes));
+                    if (s.Root.Kids.Count == 0 || s.Root.Kids[0].Name != "Videos" || s.Root.Kids.Any(k => k.Name == "" && k.Bytes != 100)) bad.Add("root's blocks: " + string.Join(",", s.Root.Kids.Select(k => k.Name + "=" + k.Bytes)));
+                    if (s.Old.Count != 1 || !s.Old[0].Path.EndsWith("backup.zip", StringComparison.Ordinal)) bad.Add("old big files: " + s.Old.Count + " (only the 800-day-old zip is old and big)");
+                    long inst; if (!s.Installs.TryGetValue(Storage.Norm(Path.Combine(box, "Tools", "App")), out inst) || inst != 5000) bad.Add("install folder not measured exactly");
+                    var back = Storage.Load(Storage.Save(s));
+                    if (back == null) bad.Add("the kept text didn't read back");
+                    else
+                    {
+                        if (back.Counted != s.Counted || back.Root.Kids.Count != s.Root.Kids.Count || back.Old.Count != 1 || back.TypeBytes[0] != 30000 || Math.Abs((back.At - s.At).TotalSeconds) > 1) bad.Add("read back differs");
+                        if (Storage.Save(back) != Storage.Save(s)) bad.Add("save -> load -> save changed the text");
+                    }
+                    if (Storage.Load("storage\t1\nnode\t2\t5\t0\t0\tx\ty\n") != null || Storage.Load("nonsense") != null) bad.Add("a damaged file must read as nothing (the page walks again)");
+                    if (!Storage.Stale(null, DateTime.Now) || Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-3) }, DateTime.Now) || !Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-25) }, DateTime.Now)) bad.Add("once a day");
+                }
+                finally { Storage.BigOld = bigOld; try { Directory.Delete(box, true); } catch (IOException) { } }
+                // the treemap: every size gets a block, the blocks fill the box and stay inside it
+                var sizes = new long[] { 500, 300, 120, 60, 15, 5 };
+                var boxes = Storage.Squarify(sizes, 10, 20, 400, 200);
+                double area = boxes.Sum(b => (double)b.W * b.H);
+                if (boxes.Count != 6 || Math.Abs(area - 80000) > 80 || boxes.Any(b => b.X < 9.9 || b.Y < 19.9 || b.X + b.W > 410.1 || b.Y + b.H > 220.1)) bad.Add("treemap: " + boxes.Count + " blocks, area " + area.ToString("0", CultureInfo.InvariantCulture));
+                if (boxes.Any(b => Math.Abs(b.W * b.H - sizes[b.Index] * 80000.0 / 1000) > 2)) bad.Add("treemap: a block's area isn't its share");
+                // folding: past 14 blocks the small ones become one
+                var n = new Storage.Node(); for (int i = 0; i < 20; i++) n.Kids.Add(new Storage.Node { Name = "f" + i, Bytes = 100 - i }); Storage.Prune(n);
+                if (n.Kids.Count != 14 || n.Kids.Last().Name != "*" || n.Kids.Last().Files != 7 || n.Kids.Sum(k => k.Bytes) != Enumerable.Range(0, 20).Sum(i => 100 - i)) bad.Add("folding the small folders");
+                // apps: their own AppData folders only
+                var data = new List<Storage.DataDir> {
+                    new Storage.DataDir { Name = "Google", Level = 1, Path = @"L\Google", Bytes = 900 }, new Storage.DataDir { Name = "Google\\Chrome", Level = 2, Path = @"L\Google\Chrome", Bytes = 700, Cache = 300 },
+                    new Storage.DataDir { Name = "Spotify", Level = 1, Path = @"L\Spotify", Bytes = 400, Cache = 350 }, new Storage.DataDir { Name = "Spotify\\Data", Level = 2, Path = @"L\Spotify\Data", Bytes = 350 },
+                    new Storage.DataDir { Name = "Microsoft", Level = 1, Path = @"L\Microsoft", Bytes = 5000 }, new Storage.DataDir { Name = "Microsoft\\Teams", Level = 2, Path = @"L\Microsoft\Teams", Bytes = 800 } };
+                Func<string, string, string> match = (name, pub) => string.Join("+", Storage.DataOf(new Storage.App { Name = name, Publisher = pub }, data).Select(d => d.Name));
+                if (match("Google Chrome", "Google LLC") != "Google\\Chrome") bad.Add("Chrome -> " + match("Google Chrome", "Google LLC") + " (want Google\\Chrome, never all of Google)");
+                if (match("Spotify", "Spotify AB") != "Spotify") bad.Add("Spotify -> " + match("Spotify", "Spotify AB") + " (want Spotify, once)");
+                if (match("Microsoft Teams", "Microsoft Corporation") != "Microsoft\\Teams") bad.Add("Teams -> " + match("Microsoft Teams", "Microsoft Corporation"));
+                if (match("Notepad++", "Notepad++ Team") != "" || match("7-Zip 23.01 (x64)", "Igor Pavlov") != "") bad.Add("an app with no folder of its own must get none (\"can't see\")");
+                if (Storage.KindOf("a.MKV") != 0 || Storage.KindOf("x.vhdx") != 5 || Storage.KindOf("noext") != Storage.Kinds.Length - 1) bad.Add("kinds of file");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("Ask: understands the question, knows it's English only, and answers from the live numbers", () =>
             {
                 var bad = new List<string>();

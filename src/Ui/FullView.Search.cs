@@ -32,6 +32,7 @@ namespace AdeeboMeter
             { "security", "firewall antivirus defender locks safe vpn exposed" },
             { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
             { "mynet", "my internet internet traffic who talks connections countries map apps world atlas explorer live" },
+            { "storage", "my storage disk space drive full free space c: big files large files old files folders apps size cleanup clean up recycle bin downloads treemap" },
             { "break", "where's the break where is the break no internet down layer layers tcp ip osi link router provider dns path mtu transport full check" },
             { "dest", "check site website destination ping trace dns https certificate reach" },
             { "shell", "terminal command line cmd powershell console script" },

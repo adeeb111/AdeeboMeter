@@ -7057,3 +7057,67 @@ I only understand questions in English	Solo entiendo preguntas en inglés
 Search still works below	La búsqueda sigue funcionando debajo
 Enter	Intro
 live numbers, nothing sent	datos en vivo, no se envía nada
+Apps you don't use	Apps que no usas
+Big files untouched for 6 months	Archivos grandes sin tocar en 6 meses
+Blue: counted ({0})	Azul: contado ({0})
+Can't see 1 folder	No se ve 1 carpeta
+Can't see {0} folders	No se ven {0} carpetas
+Click a block to go in; a block with nothing more inside opens in Explorer.	Haz clic en un bloque para entrar; un bloque sin nada más dentro se abre en el Explorador.
+Data folder	Carpeta de datos
+Downloads	Descargas
+Files in this folder	Archivos de esta carpeta
+Grey: can't see ({0}) - Windows' own space and folders this account can't read	Gris: no se ve ({0}) - el espacio propio de Windows y carpetas que esta cuenta no puede leer
+Install	Instalación
+Install folder	Carpeta de instalación
+Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta. La caché y los datos son las carpetas de la app en AppData, buscadas por nombre - aproximado, o «no se ve» si ninguna coincide.
+Kinds of file	Tipos de archivo
+Looking at your storage	Mirando tu almacenamiento
+None over 100 MB - nothing forgotten here.	Ninguno de más de 100 MB - nada olvidado aquí.
+Not scanned yet	Aún sin analizar
+Nothing leaves this PC.	Nada sale de este PC.
+Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	Los más antiguos primero, según su último cambio. Mira antes de borrar - algunos vale la pena guardarlos.
+Open folder	Abrir carpeta
+PC Care clears the ones older than a week, after asking	Cuidado del PC borra los de más de una semana, después de preguntar
+Press Scan to see what fills this drive.	Pulsa Analizar para ver qué llena esta unidad.
+Reading the list of installed apps...	Leyendo la lista de apps instaladas...
+Recycle Bin	Papelera de reciclaje
+Scan	Analizar
+Scanned {0} · {1} files in {2}	Analizado {0} · {1} archivos en {2}
+Scanning... {0} files · {1} counted	Analizando... {0} archivos · {1} contados
+Show all {0}	Mostrar los {0}
+Show fewer	Mostrar menos
+Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	Los tamaños son lo que contienen los archivos. No se siguen enlaces ni uniones, así que nada se cuenta dos veces.
+Stopped - nothing was kept. Scan again when you like.	Detenido - no se guardó nada. Vuelve a analizar cuando quieras.
+Temp files	Archivos temporales
+The first look takes a few minutes. You can use the rest of the app meanwhile.	El primer vistazo tarda unos minutos. Mientras, puedes usar el resto de la app.
+The scan stopped - try again	El análisis se detuvo - inténtalo de nuevo
+Uninstall in Windows	Desinstalar en Windows
+Where space can come back	Dónde recuperar espacio
+Windows clean-up	Limpieza de Windows
+Windows didn't list any installed apps this account can see.	Windows no mostró ninguna app instalada que esta cuenta pueda ver.
+about {0}	aprox. {0}
+can't see	no se ve
+changed {0} ago	cambiado hace {0}
+deleted files still taking space	archivos borrados que aún ocupan espacio
+installers and files you've already used	instaladores y archivos que ya usaste
+nothing to show here	nada que mostrar aquí
+stopped at its 10-minute limit, so some folders are missing	se detuvo en su límite de 10 minutos, así que faltan carpetas
+uninstalling frees their install, cache and data	desinstalar libera su instalación, caché y datos
+update leftovers, thumbnails, old Windows files - Windows' own Storage settings	restos de actualizaciones, miniaturas, archivos antiguos de Windows - la configuración de almacenamiento de Windows
+{0} counted	{0} contados
+{0} free	{0} libres
+{0} in OneDrive is online only and takes no space here.	{0} en OneDrive está solo en línea y no ocupa espacio aquí.
+{0} months	{0} meses
+{0} s	{0} s
+{0} smaller folders	{0} carpetas más pequeñas
+{0} used of {1} · {2} free	{0} usados de {1} · {2} libres
+{0} years	{0} años
+My storage	Mi almacenamiento
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	Se revisa al abrir esta página, como mucho una vez al día. No se borra nada por ti.
+Videos	Vídeos
+Pictures	Imágenes
+Music	Música
+Documents	Documentos
+Archives	Archivos comprimidos
+Disk images and installers	Imágenes de disco e instaladores
+Logs and data	Registros y datos

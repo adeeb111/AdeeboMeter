@@ -7057,3 +7057,67 @@ I only understand questions in English	أفهم الأسئلة بالإنجلي�
 Search still works below	البحث يعمل كالمعتاد في الأسفل
 Enter	إدخال
 live numbers, nothing sent	أرقام مباشرة، لا يُرسل شيء
+Apps you don't use	تطبيقات لا تستخدمها
+Big files untouched for 6 months	ملفات كبيرة لم تُلمس منذ 6 أشهر
+Blue: counted ({0})	الأزرق: محسوب ({0})
+Can't see 1 folder	لا يمكن رؤية 1 مجلد
+Can't see {0} folders	لا يمكن رؤية {0} مجلدات
+Click a block to go in; a block with nothing more inside opens in Explorer.	انقر على كتلة للدخول إليها؛ والكتلة التي لا شيء بداخلها تُفتح في المستكشف.
+Data folder	مجلد البيانات
+Downloads	التنزيلات
+Files in this folder	الملفات في هذا المجلد
+Grey: can't see ({0}) - Windows' own space and folders this account can't read	الرمادي: لا يمكن رؤيته ({0}) - مساحة Windows نفسه ومجلدات لا يستطيع هذا الحساب قراءتها
+Install	التثبيت
+Install folder	مجلد التثبيت
+Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. ذاكرة التخزين المؤقت والبيانات هي مجلدات التطبيق في AppData، تُطابق بالاسم - تقريبية، أو «لا يمكن رؤيته» إن لم يطابق شيء.
+Kinds of file	أنواع الملفات
+Looking at your storage	نفحص مساحة التخزين لديك
+None over 100 MB - nothing forgotten here.	لا يوجد ما يزيد عن 100 ميغابايت - لا شيء منسي هنا.
+Not scanned yet	لم يُفحص بعد
+Nothing leaves this PC.	لا شيء يغادر هذا الحاسوب.
+Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	الأقدم أولاً، حسب آخر تعديل. انظر قبل أن تحذف - بعضها يستحق الاحتفاظ به.
+Open folder	فتح المجلد
+PC Care clears the ones older than a week, after asking	العناية بالحاسوب تمسح ما مضى عليه أكثر من أسبوع، بعد أن تسأل
+Press Scan to see what fills this drive.	اضغط فحص لترى ما يملأ هذا القرص.
+Reading the list of installed apps...	نقرأ قائمة التطبيقات المثبتة...
+Recycle Bin	سلة المحذوفات
+Scan	فحص
+Scanned {0} · {1} files in {2}	فُحص {0} · {1} ملف في {2}
+Scanning... {0} files · {1} counted	جارٍ الفحص... {0} ملف · {1} محسوب
+Show all {0}	عرض الكل ({0})
+Show fewer	عرض أقل
+Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	الأحجام هي ما تحويه الملفات. لا تُتبع الروابط ونقاط الوصل، فلا يُحسب شيء مرتين.
+Stopped - nothing was kept. Scan again when you like.	توقف - لم يُحفظ شيء. افحص مجددًا متى شئت.
+Temp files	الملفات المؤقتة
+The first look takes a few minutes. You can use the rest of the app meanwhile.	الفحص الأول يستغرق بضع دقائق. يمكنك استخدام بقية التطبيق في الأثناء.
+The scan stopped - try again	توقف الفحص - حاول مجددًا
+Uninstall in Windows	إلغاء التثبيت في Windows
+Where space can come back	أين يمكن استعادة المساحة
+Windows clean-up	تنظيف Windows
+Windows didn't list any installed apps this account can see.	لم يعرض Windows أي تطبيقات مثبتة يراها هذا الحساب.
+about {0}	حوالي {0}
+can't see	لا يمكن رؤيته
+changed {0} ago	عُدّل منذ {0}
+deleted files still taking space	ملفات محذوفة لا تزال تشغل مساحة
+installers and files you've already used	مثبّتات وملفات استخدمتها من قبل
+nothing to show here	لا شيء لعرضه هنا
+stopped at its 10-minute limit, so some folders are missing	توقف عند حده البالغ 10 دقائق، لذا تنقص بعض المجلدات
+uninstalling frees their install, cache and data	إلغاء تثبيتها يحرر تثبيتها وذاكرتها المؤقتة وبياناتها
+update leftovers, thumbnails, old Windows files - Windows' own Storage settings	بقايا التحديثات والصور المصغرة وملفات Windows القديمة - إعدادات التخزين في Windows
+{0} counted	{0} محسوب
+{0} free	{0} متاح
+{0} in OneDrive is online only and takes no space here.	{0} في OneDrive متاح عبر الإنترنت فقط ولا يشغل مساحة هنا.
+{0} months	{0} أشهر
+{0} s	{0} ث
+{0} smaller folders	{0} مجلدات أصغر
+{0} used of {1} · {2} free	{0} مستخدم من {1} · {2} متاح
+{0} years	{0} سنوات
+My storage	مساحة التخزين
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	يُفحص عند فتح هذه الصفحة، مرة واحدة في اليوم على الأكثر. لا يُحذف شيء نيابةً عنك.
+Videos	مقاطع فيديو
+Pictures	صور
+Music	موسيقى
+Documents	مستندات
+Archives	أرشيفات
+Disk images and installers	صور أقراص ومثبّتات
+Logs and data	سجلات وبيانات

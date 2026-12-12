@@ -7057,3 +7057,67 @@ I only understand questions in English	আমি শুধু ইংরেজি
 Search still works below	নিচে খোঁজা আগের মতোই চলে
 Enter	এন্টার
 live numbers, nothing sent	লাইভ সংখ্যা, কিছুই পাঠানো হয় না
+Apps you don't use	যেসব অ্যাপ আপনি ব্যবহার করেন না
+Big files untouched for 6 months	6 মাস ধরে না ছোঁয়া বড় ফাইল
+Blue: counted ({0})	নীল: গোনা হয়েছে ({0})
+Can't see 1 folder	1টি ফোল্ডার দেখা যাচ্ছে না
+Can't see {0} folders	{0}টি ফোল্ডার দেখা যাচ্ছে না
+Click a block to go in; a block with nothing more inside opens in Explorer.	ভেতরে যেতে একটি ব্লকে ক্লিক করুন; ভেতরে আর কিছু না থাকলে ব্লকটি এক্সপ্লোরারে খোলে।
+Data folder	ডেটা ফোল্ডার
+Downloads	ডাউনলোড
+Files in this folder	এই ফোল্ডারের ফাইল
+Grey: can't see ({0}) - Windows' own space and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
+Install	ইনস্টল
+Install folder	ইনস্টল ফোল্ডার
+Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিক ঠিক গোনা হয়। ক্যাশ আর ডেটা হলো AppData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে খোঁজা - আনুমানিক, বা কিছু না মিললে «দেখা যাচ্ছে না»।
+Kinds of file	ফাইলের ধরন
+Looking at your storage	আপনার স্টোরেজ দেখা হচ্ছে
+None over 100 MB - nothing forgotten here.	100 MB-এর বেশি কিছু নেই - এখানে কিছু ভুলে থাকা নেই।
+Not scanned yet	এখনও স্ক্যান হয়নি
+Nothing leaves this PC.	এই পিসি থেকে কিছুই বাইরে যায় না।
+Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	সবচেয়ে পুরোনোটি আগে, শেষ কবে বদলেছে সেই অনুযায়ী। মোছার আগে দেখে নিন - কিছু রেখে দেওয়ার মতো।
+Open folder	ফোল্ডার খুলুন
+PC Care clears the ones older than a week, after asking	পিসি কেয়ার এক সপ্তাহের বেশি পুরোনোগুলো মোছে, জিজ্ঞেস করার পরে
+Press Scan to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে স্ক্যান চাপুন।
+Reading the list of installed apps...	ইনস্টল করা অ্যাপের তালিকা পড়া হচ্ছে...
+Recycle Bin	রিসাইকেল বিন
+Scan	স্ক্যান
+Scanned {0} · {1} files in {2}	স্ক্যান হয়েছে {0} · {2}-এ {1}টি ফাইল
+Scanning... {0} files · {1} counted	স্ক্যান হচ্ছে... {0}টি ফাইল · {1} গোনা হয়েছে
+Show all {0}	সব {0}টি দেখান
+Show fewer	কম দেখান
+Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	আকার মানে ফাইলগুলোতে যা আছে। লিংক আর জাংশন অনুসরণ করা হয় না, তাই কিছুই দুবার গোনা হয় না।
+Stopped - nothing was kept. Scan again when you like.	থেমেছে - কিছুই রাখা হয়নি। যখন খুশি আবার স্ক্যান করুন।
+Temp files	টেম্প ফাইল
+The first look takes a few minutes. You can use the rest of the app meanwhile.	প্রথমবার দেখতে কয়েক মিনিট লাগে। এর মধ্যে অ্যাপের বাকিটা ব্যবহার করতে পারেন।
+The scan stopped - try again	স্ক্যান থেমে গেছে - আবার চেষ্টা করুন
+Uninstall in Windows	Windows-এ আনইনস্টল
+Where space can come back	কোথা থেকে জায়গা ফেরত আসতে পারে
+Windows clean-up	Windows পরিষ্কার
+Windows didn't list any installed apps this account can see.	এই অ্যাকাউন্ট দেখতে পায় এমন কোনো ইনস্টল করা অ্যাপ Windows দেখায়নি।
+about {0}	প্রায় {0}
+can't see	দেখা যাচ্ছে না
+changed {0} ago	{0} আগে বদলেছে
+deleted files still taking space	মুছে ফেলা ফাইল যা এখনও জায়গা নিচ্ছে
+installers and files you've already used	ইনস্টলার আর যেসব ফাইল আপনি আগেই ব্যবহার করেছেন
+nothing to show here	এখানে দেখানোর কিছু নেই
+stopped at its 10-minute limit, so some folders are missing	10 মিনিটের সীমায় থেমেছে, তাই কিছু ফোল্ডার নেই
+uninstalling frees their install, cache and data	আনইনস্টল করলে তাদের ইনস্টল, ক্যাশ আর ডেটার জায়গা খালি হয়
+update leftovers, thumbnails, old Windows files - Windows' own Storage settings	আপডেটের বাকি অংশ, থাম্বনেইল, পুরোনো Windows ফাইল - Windows-এর নিজের স্টোরেজ সেটিংস
+{0} counted	{0} গোনা হয়েছে
+{0} free	{0} খালি
+{0} in OneDrive is online only and takes no space here.	OneDrive-এ {0} শুধু অনলাইনে আছে, এখানে জায়গা নেয় না।
+{0} months	{0} মাস
+{0} s	{0} সে
+{0} smaller folders	{0}টি ছোট ফোল্ডার
+{0} used of {1} · {2} free	{1}-এর মধ্যে {0} ব্যবহৃত · {2} খালি
+{0} years	{0} বছর
+My storage	আমার স্টোরেজ
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	এই পাতা খুললে দেখা হয়, দিনে বড়জোর একবার। আপনার হয়ে কিছুই মোছা হয় না।
+Videos	ভিডিও
+Pictures	ছবি
+Music	গান
+Documents	ডকুমেন্ট
+Archives	আর্কাইভ
+Disk images and installers	ডিস্ক ইমেজ আর ইনস্টলার
+Logs and data	লগ আর ডেটা
