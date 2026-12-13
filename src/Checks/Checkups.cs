@@ -233,7 +233,7 @@ namespace AdeeboMeter
                     else
                     {
                         if (status != null) status(L.T("Running") + ": " + L.T(title) + "...");
-                        try { rows = tool(s.Id, ins.Concat(Enumerable.Repeat("", 4)).Take(Math.Max(4, ins.Length)).ToArray(), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }) ?? new List<string[]>(); }
+                        try { var tin = ins.Concat(Enumerable.Repeat("", 4)).Take(Math.Max(4, ins.Length)).ToArray(); string sid = s.Id; rows = Toolkit.Guarded(rr => tool(sid, tin, rr), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }, 90) ?? new List<string[]>(); }   /* 60 s soft, 90 s hard (hang hunt 13 Dec) */
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + s.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
                         at = DateTime.Now; ToolMemory.Put(s.Id, ins, rows);
                     }

@@ -29,6 +29,16 @@ namespace AdeeboMeter
     // ================================================================== Win32
     static class Native
     {
+        // hang hunt 13 Dec: a WMI query that gives up (10 s) - the default waits for ever, and a busy or stuck WMI (an offline
+        // network printer, a VPN gone) froze whatever asked; every query goes through here or sets its own limit
+        internal static System.Management.ManagementObjectSearcher Searcher(string query) { return Searcher(null, query); }
+        internal static System.Management.ManagementObjectSearcher Searcher(string scope, string query)
+        {
+            var s = scope == null ? new System.Management.ManagementObjectSearcher(query) : new System.Management.ManagementObjectSearcher(scope, query);
+            s.Options.Timeout = TimeSpan.FromSeconds(10); s.Options.ReturnImmediately = true;
+            if (s.Scope != null) s.Scope.Options.Timeout = TimeSpan.FromSeconds(10);
+            return s;
+        }
         [DllImport("gdi32.dll")] public static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, out uint pcFonts);
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   /* the freeze watchdog: is a mouse button held right now */
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();   /* W-ML2: a press and release across Alt+Tab is not a click */

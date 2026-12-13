@@ -157,13 +157,18 @@ namespace AdeeboMeter
             lock (k)
             {
                 Load(); bool changed = false; var now = DateTime.Now; bool atNight = now.Hour < 5;
+                livePids.Clear();
                 foreach (var g in list.Where(c => c.State == "ESTABLISHED" && IsPublic(c.RemoteIp)).GroupBy(c => c.Pid))
                 {
-                    string path = Native.ExePath(g.Key); if (path == "") continue;
                     if (g.Key == Program.MyPid) continue;   /* 22 Nov: AdeeboMeter warned about itself (a test build has no publisher yet) */
+                    // memory hunt 13 Dec: a program's path (and its unversioned key) is read once per pid, not every 5 s for every
+                    // connected program (OpenProcess + QueryFullProcessImageName + a regex); pids gone from this pass are pruned below
+                    livePids.Add(g.Key);
+                    string[] pk; if (!pidPath.TryGetValue(g.Key, out pk)) { string ep = Native.ExePath(g.Key); pk = new[] { ep, ep == "" ? "" : Unversioned(ep) }; pidPath[g.Key] = pk; }
+                    string path = pk[0]; if (path == "") continue;
                     var c0 = g.First();
                     // versioned folders (Teams, Discord, updaters: "app-1.0.9", "MSTeams_24123.1.2_x64") are the same app after an update
-                    string key = Unversioned(path); DateTime was; if (key != path && seen.TryGetValue(path, out was) && !seen.ContainsKey(key)) seen[key] = was;
+                    string key = pk[1]; DateTime was; if (key != path && seen.TryGetValue(path, out was) && !seen.ContainsKey(key)) seen[key] = was;
                     bool known = seen.ContainsKey(key) || seen.ContainsKey(path); string realPath = path; path = key;   /* facts come from the real file: the key has a * in it */
                     if (!known)
                     {
@@ -182,9 +187,12 @@ namespace AdeeboMeter
                         if (!Learning && known) Add(1, c0.Proc, path, "was talking to the internet at " + now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - first time at night. Updates do this; unknown programs shouldn't.", HowToBlock(path));
                     }
                 }
+                if (pidPath.Count > livePids.Count) { foreach (var gone in pidPath.Keys.Where(x => !livePids.Contains(x)).ToList()) pidPath.Remove(gone); }   /* memory hunt 13 Dec: a closed program's pid is forgotten (pid reuse) */
                 if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); }
             }
         }
+        // memory hunt 13 Dec: pid -> { exe path, unversioned key } for the programs connected last pass (guarded by k)
+        static readonly Dictionary<int, string[]> pidPath = new Dictionary<int, string[]>(); static readonly HashSet<int> livePids = new HashSet<int>();
         // a big upload you didn't start (not during a call): flagged with the programs that were connected
         static int busySec; static DateTime upWarned = DateTime.MinValue;
         public static void Upload(Monitor m, double upMbps, bool call)

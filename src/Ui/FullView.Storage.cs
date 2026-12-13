@@ -42,7 +42,7 @@ namespace AdeeboMeter
         // ---------- opening and leaving the page
         void StorageShown()
         {
-            if (storageDrive == "") { var d = Storage.Drives(); storageDrive = d.Count > 0 ? d[0].Name : System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? ""; }
+            if (storageDrive == "") storageDrive = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "";   /* Windows' drive, first in the list anyway - no drive is asked on the window's thread */
             if (storageBusy) return;
             string drive = storageDrive;
             ThreadPool.QueueUserWorkItem(delegate
@@ -89,7 +89,8 @@ namespace AdeeboMeter
                 {
                     apps = Storage.InstalledApps();
                     s = Storage.Run(drive, p, apps.Where(a => Storage.OwnFolder(a.Install)).Select(a => a.Install), TimeSpan.FromMinutes(10));
-                    if (!p.Stop) { Storage.Keep(s); apps = Storage.Fill(apps, s); bin = RecycleBytes(drive); }
+                    if (!p.Stop && Storage.Unreadable(s)) s = null;   /* the drive couldn't be read: nothing kept, the next visit tries again */
+                    if (!p.Stop && s != null) { Storage.Keep(s); apps = Storage.Fill(apps, s); bin = RecycleBytes(drive); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage: " + e.Message); s = null; }
                 finally
@@ -114,6 +115,7 @@ namespace AdeeboMeter
         void StorageTick()
         {
             if (tab != "storage" || storageCanvas == null || !storageBusy) return;
+            if (RedrawSpots(storageCanvas, "st.status")) return;   /* redraw hunt 13 Dec: the line alone, painted now - not the page under a clip */
             if (storageLive.IsEmpty) storageCanvas.Invalidate(); else storageCanvas.Invalidate(storageLive);
         }
 
@@ -121,9 +123,31 @@ namespace AdeeboMeter
         List<System.IO.DriveInfo> storageDrives; DateTime storageDrivesAt;
         List<System.IO.DriveInfo> StorageDrives()
         {
-            if (storageDrives == null || (DateTime.UtcNow - storageDrivesAt).TotalSeconds > 10) { storageDrives = Storage.Drives(); storageDrivesAt = DateTime.UtcNow; }
-            return storageDrives;
+            // hang hunt 13 Dec: the drives and their space are asked on a worker (a sleeping or failing USB disk answers slowly) -
+            // the page paints the last answer and redraws when a new one arrives
+            if ((storageDrives == null || (DateTime.UtcNow - storageDrivesAt).TotalSeconds > 10) && !storageDrivesBusy)
+            {
+                storageDrivesBusy = true; storageDrivesAt = DateTime.UtcNow;
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    var l = Storage.Drives(); var room = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var d in l) { var r = new long[2]; try { r[0] = d.TotalSize; r[1] = d.TotalFreeSpace; } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } room[d.Name] = r; }
+                    try { BeginInvoke((Action)delegate { storageDrivesBusy = false; storageDrives = l; storageRoom = room; if (storageCanvas != null && tab == "storage") storageCanvas.Invalidate(); }); }
+                    catch (InvalidOperationException) { storageDrivesBusy = false; }
+                });
+            }
+            return storageDrives ?? new List<System.IO.DriveInfo>();
         }
+        bool storageDrivesBusy;
+        // a folder on a fixed disk of this PC (a mapped network letter or a disc can take a minute to answer while painting)
+        static bool StorageLocalDisk(string path)
+        {
+            try { string root = System.IO.Path.GetPathRoot(path); return !string.IsNullOrEmpty(root) && new System.IO.DriveInfo(root).DriveType == System.IO.DriveType.Fixed; }
+            catch (ArgumentException) { return false; }
+        }
+        // a drive's size and free space, asked of Windows with the list (every 10 s), not on every paint
+        Dictionary<string, long[]> storageRoom = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
+        long[] StorageRoom(System.IO.DriveInfo d) { long[] r; return storageRoom.TryGetValue(d.Name, out r) ? r : new long[2]; }
         // ---------- the Recycle Bin of a drive (bytes), -1 when Windows doesn't say
         /* shellapi.h packs this to 1 byte in 32-bit Windows and leaves it at 8 in 64-bit: two shapes, the one this process needs */
         [StructLayout(LayoutKind.Sequential, Pack = 8)] struct RBINFO64 { public int cbSize; public long i64Size; public long i64NumItems; }
@@ -175,7 +199,7 @@ namespace AdeeboMeter
                 float cx = x;
                 foreach (var d in StorageDrives())
                 {
-                    long tot = 0, free = 0; try { tot = d.TotalSize; free = d.TotalFreeSpace; } catch (System.IO.IOException) { }
+                    var room = StorageRoom(d); long tot = room[0], free = room[1];
                     string label = d.Name.TrimEnd('\\'), val = string.Format(L.T("{0} free"), Storage.Size(free));
                     float cw = Math.Max(150 * S, g.MeasureString(label + "  " + val, Draw.fSmall).Width + 34 * S);
                     if (cx + cw > br.X - 10 * S) break;
@@ -205,6 +229,20 @@ namespace AdeeboMeter
                 storageLive = Rectangle.Round(new RectangleF(sr.X + sp.X - 2, sr.Y + sp.Y - 2, sr.Width + 4, sr.Height + 4));
                 g.DrawString(status, Draw.fSmall, storageBusy ? ink : sub, new RectangleF(x, y, w, 20 * S), nf);
                 if (storageBusy && pg != null) g.DrawString(pg.Now, Draw.fTiny, mut, new RectangleF(x, y + 20 * S, w, 16 * S), nf);
+                if (storageBusy)
+                {
+                    // the walk's line repaints itself while it counts (only the count and the folder move; a finished walk redraws the page)
+                    float lx = x, ly = y, lw = w;
+                    LiveSpot(storageCanvas, "st.status", sr, storageCanvas.BackColor, gg =>
+                    {
+                        var p2 = storageProg; if (p2 == null) return;
+                        using (var b1 = new SolidBrush(Theme.Ink)) using (var b2 = new SolidBrush(Theme.Muted)) using (var f2 = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                        {
+                            gg.DrawString(string.Format(L.T("Scanning... {0} files · {1} counted"), p2.Files.ToString("N0", CultureInfo.CurrentCulture), Storage.Size(p2.Bytes)), Draw.fSmall, b1, new RectangleF(lx, ly, lw, 20 * S), f2);
+                            gg.DrawString(p2.Now, Draw.fTiny, b2, new RectangleF(lx, ly + 20 * S, lw, 16 * S), f2);
+                        }
+                    });
+                }
                 y += 42 * S;
 
                 if (s == null)
@@ -441,7 +479,7 @@ namespace AdeeboMeter
                 {
                     float bx = row.X + 26 * S; var aa = a;
                     var btns = new List<KeyValuePair<string, Action>>();
-                    if (a.Install != "" && System.IO.Directory.Exists(a.Install)) btns.Add(new KeyValuePair<string, Action>(L.T("Install folder"), delegate { StorageOpen(aa.Install, false); }));
+                    if (a.Install != "" && !a.Install.StartsWith(@"\\", StringComparison.Ordinal) && StorageLocalDisk(a.Install) && System.IO.Directory.Exists(a.Install))   /* never a network path while painting: it can hang */ btns.Add(new KeyValuePair<string, Action>(L.T("Install folder"), delegate { StorageOpen(aa.Install, false); }));
                     if (a.DataPaths.Count > 0) btns.Add(new KeyValuePair<string, Action>(L.T("Data folder"), delegate { StorageOpen(aa.DataPaths[0], false); }));
                     btns.Add(new KeyValuePair<string, Action>(L.T("Uninstall in Windows"), delegate { SecFix("ms-settings:appsfeatures"); }));
                     foreach (var b in btns)

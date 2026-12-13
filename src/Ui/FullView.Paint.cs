@@ -72,10 +72,11 @@ namespace AdeeboMeter
         // the verdict, beside the path it explains: "Not connected to any network · ...   Investigate ›" - returns where it ends
         float PaintVerdict(Graphics g, Control on, float x, float cy, float right)
         {
+            var vr = new RectangleF(x, cy - 22 * S, Math.Max(0, right - x), 44 * S); if (on == pathPanel) verdictRect = vr;   /* the verdict's own strip: a new number redraws only this */
             // 25 Nov (Adeeb): one line, not two - the buddy's line when the buddy speaks (it carries the same fact in its voice),
             // the plain verdict when it doesn't (Serious, face only, quiet with no problem)
             // a problem keeps the plain verdict (as the widget's hover card does), and so does a page showing its own line
-            string quip = snap.Level == 2 && !snap.Waiting || PageSpeaks() ? "" : Mood.Quip(snap); string head = quip != "" ? Typing.Show("verdict", quip, on) : (snap.Level == 0 && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline; string fullHead = quip != "" ? quip : head; quip = "";
+            string quip = snap.Level == 2 && !snap.Waiting || PageSpeaks() ? "" : Mood.Quip(snap); string head = quip != "" ? Typing.Show("verdict", quip, on, vr) : (snap.Level == 0 && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline; string fullHead = quip != "" ? quip : head; quip = "";
             string link = L.T("Investigate") + "  ›"; float lw = snap.Level > 0 && snap.Flow != "" ? g.MeasureString(link, Draw.fBodyB).Width + 16 * S : 0;
             float room = Math.Max(0, right - x - lw); if (room < 60 * S) return x;
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -91,11 +92,11 @@ namespace AdeeboMeter
                 float qx = x + hw;
                 if (stack)
                 {
-                    using (var qb = new SolidBrush(Theme.Sub)) g.DrawString(Typing.Show("verdict", quip, on), Draw.fSmall, qb, new RectangleF(x, cy + 2 * S, room + lw, 20 * S), sf);
+                    using (var qb = new SolidBrush(Theme.Sub)) g.DrawString(Typing.Show("verdict", quip, on, vr), Draw.fSmall, qb, new RectangleF(x, cy + 2 * S, room + lw, 20 * S), sf);
                 }
                 else if (quip != "")
                 {
-                    string q = "  ·  " + Typing.Show("verdict", quip, on); float qw = Math.Min(qneed, room - hw);
+                    string q = "  ·  " + Typing.Show("verdict", quip, on, vr); float qw = Math.Min(qneed, room - hw);
                     using (var qb = new SolidBrush(Theme.Sub)) g.DrawString(q, Draw.fBody, qb, new RectangleF(qx, cy - 10 * S, qw, 22 * S), sf);
                     qx += qw;
                 }

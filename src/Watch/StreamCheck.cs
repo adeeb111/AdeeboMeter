@@ -221,7 +221,7 @@ namespace AdeeboMeter
         static void Run(Uri u, Result r, Monitor m)
         {
             var sw = Stopwatch.StartNew();
-            try { Dns.GetHostAddresses(u.DnsSafeHost); r.DnsMs = sw.Elapsed.TotalMilliseconds; }
+            try { Resolve.Strict(u.DnsSafeHost, 5000); r.DnsMs = sw.Elapsed.TotalMilliseconds; }   /* 5 s at most (hang hunt 13 Dec) */
             catch (SocketException) { r.Error = "The server's name doesn't exist (DNS found nothing)."; return; }
             Step = "Asking the server"; Progress = 0.05;
             string body = Text(u, r, true);

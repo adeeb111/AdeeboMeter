@@ -16,6 +16,7 @@ namespace AdeeboMeter
     // .sh files are coloured: comments, keywords, strings, $variables, and AdeeboMeter's own commands and tools.
     sealed class TermEditor
     {
+        public RectangleF CaretRect;   /* the caret's cell at the last paint; Empty: none drawn */
         public readonly bool Vim; public string Path, Shown;   /* Shown: the name in the bar (as typed in the shell) */
         public bool ReadOnly;    /* less: the same screen, nothing can change - q leaves (shell scrutiny #65) */
         string saved = "";       /* the text as last read or written: undoing back to it isn't "modified" (#90) */
@@ -341,6 +342,7 @@ namespace AdeeboMeter
         int Page = 20;
         public void Paint(Graphics g, Font mono, float cw, float chh, float pad, float top, Size size, bool caretOn, bool focused)
         {
+            CaretRect = RectangleF.Empty;   /* redraw hunt 13 Dec: where the caret is drawn, so its blink repaints that cell alone */
             int cols = Math.Max(10, (int)((size.Width - 2 * pad) / cw)); int rowsAll = Math.Max(4, (int)((size.Height - top - 6) / chh));
             int foot = Vim ? 1 : 3, head = Vim ? 0 : 1; int textRows = Math.Max(1, rowsAll - foot - head); Page = textRows;
             if (ReadOnly) { top0 = Math.Max(0, Math.Min(r, Math.Max(0, buf.Count - textRows))); r = top0; }
@@ -375,7 +377,7 @@ namespace AdeeboMeter
             bool onCmd = (Vim && (mode == "COMMAND" || mode == "SEARCH" || mode == "SEARCHB")) || askName || mode == "FIND";
             if (!onCmd && !ReadOnly && (caretOn || !focused))
             {
-                float cx = pad + (gutter + c - left) * cw, cy = Y(head + r - top0);
+                float cx = pad + (gutter + c - left) * cw, cy = Y(head + r - top0); CaretRect = new RectangleF(cx, cy, cw, chh);
                 bool bar = Vim ? mode == "INSERT" : true;
                 using (var cb = new SolidBrush(Color.FromArgb(focused ? 255 : 120, 63, 230, 120)))
                 {
@@ -391,7 +393,7 @@ namespace AdeeboMeter
                 TextRenderer.DrawText(g, left0, mono, new Point((int)pad, (int)fy), msg.StartsWith("E", StringComparison.Ordinal) && mode == "NORMAL" ? Color.FromArgb(248, 81, 73) : mode == "INSERT" && msg == "" ? Cmd : Fg, tf);
                 string pos = (pending + count).PadLeft(6) + "   " + (r + 1) + "," + (c + 1) + "        " + (buf.Count <= textRows ? "All" : top0 == 0 ? "Top" : top0 + textRows >= buf.Count ? "Bot" : (100 * top0 / Math.Max(1, buf.Count - textRows)) + "%");
                 TextRenderer.DrawText(g, pos, mono, new Point((int)(pad + (cols - pos.Length) * cw), (int)fy), Dim, tf);
-                if (onCmd && (caretOn || !focused)) using (var cb = new SolidBrush(Color.FromArgb(63, 230, 120))) g.FillRectangle(cb, pad + left0.Length * cw, fy + 1, cw, chh - 2);
+                if (onCmd) CaretRect = new RectangleF(pad + left0.Length * cw, fy, cw, chh); if (onCmd && (caretOn || !focused)) using (var cb = new SolidBrush(Color.FromArgb(63, 230, 120))) g.FillRectangle(cb, pad + left0.Length * cw, fy + 1, cw, chh - 2);
             }
             else
             {
@@ -402,7 +404,7 @@ namespace AdeeboMeter
                     if (rev) using (var b = new SolidBrush(BarBg)) g.FillRectangle(b, pad - 4, fy, cols * cw + 8, chh);
                     float mx = rev ? pad : pad + Math.Max(0, (cols - m0.Length) / 2) * cw;
                     TextRenderer.DrawText(g, m0, mono, new Point((int)mx, (int)fy), rev ? BarFg : BarBg, tf);
-                    if ((askName || mode == "FIND") && (caretOn || !focused)) using (var cb = new SolidBrush(Color.FromArgb(13, 17, 23))) g.FillRectangle(cb, pad + m0.Length * cw, fy + 1, Math.Max(2, cw / 5), chh - 2);
+                    if (askName || mode == "FIND") CaretRect = new RectangleF(pad + m0.Length * cw, fy, cw, chh); if ((askName || mode == "FIND") && (caretOn || !focused)) using (var cb = new SolidBrush(Color.FromArgb(13, 17, 23))) g.FillRectangle(cb, pad + m0.Length * cw, fy + 1, Math.Max(2, cw / 5), chh - 2);
                 }
                 var help = new[] { new[] { "^G", "Help", "^S", "Save", "^W", "Where Is", "^K", "Cut", "^C", "Location" }, new[] { "^X", "Exit", "^O", "Write Out", "^Z", "Undo", "^U", "Paste", "^V", "Paste text" } };
                 int cell = Math.Max(14, cols / 5);

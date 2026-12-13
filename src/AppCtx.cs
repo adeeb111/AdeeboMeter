@@ -131,7 +131,7 @@ namespace AdeeboMeter
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
             tray.Icon = Theme.MakeIcon(Math.Max(16, (int)(16 * sc)));
-            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = L.Reverse();
+            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang) menuBack = MenuBack(menu.Items); };   /* items added since are covered too */
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
             tray.Visible = true;
             // Alerts: only when there's something to do; never at night (Settings) or while you present / play full screen.
@@ -527,7 +527,7 @@ namespace AdeeboMeter
                     catch (InvalidOperationException) { }
                 };
             }
-            M.ViewOpen = true; M.Nudge();
+            M.ViewOpen = true; M.ViewActive = true; M.Nudge();   /* opened: in front, fast pace until the window says otherwise */
             full.Show();
             FullView.ReopenAsked = delegate
             {
@@ -625,7 +625,7 @@ namespace AdeeboMeter
 
         void BalloonIs(string crash, string tool) { crashNote = crash; balloonTool = tool; }
         // a takeover arrives with one short fade (150 ms, three steps) - nothing else on the widget animates
-        string lastEff, sinceLine = ""; bool wasHovered; DateTime fadeAt = DateTime.MinValue, presentAt = DateTime.MinValue;
+        string lastEff, sinceLine = ""; bool wasHovered; DateTime fadeAt = DateTime.MinValue, presentAt = DateTime.MinValue, stillSince = DateTime.MinValue; Point stillAt;   /* where the mouse last moved, and when (the corner poll rests with it) */
         bool Fading { get { return (Clock.Mono - fadeAt).TotalMilliseconds < 160; } }
         int FadeStep { get { return Fading ? (int)((Clock.Mono - fadeAt).TotalMilliseconds / 50) : 9; } }
         float FadeK { get { return Fading ? (float)Math.Min(1, 0.25 + (Clock.Mono - fadeAt).TotalMilliseconds / 160 * 0.75) : 1f; } }
@@ -809,13 +809,18 @@ namespace AdeeboMeter
             Draw.ClearMeasured();
             long now = Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond, at = System.Threading.Interlocked.Read(ref freedAt); if (at != 0 && now - at < 60000) return;   /* review: Environment.TickCount went negative after 25 days up - trims stopped */
             if (System.Threading.Interlocked.CompareExchange(ref freeing, 1, 0) != 0) return;
+            // hang hunt 13 Dec: with a window on screen only a plain collection - compacting the large-object heap pauses every thread
+            // (the window too), and emptying the working set made the next paint page it all back in (the 6-8 s "window froze
+            // while drawing" lines in the log came with these clean-ups); the deep clean waits until only the corner shows
+            bool deep = true;
+            try { foreach (Form f in Application.OpenForms) if (f is FullView && f.Visible && f.WindowState != FormWindowState.Minimized) { deep = false; break; } } catch (InvalidOperationException) { }
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
-                    System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                    try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+                    if (deep) System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect(); if (deep) { GC.WaitForPendingFinalizers(); GC.Collect(); }
+                    if (deep) try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
                 }
                 finally { System.Threading.Interlocked.Exchange(ref freedAt, Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond); System.Threading.Interlocked.Exchange(ref freeing, 0); }
             });
@@ -882,14 +887,30 @@ namespace AdeeboMeter
             if (L.Code != menuLang)
             {
                 menuLang = L.Code;
-                var back = menuBack; menuBack = L.Reverse();
+                var back = menuBack;
                 trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
-                RelabelItems(trayMenu.Items, back);
+                RelabelItems(trayMenu.Items, back); menuBack = MenuBack(trayMenu.Items);
             }
             // review 5 Dec: the menu's fonts at the screen's own scale (Draw.S here can be the window's zoom), submenus too
             float keep = Draw.S; Draw.Use(Draw.Base);
             try { trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB; MenuFonts(trayMenu.Items); }
             finally { Draw.Use(keep); }
+        }
+        // memory hunt 13 Dec: the way back to English for the menu's own texts only - the whole reversed language (0.3-0.5 MB in
+        // Bengali) was kept for the app's life to relabel a dozen items
+        static Dictionary<string, string> MenuBack(ToolStripItemCollection items)
+        {
+            var all = L.Reverse(); var keep = new Dictionary<string, string>(StringComparer.Ordinal); MenuBackAdd(items, all, keep); return keep;
+        }
+        static void MenuBackAdd(ToolStripItemCollection items, Dictionary<string, string> all, Dictionary<string, string> keep)
+        {
+            foreach (ToolStripItem it in items)
+            {
+                string en; if (it.Text != null && all != null && all.TryGetValue(it.Text, out en)) keep[it.Text] = en;
+                var mi = it as ToolStripMenuItem; if (mi == null) continue;
+                if (mi.ShortcutKeyDisplayString != null && all != null && all.TryGetValue(mi.ShortcutKeyDisplayString, out en)) keep[mi.ShortcutKeyDisplayString] = en;
+                if (mi.HasDropDownItems) MenuBackAdd(mi.DropDownItems, all, keep);
+            }
         }
         static void MenuFonts(ToolStripItemCollection items)
         {
@@ -932,7 +953,10 @@ namespace AdeeboMeter
                 { if (Corner.Effective != lastEff) { if (lastEff != null) fadeAt = Clock.Mono; lastEff = Corner.Effective; drawnKey = ""; } }
                 // Poll fast only when the mouse is near the corner; otherwise 4 times a second is plenty.
                 var near = Zone(); near.Inflate((int)(120 * Draw.Base), (int)(120 * Draw.Base));
-                bool nearC = near.Contains(Cursor.Position);
+                var curNow = Cursor.Position; if (curNow != stillAt) { stillAt = curNow; stillSince = Clock.Mono; }
+                // redraw hunt 13 Dec: a mouse resting near the corner (the clock, the tray) kept 10 polls a second for as long as it lay
+                // there; still for 1.5 s and nothing hovered, it polls at the far rate until it moves again
+                bool nearC = near.Contains(curNow) && (Clock.Mono - stillSince).TotalMilliseconds < 1500;
                 int want = hovered || dwell > 0 || dwellStart != DateTime.MinValue ? 50 : nearC ? 100 : Cfg.Preset == "penny" ? 1000 : 500;   /* the mouse far away: twice a second, once on Penny. Review (perf): near the corner 10 a second until the hover delay starts, then 20 */
                 if (moveOn || Fading) want = 50;
                 if (ui.Interval != want) ui.Interval = want;

@@ -55,7 +55,7 @@ namespace AdeeboMeter
             try
             {
                 var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.Default };
-                using (var p = Process.Start(psi)) { var t = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (InvalidOperationException) { } return null; } return t.Result; }
+                var bz = Busy.Begin(Busy.Label(psi.FileName, args)); try { using (var p = Process.Start(psi)) { var t = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } try { p.WaitForExit(3000); } catch (InvalidOperationException) { } return null; } return t.Wait(10000) ? t.Result : null; } } finally { bz.End(); }   /* hang hunt 13 Dec: the output gets 10 s after the exit, the helper shows in the footer, a killed one is reaped */
             }
             catch (System.ComponentModel.Win32Exception) { return null; } catch (InvalidOperationException) { return null; }
         }

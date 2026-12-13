@@ -434,7 +434,7 @@ namespace AdeeboMeter
         public static List<string[]> Edids()
         {
             var rows = new List<string[]>(); var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            try { using (var s = new System.Management.ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_DesktopMonitor")) foreach (var o in s.Get()) using (o) { string id = Convert.ToString(o["PNPDeviceID"]); if (!string.IsNullOrEmpty(id)) live.Add(id); } }
+            try { using (var s = Native.Searcher("SELECT PNPDeviceID FROM Win32_DesktopMonitor")) foreach (var o in s.Get()) using (o) { string id = Convert.ToString(o["PNPDeviceID"]); if (!string.IsNullOrEmpty(id)) live.Add(id); } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try
             {

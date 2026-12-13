@@ -12,6 +12,9 @@ namespace AdeeboMeter
     // QA round (29 Nov), Lab and corner widget: regression checks for the fixes in results-labwidget.md
     static partial class SelfTest
     {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool CreateHardLinkW(string link, string existing, IntPtr sec);
+        // a second name for a file (My storage's hard-link check); false where the folder's drive can't hold one (FAT, a network share)
+        static bool StorageLink(string link, string existing) { try { return CreateHardLinkW(link, existing, IntPtr.Zero); } catch (EntryPointNotFoundException) { return false; } }
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
@@ -937,6 +940,29 @@ namespace AdeeboMeter
                     }
                     if (Storage.Load("storage\t1\nnode\t2\t5\t0\t0\tx\ty\n") != null || Storage.Load("nonsense") != null) bad.Add("a damaged file must read as nothing (the page walks again)");
                     if (!Storage.Stale(null, DateTime.Now) || Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-3) }, DateTime.Now) || !Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-25) }, DateTime.Now)) bad.Add("once a day");
+                    // hardened (12 Dec): a system file (pagefile, hiberfil) is never "an old file of yours"; past the depth limit a folder
+                    // is "can't see", not a stack overflow; a drive that can't be read at all is not kept
+                    string sys = Path.Combine(box, "Work", "pagefile.sys");   /* depth 1: walked even with the limit at 1 */ File.WriteAllBytes(sys, new byte[9000]); File.SetLastWriteTimeUtc(sys, DateTime.UtcNow.AddDays(-800));
+                    File.SetAttributes(sys, FileAttributes.System);
+                    int maxDepth = Storage.MaxDepth; Storage.MaxDepth = 1;
+                    Storage.Scan s2;
+                    try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); }
+                    finally { Storage.MaxDepth = maxDepth; File.SetAttributes(sys, FileAttributes.Normal); }
+                    if (s2.BlockedCount == 0 || s2.Old.Any(o => o.Path.EndsWith("pagefile.sys", StringComparison.Ordinal))) bad.Add("depth limit or system file: blocked " + s2.BlockedCount + ", old " + string.Join(",", s2.Old.Select(o => Path.GetFileName(o.Path))));
+                    s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                    if (s2.Old.Count != 2 || Storage.Unreadable(s2)) bad.Add("a plain walk again: " + s2.Old.Count + " old (want 2: the zip and the file no longer marked system)");
+                    // a hard link (Windows keeps one file under two names in WinSxS and System32): counted once, the extra name as shared
+                    string twin = Path.Combine(box, "Videos", "trip-again.mp4");
+                    if (StorageLink(twin, Path.Combine(box, "Videos", "trip.mp4")))
+                    {
+                        Storage.LinkRootsFor = new[] { box };
+                        try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); } finally { Storage.LinkRootsFor = null; }
+                        if (s2.Counted != 46100 + 9000 || s2.Shared != 30000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 55100 and 30000)");
+                        var s3 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                        if (s3.Shared != 0 || s3.Counted != 46100 + 9000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
+                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 30000) bad.Add("shared bytes didn't read back");
+                    }
+                    if (!Storage.Unreadable(Storage.Run(Path.Combine(box, "not-there"), new Storage.Progress(), null, TimeSpan.FromMinutes(1)))) bad.Add("a drive that can't be read must not be kept as an empty walk");
                 }
                 finally { Storage.BigOld = bigOld; try { Directory.Delete(box, true); } catch (IOException) { } }
                 // the treemap: every size gets a block, the blocks fill the box and stay inside it

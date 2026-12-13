@@ -262,7 +262,7 @@ namespace AdeeboMeter
         public static List<string[]> Ip46(string host)
         {
             var rows = new List<string[]>(); IPAddress[] all;
-            try { all = Dns.GetHostAddresses(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
+            try { all = Resolve.Strict(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
             var v4 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var v6 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             double t4 = v4 == null ? double.NaN : Connect(v4, 443, 3000), t6 = v6 == null ? double.NaN : Connect(v6, 443, 3000);
             rows.Add(new[] { v4 == null ? "3" : double.IsNaN(t4) ? "2" : "0", "IPv4", v4 == null ? "the site has no IPv4 address" : double.IsNaN(t4) ? "couldn't connect to " + v4 : F(t4) + " ms to " + v4, "", "m" });

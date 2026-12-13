@@ -35,7 +35,7 @@ namespace AdeeboMeter
                 {
                     try
                     {
-                        var ip = System.Net.Dns.GetHostAddresses(sv.Host).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
+                        var ip = Resolve.Addresses(sv.Host, 3000).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
                         var r = Icmp.Echo(ip, 32, 64, false, 800, false); double ms = r.Status == Icmp.Ok && r.Rtt >= 0 ? r.Rtt : GamePing.TcpMs(ip, 443, 800);
                         if (!double.IsNaN(ms) && ms < bestMs) { bestMs = ms; best = sv.Id; }
                     }

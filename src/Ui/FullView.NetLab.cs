@@ -75,7 +75,7 @@ namespace AdeeboMeter
                         if (string.IsNullOrEmpty(t)) continue; System.Net.IPAddress ip, ip6 = null;
                         if (!System.Net.IPAddress.TryParse(t, out ip))
                         {
-                            try { var all6 = System.Net.Dns.GetHostAddresses(t); ip = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); ip6 = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && Online.Shareable(x.ToString())); }
+                            try { var all6 = Resolve.Addresses(t); ip = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); ip6 = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && Online.Shareable(x.ToString())); }
                             catch (System.Net.Sockets.SocketException) { ip = null; }
                         }
                         if (ip == null && ip6 == null) { note = t + ": " + L.T("that name doesn't resolve to an address"); continue; }

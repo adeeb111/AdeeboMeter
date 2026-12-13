@@ -18,7 +18,7 @@ namespace AdeeboMeter
             if (toolBusy) return;
             toolBusy = true; toolWhich = which; toolTitle = title; toolRows = null; toolStatus = "Starting..."; healthCanvas.Invalidate();
             var tbTool = which.StartsWith("tb:", StringComparison.Ordinal) ? System.Linq.Enumerable.FirstOrDefault(Tools2(), z => z.Id == which.Substring(3)) : null;   /* a Toolbox PC check, run here */
-            Action<string> progress = delegate(string s) { toolStatus = s; try { BeginInvoke((Action)healthCanvas.Invalidate); } catch { } };
+            Action<string> progress = delegate(string s) { if (s == toolStatus) return; /* redraw hunt 13 Dec: the same status again draws nothing */ toolStatus = s; try { BeginInvoke((Action)healthCanvas.Invalidate); } catch { } };
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res;

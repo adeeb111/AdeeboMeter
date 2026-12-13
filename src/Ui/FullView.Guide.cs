@@ -281,7 +281,7 @@ namespace AdeeboMeter
                                         string made = ""; try { made = MakeReport(cc); } catch (Exception re) { if (re is OutOfMemoryException) throw; Program.Log("report: " + re); }
                                         try { BeginInvoke((Action)delegate { reportBusy = false; Cursor = Cursors.Default; reportFile = made; reportAt = DateTime.Now; guideNote = ""; if (reportFile != "") RowAction("show:" + reportFile); guideCanvas.Invalidate(); }); } catch (InvalidOperationException) { reportBusy = false; }
                                     }) { IsBackground = true, Name = "report" };
-                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate();
+                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate(); ReportWatch(th);
                                 }); }
                                 else if (a == "Learn why") { string tp = guideCase.Topic; Act(guideCanvas, ar, delegate { GoTopic(tp); }); }
                                 else if (a == "It's fixed") Act(guideCanvas, ar, delegate { guideNote = L.T("Good. AdeeboMeter keeps watching - if it comes back, it'll tell you."); guideRun = null; guideCanvas.Invalidate(); });
@@ -297,6 +297,14 @@ namespace AdeeboMeter
             }
             var need = new Size(0, (int)(y + 20 * S));
             SetNeed(guideCanvas, need);
+        }
+        // hang hunt 13 Dec: a stuck print spooler kept "Making the report..." and a dead button for ever - after 90 s the button
+        // works again (the late report still opens if it ever arrives)
+        void ReportWatch(System.Threading.Thread th)
+        {
+            var wt = new Timer { Interval = 90000 };
+            wt.Tick += delegate { wt.Stop(); wt.Dispose(); if (IsDisposed || !reportBusy || !th.IsAlive) return; Program.Log("report: still printing after 90 s - the button is free again"); reportBusy = false; Cursor = Cursors.Default; guideNote = ""; if (guideCanvas != null) guideCanvas.Invalidate(); };
+            wt.Start();
         }
     }
 }

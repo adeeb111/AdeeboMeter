@@ -25,7 +25,7 @@ namespace AdeeboMeter
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
         static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
         static bool Split(string target, int defPort, out string host, out int port) { return Lab.Split(target, defPort, out host, out port); }   /* one splitter for every tool */
-        static IPAddress Addr(string host) { IPAddress a; if (IPAddress.TryParse(host, out a)) return a; try { return Dns.GetHostAddresses(host).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch { return null; } }
+        static IPAddress Addr(string host) { IPAddress a; if (IPAddress.TryParse(host, out a)) return a; try { return Resolve.Addresses(host).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch { return null; } }
         static int Int(string s, int def, int lo, int hi) { int v; return int.TryParse((s ?? "").Trim(), out v) ? Math.Max(lo, Math.Min(hi, v)) : def; }
 
         // A TLS handshake with a deadline: a server that accepts TCP and then stalls can't hold the tool forever.
@@ -67,7 +67,7 @@ namespace AdeeboMeter
                 run.Status = string.Format(L.T("Request {0} / {1}"), (i + 1), n); var t = new double[5]; string status = "";
                 try
                 {
-                    var sw = Stopwatch.StartNew(); var addrs = Dns.GetHostAddresses(u.Host); t[0] = sw.Elapsed.TotalMilliseconds;
+                    var sw = Stopwatch.StartNew(); var addrs = Resolve.Strict(u.Host); t[0] = sw.Elapsed.TotalMilliseconds;
                     // every address in turn (IPv4 first), as a browser would: a dead first address (broken IPv6) isn't the site's fault
                     TcpClient conn = null; string connErr = "connect timed out";
                     foreach (var a in addrs.OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(4))
@@ -557,7 +557,7 @@ namespace AdeeboMeter
         public static List<string[]> Hairpin()
         {
             var rows = new List<string[]>(); IPAddress relay;
-            try { relay = Dns.GetHostAddresses("worldaz.relay.teams.microsoft.com").First(x => x.AddressFamily == AddressFamily.InterNetwork); }
+            try { relay = Resolve.Strict("worldaz.relay.teams.microsoft.com").First(x => x.AddressFamily == AddressFamily.InterNetwork); }
             catch (Exception e) { rows.Add(R(2, "STUN server", "couldn't find it: " + e.Message, "", "m")); return rows; }
             using (var a = new UdpClient(0, AddressFamily.InterNetwork)) using (var b = new UdpClient(0, AddressFamily.InterNetwork))
             {
