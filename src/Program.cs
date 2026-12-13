@@ -476,7 +476,10 @@ namespace AdeeboMeter
             if (p == "penny") return JobsPerMinute(30, 300, 120, 30, 60);
             return JobsPerMinute(2, 15, p == "gamer" ? 10 : 30, 5, 10);   /* Balanced checks Wi-Fi every 30 s, Gamer every 10 s */
         }
-        public static IEnumerable<string> Lines()
+        // security hunt 13 Dec: one setting is one line - a value holding a line break (a pin an AI assistant sent with "\nmcpask=none"
+        // in it) would have become settings of its own at the next start; breaks are written as spaces
+        public static IEnumerable<string> Lines() { return Lines0().Select(l => l.IndexOf('\r') >= 0 || l.IndexOf('\n') >= 0 ? l.Replace('\r', ' ').Replace('\n', ' ') : l); }
+        static IEnumerable<string> Lines0()
         {
             yield return "preset=" + Preset;
             yield return "gw=" + GwSec; yield return "net=" + Policy.Keep("net", NetSec.ToString(CultureInfo.InvariantCulture)); yield return "wifi=" + WifiSec; yield return "apps=" + AppsSec;

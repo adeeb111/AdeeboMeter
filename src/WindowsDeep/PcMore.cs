@@ -160,18 +160,18 @@ namespace AdeeboMeter
             var list = new List<Prn>(); string spooler = "";
             try
             {
-                using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, Default, PrinterStatus, DetectedErrorState, WorkOffline, PortName, Network FROM Win32_Printer"))
+                using (var s = Native.Searcher("SELECT Name, Default, PrinterStatus, DetectedErrorState, WorkOffline, PortName, Network FROM Win32_Printer"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o)
                         list.Add(new Prn { Name = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? "", Port = Convert.ToString(o["PortName"], CultureInfo.InvariantCulture) ?? "", Default = o["Default"] is bool && (bool)o["Default"],
                                            Offline = o["WorkOffline"] is bool && (bool)o["WorkOffline"], Network = o["Network"] is bool && (bool)o["Network"], Status = I(o["PrinterStatus"]), Error = I(o["DetectedErrorState"]) });
-                using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, JobStatus, TimeSubmitted FROM Win32_PrintJob"))
+                using (var s = Native.Searcher("SELECT Name, JobStatus, TimeSubmitted FROM Win32_PrintJob"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o)
                     {
                         string n = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? ""; int c = n.LastIndexOf(','); var p = list.FirstOrDefault(x => c > 0 && x.Name == n.Substring(0, c)); if (p == null) continue;
                         p.Jobs++; string st = (Convert.ToString(o["JobStatus"], CultureInfo.InvariantCulture) ?? "").ToLowerInvariant();
                         if (st.Contains("error") || st.Contains("paused") || st.Contains("blocked") || st.Contains("offline")) p.StuckJobs++;
                     }
-                using (var s = new System.Management.ManagementObjectSearcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
+                using (var s = Native.Searcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }

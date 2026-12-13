@@ -41,12 +41,24 @@ namespace AdeeboMeter
         public static Dictionary<string, string> Names(IEnumerable<string> ips)
         {
             var res = new Dictionary<string, string>(); var l = new object();
-            var tasks = ips.Distinct().Take(64).Select(ip => Task.Factory.StartNew(() =>
+            // at most 8 reverse lookups at once (64 pool tasks each blocked in DNS starved the pool), each 1.5 s at most, none started after the budget
+            var todo = new Queue<string>(ips.Distinct().Take(64)); var end = DateTime.UtcNow.AddMilliseconds(1500);
+            ThreadStart work = () =>
             {
-                try { var h = Dns.GetHostEntry(IPAddress.Parse(ip)).HostName; if (!string.IsNullOrEmpty(h) && h != ip && !Regex.IsMatch(h, @"^\d+[-.]\d+[-.]\d+[-.]\d+")) lock (l) res[ip] = Regex.Replace(h, @"\.(local|lan|home|localdomain|home\.arpa)\.?$", "", RegexOptions.IgnoreCase); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            })).ToArray();
-            Task.WaitAll(tasks, 1500);
+                while (DateTime.UtcNow < end)
+                {
+                    string ip; lock (todo) { if (todo.Count == 0) return; ip = todo.Dequeue(); }
+                    try
+                    {
+                        IPAddress a; if (!IPAddress.TryParse(ip, out a)) continue;
+                        var he = Resolve.Entry(a, 1500); var h = he == null ? null : he.HostName;
+                        if (!string.IsNullOrEmpty(h) && h != ip && !Regex.IsMatch(h, @"^\d+[-.]\d+[-.]\d+[-.]\d+")) lock (l) res[ip] = Regex.Replace(h, @"\.(local|lan|home|localdomain|home\.arpa)\.?$", "", RegexOptions.IgnoreCase);
+                    }
+                    catch (Exception) { }   /* a thread of its own: nothing may escape it */
+                }
+            };
+            var threads = new List<Thread>(); int n = Math.Min(8, todo.Count); for (int i = 0; i < n; i++) { var th = new Thread(work); th.IsBackground = true; th.Name = "devid names"; threads.Add(th); th.Start(); }
+            foreach (var th in threads) th.Join(Math.Max(0, (int)(end - DateTime.UtcNow).TotalMilliseconds));
             lock (l) return new Dictionary<string, string>(res);
         }
 

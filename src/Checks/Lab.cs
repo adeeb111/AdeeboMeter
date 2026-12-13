@@ -105,7 +105,7 @@ namespace AdeeboMeter
         {
             if (AdeeboMeter.Icmp.OddV4(h)) return null;   /* review 1.1.6 P2 #1: "010.000.000.005" is 8.0.0.5 to Windows - never sent there */
             IPAddress a; if (IPAddress.TryParse(h, out a)) return a;
-            try { return Dns.GetHostAddresses(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
+            try { return Resolve.Addresses(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
         }
         static int Count(string s, int def) { int n; if (!int.TryParse((s ?? "").Trim(), out n)) n = def; return Math.Max(1, Math.Min(MaxPackets, n)); }
         // "hex:0a0b0c" or "hex 0a 0b", else text with \n \r \t

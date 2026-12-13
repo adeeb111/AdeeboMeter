@@ -12,6 +12,9 @@ namespace AdeeboMeter
     // QA round (29 Nov), Lab and corner widget: regression checks for the fixes in results-labwidget.md
     static partial class SelfTest
     {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool CreateHardLinkW(string link, string existing, IntPtr sec);
+        // a second name for a file (My storage's hard-link check); false where the folder's drive can't hold one (FAT, a network share)
+        static bool StorageLink(string link, string existing) { try { return CreateHardLinkW(link, existing, IntPtr.Zero); } catch (EntryPointNotFoundException) { return false; } }
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
@@ -903,6 +906,120 @@ namespace AdeeboMeter
                 string got = Corner.CleanSyms("fx:" + home.ToLowerInvariant() + ",FX:" + other + ",AAPL");
                 if (got.Split(',').Contains("FX:" + home)) throw new InvalidOperationException("kept " + home + ": " + got);
                 if (!got.Split(',').Contains("FX:" + other) || !got.Split(',').Contains("AAPL")) throw new InvalidOperationException("dropped too much: " + got);
+            });
+            // Ask (8 Dec): the meaning model understands questions in plain English, says so for other languages, and the answer
+            // names the first part of the path that's wrong, from the numbers alone
+            // My storage (12 Dec): a real walk of a folder of its own - sizes, kinds, old big files, data folders, install folders -
+            // then the kept text read back the same, the treemap filling its box, and apps matched only to their own folders
+            T("My storage: walks a folder, keeps it, lays out the treemap and finds apps' own folders", () =>
+            {
+                var bad = new List<string>();
+                string box = Path.Combine(Path.GetTempPath(), "am-storage-" + Guid.NewGuid().ToString("N"));
+                long bigOld = Storage.BigOld;
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(box, "Videos")); Directory.CreateDirectory(Path.Combine(box, "Work", "Old")); Directory.CreateDirectory(Path.Combine(box, "Tools", "App"));
+                    File.WriteAllBytes(Path.Combine(box, "Videos", "trip.mp4"), new byte[30000]);
+                    File.WriteAllBytes(Path.Combine(box, "Work", "notes.txt"), new byte[2000]);
+                    string old = Path.Combine(box, "Work", "Old", "backup.zip"); File.WriteAllBytes(old, new byte[9000]); File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-800));
+                    File.WriteAllBytes(Path.Combine(box, "Tools", "App", "app.exe"), new byte[5000]);
+                    File.WriteAllBytes(Path.Combine(box, "readme.md"), new byte[100]);
+                    Storage.BigOld = 4000;
+                    var s = Storage.Run(box, new Storage.Progress(), new[] { Path.Combine(box, "Tools", "App") }, TimeSpan.FromMinutes(1));
+                    if (s.Counted != 46100 || s.Files != 5) bad.Add("counted " + s.Counted + " in " + s.Files + " files (want 46100 in 5)");
+                    if (s.TypeBytes[0] != 30000 || s.TypeBytes[4] != 9000 || s.TypeBytes[6] != 5000) bad.Add("kinds " + string.Join(",", s.TypeBytes));
+                    if (s.Root.Kids.Count == 0 || s.Root.Kids[0].Name != "Videos" || s.Root.Kids.Any(k => k.Name == "" && k.Bytes != 100)) bad.Add("root's blocks: " + string.Join(",", s.Root.Kids.Select(k => k.Name + "=" + k.Bytes)));
+                    if (s.Old.Count != 1 || !s.Old[0].Path.EndsWith("backup.zip", StringComparison.Ordinal)) bad.Add("old big files: " + s.Old.Count + " (only the 800-day-old zip is old and big)");
+                    long inst; if (!s.Installs.TryGetValue(Storage.Norm(Path.Combine(box, "Tools", "App")), out inst) || inst != 5000) bad.Add("install folder not measured exactly");
+                    var back = Storage.Load(Storage.Save(s));
+                    if (back == null) bad.Add("the kept text didn't read back");
+                    else
+                    {
+                        if (back.Counted != s.Counted || back.Root.Kids.Count != s.Root.Kids.Count || back.Old.Count != 1 || back.TypeBytes[0] != 30000 || Math.Abs((back.At - s.At).TotalSeconds) > 1) bad.Add("read back differs");
+                        if (Storage.Save(back) != Storage.Save(s)) bad.Add("save -> load -> save changed the text");
+                    }
+                    if (Storage.Load("storage\t1\nnode\t2\t5\t0\t0\tx\ty\n") != null || Storage.Load("nonsense") != null) bad.Add("a damaged file must read as nothing (the page walks again)");
+                    if (!Storage.Stale(null, DateTime.Now) || Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-3) }, DateTime.Now) || !Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-25) }, DateTime.Now)) bad.Add("once a day");
+                    // hardened (12 Dec): a system file (pagefile, hiberfil) is never "an old file of yours"; past the depth limit a folder
+                    // is "can't see", not a stack overflow; a drive that can't be read at all is not kept
+                    string sys = Path.Combine(box, "Work", "pagefile.sys");   /* depth 1: walked even with the limit at 1 */ File.WriteAllBytes(sys, new byte[9000]); File.SetLastWriteTimeUtc(sys, DateTime.UtcNow.AddDays(-800));
+                    File.SetAttributes(sys, FileAttributes.System);
+                    int maxDepth = Storage.MaxDepth; Storage.MaxDepth = 1;
+                    Storage.Scan s2;
+                    try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); }
+                    finally { Storage.MaxDepth = maxDepth; File.SetAttributes(sys, FileAttributes.Normal); }
+                    if (s2.BlockedCount == 0 || s2.Old.Any(o => o.Path.EndsWith("pagefile.sys", StringComparison.Ordinal))) bad.Add("depth limit or system file: blocked " + s2.BlockedCount + ", old " + string.Join(",", s2.Old.Select(o => Path.GetFileName(o.Path))));
+                    s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                    if (s2.Old.Count != 2 || Storage.Unreadable(s2)) bad.Add("a plain walk again: " + s2.Old.Count + " old (want 2: the zip and the file no longer marked system)");
+                    // a hard link (Windows keeps one file under two names in WinSxS and System32): counted once, the extra name as shared
+                    string twin = Path.Combine(box, "Videos", "trip-again.mp4");
+                    if (StorageLink(twin, Path.Combine(box, "Videos", "trip.mp4")))
+                    {
+                        Storage.LinkRootsFor = new[] { box };
+                        try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); } finally { Storage.LinkRootsFor = null; }
+                        if (s2.Counted != 46100 + 9000 || s2.Shared != 30000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 55100 and 30000)");
+                        var s3 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                        if (s3.Shared != 0 || s3.Counted != 46100 + 9000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
+                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 30000) bad.Add("shared bytes didn't read back");
+                    }
+                    if (!Storage.Unreadable(Storage.Run(Path.Combine(box, "not-there"), new Storage.Progress(), null, TimeSpan.FromMinutes(1)))) bad.Add("a drive that can't be read must not be kept as an empty walk");
+                }
+                finally { Storage.BigOld = bigOld; try { Directory.Delete(box, true); } catch (IOException) { } }
+                // the treemap: every size gets a block, the blocks fill the box and stay inside it
+                var sizes = new long[] { 500, 300, 120, 60, 15, 5 };
+                var boxes = Storage.Squarify(sizes, 10, 20, 400, 200);
+                double area = boxes.Sum(b => (double)b.W * b.H);
+                if (boxes.Count != 6 || Math.Abs(area - 80000) > 80 || boxes.Any(b => b.X < 9.9 || b.Y < 19.9 || b.X + b.W > 410.1 || b.Y + b.H > 220.1)) bad.Add("treemap: " + boxes.Count + " blocks, area " + area.ToString("0", CultureInfo.InvariantCulture));
+                if (boxes.Any(b => Math.Abs(b.W * b.H - sizes[b.Index] * 80000.0 / 1000) > 2)) bad.Add("treemap: a block's area isn't its share");
+                // folding: past 14 blocks the small ones become one
+                var n = new Storage.Node(); for (int i = 0; i < 20; i++) n.Kids.Add(new Storage.Node { Name = "f" + i, Bytes = 100 - i }); Storage.Prune(n);
+                if (n.Kids.Count != 14 || n.Kids.Last().Name != "*" || n.Kids.Last().Files != 7 || n.Kids.Sum(k => k.Bytes) != Enumerable.Range(0, 20).Sum(i => 100 - i)) bad.Add("folding the small folders");
+                // apps: their own AppData folders only
+                var data = new List<Storage.DataDir> {
+                    new Storage.DataDir { Name = "Google", Level = 1, Path = @"L\Google", Bytes = 900 }, new Storage.DataDir { Name = "Google\\Chrome", Level = 2, Path = @"L\Google\Chrome", Bytes = 700, Cache = 300 },
+                    new Storage.DataDir { Name = "Spotify", Level = 1, Path = @"L\Spotify", Bytes = 400, Cache = 350 }, new Storage.DataDir { Name = "Spotify\\Data", Level = 2, Path = @"L\Spotify\Data", Bytes = 350 },
+                    new Storage.DataDir { Name = "Microsoft", Level = 1, Path = @"L\Microsoft", Bytes = 5000 }, new Storage.DataDir { Name = "Microsoft\\Teams", Level = 2, Path = @"L\Microsoft\Teams", Bytes = 800 } };
+                Func<string, string, string> match = (name, pub) => string.Join("+", Storage.DataOf(new Storage.App { Name = name, Publisher = pub }, data).Select(d => d.Name));
+                if (match("Google Chrome", "Google LLC") != "Google\\Chrome") bad.Add("Chrome -> " + match("Google Chrome", "Google LLC") + " (want Google\\Chrome, never all of Google)");
+                if (match("Spotify", "Spotify AB") != "Spotify") bad.Add("Spotify -> " + match("Spotify", "Spotify AB") + " (want Spotify, once)");
+                if (match("Microsoft Teams", "Microsoft Corporation") != "Microsoft\\Teams") bad.Add("Teams -> " + match("Microsoft Teams", "Microsoft Corporation"));
+                if (match("Notepad++", "Notepad++ Team") != "" || match("7-Zip 23.01 (x64)", "Igor Pavlov") != "") bad.Add("an app with no folder of its own must get none (\"can't see\")");
+                if (Storage.KindOf("a.MKV") != 0 || Storage.KindOf("x.vhdx") != 5 || Storage.KindOf("noext") != Storage.Kinds.Length - 1) bad.Add("kinds of file");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("Ask: understands the question, knows it's English only, and answers from the live numbers", () =>
+            {
+                var bad = new List<string>();
+                if (Ask.Examples < 100) bad.Add("knowledge/ask.txt has only " + Ask.Examples + " examples");
+                var want = new[] { new[] { "why is my internet so slow", "slow" }, new[] { "youtube keeps buffering", "buffer" }, new[] { "fortnite lagging bad", "game" },
+                    new[] { "my teams meeting froze again", "calls" }, new[] { "wifi keeps cutting out every hour", "drops" }, new[] { "google wont open", "site" },
+                    new[] { "nothing is loading at all", "down" }, new[] { "my laptop is really hot and slow", "pc" }, new[] { "is my vpn the problem", "vpn" },
+                    new[] { "how is my connection", "full" }, new[] { "netflx keeps bufering", "buffer" }, new[] { "my stock app is slow", "trade" } };
+                foreach (var w in want) { var g = Ask.Understand(w[0]); if (!g.Sure || g.Intent != w[1]) bad.Add("\"" + w[0] + "\" -> " + g.Intent + " " + g.Score.ToString("0.00", CultureInfo.InvariantCulture) + (g.Sure ? "" : " (not sure)")); }
+                foreach (var q in new[] { "pourquoi mon internet est lent", "mi internet es muy lento", "الإنترنت بطيء جدا" }) if (Ask.Understand(q).English) bad.Add("taken for English: " + q);
+                foreach (var q in new[] { "weather tomorrow please", "how do i change my password" }) if (Ask.Understand(q).Sure) bad.Add("off-topic answered: " + q);
+                Func<double, double, double, double, double, Snap> snap = (gw, net, dns, loss, cpu) => new Snap { Waiting = false, GwMs = gw, Ping = net, DnsMs = dns, LossPct = loss, Jitter = 4, Cpu = cpu, Mem = 50, Disk = 5, Path = new[] { 0, 0, 0, 0, 0 } };
+                var a = Ask.Answer("slow", snap(3, 25, 842, 0, 10), 4, 22, 0);
+                if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dns")) bad.Add("slow DNS: " + a.Title);
+                a = Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0);
+                if (a.Lv != 2 || a.Title.IndexOf("router", StringComparison.Ordinal) < 0) bad.Add("slow router: " + a.Title);
+                a = Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0);
+                if (a.Lv < 1 || a.Title.IndexOf("past your router", StringComparison.Ordinal) < 0) bad.Add("slow past the router (usual 22 ms): " + a.Title);
+                a = Ask.Answer("game", snap(3, 25, 30, 0, 98), 4, 22, 0);
+                if (a.Title.IndexOf("might not be", StringComparison.Ordinal) < 0 || !a.Facts.Any(f => f.Name == "CPU")) bad.Add("busy CPU in a game: " + a.Title);
+                a = Ask.Answer("calls", snap(3, 25, 30, 6, 10), 4, 22, 0);
+                if (a.Lv != 2 || !a.Title.StartsWith("Packets", StringComparison.Ordinal)) bad.Add("6% loss on a call: " + a.Title);
+                a = Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0);
+                if (a.Lv != 0 || a.Acts[0][1] != "case:slow") bad.Add("all fine: " + a.Title + " / " + a.Acts[0][1]);
+                a = Ask.Answer("drops", snap(3, 25, 30, 0, 10), 4, 22, 2);
+                if (a.Lv != 1 || a.Title.IndexOf("2 times", StringComparison.Ordinal) < 0) bad.Add("two drops today: " + a.Title);
+                if (Ask.Answer("down", snap(3, 25, 30, 0, 10), 4, 22, 0).Acts[0][1] != "guide:whats") bad.Add("no internet doesn't run the layer check");
+                if (Ask.Answer("slow", new Snap { Offline = true }, double.NaN, double.NaN, 0).Lv != 2) bad.Add("offline isn't red");
+                var wait = Ask.Answer("slow", new Snap(), double.NaN, double.NaN, 0);
+                if (wait.Lv != 3 || wait.Facts.Any(f => f.Lv != 3)) bad.Add("nothing measured yet must not judge");
+                a = Ask.Answer("slow", snap(3, 25, double.NaN, 0, 10), double.NaN, double.NaN, 0);
+                if (a.Facts.Any(f => f.Value.IndexOf("NaN", StringComparison.Ordinal) >= 0)) bad.Add("a missing number shows NaN");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
         }
     }

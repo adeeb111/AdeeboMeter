@@ -7045,3 +7045,71 @@ empty Windows' name cache (flush DNS)	清空 Windows 名称缓存（刷新 DNS�
 stop watching: 	停止监视：
 watch a destination: 	监视目标：
  AI assistant access stayed as it was - change it in Settings > General > AI assistants.	 AI 助手的权限保持不变 - 请在 设置 > 常规 > AI 助手 中更改。
+I only understand questions in English	我只能理解英文问题
+Search still works below	下方的搜索照常可用
+Enter	回车
+live numbers, nothing sent	实时数据，不发送任何内容
+Apps you don't use	不用的应用
+Big files untouched for 6 months	6 个月没动过的大文件
+Blue: counted ({0})	蓝色：已统计（{0}）
+Can't see 1 folder	有 1 个文件夹看不到
+Can't see {0} folders	有 {0} 个文件夹看不到
+Click a block to go in; a block with nothing more inside opens in Explorer.	点一个方块进入；里面没有更多内容的方块会在资源管理器中打开。
+Data folder	数据文件夹
+Downloads	下载
+Files in this folder	此文件夹中的文件
+Grey: can't see ({0}) - Windows' own space and folders this account can't read	灰色：看不到（{0}）- Windows 自身占用的空间和此帐户无法读取的文件夹
+Install	安装
+Install folder	安装文件夹
+Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	安装大小是精确统计的。缓存和数据是该应用在 AppData 中的文件夹，按名称匹配 - 为估计值，没有匹配时显示“看不到”。
+Kinds of file	文件类型
+Looking at your storage	正在查看你的存储
+None over 100 MB - nothing forgotten here.	没有超过 100 MB 的 - 这里没有被遗忘的文件。
+Not scanned yet	尚未扫描
+Nothing leaves this PC.	任何内容都不会离开这台电脑。
+Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	按最后修改时间，最旧的在前。删除前先看看 - 有些值得保留。
+Open folder	打开文件夹
+PC Care clears the ones older than a week, after asking	电脑保养会在询问后清除超过一周的文件
+Press Scan to see what fills this drive.	按“扫描”查看这个磁盘被什么占满。
+Reading the list of installed apps...	正在读取已安装应用列表...
+Recycle Bin	回收站
+Scan	扫描
+Scanned {0} · {1} files in {2}	{0} 已扫描 · {2} 内 {1} 个文件
+Scanning... {0} files · {1} counted	正在扫描... {0} 个文件 · 已统计 {1}
+Show all {0}	显示全部 {0} 个
+Show fewer	收起
+Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	大小是文件本身的内容。不会跟随链接和交接点，因此不会重复计算。
+Stopped - nothing was kept. Scan again when you like.	已停止 - 没有保留任何结果。随时可以再次扫描。
+Temp files	临时文件
+The first look takes a few minutes. You can use the rest of the app meanwhile.	第一次查看需要几分钟。期间你可以使用应用的其他部分。
+The scan stopped - try again	扫描已停止 - 请重试
+Uninstall in Windows	在 Windows 中卸载
+Where space can come back	哪里可以腾出空间
+Windows clean-up	Windows 清理
+Windows didn't list any installed apps this account can see.	Windows 没有列出此帐户能看到的已安装应用。
+about {0}	约 {0}
+can't see	看不到
+changed {0} ago	{0}前修改
+deleted files still taking space	已删除但仍占空间的文件
+installers and files you've already used	安装程序和你已用过的文件
+nothing to show here	这里没有可显示的内容
+stopped at its 10-minute limit, so some folders are missing	在 10 分钟上限处停止，因此缺少部分文件夹
+uninstalling frees their install, cache and data	卸载可释放其安装、缓存和数据
+update leftovers, thumbnails, old Windows files - Windows' own Storage settings	更新残留、缩略图、旧 Windows 文件 - Windows 自带的存储设置
+{0} counted	已统计 {0}
+{0} free	可用 {0}
+{0} in OneDrive is online only and takes no space here.	OneDrive 中有 {0} 仅在线保存，不占用这里的空间。
+{0} months	{0} 个月
+{0} s	{0} 秒
+{0} smaller folders	{0} 个较小的文件夹
+{0} used of {1} · {2} free	已用 {0}，共 {1} · 可用 {2}
+{0} years	{0} 年
+My storage	我的存储
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	打开此页面时查看，每天最多一次。不会替你删除任何内容。
+Videos	视频
+Pictures	图片
+Music	音乐
+Documents	文档
+Archives	压缩包
+Disk images and installers	磁盘映像和安装程序
+Logs and data	日志和数据

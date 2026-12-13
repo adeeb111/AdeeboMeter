@@ -39,13 +39,17 @@ namespace AdeeboMeter
             if (!Cfg.History) return;
             Write(FileFor(DateTime.Now, "ev"), DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
         }
+        static string madeDir;   /* memory hunt 13 Dec: the history folder already made (guarded by k) */
         static void Write(string file, string line)
         {
             lock (k)
             {
                 try
                 {
-                    Directory.CreateDirectory(Dir); File.AppendAllText(file, line + "\r\n");
+                    // memory hunt 13 Dec: the folder is made once per folder (not on every line); if it went away meanwhile, made again and written once more
+                    string dir = Dir; if (madeDir != dir) { Directory.CreateDirectory(dir); madeDir = dir; }
+                    try { File.AppendAllText(file, line + "\r\n"); }
+                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, line + "\r\n"); }
                     if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
                 catch (Exception e) { Program.Log("history: " + e.Message); }

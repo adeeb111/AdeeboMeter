@@ -192,7 +192,7 @@ namespace AdeeboMeter
             {
                 IPAddress ip;
 IPAddress[] found;
-                try { found = Dns.GetHostAddresses(srv.Host); } catch (SocketException) { found = Array.Empty<IPAddress>(); } catch (ArgumentException) { found = Array.Empty<IPAddress>(); }
+                try { found = Resolve.Addresses(srv.Host); } catch (SocketException) { found = Array.Empty<IPAddress>(); } catch (ArgumentException) { found = Array.Empty<IPAddress>(); }
                 ip = found.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
                 if (ip == null && found.Length > 0) { res.Error = srv.Host + " has only IPv6 addresses - this speed test runs over IPv4; pick another server"; return res; }
                 if (ip == null) { res.Error = "couldn't find " + srv.Host + " - the server's name doesn't resolve, or DNS / the internet is down"; return res; }
@@ -218,7 +218,7 @@ IPAddress[] found;
                 {
                     // the upload host may be another name: it gets the same check before a single byte goes to it
                     Uri upU; IPAddress[] upIps = null;
-                    if (Uri.TryCreate(srv.Up, UriKind.Absolute, out upU)) { try { upIps = Dns.GetHostAddresses(upU.DnsSafeHost); } catch (SocketException) { upIps = null; } catch (ArgumentException) { upIps = null; } }
+                    if (Uri.TryCreate(srv.Up, UriKind.Absolute, out upU)) { try { upIps = Resolve.Addresses(upU.DnsSafeHost); } catch (SocketException) { upIps = null; } catch (ArgumentException) { upIps = null; } }
                     // bug-hunt ML-99: an upload host that fails the check skips the upload - the good download still counts
                     var up4 = upIps == null ? new IPAddress[0] : upIps.Where(a => a.AddressFamily == AddressFamily.InterNetwork).ToArray();
                     if (up4.Length == 0 || up4.Any(a => !Reachable(a))) res.UpWhy = "the upload server " + (upU != null ? upU.Host : "") + " doesn't resolve to an internet address - upload skipped";

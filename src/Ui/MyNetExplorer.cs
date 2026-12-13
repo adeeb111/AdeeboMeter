@@ -38,7 +38,7 @@ namespace AdeeboMeter
             canvas = new DB { Dock = DockStyle.Fill, BackColor = Theme.Card };
             canvas.Paint += delegate(object s, PaintEventArgs e) { e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; e.Graphics.TextRenderingHint = Draw.WindowText; PaintAll(e.Graphics); };
             canvas.MouseMove += OnMove; canvas.MouseDown += OnDown; canvas.MouseUp += OnUp; canvas.MouseWheel += OnWheel;
-            canvas.MouseLeave += delegate { mouse = new Point(-1, -1); canvas.Invalidate(); };
+            canvas.MouseLeave += delegate { mouse = new Point(-1, -1); if (hoverCc != null) { hoverCc = null; MapInvalidate(); } };   /* the card only: the map, never the window */
             Controls.Add(canvas);
             timer = new Timer { Interval = 500 }; timer.Tick += OnTick; timer.Start();
             KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
@@ -46,21 +46,28 @@ namespace AdeeboMeter
             FormClosed += delegate { timer.Stop(); timer.Dispose(); if (baseBmp != null) { baseBmp.Dispose(); baseBmp = null; } };
         }
 
-        bool Animating { get { var v = MyNet.Current; return Visible && WindowState != FormWindowState.Minimized && !paused && Motion.On && v.Running && v.Places.Any(p => p.Active > 0); } }
+        // the glow pulses for 8 s after something new is seen, then holds still (redraw hunt 13 Dec: it ran 12 frames a second for as
+        // long as the window was open)
+        long glowUntil = 8000;
+        string hoverCc;   /* the country whose card shows; null: none */
+        void MapInvalidate() { if (mapRect.Width > 0) canvas.Invalidate(Rectangle.Round(RectangleF.Inflate(mapRect, 4, 4))); else canvas.Invalidate(); }
+        bool Animating { get { var v = MyNet.Current; return Visible && WindowState != FormWindowState.Minimized && !paused && Motion.On && clock.ElapsedMilliseconds < glowUntil && v.Running && v.Places.Any(p => p.Active > 0); } }
         void Retime() { int want = Animating ? 80 : 500; if (timer.Interval != want) timer.Interval = want; }
         void OnTick(object s, EventArgs e)
         {
             if (WindowState == FormWindowState.Minimized || !Visible) return;   /* hidden: nothing drawn */
             Retime();
-            if (MyNet.Version != ver) { ver = MyNet.Version; canvas.Invalidate(); }
+            if (MyNet.Version != ver) { ver = MyNet.Version; glowUntil = clock.ElapsedMilliseconds + 8000; Retime(); canvas.Invalidate(); }
             else if (Animating && mapRect.Width > 0) canvas.Invalidate(Rectangle.Round(mapRect));   /* the glow: the map only */
         }
 
         // ---------- painting
         void PaintAll(Graphics g)
         {
-            hits.Clear(); dots.Clear();
             var v = MyNet.Current; float W = canvas.ClientSize.Width, H = canvas.ClientSize.Height;
+            // a map-only repaint (glow, drag, hover card): the bar, the side list and their click areas stay as they are
+            if (mapRect.Width > 0 && RectangleF.Inflate(mapRect, 5, 5).Contains(g.ClipBounds)) { dots.Clear(); PaintMap(g, v); PaintHover(g); return; }
+            hits.Clear(); dots.Clear();
             float top = 56 * S, sideW = Math.Min(300 * S, W * 0.3f);
             PaintBar(g, v, W);
             mapRect = new RectangleF(12 * S, top, W - sideW - 36 * S, H - top - 40 * S);
@@ -155,7 +162,7 @@ namespace AdeeboMeter
         {
             if (mouse.X < 0 || dragging) return;
             var near = dots.Where(d => Math.Abs(d.Item1.X - mouse.X) < 10 * S && Math.Abs(d.Item1.Y - mouse.Y) < 10 * S).OrderBy(d => Math.Abs(d.Item1.X - mouse.X) + Math.Abs(d.Item1.Y - mouse.Y)).FirstOrDefault();
-            if (near == null) return; var p = near.Item2;
+            if (near == null) return; var p = near.Item2;   /* NearDot: the same pick */
             var lines = new List<string> { FullView.CountryLabel(p.Cc), string.Format(L.T("{0} connections · {1} open now"), p.Flows, p.Active) };
             lines.AddRange(p.Apps.Take(4).Select(a => FullView.AppLabel(a.Key) + " · " + a.Value));
             lines.AddRange(p.Ips.Take(4));
@@ -170,9 +177,16 @@ namespace AdeeboMeter
         void OnMove(object s, MouseEventArgs e)
         {
             if (dragging) { pan = new PointF(panFrom.X + e.X - dragFrom.X, panFrom.Y + e.Y - dragFrom.Y); canvas.Invalidate(Rectangle.Round(mapRect)); return; }
-            var was = mouse; mouse = e.Location;
+            mouse = e.Location;
             canvas.Cursor = hits.Any(h => h.Item1.Contains(e.Location)) ? Cursors.Hand : mapRect.Contains(e.Location) && zoom > 1 ? Cursors.SizeAll : Cursors.Default;
-            if (mapRect.Contains(e.Location) || mapRect.Contains(was)) canvas.Invalidate(Rectangle.Round(RectangleF.Inflate(mapRect, 4, 4)));   /* the hover card stays inside the map's area - not the whole window each move (review 5 Dec) */
+            // the card follows the mouse over a dot; over empty map nothing changes, so nothing is drawn (it was the map on every move)
+            var near = mapRect.Contains(e.Location) && !dragging ? NearDot(e.Location) : null;
+            if (near != null || hoverCc != null) { hoverCc = near; MapInvalidate(); }
+        }
+        string NearDot(Point m)
+        {
+            var near = dots.Where(d => Math.Abs(d.Item1.X - m.X) < 10 * S && Math.Abs(d.Item1.Y - m.Y) < 10 * S).OrderBy(d => Math.Abs(d.Item1.X - m.X) + Math.Abs(d.Item1.Y - m.Y)).FirstOrDefault();
+            return near == null ? null : near.Item2.Cc;
         }
         void OnDown(object s, MouseEventArgs e)
         {

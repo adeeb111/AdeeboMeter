@@ -117,12 +117,15 @@ namespace AdeeboMeter
         sealed class Hung { public DateTime Since, Started; public string Name = "A program"; }
         static DateTime StartOf(int pid) { try { using (var p = Process.GetProcessById(pid)) return p.StartTime; } catch (ArgumentException) { return DateTime.MinValue; } catch (InvalidOperationException) { return DateTime.MinValue; } catch (System.ComponentModel.Win32Exception) { return DateTime.MaxValue; } catch (NotSupportedException) { return DateTime.MaxValue; } }   /* MaxValue: running, but its start time can't be read (an elevated program) - bug-hunt ML-162 */
         static readonly Dictionary<int, Hung> hungSince = new Dictionary<int, Hung>();
+        // memory hunt 13 Dec: one callback and one set for every 10 s check, not a new closure and delegate each time (both guarded by hungSince)
+        static readonly HashSet<int> hungNow = new HashSet<int>();
+        static readonly EnumProc hungCb = delegate(IntPtr h, IntPtr l) { if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && IsHungAppWindow(h)) { int pid; if (GetWindowThreadProcessId(h, out pid) != 0) hungNow.Add(pid); } return true; };
         public static void HungTick(Monitor m)
         {
-            var now = new HashSet<int>();
-            EnumWindows(delegate(IntPtr h, IntPtr l) { if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && IsHungAppWindow(h)) { int pid; if (GetWindowThreadProcessId(h, out pid) != 0) now.Add(pid); } return true; }, IntPtr.Zero);
             lock (hungSince)
             {
+                var now = hungNow; now.Clear();
+                EnumWindows(hungCb, IntPtr.Zero);
                 foreach (int pid in now) if (!hungSince.ContainsKey(pid)) { var h = new Hung { Since = DateTime.Now, Started = StartOf(pid) }; try { using (var p = Process.GetProcessById(pid)) h.Name = p.ProcessName; } catch (ArgumentException) { } catch (InvalidOperationException) { } hungSince[pid] = h; }
                 foreach (var pid in hungSince.Keys.ToList())
                 {
@@ -140,11 +143,22 @@ namespace AdeeboMeter
         {
             var d = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
             var all = ProcSnap.Take();   /* 2 Dec: memory and handles per program from Windows' one list */
-            if (all != null) { foreach (var q in all) { if (q.Pid == 0 || q.Name == "") continue; long[] o; if (!d.TryGetValue(q.Name, out o)) d[q.Name] = o = new long[3]; o[0] += q.Private; o[1] += q.Handles; o[2]++; } }
+            if (all != null) { foreach (var q in all) { if (q.Pid == 0 || q.Name == "") continue; long[] o; if (!d.TryGetValue(q.Name, out o)) d[Pooled(q.Name)] = o = new long[3]; o[0] += q.Private; o[1] += q.Handles; o[2]++; } }
             else
                 foreach (var p in Process.GetProcesses())
-                    using (p) try { long[] o; if (!d.TryGetValue(p.ProcessName, out o)) d[p.ProcessName] = o = new long[3]; o[0] += p.PrivateMemorySize64; o[1] += p.HandleCount; o[2]++; } catch { }
+                    using (p) try { long[] o; if (!d.TryGetValue(p.ProcessName, out o)) d[Pooled(p.ProcessName)] = o = new long[3]; o[0] += p.PrivateMemorySize64; o[1] += p.HandleCount; o[2]++; } catch { }
             lock (snaps) { snaps.Add(Tuple.Create(DateTime.Now, d)); while (snaps.Count > 25) snaps.RemoveAt(0); }
+        }
+        // memory hunt 13 Dec: the 25 kept snapshots (and the 60 disk minutes) share one string per program name, not a fresh copy each time
+        static readonly Dictionary<string, string> namePool = new Dictionary<string, string>(StringComparer.Ordinal);
+        static string Pooled(string n)
+        {
+            lock (namePool)
+            {
+                string s; if (namePool.TryGetValue(n, out s)) return s;
+                if (namePool.Count > 3000) namePool.Clear();   /* capped: names in older snapshots stay valid, they just aren't shared */
+                namePool[n] = n; return n;
+            }
         }
         public static List<string[]> Leaks()
         {
@@ -294,7 +308,7 @@ namespace AdeeboMeter
             var delta = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             lock (ioMin)
             {
-                foreach (var kv in cur) { long o; if (lastIo.TryGetValue(kv.Key, out o) && kv.Value >= o) delta[kv.Key] = kv.Value - o; }
+                foreach (var kv in cur) { long o; if (lastIo.TryGetValue(kv.Key, out o) && kv.Value > o) delta[Pooled(kv.Key)] = kv.Value - o; }   /* memory hunt 13 Dec: only programs that moved bytes are kept (0 was stored for every program, 60 minutes long) */
                 lastIo.Clear(); foreach (var kv in cur) lastIo[kv.Key] = kv.Value;
                 ioMin.Add(delta); while (ioMin.Count > 60) ioMin.RemoveAt(0);
             }

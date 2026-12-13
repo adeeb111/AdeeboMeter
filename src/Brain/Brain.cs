@@ -136,7 +136,8 @@ namespace AdeeboMeter
             try
             {
                 string f = PathOf(name), tmp = f + ".tmp";
-                File.WriteAllLines(tmp, rows.Select(r => string.Join("\t", r.Select(x => (x ?? "").Replace('\t', ' ').Replace('\n', ' ')))));
+                // security hunt 13 Dec: \r too - ReadLines splits on it, so a name sent with one (the phone relay) split its row in two
+                File.WriteAllLines(tmp, rows.Select(r => string.Join("\t", r.Select(x => (x ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ')))));
                 Program.ReplaceFile(tmp, f);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
@@ -296,6 +297,12 @@ namespace AdeeboMeter
         }
         static void Keep(List<double> q, double v) { q.Add(v); while (q.Count > 5) q.RemoveAt(0); }
         static double Avg(List<double> q) { var v = q.Where(x => !double.IsNaN(x)).ToList(); return v.Count >= 4 ? v.Average() : double.NaN; }
+        // the numbers behind Normal (Ask compares with them): NaN while this network is still being learned (under 120 minutes)
+        public static void Usual(string key, out double gw, out double net)
+        {
+            gw = net = double.NaN; Ensure();
+            lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.Gw; net = b.Net; }
+        }
         // "normally 4 ms to your router, 21 ms to the internet" for the current network, or "" while still learning
         public static string Normal(string key)
         {

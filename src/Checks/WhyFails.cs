@@ -97,7 +97,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             var rnd = new byte[6]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd);
             string fake = "adeebometer-" + string.Concat(rnd.Select(b => b.ToString("x2", CultureInfo.InvariantCulture))) + ".com";
-            try { var a = Dns.GetHostAddresses(fake); rows.Add(R(2, "Made-up name", fake + " → " + string.Join(", ", a.Select(x => x.ToString()).Take(3)), "Your DNS answers names that don't exist (usually your provider's ad page). Typos land on their page, and some apps get confused. Your router or provider settings can turn it off - or use another DNS.", "m")); }
+            try { var a = Resolve.Strict(fake); rows.Add(R(2, "Made-up name", fake + " → " + string.Join(", ", a.Select(x => x.ToString()).Take(3)), "Your DNS answers names that don't exist (usually your provider's ad page). Typos land on their page, and some apps get confused. Your router or provider settings can turn it off - or use another DNS.", "m")); }
             catch (SocketException se) { if (se.SocketErrorCode == SocketError.HostNotFound) rows.Add(R(0, "Made-up name", "correctly not found", "Your DNS tells the truth about names that don't exist.", "m")); else rows.Add(R(3, "Made-up name", "couldn't tell - DNS didn't answer (" + se.SocketErrorCode + ")", "A timeout isn't a clean bill - try again when DNS works.", "m")); }
             catch (Exception e) { rows.Add(R(1, "Made-up name", e.Message, "", "u")); }
             int n = 0;
@@ -130,7 +130,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string h; int p; bool t; string e;
             if (!DestCheck.Parse(target, out h, out p, out t, out e)) { rows.Add(R(2, "Input", e, "Type host:port, e.g. mail.example.com:587", "u")); return rows; }
             // bug-hunt ML-25: IPv4 first (the address most apps end up on), and the next address when the first doesn't answer
-            IPAddress[] alla; try { alla = Dns.GetHostAddresses(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3).ToArray(); if (alla.Length == 0) throw new SocketException(11001); } catch (Exception ex) { if (!(ex is SocketException || ex is ArgumentException)) throw; rows.Add(R(2, "Name", h + ": " + ex.Message, "", "m")); return rows; }
+            IPAddress[] alla; try { alla = Resolve.Strict(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3).ToArray(); if (alla.Length == 0) throw new SocketException(11001); } catch (Exception ex) { if (!(ex is SocketException || ex is ArgumentException)) throw; rows.Add(R(2, "Name", h + ": " + ex.Message, "", "m")); return rows; }
             IPAddress a = alla[0];
             for (int k = 0; k < alla.Length - 1; k++) { using (var probe = Toolkit.Open(alla[k], p, 1500)) if (probe != null) break; a = alla[k + 1]; }
             var sw = Stopwatch.StartNew(); string res; int lv;
@@ -152,7 +152,7 @@ namespace AdeeboMeter
         public static List<string[]> TeamsUdp()
         {
             var rows = new List<string[]>(); IPAddress[] relays;
-            try { relays = Dns.GetHostAddresses("worldaz.relay.teams.microsoft.com").Where(x => x.AddressFamily == AddressFamily.InterNetwork).Take(2).ToList().ToArray(); }
+            try { relays = Resolve.Strict("worldaz.relay.teams.microsoft.com").Where(x => x.AddressFamily == AddressFamily.InterNetwork).Take(2).ToList().ToArray(); }
             catch (Exception e) { rows.Add(R(2, "Teams relay", "couldn't find it: " + e.Message, "", "m")); return rows; }
             if (relays.Length == 0) { rows.Add(R(2, "Teams relay", "no IPv4 address", "", "m")); return rows; }
             var maps = new List<IPEndPoint>(); var mapFrom = new List<IPAddress>();

@@ -107,7 +107,9 @@ namespace AdeeboMeter
             {
                 pageMenu = new DB { Name = "pageMenu", Visible = false };
                 pageMenu.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPageMenu(e.Graphics); }; Wire(pageMenu);
-                pageMenu.MouseMove += delegate { pageMenu.Invalidate(); };
+                // redraw hunt 13 Dec: the menu redraws when the row under the mouse changes, not on every move
+                pageMenu.MouseMove += delegate(object s, MouseEventArgs e) { int hi = PageMenuRow(e.Y); if (hi != pageMenuHover) { pageMenuHover = hi; pageMenu.Invalidate(); } };
+                pageMenu.MouseLeave += delegate { if (pageMenuHover != -1) { pageMenuHover = -1; pageMenu.Invalidate(); } };
                 Controls.Add(pageMenu); Deactivate += delegate { HidePageMenu(); };
             }
             int w = Sc(270), h = Sc(16); foreach (var it in pageItems) h += it[0] == "-" ? Sc(11) : Sc(34);
@@ -118,6 +120,14 @@ namespace AdeeboMeter
             Application.AddMessageFilter(pageFilter);
         }
         void HidePageMenu() { if (pageMenu == null || !pageMenu.Visible) return; pageMenu.Visible = false; if (pageFilter != null) Application.RemoveMessageFilter(pageFilter); }
+        int pageMenuHover = -1;
+        // the menu's row at this height (the paint's own steps: 8 px in, 34 a row, 11 a divider); -1: none
+        int PageMenuRow(int my)
+        {
+            float y = 8 * S;
+            for (int i = 0; i < pageItems.Count; i++) { float h = pageItems[i][0] == "-" ? 11 * S : 34 * S; if (my >= y && my < y + h) return pageItems[i][0] == "-" ? -1 : i; y += h; }
+            return -1;
+        }
         void PaintPageMenu(Graphics g)
         {
             Begin(pageMenu);

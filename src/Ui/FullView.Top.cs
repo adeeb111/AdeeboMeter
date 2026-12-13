@@ -66,7 +66,7 @@ namespace AdeeboMeter
         {
             Cfg.Details = on; if (detailsBtn.On != on) detailsBtn.On = on; Cfg.Save();
             if (pathPanel != null) pathPanel.Height = PathHeight;
-            Refresh(); foreach (Control c in Descendants(this)) c.Invalidate();
+            Invalidate(true);   /* redraw hunt 13 Dec: queued, once - not a painted-now Refresh and then every control again */
         }
 
         // ---------- the ⋯ menu: a small card under the button

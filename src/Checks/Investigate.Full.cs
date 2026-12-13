@@ -46,10 +46,10 @@ namespace AdeeboMeter
             if (CheckupSpeed)
             {
                 step(L.T("Speed test (download, then upload)..."));
-                var run = new Toolkit.Run { Deadline = DateTime.Now.AddSeconds(60) };
+                var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) };   /* UTC, as every reader compares (hang hunt 13 Dec: local time put it 5 h in the past) */
                 try
                 {
-                    foreach (var row in SpeedTest.Run("auto", run))
+                    foreach (var row in Toolkit.Guarded(rr => SpeedTest.Run("auto", rr), run, 150) ?? new List<string[]>())   /* hard stop at 150 s */
                     {
                         int lv; if (row.Length < 3 || !int.TryParse(row[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) || lv < 0 || lv > 3 || row[1] == "") continue;
                         r.Obs(row.Length > 4 && row[4] != "" ? row[4] : "m", lv, "4. Speed: " + row[1], row[2]);

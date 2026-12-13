@@ -258,7 +258,7 @@ namespace AdeeboMeter
         // the blink only repaints the caret's own rows
         void InvalidateCaret()
         {
-            if (Editor != null) { Invalidate(); return; }
+            if (Editor != null) { var cr = Editor.CaretRect; if (cr.Width > 0) Invalidate(Rectangle.Inflate(Rectangle.Round(cr), 2, 2)); else Invalidate(); return; }   /* the caret's cell, not the whole editor, each blink */
             if (!ShowInput || scroll > 0) return;
             int count = Relayout(), vis = VisibleRows, first = Math.Max(0, count - vis);
             // RG-9: every row of the input, however many it wraps to (walked back from the end while they're input rows)

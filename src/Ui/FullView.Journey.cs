@@ -181,7 +181,16 @@ namespace AdeeboMeter
                 string lt = L.T("Show my path in the Lab  ›"); var lsz = g.MeasureString(lt, Draw.fSmall); var lab = new RectangleF(x + 150 * S, y - 4 * S, lsz.Width + 4, 20 * S);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lt, Draw.fSmall, lb, lab.X, lab.Y);
                 double best = tMin, gwB = gwMin, netB = netMin; string remote = f.Remote, app = f.App;
-                Act(travelCanvas, lab, delegate { jLabNote = LabLink.Open(LabLink.PathJson(M, remote, app == "" ? "Server" : app + " server", best, gwB, netB), false); travelCanvas.Invalidate(); });
+                Act(travelCanvas, lab, delegate
+                {
+                    // hang hunt 13 Dec: opening the Lab asks WMI and waits for an old Edge window (seconds) - on a worker, one at a time
+                    if (alabBusy) return; alabBusy = true; string js = LabLink.PathJson(M, remote, app == "" ? "Server" : app + " server", best, gwB, netB);
+                    System.Threading.Tasks.Task.Factory.StartNew(() =>
+                    {
+                        string n1; try { n1 = LabLink.Open(js, false); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab open: " + e.Message); n1 = L.T("Couldn't open the Network Lab:") + " " + e.Message; } finally { alabBusy = false; }
+                        try { BeginInvoke((Action)delegate { jLabNote = n1; travelCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+                });
                 if (jLabNote != null) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(jLabNote, Draw.fSmall, mb, lab.Right + 12 * S, lab.Y);
             }
             return y + 18 * S;

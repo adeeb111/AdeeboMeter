@@ -238,8 +238,10 @@ namespace AdeeboMeter
             File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-mibtest.txt"), sb.ToString());
             return sb.ToString().Split('\n').Length <= 2 ? 1 : 0;   /* R2-193: a walk that gave nothing is a failure, for any script that checks */
         }
+        internal static bool Running;   /* pages that would start heavy work on opening (My storage's walk) don't, during the self-test */
         public static int Run()
         {
+            Running = true;
             var sb = new StringBuilder(); int fails = 0, skips = 0;
             // the checks simulate Wi-Fi drops, VPNs and roams: none of it may land in your real history, or raise a pop-up
             Cfg.History = false; Cfg.Alerts = false; Cfg.Portal = false;   /* and no sign-in-page request: the self-test stays off the internet */

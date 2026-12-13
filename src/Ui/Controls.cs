@@ -599,7 +599,7 @@ namespace AdeeboMeter
             foreach (var r in rows.Values) if (!seen.Contains(r.C.Key) && r.Gone == DateTime.MinValue) { r.Gone = now; changed = true; }
             foreach (var k in rows.Where(kv => kv.Value.Gone != DateTime.MinValue && (now - kv.Value.Gone).TotalSeconds > 3).Select(kv => kv.Key).ToList()) { rows.Remove(k); changed = true; }
             loaded = true;
-            if (changed) Rebuild(); else { Invalidate(); if (Changed != null) Changed(); }
+            if (changed) Rebuild(); else Invalidate();   /* redraw hunt 13 Dec: same rows, states, names and apps - the counts and the summary bar are the same too, so Changed (status line, summary) is not raised; only the ages move */
         }
         public void Rebuild()
         {
@@ -741,6 +741,7 @@ namespace AdeeboMeter
             string s = t.TotalMinutes < 1 ? ((int)t.TotalSeconds) + "s" : t.TotalHours < 1 ? ((int)t.TotalMinutes) + "m" : ((int)t.TotalHours) + "h " + t.Minutes + "m";
             return r.Initial ? s + "+" : s;
         }
+        void InvalidateRow(int i) { if (i < 0) return; Invalidate(new Rectangle(0, HeadH + i * RowH - sb.Value - 1, Width, RowH + 2)); }
         int RowAt(int y) { if (y < HeadH) return -1; int i = (y - HeadH + sb.Value) / RowH; return i >= 0 && i < view.Count ? i : -1; }
         bool OnSniffButton(int x) { var cols = Cols(Width); float sx = 14 * S; for (int i = 0; i < 6; i++) sx += cols[i] + 8 * S; sx += 72 * S; return x >= sx && x <= sx + 58 * S; }
         bool OnJourneyButton(int x) { var cols = Cols(Width); float sx = 14 * S; for (int i = 0; i < 6; i++) sx += cols[i] + 8 * S; return x >= sx && x <= sx + 66 * S; }
@@ -749,7 +750,7 @@ namespace AdeeboMeter
         static bool Journeyable(Conn c) { return c.State != "LISTEN" && ((!string.IsNullOrEmpty(c.RemoteIp) && c.RemotePort > 0) || (c.Proto.StartsWith("UDP", StringComparison.Ordinal) && c.LocalPort > 0)); }
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            int h = RowAt(e.Y); if (h != hover) { hover = h; stateBadge = RectangleF.Empty; stateBadgeKey = null; Invalidate(); Update(); }   /* paint now, so the new row's ? is there for KeyAt (review 24 Nov L-9) */
+            int h = RowAt(e.Y); if (h != hover) { int was = hover; hover = h; stateBadge = RectangleF.Empty; stateBadgeKey = null; InvalidateRow(was); InvalidateRow(h); Update(); }   /* paint now, so the new row's ? is there for KeyAt (review 24 Nov L-9); the two rows only, not the list (redraw hunt 13 Dec) */
             string k = KeyAt(e.Location);
             Cursor = k != null ? Cursors.Help : h >= 0 && (OnSniffButton(e.X) || OnJourneyButton(e.X)) ? Cursors.Hand : Cursors.Default;
             if (k != lastKey) { lastKey = k; if (HoverKey != null) HoverKey(k); }

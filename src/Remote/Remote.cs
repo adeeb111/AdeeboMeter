@@ -110,10 +110,10 @@ namespace AdeeboMeter
                 if (ws.State != WebSocketState.Open) { End("couldn't reach the relay"); return; }
                 St = State.Waiting; Note();
                 tick = new System.Threading.Timer(_ => Tick(), null, 1000, 1000);
-                var buf = new byte[70 * 1024];
+                var buf = new byte[70 * 1024]; var cb = new char[buf.Length];   /* memory hunt 13 Dec: the char buffer (~140 KB, large-object heap) made once, not per message */
                 while (St != State.Ended && ws.State == WebSocketState.Open)
                 {
-                    var sb = new StringBuilder(); WebSocketReceiveResult res; var dec = Encoding.UTF8.GetDecoder(); var cb = new char[buf.Length];   /* L-1: one decoder per message, so a character split across frames survives */
+                    var sb = new StringBuilder(); WebSocketReceiveResult res; var dec = Encoding.UTF8.GetDecoder();   /* L-1: one decoder per message, so a character split across frames survives */
                     do
                     {
                         var t = ws.ReceiveAsync(new ArraySegment<byte>(buf), cts.Token); t.Wait(cts.Token); res = t.Result;
@@ -156,7 +156,7 @@ namespace AdeeboMeter
                     Words = RemoteWords.Of(secret, pk, myPk, wv);
                     Send("{\"t\":\"key\",\"wv\":" + wv + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("key"), pk, myPk)) + "\",\"mac2\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("key2|" + wv), pk, myPk)) + "\"}");   /* R-1: mac2 covers the word count too */
                 }
-                St = State.Asking; if (Known == null) PhoneName = Clip(j.S("dev"), 40); else { string dv = Clip(j.S("dev") ?? "", 40).Trim(); if (dv != "" && dv != PhoneName) { PhoneName = dv; RemotePhones.Rename(Known.Id, dv); } }   /* L-240: a remembered phone's new name is kept */ Note();
+                St = State.Asking; if (Known == null) PhoneName = Clip(j.S("dev"), 40); else { string dv = Clip(j.S("dev") ?? "", 40).Trim(); if (dv != "" && dv != PhoneName && j.S("mac2") != null) { PhoneName = dv; RemotePhones.Rename(Known.Id, dv); } }   /* security hunt 13 Dec: only a name the phone signed (mac2, checked above) - the relay could rename a remembered phone */   /* L-240: a remembered phone's new name is kept */ Note();
                 // bug-hunt L-235 (by design): what the phone sends while the question is open waits behind it and runs only after Allow -
                 // the same phone, the same yes; a No ends the session and none of it runs
                 bool yes = Known != null || (Ask != null && Ask(PhoneName));   /* a remembered phone proved its key: you already said yes */
@@ -370,7 +370,7 @@ namespace AdeeboMeter
         // ---------- plumbing
         // the phone and PC message version: the phone page refuses a PC newer than it understands and asks to be reloaded (AM-CG-335)
         public const int Proto = 2;
-        static string Clip(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n); }
+        static string Clip(string s, int n) { s = new string((s ?? "").Where(ch => ch >= ' ' && ch != '\u007f').ToArray()); return s.Length <= n ? s : s.Substring(0, n); }   /* security hunt 13 Dec: no control characters (a name with a line break split the saved phone list) */
         static string Cut(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1).TrimEnd() + "\u2026"; }
         static string J(string s)
         {

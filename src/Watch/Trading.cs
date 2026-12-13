@@ -84,7 +84,7 @@ namespace AdeeboMeter
             {
                 resolvedFor = host; resolvedAt = DateTime.UtcNow; IPAddress ip;
                 if (IPAddress.TryParse(hn, out ip)) hostIp = ip;
-                else try { var all = Dns.GetHostAddresses(hn); hostIp = all.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? all.FirstOrDefault(); }   /* L-57: asked once */
+                else try { var all = Resolve.Addresses(hn); if (all.Length == 0) throw new System.Net.Sockets.SocketException(11001); hostIp = all.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? all.FirstOrDefault(); }   /* L-57: asked once */
                     catch (Exception e) { if (!(e is System.Net.Sockets.SocketException || e is ArgumentException)) throw; hostIp = null; Status = "Can't find " + hn + " - check the name in Trading."; }
             }
             // bug-hunt L-58: the same rule as the speed test - a broker name that points into this PC or the LAN isn't knocked on

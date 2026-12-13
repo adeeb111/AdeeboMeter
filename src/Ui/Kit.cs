@@ -408,6 +408,7 @@ namespace AdeeboMeter
                     case "question": g.DrawArc(p, X(8), Y(4), 8 * u, 8 * u, 180, 270); g.DrawLine(p, X(12), Y(12), X(12), Y(15)); g.FillEllipse(b, X(11), Y(18), 2 * u, 2 * u); break;
                     case "phone": g.DrawBezier(p, X(6), Y(4), X(3), Y(12), X(12), Y(21), X(20), Y(18)); g.DrawLine(p, X(6), Y(4), X(9), Y(8)); g.DrawLine(p, X(20), Y(18), X(16), Y(15)); break;
                     case "app": g.DrawRectangle(p, X(3), Y(5), 18 * u, 14 * u); g.DrawLine(p, X(3), Y(9), X(21), Y(9)); break;
+                    case "disk": g.DrawRectangle(p, X(3), Y(7), 18 * u, 10 * u); g.DrawLine(p, X(3), Y(12.5f), X(21), Y(12.5f)); g.FillEllipse(b, X(16.2f), Y(13.8f), 2.2f * u, 2.2f * u); break;   /* a drive (My storage) */
                     case "pin": g.DrawEllipse(p, X(8), Y(3), 8 * u, 8 * u); g.DrawLine(p, X(12), Y(11), X(12), Y(21)); break;
                     case "plus": g.DrawLine(p, X(12), Y(5), X(12), Y(19)); g.DrawLine(p, X(5), Y(12), X(19), Y(12)); break;
                     case "check": g.DrawLines(p, new[] { new PointF(X(5), Y(12.5f)), new PointF(X(10), Y(17)), new PointF(X(19), Y(7)) }); break;
