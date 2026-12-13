@@ -1,6 +1,8 @@
-# MindBot bugs found by the AdeeboAsk pilot
+# MindBot bugs found by the Ask pilot
 
-MindBot commit for every entry: **8ec10b4** (package in `ask/mindbot`, see `ask/MINDBOT-PIN.txt`).
+MindBot commit for B1-B11: **8ec10b4**. The pin moved to **3e65c9a** (branch `claude/neutral-examples`, 8ec10b4 plus
+B12 and B13 below, no change to how it answers); B1-B11 are unchanged there (Windows bench, 12 Dec 2026).
+See `ask/MINDBOT-PIN.txt`.
 Found by running the pilot adapter (`ask/adeeboask.js`) with AdeeboMeter's registry in headless Chromium (the same
 engine as WebView2) and in Node. Repro unless said otherwise:
 
@@ -25,6 +27,11 @@ None of these were fixed in MindBot. The adapter works around B1 and B2 only, ea
 | B9 | "mi internet esta lento" (Spanish, Latin letters) | "Got it: Mi internet esta lento." (B2) | An app must be able to say "English only" (option `languages: ['en']`), and MindBot says it plainly. The adapter catches only non-Latin scripts. | Medium |
 | B10 | "my wifi keeps dropping", "my disk is full" | "Okay. If you want me to keep that, say "remember …"." with `addFolders: true` | Help with the problem; never offer folders for it. | Medium |
 | B11 | "is it my router or my isp", "why is my download speed way lower than what i pay for" | `none`, or (Node with `sqliteStorage`) "I can't read what I keep right now…" (`readFailed()` true with an empty, new store). | Answer from know-how (router vs ISP: wired test, gateway ping). A new, empty store isn't a read failure. | Medium; the read-failure part: check it in WebView2 |
+| B12 | `npm run build:lib` on Windows | esbuild: Could not resolve `\C:\…\src\index.ts`: `new URL('..', import.meta.url).pathname` is `/C:/…` on Windows. tests/package.test.ts fails the same way. | `fileURLToPath`. | **Fixed in 3e65c9a** |
+| B13 | Repo text | An example sentence in src/frames.ts, src/lessons.ts and tests named a real company, and a test held a real work e-mail address; frames.d.ts carried it into `ask/mindbot`, and AdeeboMeter's ci_checks rule 8 failed. | Made-up names only. | **Fixed in 3e65c9a** (Corvane, someone@example.com) |
+| B14 | MindBot's chat screen (site/chat-view.ts, reactions.ts) | Marks and reactions are emoji (👀, ✓, 👍…). | AdeeboMeter's rule: icons are 2D vector, never emoji. A host needs to give its own marks, or the screen uses vector ones. | Low (look) |
+| B15 | MindBot's chat screen | Start over uses `confirm()`. WebView2 hosts with script dialogs off (Ask) get `false`, so it never forgets. | Ask in place, as Memory's Forget does. | Low: Ask wires its own Start over |
+| — | Windows test run (`npx vitest run`): 982 pass, the same 7 tests in 8 files fail at 3e65c9a and at 8ec10b4 | cpu-budget, examiner-seal, folder-index, general-plain-node, node-reread-changed, restraint, restraint-review, v2-runtime: symlinks (EPERM without admin or Developer Mode), SIGKILL (Windows has none), a CPU budget timed on another machine. | Skip or adapt those on Windows. | Low: environment, not MindBot |
 
 ## The 20 questions, MindBot alone (no TEMP)
 

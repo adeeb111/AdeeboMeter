@@ -248,7 +248,7 @@ namespace AdeeboMeter
         static readonly List<string> recent = new List<string>();
         public static string RecentText() { lock (recent) return string.Join(" · ", recent.Take(3)); }
         static void Note(string what) { lock (recent) { recent.Insert(0, what + " " + DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)); if (recent.Count > 10) recent.RemoveAt(10); } }
-        // AdeeboAsk pilot: AdeeboMeter's own chat window. It asks the user in its own window before a level 2 or 3 call
+        // Ask pilot: AdeeboMeter's own chat window. It asks the user in its own window before a level 2 or 3 call
         // (AskWindow.Run), so the assistants' level setting and card don't apply to it
         [ThreadStatic] static bool fromAsk;
         internal static Tuple<bool, string> RunForAsk(string tool, Dictionary<string, object> args, Monitor m) { fromAsk = true; try { return Run(tool, args, m); } finally { fromAsk = false; } }

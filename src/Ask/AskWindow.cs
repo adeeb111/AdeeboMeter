@@ -1,4 +1,4 @@
-// AdeeboAsk pilot (12 Dec 2026): a small phone-like window running MindBot in WebView2 (ask/index.html).
+// Ask pilot (12 Dec 2026): a small phone-like window running MindBot in WebView2 (ask/index.html).
 // Nothing starts until the window opens; closing it closes the view and lets the runtime go (no hidden engine).
 // The bridge is narrow: the page sends named calls, C# answers. MindBot never gets a shell, files or the network.
 // A call that sends packets or changes something (Mcp.Tools level 2 or 3, a persona or mood) needs the user's OK:
@@ -36,7 +36,7 @@ namespace AdeeboMeter
         AskWindow(Monitor m)
         {
             M = m;
-            Text = "AdeeboAsk"; Icon = Theme.MakeIcon(32); ShowInTaskbar = true;
+            Text = "Ask"; Icon = Theme.MakeIcon(32); ShowInTaskbar = true;
             StartPosition = FormStartPosition.Manual; FormBorderStyle = FormBorderStyle.Sizable; MinimizeBox = true; MaximizeBox = false;
             float sc = DeviceDpi / 96f; ClientSize = new Size((int)(380 * sc), (int)(640 * sc)); MinimumSize = new Size((int)(320 * sc), (int)(420 * sc));
             var wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.Right - Width - (int)(24 * sc), wa.Bottom - Height - (int)(24 * sc));
@@ -48,13 +48,13 @@ namespace AdeeboMeter
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            if (!File.Exists(Path.Combine(Folder, "index.html"))) { fail = "The AdeeboAsk files aren't next to AdeeboMeter.exe (the ask folder)."; Invalidate(); return; }
+            if (!File.Exists(Path.Combine(Folder, "index.html"))) { fail = "The Ask files aren't next to AdeeboMeter.exe (the ask folder)."; Invalidate(); return; }
             view = new WebView2Host(Handle, Folder, "index.html");
             view.Message = OnMessage;
             view.Failed = why => { fail = why; Invalidate(); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
             try { Directory.CreateDirectory(data); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
-            view.Start(data);
+            var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
         }
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (view != null) view.Resize(); }
         protected override void OnPaint(PaintEventArgs e)
@@ -99,7 +99,8 @@ namespace AdeeboMeter
             string name = S(m, "name"); object ao; var args = m.TryGetValue("args", out ao) ? ao as Dictionary<string, object> : null; if (args == null) args = new Dictionary<string, object>();
             switch (name)
             {
-                case "registry": Off(id, () => Registry()); return;   /* off this thread: the checks list asks the window thread itself */
+                case "registry": Off(id, () => Registry()); return;
+                case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine()); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;   /* TEMP (MINDBOT-BUGS B1) */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
@@ -165,8 +166,8 @@ namespace AdeeboMeter
         {
             switch (call)
             {
-                case "whats_wrong": return "Run What's wrong? - about 10-30 s, it sends test packets to your router and the internet.";
-                case "where_is_the_break": return "Run Where's the break? - about 10-30 s, it sends test packets step by step.";
+                case "whats_wrong": return "Run What's wrong? - up to 30 s, it sends test packets to your router and the internet.";
+                case "where_is_the_break": return "Run Where's the break? - up to 30 s, it sends test packets step by step.";
                 case "check_destination": return "Check " + S(a, "target") + " end to end - it connects to that server.";
                 case "run_check": return "Run the " + S(a, "id") + " check - it may send test packets.";
                 case "flush_dns": return "Empty Windows' name cache (flush DNS).";
@@ -178,19 +179,47 @@ namespace AdeeboMeter
             return call;
         }
 
+        // the Toolbox checks offered to assistants: the same all run, so read once (the first read makes the hidden Toolbox
+        // view, which AppCtx lets go after 3 quiet minutes) and kept for every later open
+        static volatile List<object> checksKept;
+        // cache first: the list only changes with the exe, so it is kept on disk under this build's stamp and read from there
+        // (no hidden view, no window thread); a new build reads it again once
+        static string ChecksFile { get { return Path.Combine(Program.DataDir, "ask-checks.json"); } }
+        static string BuildStamp { get { try { return Program.Version + "|" + File.GetLastWriteTimeUtc(Application.ExecutablePath).Ticks.ToString(CultureInfo.InvariantCulture); } catch (IOException) { return Program.Version; } } }
+        static object Checks()
+        {
+            var k = checksKept; if (k != null) return k;
+            var sw = Stopwatch.StartNew(); List<object> l = null;
+            try
+            {
+                var d = File.Exists(ChecksFile) ? Json.ParseWhole(File.ReadAllText(ChecksFile)) as Dictionary<string, object> : null;
+                object st, li; if (d != null && d.TryGetValue("build", out st) && (st as string) == BuildStamp && d.TryGetValue("checks", out li)) l = li as List<object>;
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is FormatException || e is ArgumentException)) throw; l = null; }
+            bool fromDisk = l != null && l.Count > 0;
+            if (!fromDisk)
+            {
+                try { var f = Mcp.CheckList; l = f != null ? f() : null; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask: checks list - " + e.Message); }
+                if (l != null && l.Count > 0)
+                    try { File.WriteAllText(ChecksFile, Json.Write(new Dictionary<string, object> { { "build", BuildStamp }, { "checks", l } })); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            }
+            Program.Log("ask: checks list " + (fromDisk ? "from disk" : "read") + " in " + sw.ElapsedMilliseconds + " ms (" + (l == null ? 0 : l.Count) + ")");
+            if (l != null && l.Count > 0) checksKept = l;
+            return l ?? new List<object>();
+        }
+
         // ---------- what MindBot is given: AdeeboMeter's own registry, nothing written for it
         Dictionary<string, object> Registry()
         {
             var pages = new List<object>();
             foreach (var p in FullView.PageNames()) pages.Add(new Dictionary<string, object> { { "id", p.Key }, { "names", p.Value.Select(x => (object)x).ToList() } });
-            List<object> checks = null;
-            try { var f = Mcp.CheckList; checks = f != null ? f() : null; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask: checks list - " + e.Message); }
+            var checks = checksKept;   /* only when already read this run: reading it makes the hidden Toolbox view (about 0.3 s on the window thread), so the page asks for it after it is ready ("checks") */
             var calls = Mcp.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "what", x[1] }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
             var personas = Lines.Personas.Select(x => (object)new Dictionary<string, object> { { "id", x[0] }, { "name", x[1] } }).ToList();
             var moods = Lines.Moods.Select((x, i) => (object)new Dictionary<string, object> { { "id", x }, { "name", Lines.MoodNames[i] } }).ToList();
             Func<Color, string> hex = c => "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
             return new Dictionary<string, object> {
-                { "about", "AdeeboAsk: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
+                { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
                 { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
@@ -228,10 +257,10 @@ namespace AdeeboMeter
             var s0 = M.Latest; if (s0 != null && s0.Offline) key = "net.none";
             if (key != null) { string lead = Lines.Line(key, key == "wifi.drops" ? drops.ToString(CultureInfo.InvariantCulture) : null); if (lead != "") lines.Add(lead); }
             lines.Add(r.Title); if (r.Sub != "") lines.Add(r.Sub);
-            foreach (var f in r.Facts) lines.Add(f.Name + ": " + f.Value + (f.Usual != "" ? " (usually " + f.Usual + ")" : ""));
+            foreach (var f in r.Facts) lines.Add(f.Name + ": " + f.Value + (f.Usual != "" ? " (" + f.Usual + ")" : ""));
             string call = g.Intent == "pc" ? "pc_report" : "whats_wrong";
             return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lines", lines },
-                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (10-30 s)" : "Run What's wrong? (10-30 s)" } } } };
+                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
         }
     }
 }

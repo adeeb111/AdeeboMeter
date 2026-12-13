@@ -1,0 +1,10 @@
+/* Ask: only what AdeeboMeter adds to MindBot's own stylesheet (mindbot.css, copied unchanged by
+   tools/ask/build.mjs). AdeeboMeter's colours are set as the "System" theme from the app at start (tools/ask/main.ts). */
+#who:not(:empty)::before { content: " · "; }
+.askcard p { margin: 0 0 10px; }
+.askcard .row { display: flex; gap: 8px; }
+.askcard button { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.askcard button.go { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.askcard.done { opacity: 0.6; }
+.askcard button:disabled { cursor: default; }
+.tool.sure span { color: var(--accent); font-weight: 600; }

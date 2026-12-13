@@ -1,4 +1,4 @@
-/* AdeeboAsk pilot in Node: the same adapter (ask/adeeboask.js) and the same pinned MindBot package (ask/mindbot) the
+/* Ask pilot in Node: the same adapter (ask/adeeboask.js) and the same pinned MindBot package (ask/mindbot) the
    window loads, with AdeeboMeter's registry from tools/ask_registry.py and no bridge (MindBot alone).
    Usage: node tools/ask_pilot.mjs /tmp/ask-registry.json [questions file] > out.json */
 import { readFileSync } from 'node:fs';

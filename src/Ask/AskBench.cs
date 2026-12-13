@@ -1,10 +1,11 @@
-// AdeeboAsk pilot bench: AdeeboMeter.exe --askbench. Measures, writes AdeeboMeter-askbench.txt next to the exe, and quits.
+// Ask pilot bench: AdeeboMeter.exe --askbench. Measures, writes AdeeboMeter-askbench.txt next to the exe, and quits.
 //   1. the app alone (widget only, no window) after a warm-up: the baseline
-//   2. AdeeboAsk opened: time until the page is ready; RAM of AdeeboMeter.exe and of the WebView2 processes it started
+//   2. Ask opened: time until the page is ready; RAM of AdeeboMeter.exe and of the WebView2 processes it started
 //   3. the 20 questions in ask/questions.txt plus a few extra: each answer, its kind, who answered (MindBot or the TEMP
 //      route), latency; for the first question of each kind the offered check is run (the bench answers Yes for
 //      What's wrong? and the PC report only - they send test packets to the router and the internet, as the app does)
-//   4. AdeeboAsk closed: RAM at 2, 10 and 30 s, and whether any WebView2 process is left
+//   3b. MindBot's tabs (Chat, Memory with its map, Academy): each opened, measured and saved as a picture
+//   4. Ask closed: RAM at 2, 10 and 30 s, and whether any WebView2 process is left
 //   5. Network Lab opened the usual way (its Edge window), measured, then closed by the bench (only the processes on the
 //      lab's own profile)
 // All the time a heartbeat checks the window thread every 50 ms: the longest wait is how long the app could have
@@ -31,6 +32,8 @@ namespace AdeeboMeter
         static string Mb(double b) { return (b / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture); }
 
         // ---------- memory: this process, and every process under a root pid (the WebView2 browser and its children)
+        /* off the window thread: a WMI query takes 100-200 ms, and the heartbeat must only see what Ask costs */
+        static Task<Mem> MeasureOff(uint viewRoot, Func<string, bool> extra) { return Task.Factory.StartNew(() => Measure(viewRoot, extra)); }
         static Mem Measure(uint viewRoot, Func<string, bool> extra)
         {
             var m = new Mem();
@@ -63,6 +66,7 @@ namespace AdeeboMeter
         // ---------- the heartbeat: how late the window thread answers
         static System.Threading.Timer beat; static double worst; static int late100, late250, beats; static string worstWhen = "";
         static string phase = "start";
+        static readonly Dictionary<string, double[]> byPhase = new Dictionary<string, double[]>(); static readonly List<string> phases = new List<string>();   /* window thread only */
         static void StartBeat(Control ui)
         {
             beat = new System.Threading.Timer(_ =>
@@ -75,6 +79,8 @@ namespace AdeeboMeter
                         double ms = sw.Elapsed.TotalMilliseconds; beats++;
                         if (ms > 100) late100++; if (ms > 250) late250++;
                         if (ms > worst) { worst = ms; worstWhen = phase; }
+                        double[] ph; if (!byPhase.TryGetValue(phase, out ph)) { ph = new double[4]; byPhase[phase] = ph; phases.Add(phase); }
+                        ph[0]++; if (ms > 100) ph[1]++; if (ms > 250) ph[2]++; if (ms > ph[3]) ph[3] = ms;   /* beats, over 100, over 250, longest */
                     }));
                 }
                 catch (InvalidOperationException) { }
@@ -90,26 +96,26 @@ namespace AdeeboMeter
             stopAll.Tick += delegate { stopAll.Stop(); W("STOPPED: the bench ran 20 minutes."); Save(); quit(); }; stopAll.Start();
             try
             {
-                W("AdeeboAsk pilot bench - AdeeboMeter " + Program.Version + " - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+                W("Ask pilot bench - AdeeboMeter " + Program.Version + " - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
                 W("MindBot: " + Pin());
                 string rv; var rd = WebView2Host.RuntimeDir(out rv); W("WebView2 Runtime: " + (rd == null ? "not found" : rv) + " | " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + " | " + Environment.OSVersion.VersionString + " | " + Environment.ProcessorCount + " CPUs");
                 W("Budget (CLAUDE.md): AdeeboMeter.exe target 64 MB, hard maximum 99 MB. Browser processes are separate processes and are listed apart.");
                 StartBeat(ui);
                 phase = "warm-up"; await Wait(30000);
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); await Wait(2000);
-                var base0 = Measure(0, null); W(""); W(Line("1. App alone (widget, no window, 30 s after start)", base0, base0));
+                var base0 = await MeasureOff(0, null); W(""); W(Line("1. App alone (widget, no window, 30 s after start)", base0, base0));
 
                 // 2. open
-                phase = "opening AdeeboAsk";
+                phase = "opening Ask";
                 var heard = new List<Dictionary<string, object>>(); TaskCompletionSource<Dictionary<string, object>> next = null;
                 var w = AskWindow.Show(m); w.Bench = true;
                 w.FromPage = d => { object t; d.TryGetValue("t", out t); if ((t as string) == "answered" || (t as string) == "heap") { heard.Add(d); var n = next; if (n != null) n.TrySetResult(d); } };
                 var open = Stopwatch.StartNew();
                 while (w.ReadyMs < 0 && open.ElapsedMilliseconds < 60000 && !w.IsDisposed) await Wait(100);
-                W(""); W("2. AdeeboAsk opened: " + (w.ReadyMs < 0 ? "NOT READY after 60 s" : "ready (page loaded, MindBot made, registry in) in " + open.ElapsedMilliseconds + " ms"));
+                W(""); W("2. Ask opened: " + (w.ReadyMs < 0 ? "NOT READY after 60 s" : "ready (page loaded, MindBot made, registry in) in " + open.ElapsedMilliseconds + " ms"));
                 if (w.ReadyMs < 0) { Save(); quit(); return; }
                 await Wait(3000);
-                var opened = Measure(w.BrowserPid, null); W(Line("   open, idle", opened, base0));
+                var opened = await MeasureOff(w.BrowserPid, null); W(Line("   open, idle", opened, base0));
 
                 // 3. the questions
                 phase = "answering";
@@ -121,7 +127,7 @@ namespace AdeeboMeter
                     next = new TaskCompletionSource<Dictionary<string, object>>();
                     w.Post(new Dictionary<string, object> { { "t", "ask" }, { "n", (double)n0 }, { "text", q[1] }, { "approve", approve } });
                     var done = await Task.WhenAny(next.Task, Task.Delay(approve ? 120000 : 30000));
-                    var mm = Measure(w.BrowserPid, null); if (mm.OwnPrivate + mm.ViewPrivate > peak.OwnPrivate + peak.ViewPrivate) peak = mm;
+                    var mm = await MeasureOff(w.BrowserPid, null); if (mm.OwnPrivate + mm.ViewPrivate > peak.OwnPrivate + peak.ViewPrivate) peak = mm;
                     if (done != next.Task) { W(" " + n0 + ". [" + q[0] + "] " + q[1] + " -> NO ANSWER in time"); continue; }
                     var a = next.Task.Result;
                     var lines = (a.ContainsKey("lines") ? a["lines"] as List<object> : null) ?? new List<object>();
@@ -134,29 +140,65 @@ namespace AdeeboMeter
                 W(""); W(Line("   peak while answering", peak, base0));
                 W("   Requests refused (anything not the page's own folder): " + w.Blocked + (w.Blocked > 0 ? " - " + w.BlockedHosts : ""));
 
+                // 3b. MindBot's tabs: each opened as a click would, measured, and pictured next to the report
+                W(""); W("3b. Tabs (a picture of each: AdeeboMeter-askbench-<tab>.png)");
+                w.TopMost = true;
+                foreach (var pane in new[] { "chat", "mind", "academy" })
+                {
+                    phase = "tab " + pane;
+                    next = new TaskCompletionSource<Dictionary<string, object>>();
+                    var tt = Stopwatch.StartNew();
+                    w.Post(new Dictionary<string, object> { { "t", "tab" }, { "pane", pane }, { "map", true } });
+                    await Wait(2500);
+                    w.Post(new Dictionary<string, object> { { "t", "heap" } });
+                    await Task.WhenAny(next.Task, Task.Delay(5000));
+                    var tm = await MeasureOff(w.BrowserPid, null);
+                    string pic = Shot(w, pane);
+                    W(Line("   " + pane + " (2.5 s after opening)", tm, base0) + " | page JS heap " + (next.Task.IsCompleted ? Mb(Num(next.Task.Result, "jsHeap")) : "?") + " MB | " + pic);
+                }
+                w.TopMost = false;
+
                 // 4. close
-                phase = "closing AdeeboAsk";
+                phase = "closing Ask";
                 w.Close(); await Wait(2000);
-                W(""); W(Line("4. Closed, +2 s", Measure(0, null), base0));
-                await Wait(8000); W(Line("   closed, +10 s", Measure(0, null), base0));
+                W(""); W(Line("4. Closed, +2 s", await MeasureOff(0, null), base0));
+                await Wait(8000); W(Line("   closed, +10 s", await MeasureOff(0, null), base0));
                 await Wait(20000); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); await Wait(1000);
-                W(Line("   closed, +30 s (after a GC)", Measure(0, null), base0));
+                W(Line("   closed, +30 s (after a GC)", await MeasureOff(0, null), base0));
 
                 // 5. Network Lab, the same way the app opens it
                 phase = "Network Lab";
                 string labProfile = LabProfile(); string note = null;
                 await Task.Factory.StartNew(() => { try { note = LabLink.Open(LabLink.PathJson(m, "server", "example.com", "Example", double.NaN, double.NaN, double.NaN), false); } catch (Exception e) { if (e is OutOfMemoryException) throw; note = e.Message; } });
                 await Wait(10000);
-                var lab = Measure(0, cl => labProfile != null && cl.IndexOf(labProfile, StringComparison.OrdinalIgnoreCase) >= 0);
+                var lab = await MeasureOff(0, cl => labProfile != null && cl.IndexOf(labProfile, StringComparison.OrdinalIgnoreCase) >= 0);
                 W(""); W("5. Network Lab (Edge app window, its own profile)" + (string.IsNullOrEmpty(note) ? "" : " - " + note)); W(Line("   open, 10 s", lab, base0));
                 if (labProfile != null) foreach (var p in LabPids(labProfile)) { try { using (var pr = Process.GetProcessById(p)) pr.Kill(); } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } }
 
                 beat.Dispose();
                 W(""); W("Window thread heartbeat (every 50 ms, " + beats + " beats): longest wait " + worst.ToString("0", CultureInfo.InvariantCulture) + " ms (during " + worstWhen + "), " + late100 + " over 100 ms, " + late250 + " over 250 ms");
+                foreach (var p in phases) { var ph = byPhase[p]; W("   " + p + ": " + ph[0].ToString("0", CultureInfo.InvariantCulture) + " beats, " + ph[1].ToString("0", CultureInfo.InvariantCulture) + " over 100 ms, " + ph[2].ToString("0", CultureInfo.InvariantCulture) + " over 250 ms, longest " + ph[3].ToString("0", CultureInfo.InvariantCulture) + " ms"); }
                 W("Bench time " + (all.ElapsedMilliseconds / 1000) + " s");
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; W("BENCH FAILED: " + e); }
             stopAll.Stop(); Save(); quit();
+        }
+
+        /* the window as it is on screen (WebView2 draws through the compositor, so the screen is read, not the window) */
+        static string Shot(Form w, string name)
+        {
+            try
+            {
+                string f = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? ".", "AdeeboMeter-askbench-" + name + ".png");
+                var r = w.Bounds;
+                using (var bmp = new System.Drawing.Bitmap(r.Width, r.Height))
+                {
+                    using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, System.Drawing.Point.Empty, r.Size);
+                    bmp.Save(f, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                return Path.GetFileName(f);
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return "no picture (" + e.Message + ")"; }
         }
 
         static string Str(Dictionary<string, object> a, string k) { object v; return a.TryGetValue(k, out v) ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }

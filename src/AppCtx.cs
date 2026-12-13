@@ -123,7 +123,7 @@ namespace AdeeboMeter
             miCorner.DropDownItems.Add(miStyle); miCorner.DropDownItems.Add(miScreen); miCorner.DropDownItems.Add(miBig); miCorner.DropDownItems.Add(new ToolStripSeparator()); miCorner.DropDownItems.Add(miMove); miCorner.DropDownItems.Add(miReset); miCorner.DropDownItems.Add(miHold); miCorner.DropDownItems.Add(miBack); miCorner.DropDownItems.Add(new ToolStripSeparator()); miCorner.DropDownItems.Add(miWidget);
             foreach (var sub in new[] { miCorner, miStyle, miScreen }) Menus.Style(sub.DropDown);
             menu.Items.Add(new ToolStripSeparator());
-            var miAsk = new ToolStripMenuItem("AdeeboAsk (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
+            var miAsk = new ToolStripMenuItem("Ask (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
             menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);
             menu.Opened += delegate { LayeredForm.HoldTop = true; }; menu.Closed += delegate { LayeredForm.HoldTop = false; };
@@ -410,7 +410,7 @@ namespace AdeeboMeter
         void WireMcp()
         {
             Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
-            Mcp.CheckList = () => OnUi(() => runner().McpCatalog(), 15000);
+            Mcp.CheckList = () => OnUi(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); bool made = remoteRunner == null || remoteRunner.IsDisposed; var v = runner(); long a = sw.ElapsedMilliseconds; var l = v.McpCatalog(); Program.Log("mcp: catalog - hidden view " + (made ? "made in " + a + " ms" : "reused") + ", catalog " + (sw.ElapsedMilliseconds - a) + " ms"); return l; }, 15000);
             Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
             Mcp.CheckRun = (id, a, run, done) =>
             {

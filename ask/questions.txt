@@ -1,4 +1,4 @@
-# AdeeboAsk pilot: 20 real "what's wrong" questions, worded the way people type them. One per line.
+# Ask pilot: 20 real "what's wrong" questions, worded the way people type them. One per line.
 # kind|question
 slow|my internet is really slow today
 slow|why is my download speed way lower than what i pay for

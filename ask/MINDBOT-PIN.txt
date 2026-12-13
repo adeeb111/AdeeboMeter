@@ -1,11 +1,11 @@
-commit 8ec10b45cee636ddcb71ade2054616ab317d0ec8
-MindBot package pinned for the AdeeboAsk pilot. The same commit the PDFBrick trial uses (MindBot docs/HANDOVER-PDFBRICK.md:
-"claude/busy-gates-tsbq3w at 8ec10b4"; the branch tip ae10db3 only adds that handover).
+commit 3e65c9a7e446e3854a4ad16bb6ebbe92ff96df83
+MindBot pinned for Ask (branch claude/neutral-examples when built).
 repo     github.com/adeeb111/MindBot
 version  1.1.0 (dist/mindbot/package.json)
-built    npm run build:lib at that commit -> dist/mindbot copied to ask/mindbot (362 files, 2.5 MB on disk)
-tree     sha256 of every file's sha256, sorted by path: 981eb2a3b96f5ea1
+built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (362 files); site/chat-view, mind-view,
+         mind-map + tools/ask/main.ts -> ask/app.js; site/style.css -> ask/mindbot.css
+tree     sha256 of every file's sha256, sorted by path: 7bbc0751c24beb36
          check: cd ask/mindbot && find . -type f | sort | xargs sha256sum | sha256sum
 options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false })
          research is not passed at all, so the research engine and research.conversation are off.
-Never edit files under ask/mindbot. To move the pin: build at the new commit, replace the folder, update this file.
+Never edit files under ask/mindbot, ask/app.js or ask/mindbot.css. To move the pin: check out the new commit, run this again.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AdeeboAsk pilot: AdeeboMeter's registry (pages, checks, assistant calls, personas, moods) read from the C# sources,
+"""Ask pilot: AdeeboMeter's registry (pages, checks, assistant calls, personas, moods) read from the C# sources,
 in the shape AskWindow.Registry() sends the page. For running the pilot in Node (tools/ask_pilot.mjs) away from Windows.
 Usage: python3 tools/ask_registry.py > /tmp/ask-registry.json"""
 import json, re, sys, os
@@ -17,6 +17,6 @@ m = re.search(r'Personas = \{(.*?)\};', ln, re.S)
 personas = [{'id': a, 'name': b} for a, b in re.findall(r'new\[\] \{ "([\w-]+)", "([^"]+)" \}', m.group(1))]
 ids = re.search(r'Moods = \{([^}]*)\}', ln).group(1); names = re.search(r'MoodNames = \{([^}]*)\}', ln).group(1)
 moods = [{'id': a, 'name': b} for a, b in zip(re.findall(r'"([^"]+)"', ids), re.findall(r'"([^"]+)"', names))]
-json.dump({'about': 'AdeeboAsk: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter\'s checks when you say so.',
+json.dump({'about': 'Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter\'s checks when you say so.',
            'help': 'Ask what\'s wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say "run a speed test". I only understand English.',
            'pages': pages, 'checks': checks, 'calls': calls, 'personas': personas, 'moods': moods}, sys.stdout, indent=1)

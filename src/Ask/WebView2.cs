@@ -1,4 +1,4 @@
-// AdeeboAsk pilot (12 Dec 2026): the smallest WebView2 host AdeeboMeter needs, with no SDK files shipped. It loads
+// Ask pilot (12 Dec 2026): the smallest WebView2 host AdeeboMeter needs, with no SDK files shipped. It loads
 // EmbeddedBrowserWebView.dll from the WebView2 Runtime already on the PC (Windows 10 and 11 have it) and calls the
 // runtime's COM interfaces through their vtables, the way the open WebView2 loaders do (webview/webview, go-webview2).
 // Only the calls the pilot uses are declared; slot numbers are WebView2.h's order.
@@ -108,18 +108,21 @@ namespace AdeeboMeter
         Handler H(Action<IntPtr, IntPtr> on) { var h = new Handler(on); handlers.Add(h); return h; }
 
         // starts the runtime on this thread; Failed is called if it can't (the page itself says when it is ready)
+        readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
+        void Took(string what, System.Diagnostics.Stopwatch sw) { Program.Log("ask open: " + what + " " + sw.ElapsedMilliseconds + " ms (at " + since.ElapsedMilliseconds + " ms)"); }   /* where the window thread spends its time while opening */
         public void Start(string userData)
         {
+            var sw0 = System.Diagnostics.Stopwatch.StartNew();
             string ver, dir = RuntimeDir(out ver);
             if (dir == null) { Fail("The WebView2 Runtime isn't installed (it comes with Windows 10 and 11, and with Edge)."); return; }
             string dll = ClientDll(dir);
-            IntPtr mod = LoadLibraryW(dll);
+            IntPtr mod = LoadLibraryW(dll); Took("runtime folder + LoadLibrary", sw0);
             if (mod == IntPtr.Zero) { Fail("Couldn't load the WebView2 Runtime " + ver + " (error " + Marshal.GetLastWin32Error() + ")."); return; }
             IntPtr f = GetProcAddress(mod, "CreateWebViewEnvironmentWithOptionsInternal");
             if (f == IntPtr.Zero) { Fail("This WebView2 Runtime (" + ver + ") is one the pilot can't start."); return; }
             var create = (CreateEnvFn)Marshal.GetDelegateForFunctionPointer(f, typeof(CreateEnvFn));
             var onEnv = H((hr, e) => { if ((int)(long)hr < 0 || e == IntPtr.Zero) { Fail("WebView2 didn't start (0x" + ((int)(long)hr).ToString("X8") + ")."); return; } AddRef(e); env = e; MakeController(); });
-            int r = create(true, 0, userData, IntPtr.Zero, onEnv.Ptr);
+            var sw1 = System.Diagnostics.Stopwatch.StartNew(); int r = create(true, 0, userData, IntPtr.Zero, onEnv.Ptr); Took("create environment (call)", sw1);
             if (r < 0) Fail("WebView2 didn't start (0x" + r.ToString("X8") + ").");
         }
         void Fail(string why) { Program.Log("ask webview: " + why); var f = Failed; if (f != null) f(why); }
@@ -131,9 +134,9 @@ namespace AdeeboMeter
             {
                 if ((int)(long)hr < 0 || c == IntPtr.Zero) { Fail("WebView2 couldn't make its view (0x" + ((int)(long)hr).ToString("X8") + ")."); return; }
                 if (Closed) return;
-                AddRef(c); ctl = c;
+                AddRef(c); ctl = c; var sw2 = System.Diagnostics.Stopwatch.StartNew();
                 IntPtr w; Slot<OutPtrFn>(ctl, 25)(ctl, out w); wv = w;   /* ICoreWebView2Controller::get_CoreWebView2 */
-                Setup();
+                Setup(); Took("view made, set up and navigating", sw2);
             });
             int r = Slot<HwndFn>(env, 3)(env, hwnd, onCtl.Ptr);   /* ICoreWebView2Environment::CreateCoreWebView2Controller */
             if (r < 0) Fail("WebView2 couldn't make its view (0x" + r.ToString("X8") + ").");
@@ -156,9 +159,9 @@ namespace AdeeboMeter
             uint pid; if (Slot<OutUIntFn>(wv, 37)(wv, out pid) >= 0) BrowserPid = pid;
             // the folder, served under the virtual host (ICoreWebView2_3::SetVirtualHostNameToFolderMapping, access: deny CORS)
             var iid3 = new Guid("A0D6DF20-3B92-416D-AA0C-437A9C727857"); IntPtr wv3;
-            if (Slot<QiFn>(wv, 0)(wv, ref iid3, out wv3) < 0 || wv3 == IntPtr.Zero) { Fail("This WebView2 Runtime is too old for AdeeboAsk (needs 1.0.864 or newer)."); return; }
+            if (Slot<QiFn>(wv, 0)(wv, ref iid3, out wv3) < 0 || wv3 == IntPtr.Zero) { Fail("This WebView2 Runtime is too old for Ask (needs 1.0.864 or newer)."); return; }
             int mr = Slot<MapFn>(wv3, 71)(wv3, Host, folder, 2); Release(ref wv3);
-            if (mr < 0) { Fail("Couldn't serve the AdeeboAsk page (0x" + mr.ToString("X8") + ")."); return; }
+            if (mr < 0) { Fail("Couldn't serve the Ask page (0x" + mr.ToString("X8") + ")."); return; }
             // every request is seen; any that isn't this folder is refused and counted
             Slot<FilterFn>(wv, 57)(wv, "*", 0);   /* AddWebResourceRequestedFilter, all kinds */
             Add(55, H((sender, args) => OnRequest(args)));
@@ -167,7 +170,7 @@ namespace AdeeboMeter
                 IntPtr p; if (Slot<OutPtrFn>(args, 5)(args, out p) < 0) return;   /* TryGetWebMessageAsString */
                 string m = TakeString(p); var h = Message; if (m != null && h != null) h(m);
             }));
-            Add(24, H((sender, args) => Fail("The AdeeboAsk view stopped (its process ended).")));   /* add_ProcessFailed */
+            Add(25, H((sender, args) => Fail("The Ask view stopped (its process ended).")));   /* add_ProcessFailed */
             Resize(); Slot<IntFn>(ctl, 4)(ctl, 1);   /* put_IsVisible */
             Slot<StrFn>(wv, 5)(wv, Origin + startPage);   /* Navigate */
         }

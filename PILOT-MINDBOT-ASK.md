@@ -1,61 +1,69 @@
-# AdeeboAsk pilot: handover (12 Dec 2026)
+# Ask pilot: handover (12 Dec 2026, after the first Windows session)
 
-Branch `integration/mindbot-ask` from dev-1.1.8 (9e401d1b). It is a pilot: not for a release, not merged, not pushed.
+Branch `integration/mindbot-ask` from dev-1.1.8 (9e401d1b). A pilot: not for a release, not merged.
+The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`, `ask/`, `adeeboask.js`) are unchanged.
 
 ## What's built
 
 ```
- AdeeboMeter.exe (C#)                         AdeeboAsk window (WebView2, only while open)
- ┌─────────────────────────┐   messages only  ┌──────────────────────────────────────┐
- │ AskWindow  bridge       │◀────────────────▶│ page.js ── adeeboask.js (adapter)    │
- │  registry  (pages,      │  call/reply JSON │              │ host: appMap, askApp, │
- │   checks, Mcp.Tools,    │                  │              │ understand, env       │
- │   personas, moods)      │                  │              ▼                       │
- │  run -> Mcp.RunForAsk   │  lv 2/3: card +  │   ask/mindbot (pinned 8ec10b4)       │
- │  diagnose (TEMP)        │  one-time code   │   space 'adeebometer', autoStudy off │
- │  environment, line      │                  │   model off, no research             │
- └─────────────────────────┘                  └──────────────────────────────────────┘
-   WebView2Host: no SDK DLL; it loads the installed runtime. Every request that isn't the page's own folder is refused and counted.
+ AdeeboMeter.exe (C#)                       Ask window (WebView2, only while open)
+ ┌─────────────────────────┐  messages only ┌────────────────────────────────────────────┐
+ │ AskWindow  bridge       │◀──────────────▶│ ask/index.html  face · Chat|Memory|Academy │
+ │  registry (pages,       │ call/reply JSON│ ask/app.js (built, don't edit):            │
+ │   checks, Mcp.Tools,    │                │   tools/ask/main.ts   host, Run cards,     │
+ │   personas, moods)      │                │                       bench, app colours   │
+ │  run -> Mcp.RunForAsk   │ lv 2/3: card + │   MindBot site/chat-view, mind-view,       │
+ │  diagnose (TEMP)        │ one-time code  │   mind-map (unchanged)                     │
+ │  environment, line      │                │   ask/adeeboask.js    askBot (TEMP routes) │
+ └─────────────────────────┘                │ ask/mindbot/  engine, build:lib            │
+                                            └────────────────────────────────────────────┘
+   MindBot pinned at 3e65c9a (ask/MINDBOT-PIN.txt). WebView2Host: no SDK DLL; every request outside ask/ is refused.
 ```
 
-- `src/Ask/WebView2.cs`: a minimal WebView2 host. It loads EmbeddedBrowserWebView.dll from the installed runtime and calls COM through the vtables, so no SDK files are shipped.
-  - The page is served from `ask\` next to the exe as `https://adeeboask.example/`.
-  - No dialogs, DevTools, context menu or host objects.
-- `src/Ask/AskWindow.cs`: the window (380x640, bottom-right) and the bridge.
-  - Level 1 calls run at once.
-  - Level 2 and 3 calls, and persona or mood changes, return a card with a one-time code; only Run in the window runs them.
-  - Closing it disposes the view, and the handlers are freed 30 s later.
-- `src/Mcp.cs`: adds `RunForAsk`, which skips the assistants' level and pop-up, because Ask asks in its own window.
-- `src/Ask/AskBench.cs`: `AdeeboMeter.exe --askbench` measures and writes `AdeeboMeter-askbench.txt`. It covers:
-  - RAM with the window closed and open, and the peak while answering;
-  - close at 2, 10 and 30 s;
-  - Network Lab for comparison;
-  - latency per question, plus guided diagnosis with What's wrong? run once per kind;
-  - a window-thread heartbeat for lag or hangs;
-  - the count of refused requests.
-- Entry points: tray menu "AdeeboAsk (pilot)", `--ask`, `--askbench`.
-- `ask/questions.txt`: the 20 questions. `tools/ask_registry.py` and `tools/ask_pilot.mjs` run the same adapter in Node.
+- The screens are MindBot's own, so Memory shows and undoes what MindBot really keeps, and Academy studies only when
+  "Study a little now" is pressed (autoStudy stays off). The Files button is left out: Ask reads no files.
+- "System" theme = AdeeboMeter's colours; MindBot's Paper, Midnight and Porcelain are still in the picker.
+- Start over asks in place (the window has no `confirm()`); a level 2/3 call shows a Run / Not now card in the chat.
+- To rebuild the page or move the pin: clean MindBot checkout at the commit you want, `npm install` there, then
+  `node tools/ask/build.mjs C:\Users\ahasa\MindBot`. It writes ask/mindbot, ask/app.js, ask/mindbot.css and the pin.
+- `AdeeboMeter.exe --askbench` (about 100 s): RAM, latency for 29 questions, What's wrong? once per kind, then each tab
+  opened and pictured (`AdeeboMeter-askbench-chat.png`, `-mind.png`, `-academy.png`), close, Network Lab, heartbeat.
 
-## Checked here (Linux)
-- Roslyn build (C# 5, .NET 4.8 references) passes, and `tools/ci_checks.py` is clean.
-- The page and MindBot run in headless Chrome with a fake bridge:
-  - ready in about 0.4 s, with no request outside its folder;
-  - the JS heap is 10 to 21 MB over the 20 questions, and answers take 1 to 480 ms (the first one loads packs).
-- Results are in MINDBOT-BUGS.md.
+## Windows results (this PC, 12 Dec 2026, CPU otherwise idle)
 
-## Not done: for the PC session
-1. **Nothing has run on Windows yet.** The WebView2 COM slots follow WebView2.h's order and are untested on a real runtime. If the window stays blank, check `AdeeboMeter.log` lines starting `ask`.
-2. Run the bench (close AdeeboMeter first):
-   ```
-   cd C:\Users\ahasa\AdeeboMeter
-   build_exe.cmd notest
-   AdeeboMeter.exe --askbench
-   ```
-   It takes about 4 to 8 minutes, then quits by itself. The 20-minute stop is built in. Read `AdeeboMeter-askbench.txt`.
-   For the first question of each kind it answers Yes to What's wrong? itself, which sends test packets as the app normally does.
-3. Judge the bench against the budget: AdeeboMeter.exe target 64 MB, hard maximum 99 MB. Closed should be back near the baseline, and no msedgewebview2 process should be left.
-4. Self-test (`build_exe.cmd`) wasn't run with these changes. Mono can't load WebView2 anyway.
-5. Before any merge:
-   - `ask\` must ship with the exe, or be embedded;
-   - the "about"/"help" strings are pilot text;
-   - the tray item is English only on purpose.
+| | AdeeboMeter.exe private | Browser processes |
+|---|---|---|
+| Widget only | 37 MB | 0 |
+| Ask open, idle | 41 MB | 6, 135 MB |
+| Peak (answering, tabs) | 48 MB | 225 MB |
+| Closed, +30 s | 45 MB (+7.9) | 0 (all gone within 2 s) |
+| Network Lab, for comparison | 45 MB | 8, 202 MB |
+
+- Ready in 1.3 s. Answers 10-100 ms (the first about 1 s). 0 requests refused (none were made).
+- Window thread (heartbeat every 50 ms, per phase in the report): **no wait over 100 ms** anywhere - longest 75 ms
+  while opening. Only the first open after an install or update waits about 0.6 s once (see the checks list below).
+- The +7.9 MB after closing is mostly the hidden Toolbox view the checks list makes; AppCtx lets it go after 3 quiet
+  minutes (the bench stops at 30 s). With the list on disk it isn't made at all.
+
+## Fixed in the Windows session
+- WebView2: `add_ProcessFailed` was registered on slot 24 (remove_PermissionRequested) and Dispose then called slot 25
+  with a token where a handler goes: closing could crash. Now 25.
+- Opening froze the window 320-600 ms: the checks list (`Mcp.CheckList`) makes the hidden Toolbox `FullView` on the
+  window thread (about 360 ms) and reads it (about 75 ms). Now the page asks for it after it is ready, and the list is
+  kept in `ask-checks.json` (DataDir) under this exe's version and time stamp - cache first; a new build reads it once.
+- The bench caused its own lag: its RAM readings (a WMI query, 100-200 ms) ran on the window thread. Now off it, so the
+  heartbeat shows only what Ask costs.
+- "What's wrong?" in about 100 ms is right, not a skip: it uses the monitor's pings when they are under 20 s old and
+  measures again only when they are older or failing (5 s when the CPU was saturated). The cards now say "up to 30 s".
+- TEMP answers said "(usually usual 4)"; the window and tray item are now called Ask.
+- MindBot 3e65c9a: B12 (build:lib on Windows) and B13 (a real company and a work address in examples and tests).
+
+## Open
+1. MindBot's answers: MINDBOT-BUGS.md B1-B11 are all still there (B3 now plain to see: Memory shows nothing after
+   "Got it: Teams calls keep freezing"). B14: MindBot's chat marks and reactions are emoji.
+2. The first open after an install or update still waits about 0.6 s for the checks list. To remove it: a static
+   catalog in FullView.Toolbox that needs no view (it is closures on the view today), or write ask-checks.json at install.
+3. Under full CPU load (another program at 100%) the earlier bench saw a 4.7 s wait, but that run still had the bench's
+   own WMI lag on the window thread. Not measured again since: run the bench once with the CPU busy.
+4. MindBot fix 3e65c9a is on MindBot branch `claude/neutral-examples`, local only: push it, and move PDFBrick's pin too.
+5. Before any merge: `ask\` must ship with the exe; the about/help strings are pilot text; the tray item is English only.

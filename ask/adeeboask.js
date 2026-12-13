@@ -1,4 +1,4 @@
-/* AdeeboAsk pilot: MindBot as the engine, AdeeboMeter as the hands.
+/* Ask pilot: MindBot as the engine, AdeeboMeter as the hands.
    MindBot understands and plans. AdeeboMeter measures and runs checks, through a narrow bridge (named calls only).
    MindBot gets no shell, no files and no network of its own: it is made with model off, autoStudy off and no research
    engine, and the window it runs in blocks every request that isn't this folder.
@@ -63,6 +63,40 @@ export function makeHost(reg, bridge) {
     environment: async () => { const r = await bridge.call('environment', {}); return r && r.ok ? r.data : null; },
     busy: () => false
   };
+}
+
+/** MindBot for MindBot's own screens (Chat, Memory, Academy): the same bot, with respond() going through the routes
+ *  below. Every other call (mind, change, curriculum, study, forget...) is MindBot's own, so Memory shows and undoes
+ *  what MindBot really keeps. info(reply) says who answered, what MindBot said first, and the check to offer. */
+export function askBot({ mindbot, registry, bridge, temp = true, store }) {
+  const host = makeHost(registry, bridge);
+  const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
+  const knows = { docs: [], code: [], commands: [], packages: [] };
+  const tools = q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }));
+  const infos = new WeakMap();
+  async function respond(text, s) {
+    const t0 = performance.now();
+    if (LETTERS_NOT_LATIN.test(text || '')) { const r = { kind: 'say', text: ONLY_ENGLISH }; infos.set(r, { by: 'adapter', ms: performance.now() - t0 }); return r; }
+    const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
+    let out = reply, info = { by: 'mindbot' };
+    /* TEMP (MINDBOT-BUGS B1, B2): as in startAsk below */
+    const kept = reply.kind === 'say' && /^(Got it: |Okay\. If you want me to keep that)/.test(reply.text || '');
+    if (temp && (reply.kind === 'none' || kept || !mindbot.replyText(reply).trim())) {
+      const d = await bridge.call('diagnose', { text });
+      if (d && d.ok && d.data && d.data.sure) {
+        const [lead, ...rest] = d.data.lines;
+        out = { kind: 'say', lead, text: rest.join('\n\n') };
+        info = { by: 'temp', mindbot: [mindbot.replyText(reply)], offer: d.data.offer || null };
+        if (s && Array.isArray(s.why)) s.why.push('MindBot had no answer of its own (' + reply.kind + '): AdeeboMeter read the question and its live numbers (TEMP, MINDBOT-BUGS B1/B2).');
+      }
+    }
+    if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
+    info.ms = performance.now() - t0;
+    infos.set(out, info);
+    return out;
+  }
+  const wrapped = new Proxy(bot, { get: (b, k) => (k === 'respond' ? respond : typeof b[k] === 'function' ? b[k].bind(b) : b[k]) });
+  return { bot: wrapped, info: r => infos.get(r) || null };
 }
 
 /** One conversation. mindbot: the imported package. Returns turn(text) -> { lines, kind, card?, ms, by }. */

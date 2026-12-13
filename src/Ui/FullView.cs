@@ -603,7 +603,7 @@ namespace AdeeboMeter
             if (overviewCanvas != null) overviewCanvas.Invalidate();
         }
         static string SecOf(string page) { foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
-        internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* AdeeboAsk pilot: the pages, as MindBot's app map */
+        internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */
         static readonly Dictionary<string, string[]> tabNames = new Dictionary<string, string[]> {
             { "overview", new[] { "Today", "Today" } },
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
