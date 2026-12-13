@@ -2,3 +2,7 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 *.cs text eol=crlf
+# Ask: built files kept byte for byte, so ask/MINDBOT-PIN.txt's hash checks on every checkout
+ask/mindbot/** -text
+ask/app.js -text
+ask/mindbot.css -text

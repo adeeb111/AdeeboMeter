@@ -26,6 +26,8 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
 - Start over asks in place (the window has no `confirm()`); a level 2/3 call shows a Run / Not now card in the chat.
 - To rebuild the page or move the pin: clean MindBot checkout at the commit you want, `npm install` there, then
   `node tools/ask/build.mjs C:\Users\ahasa\MindBot`. It writes ask/mindbot, ask/app.js, ask/mindbot.css and the pin.
+  `node tools/ask/build.mjs --check` checks ask/mindbot against the pin (Git Bash's sha256sum can't: it writes
+  " *./path"). .gitattributes keeps those built files byte for byte, so the check holds on every checkout.
 - `AdeeboMeter.exe --askbench` (about 100 s): RAM, latency for 29 questions, What's wrong? once per kind, then each tab
   opened and pictured (`AdeeboMeter-askbench-chat.png`, `-mind.png`, `-academy.png`), close, Network Lab, heartbeat.
 

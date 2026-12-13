@@ -15,6 +15,24 @@ import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repo = resolve(here, '..', '..'), ask = join(repo, 'ask');
+
+/* the tree hash: sha256 of the lines "<sha256 of the file>  ./<path>" sorted by path (code units), as Linux's
+   `find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum` gives it; Git Bash's sha256sum writes " *./path", so
+   check with --check, not the shell */
+function treeOf() {
+  const files = [];
+  const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else files.push(p); } };
+  walk(join(ask, 'mindbot'));
+  const rel = p => './' + relative(join(ask, 'mindbot'), p).split(sep).join('/');
+  const list = files.map(rel).sort().map(r => createHash('sha256').update(readFileSync(join(ask, 'mindbot', r))).digest('hex') + '  ' + r + '\n').join('');
+  return { tree: createHash('sha256').update(list).digest('hex').slice(0, 16), count: files.length };
+}
+if (process.argv[2] === '--check') {
+  const want = (/^tree .*: ([0-9a-f]{16})$/m.exec(readFileSync(join(ask, 'MINDBOT-PIN.txt'), 'utf8')) || [])[1];
+  const { tree, count } = treeOf();
+  console.log(tree === want ? `ask/mindbot matches the pin (${count} files, ${tree})` : `ask/mindbot does NOT match the pin: ${tree}, pinned ${want}`);
+  process.exit(tree === want ? 0 : 1);
+}
 const mb = resolve(process.argv[2] || join(repo, '..', 'MindBot'));
 const git = (...a) => execFileSync('git', ['-C', mb, ...a], { encoding: 'utf8' }).trim();
 
@@ -36,25 +54,20 @@ await build({
 });
 cpSync(join(mb, 'site', 'style.css'), join(ask, 'mindbot.css'));
 
-/* 3. the pin: the same tree hash as `cd ask/mindbot && find . -type f | sort | xargs sha256sum | sha256sum` */
-const files = [];
-const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else files.push(p); } };
-walk(join(ask, 'mindbot'));
-const rel = p => './' + relative(join(ask, 'mindbot'), p).split(sep).join('/');
-const list = files.map(rel).sort().map(r => createHash('sha256').update(readFileSync(join(ask, 'mindbot', r))).digest('hex') + '  ' + r + '\n').join('');
-const tree = createHash('sha256').update(list).digest('hex').slice(0, 16);
+/* 3. the pin */
+const { tree, count } = treeOf();
 const version = JSON.parse(readFileSync(join(ask, 'mindbot', 'package.json'), 'utf8')).version;
 writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `commit ${commit}`,
   `MindBot pinned for Ask (branch ${branch} when built).`,
   `repo     github.com/adeeb111/MindBot`,
   `version  ${version} (dist/mindbot/package.json)`,
-  `built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (${files.length} files); site/chat-view, mind-view,`,
+  `built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (${count} files); site/chat-view, mind-view,`,
   `         mind-map + tools/ask/main.ts -> ask/app.js; site/style.css -> ask/mindbot.css`,
   `tree     sha256 of every file's sha256, sorted by path: ${tree}`,
-  `         check: cd ask/mindbot && find . -type f | sort | xargs sha256sum | sha256sum`,
+  `         check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)`,
   `options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false })`,
   `         research is not passed at all, so the research engine and research.conversation are off.`,
   `Never edit files under ask/mindbot, ask/app.js or ask/mindbot.css. To move the pin: check out the new commit, run this again.`,
   ''].join('\n'));
-console.log(`Ask built from MindBot ${commit.slice(0, 7)}: ${files.length} package files, tree ${tree}`);
+console.log(`Ask built from MindBot ${commit.slice(0, 7)}: ${count} package files, tree ${tree}`);
