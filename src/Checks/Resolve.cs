@@ -15,7 +15,8 @@ namespace AdeeboMeter
         {
             if (host == null) return new IPAddress[0];
             IPAddress ip; if (IPAddress.TryParse(host.Trim('[', ']'), out ip)) return new[] { ip };
-            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(ms)) return new IPAddress[0]; return t.Result ?? new IPAddress[0]; }
+            if (Stuck.DnsFull) return new IPAddress[0];   /* lookups are piling up on a dead DNS server: no more threads for it */
+            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); return new IPAddress[0]; } return t.Result ?? new IPAddress[0]; }
             catch (AggregateException) { return new IPAddress[0]; } catch (SocketException) { return new IPAddress[0]; } catch (ArgumentException) { return new IPAddress[0]; }
         }
 
@@ -26,8 +27,9 @@ namespace AdeeboMeter
         {
             if (host == null) throw new ArgumentNullException("host");
             IPAddress ip; if (IPAddress.TryParse(host.Trim('[', ']'), out ip)) return new[] { ip };
+            if (Stuck.DnsFull) throw new SocketException((int)SocketError.TimedOut);
             var t = Dns.GetHostAddressesAsync(host);
-            try { if (!t.Wait(ms)) throw new SocketException((int)SocketError.TimedOut); }
+            try { if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); throw new SocketException((int)SocketError.TimedOut); } }
             catch (AggregateException ae)
             {
                 var inner = ae.Flatten().InnerException;
@@ -43,13 +45,15 @@ namespace AdeeboMeter
         public static IPHostEntry Entry(string host, int ms)
         {
             if (string.IsNullOrEmpty(host)) return null;
-            try { var t = Dns.GetHostEntryAsync(host); if (!t.Wait(ms)) return null; return t.Result; }
+            if (Stuck.DnsFull) return null;
+            try { var t = Dns.GetHostEntryAsync(host); if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); return null; } return t.Result; }
             catch (AggregateException) { return null; } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
         }
         public static IPHostEntry Entry(IPAddress ip, int ms)
         {
             if (ip == null) return null;
-            try { var t = Dns.GetHostEntryAsync(ip); if (!t.Wait(ms)) return null; return t.Result; }
+            if (Stuck.DnsFull) return null;
+            try { var t = Dns.GetHostEntryAsync(ip); if (!t.Wait(ms)) { Stuck.LetGo(t, true, ip.ToString()); return null; } return t.Result; }
             catch (AggregateException) { return null; } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
         }
     }

@@ -3154,7 +3154,7 @@ namespace AdeeboMeter
         List<string> PathCandidates(string word)
         {
             var t = System.Threading.Tasks.Task.Factory.StartNew(() => PathCandidates0(word));
-            try { if (t.Wait(1500)) return t.Result; }
+            try { if (t.Wait(1500)) return t.Result; Stuck.LetGo(t, false, "Tab on a slow folder"); }
             catch (AggregateException e) { Program.Log("tab: " + e.InnerException.Message); }
             return new List<string>();
         }

@@ -36,7 +36,7 @@ namespace AdeeboMeter
         public sealed class DataDir { public string Path = "", Name = ""; public int Level; public long Bytes, Cache; }
         public sealed class Scan
         {
-            public string Drive = ""; public DateTime At; public double Secs; public long Total, Free, Counted, Files, Folders, CloudOnly, Shared;   /* Shared: bytes of extra names of a hard-linked file, not counted again */
+            public string Drive = ""; public DateTime At; public double Secs; public long Total, Free, Counted, Files, Folders, CloudOnly, Shared, Sparse;   /* Sparse: bytes sparse or compressed files claim beyond what they take on the disk */   /* Shared: bytes of extra names of a hard-linked file, not counted again */
             public bool Partial; public Node Root = new Node();
             public long[] TypeBytes = new long[Kinds.Length], TypeFiles = new long[Kinds.Length];
             public List<OldFile> Old = new List<OldFile>();
@@ -158,11 +158,17 @@ namespace AdeeboMeter
                     try
                     {
                         var a = it.Attributes;
-                        if ((a & FileAttributes.ReparsePoint) != 0) continue;   /* a link or junction: never followed, never counted twice */
+                        // accuracy hunt 13 Dec: only a real link is skipped (junction, symbolic link, app alias). OneDrive's files and folders,
+                        // CompactOS and deduplicated files are reparse points too - skipping them all counted a OneDrive folder full of
+                        // local files as nothing
+                        if ((a & FileAttributes.ReparsePoint) != 0 && IsLink(it.FullName)) continue;   /* never followed, never counted twice */
                         var di = it as DirectoryInfo;
                         if (di != null) { subs.Add(di); continue; }
                         var fi = (FileInfo)it; long len = fi.Length;
                         if (((int)a & CloudOnlyAttr) != 0 || (a & FileAttributes.Offline) != 0) { s.CloudOnly += len; continue; }   /* online only: no space here */
+                        // sparse or compressed (a WSL or Docker disk, NTFS or CompactOS compression): what it really takes on the disk -
+                        // a 256 GB sparse disk holding 20 GB counted as 256
+                        if ((a & (FileAttributes.SparseFile | FileAttributes.Compressed | FileAttributes.ReparsePoint)) != 0 && len > 0) { long d = OnDisk(fi.FullName); if (d >= 0 && d < len) { s.Sparse += len - d; len = d; } }
                         if (links && len > 0) { ulong id; if (LinkedId(fi.FullName, out id) && !w.Seen.Add(id)) { s.Shared += len; continue; } }   /* another name of a file already counted */
                         total += len; s.Files++; w.P.Files++; w.P.Bytes += len;
                         int k = KindOf(fi.Name); s.TypeBytes[k] += len; s.TypeFiles[k]++;
@@ -211,6 +217,31 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFileInformationByHandle(IntPtr h, out BHFI info);
         [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        // ---------- reparse points and sizes on the disk
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]   /* FILETIMEs are two DWORDs: 8-byte alignment shifted every field after Attr */
+        struct FINDDATA { public uint Attr; public long Created, Accessed, Written; public uint SizeHigh, SizeLow, Reserved0, Reserved1; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)] public string Alt; }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr FindFirstFileW(string name, out FINDDATA d);
+        [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr h);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern uint GetCompressedFileSizeW(string name, out uint high);
+        static string Long(string path) { return path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\" + path : path; }
+        // a reparse point that points somewhere else: a symbolic link, a junction or mount point, an app alias (WindowsApps);
+        // any other tag (OneDrive and cloud placeholders, dedup, compression) is a real file or folder here and is counted;
+        // an entry Windows won't describe is treated as a link (the old, safe answer)
+        internal static bool IsLink(string path)
+        {
+            FINDDATA d; IntPtr h = FindFirstFileW(Long(path), out d);
+            if (h == IntPtr.Zero || h == new IntPtr(-1)) return true;
+            FindClose(h);
+            uint tag = d.Reserved0;   /* dwReserved0: the reparse tag when the reparse attribute is set */
+            return tag == 0xA000000C || tag == 0xA0000003 || tag == 0x8000001B || tag == 0x8000000A;   /* SYMLINK, MOUNT_POINT, APPEXECLINK, DFS (a share's link) */
+        }
+        // the bytes a file takes on the disk (sparse and compressed files take less than their length); -1 when Windows doesn't say
+        internal static long OnDisk(string path)
+        {
+            uint hi; uint lo = GetCompressedFileSizeW(Long(path), out hi);
+            if (lo == 0xFFFFFFFF && Marshal.GetLastWin32Error() != 0) return -1;
+            return ((long)hi << 32) | lo;
+        }
         static bool LinkedId(string path, out ulong id)
         {
             id = 0;
@@ -258,7 +289,7 @@ namespace AdeeboMeter
             var b = new StringBuilder("storage\t1\n");
             b.Append("drive\t").Append(Clean(s.Drive)).Append('\n');
             b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\t').Append(s.Secs.ToString("0.0", CultureInfo.InvariantCulture)).Append('\n');
-            b.Append("sizes\t").Append(L64(s.Total)).Append('\t').Append(L64(s.Free)).Append('\t').Append(L64(s.Counted)).Append('\t').Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(s.Partial ? "1" : "0").Append('\t').Append(L64(s.Shared)).Append('\n');
+            b.Append("sizes\t").Append(L64(s.Total)).Append('\t').Append(L64(s.Free)).Append('\t').Append(L64(s.Counted)).Append('\t').Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(s.Partial ? "1" : "0").Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\n');
             Action<Node, int> node = null;
             node = (n, d) => { b.Append("node\t").Append(d).Append('\t').Append(L64(n.Bytes)).Append('\t').Append(L64(n.Files)).Append('\t').Append(n.Blocked ? "1" : "0").Append('\t').Append(Clean(n.Name)).Append('\t').Append(Clean(n.Path)).Append('\n'); foreach (var k in n.Kids) node(k, d + 1); };
             node(s.Root, 0);
@@ -286,7 +317,7 @@ namespace AdeeboMeter
                     {
                         case "drive": s.Drive = f[1]; break;
                         case "at": s.At = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); if (f.Length > 2) s.Secs = double.Parse(f[2], CultureInfo.InvariantCulture); break;
-                        case "sizes": s.Total = n(1); s.Free = n(2); s.Counted = n(3); s.Files = n(4); s.Folders = n(5); s.CloudOnly = n(6); s.Partial = f[7] == "1"; if (f.Length > 8) s.Shared = n(8); break;
+                        case "sizes": s.Total = n(1); s.Free = n(2); s.Counted = n(3); s.Files = n(4); s.Folders = n(5); s.CloudOnly = n(6); s.Partial = f[7] == "1"; if (f.Length > 8) s.Shared = n(8); if (f.Length > 9) s.Sparse = n(9); break;
                         case "node":
                             {
                                 int d = int.Parse(f[1], CultureInfo.InvariantCulture); if (d < 0 || d > KeepDepth || d > stack.Count) return null;

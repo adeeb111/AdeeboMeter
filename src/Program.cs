@@ -126,6 +126,7 @@ namespace AdeeboMeter
         public static int ForceTheme = -1;
         public static bool Restarted;   /* started by the Restart button: open the big window again once running */
         public static int StartViewMs = 1500;
+        public static int SoakMin;   /* --soak <minutes>: walk every page, close and reopen the window, and report what grew (LeakWatch) */
         public static int TourHoldMs = 5000, TourCount;   /* --view tour: seconds on each finished result (--hold), how many tools (--count) */
         public static readonly int MyPid = System.Diagnostics.Process.GetCurrentProcess().Id;
         public static string StartView, StartTip, StartDest, StartFile;   /* StartFile: a locked .adeebo file to open (bug-hunt ML-127)   // debug: --view <page> [--tip <key>] [--dest <host>] opens the engineer view there (used for screenshots)   // -1 follow Windows, 0 light, 1 dark */
@@ -168,6 +169,7 @@ namespace AdeeboMeter
                 int mi = Array.FindIndex(args, a => string.Equals(a, "--minutes", StringComparison.OrdinalIgnoreCase)), min; if (mi < 0 || mi + 1 >= args.Length || !int.TryParse(args[mi + 1], out min)) min = 20;
                 return SelfTest.Deep(!args.Any(a => string.Equals(a, "--local", StringComparison.OrdinalIgnoreCase)), Math.Max(2, Math.Min(60, min)));
             }
+            { int si = Array.FindIndex(args, a => string.Equals(a, "--soak", StringComparison.OrdinalIgnoreCase)); int sm; if (si >= 0) SoakMin = si + 1 < args.Length && int.TryParse(args[si + 1], out sm) ? Math.Max(2, Math.Min(24 * 60, sm)) : 30; }
             int vi = Array.FindIndex(args, a => string.Equals(a, "--view", StringComparison.OrdinalIgnoreCase)); if (vi >= 0 && vi + 1 < args.Length) StartView = args[vi + 1];
             // --view-after <seconds>: wait for real measurements before opening the view (screenshots; 1.5 s when not given, at most 10 min)
             int va = Array.FindIndex(args, a => string.Equals(a, "--view-after", StringComparison.OrdinalIgnoreCase)); int vs; if (va >= 0 && va + 1 < args.Length && int.TryParse(args[va + 1], out vs)) StartViewMs = Math.Max(1500, Math.Min(600000, vs * 1000));
@@ -765,7 +767,8 @@ namespace AdeeboMeter
                     {
                         h = Native.CreateJobObject(IntPtr.Zero, null);
                         var info = new Native.JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
-                        info.BasicLimitInformation.LimitFlags = 0x2000; /* KILL_ON_JOB_CLOSE */
+                        info.BasicLimitInformation.LimitFlags = 0x2000 | 0x100; /* KILL_ON_JOB_CLOSE, PROCESS_MEMORY */
+                        info.ProcessMemoryLimit = (UIntPtr)(1536UL << 20);   /* isolation hunt 13 Dec: one helper (tshark fed a hostile capture, a runaway script) can take 1.5 GB at most - past it Windows refuses it more, not the PC */
                         int len = Marshal.SizeOf(typeof(Native.JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
                         IntPtr buf = Marshal.AllocHGlobal(len);
                         try { Marshal.StructureToPtr(info, buf, false); Native.SetInformationJobObject(h, 9, buf, (uint)len); }
@@ -810,11 +813,14 @@ namespace AdeeboMeter
                 try { psi.StandardOutputEncoding = System.Text.Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage); } catch (ArgumentException) { } catch (NotSupportedException) { }   /* netsh: the OEM page (a Wi-Fi name with é), not ANSI */
             var bz = Busy.Begin(Busy.Label(exe, args));
             try {
-            using (var p = Process.Start(psi))
+            // isolation hunt 13 Dec: tshark reading a capture file (-r) runs at low integrity (LowProc), so a dissector bug can't reach
+            // your files; tshark capturing itself (-i) needs Npcap, which a low process can't open - as before
+            var lp = Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase) && (args ?? "").TrimStart().StartsWith("-r ", StringComparison.Ordinal) ? LowProc.Start(exe, args, psi.WorkingDirectory, false, System.Text.Encoding.UTF8) : null;
+            using (var p = lp != null ? lp.P : Process.Start(psi))
             {
-                Add(p);
-                var t = Drain(p.StandardOutput, MaxOutput);
-                var et = Drain(p.StandardError, 64 * 1024);   /* bug-hunt L-72: drained and observed - kept now, never left unwatched */
+                if (lp == null) Add(p);
+                var t = Drain(lp != null ? lp.Out : p.StandardOutput, MaxOutput);
+                var et = Drain(lp != null ? lp.Err : p.StandardError, 64 * 1024);   /* bug-hunt L-72: drained and observed - kept now, never left unwatched */
                 if (!p.WaitForExit(timeoutMs))
                 {
                     timedOut = true;

@@ -955,7 +955,7 @@ namespace AdeeboMeter
                 catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
                 if (res != null && !run.Stop) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
                 if (IsSnmp(t.Id)) { var part = SnmpTools.TakePartial(); if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
-                try { BeginInvoke((Action)delegate { if (run.LetGo) return; /* let go after Stop: its late answer is dropped */ tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
+                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 
@@ -968,7 +968,7 @@ namespace AdeeboMeter
             {
                 lt.Stop(); lt.Dispose();
                 if (IsDisposed || tbRun0 != run || !tbBusy) return;
-                run.LetGo = true; tbRun0 = null; mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty");
+                run.LetGo = true; if (!mtuBusy) Stuck.LetGoThread("a Toolbox tool"); /* MTU has its own ending, not counted */ tbRun0 = null; mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty");
                 tbRows = new List<string[]> { new[] { "1", "Stopped", "It didn't stop when asked, so it was let go after 15 s - the result is not complete", "", "u" } };
                 tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate();
             };

@@ -899,6 +899,8 @@ namespace AdeeboMeter
         }
 
         public void ShowPage(string page) { tab = page; ShowTab(); }
+        // every page the bar can open, for --soak (Live capture stays shut: it would start nothing, and its page is the same each time)
+        internal static List<string> SoakPages() { return tabNames.Keys.Where(k => k != "live").ToList(); }
         void DropEarlyTip() { if (tipBar == null || TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) || Cfg.SeenTip) return; var t = tipBar; tipBar = null; Controls.Remove(t); t.Dispose(); }
         void BuildTipBar()
         {

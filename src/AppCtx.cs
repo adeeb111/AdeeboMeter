@@ -250,7 +250,8 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("single: " + e.Message); }
 
-            if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
+            if (Program.SoakMin > 0) { var go = new System.Windows.Forms.Timer { Interval = 3000 }; go.Tick += delegate { go.Stop(); go.Dispose(); StartSoak(); }; go.Start(); }
+            else if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
             {
                 var hello = new System.Windows.Forms.Timer { Interval = 1500 };
                 hello.Tick += delegate { hello.Stop(); hello.Dispose(); OpenFull(); };
@@ -576,6 +577,35 @@ namespace AdeeboMeter
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         System.Windows.Forms.Timer quitWait; int quitTries;
+        // --soak <minutes> (isolation hunt 13 Dec, "leaks over days"): every page in turn, 2 s each, the window closed and opened
+        // again every 5 minutes, a reading each minute; at the end AdeeboMeter-soak.txt says what grew between the first and the
+        // last third, and the exit code is 1 when handles, GDI or USER objects kept growing
+        void StartSoak()
+        {
+            var pages = FullView.SoakPages(); var end = DateTime.UtcNow.AddMinutes(Program.SoakMin); int tick = 0;
+            var rows = new List<long[]>(); var lines = new List<string> { "AdeeboMeter soak - " + Program.SoakMin + " min, " + pages.Count + " pages, started " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) };
+            var t = new System.Windows.Forms.Timer { Interval = 2000 };
+            t.Tick += delegate
+            {
+                try
+                {
+                    tick++;
+                    if (tick % 30 == 0) { GC.Collect(); GC.WaitForPendingFinalizers(); var r = LeakWatch.ReadNow(); if (r != null) { rows.Add(r); lines.Add(DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "  " + LeakWatch.Text(r)); } }
+                    if (DateTime.UtcNow >= end)
+                    {
+                        t.Stop(); t.Dispose(); if (full != null && !full.IsDisposed) full.Close();
+                        int code = LeakWatch.Verdict(rows, lines);
+                        try { File.WriteAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AdeeboMeter-soak.txt"), lines); } catch (IOException) { }
+                        Program.Log("soak: done - " + lines[lines.Count - 1]); Environment.ExitCode = code; Quit(); return;
+                    }
+                    if (tick % 150 == 0 && full != null && !full.IsDisposed) { full.Close(); return; }   /* every 5 minutes: closed, opened next tick */
+                    if (full == null || full.IsDisposed) OpenFull();
+                    if (full != null && !full.IsDisposed && pages.Count > 0) full.ShowPage(pages[tick % pages.Count]);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soak: " + e.Message); }
+            };
+            t.Start();
+        }
         void Quit()
         {
             // a dialog is open over the view (Ctrl+K, Save, Export - a form or a Windows file dialog): close it and come back once
@@ -840,6 +870,7 @@ namespace AdeeboMeter
         DateTime memAt, memTrimAt; long memLogged, memTrimMb; int memTrims;
         void MemoryTick()
         {
+            LeakWatch.Tick();   /* once an hour: handles, GDI, USER, threads and memory to the log, and whether they keep climbing */
             if (full != null || (DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
             History.TidyDataSoon();   /* review: old lab drawings and reports are tidied every 6 h even with History off */
             long mb = Native.PrivateBytes() >> 20; if (mb < 99) { memTrimMb = 0; memTrims = 0; return; }

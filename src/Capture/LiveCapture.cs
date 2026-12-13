@@ -62,7 +62,7 @@ namespace AdeeboMeter
         public static string RingDir { get { return Path.Combine(Program.CaptureDir, "ring"); } }
 
         readonly object k = new object();
-        Process ts, ring; volatile bool running; DateTime started, lastView = DateTime.UtcNow; string iface = "";
+        Process ts, ring, feed; StreamReader tsOut; volatile bool running; DateTime started, lastView = DateTime.UtcNow; string iface = "";
         Dictionary<string, long[]> phs = new Dictionary<string, long[]>();
         Dictionary<string, Conv> convs = new Dictionary<string, Conv>();
         Dictionary<string, string> names = new Dictionary<string, string>();
@@ -91,26 +91,27 @@ namespace AdeeboMeter
             Error = ""; RingError = ""; started = DateTime.UtcNow; running = true;
             try
             {
-                var sb = new StringBuilder("-i \"" + iface + "\" -p -n -l -M 100000 -T fields -E separator=/t -E occurrence=a -E aggregator=, -E quote=n");
+                // isolation hunt 13 Dec: dumpcap captures (it needs Npcap) and hands the packets through a pipe to tshark, which reads
+                // them at LOW integrity (LowProc) - the part that parses what strangers send can't touch your files or settings.
+                // -r - reads the stream as it comes (-i - would start a dumpcap of its own and keep a temporary copy of everything)
+                var sb = new StringBuilder("-r - -n -l -M 100000 -T fields -E separator=/t -E occurrence=a -E aggregator=, -E quote=n");
                 foreach (var f in fields) sb.Append(" -e ").Append(f);
                 // Extra fields for call quality and DHCP. Older Wireshark versions may not know them - then tshark refuses
                 // to start, and we quietly start again without them.
                 usingExtras = extrasOk != false;
                 if (usingExtras) { foreach (var f in extraFields) sb.Append(" -e ").Append(f); sb.Append(" --enable-heuristic rtp_udp"); }
-                var psi = new ProcessStartInfo(Tshark, sb.ToString()) { WorkingDirectory = WsDir, StandardOutputEncoding = System.Text.Encoding.UTF8, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
-                ts = Process.Start(psi); Job.Add(ts);
+                var lp = LowProc.Start(Tshark, sb.ToString(), WsDir, true, System.Text.Encoding.UTF8); ts = lp.P; tsOut = lp.Out;
+                if (!lp.Low) Program.Log("live capture: tshark runs at normal integrity (Windows refused low)");
                 try { ts.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
-                ts.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e)
-                {
-                    if (e.Data == null || e.Data.IndexOf("Capturing on", StringComparison.Ordinal) >= 0 || e.Data.Trim() == "") return;
-                    string d = e.Data;
-                    // only tshark's own "unknown field / heuristic" complaints - an "Invalid argument" or "not a valid interface" must not
-                    // switch call quality and DHCP detection off for the session
-                    if (usingExtras && (d.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0 || d.IndexOf("isn't a valid field", StringComparison.OrdinalIgnoreCase) >= 0 || d.IndexOf("are not valid", StringComparison.OrdinalIgnoreCase) >= 0 || (d.IndexOf("heuristic", StringComparison.OrdinalIgnoreCase) >= 0 && d.IndexOf("not", StringComparison.OrdinalIgnoreCase) >= 0) || d.IndexOf("unrecognized option", StringComparison.OrdinalIgnoreCase) >= 0))
-                    { extrasOk = false; usingExtras = false; restarting = true; string gid = startGuid; Program.Log("tshark: extra fields not supported, restarting without them"); Restart(gid); return; }
-                    Error = Draw.Trunc(d.Trim(), 140);
-                };
-                ts.BeginErrorReadLine();
+                var fp = new ProcessStartInfo(Dumpcap, "-i \"" + iface + "\" -p -q -w -") { WorkingDirectory = WsDir, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+                feed = Process.Start(fp); Job.Add(feed);
+                try { feed.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+                feed.ErrorDataReceived += delegate(object s3, DataReceivedEventArgs e3) { string d3 = e3.Data ?? ""; if (d3.Trim() == "" || d3.IndexOf("Capturing on", StringComparison.Ordinal) >= 0 || d3.IndexOf("File:", StringComparison.Ordinal) >= 0) return; Error = Draw.Trunc(d3.Trim(), 140); Program.Log("dumpcap feed: " + d3); };
+                feed.BeginErrorReadLine();
+                Stream src = feed.StandardOutput.BaseStream, dst = lp.In;
+                new Thread(() => Pump(src, dst)) { IsBackground = true, Name = "capture pipe", Priority = ThreadPriority.BelowNormal }.Start();
+                var lpErr = lp.Err;
+                new Thread(() => { try { string el; while ((el = lpErr.ReadLine()) != null) TsErr(el); } catch (IOException) { } catch (ObjectDisposedException) { } }) { IsBackground = true, Name = "tshark errors", Priority = ThreadPriority.BelowNormal }.Start();
                 var t = new Thread(Reader) { IsBackground = true, Name = "tshark", Priority = ThreadPriority.BelowNormal }; reader = t; t.Start();
                 // ring buffer for Sniff
                 try { Directory.CreateDirectory(RingDir); foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
@@ -130,6 +131,24 @@ namespace AdeeboMeter
             catch (Exception e) { Error = "Could not start tshark: " + e.Message; Stop(); return false; }
         }
 
+        // a line tshark printed on its error stream (it reads at low integrity; this runs on its error reader's thread)
+        void TsErr(string d)
+        {
+            if (d == null || d.IndexOf("Capturing on", StringComparison.Ordinal) >= 0 || d.Trim() == "") return;
+            // only tshark's own "unknown field / heuristic" complaints - an "Invalid argument" or "not a valid interface" must not
+            // switch call quality and DHCP detection off for the session
+            if (usingExtras && (d.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0 || d.IndexOf("isn't a valid field", StringComparison.OrdinalIgnoreCase) >= 0 || d.IndexOf("are not valid", StringComparison.OrdinalIgnoreCase) >= 0 || (d.IndexOf("heuristic", StringComparison.OrdinalIgnoreCase) >= 0 && d.IndexOf("not", StringComparison.OrdinalIgnoreCase) >= 0) || d.IndexOf("unrecognized option", StringComparison.OrdinalIgnoreCase) >= 0))
+            { extrasOk = false; usingExtras = false; restarting = true; string gid = startGuid; Program.Log("tshark: extra fields not supported, restarting without them"); Restart(gid); return; }
+            Error = Draw.Trunc(d.Trim(), 140);
+        }
+        // the captured packets, from dumpcap to tshark, until either ends (then tshark sees the end and stops, and the reader says so)
+        static void Pump(Stream src, Stream dst)
+        {
+            var buf = new byte[65536]; int n;
+            try { while ((n = src.Read(buf, 0, buf.Length)) > 0) { dst.Write(buf, 0, n); dst.Flush(); } }
+            catch (IOException) { } catch (ObjectDisposedException) { }
+            finally { try { dst.Dispose(); } catch (IOException) { } }
+        }
         public volatile string RingError = "";   /* the Sniff ring buffer's own trouble (disk full, adapter gone) - Sniff says it instead of switching path quietly */
         public void Stop() { lock (life) Stop2(); }
         public void Dispose() { Stop(); }
@@ -143,11 +162,11 @@ namespace AdeeboMeter
             // tshark runs its own dumpcap: stop that child too, or it keeps the adapter until its next write fails
             var kids = new List<int>();
             if (ts != null) try { int tid = ts.Id; Dictionary<int, ProcTree.P> by; ProcTree.Snapshot(out by); kids.AddRange(by.Values.Where(x => x.Parent == tid && string.Equals(x.Name, "dumpcap.exe", StringComparison.OrdinalIgnoreCase)).Select(x => x.Pid)); } catch (InvalidOperationException) { }
-            foreach (var p in new[] { ts, ring })
+            foreach (var p in new[] { feed, ts, ring })
                 if (p != null) { try { if (!p.HasExited) { p.Kill(); p.WaitForExit(2000); } } catch { } try { p.Dispose(); } catch { } }
             foreach (int k2 in kids) try { using (var kp = Process.GetProcessById(k2)) if (string.Equals(kp.ProcessName, "dumpcap", StringComparison.OrdinalIgnoreCase) && !kp.HasExited) { kp.Kill(); kp.WaitForExit(1000); } } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
             var rd = reader; reader = null; if (rd != null && rd != Thread.CurrentThread) rd.Join(2000);   /* tshark is gone, so its reader ends */
-            ts = null; ring = null;
+            ts = null; ring = null; feed = null; tsOut = null;
             try { if (Directory.Exists(RingDir)) foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
             lock (k) { convs.Clear(); names.Clear(); phs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); }
             if (was) Program.Log("Live capture stopped");
@@ -155,11 +174,11 @@ namespace AdeeboMeter
 
         void Reader()
         {
-            var p = ts; if (p == null) return;
+            var p = ts; var o = tsOut; if (p == null || o == null) return;
             try
             {
                 string line;
-                while (running && (line = p.StandardOutput.ReadLine()) != null)
+                while (running && (line = o.ReadLine()) != null)
                 {
                     try { Parse(line); } catch { }
                     if ((DateTime.UtcNow - started).TotalMinutes > MaxMinutes) { Error = Voice.P("Stopped after " + MaxMinutes + " minutes so it doesn't nibble your CPU forever. Press Start for more.", "Stopped automatically after " + MaxMinutes + " minutes."); running = false; break; }
