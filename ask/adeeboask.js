@@ -2,9 +2,9 @@
    MindBot understands and plans. AdeeboMeter measures and runs checks, through a narrow bridge (named calls only).
    MindBot gets no shell, no files and no network of its own: it is made with model off, autoStudy off and no research
    engine, and the window it runs in blocks every request that isn't this folder.
-   English only. Lines that are TEMP work around a MindBot bug logged in MINDBOT-BUGS.md; each says which. */
+   English only (MindBot's languages option). A problem ("my internet is slow") goes to AdeeboMeter through MindBot's
+   measure hook: AdeeboMeter's own reading (Ask.Understand) and its live numbers, with the check to offer. */
 
-const LETTERS_NOT_LATIN = /[Ͱ-ϿЀ-ӿ֐-׿؀-ۿऀ-෿฀-๿ᄀ-ᇿ぀-ヿ㐀-鿿가-힯]/;
 const ONLY_ENGLISH = 'I only understand English. Ask me in English and I\'ll check your network and PC.';
 const NOT_UNDERSTOOD = 'I didn\'t understand that. I only understand English, and questions about your network and PC.';
 
@@ -17,7 +17,10 @@ const words = s => (s || '').toLowerCase().replace(/[^a-z0-9+.\- ]+/g, ' ').spli
 export function appMapOf(reg) {
   const out = [];
   for (const p of reg.pages || []) out.push({ name: p.names[0], aka: p.names.slice(1).filter(n => n !== p.names[0]), words: p.words || [], what: p.what || '' });
-  for (const t of reg.calls || []) out.push({ name: t.name.replace(/_/g, ' '), aka: [t.name], words: [], what: t.what });
+  for (const t of reg.calls || []) {
+    const name = t.name.replace(/_/g, ' '), short = name.replace(/\b(\w+) is\b/, "$1's");   /* "where is the break" is said "where's the break" */
+    out.push({ name, aka: short !== name ? [t.name, short] : [t.name], words: [], what: t.what });
+  }
   return out;
 }
 
@@ -28,8 +31,8 @@ function bestOf(list, text, wordsOf, most) {
     .filter(s => s.n > 0).sort((a, b) => b.n - a.n).slice(0, most).map(s => s.x);
 }
 
-/** MindBot's host: what only AdeeboMeter has. */
-export function makeHost(reg, bridge) {
+/** MindBot's host: what only AdeeboMeter has. onMeasured(m) hears each measurement AdeeboMeter gave. */
+export function makeHost(reg, bridge, onMeasured) {
   const persona = text => {
     const t = text.toLowerCase();
     if (!/\b(talk|speak|be|mode|persona|voice|switch|change|set|use)\b/.test(t)) return null;
@@ -48,6 +51,18 @@ export function makeHost(reg, bridge) {
     return { steps: s ? [s] : [], heard: [], fixed: [], questions: [], notes: [], name: s ? s.label : '', followUp: false };
   };
   return {
+    name: 'AdeeboMeter',
+    languages: ['en'],
+    words: { otherLanguage: ONLY_ENGLISH },
+    actsOnFiles: false,
+    /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure */
+    measure: async q => {
+      const d = await bridge.call('diagnose', { text: q });
+      if (!(d && d.ok && d.data && d.data.sure && Array.isArray(d.data.lines) && d.data.lines.length)) return null;
+      const [lead, ...lines] = d.data.lines, m = { lead, lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
+      if (onMeasured) onMeasured(m);
+      return m;
+    },
     about: reg.about,
     help: reg.help,
     keepConversation: false,
@@ -68,28 +83,20 @@ export function makeHost(reg, bridge) {
 /** MindBot for MindBot's own screens (Chat, Memory, Academy): the same bot, with respond() going through the routes
  *  below. Every other call (mind, change, curriculum, study, forget...) is MindBot's own, so Memory shows and undoes
  *  what MindBot really keeps. info(reply) says who answered, what MindBot said first, and the check to offer. */
-export function askBot({ mindbot, registry, bridge, temp = true, store }) {
-  const host = makeHost(registry, bridge);
+export function askBot({ mindbot, registry, bridge, store }) {
+  let measured = null;
+  const host = makeHost(registry, bridge, m => { measured = m; });
   const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
   const tools = q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }));
   const infos = new WeakMap();
   async function respond(text, s) {
     const t0 = performance.now();
-    if (LETTERS_NOT_LATIN.test(text || '')) { const r = { kind: 'say', text: ONLY_ENGLISH }; infos.set(r, { by: 'adapter', ms: performance.now() - t0 }); return r; }
+    measured = null;
     const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
-    let out = reply, info = { by: 'mindbot' };
-    /* TEMP (MINDBOT-BUGS B1, B2): as in startAsk below */
-    const kept = reply.kind === 'say' && /^(Got it: |Okay\. If you want me to keep that)/.test(reply.text || '');
-    if (temp && (reply.kind === 'none' || kept || !mindbot.replyText(reply).trim())) {
-      const d = await bridge.call('diagnose', { text });
-      if (d && d.ok && d.data && d.data.sure) {
-        const [lead, ...rest] = d.data.lines;
-        out = { kind: 'say', lead, text: rest.join('\n\n') };
-        info = { by: 'temp', mindbot: [mindbot.replyText(reply)], offer: d.data.offer || null };
-        if (s && Array.isArray(s.why)) s.why.push('MindBot had no answer of its own (' + reply.kind + '): AdeeboMeter read the question and its live numbers (TEMP, MINDBOT-BUGS B1/B2).');
-      }
-    }
+    let out = reply;
+    /* by: 'measure' when MindBot asked AdeeboMeter for the numbers (its measure hook), else MindBot alone */
+    const info = { by: measured ? 'measure' : 'mindbot', offer: reply.offer || (measured && measured.offer) || null };
     if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
     info.ms = performance.now() - t0;
     infos.set(out, info);
@@ -100,8 +107,9 @@ export function askBot({ mindbot, registry, bridge, temp = true, store }) {
 }
 
 /** One conversation. mindbot: the imported package. Returns turn(text) -> { lines, kind, card?, ms, by }. */
-export async function startAsk({ mindbot, registry, bridge, temp = true, store }) {
-  const host = makeHost(registry, bridge);
+export async function startAsk({ mindbot, registry, bridge, store }) {
+  let measured = null;
+  const host = makeHost(registry, bridge, m => { measured = m; });
   const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
   let prev = '', before = '';
@@ -114,20 +122,11 @@ export async function startAsk({ mindbot, registry, bridge, temp = true, store }
     const t0 = performance.now();
     text = (text || '').trim().slice(0, 500);
     if (!text) return null;
-    if (LETTERS_NOT_LATIN.test(text)) return { kind: 'english', lines: [ONLY_ENGLISH], ms: performance.now() - t0, by: 'adapter' };
+    measured = null;
     const reply = await bot.respond(text, src());
     const out = render(reply);
-    out.raw = reply; out.by = 'mindbot';
-    /* TEMP (MINDBOT-BUGS B1, B2): MindBot has no way to ask the host for a measurement, and it takes a problem said as a
-       statement ("my wifi keeps dropping") as something to remember. Either way the question goes to AdeeboMeter's own
-       reading (Ask.Understand) and its live numbers. B2's kept line can't be taken back (B3). */
-    const kept = reply.kind === 'say' && /^(Got it: |Okay\. If you want me to keep that)/.test(reply.text || '');
-    if (temp && (reply.kind === 'none' || kept || out.lines.join(' ').trim() === '')) {
-      const d = await bridge.call('diagnose', { text });
-      if (d && d.ok && d.data && d.data.sure) {
-        out.mindbot = out.lines; out.lines = d.data.lines; out.card = d.data.offer || null; out.kind = 'diagnose'; out.by = 'temp';
-      }
-    }
+    out.raw = reply; out.by = measured ? 'measure' : 'mindbot';
+    if (reply.offer || (measured && measured.offer)) out.card = reply.offer || measured.offer;
     if (out.kind === 'none' || !out.lines.join('').trim()) out.lines = [NOT_UNDERSTOOD];
     before = (before + '\nYou: ' + text + '\nAsk: ' + out.lines.join(' ')).slice(-1200); prev = text;
     out.ms = performance.now() - t0;

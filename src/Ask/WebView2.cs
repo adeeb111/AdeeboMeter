@@ -107,6 +107,9 @@ namespace AdeeboMeter
         public WebView2Host(IntPtr hwnd, string folder, string startPage) { this.hwnd = hwnd; this.folder = folder; this.startPage = startPage; }
         Handler H(Action<IntPtr, IntPtr> on) { var h = new Handler(on); handlers.Add(h); return h; }
 
+        // one small page needs one browser process: no separate renderer, GPU, network or storage process, software drawing,
+        // and a small JS engine (12 Dec bench, peak while answering: 196 MB in 6 processes -> about 85 MB in 2)
+        public const string LeanArgs = "--single-process --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --renderer-process-limit=1 --enable-features=NetworkServiceInProcess2 --disable-features=msSmartScreenProtection,SpareRendererForSitePerProcess,BackForwardCache,StorageServiceOutOfProcess \"--js-flags=--lite-mode --optimize-for-size --max-semi-space-size=1\"";
         // starts the runtime on this thread; Failed is called if it can't (the page itself says when it is ready)
         readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
         void Took(string what, System.Diagnostics.Stopwatch sw) { Program.Log("ask open: " + what + " " + sw.ElapsedMilliseconds + " ms (at " + since.ElapsedMilliseconds + " ms)"); }   /* where the window thread spends its time while opening */
@@ -121,11 +124,36 @@ namespace AdeeboMeter
             IntPtr f = GetProcAddress(mod, "CreateWebViewEnvironmentWithOptionsInternal");
             if (f == IntPtr.Zero) { Fail("This WebView2 Runtime (" + ver + ") is one the pilot can't start."); return; }
             var create = (CreateEnvFn)Marshal.GetDelegateForFunctionPointer(f, typeof(CreateEnvFn));
-            var onEnv = H((hr, e) => { if ((int)(long)hr < 0 || e == IntPtr.Zero) { Fail("WebView2 didn't start (0x" + ((int)(long)hr).ToString("X8") + ")."); return; } AddRef(e); env = e; MakeController(); });
+            /* fewer, smaller browser processes: the runtime reads its extra arguments from this variable when it starts the
+               browser; set only until the environment exists, then the old value is back (AM_ASK_ARGS overrides, for the bench) */
+            const string ArgsVar = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+            string oldArgs = Environment.GetEnvironmentVariable(ArgsVar), args = Environment.GetEnvironmentVariable("AM_ASK_ARGS") ?? LeanArgs;
+            Environment.SetEnvironmentVariable(ArgsVar, args); Program.Log("ask open: browser arguments " + args);
+            Action restore = () => Environment.SetEnvironmentVariable(ArgsVar, oldArgs);
+            var onEnv = H((hr, e) => { restore(); if ((int)(long)hr < 0 || e == IntPtr.Zero) { Fail("WebView2 didn't start (0x" + ((int)(long)hr).ToString("X8") + ")."); return; } AddRef(e); env = e; MakeController(); });
             var sw1 = System.Diagnostics.Stopwatch.StartNew(); int r = create(true, 0, userData, IntPtr.Zero, onEnv.Ptr); Took("create environment (call)", sw1);
-            if (r < 0) Fail("WebView2 didn't start (0x" + r.ToString("X8") + ").");
+            if (r < 0) { restore(); Fail("WebView2 didn't start (0x" + r.ToString("X8") + ")."); }
         }
         void Fail(string why) { Program.Log("ask webview: " + why); var f = Failed; if (f != null) f(why); }
+
+        // MemoryUsageTargetLevel = Low; with again, back to Normal first, so the runtime purges its caches once more
+        string SetLow(bool again)
+        {
+            if (wv == IntPtr.Zero || Closed) return "no view";
+            var iid19 = new Guid("6921F954-79B0-437F-A997-C85811897C68"); IntPtr wv19;
+            if (Slot<QiFn>(wv, 0)(wv, ref iid19, out wv19) < 0 || wv19 == IntPtr.Zero) return "- this runtime has no ICoreWebView2_19";
+            try
+            {
+                uint lv0 = 99, lv1 = 99;
+                if (Slot<OutUIntFn>(wv19, 119)(wv19, out lv0) < 0 || lv0 > 1) return "not set (" + lv0 + ")";   /* read first: a wrong slot count changes nothing */
+                if (again && lv0 == 1) Slot<IntFn>(wv19, 120)(wv19, 0);
+                bool ok = Slot<IntFn>(wv19, 120)(wv19, 1) >= 0 && Slot<OutUIntFn>(wv19, 119)(wv19, out lv1) >= 0 && lv1 == 1;
+                return ok ? "on" : "not set (" + lv0 + "/" + lv1 + ")";
+            }
+            finally { Release(ref wv19); }
+        }
+        // after an answer, once Ask is quiet: the browser drops the caches the answer filled
+        public void Trim() { var sw = System.Diagnostics.Stopwatch.StartNew(); string r = SetLow(true); Program.Log("ask: trimmed (" + r + ") in " + sw.ElapsedMilliseconds + " ms"); }
 
         void MakeController()
         {
@@ -162,6 +190,9 @@ namespace AdeeboMeter
             if (Slot<QiFn>(wv, 0)(wv, ref iid3, out wv3) < 0 || wv3 == IntPtr.Zero) { Fail("This WebView2 Runtime is too old for Ask (needs 1.0.864 or newer)."); return; }
             int mr = Slot<MapFn>(wv3, 71)(wv3, Host, folder, 2); Release(ref wv3);
             if (mr < 0) { Fail("Couldn't serve the Ask page (0x" + mr.ToString("X8") + ")."); return; }
+            // ICoreWebView2_19 MemoryUsageTargetLevel = Low (1): the runtime keeps less in memory. Slots counted along
+            // ICoreWebView2_2.._19 (get 119, put 120); read first and read back, so a wrong count changes nothing
+            string lv = SetLow(false); Program.Log("ask open: memory target low " + lv);
             // every request is seen; any that isn't this folder is refused and counted
             Slot<FilterFn>(wv, 57)(wv, "*", 0);   /* AddWebResourceRequestedFilter, all kinds */
             Add(55, H((sender, args) => OnRequest(args)));

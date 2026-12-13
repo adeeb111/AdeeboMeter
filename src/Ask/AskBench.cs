@@ -1,7 +1,7 @@
 // Ask pilot bench: AdeeboMeter.exe --askbench. Measures, writes AdeeboMeter-askbench.txt next to the exe, and quits.
 //   1. the app alone (widget only, no window) after a warm-up: the baseline
 //   2. Ask opened: time until the page is ready; RAM of AdeeboMeter.exe and of the WebView2 processes it started
-//   3. the 20 questions in ask/questions.txt plus a few extra: each answer, its kind, who answered (MindBot or the TEMP
+//   3. the 20 questions in ask/questions.txt plus a few extra: each answer, its kind, who answered (MindBot alone, or with AdeeboMeter's numbers
 //      route), latency; for the first question of each kind the offered check is run (the bench answers Yes for
 //      What's wrong? and the PC report only - they send test packets to the router and the internet, as the app does)
 //   3b. MindBot's tabs (Chat, Memory with its map, Academy): each opened, measured and saved as a picture
@@ -26,7 +26,7 @@ namespace AdeeboMeter
 {
     static class AskBench
     {
-        sealed class Mem { public double OwnPrivate, OwnWs, ViewPrivate, ViewWs; public int ViewProcs; public double Managed; }
+        sealed class Mem { public double OwnPrivate, OwnWs, ViewPrivate, ViewWs; public int ViewProcs; public double Managed; public string Types = ""; }
         static readonly StringBuilder rep = new StringBuilder();
         static void W(string s) { rep.AppendLine(s); Program.Log("askbench: " + s); }
         static string Mb(double b) { return (b / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture); }
@@ -48,11 +48,24 @@ namespace AdeeboMeter
                 int self = Process.GetCurrentProcess().Id;
                 foreach (var r in rows) if (r.Item1 == viewRoot || (r.Item2 == self && r.Item3 == "msedgewebview2.exe") || (extra != null && extra(r.Item4))) mine.Add(r.Item1);
                 for (int pass = 0; pass < 4; pass++) foreach (var r in rows) if (mine.Contains(r.Item2)) mine.Add(r.Item1);
+                var byType = new SortedDictionary<string, double>(StringComparer.Ordinal);
                 foreach (int pid in mine)
                 {
-                    try { using (var p = Process.GetProcessById(pid)) { p.Refresh(); m.ViewPrivate += p.PrivateMemorySize64; m.ViewWs += p.WorkingSet64; m.ViewProcs++; } }
+                    try
+                    {
+                        using (var p = Process.GetProcessById(pid))
+                        {
+                            p.Refresh(); m.ViewPrivate += p.PrivateMemorySize64; m.ViewWs += p.WorkingSet64; m.ViewProcs++;
+                            /* which kind of browser process: --type=renderer, gpu-process, utility (with its sub-type), crashpad-handler; none = the browser */
+                            string cl = rows.Where(r => r.Item1 == pid).Select(r => r.Item4).FirstOrDefault() ?? "";
+                            var t = System.Text.RegularExpressions.Regex.Match(cl, "--type=([\\w-]+)"); var u = System.Text.RegularExpressions.Regex.Match(cl, "--utility-sub-type=[\\w.]*?([A-Za-z]+)(Service)?\\b");
+                            string k = t.Success ? t.Groups[1].Value + (u.Success ? ":" + u.Groups[1].Value : "") : "browser";
+                            double v; byType.TryGetValue(k, out v); byType[k] = v + p.PrivateMemorySize64;
+                        }
+                    }
                     catch (ArgumentException) { } catch (InvalidOperationException) { }
                 }
+                m.Types = string.Join(", ", byType.Select(kv => kv.Key + " " + Mb(kv.Value)));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; W("  (couldn't list browser processes: " + e.Message + ")"); }
             return m;
@@ -60,7 +73,7 @@ namespace AdeeboMeter
         static string Line(string what, Mem m, Mem base0)
         {
             return what + ": AdeeboMeter.exe private " + Mb(m.OwnPrivate) + " MB (" + (m.OwnPrivate >= base0.OwnPrivate ? "+" : "") + Mb(m.OwnPrivate - base0.OwnPrivate) + "), working set " + Mb(m.OwnWs) +
-                " MB, managed " + Mb(m.Managed) + " MB | browser processes " + m.ViewProcs + ": private " + Mb(m.ViewPrivate) + " MB, working set " + Mb(m.ViewWs) + " MB";
+                " MB, managed " + Mb(m.Managed) + " MB | browser processes " + m.ViewProcs + ": private " + Mb(m.ViewPrivate) + " MB, working set " + Mb(m.ViewWs) + " MB" + (m.Types != "" ? " [" + m.Types + "]" : "");
         }
 
         // ---------- the heartbeat: how late the window thread answers
@@ -120,7 +133,7 @@ namespace AdeeboMeter
                 // 3. the questions
                 phase = "answering";
                 var qs = Questions(); var firstOfKind = new HashSet<string>(); var peak = opened; int n0 = 0;
-                W(""); W("3. Questions (" + qs.Count + "). by: mindbot = MindBot's own reply; temp = MindBot had none and the TEMP route answered (MINDBOT-BUGS B1)");
+                W(""); W("3. Questions (" + qs.Count + "). by: mindbot = MindBot alone; measure = MindBot asked AdeeboMeter for the numbers (its measure hook)");
                 foreach (var q in qs)
                 {
                     n0++; bool approve = q[0] != "extra" && firstOfKind.Add(q[0]);
@@ -138,6 +151,8 @@ namespace AdeeboMeter
                     W("    Shown: " + Flat(lines));
                 }
                 W(""); W(Line("   peak while answering", peak, base0));
+            phase = "quiet after answering"; await Task.Delay(8000);   /* the window trims the browser's caches 4 s after the last answer */
+            W(Line("   quiet 8 s after the last answer", await MeasureOff(w.BrowserPid, null), base0));
                 W("   Requests refused (anything not the page's own folder): " + w.Blocked + (w.Blocked > 0 ? " - " + w.BlockedHosts : ""));
 
                 // 3b. MindBot's tabs: each opened as a click would, measured, and pictured next to the report
@@ -157,6 +172,22 @@ namespace AdeeboMeter
                     W(Line("   " + pane + " (2.5 s after opening)", tm, base0) + " | page JS heap " + (next.Task.IsCompleted ? Mb(Num(next.Task.Result, "jsHeap")) : "?") + " MB | " + pic);
                 }
                 w.TopMost = false;
+
+                // 3c. resting: the browser closes (as after 3 min in the background), then wakes; the chat must come back
+                phase = "resting";
+                W(""); W("3c. Resting (the browser closes after " + (AskWindow.RestAfterMs / 60000) + " min in the background) and waking");
+                w.Rest(); await Wait(3000);
+                W(Line("   resting, +3 s", await MeasureOff(0, null), base0) + (w.Resting ? "" : " | DID NOT REST"));
+                phase = "waking"; var wake = Stopwatch.StartNew();
+                w.Wake();
+                while (w.ReadyMs < 0 && wake.ElapsedMilliseconds < 60000 && !w.IsDisposed) await Wait(100);
+                W("   woke: page ready again in " + (w.ReadyMs < 0 ? "NOT READY after 60 s" : wake.ElapsedMilliseconds + " ms"));
+                next = new TaskCompletionSource<Dictionary<string, object>>();
+                w.Post(new Dictionary<string, object> { { "t", "heap" } });
+                await Task.WhenAny(next.Task, Task.Delay(5000));
+                object turns = next.Task.IsCompleted && next.Task.Result.ContainsKey("turns") ? next.Task.Result["turns"] : null;
+                W("   chat after waking: " + (turns == null ? "? (the page didn't say)" : Convert.ToString(turns, CultureInfo.InvariantCulture) + " turns kept") + " | " + Line("awake", await MeasureOff(w.BrowserPid, null), base0));
+                w.TopMost = true; await Wait(1500); W("   picture: " + Shot(w, "woke")); w.TopMost = false;
 
                 // 4. close
                 phase = "closing Ask";
@@ -210,7 +241,7 @@ namespace AdeeboMeter
             var l = new List<string[]>();
             string f = Path.Combine(AskWindow.Folder, "questions.txt");
             foreach (var raw in File.ReadAllLines(f)) { var s = raw.Trim(); if (s == "" || s[0] == '#') continue; int b = s.IndexOf('|'); if (b > 0) l.Add(new[] { s.Substring(0, b), s.Substring(b + 1) }); }
-            foreach (var x in new[] { "hi", "what can you do", "what does where's the break do", "run a speed test", "talk like a pirate", "switch to roast mood", "mi internet esta lento", "আমার ইন্টারনেট ধীর", "asdkjh qwe" }) l.Add(new[] { "extra", x });
+            foreach (var x in new[] { "hi", "what can you do", "what does where's the break do", "run a speed test", "talk like a pirate", "switch to roast mood", "mi internet esta lento", "\u0986\u09AE\u09BE\u09B0 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A7\u09C0\u09B0", "asdkjh qwe" }) l.Add(new[] { "extra", x });
             return l;
         }
         static string Pin() { try { var p = Path.Combine(AskWindow.Folder, "MINDBOT-PIN.txt"); return File.Exists(p) ? File.ReadAllLines(p).FirstOrDefault(x => x.StartsWith("commit", StringComparison.Ordinal)) ?? "?" : "no pin file"; } catch (IOException) { return "?"; } }

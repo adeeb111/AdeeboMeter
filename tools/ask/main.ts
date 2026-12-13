@@ -2,7 +2,7 @@
    The screens are MindBot's site/chat-view.ts, site/mind-view.ts and site/mind-map.ts at the pinned commit, unchanged;
    this file is only the host around them, as MindBot's site/main.ts is for its chat page:
    - the bridge to AdeeboMeter (window.chrome.webview messages, named calls only);
-   - askBot (ask/adeeboask.js): MindBot with the TEMP routes, everything else MindBot's own;
+   - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
    - the Run / Not now card for a call that sends packets or changes something;
    - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
@@ -10,6 +10,7 @@ import * as mindbot from './mindbot/index.js';
 import { askBot } from '../../ask/adeeboask.js';
 import { chatView, shown, type Turn } from 'mindbot-site/chat-view';
 import { mindShell, chatHooks, type Shell } from 'mindbot-site/mind-view';
+import { askedTwice } from 'mindbot-site/ask-twice';
 
 type Msg = Record<string, any>;
 const wv = (window as any).chrome && (window as any).chrome.webview;
@@ -101,7 +102,7 @@ const ready = (async () => {
     chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
     storageKey: 'adeeboask.chat', empty: greet.outerHTML,
     onBusy: hooks.onBusy,
-    afterTurn: t => { hooks.afterTurn(t); const f = onTurn; if (f) f(t); },
+    afterTurn: t => { hooks.afterTurn(t); tell({ t: 'turn' }); const f = onTurn; if (f) f(t); },   /* 'turn': the host trims the browser's caches once Ask is quiet */
     chipsFor: t => {
       const more = hooks.chipsFor(t);
       const info = t.reply ? ab.info(t.reply) : null;
@@ -119,12 +120,9 @@ const ready = (async () => {
     try { await navigator.clipboard.writeText(`Ask (MindBot ${registry.mindbot || ''})\n\n` + view!.text()); s.textContent = 'Copied'; } catch { s.textContent = 'Copy failed'; }
     setTimeout(() => { s.textContent = 'Copy chat'; }, 1500);
   });
-  /* no confirm() pop-up (the window has none): the button asks once, in place, as Memory's Forget does */
-  const forget = $<HTMLButtonElement>('forget');
-  forget.addEventListener('click', async () => {
-    const s = forget.querySelector('span')!;
-    if (!forget.classList.contains('sure')) { forget.classList.add('sure'); s.textContent = 'Forget everything?'; setTimeout(() => { forget.classList.remove('sure'); s.textContent = 'Start over'; }, 4000); return; }
-    forget.classList.remove('sure'); s.textContent = 'Start over';
+  /* no confirm() pop-up: the button asks once, in place - MindBot's own askedTwice, as its chat page does (B15) */
+  $<HTMLButtonElement>('forget').addEventListener('click', async () => {
+    if (!askedTwice($('forget'), 'Forget everything?')) return;
     await ab.bot.forget(); view!.clear();
   });
   q.focus();
@@ -159,7 +157,7 @@ if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
   if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
   if (m.t === 'ask') void benchAsk(m);
-  if (m.t === 'heap') { const pm = (performance as any).memory; tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1 }); }
+  if (m.t === 'heap') { const pm = (performance as any).memory; let turns = -1; try { const l = JSON.parse(localStorage.getItem('adeeboask.chat') ?? '[]'); turns = Array.isArray(l) ? l.length : -1; } catch { turns = -1; } tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns }); }
   /* the bench opens a tab as a click would; on Memory it also presses Show map once the screen is drawn */
   if (m.t === 'tab' && shell) {
     shell.open(m.pane);

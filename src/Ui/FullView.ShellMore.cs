@@ -907,7 +907,7 @@ namespace AdeeboMeter
         }
         // Windows 11 still writes "Windows 10" in ProductName - the build says which (22000 and up is 11); .NET's own version is 6.2 without a manifest
         static string WinName() { string pn = WinReg("ProductName"); int b; return int.TryParse(WinReg("CurrentBuild"), out b) && b >= 22000 ? pn.Replace("Windows 10", "Windows 11") : pn; }
-        static string WinVer() { string maj = WinRegNum("CurrentMajorVersionNumber"), min = WinRegNum("CurrentMinorVersionNumber"); return (maj != "" ? maj + "." + min : "6.3") + "." + WinReg("CurrentBuild"); }
+        internal static string WinVer() { string maj = WinRegNum("CurrentMajorVersionNumber"), min = WinRegNum("CurrentMinorVersionNumber"); return (maj != "" ? maj + "." + min : "6.3") + "." + WinReg("CurrentBuild"); }
         static string WinRegNum(string v) { try { using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) { var o = k == null ? null : k.GetValue(v); return o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture); } } catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; return ""; } }
         static string WinReg(string v) { try { using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) return k == null ? "" : Convert.ToString(k.GetValue(v, ""), CultureInfo.InvariantCulture); } catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; return ""; } }
 

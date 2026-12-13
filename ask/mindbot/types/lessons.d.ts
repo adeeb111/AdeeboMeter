@@ -135,9 +135,16 @@ export declare function forget(text: string): Promise<number | null>;
  *  no little words): forget-told.ts, for every store at once. How many went. */
 /** Erases everything taught, with its history (purgeTold in forget-told.ts). */
 export declare function purgeLessons(): void;
-/** Forgets what was taught at or after a time (`since`, the start of the turn that kept it): what one sentence made,
- *  found by when it was made rather than by its words, so nothing else that shares them goes. No copy is kept. */
-export declare function forgetSince(since: number): number;
+/** Forgets what was taught at or after a time (`since`, the start of the turn that kept it) and up to `until` (its
+ *  end, for Undo of one reply): what one sentence made, found by when it was made rather than by its words, so nothing
+ *  else that shares them goes. No copy is kept. */
+export declare function forgetSince(since: number, until?: number): number;
+/** What you taught (not a teacher), one line per time it was kept (a sentence, or the sentences of one message),
+ *  said back as about you: for Memory (my-mind.ts) and "what did I tell you", so nothing taught is kept unseen. */
+export declare function toldLessons(): {
+    at: number;
+    label: string;
+}[];
 /** Each thing taught, as what it says (its list and its parts, not when or in what words it was said), so the same
  *  thing read from another sentence can be found: forget-told.ts forgets by this. */
 export declare function taughtShapes(): {

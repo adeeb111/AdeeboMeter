@@ -64,6 +64,9 @@ check my gaming connection
 my game hitches every few seconds
 lag spikes
 why do i lag
+packet loss in games
+losing packets in game
+my game has packet loss
 
 == calls
 my teams call keeps freezing
@@ -79,6 +82,9 @@ teams call is laggy
 discord voice is robotic
 is my connection good for calls
 check my call quality
+people say my voice is choppy
+people say my voice is choppy on teams
+they say i keep cutting out on calls
 
 == buffer
 youtube keeps buffering
@@ -171,6 +177,11 @@ what is using my cpu
 my laptop is overheating
 memory is full
 why is my computer lagging
+my disk is full
+my drive is full
+c drive is full
+out of disk space
+not enough storage on my pc
 
 == full
 check everything

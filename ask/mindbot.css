@@ -77,8 +77,14 @@ button.down svg { width: 16px; height: 16px; fill: none; stroke: currentColor; s
 .tapback { position: absolute; top: -10px; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); font-size: 12px; line-height: 20px; text-align: center; pointer-events: none; }
 .me .tapback { left: -10px; } .bot .tapback { right: -10px; }
 .msg:has(> .tapback) { margin-top: 6px; }
+/* marks and reactions are flat vector icons drawn with currentColor (site/reactions.ts) */
+.react-i { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.press-pill .react-i { width: 22px; height: 22px; color: var(--text); }
+.press-pill button[aria-pressed="true"] .react-i { color: var(--accent); }
+.tapback .react-i { width: 14px; height: 14px; margin: 3px auto 0; color: var(--accent); }
+.mark .react-i { width: 12px; height: 12px; margin: 3px auto 0; }
 .frames { position: fixed; right: 8px; top: 8px; z-index: 60; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); font: 11px/1.4 ui-monospace, Consolas, monospace; white-space: pre; pointer-events: none; }
-/* MindBot's mark under your message: 👀 while it works, then a small ✓ */
+/* MindBot's mark under your message: an eye while it works, then a small tick (vector icons, never emoji) */
 .mark { align-self: flex-end; margin-top: -8px; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--soft); font-size: 11px; line-height: 18px; text-align: center; color: var(--muted); }
 .typing { display: inline-flex; gap: 4px; padding: 12px 14px; }
 .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.35; animation: dot 1.2s infinite ease-in-out; }
@@ -178,6 +184,9 @@ button.icon:hover, .x:hover { background: var(--soft); color: var(--ink); }
 .cards li:not(.editing) .what { display: block; }
 .cards .when, .entry .when { flex: none; font-size: 12px; color: var(--muted); }
 .cards button.sure { width: auto; padding: 0 10px; color: #b4553f; font-size: 13px; }
+/* a button asking before it acts (site/ask-twice.ts): its question in the same place, in the danger colour */
+.tool.sure { color: #b4553f; }
+.x.sure { width: auto; padding: 0 10px; color: #b4553f; font-size: 13px; }
 .fix { flex: 1; min-width: 120px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); outline: none; }
 .entry { display: flex; gap: 10px; margin: 2px 0; font-size: 14px; }
 .entry .when { width: 64px; }

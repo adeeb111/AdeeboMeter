@@ -12,7 +12,16 @@ const bot = mb.createMindBot({ host: {}, space: 'repro', autoStudy: false });
 const r = await bot.respond(Q, { docs: async () => [], attached: [], model: false });
 ```
 
-None of these were fixed in MindBot. The adapter works around B1 and B2 only, each marked TEMP.
+Fixed in MindBot since: all of them, on MindBot branch `claude/ask-fixes` (each with its own tests; Ask is pinned to it):
+- **B1, B5** in 601a32a: `Host.measure` (a problem or a what's-wrong question asks the app for its numbers; Ask now
+  answers these through it, so the adapter's TEMP routes are gone) and the host's doing words / steps become a plan.
+- **B2-B4, B10** in 2422be3: a problem said as a statement is never kept; told lessons show in Memory and "what did i
+  tell you" and can be undone; a "no" is never dropped; no "keep that" offer with folders.
+- **B6-B9** in 6a1847c: neutral greetings and empty states, `Host.name` (no app names in the core; SceneBrick's docs moved
+  to its example host), memory advice by the real OS (none for an OS it doesn't know), `Host.languages` / `languages`.
+- **B11, B14, B15** in 0c4bc01: router-or-provider and below-the-plan know-how; a missing store is "nothing kept", not a
+  read failure; vector marks and reactions; `askedTwice` (ask in place) instead of `confirm()` - Ask uses it too.
+- **B16, B17** (found on the Windows bench after the merges) in e831348, 9aabaaa, fcc7eec: see the table.
 
 | # | Question | What it did | What it should do | Severity |
 |---|---|---|---|---|
@@ -31,6 +40,8 @@ None of these were fixed in MindBot. The adapter works around B1 and B2 only, ea
 | B13 | Repo text | An example sentence in src/frames.ts, src/lessons.ts and tests named a real company, and a test held a real work e-mail address; frames.d.ts carried it into `ask/mindbot`, and AdeeboMeter's ci_checks rule 8 failed. | Made-up names only. | **Fixed in 3e65c9a** (Corvane, someone@example.com) |
 | B14 | MindBot's chat screen (site/chat-view.ts, reactions.ts) | Marks and reactions are emoji (👀, ✓, 👍…). | AdeeboMeter's rule: icons are 2D vector, never emoji. A host needs to give its own marks, or the screen uses vector ones. | Low (look) |
 | B15 | MindBot's chat screen | Start over uses `confirm()`. WebView2 hosts with script dialogs off (Ask) get `false`, so it never forgets. | Ask in place, as Memory's Forget does. | Low: Ask wires its own Start over |
+| B16 | "run a speed test", "switch to roast mood" (plan replies) | MindBot's chat screen showed "(a plan reply, which this page doesn't show yet)". | Show the app's steps; the app's buttons run them. Fixed in fcc7eec. | Medium |
+| B17 | "zoom call quality is bad on wifi", "internet stops working when i connect to vpn", "people say my voice is choppy on teams", "i get high ping in fortnite at night" | Kept as "Got it: ..." or offered to keep: the problem readers missed bad quality, "stops working when I...", a complaint passed on, and high ping. | Measured, never kept. Fixed in e831348 and 9aabaaa. | Medium |
 | — | Windows test run (`npx vitest run`): 982 pass, the same 7 tests in 8 files fail at 3e65c9a and at 8ec10b4 | cpu-budget, examiner-seal, folder-index, general-plain-node, node-reread-changed, restraint, restraint-review, v2-runtime: symlinks (EPERM without admin or Developer Mode), SIGKILL (Windows has none), a CPU budget timed on another machine. | Skip or adapt those on Windows. | Low: environment, not MindBot |
 
 ## The 20 questions, MindBot alone (no TEMP)

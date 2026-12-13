@@ -13,7 +13,7 @@ const bridge = { call: async (name, args) => { calls.push(name); return { ok: fa
 const t0 = performance.now();
 const { sqliteStorage } = await import(new URL('mindbot/node.js', here));
 const store = sqliteStorage('/tmp/ask-pilot-' + process.pid + '.db');
-const ask = await startAsk({ mindbot, registry, bridge, temp: false, store });
+const ask = await startAsk({ mindbot, registry, bridge, store });
 const ready = performance.now() - t0;
 const out = [];
 for (const [kind, q] of qs) {
@@ -21,7 +21,7 @@ for (const [kind, q] of qs) {
   out.push({ kind, q, replyKind: r.raw ? r.raw.kind : r.kind, ms: Math.round(r.ms), lines: r.lines });
 }
 const extra = [];
-for (const q of ['hi', 'what can you do', 'what does where\'s the break do', 'run a speed test', 'talk like a pirate', 'switch to roast mood', 'mi internet esta lento', 'আমার ইন্টারনেট ধীর', 'asdkjh qwe']) {
+for (const q of ['hi', 'what can you do', 'what does where\'s the break do', 'run a speed test', 'talk like a pirate', 'switch to roast mood', 'mi internet esta lento', '\u0986\u09AE\u09BE\u09B0 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A7\u09C0\u09B0', 'asdkjh qwe']) {
   const r = await ask.turn(q); extra.push({ q, replyKind: r.raw ? r.raw.kind : r.kind, ms: Math.round(r.ms), lines: r.lines });
 }
 console.log(JSON.stringify({ ready: Math.round(ready), calls, out, extra, heapMB: +(process.memoryUsage().heapUsed / 1048576).toFixed(1), rssMB: +(process.memoryUsage().rss / 1048576).toFixed(1) }, null, 1));

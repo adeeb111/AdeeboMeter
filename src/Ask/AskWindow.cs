@@ -38,18 +38,89 @@ namespace AdeeboMeter
             M = m;
             Text = "Ask"; Icon = Theme.MakeIcon(32); ShowInTaskbar = true;
             StartPosition = FormStartPosition.Manual; FormBorderStyle = FormBorderStyle.Sizable; MinimizeBox = true; MaximizeBox = false;
-            float sc = DeviceDpi / 96f; ClientSize = new Size((int)(380 * sc), (int)(640 * sc)); MinimumSize = new Size((int)(320 * sc), (int)(420 * sc));
-            var wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.Right - Width - (int)(24 * sc), wa.Bottom - Height - (int)(24 * sc));
+            /* medium, not phone-sized: room for MindBot's chat, Memory map and Academy side by side with their text; never
+               more than the screen leaves (a small laptop gets what fits) */
+            float sc = DeviceDpi / 96f; var wa = Screen.PrimaryScreen.WorkingArea;
+            ClientSize = new Size(Math.Min((int)(600 * sc), wa.Width - (int)(48 * sc)), Math.Min((int)(760 * sc), wa.Height - (int)(48 * sc)));
+            MinimumSize = new Size((int)(360 * sc), (int)(440 * sc));
+            Location = new Point(wa.Right - Width - (int)(24 * sc), wa.Bottom - Height - (int)(24 * sc));
             BackColor = Theme.Bg;
+            trim.Tick += (o, e) => { trim.Stop(); if (view != null) view.Trim(); };
+            idle.Tick += (o, e) => { idle.Stop(); Rest(); };
         }
 
-        public static string Folder { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? ".", "ask"); } }
+        // where the page is: the ask folder next to the exe when there is one (a build from the repo), otherwise the copy
+        // inside the exe (build_exe.cmd packs it), unpacked once per build into DataDir\ask-page\<stamp> - an installed
+        // AdeeboMeter is the exe alone. Null when neither is there. Not on the window thread the first time (it unpacks).
+        public static string Folder
+        {
+            get
+            {
+                string here = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? ".", "ask");
+                if (File.Exists(Path.Combine(here, "index.html"))) return here;
+                lock (unpackLock) { if (unpacked == null) unpacked = Unpack(); return unpacked; }
+            }
+        }
+        static readonly object unpackLock = new object(); static string unpacked;
+        internal static string Unpack()   /* internal: the self-test checks it */
+        {
+            byte[] zip;
+            using (var rs = typeof(AskWindow).Assembly.GetManifestResourceStream("AdeeboMeter.ask.zip"))
+            {
+                if (rs == null) return null;
+                using (var ms = new MemoryStream()) { rs.CopyTo(ms); zip = ms.ToArray(); }
+            }
+            string stamp; using (var h = System.Security.Cryptography.SHA256.Create()) stamp = BitConverter.ToString(h.ComputeHash(zip), 0, 6).Replace("-", "").ToLowerInvariant();
+            string root = Path.Combine(Program.DataDir, "ask-page"), dir = Path.Combine(root, stamp);
+            if (File.Exists(Path.Combine(dir, ".unpacked"))) return dir;
+            var sw = Stopwatch.StartNew();
+            string tmp = dir + ".tmp" + System.Threading.Thread.CurrentThread.ManagedThreadId.ToString(CultureInfo.InvariantCulture);
+            try
+            {
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                string full = Path.GetFullPath(tmp) + Path.DirectorySeparatorChar;
+                using (var za = new System.IO.Compression.ZipArchive(new MemoryStream(zip), System.IO.Compression.ZipArchiveMode.Read))
+                    foreach (var en in za.Entries)
+                    {
+                        if (en.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
+                        string to = Path.GetFullPath(Path.Combine(tmp, en.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                        if (!to.StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue;   /* never outside the folder */
+                        Directory.CreateDirectory(Path.GetDirectoryName(to));
+                        using (var s = en.Open()) using (var f = File.Create(to)) s.CopyTo(f);
+                    }
+                File.WriteAllText(Path.Combine(tmp, ".unpacked"), stamp);
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                Directory.Move(tmp, dir);
+                /* an older build's copy goes */
+                foreach (var old in Directory.GetDirectories(root)) if (!string.Equals(old, dir, StringComparison.OrdinalIgnoreCase)) try { Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                Program.Log("ask: page unpacked from the exe in " + sw.ElapsedMilliseconds + " ms (" + stamp + ")");
+                return dir;
+            }
+            catch (Exception e)
+            {
+                if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)) throw;
+                Program.Log("ask: couldn't unpack the page - " + e.Message);
+                try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                return null;
+            }
+        }
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            if (!File.Exists(Path.Combine(Folder, "index.html"))) { fail = "The Ask files aren't next to AdeeboMeter.exe (the ask folder)."; Invalidate(); return; }
-            view = new WebView2Host(Handle, Folder, "index.html");
+            Task.Factory.StartNew(() =>
+            {
+                string f = null;
+                try { f = Folder; } catch (Exception x) { if (x is OutOfMemoryException) throw; Program.Log("ask: page folder - " + x.Message); }
+                try { if (!IsDisposed) BeginInvoke((Action)(() => StartView(f))); } catch (InvalidOperationException) { }
+            });
+        }
+        void StartView(string folder)
+        {
+            if (IsDisposed) return;
+            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = "The Ask page isn't in this AdeeboMeter.exe or next to it (the ask folder)."; Invalidate(); return; }
+            kept = folder; resting = false; fail = null;
+            view = new WebView2Host(Handle, folder, "index.html");
             view.Message = OnMessage;
             view.Failed = why => { fail = why; Invalidate(); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
@@ -60,8 +131,9 @@ namespace AdeeboMeter
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            if (fail == null) return;   /* the view covers the window; this only shows when it couldn't start */
-            TextRenderer.DrawText(e.Graphics, fail, Draw.fBody, Rectangle.Inflate(ClientRectangle, -20, -20), Theme.Ink, TextFormatFlags.WordBreak | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            string say = fail ?? (resting ? RestText : null);
+            if (say == null) return;   /* the view covers the window; this only shows when it couldn't start, or rests */
+            TextRenderer.DrawText(e.Graphics, say, Draw.fBody, Rectangle.Inflate(ClientRectangle, -20, -20), Theme.Ink, TextFormatFlags.WordBreak | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
         }
         public int Blocked { get { return view == null ? 0 : view.Blocked; } }
         public string BlockedHosts { get { if (view == null) return ""; lock (view.BlockedHosts) return string.Join(", ", view.BlockedHosts); } }
@@ -71,30 +143,63 @@ namespace AdeeboMeter
         {
             base.OnFormClosed(e);
             if (open == this) open = null;
+            idle.Stop(); trim.Stop();
+            CloseView();
+        }
+        void CloseView()
+        {
             var v = view; view = null;
-            if (v != null)
-            {
-                v.Dispose();
-                // the runtime may still call a handler for a moment while it shuts down: their memory goes 30 s later
-                var t = new Timer { Interval = 30000 }; t.Tick += delegate { t.Stop(); t.Dispose(); v.FreeHandlers(); }; t.Start();
-            }
+            if (v == null) return;
+            v.Dispose();
+            // the runtime may still call a handler for a moment while it shuts down: their memory goes 30 s later
+            var t = new Timer { Interval = 30000 }; t.Tick += delegate { t.Stop(); t.Dispose(); v.FreeHandlers(); }; t.Start();
+        }
+
+        // ---------------------------------------------------------------- resting
+        // 3 minutes in the background (another window active, or minimized) and the browser closes: its 50-90 MB go back to
+        // Windows. Coming back to the window starts it again (about 1-2 s); the chat is kept by the page, so it is all there.
+        // Never while a call is still being answered (a check can take 30 s or more).
+        public const int RestAfterMs = 180000;
+        const string RestText = "Ask is resting, to keep AdeeboMeter light.\nClick here to wake it - the chat comes back as it was.";
+        readonly System.Windows.Forms.Timer idle = new System.Windows.Forms.Timer { Interval = RestAfterMs };
+        string kept; bool resting; int working;   /* working: calls the page made that haven't had their reply yet */
+        public bool Resting { get { return resting; } }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (view != null && !Bench) { idle.Stop(); idle.Start(); } }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); idle.Stop(); if (resting) Wake(); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (resting) Wake(); }
+        public void Rest()
+        {
+            if (view == null || resting || IsDisposed) return;
+            if (working > 0 || pending.Count > 0) { idle.Start(); return; }   /* a check is still running, or waits for Run / Not now: later */
+            trim.Stop(); CloseView(); resting = true; ReadyMs = -1;
+            Program.Log("ask: resting - the browser closed after " + (RestAfterMs / 60000) + " min in the background");
+            Invalidate();
+        }
+        public void Wake()
+        {
+            if (!resting || IsDisposed) return;
+            Program.Log("ask: waking - the browser starts again");
+            resting = false; Invalidate(); StartView(kept);
         }
 
         // ---------------------------------------------------------------- the bridge
         public void Post(Dictionary<string, object> m) { var v = view; if (v != null && !IsDisposed) v.Post(Json.Write(m)); }
-        void Reply(object id, bool ok, object data) { Post(new Dictionary<string, object> { { "t", "reply" }, { "id", id }, { "ok", ok }, { "data", data } }); }
+        void Reply(object id, bool ok, object data) { if (working > 0) working--; Post(new Dictionary<string, object> { { "t", "reply" }, { "id", id }, { "ok", ok }, { "data", data } }); }
 
         readonly Dictionary<string, string> pending = new Dictionary<string, string>();   /* one-time code -> the exact call it allows */
         readonly Random rnd = new Random();
 
+        readonly System.Windows.Forms.Timer trim = new System.Windows.Forms.Timer { Interval = 4000 };
         void OnMessage(string raw)
         {
             if (raw == null || raw.Length > 20000) return;
             var m = Json.ParseWhole(raw) as Dictionary<string, object>; if (m == null) return;
             string t = S(m, "t");
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
+            if (t == "turn") { trim.Stop(); trim.Start(); }   /* 4 s after the last answer, the browser drops what it cached for it */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
             if (t != "call") return;
+            working++;
             object id; m.TryGetValue("id", out id);
             string name = S(m, "name"); object ao; var args = m.TryGetValue("args", out ao) ? ao as Dictionary<string, object> : null; if (args == null) args = new Dictionary<string, object>();
             switch (name)
@@ -102,7 +207,7 @@ namespace AdeeboMeter
                 case "registry": Off(id, () => Registry()); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine()); return;
-                case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;   /* TEMP (MINDBOT-BUGS B1) */
+                case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
             }
@@ -238,12 +343,12 @@ namespace AdeeboMeter
             var disks = new List<object>();
             foreach (var d in DriveInfo.GetDrives()) { try { if (d.DriveType == DriveType.Fixed && d.IsReady) disks.Add(new Dictionary<string, object> { { "path", d.Name }, { "total", (double)d.TotalSize }, { "free", (double)d.AvailableFreeSpace } }); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             return new Dictionary<string, object> {
-                { "os", "Windows" }, { "version", Environment.OSVersion.Version.ToString() }, { "arch", Environment.Is64BitOperatingSystem ? "x64" : "x86" }, { "cpus", (double)Environment.ProcessorCount },
+                { "os", "Windows" }, { "version", FullView.WinVer() }, { "arch", Environment.Is64BitOperatingSystem ? "x64" : "x86" }, { "cpus", (double)Environment.ProcessorCount },
                 { "memTotal", (double)ms.Total }, { "memFree", (double)ms.Avail }, { "uptime", Environment.TickCount / 1000.0 },
                 { "processes", procs }, { "disks", disks } };
         }
 
-        // ---------- TEMP (MINDBOT-BUGS B1): a "what's wrong" question MindBot couldn't place, read by AdeeboMeter's own Ask
+        // ---------- MindBot's measure hook (B1, fixed in MindBot): a problem or "what's wrong" question, read by AdeeboMeter's own Ask
         // and answered from the live numbers (nothing is sent); the deeper check is offered, and needs the user's OK
         Dictionary<string, object> Diagnose(string q)
         {
@@ -258,6 +363,17 @@ namespace AdeeboMeter
             if (key != null) { string lead = Lines.Line(key, key == "wifi.drops" ? drops.ToString(CultureInfo.InvariantCulture) : null); if (lead != "") lines.Add(lead); }
             lines.Add(r.Title); if (r.Sub != "") lines.Add(r.Sub);
             foreach (var f in r.Facts) lines.Add(f.Name + ": " + f.Value + (f.Usual != "" ? " (" + f.Usual + ")" : ""));
+            if (g.Intent == "pc" && System.Text.RegularExpressions.Regex.IsMatch(q ?? "", @"\b(disk|drive|storage|space)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                /* "my disk is full": the free space on the Windows drive, measured now, and the page that finds what fills it */
+                try
+                {
+                    var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory));
+                    lines.Insert(0, "Drive " + d.Name.TrimEnd('\\') + ": " + (d.AvailableFreeSpace / 1073741824.0).ToString("0.0", CultureInfo.InvariantCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.InvariantCulture) + " GB");
+                    lines.Insert(1, "My storage (in My PC) shows what fills it and where space can come back.");
+                }
+                catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; }
+            }
             string call = g.Intent == "pc" ? "pc_report" : "whats_wrong";
             return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lines", lines },
                 { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };

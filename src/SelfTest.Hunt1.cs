@@ -56,6 +56,17 @@ namespace AdeeboMeter
                 if (ms > 260) TooSlow("15 lookups of 20 ms took " + Math.Round(ms) + " ms - one after the other again?", null);   /* 2 Dec: a SKIP on a PC busy with other work */
                 if (WorldPath.Place(null, null, false, rdns).Count != 0 || WorldPath.Place(new List<PathTools.Hop>(), null, false, rdns).Count != 0) throw new InvalidOperationException("no hops");
             });
+            // Ask pilot: the page rides in the exe (an installed copy has no ask folder) and unpacks whole, once per build
+            T("ask: the page is packed in the exe and unpacks whole", () =>
+            {
+                string dir = AskWindow.Unpack();
+                if (dir == null) throw new InvalidOperationException("no AdeeboMeter.ask.zip in the exe, or it didn't unpack");
+                foreach (var f in new[] { "index.html", "app.js", "adeeboask.js", "adeeboask.css", "mindbot.css", "questions.txt", "mindbot/index.js", "mindbot/package.json", ".unpacked" })
+                    if (!System.IO.File.Exists(System.IO.Path.Combine(dir, f.Replace('/', System.IO.Path.DirectorySeparatorChar)))) throw new InvalidOperationException("unpacked page lacks " + f);
+                if (System.IO.Directory.GetFiles(dir, "*.d.ts", System.IO.SearchOption.AllDirectories).Length > 0) throw new InvalidOperationException("type files were packed");
+                var sw = System.Diagnostics.Stopwatch.StartNew(); string again = AskWindow.Unpack();
+                if (again != dir || sw.ElapsedMilliseconds > 500) throw new InvalidOperationException("a second open unpacked again (" + sw.ElapsedMilliseconds + " ms)");
+            });
             T("lab: page - loop needs two routers, My internet waits for its path", () =>
             {
                 var html = LabLink.PageText();

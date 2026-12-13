@@ -1,10 +1,10 @@
-commit 3e65c9a7e446e3854a4ad16bb6ebbe92ff96df83
-MindBot pinned for Ask (branch claude/neutral-examples when built).
+commit fcc7eec1e743bf02b53b3667e5673e3c520f3c93
+MindBot pinned for Ask (branch claude/ask-fixes when built).
 repo     github.com/adeeb111/MindBot
 version  1.1.0 (dist/mindbot/package.json)
-built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (362 files); site/chat-view, mind-view,
+built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (365 files); site/chat-view, mind-view,
          mind-map + tools/ask/main.ts -> ask/app.js; site/style.css -> ask/mindbot.css
-tree     sha256 of every file's sha256, sorted by path: 7bbc0751c24beb36
+tree     sha256 of every file's sha256, sorted by path: 25272de92821d2e7
          check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)
 options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false })
          research is not passed at all, so the research engine and research.conversation are off.
