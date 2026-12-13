@@ -102,7 +102,12 @@ const ready = (async () => {
     chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
     storageKey: 'adeeboask.chat', empty: greet.outerHTML,
     onBusy: hooks.onBusy,
-    afterTurn: t => { hooks.afterTurn(t); tell({ t: 'turn' }); const f = onTurn; if (f) f(t); },   /* 'turn': the host trims the browser's caches once Ask is quiet */
+    afterTurn: t => {
+      hooks.afterTurn(t); tell({ t: 'turn' });
+      /* "yes" to an offered check: its Run / Not now card at once (run() asks first for anything that sends or changes) */
+      const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, {}, gi.offer.label);
+      const f = onTurn; if (f) f(t);
+    },   /* 'turn': the host trims the browser's caches once Ask is quiet */
     chipsFor: t => {
       const more = hooks.chipsFor(t);
       const info = t.reply ? ab.info(t.reply) : null;

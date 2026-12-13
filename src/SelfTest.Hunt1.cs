@@ -67,6 +67,21 @@ namespace AdeeboMeter
                 var sw = System.Diagnostics.Stopwatch.StartNew(); string again = AskWindow.Unpack();
                 if (again != dir || sw.ElapsedMilliseconds > 500) throw new InvalidOperationException("a second open unpacked again (" + sw.ElapsedMilliseconds + " ms)");
             });
+            // Ask: "what is my ip" and the like, read from the live sampler; the public address is never looked up from the chat
+            T("ask: my ip, router, dns, link and Wi-Fi read from the live numbers", () =>
+            {
+                Func<string, string> ask = q => string.Join(" | ", AskWindow.NetFacts(q, "192.168.1.23", "192.168.1.1", "1.1.1.1", "Wi-Fi", "Intel Wi-Fi", "Home", 72, 866, "866 Mb/s").ToArray());
+                string a;
+                if (!(a = ask("what is my ip")).Contains("192.168.1.23") || a.Contains("192.168.1.1.")) throw new InvalidOperationException("my ip: " + a);
+                if (!(a = ask("what's my router's ip")).Contains("192.168.1.1") || a.Contains("192.168.1.23")) throw new InvalidOperationException("router ip: " + a);
+                if (!(a = ask("which dns server am i using")).Contains("1.1.1.1")) throw new InvalidOperationException("dns: " + a);
+                if (!(a = ask("whats my wifi link speed")).Contains("866 Mb/s")) throw new InvalidOperationException("link: " + a);
+                if (!(a = ask("how strong is my wifi signal")).Contains("72%")) throw new InvalidOperationException("signal: " + a);
+                if (!(a = ask("what is my public ip")).Contains("isn't looked up") || a.Contains("192.168.1.23")) throw new InvalidOperationException("public ip: " + a);
+                if (ask("my internet is slow") != "" || ask("what is latency") != "") throw new InvalidOperationException("answered a question that isn't about its numbers");
+                a = string.Join(" | ", AskWindow.NetFacts("how strong is my wifi signal", "10.0.0.5", "10.0.0.1", "", "LAN", "Realtek", "", -1, -1, "1 Gb/s").ToArray());
+                if (!a.Contains("not Wi-Fi")) throw new InvalidOperationException("signal on a cable: " + a);
+            });
             T("lab: page - loop needs two routers, My internet waits for its path", () =>
             {
                 var html = LabLink.PageText();

@@ -135,6 +135,16 @@ export declare function forget(text: string): Promise<number | null>;
  *  no little words): forget-told.ts, for every store at once. How many went. */
 /** Erases everything taught, with its history (purgeTold in forget-told.ts). */
 export declare function purgeLessons(): void;
+/** A question answered with what you taught and, for this question only, the sentences of the file lines that may
+ *  answer it (`lines`, each with its file's name), read by the same grammar into the same reasoning: "Machine A is a
+ *  Velon" in one file and "every Velon uses a crystal" in another answer "what does Machine A use?". Nothing of the
+ *  files is kept. Null when the files' lines add nothing to what you taught. At most 16 sentences are read. */
+export declare function answerWithLines(question: string, lines: {
+    text: string;
+    from: string;
+}[]): Promise<(Answer & {
+    from: string[];
+}) | null>;
 /** Forgets what was taught at or after a time (`since`, the start of the turn that kept it) and up to `until` (its
  *  end, for Undo of one reply): what one sentence made, found by when it was made rather than by its words, so nothing
  *  else that shares them goes. No copy is kept. */

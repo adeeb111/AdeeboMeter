@@ -22,6 +22,7 @@ Fixed in MindBot since: all of them, on MindBot branch `claude/ask-fixes` (each 
 - **B11, B14, B15** in 0c4bc01: router-or-provider and below-the-plan know-how; a missing store is "nothing kept", not a
   read failure; vector marks and reactions; `askedTwice` (ask in place) instead of `confirm()` - Ask uses it too.
 - **B16, B17** (found on the Windows bench after the merges) in e831348, 9aabaaa, fcc7eec: see the table.
+- **B18 to B22** (network and PC questions, 12 Dec) on branch `claude/ask-network`: see the table.
 
 | # | Question | What it did | What it should do | Severity |
 |---|---|---|---|---|
@@ -42,6 +43,13 @@ Fixed in MindBot since: all of them, on MindBot branch `claude/ask-fixes` (each 
 | B15 | MindBot's chat screen | Start over uses `confirm()`. WebView2 hosts with script dialogs off (Ask) get `false`, so it never forgets. | Ask in place, as Memory's Forget does. | Low: Ask wires its own Start over |
 | B16 | "run a speed test", "switch to roast mood" (plan replies) | MindBot's chat screen showed "(a plan reply, which this page doesn't show yet)". | Show the app's steps; the app's buttons run them. Fixed in fcc7eec. | Medium |
 | B17 | "zoom call quality is bad on wifi", "internet stops working when i connect to vpn", "people say my voice is choppy on teams", "i get high ping in fortnite at night" | Kept as "Got it: ..." or offered to keep: the problem readers missed bad quality, "stops working when I...", a complaint passed on, and high ping. | Measured, never kept. Fixed in e831348 and 9aabaaa. | Medium |
+| B18 | "ip conflict detected", "my internt is slw", "ethernet says unidentified network" | Kept as facts: MindBot didn't know the words or the typo, and the app was asked only for problems MindBot recognised. | A statement nothing else took goes to the app's measure hook last, before anything is kept (lessons and orders never do). | Medium |
+| B19 | "is 100 mbps enough for gaming", "should i use ethernet or wifi" | A question without "?" was offered to be kept. | Questions (should, shall, is ...) are never kept. | Medium |
+| B20 | Anything MindBot didn't know | "I only know ... the files you add": AdeeboMeter takes no files. | With `actsOnFiles: false`: "I don't know that yet." | Low |
+| B21 | 2.4 vs 5 GHz, enough speed, Ethernet or Wi-Fi, change DNS, restart vs reset the router, NAT type, router address; can't join Wi-Fi, VPN drops, IP conflict, unidentified network, printer unreachable, Teams freezing, no Wi-Fi, DNS not resolving, "speedtest shows 50 but i pay for 500" | No answer, or the measured lines with no advice. | net-know entries for each. | Medium |
+| B22 | "my laptop gets hot when gaming" | Kept as a fact about the laptop: a trailing "when gaming" read as a rule. | A "when" ending something said of mine is when it happens; a problem is never kept as a fact. | Medium |
+
+Adapter fixes in this repo (not MindBot): "yes", "run it", "ok do that" after an offer bring up its Run card; "what is my ip", "my router's ip", "which dns", "wifi link speed / signal / name" are read live from the sampler (bridge call `netfacts`; the public address is never looked up from the chat).
 | — | Windows test run (`npx vitest run`): 982 pass, the same 7 tests in 8 files fail at 3e65c9a and at 8ec10b4 | cpu-budget, examiner-seal, folder-index, general-plain-node, node-reread-changed, restraint, restraint-review, v2-runtime: symlinks (EPERM without admin or Developer Mode), SIGKILL (Windows has none), a CPU budget timed on another machine. | Skip or adapt those on Windows. | Low: environment, not MindBot |
 
 ## The 20 questions, MindBot alone (no TEMP)

@@ -5,6 +5,12 @@
    English only (MindBot's languages option). A problem ("my internet is slow") goes to AdeeboMeter through MindBot's
    measure hook: AdeeboMeter's own reading (Ask.Understand) and its live numbers, with the check to offer. */
 
+/* "yes", "run it", "go ahead" right after a reply that offered a check: that check, never anything else */
+const YES = /^\s*(?:yes|yeah|yep|yup|ya|sure|ok(?:ay)?|ok(?:ay)? (?:do (?:it|that)|go)|go ahead|go for it|do it|do that|run it|run that|start it|check it|please do|yes please|let'?s do it|y)\s*(?:please|now|then)?\s*[.!]*\s*$/i;
+/* "what is my ip", "my router's address", "which dns", "wifi link speed": AdeeboMeter's live reading, before MindBot's memory;
+   a how-to or a problem with the same words ("change my dns", "ip conflict") stays with MindBot */
+const MY_NET = /\b(?:ip|ip address|gateway|dns|ssid|link (?:speed|rate)|(?:wi-?fi|wifi|ethernet|connection) (?:speed|rate|signal|name)|signal strength|network name)\b/i;
+const NOT_FACT = /\b(?:change|set|switch|reset|renew|release|flush|conflict|hide|static|fix|block|leak\w*|why|slow|not|won'?t|can'?t|fail\w*|keeps?)\b/i;
 const ONLY_ENGLISH = 'I only understand English. Ask me in English and I\'ll check your network and PC.';
 const NOT_UNDERSTOOD = 'I didn\'t understand that. I only understand English, and questions about your network and PC.';
 
@@ -69,7 +75,11 @@ export function makeHost(reg, bridge, onMeasured) {
     appMap: () => appMapOf(reg),
     /* a question about the app: answered from the registry's own words */
     askApp: async q => {
-      const hit = bestOf(appMapOf(reg), q, f => words([f.name, ...(f.aka || []), ...(f.words || []), f.what].join(' ')), 1)[0];
+      /* a name said whole wins ("where's the break"); else the best match among entries that can say what they do */
+      const map = appMapOf(reg).filter(f => f.what), low = ' ' + q.toLowerCase().replace(/[?!.,]/g, ' ') + ' ';
+      const named = map.filter(f => [f.name, ...(f.aka || [])].some(n => n && n.length > 3 && low.includes(' ' + n.toLowerCase().replace(/[?!.,_]/g, ' ').trim() + ' ')))
+        .sort((a, b) => b.name.length - a.name.length)[0];
+      const hit = named || bestOf(map, q, f => words([f.name, ...(f.aka || []), ...(f.words || []), f.what].join(' ')), 1)[0];
       return hit && hit.what ? { text: `${hit.name}: ${hit.what}`, cites: [], plain: true } : null;
     },
     understand: read,
@@ -90,8 +100,27 @@ export function askBot({ mindbot, registry, bridge, store }) {
   const knows = { docs: [], code: [], commands: [], packages: [] };
   const tools = q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }));
   const infos = new WeakMap();
+  let lastOffer = null;
   async function respond(text, s) {
     const t0 = performance.now();
+    /* a yes to the check just offered: its Run card comes up (the person still presses Run) */
+    if (lastOffer && YES.test(text || '')) {
+      const offer = lastOffer; lastOffer = null;
+      const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + ': press Run below to start it.' };
+      infos.set(out, { by: 'adapter', offer, go: true, ms: performance.now() - t0 });
+      if (s && Array.isArray(s.why)) s.why.push('A yes to the check offered just before: its Run card, nothing run yet.');
+      return out;
+    }
+    if (bridge && MY_NET.test(text || '') && !NOT_FACT.test(text || '')) {
+      const f = await bridge.call('netfacts', { text });
+      if (f && f.ok && f.data && Array.isArray(f.data.lines) && f.data.lines.length) {
+        const out = { kind: 'say', text: f.data.lines.join('\n') };
+        infos.set(out, { by: 'measure', offer: null, ms: performance.now() - t0 });
+        if (s && Array.isArray(s.why)) s.why.push('Read now from this PC\'s network settings; nothing was sent.');
+        lastOffer = null;
+        return out;
+      }
+    }
     measured = null;
     const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
     let out = reply;
@@ -99,6 +128,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
     const info = { by: measured ? 'measure' : 'mindbot', offer: reply.offer || (measured && measured.offer) || null };
     if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
     info.ms = performance.now() - t0;
+    lastOffer = info.offer || null;
     infos.set(out, info);
     return out;
   }

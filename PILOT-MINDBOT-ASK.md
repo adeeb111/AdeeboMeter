@@ -17,7 +17,7 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
  │  environment, line      │                │   ask/adeeboask.js    askBot: the host     │
  └─────────────────────────┘                │ ask/mindbot/  engine, build:lib            │
                                             └────────────────────────────────────────────┘
-   MindBot pinned at fcc7eec, branch claude/ask-fixes (ask/MINDBOT-PIN.txt). WebView2Host: no SDK DLL; every request
+   MindBot pinned at branch claude/ask-network 061a951 (main 1bd8187 plus the network fixes; ask/MINDBOT-PIN.txt). WebView2Host: no SDK DLL; every request
    outside ask/ is refused. One browser process (WebView2Host.LeanArgs); it closes after 3 min in the background.
 ```
 
@@ -79,8 +79,8 @@ processes, 202-330 MB.
   compatibility version (6.2.9200); it shows the real one now. "my disk is full" answers with the drive's free space.
 
 ## Open
-1. MindBot branch `claude/ask-fixes` needs a full test run on a quiet PC (each fix's tests and the open exam sets pass;
-   the full suite was stopped twice by low memory from other work), then merging into MindBot's main.
+1. Done: MindBot main (1bd8187) has all the fixes, with a second session's pilot fixes; Ask is pinned to it. Bench on it
+   from an empty data folder: 28 of 29 answered (the 29th is gibberish, correctly not understood), peak 80 MB, resting 0.
 2. The first open of a new build still makes the hidden Toolbox view once (about 0.4-0.9 s on the app's thread, after
    the Ask window is already up; the page itself keeps working). Every later open reads ask-checks.json (4 ms).
    Removing it needs the Toolbox catalog without a view - a refactor shared with the phone and the assistants.
@@ -91,3 +91,7 @@ processes, 202-330 MB.
    9.6 MB). An exe with no ask folder beside it unpacks it once per build to DataDir\ask-page\<stamp> (about 1 s, off the
    window thread); a repo build uses ask\ directly. Tested: the exe alone in an empty folder runs the whole bench.
    Still before a merge: the about/help strings are pilot text; the tray item is English only.
+6. Network and PC questions (12 Dec): bugs B18-B22 fixed on MindBot branch `claude/ask-network` (061a951), which Ask is
+   pinned to; it needs merging into MindBot main, then a re-pin there. Here: "yes" / "run it" after an offer brings up
+   its Run card, and "what is my ip / router / dns / link speed / signal" is read live (bridge `netfacts`).
+

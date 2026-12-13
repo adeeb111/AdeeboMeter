@@ -106,7 +106,8 @@ export type Reply = ({
     model: boolean;
     meaning: boolean; /** the model chosen, and whether text sent to it leaves this PC */
     name?: string;
-    leaves?: boolean;
+    leaves?: boolean; /** what it is, in the host's words (Host.about), else MindBot's own: every screen can show it */
+    text: string;
 } | {
     kind: 'written';
     action: string;

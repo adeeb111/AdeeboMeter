@@ -207,7 +207,8 @@ namespace AdeeboMeter
                 case "registry": Off(id, () => Registry()); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine()); return;
-                case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;   /* MindBot's measure hook: a problem, read with the live numbers */
+                case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;
+            case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
             }
@@ -369,7 +370,7 @@ namespace AdeeboMeter
                 try
                 {
                     var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory));
-                    lines.Insert(0, "Drive " + d.Name.TrimEnd('\\') + ": " + (d.AvailableFreeSpace / 1073741824.0).ToString("0.0", CultureInfo.InvariantCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.InvariantCulture) + " GB");
+                    lines.Insert(0, "Drive " + d.Name.TrimEnd('\\') + " " + (d.AvailableFreeSpace / 1073741824.0).ToString("0.0", CultureInfo.InvariantCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.InvariantCulture) + " GB");
                     lines.Insert(1, "My storage (in My PC) shows what fills it and where space can come back.");
                 }
                 catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; }
@@ -377,6 +378,37 @@ namespace AdeeboMeter
             string call = g.Intent == "pc" ? "pc_report" : "whats_wrong";
             return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lines", lines },
                 { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
+        }
+
+        /* "what is my ip", "my router's address", "which dns am I using", "my wifi link speed": read from the live sampler, nothing
+           sent. The public address is not looked up here: that asks an outside server, so the chat says where to see it. */
+        internal static List<string> NetFacts(string q, string ip, string gw, string dns, string kind, string adapter, string ssid, int sig, int rate, string link)
+        {
+            var l = new List<string>(); string t = " " + (q ?? "").ToLowerInvariant() + " ";
+            Func<string, bool> has = p => System.Text.RegularExpressions.Regex.IsMatch(t, p);
+            bool wifi = kind == "Wi-Fi", pub = has(@"\b(public|external|outside|wan|internet)\s+(ip|address)\b|\bip\b.{0,20}\b(the internet|outside|public)\b|\bwhat ?is ?my ?ip\b.{0,5}\b(online|from outside)\b");
+            if (pub) l.Add("Your public address isn't looked up from the chat: that asks an outside server. My ISP report shows it, and you can leave it out when you share the report.");
+            if (has(@"\b(router|gateway|modem)('?s)?\s+(ip|address)\b|\bdefault gateway\b|\bip of (my|the) router\b"))
+                l.Add(gw != "" ? "Your router (default gateway): " + gw + ". Type it in a browser to open its settings page; the login is usually on a sticker on the router." : "No router (gateway) is set on this connection right now.");
+            if (!pub && has(@"\b(my|this pc'?s?|the pc'?s?|computer'?s?|local|private|lan|internal)\s+(ip|address|ip address)\b|\bwhat(?:'s| is)? ?my ip\b|\bmy ip\b"))
+                l.Add(ip != "" ? "This PC's address: " + ip + (adapter != "" ? " (" + adapter + ")" : "") + ". That is its address at home; the internet sees your router's public one." : "This PC has no network address right now.");
+            if (has(@"\bdns\b.{0,12}\b(server|servers|using|set|is)\b|\bwhich dns\b|\bwhat dns\b|\bmy dns\b"))
+                l.Add(dns != "" ? "DNS server in use: " + dns + "." : "No DNS server is set on this connection right now.");
+            if (has(@"\b(link|connection|wi-?fi|wifi|ethernet|adapter|port|nic)\s+(speed|rate)\b|\b(link|connected) at\b|\bhow fast is my (wi-?fi|wifi|ethernet|connection) (connected|linked)\b"))
+                l.Add(wifi && rate > 0 ? "Wi-Fi link rate: " + rate + " Mb/s (the radio's rate to the router, not your internet speed)." : link != "" ? (wifi ? "Wi-Fi" : "Link") + " speed: " + link + " (to the router, not your internet speed)." : "The link speed isn't known right now.");
+            if (has(@"\b(wi-?fi|wifi|wireless)\s+(signal|strength)\b|\bsignal strength\b|\bhow (strong|good) is my (wi-?fi|wifi|signal)\b"))
+                l.Add(!wifi ? "This PC is on " + (kind != "" ? kind : "a cable") + ", not Wi-Fi." : sig < 0 ? "Windows hides the Wi-Fi signal while location is off." : "Wi-Fi signal: " + sig + "%" + (sig < 40 ? " - weak; closer to the router, or 5 GHz, will help." : sig < 60 ? " - fair." : " - good."));
+            if (has(@"\b(which|what)\s+(wi-?fi|wifi|network)\s+(am i|is this|is my pc|is this pc)\b|\b(wi-?fi|wifi|network)\s+name\b|\bssid\b"))
+                l.Add(wifi ? (ssid != "" ? "Connected to Wi-Fi \"" + ssid + "\"." : "Windows hides the Wi-Fi name while location is off.") : "This PC is on " + (kind != "" ? kind : "a cable") + (adapter != "" ? " (" + adapter + ")" : "") + ", not Wi-Fi.");
+            return l;
+        }
+
+        Dictionary<string, object> NetFactsNow(string q)
+        {
+            string ip, gw, dns, kind, ad, ssid, link; int sig, rate;
+            lock (M.L) { ip = M.LocalIp; gw = M.Gateway != "" ? M.Gateway : M.Gateway6; dns = M.DnsServer; kind = M.AdapterKind; ad = M.Adapter; ssid = M.Ssid; sig = M.WifiSignal; rate = M.RxRate; link = M.LinkSpeed; }
+            var l = NetFacts(q, ip ?? "", gw ?? "", dns ?? "", kind ?? "", ad ?? "", ssid ?? "", sig, rate, link ?? "");
+            return new Dictionary<string, object> { { "lines", l.Cast<object>().ToList() } };
         }
     }
 }
