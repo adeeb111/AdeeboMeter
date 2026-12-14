@@ -50,7 +50,7 @@ namespace AdeeboMeter
                     string dir = Dir; if (madeDir != dir) { Directory.CreateDirectory(dir); madeDir = dir; }
                     try { File.AppendAllText(file, line + "\r\n"); }
                     catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, line + "\r\n"); }
-                    if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
+                    if (Clock.Since(lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
                 catch (Exception e) { Program.Log("history: " + e.Message); }
             }
@@ -69,6 +69,11 @@ namespace AdeeboMeter
                 {
                     if (!Directory.Exists(Dir)) return;
                     var cut = DateTime.Today.AddDays(-(Math.Max(1, Cfg.HistoryDays) - 1));
+                    // hunt 19 T5-2: kept days count back from the newest day written, too - a clock set forward (or a long break) never
+                    // deletes the last days of history in one go; they leave as new days arrive
+                    DateTime newest = DateTime.MinValue;
+                    foreach (var f0 in Directory.GetFiles(Dir)) { string n0 = Path.GetFileName(f0); DateTime d0; if (n0.Length >= 10 && DateTime.TryParseExact(n0.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d0) && d0 <= DateTime.Today && d0 > newest) newest = d0; }
+                    if (newest != DateTime.MinValue) { var keepFrom = newest.AddDays(-(Math.Max(1, Cfg.HistoryDays) - 1)); if (keepFrom < cut) cut = keepFrom; }
                     foreach (var f in Directory.GetFiles(Dir))
                     try
                     {
@@ -115,7 +120,7 @@ namespace AdeeboMeter
         static DateTime dataTidied = DateTime.UtcNow;   /* start-up already tidied */
         public static void TidyDataSoon()
         {
-            if ((DateTime.UtcNow - dataTidied).TotalHours < 6) return; dataTidied = DateTime.UtcNow;
+            if (Clock.Since(dataTidied).TotalHours < 6) return; dataTidied = DateTime.UtcNow;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { TidyData(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy: " + e.Message); } });
         }
         public static void TidyData()
@@ -124,7 +129,7 @@ namespace AdeeboMeter
             Prune(Path.Combine(d, "lab"), "chain-*.json", 30, 0);
             Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
             Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20);
-            Prune(Path.Combine(d, "outbox", "not-sent"), "*", 90, 0);
+            Prune(Path.Combine(d, "outbox", "not-sent"), "*", 0, 500);   /* final check M-6: a refused report kept here is the only copy - never deleted for its age, only past 500 */
             /* review r3: a save cut off by a power cut or a kill leaves <name>.<8 hex>.tmp / .old (SafeFile, ReplaceFile) - a day later they go */
             foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); }
         }

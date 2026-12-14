@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace AdeeboMeter
 {
@@ -30,7 +31,8 @@ namespace AdeeboMeter
         {
             public string Intent = ""; public double Score, Second, Known = 1;
             public bool English { get { return Known >= 0.5; } }
-            public bool Sure { get { return Intent != "" && English && Score >= 0.5 && Score - Second >= 0.12; } }
+            public bool Off;   /* hunt 19 H1-7: the problem is said not to be there ("not slow any more"), or it asks who/which - never a sure answer */
+            public bool Sure { get { return Intent != "" && English && !Off && Score >= 0.5 && Score - Second >= 0.12; } }
         }
 
         // ---------- the meaning model
@@ -129,6 +131,7 @@ namespace AdeeboMeter
             if (NonLatin(question)) { g.Known = 0; return g; }
             var ws = Words(question, m.Syn);
             if (ws.Count == 0 || m.Ex.Count == 0) return g;
+            g.Off = Denied(question);
             int known = 0;
             for (int i = 0; i < ws.Count; i++)
             {
@@ -147,6 +150,26 @@ namespace AdeeboMeter
             g.Intent = top[0].Key; g.Score = top[0].Value; g.Second = top.Count > 1 ? top[1].Value : 0;
             return g;
         }
+        // hunt 19 H1-7: "my internet is not slow", "wifi isn't dropping any more", "who is on my network", "which apps use the internet" -
+        // a negation right before a symptom (but "not working", "won't load" are the problem itself), or a who/which/list question
+        static readonly HashSet<string> Nots = new HashSet<string>("not no never isnt isn't arent aren't wasnt wasn't doesnt doesn't dont don't wont won't cant can't cannot nolonger".Split(' '), StringComparer.Ordinal);
+        static readonly string[] Symptoms = { "slow", "down", "drop", "lag", "laggy", "buffer", "freez", "froze", "broken", "disconnect", "crash", "stutter", "choppy", "jitter" };
+        internal static bool Denied(string q)
+        {
+            var t = Regex.Split((q ?? "").ToLowerInvariant().Replace('\u2019', '\'').Replace("no longer", "nolonger"), @"[^a-z']+").Where(w => w != "").ToList();
+            if (t.Count > 0 && (t[0] == "who" || t[0] == "which" || t[0] == "list" || (t[0] == "what" && t.Count > 1 && (t[1] == "apps" || t[1] == "devices" || t[1] == "programs")))) return true;
+            for (int i = 0; i < t.Count; i++)
+            {
+                if (!Nots.Contains(t[i])) continue;
+                for (int j = i + 1; j < t.Count && j <= i + 3; j++)
+                {
+                    string w = t[j]; if (w == "be" || w == "being" || w == "really" || w == "very" || w == "as" || w == "so" || w == "that" || w == "too") continue;
+                    if (w == "down" || Symptoms.Any(x => x != "down" && w.StartsWith(x, StringComparison.Ordinal))) return true;   /* "can't download" is a problem */
+                    break;
+                }
+            }
+            return false;
+        }
         // a word one letter off a word the model knows (two for long words) - the known word, or null
         static string Typo(Model m, string w)
         {
@@ -157,7 +180,7 @@ namespace AdeeboMeter
                 if (Math.Abs(v.Length - w.Length) > lim) continue;
                 int d = FullView.EditDist(w, v, lim + 1); if (d < bd) { bd = d; best = v; }
             }
-            if (best == null) return null;
+            if (best == null || best[0] != w[0]) return null;   /* hunt 19 H1-7: a typo keeps its first letter - "restart" is not "start" */
             string c; return m.Syn.TryGetValue(best, out c) ? c : best;
         }
         // more letters from another script than a-z: Arabic, Bengali, Chinese...
@@ -182,12 +205,14 @@ namespace AdeeboMeter
                 r.Acts.Add(new[] { "Find where it breaks", "guide:whats" }); return r;
             }
             bool kg = !double.IsNaN(usualGw), kn = !double.IsNaN(usualNet);   /* the same "slower than usual" line Baseline draws */
-            Fact router = Ms("Router", "wifi", s.GwMs, usualGw, 100, kg ? Math.Max(usualGw * 2.5, usualGw + 15) : 30, kg ? Math.Max(60, usualGw * 4) : 60, s.Path.Length > 1 ? s.Path[1] : 3);
-            Fact inet = Ms("Internet", "world", s.Ping, usualNet, 300, kn ? Math.Max(usualNet * 2.5, usualNet + 40) : 100, kn ? Math.Max(250, usualNet * 4) : 250, s.Path.Length > 4 ? s.Path[4] : 3);
-            Fact dns = Ms("Names (DNS)", "dest", s.DnsMs, double.NaN, 1000, 300, 800, s.Path.Length > 3 ? s.Path[3] : 3);
-            Fact loss = Pct("Loss", "traffic", s.LossPct, 10, 1, 5);
+            // hunt 19 H1-8: the steady values (middle of the last five, loss over 30) when there are any - one spike is not the answer
+            double gwV = Steady(s.GwSteady, s.GwMs), netV = Steady(s.PingSteady, s.Ping), dnsV = Steady(s.DnsSteady, s.DnsMs), cpuV = Steady(s.CpuSteady, s.Cpu), lossV = Steady(s.LossSteady, s.LossPct);
+            Fact router = Ms("Router", "wifi", gwV, usualGw, 100, kg ? Math.Max(usualGw * 2.5, usualGw + 15) : 30, kg ? Math.Max(60, usualGw * 4) : 60, s.Path.Length > 1 ? s.Path[1] : 3);
+            Fact inet = Ms("Internet", "world", netV, usualNet, 300, kn ? Math.Max(usualNet * 2.5, usualNet + 40) : 100, kn ? Math.Max(250, usualNet * 4) : 250, s.Path.Length > 4 ? s.Path[4] : 3);
+            Fact dns = Ms("Names (DNS)", "dest", dnsV, double.NaN, 1000, 300, 800, s.Path.Length > 3 ? s.Path[3] : 3);
+            Fact loss = Pct("Loss", "traffic", lossV, 10, 1, 5);
             Fact jit = Ms("Jitter", "speed", s.Jitter, double.NaN, 100, 30, 60, 3);
-            Fact cpu = Pct("CPU", "cpu", s.Cpu, 100, 80, 92);
+            Fact cpu = Pct("CPU", "cpu", cpuV, 100, 80, 92);
             Fact mem = Pct("Memory", "cpu", s.Mem, 100, 85, 95);
             bool waiting = s.Waiting && double.IsNaN(s.GwMs) && double.IsNaN(s.Ping);
             string id = r.Intent;
@@ -198,13 +223,14 @@ namespace AdeeboMeter
             }
             if (id == "pc")
             {
-                var disk = Pct("Disk busy", "cpu", s.Disk, 100, 90, 101);
+                var disk = Pct("Disk busy", "cpu", s.Disk, 100, 80, 98);   /* hunt 19 H1-6: a disk pinned at 100% is red */
                 r.Facts.AddRange(new[] { cpu, mem, disk });
                 var room = DriveRoom();   /* 14 Dec: a nearly full drive slows a PC too (updates, the page file, temp files) */
                 if (room != null) r.Facts.Add(room);
                 var top = s.TopCpu != null && s.TopCpu.Count > 0 ? s.TopCpu[0] : null;
                 if (cpu.Lv == 2) Say(r, 2, "Your processor is flat out", top != null ? "Busiest app: " + top.Name + " (" + top.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%)" : "");
                 else if (mem.Lv == 2) Say(r, 2, "Memory is nearly full", "Windows is swapping to disk - apps open slowly");
+                else if (disk.Lv == 2) Say(r, 2, "Your disk is flat out", "Everything that reads or writes waits on it - see what's using it");
                 else if (room != null && room.Lv == 2) Say(r, 2, "Your drive is nearly full", "Windows needs free space for updates, the page file and temp files - see what fills it");
                 else if (cpu.Lv == 1 || mem.Lv == 1 || disk.Lv == 1) Say(r, 1, "Your PC is busy, not stuck", top != null ? "Busiest app: " + top.Name : "");
                 else Say(r, 0, "Your PC has room to spare right now", "Processor, memory and disk all have headroom");
@@ -227,22 +253,24 @@ namespace AdeeboMeter
             if (router.Lv == 2) Say(r, 2, "The link to your router is the slow part", "Wi-Fi or cable - everything past it waits on this");
             else if (loss.Lv >= 1) Say(r, loss.Lv, "Packets are getting lost on the way", realtime ? "Lost packets are what makes games jump and voices break" : "Lost packets are sent again - pages crawl");
             else if (realtime && jit.Lv >= 1) Say(r, jit.Lv, "Replies arrive unevenly (jitter)", "Games and calls feel this more than downloads do");
-            else if (dns.Lv >= 1 && inet.Lv == 0) Say(r, dns.Lv, "Names are slow - DNS, not your connection", "Your router and the internet answer fine; looking up names is the wait");
+            else if (dns.Lv >= 1 && dns.Lv > inet.Lv) Say(   /* hunt 19 H1-9: names slower than the internet is slow - not only when the internet is perfect */r, dns.Lv, "Names are slow - DNS, not your connection", "Your router and the internet answer fine; looking up names is the wait");
             else if (inet.Lv >= 1) Say(r, inet.Lv, "The delay starts past your router", "Your provider or the internet beyond - not your Wi-Fi");
             else if (router.Lv == 1) Say(r, 1, "The link to your router is a little slow", "Not broken - worth a look if it stays");
             else if (cpu.Lv == 2) Say(r, 2, realtime ? "Your internet might not be the problem" : "Your PC is the busy one, not the internet", "The network is fine; the processor is at " + cpu.Value);
+            else if (mem.Lv == 2) Say(r, 2, realtime ? "Your internet might not be the problem" : "Your PC is short of memory, not the internet", "The network is fine; memory is at " + mem.Value + " and Windows is swapping to disk");   /* hunt 19 H1-6 */
             else if (new[] { router, inet, dns, loss }.Any(f => f.Lv == 3) || (realtime && jit.Lv == 3)) Say(r, 3, "Can't call it fine yet - some of it isn't measured", "Not measured: " + string.Join(", ", new[] { router, inet, dns, loss }.Concat(realtime ? new[] { jit } : new Fact[0]).Where(f => f.Lv == 3).Select(f => f.Name)) + " - the case measures them");   /* hunt 19 H1-5: unmeasured is not fine */
             else if (id == "vpn") Say(r, 0, s.PathLabel.Length > 2 && s.PathLabel[2] == "VPN" ? "The VPN is up and the path through it looks fine" : "No VPN is up right now", "The case checks the tunnel, the routes and the names");
             else Say(r, 0, "Nothing looks wrong right now", "If it comes and goes, the case looks back at the last 30 minutes too");
             // the three numbers that tell this story
-            if (realtime) r.Facts.AddRange(cpu.Lv == 2 && router.Lv < 2 && loss.Lv == 0 ? new[] { inet, jit, cpu } : new[] { inet, jit, loss });
+            if (realtime) r.Facts.AddRange(cpu.Lv == 2 && router.Lv < 2 && loss.Lv == 0 ? new[] { inet, jit, cpu } : mem.Lv == 2 && router.Lv < 2 && loss.Lv == 0 ? new[] { inet, jit, mem } : new[] { inet, jit, loss });
             else if (id == "site") r.Facts.AddRange(new[] { dns, router, inet });
             else r.Facts.AddRange(new[] { router, dns, loss.Lv >= 1 ? loss : inet });
+            if (r.Title.Contains("memory") && !r.Facts.Contains(mem)) r.Facts.Add(mem);
             r.Acts.Add(new[] { "Investigate", CaseOf(id) });
             if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS speed test", "tool:dns" });
             else if (r.Lv >= 1 && r.Title.Contains("router")) r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
             else if (id == "game") r.Acts.Add(new[] { "Open the Gamer Zone", "gamer" });
-            else if (cpu.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });
+            else if (cpu.Lv == 2 || mem.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });
             return r;
         }
         // Windows' drive: how full, as a fact (null when Windows doesn't say)
@@ -291,9 +319,10 @@ namespace AdeeboMeter
             f.Value = v.ToString("0", CultureInfo.InvariantCulture) + " ms";
             if (!double.IsNaN(usual)) f.Usual = "usual " + usual.ToString("0", CultureInfo.InvariantCulture);
             f.Lv = v >= bad ? 2 : v >= warn ? 1 : 0;
-            if (pathLv >= 1 && pathLv <= 2 && pathLv > f.Lv) f.Lv = pathLv;
+            if (pathLv >= 1 && pathLv <= 2 && pathLv > f.Lv && f.Lv >= 1) f.Lv = pathLv;   /* hunt 19 H1-9: the path can make a slow number worse, never paint a fast one red */
             f.Frac = (float)Math.Max(0.02, Math.Min(1, v / scale)); return f;
         }
+        static double Steady(double steady, double raw) { return double.IsNaN(steady) ? raw : steady; }
         static Fact Pct(string name, string icon, double v, double scale, double warn, double bad)
         {
             var f = new Fact { Name = name, Icon = icon };

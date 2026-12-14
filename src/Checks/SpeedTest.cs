@@ -145,7 +145,7 @@ namespace AdeeboMeter
                 rows.Add(R(-1, g.Key.ToUpperInvariant(), g.First().Up != "" ? "download and upload" : "download only", "", "m"));
                 foreach (var s in g)
                 {
-                    if (run.Stop) return rows;
+                    if (run.Expired) return rows;
                     string state = "";
                     if (check) { run.Status = string.Format(L.T("Checking {0}..."), s.Label); var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = Head(s.Down); state = ok ? "answers · " + sw.ElapsedMilliseconds + " ms" : "no answer"; }
                     rows.Add(new[] { check ? (state.StartsWith("answers", StringComparison.Ordinal) ? "0" : "2") : "3", s.Where, s.Id + (state != "" ? " · " + state : ""), "", "m", "copy:" + s.Id });
@@ -202,7 +202,7 @@ IPAddress[] found;
                 if (!Reachable(ip)) { res.Error = srv.Host + " points to a private address (" + ip + ") - a speed test only goes to a server on the internet"; return res; }
                 if (run != null) run.Status = string.Format(L.T("Ping to {0}..."), srv.Label);
                 Now = res; Stage = 1;
-                res.Idle = Ping(ip, 10, () => run != null && run.Stop);
+                res.Idle = Ping(ip, 10, () => run != null && run.Expired);
                 // some providers' test-file servers have no HTTPS: then the file comes over plain HTTP (it's only test data, and
                 // nothing is sent) - the result says so
                 string downUrl = srv.Down;
@@ -213,7 +213,7 @@ IPAddress[] found;
                 Stage = 2; SetLive(double.NaN);
                 res.Down = Phase(downUrl, true, ip, run, pd, ref down, ref colo); res.LoadDown = Median(pd);
                 if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo);
-                if (run != null && run.Stop) { res.Error = "stopped"; return res; }
+                if (run != null && run.Expired) { res.Error = "stopped"; return res; }
                 if (srv.Up != "")
                 {
                     // the upload host may be another name: it gets the same check before a single byte goes to it
@@ -228,7 +228,7 @@ IPAddress[] found;
                         Stage = 3; SetLive(double.NaN);
                         var pu = new List<double>(); string c2 = "";
                         res.Up = Phase(srv.Up, false, up4[0], run, pu, ref up, ref c2);   /* 1.1.7 data ML-12: "ping while uploading" goes to the upload host, not the download one */ res.LoadUp = Median(pu);
-                        if (run != null && run.Stop) { res.Error = "stopped during the upload - nothing saved (about " + Math.Round(up / 1e6).ToString(CultureInfo.CurrentCulture) + " MB had been sent)"; return res; }
+                        if (run != null && run.Expired) { res.Error = "stopped during the upload - nothing saved (about " + Math.Round(up / 1e6).ToString(CultureInfo.CurrentCulture) + " MB had been sent)"; return res; }
                     }
                 }
                 else res.NoUpload = true;
@@ -269,7 +269,7 @@ IPAddress[] found;
             long bytes = 0, counted = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); long cap = (download ? MaxDownMB : MaxUpMB) * 1000000L;
             // hunt-5: the cap counts the measured bytes (after the warm-up second), with a hard ceiling at twice the cap - a line
             // over 850 Mb/s used to reach the cap inside the warm-up, measure nothing, and say the upload didn't take
-            Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Stop);
+            Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Expired);
             int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0; string seenColo = "";
             var live = new HttpWebRequest[streams];   /* carry-over (round-2 L52): each stream's request in flight, so the end of the test can abort a stalled one */
             // .NET allows 2 connections per server by default - the other streams would just queue

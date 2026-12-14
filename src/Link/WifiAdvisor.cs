@@ -52,12 +52,14 @@ namespace AdeeboMeter
             if (s.Drops.Count >= 3) score -= 20; else if (s.Drops.Count > 0) score -= 5;
             if (sig >= 0 && sig < 40) score -= 15;
             x.Score = Math.Max(0, score);
-            x.ScoreText = x.Score >= 80 ? "Healthy - calls and video will be fine." : x.Score >= 55 ? "Usable, with rough patches - fine for browsing, calls may stutter." : "Struggling - expect stutters and drops.";
-            x.Health.Add(new[] { "Router answers in", double.IsNaN(avg) ? "-" : avg.ToString("0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(avg) ? "0" : avg > 50 ? "2" : avg > 20 ? "1" : "0" });
-            x.Health.Add(new[] { "Jitter (how much it wobbles)", double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(jit) ? "0" : jit > 30 ? "2" : jit > 10 ? "1" : "0" });
-            x.Health.Add(new[] { "Lost pings to the router", double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + " %", double.IsNaN(loss) ? "0" : loss > 5 ? "2" : loss > 1 ? "1" : "0" });
-            x.Health.Add(new[] { "Link speed (falls as signal weakens)", speed > 0 ? (speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : "-", speed > 0 && speed < 50000000 ? "1" : "0" });
-            x.Health.Add(new[] { "Adapter errors", double.IsNaN(errPerMin) ? "measuring..." : errPerMin.ToString("0", CultureInfo.CurrentCulture) + " a minute", !double.IsNaN(errPerMin) && errPerMin > 10 ? "1" : "0" });
+            // hunt 19 T12-1: nothing to subtract from because nothing was measured is not 100 - no score until the router answers
+            if (double.IsNaN(avg) && double.IsNaN(jit) && double.IsNaN(loss)) { x.Score = -1; x.ScoreText = "Not measured yet - the router hasn't answered a ping."; }
+            else x.ScoreText = x.Score >= 80 ? "Healthy - calls and video will be fine." : x.Score >= 55 ? "Usable, with rough patches - fine for browsing, calls may stutter." : "Struggling - expect stutters and drops.";
+            x.Health.Add(new[] { "Router answers in", double.IsNaN(avg) ? "-" : avg.ToString("0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(avg) ? "3" : avg > 50 ? "2" : avg > 20 ? "1" : "0" });
+            x.Health.Add(new[] { "Jitter (how much it wobbles)", double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(jit) ? "3" : jit > 30 ? "2" : jit > 10 ? "1" : "0" });
+            x.Health.Add(new[] { "Lost pings to the router", double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + " %", double.IsNaN(loss) ? "3" : loss > 5 ? "2" : loss > 1 ? "1" : "0" });
+            x.Health.Add(new[] { "Link speed (falls as signal weakens)", speed > 0 ? (speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : "-", speed <= 0 ? "3" : speed < 50000000 ? "1" : "0" });
+            x.Health.Add(new[] { "Adapter errors", double.IsNaN(errPerMin) ? "measuring..." : errPerMin.ToString("0", CultureInfo.CurrentCulture) + " a minute", double.IsNaN(errPerMin) ? "3" : errPerMin > 10 ? "1" : "0" });
             x.Health.Add(new[] { "Drops in the last 24 hours", s.Drops.Count.ToString(CultureInfo.CurrentCulture), s.Drops.Count >= 3 ? "2" : s.Drops.Count > 0 ? "1" : "0" });
 
             // ---- Windows' Wi-Fi power saving (a classic cause of laptop drops) - powercfg is read-only and needs no admin
@@ -122,6 +124,7 @@ namespace AdeeboMeter
                         x.Twins.Add(new[] { a.Ssid, a.Bssid, "Same name as your network, but different hardware (" + a.Signal + "%" + (v2 != "" ? ", " + v2.Trim('(', ')') : "") + "). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in." });
                     }
             }
+            if (x.Advice.Count == 0 && (s.Aps.Count == 0 || s.MyChannel <= 0)) x.Advice.Add(new[] { "3", "Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel." });   /* hunt 19 T12-1 */
             if (x.Advice.Count == 0) x.Advice.Add(new[] { "0", Voice.P("Nothing to tweak - your Wi-Fi is set up well.", "No changes suggested.") });
             return x;
         }

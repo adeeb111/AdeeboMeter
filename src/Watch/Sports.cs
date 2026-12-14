@@ -149,7 +149,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> reminded = new HashSet<string>(); static DateTime lastBgFetch = DateTime.MinValue;
         public static void ReminderTick()
         {
-            if (!Cfg.KickoffRemind || !Cfg.Sports || Teams().Count == 0) return;
+            if (!Cfg.KickoffRemind || !Cfg.Sports || Cfg.Off("sports") || Teams().Count == 0) return;   /* hunt 19 T8-3: Sports hidden in Navigation stops its background fetch and reminders, as it says */
             // P4 #2 (review 1.1.6): with the window closed only the fixtures are asked for (no headlines, no cricket key calls), and
             // only when a game of yours could start within the hour - or nothing is known about today yet
             bool soon; lock (k) soon = Games.Any(g => g.State == "soon" && Mine(g) && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 75);

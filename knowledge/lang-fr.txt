@@ -3766,7 +3766,7 @@ access points nearby	points d'accès à proximité
 Everything AdeeboMeter observed	Tout ce qu'AdeeboMeter a observé
 The whole session · download (green) · stream server delay (purple) · dips shaded	Toute la session · téléchargement (vert) · délai du serveur de stream (violet) · creux grisés
 tool	outil
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	Pas de compte, pas de télémétrie, pas de mises à jour, pas de pubs, pas de rapports de plantage. Il n'écoute jamais sur un port - et le vérifie lui-même à chaque démarrage.
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	Pas de compte, pas de télémétrie, pas de mises à jour automatiques, pas de pubs, pas de rapports de plantage. Il n'attend jamais de connexions - et le vérifie lui-même pendant qu'il tourne.
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	Sans compte, télémétrie ni port en écoute. Chaque échange est décrit ci-dessous et désactivable.
 Open as script	Ouvrir en script
 Open in Network Lab	Ouvrir dans le Labo réseau
@@ -7098,7 +7098,7 @@ Scanned {0} · {1} files in {2}	Analysé {0} · {1} fichiers en {2}
 Scanning... {0} files · {1} counted	Analyse... {0} fichiers · {1} comptés
 Show all {0}	Tout afficher ({0})
 Show fewer	Afficher moins
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	Les tailles sont ce que contiennent les fichiers. Les liens et jonctions ne sont pas suivis, rien n'est donc compté deux fois.
+Sizes are what the files hold. Links and junctions aren't followed.	Les tailles sont ce que contiennent les fichiers. Les liens et jonctions ne sont pas suivis.
 Stopped - nothing was kept. Scan again when you like.	Arrêté - rien n'a été gardé. Relancez l'analyse quand vous voulez.
 Temp files	Fichiers temporaires
 The first look takes a few minutes. You can use the rest of the app meanwhile.	Le premier examen prend quelques minutes. Vous pouvez utiliser le reste de l'appli en attendant.
@@ -7160,7 +7160,7 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	L'installation, les données, le cache et les journaux de chaque appli
 Find an app	Trouver une appli
 How old your files are	L'âge de vos fichiers
-Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	L'installation est comptée exactement. Données, cache et journaux sont les dossiers de l'appli dans AppData, trouvés par leur nom : « environ », ou « invisible » si aucun ne correspond.
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	L'installation est comptée exactement. Données, cache et journaux sont les dossiers de l'appli dans AppData, ProgramData, trouvés par leur nom : « environ », ou « invisible » si aucun ne correspond.
 Install sizes are Windows' own estimates until My storage scans this drive.	Les tailles d'installation sont les estimations de Windows tant que Mon stockage n'a pas analysé ce disque.
 Logs	Journaux
 My apps	Mes applis
@@ -7288,3 +7288,394 @@ fetch the world outage list	récupérer la liste mondiale des pannes
 remind you before kickoffs (fetches the fixtures)	vous rappeler avant les coups d'envoi (récupère le calendrier)
 watch your broker in the evening session	surveiller votre courtier pendant la séance du soir
 Ask	Demander
+{0} in Windows is the same files under a second name, counted once.	{0} dans Windows sont les mêmes fichiers sous un second nom, comptés une fois.
+0, 1, 5, 6 or 10	0, 1, 5, 6 ou 10
+1 to 31	1 à 31
+1 to 35 (empty = 7)	1 à 35 (vide = 7)
+1, 2 or 5 minutes	1, 2 ou 5 minutes
+1, 2, 3 or 4	1, 2, 3 ou 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 ou 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 ou https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 ou 30
+15, 30 or 60	15, 30 ou 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 ou 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200, 0xC8, 0b11001000, une adresse IPv4 ou une MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 ou un masque inverse 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 ou 7
+443 or 53	443 ou 53
+A game you added, or a host / IP	Un jeu que vous avez ajouté, ou un hôte / une IP
+A game you added, or a host / IP (empty = the game you play)	Un jeu que vous avez ajouté, ou un hôte / une IP (vide = le jeu auquel vous jouez)
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP ou TRACE
+Account	Compte
+Action (optional)	Action (facultatif)
+Add each month	Ajout chaque mois
+Advanced (optional)	Avancé (facultatif)
+Also for me?	Aussi pour moi ?
+Antenna gains	Gains d'antenne
+Bandwidth	Bande passante
+Bank markup	Marge de la banque
+Bitrate in kbps	Débit en kbit/s
+Block	Bloc
+Body (optional)	Corps (facultatif)
+Busy at once	Occupés en même temps
+Buy price	Prix d'achat
+Capacity (optional)	Capacité (facultatif)
+Capture file	Fichier de capture
+Capture file, or a type/code	Fichier de capture, ou un type/code
+Certificate	Certificat
+Changes each day (optional)	Changements par jour (facultatif)
+Channel width (MHz)	Largeur de canal (MHz)
+Codec	Codec
+Codec (optional)	Codec (facultatif)
+Collector	Collecteur
+Community (default public)	Communauté (par défaut public)
+Console address	Adresse de la console
+Contract	Contrat
+Contracts	Contrats
+Crop	Recadrage
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	Noms DNS et IP, p. ex. vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	Variation quotidienne
+Data size in bytes (optional)	Taille des données en octets (facultatif)
+Days	Jours
+Delay variation	Variation du délai
+Direction	Sens
+Disk size	Taille du disque
+Disks	Disques
+Distance and frequency	Distance et fréquence
+Domain	Domaine
+Domain controller or domain	Contrôleur de domaine ou domaine
+Domain controller or domain (empty = your domain)	Contrôleur de domaine ou domaine (vide = votre domaine)
+Domain or IP	Domaine ou IP
+Drive (optional)	Lecteur (facultatif)
+E1 or T1	E1 ou T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 ou 0-63
+Entry price	Prix d'entrée
+Every ms (20-5000)	Toutes les ms (20-5000)
+Expected hash (optional)	Empreinte attendue (facultatif)
+Extra servers to race (optional)	Serveurs en plus à comparer (facultatif)
+Fees	Frais
+File	Fichier
+File path	Chemin du fichier
+File path (optional)	Chemin du fichier (facultatif)
+File path, or paste the PEM text	Chemin du fichier, ou collez le texte PEM
+Filter (optional)	Filtre (facultatif)
+First saved result (.txt)	Premier résultat enregistré (.txt)
+For	Pour
+G711, G729 or Opus	G711, G729 ou Opus
+Game (optional)	Jeu (facultatif)
+Gaming hours a day	Heures de jeu par jour
+Gateway (optional)	Passerelle (facultatif)
+Growth	Croissance
+Growth a year	Croissance par an
+H264, HEVC or AV1	H264, HEVC ou AV1
+Headers (optional)	En-têtes (facultatif)
+Host	Hôte
+Hosts and ports	Hôtes et ports
+Hosts each subnet needs	Hôtes nécessaires par sous-réseau
+How long	Durée
+How many (1-1000)	Combien (1-1000)
+How many (1-50)	Combien (1-50)
+How many (1-500)	Combien (1-500)
+How many (10-2000)	Combien (10-2000)
+How many (2-200)	Combien (2-200)
+How many days to look back	Nombre de jours en arrière
+How many days to look back (1-180, empty = 30)	Nombre de jours en arrière (1-180, vide = 30)
+IP	IP
+IP on your network	IP sur votre réseau
+IPv4 or IPv6	IPv4 ou IPv6
+Include my public IP? type yes (it asks Cloudflare once)	Inclure mon IP publique ? tapez yes (une question à Cloudflare)
+Input	Entrée
+Inverter efficiency (optional)	Rendement de l'onduleur (facultatif)
+Is this IP inside? (optional)	Cette IP est-elle dedans ? (facultatif)
+Its intermediate / root files (optional, separate with ;)	Ses fichiers intermédiaires / racine (facultatif, séparés par ;)
+Keep watching every	Continuer à surveiller toutes les
+Key	Clé
+LTE or NR	LTE ou NR
+Label one (optional)	Étiqueter (facultatif)
+Lanes (optional)	Voies (facultatif)
+Layers, top to bottom	Couches, du haut vers le bas
+Level (optional)	Niveau (facultatif)
+Link MTU	MTU du lien
+Local HTTPS, Lab server or mTLS client	HTTPS local, serveur Lab ou client mTLS
+Long test (optional)	Test long (facultatif)
+MAC	MAC
+MAC address	Adresse MAC
+MIMO and modulation	MIMO et modulation
+Mail domain	Domaine de messagerie
+Mask	Masque
+Method	Méthode
+Minutes (1-60)	Minutes (1-60)
+Month (optional)	Mois (facultatif)
+Move	Variation
+NR subcarrier spacing (kHz)	Espacement des sous-porteuses NR (kHz)
+Name this moment	Nommer ce moment
+Name this run	Nommer ce test
+Name this run (Wi-Fi, Cable, Laptop)	Nommer ce test (Wi-Fi, câble, portable)
+Name to ask for (optional, SNI)	Nom à demander (facultatif, SNI)
+Name to look for (optional)	Nom à chercher (facultatif)
+Name: value; Name: value	Nom: valeur; Nom: valeur
+Number	Nombre
+Options	Options
+Other DNS	Autre DNS
+PCIe generation (optional)	Génération PCIe (facultatif)
+Packet time (ms)	Durée de paquet (ms)
+Packets (10-1000)	Paquets (10-1000)
+Password	Mot de passe
+Password (optional)	Mot de passe (facultatif)
+Paste the text	Collez le texte
+Payload	Charge utile
+Per	Par
+Ping target (optional)	Cible du ping (facultatif)
+Plan download	Débit descendant de l'offre
+Plan upload (optional)	Débit montant de l'offre (facultatif)
+Port	Port
+Port (optional, 22)	Port (facultatif, 22)
+Prefix	Préfixe
+Preset	Préréglage
+Price	Prix
+Prices	Prix
+Program or DLL	Programme ou DLL
+Purpose	Usage
+Put them together? type yes	Les assembler ? tapez yes
+RAID level	Niveau RAID
+Rated TBW (optional)	TBW nominal (facultatif)
+Receiver sensitivity (optional)	Sensibilité du récepteur (facultatif)
+Reflector	Réflecteur
+Resolution and frame rate	Résolution et images par seconde
+Risk per trade	Risque par trade
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 ou MD5
+STUN server	Serveur STUN
+Search your MIBs	Chercher dans vos MIB
+Second saved result (.txt)	Second résultat enregistré (.txt)
+Seconds (1-60)	Secondes (1-60)
+Seconds (10-120)	Secondes (10-120)
+SecureOn, 6 bytes like a MAC	SecureOn, 6 octets comme une MAC
+Sell price	Prix de vente
+Server (optional)	Serveur (facultatif)
+Shared secret	Secret partagé
+Shares	Actions
+Show per	Afficher par
+Smoothing	Lissage
+Split into	Diviser en
+Start with	Commencer avec
+Stop price	Prix stop
+Storage now	Stockage actuel
+Streams	Flux
+Subject (optional)	Sujet (facultatif)
+TCP window (optional)	Fenêtre TCP (facultatif)
+TX and RX, e.g. 23 and 23 dBi	TX et RX, p. ex. 23 et 23 dBi
+Target	Cible
+Technology	Technologie
+Test account and server	Compte de test et serveur
+Text (optional)	Texte (facultatif)
+Their key (optional)	Leur clé (facultatif)
+Tick rate	Taux de rafraîchissement
+Timeslots (optional)	Intervalles de temps (facultatif)
+To	À
+Transmit power	Puissance d'émission
+Trap receiver	Récepteur de traps
+Twitch, YouTube, Kick or an ingest host	Twitch, YouTube, Kick ou un hôte d'ingestion
+Type	Type
+Type (optional)	Type (facultatif)
+Type clear to delete this game's saved runs	Tapez clear pour supprimer les tests enregistrés de ce jeu
+Type for files	Type pour les fichiers
+URL	URL
+Unit	Unité
+Uptime	Disponibilité
+User (optional)	Utilisateur (facultatif)
+Value	Valeur
+Video call hours a day	Heures d'appel vidéo par jour
+Video hours a day	Heures de vidéo par jour
+Watch one (optional)	En surveiller un (facultatif)
+Website	Site web
+What the seller said (optional)	Ce que le vendeur a annoncé (facultatif)
+When it broke	Quand ça a lâché
+Which day	Quel jour
+Which device (optional)	Quel appareil (facultatif)
+Which sample	Quel exemple
+Which session	Quelle session
+Which stream	Quel flux
+Wi-Fi generation	Génération Wi-Fi
+Your iperf3 server	Votre serveur iperf3
+Your upload (optional)	Votre débit montant (facultatif)
+a .adeebo or .p7m	un .adeebo ou .p7m
+a full path, or a name like notepad.exe	un chemin complet, ou un nom comme notepad.exe
+a website (port 443) or a DNS server (port 53)	un site web (port 443) ou un serveur DNS (port 53)
+both, upload or download	both, upload ou download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code (partage avec un code) ou noms des destinataires, p. ex. Munif, Lab team
+does it fit in one packet?	tient-il dans un paquet ?
+e.g. -80 dBm	p. ex. -80 dBm
+e.g. /56, /64 or a count like 4	p. ex. /56, /64 ou un nombre comme 4
+e.g. 1	p. ex. 1
+e.g. 1 Gbps	p. ex. 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	p. ex. 1.1.1.1 ou une adresse DoH (par défaut 1.1.1.1)
+e.g. 10 Mbps	p. ex. 10 Mbps
+e.g. 10 TB	p. ex. 10 TB
+e.g. 10 min (optional) - any two give the third	p. ex. 10 min (facultatif) - deux valeurs donnent la troisième
+e.g. 10.0.0.0/22	p. ex. 10.0.0.0/22
+e.g. 10.0.0.1	p. ex. 10.0.0.1
+e.g. 10.0.0.5	p. ex. 10.0.0.5
+e.g. 10.0.0.5:5060	p. ex. 10.0.0.5:5060
+e.g. 10.0.0.5:8080	p. ex. 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	p. ex. 10.1.2.3/22, 10.1.2.3 255.255.252.0 ou 2001:db8::1/64 (vide = celle de ce PC)
+e.g. 10.20.30.40 or a name	p. ex. 10.20.30.40 ou un nom
+e.g. 100 Mbps or 12 MB/s	p. ex. 100 Mbit/s ou 12 Mo/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	p. ex. 100 Mbit/s, 12 Mo/s, 1 Gio ou 90 min
+e.g. 1080p60	p. ex. 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	p. ex. 18:40 ou yesterday 18:40 (vide = la dernière coupure)
+e.g. 192.168.1.23	p. ex. 192.168.1.23
+e.g. 192.168.1.40	p. ex. 192.168.1.40
+e.g. 2	p. ex. 2
+e.g. 2 4k, 1 call, 1 game	p. ex. 2 4k, 1 call, 1 game
+e.g. 2 TB	p. ex. 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	p. ex. 2 x 12 V 9 Ah, ou 216 Wh
+e.g. 20 MHz or 100 MHz	p. ex. 20 MHz ou 100 MHz
+e.g. 20 Mbps	p. ex. 20 Mbps
+e.g. 20 dBm	p. ex. 20 dBm
+e.g. 200, 60, 12, 2	p. ex. 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	p. ex. 2001:db8:abcd::/48
+e.g. 208.67.222.222	p. ex. 208.67.222.222
+e.g. 25565	p. ex. 25565
+e.g. 3 h HD (or SD, 4K)	p. ex. 3 h HD (or SD, 4K)
+e.g. 3 or 4	p. ex. 3 ou 4
+e.g. 3% a month or 2 TB a year	p. ex. 3 % par mois ou 2 To par an
+e.g. 3/4, or v6 2/0	p. ex. 3/4, ou v6 2/0
+e.g. 30 ms, or the range 20-70 ms	p. ex. 30 ms, ou la plage 20-70 ms
+e.g. 300 Mbps	p. ex. 300 Mbps
+e.g. 300 W	p. ex. 300 W
+e.g. 3C:84:6A:12:34:56	p. ex. 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	p. ex. 3c:22:fb:12:34:56
+e.g. 4 TB	p. ex. 4 TB
+e.g. 4.7 GB (optional)	p. ex. 4,7 Go (facultatif)
+e.g. 40 TB	p. ex. 40 TB
+e.g. 4x4 256QAM	p. ex. 4x4 256QAM
+e.g. 5 km at 5.8 GHz	p. ex. 5 km at 5.8 GHz
+e.g. 5% or 100 GB	p. ex. 5% ou 100 GB
+e.g. 50 GB or 800 MB	p. ex. 50 GB ou 800 MB
+e.g. 6	p. ex. 6
+e.g. 64 KB	p. ex. 64 KB
+e.g. 80 ms	p. ex. 80 ms
+e.g. 85%	p. ex. 85%
+e.g. 99.9%, or a downtime like 4 h a year	p. ex. 99,9 %, ou une indisponibilité comme 4 h par an
+e.g. Adeeb work	p. ex. Adeeb travail
+e.g. CN=vpn.example.com, O=Example	p. ex. CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	p. ex. D (vide = le lecteur de Windows)
+e.g. DNS, Tcpip or an event ID	p. ex. DNS, Tcpip ou un ID d'événement
+e.g. Munif	p. ex. Munif
+e.g. VPN off	p. ex. VPN coupé
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	p. ex. aa:bb:cc:dd:ee:ff = TV du salon
+e.g. dc01 or mail.example.com	p. ex. dc01 ou mail.example.com
+e.g. discord	p. ex. discord
+e.g. example.com	p. ex. example.com
+e.g. example.com or vpn.example.com:8443	p. ex. example.com ou vpn.example.com:8443
+e.g. fortnite	p. ex. fortnite
+e.g. fortnite (empty = the one you play)	p. ex. fortnite (vide = celui auquel vous jouez)
+e.g. github.com	p. ex. github.com
+e.g. github.com or an IP	p. ex. github.com ou une IP
+e.g. github.com or https://203.0.113.5	p. ex. github.com ou https://203.0.113.5
+e.g. github.com:443	p. ex. github.com:443
+e.g. gmail.com	p. ex. gmail.com
+e.g. https://example.com/api/health	p. ex. https://example.com/api/health
+e.g. https://outlook.office.com	p. ex. https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	p. ex. i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	p. ex. lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	p. ex. labtest@10.0.0.5 ou labtest@radius.lab:1812
+e.g. local7.warning	p. ex. local7.warning
+e.g. mail.example.com	p. ex. mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	p. ex. mail.example.com, vpn.example.com (vide = ceux que vous surveillez)
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	p. ex. nas.local:445, mail.example.com:587 (vide = vos sites épinglés)
+e.g. nas01 or 192.168.1.20	p. ex. nas01 ou 192.168.1.20
+e.g. netflix.com	p. ex. netflix.com
+e.g. october, 2026-10 or this (empty = last month)	p. ex. october, 2026-10 ou this (vide = le mois dernier)
+e.g. outlook.office.com	p. ex. outlook.office.com
+e.g. outlook.office.com:443	p. ex. outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	p. ex. size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	p. ex. smtp.office365.com:587
+e.g. stun.example.com:3478	p. ex. stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	p. ex. tcp ipv4 wireguard pppoe ethernet, ou un préréglage : web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	p. ex. teams ou chrome.exe
+e.g. temperature, optic, fan	p. ex. temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	p. ex. time.windows.com ou pool.ntp.org
+e.g. valorant (empty = the one you play)	p. ex. valorant (vide = celui auquel vous jouez)
+e.g. vpn.example.com or 10.0.0.5:8443	p. ex. vpn.example.com ou 10.0.0.5:8443
+e.g. www.example.com	p. ex. www.example.com
+e.g. www.google.com	p. ex. www.google.com
+empty = 1500	vide = 1500
+empty = 4455	vide = 4455
+empty = 6000	vide = 6000
+empty = the one on the Trading page	vide = celui de la page Trading
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	vide = l'habituel, auto, une ville (vultr toronto), l'URL d'un fichier - ou list / check
+empty for the list	vide pour la liste
+empty uses Windows' own stores	vide utilise les magasins de Windows
+file path or pasted PEM	chemin du fichier ou PEM collé
+files (default), server or client	files (par défaut), server ou client
+fills in the commands	remplit les commandes
+for files shared with a code, or a key backup's passphrase	pour les fichiers partagés avec un code, ou la phrase secrète d'une sauvegarde de clé
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	depuis OBS > Outils > Paramètres du serveur WebSocket (vide s'il n'y en a pas) ; jamais enregistré
+from the drive's spec sheet, e.g. 600	d'après la fiche technique du disque, p. ex. 600
+host or host:port	hôte ou hôte:port
+host or host:port (1812)	hôte ou hôte:port (1812)
+host or host:port (3389)	hôte ou hôte:port (3389)
+host or host:port (49)	hôte ou hôte:port (49)
+host or host:port (UDP 162)	hôte ou hôte:port (UDP 162)
+host or host:port (UDP 2055)	hôte ou hôte:port (UDP 2055)
+host or host:port (UDP 514)	hôte ou hôte:port (UDP 514)
+host or host:port (UDP 862)	hôte ou hôte:port (UDP 862)
+host:port	hôte:port
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	options iperf3 : -P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	son adresse ou son nom, pingé chaque minute ; -nom arrête
+last, yesterday or a date (empty = the latest)	last, yesterday ou une date (vide = la plus récente)
+longer runs are a recording: a graph and a file you can keep	les tests plus longs sont un enregistrement : un graphique et un fichier à garder
+may carry its own mask, e.g. 10.1.0.1/22	peut porter son propre masque, p. ex. 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	minutes, p. ex. 5 (vide = une fois, off = arrêter)
+name:port	nom:port
+no by default	no par défaut
+on the far side of the line	de l'autre côté de la ligne
+one of My keys, or a new name to make one	une de Mes clés, ou un nouveau nom pour en créer une
+or paste a run copied on another PC	ou collez un test copié sur un autre PC
+part of its name, e.g. headset, mouse, disk	une partie de son nom, p. ex. headset, mouse, disk
+path of a .pcap or .pcapng	chemin d'un .pcap ou .pcapng
+path of the file	chemin du fichier
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard (RSA, .p7m, s'ouvre partout) ou P-384 (.adeebo, AdeeboMeter seulement)
+text, or hex:0a0b0c	texte, ou hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	le .cer ou .adeebokey reçu, pour l'ajouter
+the file you meant to deploy	le fichier que vous vouliez déployer
+the file your CA sent back, or paste it	le fichier renvoyé par votre AC, ou collez-le
+the new file goes next to it	le nouveau fichier est créé à côté
+the server itself, or e.g. 1.1.1.1	le serveur lui-même, ou p. ex. 1.1.1.1
+the test account's (never your own)	celui du compte de test (jamais le vôtre)
+today, yesterday or a date (empty = the latest)	today, yesterday ou une date (vide = la plus récente)
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today, yesterday ou une date comme 2026-11-03 (vide = le pire des 7 derniers jours)
+type save for a new snapshot; empty compares with the saved one	tapez save pour un nouvel instantané ; vide compare avec celui enregistré
+used once, never kept	utilisé une fois, jamais gardé
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - ou les ports 80,443
+yes (default) or no	yes (par défaut) ou no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes : jusqu'à 8 Go / 25 s, révèle la chute de cache d'un SSD bon marché
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	texte avec \r\n, ou hex:0a0b0c
+Answers are in English for now	Les réponses sont en anglais pour l'instant
+Company proxy	Proxy d'entreprise
+No proxy is set on this PC.	Aucun proxy n'est configuré sur ce PC.
+READY, WITH CARE - 	PRÊT, AVEC PRUDENCE - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	PRÊT ? LA GIGUE ET LES PERTES NE SONT PAS ENCORE MESURÉES
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	Windows envoie les requêtes web par votre proxy ; s'il le demande, AdeeboMeter s'y connecte en votre nom (votre session Windows), comme votre navigateur. Les clés de données de marché saisies voyagent dans l'adresse de la requête vers leur service.
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	Vous avez {0}. Chercher une nouvelle version est activé : une fois par semaine, AdeeboMeter demande le numéro de la dernière version - rien n'est téléchargé.
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	Votre routeur répond - la vérification d'internet est désactivée dans les Paramètres, internet n'est donc pas jugé.
+Your router answers - the internet hasn't been checked lately.	Votre routeur répond - internet n'a pas été vérifié récemment.
+a new-version check once a week	une vérification de nouvelle version par semaine
+lost packets	paquets perdus
+match times near your teams' games	l'horaire des matchs près des rencontres de vos équipes
+older than a week, of {0} in all - PC Care clears these, after asking	de plus d'une semaine, sur {0} au total - PC Care les efface, après avoir demandé
+reading today's history...	lecture de l'historique du jour...
+switch to the view "{0}" - it sets how often the background checks run	passer à la vue « {0} » - elle règle la fréquence des vérifications en arrière-plan
+the country lists once a month	les listes de pays une fois par mois
+the security lists once a day	les listes de sécurité une fois par jour
+the security lists once a week	les listes de sécurité une fois par semaine
+the whole folder - check what you still need	tout le dossier - vérifiez ce dont vous avez encore besoin
+the world outage list when the map is open	la liste mondiale des pannes quand la carte est ouverte
+turn the router check on (a ping to your router in the background)	activer la vérification du routeur (un ping vers votre routeur en arrière-plan)
+weak Wi-Fi	Wi-Fi faible
+your broker in the evening session	votre courtier en séance du soir

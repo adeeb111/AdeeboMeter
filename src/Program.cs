@@ -62,10 +62,13 @@ namespace AdeeboMeter
         static readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
         static readonly DateTime start = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         public static DateTime Mono { get { return start + sw.Elapsed; } }
+        // hunt 19 T5-3: how long since a UTC time - a clock set back makes it "long ago" (due), never a negative wait for hours
+        public static TimeSpan Since(DateTime utc) { var d = DateTime.UtcNow - utc; return d < TimeSpan.Zero ? TimeSpan.MaxValue : d; }
     }
     // ================================================================== entry
     static class Program
     {
+        static IDisposable HelperMark;   /* kept for the helper's whole life (hunt 19 T1-1) */
         public static string Dir;
         // 1.1.8 a light ("potato") PC: two cores or fewer, or about 4 GB of memory or less - it starts on Penny and is told so
         static double ramGB = -1;
@@ -148,7 +151,7 @@ namespace AdeeboMeter
             if (!IsWine) try { DllSafety = Native.SetDefaultDllDirectories(0x800 /*LOAD_LIBRARY_SEARCH_SYSTEM32*/) && Native.SetDllDirectory(""); } catch { DllSafety = false; }
             Dir = Path.GetDirectoryName(Application.ExecutablePath); Packaged = DetectPackaged();
             Native.DpiAware();
-            if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase))) return AdeeboMeter.Mcp.Serve();   /* 5 Dec: an AI assistant's helper - stdin/stdout, no window, asks the running copy - before any window setup */
+            if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase))) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Mcp.Serve(); }   /* hunt 19 T1-1: marked, so a launch never takes it for the running copy */   /* 5 Dec: an AI assistant's helper - stdin/stdout, no window, asks the running copy - before any window setup */
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Log("UI error: " + e.Exception); };
@@ -466,6 +469,14 @@ namespace AdeeboMeter
             else if (p == "gamer") { GwSec = 2; NetSec = 15; WifiSec = 10; AppsSec = 5; Call = true; GameBgSec = 10; GameBgServers = 5; }
             else { Preset = "balanced"; GwSec = 2; NetSec = 15; WifiSec = 30; AppsSec = 5; Call = true; GameBgSec = 30; GameBgServers = 3; }
         }
+        // hunt 19 T8-1: the checks' pace is what preset p sets (an imported file's own intervals mean "custom")
+        public static bool MatchesPreset(string p)
+        {
+            int gw = GwSec, net = NetSec, wifi = WifiSec, apps = AppsSec, gbs = GameBgSec, gbn = GameBgServers; bool call = Call; string pre = Preset;
+            ApplyPreset(p); bool same = gw == GwSec && net == NetSec && wifi == WifiSec && apps == AppsSec && gbs == GameBgSec && gbn == GameBgServers && call == Call;
+            GwSec = gw; NetSec = net; WifiSec = wifi; AppsSec = apps; GameBgSec = gbs; GameBgServers = gbn; Call = call; Preset = pre;
+            return same;
+        }
         // background checks per minute, on top of the once-a-second counter read the widget always does
         public static int JobsPerMinute() { return JobsPerMinute(GwSec, NetSec, WifiSec, AppsSec, Preset == "penny" ? 60 : 10); }
         static int JobsPerMinute(int gw, int net, int wifi, int apps, int ifs)
@@ -741,6 +752,10 @@ namespace AdeeboMeter
             return false;
         }
         // other AdeeboMeter copies in THIS Windows session - renamed ones too ("AdeeboMeter (1).exe"); never another user's
+        // hunt 19 T1-1: the AI assistant's helper (--mcp) is the same exe but never "the running copy" - it says so with a named event
+        static string HelperName(int pid) { return "Local\\AdeeboMeter-helper-" + pid.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+        public static IDisposable MarkHelper() { try { using (var me = Process.GetCurrentProcess()) return new EventWaitHandle(false, EventResetMode.ManualReset, HelperName(me.Id)); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } }
+        static bool IsHelper(int pid) { try { EventWaitHandle h; if (EventWaitHandle.TryOpenExisting(HelperName(pid), out h)) { h.Dispose(); return true; } } catch (Exception e) { if (e is OutOfMemoryException) throw; } return false; }
         public static List<Process> Others()
         {
             var me = Process.GetCurrentProcess(); var r = new List<Process>();
@@ -748,6 +763,7 @@ namespace AdeeboMeter
             {
                 bool ours = false;
                 try { ours = p.Id != me.Id && p.SessionId == me.SessionId && p.ProcessName.StartsWith("AdeeboMeter", StringComparison.OrdinalIgnoreCase) && !p.ProcessName.EndsWith("-remove", StringComparison.OrdinalIgnoreCase); }   /* never the uninstall helper */ catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+                if (ours && IsHelper(p.Id)) ours = false;
                 if (ours) r.Add(p); else p.Dispose();
             }
             return r;

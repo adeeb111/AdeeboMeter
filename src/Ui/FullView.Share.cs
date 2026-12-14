@@ -38,10 +38,10 @@ namespace AdeeboMeter
             var net = new StringBuilder(); foreach (var v in s.NetHist.Skip(Math.Max(0, s.NetHist.Length - 30))) net.Append(QrMs(v));
             var gw = new StringBuilder(); var lo = new StringBuilder();
             for (int i = Math.Max(0, mins.T.Count - 30); i < mins.T.Count; i++) { gw.Append(QrMs(mins.Gw[i])); lo.Append(double.IsNaN(mins.Loss[i]) ? '-' : QrLoss(mins.Loss[i])); }
-            string head = OverTime.NoAddr(GameSession.Redact(s.Headline ?? "", "")); head = Regex.Replace(head, @"[^\w .,%'()-]", "").Trim().Replace(' ', '+');
+            string head = OverTime.NoAddr(GameSession.Redact(s.Headline ?? "", "")); head = Regex.Replace(head, @"[^\w .,%'()-]", "").Trim().Replace(' ', '+').Replace("%", "%25");   /* hunt 19 T13-1: the phone page decodes the whole link - a bare % broke it */
             string body = "1!" + now.ToUniversalTime().ToString("yyMMddHHmm", c) + "!" + lv + "!" + nums + "!" + net + "!" + gw + "!" + lo + "!";
             // the QR holds at most Qr.MaxBytes: the headline gives way first, then the oldest of each series
-            int room = Qr.MaxBytes - QrSite.Length - body.Length; if (room < head.Length) head = room > 8 ? head.Substring(0, room) : "";
+            int room = Qr.MaxBytes - QrSite.Length - body.Length; if (room < head.Length) { head = room > 8 ? head.Substring(0, room) : ""; head = Regex.Replace(head, "%2?$", ""); }   /* never a cut %25 */
             // a safety net only (bug-hunt L-324): the series are ~90 characters and the limit 1,732, so it never runs today
             while (QrSite.Length + body.Length + head.Length > Qr.MaxBytes && net.Length > 10) { net.Remove(0, 1); if (gw.Length > 10) { gw.Remove(0, 1); lo.Remove(0, 1); } body = "1!" + now.ToUniversalTime().ToString("yyMMddHHmm", c) + "!" + lv + "!" + nums + "!" + net + "!" + gw + "!" + lo + "!"; }
             return QrSite + body + head;

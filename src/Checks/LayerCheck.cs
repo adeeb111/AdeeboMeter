@@ -41,7 +41,7 @@ namespace AdeeboMeter
 
         public static void Run(Monitor m, BreakResult quick, LayerResult r, Func<string, string[], List<string[]>> tool, Func<string, string> titleOf, Action changed, Func<bool> stop)
         {
-            bool pc = quick == null || quick.Lv[0] != 2, net = quick == null || ((quick.Lv[4] == 0 || quick.Lv[4] == 1) && !quick.Proxied && !quick.Captive);
+            bool pc = quick == null || quick.Lv[0] != 2, net = quick == null || ((quick.Lv[4] == 0 || quick.Lv[4] == 1 || quick.Lv[5] == 0 || quick.Lv[5] == 1) && !quick.Proxied && !quick.Captive);   /* hunt 19 H4-9: your apps getting out is a way out too - the layers past it are tried */
             bool proxied = quick != null && quick.Proxied;
             if (!pc) { foreach (var l in r.Layers) Skip(l, L.T("no network connection is up")); r.Done = true; changed(); return; }
             Func<bool> stopped = () => stop != null && stop();

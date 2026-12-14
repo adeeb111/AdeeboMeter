@@ -127,7 +127,7 @@ namespace AdeeboMeter
             var box = new RectangleF(x, y, mapW, mapH + 44 * S); Kit.Box(g, box, 14 * S);
             var mr = new RectangleF(x + 12 * S, y + 12 * S, mapW - 24 * S, mapH - 24 * S * (MapTop - MapBottom) / 360f);
             string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
-            var mineNet = snap != null ? WorldOutages.Mine(snap.Nets, asn) : null; var mineCc = snap != null ? WorldOutages.Mine(snap.Countries, cc) : null;
+            var mineNet = snap != null ? WorldOutages.MineAt(snap.Nets, asn, DateTime.Now, DateTime.Now, snap.Fetched) : null; var mineCc = snap != null ? WorldOutages.MineAt(snap.Countries, cc, DateTime.Now, DateTime.Now, snap.Fetched) : null;   /* final check M-3: an outage that ended isn't rung as yours now */
             // the map: drawn once per size, theme and list into a bitmap
             string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + (snap != null ? snap.At.Ticks.ToString(CultureInfo.InvariantCulture) : "-");
             if (outMapBmp == null || outMapKey != key)
@@ -161,7 +161,7 @@ namespace AdeeboMeter
             var rows = new List<Tuple<int, string, string>>();   /* level (0 fine, 1 slow, 2 outage, 4 reported), title, line */
             var here = Outages.Last(M, 1); var now = here.FirstOrDefault(o => o.Ongoing);
             int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: never "fine" while the headline names a problem */
-            rows.Add(Tuple.Create(now != null ? 2 : issue != "" ? ilv : 0, L.T("This PC"), now != null ? L.T("no internet right now") : issue != "" ? issue + (here.Count > 0 ? " · " + string.Format(L.T("{0} outage(s) today"), here.Count) : "") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : L.T("fine right now")));
+            rows.Add(Tuple.Create(now != null ? 2 : issue != "" ? ilv : !Outages.Ready && here.Count == 0 ? 3 : 0, L.T("This PC"), now != null ? L.T("no internet right now") : issue != "" ? issue + (here.Count > 0 ? " · " + string.Format(L.T("{0} outage(s) today"), here.Count) : "") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : Outages.Ready ? L.T("fine right now") : L.T("reading today's history...")));
             if (snap != null)
             {
                 bool stale = (DateTime.Now - snap.Fetched).TotalHours >= 2;   /* IDEA-001: a list 2 h+ old doesn't vouch for now */

@@ -64,9 +64,12 @@ namespace AdeeboMeter
             // from memory while the server is down (review 5 Dec); no server known: Windows' own lookup
             set(3, -2, "");
             {
-                var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = false; string srv = (dns ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-                IPAddress srvIp;
-                if (srv != "" && IPAddress.TryParse(srv, out srvIp)) { string err; var a = DnsAsk.Ask("www.microsoft.com", srv, 3000, out err); ok = a != null && a.Count > 0; }
+                var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = false;
+                // hunt 19 H4-4: every DNS server this PC uses is asked (Windows falls over to the second) - one answering is enough;
+                // H4-5: "no such name" for a name that exists is not an answer
+                var srvs = DnsServers(dns); string answered = "";
+                foreach (var srv in srvs) { string err; var a = DnsAsk.Ask("www.microsoft.com", srv, 3000, out err); if (DnsAsk.Answered(a)) { ok = true; answered = srv; break; } }
+                if (srvs.Count > 0) { if (answered != "") dns = answered; }
                 else try { var t = Task.Factory.StartNew(() => Dns.GetHostAddresses("www.microsoft.com")); ok = t.Wait(3000) && t.Result.Length > 0; } catch (AggregateException) { ok = false; }
                 set(3, ok ? 0 : 2, ok ? sw.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms" + (dns != "" ? " · " + dns : "") : "no answer" + (dns != "" ? " from " + dns : ""));
             }
@@ -81,7 +84,7 @@ namespace AdeeboMeter
                 else if (ThroughProxy()) { r.Proxied = true; set(4, 1, "direct blocked · the web works through the proxy"); }
                 else set(4, 2, "none of " + all.Length + " answers");
                 // a sign-in page (hotel, airport, guest Wi-Fi): Windows' own test page comes back as something else, or redirects
-                if (r.Lv[3] == 0 && SignInPage()) { r.Captive = true; set(4, 2, "a sign-in page answers instead"); }
+                if (r.Lv[3] == 0 && r.Lv[4] != 0 && SignInPage()) { r.Captive = true; set(4, 2, "a sign-in page answers instead"); }   /* hunt 19 H4-6: only when the way out didn't work - a block page for the test address alone isn't a sign-in page */
             }
 
             // 6. your apps' servers: the busiest addresses My Internet saw
@@ -111,6 +114,7 @@ namespace AdeeboMeter
                 else if (l[5] == 2) Say(r, 5, 1, L.T("Your connection works - those servers don't answer"), L.T("The way out is fine; the trouble is at the other end."));
                 else Say(r, -1, l[4] == 1 || l[3] == 1 ? 1 : 0, L.T("No break - the way out works"), l[1] == 1 || l[2] == 1 ? L.T("Some routers on the way don't answer ping - that's normal.") : "");
             }
+            else if ((l[5] == 0 || l[5] == 1) && l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), L.T("The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering."));   /* hunt 19 T1-3: apps getting out by address says nothing about names */
             else if (l[5] == 0 || l[5] == 1) Say(r, -1, 1, L.T("No break - your apps get out"), L.T("The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break."));
             else if (l[1] == 2) Say(r, 1, 2, L.T("Break at: your router"), L.T("This PC has no router to send traffic to."));
             else if (l[1] == 1 && l[2] != 0) Say(r, 1, 2, L.T("Break at: your router or the line behind it"), L.T("Neither your router nor anything past it answers."));
@@ -130,7 +134,7 @@ namespace AdeeboMeter
             int[] l = r.Lv; int at = r.BreakAt;
             if (l[0] == 2 || r.Captive || r.Proxied) { r.Sure = true; r.Basis = r.Captive ? L.T("Windows' test page came back as something else") : r.Proxied ? L.T("the proxy answered for a well-known site") : L.T("no network adapter is connected"); return; }
             if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("only some public servers connect"); return; }
-            if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
+            if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1 || l[5] == 0 || l[5] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
             if (at == 5) { r.Sure = true; r.Basis = L.T("the public servers connect; these didn't"); return; }
             if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows has no default gateway"); return; }
             r.Sure = false;
@@ -138,6 +142,23 @@ namespace AdeeboMeter
         }
         static void Say(BreakResult r, int at, int lv, string v, string why) { r.BreakAt = at; r.Level = lv; r.Verdict = v; r.Why = why; }
 
+        // every IPv4 DNS server of the adapters that are up with a router (the one Monitor knows first)
+        internal static List<string> DnsServers(string first)
+        {
+            var l = new List<string>(); IPAddress tmp;
+            foreach (var x in (first ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries)) if (IPAddress.TryParse(x, out tmp) && !l.Contains(x)) l.Add(x);
+            try
+            {
+                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                    var ip = ni.GetIPProperties(); if (ip.GatewayAddresses.Count == 0) continue;
+                    foreach (var d in ip.DnsAddresses) { string s = d.ToString(); if (d.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !l.Contains(s)) l.Add(s); }
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            return l.Take(4).ToList();
+        }
         // the web through the system proxy (company networks): one HEAD to a well-known site, only when a proxy is set for it
         static bool ThroughProxy()
         {
@@ -160,7 +181,8 @@ namespace AdeeboMeter
                 using (var resp = (HttpWebResponse)q.GetResponse())
                 {
                     if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) return true;
-                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[200]; int n = rd.Read(buf, 0, buf.Length); return !new string(buf, 0, n).StartsWith("Microsoft Connect Test", StringComparison.Ordinal); }
+                    /* hunt 19 H4-6: a page (a form, html) is a sign-in page; an empty answer isn't */
+                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[2000]; int n = rd.ReadBlock(buf, 0, buf.Length); string body = new string(buf, 0, n); if (body.StartsWith("Microsoft Connect Test", StringComparison.Ordinal)) return false; return body.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0 || body.IndexOf("<form", StringComparison.OrdinalIgnoreCase) >= 0 || body.IndexOf("http", StringComparison.OrdinalIgnoreCase) >= 0; }
                 }
             }
             catch (WebException) { return false; }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */

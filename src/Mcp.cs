@@ -218,7 +218,14 @@ namespace AdeeboMeter
                 var args = q != null && q.TryGetValue("args", out ao) ? ao as Dictionary<string, object> : null;
                 Tuple<bool, string> res;
                 if (tool == null) res = Tuple.Create(false, "a question AdeeboMeter couldn't read");
-                else res = hostOn ? Run(tool, args ?? new Dictionary<string, object>(), m) : Tuple.Create(false, "AI assistants were just turned off in AdeeboMeter.");
+                else if (!hostOn) res = Tuple.Create(false, "AI assistants were just turned off in AdeeboMeter.");
+                else
+                {
+                    // hunt 19 H1-12: a tool that throws answers with what went wrong (it was read as "didn't answer in time");
+                    // H1-13: a question whose assistant hung up while it waited is dropped, never run late
+                    try { res = Run(tool, args ?? new Dictionary<string, object>(), m, () => p.IsConnected); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp " + tool + ": " + e.Message); res = Tuple.Create(false, "AdeeboMeter couldn't finish " + tool + ": " + e.Message); }
+                }
                 w.WriteLine(Json.Write(new Dictionary<string, object> { { "ok", res.Item1 }, { "text", res.Item2 } }));
                 // the helper reads the answer, then the pipe closes - 10 s at most (a helper that never reads held this thread for ever)
                 var dr = System.Threading.Tasks.Task.Factory.StartNew(() => { try { p.WaitForPipeDrain(); } catch (IOException) { } catch (NotSupportedException) { } catch (ObjectDisposedException) { } });
@@ -256,7 +263,7 @@ namespace AdeeboMeter
         static readonly List<string> recent = new List<string>();
         public static string RecentText() { lock (recent) return string.Join(" · ", recent.Take(3)); }
         static void Note(string what) { lock (recent) { recent.Insert(0, what + " " + DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)); if (recent.Count > 10) recent.RemoveAt(10); } }
-        internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m)
+        internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive = null)
         {
             if (tool == "__allowed") return Tuple.Create(true, Allowed());
             var def = Tools.FirstOrDefault(t => t[0] == tool);
@@ -278,22 +285,33 @@ namespace AdeeboMeter
                 }
                 string what = tool == "flush_dns" ? L.T("empty Windows' name cache (flush DNS)") : (tool == "pin_destination" ? L.T("watch a destination: ") : L.T("stop watching: ")) + Program.Plain(shown);
                 if (tool == "pin_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+                if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");   /* hunt 19 H1-13: no card for a conversation that's gone */
                 string why; if (!Approve(what, out why)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
             if (tool == "check_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            // hunt 19 H1-15: the tools that measure for up to a minute (or scan the PC) share the heavy limit with heavy checks
+            if (Measures(tool))
+            {
+                lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count(t => (DateTime.UtcNow - t).TotalMinutes <= 10) >= 6) return Tuple.Create(false, "Resource limit: 6 measuring checks (what's wrong, where it breaks, a destination, the PC report) per 10 minutes - try again in a few minutes."); heavyAt.Add(DateTime.UtcNow); }
+            }
             if (tool == "run_check")
             {
                 object io0; var in0 = args.TryGetValue("inputs", out io0) ? io0 as List<object> : null;
                 foreach (var x in (in0 ?? new List<object>()).Take(8)) { var xs = x as string; if (xs == null) continue; string hn = HomeBlocked(xs.Trim(), true); if (hn != null) return Tuple.Create(false, hn); }
             }
+            // hunt 19 H1-11: instant answers (status, the list, history, what's been seen) never queue behind a 6-minute check
+            if (Instant(tool)) return Do(tool, args, m);
             lock (runLock)
             {
+                if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up while this waited - not run.");
                 // hunt 19 H1-4: asked again just before it runs - a Yes clicked after AI assistants were turned off or down (or a request
                 // that waited on another one meanwhile) does nothing
                 if (Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed any more: AI assistants were turned off or down in AdeeboMeter's Settings while this waited.");
                 return Do(tool, args, m);
             }
         }
+        internal static bool Instant(string tool) { return tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
+        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
         {
             switch (tool)
@@ -305,7 +323,8 @@ namespace AdeeboMeter
                         int all = Math.Max(1, v.Secure + v.Web + v.OtherPort);
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
                             { "watching", v.Running }, { "watched_seconds", (double)v.Secs }, { "connections_seen", (double)v.Unique }, { "open_now", (double)v.Active },
-                            { "encrypted_pct", Math.Round(100.0 * v.Secure / all) }, { "ipv6_pct", Math.Round(100.0 * v.V6 / Math.Max(1, v.V4 + v.V6)) },
+                            /* hunt 19 H1-10: port 443 is what was counted - said so, and over the connections kept (past the cap, a part) */
+                            { "port_443_pct", Math.Round(100.0 * v.Secure / all) }, { "ipv6_pct", Math.Round(100.0 * v.V6 / Math.Max(1, v.V4 + v.V6)) }, { "percent_of", (double)(v.Secure + v.Web + v.OtherPort) }, { "truncated", v.Unique > v.Secure + v.Web + v.OtherPort },
                             { "apps", v.Apps.Take(15).Select(a => (object)new Dictionary<string, object> { { "app", a.Name }, { "connections", (double)a.Flows }, { "open_now", (double)a.Active }, { "countries", (double)a.Countries } }).ToList() },
                             { "countries", v.Places.Take(20).Select(p => (object)new Dictionary<string, object> { { "country", p.Cc }, { "connections", (double)p.Flows }, { "apps", string.Join(", ", p.Apps.Take(4).Select(x => x.Key)) } }).ToList() },
                             { "busiest", v.Top.Select(a => (object)new Dictionary<string, object> { { "address", a.Ip }, { "app", a.App }, { "port", (double)a.Port }, { "country", a.Cc ?? "" }, { "connections", (double)a.Conns } }).ToList() },
@@ -315,11 +334,14 @@ namespace AdeeboMeter
                     {
                         string ds = Arg(args, "date"); DateTime d = DateTime.Today;
                         if (ds != "" && !DateTime.TryParseExact(ds, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) return Tuple.Create(false, "The date must be yyyy-mm-dd, e.g. " + DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                        if (d.Date > DateTime.Today) return Tuple.Create(false, "That date is in the future.");
                         var ev = AdeeboMeter.History.EventsOf(d.Date) ?? new List<Timeline.Ev>();
                         var days = AdeeboMeter.History.Days(true).OrderByDescending(x => x).Take(60).Select(x => (object)x.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
                             { "date", d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
-                            { "events", ev.OrderBy(e => e.T).Take(300).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "level", (double)e.Lv }, { "kind", e.Kind ?? "" }, { "what", e.Text ?? "" } }).ToList() },
+                            /* hunt 19 H1-14: the newest 300, said when there were more */
+                            { "events_total", (double)ev.Count }, { "truncated", ev.Count > 300 },
+                            { "events", ev.OrderByDescending(e => e.T).Take(300).OrderBy(e => e.T).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "level", (double)e.Lv }, { "kind", e.Kind ?? "" }, { "what", e.Text ?? "" } }).ToList() },
                             { "days_kept", days }, { "note", ev.Count == 0 ? "Nothing recorded that day (AdeeboMeter wasn't running, or nothing happened)." : "level: 0 fine, 1 worth a look, 2 problem." } }));
                     }
                 case "list_checks":
@@ -374,8 +396,12 @@ namespace AdeeboMeter
                     {
                         object ho; double h = args.TryGetValue("hours", out ho) && ho is double ? (double)ho : 24; h = Math.Max(1, Math.Min(72, h));
                         var since = DateTime.Now.AddHours(-h);
-                        var ev = m.Events.Recent(200).Where(e => e.T >= since).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "level", (double)e.Lv }, { "kind", e.Kind ?? "" }, { "what", e.Text ?? "" } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", h }, { "events", ev }, { "note", ev.Count == 0 ? "Nothing happened in that time (or AdeeboMeter started after it)." : "Newest first. level: 0 fine, 1 worth a look, 2 problem." } }));
+                        // hunt 19 H1-14: the kept day files too (the screen's list holds two hours) - the newest 300, said when cut
+                        var all = new List<Timeline.Ev>(m.Events.Recent(300).Where(e => e.T >= since));
+                        for (var day = since.Date; day <= DateTime.Today; day = day.AddDays(1)) { var kept = AdeeboMeter.History.EventsOf(day); if (kept != null) all.AddRange(kept.Where(e => e.T >= since)); }
+                        var uniq = all.GroupBy(e => e.T.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + "|" + (e.Text ?? "")).Select(g => g.First()).OrderByDescending(e => e.T).ToList();
+                        var ev = uniq.Take(300).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "level", (double)e.Lv }, { "kind", e.Kind ?? "" }, { "what", e.Text ?? "" } }).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", h }, { "events_total", (double)uniq.Count }, { "truncated", uniq.Count > 300 }, { "events", ev }, { "note", ev.Count == 0 ? "Nothing happened in that time (or AdeeboMeter started after it)." : "Newest first. level: 0 fine, 1 worth a look, 2 problem." } }));
                     }
                 case "whats_wrong":
                     {
@@ -428,8 +454,15 @@ namespace AdeeboMeter
             // hang hunt 13 Dec: posted and waited for 70 s (the approval card's own limit is 60) - Send waited for ever, holding the
             // request lock, so a busy window queued every assistant request behind it
             string r = null; Exception ex = null; var done = new ManualResetEventSlim(false);
-            c.Post(_ => { try { r = f(); } catch (Exception e) { ex = e; } finally { done.Set(); } }, null);
-            if (!done.Wait(70000)) throw new InvalidOperationException("AdeeboMeter's window is busy - try again in a moment");
+            // hunt 19 H3-5: a post that waited past the limit never runs later (a pin added after the assistant was told "busy")
+            int state = 0;   /* 0 waiting, 1 running, 2 given up */
+            c.Post(_ => { if (Interlocked.CompareExchange(ref state, 1, 0) != 0) { done.Dispose(); return; } try { r = f(); } catch (Exception e) { ex = e; } finally { done.Set(); } }, null);
+            if (!done.Wait(70000))
+            {
+                if (Interlocked.CompareExchange(ref state, 2, 0) == 0) throw new InvalidOperationException("AdeeboMeter's window is busy - try again in a moment");
+                done.Wait();   /* it started just in time: its answer is the answer */
+            }
+            done.Dispose();
             if (ex != null) throw new InvalidOperationException(ex.Message, ex);
             return r;
         }

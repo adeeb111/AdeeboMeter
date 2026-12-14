@@ -969,7 +969,7 @@ namespace AdeeboMeter
                 lt.Stop(); lt.Dispose();
                 if (IsDisposed || tbRun0 != run || !tbBusy) return;
                 run.LetGo = true; if (!mtuBusy) Stuck.LetGoThread("a Toolbox tool"); /* MTU has its own ending, not counted */ tbRun0 = null; mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty");
-                tbRows = new List<string[]> { new[] { "1", "Stopped", "It didn't stop when asked, so it was let go after 15 s - the result is not complete", "", "u" } };
+                tbRows = new List<string[]> { new[] { "1", "Stopped", "It didn't stop when asked, so it was let go after 15 s - the result is not complete", "", "u" } }; tbRowsKey = "";   /* hunt 19 H3-4: the Stopped row isn't the old run's answer */
                 tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate();
             };
             lt.Start();

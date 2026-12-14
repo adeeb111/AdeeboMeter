@@ -46,6 +46,8 @@ namespace AdeeboMeter
 
         // ---------- the verdict over a window of samples
         static double Share(List<Pt> pts, Func<Pt, bool> f) { var n = pts.Count; return n == 0 ? 0 : (double)pts.Count(f) / n; }
+        // hunt 19 T12-5: a share over the points where that counter was read - unread points don't dilute it
+        static double Share(List<Pt> pts, Func<Pt, bool> read, Func<Pt, bool> f) { var m = pts.Where(read).ToList(); return m.Count == 0 ? 0 : (double)m.Count(f) / m.Count; }
         static double Peak(List<Pt> pts, Func<Pt, double> f) { var x = pts.Select(f).Where(z => !double.IsNaN(z)).ToList(); return x.Count == 0 ? double.NaN : x.Max(); }
         static double Avg(List<Pt> pts, Func<Pt, double> f) { var x = pts.Select(f).Where(z => !double.IsNaN(z)).ToList(); return x.Count == 0 ? double.NaN : x.Average(); }
         static string Most(IEnumerable<string> names) { return names.Where(n => !string.IsNullOrEmpty(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? ""; }
@@ -55,9 +57,9 @@ namespace AdeeboMeter
             if (pts.Count < 3) { c.Who = "unknown"; c.Lv = 3; c.Text = L.T("Not enough of a record yet - AdeeboMeter keeps the last minutes once it has run for a little while. Press it again next time it feels slow."); return c; }
             // i18n ML-5: the verdict is shown in the tray note and the tool - every sentence is one table line, the numbers as {0}
             // PC-003: memory pressure is a full memory; pages read back only count with it (on their own they're often files being opened)
-            double memS = Share(pts, p => p.Mem > 90 || p.Commit > 92), pageS = Share(pts, p => p.Faults > 300 && (p.Mem > 80 || p.Commit > 85)), cpuS = Share(pts, p => p.Cpu > 90);
+            double memS = Share(pts, p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => p.Mem > 90 || p.Commit > 92), pageS = Share(pts, p => !double.IsNaN(p.Faults), p => p.Faults > 300 && (p.Mem > 80 || p.Commit > 85)), cpuS = Share(pts, p => !double.IsNaN(p.Cpu), p => p.Cpu > 90);
             Func<Pt, bool> diskBusy = p => p.Busy > 90 || p.DiskMs > 50;
-            double diskS = Share(pts, diskBusy), heldS = Share(pts, p => !double.IsNaN(p.Perf) && p.Perf < 60 && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > 15);
+            double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => !double.IsNaN(p.Perf) && p.Perf < 60 && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > 15);
             // PC-004: the internet and the router are judged each against its own readings
             int inetN = pts.Count(p => !double.IsNaN(p.Net) || p.Lost), gwN = pts.Count(p => !double.IsNaN(p.Gw)), lost = pts.Count(p => p.Lost);
             double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
@@ -99,7 +101,7 @@ namespace AdeeboMeter
                 c.Who = "unknown"; c.Lv = 3;
                 c.Text = when + string.Format(L.T("{0}, but this PC's own counters (memory, disk) weren't readable for most of the 2 minutes - so I can't clear the PC. Press it again; if it keeps saying this, Windows' performance counters are switched off."), Up(netNow));
             }
-            else if (!netKnown)
+            else if (!netKnown || inetN == 0)   /* hunt 19 T12-5: the router alone says nothing about the internet */
             {   /* PC-001: the PC was fine; the internet is unknown, so it can't be put on the site or app either */
                 c.Who = "notpc"; c.Lv = 3;
                 c.Text = when + string.Format(L.T("not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app."), pcStats);

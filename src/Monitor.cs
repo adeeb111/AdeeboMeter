@@ -1099,7 +1099,7 @@ namespace AdeeboMeter
             else if (isp == 2 || inet == 2) Set(2, Voice.Red("Not you, not your PC - the internet past your router" + (vpn ? " / VPN" : "") + " is having a bad day.", AdeeboMeter.L.F(vpn ? "The internet past your router / VPN is slow. Your PC and {0} are fine." : "The internet past your router is slow. Your PC and {0} are fine.", linkName)));
             else if (dn == 2) Set(2, dnsFail ? Voice.Red("The internet's there but DNS lost the phone book - sites won't open by name.", "Sites won't open by name - DNS isn't answering.") : Voice.Red("DNS is taking the scenic route (" + dns.ToString("0", CultureInfo.CurrentCulture) + " ms) - pages will be slow to start.", string.Format(AdeeboMeter.L.T("Pages are slow to start - DNS takes {0} ms."), dns.ToString("0", CultureInfo.CurrentCulture))));
             else if (tcpOnlyNow && pc < 2) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.")); waiting = true; }
-            else if (call) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));
+            else if (call && pc < 1 && link < 1 && isp < 1 && dn < 1 && inet < 1) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.", apipaNow));
             else if ((memCalm && link != 1 && isp != 1 && dn != 1 && inet != 1) || (pc == 1 && memHigh && cpuLv == 0))   /* calm memory never hides a slow network */
             {
@@ -1111,6 +1111,8 @@ namespace AdeeboMeter
             else if (link == 1 || isp == 1 || dn == 1 || inet == 1) Set(1, Voice.P("Network's a bit sleepy; your PC is fine.", "Network a bit slow; your PC is fine."));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
             else if (link == 3 && isp == 3 && dn == 3 && inet == 3) { Set(0, Cfg.NetSec == 0 && Cfg.GwSec == 0 ? AdeeboMeter.L.T("Nothing measured - the router and internet checks are off in Settings.") : AdeeboMeter.L.T("Checking your connection...")); waiting = true; }
+            // hunt 19 T15-1: the internet leg not measured (its check off or stale) - never "All quiet" over it
+            else if ((inet == 3 || isp == 3) && link == 0) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; }
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
             // the Investigate check that fits the headline's cause: a red PC first, then a lost or weak link (drops) vs a slow gateway (slow), then DNS, then a call in progress
             bool linkDown = offline || link == 2 && (double.IsNaN(gw) || hasWifi && sig >= 0 && sig < 30);
@@ -1227,6 +1229,8 @@ namespace AdeeboMeter
                 s.Call = CallLikely; readMB = DiskReadMBs; writeMB = DiskWriteMBs; downTot = DownBytesTotal; s.TodayDown = DayDown; s.TodayUp = DayUp;
             }
             s.Ping = net; s.Jitter = jit; s.LossPct = loss; s.DnsMs = dns; s.GwMs = gw; s.NetHist = NetPing.Values(60);
+            s.GwSteady = Ring.Middle(GwPing.Values(5)); s.PingSteady = Ring.Middle(NetPing.Values(5)); s.DnsSteady = Ring.Middle(Dns.Values(5)); s.CpuSteady = Ring.Middle(Cpu.Values(5));
+            s.LossSteady = double.IsNaN(loss) ? double.NaN : Loss.Avg(30) * 100;
             s.PathLabel = new[] { "PC", hasWifi ? "Wi-Fi" : "LAN", vpn ? "VPN" : "ISP", "DNS", "Internet" };
             string[] word = { "OK", "Slow", "Problem here", "Unknown" };
             s.PathMain = new[]

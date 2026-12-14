@@ -34,7 +34,7 @@ namespace AdeeboMeter
         internal void StartCheckup()
         {
             if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   /* bug-hunt L-327: said, not silent */
-            Investigate.CheckupSpeed = checkupSpeed;
+            Investigate.CheckupSpeed = checkupSpeed; Investigate.SpeedTicked = true; Investigate.Metered = CheckupMetered;
             tab = "guide"; ShowTab(); SyncNav(); StartGuide("full", false);
         }
         bool? checkupTick;

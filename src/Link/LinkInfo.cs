@@ -413,6 +413,8 @@ namespace AdeeboMeter
     // Ask one specific DNS server (used only during a check you start, to spot filtered or tampered answers).
     static class DnsAsk
     {
+        // hunt 19 H4-5: real addresses came back (the "no such name" answer is not one)
+        public static bool Answered(List<string> a) { return a != null && a.Any(x => x != "NXDOMAIN"); }
         public static List<string> Ask(string name, string server, int timeoutMs, out string err)
         {
             err = ""; IPAddress srv;
@@ -422,6 +424,7 @@ namespace AdeeboMeter
                 var t6 = Task.Factory.StartNew(() => Toolkit.Query(srv, name, 1, true));
                 if (!t6.Wait(timeoutMs) || t6.Result == null) { err = "no answer"; return new List<string>(); }
                 if (t6.Result.Rcode == 3) return new List<string> { "NXDOMAIN" };
+                if (t6.Result.Rcode != 0) { err = "answered with an error (code " + t6.Result.Rcode + ")"; return new List<string>(); }   /* hunt 19: SERVFAIL or REFUSED is no answer, not an empty one */
                 return t6.Result.Rrs.Where(r => r.Section == 1 && r.Type == "A").Select(r => r.Data).ToList();
             }
             var t = Task.Factory.StartNew(() =>

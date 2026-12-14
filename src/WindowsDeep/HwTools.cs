@@ -417,7 +417,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var s = HwSpecs.Get(); var bad = new List<string>();
             // deep test (23 Nov): it ignored Stop for over a minute - each step now checks it, and a stopped check says so
-            Func<bool> stopped = () => run != null && run.Stop;
+            Func<bool> stopped = () => run != null && run.Expired;   /* hunt 19 H3-7: the soft deadline stops it too */
             Func<List<string[]>> halt = () => { rows.Insert(0, R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i")); return rows; };
             Action<string> sec = t => rows.Add(R(-1, t, "", "", ""));
             Action<List<string[]>, string> take = (src, title) => { var v = src.FirstOrDefault(x => x[1] == "Verdict"); if (v != null) { rows.Add(R(int.Parse(v[0], CultureInfo.InvariantCulture), title, v[2], v[3], v[4])); if (v[0] == "2" || v[0] == "1") bad.Add(title.ToLowerInvariant() + ": " + Cutl(v[2], 90)); } foreach (var x in src.Where(x => x[1] != "Verdict" && x[0] != "3" && x[0] != "-1").Take(4)) rows.Add(x); };

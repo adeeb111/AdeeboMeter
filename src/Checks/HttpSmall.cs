@@ -50,6 +50,20 @@ namespace AdeeboMeter
         }
         public static string Get(string url, int maxKb) { return Get(url, maxKb, null, null); }
         // Windows' proxy, signed in as you: a company proxy that asks who you are (407) gets your Windows sign-in, as Edge does
+        // a proxy is set for ordinary web addresses (About says what that means)
+        // asked on a worker at most once a minute (a proxy script can take seconds) - pages read the last answer
+        static volatile bool proxyV; static DateTime proxyAt = DateTime.MinValue; static int proxyBusy;
+        public static bool ProxyInUse()
+        {
+            if ((DateTime.UtcNow - proxyAt).TotalSeconds > 60 && System.Threading.Interlocked.Exchange(ref proxyBusy, 1) == 0)
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try { var p = WebRequest.GetSystemWebProxy(); var u = new Uri("https://www.microsoft.com/"); proxyV = p != null && !p.IsBypassed(u) && p.GetProxy(u) != u; }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; proxyV = false; }
+                    finally { proxyAt = DateTime.UtcNow; System.Threading.Interlocked.Exchange(ref proxyBusy, 0); }
+                });
+            return proxyV;
+        }
         public static IWebProxy Proxy() { var p = WebRequest.GetSystemWebProxy(); if (p != null) p.Credentials = CredentialCache.DefaultCredentials; return p; }
         // why a request failed, in words (the weather place search said only "couldn't reach")
         public static string Why(Exception e)

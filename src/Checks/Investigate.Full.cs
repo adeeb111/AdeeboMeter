@@ -14,6 +14,9 @@ namespace AdeeboMeter
     {
         [ThreadStatic] static bool fullMode;
         public static volatile bool CheckupSpeed = true;   /* the Home tick; the caller turns it off on a capped or mobile connection */
+        // hunt 19 T1-2: the tick counts only for the run Home started; a checkup from the phone or the Terminal decides here -
+        // never on a phone hotspot, a data cap or Penny
+        public static volatile bool SpeedTicked; public static Func<bool> Metered;
 
         static void Full(Monitor m, GuideRun r, Action changed)
         {
@@ -27,7 +30,7 @@ namespace AdeeboMeter
             {
                 int lv; int.TryParse(h[0], NumberStyles.Integer, CultureInfo.CurrentCulture, out lv);
                 r.Obs("w", lv, "1. This PC: " + h[1], h[2]);
-                if (lv >= 1 && h.Length > 3 && h[3] != "") found.Add(new KeyValuePair<int, string>(lv, h[1] + ": " + h[2] + " - " + h[3]));
+                if (lv >= 1 && lv <= 2 && h.Length > 3 && h[3] != "") found.Add(new KeyValuePair<int, string>(lv, h[1] + ": " + h[2] + " - " + h[3]));
             }
             List<AppStat> top; lock (m.L) top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle").OrderByDescending(a => a.Cpu).Take(3).ToList();
             foreach (var a in top) r.Obs("w", a.Cpu > 60 ? 1 : 0, "1. This PC: busy app", a.Name + " - " + a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor, " + (a.Mem / 1048576) + " MB");
@@ -35,15 +38,16 @@ namespace AdeeboMeter
             step(L.T("Looking at what slows this PC..."));
             var pc = new GuideRun(); Pc(m, pc, delegate { });
             foreach (var o in pc.ObservedCopy()) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "2. " + o[2], o[3]);
-            if (pc.Lv >= 1 && pc.Finding != "") found.Add(new KeyValuePair<int, string>(pc.Lv, pc.Finding));
+            if (pc.Lv >= 1 && pc.Lv <= 2 && pc.Finding != "") found.Add(new KeyValuePair<int, string>(pc.Lv, pc.Finding));
             // 3. the network, every layer
             step(L.T("Checking the network, layer by layer..."));
             var net = new GuideRun { Input = r.Input }; fullMode = true;
             try { Whats(m, net, changed); } finally { fullMode = false; }
             foreach (var o in net.ObservedCopy()) if (!o[2].StartsWith("1. This PC", StringComparison.Ordinal)) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "3. " + o[2], o[3]);
-            if (net.Lv >= 1 && net.Finding != "") found.Add(new KeyValuePair<int, string>(net.Lv, net.Finding));
+            if (net.Lv >= 1 && net.Lv <= 2 && net.Finding != "") found.Add(new KeyValuePair<int, string>(net.Lv, net.Finding));
             // 4. the speed test - only when ticked (it moves up to 1 GB)
-            if (CheckupSpeed)
+            bool speed = SpeedTicked ? CheckupSpeed : !(Metered != null && Metered()) && Cfg.Preset != "penny"; SpeedTicked = false;
+            if (speed)
             {
                 step(L.T("Speed test (download, then upload)..."));
                 var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) };   /* UTC, as every reader compares (hang hunt 13 Dec: local time put it 5 h in the past) */
@@ -53,7 +57,7 @@ namespace AdeeboMeter
                     {
                         int lv; if (row.Length < 3 || !int.TryParse(row[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) || lv < 0 || lv > 3 || row[1] == "") continue;
                         r.Obs(row.Length > 4 && row[4] != "" ? row[4] : "m", lv, "4. Speed: " + row[1], row[2]);
-                        if (lv >= 1) found.Add(new KeyValuePair<int, string>(lv, (row[1].IndexOf("speed", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "Speed test - ") + row[1] + ": " + row[2]));
+                        if (lv >= 1 && lv <= 2) found.Add(new KeyValuePair<int, string>(lv, (row[1].IndexOf("speed", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "Speed test - ") + row[1] + ": " + row[2]));
                     }
                 }
                 catch (Exception e) { r.NotEst.Add("Speed test: " + e.Message); }
@@ -72,6 +76,9 @@ namespace AdeeboMeter
             // the report: biggest problem first
             var ranked = found.OrderByDescending(f => f.Key).Select(f => f.Value).Distinct().ToList();
             int worst = found.Count == 0 ? 0 : found.Max(f => f.Key);
+            // hunt 19 T39-1: information rows never outrank a problem; a part that couldn't be judged keeps "All clear" from being said
+            var unjudged = new[] { pc, net }.Where(x => x.Lv == 3 && x.Finding != "").Select(x => x.Finding).ToList();
+            if (ranked.Count == 0 && unjudged.Count > 0) r.Conclude(3, unjudged[0]); else
             r.Conclude(worst, ranked.Count == 0 ? "All clear: this PC, its disks, the link, your router, the internet and names all look healthy."
                 : ranked[0] + (ranked.Count > 1 ? "  Also: " + ranked[1] + (ranked.Count > 2 ? "  (+" + (ranked.Count - 2) + " more below)" : "") : ""));
             foreach (var n in pc.Next.Concat(net.Next).Distinct()) r.Next.Add(n);

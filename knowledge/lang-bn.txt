@@ -5047,7 +5047,7 @@ access points nearby	কাছাকাছি অ্যাক্সেস পয
 Everything AdeeboMeter observed	AdeeboMeter যা যা দেখেছে
 The whole session · download (green) · stream server delay (purple) · dips shaded	পুরো সেশন · ডাউনলোড (সবুজ) · স্ট্রিম সার্ভারের দেরি (বেগুনি) · পতনগুলো ছায়া করা
 tool	টুল
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	অ্যাকাউন্ট, টেলিমেট্রি, আপডেট, বিজ্ঞাপন বা ক্র্যাশ রিপোর্ট নেই। কখনো কোনো পোর্টে শোনে না - আর প্রতিবার চালু হলে নিজেই তা যাচাই করে।
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	অ্যাকাউন্ট, টেলিমেট্রি, স্বয়ংক্রিয় আপডেট, বিজ্ঞাপন বা ক্র্যাশ রিপোর্ট নেই। কখনো সংযোগের অপেক্ষায় থাকে না - আর চলার সময় নিজেই তা যাচাই করে।
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	অ্যাকাউন্ট নেই। টেলিমেট্রি নেই। আড়ি পাতে না। পাঠানো প্রতিটি প্যাকেট নিচে লেখা আছে, প্রতিটিই বন্ধ করতে পারেন।
 Open as script	স্ক্রিপ্ট হিসেবে খুলুন
 Open in Network Lab	নেটওয়ার্ক ল্যাব-এ খুলুন
@@ -7086,7 +7086,7 @@ Scanned {0} · {1} files in {2}	স্ক্যান হয়েছে {0} · 
 Scanning... {0} files · {1} counted	স্ক্যান হচ্ছে... {0}টি ফাইল · {1} গোনা হয়েছে
 Show all {0}	সব {0}টি দেখান
 Show fewer	কম দেখান
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	আকার মানে ফাইলগুলোতে যা আছে। লিংক আর জাংশন অনুসরণ করা হয় না, তাই কিছুই দুবার গোনা হয় না।
+Sizes are what the files hold. Links and junctions aren't followed.	আকার মানে ফাইলগুলোতে যা আছে। লিংক ও জাংশন অনুসরণ করা হয় না।
 Stopped - nothing was kept. Scan again when you like.	থেমেছে - কিছুই রাখা হয়নি। যখন খুশি আবার স্ক্যান করুন।
 Temp files	টেম্প ফাইল
 The first look takes a few minutes. You can use the rest of the app meanwhile.	প্রথমবার দেখতে কয়েক মিনিট লাগে। এর মধ্যে অ্যাপের বাকিটা ব্যবহার করতে পারেন।
@@ -7148,7 +7148,7 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	প্রতিটি অ্যাপের ইনস্টল, ডেটা, ক্যাশ ও লগ
 Find an app	অ্যাপ খুঁজুন
 How old your files are	আপনার ফাইলগুলো কত পুরোনো
-Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়। ডেটা, ক্যাশ ও লগ হলো AppData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়। ডেটা, ক্যাশ ও লগ হলো AppData, ProgramData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
 Install sizes are Windows' own estimates until My storage scans this drive.	আমার স্টোরেজ এই ড্রাইভ স্ক্যান না করা পর্যন্ত ইনস্টলের মাপ Windows-এর নিজের আনুমানিক হিসাব।
 Logs	লগ
 My apps	আমার অ্যাপ
@@ -7276,3 +7276,394 @@ fetch the world outage list	বিশ্বের বিভ্রাটের �
 remind you before kickoffs (fetches the fixtures)	খেলা শুরুর আগে মনে করিয়ে দেওয়া (সূচি আনে)
 watch your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার দেখা
 Ask	জিজ্ঞাসা
+{0} in Windows is the same files under a second name, counted once.	Windows-এ {0} একই ফাইল দ্বিতীয় নামে, একবারই গোনা হয়েছে।
+0, 1, 5, 6 or 10	0, 1, 5, 6 বা 10
+1 to 31	1 থেকে 31
+1 to 35 (empty = 7)	1 থেকে 35 (খালি = 7)
+1, 2 or 5 minutes	1, 2 বা 5 মিনিট
+1, 2, 3 or 4	1, 2, 3 বা 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 বা 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 বা https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 বা 30
+15, 30 or 60	15, 30 বা 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 বা 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200, 0xC8, 0b11001000, একটি IPv4 ঠিকানা বা MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 বা ওয়াইল্ডকার্ড 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 বা 7
+443 or 53	443 বা 53
+A game you added, or a host / IP	আপনার যোগ করা একটি গেম, বা একটি হোস্ট / IP
+A game you added, or a host / IP (empty = the game you play)	আপনার যোগ করা গেম, বা হোস্ট / IP (খালি = যে গেম খেলেন)
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP বা TRACE
+Account	অ্যাকাউন্ট
+Action (optional)	কাজ (ঐচ্ছিক)
+Add each month	প্রতি মাসে যোগ
+Advanced (optional)	উন্নত (ঐচ্ছিক)
+Also for me?	আমার জন্যও?
+Antenna gains	অ্যান্টেনা গেইন
+Bandwidth	ব্যান্ডউইথ
+Bank markup	ব্যাংকের মার্কআপ
+Bitrate in kbps	বিটরেট (kbps)
+Block	ব্লক
+Body (optional)	বডি (ঐচ্ছিক)
+Busy at once	একসাথে ব্যস্ত
+Buy price	কেনার দাম
+Capacity (optional)	ধারণক্ষমতা (ঐচ্ছিক)
+Capture file	ক্যাপচার ফাইল
+Capture file, or a type/code	ক্যাপচার ফাইল, বা একটি টাইপ/কোড
+Certificate	সার্টিফিকেট
+Changes each day (optional)	প্রতিদিন পরিবর্তন (ঐচ্ছিক)
+Channel width (MHz)	চ্যানেল প্রস্থ (MHz)
+Codec	কোডেক
+Codec (optional)	কোডেক (ঐচ্ছিক)
+Collector	কালেক্টর
+Community (default public)	কমিউনিটি (ডিফল্ট public)
+Console address	কনসোলের ঠিকানা
+Contract	চুক্তি
+Contracts	চুক্তিসমূহ
+Crop	ক্রপ
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	DNS নাম ও IP, যেমন vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	দৈনিক ওঠানামা
+Data size in bytes (optional)	ডেটার আকার বাইটে (ঐচ্ছিক)
+Days	দিন
+Delay variation	বিলম্বের তারতম্য
+Direction	দিক
+Disk size	ডিস্কের আকার
+Disks	ডিস্ক
+Distance and frequency	দূরত্ব ও ফ্রিকোয়েন্সি
+Domain	ডোমেইন
+Domain controller or domain	ডোমেইন কন্ট্রোলার বা ডোমেইন
+Domain controller or domain (empty = your domain)	ডোমেইন কন্ট্রোলার বা ডোমেইন (খালি = আপনার ডোমেইন)
+Domain or IP	ডোমেইন বা IP
+Drive (optional)	ড্রাইভ (ঐচ্ছিক)
+E1 or T1	E1 বা T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 বা 0-63
+Entry price	প্রবেশ মূল্য
+Every ms (20-5000)	প্রতি ms (20-5000)
+Expected hash (optional)	প্রত্যাশিত হ্যাশ (ঐচ্ছিক)
+Extra servers to race (optional)	তুলনার জন্য বাড়তি সার্ভার (ঐচ্ছিক)
+Fees	ফি
+File	ফাইল
+File path	ফাইলের পথ
+File path (optional)	ফাইলের পথ (ঐচ্ছিক)
+File path, or paste the PEM text	ফাইলের পথ, বা PEM লেখা পেস্ট করুন
+Filter (optional)	ফিল্টার (ঐচ্ছিক)
+First saved result (.txt)	প্রথম সংরক্ষিত ফল (.txt)
+For	জন্য
+G711, G729 or Opus	G711, G729 বা Opus
+Game (optional)	গেম (ঐচ্ছিক)
+Gaming hours a day	দিনে গেমিংয়ের ঘণ্টা
+Gateway (optional)	গেটওয়ে (ঐচ্ছিক)
+Growth	বৃদ্ধি
+Growth a year	বছরে বৃদ্ধি
+H264, HEVC or AV1	H264, HEVC বা AV1
+Headers (optional)	হেডার (ঐচ্ছিক)
+Host	হোস্ট
+Hosts and ports	হোস্ট ও পোর্ট
+Hosts each subnet needs	প্রতি সাবনেটে দরকারি হোস্ট
+How long	কতক্ষণ
+How many (1-1000)	কতগুলো (1-1000)
+How many (1-50)	কতগুলো (1-50)
+How many (1-500)	কতগুলো (1-500)
+How many (10-2000)	কতগুলো (10-2000)
+How many (2-200)	কতগুলো (2-200)
+How many days to look back	কত দিন পিছনে দেখবে
+How many days to look back (1-180, empty = 30)	কত দিন পিছনে দেখবে (1-180, খালি = 30)
+IP	IP
+IP on your network	আপনার নেটওয়ার্কের IP
+IPv4 or IPv6	IPv4 বা IPv6
+Include my public IP? type yes (it asks Cloudflare once)	আমার পাবলিক IP যোগ করবেন? yes লিখুন (Cloudflare-কে একবার জিজ্ঞেস করে)
+Input	ইনপুট
+Inverter efficiency (optional)	ইনভার্টারের দক্ষতা (ঐচ্ছিক)
+Is this IP inside? (optional)	এই IP কি ভেতরে? (ঐচ্ছিক)
+Its intermediate / root files (optional, separate with ;)	এর ইন্টারমিডিয়েট / রুট ফাইল (ঐচ্ছিক, ; দিয়ে আলাদা)
+Keep watching every	প্রতি এত সময় পরপর দেখতে থাকুন
+Key	কী
+LTE or NR	LTE বা NR
+Label one (optional)	একটি লেবেল দিন (ঐচ্ছিক)
+Lanes (optional)	লেন (ঐচ্ছিক)
+Layers, top to bottom	স্তর, ওপর থেকে নিচে
+Level (optional)	লেভেল (ঐচ্ছিক)
+Link MTU	লিংক MTU
+Local HTTPS, Lab server or mTLS client	লোকাল HTTPS, ল্যাব সার্ভার বা mTLS ক্লায়েন্ট
+Long test (optional)	দীর্ঘ পরীক্ষা (ঐচ্ছিক)
+MAC	MAC
+MAC address	MAC ঠিকানা
+MIMO and modulation	MIMO ও মডুলেশন
+Mail domain	মেইল ডোমেইন
+Mask	মাস্ক
+Method	পদ্ধতি
+Minutes (1-60)	মিনিট (1-60)
+Month (optional)	মাস (ঐচ্ছিক)
+Move	ওঠানামা
+NR subcarrier spacing (kHz)	NR সাবক্যারিয়ার ব্যবধান (kHz)
+Name this moment	এই মুহূর্তের নাম দিন
+Name this run	এই রানের নাম দিন
+Name this run (Wi-Fi, Cable, Laptop)	এই রানের নাম দিন (Wi-Fi, কেবল, ল্যাপটপ)
+Name to ask for (optional, SNI)	যে নাম চাইবে (ঐচ্ছিক, SNI)
+Name to look for (optional)	যে নাম খুঁজবে (ঐচ্ছিক)
+Name: value; Name: value	নাম: মান; নাম: মান
+Number	সংখ্যা
+Options	অপশন
+Other DNS	অন্য DNS
+PCIe generation (optional)	PCIe প্রজন্ম (ঐচ্ছিক)
+Packet time (ms)	প্যাকেট সময় (ms)
+Packets (10-1000)	প্যাকেট (10-1000)
+Password	পাসওয়ার্ড
+Password (optional)	পাসওয়ার্ড (ঐচ্ছিক)
+Paste the text	লেখাটি পেস্ট করুন
+Payload	পেলোড
+Per	প্রতি
+Ping target (optional)	পিং লক্ষ্য (ঐচ্ছিক)
+Plan download	প্ল্যানের ডাউনলোড
+Plan upload (optional)	প্ল্যানের আপলোড (ঐচ্ছিক)
+Port	পোর্ট
+Port (optional, 22)	পোর্ট (ঐচ্ছিক, 22)
+Prefix	প্রিফিক্স
+Preset	প্রিসেট
+Price	দাম
+Prices	দামগুলো
+Program or DLL	প্রোগ্রাম বা DLL
+Purpose	উদ্দেশ্য
+Put them together? type yes	একসাথে করবেন? yes লিখুন
+RAID level	RAID লেভেল
+Rated TBW (optional)	রেটেড TBW (ঐচ্ছিক)
+Receiver sensitivity (optional)	রিসিভারের সংবেদনশীলতা (ঐচ্ছিক)
+Reflector	রিফ্লেক্টর
+Resolution and frame rate	রেজোলিউশন ও ফ্রেম রেট
+Risk per trade	প্রতি ট্রেডে ঝুঁকি
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 বা MD5
+STUN server	STUN সার্ভার
+Search your MIBs	আপনার MIB-এ খুঁজুন
+Second saved result (.txt)	দ্বিতীয় সংরক্ষিত ফল (.txt)
+Seconds (1-60)	সেকেন্ড (1-60)
+Seconds (10-120)	সেকেন্ড (10-120)
+SecureOn, 6 bytes like a MAC	SecureOn, MAC-এর মতো 6 বাইট
+Sell price	বেচার দাম
+Server (optional)	সার্ভার (ঐচ্ছিক)
+Shared secret	শেয়ার্ড সিক্রেট
+Shares	শেয়ার
+Show per	প্রতি হিসাবে দেখান
+Smoothing	মসৃণকরণ
+Split into	ভাগ করুন
+Start with	শুরু করুন
+Stop price	স্টপ মূল্য
+Storage now	এখনকার স্টোরেজ
+Streams	স্ট্রিম
+Subject (optional)	বিষয় (ঐচ্ছিক)
+TCP window (optional)	TCP উইন্ডো (ঐচ্ছিক)
+TX and RX, e.g. 23 and 23 dBi	TX ও RX, যেমন 23 ও 23 dBi
+Target	লক্ষ্য
+Technology	প্রযুক্তি
+Test account and server	টেস্ট অ্যাকাউন্ট ও সার্ভার
+Text (optional)	লেখা (ঐচ্ছিক)
+Their key (optional)	তাদের কী (ঐচ্ছিক)
+Tick rate	টিক রেট
+Timeslots (optional)	টাইমস্লট (ঐচ্ছিক)
+To	প্রতি
+Transmit power	ট্রান্সমিট পাওয়ার
+Trap receiver	ট্র্যাপ রিসিভার
+Twitch, YouTube, Kick or an ingest host	Twitch, YouTube, Kick বা একটি ইনজেস্ট হোস্ট
+Type	ধরন
+Type (optional)	ধরন (ঐচ্ছিক)
+Type clear to delete this game's saved runs	এই গেমের সংরক্ষিত রান মুছতে clear লিখুন
+Type for files	ফাইলের জন্য ধরন
+URL	URL
+Unit	একক
+Uptime	আপটাইম
+User (optional)	ব্যবহারকারী (ঐচ্ছিক)
+Value	মান
+Video call hours a day	দিনে ভিডিও কলের ঘণ্টা
+Video hours a day	দিনে ভিডিওর ঘণ্টা
+Watch one (optional)	একটি নজরে রাখুন (ঐচ্ছিক)
+Website	ওয়েবসাইট
+What the seller said (optional)	বিক্রেতা যা বলেছিল (ঐচ্ছিক)
+When it broke	কখন নষ্ট হলো
+Which day	কোন দিন
+Which device (optional)	কোন ডিভাইস (ঐচ্ছিক)
+Which sample	কোন নমুনা
+Which session	কোন সেশন
+Which stream	কোন স্ট্রিম
+Wi-Fi generation	Wi-Fi প্রজন্ম
+Your iperf3 server	আপনার iperf3 সার্ভার
+Your upload (optional)	আপনার আপলোড (ঐচ্ছিক)
+a .adeebo or .p7m	একটি .adeebo বা .p7m
+a full path, or a name like notepad.exe	পূর্ণ পথ, বা notepad.exe-এর মতো নাম
+a website (port 443) or a DNS server (port 53)	একটি ওয়েবসাইট (পোর্ট 443) বা DNS সার্ভার (পোর্ট 53)
+both, upload or download	both, upload বা download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code (কোড দিয়ে শেয়ার) বা প্রাপকদের নাম, যেমন Munif, Lab team
+does it fit in one packet?	এক প্যাকেটে আঁটে কি?
+e.g. -80 dBm	যেমন -80 dBm
+e.g. /56, /64 or a count like 4	যেমন /56, /64 বা 4-এর মতো সংখ্যা
+e.g. 1	যেমন 1
+e.g. 1 Gbps	যেমন 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	যেমন 1.1.1.1 বা একটি DoH ঠিকানা (ডিফল্ট 1.1.1.1)
+e.g. 10 Mbps	যেমন 10 Mbps
+e.g. 10 TB	যেমন 10 TB
+e.g. 10 min (optional) - any two give the third	যেমন 10 মিনিট (ঐচ্ছিক) - যেকোনো দুটি দিলে তৃতীয়টি পাওয়া যায়
+e.g. 10.0.0.0/22	যেমন 10.0.0.0/22
+e.g. 10.0.0.1	যেমন 10.0.0.1
+e.g. 10.0.0.5	যেমন 10.0.0.5
+e.g. 10.0.0.5:5060	যেমন 10.0.0.5:5060
+e.g. 10.0.0.5:8080	যেমন 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	যেমন 10.1.2.3/22, 10.1.2.3 255.255.252.0 বা 2001:db8::1/64 (খালি = এই পিসির)
+e.g. 10.20.30.40 or a name	যেমন 10.20.30.40 বা একটি নাম
+e.g. 100 Mbps or 12 MB/s	যেমন 100 Mbps বা 12 MB/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	যেমন 100 Mbps, 12 MB/s, 1 GiB বা 90 মিনিট
+e.g. 1080p60	যেমন 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	যেমন 18:40 বা yesterday 18:40 (খালি = শেষ বিভ্রাট)
+e.g. 192.168.1.23	যেমন 192.168.1.23
+e.g. 192.168.1.40	যেমন 192.168.1.40
+e.g. 2	যেমন 2
+e.g. 2 4k, 1 call, 1 game	যেমন 2 4k, 1 call, 1 game
+e.g. 2 TB	যেমন 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	যেমন 2 x 12 V 9 Ah, বা 216 Wh
+e.g. 20 MHz or 100 MHz	যেমন 20 MHz বা 100 MHz
+e.g. 20 Mbps	যেমন 20 Mbps
+e.g. 20 dBm	যেমন 20 dBm
+e.g. 200, 60, 12, 2	যেমন 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	যেমন 2001:db8:abcd::/48
+e.g. 208.67.222.222	যেমন 208.67.222.222
+e.g. 25565	যেমন 25565
+e.g. 3 h HD (or SD, 4K)	যেমন 3 h HD (or SD, 4K)
+e.g. 3 or 4	যেমন 3 বা 4
+e.g. 3% a month or 2 TB a year	যেমন মাসে 3% বা বছরে 2 TB
+e.g. 3/4, or v6 2/0	যেমন 3/4, বা v6 2/0
+e.g. 30 ms, or the range 20-70 ms	যেমন 30 ms, বা 20-70 ms পরিসর
+e.g. 300 Mbps	যেমন 300 Mbps
+e.g. 300 W	যেমন 300 W
+e.g. 3C:84:6A:12:34:56	যেমন 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	যেমন 3c:22:fb:12:34:56
+e.g. 4 TB	যেমন 4 TB
+e.g. 4.7 GB (optional)	যেমন 4.7 GB (ঐচ্ছিক)
+e.g. 40 TB	যেমন 40 TB
+e.g. 4x4 256QAM	যেমন 4x4 256QAM
+e.g. 5 km at 5.8 GHz	যেমন 5 km at 5.8 GHz
+e.g. 5% or 100 GB	যেমন 5% বা 100 GB
+e.g. 50 GB or 800 MB	যেমন 50 GB বা 800 MB
+e.g. 6	যেমন 6
+e.g. 64 KB	যেমন 64 KB
+e.g. 80 ms	যেমন 80 ms
+e.g. 85%	যেমন 85%
+e.g. 99.9%, or a downtime like 4 h a year	যেমন 99.9%, বা বছরে 4 ঘণ্টার মতো ডাউনটাইম
+e.g. Adeeb work	যেমন Adeeb কাজ
+e.g. CN=vpn.example.com, O=Example	যেমন CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	যেমন D (খালি = Windows-এর ড্রাইভ)
+e.g. DNS, Tcpip or an event ID	যেমন DNS, Tcpip বা একটি ইভেন্ট ID
+e.g. Munif	যেমন Munif
+e.g. VPN off	যেমন VPN বন্ধ
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	যেমন aa:bb:cc:dd:ee:ff = বসার ঘরের টিভি
+e.g. dc01 or mail.example.com	যেমন dc01 বা mail.example.com
+e.g. discord	যেমন discord
+e.g. example.com	যেমন example.com
+e.g. example.com or vpn.example.com:8443	যেমন example.com বা vpn.example.com:8443
+e.g. fortnite	যেমন fortnite
+e.g. fortnite (empty = the one you play)	যেমন fortnite (খালি = যেটা খেলেন)
+e.g. github.com	যেমন github.com
+e.g. github.com or an IP	যেমন github.com বা একটি IP
+e.g. github.com or https://203.0.113.5	যেমন github.com বা https://203.0.113.5
+e.g. github.com:443	যেমন github.com:443
+e.g. gmail.com	যেমন gmail.com
+e.g. https://example.com/api/health	যেমন https://example.com/api/health
+e.g. https://outlook.office.com	যেমন https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	যেমন i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	যেমন lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	যেমন labtest@10.0.0.5 বা labtest@radius.lab:1812
+e.g. local7.warning	যেমন local7.warning
+e.g. mail.example.com	যেমন mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	যেমন mail.example.com, vpn.example.com (খালি = যেগুলো নজরে রাখেন)
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	যেমন nas.local:445, mail.example.com:587 (খালি = আপনার পিন করা সাইট)
+e.g. nas01 or 192.168.1.20	যেমন nas01 বা 192.168.1.20
+e.g. netflix.com	যেমন netflix.com
+e.g. october, 2026-10 or this (empty = last month)	যেমন october, 2026-10 বা this (খালি = গত মাস)
+e.g. outlook.office.com	যেমন outlook.office.com
+e.g. outlook.office.com:443	যেমন outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	যেমন size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	যেমন smtp.office365.com:587
+e.g. stun.example.com:3478	যেমন stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	যেমন tcp ipv4 wireguard pppoe ethernet, বা একটি প্রিসেট: web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	যেমন teams বা chrome.exe
+e.g. temperature, optic, fan	যেমন temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	যেমন time.windows.com বা pool.ntp.org
+e.g. valorant (empty = the one you play)	যেমন valorant (খালি = যেটা খেলেন)
+e.g. vpn.example.com or 10.0.0.5:8443	যেমন vpn.example.com বা 10.0.0.5:8443
+e.g. www.example.com	যেমন www.example.com
+e.g. www.google.com	যেমন www.google.com
+empty = 1500	খালি = 1500
+empty = 4455	খালি = 4455
+empty = 6000	খালি = 6000
+empty = the one on the Trading page	খালি = ট্রেডিং পাতারটি
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	খালি = আপনার স্বাভাবিকটি, auto, একটি শহর (vultr toronto), ফাইলের URL - বা list / check
+empty for the list	তালিকার জন্য খালি রাখুন
+empty uses Windows' own stores	খালি রাখলে Windows-এর নিজস্ব স্টোর
+file path or pasted PEM	ফাইলের পথ বা পেস্ট করা PEM
+files (default), server or client	files (ডিফল্ট), server বা client
+fills in the commands	কমান্ডগুলো পূরণ করে
+for files shared with a code, or a key backup's passphrase	কোড দিয়ে শেয়ার করা ফাইলের জন্য, বা কী-ব্যাকআপের পাসফ্রেজ
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	OBS > Tools > WebSocket Server Settings থেকে (না থাকলে খালি); কখনো সংরক্ষিত হয় না
+from the drive's spec sheet, e.g. 600	ড্রাইভের স্পেক শিট থেকে, যেমন 600
+host or host:port	হোস্ট বা হোস্ট:পোর্ট
+host or host:port (1812)	হোস্ট বা হোস্ট:পোর্ট (1812)
+host or host:port (3389)	হোস্ট বা হোস্ট:পোর্ট (3389)
+host or host:port (49)	হোস্ট বা হোস্ট:পোর্ট (49)
+host or host:port (UDP 162)	হোস্ট বা হোস্ট:পোর্ট (UDP 162)
+host or host:port (UDP 2055)	হোস্ট বা হোস্ট:পোর্ট (UDP 2055)
+host or host:port (UDP 514)	হোস্ট বা হোস্ট:পোর্ট (UDP 514)
+host or host:port (UDP 862)	হোস্ট বা হোস্ট:পোর্ট (UDP 862)
+host:port	হোস্ট:পোর্ট
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	iperf3 অপশন: -P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	এর ঠিকানা বা লেবেল, প্রতি মিনিটে পিং; -নাম দিলে বন্ধ
+last, yesterday or a date (empty = the latest)	last, yesterday বা একটি তারিখ (খালি = সর্বশেষ)
+longer runs are a recording: a graph and a file you can keep	লম্বা রান একটি রেকর্ডিং: একটি গ্রাফ আর রাখার মতো একটি ফাইল
+may carry its own mask, e.g. 10.1.0.1/22	নিজের মাস্কসহ হতে পারে, যেমন 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	মিনিট, যেমন 5 (খালি = একবার, off = বন্ধ)
+name:port	নাম:পোর্ট
+no by default	ডিফল্টে no
+on the far side of the line	লাইনের অন্য প্রান্তে
+one of My keys, or a new name to make one	আমার কী-গুলোর একটি, বা নতুন বানাতে নতুন নাম
+or paste a run copied on another PC	বা অন্য পিসিতে কপি করা রান পেস্ট করুন
+part of its name, e.g. headset, mouse, disk	এর নামের অংশ, যেমন headset, mouse, disk
+path of a .pcap or .pcapng	একটি .pcap বা .pcapng-এর পথ
+path of the file	ফাইলের পথ
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard (RSA, .p7m, সবখানে খোলে) বা P-384 (.adeebo, শুধু AdeeboMeter)
+text, or hex:0a0b0c	লেখা, বা hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	তাদের পাঠানো .cer বা .adeebokey, যোগ করতে
+the file you meant to deploy	যে ফাইলটি ডিপ্লয় করতে চেয়েছিলেন
+the file your CA sent back, or paste it	আপনার CA যে ফাইল ফেরত পাঠিয়েছে, বা পেস্ট করুন
+the new file goes next to it	নতুন ফাইলটি এর পাশে যায়
+the server itself, or e.g. 1.1.1.1	সার্ভার নিজেই, বা যেমন 1.1.1.1
+the test account's (never your own)	টেস্ট অ্যাকাউন্টের (কখনো আপনার নিজের নয়)
+today, yesterday or a date (empty = the latest)	today, yesterday বা একটি তারিখ (খালি = সর্বশেষ)
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today, yesterday বা 2026-11-03-এর মতো তারিখ (খালি = গত 7 দিনের সবচেয়ে খারাপটি)
+type save for a new snapshot; empty compares with the saved one	নতুন স্ন্যাপশটের জন্য save লিখুন; খালি রাখলে সংরক্ষিতটির সঙ্গে তুলনা
+used once, never kept	একবার ব্যবহার, কখনো রাখা হয় না
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - বা পোর্ট 80,443
+yes (default) or no	yes (ডিফল্ট) বা no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: 8 GB / 25 সেকেন্ড পর্যন্ত, সস্তা SSD-র ক্যাশ ড্রপ ধরে
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	\r\n সহ লেখা, বা hex:0a0b0c
+Answers are in English for now	উত্তরগুলো আপাতত ইংরেজিতে
+Company proxy	কোম্পানির প্রক্সি
+No proxy is set on this PC.	এই পিসিতে কোনো প্রক্সি সেট করা নেই।
+READY, WITH CARE - 	প্রস্তুত, সাবধানে - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	প্রস্তুত? জিটার ও লস এখনো মাপা হয়নি
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	Windows ওয়েব অনুরোধ আপনার প্রক্সি দিয়ে পাঠায়; প্রক্সি চাইলে AdeeboMeter আপনার হয়ে (আপনার Windows সাইন-ইনে) তাতে সাইন ইন করে, যেমন ব্রাউজার করে। আপনার দেওয়া মার্কেট ডেটার কী অনুরোধের ঠিকানায় তাদের সার্ভিসে যায়।
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	আপনার আছে {0}। নতুন সংস্করণ খোঁজা চালু: সপ্তাহে একবার AdeeboMeter সর্বশেষ সংস্করণের নম্বর জিজ্ঞেস করে - কিছুই ডাউনলোড হয় না।
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	আপনার রাউটার সাড়া দিচ্ছে - সেটিংসে ইন্টারনেট চেক বন্ধ, তাই ইন্টারনেট যাচাই হচ্ছে না।
+Your router answers - the internet hasn't been checked lately.	আপনার রাউটার সাড়া দিচ্ছে - সম্প্রতি ইন্টারনেট চেক হয়নি।
+a new-version check once a week	সপ্তাহে একবার নতুন সংস্করণ চেক
+lost packets	হারানো প্যাকেট
+match times near your teams' games	আপনার দলের খেলার কাছাকাছি সময় ম্যাচের সময়সূচি
+older than a week, of {0} in all - PC Care clears these, after asking	এক সপ্তাহের পুরনো, মোট {0}-এর মধ্যে - PC Care জিজ্ঞেস করে মুছে দেয়
+reading today's history...	আজকের ইতিহাস পড়ছে...
+switch to the view "{0}" - it sets how often the background checks run	"{0}" ভিউতে যান - এটি ব্যাকগ্রাউন্ড চেক কত ঘন ঘন চলবে তা ঠিক করে
+the country lists once a month	মাসে একবার দেশের তালিকা
+the security lists once a day	দিনে একবার নিরাপত্তা তালিকা
+the security lists once a week	সপ্তাহে একবার নিরাপত্তা তালিকা
+the whole folder - check what you still need	পুরো ফোল্ডার - কী এখনো দরকার দেখে নিন
+the world outage list when the map is open	মানচিত্র খোলা থাকলে বিশ্ব বিভ্রাটের তালিকা
+turn the router check on (a ping to your router in the background)	রাউটার চেক চালু করুন (ব্যাকগ্রাউন্ডে রাউটারে একটি পিং)
+weak Wi-Fi	দুর্বল Wi-Fi
+your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার

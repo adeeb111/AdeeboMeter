@@ -104,8 +104,8 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string kind, ssid, gw, dns; bool vpn; NetworkInterface nic;
             lock (m.L) { kind = m.AdapterKind; ssid = m.Ssid; gw = m.Gateway; dns = m.DnsServer; vpn = m.VpnUp; nic = m.Primary; }
             if (nic == null || gw == "") { rows.Add(R(2, "Connection", "not connected to a network", "", "u")); return rows; }
-            int bad = 0, warn = 0;
-            Action<int, string, string, string> add = (lv, a, b, c) => { if (lv == 2) bad++; else if (lv == 1) warn++; rows.Add(R(lv, a, b, c, "i")); };
+            int bad = 0, warn = 0, unk = 0;   /* hunt 19 T18-1: legs that couldn't be checked are counted - "fine" needs them */
+            Action<int, string, string, string> add = (lv, a, b, c) => { if (lv == 2) bad++; else if (lv == 1) warn++; else if (lv == 3 && b.StartsWith("couldn't", StringComparison.Ordinal)) unk++; rows.Add(R(lv, a, b, c, "i")); };
             // 1. the lock on the Wi-Fi itself
             if (kind == "Wi-Fi")
             {
@@ -142,7 +142,9 @@ namespace AdeeboMeter
                 string fake = "adm-" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".example.com";
                 var msg = Toolkit.Query(dsrv, fake, 1, true);
                 if (msg == null) add(1, "DNS", "the network's DNS server didn't answer", "");
-                else if (msg.Rcode == 3 || msg.Rrs.All(r => r.Section != 1)) add(0, "DNS", "honest - a name that doesn't exist gets \"no such name\"", "");
+                else if (msg.Rcode == 3) add(0, "DNS", "honest - a name that doesn't exist gets \"no such name\"", "");
+                else if (msg.Rcode != 0) add(3, "DNS", "couldn't check - the DNS server answered with an error (code " + msg.Rcode + "), not \"no such name\"", "");   /* hunt 19 T118-2: SERVFAIL or REFUSED is not honesty */
+                else if (msg.Rrs.All(r => r.Section != 1)) add(1, "DNS", "an empty answer instead of \"no such name\" - unusual, worth a VPN", "");
                 else add(2, "DNS", "it answers for names that don't exist - this network rewrites DNS (ads, filters, or worse)", "Use your VPN, or set a DNS-over-HTTPS server in Windows' network settings.");
             }
             else add(3, "DNS", "couldn't check - no IPv4 DNS server to ask on this network", "");
@@ -150,6 +152,7 @@ namespace AdeeboMeter
             string cat = ProfileCategory(ssid);
             if (cat == "Private") add(2, "Windows treats it as", "a Private (home) network - other guests can find this PC and its shared folders", "Settings › Network › this network › set it to Public.");
             else if (cat == "Public") add(0, "Windows treats it as", "a Public network - this PC stays hidden from other guests", "");
+            else add(3, "Windows treats it as", cat == "Domain" ? "a work (domain) network - its sharing rules come from your IT team" : "couldn't read the network's profile", "");
             try { int nb = Arp.Table().Count(e => e.Dynamic && e.Ip != gw); if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             // 5. someone reading HTTPS on the way
             run.Status = L.T("Checking for HTTPS inspection...");
@@ -173,7 +176,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; add(3, "HTTPS", "couldn't check (" + Draw.Trunc(e.GetBaseException().Message, 60) + ")", ""); }
             if (vpn) add(0, "VPN", "on - everything above matters much less: your traffic is wrapped until it reaches the VPN", "");
             else if (bad > 0 || warn > 0) add(1, "VPN", "off - turn it on before you sign in to anything", "");
-            rows.Insert(0, R(bad > 0 ? (vpn ? 1 : 2) : warn > 0 ? 1 : 0, "Verdict", bad > 0 ? (vpn ? "Risky network, but your VPN covers it" : "Don't trust this network - use a VPN or your phone's hotspot") : warn > 0 ? "Usable - mind the notes below" : "Looks fine to use", "Checks the Wi-Fi lock, sign-in pages, DNS honesty, who else can reach you and HTTPS inspection. Three requests go out: Windows' own internet test, one DNS question for a made-up name (to catch a lying DNS) and one HTTPS connection to microsoft.com.", "i"));
+            rows.Insert(0, R(bad > 0 ? (vpn ? 1 : 2) : warn > 0 ? 1 : unk > 0 ? 3 : 0, "Verdict", bad > 0 ? (vpn ? "Risky network, but your VPN covers it" : "Don't trust this network - use a VPN or your phone's hotspot") : warn > 0 ? "Usable - mind the notes below" : unk > 0 ? "Nothing risky seen - but " + unk + (unk == 1 ? " check couldn't run" : " checks couldn't run") : "Looks fine to use", "Checks the Wi-Fi lock, sign-in pages, DNS honesty, who else can reach you and HTTPS inspection. Three requests go out: Windows' own internet test, one DNS question for a made-up name (to catch a lying DNS) and one HTTPS connection to microsoft.com.", "i"));
             return rows;
         }
         // Windows' own label for the network (NetworkList profiles: 0 Public, 1 Private, 2 Domain) - read only
@@ -240,6 +243,7 @@ namespace AdeeboMeter
         // you can give it. Nothing is scanned for it.
         sealed class Inv { public string Net = "", Mac = "", Ip = "", Label = ""; public DateTime First, Last; public bool Watch; }
         static List<Inv> inv; static readonly object ik = new object();
+        public static void ForgetInventory() { lock (ik) { inv = new List<Inv>(); Store.Delete("inventory.txt"); } }
         static void LoadInv()
         {
             if (inv != null) return; inv = new List<Inv>();

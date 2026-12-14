@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Drawing;
 
 namespace AdeeboMeter
 {
@@ -45,7 +46,7 @@ namespace AdeeboMeter
                 var apps = new List<PcSecure.App> { new PcSecure.App { Name = "WinRAR 6.10 (64-bit)", Version = "6.10.0", Installed = new DateTime(2025, 1, 1) }, new PcSecure.App { Name = "Google Chrome", Version = "131.0", Installed = new DateTime(2026, 9, 20) }, new PcSecure.App { Name = "Notepad", Version = "1.0" } };
                 var ar = PcSecure.AppRows(apps, kev, now, true);
                 if (!ar.Any(r => r[0] == "2" && r[1].StartsWith("WinRAR", StringComparison.Ordinal))) bad.Add("old WinRAR not red");
-                if (!ar.Any(r => r[0] == "0" && r[1] == "Google Chrome")) bad.Add("Chrome updated after the newest Chromium flaw isn't green");
+                if (!ar.Any(r => r[0] == "3" && r[1] == "Google Chrome")) bad.Add("Chrome installed after the newest Chromium flaw is information (an install date doesn't prove the fix), not a problem or green");   /* final check M-4 */
                 if (ar.Any(r => r[1] == "Notepad")) bad.Add("an app on no list was flagged");
                 if (!PcSecure.AppRows(apps, kev, now, false).Any(r => r[1] == "Apps with attacked flaws" && r[0] == "3")) bad.Add("no list: doesn't say so");
                 if (Security.DefVerdict(DateTime.Now.AddDays(-10), DateTime.Now)[0][0] != "2" || Security.DefVerdict(DateTime.Now.AddHours(-3), DateTime.Now)[0][0] != "0" || Security.DefVerdict(DateTime.MinValue, DateTime.Now)[0][0] != "3") bad.Add("defender age");
@@ -255,6 +256,37 @@ namespace AdeeboMeter
                 foreach (var v in new[] { "postgres://user:pa55@db.local/app", "Server=x;Database=y;User Id=u;Password=p", "http://me:secret@proxy:8080", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc" })
                     if (!PcInside.SecretValue(v)) bad.Add("H10-2: not hidden: " + v);
                 if (PcInside.SecretValue("C:\\Windows\\system32") || PcInside.SecretValue("https://example.com/")) bad.Add("H10-2: a plain value hidden");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // the well-dry hunt's Mediums (14 Dec): the pure parts, each at the source the fix went into
+            T("hunt 19 Mediums: Ask's negations and steady numbers, DNS answers, assistant tools, secrets, ranges, sight, presets, readiness", () =>
+            {
+                var bad = new List<string>();
+                if (!Ask.Denied("my internet is not slow") || !Ask.Denied("wifi isn't dropping anymore") || !Ask.Denied("who is on my network")) bad.Add("H1-7: a negated or who/which question read as sure");
+                if (Ask.Denied("internet not working") || Ask.Denied("I can't download anything") || Ask.Denied("why is my internet slow")) bad.Add("H1-7: a real problem read as negated");
+                var sn = new Snap { GwMs = 90, GwSteady = 3, Ping = 20, PingSteady = 20, DnsMs = 20, LossPct = 0, LossSteady = 0, Jitter = 2, Cpu = 5, Mem = 30, Waiting = false };
+                if (Ask.Answer("slow", sn, 4, 22, 0).Title.Contains("router")) bad.Add("H1-8: one spike blamed the router");
+                var mem = new Snap { GwMs = 3, Ping = 20, DnsMs = 20, LossPct = 0, Jitter = 2, Cpu = 30, Mem = 98, Waiting = false };
+                if (!Ask.Answer("slow", mem, 4, 22, 0).Title.Contains("memory")) bad.Add("H1-6: full memory not named");
+                if (DnsAsk.Answered(new List<string> { "NXDOMAIN" }) || !DnsAsk.Answered(new List<string> { "1.2.3.4" })) bad.Add("H4-5: no-such-name counted as an answer");
+                var br = new BreakResult(); for (int i = 0; i < 6; i++) br.Lv[i] = 0; br.Lv[3] = 2; br.Lv[4] = 2; BreakCheck.Verdict(br, false);
+                if (br.BreakAt != 3) bad.Add("T1-3: apps getting out hid a DNS break: " + br.Verdict);
+                if (!Mcp.Instant("status") || Mcp.Instant("run_check") || !Mcp.Measures("pc_report")) bad.Add("H1-11/H1-15: instant and measuring tools");
+                if (!MyNet.Closing("TIME_WAIT") || MyNet.Closing("ESTABLISHED")) bad.Add("H5-12: closing states");
+                foreach (var c in new[] { "curl -uadeeb:hunter2 https://x", "curl --cookie=SESSION=abc https://x", "curl -bSESSION=abc https://x" }) if (FullView.ShScrub(c).Contains("hunter2") || FullView.ShScrub(c).Contains("abc ")) bad.Add("H7-4: not masked: " + FullView.ShScrub(c));
+                if (FullView.ShScrub("cut -d, -f1 a.csv") != "cut -d, -f1 a.csv" || FullView.ShScrub("grep -F error log.txt") != "grep -F error log.txt") bad.Add("H7-4: an ordinary command masked");
+                var m6 = RirCountry.Merge6(new List<Tuple<ulong, ulong, string>> { Tuple.Create(100UL, 200UL, "CA"), Tuple.Create(150UL, 300UL, "US") });
+                if (!m6.Any(x => x.Item1 == 201UL && x.Item2 == 300UL && x.Item3 == "US")) bad.Add("H7-6: an overlapping range lost its tail");
+                if (FullView.Uncovered(FullView.Uncovered(new List<Rectangle> { new Rectangle(0, 0, 100, 100) }, new Rectangle(0, 0, 50, 100)), new Rectangle(50, 0, 50, 100)).Count != 0) bad.Add("H3-2: two halves don't cover");
+                if (Clock.Since(DateTime.UtcNow.AddHours(1)) != TimeSpan.MaxValue) bad.Add("T5-3: a clock set back waits");
+                if (Ring.Middle(new[] { 3.0, double.NaN, 90, 4 }) != 4) bad.Add("H1-8: middle");
+                var ev = WatchKit.Evidence(new WatchKit.Sample { Net = 300 }, "provider", ""); if (ev.Contains("fine")) bad.Add("T12-6: an unmeasured router called fine: " + ev);
+                var one = new List<WatchKit.Sample> { new WatchKit.Sample { T = DateTime.Now, Far = 20 } };
+                if (LineCheck.Decide(new LineCheck.Result(), one, new List<WatchKit.Session>(), 10, 15, false, -1, false, true).Verdict == "Ready to trade") bad.Add("T12-4: one knock is ready to trade");
+                int gw = Cfg.GwSec; string pre = Cfg.Preset;
+                try { Cfg.ApplyPreset("balanced"); if (!Cfg.MatchesPreset("balanced")) bad.Add("T8-1: a preset doesn't match itself"); Cfg.GwSec = 0; if (Cfg.MatchesPreset("balanced")) bad.Add("T8-1: router off still matches balanced"); }
+                finally { Cfg.GwSec = gw; Cfg.Preset = pre; }
+                if (Storage.OwnFolder(Storage.Norm(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows) == "" ? "C:\\Windows" : Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32"))) && Environment.GetFolderPath(Environment.SpecialFolder.Windows) != "") bad.Add("H2-11: System32 is an app's own folder");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths", () =>

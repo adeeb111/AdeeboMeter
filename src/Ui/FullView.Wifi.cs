@@ -111,10 +111,10 @@ namespace AdeeboMeter
             // health score (always; the only Wi-Fi view when location is off)
             var hcard = new RectangleF(x, y, w, 70 * S + ex.Health.Count * 22 * S);
             Kit.Box(g, hcard);
-            int lv = ex.Score >= 80 ? 0 : ex.Score >= 55 ? 1 : 2;
+            int lv = ex.Score < 0 ? 3 : ex.Score >= 80 ? 0 : ex.Score >= 55 ? 1 : 2;
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.HEALTH");
-            using (var b = new SolidBrush(Theme.LvText(lv))) { g.DrawString(ex.Score + " / 100", Draw.fBig, b, x + 14 * S, y + 30 * S); g.DrawString(ex.ScoreText, Draw.fBodyB, b, x + 120 * S, y + 36 * S); }
+            using (var b = new SolidBrush(Theme.LvText(lv))) { g.DrawString(ex.Score < 0 ? "-" : ex.Score + " / 100", Draw.fBig, b, x + 14 * S, y + 30 * S); g.DrawString(ex.ScoreText, Draw.fBodyB, b, x + 120 * S, y + 36 * S); }
             float ry = y + 66 * S, lw = Math.Min(260 * S, w * 0.45f);
             using (var muted = new SolidBrush(Theme.Muted))
                 foreach (var r in ex.Health)

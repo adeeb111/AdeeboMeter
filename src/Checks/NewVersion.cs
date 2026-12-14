@@ -36,7 +36,7 @@ namespace AdeeboMeter
             string saved = ""; DateTime at = DateTime.MinValue;
             try { if (System.IO.File.Exists(File)) { var f = System.IO.File.ReadAllText(File).Split('|'); if (f.Length == 2) { saved = f[0]; DateTime.TryParse(f[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out at); } } } catch (IOException) { } catch (UnauthorizedAccessException) { }
             Latest = Newer(saved, Program.Version) ? saved.TrimStart('v') : "";
-            if ((DateTime.UtcNow - at).TotalDays < 7 || (DateTime.UtcNow - lastTry).TotalDays < 1) return;
+            if (Clock.Since(at).TotalDays < 7 || Clock.Since(lastTry).TotalDays < 1) return;
             lastTry = DateTime.UtcNow;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {

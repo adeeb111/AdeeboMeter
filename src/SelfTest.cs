@@ -2260,7 +2260,7 @@ namespace AdeeboMeter
                     Cfg.WUnits = "bytes"; if (Draw.Rate(100, true) != (12.5).ToString("0", CultureInfo.CurrentCulture) + " MB/s") bad.Add("rates in bytes: " + Draw.Rate(100, true));
                 }
                 finally { Cfg.WUnits = u0; Cfg.WidgetStyle = w0; }
-                var r = new GuideRun(); bool sp = Investigate.CheckupSpeed; Investigate.CheckupSpeed = false;
+                var r = new GuideRun(); bool sp = Investigate.CheckupSpeed; Investigate.CheckupSpeed = false; Investigate.SpeedTicked = true;   /* the tick, as Home sets it (hunt 19 T1-2) */
                 try { Investigate.Run("full", M, r, delegate { }); } finally { Investigate.CheckupSpeed = sp; }
                 var obs = r.ObservedCopy(); sb.AppendLine("      full checkup: " + obs.Count + " facts, verdict level " + r.Lv + ": " + Draw.Trunc(r.Finding, 90));
                 if (!r.Done || r.Finding == "" || !obs.Any(o => o[2].StartsWith("1. This PC", StringComparison.Ordinal)) || !obs.Any(o => o[2].StartsWith("3. ", StringComparison.Ordinal)) || !r.NotEst.Any(n => n.Contains("speed test"))) bad.Add("full checkup layers missing: " + string.Join(" | ", obs.Select(o => o[2]).Take(6)));

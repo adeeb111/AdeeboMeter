@@ -34,6 +34,7 @@ namespace AdeeboMeter
 
         // AM-CG-372: Windows' own Downloads folder, wherever it was moved to; the old guess only if Windows doesn't say
         public static string DropDir { get { return Path.Combine(Downloads(), "AdeeboMeter"); } }
+        internal static string DownloadsDir() { return Downloads(); }
         static string Downloads()
         {
             IntPtr p = IntPtr.Zero;

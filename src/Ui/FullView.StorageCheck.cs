@@ -15,7 +15,7 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
-        bool storageBusy { get { return DriveCheck.Running != ""; } }
+        bool storageBusy { get { DriveCheck.LetGoIfStuck(); return DriveCheck.Running != ""; } }   /* hunt 19 H2-8: a stopped walk stuck in one folder lets the page go */
         Storage.Progress storageProg { get { return DriveCheck.Prog; } }
         bool storageWired;
 
@@ -133,7 +133,7 @@ namespace AdeeboMeter
                 var room = StorageRoom(d); long tot = room[0], free = room[1];
                 string label = d.Name.TrimEnd('\\'), val = cloud ? (storageLabel.ContainsKey(d.Name) ? storageLabel[d.Name] : L.T("cloud drive")) : string.Format(L.T("{0} of {1}"), Storage.Size(tot - free), Storage.Size(tot));
                 float cw = Math.Max(160 * S, g.MeasureString(label + "  " + val, Draw.fSmall).Width + 40 * S);
-                if (cx + cw > x + w) break;
+                if (cx + cw > x + w && cx > x) { cx = x; y += 52 * S; }   /* hunt 19 H2-19: a drive that doesn't fit goes on the next line, never dropped */
                 var chip = new RectangleF(cx, y, cw, 44 * S); bool on = string.Equals(d.Name, storageDrive, StringComparison.OrdinalIgnoreCase);
                 Theme.Fill(g, chip, 10 * S, on ? Kit.Soft("home") : Theme.Card);
                 if (cloud) using (var dp = new Pen(Theme.Line2, 1) { DashStyle = DashStyle.Dash }) using (var rp = Theme.Round(chip, 10 * S)) g.DrawPath(dp, rp);
@@ -150,7 +150,7 @@ namespace AdeeboMeter
                     var bar = new RectangleF(chip.X + 12 * S, chip.Bottom - 11 * S, cw - 24 * S, 4 * S); Theme.Fill(g, bar, 2 * S, Theme.Track);
                     if (tot > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(2 * S, bar.Width * (float)((tot - free) / (double)tot)), bar.Height), 2 * S, free < tot / 10 ? Theme.Amber : Theme.Blue);
                     string dn = d.Name;
-                    if (!on) Act(storageCanvas, chip, delegate { storageDrive = dn; storageScan = null; storageApps = null; storageTrail.Clear(); storageNote = ""; StorageShown(); storageCanvas.Invalidate(); }, label);
+                    if (!on) Act(storageCanvas, chip, delegate { storageDrive = dn; storageScan = null; storageApps = null; storageBin = -1; storageTrail.Clear(); storageNote = ""; StorageShown(); storageCanvas.Invalidate(); }, label);   /* hunt 19 H2-18: the bin was the last drive's */
                 }
                 cx += cw + 8 * S;
             }

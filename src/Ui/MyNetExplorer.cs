@@ -48,7 +48,7 @@ namespace AdeeboMeter
 
         // the glow pulses for 8 s after something new is seen, then holds still (redraw hunt 13 Dec: it ran 12 frames a second for as
         // long as the window was open)
-        long glowUntil = 8000;
+        long glowUntil = 8000; string glowSig = "";
         string hoverCc;   /* the country whose card shows; null: none */
         void MapInvalidate() { if (mapRect.Width > 0) canvas.Invalidate(Rectangle.Round(RectangleF.Inflate(mapRect, 4, 4))); else canvas.Invalidate(); }
         bool Animating { get { var v = MyNet.Current; return Visible && WindowState != FormWindowState.Minimized && !paused && Motion.On && clock.ElapsedMilliseconds < glowUntil && v.Running && v.Places.Any(p => p.Active > 0); } }
@@ -57,7 +57,14 @@ namespace AdeeboMeter
         {
             if (WindowState == FormWindowState.Minimized || !Visible) return;   /* hidden: nothing drawn */
             Retime();
-            if (MyNet.Version != ver) { ver = MyNet.Version; glowUntil = clock.ElapsedMilliseconds + 8000; Retime(); canvas.Invalidate(); }
+            if (MyNet.Version != ver)
+            {
+                ver = MyNet.Version;
+                // hunt 19 H3-6: the glow is for a change you can see (a country lit or gone dark) - a publish every second kept it going for good
+                var v0 = MyNet.Current; string sig = v0 == null ? "" : string.Join(",", v0.Places.Where(p => p.Active > 0).Select(p => p.Cc).OrderBy(c => c, StringComparer.Ordinal));
+                if (sig != glowSig) { glowSig = sig; glowUntil = clock.ElapsedMilliseconds + 8000; Retime(); }
+                canvas.Invalidate();
+            }
             else if (Animating && mapRect.Width > 0) canvas.Invalidate(Rectangle.Round(mapRect));   /* the glow: the map only */
         }
 

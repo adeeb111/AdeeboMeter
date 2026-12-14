@@ -283,13 +283,16 @@ namespace AdeeboMeter
             }
 
             // Safety net: AdeeboMeter must never listen on a port. If it ever does, it leaves.
-            Task.Factory.StartNew(() =>
+            // hunt 19 H10-6: checked 5 s after start, then every 10 minutes while it runs (it was once, at start)
+            listenCheck = new System.Threading.Timer(_ =>
             {
-                Thread.Sleep(5000);
-                if (!quitting && Tables.OwnListener()) { Program.Log("Self-check failed: found a listening socket - exiting"); try { marshal.BeginInvoke((Action)Quit); } catch { } }
-            });
+                if (quitting) return;
+                try { if (Tables.OwnListener()) { Program.Log("Self-check failed: found a listening socket - exiting"); try { marshal.BeginInvoke((Action)Quit); } catch { } } }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("listen check: " + e.Message); }
+            }, null, 5000, 600000);
         }
 
+        System.Threading.Timer listenCheck;
         // ---------- settings (written atomically: temp file + replace)
         void LoadSettings()
         {
@@ -336,7 +339,7 @@ namespace AdeeboMeter
             if (first) { string ui = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; if (L.Languages.Any(z => z[0] == ui)) Cfg.Lang = ui; }
             if (!first && !pendingSetup && Cfg.Mode == "") Cfg.Mode = "pro";   /* upgrading: keep every tab it already had */
             // a named preset means its timings: an upgrade picks up what the preset is now. Your own mix ("custom") is kept; a named preset sets the game timings too.
-            if (Cfg.PresetSaved && Cfg.Preset != "custom") Cfg.ApplyPreset(Cfg.Preset);
+            if (Cfg.PresetSaved && Cfg.Preset != "custom") { if (Cfg.MatchesPreset(Cfg.Preset)) Cfg.ApplyPreset(Cfg.Preset); else Cfg.Preset = "custom"; }   /* hunt 19 T8-1: intervals that differ from the preset are kept, never overwritten at the next start */
             if (first && Program.LowEnd) { Cfg.ApplyPreset("penny"); Program.Log("a light PC (" + Environment.ProcessorCount + " cores, " + Program.RamGB.ToString("0.#", CultureInfo.InvariantCulture) + " GB): starting on Penny"); }   /* 1.1.8: potato PCs start light; setup or Settings changes it */   /* the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings */
             Policy.Load(); Policy.Apply();
             L.Use(Cfg.Lang);   /* an IT team's AdeeboMeter.policy wins over the user's settings (it can only switch things off) */

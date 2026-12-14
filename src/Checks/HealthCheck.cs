@@ -42,7 +42,11 @@ namespace AdeeboMeter
                     days > 7 ? Voice.P(days.ToString("0", CultureInfo.CurrentCulture) + " days without a nap. A restart clears leaked memory and finishes pending updates.", "Consider a restart: it clears leaked memory and finishes updates.") : Voice.P("Fresh enough.", "Recently restarted."));
             }
             catch { }
-            bool pending = KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+            // hunt 19 T3-3: a key Windows wouldn't let it read is "couldn't read", not "no"
+            int k1 = KeyState(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"), k2 = KeyState(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+            bool pending = k1 == 1 || k2 == 1;
+            if (!pending && (k1 < 0 || k2 < 0)) add(3, "Pending reboot", "couldn't read", "Windows didn't let AdeeboMeter read it.");
+            else
             add(pending ? 1 : 0, "Pending reboot", pending ? "yes" : "no", pending ? Voice.P("Windows is waiting for a restart. Some network fixes only land after it.", "A restart is pending; some fixes apply only after it.") : "Nothing waiting.");
             try
             {
@@ -84,20 +88,20 @@ namespace AdeeboMeter
                     var chans = bss.Count > 0 ? bss.Select(b => b.Channel).ToList() : Regex.Matches(outp, @"^\s*Channel\s*:\s*(\d+)", RegexOptions.Multiline).Cast<Match>().Select(x => int.Parse(x.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
                     if (chans.Count == 0 || chN <= 0) { add(3, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · channel neighbours couldn't be read", ""); goto doneWifi; }
                     int same = Math.Max(0, chans.Count(x => x == chN) - 1);
-                    int lv = (sig >= 0 && sig < 40) || same >= 5 ? 1 : 0;
+                    int lv = (sig >= 0 && sig < 40) || same >= 5 ? 1 : sig < 0 ? 3 : 0;   /* hunt 19 T3-3: a signal Windows hides isn't calm */
                     add(lv, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · ch " + ch + " · " + same + " other AP" + (same == 1 ? "" : "s") + " on it",
-                        lv == 1 ? Voice.P("Crowded or weak. Move closer, or switch band (5 GHz near the router, 2.4 GHz far away).", "Crowded or weak channel; move closer or change band.") : Voice.P("Your channel is calm.", "Channel is clear."));
+                        lv == 1 ? Voice.P("Crowded or weak. Move closer, or switch band (5 GHz near the router, 2.4 GHz far away).", "Crowded or weak channel; move closer or change band.") : lv == 3 ? "Windows doesn't share the signal strength, so it can't be judged." : Voice.P("Your channel is calm.", "Channel is clear."));
                     doneWifi:;
                 }
             }
             string proxy = DestCheck.ProxyInfo();
             add(proxy.StartsWith("none", StringComparison.Ordinal) ? 0 : 3, "Proxy", proxy, proxy.StartsWith("none", StringComparison.Ordinal) ? "Browsers go direct." : "Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.");
             add(0, "VPN", vpn ? Draw.Trunc(vpnName, 30) + (vmtu > 0 ? " · MTU " + vmtu : "") : "not connected", vpn ? "Company traffic goes through the tunnel (MTU " + (vmtu > 0 ? vmtu.ToString(CultureInfo.CurrentCulture) : "?") + " vs " + pmtu + " on the adapter)." : "Direct to the internet.");
-            add(0, "DNS server", dns == "" ? "none" : dns, "The server your PC asks for names" + (vpn ? " (via VPN)." : "."));
+            add(dns == "" ? 2 : 0, "DNS server", dns == "" ? "none" : dns,   /* hunt 19 T3-3: no DNS server means no names at all */ "The server your PC asks for names" + (vpn ? " (via VPN)." : "."));
             var top = m.TopApps(false, 2, true);
             double com = m.Commit.Avg(5);
-            add(com > 90 ? 2 : com > 80 ? 1 : 0, "Memory", Draw.Fmt(com, "0", "% committed") + (top.Count > 0 ? " · " + top[0].Name + " " + Draw.MemStr(top[0].Mem) : ""),
-                com > 80 ? Voice.ByLevel(com > 90 ? 2 : 1, (top.Count > 0 ? top[0].Name : "Something") + " is hoarding memory. Close what you forgot about.", "Memory is high; close unused apps.") : "Room to spare.");
+            add(double.IsNaN(com) ? 3 : com > 90 ? 2 : com > 80 ? 1 : 0, "Memory",   /* hunt 19 T3-3: not measured yet is not "room to spare" */ Draw.Fmt(com, "0", "% committed") + (top.Count > 0 ? " · " + top[0].Name + " " + Draw.MemStr(top[0].Mem) : ""),
+                double.IsNaN(com) ? "Not measured yet." : com > 80 ? Voice.ByLevel(com > 90 ? 2 : 1, (top.Count > 0 ? top[0].Name : "Something") + " is hoarding memory. Close what you forgot about.", "Memory is high; close unused apps.") : "Room to spare.");
             Native.SYSTEM_POWER_STATUS ps;
             if (Native.GetSystemPowerStatus(out ps))
             {
@@ -107,6 +111,7 @@ namespace AdeeboMeter
             }
             return rows;
         }
-        static bool KeyExists(string path) { try { using (var k = Registry.LocalMachine.OpenSubKey(path)) return k != null; } catch { return false; } }
+        static bool KeyExists(string path) { return KeyState(path) == 1; }
+        static int KeyState(string path) { try { using (var k = Registry.LocalMachine.OpenSubKey(path)) return k != null ? 1 : 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; return -1; } }   /* 1 there, 0 not there, -1 couldn't read */
     }
 }
