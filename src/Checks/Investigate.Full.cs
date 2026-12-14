@@ -13,16 +13,16 @@ namespace AdeeboMeter
     static partial class Investigate
     {
         [ThreadStatic] static bool fullMode;
-        public static volatile bool CheckupSpeed = true;   // the Home tick; the caller turns it off on a capped or mobile connection
+        public static volatile bool CheckupSpeed = true;   /* the Home tick; the caller turns it off on a capped or mobile connection */
 
         static void Full(Monitor m, GuideRun r, Action changed)
         {
             r.Title = "Full checkup";
-            var found = new List<KeyValuePair<int, string>>();   // level, finding - ranked at the end
+            var found = new List<KeyValuePair<int, string>>();   /* level, finding - ranked at the end */
             Action<string> step = s => { r.Status = s; changed(); };
 
             // 1. this PC: the health checks
-            step("Checking this PC...");
+            step(L.T("Checking this PC..."));
             foreach (var h in HealthCheck.Run(m))
             {
                 int lv; int.TryParse(h[0], NumberStyles.Integer, CultureInfo.CurrentCulture, out lv);
@@ -32,24 +32,24 @@ namespace AdeeboMeter
             List<AppStat> top; lock (m.L) top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle").OrderByDescending(a => a.Cpu).Take(3).ToList();
             foreach (var a in top) r.Obs("w", a.Cpu > 60 ? 1 : 0, "1. This PC: busy app", a.Name + " - " + a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor, " + (a.Mem / 1048576) + " MB");
             // 2. what slows this PC (processes, memory pressure, disk, heat, drivers, frozen apps)
-            step("Looking at what slows this PC...");
+            step(L.T("Looking at what slows this PC..."));
             var pc = new GuideRun(); Pc(m, pc, delegate { });
             foreach (var o in pc.ObservedCopy()) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "2. " + o[2], o[3]);
             if (pc.Lv >= 1 && pc.Finding != "") found.Add(new KeyValuePair<int, string>(pc.Lv, pc.Finding));
             // 3. the network, every layer
-            step("Checking the network, layer by layer...");
+            step(L.T("Checking the network, layer by layer..."));
             var net = new GuideRun { Input = r.Input }; fullMode = true;
             try { Whats(m, net, changed); } finally { fullMode = false; }
             foreach (var o in net.ObservedCopy()) if (!o[2].StartsWith("1. This PC", StringComparison.Ordinal)) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "3. " + o[2], o[3]);
             if (net.Lv >= 1 && net.Finding != "") found.Add(new KeyValuePair<int, string>(net.Lv, net.Finding));
-            // 4. the speed test - only when ticked (it moves 100-300 MB)
+            // 4. the speed test - only when ticked (it moves up to 1 GB)
             if (CheckupSpeed)
             {
-                step("Speed test (download, then upload)...");
-                var run = new Toolkit.Run { Deadline = DateTime.Now.AddSeconds(60) };
+                step(L.T("Speed test (download, then upload)..."));
+                var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) };   /* UTC, as every reader compares (hang hunt 13 Dec: local time put it 5 h in the past) */
                 try
                 {
-                    foreach (var row in SpeedTest.Run("auto", run))
+                    foreach (var row in Toolkit.Guarded(rr => SpeedTest.Run("auto", rr), run, 150) ?? new List<string[]>())   /* hard stop at 150 s */
                     {
                         int lv; if (row.Length < 3 || !int.TryParse(row[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) || lv < 0 || lv > 3 || row[1] == "") continue;
                         r.Obs(row.Length > 4 && row[4] != "" ? row[4] : "m", lv, "4. Speed: " + row[1], row[2]);
@@ -58,7 +58,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { r.NotEst.Add("Speed test: " + e.Message); }
             }
-            else r.NotEst.Add("Internet speed - the speed test wasn't ticked (it uses 100-300 MB).");
+            else r.NotEst.Add("Internet speed - the speed test wasn't ticked (it uses up to 1 GB).");
             // 5. the parts between the internet and your files: a disk or a link slower than the plan caps every download
             {
                 var spd = SpeedTest.Last; double wr = HwTests.LastNum("disk", 1);

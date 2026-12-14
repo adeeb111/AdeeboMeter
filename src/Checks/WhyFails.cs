@@ -32,7 +32,7 @@ namespace AdeeboMeter
             Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u)) { rows.Add(R(2, "Address", "not a web address", "", "u")); return rows; }
             try
             {
-                var p = WebRequest.GetSystemWebProxy(); var via = p.GetProxy(u); bool direct = p.IsBypassed(u) || via == u;
+                var p = HttpSmall.Proxy(); var via = p.GetProxy(u); bool direct = p.IsBypassed(u) || via == u;
                 rows.Add(R(direct ? 0 : 3, "This URL goes", direct ? "direct - no proxy" : "through the proxy " + via.Authority, direct ? "" : "Browsers and most apps send this site to the proxy first. If the site fails only here, the proxy is the suspect.", "w"));
             }
             catch (Exception e) { rows.Add(R(1, "This URL goes", "couldn't ask Windows: " + e.Message, "", "u")); }
@@ -79,7 +79,7 @@ namespace AdeeboMeter
                 if (lines.Count == 0) rows.Add(R(0, "Hosts file", "empty - every name goes to DNS", "", "w"));
                 // every line is checked for your site (an ad-block hosts file has thousands); only the first 40 others are listed
                 Func<string, bool> pins = l => name != "" && l.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Skip(1).Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
-                var pinned = lines.Where(pins).ToList(); var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   // bug-hunt L-202: up to 40 lines for your site too, as the row says
+                var pinned = lines.Where(pins).ToList(); var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   /* bug-hunt L-202: up to 40 lines for your site too, as the row says */
                 if (lines.Count > show.Count) rows.Add(R(3, "Hosts file", lines.Count.ToString(CultureInfo.CurrentCulture) + " entries - every one checked" + (name != "" ? " for " + name + (pinned.Count > 0 ? " (" + pinned.Count + " for it)" : "") : "") + ", the first 40 of each kind listed", "", "w"));
                 foreach (var l in show)
                 {
@@ -97,7 +97,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             var rnd = new byte[6]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd);
             string fake = "adeebometer-" + string.Concat(rnd.Select(b => b.ToString("x2", CultureInfo.InvariantCulture))) + ".com";
-            try { var a = Dns.GetHostAddresses(fake); rows.Add(R(2, "Made-up name", fake + " → " + string.Join(", ", a.Select(x => x.ToString()).Take(3)), "Your DNS answers names that don't exist (usually your provider's ad page). Typos land on their page, and some apps get confused. Your router or provider settings can turn it off - or use another DNS.", "m")); }
+            try { var a = Resolve.Strict(fake); rows.Add(R(2, "Made-up name", fake + " → " + string.Join(", ", a.Select(x => x.ToString()).Take(3)), "Your DNS answers names that don't exist (usually your provider's ad page). Typos land on their page, and some apps get confused. Your router or provider settings can turn it off - or use another DNS.", "m")); }
             catch (SocketException se) { if (se.SocketErrorCode == SocketError.HostNotFound) rows.Add(R(0, "Made-up name", "correctly not found", "Your DNS tells the truth about names that don't exist.", "m")); else rows.Add(R(3, "Made-up name", "couldn't tell - DNS didn't answer (" + se.SocketErrorCode + ")", "A timeout isn't a clean bill - try again when DNS works.", "m")); }
             catch (Exception e) { rows.Add(R(1, "Made-up name", e.Message, "", "u")); }
             int n = 0;
@@ -130,7 +130,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string h; int p; bool t; string e;
             if (!DestCheck.Parse(target, out h, out p, out t, out e)) { rows.Add(R(2, "Input", e, "Type host:port, e.g. mail.example.com:587", "u")); return rows; }
             // bug-hunt ML-25: IPv4 first (the address most apps end up on), and the next address when the first doesn't answer
-            IPAddress[] alla; try { alla = Dns.GetHostAddresses(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3).ToArray(); if (alla.Length == 0) throw new SocketException(11001); } catch (Exception ex) { if (!(ex is SocketException || ex is ArgumentException)) throw; rows.Add(R(2, "Name", h + ": " + ex.Message, "", "m")); return rows; }
+            IPAddress[] alla; try { alla = Resolve.Strict(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3).ToArray(); if (alla.Length == 0) throw new SocketException(11001); } catch (Exception ex) { if (!(ex is SocketException || ex is ArgumentException)) throw; rows.Add(R(2, "Name", h + ": " + ex.Message, "", "m")); return rows; }
             IPAddress a = alla[0];
             for (int k = 0; k < alla.Length - 1; k++) { using (var probe = Toolkit.Open(alla[k], p, 1500)) if (probe != null) break; a = alla[k + 1]; }
             var sw = Stopwatch.StartNew(); string res; int lv;
@@ -152,7 +152,7 @@ namespace AdeeboMeter
         public static List<string[]> TeamsUdp()
         {
             var rows = new List<string[]>(); IPAddress[] relays;
-            try { relays = Dns.GetHostAddresses("worldaz.relay.teams.microsoft.com").Where(x => x.AddressFamily == AddressFamily.InterNetwork).Take(2).ToList().ToArray(); }
+            try { relays = Resolve.Strict("worldaz.relay.teams.microsoft.com").Where(x => x.AddressFamily == AddressFamily.InterNetwork).Take(2).ToList().ToArray(); }
             catch (Exception e) { rows.Add(R(2, "Teams relay", "couldn't find it: " + e.Message, "", "m")); return rows; }
             if (relays.Length == 0) { rows.Add(R(2, "Teams relay", "no IPv4 address", "", "m")); return rows; }
             var maps = new List<IPEndPoint>(); var mapFrom = new List<IPAddress>();
@@ -179,7 +179,7 @@ namespace AdeeboMeter
                         catch (SocketException) { }
                     }
                     rows.Add(R(got != null ? 0 : 2, "UDP 3478 to " + r, got != null ? "works - answer in " + sw.ElapsedMilliseconds + " ms; you're seen as " + got : "no answer", got != null ? "" : "UDP to Teams' relays is blocked here - calls will fall back to TCP 443 and stutter more. Ask IT to allow UDP 3478-3481 to Microsoft's Teams ranges.", "m"));
-                    if (got != null && !mapFrom.Contains(r)) { maps.Add(got); mapFrom.Add(r); }   // the NAT test needs two different servers
+                    if (got != null && !mapFrom.Contains(r)) { maps.Add(got); mapFrom.Add(r); }   /* the NAT test needs two different servers */
                 }
             }
             if (maps.Count < 2 && relays.Length == 1) rows.Add(R(3, "NAT type", "not tested - only one relay answered DNS, and the test needs two different servers", "", "m"));
@@ -192,7 +192,7 @@ namespace AdeeboMeter
         }
         static IPEndPoint Mapped(byte[] m, byte[] tid)
         {
-            if (m == null || m.Length < 20 || m[0] != 1 || m[1] != 1 || m[4] != 0x21 || m[5] != 0x12 || m[6] != 0xA4 || m[7] != 0x42) return null;   // binding success, with the magic cookie
+            if (m == null || m.Length < 20 || m[0] != 1 || m[1] != 1 || m[4] != 0x21 || m[5] != 0x12 || m[6] != 0xA4 || m[7] != 0x42) return null;   /* binding success, with the magic cookie */
             for (int i = 0; i < 12; i++) if (m[8 + i] != tid[i]) return null;
             for (int p = 20; p + 4 <= m.Length;)
             {
@@ -221,7 +221,7 @@ namespace AdeeboMeter
             try
             {
                 var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt");
-                req.Method = "HEAD"; req.Timeout = 5000; req.UserAgent = "AdeeboMeter"; req.Proxy = WebRequest.GetSystemWebProxy();
+                req.Method = "HEAD"; req.Timeout = 5000; req.UserAgent = "AdeeboMeter"; req.Proxy = HttpSmall.Proxy();
                 var sw = Stopwatch.StartNew();
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 {
@@ -233,7 +233,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { rows.Add(R(1, "Clock", "couldn't compare: " + Draw.Trunc(e.Message, 60), "", "u")); }
-            rows.Add(R(3, "This PC's time", DateTime.Now.ToString("ddd d MMM yyyy, HH:mm:ss", CultureInfo.CurrentCulture) + " (" + TimeZoneInfo.Local.StandardName + ")", "Certificates have a start and an end date: a wrong clock breaks HTTPS before the network does.", "w"));
+            rows.Add(R(3, "This PC's time", DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy, HH:mm:ss"), CultureInfo.CurrentCulture) + " (" + TimeZoneInfo.Local.StandardName + ")", "Certificates have a start and an end date: a wrong clock breaks HTTPS before the network does.", "w"));
             // the time zone: a PC set to UTC with its clock moved by hand to look right shows local time, but every time it
             // stamps (logs, links, phone pages, certificates) is hours off
             var tz = TimeZoneInfo.Local; var tzOff = tz.GetUtcOffset(DateTime.Now); bool utcZone = tzOff == TimeSpan.Zero && (tz.Id.IndexOf("UTC", StringComparison.OrdinalIgnoreCase) >= 0 || tz.Id.IndexOf("Coordinated", StringComparison.OrdinalIgnoreCase) >= 0);

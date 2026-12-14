@@ -36,16 +36,16 @@ namespace AdeeboMeter
         static string lastGw = "", lastMac = ""; public static string LastFailover = "";
         public static void GwTick(Monitor m)
         {
-            string gw, net; lock (m.L) { gw = m.Gateway; net = m.IfaceId + "|" + m.Ssid; } if (gw == "") return;   // the network too: another network with the same router address isn't a failover
+            string gw, net; lock (m.L) { gw = m.Gateway; net = m.IfaceId + "|" + m.Ssid; } if (gw == "") return;   /* the network too: another network with the same router address isn't a failover */
             string mac = Arp.MacOf(gw); if (mac == "") return;
             string key = net + "|" + gw;
             if (key == lastGw && lastMac != "" && mac != lastMac)
             {
                 string g, kind = Virtual(mac, out g);
-                LastFailover = DateTime.Now.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + " - " + lastMac + " → " + mac;
+                LastFailover = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " - " + lastMac + " → " + mac;
                 m.Events.Add(1, "gw", "The gateway " + gw + " moved to another device (" + lastMac + " → " + mac + ")" + (kind == "" ? " - a router failover or a replaced router" : ""));
             }
-            if (key != lastGw && lastGw != "") LastFailover = "";   // another network: a takeover seen on the old one isn't this one's
+            if (key != lastGw && lastGw != "") LastFailover = "";   /* another network: a takeover seen on the old one isn't this one's */
             lastGw = key; lastMac = mac;
         }
 
@@ -53,7 +53,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string gw, wait; lock (m.L) { gw = m.Gateway; wait = m.LinkWait; }
             if (gw == "") { rows.Add(R(2, "Gateway", "this PC has no default gateway right now", "", "m")); return rows; }
-            PathTools.Connect(IPAddress.Parse(gw), 1, 300);   // a refused connect is enough to make sure the ARP entry is fresh
+            PathTools.Connect(IPAddress.Parse(gw), 1, 300);   /* a refused connect is enough to make sure the ARP entry is fresh */
             string mac = Arp.MacOf(gw), g = "", kind = Virtual(mac, out g);
             rows.Add(R(3, "Your gateway", gw + (mac != "" ? "  ·  " + mac + " " + Toolkit.Vendor(mac) : ""), "", "m"));
             if (kind != "") rows.Add(R(0, "Redundant gateway", kind + (g != "" ? " group " + g : "") + " - a virtual address shared by two or more routers", "If one router fails the other takes over in about 1-3 s (seconds of loss, then fine). AdeeboMeter watches the MAC address and notes a takeover on the timeline.", "m"));
@@ -140,10 +140,11 @@ namespace AdeeboMeter
         public static List<string[]> Listen(Monitor m, string secsIn, Toolkit.Run run, bool discovery)
         {
             var rows = new List<string[]>(); string id; lock (m.L) id = m.IfaceId;
+            if (Policy.NoCapture) { rows.Add(R(3, "Turned off", "Capturing packets is turned off by your IT team (AdeeboMeter.policy).", "", "u")); return rows; }   /* review 1.1.6 P3 #1 */
             if (!LiveCapture.Available) { rows.Add(R(3, "Needs packet capture", "Wireshark (tshark) and Npcap aren't installed on this PC", "Installing them usually needs admin - on a locked-down work PC this tool can't run. Everything else in Path & routing works without it.", "u")); return rows; }
             Guid g; if (!Guid.TryParse((id ?? "").Trim('{', '}'), out g)) { rows.Add(R(2, "Adapter", "no active wired or Wi-Fi adapter", "", "u")); return rows; }
             int secs; if (!int.TryParse((secsIn ?? "").Trim(), out secs)) secs = 60; secs = Math.Max(10, Math.Min(120, secs));
-            run.Status = "Listening for " + secs + " s (only " + (discovery ? "discovery and name" : "routing and switch control") + " traffic, nothing saved)...";
+            run.Status = string.Format(discovery ? L.T("Listening for {0} s (only discovery and name traffic, nothing saved)...") : L.T("Listening for {0} s (only routing and switch control traffic, nothing saved)..."), secs);
             string filter = discovery ? DiscFilter : Filter; var fields = discovery ? DiscFields : Fields;
             string ifc = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}";
             // in pieces of up to 15 s, so Stop is honoured within one piece (tshark itself can't be told to stop early)
@@ -156,7 +157,7 @@ namespace AdeeboMeter
                     int n = Math.Min(15, left); string part = go1(f, n); left -= n;
                     if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) return sb.Length == 0 ? part : sb.ToString();
                     sb.Append(part); if (!part.EndsWith("\n", StringComparison.Ordinal) && part != "") sb.Append('\n');
-                    run.Status = "Listening... " + (secs - left) + " of " + secs + " s";
+                    run.Status = string.Format(L.T("Listening... {0} of {1} s"), (secs - left), secs);
                 }
                 return sb.ToString();
             };
@@ -164,7 +165,7 @@ namespace AdeeboMeter
             // older Wireshark refuses some field names: only then once more with fewer (a quiet network is not a reason to listen twice)
             if (text.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) text = go(fields.Take(4).ToArray());
             if (text.StartsWith("ERR ", StringComparison.Ordinal)) { rows.Add(R(2, "Capture", Draw.Trunc(text.Substring(4), 90), "", "u")); return rows; }
-            var seen = new Dictionary<string, List<string[]>>(); var heard = new Dictionary<string, int>();   // every packet counted; the first 200 kept
+            var seen = new Dictionary<string, List<string[]>>(); var heard = new Dictionary<string, int>();   /* every packet counted; the first 200 kept */
             foreach (var line in text.Split('\n'))
             {
                 var f = line.TrimEnd('\r').Split('|'); if (f.Length < 4 || f[0] == "") continue;

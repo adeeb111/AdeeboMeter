@@ -21,7 +21,7 @@ namespace AdeeboMeter
             // AM-CG-255: the row wraps on a narrow window or at 150-200% and grows to fit, instead of cutting off the filters
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, Sc(6)), WrapContents = true };
             learnSearch = new RoundBox(Sc(300), Draw.fBody, "Search: DNS, TCP, svchost, jitter...");
-            learnSearch.Box.TextChanged += delegate { if (learnSearch.Box.Text.Trim() != "") { if (learnFilter != "all") { learnFilter = "all"; SyncLearnView(); } if (Cfg.LearnView != "all") SetLearnView("all"); } learnList.AutoScrollPosition = Point.Empty; learnList.Invalidate(); };   // searching shows everything
+            learnSearch.Box.TextChanged += delegate { if (learnSearch.Box.Text.Trim() != "") { if (learnFilter != "all") { learnFilter = "all"; SyncLearnView(); } if (Cfg.LearnView != "all") SetLearnView("all"); } learnList.AutoScrollPosition = Point.Empty; learnList.Invalidate(); };   /* searching shows everything */
             AddLearnViewButtons(bar);
             bar.Controls.Add(learnSearch);
             learnTip = new Label { Text = AdeeboMeter.L.T("Tip: press Ctrl+K anywhere to jump straight to a tab, a program, a term or a protocol."), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(4), Sc(10), 0, 0) };
@@ -38,13 +38,13 @@ namespace AdeeboMeter
             SyncLearnView();
             return learnPage;
         }
-        static readonly string[][] LearnGroups = { new[] { "basics", "START HERE - HOW APPS USE THE INTERNET" }, new[] { "protocol", "PROTOCOLS - HOW YOUR PACKETS TALK" }, new[] { "provider", "INSIDE THE INTERNET - PROVIDERS, TV AND STREAMING" }, new[] { "mobile", "INSIDE THE MOBILE NETWORK - 4G AND 5G" }, new[] { "crypto", "LOCKS AND KEYS - CERTIFICATES AND HTTPS" }, new[] { "windows", "WINDOWS - WHAT'S INSIDE" }, new[] { "apps", "TEAMS AND OFFICE" }, new[] { "streaming", "STREAMING - HOW VIDEO REACHES YOU" }, new[] { "investing", "INVESTING BASICS - LEARNING, NEVER ADVICE" } };
+        static readonly string[][] LearnGroups = { new[] { "using", "USING ADEEBOMETER" }, new[] { "basics", "START HERE - HOW APPS USE THE INTERNET" }, new[] { "protocol", "PROTOCOLS - HOW YOUR PACKETS TALK" }, new[] { "provider", "INSIDE THE INTERNET - PROVIDERS, TV AND STREAMING" }, new[] { "mobile", "INSIDE THE MOBILE NETWORK - 4G AND 5G" }, new[] { "crypto", "LOCKS AND KEYS - CERTIFICATES AND HTTPS" }, new[] { "windows", "WINDOWS - WHAT'S INSIDE" }, new[] { "apps", "TEAMS AND OFFICE" }, new[] { "streaming", "STREAMING - HOW VIDEO REACHES YOU" }, new[] { "investing", "INVESTING BASICS - LEARNING, NEVER ADVICE" } };
         void PaintLearnList(Graphics g)
         {
             g.TranslateTransform(learnList.AutoScrollPosition.X, learnList.AutoScrollPosition.Y);
             Begin(learnList);
             float x = 14 * S, y = 8 * S, w = learnList.ClientSize.Width - 22 * S; string q = learnSearch.Box.Text.Trim();
-            Func<string, bool> hit = s => q == "" || (s ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+            Func<string, bool> hit = s => q == "" || (s ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || (L.Code != "en" && !string.IsNullOrEmpty(s) && L.T(s).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);   /* review 1.1.6 U2 #3: the titles shown are translated, so search them too */
             var topics = Knowledge.Learn();
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -62,7 +62,7 @@ namespace AdeeboMeter
                 if (q != "" || learnFilter == "terms")
                 {
                     var termsAll = Explain.AllTerms.Where(e => hit(e.Friendly) || hit(e.Tag)).ToList(); var terms = termsAll.Take(learnFilter == "terms" ? 400 : 30).ToList();   /* L-359: the heading says when more matched */
-                    if (terms.Count > 0) { g.DrawString(L.T("TERMS USED IN ADEEBOMETER") + (termsAll.Count > terms.Count ? "  ·  " + terms.Count + " " + L.T("of") + " " + termsAll.Count + " - " + L.T("type more to narrow it") : ""), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S; foreach (var e in terms) y = LearnRow(g, "term:" + e.Friendly, e.Friendly, e.Tag, x, y, w, ink, muted, nowrap); }
+                    if (terms.Count > 0) { g.DrawString(Kit.Sent("TERMS USED IN ADEEBOMETER") + (termsAll.Count > terms.Count ? "  ·  " + terms.Count + " " + L.T("of") + " " + termsAll.Count + " - " + L.T("type more to narrow it") : ""), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S; foreach (var e in terms) y = LearnRow(g, "term:" + e.Friendly, e.Friendly, e.Tag, x, y, w, ink, muted, nowrap); }
                 }
             }
             Need(learnList, y);
@@ -90,7 +90,7 @@ namespace AdeeboMeter
             }
             if (learnSel.StartsWith("game:", StringComparison.Ordinal)) { y = PaintGame(g, learnSel.Substring(5), x, y, w); Need(learnInfo, y + 20 * S); return; }
             if (learnSel == "") { y = Title2(g, AdeeboMeter.L.T("Learn"), x, y, w); y = Lead2(g, AdeeboMeter.L.T("Labs at the top: play with how networks behave, with your own numbers. Below them, two lines and a picture each - new to networking? Start with The layers, in plain words."), x, y, w); Need(learnInfo, y); return; }
-            if (learnSel == "lab:netlab") { y = PaintNetLab(g, x, y, w); Need(learnInfo, y + 20 * S); return; }   // 1.1.6: the Network Lab card
+            if (learnSel == "lab:netlab") { y = PaintNetLab(g, x, y, w); Need(learnInfo, y + 20 * S); return; }   /* 1.1.6: the Network Lab card */
             if (learnSel.StartsWith("lab:", StringComparison.Ordinal)) { y = PaintLab(learnInfo, g, learnSel.Substring(4), x, y, w); Need(learnInfo, y + 20 * S); return; }
                         if (learnSel.StartsWith("term:", StringComparison.Ordinal))
             {
@@ -100,7 +100,7 @@ namespace AdeeboMeter
             }
             var topic = Knowledge.Topic(learnSel.Substring(6));
             y = PaintTopic(g, learnInfo, topic, x, y, w);
-            if (topic != null) LearnRead(y);   // Adeebo Points: the topic's text read to the end
+            if (topic != null) LearnRead(y);   /* points: the topic's text read to the end */
             if (topic != null && topic["check"] != "") y = PaintCheck(g, topic, x, y + 8 * S, w);
             if (topic != null && topic["live"] != "")
             {
@@ -133,12 +133,12 @@ namespace AdeeboMeter
             // the same order every time, not always the right one first
             var opts = p.Skip(1).Where(o => o != "").OrderBy(o => Hash(id + o)).ToList();
             bool earned = Points.Me.Has("check." + id), tried = !earned && Points.Me.Tried("check." + id);
-            if (picked == null && tried) picked = "\u0001";   // answered wrong before: show the answer, no buttons
-            if (picked == null && !Cfg.Points && Points.Me.Right("check." + id)) picked = right;   // answered right with Points off: stays answered
+            if (picked == null && tried) picked = "\u0001";   /* answered wrong before: show the answer, no buttons */
+            if (picked == null && !Cfg.Points && Points.Me.Right("check." + id)) picked = right;   /* answered right with Points off: stays answered */
             float qh = Draw.Measure(L.T(q), Draw.fBodyB, (int)(w - 32 * S)).Height, ow = (w - 46 * S) / 2, oh = 40 * S;
             var card = new RectangleF(x, y, w, 44 * S + qh + (float)Math.Ceiling(opts.Count / 2.0) * (oh + 10 * S) + (picked != null ? 34 * S : 0));
             Theme.Fill(g, card, 12 * S, Theme.Soft);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("CHECK YOURSELF") + (Cfg.Points ? "  ·  " + (earned ? "✓ " : "") + "+" + Points.Value("check." + id) : ""), Draw.fTiny, mb, x + 16 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("CHECK YOURSELF") + (Cfg.Points ? "  ·  " + (earned ? "✓ " : "") + "+" + Points.Value("check." + id) : ""), Draw.fTiny, mb, x + 16 * S, y + 12 * S);
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T(q), Draw.fBodyB, ib, new RectangleF(x + 16 * S, y + 32 * S, w - 32 * S, qh + 4));
             float oy = y + 40 * S + qh;
             for (int i = 0; i < opts.Count; i++)

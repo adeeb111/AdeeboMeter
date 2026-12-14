@@ -41,7 +41,7 @@ namespace AdeeboMeter
         // never presented as a quote from any scripture
         public static readonly string[] Faiths = { "off", "common", "islam", "christianity", "judaism", "hinduism", "buddhism", "sikhism", "stoic", "aristotle", "tao", "confucius" };
         public static readonly string[] FaithNames = { "Off", "Common to all", "Islam", "Christianity", "Judaism", "Hinduism", "Buddhism", "Sikhism", "Marcus Aurelius", "Aristotle", "Taoism", "Confucius" };
-        public static volatile string Faith = "off", LastFaith = "common";   // LastFaith: what turning comfort back on brings back, across restarts (AM-CG-184)
+        public static volatile string Faith = "off", LastFaith = "common";   /* LastFaith: what turning comfort back on brings back, across restarts (AM-CG-184) */
         static List<string[]> comfort;
         public static List<string[]> Comforts()
         {
@@ -59,7 +59,7 @@ namespace AdeeboMeter
             if (Faith == "off" || Voice.Serious || Mood == "roast") return "";
             var l = Comforts().Where(c => c[0] == Faith).ToList(); if (l.Count == 0) return "";
             var c0 = l[DateTime.Today.DayOfYear % l.Count];
-            return Faith == "common" ? c0[1] + "  - " + c0[2] : "\u201C" + c0[1] + "\u201D  - " + c0[2];   // our own words get no quotation marks
+            return Faith == "common" ? c0[1] + "  - " + c0[2] : "\u201C" + c0[1] + "\u201D  - " + c0[2];   /* our own words get no quotation marks */
         }
 
         // ---------- settings (Cfg reads and writes these; volatile: the Monitor thread draws the widget line)
@@ -126,11 +126,11 @@ namespace AdeeboMeter
         public static string Line(string key, string v, string who)
         {
             string own = OwnFor(key, v != null, who); if (own != null) return Fill(own, v, who);
-            foreach (var id in Chain(who))
+            foreach (var src in Sources(who))
             {
-                var p = Pack(id); List<string> l; if (p == null || !p.TryGetValue(key, out l)) continue;
+                var p = src.Value; List<string> l; if (p == null || !p.TryGetValue(key, out l)) continue;
                 var ok = l.Where(t => v != null || t.IndexOf("{v}", StringComparison.Ordinal) < 0).Distinct().ToList(); if (ok.Count == 0) continue;
-                return Fill(Pick(key, ok), v, id);
+                return Fill(Pick(key, ok), v, src.Key);
             }
             return "";
         }
@@ -143,7 +143,7 @@ namespace AdeeboMeter
         public const string MineMark = "✎ ";
         static string OwnFor(string key, bool haveV, string who)
         {
-            if (who == "plain" || who != Who()) return null;   // AM-CG-183: not in another voice's preview, not in the neutral voice
+            if (who == "plain" || who != Who()) return null;   /* AM-CG-183: not in another voice's preview, not in the neutral voice */
             string own = MineLine(key, haveV); return own == null ? null : MineMark + own;
         }
         // the same line for a few minutes for a state that lasts (the header, the widget)
@@ -151,7 +151,7 @@ namespace AdeeboMeter
         // the same, in a given voice (Trading speaks Plain when a faith is chosen: money is no joke there)
         public static string SteadyAs(string key, string v, string who)
         {
-            string sk = who + "|" + key + "|" + (v != null ? "v" : "-"); KeyValuePair<DateTime, string> s;   // AM-CG-171: "with a number" and "without" cached apart
+            string sk = who + "|" + key + "|" + (v != null ? "v" : "-"); KeyValuePair<DateTime, string> s;   /* AM-CG-171: "with a number" and "without" cached apart */
             lock (k) if (sticky.TryGetValue(sk, out s) && (DateTime.Now - s.Key).TotalMinutes < 5 && (v != null || s.Value.IndexOf("{v}", StringComparison.Ordinal) < 0)) return Fill(s.Value, v, who);
             string raw = RawLine(key, v != null, who); if (raw == "") return "";
             lock (k) { if (sticky.Count > 40) sticky.Clear(); sticky[sk] = new KeyValuePair<DateTime, string>(DateTime.Now, raw); }
@@ -160,14 +160,37 @@ namespace AdeeboMeter
         static string RawLine(string key, bool haveV, string who)
         {
             string own = OwnFor(key, haveV, who); if (own != null) return own;
-            foreach (var id in Chain(who))
+            foreach (var src in Sources(who))
             {
-                var p = Pack(id); List<string> l; if (p == null || !p.TryGetValue(key, out l)) continue;
+                var p = src.Value; List<string> l; if (p == null || !p.TryGetValue(key, out l)) continue;
                 var ok = l.Where(t => haveV || t.IndexOf("{v}", StringComparison.Ordinal) < 0).Distinct().ToList(); if (ok.Count == 0) continue;
                 return Pick(key, ok);
             }
             return "";
         }
+        // where a line comes from: in a language other than English, that language's packs down the whole chain first (a
+        // persona without a line for this key gives the mood's line in the same language, not English mid-sentence), then
+        // the English packs (a key nobody translated yet)
+        static IEnumerable<KeyValuePair<string, Dictionary<string, List<string>>>> Sources(string who)
+        {
+            string code = L.Code;
+            if (code != "en") foreach (var id in Chain(who)) yield return new KeyValuePair<string, Dictionary<string, List<string>>>(id, Tr(id, code));
+            foreach (var id in Chain(who)) yield return new KeyValuePair<string, Dictionary<string, List<string>>>(id, Pack(id));
+        }
+        // a persona or mood in another language: knowledge\lines-<id>-<code>.txt (1.1.6: es, ar, bn)
+        static readonly Dictionary<string, Dictionary<string, List<string>>> trPacks = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal);
+        static Dictionary<string, List<string>> Tr(string id, string code)
+        {
+            string key = id + "-" + code;
+            lock (k)
+            {
+                Dictionary<string, List<string>> p; if (trPacks.TryGetValue(key, out p)) return p;
+                string raw = Knowledge.RawText("lines-" + key); p = raw == "" ? null : Parse(raw);
+                if (trPacks.Count >= 8) { var keep = new HashSet<string>(Chain(Persona).Select(x => x + "-" + code), StringComparer.Ordinal); foreach (var old in trPacks.Keys.Where(z => !keep.Contains(z)).ToList()) trPacks.Remove(old); }   /* R2-190: the packs in use stay */
+                trPacks[key] = p; return p;
+            }
+        }
+        public static void LangChanged() { lock (k) { trPacks.Clear(); sticky.Clear(); } }
         static IEnumerable<string> Chain(string who)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -185,6 +208,23 @@ namespace AdeeboMeter
         public static string AddrFor(string who)
         {
             if (Addr == "name" && !string.IsNullOrWhiteSpace(Name)) return Name.Trim();
+            string en = AddrEn(who); Dictionary<string, string> w; string t;
+            return L.Code != "en" && AddrWords.TryGetValue(L.Code, out w) && w.TryGetValue(en, out t) ? t : en;
+        }
+        // the words the personas call you by, in each language with persona lines (drafts - a native speaker checks them)
+        static readonly Dictionary<string, Dictionary<string, string>> AddrWords = new Dictionary<string, Dictionary<string, string>> {
+            { "fr", new Dictionary<string, string> { { "my lord", "monseigneur" }, { "my lady", "madame" }, { "bro", "frérot" }, { "sis", "sœurette" }, { "captain", "capitaine" }, { "sir", "monsieur" }, { "ma'am", "madame" },   /* hunters17: French had none */
+                     { "bestie", "ma poule" }, { "friend", "l'ami" }, { "matey", "moussaillon" }, { "player", "joueur" }, { "pal", "mon vieux" }, { "pilot", "pilote" }, { "flight", "directeur de vol" }, { "boss", "chef" } } },
+            { "zh", new Dictionary<string, string> { { "my lord", "阁下" }, { "my lady", "女士" }, { "bro", "兄弟" }, { "sis", "姐妹" }, { "captain", "船长" }, { "sir", "先生" }, { "ma'am", "女士" },
+                     { "bestie", "好友" }, { "friend", "朋友" }, { "matey", "伙计" }, { "player", "玩家" }, { "pal", "朋友" }, { "pilot", "飞行员" }, { "flight", "指挥中心" }, { "boss", "老板" } } },
+            { "es", new Dictionary<string, string> { { "my lord", "mi señor" }, { "my lady", "mi señora" }, { "bro", "bro" }, { "sis", "hermana" }, { "captain", "capitán" }, { "sir", "señor" }, { "ma'am", "señora" },
+                     { "bestie", "bestie" }, { "friend", "amigo" }, { "matey", "grumete" }, { "player", "jugador" }, { "pal", "compañero" }, { "pilot", "piloto" }, { "flight", "director de vuelo" }, { "boss", "jefe" } } },
+            { "ar", new Dictionary<string, string> { { "my lord", "مولاي" }, { "my lady", "سيدتي" }, { "bro", "صاحبي" }, { "sis", "أختي" }, { "captain", "قبطان" }, { "sir", "سيدي" }, { "ma'am", "سيدتي" },
+                     { "bestie", "صديقي" }, { "friend", "صديقي" }, { "matey", "رفيقي" }, { "player", "لاعب" }, { "pal", "صاحبي" }, { "pilot", "كابتن" }, { "flight", "مدير الرحلة" }, { "boss", "ريّس" } } },
+            { "bn", new Dictionary<string, string> { { "my lord", "প্রভু" }, { "my lady", "মহোদয়া" }, { "bro", "ব্রো" }, { "sis", "আপু" }, { "captain", "ক্যাপ্টেন" }, { "sir", "স্যার" }, { "ma'am", "ম্যাডাম" },
+                     { "bestie", "দোস্ত" }, { "friend", "বন্ধু" }, { "matey", "সাথী" }, { "player", "প্লেয়ার" }, { "pal", "দোস্ত" }, { "pilot", "পাইলট" }, { "flight", "ফ্লাইট" }, { "boss", "বস" } } } };
+        static string AddrEn(string who)
+        {
             bool epic = who == "epic-fantasy" || who == "shakespeare" || who == "dark-ages";
             switch (Addr)
             {
@@ -212,7 +252,7 @@ namespace AdeeboMeter
         // ---------- the self-test's lines check: every built-in line, every file
         public static readonly string[] Keys = { "app.open", "all.good", "pc.busy", "wifi.drops", "net.none", "inet.slow", "busy", "idle", "search.empty", "freeze", "speedrunner", "back.again",
             "award", "call.on", "cert.expired", "cert.ok", "decrypt.done", "devices.found", "dns.slow", "encrypt.done", "game.good", "game.lag", "gw.down", "isp.down", "late.night", "morning",
-            "quiz.right", "quiz.wrong", "game.streak", "game.timeup", "market.open", "storm.near", "mtr.clean", "mtr.lossy", "mtu.small", "points.earned", "port.closed", "port.open", "portal", "sec.issue", "sec.ok", "speed.bloat", "speed.great", "update.suspect", "vpn.on", "vpn.slow", "stream.on", "stream.dip", "stream.none", "view.switch", "trade.ok", "trade.slow", "trade.closed" };
+            "quiz.right", "quiz.wrong", "game.streak", "game.timeup", "market.open", "storm.near", "mtr.clean", "mtr.lossy", "mtu.small", "points.earned", "port.closed", "port.open", "portal", "sec.issue", "sec.ok", "speed.bloat", "speed.great", "update.suspect", "vpn.on", "vpn.slow", "stream.on", "stream.dip", "stream.none", "view.switch", "trade.ok", "trade.slow", "trade.closed", "tool.ok", "tool.warn", "tool.fail", "tool.done" };
         // banned: dark topics, slurs-adjacent words, trademarked names from the two film-style personas, famous catchphrases
         static readonly Regex Banned = new Regex(@"\b(kill\w*|dead|death|die|dies|died|dying|suicide|murder\w*|blood\w*|war|wars|warfare|gun|guns|bomb\w*|nazi\w*|hitler|rape|corpse\w*|grave\w*|stupid|idiot\w*|dumb|ugly|loser\w*|noob\w*|fuck\w*|shit\w*|damn\w*|hell|crap\w*)\b"
             + @"|winter is coming|lannister|stark|targaryen|westeros|jon snow|khaleesi|iron throne|jedi|sith\b|skywalker|vader|yoda|lightsaber|the force|death star|wookiee", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -245,10 +285,23 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (mineRead) return mine; mineRead = true;
-                try { var f = new System.IO.FileInfo(MinePath); if (f.Exists && f.Length <= 1048576) mine = Parse(System.IO.File.ReadAllText(MinePath, System.Text.Encoding.UTF8)); else if (f.Exists) Program.Log("lines: " + MinePath + " is over 1 MB - your own lines are switched off until it's smaller (Import keeps 600)"); }   // bug-hunt L-318
+                try { var f = new System.IO.FileInfo(MinePath); if (f.Exists && f.Length <= 1048576) mine = Clean(Parse(System.IO.File.ReadAllText(MinePath, System.Text.Encoding.UTF8))); else if (f.Exists) Program.Log("lines: " + MinePath + " is over 1 MB - your own lines are switched off until it's smaller (Import keeps 600)"); }   /* bug-hunt L-318 */
                 catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { }
                 return mine;
             }
+        }
+        // R2-081: the same rules on load as on Import - a mine.txt edited or copied in by hand gets no special trust
+        static Dictionary<string, List<string>> Clean(Dictionary<string, List<string>> d)
+        {
+            if (d == null) return null; var o = new Dictionary<string, List<string>>(StringComparer.Ordinal); int dropped = 0;
+            foreach (var kv in d)
+            {
+                var l = new List<string>();
+                foreach (var t0 in kv.Value) { string t = Bidi.Replace(t0 ?? "", "").Trim(); if (t.Length == 0 || t.Length > 200 || Regex.IsMatch(t, @"\{(?!v\}|addr\}|Addr\})[^}]*\}")) { dropped++; continue; } l.Add(t); }
+                if (l.Count > 0) o[kv.Key] = l;
+            }
+            if (dropped > 0) Program.Log("lines: " + dropped + " of your own line(s) in mine.txt skipped (over 200 characters, or an unknown {placeholder})");
+            return o;
         }
         public static int MineCount { get { var m = Mine(); return m == null ? 0 : m.Values.Sum(l => l.Count); } }
         // a line of yours for this key, if you wrote one (picked like the others)
@@ -256,7 +309,7 @@ namespace AdeeboMeter
         {
             var m = Mine(); List<string> l; if (m == null || !m.TryGetValue(key, out l)) return null;
             var ok = l.Where(t => haveV || t.IndexOf("{v}", StringComparison.Ordinal) < 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); if (ok.Count == 0) return null;
-            return Pick("mine." + key, ok);   // AM-CG-177: no immediate repeats, duplicates don't weigh the pick
+            return Pick("mine." + key, ok);   /* AM-CG-177: no immediate repeats, duplicates don't weigh the pick */
         }
         static readonly Regex Bidi = new Regex(@"[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‎‏‪-‮⁦-⁩]", RegexOptions.CultureInvariant);
         // check a file and fix what can be fixed; returns what happened, line by line, never silently
@@ -277,7 +330,7 @@ namespace AdeeboMeter
                 if (!sep.Success) { report.Add("Line " + n + " refused: write it as key|text, e.g. all.good|All calm."); continue; }
                 string key = sep.Groups[1].Value, t = sep.Groups[3].Value.Trim();
                 if (sep.Groups[2].Value.Trim() != "|") report.Add("Line " + n + " fixed: separator changed to |.");
-                if (t.IndexOf('|') > 0) { var parts = t.Split('|'); if (Array.IndexOf(Moods, parts[0].Trim()) >= 0 || Personas.Any(p => p[0] == parts[0].Trim())) { t = string.Join("|", parts.Skip(1)).Trim(); report.Add("Line " + n + " fixed: the mood '" + parts[0].Trim() + "' was dropped - kept: " + t); } }   // "key|mood|text": the mood is dropped - your lines are for every mood
+                if (t.IndexOf('|') > 0) { var parts = t.Split('|'); if (Array.IndexOf(Moods, parts[0].Trim()) >= 0 || Personas.Any(p => p[0] == parts[0].Trim())) { t = string.Join("|", parts.Skip(1)).Trim(); report.Add("Line " + n + " fixed: the mood '" + parts[0].Trim() + "' was dropped - kept: " + t); } }   /* "key|mood|text": the mood is dropped - your lines are for every mood */
                 if (Array.IndexOf(Keys, key) < 0)
                 {
                     string near = Keys.OrderBy(kk => EditDist(kk, key)).First();
@@ -292,13 +345,13 @@ namespace AdeeboMeter
                 });
                 var words = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                 if (words.Length > 16) { t = string.Join(" ", words.Take(16)).TrimEnd(',', ';', ':') + "..."; report.Add("Line " + n + " fixed: shortened to 16 words."); }
-                if (kept.Contains(key + "|" + t, StringComparer.OrdinalIgnoreCase)) { report.Add("Line " + n + " skipped: the same line is already in this file."); continue; }   // AM-CG-177
+                if (kept.Contains(key + "|" + t, StringComparer.OrdinalIgnoreCase)) { report.Add("Line " + n + " skipped: the same line is already in this file."); continue; }   /* AM-CG-177 */
                 kept.Add(key + "|" + t);
             }
             report.Insert(0, kept.Count + " line" + (kept.Count == 1 ? "" : "s") + " ready.");
             return report;
         }
-        public static int LastDropped;   // how many of the oldest lines the last save had to let go (over 600)
+        public static int LastDropped;   /* how many of the oldest lines the last save had to let go (over 600) */
         public static bool SaveMine(List<string> lines, bool append)
         {
             try

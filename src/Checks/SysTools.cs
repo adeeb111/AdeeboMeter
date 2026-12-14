@@ -19,28 +19,29 @@ namespace AdeeboMeter
     // firewall rules for an app, what's listening, the event log and the time source. All read-only, no admin.
     static class SysTools
     {
-        static string Run(string exe, string args, int timeout) { try { return Job.Run(Job.Sys(exe), args, timeout); } catch (Exception e) { Program.Log("tool " + exe + ": " + e.Message); return ""; } }   // missing on some editions
+        static string Run(string exe, string args, int timeout) { try { return Job.Run(Job.Sys(exe), args, timeout); } catch (Exception e) { Program.Log("tool " + exe + ": " + e.Message); return ""; } }   /* missing on some editions */
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
         // ---------- IPv6 ping and trace
         public static List<string[]> Ping6(string target, Toolkit.Run run)
         {
             var rows = new List<string[]>(); var a = Resolve6(target);
+            if (a != null) { string no1 = Lab.NotOne(a); if (no1 != "" || a.IsIPv6Multicast) { rows.Add(R(2, "IPv6 address", no1 != "" ? no1 : a + " is a multicast group - every device in it would answer. Type one device.", "", "u")); return rows; } }   /* round-4 #8 / review 1.1.6 */
             if (a == null) { rows.Add(R(2, "IPv6 address", "couldn't find an IPv6 address for " + target, HasV6() ? "The name may have no AAAA record." : "This PC has no public IPv6 address - your network or provider doesn't give one.", "m")); return rows; }
             run.SeriesUnit = "ms"; int ok = 0;
-            for (int i = 0; i < 10 && !run.Stop; i++) { var r = Icmp.Echo6(a, 32, 128, 2000); if (r.Status == Icmp.Ok) { ok++; run.Add(r.Rtt); } else run.Add(double.NaN); run.Status = "Ping " + (i + 1) + " / 10 to " + a; System.Threading.Thread.Sleep(300); }
+            for (int i = 0; i < 10 && !run.Stop; i++) { var r = Icmp.Echo6(a, 32, 128, 2000); if (r.Status == Icmp.Ok) { ok++; run.Add(r.Rtt); } else run.Add(double.NaN); run.Status = string.Format(L.T("Ping {0} / 10 to {1}"), (i + 1), a); System.Threading.Thread.Sleep(300); }
             var s = run.Copy().Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList();
             rows.Add(R(ok == 10 ? 0 : ok > 0 ? 1 : 2, "Ping " + a, ok + " of 10 answered" + (s.Count > 0 ? " · min " + s[0] + " ms · median " + s[s.Count / 2] + " ms" : ""), "", "m"));
             // IPv6 path MTU: routers never fragment IPv6 - they send "Packet Too Big" and Windows remembers the size per destination.
             // Three full-size pings make any router on the way say so; then Windows' own destination cache tells the size it learned.
             if (ok > 0 && !run.Stop)
             {
-                run.Status = "IPv6 path MTU..."; int big = 0, tooBig = 0; for (int i = 0; i < 3; i++) { var st = Icmp.Echo6(a, 1452, 128, 2000).Status; if (st == Icmp.Ok) big++; else if (st == Icmp.TooBig) tooBig++; }
+                run.Status = L.T("IPv6 path MTU..."); int big = 0, tooBig = 0; for (int i = 0; i < 3; i++) { var st = Icmp.Echo6(a, 1452, 128, 2000).Status; if (st == Icmp.Ok) big++; else if (st == Icmp.TooBig) tooBig++; }
                 int pmtu = PathMtu6(a);
                 if (pmtu > 0) rows.Add(R(pmtu < 1280 ? 2 : pmtu < 1500 ? 1 : 0, "Path MTU (IPv6)", pmtu + " bytes" + (tooBig > 0 ? " · a router answered Packet Too Big" : big == 0 ? " · full-size pings got no answer" : ""), pmtu < 1500 ? "Something on the way (a tunnel, PPPoE or a VPN) carries less than 1500 bytes. Fine as long as Packet Too Big messages get through - if they're blocked, big downloads stall." : "Full-size packets pass all the way.", "m"));
                 else rows.Add(R(big == 3 ? 0 : 1, "Path MTU (IPv6)", big == 3 ? "full-size (1500-byte) pings pass" : big + " of 3 full-size pings answered", big < 3 ? "Windows didn't record a smaller size. If small pings work and big ones don't, Packet Too Big messages are being dropped - a classic cause of stalled downloads over IPv6." : "", "m"));
             }
-            run.Status = "Tracing over IPv6...";
+            run.Status = L.T("Tracing over IPv6...");
             int silent = 0;
             for (int ttl = 1; ttl <= 30 && !run.Stop && silent < 5; ttl++)
             {
@@ -79,18 +80,18 @@ namespace AdeeboMeter
                         if (k == null) rows.Add(R(1, "IPv4 lease", "Windows has no lease details for this adapter", "", "w"));
                         else
                         {
-                            Func<string, string> str = n => { var v = k.GetValue(n); var a2 = v as string[]; return a2 != null ? string.Join(" ", a2) : (v ?? "").ToString().Trim(); };
+                            Func<string, string> str = n => { var v = k.GetValue(n); var a2 = v as string[]; return (a2 != null ? string.Join(" ", a2.Select(z => (z ?? "").Trim().Trim('\0').Trim()).Where(z => z != "")) : (v ?? "").ToString()).Trim().Trim('\0').Trim(); };   /* the tool run, 22 Nov: a blank domain is stored as "\0" - no empty row */
                             Func<string, DateTime> time = n => { var v = k.GetValue(n); long t = 0; bool okT = v is int ? (t = (uint)(int)v) >= 0 : v != null && long.TryParse(v.ToString(), out t); return okT && t > 0 && t < 0xFFFFFFFFL ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime() : DateTime.MinValue; };
                             DateTime got = time("LeaseObtainedTime"), t1 = time("T1"), t2 = time("T2"), end = time("LeaseTerminatesTime"), now = DateTime.Now;
                             string ip = str("DhcpIPAddress");
                             rows.Add(R(ip == "" || ip.StartsWith("169.254", StringComparison.Ordinal) ? 2 : 0, "Address", ip == "" ? "none from DHCP" : ip + " / " + str("DhcpSubnetMask"), ip.StartsWith("169.254", StringComparison.Ordinal) ? "169.254 means no DHCP server answered - Windows made up an address. Nothing past this PC will work." : "", "w"));
                             rows.Add(R(3, "DHCP server", str("DhcpServer"), "", "w"));
-                            if (got > DateTime.MinValue) rows.Add(R(3, "Obtained", got.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) + " (" + Ago(now - got) + " ago)", "", "w"));
-                            if (t1 > DateTime.MinValue) rows.Add(R(3, "Renews (T1)", t1.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) + (t1 > now ? " (in " + Ago(t1 - now) + ")" : " (due - renewing)"), "Halfway through the lease Windows asks the same server to extend it.", "w"));
-                            if (t2 > DateTime.MinValue) rows.Add(R(3, "Rebinds (T2)", t2.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture), "If renewing failed, Windows asks any DHCP server.", "w"));
-                            object rawEnd = k.GetValue("LeaseTerminatesTime"); long rawE; bool infinite = rawEnd != null && long.TryParse(rawEnd.ToString(), out rawE) && (rawE == 0xFFFFFFFFL || rawE == -1);   /* carry-over (round-2 ML35): a REG_DWORD arrives as a signed int, so all ones reads -1 */   // RFC 2132: all ones = an infinite lease
+                            if (got > DateTime.MinValue) rows.Add(R(3, "Obtained", got.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " (" + Ago(now - got) + " ago)", "", "w"));
+                            if (t1 > DateTime.MinValue) rows.Add(R(3, "Renews (T1)", t1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (t1 > now ? " (in " + Ago(t1 - now) + ")" : " (due - renewing)"), "Halfway through the lease Windows asks the same server to extend it.", "w"));
+                            if (t2 > DateTime.MinValue) rows.Add(R(3, "Rebinds (T2)", t2.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "If renewing failed, Windows asks any DHCP server.", "w"));
+                            object rawEnd = k.GetValue("LeaseTerminatesTime"); long rawE; bool infinite = rawEnd != null && long.TryParse(rawEnd.ToString(), out rawE) && (rawE == 0xFFFFFFFFL || rawE == -1);   /* carry-over (round-2 ML35): a REG_DWORD arrives as a signed int, so all ones reads -1 */   /* RFC 2132: all ones = an infinite lease */
                             if (infinite) rows.Add(R(0, "Expires", "never (an infinite lease)", "", "w"));
-                            else if (end > DateTime.MinValue) rows.Add(R(end < now ? 2 : (end - now).TotalMinutes < 10 ? 1 : 0, "Expires", end.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) + (end > now ? " (in " + Ago(end - now) + ")" : " (expired)"), got > DateTime.MinValue && (end - got).TotalMinutes < 60 ? "A short lease (under an hour) - common on guest Wi-Fi; renewals happen often." : "", "w"));
+                            else if (end > DateTime.MinValue) rows.Add(R(end < now ? 2 : (end - now).TotalMinutes < 10 ? 1 : 0, "Expires", end.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (end > now ? " (in " + Ago(end - now) + ")" : " (expired)"), got > DateTime.MinValue && (end - got).TotalMinutes < 60 ? "A short lease (under an hour) - common on guest Wi-Fi; renewals happen often." : "", "w"));
                             string gw = str("DhcpDefaultGateway"), dns = str("DhcpNameServer"), dom = str("DhcpDomain");
                             if (gw != "") rows.Add(R(3, "Router (option 3)", gw, "", "w"));
                             if (dns != "") rows.Add(R(3, "DNS (option 6)", dns, "", "w"));
@@ -121,7 +122,7 @@ namespace AdeeboMeter
             var h = (host ?? "").Trim().Trim('[', ']'); IPAddress a;
             if (IPAddress.TryParse(h, out a)) return a.AddressFamily == AddressFamily.InterNetworkV6 ? a : null;
             if (h.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || h.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (Uri.TryCreate(h, UriKind.Absolute, out u)) h = u.Host; }
-            try { return Dns.GetHostAddresses(h).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetworkV6); } catch { return null; }
+            try { return Resolve.Addresses(h).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetworkV6); } catch { return null; }
         }
 
         // ---------- domain controllers
@@ -145,7 +146,7 @@ namespace AdeeboMeter
                 {
                     var targets = msg.Rrs.Where(x => x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().Take(6).ToList();
                     rows.Add(R(0, "DNS record for domain controllers", targets.Count + " listed: " + string.Join(", ", targets), "", "m"));
-                    foreach (var t in targets.Take(3)) { try { var all = Dns.GetHostAddresses(t); var ip = all.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); if (ip != null) dcs.Add(Tuple.Create(t, ip)); else rows.Add(R(2, t, "its name doesn't resolve - its ports weren't tested", "", "m")); } catch { } }
+                    foreach (var t in targets.Take(3)) { try { var all = Resolve.Addresses(t); var ip = all.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); if (ip != null) dcs.Add(Tuple.Create(t, ip)); else rows.Add(R(2, t, "its name doesn't resolve - its ports weren't tested", "", "m")); } catch { } }
                 }
             }
             var ports = new[] { new[] { "88", "Kerberos" }, new[] { "389", "LDAP" }, new[] { "636", "LDAPS" }, new[] { "445", "SMB (Group Policy files)" }, new[] { "135", "RPC" }, new[] { "3268", "Global catalog" } };
@@ -159,7 +160,18 @@ namespace AdeeboMeter
         }
 
         // ---------- Group Policy (what applied to you)
+        // deep test (23 Nov): gpresult can take 10-30 s, twice - the answer is kept 5 minutes, so asking again (or another
+        // tool that needs it) is instant; policy doesn't change that fast (gpupdate is every 90 minutes)
+        static List<string[]> gpLast; static DateTime gpAt = DateTime.MinValue; static readonly object gpLock = new object();
         public static List<string[]> GroupPolicy()
+        {
+            lock (gpLock)
+            {
+                if (gpLast != null && (DateTime.UtcNow - gpAt).TotalMinutes < 5) return gpLast.Select(z => (string[])z.Clone()).ToList();
+                var fresh = GroupPolicyNow(); gpLast = fresh.Select(z => (string[])z.Clone()).ToList(); gpAt = DateTime.UtcNow; return fresh;
+            }
+        }
+        static List<string[]> GroupPolicyNow()
         {
             var rows = new List<string[]>();
             // the XML report first - its element names are the same in every language (the /r text isn't). Read as plain
@@ -170,7 +182,7 @@ namespace AdeeboMeter
                 Run("gpresult.exe", "/scope user /x \"" + xf + "\" /f", 30000);
                 if (System.IO.File.Exists(xf) && new System.IO.FileInfo(xf).Length < 20000000)
                 {
-                    string x = System.IO.File.ReadAllText(xf);   // gpresult writes UTF-16 with a byte-order mark
+                    string x = System.IO.File.ReadAllText(xf);   /* gpresult writes UTF-16 with a byte-order mark */
                     var um = Regex.Match(x, @"<UserResults>([\s\S]*?)</UserResults>");
                     if (um.Success)
                     {
@@ -222,10 +234,10 @@ namespace AdeeboMeter
                     {
                         double days = (c.NotAfter - DateTime.Now).TotalDays; string name = c.GetNameInfo(X509NameType.SimpleName, false);
                         var ekus = c.Extensions.OfType<X509EnhancedKeyUsageExtension>().SelectMany(e => e.EnhancedKeyUsages.Cast<System.Security.Cryptography.Oid>()).ToList();
-                        string use = string.Join(", ", ekus.Select(x => x.FriendlyName ?? x.Value).Take(3)); bool clientAuth = ekus.Any(x => x.Value == "1.3.6.1.5.5.7.3.2");   // by OID: the friendly name is translated
+                        string use = string.Join(", ", ekus.Select(x => x.FriendlyName ?? x.Value).Take(3)); bool clientAuth = ekus.Any(x => x.Value == "1.3.6.1.5.5.7.3.2");   /* by OID: the friendly name is translated */
                         int lv = days < 0 ? 2 : days < 30 ? 1 : 0;
                         if (lv == 0 && rows.Count > 25) continue;
-                        rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
+                        rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
                             lv > 0 && clientAuth ? "Wi-Fi / VPN sign-in with a certificate stops working when it expires - your IT renews it, often by connecting to the company network." : "", "w"));
                         c.Dispose();
                     }
@@ -315,7 +327,7 @@ namespace AdeeboMeter
                 {
                     var f = g.First(); string id = f.e.Id.ToString(CultureInfo.InvariantCulture), hint; Hints.TryGetValue(id, out hint);
                     int lv = id == "10016" ? 3 : g.Min(x => x.e.Level) <= 2 ? 2 : 1;
-                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString("HH:mm", CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint ?? "", "w"));
+                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint ?? "", "w"));
                 }
             }
             rows.Insert(0, R(3, "Errors and warnings, last 24 h", total + (filter != "" ? " matching \"" + filter + "\"" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
@@ -333,7 +345,9 @@ namespace AdeeboMeter
             rows.Add(R(type == "NoSync" ? 2 : 0, "How", how == "" ? "unknown" : how, "", "w"));
             // "The following error occurred: The service has not been started. (0x80070426)" is an error, not a source
             bool w32err = src.IndexOf("0x8007", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (w32err) { rows.Add(R(2, "Current source", Draw.Trunc(src.Replace("\r", " ").Replace("\n", " "), 140), src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) >= 0 ? "The Windows Time service isn't running, so the clock isn't being synced. It starts on its own on most PCs; on others it's started by the domain." : "", "w")); src = ""; }
+            bool denied = src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0 && src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) < 0;
+            if (w32err && denied) { rows.Add(R(3, "Current source", "Windows shows this to an administrator only - the type above and the server below come from the settings", "", "w")); src = ""; }   /* the tool run, 22 Nov: not a fault, so not red */
+            if (w32err && src != "") { rows.Add(R(2, "Current source", Draw.Trunc(src.Replace("\r", " ").Replace("\n", " "), 140), src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) >= 0 ? "The Windows Time service isn't running, so the clock isn't being synced. It starts on its own on most PCs; on others it's started by the domain." : "", "w")); src = ""; }
             if (src != "") rows.Add(R(src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("Free-running", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0, "Current source", src, src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 ? "It runs on its own clock - no server has set it recently. Settings > Time > Sync now." : src.IndexOf("access is denied", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "", "w"));
             if (server != "") rows.Add(R(3, "Configured server", Regex.Replace(server, @",0x[0-9a-fA-F]+", ""), "", "w"));
             rows.Add(R(3, "Check it", "Use the NTP tool on the same server to see how far off this PC is.", "", "i"));

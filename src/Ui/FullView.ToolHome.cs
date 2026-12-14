@@ -25,14 +25,14 @@ namespace AdeeboMeter
             new[] { "cert", "Is the padlock OK?", "CERTIFICATES & HTTPS", "https|chain|certfile" },
             new[] { "win", "Windows", "WINDOWS", "winev|certs|fw" },
             new[] { "lab", "Build test traffic", "BUILD A PACKET|TEST A COLLECTOR|LOAD & QUEUES", "icmpb|udpsend|iperf" },
-            new[] { "pc", "Is it this PC?", "THE PC|THIS PC AND YOUR PHONE", "phonevs|usb|winupdate" },
-            new[] { "hw", "Hardware nerds", "HARDWARE NERDS", "feltslow|hwmap|diskspeed" },   // the PC's own checks: on no other card
-            new[] { "calc", "Work it out", "NETWORK MATHS|WIRELESS MATHS|SERVERS & IT MATHS|STREAMING & HOME MATHS|VOICE & TDM MATHS|MONEY & MARKETS MATHS|COMMODITY MATHS|GAMING MATHS", "subnet|plan|stream" },   // pure arithmetic, nothing sent
+            new[] { "pc", "Is it this PC?", "THE PC|THIS PC AND YOUR PHONE|INSIDE WINDOWS", "phonevs|usb|winupdate" },
+            new[] { "hw", "Hardware nerds", "HARDWARE NERDS|PARTS & LINKS", "feltslow|hwmap|diskspeed" },   /* the PC's own checks: on no other card */
+            new[] { "calc", "Work it out", "NETWORK MATHS|WIRELESS MATHS|SERVERS & IT MATHS|STREAMING & HOME MATHS|VOICE & TDM MATHS|MONEY & MARKETS MATHS|COMMODITY MATHS|GAMING MATHS", "subnet|plan|stream" },   /* pure arithmetic, nothing sent */
             new[] { "game", "Is it my game?", "GAMING", "prematch|gpn|tonight" },
             new[] { "time", "How has my network been?", "OVER TIME|PRIVACY & IPV6", "month|rushhour|vpnleak" },
-            new[] { "report", "Make a report", "SHARE A DIAGNOSIS", "ispreport|qr|friend" },   // More > Reports opens this
+            new[] { "report", "Make a report", "SHARE A DIAGNOSIS", "ispreport|qr|friend" },   /* More > Reports opens this */
             new[] { "fun", "Make it fun", "JUST FOR FUN", "roast|therapy|letter" } };
-        string tbQ = "";   // the question page open ("" = all questions)
+        string tbQ = "";   /* the question page open ("" = all questions) */
         // each question's colour and icon (PLAN 11.3) - the same on its card, its tools' pages and their back buttons
         static readonly Dictionary<string, string[]> QLook = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
@@ -48,7 +48,14 @@ namespace AdeeboMeter
         // both views now use the roomy layout (a tool across the whole width); Every tool only changes the home page (FullView.Index.cs)
         static bool ByQuestion { get { return true; } }
 
-        static string QuestionOf(Tool t) { var q = Questions.FirstOrDefault(z => z[2].Split('|').Contains(t.Group)); return q != null ? q[0] : ""; }
+        string idxListKey; List<Tool> idxRows; string idxTitle, idxCount; List<IGrouping<string, Tool>> idxGroups;
+        static readonly Dictionary<string, string> qOfGroup = new Dictionary<string, string>();   /* a group's question, worked out once (perf, 24 Nov) */
+        static string QuestionOf(Tool t)
+        {
+            string q, gk = t.Group ?? ""; lock (qOfGroup) if (qOfGroup.TryGetValue(gk, out q)) return q;
+            var qd = Questions.FirstOrDefault(z => z[2].Split('|').Contains(t.Group)); q = qd != null ? qd[0] : "";
+            lock (qOfGroup) qOfGroup[gk] = q; return q;
+        }
         List<Tool> ToolsOf(string q)
         {
             var qd = Questions.First(z => z[0] == q); var groups = qd[2].Split('|'); var feat = qd[3].Split('|');
@@ -65,26 +72,33 @@ namespace AdeeboMeter
             toolboxPage.SuspendLayout();
             tbSplit.ColumnStyles[0].Width = q ? 0 : Sc(290); tbLeft.Visible = !q;
             foreach (var c in tbClassic) c.Visible = !q;
-            tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic; tbViewL.Selected = EveryTool;
+            tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic && !EveryTool; tbViewL.Selected = EveryTool;
             tbSearch.Width = TbSearchW(q);
             toolboxPage.ResumeLayout(true);
             // the bar with the search and the two views: laid out and painted again (it stayed blank when the Toolbox opened in Every tool)
             if (tbSearch.Parent != null) { tbSearch.Parent.PerformLayout(); tbSearch.Parent.Invalidate(true); }
             if (IsHandleCreated) BeginInvoke((Action)delegate { if (tbSearch != null && tbSearch.Parent != null && !tbSearch.IsDisposed) { foreach (Control c in tbSearch.Parent.Controls) c.Invalidate(true); tbSearch.Parent.Update(); } });
             if (q && tbHome) tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false;
-            tbHead.Visible = q && !tbHome;
+            tbHead.Visible = q && !tbHome; SyncTbPageHead();
             tbCanvas.Invalidate(); tbList.Invalidate();
         }
         void SetTbView(string v)
         {
             if (tbBusy) return;
-            Cfg.TbView = v; Cfg.Save(); ApplyTbView();
+            navOwn = ""; Cfg.TbView = v; Cfg.Save(); ApplyTbView();
             tbSearch.Box.Text = ""; ShowQuestions(EveryTool ? "*" : "");
+        }
+        // the page header shows on the Toolbox's own pages (every tool, a question, a topic, a search); an open tool has its own
+        void SyncTbPageHead() { if (tbPageHead == null) return; bool v = tbHome; if (tbPageHead.Visible != v) tbPageHead.Visible = v; }
+        void PaintTbPageHead(Graphics g)
+        {
+            Begin(tbPageHead);
+            Kit.Header(g, 20 * S, 12 * S, tbPageHead.ClientSize.Width - 40 * S, "tool", "Toolbox", Tools2().Count + " " + L.T("tools"), "home");
         }
         void ShowQuestions(string q)
         {
-            if (tbBusy) { if (tbRun0 != null) tbRun0.Status = "still running - press Stop first"; tbCanvas.Invalidate(); return; }
-            tbQ = q; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; tbHead.Visible = false; tbCanvas.AutoScrollPosition = Point.Empty;
+            if (tbBusy) { if (tbRun0 != null) tbRun0.Status = L.T("still running - press Stop first"); tbCanvas.Invalidate(); return; }
+            tbQ = q; tbHome = true; tbBar.Visible = false; if (tbAssist != null) tbAssist.Visible = false; tbHead.Visible = false; SyncTbPageHead(); tbCanvas.AutoScrollPosition = Point.Empty;
             // Every tool: Back from a tool lands on the same spot of the same question
             if (EveryTool && idxBackQ != null && idxBackQ == q) { int by = idxBackY; idxBackQ = null; tbCanvas.Invalidate(); tbCanvas.Update(); tbCanvas.AutoScrollPosition = new Point(0, by); }
             tbCanvas.Invalidate();
@@ -149,7 +163,7 @@ namespace AdeeboMeter
                 // search, and its points: "+2" not tried yet, a tick once earned
                 Func<Tool, RectangleF, string, float> toolRow = (t, r, where) =>
                 {
-                    if (Kit.Off(g, r)) { string id0 = t.Id; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   // scrolled away: clickable, not drawn
+                    if (Kit.Off(g, r)) { string id0 = t.Id; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   /* scrolled away: clickable, not drawn */
                     string q = QuestionOf(t), acc = QAccent(q);
                     Theme.Fill(g, r, 10 * S, Theme.Soft);
                     string title = t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title);
@@ -166,7 +180,7 @@ namespace AdeeboMeter
                             px = pr.X - 10 * S;
                         }
                     }
-                    if (tbLast.ContainsKey(t.Id)) { using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, px - 6 * S, r.Y + (r.Height - 6 * S) / 2, 6 * S, 6 * S); px -= 14 * S; }   // run this session
+                    if (tbLast.ContainsKey(t.Id)) { using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, px - 6 * S, r.Y + (r.Height - 6 * S) / 2, 6 * S, 6 * S); px -= 14 * S; }   /* run this session */
                     float ty = r.Y + (r.Height - (where != "" ? 36 * S : 18 * S)) / 2;
                     g.DrawString(title, Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, ty, px - r.X - 20 * S, 22 * S), nowrap);
                     if (where != "") g.DrawString(where, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, ty + 20 * S, px - r.X - 20 * S, 18 * S), nowrap);
@@ -203,14 +217,14 @@ namespace AdeeboMeter
                     Need(tbCanvas, y + 10 * S); return;
                 }
                 // all questions
-                g.DrawString(L.T("Toolbox"), Draw.fTitle, ink, x, y); y += 38 * S;
+                /* design 3: the page header ("Toolbox", its count) sits above the search now, for every view (tbPageHead, 2 Dec) */
                 var sn = snap;
                 if (sn != null && sn.Level >= 1 && !string.IsNullOrEmpty(sn.Headline))
                 {
                     // "Right now": only when something is off - the headline and the question that fits it
                     string fit = sn.Path != null && sn.Path.Length > 1 && sn.Path[1] == 2 ? "join" : "slow"; var fq = Questions.First(z => z[0] == fit);
                     var rr = new RectangleF(x, y, w, 58 * S); Theme.Fill(g, rr, 12 * S, Theme.LvSoft(sn.Level));
-                    using (var lb2 = new SolidBrush(Theme.LvText(sn.Level))) { g.DrawString(L.T("RIGHT NOW"), Draw.fTiny, lb2, x + 16 * S, y + 10 * S); g.DrawString(sn.Headline, Draw.fBodyB, lb2, new RectangleF(x + 16 * S, y + 27 * S, w - 230 * S, 22 * S), nowrap); }
+                    using (var lb2 = new SolidBrush(Theme.LvText(sn.Level))) { g.DrawString(Kit.Sent("RIGHT NOW"), Draw.fTiny, lb2, x + 16 * S, y + 10 * S); g.DrawString(sn.Headline, Draw.fBodyB, lb2, new RectangleF(x + 16 * S, y + 27 * S, w - 230 * S, 22 * S), nowrap); }
                     string go = L.T(fq[1]) + "  ›"; var gz = g.MeasureString(go, Draw.fBtn);
                     var gr = new RectangleF(rr.Right - gz.Width - 32 * S, y + 13 * S, gz.Width + 20 * S, 32 * S);
                     Theme.Fill(g, gr, 10 * S, Kit.Accent(QAccent(fit))); using (var wb = new SolidBrush(Color.White)) g.DrawString(go, Draw.fBtn, wb, gr.X + 10 * S, gr.Y + (gr.Height - gz.Height) / 2);
@@ -225,7 +239,7 @@ namespace AdeeboMeter
                 var recent = tbRecent.Select(id => Tools2().FirstOrDefault(z => z.Id == id)).Where(t => t != null).ToList();
                 if (recent.Count > 0)
                 {
-                    g.DrawString(L.T("RECENT"), Draw.fTiny, muted, x, y + 9 * S); float rx = x + g.MeasureString(L.T("RECENT"), Draw.fTiny).Width + 14 * S;
+                    g.DrawString(Kit.Sent("RECENT"), Draw.fTiny, muted, x, y + 9 * S); float rx = x + g.MeasureString(Kit.Sent("RECENT"), Draw.fTiny).Width + 14 * S;
                     foreach (var t in recent)
                     {
                         string tt = L.T(t.Title); var ts = g.MeasureString(tt, Draw.fBody); var pr = new RectangleF(rx, y, ts.Width + 28 * S, 32 * S); if (pr.Right > x + w) break;
@@ -241,7 +255,7 @@ namespace AdeeboMeter
                     float ch = 62 * S + feat.Count * 50 * S + 34 * S; var r = new RectangleF(x + col * (cw + gap), rowY, cw, ch);
                     string acc = QAccent(qd[0]);
                     Kit.Card(g, r, acc, false);
-                    bool big = BigIcon(g, "q:" + qd[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc));   // 1.1.6: big icons (FullView.Gateway.cs)
+                    bool big = BigIcon(g, "q:" + qd[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc));   /* 1.1.6: big icons (FullView.Gateway.cs) */
                     if (!big) { using (var rb = new SolidBrush(Kit.Soft(acc))) g.FillEllipse(rb, r.X + 14 * S, r.Y + 16 * S, 32 * S, 32 * S); Kit.Icon(g, QIcon(qd[0]), new RectangleF(r.X + 22 * S, r.Y + 24 * S, 16 * S, 16 * S), Kit.Accent(acc)); }
                     g.DrawString(L.T(qd[1]), Draw.fHead, ink, new RectangleF(r.X + (big ? 66 : 54) * S, r.Y + 21 * S, r.Width - (big ? 142 : 130) * S, 26 * S), nowrap);
                     string cnt = all.Count.ToString(CultureInfo.CurrentCulture); var cs = g.MeasureString(cnt, Draw.fTiny);

@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="es" data-language-route="/blog/" data-language-variants="en bn fr es ar">
+<html lang="es" data-language-route="/blog/" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blog de diagnóstico | AdeeboMeter</title>
+<title>Guías prácticas: laboratorios de red, terminal y privacidad de archivos | AdeeboMeter</title>
 <meta name="description" content="Guías visuales para diagnosticar Internet lento, cortes de Wi-Fi, pérdida de paquetes y problemas de rendimiento en un PC con Windows.">
 <link rel="canonical" href="https://adeebometer.com/es/blog/">
-<meta property="og:title" content="Blog de diagnóstico | AdeeboMeter">
+<meta property="og:title" content="Guías prácticas: laboratorios de red, terminal y privacidad de archivos | AdeeboMeter">
 <meta property="og:description" content="Guías visuales para diagnosticar Internet lento, cortes de Wi-Fi, pérdida de paquetes y problemas de rendimiento en un PC con Windows.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adeebometer.com/es/blog/">
@@ -45,30 +46,41 @@ footer{margin-top:48px;color:var(--sub);font-size:14px}
 figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;height:auto;border:1px solid var(--line);border-radius:10px} figcaption{color:var(--sub);font-size:14px;margin-top:8px}
 </style>
 <link rel="stylesheet" href="/guide.css">
-<script src="/locale-messages.js"></script>
+<script src="/locale-load.js"></script>
 <script src="/locale.js"></script>
 <script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<link rel="stylesheet" href="/blog-index.css">
+<meta property="og:locale" content="es_ES">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/blog/">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/blog/">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/blog/">
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/blog/">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/blog/">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/blog/">
-<meta property="og:locale" content="es_ES">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/blog/">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/blog/">
 </head>
 <body>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/es/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main class="troubleshooting">
-<nav class="guide-home" aria-label="Sitio"><a href="/es/"><img src="/favicon.svg" width="26" height="26" alt="">AdeeboMeter</a><a href="/es/learn/">Aprender</a> · <a href="https://adeebometer.com/blog/?lang=en" lang="en">English</a></nav>
-<header class="story-hero">
-  <div><p class="story-kicker">Blog de diagnóstico</p><h1>¿Qué se ralentizó?</h1><p>Elige lo que ocurre, ejecuta una prueba y descubre dónde mirar después.</p></div>
-  <div class="hero-route" aria-hidden="true"><span>PC</span><span>Wi-Fi</span><span>Router</span><span>Internet</span></div>
+<header class="blog-head">
+<h1>Apréndelo. Pruébalo. Arréglalo.</h1>
+<p class="dek">Monta un laboratorio, practica comandos, protege un archivo o descubre qué te frena. Elige una guía y prueba algo útil.</p>
 </header>
-<div class="guide-cards">
-<a class="scenario-card" href="/es/wifi-or-isp.html"><div aria-hidden="true"><div class="scenario-art art-wifi"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">📶</span><strong>Prueba Wi-Fi</strong></div><div class="route"><span>PC</span><b>→</b><span>Router</span><b>→</b><span>Internet</span></div><div class="art-note"><span><i></i> Wi-Fi · se atasca</span><span><i></i> Ethernet · fluido</span></div></div></div><div class="scenario-copy"><h2>¿Es mi Wi-Fi o mi proveedor?</h2><p>Prueba la misma tarea por Wi-Fi y Ethernet.</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/es/internet-speed-monitor.html"><div aria-hidden="true"><div class="scenario-art art-speed"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">⏱️</span><strong>Prueba de latencia</strong></div><div class="plot-label"><span>Retraso de conexión</span><span>Ilustración</span></div><span class="plot-bars" aria-hidden="true"><i style="--h:18%"></i><i style="--h:20%"></i><i style="--h:17%"></i><i style="--h:21%"></i><i style="--h:24%"></i><i style="--h:42%"></i><i style="--h:72%"></i><i style="--h:89%"></i><i style="--h:83%"></i><i style="--h:86%"></i><i style="--h:48%"></i><i style="--h:25%"></i><i style="--h:20%"></i><i style="--h:19%"></i></span><div class="plot-axis"><span>En reposo</span><span>Empieza la subida</span><span>Subida pausada</span></div></div></div><div class="scenario-copy"><h2>¿Por qué se ralentiza internet?</h2><p>Mira qué pasa al retraso cuando aumenta el tráfico.</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/es/pc-monitoring.html"><div aria-hidden="true"><div class="scenario-art art-pc"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">💻</span><strong>Prueba del PC</strong></div><div class="plot-label"><span>Actividad del PC</span><span>Ejemplo</span></div><div class="meters"><span>CPU<i style="--h:39%"></i></span><span>Memoria<i style="--h:64%"></i></span><span>Disco<i style="--h:94%"></i></span></div></div></div><div class="scenario-copy"><h2>¿Por qué va lento mi PC?</h2><p>Descubre qué sigue ocupado cuando el PC se atasca.</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/es/isp-report.html"><div aria-hidden="true"><div class="scenario-art art-isp"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">📋</span><strong>Informe al proveedor</strong></div><div class="plot-label"><span>Pérdida de paquetes</span><span>Ejemplo</span></div><div class="hopline"><span><i></i>Router<small>estable</small></span><span><i></i>Salto posterior<small>La pérdida empieza</small></span><span><i></i>Destino<small>La pérdida continúa</small></span></div></div></div><div class="scenario-copy"><h2>¿Qué puedo mostrar al proveedor?</h2><p>Convierte la pérdida recurrente en un informe.</p><span aria-hidden="true">→</span></div></a>
-</div>
+<ol class="posts">
+<li><a href="/es/wifi-or-isp.html"><div><h2>¿Es mi Wi-Fi o mi proveedor?</h2><p>Haz lo mismo con un cable. Si con cable va fluido, el problema es la conexión inalámbrica, no tu plan.</p><ul class="meta"><li>Prueba: Wi-Fi contra cable</li><li>4 min de lectura</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="50" y="65" width="74" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><rect x="385" y="65" width="74" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M166 95q85-90 172 0M195 110q56-57 114 0" fill="none" stroke="var(--blue)" stroke-width="5"/><circle cx="252" cy="126" r="7" fill="var(--ok)"/><path d="M125 147H385" fill="none" stroke="var(--ok)" stroke-width="4"/></svg></a></li>
+<li><a href="/es/internet-speed-monitor.html"><div><h2>¿Por qué internet va lento cuando alguien sube algo?</h2><p>Mira la velocidad y el retardo juntos. Si el retardo salta en cuanto empieza una subida, la línea está llena, no averiada.</p><ul class="meta"><li>Prueba: el retardo al subir</li><li>4 min de lectura</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><path d="M48 148H466" fill="none" stroke="var(--sub)" stroke-width="4"/><rect x="70" y="118" width="32" height="30" rx="4" fill="var(--ok)"/><rect x="132" y="113" width="32" height="35" rx="4" fill="var(--ok)"/><rect x="194" y="111" width="32" height="37" rx="4" fill="var(--ok)"/><rect x="256" y="55" width="32" height="93" rx="4" fill="var(--warn)"/><rect x="318" y="33" width="32" height="115" rx="4" fill="var(--bad)"/><rect x="380" y="63" width="32" height="85" rx="4" fill="var(--warn)"/></svg></a></li>
+<li><a href="/es/pc-monitoring.html"><div><h2>¿Por qué va lento mi PC?</h2><p>Encuentra la app que sigue ocupada mientras todo se atasca, y si es el procesador, la memoria o el disco.</p><ul class="meta"><li>Prueba: la app más ocupada, en vivo</li><li>3 min de lectura</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="170" y="35" width="145" height="120" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M150 50H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 50H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 76H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 76H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 102H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 102H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 128H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 128H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M192 120h16l14-35 16 45 20-65 15 55h20" fill="none" stroke="var(--warn)" stroke-width="4"/></svg></a></li>
+<li><a href="/es/isp-report.html"><div><h2>¿Cómo le muestro a mi proveedor dónde empieza la pérdida?</h2><p>Haz un informe de dos minutos que marque la primera parada donde se pierden paquetes y adjúntalo a tu ticket.</p><ul class="meta"><li>Prueba: un informe para tu proveedor</li><li>4 min de lectura</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="110" y="25" width="82" height="112" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M128 50H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M128 67H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M128 84H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M240 130h30l20-35 20 35 20-70 20 70h50" fill="none" stroke="var(--bad)" stroke-width="4"/></svg></a></li>
+<li><a href="/es/adeeboshell.html"><div><h2>¿Cómo compruebo una red desde el teclado?</h2><p>Empieza con status en el Terminal y explora las herramientas integradas sin salir de la aplicación.</p><ul class="meta"><li>Prueba: tres comandos integrados</li><li>3 min de lectura</li></ul></div><div class="blog-command" aria-hidden="true"><code dir="ltr">status</code><code dir="ltr">ls /tools</code><code dir="ltr">help ping</code></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="70" y="28" width="370" height="130" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M70 54H440" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="87" cy="42" r="4" fill="var(--bad)"/><circle cx="102" cy="42" r="4" fill="var(--warn)"/><circle cx="117" cy="42" r="4" fill="var(--ok)"/><path d="m95 78 14 12-14 12m29 0h24" stroke="var(--ok)" stroke-width="4" fill="none"/><path d="M175 90H275" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M95 123H215" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M230 123H350" fill="none" stroke="var(--ok)" stroke-width="4"/></svg></a></li>
+<li><a href="/es/adeebolab-guide.html"><div><h2>¿Cómo se queda atascado un paquete?</h2><p>Cambia un fallo simulado en el Laboratorio de red y sigue el paquete paso a paso.</p><ul class="meta"><li>Prueba: una simulación de red en el navegador</li><li>2 min de lectura</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="42" y="57" width="85" height="58" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M127 86H235" fill="none" stroke="var(--ok)" stroke-width="4"/><rect x="235" y="62" width="68" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M303 86L405 86" fill="none" stroke="var(--bad)" stroke-width="4" stroke-dasharray="8 7"/><rect x="405" y="40" width="55" height="92" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><circle cx="180" cy="86" r="7" fill="var(--ok)"/><path d="m342 74 24 24m0-24-24 24" stroke="var(--bad)" stroke-width="4"/></svg></a></li>
+</ol>
+<section class="end showcase" aria-labelledby="sc-t">
+<div class="sc-copy"><h2 id="sc-t">Las mismas cinco paradas, en una esquina de tu pantalla</h2><p>AdeeboMeter vigila mientras trabajas. Cuando algo va lento, el widget nombra la parada y la cifra - tu Wi-Fi, tu router, tu proveedor - antes de que abras una sola guía.</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/latest">Descargar para Windows gratis</a><p class="sc-note">Windows 10 y 11 · sin permisos de administrador · nada sobre ti sale de tu PC</p></div>
+<div class="sc-shots" aria-hidden="true"><img src="/img/widgets/dark-everyday-ok.png" width="264" height="222" alt=""><img src="/img/widgets/dark-sports-ok.png" width="264" height="194" alt=""><img src="/img/widgets/dark-markets-ok.png" width="264" height="190" alt=""></div>
+</section>
+<!--blog-resources:start--><section class="example" aria-labelledby="blog-resources"><h2 id="blog-resources">Más para explorar</h2><ul class="next-checks"><li><a href="/es/gaming.html">Videojuegos</a></li><li><a href="/es/streaming.html">Streaming</a></li><li><a href="/es/trading.html">Trading</a></li><li><a href="/es/isp-report.html">Informe al proveedor</a></li><li><a href="/es/hall-of-fame.html">Salón de la fama</a></li><li><a href="/img/poster.png">Póster</a></li></ul></section><!--blog-resources:end-->
 </main>
 </body>
 </html>

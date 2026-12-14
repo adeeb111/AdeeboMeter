@@ -26,7 +26,7 @@ namespace AdeeboMeter
         {
             Begin(deeperCanvas);
             float x = 14 * S, w = deeperCanvas.ClientSize.Width - 28 * S, y = 4 * S;
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("LOOK DEEPER"), Draw.fTiny, mb, x + 2 * S, y);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("LOOK DEEPER"), Draw.fTiny, mb, x + 2 * S, y);
             y += 22 * S;
             int cols = DeeperCols(); float tw = (w - (cols - 1) * 10 * S) / cols, th = 56 * S;
             if (deeperRect.Length != Deeper.Length) deeperRect = new RectangleF[Deeper.Length];
@@ -41,7 +41,7 @@ namespace AdeeboMeter
         {
             var d = Deeper[i]; Color c = Hex(d[4]);
             Theme.Fill(g, r, 14 * S, Theme.Card);
-            Theme.Fill(g, r, 14 * S, Color.FromArgb(hot ? (Theme.Dark ? 30 : 22) : (Theme.Dark ? 14 : 10), c));
+            if (hot) Theme.Fill(g, r, 14 * S, Color.FromArgb(Theme.Dark ? 22 : 14, c));   /* white at rest, a faint tint under the mouse (24 Nov) */
             Theme.Stroke(g, r, 14 * S, hot ? c : (Theme.Dark ? Theme.Line : Theme.Line2), 1);
             float ic = 34 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + (r.Height - ic) / 2, ic, ic);
             Glyphs.Tile(g, d[3], ir, c, 9 * S);

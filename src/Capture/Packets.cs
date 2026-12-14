@@ -46,7 +46,7 @@ namespace AdeeboMeter
                 using (var p = Process.Start(psi))
                 {
                     Job.Add(p); p.StandardError.ReadToEndAsync();
-                    System.Threading.Thread.Sleep(900);     // dumpcap needs a moment before it sees packets
+                    System.Threading.Thread.Sleep(900);     /* dumpcap needs a moment before it sees packets */
                     if (during != null) try { during(); } catch (Exception e) { Program.Log("capture action: " + e.Message); }
                     if (phase != null) phase("recording");
                     var until = DateTime.UtcNow.AddSeconds(seconds + 8); bool stopped = false;
@@ -122,10 +122,10 @@ namespace AdeeboMeter
                 if (!ar.AsyncWaitHandle.WaitOne(5000)) return;
                 c.EndConnect(ar);
                 if (port != 443) return;
-                using (var ssl = new SslStream(c.GetStream(), false, delegate(object o, System.Security.Cryptography.X509Certificates.X509Certificate cert, System.Security.Cryptography.X509Certificates.X509Chain ch, SslPolicyErrors e) { return e == SslPolicyErrors.None; }))   // only the handshake; no data is sent
+                using (var ssl = new SslStream(c.GetStream(), false, delegate(object o, System.Security.Cryptography.X509Certificates.X509Certificate cert, System.Security.Cryptography.X509Certificates.X509Chain ch, SslPolicyErrors e) { return e == SslPolicyErrors.None; }))   /* only the handshake; no data is sent */
                 {
                     var t = Task.Factory.StartNew(() => ssl.AuthenticateAsClient(host, null, SslProtocols.Tls12 | (SslProtocols)12288, false));
-                    try { if (!t.Wait(5000)) { c.Close(); try { t.Wait(1000); } catch (AggregateException) { } } } catch (AggregateException) { }   // bug-hunt ML-12: a stuck handshake: close the socket first, so the handshake ends before the stream is disposed
+                    try { if (!t.Wait(5000)) { c.Close(); try { t.Wait(1000); } catch (AggregateException) { } } } catch (AggregateException) { }   /* bug-hunt ML-12: a stuck handshake: close the socket first, so the handshake ends before the stream is disposed */
                 }
             }
         }

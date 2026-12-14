@@ -1,0 +1,161 @@
+# Network cities for the "My internet" map (1.1.8): router-name codes -> city. codes<TAB>city<TAB>country<TAB>lat<TAB>lon
+# Codes are airport codes, common city short forms, CLLI (toroon, nycmny) and UN/LOCODE (gblon). Lower case; a code
+# only counts as a whole word in a router name (xe-1.tor2.example.net, be12.nycmny01...). Add a line for a new city.
+yyz,tor,toro,toroon,cator,yto	Toronto	CA	43.65	-79.38
+yow,ott,otwa,ottwon,caott	Ottawa	CA	45.42	-75.70
+yul,mtl,mtrl,mtrlpq,camtr	Montreal	CA	45.50	-73.57
+yvr,van,vanc,vancbc,cavan	Vancouver	CA	49.28	-123.12
+yyc,cgy,clgr,clgrab,cacal	Calgary	CA	51.05	-114.07
+yeg,edm,edtn,edtnab	Edmonton	CA	53.55	-113.49
+ywg,wpg,wnpg,wnpgmb	Winnipeg	CA	49.90	-97.14
+yhz,hfx,hlfx,hlfxns	Halifax	CA	44.65	-63.57
+yqb,qbc,qubc,qubcpq	Quebec City	CA	46.81	-71.21
+nyc,jfk,lga,nyk,nycmny,nwyynv,usnyc	New York	US	40.71	-74.01
+ewr,nwrk,nwrknj,newark	Newark	US	40.74	-74.17
+iad,dca,was,wdc,ash,ashb,asbnva,ashburn,usiad,usqas	Ashburn / Washington DC	US	39.04	-77.49
+bos,bstn,bstnma,usbos	Boston	US	42.36	-71.06
+phl,phla,phlapa	Philadelphia	US	39.95	-75.17
+atl,atla,atlnga,usatl	Atlanta	US	33.75	-84.39
+mia,miam,miamfl,usmia	Miami	US	25.76	-80.19
+ord,chi,chcg,chcgil,uschi	Chicago	US	41.88	-87.63
+dfw,dal,dlls,dllstx,usdal	Dallas	US	32.78	-96.80
+iah,hou,hstn,hstntx	Houston	US	29.76	-95.37
+den,dnvr,dnvrco,usden	Denver	US	39.74	-104.99
+phx,phnx,phnxaz	Phoenix	US	33.45	-112.07
+lax,lsan,lsanca,uslax	Los Angeles	US	34.05	-118.24
+sjc,sfo,svl,snjs,snjsca,pao,plal,usssjc,ussjc	San Jose / Bay Area	US	37.34	-121.89
+sea,sttl,sttlwa,ussea	Seattle	US	47.61	-122.33
+pdx,ptld,ptldor	Portland	US	45.52	-122.68
+slc,slkc,slkcut	Salt Lake City	US	40.76	-111.89
+msp,mpls,mplsmn	Minneapolis	US	44.98	-93.27
+kci,kscy,kscymo	Kansas City	US	39.10	-94.58
+stl,stls,stlsmo	St. Louis	US	38.63	-90.20
+dtw,det,dtrt,dtrtmi	Detroit	US	42.33	-83.05
+cle,clev,clevoh	Cleveland	US	41.50	-81.69
+cmh,clmb,clmboh	Columbus	US	39.96	-83.00
+pit,ptbg,ptbgpa	Pittsburgh	US	40.44	-80.00
+clt,chrl,chrlnc	Charlotte	US	35.23	-80.84
+rdu,rlgh,rlghnc	Raleigh	US	35.78	-78.64
+tpa,tamp,tampfl	Tampa	US	27.95	-82.46
+jax,jcvl,jcvlfl	Jacksonville	US	30.33	-81.66
+bna,nsvl,nsvltn	Nashville	US	36.16	-86.78
+msy,nwor,nworla	New Orleans	US	29.95	-90.07
+san,sndg,sndgca	San Diego	US	32.72	-117.16
+las,lsvg,lsvgnv	Las Vegas	US	36.17	-115.14
+abq,albq,albqnm	Albuquerque	US	35.08	-106.65
+hnl,hnll,hnllhi	Honolulu	US	21.31	-157.86
+anc,anch,anchak	Anchorage	US	61.22	-149.90
+mex,mexi,mxmex	Mexico City	MX	19.43	-99.13
+qro,quer	Queretaro	MX	20.59	-100.39
+gdl	Guadalajara	MX	20.67	-103.35
+mty	Monterrey	MX	25.69	-100.32
+pty	Panama City	PA	8.98	-79.52
+bog	Bogota	CO	4.71	-74.07
+lim	Lima	PE	-12.05	-77.04
+scl,stgo	Santiago	CL	-33.45	-70.67
+eze,bue,bsas	Buenos Aires	AR	-34.60	-58.38
+gru,sao,spo	Sao Paulo	BR	-23.55	-46.63
+gig,rio	Rio de Janeiro	BR	-22.91	-43.17
+ftz,fort	Fortaleza	BR	-3.73	-38.53
+lhr,lon,ldn,lond,gblon,uklon	London	GB	51.51	-0.13
+mnc	Manchester	GB	53.48	-2.24
+edi	Edinburgh	GB	55.95	-3.19
+dub,dbln	Dublin	IE	53.35	-6.26
+ams,amst,nlams	Amsterdam	NL	52.37	4.90
+rtm	Rotterdam	NL	51.92	4.48
+bru,brus	Brussels	BE	50.85	4.35
+cdg,par,pari,frpar	Paris	FR	48.86	2.35
+mrs,mars,frmrs	Marseille	FR	43.30	5.37
+lys	Lyon	FR	45.76	4.84
+fra,ffm,fft,defra,frnk	Frankfurt	DE	50.11	8.68
+ber,bln,deber	Berlin	DE	52.52	13.40
+ham,hmb	Hamburg	DE	53.55	9.99
+muc,mun,demuc	Munich	DE	48.14	11.58
+dus	Dusseldorf	DE	51.23	6.77
+zrh,zur	Zurich	CH	47.38	8.54
+gva	Geneva	CH	46.20	6.15
+vie,wien	Vienna	AT	48.21	16.37
+prg	Prague	CZ	50.08	14.44
+waw,wars	Warsaw	PL	52.23	21.01
+bud	Budapest	HU	47.50	19.04
+otp,buh	Bucharest	RO	44.43	26.10
+sof	Sofia	BG	42.70	23.32
+ath	Athens	GR	37.98	23.73
+mil,mxp,lin,itmil	Milan	IT	45.46	9.19
+rom,fco	Rome	IT	41.90	12.50
+pmo	Palermo	IT	38.12	13.36
+mad,madr,esmad	Madrid	ES	40.42	-3.70
+bcn,barc	Barcelona	ES	41.39	2.17
+bio	Bilbao	ES	43.26	-2.93
+lis,lisb	Lisbon	PT	38.72	-9.14
+cph,kbh	Copenhagen	DK	55.68	12.57
+osl	Oslo	NO	59.91	10.75
+sto,arn,stk,sesto	Stockholm	SE	59.33	18.07
+hel,hki	Helsinki	FI	60.17	24.94
+tll	Tallinn	EE	59.44	24.75
+rix	Riga	LV	56.95	24.11
+vno	Vilnius	LT	54.69	25.28
+kbp,iev	Kyiv	UA	50.45	30.52
+mow,svo,msk	Moscow	RU	55.76	37.62
+led,spb	St Petersburg	RU	59.93	30.34
+ist,istb	Istanbul	TR	41.01	28.98
+tlv	Tel Aviv	IL	32.09	34.78
+cai	Cairo	EG	30.04	31.24
+jib	Djibouti	DJ	11.59	43.15
+dxb	Dubai	AE	25.20	55.27
+fjr	Fujairah	AE	25.12	56.33
+auh	Abu Dhabi	AE	24.45	54.38
+doh	Doha	QA	25.29	51.53
+bah	Manama	BH	26.23	50.59
+ruh	Riyadh	SA	24.71	46.68
+jed	Jeddah	SA	21.49	39.19
+mct	Muscat	OM	23.59	58.41
+khi	Karachi	PK	24.86	67.01
+lhe	Lahore	PK	31.55	74.34
+bom,mum,mumb	Mumbai	IN	19.08	72.88
+del,nde,delh	New Delhi	IN	28.61	77.21
+maa,chen	Chennai	IN	13.08	80.27
+blr,bang	Bangalore	IN	12.97	77.59
+hyd	Hyderabad	IN	17.39	78.49
+ccu,kol	Kolkata	IN	22.57	88.36
+dac,dhk,dhaka	Dhaka	BD	23.81	90.41
+cgp,ctg	Chittagong	BD	22.36	91.78
+cxb	Cox's Bazar	BD	21.43	92.01
+cmb	Colombo	LK	6.93	79.85
+ktm	Kathmandu	NP	27.72	85.32
+sin,sgp,sing,sgsin	Singapore	SG	1.35	103.82
+kul	Kuala Lumpur	MY	3.14	101.69
+bkk	Bangkok	TH	13.76	100.50
+cgk,jkt,jak	Jakarta	ID	-6.21	106.85
+mnl	Manila	PH	14.60	120.98
+sgn,hcm	Ho Chi Minh City	VN	10.82	106.63
+han	Hanoi	VN	21.03	105.85
+hkg,hk,hkhkg	Hong Kong	HK	22.32	114.17
+tpe	Taipei	TW	25.03	121.57
+sha,pvg	Shanghai	CN	31.23	121.47
+pek,bjs	Beijing	CN	39.90	116.41
+	Guangzhou	CN	23.13	113.26
+szx	Shenzhen	CN	22.54	114.06
+icn,seo	Seoul	KR	37.57	126.98
+pus	Busan	KR	35.18	129.08
+nrt,hnd,tyo,tok,jptyo	Tokyo	JP	35.68	139.69
+osa,kix,itm	Osaka	JP	34.69	135.50
+syd,sydn,ausyd	Sydney	AU	-33.87	151.21
+mel,melb	Melbourne	AU	-37.81	144.96
+bne,bris	Brisbane	AU	-27.47	153.03
+per,prth	Perth	AU	-31.95	115.86
+adl	Adelaide	AU	-34.93	138.60
+akl,auck	Auckland	NZ	-36.85	174.76
+wlg	Wellington	NZ	-41.29	174.78
+gum	Guam	GU	13.44	144.79
+jnb,joh,jhb	Johannesburg	ZA	-26.20	28.05
+cpt	Cape Town	ZA	-33.92	18.42
+dur	Durban	ZA	-29.86	31.02
+nbo	Nairobi	KE	-1.29	36.82
+mba	Mombasa	KE	-4.04	39.67
+lag	Lagos	NG	6.52	3.38
+acc	Accra	GH	5.60	-0.19
+dkr	Dakar	SN	14.72	-17.47
+cmn,cas	Casablanca	MA	33.57	-7.59
+lad	Luanda	AO	-8.84	13.23
+	Addis Ababa	ET	9.03	38.74

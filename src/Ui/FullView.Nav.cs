@@ -10,7 +10,7 @@ using System.Windows.Forms;
 namespace AdeeboMeter
 {
     // ================================================================== navigation (PLAN 11.11, 11.11b)
-    // Five sections on the bar (Home, Toolbox, Gamer, Time machine, Learn), everything else under More (Network story,
+    // Five sections on the bar (Home, Toolbox, Gamer, History, Learn), everything else under More (Network story,
     // Security, Check a destination, Calculators, Reports, your own tabs). The order and what sits on the bar are the
     // user's (Settings > Navigation); nothing is hidden or dropped. Two looks for the same pages: Classic (coloured tabs
     // along the top) and Sidebar (a navy column on the left, topogram style). Only the frame changes - every page is shared.
@@ -20,12 +20,28 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> NavInfo = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
-            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "time", new[] { "Time machine", "time", "time" } },
-            { "learn", new[] { "Learn", "learn", "learn" } }, { "story", new[] { "Network story", "story", "story" } },
-            { "security", new[] { "Security", "shield", "security" } }, { "dest", new[] { "Check a destination", "dest", "dest" } },
-            { "calc", new[] { "Calculators", "calc", "calc" } }, { "lab", new[] { "AdeeboLab", "route", "learn" } }, { "shell", new[] { "AdeeboShell", "go", "home" } }, { "reports", new[] { "Reports", "report", "reports" } }
+            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "time", new[] { "History", "time", "time" } },
+            { "learn", new[] { "Learn", "learn", "learn" } },
+            { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "security" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
+            { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
+        // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
+        static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
+            { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "appsCanvas", "apps" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
+            { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
+            { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" }, { "outCanvas", "outages" }, { "mynetCanvas", "mynet" }, { "breakCanvas", "break" }, { "storageCanvas", "storage" },
+            { "sportsCanvas", "sports" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
+            { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "deeperCanvas", "dest" }, { "healthCanvas", "health" },
+            { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
+            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" } };
+        static string PanelName(string n)
+        {
+            if (n == "sideNav") return L.T("Sections");
+            string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;
+            if (tabNames.TryGetValue(id, out t)) return L.T(t[0]);
+            return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : null;
+        }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }
         static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
@@ -43,7 +59,7 @@ namespace AdeeboMeter
             if (page == "mine") return curMine;
             string s = SecOf(page); return s == "" ? "" : s;
         }
-        string curMine = "", navOwn = "";   // navOwn: Calculators or Reports opened from the bar - shown as their own page
+        string curMine = "", navOwn = "";   /* navOwn: Calculators or Reports opened from the bar - shown as their own page */
         // Review-1: a search left in the box kept covering Calculators and Reports - each destination opens clean
         void ClearTbSearch() { if (tbSearch != null && tbSearch.Box.Text != "") tbSearch.Box.Text = ""; tbFilter = ""; }
         internal void OpenNav(string id)
@@ -53,46 +69,59 @@ namespace AdeeboMeter
             {
                 // 22 Nov (Adeeb: "why did Calculators open the Toolbox?"): their own page - the tiles of that one section, under its
                 // own title, without the Toolbox's chips; the Toolbox's own view setting is left as it was
-                case "lab": OpenLab(null, false); return;   // the Network Lab opens in your browser (22 Nov: it had no place in the bar)
-                case "calc": case "reports": tab = "toolbox"; ShowTab(); EnsureToolbox(); navOwn = id == "calc" ? "calc" : "report"; if (!EveryTool) { Cfg.TbView = "list"; ApplyTbView(); } ClearTbSearch(); ShowQuestions(navOwn); break;
+                case "calc": case "reports": tab = "toolbox"; ShowTab(); EnsureToolbox(); navOwn = id == "calc" ? "calc" : "report"; ClearTbSearch(); ShowQuestions(navOwn); ApplyTbView(); break;
                 default:
                     if (id.StartsWith("mine", StringComparison.Ordinal)) { curMine = id; tab = "mine"; ShowTab(); if (mineCanvas != null) mineCanvas.Invalidate(); break; }
-                    var def = Secs.FirstOrDefault(x => x[0] == id); if (def == null) return;
+                    var def = Secs.FirstOrDefault(x => x[0] == id);
+                    // 28 Nov: a page that used to be its own section (dest, shell, lab, security, story) opens straight to that page
+                    if (def == null) { string pageId = id == "story" ? "travel" : id; if (SecOf(pageId) == "") return; tab = pageId; ShowTab(); break; }
                     string pg; tab = lastIn.TryGetValue(id, out pg) ? pg : def[2];
-                    if (id == "toolbox") { navOwn = ""; if (tbQ == "calc" || tbQ == "report") ShowQuestions(EveryTool ? "*" : ""); }
+                    if (id == "toolbox") { navOwn = ""; if (tbQ == "calc" || tbQ == "report") ShowQuestions(EveryTool ? "*" : ""); ApplyTbView(); }
                     ShowTab(); break;
             }
             SyncNav();
         }
 
         // ---------- Classic: the tab row
-        PillButton moreBtn;
+        NavStrip navStrip; NavStrip.Item moreItem;   /* 28 Nov: one window for the whole row (Controls.cs NavStrip), not a button window per tab */
         void BuildNavBar()
         {
             tabs.SuspendLayout();
-            foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   // search lives in the top line now
-            foreach (var id in NavBar())
+            if (navStrip == null)
             {
-                var b = new PillButton(NavName(id), PillButton.K.Tab) { Tag = id, Accent = NavAccent(id) };
-                string nid = id; b.Click += delegate { OpenNav(nid); };
-                tabs.Controls.Add(b);
+                foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   /* search lives in the top line now */
+                navStrip = new NavStrip();
+                navStrip.Pick = it => { if (it.Id == "more") { var r = navStrip.BoundsOf(it); ShowMoreMenu(navStrip, new Point(r.X, r.Bottom)); } else OpenNav(it.Id); };
+                tabs.Controls.Add(navStrip);
             }
-            moreBtn = new PillButton(L.T("More") + "  ▾", PillButton.K.Tab) { Tag = "more" };
-            moreBtn.Click += delegate { ShowMoreMenu(moreBtn, new Point(0, moreBtn.Height)); };
-            tabs.Controls.Add(moreBtn);
-            tabs.ResumeLayout(true); tabs.Invalidate(true); SyncNav();
+            navStrip.Items.Clear();
+            foreach (var id in NavBar()) navStrip.Add(id, NavName(id), NavAccent(id));
+            moreItem = navStrip.Add("more", L.T("More") + "  ▾", null);
+            NavShown(); tabs.ResumeLayout(true); SyncNav();
+        }
+        // Simple mode shows only its sections on the bar (More stays)
+        void NavShown()
+        {
+            if (navStrip == null) return;
+            foreach (var it in navStrip.Items) it.Shown = !Cfg.Simple || SimpleSecs.Contains(it.Id) || it.Id == "more";
+            navStrip.Relayout();
         }
         void SyncNav()
         {
             string cur = NavOf(tab); bool onBar = false;
-            foreach (Control c in tabs.Controls) { var p = c as PillButton; if (p == null || (string)p.Tag == "more") continue; p.Selected = (string)p.Tag == cur; onBar |= p.Selected; }
-            if (moreBtn != null) { moreBtn.Selected = !onBar && cur != "" && NavMore().Contains(cur); moreBtn.Accent = moreBtn.Selected ? NavAccent(cur) : null; moreBtn.Text = L.T(moreBtn.Selected ? NavName(cur) : "More") + "  ▾"; }
+            if (navStrip != null)
+            {
+                onBar = navStrip.Items.Any(it => it.Id != "more" && it.Id == cur);
+                bool more = !onBar && cur != "" && NavMore().Contains(cur);
+                navStrip.Select(onBar ? cur : more ? "more" : null);
+                if (moreItem != null) { moreItem.Accent = more ? NavAccent(cur) : null; navStrip.SetText(moreItem, L.T(more ? NavName(cur) : "More") + "  ▾"); }
+            }
             if (sideNav != null && sideNav.Visible) sideNav.Invalidate();
         }
         // the More menu: everything not on the bar, with its icon; and a way to the Navigation settings
         void ShowMoreMenu(Control at, Point p)
         {
-            var m = new ContextMenuStrip { ShowImageMargin = true, Font = Draw.fBody, ImageScalingSize = new Size(Sc(18), Sc(18)) };
+            var m = Menus.Make();
             foreach (var id in NavMore())
             {
                 string nid = id; var it = new ToolStripMenuItem(L.T(NavName(id)), NavBitmap(NavIcon(id), Kit.Accent(NavAccent(id))));
@@ -114,18 +143,26 @@ namespace AdeeboMeter
 
         // ---------- Sidebar: the navy column (topogram's look: faint highlight + a 3 px aqua bar, never a solid block)
         DB sideNav;
-        // the rail: navy for the standard themes; the colour themes get a deep shade of their own so it doesn't clash (Sunset was navy-on-plum)
+        // the rail: graphite for the standard themes (23 Nov polish - the website's #15181C, not navy); the colour themes get a
+        // deep shade of their own so it doesn't clash (Sunset was navy-on-plum)
         static bool StdRail { get { return Theme.Palette == "standard" || Theme.Palette == ""; } }
-        static Color Navy { get { return StdRail ? Theme.C("#0B1B3A") : Theme.Dark ? Kit.Mix(Kit.Mix(Theme.Bg, Color.Black, 0.35f), Theme.Blue, 0.05f) : Kit.Mix(Theme.Blue, Color.Black, 0.78f); } }
-        static Color Navy2 { get { return StdRail ? Theme.C("#13284D") : Kit.Mix(Navy, Color.White, 0.08f); } }
-        static Color Aqua { get { return StdRail ? Theme.C("#3DE0C2") : Theme.Blue; } }
-        static Color NavyText { get { return StdRail ? Theme.C("#B5C6E0") : Kit.Mix(Navy, Color.White, 0.72f); } }
+        static Color Navy { get { return StdRail ? Theme.C(Theme.Dark ? "#0C0E10" : "#15181C") : Theme.Dark ? Kit.Mix(Kit.Mix(Theme.Bg, Color.Black, 0.35f), Theme.Blue, 0.05f) : Kit.Mix(Theme.Blue, Color.Black, 0.78f); } }
+        static Color Navy2 { get { return Kit.Mix(Navy, Color.White, 0.08f); } }
+        static Color Aqua { get { return StdRail ? Theme.C("#7FA6F8") : Theme.Blue; } }
+        static Color NavyText { get { return StdRail ? Theme.C("#C9CED6") : Kit.Mix(Navy, Color.White, 0.72f); } }
         DB BuildSideNav()
         {
-            sideNav = new DB { Name = "sideNav", Dock = DockStyle.Left, Width = Sc(214), BackColor = Navy, Visible = false };
+            sideNav = new DB { Name = "sideNav", Dock = L.IsRtl ? DockStyle.Right : DockStyle.Left,   /* design 4: Arabic reads from the right - the sections sit there */ Width = Sc(214), BackColor = Navy, Visible = false };
             sideNav.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSideNav(e.Graphics, sideNav.ClientRectangle); };
             Wire(sideNav);
             return sideNav;
+        }
+        // review r3 (perf): PC Care's kept verdict for the PC chip, worked out again only when a kept answer changes or a minute passed
+        int careLvVer = -1, careLvVal = 3; DateTime careLvAt;
+        int CareLvCached()
+        {
+            if (ToolMemory.Version != careLvVer || (DateTime.UtcNow - careLvAt).TotalMinutes >= 1) { careLvVer = ToolMemory.Version; careLvAt = DateTime.UtcNow; careLvVal = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), 0).Lv; }
+            return careLvVal;
         }
         void PaintSideNav(Graphics g, Rectangle r)
         {
@@ -134,14 +171,10 @@ namespace AdeeboMeter
             if (!hc && sideNav.BackColor != bg) sideNav.BackColor = bg;
             using (var b = new SolidBrush(bg)) g.FillRectangle(b, r);
             float x = 10 * S, y = 14 * S, w = r.Width - 20 * S; string cur = NavOf(tab);
-            var sr = new RectangleF(x, y, w, 34 * S);
-            Theme.Fill(g, sr, 17 * S, hc ? SystemColors.Window : Navy2);
-            Kit.Icon(g, "search", new RectangleF(sr.X + 12 * S, sr.Y + 9 * S, 16 * S, 16 * S), sub);
-            using (var b = new SolidBrush(sub)) g.DrawString(L.T("Search anything..."), Draw.fBody, b, sr.X + 34 * S, sr.Y + 8 * S);
-            Act(sideNav, sr, OpenPalette); Hint(sideNav, sr, "search.all"); sideNav.Acc.Add(Tuple.Create(L.T("Search anything"), Rectangle.Round(sr), (Action)OpenPalette)); y += 48 * S;
+            // 23 Nov: no search box here - the top bar's search (Ctrl K) is the one way to search everything
             // too many tabs for the height (short screen, 150-200 % scaling): rows get compact, and what still doesn't fit
             // goes behind a "More..." row that opens the same menu as the top bar's More - nothing is ever cut off unreachable
-            var bar = NavBar().ToList(); var more = NavMore().ToList(); float room = r.Height - y - 6 * S - 18 * S - 4 * S - 44 * S - 40 * S;   // 44: Settings always has its row at the bottom; 40: Your phone above it
+            var bar = NavBar().ToList(); var more = NavMore().ToList(); float room = r.Height - y - 6 * S - 18 * S - 4 * S - 44 * S - 40 * S;   /* 44: Settings always has its row at the bottom; 40: Your phone above it */
             // 22 Nov (Adeeb: "make it tighter when all is enabled"): tighter rows to start with, and they shrink until everything fits
             // (40/34 px down to 30/28); only past that does the rest go behind "More..."
             float bigH = 40, smallH = 34;
@@ -151,15 +184,18 @@ namespace AdeeboMeter
             Action<string, bool> row = (id, small) =>
             {
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
-                if (sel) { using (var b = new SolidBrush(Color.FromArgb(hc ? 0 : 26, 255, 255, 255))) g.FillRectangle(b, rr); using (var b = new SolidBrush(hc ? SystemColors.Highlight : Aqua)) g.FillRectangle(b, rr.X, rr.Y + 6 * S, 3 * S, h - 12 * S); }
-                Kit.Icon(g, NavIcon(id), new RectangleF(x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Aqua) : sub);
-                using (var b = new SolidBrush(sel ? ink : sub)) g.DrawString(L.T(NavName(id)), small ? Draw.fBody : Draw.fBtn, b, x + 42 * S, y + (h - (small ? Draw.fBody : Draw.fBtn).GetHeight(g)) / 2);
+                if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
+                bool rtl = L.IsRtl; var nf = small ? Draw.fBody : Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
+                Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S : x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
+                using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
+                    g.DrawString(L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S, y + (h - nf.GetHeight(g)) / 2, w - 50 * S, nf.GetHeight(g) + 2), tf);
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(L.T(NavName(id)), Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;
             };
             foreach (var id in bar) row(id, false);
             y += 6 * S;
-            using (var b = new SolidBrush(sub)) g.DrawString(L.T("MORE"), Draw.fTiny, b, x + 14 * S, y); y += 18 * S;
+            using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
             foreach (var id in more.Take(fitMore)) row(id, true);
             if (fitMore < more.Count)
             {
@@ -169,44 +205,59 @@ namespace AdeeboMeter
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits
             // under it when there's room - the gear at the top right is the other way in
-            float mh = 96 * S; bool meter = r.Height - 12 * S - mh - 46 * S - 40 * S > y + 8 * S;
+            float mh = 77 * S; bool meter = r.Height - 12 * S - mh - 46 * S - 40 * S > y + 8 * S;
             float my = r.Height - mh - 12 * S;
+            bool brtl = L.IsRtl; float sx0 = x, sw0 = w;
+            Func<RectangleF, RectangleF> mir = q => brtl ? new RectangleF(2 * sx0 + sw0 - q.X - q.Width, q.Y, q.Width, q.Height) : q;   /* design 4: the bottom rows mirror in Arabic too */
+            Func<StringFormat> tfmt = () => new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (brtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter };
             {
-                var srr = new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w, 38 * S); bool ssel = tab == "settings";
+                var srr = mir(new RectangleF(x, Math.Max(y + 40 * S, (meter ? my : r.Height - 4 * S) - 44 * S), w, 38 * S)); bool ssel = tab == "settings";
+                /* 5 Dec (Adeeb): the heart moved from beside Settings to inside it (Settings, under Export / Import) */
                 // Your phone, the second way in (Adeeb, 16 Nov: "connect option should also be in the left bar") - its state on the right
                 {
                     var prr = new RectangleF(x, srr.Y - 40 * S, w, 38 * S); bool psel = tab == "phone"; string plb; string pst = PhoneHub.StateOf(out plb);
-                    if (psel) using (var b = new SolidBrush(Color.FromArgb(hc ? 0 : 26, 255, 255, 255))) g.FillRectangle(b, prr);
-                    Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Aqua) : sub);
-                    Kit.Icon(g, "link", new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S), pc);
-                    using (var b = new SolidBrush(psel ? ink : sub)) g.DrawString(L.T("Your phone"), Draw.fBody, b, x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2);
-                    if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        g.DrawString(plb, Draw.fSmall, b, new RectangleF(prr.X + 120 * S, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, prr.Width - 128 * S, 20 * S), nf);
+                    // 2 Dec (French test): with a state showing, the name kept 78 px and "Votre téléphone" was cut - it takes what it needs, the state the rest
+                    float pnw = plb == "" ? prr.Width - 50 * S : Math.Max(78 * S, Math.Min(g.MeasureString(L.T("Your phone"), Draw.fBody).Width + 4 * S, prr.Width - 50 * S - 40 * S)), psx = Math.Max(prr.X + 120 * S, prr.X + 42 * S + pnw + 6 * S);
+                    if (psel) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
+                    Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                    Kit.Icon(g, "link", mir(new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S)), pc);
+                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, pnw, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
+                    if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = brtl ? StringAlignment.Near : StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                        g.DrawString(plb, Draw.fSmall, b, mir(new RectangleF(psx, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, Math.Max(1, prr.Right - 8 * S - psx), 20 * S)), nf);
                     Act(sideNav, prr, LinkClicked); sideNav.Acc.Add(Tuple.Create(L.T("Your phone"), Rectangle.Round(prr), (Action)LinkClicked));
                 }
-                if (ssel) using (var b = new SolidBrush(Color.FromArgb(hc ? 0 : 26, 255, 255, 255))) g.FillRectangle(b, srr);
-                Kit.Icon(g, "settings", new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S), ssel ? (hc ? SystemColors.Highlight : Aqua) : sub);
-                using (var b = new SolidBrush(ssel ? ink : sub)) g.DrawString(L.T("Settings"), Draw.fBody, b, x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2);
+                if (ssel) Theme.Fill(g, srr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
+                Kit.Icon(g, "settings", mir(new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S)), ssel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                using (var b = new SolidBrush(ssel && !hc ? Theme.OnBlue : ssel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Settings"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, w - 100 * S, Draw.fBody.GetHeight(g) + 2)), tf);
                 Act(sideNav, srr, delegate { tab = "settings"; ShowTab(); SyncNav(); }); Hint(sideNav, srr, "nav.settings"); sideNav.Acc.Add(Tuple.Create(L.T("Settings"), Rectangle.Round(srr), (Action)delegate { tab = "settings"; ShowTab(); SyncNav(); }));
             }
             if (meter)
             {
                 var mr = new RectangleF(x, my, w, mh);
                 Theme.Fill(g, mr, 10 * S, hc ? SystemColors.Window : Navy2);
-                int lv = snap.Level; Draw.LvDot(g, lv, mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S);
-                using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) g.DrawString(L.T(lv == 2 ? "Problem" : lv == 1 ? "Busy · holding" : "All quiet"), Draw.fBtn, b, mr.X + 28 * S, mr.Y + 8 * S);
+                int lv = snap.Level; var dr = mir(new RectangleF(mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S)); Draw.LvDot(g, lv, dr.X, dr.Y, 9 * S, 9 * S); meterRect = mr;
+                int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: the same live state as the headline - a problem is named, never "All quiet" */
+                string mt = issue != "" ? issue : lv == 1 ? L.T("Busy · holding") : snap.Waiting ? L.T("Checking") : L.T("All quiet");
+                using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = tfmt())
+                    g.DrawString(mt, Draw.fBtn, b, mir(new RectangleF(mr.X + 28 * S, mr.Y + 8 * S, mr.Width - 36 * S, 22 * S)), ef);
                 using (var b = new SolidBrush(hc ? SystemColors.GrayText : NavyText))
                 {
                     float ly = mr.Y + 34 * S;
-                    foreach (var kv in new[] { new[] { "CPU", Draw.Fmt(snap.Cpu, "0", "%") }, new[] { "RAM", Draw.Fmt(snap.Mem, "0", "%") }, new[] { L.T("Me"), (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB" } })
+                    foreach (var kv in new[] { new[] { "CPU", Draw.Fmt(snap.Cpu, "0", "%") }, new[] { "RAM", Draw.Fmt(snap.Mem, "0", "%") } })   /* review r2: the app's own memory is in the footer only - two readings disagreed */
                     {
-                        g.DrawString(kv[0], Draw.fBody, b, mr.X + 12 * S, ly); var vs = g.MeasureString(kv[1], Draw.fBody);
-                        g.DrawString(kv[1], Draw.fBody, b, mr.Right - 12 * S - vs.Width, ly); ly += 19 * S;
+                        var ks = g.MeasureString(kv[0], Draw.fBody); var vs = g.MeasureString(kv[1], Draw.fBody);
+                        var kr = mir(new RectangleF(mr.X + 12 * S, ly, ks.Width, ks.Height)); var vr = mir(new RectangleF(mr.Right - 12 * S - vs.Width, ly, vs.Width, vs.Height));
+                        g.DrawString(kv[0], Draw.fBody, b, kr.X, ly); g.DrawString(kv[1], Draw.fBody, b, vr.X, ly); ly += 19 * S;
                     }
                 }
                 Act(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); });
             }
         }
+
+        // the heart's card: community and support (SupportCard.cs); its "share an idea" / "report a bug" open the app's own boxes
+        void OpenSupport() { SupportCard.Open(this, k => ReportDialog(k, "")); }
+
+        RectangleF meterRect;   /* the live meter at the foot of the sidebar: redrawn alone when the verdict changes */
 
         // ---------- applying a layout: which frame shows, how wide the right-hand panel is
         TableLayoutPanel bodyGrid;
@@ -242,7 +293,7 @@ namespace AdeeboMeter
             var card = new RectangleF(4 * S, 0, r.Width - 8 * S, Math.Min(r.Height - 4 * S, 330 * S));
             Kit.Card(g, card, null, false);
             float y = card.Y + 14 * S, cx = card.X + card.Width / 2;
-            Kit.Icon(g, "back", new RectangleF(cx - 8 * S, y, 16 * S, 16 * S), Theme.Muted);   // opens the panel again
+            Kit.Icon(g, "back", new RectangleF(cx - 8 * S, y, 16 * S, 16 * S), Theme.Muted);   /* opens the panel again */
             Act(side, new RectangleF(card.X, card.Y, card.Width, 34 * S), delegate { Cfg.SideOpen = true; Cfg.Save(); SizeSide(); side.Invalidate(); });
             Hint(side, new RectangleF(card.X, card.Y, card.Width, 34 * S), "side.open");
             y += 34 * S;
@@ -263,35 +314,21 @@ namespace AdeeboMeter
 
         // ---------- the header: the layout switch (Classic tabs <-> Sidebar). The big search sits at the end of the tab row
         // (Classic) or the top of the sidebar, where there's room - the header keeps its width for the headline.
-        // the buddy's face (the Mood button) in its slot left of the gear; the layout switch moved to the ⋯ menu
-        float PaintMood(Graphics g, float right, float cy)
-        {
-            var lr = new RectangleF(right + 8 * S, cy, 0, 0);
-            // the Mood button (PLAN 11.7): the face of the current mood and who's talking; one click opens the menu
-            string who = Voice.Serious ? L.T("Plain") : Lines.Persona == "none" ? L.T(Lines.MoodName(Lines.Mood)) : L.T(Lines.PersonaName(Lines.Persona == "surprise" ? Lines.Today() : Lines.Persona));
-            who = "";   // the face alone: the top line stays calm (the name is in the menu)
-            var ws = who == "" ? SizeF.Empty : g.MeasureString(who, Draw.fBtn); var mr = new RectangleF(lr.X - 8 * S - ws.Width - (who == "" ? 30 : 40) * S, cy - 15 * S, ws.Width + (who == "" ? 30 : 40) * S, 30 * S);
-            Theme.Fill(g, mr, 15 * S, Voice.Serious ? Theme.Soft : Kit.Soft("mine"));
-            Kit.Icon(g, Voice.Serious ? "check" : "mood", new RectangleF(mr.X + (who == "" ? 7 : 10) * S, mr.Y + 7 * S, 16 * S, 16 * S), Voice.Serious ? Theme.Muted : Kit.Accent("mine"));
-            using (var b = new SolidBrush(Voice.Serious ? Theme.Sub : Kit.Ink("mine"))) g.DrawString(who, Draw.fBtn, b, mr.X + 31 * S, mr.Y + (mr.Height - ws.Height) / 2);
-            Act(header, mr, delegate { BuddySheet(); }); Hint(header, mr, "buddy.mood");
-            return mr.X - 8 * S;
-        }
-
         // ---------- Details off: the plain path - three chips instead of the five-dot strip (11.4)
         void PaintPlainPath(Graphics g, Rectangle r)
         {
             Begin(pathPanel);
             float x = Sc(20), y = (r.Height - 30 * S) / 2;
-            int lvPc = snap.Path.Length > 0 ? snap.Path[0] : 3, lvLan = snap.Path.Length > 1 ? snap.Path[1] : 3, lvNet = 0;
+            int lvPc = snap.Path.Length > 0 ? snap.Path[0] : 3, lvCare = CareLvCached(), lvLan = snap.Path.Length > 1 ? snap.Path[1] : 3, lvNet = 0;
             for (int i = 2; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] >= 0 && snap.Path[i] <= 2 && snap.Path[i] > lvNet) lvNet = snap.Path[i];
             bool netKnown = false; for (int i = 2; i < 5 && i < snap.Path.Length; i++) netKnown |= snap.Path[i] >= 0 && snap.Path[i] <= 2;
             if (!netKnown) lvNet = 3;
+            if (!netKnown && lvLan == 2) lvNet = 2;   /* 3 Dec (Wi-Fi off for 45 s): "Internet · checking..." beside "not connected" - no network is no internet */
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {
-                new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },
+                lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */
                 new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : "?"), "link" },
-                new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "OK" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };
+                new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
             foreach (var it in items)
             {
                 int lv = (int)it[2]; string t = L.T((string)it[1]) + "  ·  " + L.T((string)it[3]); var ts = g.MeasureString(t, Draw.fBtn);
@@ -300,12 +337,12 @@ namespace AdeeboMeter
                 Draw.LvDot(g, lv, cr.X + 12 * S, cr.Y + 10 * S, 10 * S, 10 * S);
                 Kit.Icon(g, (string)it[0], new RectangleF(cr.X + 27 * S, cr.Y + 7 * S, 16 * S, 16 * S), lv >= 0 && lv <= 2 ? Theme.LvText(lv) : Theme.Muted);
                 using (var b = new SolidBrush(lv >= 1 && lv <= 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(t, Draw.fBtn, b, cr.X + 47 * S, cr.Y + (cr.Height - ts.Height) / 2);
-                string go = (string)it[4]; Act(pathPanel, cr, delegate { tab = go; ShowTab(); SyncNav(); }); Hint(pathPanel, cr, "path." + it[1]);
+                string go = (string)it[4]; Act(pathPanel, cr, delegate { tab = go; ShowTab(); SyncNav(); }, t);   /* screen readers hear "PC · fine" */ Hint(pathPanel, cr, "path." + it[1]);
                 x += cr.Width + 10 * S;
             }
             PaintVerdict(g, pathPanel, x + 10 * S, r.Height / 2f, r.Width - (onlineChip.Visible ? onlineChip.Width + 40 * S : 20 * S));
         }
-        static int PathHeight { get { return Cfg.Details ? Sc(128) : Sc(58); } }
+        static int PathHeight { get { return Sc(58); } }   /* 24 Nov (Adeeb: "details feel spamming"): the big path strip repeated Home's card - the status strip only, always */
         void OpenSettingsAt(string sec)
         {
             tab = "settings"; ShowTab(); SyncNav();
@@ -367,7 +404,7 @@ namespace AdeeboMeter
                 string title, icon, acc; Action go = MineTarget(it, out title, out icon, out acc); if (go == null) continue;
                 var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 12 * S), cw, ch);
                 Kit.Tile(g, r, icon, title, null, acc, false, -1); Act(mineCanvas, r, go);
-                var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   // unpin
+                var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   /* unpin */
                 using (var m = new SolidBrush(Theme.Muted)) g.DrawString("×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
                 string item = it; Act(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); });
                 i++;

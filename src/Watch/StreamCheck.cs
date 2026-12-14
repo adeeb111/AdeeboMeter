@@ -29,10 +29,10 @@ namespace AdeeboMeter
         public sealed class Tip { public int Rank; public string Title = "", Body = "", Seen = ""; }
         public sealed class Result
         {
-            public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage;
+            public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded;   /* Secure: the connection really used was https (SEC-02) */
             public double DnsMs = double.NaN, ServerMs = double.NaN, Mbps = double.NaN, Low = double.NaN, TestSecs;
             public List<double> Samples = new List<double>(); public int DipAt = -1;
-            public List<Variant> Ladder = new List<Variant>(); public Variant Best;   // Best: the top quality that plays smoothly
+            public List<Variant> Ladder = new List<Variant>(); public Variant Best;   /* Best: the top quality that plays smoothly */
             public int Score = -1; public string Verdict = "", Line = "";
             public string[] Hops = new string[5], HopNote = new string[5]; public int[] HopLv = { 3, 3, 3, 3, 3 };
             public List<Tip> Tips = new List<Tip>(); public DateTime When = DateTime.Now;
@@ -74,7 +74,20 @@ namespace AdeeboMeter
             return l.OrderByDescending(v => v.Bw).ToList();
         }
         static readonly Regex repRx = new Regex("<Representation\\b([^>]*)>", RegexOptions.IgnoreCase);
-        public static List<Variant> ParseDash(string text)
+        // R2-174: one AdaptationSet's ladder - the first set with video in it (a multi-codec manifest has one set per codec, and
+        // no player mixes them)
+        static string VideoSet(string text)
+        {
+            foreach (Match m in Regex.Matches(text ?? "", "<AdaptationSet\\b[\\s\\S]*?</AdaptationSet>", RegexOptions.IgnoreCase))
+            {
+                string set = m.Value, head = Regex.Match(set, "<AdaptationSet\\b[^>]*>", RegexOptions.IgnoreCase).Value;
+                if (head.IndexOf("audio", StringComparison.OrdinalIgnoreCase) >= 0 || head.IndexOf("text", StringComparison.OrdinalIgnoreCase) >= 0 && head.IndexOf("video", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (ParseReps(set).Count > 0) return set;
+            }
+            return text ?? "";
+        }
+        public static List<Variant> ParseDash(string text) { return ParseReps(VideoSet(text)); }
+        static List<Variant> ParseReps(string text)
         {
             var l = new List<Variant>();
             foreach (Match m in repRx.Matches(text ?? ""))
@@ -85,7 +98,7 @@ namespace AdeeboMeter
                 if (!long.TryParse(at("bandwidth"), NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0 || b > 400000000) continue;
                 int.TryParse(at("width"), out w); int.TryParse(at("height"), out h);
                 string fr = at("frameRate"); if (fr.Contains("/")) { var p = fr.Split('/'); double n0, d0; if (double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out n0) && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out d0) && d0 > 0) f = n0 / d0; } else double.TryParse(fr, NumberStyles.Float, CultureInfo.InvariantCulture, out f);
-                if (h <= 0 && w <= 0 && at("mimeType") == "") continue;   // a representation that says nothing about video
+                if (h <= 0 && w <= 0 && at("mimeType") == "") continue;   /* a representation that says nothing about video */
                 var v = new Variant { Bw = b, W = Math.Max(0, w), H = Math.Max(0, h), Fps = f > 0 && f < 500 ? f : 0, Uri = at("id") };
                 if (!l.Any(x => x.Bw == v.Bw && x.H == v.H)) l.Add(v);
             }
@@ -100,7 +113,7 @@ namespace AdeeboMeter
         {
             if (double.IsNaN(typical)) return -1;
             double lo = double.IsNaN(low) ? typical : low, s;
-            if (ladder.Count == 0) s = 100 * Math.Min(1, lo / 6.0);   // no ladder: 5 Mb/s HD (x1.2) as the yardstick
+            if (ladder.Count == 0) s = 100 * Math.Min(1, lo / 6.0);   /* no ladder: 5 Mb/s HD (x1.2) as the yardstick */
             else
             {
                 int best = ladder.FindIndex(v => Plays(v, typical, low) == 0);
@@ -119,7 +132,7 @@ namespace AdeeboMeter
             Running = true; Step = "Finding the server"; Progress = 0;
             new Thread(() =>
             {
-                var r = new Result { Host = u.Host, Secure = u.Scheme == "https" };
+                var r = new Result { Host = u.Host, Secure = u.Scheme == "https" }; origin = u.Host; originKind = new int[1];
                 try { Run(u, r, m); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r.Error = Friendly(e); Program.Log("stream check " + u.Host + ": " + e.GetType().Name); }
                 finally
@@ -140,24 +153,66 @@ namespace AdeeboMeter
             if (e is SocketException) return "The server couldn't be reached.";
             return "The check stopped: " + e.GetType().Name + ".";
         }
-        static HttpWebRequest Req(Uri u)
+        // SEC-01 (security hunt, 22 Nov): the link you paste may go where you choose (a home IPTV box is fine), but everything the
+        // stream itself points to afterwards - other playlists, its pieces, redirects - must stay on that host or be a public
+        // internet address. Otherwise a playlist from a forum could make this PC fetch from the router, the LAN or a cloud
+        // metadata address. Redirects are followed by hand so each hop is checked; a foreign host's address is checked again at
+        // connect time (a name that resolves to a private address is refused, as in the speed test).
+        [ThreadStatic] static string origin;
+        [ThreadStatic] static int[] originKind;   /* hunters17: 1 = the link's own host was a public address the first time, 2 = private (a home box) */
+        internal static bool AllowedFor(string originHost, Uri x) { string keep = origin; origin = originHost; try { return Allowed(x); } finally { origin = keep; } }   /* for the self-test */
+        static bool Allowed(Uri x)
         {
-            var q = (HttpWebRequest)WebRequest.Create(u); q.Timeout = 10000; q.ReadWriteTimeout = 10000; q.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AdeeboMeter/" + Program.Version;
-            q.AllowAutoRedirect = true; q.MaximumAutomaticRedirections = 5; q.Proxy = WebRequest.GetSystemWebProxy(); q.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-            return q;
+            if (x == null || (x.Scheme != "http" && x.Scheme != "https") || x.UserInfo != "") return false;
+            return string.Equals(x.Host, origin, StringComparison.OrdinalIgnoreCase) || SpeedTest.SafeUrl(x.AbsoluteUri);
+        }
+        static HttpWebResponse Get(Uri u, Result r)
+        {
+            for (int hop = 0; hop <= 5; hop++)
+            {
+                if (!Allowed(u)) throw new WebException("the stream pointed to " + u.Host + " - a private or local address the link didn't name; not fetched", WebExceptionStatus.TrustFailure);
+                var q = (HttpWebRequest)WebRequest.Create(u); q.Timeout = 10000; q.ReadWriteTimeout = 10000; q.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AdeeboMeter/" + Program.Version;
+                q.AllowAutoRedirect = false; q.Proxy = HttpSmall.Proxy(); q.AutomaticDecompression = DecompressionMethods.GZip;
+                bool foreign = !string.Equals(u.Host, origin, StringComparison.OrdinalIgnoreCase); Uri via = null; try { via = q.Proxy != null ? q.Proxy.GetProxy(u) : null; } catch (Exception e) { if (!(e is WebException || e is InvalidOperationException)) throw; }
+                bool direct = via == null || via == u;
+                if (foreign && direct) { string host = u.Host; q.ServicePoint.BindIPEndPointDelegate = (sp, remote, retry) => { if (remote != null && !SpeedTest.Reachable(remote.Address)) throw new WebException(host + " points to a private address - refused"); return null; }; }
+                else if (!foreign && direct)   /* hunters17: the link's own host may be private (your IPTV box) - but a name that was public can't turn private mid-check (DNS rebinding) */
+                {
+                    string host = u.Host; var kind = originKind ?? (originKind = new int[1]); q.ServicePoint.BindIPEndPointDelegate = (sp, remote, retry) =>   /* the box is captured: the connect may run on another thread */
+                    {
+                        if (remote == null) return null; bool pub = SpeedTest.Reachable(remote.Address);
+                        lock (kind) { if (kind[0] == 0) kind[0] = pub ? 1 : 2; else if (kind[0] == 1 && !pub) throw new WebException(host + " changed to a private address during the check - refused"); }
+                        return null;
+                    };
+                }
+                else q.ServicePoint.BindIPEndPointDelegate = null;
+                HttpWebResponse resp;
+                try { resp = (HttpWebResponse)q.GetResponse(); }
+                catch (WebException we) { var er = we.Response as HttpWebResponse; if (er == null || (int)er.StatusCode < 300 || (int)er.StatusCode >= 400) throw; resp = er; }
+                int code = (int)resp.StatusCode;
+                if (code >= 300 && code < 400 && resp.Headers["Location"] != null)
+                {
+                    Uri next; string loc = resp.Headers["Location"]; resp.Close();
+                    if (!Uri.TryCreate(u, loc, out next)) throw new WebException("the server redirected to an address that isn't one", WebExceptionStatus.ProtocolError);
+                    if (u.Scheme == "https" && next.Scheme == "http" && r != null) { r.Downgraded = true; r.Secure = false; }   /* SEC-02: secure no more */
+                    u = next; continue;
+                }
+                return resp;
+            }
+            throw new WebException("more than 5 redirects", WebExceptionStatus.ProtocolError);
         }
         static string Text(Uri u, Result r, bool timeIt)
         {
             var sw = Stopwatch.StartNew();
-            using (var resp = (HttpWebResponse)Req(u).GetResponse())
+            using (var resp = Get(u, r))
             {
-                if (timeIt) { r.ServerMs = sw.Elapsed.TotalMilliseconds; r.CertOk = r.Secure; }
+                if (timeIt) { r.ServerMs = sw.Elapsed.TotalMilliseconds; r.CertOk = r.Secure && !r.Downgraded && resp.ResponseUri.Scheme == "https"; }   /* SEC-02: the connection actually used */
                 string ct = resp.ContentType ?? "";
                 using (var s = resp.GetResponseStream())
                 {
                     var buf = new byte[2 * 1024 * 1024]; int got = 0, n;
                     while (got < buf.Length && (n = s.Read(buf, got, buf.Length - got)) > 0) got += n;
-                    var t = Encoding.UTF8.GetString(buf, 0, got);
+                    var t = Encoding.UTF8.GetString(buf, 0, got).TrimStart('\uFEFF');   /* R2-073: a BOM before #EXTM3U is still a playlist */
                     if (timeIt) r.Kind = t.StartsWith("#EXTM3U", StringComparison.Ordinal) ? "HLS" : t.IndexOf("<MPD", StringComparison.OrdinalIgnoreCase) >= 0 ? "DASH" : ct.IndexOf("html", StringComparison.OrdinalIgnoreCase) >= 0 ? "page" : "other";
                     return t;
                 }
@@ -166,7 +221,7 @@ namespace AdeeboMeter
         static void Run(Uri u, Result r, Monitor m)
         {
             var sw = Stopwatch.StartNew();
-            try { Dns.GetHostAddresses(u.DnsSafeHost); r.DnsMs = sw.Elapsed.TotalMilliseconds; }
+            try { Resolve.Strict(u.DnsSafeHost, 5000); r.DnsMs = sw.Elapsed.TotalMilliseconds; }   /* 5 s at most (hang hunt 13 Dec) */
             catch (SocketException) { r.Error = "The server's name doesn't exist (DNS found nothing)."; return; }
             Step = "Asking the server"; Progress = 0.05;
             string body = Text(u, r, true);
@@ -176,11 +231,18 @@ namespace AdeeboMeter
             if (r.Kind == "HLS")
             {
                 r.Ladder = ParseHls(body);
-                if (r.Ladder.Count > 0) { media = new Uri(u, r.Ladder[0].Uri); body = Text(media, r, false); } else media = u;
+                if (r.Ladder.Count > 0)
+                {
+                    // hunt-5: the top quality's playlist missing (404, expired) falls to the next one down, as a player does
+                    media = null; Exception miss = null;
+                    foreach (var v in r.Ladder.Take(4)) { try { var mu = new Uri(u, v.Uri); body = Text(mu, r, false); media = mu; break; } catch (WebException we) { miss = miss ?? we; } }
+                    if (media == null) throw miss ?? new WebException("no quality's playlist could be read");
+                }
+                else media = u;
                 segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (segs.Count > 0 && segs[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) { media = new Uri(media, segs[0]); body = Text(media, r, false); segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); }
                 if (r.Ladder.Count == 0) { var dur = Regex.Matches(body, "#EXTINF:([0-9.]+)").Cast<Match>().Select(x => { double d; return double.TryParse(x.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }).ToList(); if (dur.Count > 0) r.Line = "A single-quality stream: what it needs is measured from its own pieces."; }
-                segs = segs.Skip(Math.Max(0, segs.Count - 8)).ToList();   // live: the newest pieces
+                segs = segs.Skip(Math.Max(0, segs.Count - 8)).ToList();   /* live: the newest pieces */
             }
             else if (r.Kind == "DASH")
             {
@@ -188,49 +250,87 @@ namespace AdeeboMeter
                 segs = DashSegments(body, r.Ladder.Count > 0 ? r.Ladder[0] : null); media = u;
             }
             if (segs == null || segs.Count == 0) { r.Line = "The qualities were read, but its video pieces couldn't be found for a speed test."; return; }
-            // the speed test: the real video, piece after piece, for up to 30 seconds or 150 MB
-            Step = "Downloading the video (30 s)"; long total = 0; var t0 = Stopwatch.StartNew(); double lastMark = 0; long lastBytes = 0; long singleBytes = 0; double singleSecs = 0;
-            var buf2 = new byte[64 * 1024];
-            for (int pass = 0; pass < 20 && t0.Elapsed.TotalSeconds < 30 && total < 150L * 1024 * 1024; pass++)
+            // the speed test: the real video, piece after piece, for up to 30 seconds or 300 MB; a reading every half second, the
+            // first second (connecting, TCP ramping up) left out of the score (R2-074: on a fast line the cap came before any steady reading)
+            Step = "Downloading the video (30 s)"; long total = 0; var t0 = Stopwatch.StartNew(); double lastMark = 0; long lastBytes = 0; const long Cap = 300L * 1024 * 1024;
+            var buf2 = new byte[64 * 1024]; var at = new List<double>(); int fails = 0, inRow = 0; Exception first = null;
+            for (int pass = 0; pass < 20 && t0.Elapsed.TotalSeconds < 30 && total < Cap; pass++)
+            {
                 foreach (var sg in segs)
                 {
-                    if (t0.Elapsed.TotalSeconds >= 30 || total >= 150L * 1024 * 1024) break;
+                    if (t0.Elapsed.TotalSeconds >= 30 || total >= Cap) break;
                     var su = new Uri(media, sg);
-                    using (var resp = Req(su).GetResponse()) using (var s = resp.GetResponseStream())
+                    try
                     {
-                        int n; while ((n = s.Read(buf2, 0, buf2.Length)) > 0)
+                        using (var resp = Get(su, r)) using (var s = resp.GetResponseStream())
                         {
-                            total += n; singleBytes += n;
-                            double now = t0.Elapsed.TotalSeconds;
-                            if (now - lastMark >= 1) { r.Samples.Add((total - lastBytes) * 8 / 1e6 / (now - lastMark)); lastMark = now; lastBytes = total; Progress = 0.1 + 0.9 * Math.Min(1, now / 30); }
-                            if (now >= 30) break;
+                            int n; while ((n = s.Read(buf2, 0, buf2.Length)) > 0)
+                            {
+                                total += n;
+                                double now = t0.Elapsed.TotalSeconds;
+                                if (now - lastMark >= 0.5) { r.Samples.Add((total - lastBytes) * 8 / 1e6 / (now - lastMark)); at.Add(now); lastMark = now; lastBytes = total; Progress = 0.1 + 0.9 * Math.Min(1, now / 30); }
+                                if (now >= 30 || total >= Cap) break;
+                            }
                         }
+                        inRow = 0;
+                    }
+                    catch (Exception e)   /* R2-013: one piece that fails (expired, 404) doesn't throw the whole test away */
+                    {
+                        if (!(e is WebException || e is IOException)) throw;
+                        fails++; inRow++; if (first == null) first = e;
+                        if (inRow >= 3) break;
                     }
                 }
-            r.TestSecs = t0.Elapsed.TotalSeconds; singleSecs = r.TestSecs;
-            var steady = r.Samples.Skip(2).ToList(); if (steady.Count == 0) steady = r.Samples.ToList();
+                if (inRow >= 3)
+                {
+                    // live HLS: the pieces moved on - read the playlist again for the newest ones, once in a row
+                    if (r.Kind == "HLS" && media != null && inRow == 3) { try { var fresh = Text(media, r, false).Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); if (fresh.Count > 0) { segs = fresh.Skip(Math.Max(0, fresh.Count - 8)).ToList(); inRow = 0; continue; } } catch (Exception e) { if (!(e is WebException || e is IOException)) throw; } }
+                    break;
+                }
+            }
+            if (total == 0 && first != null) throw first;   /* nothing came at all: that's the answer */
+            if (fails > 0) r.Line = (r.Line != "" ? r.Line + " " : "") + fails + " video piece" + (fails == 1 ? "" : "s") + " didn't come (the link's pieces may expire) - measured from the rest.";
+            r.TestSecs = t0.Elapsed.TotalSeconds;
+            var steady = r.Samples.Where((v, i) => at[i] >= 1.0).ToList(); if (steady.Count < 2) steady = r.Samples.Skip(r.Samples.Count > 1 ? 1 : 0).ToList();
             r.Mbps = Pctl(steady, 0.5); r.Low = Pctl(steady, 0.2);
-            for (int i = 2; i < r.Samples.Count; i++) if (r.Samples[i] < r.Mbps * 0.5) { r.DipAt = i; break; }
+            for (int i = 0; i < r.Samples.Count; i++) if (at[i] >= 1.0 && r.Samples[i] < r.Mbps * 0.5) { r.DipAt = (int)Math.Round(at[i]); break; }   /* seconds into the test */
         }
-        // DASH SegmentTemplate with $Number$ (the common live case); $Time$ timelines are left unmeasured
+        // DASH SegmentTemplate with $Number$ (also $Number%05d$); a live MPD starts at its live edge, not its first-ever piece
+        // (R2-071 / R2-072); $Time$ timelines are left unmeasured
         static List<string> DashSegments(string mpd, Variant v)
         {
-            var t = Regex.Match(mpd, "<SegmentTemplate\\b([^>]*)>", RegexOptions.IgnoreCase); if (!t.Success || v == null) return null;
-            string a = t.Groups[1].Value; Func<string, string> at = n => { var x = Regex.Match(a, "\\b" + n + "=\"([^\"]*)\""); return x.Success ? x.Groups[1].Value : ""; };
-            string media = at("media"); if (media == "" || media.Contains("$Time$")) return null;
-            int start; if (!int.TryParse(at("startNumber"), out start)) start = 1;
-            return Enumerable.Range(start, 6).Select(n => media.Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture)).Replace("$Number$", n.ToString(CultureInfo.InvariantCulture))).ToList();
+            string set = VideoSet(mpd);
+            var t = Regex.Match(set, "<SegmentTemplate\\b([^>]*)>", RegexOptions.IgnoreCase); if (!t.Success) t = Regex.Match(mpd, "<SegmentTemplate\\b([^>]*)>", RegexOptions.IgnoreCase);
+            if (!t.Success || v == null) return null;
+            string a = t.Groups[1].Value; Func<string, string> attr = n => { var x = Regex.Match(a, "\\b" + n + "=\"([^\"]*)\""); return x.Success ? x.Groups[1].Value : ""; };
+            string media = attr("media"); if (media == "" || media.Contains("$Time$")) return null;
+            int start; if (!int.TryParse(attr("startNumber"), out start)) start = 1;
+            var root = Regex.Match(mpd, "<MPD\\b[^>]*>", RegexOptions.IgnoreCase).Value;
+            if (Regex.IsMatch(root, "type=\"dynamic\"", RegexOptions.IgnoreCase))
+            {
+                var ast = Regex.Match(root, "availabilityStartTime=\"([^\"]+)\""); long dur, ts;
+                DateTime t0; if (!long.TryParse(attr("timescale"), out ts) || ts <= 0) ts = 1;
+                if (ast.Success && long.TryParse(attr("duration"), out dur) && dur > 0 && DateTime.TryParse(ast.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t0))
+                {
+                    double segS = (double)dur / ts, since = (DateTime.UtcNow - t0).TotalSeconds;
+                    if (segS > 0 && since > 0) start += Math.Max(0, (int)(since / segS) - 8);   /* a few pieces behind the live edge: they're surely there */
+                }
+            }
+            Func<int, string> num = n => Regex.Replace(media, "\\$Number(%0(\\d+)d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
+            return Enumerable.Range(start, 6).Select(n => num(n).Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture))).ToList();
         }
-
         // ---------- the verdict, the way along and the tips (each from a measurement taken now)
         static void Decide(Result r, Monitor m)
         {
-            double cpu = double.NaN, gw = double.NaN, net = double.NaN, loss = double.NaN; bool wifi = false, vpn = false; int sig = -1; string ch = "";
-            if (m != null) lock (m.L) { cpu = m.Cpu.Last; gw = m.GwPing.Avg(6); net = m.NetPing.Avg(6); loss = m.Loss.Avg(20) * 100; wifi = m.HasWifi; sig = m.WifiSignal; ch = m.WifiChannel ?? ""; vpn = m.VpnUp; }
-            int chn; bool fiveG = int.TryParse(ch, out chn) && chn > 14;
+            double cpu = double.NaN, gw = double.NaN, net = double.NaN, loss = double.NaN; bool wifi = false, vpn = false; int sig = -1; string ch = "", myBssid = "";
+            if (m != null) lock (m.L) { cpu = m.Cpu.Last; gw = m.GwPing.Avg(6); net = m.NetPing.Avg(6); loss = m.Loss.Avg(20) * 100; wifi = m.HasWifi; sig = m.WifiSignal; ch = m.WifiChannel ?? ""; vpn = m.VpnUp; myBssid = m.Bssid ?? ""; }
+            /* review 1.1.6 P4 #6: Wi-Fi 6E channels 1-14 aren't 2.4 GHz - ask the BSS list (no new scan) for this BSSID's band */
+            string band = "";
+            if (wifi && myBssid != "") try { string werr; var me = WlanApi.List(false, out werr).FirstOrDefault(b => string.Equals(b.Bssid.Replace('-', ':'), myBssid.Replace('-', ':'), StringComparison.OrdinalIgnoreCase)); if (me != null) band = me.Band ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            int chn; bool fiveG = band != "" ? band != "2.4 GHz" : int.TryParse(ch, out chn) && chn > 14;
             r.Hops[0] = "This PC"; r.HopLv[0] = double.IsNaN(cpu) ? 3 : cpu > 85 ? 1 : 0; r.HopNote[0] = double.IsNaN(cpu) ? "-" : "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%";
             r.Hops[1] = wifi ? "Wi-Fi" : "Cable"; r.HopLv[1] = wifi ? (sig >= 0 && sig < 50 ? 2 : sig >= 0 && (sig < 70 || !fiveG) ? 1 : 0) : 0;
-            r.HopNote[1] = wifi ? (sig >= 0 ? (sig >= 70 ? "signal good" : sig >= 50 ? "signal fair" : "signal weak") + (ch != "" ? (fiveG ? " · 5 GHz" : " · 2.4 GHz") : "") : "signal unknown") : "wired";
+            r.HopNote[1] = wifi ? (sig >= 0 ? (sig >= 70 ? "signal good" : sig >= 50 ? "signal fair" : "signal weak") + (band != "" ? " · " + band : ch != "" ? (fiveG ? " · 5 GHz" : " · 2.4 GHz") : "") : "signal unknown") : "wired";
             r.Hops[2] = "Router"; r.HopLv[2] = double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0; r.HopNote[2] = double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.InvariantCulture) + " ms";
             r.Hops[3] = "Your provider"; r.HopLv[3] = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 80 ? 1 : 0; r.HopNote[3] = double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.InvariantCulture) + " ms" + (!double.IsNaN(loss) && loss >= 1 ? " · " + loss.ToString("0", CultureInfo.InvariantCulture) + "% loss" : " · no loss");
             r.Hops[4] = "Stream server"; r.HopLv[4] = r.Error != "" ? 2 : double.IsNaN(r.ServerMs) ? 3 : r.ServerMs > 400 ? 1 : 0; r.HopNote[4] = r.Error != "" ? "not reached" : double.IsNaN(r.ServerMs) ? "-" : r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms" + (r.Secure ? " · secure" : " · not encrypted");
@@ -274,13 +374,26 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
+        /* review 1.1.6 U3 #9: the page repaints every tick during a check - keep both lists until the file changes (a stat, not a read + DPAPI) */
+        static List<string[]> earlierC, linksC; static DateTime earlierAt, linksAt;
+        static DateTime Stamp(string f) { try { return File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue; } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return DateTime.MinValue; } }
         public static List<string[]> Earlier()
+        {
+            var st = Stamp(HistFile); var c = earlierC; if (c != null && st == earlierAt) return c;
+            c = Earlier0(); earlierC = c; earlierAt = st; return c;
+        }
+        public static List<string[]> Links()
+        {
+            var st = Stamp(LinksFile); var c = linksC; if (c != null && st == linksAt) return c;
+            c = Links0(); linksC = c; linksAt = st; return c;
+        }
+        static List<string[]> Earlier0()
         {
             try { return File.Exists(HistFile) ? File.ReadLines(HistFile).Take(50).Select(l => l.Split('\t')).Where(p => p.Length == 5).ToList() : new List<string[]>(); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return new List<string[]>(); }
         }
         // saved links: label TAB url, one per line, the whole file DPAPI-protected (a link can hold a personal token)
-        public static List<string[]> Links()
+        static List<string[]> Links0()
         {
             try
             {
@@ -292,14 +405,8 @@ namespace AdeeboMeter
         }
         public static void SaveLink(string label, string url)
         {
-            var l = Links().Where(p => p[1] != url).ToList(); l.Insert(0, new[] { (label ?? "").Replace("\t", " ").Replace("\n", " "), url.Replace("\t", "").Replace("\n", "") });
+            var l = Links0().Where(p => p[1] != url).ToList(); linksC = null; l.Insert(0, new[] { (label ?? "").Replace("\t", " ").Replace("\n", " "), url.Replace("\t", "").Replace("\n", "") });
             try { File.WriteAllBytes(LinksFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(string.Join("\n", l.Take(12).Select(p => p[0] + "\t" + p[1]))), null, DataProtectionScope.CurrentUser)); }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is CryptographicException)) throw; }
-        }
-        public static void ForgetLink(string url)
-        {
-            var l = Links().Where(p => p[1] != url).ToList();
-            try { if (l.Count == 0) File.Delete(LinksFile); else File.WriteAllBytes(LinksFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(string.Join("\n", l.Select(p => p[0] + "\t" + p[1]))), null, DataProtectionScope.CurrentUser)); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is CryptographicException)) throw; }
         }
         // a label for a link: the file name or the host, never the query (which can hold a token)

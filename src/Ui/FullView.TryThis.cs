@@ -18,25 +18,26 @@ namespace AdeeboMeter
             new[] { "stream", "Is your plan fast enough for 4K on every screen at home?", "Plan check", "tool:plan" },
             new[] { "trade", "Your broker lags at the open? Check the line to it before the bell.", "Market-open check", "tool:marketopen" },
             new[] { "trade", "Is your connection fast enough to trade? See what 40 ms really costs.", "Line vs trading", "tool:tradelat" },
-            new[] { "trade", "A slow moment while you traded? The Time machine shows what your line did then.", "Time machine", "time" },
+            new[] { "trade", "A slow moment while you traded? History shows what your line did then.", "History", "time" },
             new[] { "gamer", "Lag spikes? Find out whose fault it is - your Wi-Fi, your line or the game's server.", "Why it lags", "tool:lag" },
             new[] { "gamer", "Before a ranked match: one check of Wi-Fi, background downloads and the line.", "Ready to play?", "tool:prematch" },
             new[] { "gamer", "Would a ping booster (GPN) actually help you? Measure it instead of guessing.", "GPN check", "tool:gpn" } };
         float TryThis(Graphics g, System.Windows.Forms.Control c, string page, float x, float y, float w, bool paper)
         {
             var tips = TryTips.Where(t => t[0] == page).ToArray(); if (tips.Length == 0) return y;
-            var tip = tips[(int)(DateTime.Now.Ticks / TimeSpan.TicksPerMinute / 4 % tips.Length)];   // a new one every 4 minutes
+            var tip = tips[(int)(DateTime.Now.Ticks / TimeSpan.TicksPerMinute / 4 % tips.Length)];   /* a new one every 4 minutes */
             var f = Draw.fBody; var bf = Draw.fBtn; var bs = g.MeasureString(L.T(tip[2]) + "  ›", bf);
             float h = 48 * S; var r = new RectangleF(x, y, w, h);
-            Color acc = paper ? Paper.Navy : Kit.Accent(page == "trade" ? "trade" : page);
+            Color acc = paper ? Paper.Navy : Theme.BlueText;   /* 24 Nov (v8): one calm blue, not the section's colour - the row is a hint, not an alarm */
+            if (paper) { var n0 = acc; for (int i = 1; i <= 10 && Theme.Ratio(acc, Paper.DeskBg) < 4.5; i++) acc = Kit.Mix(n0, Paper.Ink, i * 0.1f); }   /* review 24 Nov L-10: the paper blue was 2.8:1 in dark */
             if (paper) { Theme.Fill(g, r, 6 * S, Paper.DeskBg); Theme.Stroke(g, r, 6 * S, Paper.Line, 1); }
-            else { Theme.Fill(g, r, 12 * S, Theme.Card); Theme.Fill(g, r, 12 * S, Color.FromArgb(Theme.Dark ? 26 : 16, acc)); Theme.Stroke(g, r, 12 * S, Color.FromArgb(120, acc), 1); }
+            else { Theme.Fill(g, r, 12 * S, Theme.Card); Theme.Stroke(g, r, 12 * S, Theme.Line, 1); }   /* a plain card; the icon carries the colour (24 Nov) */
             var ir = new RectangleF(x + 14 * S, y + (h - 26 * S) / 2, 26 * S, 26 * S);
             using (var ib = new SolidBrush(Color.FromArgb(Theme.Dark && !paper ? 50 : 30, acc))) g.FillEllipse(ib, ir);
             Kit.Icon(g, "question", new RectangleF(ir.X + 5 * S, ir.Y + 5 * S, 16 * S, 16 * S), acc);
             var br = new RectangleF(r.Right - bs.Width - 34 * S, y + (h - 32 * S) / 2, bs.Width + 22 * S, 32 * S);
-            Theme.Fill(g, br, paper ? 6 * S : 10 * S, acc);
-            using (var wb = new SolidBrush(Color.White)) g.DrawString(L.T(tip[2]) + "  ›", bf, wb, br.X + 11 * S, br.Y + (32 * S - bs.Height) / 2);
+            Theme.Fill(g, br, paper ? 6 * S : 10 * S, paper ? Paper.DeskBg : Theme.Card); Theme.Stroke(g, br, paper ? 6 * S : 10 * S, paper ? Paper.Line : Theme.Line, 1);
+            using (var wb = new SolidBrush(acc)) g.DrawString(L.T(tip[2]) + "  ›", bf, wb, br.X + 11 * S, br.Y + (32 * S - bs.Height) / 2);
             using (var tb = new SolidBrush(paper ? Paper.Ink : Theme.Ink)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisWord })
             {
                 var lab = (paper ? "" : L.T("Try this") + ":  ") + L.T(tip[1]); float tx = ir.Right + 12 * S;

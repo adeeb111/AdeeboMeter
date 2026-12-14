@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="bn" data-language-route="/learn/inv-volatility.html" data-language-variants="en bn fr es ar">
+<html lang="bn" data-language-route="/learn/inv-volatility.html" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Volatility - how much it swings | শিখুন | আদীবওমিটার</title>
-<meta name="description" content="Windows-এর জন্য AdeeboMeter নিনগেম খেলুন">
+<title>ভোলাটিলিটি - কতটা ওঠানামা করে | শিখুন | AdeeboMeter</title>
+<meta name="description" content="দুটি বিনিয়োগ খুব আলাদা পথে একই জায়গায় পৌঁছাতে পারে।">
 <link rel="canonical" href="https://adeebometer.com/bn/learn/inv-volatility.html">
-<meta property="og:title" content="Volatility - how much it swings | শিখুন | আদীবওমিটার">
-<meta property="og:description" content="Windows-এর জন্য AdeeboMeter নিনগেম খেলুন">
+<meta property="og:title" content="ভোলাটিলিটি - কতটা ওঠানামা করে | শিখুন | AdeeboMeter">
+<meta property="og:description" content="দুটি বিনিয়োগ খুব আলাদা পথে একই জায়গায় পৌঁছাতে পারে।">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F6FEB"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
+<!--pwa--><link rel="manifest" href="/bn/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
 <style>
 :root{--ink:#1B2330;--sub:#4A5568;--line:#E3E8EF;--page:#FBFCFE;--card:#FFFFFF;--blue:#1F6FEB;--green:#2DA44E;--red:#CF222E;--amber:#9A6700;--tint:#EEF4FF}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#E6EAF0;--sub:#93A6C6;--line:#22355A;--page:#0B1426;--card:#121F38;--blue:#58A6FF;--green:#3FB950;--red:#F85149;--amber:#D29922;--tint:#182844}}
@@ -62,40 +63,44 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Volatility - how much it swings", "description": "Two investments can end in the same place by very different roads. Volatility is how much a price swings. A savings account barely moves; a broad index…", "url": "https://adeebometer.com/learn/inv-volatility.html", "learningResourceType": "Lesson", "educationalLevel": "Beginner", "inLanguage": "en", "isAccessibleForFree": true, "about": "Trading and investing", "isPartOf": {"@type": "WebSite", "name": "AdeeboMeter", "url": "https://adeebometer.com/"}}</script>
-<script src="/locale-messages.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-volatility.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"ভোলাটিলিটি - কতটা ওঠানামা করে","description":"দুটি বিনিয়োগ খুব আলাদা পথে একই জায়গায় পৌঁছাতে পারে।","url":"https://adeebometer.com/bn/learn/inv-volatility.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"bn","isAccessibleForFree":true,"about":"ট্রেডিং ও বিনিয়োগ","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/bn/"}}</script>
+<script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-volatility.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/inv-volatility.html">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/learn/inv-volatility.html">
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/learn/inv-volatility.html">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/learn/inv-volatility.html">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/learn/inv-volatility.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/learn/inv-volatility.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/learn/inv-volatility.html">
+<link rel="stylesheet" href="/sitebar.css">
 </head>
 <body data-sec="learn">
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/bn/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <a class="chip" href="/bn/learn/#investing">ট্রেডিং ও বিনিয়োগ</a>
-<h1>Volatility - how much it swings</h1>
-<p class="tag">Two investments can end in the same place by very different roads.</p>
-<div class="card one"><p>Volatility is how much a price swings. A savings account barely moves; a broad index swings some; a single small company or a cryptocurrency can move 10% or more in a day. Bigger possible gains come with bigger possible falls.</p></div>
+<h1>ভোলাটিলিটি - কতটা ওঠানামা করে</h1>
+<p class="tag">দুটি বিনিয়োগ একই জায়গায় পৌঁছাতে পারে খুব আলাদা পথে।</p>
+<div class="card one"><p>ভোলাটিলিটি হলো দাম কতটা ওঠানামা করে। সঞ্চয়ী হিসাব প্রায় নড়ে না; বড় সূচক কিছুটা দোলে; একটি ছোট কোম্পানি বা ক্রিপ্টো এক দিনেই 10% বা তার বেশি নড়তে পারে। বড় সম্ভাব্য লাভের সঙ্গে আসে বড় সম্ভাব্য পতন।</p></div>
 <h2>কীভাবে বার্তা আদান-প্রদান হয়</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>Savings</span><span>আপনি</span></div><ol aria-label="Messages between Savings and You, in order">
-<li class="msg"><p><span class="sr">Savings to You: </span>+0.01% today</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Index → You: -1.2% today</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Small company → You: +14% today</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Crypto → You: -9% overnight</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>সঞ্চয়</span><span>আপনি</span></div><ol aria-label="সঞ্চয় ও আপনার মধ্যে বার্তার ক্রম">
+<li class="msg"><p><span class="sr">সঞ্চয় থেকে আপনি: </span>আজ +0.01%</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>সূচক → আপনি: আজ -1.2%</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>ছোট কোম্পানি → আপনি: আজ +14%</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>ক্রিপ্টো → আপনি: রাতে -9%</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>সমস্যা হলে কী হয়</h2>
-<div class="card warn"><p>The order of the swings matters when you need the money: a big fall just before you sell hurts more than the same fall years earlier.</p></div>
+<div class="card warn"><p>টাকা দরকার হলে ওঠানামার ক্রম গুরুত্বপূর্ণ: বেচার ঠিক আগে বড় পতন, কয়েক বছর আগের একই পতনের চেয়ে বেশি ক্ষতি করে।</p></div>
 <h2>ঝটপট যাচাই</h2>
-<div class="quiz" data-id="inv-volatility"><p>Higher volatility means...</p>
-<button data-ok>Bigger and more frequent swings up and down</button>
-<button>Guaranteed higher returns</button>
-<button>The investment can't lose money</button>
-<button>Lower fees</button>
+<div class="quiz" data-id="inv-volatility"><p>বেশি ভোলাটিলিটি মানে...</p>
+<button data-ok>ওপরে-নিচে বড় ও ঘনঘন ওঠানামা</button>
+<button>নিশ্চিত বেশি লাভ</button>
+<button>বিনিয়োগে লোকসান হতে পারে না</button>
+<button>কম ফি</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">Windows-এর জন্য AdeeboMeter নিন</a><a class="cta ghost" href="/games.html">গেম খেলুন</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">Windows-এর জন্য AdeeboMeter নিন</a><a class="cta ghost" href="/bn/games.html">গেম খেলুন</a></p>
 <h2>ট্রেডিং নিয়ে আরও পাঠ</h2>
 <div class="ui-rows"><a class="ui-row" href="/bn/learn/inv-stock.html" data-id="inv-stock"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>শেয়ার, সূচক ও ETF</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/bn/learn/inv-move.html" data-id="inv-move"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>দাম ওঠানামা করে কেন</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/bn/learn/inv-data.html" data-id="inv-data"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>দিনশেষের, বিলম্বিত ও লাইভ দাম</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/bn/learn/inv-fx.html" data-id="inv-fx"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>মুদ্রার বিনিময়হার ও আপনার টাকা</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/bn/learn/inv-bonds.html">← Interest rates and bonds</a><a href="/bn/learn/inv-crypto.html">Crypto basics →</a></div>
+<div class="pn"><a href="/bn/learn/inv-bonds.html">← সুদের হার ও বন্ড</a><a href="/bn/learn/inv-crypto.html">ক্রিপ্টোর মূল কথা →</a></div>
 <footer>বিনামূল্যে · অ্যাকাউন্ট লাগে না · Windows অ্যাপেও একই পাঠ</footer>
 </main>
 <script src="/voice.js"></script>

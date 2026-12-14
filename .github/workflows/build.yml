@@ -32,6 +32,14 @@ jobs:
           persist-credentials: false
           # a manual release run builds the tag it publishes - never whatever branch the run was started from
           ref: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref }}
+      - name: Source checks (swallowed code, site scripts parse, phone and PC agree)
+        shell: pwsh
+        # acorn: a JavaScript parser for the website's "no // after code" check (exact version, never "latest")
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.0
+          # hunters17 release L-5: an npm outage doesn't fail the build - the JavaScript check is skipped and said
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::acorn couldn't be installed (npm registry?) - the website JavaScript comment check was skipped this run"; $global:LASTEXITCODE = 0 }
+          python tools/ci_checks.py
       - name: Build and package (release.ps1)
         shell: pwsh
         # the one secret the build sees: the Hall of Fame key, so official award cards carry a claim code (see src/HallOfFame.cs).
@@ -46,7 +54,24 @@ jobs:
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           if (Test-Path AdeeboMeter-selftest.txt) { Get-Content AdeeboMeter-selftest.txt }
           if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+      # hunt-5: a release also gets the deep test (every tool with hostile input, leaks, the penny rule) - a failure stops it,
+      # and so does a run the time cap cuts short (hunters17: INCOMPLETE is not a pass)
+      - name: Deep test (releases only)
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')
+        shell: pwsh
+        timeout-minutes: 60
+        run: |
+          $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--deeptest','--minutes','45' -PassThru
+          if (-not $p.WaitForExit(55 * 60 * 1000)) { $p.Kill(); throw "deep test still running after 55 minutes" }
+          $t = if (Test-Path AdeeboMeter-deeptest.txt) { Get-Content AdeeboMeter-deeptest.txt -Raw } else { "" }
+          $t
+          if ($t -eq "") { throw "deep test wrote no report (exit $($p.ExitCode)) - it may have crashed" }
+          if ($t -match ' FAILED') { throw "deep test failed" }
+          if ($t -match 'INCOMPLETE') { throw "deep test didn't finish inside its cap - not a pass (hunters17); see the report above" }
+          if ($p.ExitCode -ne 0) { throw "deep test exited $($p.ExitCode)" }
+          if ($t -notmatch 'ALL PASSED') { throw "deep test report has no ALL PASSED line" }
+      # hunters17 release L-4: one pinned major (v7) for every upload
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: AdeeboMeter
           path: dist/*
@@ -63,8 +88,11 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./store/pack.ps1 -Exe ./AdeeboMeter.exe
+      - if: steps.store.outcome == 'failure'   # hunters17: a Store package that failed is said, not silent
+        shell: pwsh
+        run: Write-Output "::warning::The Microsoft Store package failed to build - see the 'Store package' step. The release itself is fine."
       - if: steps.store.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: AdeeboMeter-store
           path: store/out/*.msixbundle
@@ -99,9 +127,12 @@ jobs:
           # code signing (from 1.1.5): the files are built here into a draft release, the author signs the exe on his PC
           # (the key is unlocked from his phone, so it can't happen here) and puts the signed files on the draft, then
           # publishes it. Publishing runs this workflow again - it must not put the unsigned files back over the signed ones.
-          if ($env:GITHUB_EVENT_NAME -eq "release") {
-            $have = gh release view $tag --json assets --jq '.assets[].name'
-            if ($have -contains "AdeeboMeter.exe") { Write-Host "The release already has its files (signed by hand) - leaving them as they are."; exit 0 }
-          }
+          # review 1.1.6 P5 #2: a by-hand run (workflow_dispatch) is held to the same rule - files already on the release stay
+          $have = gh release view $tag --json assets --jq '.assets[].name'
+          if ($have -contains "AdeeboMeter.exe") {
+            # hunters17: only a complete set counts - the signed exe alone (zip or sums missing) is a half-finished release, not a pass
+            $want = @("AdeeboMeter-$ver-win64.zip", "SHA256SUMS"); $missing = $want | Where-Object { $have -notcontains $_ }
+            if ($missing) { throw "the release has AdeeboMeter.exe but not: $($missing -join ', ') - finish it with tools\finish-release.ps1" }
+            Write-Host "The release already has its files (signed by hand) - leaving them as they are."; exit 0 }
           gh release upload $tag (Get-ChildItem dist -File | Where-Object Name -notlike "RELEASE-NOTES-*").FullName --clobber
           gh release edit $tag --title "AdeeboMeter $ver" --notes-file "dist/RELEASE-NOTES-$ver.md"

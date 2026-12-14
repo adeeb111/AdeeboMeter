@@ -1,0 +1,186 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// Outages › Where's the break? (5 Dec 2026, Adeeb's go): one press walks out from this PC and names the first step that fails -
+//   this PC (a connection up) → your router (ping) → your provider (the first public router on the way out, by TTL) →
+//   name lookups (one name through your DNS) → big sites (three public servers by address, a TCP connect on 443 - no DNS needed) →
+//   your apps' servers (the busiest addresses My Internet saw, a TCP connect to their port).
+// Every step runs (a router that ignores ping isn't the break if the internet answers); the verdict is read from all of them.
+// About 10-15 s at most. Only when pressed; nothing about this PC is sent - the only traffic is the probes themselves.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+
+namespace AdeeboMeter
+{
+    sealed class BreakResult
+    {
+        public static readonly string[] Icons = { "windows", "home", "route", "search", "world", "app" };
+        public readonly int[] Lv = { -1, -1, -1, -1, -1, -1 };   /* -1 waiting, -2 running, 0 fine, 1 note, 2 failed, 3 skipped */
+        public readonly string[] Val = { "", "", "", "", "", "" };
+        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive;
+        public volatile bool Sure; public volatile string Basis = "";   /* IDEA-001: Confirmed (a direct test proved it) or Likely, and what the verdict rests on */   /* Proxied: direct ways out blocked, the web works through the system proxy; Captive: a sign-in page answers instead of the internet */ public volatile string Verdict = "", Why = ""; public DateTime At = DateTime.Now;
+    }
+
+    static class BreakCheck
+    {
+        // the big sites: public servers reached by address, so a DNS failure can't hide whether the internet itself answers
+        static readonly string[] Big = { "1.1.1.1", "8.8.8.8", "9.9.9.9" }, Big6 = { "2606:4700:4700::1111", "2001:4860:4860::8888" };   /* IPv6 too: an IPv6-only network isn't "broken" */
+
+        public static void Run(Monitor m, BreakResult r, List<MyNet.Addr> apps, Action changed)
+        {
+            string ad, kind, gw, dns; bool vpn; lock (m.L) { ad = m.Adapter; kind = m.AdapterKind; gw = m.Gateway != "" ? m.Gateway : m.Gateway6; dns = m.DnsServer; vpn = m.VpnUp; }
+            Action<int, int, string> set = (i, lv, v) => { r.Lv[i] = lv; r.Val[i] = v; changed(); };
+
+            // 1. this PC
+            set(0, -2, "");
+            if (ad == "") { set(0, 2, "no network connection is up"); for (int i = 1; i < 6; i++) set(i, 3, "skipped"); Verdict(r, vpn); changed(); return; }
+            set(0, 0, kind + (vpn ? " · VPN on" : ""));
+            bool v6only; lock (m.L) v6only = m.Gateway == "" && m.Gateway6 != "";
+
+            // 2. your router: the best of three pings
+            set(1, -2, "");
+            if (gw == "") set(1, 2, "no router (no default gateway)");
+            else { double best = Best(3, () => Monitor.PingMs(gw)); set(1, double.IsNaN(best) ? 1 : 0, double.IsNaN(best) ? gw + " · doesn't answer ping" : gw + " · " + best.ToString("0", CultureInfo.InvariantCulture) + " ms"); }
+
+            // 3. your provider: the first public router on the way out (TTL 2, 3, ... toward a big public server)
+            set(2, -2, "");
+            if (v6only) set(2, 3, "IPv6-only network - not traced");
+            else try
+            {
+                string hop = ""; long rtt = -1; var far = IPAddress.Parse(Big[0]);
+                for (int ttl = 1; ttl <= 6 && hop == ""; ttl++)
+                {
+                    var e = Icmp.Echo(far, 32, ttl, false, 1000, false);
+                    if (e.From != "" && Online.Shareable(e.From) && (e.Status == Icmp.TtlExpired || e.Status == Icmp.Ok)) { hop = e.From; rtt = e.Rtt; }
+                }
+                set(2, hop == "" ? 1 : 0, hop == "" ? "no router on the way answered" : hop + " · " + Math.Max(1, rtt).ToString(CultureInfo.InvariantCulture) + " ms");
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; set(2, 3, "couldn't send the probe here"); }
+
+            // 4. name lookups: one well-known name asked of your DNS server itself - not Windows' cache, which would answer
+            // from memory while the server is down (review 5 Dec); no server known: Windows' own lookup
+            set(3, -2, "");
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = false; string srv = (dns ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+                IPAddress srvIp;
+                if (srv != "" && IPAddress.TryParse(srv, out srvIp)) { string err; var a = DnsAsk.Ask("www.microsoft.com", srv, 3000, out err); ok = a != null && a.Count > 0; }
+                else try { var t = Task.Factory.StartNew(() => Dns.GetHostAddresses("www.microsoft.com")); ok = t.Wait(3000) && t.Result.Length > 0; } catch (AggregateException) { ok = false; }
+                set(3, ok ? 0 : 2, ok ? sw.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms" + (dns != "" ? " · " + dns : "") : "no answer" + (dns != "" ? " from " + dns : ""));
+            }
+
+            // 5. big sites: by address (IPv4 and IPv6), a TCP connect on 443; none answers: the system proxy may still carry the web
+            set(4, -2, "");
+            {
+                var all = Big.Concat(Big6).ToArray(); var ms = all.AsParallel().AsOrdered().Select(b => TcpMs(IPAddress.Parse(b), 443)).ToList();
+                int ok4 = ms.Take(Big.Length).Count(v => !double.IsNaN(v)), ok6 = ms.Skip(Big.Length).Count(v => !double.IsNaN(v)), ok = ok4 + ok6;
+                string best = ok > 0 ? " · best " + ms.Where(v => !double.IsNaN(v)).Min().ToString("0", CultureInfo.InvariantCulture) + " ms" : "";
+                if (ok > 0) set(4, ok4 == Big.Length || ok6 == Big6.Length ? 0 : 1, "IPv4 " + ok4 + " of " + Big.Length + " · IPv6 " + ok6 + " of " + Big6.Length + best);
+                else if (ThroughProxy()) { r.Proxied = true; set(4, 1, "direct blocked · the web works through the proxy"); }
+                else set(4, 2, "none of " + all.Length + " answers");
+                // a sign-in page (hotel, airport, guest Wi-Fi): Windows' own test page comes back as something else, or redirects
+                if (r.Lv[3] == 0 && SignInPage()) { r.Captive = true; set(4, 2, "a sign-in page answers instead"); }
+            }
+
+            // 6. your apps' servers: the busiest addresses My Internet saw
+            set(5, -2, "");
+            var mine = (apps ?? new List<MyNet.Addr>()).Where(a => Online.Shareable(a.Ip) && a.Port > 0).Take(3).ToList();
+            if (mine.Count == 0) set(5, 3, "open Internet traffic first, so it knows them");
+            else if (r.Proxied || r.Captive) set(5, 3, "skipped - direct connections don't get out here");
+            else
+            {
+                var res = mine.AsParallel().Select(a => { IPAddress ip; return IPAddress.TryParse(a.Ip, out ip) ? TcpMs(ip, a.Port) : double.NaN; }).ToList();
+                int ok = res.Count(v => !double.IsNaN(v));
+                set(5, ok == mine.Count ? 0 : ok > 0 ? 1 : 2, ok + " of " + mine.Count + " answer" + (ok < mine.Count ? " · " + string.Join(", ", mine.Where((a, i) => double.IsNaN(res[i])).Select(a => a.App == "?" ? a.Ip : a.App).Distinct()) + " didn't" : ""));
+            }
+            Verdict(r, vpn); changed();
+        }
+
+        // read all six steps into one answer: where it breaks, and why that's the place
+        public static void Verdict(BreakResult r, bool vpn)
+        {
+            int[] l = r.Lv;
+            if (l[0] == 2) Say(r, 0, 2, L.T("Break at: this PC"), L.T("No network connection is up - Wi-Fi off, the cable out, or the adapter turned off."));
+            else if (r.Captive) Say(r, 4, 2, L.T("A sign-in page is waiting"), L.T("This network wants you to sign in first (hotel, airport, guest Wi-Fi). Open a browser - the page should appear."));
+            else if (r.Proxied) Say(r, -1, 0, L.T("No break - this network goes out through a proxy"), L.T("Direct connections are blocked here; the web works through the proxy, as on many company networks."));
+            else if (l[4] == 0 || l[4] == 1)
+            {
+                if (l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), L.T("The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering."));
+                else if (l[5] == 2) Say(r, 5, 1, L.T("Your connection works - those servers don't answer"), L.T("The way out is fine; the trouble is at the other end."));
+                else Say(r, -1, l[4] == 1 || l[3] == 1 ? 1 : 0, L.T("No break - the way out works"), l[1] == 1 || l[2] == 1 ? L.T("Some routers on the way don't answer ping - that's normal.") : "");
+            }
+            else if (l[5] == 0 || l[5] == 1) Say(r, -1, 1, L.T("No break - your apps get out"), L.T("The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break."));
+            else if (l[1] == 2) Say(r, 1, 2, L.T("Break at: your router"), L.T("This PC has no router to send traffic to."));
+            else if (l[1] == 1 && l[2] != 0) Say(r, 1, 2, L.T("Break at: your router or the line behind it"), L.T("Neither your router nor anything past it answers."));
+            else if (l[2] != 0 && vpn) Say(r, 2, 2, L.T("Break inside the VPN"), L.T("Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team."));
+            else if ((l[2] != 0 && l[3] == 0) || l[2] == 3) Say(r, 2, 2, L.T("Break past your router"), L.T("Names still resolve, but direct connections don't get out - a firewall here, or your provider."));
+            else if (l[2] != 0) Say(r, 2, 2, L.T("Break at: your provider"), L.T("Your router answers; nothing past it does. Check the modem's lights, then call your provider."));
+            else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
+            Confidence(r, vpn);
+            if (vpn && r.Verdict != L.T("Break inside the VPN")) r.Why = (r.Why + " " + L.T("Your VPN is on - everything goes through it.")).Trim();
+            r.Done = true;
+        }
+        // IDEA-001 (Adeeb, 5 Dec - "no unsupported root-cause claims"): a verdict is Confirmed only when a direct test showed it
+        // (no connection, no gateway, a sign-in page, the proxy answering, DNS failing while addresses connect, the servers refusing
+        // while the way out works). Anything read from ping silence or blocked probes is Likely, and says what it rests on.
+        static void Confidence(BreakResult r, bool vpn)
+        {
+            int[] l = r.Lv; int at = r.BreakAt;
+            if (l[0] == 2 || r.Captive || r.Proxied) { r.Sure = true; r.Basis = r.Captive ? L.T("Windows' test page came back as something else") : r.Proxied ? L.T("the proxy answered for a well-known site") : L.T("no network adapter is connected"); return; }
+            if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("only some public servers connect"); return; }
+            if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
+            if (at == 5) { r.Sure = true; r.Basis = L.T("the public servers connect; these didn't"); return; }
+            if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows has no default gateway"); return; }
+            r.Sure = false;
+            r.Basis = at == 1 ? L.T("based on ping - some routers ignore it") : vpn && at == 2 ? L.T("based on ping through the tunnel") : at == 2 && l[2] == 1 ? L.T("based on ping past your router - some networks block it") : L.T("based on direct connections to public servers - a firewall can block them too");
+        }
+        static void Say(BreakResult r, int at, int lv, string v, string why) { r.BreakAt = at; r.Level = lv; r.Verdict = v; r.Why = why; }
+
+        // the web through the system proxy (company networks): one HEAD to a well-known site, only when a proxy is set for it
+        static bool ThroughProxy()
+        {
+            try
+            {
+                var u = new Uri("https://www.microsoft.com/"); var px = WebRequest.GetSystemWebProxy(); if (px == null || px.IsBypassed(u) || px.GetProxy(u) == u) return false;
+                px.Credentials = CredentialCache.DefaultCredentials;
+                var q = (HttpWebRequest)WebRequest.Create(u); q.Method = "HEAD"; q.Proxy = px; q.Timeout = 6000; q.ReadWriteTimeout = 6000; q.AllowAutoRedirect = false; q.UserAgent = "AdeeboMeter";
+                using (var resp = (HttpWebResponse)q.GetResponse()) return true;
+            }
+            catch (WebException we) { return we.Response != null; }   /* any HTTP answer (even 403 from the proxy's rules) means the proxy reaches out */
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+        }
+        // Windows' own connectivity test page: anything but its known text (or a redirect) is a sign-in page in the way
+        static bool SignInPage()
+        {
+            try
+            {
+                var q = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); q.Timeout = 5000; q.ReadWriteTimeout = 5000; q.AllowAutoRedirect = false; q.UserAgent = "AdeeboMeter";
+                using (var resp = (HttpWebResponse)q.GetResponse())
+                {
+                    if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) return true;
+                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[200]; int n = rd.Read(buf, 0, buf.Length); return !new string(buf, 0, n).StartsWith("Microsoft Connect Test", StringComparison.Ordinal); }
+                }
+            }
+            catch (WebException) { return false; }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+        }
+        static double Best(int n, Func<double> f) { double b = double.NaN; for (int i = 0; i < n; i++) { var v = f(); if (!double.IsNaN(v) && (double.IsNaN(b) || v < b)) b = v; } return b; }
+        public static double TcpMs(IPAddress ip, int port)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                using (var s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
+                {
+                    var ar = s.BeginConnect(ip, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(2000)) return double.NaN;
+                    s.EndConnect(ar); return Math.Max(1, sw.Elapsed.TotalMilliseconds);
+                }
+            }
+            catch (SocketException) { return double.NaN; }
+            catch (ObjectDisposedException) { return double.NaN; }
+        }
+    }
+}

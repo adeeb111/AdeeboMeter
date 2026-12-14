@@ -9,52 +9,74 @@ using System.Linq;
 namespace AdeeboMeter
 {
     // ================================================================== The newspaper look (1.1.6): Sports and Markets
-    // Cream paper (the default), white, or the app's own light/dark theme (Settings › Markets and Sports › Page paper).
+    // The app look (the default, 24 Nov), or the newspaper: cream, white, or the app's own light/dark theme (Settings › Markets and Sports › Page paper).
     // A masthead with laurels, a tab bar with the current tab in navy, desks with a red rule on top, green pills, and the
     // Stream Check / Line Check strip that sits under every tab. High contrast always wins: system colours, no texture.
     static class Paper
     {
         static float S { get { return Draw.S; } }
+        // 24 Nov (Adeeb approved the app-style mockups): "app" draws these pages in the app's own cards, type and colours; the
+        // newspaper (cream, white, or the theme's colours) stays one switch away in Settings
+        public static bool App { get { return Theme.HighContrast || Cfg.Paper == "app" || string.IsNullOrEmpty(Cfg.Paper); } }
         public static bool Dark { get { return !Theme.HighContrast && Cfg.Paper == "theme" && Theme.Dark; } }
-        public static bool Cream { get { return !Theme.HighContrast && Cfg.Paper != "white" && Cfg.Paper != "theme"; } }
+        public static bool Cream { get { return !Theme.HighContrast && Cfg.Paper == "cream"; } }
         static Color C(string h) { return ColorTranslator.FromHtml(h); }
-        public static Color Bg { get { return Theme.HighContrast ? SystemColors.Window : Dark ? C("#0E1319") : Cream ? C("#F3EBDA") : C("#FFFFFF"); } }
-        public static Color DeskBg { get { return Theme.HighContrast ? SystemColors.Window : Dark ? C("#161D26") : Cream ? C("#FBF6EA") : C("#FFFFFF"); } }
-        public static Color Line { get { return Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#2E3A46") : Cream ? C("#CDBF9F") : C("#D6DEE8"); } }
-        public static Color Line2 { get { return Theme.HighContrast ? SystemColors.GrayText : Dark ? C("#2E3A46") : Cream ? C("#E2D7BE") : C("#EEF2F6"); } }
-        public static Color Head { get { return Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#EEF2F6") : C("#141B2B"); } }
-        public static Color Ink { get { return Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#E6EDF3") : C("#1F2633"); } }
-        public static Color Muted { get { return Theme.HighContrast ? SystemColors.GrayText : Dark ? C("#9AA7B4") : Cream ? C("#6B5E44") : C("#5B6B7C"); } }
-        public static Color Red { get { return Theme.HighContrast ? SystemColors.Highlight : Dark ? C("#E5534B") : C("#B3261E"); } }
-        public static Color Navy { get { return Theme.HighContrast ? SystemColors.Highlight : Dark ? C("#2563EB") : C("#0F2A5C"); } }
-        public static Color Green { get { return Theme.HighContrast ? SystemColors.Highlight : C("#2E8B3A"); } }
-        public static Color Up { get { return Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#7EE2A8") : C("#1E7A30"); } }
-        public static Color Down { get { return Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#FFA198") : C("#B3261E"); } }
-        public static Color Amber { get { return Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#F2CC60") : C("#9A6200"); } }
-        public static Color Soft { get { return Theme.HighContrast ? SystemColors.Window : Dark ? C("#1B232D") : Cream ? C("#EEE6D2") : C("#F4F7FB"); } }
-        public static Color GoodSoft { get { return Theme.HighContrast ? SystemColors.Window : Dark ? C("#12301C") : C("#E6F1DD"); } }
+        public static Color Bg { get { return App && !Theme.HighContrast ? Theme.Bg : Theme.HighContrast ? SystemColors.Window : Dark ? C("#0E1319") : Cream ? C("#F3EBDA") : C("#FFFFFF"); } }
+        public static Color DeskBg { get { return App && !Theme.HighContrast ? Theme.Card : Theme.HighContrast ? SystemColors.Window : Dark ? C("#161D26") : Cream ? C("#FBF6EA") : C("#FFFFFF"); } }
+        public static Color Line { get { return App && !Theme.HighContrast ? Theme.Line : Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#2E3A46") : Cream ? C("#CDBF9F") : C("#D6DEE8"); } }
+        public static Color Line2 { get { return App && !Theme.HighContrast ? Theme.Line2 : Theme.HighContrast ? SystemColors.GrayText : Dark ? C("#2E3A46") : Cream ? C("#E2D7BE") : C("#EEF2F6"); } }
+        public static Color Head { get { return App && !Theme.HighContrast ? Theme.Ink : Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#EEF2F6") : C("#141B2B"); } }
+        public static Color Ink { get { return App && !Theme.HighContrast ? Theme.Ink : Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#E6EDF3") : C("#1F2633"); } }
+        public static Color Muted { get { return App && !Theme.HighContrast ? Theme.Sub : Theme.HighContrast ? SystemColors.GrayText : Dark ? C("#9AA7B4") : Cream ? C("#6B5E44") : C("#5B6B7C"); } }
+        public static Color Red { get { return App && !Theme.HighContrast ? Theme.LvText(2) : Theme.HighContrast ? SystemColors.Highlight : Dark ? C("#E5534B") : C("#B3261E"); } }
+        public static Color Navy { get { return App && !Theme.HighContrast ? Theme.Blue : Theme.HighContrast ? SystemColors.Highlight : Dark ? C("#2563EB") : C("#0F2A5C"); } }
+        // review 24 Nov (M-1): in the app look green means good again (it was the links' blue); buttons and ticked boxes use Act
+        public static Color Green { get { return App && !Theme.HighContrast ? Theme.LvText(0) : Theme.HighContrast ? SystemColors.Highlight : C("#2E8B3A"); } }
+        public static Color Act { get { return App && !Theme.HighContrast ? Theme.Blue : Green; } }
+        // a card, a box or a field on these pages (review 24 Nov, H-1: was white even in the app look on a dark theme)
+        public static Color CardBg { get { return App && !Theme.HighContrast ? Theme.Card : Theme.HighContrast ? SystemColors.Window : Dark ? Soft : Color.White; } }
+        // a colour used as a fill under text or a mark (pills, ticks, rank dots). In the app look the level colours are text
+        // colours (pale in dark), so the fill is their tint and the text or mark is the colour itself; the blue stays solid.
+        public static Color FillOf(Color c) { return App && !Theme.HighContrast && c.ToArgb() != Theme.Blue.ToArgb() ? Color.FromArgb(Theme.Dark ? 56 : 32, c) : c; }
+        public static Color OnFill(Color c) { return App && !Theme.HighContrast && c.ToArgb() != Theme.Blue.ToArgb() ? c : Theme.HighContrast ? SystemColors.HighlightText : Color.White; }
+        public static Color Up { get { return App && !Theme.HighContrast ? Theme.LvText(0) : Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#7EE2A8") : C("#1E7A30"); } }
+        public static Color Down { get { return App && !Theme.HighContrast ? Theme.LvText(2) : Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#FFA198") : C("#B3261E"); } }
+        public static Color Amber { get { return App && !Theme.HighContrast ? Theme.LvText(1) : Theme.HighContrast ? SystemColors.WindowText : Dark ? C("#F2CC60") : C("#9A6200"); } }
+        public static Color Soft { get { return App && !Theme.HighContrast ? Theme.Soft : Theme.HighContrast ? SystemColors.Window : Dark ? C("#1B232D") : Cream ? C("#EEE6D2") : C("#F4F7FB"); } }
+        public static Color GoodSoft { get { return App && !Theme.HighContrast ? Theme.LvSoft(0) : Theme.HighContrast ? SystemColors.Window : Dark ? C("#12301C") : C("#E6F1DD"); } }
         public static Color Lv(int lv) { return lv == 0 ? Up : lv == 1 ? Amber : lv == 2 ? Down : Muted; }
 
         // ---------- fonts (built for the current scale; rebuilt when it changes)
-        static float fontsAt = -1; static string fontsLang = "";
-        public static Font Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS;   // Num: figures in Inter (lining digits - the serif's old-style digits are hard to read in tables)
+        static float fontsAt = -1; static string fontsLang = "", fontsText = ""; static bool fontsApp;   /* fontsText: Settings > Text (review 5 Dec) */
+        public static Font Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS;   /* Num: figures in Inter (lining digits - the serif's old-style digits are hard to read in tables) */
         public static void Fonts()
         {
-            if (fontsAt == S && fontsLang == L.Code) return;
+            if (fontsAt == S && fontsLang == L.Code && fontsApp == App && fontsText == Cfg.TextFont) return;
             foreach (var f in new[] { Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic, Big, Num, NumS }) if (f != null) f.Dispose();
             Mast = Draw.Serif(52 * S, true); MastSmall = Draw.Serif(34 * S, true); Head1 = Draw.Serif(40 * S, false); Head2 = Draw.Serif(22 * S, false); Head3 = Draw.Serif(17 * S, false); Big = Draw.Serif(34 * S, true); Num = new Font(Draw.UiFamilyName(), 30 * S, FontStyle.Bold, GraphicsUnit.Pixel); NumS = new Font(Draw.UiFamilyName(), 19 * S, FontStyle.Bold, GraphicsUnit.Pixel);
-            string body = L.IsRtl ? "Segoe UI" : L.Code == "bn" ? "Nirmala UI" : "Georgia";
-            Body = new Font(body, 15 * S, FontStyle.Regular, GraphicsUnit.Pixel); BodyB = new Font(body, 15 * S, FontStyle.Bold, GraphicsUnit.Pixel);
-            Small = new Font(body, 13 * S, FontStyle.Regular, GraphicsUnit.Pixel); Italic = new Font(body, 17 * S, L.IsRtl ? FontStyle.Regular : FontStyle.Italic, GraphicsUnit.Pixel);
-            fontsAt = S; fontsLang = L.Code;
+            string body = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Georgia";
+            Body = new Font(body, Draw.Px(15 * S), FontStyle.Regular, GraphicsUnit.Pixel); BodyB = new Font(body, Draw.Px(15 * S), FontStyle.Bold, GraphicsUnit.Pixel);
+            Small = new Font(body, Draw.Px(13 * S), FontStyle.Regular, GraphicsUnit.Pixel); Italic = new Font(body, Draw.Px(17 * S), L.IsRtl ? FontStyle.Regular : FontStyle.Italic, GraphicsUnit.Pixel);
+            if (App && !L.IsRtl && L.Code != "bn")
+            {
+                // the app's type: Barlow throughout (the figures were already the app's)
+                foreach (var f in new[] { Mast, MastSmall, Head1, Head2, Head3, Body, BodyB, Small, Italic }) if (f != null) f.Dispose();
+                Mast = new Font(Draw.fHero.FontFamily, Draw.Px(26 * S), Draw.fHero.Style, GraphicsUnit.Pixel); MastSmall = new Font(Draw.fHero.FontFamily, Draw.Px(22 * S), Draw.fHero.Style, GraphicsUnit.Pixel);
+                Head1 = new Font(Draw.fBig.FontFamily, Draw.Px(26 * S), Draw.fBig.Style, GraphicsUnit.Pixel); Head2 = new Font(Draw.fBig.FontFamily, Draw.Px(19 * S), Draw.fBig.Style, GraphicsUnit.Pixel);
+                Head3 = new Font(Draw.fHead.FontFamily, Draw.Px(15 * S), Draw.fHead.Style, GraphicsUnit.Pixel);
+                Body = new Font(Draw.fBody.FontFamily, Draw.Px(14.5f * S), Draw.fBody.Style, GraphicsUnit.Pixel); BodyB = new Font(Draw.fHead.FontFamily, Draw.Px(14.5f * S), Draw.fHead.Style, GraphicsUnit.Pixel);
+                Small = new Font(Draw.fSmall.FontFamily, Draw.Px(13 * S), Draw.fSmall.Style, GraphicsUnit.Pixel); Italic = new Font(Draw.fBody.FontFamily, Draw.Px(15 * S), Draw.fBody.Style, GraphicsUnit.Pixel);
+            }
+            fontsAt = S; fontsLang = L.Code; fontsApp = App; fontsText = Cfg.TextFont;
         }
 
         // ---------- the paper itself: a fill, and on cream a faint dot texture (one small tile, drawn once)
         static TextureBrush dots; static float dotsAt = -1;
         public static void Ground(Graphics g, RectangleF r)
         {
+            r = RectangleF.Intersect(r, g.VisibleClipBounds); if (r.Width <= 0 || r.Height <= 0) return;   /* 28 Nov (perf): only what's being painted - the dotted fill over the whole tall page was 11-16% of a Sports or Markets draw */
             using (var b = new SolidBrush(Bg)) g.FillRectangle(b, r);
-            if (!Cream) return;
+            if (!Cream || App) return;
             if (dots == null || dotsAt != S)
             {
                 if (dots != null) dots.Dispose();
@@ -74,18 +96,25 @@ namespace AdeeboMeter
         public static float Masthead(Graphics g, float x, float y, float w, string title, string edition, string left1, string left2, bool compact)
         {
             Fonts();
+            if (App) return y;   /* the app look: no masthead - the page starts with its tabs */
             using (var head = new SolidBrush(Head)) using (var ink = new SolidBrush(Ink))
             {
                 var mf = compact ? MastSmall : Mast; var ms = g.MeasureString(title, mf); float h = ms.Height;
                 if (compact)
                 {
                     g.DrawString(title, mf, head, x, y);
-                    var dt = DateTime.Now.ToString("ddd, MMM d, yyyy", CultureInfo.CurrentCulture); var ds = g.MeasureString(dt, Body);
+                    var dt = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture); var ds = g.MeasureString(dt, Body);
                     g.DrawString(dt, Body, ink, x + w - ds.Width, y + h - ds.Height - 4 * S);
                     return y + h + 4 * S;
                 }
                 float lw = 44 * S, cx = x + w / 2, tx = cx - ms.Width / 2;
-                bool room = w > ms.Width + 2 * lw + 520 * S;   // the side blocks only when they fit beside the name
+                // the side blocks only when they fit between the page edge and the laurels (1.1.6 walk: "Your Markets" ran into the left laurel)
+                float gapL = tx - lw - 10 * S - 14 * S - (x + 46 * S), rightW = 0;
+                foreach (var ln in new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture), Edition() }) rightW = Math.Max(rightW, g.MeasureString(ln, Body).Width);
+                float gapR = (x + w) - (tx + ms.Width + 10 * S + lw) - 14 * S;
+                string side = left1; float sideW = Math.Max(g.MeasureString("AdeeboMeter", Head2).Width, Math.Max(g.MeasureString(left1, Small).Width, g.MeasureString(left2, Small).Width));
+                if (sideW > gapL) { int cut = left1.LastIndexOf(" · ", StringComparison.Ordinal); side = cut > 0 ? left1.Substring(0, cut) + "\n" + left1.Substring(cut + 3) : left1; sideW = g.MeasureString("AdeeboMeter", Head2).Width; foreach (var part in (side + "\n" + left2).Split('\n')) sideW = Math.Max(sideW, g.MeasureString(part, Small).Width); }   /* the last item on its own line before giving up (three lines still sit inside the masthead) */
+                bool room = sideW <= gapL && rightW <= gapR;
                 Laurel(g, new RectangleF(tx - lw - 10 * S, y + 2 * S, lw, h + 30 * S), false); Laurel(g, new RectangleF(tx + ms.Width + 10 * S, y + 2 * S, lw, h + 30 * S), true);
                 g.DrawString(title, mf, head, tx, y);
                 var es = g.MeasureString(edition, Head2); g.DrawString(edition, Head2, head, cx - es.Width / 2, y + h - 6 * S);
@@ -93,9 +122,9 @@ namespace AdeeboMeter
                 {
                     Theme.Logo(g, new RectangleF(x, y + 6 * S, 38 * S, 38 * S), false);
                     g.DrawString("AdeeboMeter", Head2, head, x + 46 * S, y + 4 * S);
-                    g.DrawString(left1 + "\n" + left2, Small, ink, x + 46 * S, y + 32 * S);
+                    g.DrawString(side + "\n" + left2, Small, ink, x + 46 * S, y + 32 * S);
                     float ry = y + 8 * S;
-                    foreach (var ln in new[] { DateTime.Now.ToString("ddd, MMM d, yyyy", CultureInfo.CurrentCulture), Edition() })
+                    foreach (var ln in new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd, MMM d, yyyy"), CultureInfo.CurrentCulture), Edition() })
                     { if (ln == null) continue; var lz = g.MeasureString(ln, Body); g.DrawString(ln, Body, ink, x + w - lz.Width, ry); ry += lz.Height; }
                 }
                 return y + h + es.Height + 2 * S;
@@ -124,6 +153,23 @@ namespace AdeeboMeter
         public static float TabBar(Graphics g, float x, float y, float w, string[][] tabs, string current, out List<Tuple<string, RectangleF>> hits)
         {
             Fonts(); hits = new List<Tuple<string, RectangleF>>();
+            if (App)
+            {
+                // the app look: words with a line under the open one, left-aligned, one line under the row (as the page tabs)
+                float ax = x, th = 40 * S;
+                using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var bl = new SolidBrush(Theme.BlueText))
+                    foreach (var t in tabs)
+                    {
+                        string label = Cased(L.T(t[1])); var ls = g.MeasureString(label, BodyB); var r = new RectangleF(ax, y, ls.Width + 24 * S, th);
+                        if (ax > x && r.Right > x + w) { using (var pl0 = new Pen(Theme.Line, 1)) g.DrawLine(pl0, x, y + th, x + w, y + th); ax = x; y += th; r = new RectangleF(ax, y, ls.Width + 24 * S, th); }   /* review L-7: a rule under every row */
+                        bool on = t[0] == current, hl = t.Length > 2 && t[2] == "hl";
+                        g.DrawString(label, BodyB, on ? ink : hl ? bl : sub, r.X + 12 * S, r.Y + (th - ls.Height) / 2);
+                        if (on) Theme.Fill(g, new RectangleF(r.X + 8 * S, r.Bottom - 3 * S, r.Width - 16 * S, 2.5f * S), 1.25f * S, Theme.Blue);
+                        hits.Add(Tuple.Create(t[0], r)); ax = r.Right + 4 * S;
+                    }
+                using (var pl = new Pen(Theme.Line, 1)) g.DrawLine(pl, x, y + th, x + w, y + th);
+                return y + th + 16 * S;
+            }
             using (var p3 = new Pen(Head, 3 * S)) g.DrawLine(p3, x, y, x + w, y);
             float pad = 14 * S, h = 40 * S, gap = 18 * S;
             var widths = tabs.Select(t => g.MeasureString(L.T(t[1]), Body).Width + 2 * pad + (t.Length > 2 && t[2] == "hl" ? 16 * S : 0)).ToList();
@@ -160,16 +206,31 @@ namespace AdeeboMeter
         public static void Desk(Graphics g, RectangleF r)
         {
             if (Kit.Off(g, r)) return;
+            if (App) { Kit.Box(g, r, 14 * S); return; }   /* the app look: a card like every other page's */
             Theme.Fill(g, r, 6 * S, DeskBg);
             using (var p = new Pen(Line, 1)) Theme.Stroke(g, r, 6 * S, Line, 1);
             using (var pr = new Pen(Red, 2 * S)) g.DrawLine(pr, r.X + 3 * S, r.Y + 1 * S, r.Right - 3 * S, r.Y + 1 * S);
+        }
+        // the app look writes in sentence case like every other page ("Weather at kick-off"); the newspaper keeps its Title Case.
+        // A word with more than one capital (PC, IPTV, Wi-Fi) is a name and stays as it is.
+        public static string Cased(string t)
+        {
+            if (!App || L.Code != "en" || string.IsNullOrEmpty(t)) return t;
+            var w = t.Split(' ');
+            for (int i = 1; i < w.Length; i++)
+            {
+                string s = w[i]; if (s.Length < 2 || !char.IsUpper(s[0])) continue;
+                int caps = 0; foreach (char c in s) if (char.IsUpper(c)) caps++;
+                if (caps == 1) w[i] = char.ToLowerInvariant(s[0]) + s.Substring(1);
+            }
+            return string.Join(" ", w);
         }
         public static float DeskTitle(Graphics g, float x, float y, string title, string aside)
         {
             Fonts();
             using (var head = new SolidBrush(Head)) using (var mut = new SolidBrush(Muted))
             {
-                var t = L.T(title); var ts = g.MeasureString(t, Head2); g.DrawString(t, Head2, head, x, y);
+                var t = Cased(L.T(title)); var ts = g.MeasureString(t, Head2); g.DrawString(t, Head2, head, x, y);
                 if (!string.IsNullOrEmpty(aside)) g.DrawString(aside, Small, mut, x + ts.Width + 6 * S, y + ts.Height - g.MeasureString(aside, Small).Height - 3 * S);
                 return y + ts.Height + 4 * S;
             }
@@ -177,27 +238,29 @@ namespace AdeeboMeter
         public static RectangleF Pill(Graphics g, string text, float cx, float y, Color c)
         {
             var f = Draw.fBtn; var s = g.MeasureString(text, f); var r = new RectangleF(cx - s.Width / 2 - 14 * S, y, s.Width + 28 * S, s.Height + 6 * S);
-            Theme.Fill(g, r, r.Height / 2, c); using (var w = new SolidBrush(Color.White)) g.DrawString(text, f, w, r.X + 14 * S, r.Y + 3 * S);
+            Theme.Fill(g, r, r.Height / 2, FillOf(c)); using (var w = new SolidBrush(OnFill(c))) g.DrawString(text, f, w, r.X + 14 * S, r.Y + 3 * S);
             return r;
         }
         public static float Ribbon(Graphics g, string text, float x, float y)
         {
-            Fonts(); var s = g.MeasureString(text, BodyB); float h = s.Height + 6 * S, w = s.Width + 34 * S;
+            Fonts(); if (App) return y;   /* no label above a heading in the app look */
+            var s = g.MeasureString(text, BodyB); float h = s.Height + 6 * S, w = s.Width + 34 * S;
             using (var b = new SolidBrush(Red)) g.FillPolygon(b, new[] { new PointF(x, y), new PointF(x + w, y), new PointF(x + w - 14 * S, y + h), new PointF(x, y + h) });
             using (var wb = new SolidBrush(Color.White)) g.DrawString(text, BodyB, wb, x + 10 * S, y + 3 * S);
             return y + h;
         }
         public static void Tick(Graphics g, RectangleF r, Color c)
         {
-            using (var b = new SolidBrush(c)) g.FillEllipse(b, r);
-            using (var p = new Pen(Color.White, Math.Max(1.6f, r.Width / 8)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var b = new SolidBrush(FillOf(c))) g.FillEllipse(b, r);
+            using (var p = new Pen(OnFill(c), Math.Max(1.6f, r.Width / 8)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 g.DrawLines(p, new[] { new PointF(r.X + r.Width * 0.27f, r.Y + r.Height * 0.52f), new PointF(r.X + r.Width * 0.44f, r.Y + r.Height * 0.68f), new PointF(r.X + r.Width * 0.74f, r.Y + r.Height * 0.36f) });
         }
         // a verdict mark: 0 tick (green), 1 "!" (amber), 2 cross (red) - drawn, the fonts lack the symbols
         public static void Mark(Graphics g, RectangleF r, int kind)
         {
-            using (var b = new SolidBrush(kind == 0 ? Green : kind == 1 ? Amber : Down)) g.FillEllipse(b, r);
-            using (var p = new Pen(Color.White, Math.Max(1.6f, r.Width / 8)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            var mc = kind == 0 ? Green : kind == 1 ? Amber : Down;
+            using (var b = new SolidBrush(FillOf(mc))) g.FillEllipse(b, r);
+            using (var p = new Pen(OnFill(mc), Math.Max(1.6f, r.Width / 8)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
                 if (kind == 0) g.DrawLines(p, new[] { new PointF(r.X + r.Width * 0.27f, r.Y + r.Height * 0.52f), new PointF(r.X + r.Width * 0.44f, r.Y + r.Height * 0.68f), new PointF(r.X + r.Width * 0.74f, r.Y + r.Height * 0.36f) });
                 else if (kind == 1) { g.DrawLine(p, r.X + r.Width / 2, r.Y + r.Height * 0.25f, r.X + r.Width / 2, r.Y + r.Height * 0.55f); g.DrawLine(p, r.X + r.Width / 2, r.Y + r.Height * 0.74f, r.X + r.Width / 2, r.Y + r.Height * 0.76f); }
@@ -234,10 +297,22 @@ namespace AdeeboMeter
         }
 
         // a flat weather glyph from the forecast's code (no emoji on the newspaper pages): sun, cloud, rain, snow, storm, fog
-        public static void WeatherGlyph(Graphics g, int code, RectangleF r)
+        public static void WeatherGlyph(Graphics g, int code, RectangleF r) { WeatherGlyph(g, code, r, true); }
+        // day = false: a moon where the sun would be (24 Nov - a clear night showed a sun)
+        public static void WeatherGlyph(Graphics g, int code, RectangleF r, bool day)
         {
             float u = r.Width / 64f; bool sun = code == 0 || code == 1 || code == 2, cloud = code != 0, rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95, snow = (code >= 71 && code <= 77) || code == 85 || code == 86;
-            if (sun) using (var b = new SolidBrush(C("#F5B82E"))) g.FillEllipse(b, r.X + (cloud ? 8 : 14) * u, r.Y + (cloud ? 6 : 12) * u, (cloud ? 26 : 36) * u, (cloud ? 26 : 36) * u);
+            if (sun && day) using (var b = new SolidBrush(C("#F5B82E"))) g.FillEllipse(b, r.X + (cloud ? 8 : 14) * u, r.Y + (cloud ? 6 : 12) * u, (cloud ? 26 : 36) * u, (cloud ? 26 : 36) * u);
+            if (sun && !day)
+            {
+                // a crescent: a pale disc with a second disc cut out of it
+                float d = (cloud ? 26 : 36) * u; var mr = new RectangleF(r.X + (cloud ? 8 : 14) * u, r.Y + (cloud ? 6 : 12) * u, d, d);
+                using (var gp = new GraphicsPath()) using (var cut = new GraphicsPath()) using (var b = new SolidBrush(Dark ? C("#D6DEE8") : C("#8C98A8")))
+                {
+                    gp.AddEllipse(mr); cut.AddEllipse(mr.X + d * 0.34f, mr.Y - d * 0.12f, d * 0.86f, d * 0.86f);
+                    using (var rg = new Region(gp)) { rg.Exclude(cut); g.FillRegion(b, rg); }
+                }
+            }
             if (cloud && code != 0 && code != 1)
                 using (var b = new SolidBrush(Dark ? C("#9AA7B4") : C("#DCE5F0"))) using (var p = new Pen(C("#8C98A8"), 1.2f * u))
                 using (var gp = new GraphicsPath())
@@ -257,6 +332,26 @@ namespace AdeeboMeter
         {
             Fonts(); hits = new StripHits();
             float h = 96 * S; var r = new RectangleF(x, y, w, h);
+            if (App)
+            {
+                // the app look (mockup): a card - a level dot, the answer in big type, one line under it, the button on the right
+                h = 84 * S; r = new RectangleF(x, y, w, h); Kit.Box(g, r, 14 * S);
+                var bs0 = g.MeasureString(button, Draw.fBtn); var br0 = new RectangleF(r.Right - 20 * S - bs0.Width - 28 * S, r.Y + (h - 38 * S) / 2, bs0.Width + 28 * S, 38 * S);
+                Theme.Fill(g, br0, 10 * S, Theme.Card); Theme.Stroke(g, br0, 10 * S, Theme.Line, 1);
+                using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(button, Draw.fBtn, bb, br0.X + 14 * S, br0.Y + (38 * S - bs0.Height) / 2); hits.Button = br0;
+                var dl0 = L.T("Details") + " ›"; var dz0 = g.MeasureString(dl0, Draw.fSmall); hits.Details = new RectangleF(br0.X - dz0.Width - 18 * S, br0.Y, dz0.Width + 8 * S, br0.Height);
+                float tx0 = r.X + 40 * S, tw0 = hits.Details.X - tx0 - 12 * S;
+                if (tw0 < 160 * S) { hits.Details = RectangleF.Empty; tw0 = br0.X - tx0 - 12 * S; }   /* review L-6: narrow - the answer keeps its room, Details goes */
+                else using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(dl0, Draw.fSmall, lb, hits.Details.X + 4 * S, br0.Y + (br0.Height - dz0.Height) / 2);
+                tw0 = Math.Max(40 * S, tw0);
+                Draw.LvDot(g, lv < 0 || lv > 2 ? 3 : lv, r.X + 20 * S, r.Y + 24 * S, 9 * S, 9 * S);
+                using (var ib = new SolidBrush(Theme.Ink)) using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                {
+                    g.DrawString(verdict, Draw.fBig, ib, new RectangleF(tx0, r.Y + 14 * S, tw0, 30 * S), nf);
+                    g.DrawString((string.IsNullOrEmpty(label) ? "" : Kit.Sent(label) + "  ·  ") + sub + (string.IsNullOrEmpty(tip) ? "" : "  ·  " + tip), Draw.fSmall, sb, new RectangleF(tx0, r.Y + 48 * S, tw0, 20 * S), nf);   /* review L-6: which check this is */
+                }
+                return y + h + 14 * S;
+            }
             Theme.Fill(g, r, 8 * S, Navy);
             using (var gp = new Pen(lv == 0 ? Green : lv == 1 ? Amber : lv == 2 ? Down : Muted, 3 * S)) g.DrawLine(gp, r.X + 6 * S, r.Bottom - 2 * S, r.Right - 6 * S, r.Bottom - 2 * S);
             var ic = new RectangleF(r.X + 18 * S, r.Y + 19 * S, 58 * S, 58 * S);

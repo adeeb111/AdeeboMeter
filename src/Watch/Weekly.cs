@@ -61,7 +61,7 @@ namespace AdeeboMeter
             {
                 var seen = outs.Where(o => !o.EndUnseen).ToList(); double mins = seen.Sum(o => o.Len.TotalMinutes);
                 var p = new Part { Id = "net", Title = "Internet", Lv = mins >= 30 || outs.Count >= 5 ? 2 : 1 };
-                p.Line = outs.Count + (outs.Count == 1 ? " outage" : " outages") + (seen.Count > 0 ? ", " + Mins(mins) + " in all" : "") + (seen.Count > 0 ? " · longest " + Mins(seen.Max(o => o.Len.TotalMinutes)) + " (" + seen.OrderByDescending(o => o.Len).First().From.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + ")" : "");
+                p.Line = outs.Count + (outs.Count == 1 ? " outage" : " outages") + (seen.Count > 0 ? ", " + Mins(mins) + " in all" : "") + (seen.Count > 0 ? " · longest " + Mins(seen.Max(o => o.Len.TotalMinutes)) + " (" + seen.OrderByDescending(o => o.Len).First().From.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + ")" : "");
                 r.Parts.Add(p);
             }
             // streams and the broker: their dips already carry whose fault
@@ -113,7 +113,7 @@ namespace AdeeboMeter
         public static string Text(Report r)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("My week online, " + r.From.ToString("ddd d MMM", CultureInfo.CurrentCulture) + " - " + r.To.ToString("ddd d MMM", CultureInfo.CurrentCulture) + " (measured by AdeeboMeter on my PC)");
+            sb.AppendLine("My week online, " + r.From.ToString("ddd d MMM", CultureInfo.InvariantCulture) + " - " + r.To.ToString("ddd d MMM", CultureInfo.InvariantCulture) + " (measured by AdeeboMeter on my PC)");
             if (r.Head != "") sb.AppendLine(r.Head);
             foreach (var p in r.Parts) sb.AppendLine("- " + p.Title + ": " + p.Line);
             return sb.ToString();

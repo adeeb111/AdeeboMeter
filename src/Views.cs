@@ -17,6 +17,7 @@ namespace AdeeboMeter
             new[] { "gamer", "Gamer", "The Gamer Zone and the games you add, watched. Their ping in the corner." },
             new[] { "streamer", "Streamer", "Streaming quality and whose fault a dip was. Speed + status in the corner." },
             new[] { "trader", "Trader", "Your line to your broker and its delay, on the Trading page. Speed + status in the corner." },
+            new[] { "sports", "Sports fan", "The teams you follow: live scores, what's next and the stream quality. The score in the corner." },   /* 28 Nov (Adeeb): Sports is its own view, not inside the others */
             new[] { "engineer", "Engineer", "Tools first: Details on, the PC-to-internet strip, the engineer's card in the corner." },
             new[] { "everything", "Everything", "Every page up front - gaming, streaming and trading too. The corner follows what you're doing." },
             new[] { "play-watch", "Gamer + Streamer", "Your games and your streams. The corner follows what you're doing." },
@@ -26,7 +27,7 @@ namespace AdeeboMeter
         // apps, game ping, game servers) - one line, '/' between
         public sealed class State
         {
-            public string Mode = "simple", Hidden = "", Preset = "balanced", Widget = "auto", Nav = ""; public bool Details, Call = true;   // Nav: the bar's order ("" = leave it)
+            public string Mode = "simple", Hidden = "", Preset = "balanced", Widget = "auto", Nav = ""; public bool Details, Call = true;   /* Nav: the bar's order ("" = leave it) */
             public int Gw = 2, Net = 15, Wifi = 30, Apps = 5, GameBg = 30, GameSrv = 3;
             public string Line() { return string.Join("/", Mode, Hidden.Replace(",", "+"), Preset, Widget, Details ? "1" : "0", Call ? "1" : "0", I(Gw), I(Net), I(Wifi), I(Apps), I(GameBg), I(GameSrv), Nav.Replace(",", "+")); }
             static string I(int v) { return v.ToString(CultureInfo.InvariantCulture); }
@@ -37,22 +38,24 @@ namespace AdeeboMeter
                 return new State { Mode = p[0] == "pro" ? "pro" : "simple", Hidden = string.Join(",", p[1].Split('+').Where(z => Cfg.Hideable.Contains(z)).Distinct()), Preset = p[2] == "penny" || p[2] == "gamer" || p[2] == "custom" ? p[2] : "balanced", Widget = WidgetOk(p[3]), Details = p[4] == "1", Call = p[5] == "1", Gw = n[0], Net = n[1], Wifi = n[2], Apps = n[3], GameBg = n[4], GameSrv = Math.Max(1, Math.Min(5, n[5])), Nav = p.Length > 12 && p[12] != "" ? Cfg.NavClean(p[12].Replace("+", ",")) : "" };
             }
         }
-        static string WidgetOk(string w) { return w == "everyday" || w == "gamer" || w == "calls" || w == "engineer" || w == "speed" || w == "speedstatus" || w == "speedapps" ? w : "auto"; }
+        static string WidgetOk(string w) { return w == "everyday" || w == "gamer" || w == "calls" || w == "engineer" || w == "speed" || w == "speedstatus" || w == "speedapps" || w == "sports" ? w : "auto"; }
         // a ready-made view as it starts (the person's changes are kept on top of it)
+        // 28 Nov (Adeeb: "why do I see sports in game and other places"): Sports is hideable now - shown only in its own view and in Everything
         public static State Default(string id)
         {
-            State s; string hideAll = "stream,trade,gamer";
+            State s; string hideAll = "stream,trade,gamer,sports";
             switch (id)
             {
-                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,toolbox,time,learn" }; Pace(s, "penny"); break;
-                case "gamer": s = new State { Hidden = "stream,trade", Widget = "gamer", Nav = "home,gamer,toolbox,time,learn" }; Pace(s, "gamer"); break;
-                case "streamer": s = new State { Hidden = "trade,gamer", Widget = "speedstatus", Nav = "home,stream,toolbox,time,learn" }; Pace(s, "balanced"); break;
-                case "trader": s = new State { Hidden = "stream,gamer", Widget = "speedstatus", Nav = "home,trade,toolbox,time,learn" }; Pace(s, "balanced"); break;
-                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,dest,security,story,time,learn" }; Pace(s, "balanced"); break;
-                case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,gamer,stream,trade,toolbox,time,learn" }; Pace(s, "balanced"); break;
-                case "play-watch": s = new State { Hidden = "trade", Widget = "auto", Nav = "home,gamer,stream,toolbox,time,learn" }; Pace(s, "gamer"); break;
-                case "play-trade": s = new State { Hidden = "stream", Widget = "auto", Nav = "home,gamer,trade,toolbox,time,learn" }; Pace(s, "gamer"); break;
-                case "watch-trade": s = new State { Hidden = "gamer", Widget = "speedstatus", Nav = "home,stream,trade,toolbox,time,learn" }; Pace(s, "balanced"); break;
+                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,toolbox,shell,lab,time,learn" }; Pace(s, "penny"); break;
+                case "gamer": s = new State { Hidden = "stream,trade,sports", Widget = "gamer", Nav = "home,check,pc,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "streamer": s = new State { Hidden = "trade,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "trader": s = new State { Hidden = "stream,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "sports": s = new State { Hidden = "stream,trade,gamer", Widget = "sports", Nav = "home,check,pc,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,time,learn" }; Pace(s, "balanced"); break;
+                case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,gamer,stream,trade,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "play-watch": s = new State { Hidden = "trade,sports", Widget = "auto", Nav = "home,check,pc,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "play-trade": s = new State { Hidden = "stream,sports", Widget = "auto", Nav = "home,check,pc,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "watch-trade": s = new State { Hidden = "gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
                 default: return null;
             }
             return s;
@@ -73,12 +76,14 @@ namespace AdeeboMeter
         {
             if (s.Nav != "") Cfg.Nav = s.Nav;
             Cfg.Mode = s.Mode; Cfg.HiddenSecs = s.Hidden; Cfg.Preset = s.Preset; Cfg.WidgetStyle = s.Widget; Cfg.Details = s.Details; Cfg.Call = s.Call;
-            Cfg.GwSec = s.Gw; Cfg.NetSec = s.Net; Cfg.WifiSec = s.Wifi; Cfg.AppsSec = s.Apps; Cfg.GameBgSec = s.GameBg; Cfg.GameBgServers = s.GameSrv;
+            // review 1.1.6 P1 #10: a saved or imported view gets only the paces the Settings lists allow - never a ping every second
+            Func<int, int, int[], int> ok = (v, def, a) => a.Contains(v) ? v : def;
+            Cfg.GwSec = ok(s.Gw, 2, new[] { 2, 5, 10, 30, 0 }); Cfg.NetSec = ok(s.Net, 15, new[] { 15, 30, 60, 300, 0 }); Cfg.WifiSec = ok(s.Wifi, 10, new[] { 10, 30, 120, 0 }); Cfg.AppsSec = ok(s.Apps, 5, new[] { 5, 10, 30, 0 }); Cfg.GameBgSec = ok(s.GameBg, 30, new[] { 10, 30, 60, 0 }); Cfg.GameBgServers = ok(s.GameSrv, 3, new[] { 1, 3, 5 });
         }
 
         // ---------- the views kept: "id~name~state" between '|' (ready-made ones only once changed; yours always)
         static readonly object k = new object();
-        static readonly Dictionary<string, string[]> kept = new Dictionary<string, string[]>(StringComparer.Ordinal);   // id -> { name, state line }
+        static readonly Dictionary<string, string[]> kept = new Dictionary<string, string[]>(StringComparer.Ordinal);   /* id -> { name, state line } */
         public static string Line()
         {
             lock (k) return string.Join("|", kept.Select(kv => kv.Key + "~" + kv.Value[0].Replace("~", "-").Replace("|", "-") + "~" + kv.Value[1]));
@@ -96,13 +101,18 @@ namespace AdeeboMeter
                 }
             }
         }
+        // review 1.1.6 P1 #16: the one-time 1.1.6 bar change (Sports after Streaming, Toolbox second) for every kept view too
+        public static void MigrateNav(Func<string, string> fix)
+        {
+            lock (k) foreach (var id in kept.Keys.ToList()) { var s = State.Parse(kept[id][1]); if (s == null || s.Nav == "") continue; string n = fix(s.Nav); if (n != s.Nav) { s.Nav = n; kept[id] = new[] { kept[id][0], s.Line() }; } }
+        }
         static bool IdOk(string id) { return id.Length > 0 && id.Length <= 24 && id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'); }
         static string Clean(string n) { n = new string((n ?? "").Where(c => !char.IsControl(c) && c != '~' && c != '|' && c != '/').ToArray()).Trim(); return n.Length > 30 ? n.Substring(0, 30) : n; }
         public static bool IsBuiltIn(string id) { return BuiltIn.Any(b => b[0] == id); }
         public static string NameOf(string id)
         {
             var b = BuiltIn.FirstOrDefault(z => z[0] == id); if (b != null) return L.T(b[1]);
-            lock (k) { string[] v; return kept.TryGetValue(id, out v) ? v[0] : id; }
+            lock (k) { string[] v; return kept.TryGetValue(id, out v) ? (v[0] == "My setup" ? L.T(v[0]) : v[0]) : id; }   /* 28 Nov: the first view is saved as "My setup" in English - shown in the app's language */
         }
         // the views to offer: the ready-made ones (Builtin), then yours
         public static List<string[]> All()
@@ -114,8 +124,9 @@ namespace AdeeboMeter
         public static string Summary(State s)
         {
             if (s == null) return "";
-            var shown = new List<string>(); if (!Has(s.Hidden, "gamer")) shown.Add("Gamer Zone"); if (!Has(s.Hidden, "stream")) shown.Add("Streaming"); if (!Has(s.Hidden, "trade")) shown.Add("Trading");
-            return (shown.Count == 0 ? "PC and internet" : string.Join(", ", shown)) + " · " + (s.Preset == "custom" ? "your own pace" : s.Preset == "penny" ? "Penny" : s.Preset == "gamer" ? "Gamer pace" : "Balanced") + (s.Mode == "pro" ? " · every tool" : "");
+            // i18n ML-1: shown on your own view's card, in the app's language (the ready-made views' names and lines are table lines)
+            var shown = new List<string>(); if (!Has(s.Hidden, "gamer")) shown.Add(L.T("Gamer Zone")); if (!Has(s.Hidden, "stream")) shown.Add(L.T("Streaming")); if (!Has(s.Hidden, "trade")) shown.Add(L.T("Trading"));
+            return (shown.Count == 0 ? L.T("PC and internet") : string.Join(", ", shown)) + " · " + (s.Preset == "custom" ? L.T("your own pace") : s.Preset == "penny" ? L.T("Penny") : s.Preset == "gamer" ? L.T("Gamer pace") : L.T("Balanced")) + (s.Mode == "pro" ? " · " + L.T("every tool") : "");
         }
         static bool Has(string csv, string id) { return ("," + csv + ",").Contains("," + id + ","); }
 
@@ -154,9 +165,9 @@ namespace AdeeboMeter
         static bool Kept(string id) { lock (k) return kept.ContainsKey(id); }
         public static void Delete(string id)
         {
-            if (IsBuiltIn(id)) { lock (k) kept.Remove(id); return; }   // a ready-made view: back to how it starts
+            if (IsBuiltIn(id)) { lock (k) kept.Remove(id); return; }   /* a ready-made view: back to how it starts */
             lock (k) kept.Remove(id);
-            if (Cfg.View == id) { Cfg.View = ""; Switch("everyday"); }   // "" first: the removed view mustn't be remembered again on the way out
+            if (Cfg.View == id) { Cfg.View = ""; Switch("everyday"); }   /* "" first: the removed view mustn't be remembered again on the way out */
         }
         // the first view: an upgrade keeps exactly what it had as "My setup"; a fresh install gets one from the first question
         public static void EnsureStarted()
@@ -170,17 +181,17 @@ namespace AdeeboMeter
         public static string FromUses(ICollection<string> uses)
         {
             var main = uses.Where(u => u == "game" || u == "stream" || u == "trade" || u == "fix").ToList();
-            if (uses.Count == 0) return "everything";   // R2-10: nothing picked is "Show me everything" - every page, not fewer
+            if (uses.Count == 0) return "everything";   /* R2-10: nothing picked is "Show me everything" - every page, not fewer */
             if (main.Count == 0) return "everyday";
             if (main.Count == 1) return main[0] == "game" ? "gamer" : main[0] == "stream" ? "streamer" : main[0] == "trade" ? "trader" : "engineer";
             if (main.Count == 2 && !main.Contains("fix")) return main.Contains("game") && main.Contains("stream") ? "play-watch" : main.Contains("game") ? "play-trade" : "watch-trade";
-            return "everything";   // three or more, or troubleshooting with a group: every page
+            return "everything";   /* three or more, or troubleshooting with a group: every page */
         }
         // the corner's status words in a view made for it (the widget never changes by itself otherwise): the Streamer view
         // names what's playing and how it's going, the Trader view the broker line while the market is open
         public static string ChipLine()
         {
-            if (Cfg.Corner != Moments.FollowView) return null;   // the quiet corners never change their words by themselves
+            if (Cfg.Corner != Moments.FollowView) return null;   /* the quiet corners never change their words by themselves */
             if (Cfg.View == "streamer" && Streams.Active)
             {
                 Streams.Live l; lock (Streams.k) l = Streams.Now; if (l == null) return null;

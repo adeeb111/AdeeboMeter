@@ -21,7 +21,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string err;
             // address conflicts
             var conf = EvLog.Recent("System", "EventID=4199", 24 * 7, 5, out err);
-            rows.Add(conf.Count > 0 ? R(2, "Address conflict", conf.Count + " in the last 7 days, last " + conf[0].T.ToString("ddd HH:mm", CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
+            rows.Add(conf.Count > 0 ? R(2, "Address conflict", conf.Count + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
                                     : R(err == "" ? 0 : 3, "Address conflict", err == "" ? "none in the last 7 days" : err, "", err == "" ? "w" : "u"));
             // network profile + firewall
             try
@@ -36,7 +36,7 @@ namespace AdeeboMeter
                                 profs.Add(Tuple.Create(Convert.ToString(p.GetValue("ProfileName", "?"), CultureInfo.InvariantCulture), Convert.ToInt32(p.GetValue("Category", 0), CultureInfo.InvariantCulture), t));
                             }
                     foreach (var p in profs.OrderByDescending(x => x.Item3).Take(3))
-                        rows.Add(R(3, "Network \"" + Draw.Trunc(p.Item1, 30) + "\"", (p.Item2 == 1 ? "Private" : p.Item2 == 2 ? "Domain (company)" : "Public") + (p.Item3 > DateTime.MinValue ? " · last used " + p.Item3.ToString("d MMM", CultureInfo.CurrentCulture) : ""),
+                        rows.Add(R(3, "Network \"" + Draw.Trunc(p.Item1, 30) + "\"", (p.Item2 == 1 ? "Private" : p.Item2 == 2 ? "Domain (company)" : "Public") + (p.Item3 > DateTime.MinValue ? " · last used " + p.Item3.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : ""),
                             p.Item2 == 0 ? "Public hides your PC and blocks printers / shares on that network - right for cafés, wrong for home. Settings > Network > the network > Private." : "", "w"));
                 }
             }
@@ -75,13 +75,15 @@ namespace AdeeboMeter
                     {
                         string ip = u.Address.ToString();
                         if (ip.StartsWith("169.254.", StringComparison.Ordinal)) rows.Add(R(2, "Address", ip + " - made up by Windows", "No DHCP server answered: the router didn't give an address. Restart the router, or check the cable / Wi-Fi password.", "w"));
-                        else if (u.PrefixOrigin == PrefixOrigin.Dhcp && (u.DhcpLeaseLifetime >= uint.MaxValue - 1 || u.DhcpLeaseLifetime >= 0xFFFFFFFFL || u.DhcpLeaseLifetime > 365L * 86400 * 10)) rows.Add(R(0, "DHCP lease", ip + " · never runs out (an infinite lease)", "", "w"));   // bug-hunt L-214: not "1193046 h left"
-                        else if (u.PrefixOrigin == PrefixOrigin.Dhcp) { var left = TimeSpan.FromSeconds(u.DhcpLeaseLifetime); rows.Add(R(left.TotalMinutes < 10 ? 1 : 0, "DHCP lease", ip + " · " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " left", "", "w")); }
+                        else if (u.PrefixOrigin == PrefixOrigin.Dhcp && (u.DhcpLeaseLifetime >= uint.MaxValue - 1 || u.DhcpLeaseLifetime >= 0xFFFFFFFFL || u.DhcpLeaseLifetime > 365L * 86400 * 10)) rows.Add(R(0, "DHCP lease", ip + " · never runs out (an infinite lease)", "", "w"));   /* bug-hunt L-214: not "1193046 h left" */
+                        else if (u.PrefixOrigin == PrefixOrigin.Dhcp) { var left = TimeSpan.FromSeconds(u.DhcpLeaseLifetime);
+                            // 1.1.6 test: .NET's lifetime said 162 h while the DHCP tool said 47 h - the registry's end time is the real one
+                            try { using (var lk = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + nic.Id)) { var v = lk == null ? null : lk.GetValue("LeaseTerminatesTime"); long t = 0; if (v != null && (v is int ? (t = (uint)(int)v) >= 0 : long.TryParse(v.ToString(), out t)) && t > 0 && t < 0xFFFFFFFFL) { var end = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime(); if (end > DateTime.Now) left = end - DateTime.Now; } } } catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (System.IO.IOException) { } rows.Add(R(left.TotalMinutes < 10 ? 1 : 0, "DHCP lease", ip + " · " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " left", "", "w")); }
                     }
                 }
                 catch (Exception e) { Program.Log("lease: " + e.Message); }
             }
-            var dh = EvLog.Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=1 or Level=2 or Level=3", 24 * 7, 5, out err);   // tool-run 22 Nov: "found a match in the cache" (information) was counted as trouble
+            var dh = EvLog.Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=1 or Level=2 or Level=3", 24 * 7, 5, out err);   /* tool-run 22 Nov: "found a match in the cache" (information) was counted as trouble */
             if (dh.Count > 0) rows.Add(R(1, "DHCP trouble", dh.Count + " events in 7 days - last: " + First(dh[0].Text), "", "w"));
             return rows;
         }
@@ -96,7 +98,7 @@ namespace AdeeboMeter
             foreach (var e in wl.Concat(wd).OrderByDescending(x => x.T).Take(10))
             {
                 string reason = Reason(e.Text);
-                rows.Add(R(2, e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));
+                rows.Add(R(2, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));
             }
             if (rows.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 1 : 0, "Network sign-in", e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
             return rows;

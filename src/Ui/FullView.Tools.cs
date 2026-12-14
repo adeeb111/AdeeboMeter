@@ -17,8 +17,8 @@ namespace AdeeboMeter
         {
             if (toolBusy) return;
             toolBusy = true; toolWhich = which; toolTitle = title; toolRows = null; toolStatus = "Starting..."; healthCanvas.Invalidate();
-            var tbTool = which.StartsWith("tb:", StringComparison.Ordinal) ? System.Linq.Enumerable.FirstOrDefault(Tools2(), z => z.Id == which.Substring(3)) : null;   // a Toolbox PC check, run here
-            Action<string> progress = delegate(string s) { toolStatus = s; try { BeginInvoke((Action)healthCanvas.Invalidate); } catch { } };
+            var tbTool = which.StartsWith("tb:", StringComparison.Ordinal) ? System.Linq.Enumerable.FirstOrDefault(Tools2(), z => z.Id == which.Substring(3)) : null;   /* a Toolbox PC check, run here */
+            Action<string> progress = delegate(string s) { if (s == toolStatus) return; /* redraw hunt 13 Dec: the same status again draws nothing */ toolStatus = s; try { BeginInvoke((Action)healthCanvas.Invalidate); } catch { } };
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res;
@@ -35,7 +35,7 @@ namespace AdeeboMeter
         string ToolText()
         {
             var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " · " + toolTitle + " · " + toolAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
-            var rows = toolRows; if (rows != null) foreach (var r in rows) if (r.Length > 2) sb.AppendLine(r[1] + ": " + r[2] + (r.Length > 3 && r[3] != "" ? "  - " + r[3] : ""));
+            var rows = toolRows; if (rows != null) foreach (var r in rows) if (r.Length > 2) sb.AppendLine((r[1] == "" ? "" : r[1] + ": ") + r[2] + (r.Length > 3 && r[3] != "" ? "  - " + r[3] : ""));
             return sb.ToString();
         }
         // a copy or save that didn't happen is said, not just logged (Remote Desktop or another app can hold the clipboard)
@@ -56,7 +56,7 @@ namespace AdeeboMeter
         float PaintToolResult(Graphics g, float x, float y, float w)
         {
             if (!toolBusy && toolRows == null) return y;
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(toolTitle.ToUpperInvariant() + (toolBusy ? "  ·  " + toolStatus : "  ·  " + L.T("DONE") + " " + toolAt.ToString("HH:mm", CultureInfo.CurrentCulture)), Draw.fTiny, mb, x, y + 6 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(toolTitle.ToUpperInvariant() + (toolBusy ? "  ·  " + toolStatus : "  ·  " + Kit.Sent("DONE") + " " + toolAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fTiny, mb, x, y + 6 * S);
             y += 28 * S;
             if (toolRows == null) return y + 10 * S;
             {

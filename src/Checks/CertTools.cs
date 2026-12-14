@@ -29,7 +29,7 @@ namespace AdeeboMeter
             if (s.Contains("-----BEGIN") || (s.Length > 40 && Regex.IsMatch(s, @"^[A-Za-z0-9+/=\s]+$"))) { label = "pasted text"; return Encoding.ASCII.GetBytes(s); }
             try
             {
-                if (s.StartsWith(@"\\", StringComparison.Ordinal) || s.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(s)) { rows.Add(R(2, "File", "type the file's full path, e.g. C:\\certs\\server.cer", "Network paths (\\\\server\\share) aren't read - copy the file here first.", "u")); return null; }
+                if (NetPath.Is(s) || s.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(s)) { rows.Add(R(2, "File", "type the file's full path, e.g. C:\\certs\\server.cer", "Network paths (\\\\server\\share) aren't read - copy the file here first.", "u")); return null; }
                 var fi = new FileInfo(s); if (!fi.Exists) { rows.Add(R(2, "File", "not found: " + Draw.Trunc(s, 80), "", "u")); return null; }
                 if (fi.Length > MaxFile) { rows.Add(R(2, "File", "bigger than 1 MB - not a certificate", "", "u")); return null; }
                 label = fi.Name; return File.ReadAllBytes(fi.FullName);
@@ -58,7 +58,7 @@ namespace AdeeboMeter
             rows.Add(R(3, "Subject", c.Subject, "Who it is for.", "m"));
             bool self = c.Subject == c.Issuer;
             rows.Add(R(3, "Issued by", c.Issuer + (self ? " (itself - self-signed)" : ""), self ? "Who vouches for it - here, nobody but itself: apps trust it only if it's added to their trust list (normal for devices and private CAs)." : "Who vouches for it.", "m"));
-            rows.Add(R(expired || early || days < 30 ? 2 : 0, "Valid", c.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " to " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (expired ? " · EXPIRED " + Math.Max(1, -days) + " days ago" : early ? " · not valid yet (starts in " + Math.Max(1, (int)Math.Ceiling((c.NotBefore - now).TotalDays)) + " days)" : " · expires in " + days + " days"),
+            rows.Add(R(expired || early || days < 30 ? 2 : 0, "Valid", c.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " to " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (expired ? " · EXPIRED " + CertChain.ExpiredAgo(c.NotAfter, now).Substring(8) : early ? " · not valid yet (starts in " + Math.Max(1, (int)Math.Ceiling((c.NotBefore - now).TotalDays)) + " days)" : " · expires in " + days + " days"),
                 early ? "Its start date is still ahead - or this PC's clock is behind." : "Outside these dates every app refuses it.", "m"));
             string ka = KeyName(c); int bits = KeyBits(c);
             rows.Add(R(ka == "RSA" && bits > 0 && bits < 2048 ? 1 : 3, "Key", ka + (bits > 0 ? (ka == "ECDSA" ? " P-" + bits : " " + bits) : ""), ka == "RSA" && bits > 0 && bits < 2048 ? "Under 2048 bits is weak; most systems refuse it now." : "The public half of the key pair - the server proves it holds the private half.", "m"));
@@ -83,8 +83,8 @@ namespace AdeeboMeter
         public static string Verdict(X509Certificate2 c)
         {
             var now = DateTime.Now; int days = (int)Math.Floor((c.NotAfter - now).TotalDays);
-            if (now > c.NotAfter) return Voice.P("expired " + Math.Max(1, -days) + " days ago. This pumpkin used to be a carriage.", "expired " + Math.Max(1, -days) + " days ago.");
-            if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ".");
+            if (now > c.NotAfter) { string ago = CertChain.ExpiredAgo(c.NotAfter, now); return Voice.P(ago + ". This pumpkin used to be a carriage.", ago + "."); }
+            if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ".");
             if (days < 7) return Voice.P("expires in " + days + " day" + (days == 1 ? "" : "s") + ". This one is about to turn into a pumpkin.", "expires in " + days + " day" + (days == 1 ? "" : "s") + " - renew it now.");
             if (days < 30) return Voice.P("expires in " + days + " days. Time to book the renewal.", "expires in " + days + " days - renew it soon.");
             return Voice.P("good for " + days + " more days. Nothing to do.", "valid for " + days + " more days.");
@@ -165,7 +165,7 @@ namespace AdeeboMeter
         public static List<string[]> Hash(string path, string expected, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string p = (path ?? "").Trim().Trim('"');
-            if (p == "" || p.StartsWith(@"\\", StringComparison.Ordinal) || p.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(p)) { rows.Add(R(2, "File", "type the file's full path - e.g. C:\\Downloads\\setup.exe", "Shift + right-click the file in Explorer › Copy as path.", "u")); return rows; }
+            if (p == "" || NetPath.Is(p) || p.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(p)) { rows.Add(R(2, "File", "type the file's full path - e.g. C:\\Downloads\\setup.exe", "Shift + right-click the file in Explorer › Copy as path.", "u")); return rows; }
             FileInfo fi; try { fi = new FileInfo(p); if (!fi.Exists) { rows.Add(R(2, "File", "not found", "", "u")); return rows; } } catch (Exception e) { if (!(e is ArgumentException || e is NotSupportedException || e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "File", Draw.Trunc(e.Message, 90), "", "u")); return rows; }
             // SHA-384 and SHA-512 too, when the pasted hash is that long (96 or 128 hex digits) - on request, not every time
             string ex = Regex.Replace(expected ?? "", @"(?<=\b[0-9a-fA-F]{2}) (?=[0-9a-fA-F]{2}\b)", "");
@@ -181,7 +181,7 @@ namespace AdeeboMeter
                         {
                             if (run.Stop) { rows.Add(R(1, "Stopped", "stopped by you", "", "m")); return rows; }
                             s256.TransformBlock(buf, 0, n, null, 0); s1.TransformBlock(buf, 0, n, null, 0); m5.TransformBlock(buf, 0, n, null, 0); if (big) { s384.TransformBlock(buf, 0, n, null, 0); s512.TransformBlock(buf, 0, n, null, 0); } done += n;
-                            run.Status = "Reading " + (done * 100 / Math.Max(1, fi.Length)) + "%...";
+                            run.Status = string.Format(L.T("Reading {0}%..."), (done * 100 / Math.Max(1, fi.Length)));
                         }
                         s256.TransformFinalBlock(buf, 0, 0); s1.TransformFinalBlock(buf, 0, 0); m5.TransformFinalBlock(buf, 0, 0); if (big) { s384.TransformFinalBlock(buf, 0, 0); s512.TransformFinalBlock(buf, 0, 0); }
                     }
@@ -193,7 +193,8 @@ namespace AdeeboMeter
                 string pasted = (expected ?? "").Trim(); var joined = Regex.Replace(pasted, @"(?<=\b[0-9a-fA-F]{2}) (?=[0-9a-fA-F]{2}\b)", "");
                 var tokens = Regex.Matches(joined, @"\b[0-9a-fA-F]{32,128}\b").Cast<Match>().Select(x => x.Value.ToUpperInvariant()).ToList();
                 string want = pasted == "" ? "" : tokens.Count > 0 ? tokens[0] : "?";
-                if (want != "")
+                if (want == "?") rows.Add(R(1, "Not a hash", "what you pasted has no hash in it (32 to 128 letters 0-9 and a-f)", "Copy the SHA-256 value from the download page - not the file name or the page address.", "m"));   /* hunters17 NET-L8 */
+                else if (want != "")
                 {
                     string which = tokens.Contains(a) ? "SHA-256" : big && tokens.Contains(d512) ? "SHA-512" : big && tokens.Contains(d384) ? "SHA-384" : tokens.Contains(b) ? "SHA-1" : tokens.Contains(c) ? "MD5" : null;
                     rows.Add(which != null ? R(0, "Matches", which + " is the same as the one you pasted", which == "SHA-256" || which == "SHA-384" || which == "SHA-512" ? "The file is exactly what was published." : which + " is old; a match is still good evidence the download isn't damaged, but SHA-256 is the one to trust.", "m")
@@ -221,7 +222,7 @@ namespace AdeeboMeter
                 bool toPem = !t.Contains("-----BEGIN"); string src = input.Trim().Trim('"'), dir = Path.GetDirectoryName(src), stem = Path.GetFileNameWithoutExtension(src), ext = toPem ? ".pem" : ".der";
                 string outp = Path.Combine(dir, stem + ext); for (int i = 1; File.Exists(outp) && i < 100; i++) outp = Path.Combine(dir, stem + "-" + i + ext);
                 var bytes = toPem ? Encoding.ASCII.GetBytes("-----BEGIN CERTIFICATE-----\r\n" + Regex.Replace(Convert.ToBase64String(c.RawData), ".{64}", "$0\r\n").TrimEnd() + "\r\n-----END CERTIFICATE-----\r\n") : c.RawData;
-                try { SafeFile.WriteNew(outp, bytes); }   // bug-hunt ML-2
+                try { SafeFile.WriteNew(outp, bytes); }   /* bug-hunt ML-2 */
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Couldn't write", Draw.Trunc(e.Message, 90), "", "m")); return rows; }
                 rows.Add(new[] { "0", toPem ? "PEM (text) written" : "DER (binary) written", outp, (certs.Count > 1 ? "Only the first of " + certs.Count + " certificates. " : "") + "PEM is the text form (-----BEGIN CERTIFICATE-----), DER the binary one - same certificate. Click to show it in its folder.", "m", "show:" + outp });
             }
@@ -245,9 +246,11 @@ namespace AdeeboMeter
                 rows.Add(R(keyed.Count == 1 ? 0 : 1, label, col.Count + " certificates · " + (keyed.Count == 0 ? "NO private key" : keyed.Count == 1 ? "1 with its private key" : keyed.Count + " with private keys"), keyed.Count == 0 ? "Without the key a server can't use it - export again with \"include the private key\"." : "The key was checked in memory only - it's never exported, shown or saved.", "m"));
                 foreach (var c in keyed)
                 {
-                    bool match = false; try { using (var r = c.GetRSAPrivateKey()) if (r != null) match = true; } catch (CryptographicException) { }
-                    if (!match) try { using (var e = c.GetECDsaPrivateKey()) if (e != null) match = true; } catch (CryptographicException) { } catch (NotSupportedException) { }
-                    rows.Add(R(match ? 0 : 2, "Key", match ? "present and usable for " + c.GetNameInfo(X509NameType.SimpleName, false) : "present but Windows can't use it", "", "m"));
+                    /* hunters17: the key is proved to belong to this certificate - it signs a test, the certificate's public key checks it */
+                    bool usable = false, pair = false; var probe = Encoding.ASCII.GetBytes("adeebometer key check");
+                    try { using (var r = c.GetRSAPrivateKey()) if (r != null) { usable = true; using (var pub = c.GetRSAPublicKey()) pair = pub != null && pub.VerifyData(probe, r.SignData(probe, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1); } } catch (CryptographicException) { }
+                    if (!usable) try { using (var e = c.GetECDsaPrivateKey()) if (e != null) { usable = true; using (var pub = c.GetECDsaPublicKey()) pair = pub != null && pub.VerifyData(probe, e.SignData(probe, HashAlgorithmName.SHA256), HashAlgorithmName.SHA256); } } catch (CryptographicException) { } catch (NotSupportedException) { }
+                    rows.Add(R(pair ? 0 : 2, "Key", pair ? "matches the certificate and is usable for " + c.GetNameInfo(X509NameType.SimpleName, false) : usable ? "present, but it doesn't match this certificate" : "present but Windows can't use it", usable && !pair ? "The file pairs a certificate with someone else's key - a server can't use it. Export it again from where the certificate was made." : "", "m"));
                 }
                 foreach (var c in col.Cast<X509Certificate2>().OrderBy(c => c.HasPrivateKey ? 0 : 1).Take(10)) Describe(rows, c, c.HasPrivateKey ? "Certificate (with key)" : c.Subject == c.Issuer ? "Root CA" : "Issuer");
                 var leaf = keyed.FirstOrDefault();
@@ -349,9 +352,9 @@ namespace AdeeboMeter
                     foreach (var k in new[] { "iat", "nbf", "exp" })
                     {
                         var m = Regex.Match(bs, "\"" + k + "\"\\s*:\\s*(\\d{9,13})(?!\\d)"); if (!m.Success) continue;
-                        long n = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value.Length >= 12) n /= 1000;   // some issuers write milliseconds
+                        long n = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value.Length >= 12) n /= 1000;   /* some issuers write milliseconds */
                         var t = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(n).ToLocalTime();
-                        bool exp = k == "exp" && t < DateTime.Now; rows.Add(R(exp ? 1 : 3, k == "iat" ? "Issued" : k == "nbf" ? "Not before" : "Expires", t.ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture) + (exp ? " · EXPIRED" : ""), "", "m"));
+                        bool exp = k == "exp" && t < DateTime.Now; rows.Add(R(exp ? 1 : 3, L.T(k == "iat" ? "Issued" : k == "nbf" ? "Not before" : "Expires"), t.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + (exp ? " · " + L.T("EXPIRED") : ""), "", "m"));   /* i18n ML-7: names, date and EXPIRED in the app's language and region */
                     }
                     return rows;
                 }

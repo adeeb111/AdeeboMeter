@@ -1,0 +1,164 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace AdeeboMeter
+{
+    // 2 Dec ("put the 245 tools to work in every section"): what a page says from the tools' kept answers (ToolMemory).
+    // Nothing runs here - a page reads what was last found, with its age, and a tool that never ran is Unknown, never fine.
+    // Pure functions over a lookup, so the self-test can feed made-up answers.
+    static class SectionSay
+    {
+        public sealed class Tile
+        {
+            public string Id = "", Title = "", Icon = "", Color = "", Run = ""; public string[] Tools = new string[0];
+            public bool Known, Info, Failed; public int Lv = 3;   /* Info: checked, but only information came back (no battery, not enough history); Failed: every answer was "couldn't check" (all "u") - still Unknown */ public string Line = "", From = ""; public DateTime At;
+        }
+        // PC Care's eight areas: the tools each one is made of (the first is the one Check runs when nothing is kept)
+        public static readonly string[][] PcAreas = {
+            new[] { "storage", "Storage", "database", "#378ADD", "disk", "endurance", "disklat", "space", "diskspeed" },
+            new[] { "speed", "Speed", "pc", "#1D9E75", "pressure", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy" },
+            new[] { "battery", "Battery and sleep", "bolt", "#BA7517", "battery", "wakeup", "laptop" },
+            new[] { "devices", "Devices", "board", "#7F77DD", "drivers", "usbtree", "pcie", "edid", "bluetooth", "usb" },
+            new[] { "windows", "Windows", "win", "#378ADD", "winupdate", "svcfail", "changed", "hidden" },
+            new[] { "stability", "Stability", "pulse", "#E24B4A", "crash", "bsod", "events" },
+            new[] { "security", "Security", "shield", "#D4537E", "pcsecure", "unwanted" },
+            new[] { "startup", "Start-up", "clock", "#888780", "startup", "tidy" } };
+
+        // one area from the kept answers of its tools (7 days): the worst answer leads; nothing kept = Unknown
+        public static Tile Area(string[] def, Func<string, ToolMemory.Res> get)
+        {
+            var t = new Tile { Id = def[0], Title = def[1], Icon = def[2], Color = def[3], Tools = def.Skip(4).ToArray(), Run = def[4] };
+            ToolMemory.Res worst = null; int wl = -1;
+            // review: an answer a day older than the area's newest one is left out - Check again clears an old problem
+            var got = t.Tools.Select(id => get(id)).Where(r => r != null).ToList();
+            if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* review: only "couldn't check" rows - Unknown, not Checked */
+            /* review r2: the newest answer is found before the failed ones are dropped - a re-check that failed never brings back a days-old answer */
+            DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
+            got = got.Where(r => r.At >= newest.AddHours(-24)).ToList();
+            if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }
+            bool mainFailed = got.Any(r => r.Id == t.Run && ToolMemory.OnlyUnknown(r));   /* review r3: the area's own check didn't answer */
+            got = got.Where(r => !ToolMemory.OnlyUnknown(r)).ToList();
+            if (mainFailed && !got.Any(r => { int l = ToolMemory.Level(r); return l == 1 || l == 2; })) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* ...so another tool's "fine" never stands in for it; a problem another tool found still shows */
+            foreach (var r in got)
+            {
+                t.Known = true; if (r.At > t.At) t.At = r.At;
+                int lv = ToolMemory.Level(r); int rank = lv == 3 ? 0 : lv + 1;   /* info-only answers rank below fine */
+                if (rank > wl) { wl = rank; worst = r; }
+            }
+            // review: answers that judge nothing (no battery, not enough history yet) are "Checked" - never Fine, never "not checked"
+            if (worst != null && ToolMemory.Level(worst) == 3) { t.Info = true; t.Lv = 0; t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
+            else if (worst != null) { t.Lv = ToolMemory.Level(worst); t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
+            return t;
+        }
+        public static List<Tile> PcTiles(Func<string, ToolMemory.Res> get) { return PcAreas.Select(a => Area(a, get)).ToList(); }
+        // the ring: how many areas are fine, worth a look, a problem, unknown
+        // fine, worth a look, a problem, not checked, checked with nothing to judge
+        public static int[] Count(List<Tile> ts) { return new[] { ts.Count(t => t.Known && !t.Info && t.Lv == 0), ts.Count(t => t.Known && t.Lv == 1), ts.Count(t => t.Known && t.Lv == 2), ts.Count(t => !t.Known), ts.Count(t => t.Known && t.Info) }; }
+        public static string RingVerdict(List<Tile> ts)
+        {
+            // polish 2 Dec (Adeeb: "too much writing"): the head and counts only - each tile says its own finding
+            var c = Count(ts);
+            if (c[3] == ts.Count) return L.T("Not checked yet");
+            if (c[4] == ts.Count) return L.T("Checked");   /* only information came back everywhere: not "All fine" */
+            string head = c[2] > 0 ? "Needs attention" : c[1] > 0 ? "Mostly fine" : c[3] > 0 ? "Fine so far" : "All fine";
+            var parts = new List<string>();
+            if (c[2] > 0) parts.Add(string.Format(L.T(c[2] == 1 ? "{0} problem" : "{0} problems"), c[2]));
+            if (c[1] > 0) parts.Add(string.Format(L.T("{0} worth a look"), c[1]));
+            if (c[3] > 0) parts.Add(string.Format(L.T("{0} not checked"), c[3]));
+            return L.T(head) + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
+        }
+        // 2 Dec (Adeeb: "give all short wording"): a finding in a few words for a tile, a card or Home - the tool's own page
+        // keeps the full sentence. Known long ones get their own words; the rest keep their main clause, at most ~40 letters.
+        // 2 Dec Windows test (the tiles were English in every language): the known ones are page words - each is an L.T text
+        // with {0}, {1}... for the pattern's groups, and its own text when the count (group 1) is 1. Pattern, text, text for 1.
+        internal static readonly string[][] Briefs = {
+            new[] { @"^Things got worse starting the day after (KB\d+)", "Slower since update {0}", null },
+            new[] { @"^Back online after waking - ([\d.,]+ s)", "Slow back from sleep ({0})", null },
+            new[] { @"^(\d+) small things? to look at", "{0} things to look at", "1 thing to look at" },
+            new[] { @"^Devices with a problem - (\d+)", "{0} devices with a problem", "1 device with a problem" },
+            new[] { @"^(\d+) blue screens?\b", "{0} blue screens in 30 days", "1 blue screen in 30 days" },
+            new[] { @"^no blue screens · (\d+) sudden restarts?", "{0} sudden restarts in 30 days", "1 sudden restart in 30 days" },
+            new[] { @"^Start-up took ([^·]+?) ·", "Start-up took {0}", null },
+            new[] { @"^(\d+) apps? starts? with Windows", "{0} apps start with Windows", "1 app starts with Windows" },
+            new[] { @"^Memory read back from disk", "Memory full - Windows is using the disk", null },
+            new[] { @"^Committed memory - .*\((\d+)%\)", "Memory almost at its limit ({0}%)", null },
+            new[] { @"^(?:Disk latency|Latency now) - ([\d.,]+) ms per request", "Disk slow - {0} ms per request", null },
+            new[] { @"^Space on ([A-Za-z]:) - ([\d.,]+ [KMGT]?B) free of ([\d.,]+ [KMGT]?B)", "{0} {1} free of {2}", null },
+            new[] { @"^Space on ([A-Za-z]:) - ([\d.,]+ [KMGT]?B) free \((\d+)%\)", "{0} {1} free ({2}%)", null },
+            new[] { @"^Battery - this PC has no battery", "No battery in this PC", null },
+            new[] { @"^Battery health[^-]* - (\d+)% of its design capacity", "Battery holds {0}% of its first charge", null },
+            new[] { @"^History is off\b", "History is off", null },
+            new[] { @"^Updates paused", "Updates paused", null },
+            new[] { @"^Processor speed\D*?([\d.,]+)% of its rated speed", "Processor at {0}% of its rated speed", null },
+            new[] { @"^Processor speed", "Processor speed", null } };
+        static readonly System.Text.RegularExpressions.Regex[] BriefRx = Briefs.Select(b => new System.Text.RegularExpressions.Regex(b[0], System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToArray();   /* built once */
+        // Crashes and hangs: "VLC.Universal.exe - 3 times this week · last ..." (the event's program file)
+        static readonly System.Text.RegularExpressions.Regex CrashRx = new System.Text.RegularExpressions.Regex(@"^(.+?)( \(hang\))? - (\d+) times?(?: \(at least\))? this week", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        internal static readonly string[] CrashSays = { "{0} crashed once this week", "{0} crashed {1} times this week", "{0} froze once this week", "{0} froze {1} times this week" };
+        static readonly Dictionary<string, string> AppNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "VLC.Universal", "VLC" }, { "vlc", "VLC" }, { "Microsoft.Photos", "Photos" }, { "WindowsTerminal", "Terminal" }, { "notepad", "Notepad" }, { "Spotify", "Spotify" },
+            { "Discord", "Discord" }, { "steam", "Steam" }, { "Acrobat", "Acrobat" }, { "AcroRd32", "Adobe Reader" }, { "mspaint", "Paint" } };   /* product names only - they read the same in every language */
+        // a program file in plain words: "VLC.Universal.exe" is VLC, "msedge.exe" is Edge; unknown ones lose the ".exe"
+        internal static string AppName(string exe)
+        {
+            string n = (exe ?? "").Trim(); if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
+            if (n == "" || n == "a program") return L.T("A program");
+            string f; if (AppNames.TryGetValue(n, out f)) return f;
+            f = Monitor.Friendly(n); if (f != n) return f;
+            foreach (var tail in new[] { ".Universal", ".App", ".Desktop" }) if (n.Length > tail.Length && n.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return n.Substring(0, n.Length - tail.Length);
+            return n;
+        }
+        public static string Brief(string s)
+        {
+            s = (s ?? "").Trim(); if (s == "") return "";
+            // 5 Dec (Hunt5 left this in FullView.CareLine, which the tiles stopped calling): Windows Update's "not enough History"
+            // verdict was cut to "not enough History yet to compare" - in English or in the language it was checked in
+            if (s.StartsWith("not enough History yet to compare", StringComparison.Ordinal) || s == L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install")) return L.T("Needs 2 days of history");
+            for (int i = 0; i < Briefs.Length; i++)
+            {
+                var m = BriefRx[i].Match(s); if (!m.Success) continue;
+                var g = m.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(x => (object)x.Value).ToArray();
+                return L.F(Briefs[i][2] != null && g.Length > 0 && (string)g[0] == "1" ? Briefs[i][2] : Briefs[i][1], g);   /* L.F: "380 GB" stays one piece in Arabic */
+            }
+            var c = CrashRx.Match(s);
+            if (c.Success) { bool hang = c.Groups[2].Success, once = c.Groups[3].Value == "1"; return L.F(CrashSays[(hang ? 2 : 0) + (once ? 0 : 1)], AppName(c.Groups[1].Value), c.Groups[3].Value); }
+            s = Tidy(s);
+            int d = s.IndexOf(" - ", StringComparison.Ordinal); if (d >= 12) s = s.Substring(0, d);
+            if (s.Length > 42) { int sp = s.LastIndexOf(' ', 40); s = (sp > 20 ? s.Substring(0, sp) : s.Substring(0, 40)).TrimEnd(' ', ',', '-') + "…"; }
+            return s;
+        }
+        // a tool's sentence made fit for a tile: the main clause only - no " · " extras, no "(...)" asides
+        public static string Tidy(string s)
+        {
+            s = (s ?? "").Trim(); int i = s.IndexOf(" · ", StringComparison.Ordinal); if (i > 8) s = s.Substring(0, i);
+            int p = s.IndexOf(" (", StringComparison.Ordinal); if (p > 8) s = s.Substring(0, p);
+            return s.TrimEnd(' ', '-', ':', ',', '.');
+        }
+        static string Short(string s) { s = s ?? ""; return s.Length > 60 ? s.Substring(0, 57).TrimEnd() + "…" : s; }
+
+        // Home's PC line (Home judged only the network: "All good" while the drive failed). Restart nudge after 14 days up.
+        public sealed class Say { public int Lv = 3; public string Text = "", Go = ""; }
+        public static Say HomePc(Func<string, ToolMemory.Res> get, double upDays)
+        {
+            var ts = PcTiles(get); var s = new Say();
+            var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ThenBy(t => Array.FindIndex(PcAreas, a => a[0] == t.Id)).FirstOrDefault();
+            bool long_ = upDays >= 14;
+            int more = ts.Count(t => t.Known && t.Lv >= 1) - 1;
+            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " · " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
+            else if (ts.Any(t => t.Known && !t.Info)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
+            else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
+            if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
+            return s;
+        }
+
+        // a section's "ready?" card: the kept answer of its check tool, else Unknown with the button that runs it
+        public static Tile Ready(string id, string title, string icon, string run, string[] tools, Func<string, ToolMemory.Res> get, double maxHours)
+        {
+            var t = Area(new[] { id, title, icon, "" }.Concat(tools.Take(1)).ToArray(),   /* review: judged on its own check only - another tool's answer never makes it Fine */ x => { var r = get(x); return r != null && (DateTime.Now - r.At).TotalHours <= maxHours ? r : null; });
+            t.Run = run; return t;
+        }
+    }
+}

@@ -60,15 +60,55 @@ namespace AdeeboMeter
             var o = new List<Tuple<string, DateTime>>(); checkedAt = DateTime.MinValue;
             try
             {
-                if (!File.Exists(CertFile)) return o; checkedAt = File.GetLastWriteTime(CertFile);
+                if (!File.Exists(CertFile)) { bool r0; o.AddRange(PcCerts(days, out r0)); return o.OrderBy(z => z.Item2).ToList(); } checkedAt = File.GetLastWriteTime(CertFile);
                 // Home paints this every second: the file is read again only when it changed (PC-pass review, 21 Nov)
                 lock (certCacheLock) if (certCache != null && certCacheAt == checkedAt && certCacheDays == days && certCacheDay == DateTime.Today) return new List<Tuple<string, DateTime>>(certCache);
                 foreach (var line in File.ReadAllLines(CertFile).Take(500)) { var p = line.Split('\t'); DateTime d; if (p.Length == 2 && DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out d) && (d.ToLocalTime() - DateTime.Now).TotalDays <= days) o.Add(Tuple.Create(p[0], d.ToLocalTime())); }
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            o = o.OrderBy(z => z.Item2).ToList();
-            lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }
+            bool ready; o.AddRange(PcCerts(days, out ready)); o = o.OrderBy(z => z.Item2).ToList();
+            if (ready) lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }   /* not kept while this PC's own are still being read */
             return o;
+        }
+        // 1.1.8 plan S4: this PC's own certificates (yours, with their private key - a VPN or Wi-Fi sign-in, a code-signing
+        // certificate) that end within `days`; expired ones aren't nagged about. Read once a day.
+        static List<Tuple<string, DateTime>> pcCerts; static DateTime pcCertsDay;
+        // 2 Dec (the freeze at the first Home paint, a busy PC): the certificate store is never opened on the window's thread - a
+        // paint gets what was read (nothing yet: ready = false) and the read happens on a worker; the window warms it when it opens
+        static volatile bool pcCertsBusy;
+        static List<Tuple<string, DateTime>> PcCerts(int days, out bool ready)
+        {
+            bool stale; lock (certCacheLock) stale = pcCerts == null || pcCertsDay != DateTime.Today;
+            ready = !stale;
+            if (stale && System.Windows.Forms.Application.MessageLoop)
+            {
+                if (!pcCertsBusy) { pcCertsBusy = true; System.Threading.Tasks.Task.Factory.StartNew(() => { try { bool r1; PcCerts(days, out r1); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc certs: " + e.Message); } finally { pcCertsBusy = false; } }); }
+                lock (certCacheLock) return pcCerts == null ? new List<Tuple<string, DateTime>>() : pcCerts.Where(t => (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
+            }
+            ready = true;
+            lock (certCacheLock)
+                if (pcCerts == null || pcCertsDay != DateTime.Today)
+                {
+                    var l = new List<Tuple<string, DateTime>>();
+                    try
+                    {
+                        using (var st = new System.Security.Cryptography.X509Certificates.X509Store(System.Security.Cryptography.X509Certificates.StoreName.My, System.Security.Cryptography.X509Certificates.StoreLocation.CurrentUser))
+                        {
+                            st.Open(System.Security.Cryptography.X509Certificates.OpenFlags.ReadOnly | System.Security.Cryptography.X509Certificates.OpenFlags.OpenExistingOnly);
+                            // a renewed certificate leaves the old one in the store until it ends: only the newest per subject counts, so a
+                            // certificate that was already renewed isn't nagged about
+                            var newest = new Dictionary<string, Tuple<string, DateTime>>(StringComparer.OrdinalIgnoreCase);
+                            foreach (var c in st.Certificates.Cast<System.Security.Cryptography.X509Certificates.X509Certificate2>().Take(200))
+                                try { Tuple<string, DateTime> was; if (c.HasPrivateKey && (!newest.TryGetValue(c.Subject, out was) || c.NotAfter > was.Item2)) newest[c.Subject] = Tuple.Create("This PC: " + Draw.Trunc(c.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false), 60), c.NotAfter); }
+                                finally { c.Reset(); }
+                            l.AddRange(newest.Values.Where(t => t.Item2 > DateTime.Now));
+                        }
+                    }
+                    catch (System.Security.Cryptography.CryptographicException e) { Program.Log("pc certs: " + e.Message); }
+                    catch (System.Security.SecurityException e) { Program.Log("pc certs: " + e.Message); }
+                    pcCerts = l; pcCertsDay = DateTime.Today;
+                }
+            lock (certCacheLock) return pcCerts.Where(t => (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
         }
         static readonly object certCacheLock = new object(); static List<Tuple<string, DateTime>> certCache; static DateTime certCacheAt, certCacheDay; static int certCacheDays;
         // hosts the board found down at least `run` checks in a row, the newest check last: target, down since, how many
@@ -91,7 +131,7 @@ namespace AdeeboMeter
                 {
                     int n = 0; DateTime since = DateTime.MinValue;
                     for (int i = kv.Value.Count - 1; i >= 0 && kv.Value[i].Item2; i--) { n++; since = kv.Value[i].Item1; }
-                    if (n >= run && (DateTime.Now - kv.Value[kv.Value.Count - 1].Item1).TotalDays < 2) o.Add(Tuple.Create(kv.Key, since, n));   // two days old: a host nobody watches any more
+                    if (n >= run && (DateTime.Now - kv.Value[kv.Value.Count - 1].Item1).TotalDays < 2) o.Add(Tuple.Create(kv.Key, since, n));   /* two days old: a host nobody watches any more */
                 }
                 lock (wk) { downKey = key; downCache = o.OrderBy(z => z.Item2).ToList(); return downCache; }
             }
@@ -170,7 +210,7 @@ namespace AdeeboMeter
                 var ok = kv.Value.Where(z => !double.IsNaN(z.Item2)).Select(z => z.Item2).OrderBy(z => z).ToList(); double up = 100.0 * ok.Count / kv.Value.Count;
                 var lastDown = kv.Value.LastOrDefault(z => double.IsNaN(z.Item2));
                 string p50 = ok.Count > 0 ? Math.Round(ok.Count % 2 == 1 ? ok[ok.Count / 2] : (ok[ok.Count / 2 - 1] + ok[ok.Count / 2]) / 2).ToString(CultureInfo.InvariantCulture) : "-", p95 = ok.Count > 0 ? Math.Round(ok[Math.Min(ok.Count - 1, (int)(ok.Count * 0.95))]).ToString(CultureInfo.InvariantCulture) : "-";
-                rows.Add(R(up >= 99.9 ? 0 : up >= 99 ? 1 : 2, kv.Key, (ok.Count == kv.Value.Count ? "100" : Math.Min(99.99, Math.Floor(up * 100) / 100).ToString(up >= 99.95 ? "0.00" : "0.0", CultureInfo.InvariantCulture)) + "% up · " + kv.Value.Count + " scheduled checks · p50 " + p50 + " ms · p95 " + p95 + " ms" + (lastDown != null ? " · last down " + lastDown.Item1.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture) : ""), ManualNote(manual, kv.Key), "m"));
+                rows.Add(R(up >= 99.9 ? 0 : up >= 99 ? 1 : 2, kv.Key, (ok.Count == kv.Value.Count ? "100" : Math.Min(99.99, Math.Floor(up * 100) / 100).ToString(up >= 99.95 ? "0.00" : "0.0", CultureInfo.InvariantCulture)) + "% up · " + kv.Value.Count + " scheduled checks · p50 " + p50 + " ms · p95 " + p95 + " ms" + (lastDown != null ? " · last down " + lastDown.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) : ""), ManualNote(manual, kv.Key), "m"));
             }
             return rows;
         }
@@ -192,7 +232,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; run.Status = h + "..."; string hh; int hp; Split(h, 443, out hh, out hp); string iss, exp, fp; DateTime na; Cert(hh, hp, out iss, out exp, out fp, out na);
                 if (na == DateTime.MinValue) { rows.Add(R(3, h, "no certificate read (no TLS on port " + hp + ")", "", "m")); continue; }
-                var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Ceiling(-left.TotalDays) : (int)Math.Floor(left.TotalDays);   // expired an hour ago = expired, not "0 days left"
+                var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Ceiling(-left.TotalDays) : (int)Math.Floor(left.TotalDays);   /* expired an hour ago = expired, not "0 days left" */
                 got.Add(Tuple.Create(h, left.Ticks < 0 && days == 0 ? -1 : days, iss));
                 lock (wk) seenCerts[h] = na;
             }
@@ -207,12 +247,12 @@ namespace AdeeboMeter
         public static List<string[]> Obs(Monitor m, string password, string port, Toolkit.Run run)
         {
             var rows = new List<string[]>(); int p; if (!int.TryParse((port ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out p) || p <= 0 || p > 65535) p = 4455;
-            string stage = "connect";   // AM-CG-152: which step failed decides what to tell you
+            string stage = "connect";   /* AM-CG-152: which step failed decides what to tell you */
             using (var ws = new ClientWebSocket())
             {
                 try
                 {
-                    run.Status = "Connecting to OBS on this PC...";
+                    run.Status = L.T("Connecting to OBS on this PC...");
                     using (var cts = new CancellationTokenSource(6000)) { var ct = ws.ConnectAsync(new Uri("ws://127.0.0.1:" + p.ToString(CultureInfo.InvariantCulture)), cts.Token); while (!ct.Wait(100)) if (run.Stop) { cts.Cancel(); throw new OperationCanceledException(); } }
                     stage = "hello";
                     string hello = Recv(ws, run); if (!Op(hello, 0)) throw new InvalidDataException("not OBS");
@@ -226,7 +266,7 @@ namespace AdeeboMeter
                     }
                     Send(ws, "{\"op\":1,\"d\":{\"rpcVersion\":1" + (auth != "" ? ",\"authentication\":\"" + auth + "\"" : "") + ",\"eventSubscriptions\":0}}");
                     string id = Recv(ws, run); if (!Op(id, 2)) { rows.Add(R(2, "OBS", "refused the password", "Check it in OBS > Tools > WebSocket Server Settings > Show connect info.", "u")); return rows; }
-                    run.Status = "Reading OBS's stream and stats..."; stage = "ask";
+                    run.Status = L.T("Reading OBS's stream and stats..."); stage = "ask";
                     // AM-CG-151: the real time between the two readings, not an assumed 3 s
                     string s1 = Ask(ws, "GetStreamStatus", "1", run); var gap = System.Diagnostics.Stopwatch.StartNew(); string st1 = Ask(ws, "GetStats", "2", run); for (int w = 0; w < 30 && !run.Stop; w++) Thread.Sleep(100); string s2 = Ask(ws, "GetStreamStatus", "3", run); double secs = gap.Elapsed.TotalSeconds;
                     if (run.Stop) { rows.Add(R(3, "OBS link", "stopped", "", "i")); return rows; }

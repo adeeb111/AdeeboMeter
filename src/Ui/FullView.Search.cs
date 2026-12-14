@@ -14,6 +14,7 @@ namespace AdeeboMeter
     {
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
         public bool Header; public int Rank;
+        public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
     }
 
     partial class FullView
@@ -21,6 +22,28 @@ namespace AdeeboMeter
         internal static readonly string[] SearchGroups = { "Tools", "Pages", "Fix a problem", "Settings", "Learn", "Terms", "Programs", "Today", "Sites" };
         internal static readonly string[] SearchExamples = { "port 443", "why is my game lagging", "wifi channel", "github.com", "dns", "mtu", "speed test", "who is on my network" };
 
+        static readonly Dictionary<string, string> PageWords = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "health", "hardware cpu processor memory ram disk ssd drive storage battery temperature heat fan gpu graphics specs usb bottleneck slow pc" },
+            { "procs", "apps programs processes running task manager what is using bandwidth upload download usage" },
+            { "conn", "connections ports sockets who is my pc talking to netstat open ports" },
+            { "link", "wifi wi-fi wireless signal channel router band 5ghz 2.4ghz ethernet cable adapter" },
+            { "live", "capture packets wireshark pcap sniff traffic" },
+            { "security", "firewall antivirus defender locks safe vpn exposed" },
+            { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
+            { "mynet", "my internet internet traffic who talks connections countries map apps world atlas explorer live" },
+            { "storage", "my storage disk space drive full free space c: big files large files old files folders size cleanup clean up recycle bin downloads treemap games virtual machines old files age" },
+            { "apps", "my apps applications programs installed software uninstall app size cache data logs appdata running signed publisher crashes startup" },
+            { "break", "where's the break where is the break no internet down layer layers tcp ip osi link router provider dns path mtu transport full check" },
+            { "dest", "check site website destination ping trace dns https certificate reach" },
+            { "shell", "terminal command line cmd powershell console script" },
+            { "lab", "lab simulate draw network diagram break playground" },
+            { "replay", "history yesterday replay time machine past" }, { "changes", "what changed drivers updates since" },
+            { "travel", "network story packet journey layers" }, { "windows", "inside windows services startup processes explained" },
+            { "care", "pc care maintenance fix repair clean cleanup temp files cache space disk full slow pc startup apps explorer taskbar frozen dns flush store reset sfc dism drivers crashes battery health" },
+            { "doctor", "doctor network doctor what changed broke after update driver crash restart suspect windows update correlation hardware change history startup scheduled tasks registry compare snapshot" },
+            { "guide", "problem fix wrong help broken troubleshoot" }, { "overview", "home today status" }
+        };
         List<PalItem> SearchItems()
         {
             var l = new List<PalItem>();
@@ -28,15 +51,20 @@ namespace AdeeboMeter
                 l.Add(new PalItem { Group = grp, Title = title ?? "", Sub = sub ?? "", Icon = icon, Acc = acc, Pin = pin, Go = go, Words = ((title ?? "") + " " + L.T(title ?? "") + " " + (sub ?? "")).ToLowerInvariant() });
             foreach (var id in NavIds())
             {
+                if (Cfg.Off(id)) continue;   /* a section first-run setup (or Settings) hid stays out of search too (review 24 Nov) */
                 string nid = id; add("Pages", L.T(NavName(id)), "", NavIcon(id), NavAccent(id), "nav:" + id, delegate { OpenNav(nid); });
             }
             foreach (var kv in tabNames)
             {
                 string t = kv.Key; if (NavInfo.ContainsKey(t)) continue;
-                add("Pages", L.T(kv.Value[0]), "", "go", "home", null, delegate { tab = t; ShowTab(); SyncNav(); });
+                string sec = SecOf(t); string where = sec != "" && sec != t ? L.T(NavName(sec)) : "";
+                add("Pages", L.T(kv.Value[0]), where, "go", sec == "" ? "home" : NavAccent(sec), null, delegate { tab = t; ShowTab(); SyncNav(); });
+                // 28 Nov (Adeeb: "even I couldn't find the hardware section"): the words people actually type find the page
+                string extra; if (PageWords.TryGetValue(t, out extra)) l[l.Count - 1].Words += " " + extra;
             }
             add("Pages", L.T("Settings"), "", "settings", "reports", null, delegate { tab = "settings"; ShowTab(); SyncNav(); });
             add("Pages", L.T("About"), "", "star", "home", null, delegate { tab = "about"; ShowTab(); SyncNav(); });
+            add("Pages", L.T("Community and support"), L.T("Settings"), "star", "reports", null, OpenSupport);   /* review 5 Dec: the heart is in Settings now - Ctrl+K finds it too */
             foreach (var f in Investigate.All) { string id = f.Id; add("Fix a problem", L.T(f.Title), "", "question", "home", null, delegate { GoGuide(id); }); }
             foreach (var it in SetItems().Where(i => i.Show == null || i.Show()))
             {
@@ -69,21 +97,43 @@ namespace AdeeboMeter
             // the front door: a problem in your own words opens a case ("teams keeps freezing" -> Calls freeze), above the tools
             Func<string, List<PalItem>> hits = q =>
             {
-                var l = toolHits(q); var sym = Cases.Match(q);
+                var l = toolHits(q); var ask = AskRows(q);
+                if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
+                var sym = Cases.Match(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
-                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   // the words Home's old describe box knew ("laptop is hot", "disk is full")
+                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
             };
             if (openPal != null && !openPal.IsDisposed) { openPal.Activate(); return; }
             // not modal (Adeeb, 22 Nov: "search doesn't close unless I click on it"): a click anywhere else in the window closes it
             var pal = new Palette(items, hits, vocab, PinToMine); openPal = pal;
             pal.StartPosition = FormStartPosition.Manual;
-            var wa = Screen.FromControl(this).WorkingArea;   // bug-hunt L-157: kept on the screen, whatever the window's position
+            var wa = Screen.FromControl(this).WorkingArea;   /* bug-hunt L-157: kept on the screen, whatever the window's position */
             pal.Location = new Point(Math.Max(wa.Left, Math.Min(Left + (Width - pal.Width) / 2, wa.Right - pal.Width)), Math.Max(wa.Top, Math.Min(Top + Sc(90), wa.Bottom - pal.Height)));
-            pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); };
+            pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; try { if (IsDisposed || Disposing || !IsHandleCreated) { pal.Dispose(); return; } BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; pal.Dispose(); } };   /* R2-054: closing with the app */
             pal.Show(this);
         }
         Palette openPal;
+
+        // Ask (8 Dec): a question - three words or more, or ending in "?" - answered from the live numbers, above the results.
+        // English only: in another language (or another script) one plain line says so, and the search below works as always
+        internal List<PalItem> AskRows(string q)
+        {
+            q = (q ?? "").Trim(); int n = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
+            var g = AdeeboMeter.Ask.Understand(q);
+            if (!g.English)
+                return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
+            if (!g.Sure) return null;
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
+            int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
+            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
+            var rows = new List<PalItem>();
+            string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
+            rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
+            foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
+            return rows;
+        }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
 
         // one word against the vocabulary: the closest word one letter away (two for long words), or null
@@ -154,7 +204,7 @@ namespace AdeeboMeter
             string ex = FullView.SearchExamples[DateTime.Now.Minute % FullView.SearchExamples.Length];
             box = new RoundBox((int)(650 * S), Draw.fInput, L.T("Search anything... try") + " \"" + ex + "\"") { Dock = DockStyle.Top };
             list = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Theme.Card, ForeColor = Theme.Ink, Font = Draw.fBody, IntegralHeight = false, DrawMode = DrawMode.OwnerDrawVariable };
-            list.MeasureItem += delegate(object s, MeasureItemEventArgs e) { var it = (PalItem)list.Items[e.Index]; e.ItemHeight = (int)((it.Header ? 30 : 40) * S); };
+            list.MeasureItem += delegate(object s, MeasureItemEventArgs e) { var it = (PalItem)list.Items[e.Index]; e.ItemHeight = (int)((it.Answer != null ? AnswerH(it.Answer) : it.Header ? 30 : 40) * S); };
             list.DrawItem += DrawRow;
             foot = new Label { Dock = DockStyle.Bottom, Height = (int)(26 * S), ForeColor = Theme.Muted, Font = Draw.fSmall, TextAlign = ContentAlignment.MiddleLeft, Text = L.T("↑↓ move · Enter open · Ctrl+P pin to your tab · Esc close") };
             var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
@@ -167,8 +217,8 @@ namespace AdeeboMeter
                 if (e.KeyCode == Keys.Escape) Close();
                 else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Pick(); }
                 else if (e.KeyCode == Keys.P && e.Control) { e.SuppressKeyPress = true; PinSel(); }
-                else if (e.KeyCode == Keys.Down) { e.Handled = true; Step(1); }
-                else if (e.KeyCode == Keys.Up) { e.Handled = true; Step(-1); }
+                else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; Step(1); }   /* hunters10 L-4: suppressed, so a focused list doesn't move a second time */
+                else if (e.KeyCode == Keys.Up) { e.SuppressKeyPress = true; Step(-1); }
             };
             Deactivate += delegate { Close(); };
             Shown += delegate { box.Box.Focus(); };
@@ -180,15 +230,16 @@ namespace AdeeboMeter
         void DrawRow(object s, DrawItemEventArgs e)
         {
             if (e.Index < 0) return; var it = (PalItem)list.Items[e.Index]; var g = e.Graphics; var b0 = e.Bounds;
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             using (var bg = new SolidBrush(Theme.Card)) g.FillRectangle(bg, b0);
             if (it.Header)
             {
-                using (var m = new SolidBrush(it.Acc == "" ? Theme.Muted : Kit.Ink(it.Acc))) g.DrawString(it.Title.ToUpperInvariant(), Draw.fTiny, m, b0.X + 6 * S, b0.Bottom - 20 * S);
+                using (var m = new SolidBrush(it.Acc == "" ? Theme.Muted : Kit.Ink(it.Acc))) g.DrawString(it.Title, Draw.fTiny, m, b0.X + 6 * S, b0.Bottom - 20 * S);
                 return;
             }
             bool sel = (e.State & DrawItemState.Selected) != 0;
             var r = new RectangleF(b0.X + 2 * S, b0.Y + 2 * S, b0.Width - 4 * S, b0.Height - 4 * S);
+            if (it.Answer != null) { DrawAnswer(g, it, r, sel); return; }
             if (sel) Theme.Fill(g, r, 8 * S, Kit.Soft(it.Acc));
             var ic = new RectangleF(r.X + 8 * S, r.Y + (r.Height - 26 * S) / 2, 26 * S, 26 * S);
             using (var cb = new SolidBrush(sel ? Theme.Card : Kit.Soft(it.Acc))) g.FillEllipse(cb, ic);
@@ -198,6 +249,37 @@ namespace AdeeboMeter
             float subW = 0;
             if (it.Sub != "") { subW = Math.Min(g.MeasureString(it.Sub, Draw.fSmall).Width + 4, (right - tx) * 0.45f); using (var m = new SolidBrush(Theme.Muted)) g.DrawString(it.Sub, Draw.fSmall, m, new RectangleF(right - subW, r.Y + (r.Height - 18 * S) / 2, subW, 18 * S), SubFmt); }
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(it.Title, Draw.fBody, ink, new RectangleF(tx, r.Y + (r.Height - 20 * S) / 2, right - tx - subW - 10 * S, 22 * S), TitleFmt);
+        }
+
+        // Ask's card: the answer, the line under it, three numbers with a bar each, the step Enter takes. English, like a tool's rows
+        static float AnswerH(Ask.Reply a) { return 66 + a.Facts.Count * 30 + 26; }
+        void DrawAnswer(Graphics g, PalItem it, RectangleF r, bool sel)
+        {
+            var a = it.Answer;
+            Theme.Fill(g, r, 10 * S, sel ? Kit.Soft(it.Acc) : Theme.Soft);
+            Draw.LvDot(g, a.Lv, r.X + 12 * S, r.Y + 15 * S, 12 * S, 12 * S);
+            float tx = r.X + 34 * S, tw = r.Right - tx - 12 * S, y = r.Y + 9 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(a.Title, Draw.fBodyB, ink, new RectangleF(tx, y, tw, 22 * S), TitleFmt);
+            using (var muted = new SolidBrush(Theme.Muted))
+            {
+                if (a.Sub != "") g.DrawString(a.Sub, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), TitleFmt);
+                y = r.Y + 56 * S;
+                using (var ink = new SolidBrush(Theme.Ink))
+                using (var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far })
+                    foreach (var f in a.Facts)
+                    {
+                        Kit.Icon(g, f.Icon, new RectangleF(tx, y + 1 * S, 14 * S, 14 * S), Theme.Muted);
+                        g.DrawString(f.Name, Draw.fSmall, ink, new RectangleF(tx + 20 * S, y, tw * 0.5f, 18 * S), TitleFmt);
+                        string us = f.Usual != "" ? "  · " + f.Usual : ""; float uw = us != "" ? g.MeasureString(us, Draw.fSmall).Width : 0;
+                        if (us != "") g.DrawString(us, Draw.fSmall, muted, new RectangleF(r.Right - 12 * S - uw, y, uw + 2, 18 * S), right);
+                        g.DrawString(f.Value, Draw.fSmall, ink, new RectangleF(tx, y, tw - uw, 18 * S), right);
+                        var bar = new RectangleF(tx + 20 * S, y + 19 * S, tw - 20 * S, 4 * S);
+                        Theme.Fill(g, bar, 2 * S, Theme.Line);
+                        if (f.Lv != 3) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(4 * S, bar.Width * f.Frac), bar.Height), 2 * S, Theme.Lv(f.Lv));
+                        y += 30 * S;
+                    }
+                g.DrawString(L.T("Enter") + " · " + it.Sub + "   ·   " + L.T("live numbers, nothing sent"), Draw.fTiny, muted, new RectangleF(tx, y + 4 * S, tw, 16 * S), TitleFmt);
+            }
         }
 
         void Step(int dir)
@@ -244,7 +326,7 @@ namespace AdeeboMeter
             foreach (var grp in FullView.SearchGroups)
             {
                 var gl = hits.Where(h => h.Group == grp).ToList(); if (gl.Count == 0) continue;
-                int cap = grp == "Tools" ? 8 : 5;   // bug-hunt L-156: "5 of 12" when more matched than are shown
+                int cap = grp == "Tools" ? 8 : 5;   /* bug-hunt L-156: "5 of 12" when more matched than are shown */
                 rows.Add(new PalItem { Header = true, Title = L.T(grp) + "  ·  " + (gl.Count > cap ? cap + " " + L.T("of") + " " + gl.Count : gl.Count.ToString(CultureInfo.CurrentCulture)), Acc = "" });
                 rows.AddRange(gl.Take(cap));
             }
@@ -262,7 +344,7 @@ namespace AdeeboMeter
             foreach (var it in all) { int sc = FullView.Score(it, words); if (sc > 0) { it.Rank = sc; hits.Add(it); } }
             return hits.Select((h, i) => new { h, i }).OrderBy(x => Array.IndexOf(FullView.SearchGroups, x.h.Group)).ThenByDescending(x => x.h.Group == "Tools" ? -x.i : x.h.Rank).Select(x => x.h).ToList();
         }
-        static T FindForm<T>() where T : Form { return Application.OpenForms.OfType<T>().FirstOrDefault(); }
+        static T FindForm<T>() where T : Form { return Application.OpenForms.OfType<T>().FirstOrDefault(f => f.Visible) ?? Application.OpenForms.OfType<T>().FirstOrDefault(); }   /* review 1.1.6 U2 #4: never the hidden phone-runner view */
         void Show(List<PalItem> rows)
         {
             list.BeginUpdate(); list.Items.Clear(); foreach (var r in rows) list.Items.Add(r); list.EndUpdate();
@@ -277,7 +359,7 @@ namespace AdeeboMeter
         void Pick()
         {
             if (list.SelectedIndex < 0) return; var it = (PalItem)list.Items[list.SelectedIndex]; if (it.Header || it.Go == null) return;
-            if (it.Icon == "search") { it.Go(); return; }   // a recent search fills the box
+            if (it.Icon == "search") { it.Go(); return; }   /* a recent search fills the box */
             Remember(); Chosen = it.Go; Close();
         }
         void PinSel()

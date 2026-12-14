@@ -7,11 +7,11 @@ using System.Linq;
 
 namespace AdeeboMeter
 {
-    // ================================================================== Adeebo Points
+    // ================================================================== points
     // A small reward for learning: open a tool's Example, then run it for real and get a result -> +2 (+4 the longer
     // tests), once. Learn topics, their check questions, lab challenges, subnetting streaks, the packet journey and the
     // learning paths earn too (see Value). 500 is the Adeebo Award. Tools where a second look teaches something carry a
-    // replay bonus: the first real run again, at least 10 minutes later -> +3, once. Everything after that, a stopped run or a run that only asked for input -> 0.
+    // replay bonus: the first real run again, at least 10 minutes later -> +2, once. Everything after that, a stopped run or a run that only asked for input -> 0.
     // On from day 1 (Settings can turn it off); off pauses earning and keeps the total. Local only: one line per tool in
     // points.txt in AdeeboMeter's data folder ("id|first award time|replay award time"), written once per award - so
     // reopening the app, pressing Run twice or replaying again can never add more.
@@ -25,8 +25,8 @@ namespace AdeeboMeter
         // longer tests are worth +4 the first time; everything else +2 (see Value(): paths 10, labs and escape rooms 4, games 3)
         public static readonly HashSet<string> Big = new HashSet<string>(StringComparer.Ordinal) { "mtr", "ispreport", "speedtest", "iperf", "bloat", "gamecompare", "mtu" };
         public static readonly TimeSpan ReplayGap = TimeSpan.FromMinutes(10);
-        // 1.1.5: every item is worth more, and there is more to earn (about 910 in all), so 500 means you've done nearly everything
-        public const int AwardAt = 500, ReplayPts = 3;
+        // 1.1.5: every item is worth more, and there is more to earn (about 1,000 in all), so 500 means you've done about half of everything
+        public const int AwardAt = 500, ReplayPts = 2;   /* owner 1.1.6: +2 */
         static readonly string[][] Ranks = { new[] { "0", "Beginner" }, new[] { "30", "Learner" }, new[] { "100", "Troubleshooter" }, new[] { "200", "Expert" }, new[] { "300", "Network detective" }, new[] { "400", "Packet whisperer" }, new[] { "500", "Adeebo Award" } };
         public static int[] Floors { get { return Ranks.Select(r => int.Parse(r[0], CultureInfo.InvariantCulture)).ToArray(); } }
         // a tool +2 (the longer tests +4), a Learn topic read +2, its check question +2, a page's first use +2, a lab challenge +4,
@@ -36,57 +36,85 @@ namespace AdeeboMeter
             id = id ?? ""; if (NoEarn.Contains(id)) return 0;
             if (id.StartsWith("path.", StringComparison.Ordinal)) return 10;
             if (id.StartsWith("lab.", StringComparison.Ordinal)) return 4;
-            if (id.StartsWith("game.", StringComparison.Ordinal)) return LearnGames.Pts(id);   // Learn › Games: first solve of each scenario
+            if (id.StartsWith("game.", StringComparison.Ordinal)) return LearnGames.Pts(id);   /* Learn › Games: first solve of each scenario */
             if (id == "quiz.5" || id == "journey.explain") return 3;
             if (id == "quiz.10") return 5;
             return Big.Contains(id) ? 4 : 2;
         }
         public static string Next(int total, out int left) { foreach (var x in Ranks) { int at = int.Parse(x[0], CultureInfo.InvariantCulture); if (total < at) { left = at - total; return x[1]; } } left = 0; return ""; }
 
-        sealed class Entry { public DateTime First, Again; public int Pts = 1; public long Tick; }   // Pts: what it was worth when earned - kept as the record only (bug-hunt L-116: totals use today's values, see Total). Tick: ms since Windows started, at the first award (the replay wait survives a restart)
+        sealed class Entry { public DateTime First, Again; public int Pts = 1; public long Tick; }   /* Pts: what it was worth when earned - kept as the record only (bug-hunt L-116: totals use today's values, see Total). Tick: ms since Windows started, at the first award (the replay wait survives a restart) */
         readonly Dictionary<string, DateTime> firstMono = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         readonly string file; readonly Dictionary<string, Entry> map = new Dictionary<string, Entry>(StringComparer.Ordinal); readonly object k = new object();
 
         public Points(string path) { file = path; Load(); }
-        static Points me;
-        public static Points Me { get { if (me == null) me = new Points(Path.Combine(Program.DataDir, "points.txt")); return me; } }
+        static volatile Points me; static readonly object meLock = new object();
+        public static Points Me
+        {
+            get
+            {
+                var m = me; if (m != null) return m;
+                lock (meLock) { if (me == null) { var p = new Points(Path.Combine(Program.DataDir, "points.txt")); p.KeepNetLab(); me = p; } return me; }   /* review: two threads asking at once read the file once, never two maps */
+            }
+        }
+        // Learn's Labs tick for Network Lab: 1.1.7 added two Break it faults (firewall, duplex), so it needs all eight now. Anyone
+        // who had the six of 1.1.6 when this version first ran keeps the tick (kept.netlab). Checked once: the rule8 line says
+        // so, and six watched later on 1.1.7 don't count. Both lines are worth 0 and are not points keys.
+        internal static readonly string[] OldFaults = { "dns", "loss", "gateway", "mtu", "loop", "wifi" };
+        internal void KeepNetLab()
+        {
+            lock (k)
+            {
+                if (loadFailed || map.ContainsKey("kept.rule8")) return;
+                bool had = OldFaults.All(f => map.ContainsKey("nlab." + f));
+                map["kept.rule8"] = new Entry { First = DateTime.UtcNow, Pts = 0 }; if (had) map["kept.netlab"] = new Entry { First = DateTime.UtcNow, Pts = 0 };
+                if (!TrySave()) { map.Remove("kept.rule8"); map.Remove("kept.netlab"); }
+            }
+        }
 
-        bool loadFailed;   // the file was there but couldn't be read (a scanner or OneDrive held it): never overwrite it from an empty map
+        bool keepBak = true;   /* false when points.txt was damaged and no good backup was there: it never becomes the .bak */
+        bool loadFailed;   /* the file was there but couldn't be read (a scanner or OneDrive held it): never overwrite it from an empty map */
         void Load()
         {
             loadFailed = false;
             try
             {
-                if (!File.Exists(file)) return;
-                foreach (var line in File.ReadLines(file).Take(5000).Select(l => l.Length > 400 ? l.Substring(0, 400) : l))   // carry-over: bounded - a few hundred entries is a full file; a huge or damaged one can't eat memory
-                {
-                    var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") continue;
-                    long a, b; var e = new Entry();
-                    // a damaged line (a bit flip, ticks out of range) is skipped - it never takes the whole file down with it
-                    if (long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && a > 0 && a <= DateTime.MaxValue.Ticks) e.First = new DateTime(a, DateTimeKind.Utc); else continue;
-                    if (p.Length > 2 && long.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && b > 0 && b <= DateTime.MaxValue.Ticks) e.Again = new DateTime(b, DateTimeKind.Utc);
-                    int pts; if (p.Length > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pts) && pts >= 0 && pts <= 10) e.Pts = pts;
-                    long tk; if (p.Length > 4 && long.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tk) && tk > 0) e.Tick = tk;
-                    map[p[0].Trim()] = e;
-                }
+                // 2 Dec: good only when it reads as points (SafeFile.Judge - junk with one readable-looking line no longer passes, and
+                // the next save never makes it the .bak). A damaged file is moved aside as points.txt.damaged; a good .bak is written
+                // straight back as points.txt, so the next start finds it even if nothing is earned before you quit
+                bool keep; int state; string text = SafeFile.Load(file, l => Parse(l) != null, out keep, out state);
+                if (state == SafeFile.Locked) { loadFailed = true; Program.Log("points: points.txt couldn't be read (another program holds it)"); return; }
+                keepBak = keep;
+                if (text != null) foreach (var raw in text.Split('\n').Take(5000)) { string l = raw.TrimEnd('\r'); var e = SafeFile.Clean(l) ? Parse(l) : null; if (e != null) map[e.Item1] = e.Item2; }   /* carry-over: bounded */
             }
             catch (IOException e) { loadFailed = true; Program.Log("points: " + e.Message); }
             catch (UnauthorizedAccessException e) { loadFailed = true; Program.Log("points: " + e.Message); }
         }
+        // one line of points.txt (id|first|again or -|points|tick), or null - a damaged line (a bit flip, ticks out of range) is
+        // skipped, it never takes the whole file down with it
+        static Tuple<string, Entry> Parse(string line)
+        {
+            if (line.Length > 400) line = line.Substring(0, 400);   /* carry-over: bounded */
+            var p = line.Split('|'); if (p.Length < 2 || p[0].Trim() == "") return null;
+            long a, b; var e = new Entry();
+            if (long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && a > 0 && a <= DateTime.MaxValue.Ticks) e.First = new DateTime(a, DateTimeKind.Utc); else return null;
+            if (p.Length > 2 && long.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && b > 0 && b <= DateTime.MaxValue.Ticks) e.Again = new DateTime(b, DateTimeKind.Utc);
+            int pts; if (p.Length > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pts) && pts >= 0 && pts <= 10) e.Pts = pts;
+            long tk; if (p.Length > 4 && long.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tk) && tk > 0) e.Tick = tk;
+            return Tuple.Create(p[0].Trim(), e);
+        }
         void Save()
         {
-            if (loadFailed) { Load(); if (loadFailed) return; }   // read what's saved first (merged with today's award), or wait for next time
+            if (loadFailed) { Load(); if (loadFailed) return; }   /* read what's saved first (merged with today's award), or wait for next time */
             var lines = map.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "|" + kv.Value.First.Ticks.ToString(CultureInfo.InvariantCulture) + "|" + (kv.Value.Again == default(DateTime) ? "-" : kv.Value.Again.Ticks.ToString(CultureInfo.InvariantCulture)) + "|" + kv.Value.Pts.ToString(CultureInfo.InvariantCulture) + "|" + kv.Value.Tick.ToString(CultureInfo.InvariantCulture));
-            string tmp = file + ".tmp";
-            File.WriteAllLines(tmp, lines);
-            Program.ReplaceFile(tmp, file);   // never a half-written file
+            SafeFile.WriteKeep(file, string.Join("\r\n", lines) + "\r\n", keepBak); keepBak = true;   /* never a half-written file: flushed to disk first, the last good copy kept as points.txt.bak */
         }
 
         // counted by today's values, so points earned before 1.1.5 move up with everyone else's
         // Only items AdeeboMeter can really award count (a line typed into points.txt for something that doesn't exist
         // counts 0), the replay bonus only for the replay tools, and never more than everything there is to earn.
         public int Total { get { lock (k) return Math.Min(Max, map.Where(kv => Known(kv.Key)).Sum(kv => Value(kv.Key) + (kv.Value.Again != default(DateTime) && Replay.Contains(kv.Key) ? ReplayPts : 0))); } }
-        public const int Max = 1200;   // a little above everything there is (about 1,020 with Hardware nerds - the self-test fails if it grows past this): a file saying more was edited by hand
+        public const int Max = 1200;   /* a little above everything there is (about 1,020 with Hardware nerds - the self-test fails if it grows past this): a file saying more was edited by hand */
         static readonly Dictionary<string, bool> known = new Dictionary<string, bool>(StringComparer.Ordinal);
         // tools that were removed: points already earned with them stay earned (a total never drops on an update)
         static readonly HashSet<string> Retired = new HashSet<string>(StringComparer.Ordinal) { "finddev" };
@@ -116,7 +144,7 @@ namespace AdeeboMeter
         // a real run of a tool finished with results. opened = its Example was opened first. Returns the points awarded (0 when nothing new).
         public int Award(string id, bool opened, bool earning, DateTime nowUtc) { return Award(id, opened, earning, nowUtc, Clock.Mono, BootMs()); }
         // mono: the steady clock (the self-test passes its own)
-        public int Award(string id, bool opened, bool earning, DateTime nowUtc, DateTime mono) { return Award(id, opened, earning, nowUtc, mono, (mono.Ticks / 10000) & 0xFFFFFFFFL); }   // the self-test's own clocks
+        public int Award(string id, bool opened, bool earning, DateTime nowUtc, DateTime mono) { return Award(id, opened, earning, nowUtc, mono, (mono.Ticks / 10000) & 0xFFFFFFFFL); }   /* the self-test's own clocks */
         internal int Award(string id, bool opened, bool earning, DateTime nowUtc, DateTime mono, long boot)
         {
             if (!earning || string.IsNullOrEmpty(id) || NoEarn.Contains(id)) return 0;

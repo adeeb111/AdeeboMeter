@@ -1546,7 +1546,7 @@ tag: AdeeboMeter timed this itself.
 what: A number AdeeboMeter produced with its own probe - a ping to your router, a DNS lookup, a TCP or TLS handshake it opened.
 how: Taken on this PC, at the time shown (turn on Details for the exact second).
 why: The strongest kind of evidence here: nobody else's word is involved.
-without: A single measurement is a moment, not a trend - the Time machine shows whether it was normal.
+without: A single measurement is a moment, not a trend - History shows whether it was normal.
 
 == ev.Windows-reported
 friendly: Windows-reported
@@ -1586,7 +1586,7 @@ tag: This PC doesn't let AdeeboMeter see it.
 what: A value AdeeboMeter couldn't read - hidden by Windows (Wi-Fi details without location permission), admin-only, or not measured yet.
 how: Said plainly instead of guessed.
 why: A missing fact is better than a made-up one.
-without: The Health and tools page has "What can AdeeboMeter see here?" - it lists what IT allows on this PC.
+without: The Hardware & health page has "What can AdeeboMeter see here?" - it lists what IT allows on this PC.
 
 == guide.whats
 friendly: What's wrong?
@@ -1596,7 +1596,7 @@ tag: When you can't name the problem.
 what: Walks out from your PC layer by layer - this PC, the link, your router, the internet, names (DNS), the way in (sign-in pages, proxies) - and stops at the first broken one, with what happened around then.
 how: Uses what AdeeboMeter already measures; re-tests only what's stale: a few pings, a TCP connection when ping is blocked, one DNS question and Windows' own connectivity test.
 why: Most problems are one broken layer; finding which one tells you who can fix it.
-without: It checks right now - for problems that come and go, leave AdeeboMeter running and look at Time machine.
+without: It checks right now - for problems that come and go, leave AdeeboMeter running and look at History.
 
 == tb.manyports
 friendly: Many ports for one service
@@ -1707,6 +1707,16 @@ what: Finds old temp files, the Recycle Bin, low disk space, startup programs, f
 how: Reads only; deletes, ends and changes nothing. No registry cleaning, memory boosting or cache wiping - they don't help.
 why: Most "PC cleanup" is a few Windows screens you can use yourself.
 without: Storage settings › Storage Sense does the temp files automatically.
+== tb.unwanted
+friendly: Adware and unwanted programs
+cat: term
+close: -1
+tag: The usual signs - you decide.
+what: Looks for what adware leaves behind: sites allowed to send notifications, a swapped search engine, browser extensions forced by policy, a proxy or hosts-file change, odd startup programs, and programs installed in the last two weeks.
+how: Reads only - it isn't an antivirus and deletes nothing. Each line opens where you deal with it: Installed apps to uninstall, Windows Security for a real scan.
+why: "I installed one thing and now I see ads" is almost always one of these.
+without: Windows Security › Virus & threat protection › Full scan.
+
 
 == guide.slow
 friendly: The internet is slow
@@ -2466,7 +2476,7 @@ tag: The usual suspects, measured.
 what: Sizes Downloads, Temp, Teams and browser caches, OneDrive's local copies, Windows Update leftovers and the previous Windows, with a time limit.
 how: Sizes Downloads, Temp, Teams and browser caches, OneDrive's local copies, Windows Update leftovers and the previous Windows, with a time limit.
 why: Each comes with where to clean it safely.
-without: AdeeboMeter never deletes anything.
+without: This check deletes nothing - each place opens in one click, and PC Care can clean old temp files after asking.
 
 == tb.bg
 friendly: Background jobs

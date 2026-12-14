@@ -26,6 +26,8 @@ namespace AdeeboMeter
     [SuppressMessage("Performance", "CA1861", Justification = "result rows, built once per run")]
     static class CertChain
     {
+        // hunt-5: one wording for every certificate display - hours under a day, "1 day", then days
+        internal static string ExpiredAgo(DateTime notAfter, DateTime now) { var ago = now - notAfter; if (ago.TotalHours < 24) return "expired " + Math.Max(1, (int)ago.TotalHours) + " h ago"; int d = (int)ago.TotalDays; return "expired " + d + (d == 1 ? " day ago" : " days ago"); }
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
         [DllImport("crypt32.dll", SetLastError = true)]
@@ -42,7 +44,7 @@ namespace AdeeboMeter
         static bool IsCa(X509Certificate2 c)
         {
             var bc = c.Extensions.OfType<X509BasicConstraintsExtension>().FirstOrDefault();
-            return bc != null ? bc.CertificateAuthority : SelfSigned(c);   // an old v1 root has no constraints at all
+            return bc != null ? bc.CertificateAuthority : SelfSigned(c);   /* an old v1 root has no constraints at all */
         }
 
         // Windows' own stores: CA (middle certificates), Root (trusted roots) and AuthRoot (the public root list), user and machine
@@ -84,7 +86,7 @@ namespace AdeeboMeter
                 var cands = given.Where(names).Select(c => Tuple.Create(c, "you gave it"))
                     .Concat(ca.Where(names).Select(c => Tuple.Create(c, "Windows' store")))
                     .Concat(roots.Where(names).Select(c => Tuple.Create(c, "Windows' trusted roots")))
-                    .OrderBy(t => SignedBy(cur, t.Item1) ? 0 : 1).ThenBy(t => t.Item2 == "Windows' trusted roots" ? 0 : 1).ThenBy(t => now >= t.Item1.NotBefore && now <= t.Item1.NotAfter ? 0 : 1).ToList();   // a trusted root beats a cross-signed copy of it
+                    .OrderBy(t => SignedBy(cur, t.Item1) ? 0 : 1).ThenBy(t => t.Item2 == "Windows' trusted roots" ? 0 : 1).ThenBy(t => now >= t.Item1.NotBefore && now <= t.Item1.NotAfter ? 0 : 1).ToList();   /* a trusted root beats a cross-signed copy of it */
                 if (cands.Count == 0) { missing = true; missingName = cur.IssuerName.Name; break; }
                 var up = cands[0];
                 var link = new Link { Cert = up.Item1, From = up.Item2 };
@@ -99,14 +101,14 @@ namespace AdeeboMeter
                 // what today's apps refuse: an RSA key under 2048 bits, a SHA-1 or MD5 signature (a root's own signature doesn't count)
                 var l0 = chain[i]; bool selfRoot = SelfSigned(l0.Cert);
                 try { using (var rsa = l0.Cert.GetRSAPublicKey()) if (rsa != null && rsa.KeySize < 2048) l0.Bad.Add("weak key: RSA " + rsa.KeySize + " bits (apps want 2048 or more)"); } catch (CryptographicException) { }
-                string weak = WeakKey(l0.Cert); if (weak != null) l0.Bad.Add(weak);   // bug-hunt ML-6: EC and DSA too
+                string weak = WeakKey(l0.Cert); if (weak != null) l0.Bad.Add(weak);   /* bug-hunt ML-6: EC and DSA too */
                 string sig = l0.Cert.SignatureAlgorithm != null ? l0.Cert.SignatureAlgorithm.Value : "";
                 if (!selfRoot && (sig == "1.2.840.113549.1.1.5" || sig == "1.2.840.10045.4.1" || sig == "1.2.840.113549.1.1.4" || sig == "1.3.14.3.2.29")) l0.Bad.Add("weak signature: " + (sig == "1.2.840.113549.1.1.4" ? "MD5" : "SHA-1") + " (apps refuse it)");
             }
             foreach (var l in chain)
             {
-                if (now > l.Cert.NotAfter) l.Bad.Add("expired on " + l.Cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture));
-                else if (now < l.Cert.NotBefore) l.Bad.Add("not valid until " + l.Cert.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + " - or this PC's clock is behind");
+                if (now > l.Cert.NotAfter) l.Bad.Add("expired on " + l.Cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture));
+                else if (now < l.Cert.NotBefore) l.Bad.Add("not valid until " + l.Cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - or this PC's clock is behind");
                 else if ((l.Cert.NotAfter - now).TotalDays < 30) l.Warn = true;
             }
             // bug-hunt ML-5: every store certificate not kept in the chain is let go now, not left to the finalizer
@@ -123,7 +125,7 @@ namespace AdeeboMeter
             // the missing one is the root when the last certificate we have is itself a CA: servers aren't meant to send roots
             // bug-hunt ML-7: ...and its issuer is named like a root - a CA whose own issuer is another intermediate is a missing middle, with the server to blame
             bool rootMissing = missing && chain.Count > 1 && IsCa(chain[chain.Count - 1].Cert) && System.Text.RegularExpressions.Regex.IsMatch(Cn(missingName) ?? "", @"\broot\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            bool stopped = !missing && !trusted && !SelfSigned(chain[chain.Count - 1].Cert);   // the walk hit its 9-certificate limit
+            bool stopped = !missing && !trusted && !SelfSigned(chain[chain.Count - 1].Cert);   /* the walk hit its 9-certificate limit */
             if (fromServer)
             {
                 var eku = leaf.Extensions.OfType<X509EnhancedKeyUsageExtension>().FirstOrDefault();
@@ -141,7 +143,7 @@ namespace AdeeboMeter
                 string role = i == 0 ? "your certificate" : root ? "root" : "middle (intermediate)";
                 int lv = l.Bad.Count > 0 ? 2 : l.Warn ? 1 : 0;
                 string from = i == 0 ? "" : " · " + (fromServer && l.From == "you gave it" ? "sent by the server" : l.From);
-                rows.Add(R(lv, (lv == 2 ? "✗  " : "✓  ") + role, Draw.Trunc(l.Cert.GetNameInfo(X509NameType.SimpleName, false), 50) + " · until " + l.Cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + from,
+                rows.Add(R(lv, (lv == 2 ? "✗  " : "✓  ") + role, Draw.Trunc(l.Cert.GetNameInfo(X509NameType.SimpleName, false), 50) + " · until " + l.Cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + from,
                     l.Bad.Count > 0 ? string.Join("; ", l.Bad) + "." : l.Warn ? "Expires within 30 days." : i == 0 ? "Signed by the one above." : root ? "Trusted by Windows - the top of the ladder." : "Signed by the one above, and allowed to sign the one below.", "m"));
             }
             int plv = chain.Any(l => l.Bad.Count > 0) || (missing && !rootMissing) ? 2 : rootMissing || stopped || !trusted || chain.Any(l => l.Warn) ? 1 : 0;
@@ -198,7 +200,7 @@ namespace AdeeboMeter
             {
                 string l2; var more = CertTools.LoadCerts(part, rows, out l2); if (more != null) given.AddRange(more);
             }
-            rows.Add(R(3, label, given.Count == 0 ? "1 certificate - the rest of its chain comes from Windows' own stores" : "1 certificate + " + given.Count + " to build its chain from (then Windows' own stores)", "Checked on this PC: nothing is fetched from the internet.", "m"));
+            rows.Add(R(3, label, given.Count == 0 ? "1 certificate - the rest of its chain comes from Windows' own stores" : "1 certificate + " + given.Count + " to build its chain from (then Windows' own stores)", CertCfg.Revocation && !Policy.NoOnline ? "Checked on this PC - plus one question to the issuer's revocation list (Settings › Certificate revocation)." : "Checked on this PC: nothing is fetched from the internet.", "m"));
             Ladder(rows, leafC, given, false);
             if (CertCfg.Revocation && !Policy.NoOnline) Revocation(rows, leafC, given);
             foreach (var c in certs.Concat(given)) c.Dispose();
@@ -206,6 +208,8 @@ namespace AdeeboMeter
         }
 
         // ---------- revocation (Settings › off by default): the issuer's CRL / OCSP asked, at most 10 s - the only fetch here
+        // hunters17 NET-L7: .NET Framework's chain builder may fetch a missing middle certificate (AIA) here - it can't be told not
+        // to. That only happens with revocation switched on (online), after the chain rows above were decided from what was given.
         static void Revocation(List<string[]> rows, X509Certificate2 leaf, List<X509Certificate2> given)
         {
             using (var ch = new X509Chain())
@@ -266,7 +270,7 @@ namespace AdeeboMeter
             string ka = proto == "TLS 1.3" ? "ECDHE" : kx == 44550 ? "ECDHE" : kx == (int)ExchangeAlgorithmType.DiffieHellman ? "DHE" : kx == (int)ExchangeAlgorithmType.RsaKeyX || kx == (int)ExchangeAlgorithmType.RsaSign ? "RSA" : "";
             string auth = cert == null ? "" : cert.PublicKey.Oid.Value == "1.2.840.10045.2.1" ? "ECDSA" : cert.PublicKey.Oid.Value == "1.2.840.113549.1.1.1" ? "RSA" : "";
             string sn = ""; try { var p = ssl.GetType().GetProperty("NegotiatedCipherSuite"); if (p != null) sn = Convert.ToString(p.GetValue(ssl, null)); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            int ca = (int)ssl.CipherAlgorithm;   // bug-hunt L-200: ChaCha20 has no name in .NET 4.8's enum, so it came out as a bare number
+            int ca = (int)ssl.CipherAlgorithm;   /* bug-hunt L-200: ChaCha20 has no name in .NET 4.8's enum, so it came out as a bare number */
             string enc = ssl.CipherAlgorithm == CipherAlgorithmType.Aes128 ? "AES-128" : ssl.CipherAlgorithm == CipherAlgorithmType.Aes256 ? "AES-256" : ssl.CipherAlgorithm == CipherAlgorithmType.Aes ? "AES" : Enum.IsDefined(typeof(CipherAlgorithmType), ssl.CipherAlgorithm) ? ssl.CipherAlgorithm.ToString() : sn.IndexOf("CHACHA", StringComparison.OrdinalIgnoreCase) >= 0 || proto == "TLS 1.3" ? "ChaCha20-Poly1305" : "cipher " + ca;
             /* L-8: Windows reports AES-CCM suites as plain AES too; TLS 1.3 sites use GCM almost always, so it says "GCM (or CCM)" only when the suite name isn't known */
             if (proto == "TLS 1.3" && enc.StartsWith("AES", StringComparison.Ordinal)) enc += sn.Contains("CCM") ? "-CCM" : sn.Contains("GCM") ? "-GCM" : "-GCM (or CCM)";
@@ -290,7 +294,7 @@ namespace AdeeboMeter
                     var s = tc.GetStream(); s.ReadTimeout = 6000; s.WriteTimeout = 6000;
                     var hello = ClientHello(sni, version); s.Write(hello, 0, hello.Length);
                     var hs = new MemoryStream(); var hdr = new byte[5];
-                    var wall = System.Diagnostics.Stopwatch.StartNew();   // bug-hunt L-201: 15 s for the whole answer - a server dripping bytes can't hold it for 64 x 6 s
+                    var wall = System.Diagnostics.Stopwatch.StartNew();   /* bug-hunt L-201: 15 s for the whole answer - a server dripping bytes can't hold it for 64 x 6 s */
                     for (int rec = 0; rec < 64 && hs.Length < 128 * 1024; rec++)
                     {
                         if (wall.ElapsedMilliseconds > 15000) { if (h.Certs.Count == 0) h.Error = "the server's answer took too long"; break; }
@@ -300,7 +304,7 @@ namespace AdeeboMeter
                         if (type == 21) { if (len >= 2) h.Alert = body[1]; break; }
                         if (type != 22) { if (type < 20 || type > 24) h.Error = "not a TLS answer"; break; }
                         hs.Write(body, 0, len);
-                        if (Parse(hs.ToArray(), h)) break;   // got the certificates (or the end of the server's hello)
+                        if (Parse(hs.ToArray(), h)) break;   /* got the certificates (or the end of the server's hello) */
                     }
                     if (h.Version == 0 && h.Alert < 0 && h.Error == "") h.Error = "no TLS answer";
                 }
@@ -324,7 +328,7 @@ namespace AdeeboMeter
                     while (q + 3 <= end) { int cl = d[q] << 16 | d[q + 1] << 8 | d[q + 2]; q += 3; if (q + cl > end) break; if (h.Certs.Count < 10) { var c = new byte[cl]; Array.Copy(d, q, c, 0, cl); h.Certs.Add(c); } else h.More++; q += cl; }   /* L-7: past 10 they're counted, not kept */
                     return true;
                 }
-                else if (t == 14) return true;   // ServerHelloDone
+                else if (t == 14) return true;   /* ServerHelloDone */
                 p = b + len;
             }
             return false;
@@ -337,15 +341,15 @@ namespace AdeeboMeter
             {
                 var n = Encoding.ASCII.GetBytes(sni); var sn = new List<byte> { (byte)((n.Length + 3) >> 8), (byte)(n.Length + 3), 0, (byte)(n.Length >> 8), (byte)n.Length }; sn.AddRange(n); add(0x0000, sn.ToArray());
             }
-            add(0x000A, new byte[] { 0, 6, 0, 0x1D, 0, 0x17, 0, 0x18 });                 // groups: x25519, P-256, P-384
-            add(0x000B, new byte[] { 1, 0 });                                           // point formats: uncompressed
-            add(0x000D, new byte[] { 0, 16, 4, 3, 5, 3, 6, 3, 8, 4, 8, 5, 8, 6, 4, 1, 5, 1 });   // signature algorithms
-            add(0x0017, Array.Empty<byte>()); add(0xFF01, new byte[] { 0 });                    // extended master secret, renegotiation info
+            add(0x000A, new byte[] { 0, 6, 0, 0x1D, 0, 0x17, 0, 0x18 });                 /* groups: x25519, P-256, P-384 */
+            add(0x000B, new byte[] { 1, 0 });                                           /* point formats: uncompressed */
+            add(0x000D, new byte[] { 0, 16, 4, 3, 5, 3, 6, 3, 8, 4, 8, 5, 8, 6, 4, 1, 5, 1 });   /* signature algorithms */
+            add(0x0017, Array.Empty<byte>()); add(0xFF01, new byte[] { 0 });                    /* extended master secret, renegotiation info */
             var body = new List<byte> { (byte)(version >> 8), (byte)version };
             var rnd = new byte[32]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd); body.AddRange(rnd);
-            body.Add(0);   // no session id
+            body.Add(0);   /* no session id */
             body.Add((byte)(Offer.Length * 2 >> 8)); body.Add((byte)(Offer.Length * 2)); foreach (var c in Offer) { body.Add((byte)(c >> 8)); body.Add((byte)c); }
-            body.Add(1); body.Add(0);   // compression: none
+            body.Add(1); body.Add(0);   /* compression: none */
             body.Add((byte)(ext.Count >> 8)); body.Add((byte)ext.Count); body.AddRange(ext);
             var hs = new List<byte> { 1, (byte)(body.Count >> 16), (byte)(body.Count >> 8), (byte)body.Count }; hs.AddRange(body);
             var rec = new List<byte> { 22, 3, 1, (byte)(hs.Count >> 8), (byte)hs.Count }; rec.AddRange(hs);
@@ -360,19 +364,19 @@ namespace AdeeboMeter
             string t = Toolkit.OneSlash(target); var um = System.Text.RegularExpressions.Regex.Match(t, @"^https?://([^/?#]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase); if (um.Success) t = um.Groups[1].Value;
             if (!Lab.Split(t, 443, out host, out port)) { rows.Add(R(2, "Site", "type a site - e.g. example.com or vpn.example.com:8443", "", "u")); return rows; }
             // bug-hunt ML-8: every address the name has, taken in turn - the one that answers is the one checked
-            IPAddress ip; IPAddress[] all = null; if (!IPAddress.TryParse(host, out ip)) { try { all = Dns.GetHostAddresses(host); ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } catch (ArgumentException) { ip = null; } }
+            IPAddress ip; IPAddress[] all = null; if (!IPAddress.TryParse(host, out ip)) { try { all = Resolve.Addresses(host); ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } catch (ArgumentException) { ip = null; } }
             if (ip == null) { rows.Add(R(2, host, "the name doesn't resolve", "Check the spelling, or DNS (Toolbox › DNS).", "m")); return rows; }
             string sni = host;
-            if (sni.Any(ch => ch > 127)) { try { sni = new System.Globalization.IdnMapping().GetAscii(sni); } catch (ArgumentException) { } }   // bücher.de goes out as xn--bcher-kva.de, never "b?cher"
+            if (sni.Any(ch => ch > 127)) { try { sni = new System.Globalization.IdnMapping().GetAscii(sni); } catch (ArgumentException) { } }   /* bücher.de goes out as xn--bcher-kva.de, never "b?cher" */
 
             // 1. Windows' own handshake - what every app on this PC gets: version, cipher, full validation, the name
-            run.Status = "TLS handshake with " + host + "...";
+            run.Status = string.Format(L.T("TLS handshake with {0}..."), host);
             SslPolicyErrors errs = SslPolicyErrors.None; X509Certificate2 cert = null; string proto = "", hsErr = ""; string[][] parts = null; double ms = double.NaN;
             using (var tc = all != null && all.Length > 1 ? Toolkit.Open(all, port, 8000) : Toolkit.Open(ip, port, 5000))
             {
                 if (tc != null) { var ep = tc.Client.RemoteEndPoint as IPEndPoint; if (ep != null) ip = ep.Address.IsIPv4MappedToIPv6 ? ep.Address.MapToIPv4() : ep.Address; }
                 if (tc == null) { rows.Add(R(2, host + ":" + port, "no answer on port " + port, "Nothing listens there, or a firewall drops it. Check a destination tells which.", "m")); return rows; }
-                using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) => { errs = e; if (c != null && cert == null) cert = new X509Certificate2(c); return e == SslPolicyErrors.None; }))   // full validation: an untrusted certificate stops the handshake (it's still read for the report)
+                using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) => { errs = e; if (c != null && cert == null) cert = new X509Certificate2(c); return e == SslPolicyErrors.None; }))   /* full validation: an untrusted certificate stops the handshake (it's still read for the report) */
                 {
                     var sw = System.Diagnostics.Stopwatch.StartNew();
                     var allowed = SslProtocols.Tls12 | (DestCheck.Tls13Client() ? (SslProtocols)12288 : 0);
@@ -384,7 +388,7 @@ namespace AdeeboMeter
                 }
             }
             // 2. a TLS 1.2 hello of our own: the certificates exactly as the server sends them, and the suite's real name
-            run.Status = "Reading the certificates the server sends...";
+            run.Status = L.T("Reading the certificates the server sends...");
             var h12 = ReadHello(ip, port, sni, 0x0303);
             bool legacy = false; Hello old = null;
             if (proto == "" && h12.Version == 0)
@@ -402,7 +406,7 @@ namespace AdeeboMeter
             if (legacy) { verdict = Voice.P("This server is living in 2010: it only speaks " + VersionName(old.Version) + ", which Windows no longer allows.", "The server only speaks " + VersionName(old.Version) + " - Windows no longer allows it."); vlv = 2; }
             else if (cert == null) { verdict = "The handshake was refused before any certificate" + (hsErr != "" ? " (" + Draw.Trunc(hsErr, 60) + ")" : "") + (h12.Alert >= 0 ? " - the server answered with TLS alert " + h12.Alert : "") + "."; vlv = 2; }
             else if (clockOff) { verdict = Voice.P("Your clock is off - every certificate looks " + (early ? "'not yet valid'" : "expired") + " to your PC. Fix the clock and HTTPS comes back.", "This PC's clock is wrong, so the certificate looks " + (early ? "not yet valid" : "expired") + ". Correct the clock."); vlv = 2; }
-            else if (expired) { verdict = "The site's certificate expired on " + cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + " - the site's owner has to renew it."; vlv = 2; }
+            else if (expired) { verdict = "The site's certificate expired on " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - the site's owner has to renew it."; vlv = 2; }
             else if (nameBad) { verdict = "The certificate isn't for " + host + " - it's for " + Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 40) + ". The wrong server, a wrong name, or something in the middle."; vlv = 2; }
             else if (chainBad) { verdict = "Windows doesn't trust this certificate's chain - see the ladder below for which link breaks."; vlv = 2; }
             else if (proto == "") { verdict = "The certificate checks out, but the handshake didn't finish" + (hsErr != "" ? " (" + Draw.Trunc(hsErr, 60) + ")" : "") + " - the server may want a client certificate, or it stopped answering."; vlv = 2; }
@@ -413,7 +417,7 @@ namespace AdeeboMeter
             rows.Add(R(-1, "THE CONNECTION", "", "", "m"));
             rows.Add(R(proto == "" ? 2 : 0, "TLS version", proto == "" && cert != null && h12.Version != 0 ? VersionName(h12.Version) + (h12.Version == 0x0303 ? " at least (this hello offered no newer - the server may also speak TLS 1.3)" : "") + " - the handshake stopped at the certificate"   /* bug-hunt ML-91 */ : proto != "" ? proto + (h12.Version == 0x0303 && proto != "TLS 1.2" ? " (TLS 1.2 works too)" : "") + (double.IsNaN(ms) ? "" : " · handshake " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms") : legacy ? VersionName(old.Version) + " only" : "no handshake", proto != "" ? "" : legacy ? "TLS 1.0 and 1.1 are switched off in current Windows and browsers - the server needs updating." : "", "m"));
             string sname = ""; bool known = h12.Suite >= 0 && Suites.TryGetValue(h12.Suite, out sname); if (!known) sname = h12.Suite >= 0 ? "0x" + h12.Suite.ToString("X4", CultureInfo.InvariantCulture) : "";
-            bool via12 = proto == "TLS 1.2" || (proto == "" && h12.Version == 0x0303);   // TLS 1.2 - or the handshake stopped at the certificate: the hello still says which suite
+            bool via12 = proto == "TLS 1.2" || (proto == "" && h12.Version == 0x0303);   /* TLS 1.2 - or the handshake stopped at the certificate: the hello still says which suite */
             var shown = via12 && known ? Parts(sname) : parts;
             if (via12 && sname != "") rows.Add(R(3, "Cipher suite", sname, "The four parts below, in one name.", "m"));
             if (shown != null) foreach (var p in shown) rows.Add(R(int.Parse(p[3], CultureInfo.InvariantCulture) == 1 ? 1 : 3, p[0], p[1], p[2], "m"));
@@ -421,7 +425,7 @@ namespace AdeeboMeter
             {
                 int days = (int)Math.Floor((cert.NotAfter - now).TotalDays);
                 rows.Add(R(nameBad ? 2 : 0, "Name matches", nameBad ? "no - it's for " + Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 50) : "yes - valid for " + host, "", "m"));
-                rows.Add(R(expired ? 2 : early ? 2 : days < 30 ? 1 : 0, "Expires", expired ? ((now - cert.NotAfter).TotalHours < 24 ? "expired " + Math.Max(1, (int)(now - cert.NotAfter).TotalHours) + " h ago" : "expired " + (int)(now - cert.NotAfter).TotalDays + " days ago") : early ? "not valid until " + cert.NotBefore.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : "in " + Until(cert.NotAfter - now) + " (" + cert.NotAfter.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ")", "", "m"));
+                rows.Add(R(expired ? 2 : early ? 2 : days < 30 ? 1 : 0, "Expires", expired ? (ExpiredAgo(cert.NotAfter, now)) : early ? "not valid until " + cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) : "in " + Until(cert.NotAfter - now) + " (" + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")", "", "m"));
                 string insp = !chainBad ? Inspection.InspectedBy(cert) : "";
                 // a private root can be a company proxy inspecting HTTPS - or simply an intranet / home-lab CA that signs this site itself.
                 // Only a public website signed that way points at inspection (Security checkup tests that with www.microsoft.com).

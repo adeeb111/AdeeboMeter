@@ -51,7 +51,7 @@ namespace AdeeboMeter
                                 else { status.Text = L.T("Couldn't send: ") + r.Why; send.Enabled = true; }
                             });
                         }
-                        catch (InvalidOperationException) { }   // the box was closed meanwhile: the result only goes to the log
+                        catch (InvalidOperationException) { }   /* the box was closed meanwhile: the result only goes to the log */
                         Program.Log("report: " + (r.Ok ? "sent #" + r.Number : r.Queued ? "queued" : "not sent (" + r.Why + ")"));
                     });
                 };
@@ -61,7 +61,7 @@ namespace AdeeboMeter
                 {
                     // bug-hunt L-330: built from its parts, so the two links sit exactly on the words whatever the language
                     string lead = Relay.Waiting + " " + L.T("earlier report(s) waiting to send when you're online") + " - ", rd = L.T("Read"), dl = L.T("Delete");
-                    var wl = new LinkLabel { Text = lead + rd + " · " + dl, AutoSize = true, Location = new Point(x, send.Bottom + Sc(10)), LinkColor = Theme.Blue };
+                    var wl = new LinkLabel { Text = lead + rd + " · " + dl, AutoSize = true, Location = new Point(x, send.Bottom + Sc(10)), LinkColor = Theme.BlueText, ActiveLinkColor = Theme.BlueText, VisitedLinkColor = Theme.BlueText };   /* B3 L-5: readable in dark (was 2.79:1) */
                     wl.Links.Clear(); wl.Links.Add(lead.Length, rd.Length, "read"); wl.Links.Add(lead.Length + rd.Length + 3, dl.Length, "del");
                     wl.LinkClicked += delegate(object s2, LinkLabelLinkClickedEventArgs e2)
                     {
@@ -70,27 +70,35 @@ namespace AdeeboMeter
                     };
                     f.Controls.Add(wl); f.ClientSize = new Size(f.ClientSize.Width, Math.Max(f.ClientSize.Height, wl.Bottom + Sc(14)));
                 }
-                f.ShowDialog(this);
+                Kit.Polish(f); Draw.FitOnShow(f, true); f.ShowDialog(this);
             }
         }
         // the Hall of Fame card, sent the same way (the check runs by itself and the issue closes on a match)
+        bool cardSending;   /* hunt-5: one card at a time - repeat clicks while it's on its way don't send copies */
         void SendCard()
         {
+            if (cardSending) { pointsFlash = L.T("Sending your card..."); pointsFlashUntil = DateTime.Now.AddSeconds(5); pointsCanvas.Invalidate(); return; }
             if (!Relay.Ready) { try { Clipboard.SetText(HallOfFame.Text(awardName, awardTotal, awardDate, awardCode)); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } if (!Policy.NoOnline) Crash.OpenUrl(HallOfFame.Page); return; }
             var card = new System.Collections.Generic.Dictionary<string, string> { { "name", awardName }, { "points", awardTotal.ToString(System.Globalization.CultureInfo.InvariantCulture) }, { "date", awardDate }, { "code", awardCode } };
             pointsFlash = L.T("Sending your card..."); pointsFlashUntil = DateTime.Now.AddSeconds(30); SyncPointsBtn(); pointsCanvas.Invalidate();
-            Relay.Send(Relay.Json("hof", "", "", card), r =>
+            cardSending = true;
+            try
             {
-                try
+                Relay.Send(Relay.Json("hof", "", "", card), r =>
                 {
-                    BeginInvoke((Action)delegate
+                    try
                     {
-                        pointsFlash = r.Ok ? L.T("Card sent - you're on the Hall of Fame page in a few minutes if the code checks out.") : r.Queued ? L.T("No internet - the card goes the next time AdeeboMeter starts online.") : L.T("Couldn't send the card: ") + r.Why;
-                        pointsFlashUntil = DateTime.Now.AddSeconds(10); SyncPointsBtn(); pointsCanvas.Invalidate();
-                    });
-                }
-                catch (InvalidOperationException) { }
-            });
+                        BeginInvoke((Action)delegate
+                        {
+                            cardSending = false;
+                            pointsFlash = r.Ok ? L.T("Card sent - you're on the Hall of Fame page in a few minutes if the code checks out.") : r.Queued ? L.T("No internet - the card goes the next time AdeeboMeter starts online.") : L.T("Couldn't send the card: ") + r.Why;
+                            pointsFlashUntil = DateTime.Now.AddSeconds(10); SyncPointsBtn(); pointsCanvas.Invalidate();
+                        });
+                    }
+                    catch (InvalidOperationException) { cardSending = false; }
+                });
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; cardSending = false; pointsFlash = L.T("Couldn't send the card: ") + e.Message; pointsFlashUntil = DateTime.Now.AddSeconds(10); pointsCanvas.Invalidate(); }   /* round 6: a send that throws never leaves "Sending..." stuck */
         }
     }
 }

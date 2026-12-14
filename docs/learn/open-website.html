@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="en" data-language-route="/learn/open-website.html" data-language-variants="en bn fr es ar">
+<html lang="en" data-language-route="/learn/open-website.html" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>What happens when you open a website | Learn | AdeeboMeter</title>
-<meta name="description" content="Six steps in about a fifth of a second. Find the address, open a connection, agree on encryption, ask for the page. Far-away sites feel slow because each…">
+<meta name="description" content="Follow DNS, TCP, TLS and HTTP when one website won’t load but others work. Watch a Windows connection check, then learn what each stage can and cannot prove.">
 <link rel="canonical" href="https://adeebometer.com/learn/open-website.html">
 <meta property="og:title" content="What happens when you open a website | Learn | AdeeboMeter">
-<meta property="og:description" content="Six steps in about a fifth of a second. Find the address, open a connection, agree on encryption, ask for the page. Far-away sites feel slow because each…">
+<meta property="og:description" content="Follow DNS, TCP, TLS and HTTP when one website won’t load but others work. Watch a Windows connection check, then learn what each stage can and cannot prove.">
 <meta property="og:type" content="article">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F6FEB"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
+<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
 <style>
 :root{--ink:#1B2330;--sub:#4A5568;--line:#E3E8EF;--page:#FBFCFE;--card:#FFFFFF;--blue:#1F6FEB;--green:#2DA44E;--red:#CF222E;--amber:#9A6700;--tint:#EEF4FF}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#E6EAF0;--sub:#93A6C6;--line:#22355A;--page:#0B1426;--card:#121F38;--blue:#58A6FF;--green:#3FB950;--red:#F85149;--amber:#D29922;--tint:#182844}}
@@ -62,20 +63,53 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "What happens when you open a website", "description": "Six steps in about a fifth of a second. Find the address, open a connection, agree on encryption, ask for the page. Far-away sites feel slow because each…", "url": "https://adeebometer.com/learn/open-website.html", "learningResourceType": "Lesson", "educationalLevel": "Beginner", "inLanguage": "en", "isAccessibleForFree": true, "about": "The basics", "isPartOf": {"@type": "WebSite", "name": "AdeeboMeter", "url": "https://adeebometer.com/"}}</script>
-<script src="/locale-messages.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/open-website.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"What happens when you open a website","description":"Follow DNS, TCP, TLS and HTTP when one website won’t load but others work. Watch a Windows connection check, then learn what each stage can and cannot prove.","url":"https://adeebometer.com/learn/open-website.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"en","isAccessibleForFree":true,"about":"The basics","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/"},"subjectOf":[{"@type":"CreativeWork","name":"One Website Won’t Load but Others Work? Check This","genre":"Video tutorial","url":"https://www.youtube.com/watch?v=pS8tbI_Z1aU","inLanguage":"en","datePublished":"2026-12-03","publisher":{"@type":"Organization","name":"AdeeboMeter"}}]}</script>
+<script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/open-website.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/open-website.html">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/learn/open-website.html">
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/learn/open-website.html">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/learn/open-website.html">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/learn/open-website.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/learn/open-website.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/learn/open-website.html">
+<link rel="stylesheet" href="/sitebar.css">
 </head>
 <body data-sec="learn">
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <a class="chip" href="./#basics">The basics</a>
 <h1>What happens when you open a website</h1>
 <p class="tag">Six steps in about a fifth of a second.</p>
 <div class="card one"><p>Find the address, open a connection, agree on encryption, ask for the page.</p></div>
+<!--destination-tutorial:start-->
+<section class="card" id="destination-tutorial" aria-labelledby="destination-tutorial-heading">
+<h2 id="destination-tutorial-heading">One website won’t load. Where did it stop?</h2>
+<p>In AdeeboMeter on Windows, open <b>Check a destination</b>, enter the address and let the check finish. Follow the request in order.</p>
+<ol>
+<li><b>DNS — find the address.</b> No answer? Check the name and compare the resolver’s answer.</li>
+<li><b>TCP — open the connection.</b> No connection? Check the tested port and path.</li>
+<li><b>TLS — check identity and encryption.</b> Read the certificate name and trust result.</li>
+<li><b>HTTP — ask for the page.</b> Read the status. A response does not prove the whole page loaded.</li>
+</ol>
+<p>English audio · about 4 minutes · real AdeeboMeter check.</p>
+<p><a class="cta" href="https://www.youtube.com/watch?v=pS8tbI_Z1aU">Watch: One Website Won’t Load but Others Work? Check This</a></p>
+<div class="grid" aria-label="Two different measurements in the video">
+<div class="card"><b>30 ms ping</b><p>A quick round trip.</p></div>
+<div class="card"><b>TCP: just over 1 second</b><p>Longer to open the connection.</p></div>
+</div>
+<p>These readings are from the video, not a benchmark. Its screenshot was taken while the check was running; the shown HTTP result is 200 OK. Finish your own check and repeat unusual results before deciding what caused a problem.</p>
+<details><summary>Jump to a check</summary>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=42s">0:42 — DNS lookup</a></li>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=82s">1:22 — TCP connection</a></li>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=98s">1:38 — TLS and certificate trust</a></li>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=121s">2:01 — HTTP response</a></li>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=139s">2:19 — IPv4 and IPv6</a></li>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=157s">2:37 — MTU</a></li>
+<li><a href="https://www.youtube.com/watch?v=pS8tbI_Z1aU&amp;t=176s">2:56 — Traceroute</a></li>
+</ul></details>
+<p>Go deeper: <a href="/learn/dns.html">DNS</a> · <a href="/learn/tcp.html">TCP</a> · <a href="/learn/tls.html">TLS</a> · <a href="/learn/http.html">HTTP</a>.</p>
+</section><!--destination-tutorial:end-->
 <h2>How the conversation goes</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>Your PC</span><span>DNS</span></div><ol aria-label="Messages between Your PC and DNS, in order">
 <li class="msg"><p><span class="sr">Your PC to DNS: </span>where is github.com?</p><div class="arrow" aria-hidden="true"></div></li>
@@ -101,6 +135,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <div class="ui-rows"><a class="ui-row" href="osi.html" data-id="osi"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>The layers, in plain words</b><small>Basics</small></span><span data-ic="chev"></span></a><a class="ui-row" href="apps-internet.html" data-id="apps-internet"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>How apps actually use the internet</b><small>Basics</small></span><span data-ic="chev"></span></a><a class="ui-row" href="ports.html" data-id="ports"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>Ports</b><small>Basics</small></span><span data-ic="chev"></span></a><a class="ui-row" href="speed-vs-delay.html" data-id="speed-vs-delay"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>Speed isn&#x27;t one number</b><small>Basics</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="osi.html">← The layers, in plain words</a><a href="apps-internet.html">How apps actually use the internet →</a></div>
 <footer>Free · no account · the same lessons as the Windows app</footer>
+<!--english-search-paths:start--><nav class="card" aria-labelledby="practice-heading"><h2 id="practice-heading">Find the step that stopped</h2><p><a href="/adeebolab-guide.html">See a DNS timeout versus a wrong gateway in the Network Lab</a></p><p><a href="/wifi-or-isp.html#connected-no-internet">Run three checks when Wi-Fi connects but nothing loads</a></p></nav><!--english-search-paths:end-->
 </main>
 <script src="/voice.js"></script>
 <script>

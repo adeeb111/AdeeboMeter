@@ -27,7 +27,7 @@ namespace AdeeboMeter
                 for (int vi = 0; vi < ex.In.Length; vi++)
                 {
                     string v = ex.In[vi], lab = vi < t.Inputs.Length ? (t.Inputs[vi] ?? "").ToLowerInvariant() : "";
-                    if (!NetBoxWords.Any(lab.Contains)) continue;   // a box that takes a place on the network
+                    if (!NetBoxWords.Any(lab.Contains)) continue;   /* a box that takes a place on the network */
                     System.Net.IPAddress ip; string h = v.Split('/')[0];
                     if (t.Id != "subnet" && System.Net.IPAddress.TryParse(h, out ip) && h.Contains(".") && !(h.StartsWith("192.0.2.", StringComparison.Ordinal) || h.StartsWith("198.51.100.", StringComparison.Ordinal) || h.StartsWith("203.0.113.", StringComparison.Ordinal))) bad.Add(t.Id + ": fills in " + v);
                     string host = v.IndexOf("://", StringComparison.Ordinal) > 0 ? new Uri(v).Host : v;
@@ -50,7 +50,7 @@ namespace AdeeboMeter
             tab = "points"; ShowTab(); if (!pointsPage.Visible) bad.Add("dashboard didn't open");
             var mtr = items.First(i => i.Key == "mtr"); mtr.Go(); if (tab != "toolbox" || tbSel != "mtr" || !Examples.IsExample(tbRows)) bad.Add("Go on MTR didn't open its Example");
             var lt = items.First(i => i.Group == "Learn"); lt.Go(); if (tab != "learn" || learnSel != "topic:" + lt.Key.Substring(6)) bad.Add("Go on a Learn topic");
-            items.First(i => i.Key == "page.replay").Go(); if (tab != "replay") bad.Add("Go on Time machine");
+            items.First(i => i.Key == "page.replay").Go(); if (tab != "replay") bad.Add("Go on History");
             items.First(i => i.Key == "lab.mtu").Go(); if (tab != "learn" || learnSel != "lab:mtu") bad.Add("Go on a lab challenge");
             items.First(i => i.Key == "check.dns").Go(); if (tab != "learn" || learnSel != "topic:dns") bad.Add("Go on a check question");
             pointsSearch.Box.Text = AdeeboMeter.L.T("mtr"); if (!PtFiltered().Any(i => i.Key == "mtr")) bad.Add("search for mtr"); pointsSearch.Box.Text = "";
@@ -74,7 +74,7 @@ namespace AdeeboMeter
             var br = new RectangleF(x, y, w, 30 * S);
             Theme.Fill(g, br, 10 * S, Color.FromArgb(Theme.Dark ? 60 : 36, Theme.Amber));
             using (var ab = new SolidBrush(Theme.Amber)) g.FillRectangle(ab, x, y, 4 * S, br.Height);
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("EXAMPLE") + "  ·  " + L.T("Made-up data - not your PC or network. Nothing was sent."), Draw.fSmall, ink, x + 12 * S, y + 7 * S);
+            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent("EXAMPLE") + "  ·  " + L.T("Made-up data - not your PC or network. Nothing was sent."), Draw.fSmall, ink, x + 12 * S, y + 7 * S);
             y += br.Height + 10 * S;
             if (rows != null && rows.Count > 0) y = Rows(g, rows.Select(r => new[] { r[1], r[3] != "" ? r[2] + " - " + r[3] : r[2], r[0] }), x, y, w);
             return y + 6 * S;
@@ -83,11 +83,11 @@ namespace AdeeboMeter
 
     static class ExampleDay
     {
-        static readonly double[] PcRow = { 0.4, 2.0 };   // disk ms per request, pages read back per second - quiet
-        // A made-up day for Time machine: quiet all day, an evening slowdown 19:00-19:25 with some loss, one Wi-Fi dip.
+        static readonly double[] PcRow = { 0.4, 2.0 };   /* disk ms per request, pages read back per second - quiet */
+        // A made-up day for History: quiet all day, an evening slowdown 19:00-19:25 with some loss, one Wi-Fi dip.
         // Columns follow History: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up.
         public static History.Day Make() { return Make(DateTime.Today); }
-        public static History.Day Make(DateTime forDay)   // its events carry the day being looked at, not always today
+        public static History.Day Make(DateTime forDay)   /* its events carry the day being looked at, not always today */
         {
             var d = new History.Day(); var rnd = new Random(7);
             for (int m = 0; m < 24 * 60; m++)

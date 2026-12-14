@@ -51,7 +51,14 @@ Copy-Item $exe (Join-Path $un "AdeeboMeter\AdeeboMeter.exe") -Force
 $inner = Get-ChildItem (Join-Path $un "AdeeboMeter") -File | Where-Object { $_.Name -ne "SHA256SUMS" } | Sort-Object Name | ForEach-Object { "$(Sha $_.FullName)  $($_.Name)" }   # every file, as release.ps1 writes it (L-166)
 [IO.File]::WriteAllText((Join-Path $un "AdeeboMeter\SHA256SUMS"), (($inner -join "`n") + "`n"))
 $out = Join-Path $work "out"; New-Item -ItemType Directory -Force $out | Out-Null
-Compress-Archive -Path (Join-Path $un "AdeeboMeter") -DestinationPath (Join-Path $out $win) -CompressionLevel Optimal
+# Zip by hand, not Compress-Archive: Windows PowerShell 5.1 writes "AdeeboMeter\file" entries (backslashes), which the zip
+# format doesn't allow and Mac/Linux unzip tools show as odd file names. Entry names here always use "/".
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$base = (Resolve-Path $un).Path.TrimEnd('\') + '\'
+$zs = [IO.File]::Open((Join-Path $out $win), [IO.FileMode]::CreateNew)
+$za = New-Object IO.Compression.ZipArchive($zs, [IO.Compression.ZipArchiveMode]::Create)
+try { Get-ChildItem (Join-Path $un "AdeeboMeter") -File -Recurse | Sort-Object FullName | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $_.FullName.Substring($base.Length).Replace('\', '/'), [IO.Compression.CompressionLevel]::Optimal) } }
+finally { $za.Dispose(); $zs.Dispose() }
 Copy-Item $exe $out
 $winSum = Sha (Join-Path $out $win); $srcSum = Sha (Join-Path $work $src)
 [IO.File]::WriteAllText((Join-Path $out "SHA256SUMS"), "$signed  AdeeboMeter.exe`n$winSum  $win`n$srcSum  $src`n")
@@ -63,6 +70,7 @@ if ($body.IndexOf($built) -lt 0) { throw "the notes don't carry GitHub's exe fin
 $body = $body.Replace($built, $signed).Replace($oldWin, $winSum)
 if ($body.IndexOf("from this exact source.") -lt 0) { throw "the notes no longer have the sentence 'from this exact source.' - add the signing line by hand" }   # bug-hunt L-165: never a silent no-op
 $body = $body.Replace("from this exact source.", "from this exact source, then code-signed by **Open Source Developer MdAhasanul Adeeb Khan** (Certum, timestamped). Signing adds only the signature: the exe exactly as GitHub built it - the file GitHub's build provenance covers - had SHA256 ``$built``.")
+$body = $body.Replace("> Not code-signed yet: the signed files replace these within the day (review 1.1.6 P5 #2 - the signing line is only written once the signature is really on them).", "> Code-signed by **Open Source Developer MdAhasanul Adeeb Khan** (Certum). While the certificate is new, Windows may still show *`"Windows protected your PC`"* - choose **More info &rarr; Run anyway** (written as an HTML arrow: Windows PowerShell reads this file as ANSI).")
 $notes = Join-Path $out "notes.md"; [IO.File]::WriteAllText($notes, $body.TrimEnd() + "`n")
 
 Write-Host "5/6 Uploading ..."
@@ -80,4 +88,15 @@ $sig = Get-AuthenticodeSignature (Join-Path $chk "AdeeboMeter.exe")
 $who = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject.Split(',')[0] } else { "no signer" }   # bug-hunt ML-90: an unsigned or broken file has no certificate to name
 Write-Host "  signature: $($sig.Status) - $who"
 if ($bad -or $sig.Status -ne "Valid") { throw "something doesn't match - look before announcing the release" }
+$live = gh release view $tag -R adeeb111/AdeeboMeter --json body --jq .body | Out-String   # hunters17: the notes must carry the signed fingerprint
+if ($live.IndexOf($signed) -lt 0) { throw "the release notes don't show the signed exe's fingerprint ($signed) - fix the notes before announcing" }
+
+# hunters17 + plan 7: the winget manifest, written from the signed zip's fingerprint so winget can't lag GitHub. Submit the
+# folder to github.com/microsoft/winget-pkgs (manifests/a/AdeebKhan/AdeeboMeter/<version>) - nothing is sent from here.
+$wg = Join-Path $out "winget\$Version"; New-Item -ItemType Directory -Force $wg | Out-Null
+$url = "https://github.com/adeeb111/AdeeboMeter/releases/download/$tag/$win"
+[IO.File]::WriteAllText((Join-Path $wg "AdeebKhan.AdeeboMeter.yaml"), "PackageIdentifier: AdeebKhan.AdeeboMeter`nPackageVersion: $Version`nDefaultLocale: en-US`nManifestType: version`nManifestVersion: 1.6.0`n")
+[IO.File]::WriteAllText((Join-Path $wg "AdeebKhan.AdeeboMeter.installer.yaml"), "PackageIdentifier: AdeebKhan.AdeeboMeter`nPackageVersion: $Version`nInstallerType: zip`nNestedInstallerType: portable`nNestedInstallerFiles:`n- RelativeFilePath: AdeeboMeter\AdeeboMeter.exe`n  PortableCommandAlias: adeebometer`nInstallers:`n- Architecture: x64`n  InstallerUrl: $url`n  InstallerSha256: $($winSum.ToUpperInvariant())`nManifestType: installer`nManifestVersion: 1.6.0`n")
+[IO.File]::WriteAllText((Join-Path $wg "AdeebKhan.AdeeboMeter.locale.en-US.yaml"), "PackageIdentifier: AdeebKhan.AdeeboMeter`nPackageVersion: $Version`nPackageLocale: en-US`nPublisher: MdAhasanul Adeeb Khan`nPackageName: AdeeboMeter`nLicense: GPL-3.0`nShortDescription: Network and PC monitor that says whether a problem is your PC, Wi-Fi, router or provider.`nPackageUrl: https://adeebometer.com`nManifestType: defaultLocale`nManifestVersion: 1.6.0`n")
+Write-Host "  winget manifest: $wg (submit it to microsoft/winget-pkgs)"
 Write-Host "Done: $tag is signed. GitHub built $built, signed $signed."

@@ -19,7 +19,7 @@ namespace AdeeboMeter
         internal sealed class DiskResult
         {
             public string Error = "", Path = "", Culprit = "", Volume = "", Key = "disk"; public double WriteMBs = double.NaN, ReadMBs = double.NaN, LatMs = double.NaN, Iops = double.NaN, CliffGb = double.NaN, CliffMBs = double.NaN, BusyBefore = double.NaN, Gb;
-            public bool IoFailed, Stopped, BusyUnknown;   // a failed or stopped run is never compared or kept as the last result (PC-015/016/017)
+            public bool IoFailed, Stopped, BusyUnknown;   /* a failed or stopped run is never compared or kept as the last result (PC-015/016/017) */
             public readonly List<double> WriteSeries = new List<double>(), WriteBytes = new List<double>(); public DateTime At = DateTime.Now;
         }
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
@@ -38,23 +38,25 @@ namespace AdeeboMeter
             string dir, sys = HwSpecs.SystemLetter();
             letter = (letter ?? "").Trim().TrimEnd(':', '\\').ToUpperInvariant(); if (letter == "") letter = sys;
             if (letter == sys)
-            {   // PC-013: the Windows drive itself - TEMP only when TEMP is on it, else this user's own folder there
+            {   /* PC-013: the Windows drive itself - TEMP only when TEMP is on it, else this user's own folder there */
                 string tmp = System.IO.Path.GetTempPath(), app = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 Func<string, bool> onSys = p => { try { return p != "" && string.Equals(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(p)).Substring(0, 1), sys, StringComparison.OrdinalIgnoreCase); } catch (ArgumentException) { return false; } };
                 dir = onSys(tmp) ? tmp : onSys(app) ? app : sys + @":\";
             }
             else dir = letter + @":\";
-            r.Key = letter == sys ? "disk" : "disk-" + letter;   // PC-031: each drive keeps its own last result
+            r.Key = letter == sys ? "disk" : "disk-" + letter;   /* PC-031: each drive keeps its own last result */
             try
             {
                 var di = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(dir))); r.Volume = di.Name.TrimEnd('\\');
+                /* review: a network drive measures the network, a disc drive can't be written, an empty card reader isn't there */
+                if (di.DriveType == DriveType.Network || di.DriveType == DriveType.CDRom || di.DriveType == DriveType.NoRootDirectory || !di.IsReady) { r.Error = di.Name.TrimEnd('\\') + (di.DriveType == DriveType.Network ? " is a network drive" : di.DriveType == DriveType.CDRom ? " is a CD/DVD drive" : " isn't ready (nothing in it, or it's gone)") + " - the disk test runs only on a disk in this PC"; return r; }
                 long free = di.AvailableFreeSpace, want = full ? 8L << 30 : 256L << 20;
                 if (free < (1L << 30) + (256L << 20)) { r.Error = "only " + (free >> 20) + " MB free on " + di.Name + " - the test needs about 1.3 GB, so it didn't run"; return r; }
                 want = Math.Min(want, Math.Max(256L << 20, (free - (2L << 30)) / 2)); want &= ~((4L << 20) - 1);
                 r.Path = System.IO.Path.Combine(dir, "AdeeboMeter-disktest-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".tmp");
                 // how busy the disk already is: a busy disk is reported as busy, not as slow. Windows' counters here are for all
                 // disks together, so with more than one disk nobody can say it was this one (PC-014)
-                if (run != null) run.Status = "Checking how busy the disk already is...";
+                if (run != null) run.Status = L.T("Checking how busy the disk already is...");
                 if (HwSpecs.Get().Disks.Count <= 1)
                 {
                     PcHealth.Sample(); Thread.Sleep(1000); var pv = PcHealth.Sample(); double idle; if (pv.TryGetValue("idle", out idle) && !double.IsNaN(idle)) r.BusyBefore = Math.Max(0, Math.Min(100, 100 - idle));
@@ -67,7 +69,7 @@ namespace AdeeboMeter
                 Func<bool> stop = () => run != null && run.Stop;
                 try
                 {
-                    var rnd = new byte[Block]; new Random(7).NextBytes(rnd); Marshal.Copy(rnd, 0, buf, Block);   // random bytes: some drives compress zeros and would look faster than they are
+                    var rnd = new byte[Block]; new Random(7).NextBytes(rnd); Marshal.Copy(rnd, 0, buf, Block);   /* random bytes: some drives compress zeros and would look faster than they are */
                     using (var h = CreateFileW(r.Path, 0xC0000000, 0, IntPtr.Zero, 2, NoBuffering | WriteThrough | DeleteOnClose | Temporary, IntPtr.Zero))
                     {
                         if (h.IsInvalid) { r.Error = "Windows wouldn't let it write a test file there (error " + Marshal.GetLastWin32Error() + ")"; return r; }
@@ -75,9 +77,9 @@ namespace AdeeboMeter
                         var sw = Stopwatch.StartNew(); long done = 0, mark = 0; double lastT = 0, maxSecs = full ? 25 : 6;
                         while (done < want && sw.Elapsed.TotalSeconds < maxSecs && !stop())
                         {
-                            int n; if (!WriteFile(h, buf, Block, out n, IntPtr.Zero) || n != Block) return fail("writing stopped after " + (done >> 20) + " MB", Marshal.GetLastWin32Error());   // PC-015
+                            int n; if (!WriteFile(h, buf, Block, out n, IntPtr.Zero) || n != Block) return fail("writing stopped after " + (done >> 20) + " MB", Marshal.GetLastWin32Error());   /* PC-015 */
                             done += n; double t = sw.Elapsed.TotalSeconds;
-                            if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / 1048576.0 / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = "Writing... " + (done >> 20) + " MB · " + HwSpecs.Fmt(r.WriteSeries.Last()) + " MB/s"; }
+                            if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / 1048576.0 / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = string.Format(L.T("Writing... {0} MB · {1} MB/s"), (done >> 20), HwSpecs.Fmt(r.WriteSeries.Last())); }
                         }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
                         if (!FlushFileBuffers(h)) return fail("finishing the write failed", Marshal.GetLastWin32Error());
@@ -91,20 +93,20 @@ namespace AdeeboMeter
                                 if (r.WriteSeries.Skip(i).Take(4).Average() < first * 0.45) { r.CliffMBs = r.WriteSeries.Skip(i).Average(); r.CliffGb = r.WriteBytes.Take(i).Sum() / 1073741824.0; break; }
                         }
                         // 2. reading it back, start to end - a failed read is a failure, not a slow disk (PC-016); Stop works here too (PC-017)
-                        if (run != null) run.Status = "Reading it back...";
+                        if (run != null) run.Status = L.T("Reading it back...");
                         long pos; if (!SetFilePointerEx(h, 0, out pos, 0)) return fail("couldn't go back to the start of the test file", Marshal.GetLastWin32Error());
                         sw.Restart(); long rd = 0;
                         while (rd < done && sw.Elapsed.TotalSeconds < (full ? 12 : 4) && !stop()) { int n; if (!ReadFile(h, buf, Block, out n, IntPtr.Zero) || n <= 0) return fail("reading back failed after " + (rd >> 20) + " MB", Marshal.GetLastWin32Error()); rd += n; }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
                         r.ReadMBs = rd / 1048576.0 / Math.Max(0.001, sw.Elapsed.TotalSeconds);
                         // 3. small random reads: how long one 4 KB request takes - a spinning disk can't hide its spin here
-                        if (run != null) run.Status = "Small random reads...";
+                        if (run != null) run.Status = L.T("Small random reads...");
                         var rng = new Random(11); var lat = new List<double>(); long blocks = Math.Max(1, done / 4096); var t0 = Stopwatch.StartNew();
                         for (int i = 0; i < (full ? 400 : 160) && t0.Elapsed.TotalSeconds < 5 && !stop(); i++)
                         {
-                            long off = Math.Min(blocks - 1, (long)(rng.NextDouble() * blocks)) * 4096;   // PC-018: every block, the last one too
+                            long off = Math.Min(blocks - 1, (long)(rng.NextDouble() * blocks)) * 4096;   /* PC-018: every block, the last one too */
                             if (!SetFilePointerEx(h, off, out pos, 0)) return fail("a small read couldn't seek", Marshal.GetLastWin32Error());
-                            var one = Stopwatch.StartNew(); int n; if (!ReadFile(h, buf, 4096, out n, IntPtr.Zero) || n != 4096) return fail("a small read failed", Marshal.GetLastWin32Error());   // PC-019
+                            var one = Stopwatch.StartNew(); int n; if (!ReadFile(h, buf, 4096, out n, IntPtr.Zero) || n != 4096) return fail("a small read failed", Marshal.GetLastWin32Error());   /* PC-019 */
                             lat.Add(one.Elapsed.TotalMilliseconds);
                         }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
@@ -135,7 +137,7 @@ namespace AdeeboMeter
                         var a = new byte[16 << 20]; var b = new byte[16 << 20]; go.Wait();
                         while (!stop) { Buffer.BlockCopy(a, 0, b, 0, a.Length); Buffer.BlockCopy(b, 0, a, 0, a.Length); bytes[me] += 4L * a.Length; }
                     }
-                    catch (OutOfMemoryException) { Interlocked.Exchange(ref failed, 1); go.Wait(); }   // PC-026: a worker that can't get memory reports it, it doesn't end the app
+                    catch (OutOfMemoryException) { Interlocked.Exchange(ref failed, 1); go.Wait(); }   /* PC-026: a worker that can't get memory reports it, it doesn't end the app */
                 }) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
                 ts.Add(t); t.Start();
             }
@@ -168,7 +170,7 @@ namespace AdeeboMeter
             PcHealth.Sample();
             while (sw.Elapsed.TotalSeconds < 3.2 && !halt()) { Thread.Sleep(400); double p; if (PcHealth.Sample().TryGetValue("perf", out p) && !double.IsNaN(p)) perf.Add(p); }
             stop = true; double secs = sw.Elapsed.TotalSeconds; foreach (var t in ts) t.Join(); go.Dispose();
-            if (halt()) { r.Stopped = true; return r; }   // a part-run isn't a score and isn't kept
+            if (halt()) { r.Stopped = true; return r; }   /* a part-run isn't a score and isn't kept */
             r.Score = counts.Sum() / 1e6 / secs;
             if (perf.Count > 0) { r.PerfFirst = perf.First(); r.PerfLast = perf.Last(); r.PerfAvg = perf.Average(); }
             SaveLast("cpu", r.Score, r.OneScore, r.PerfAvg);

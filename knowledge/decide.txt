@@ -1,0 +1,68 @@
+# The decisions (src/Checks/Decide.cs): what AdeeboMeter already knows, matched after every investigation.
+# id | flows (whats slow site calls drops vpn pc full, or *) | when (facts: comma = and, ! = not) | level 0-3 | lead or - | finding | next
+# Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported route_changed vpn_on
+#        on_wifi wifi_weak dns_failing gw_moved roams_many history_off evening_worse bufferbloat fixes_missing pc_risky
+#        link_dead (no network, or the router stopped answering - a reported outage never leads then)
+#        provider_reported / country_reported: only an event that overlaps now or the outage this PC is in
+# {fact} puts its value in the text. Level 3 = information only. "lead" puts the finding first when it says more.
+#
+# ---- outages: what this PC saw next to what was reported
+provider-out-now | * | out_now,provider_reported,!link_dead | 2 | lead | Your provider has a reported outage ({provider_reported}) and this PC lost the internet at {out_now} - it's on their side, not your PC or Wi-Fi. | Wait for your provider; their status page or support line has the estimate. My Internet › World outages shows when it started.
+country-out-now | * | out_now,country_reported,!provider_reported,!link_dead | 2 | lead | A country-wide outage is reported ({country_reported}) and this PC lost the internet at {out_now} - it's not your home network. | Nothing to fix at home. My Internet › World outages, Refresh, shows when it clears.
+provider-out-link | * | provider_reported,link_dead | 1 | - | Your provider also has a reported outage ({provider_reported}) - but your own router or link isn't answering, so start there. | Restart the router; if it answers again and the internet still doesn't, it's the provider.
+country-out-link | * | country_reported,link_dead,!provider_reported | 1 | - | An outage is also reported in your country ({country_reported}) - but your own router or link isn't answering, so start there. | Restart the router; if it answers again and the internet still doesn't, look at My Internet › World outages.
+out-not-reported | whats,drops,slow,full | out_now,!provider_reported,!country_reported,!world_stale | 2 | - | No outage is reported for your provider or country - the trouble is more likely in your home or on your own line. | Restart the router and modem. If the modem's internet light stays off, call your provider - that line is yours alone.
+out-unknown | whats,drops,full | out_now,world_stale | 3 | - | Whether others are down too isn't known yet (outage list: {world_stale}). | My Internet › World outages, Refresh: one look at whether your provider has a reported outage.
+provider-reported | * | provider_reported,!out_now,!link_dead | 1 | - | Your provider has a reported outage ({provider_reported}) - it hasn't reached this PC, but it might. | If things get worse, it's probably that - My Internet › World outages.
+country-reported | whats,slow,site,full | country_reported,!out_now | 1 | - | An outage is reported in your country ({country_reported}) - some sites and services may be slow or out. |
+services-reported | site,whats,calls,full | service_reported | 1 | - | Big services with a problem right now: {service_reported}. If yours is one of them, it's on their side. | Their status pages are in My Internet › World outages.
+outages-many | drops,whats,slow,full | out_week_many | 1 | - | {out_week_many} internet outages in the last 7 days on this PC - more than a line should have. | History › ISP report puts the times together for your provider.
+outages-today | drops,whats | out_today,!out_now | 1 | - | {out_today} outage(s) earlier today - the line came back by itself. | If it keeps happening, the ISP report has the times.
+#
+# ---- the path
+route-changed | slow,calls,whats,full | route_changed | 1 | - | A route changed recently ({route_changed}) - a new way can add delay. | My internet draws the old and new path side by side, with the delay over time.
+#
+# ---- this connection
+vpn-slow | slow,calls,site,full | vpn_on | 1 | - | A VPN is on ({vpn_on}) - it adds delay and changes the route. | Try once without it. Compare my connections shows what it adds over 30 days.
+wifi-weak | slow,calls,drops,whats,full | wifi_weak | 1 | - | The Wi-Fi signal is weak ({wifi_weak}%). | Move closer, or use a cable for calls and games. Compare my connections shows Wi-Fi against cable.
+wifi-compare | slow,calls | on_wifi,!wifi_weak | 3 | - | You're on Wi-Fi. | If you've used a cable here too, My Internet › World outages › Compare my connections shows which was steadier.
+dns-failing | whats,site,slow,full | dns_failing | 2 | - | Name lookups are failing right now - sites won't open even when the internet works. | PC Care › Flush the DNS cache, or switch to another DNS service (Toolbox › Fastest DNS).
+gw-moved | drops,whats,full | gw_moved | 1 | - | {gw_moved} | A router that changes by itself is a failover, a second router, or someone else's device answering - check the router's own page.
+roams | drops,calls | roams_many | 1 | - | Wi-Fi switched access points {roams_many} times in the last day - each switch is a short drop. | Mesh or several access points: fix this PC to the nearest one, or use a cable.
+evenings | slow,full,whats | evening_worse | 1 | - | Evenings are worse than the rest of the day on this network - busy hours at your provider, or everyone at home online. | The ISP report shows evenings next to mornings for your provider.
+bufferbloat | slow,calls,full | bufferbloat | 1 | - | Delay grows by about {bufferbloat} ms when the line is busy (bufferbloat). | Turn on the router's SQM, Smart Queue or QoS - it's made for this.
+history-off | drops,slow,whats | history_off | 3 | - | History is off, so only the last 2 hours can be compared. | Settings › History keeps the days that make patterns visible.
+#
+# ---- this PC (PC Care's security look)
+fixes-missing | pc,full,whats | fixes_missing | 2 | - | Windows security fixes: {fixes_missing}. | Settings › Windows Update › Check for updates, then restart.
+pc-risky | pc,full | pc_risky | 1 | - | PC Care › Security has {pc_risky} thing(s) to fix. | PC Care › Security lists them, each with the Windows page that changes it.
+#
+# ---- checkups (Checkups.cs): their own facts are <tool id>:1 / <tool id>:2 (worth a look / a problem) and area.<area>:1 / :2
+slowpc-disk-memory | slow-pc,all | disk:2,pressure:1 | 2 | lead | Your PC is slow because of the drive ({disk:2}) - and memory is spilling onto it, so everything waits for the drive. | Free space or replace the drive first; then check again.
+slowpc-memory | slow-pc,all | pressure:2,!disk:2 | 2 | lead | Your PC is slow because memory is full ({pressure:2}). | Close what you don't need (What's running shows the biggest), or add memory if it's always full.
+slowpc-crashes | slow-pc,healthy,all | crash:2 | 1 | - | Apps or drivers crash: {crash:2}. A crashing app often feels like a slow PC. | Crashes and hangs lists which one, and when.
+slowpc-background | slow-pc,slow-net,calls,game | bg:1 | 1 | - | Something is busy in the background: {bg:1}. | It usually finishes by itself; Background jobs shows what it is.
+healthy-security | healthy,all | pcsecure:2 | 2 | lead | Not safe yet: {pcsecure:2}. | PC Care › Security has the Windows page for each fix.
+healthy-drive | healthy,all | disk:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk:2}. | Back up what matters, then look at Disk: who, health, space.
+net-pc-bottleneck | slow-net,calls,game | pressure:2,!area.network:2 | 2 | lead | This PC is the bottleneck, not the internet: {pressure:2}. | Close what's using memory, then try again.
+game-server | game | lag:2,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag is on the game's side: {lag:2}. | Nothing to fix at home - try another server or region.
+#
+# ---- 2 Dec: any tool's kept answer (2 hours at most, ToolMemory.Facts) - the tools people ran tell What's wrong what they saw
+clock-off | whats,site,full,all,healthy | clock:2 | 2 | lead | This PC's clock is off ({clock:2}) - secure sites and sign-ins fail when the time is wrong. | Settings › Time & language › Date & time › Sync now.
+proxy-in-way | site,whats,slow,full | proxy:1 | 1 | - | A proxy is in the way: {proxy:1}. | If you didn't set one, Settings › Network › Proxy - turn off what you don't know.
+dns-slower | slow,site,full,slow-net | dnscmp:1 | 1 | - | Your name lookups are slower than they need to be: {dnscmp:1}. | Toolbox › Fastest DNS shows which service answers you quickest.
+mtu-small | site,vpn,slow,full | mtu:1 | 1 | - | Big packets are cut on the way ({mtu:1}) - that can stall VPNs and some sites. | Toolbox › MTU shows where; a VPN usually needs a lower MTU set in its own app.
+vpn-leaks | vpn,full | vpnleak:2 | 2 | - | Your VPN leaks: {vpnleak:2}. | Toolbox › VPN leaks lists each one and the setting that closes it.
+addr-conflict | drops,whats,full,no-net | dupip:1 | 1 | - | Another device used this PC's address: {dupip:1}. | A device with a fixed address inside the router's own range - give it one outside the range, or let it ask.
+driver-changed | drops,whats,slow,full,after-update,all | changed:1 | 1 | - | Something changed on this PC recently: {changed:1}. | What changed when it broke lines changes up with the moment it broke.
+usb-changed | drops,whats,no-net | usb:1 | 1 | - | A USB device came or went: {usb:1}. | A USB network adapter or dock unplugged takes the connection with it.
+woke-drops | drops,whats,full | wakeup:1 | 1 | - | {wakeup:1}. | Drops right after waking are the adapter coming back slowly - Device Manager › the adapter › Power Management.
+service-failed | whats,site,full,after-update,healthy,all | svcfail:1 | 1 | - | A Windows service failed: {svcfail:1}. | Services that fail again and again usually come back after a restart or the next update.
+pc-not-net | slow,slow-net,calls,game,full | feltslow:2 | 2 | lead | When it felt slow, it was this PC: {feltslow:2}. | It felt slow shows what was busy at that moment.
+v6-half | site,slow,full | ipv6score:1 | 1 | - | IPv6 is only half set up ({ipv6score:1}) - some sites try it first and wait. | Toolbox › IPv6 readiness names the part that's missing.
+roams-kept | drops,calls | roams:1 | 1 | - | Wi-Fi keeps changing access point: {roams:1}. | Fix this PC to the nearest access point, or use a cable.
+update-failed | after-update,healthy,pc,all | winupdate:2 | 2 | lead | Windows Update is failing: {winupdate:2}. | Windows Update shows the error code and what it means.
+update-crash | after-update,all | crash:1,winupdate:2 | 1 | - | Crashes came with the update: {crash:1}. | Crashes and hangs shows if they started the day it installed.
+bsod-seen | healthy,after-update,slow-pc,all | bsod:2 | 2 | lead | This PC stopped with a blue screen: {bsod:2}. | Blue screens lists each one with its code - the same code twice points at one driver.
+startup-heavy | slow-pc,all | startup:1 | 1 | - | Start-up is slow: {startup:1}. | Start-up apps shows what starts with Windows - turn off what you don't need in Task Manager › Startup apps.
+call-upload | before-call | speedtest:1 | 1 | - | {speedtest:1}. | Calls need about 3 Mbps up - pause uploads (cloud backup, OneDrive) for the call.

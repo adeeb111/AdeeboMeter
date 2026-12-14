@@ -1,0 +1,158 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace AdeeboMeter
+{
+    // Hunt5 (2 Dec): data pages and PC Care - the temp clean-up deletes only what it counted, Paris' half days in Paris time,
+    // the converter's "today's" rate, and the PC Care tiles' plain words.
+    static partial class SelfTest
+    {
+        static partial void Hunt5Tests(Action<string, Action> T, StringBuilder sb, Monitor M)
+        {
+            T("data: PC Care temp clean-up deletes only the files it counted, and only the folders it emptied", () =>
+            {
+                // a made-up temp folder inside the real temp folder (TMP pointed at it for this test), never the real one itself - not
+                // the data folder: a portable copy on the Desktop would have its "temp" refused by CareFix.TempRootOk
+                string box = Path.Combine(Path.GetTempPath(), "am-selftest-hunt5-" + Guid.NewGuid().ToString("N")), tmp = Path.Combine(box, "temp");
+                string tmp0 = Environment.GetEnvironmentVariable("TMP"), temp0 = Environment.GetEnvironmentVariable("TEMP");
+                var old = DateTime.Now.AddDays(-10); var bad = new List<string>();
+                Func<string, string, string> mk = (f, text) => { Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, text); File.SetLastWriteTime(f, old); File.SetLastAccessTime(f, old); return f; };
+                try
+                {
+                    string a = mk(Path.Combine(tmp, "old.txt"), "x"), b = mk(Path.Combine(tmp, "sub", "changed.txt"), "x"), g = mk(Path.Combine(tmp, "gone", "deep", "x.txt"), "x");
+                    string emptyOld = Path.Combine(tmp, "empty-already"); Directory.CreateDirectory(emptyOld); Directory.SetLastWriteTime(emptyOld, old);
+                    Environment.SetEnvironmentVariable("TMP", tmp); Environment.SetEnvironmentVariable("TEMP", tmp);
+                    var scan = CareFix.ScanTemp();
+                    if (scan.Files != 3) bad.Add("counted " + scan.Files + " old files, want 3");
+                    if (scan.Bytes != 3) bad.Add("counted " + scan.Bytes + " bytes, want 3");
+                    // after the count: one file changes (and is dated back), one appears with an old date - neither was counted
+                    mk(b, "changed since");
+                    string c = mk(Path.Combine(tmp, "came-later.txt"), "y");
+                    CareFix.CleanTemp(scan);
+                    if (File.Exists(a) || File.Exists(g)) bad.Add("a counted file stayed");
+                    if (!File.Exists(b)) bad.Add("a file changed after the count was deleted");
+                    if (!File.Exists(c)) bad.Add("a file made after the count was deleted");
+                    if (Directory.Exists(Path.Combine(tmp, "gone"))) bad.Add("the folders it emptied stayed");
+                    if (!Directory.Exists(emptyOld)) bad.Add("an empty folder it took nothing out of was deleted");
+                    if (!Directory.Exists(tmp)) bad.Add("the temp folder itself went");
+                    if (!Directory.Exists(Path.Combine(tmp, "sub"))) bad.Add("a folder that still holds a file went");
+                }
+                finally
+                {
+                    Environment.SetEnvironmentVariable("TMP", tmp0); Environment.SetEnvironmentVariable("TEMP", temp0);
+                    try { if (Directory.Exists(box)) Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("data: Paris closes 14:05 on 24 and 31 Dec, in Paris time whatever the PC's zone", () =>
+            {
+                var paris = MarketData.Exchanges.First(z => z.Name == "Paris"); var bad = new List<string>();
+                /* Dec 2026 is winter time in Paris: UTC+1, so 14:05 there is 13:05 UTC */
+                Func<int, int, int, string> at = (day, h, mi) => MarketData.State(paris, new DateTime(2026, 12, day, h, mi, 0, DateTimeKind.Utc));
+                if (at(24, 12, 59) != "open") bad.Add("24 Dec 13:59 Paris: " + at(24, 12, 59));
+                if (at(24, 13, 5) != "closed") bad.Add("24 Dec 14:05 Paris: " + at(24, 13, 5));
+                if (at(31, 13, 6) != "closed") bad.Add("31 Dec 14:06 Paris: " + at(31, 13, 6));
+                if (at(23, 13, 6) != "open") bad.Add("23 Dec 14:06 Paris (a full day): " + at(23, 13, 6));
+                var s = MarketData.NextSession(paris, new DateTime(2026, 12, 24, 8, 0, 0, DateTimeKind.Utc));
+                if (s == null || s.Item2.ToUniversalTime() != new DateTime(2026, 12, 24, 13, 5, 0)) bad.Add("24 Dec session ends " + (s == null ? "-" : s.Item2.ToUniversalTime().ToString("u", System.Globalization.CultureInfo.InvariantCulture)) + " UTC, want 13:05");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("data: the converter says \"today's\" rate only for today's or the last business day's", () =>
+            {
+                var bad = new List<string>();
+                if (FullView.CvCurrent(new DateTime(2026, 11, 30), new DateTime(2026, 12, 3))) bad.Add("Monday's rate is today's on Thursday");
+                if (!FullView.CvCurrent(new DateTime(2026, 12, 2), new DateTime(2026, 12, 3))) bad.Add("Wednesday's rate isn't current on Thursday");
+                if (!FullView.CvCurrent(new DateTime(2026, 12, 4), new DateTime(2026, 12, 7))) bad.Add("Friday's rate isn't current on Monday");
+                if (FullView.CvCurrent(new DateTime(2026, 12, 3), new DateTime(2026, 12, 7))) bad.Add("Thursday's rate is today's on Monday");
+                if (!FullView.CvCurrent(new DateTime(2026, 12, 31), new DateTime(2027, 1, 1))) bad.Add("31 Dec's rate isn't current on 1 Jan");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("data: PC Care tiles say it plainly - history needed, memory full", () =>
+            {
+                var bad = new List<string>();
+                // 5 Dec (PC screenshot: the Windows tile still read "not enough History yet to compare"): these went through
+                // FullView.CareLine, which the tiles no longer call - now the page's own path, kept answers -> PcTiles -> CareTileSays
+                Func<string, string, List<string[]>, string> tileSays = (area, tool, rows) =>
+                {
+                    var t = SectionSay.PcTiles(id => id == tool ? new ToolMemory.Res { Id = id, At = DateTime.Now, Rows = rows } : null).First(z => z.Id == area);
+                    string st, line; int tlv; FullView.CareTileSays(t, 0, out st, out line, out tlv); return line;
+                };
+                string hl = L.Code;
+                try
+                {
+                    foreach (var lc in new[] { "en", "fr", "bn" })
+                    {
+                        L.Use(lc);   /* the verdict is kept in the language it was checked in */
+                        var wu = new List<string[]> { new[] { "3", "Verdict", L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install"), L.T("Come back in a few days."), "w" }, new[] { "3", "How", "x", "", "i" } };
+                        string got = tileSays("windows", "winupdate", wu);
+                        if (got != L.T("Needs 2 days of history")) bad.Add(lc + " Windows tile: " + got);
+                    }
+                }
+                finally { L.Use(hl); }
+                var mem = new List<string[]> { new[] { "2", "Memory read back from disk", "400 pages/s", "", "w" }, new[] { "0", "Disk latency", "1 ms", "", "w" } };
+                string mline = tileSays("speed", "pressure", mem);
+                if (mline != L.T("Memory full - Windows is using the disk")) bad.Add("Memory tile: " + mline);
+                // 2 Dec Windows test: the tile lines are page words - plain, in the app's language, never a program's file name
+                string was = L.Code;
+                try
+                {
+                    L.Use("en");
+                    foreach (var bt in new[] {
+                        new[] { "Space on C: - 3.1 GB free of 380 GB · 2 GB less than a week ago", "C: 3.1 GB free of 380 GB" },
+                        new[] { "Space on C: - 3.1 GB free (1%)", "C: 3.1 GB free (1%)" },
+                        new[] { "VLC.Universal.exe - 3 times this week · last Tue 10:04 · in libvlc.dll", "VLC crashed 3 times this week" },
+                        new[] { "msedge.exe - 1 time this week · last Tue 10:04", "Edge crashed once this week" },
+                        new[] { "Tool.exe (hang) - 4 times (at least) this week · last Tue 10:04", "Tool froze 4 times this week" },
+                        new[] { "Memory read back from disk - 400 pages/s", "Memory full - Windows is using the disk" },
+                        new[] { "History is off - AdeeboMeter needs a few days of History to compare", "History is off" },
+                        new[] { "no blue screens · 1 sudden restart (power lost or held power button) in 30 days", "1 sudden restart in 30 days" },
+                        new[] { "14 apps start with Windows · 2 left behind by removed apps", "14 apps start with Windows" },
+                        new[] { "Battery - this PC has no battery", "No battery in this PC" } })
+                        if (SectionSay.Brief(bt[0]) != bt[1]) bad.Add("tile line \"" + bt[0] + "\" reads \"" + SectionSay.Brief(bt[0]) + "\", want \"" + bt[1] + "\"");
+                    // every one of them has its words in all five languages, with the same {0} {1} {2} places
+                    var texts = SectionSay.Briefs.SelectMany(b => new[] { b[1], b[2] }).Where(z => z != null).Concat(SectionSay.CrashSays).Concat(new[] { "A program" }).Distinct().ToList();
+                    foreach (var code in new[] { "fr", "es", "ar", "bn", "zh" })
+                        foreach (var en in texts)
+                        {
+                            string tr = L.In(code, en); if (tr == en) { bad.Add(code + ": no words for \"" + en + "\""); continue; }
+                            for (int k = 0; k < 3; k++) if (en.Contains("{" + k + "}") != tr.Contains("{" + k + "}")) bad.Add(code + ": \"" + en + "\" has other {" + k + "} places");
+                        }
+                    L.Use("fr");
+                    string frLine = SectionSay.Brief("Space on C: - 3,1 GB free of 380 GB");
+                    if (frLine.Contains("free") || !frLine.Contains("3,1 GB")) bad.Add("French tile line: " + frLine);
+                }
+                finally { L.Use(was); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("data: PC Care's count, bar and tiles agree while it checks - never \"Couldn't check\" before a tile's turn", () =>
+            {
+                var bad = new List<string>(); var areas = SectionSay.PcAreas.Select(a => a[0]).ToList();
+                Func<string[], string, int> step = (done, now) => FullView.CareStep(new HashSet<string>(done), true, now);
+                // the count is out of the eight areas on the bar, not the ten checks behind them
+                if (step(new string[0], "") != 1 || step(new[] { "disk" }, "pressure") != 2) bad.Add("count while checking: " + step(new string[0], "") + ", " + step(new[] { "disk" }, "pressure"));
+                var allRun = new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
+                if (step(allRun, "") != areas.Count) bad.Add("count when every check answered: " + step(allRun, ""));
+                if (step(new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash" }, "bsod") != 6) bad.Add("Stability counted done with one of its two checks still running");
+                foreach (var a in areas) if (FullView.CareRunState(a, new HashSet<string>(), true, "") != 2 || FullView.CareRunState(a, new HashSet<string>(), false, "") != 0) bad.Add(a + ": state before its turn / after the run");
+                if (FullView.CareRunState("speed", new HashSet<string> { "disk" }, true, "pressure") != 1 || FullView.CareRunState("storage", new HashSet<string> { "disk" }, true, "pressure") != 0) bad.Add("state of the area being checked / already answered");
+                // the tile: an old "couldn't check" never shows while it waits; the colour follows the state, not an old problem
+                var failed = new SectionSay.Tile { Id = "devices", Title = "Devices", Failed = true, Line = "Couldn't check" };
+                var problem = new SectionSay.Tile { Id = "storage", Title = "Storage", Known = true, Lv = 2, Line = "Space on C: - 1.0 GB free of 380 GB" };
+                string st, ln; int lv;
+                FullView.CareTileSays(failed, 2, out st, out ln, out lv);
+                if (st != L.T("Waiting...") || ln == L.T("Couldn't check") || lv != -1) bad.Add("waiting tile: " + st + " / " + ln + " / " + lv);
+                FullView.CareTileSays(problem, 1, out st, out ln, out lv);
+                if (st != L.T("Checking...") || lv != -1) bad.Add("tile being checked shows the old problem's colour: " + st + " / " + lv);
+                FullView.CareTileSays(failed, 0, out st, out ln, out lv);
+                if (ln != L.T("Couldn't check") || lv != -1) bad.Add("a check that failed this run: " + st + " / " + ln);
+                FullView.CareTileSays(problem, 0, out st, out ln, out lv);
+                if (st != L.T("Problem") || lv != 2) bad.Add("a problem found: " + st + " / " + lv);
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+        }
+    }
+}

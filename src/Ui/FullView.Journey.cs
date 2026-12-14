@@ -23,7 +23,7 @@ namespace AdeeboMeter
         Journey.Flow jFlow; Journey.Session jSess; bool jQuick; List<Journey.Note> jNotes; string jKind = "";
         double jPlay; bool jPlaying; int jSlow = 10; DateTime jTick; System.Windows.Forms.Timer jTimer; RectangleF jLane = RectangleF.Empty;
         double[] jPing; bool jPinging; DateTime jCopied = DateTime.MinValue;
-        const double JTravel = 1.6;   // seconds on screen for one trip along the path
+        const double JTravel = 1.6;   /* seconds on screen for one trip along the path */
 
         // a Connections row's Journey button: open the story on that conversation
         void OpenJourney(Conn c)
@@ -37,7 +37,7 @@ namespace AdeeboMeter
             ShowPage("travel"); jScrollTo = true; travelCanvas.Invalidate();
         }
         bool jScrollTo; string jHeld;
-        string jLabNote;   // what went wrong opening the Network Lab, shown beside its link
+        string jLabNote;   /* what went wrong opening the Network Lab, shown beside its link */
         void JReset() { if (jSess != null && !jSess.Done) jSess.Stop(); /* a new story never orphans a running capture */ jSess = null; jNotes = null; jKind = ""; jPlay = 0; jPlaying = false; jPing = null; JTimer(false); }
 
         // the conversation the story is showing becomes the journey's, unless one was picked from Connections
@@ -58,15 +58,19 @@ namespace AdeeboMeter
         float PaintJourney(Graphics g, float x, float y, float w)
         {
             var f = JFlowFromStory();
-            y += 10 * S; float top = y;
-            y = Head(g, AdeeboMeter.L.T("PACKET JOURNEY") + (f != null ? "  ·  " + (f.App != "" ? f.App.ToUpperInvariant() + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : "UDP PORT " + f.LocalPort) : ""), x, y, w, "travel.JOURNEY");
-            if (f == null) return Lead(g, AdeeboMeter.L.T("Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything)."), x, y, w, true);
+            float top = y, ox = x, ow = w; x += 18 * S; w -= 36 * S; y += 16 * S;   /* 24 Nov: the journey is a card like the rest of the page */
+            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.Kit.Sent("PACKET JOURNEY"), Draw.fHead, ib, x, y); Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 24 * S), "travel.JOURNEY");
+            y += 26 * S;
+            if (f != null) using (var mb = new SolidBrush(Theme.Muted)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                { g.DrawString((f.App != "" ? f.App + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : L.T("UDP port") + " " + f.LocalPort), Draw.fSmall, mb, new RectangleF(x, y, w, 20 * S), nw0); y += 30 * S; }
+            if (f == null) { y = Lead(g, AdeeboMeter.L.T("Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything)."), x, y, w, true); y += 6 * S; Kit.Frame(g, new RectangleF(ox, top, ow, y - top), 14 * S); return y + 20 * S; }
             if (jHeld != null) using (var hb = new SolidBrush(Theme.LvText(1))) { string ht = L.T("Still recording the conversation above. You picked") + " " + jHeld + " - " + L.T("stop the recording to follow it."); float hh = Draw.Measure(ht, Draw.fSmall, (int)w).Height; g.DrawString(ht, Draw.fSmall, hb, new RectangleF(x, y, w, hh + 2)); y += hh + 8 * S; }
             if (jScrollTo) { jScrollTo = false; int want = (int)top - Sc(20); BeginInvoke((Action)delegate { travelCanvas.AutoScrollPosition = new Point(0, Math.Max(0, want)); }); }
             y = PaintJStack(g, x, y, w, f);
             y = PaintJTime(g, x, y, w, f);
             y = PaintJCapture(g, x, y, w, f);
-            return y;
+            y += 10 * S; Kit.Frame(g, new RectangleF(ox, top, ow, y - top), 14 * S);
+            return y + 20 * S;
         }
 
         // a device on your own network (a printer, a NAS): the packet never reaches the router's internet side, the provider
@@ -89,34 +93,33 @@ namespace AdeeboMeter
                 new[] { "Provider", top + l4 + " " + ip + (vpn ? " wireguard" : "") + " ethernet", "Your provider reads only the outer IP address" + (vpn ? " - the VPN tunnel" : "") + ". Inside their network they may add labels (MPLS) or tags you never see; they come off before the packet leaves." },
                 new[] { "Internet", top + l4 + " " + ip + (vpn ? " wireguard" : "") + " ethernet", "Each network hands it on; every router lowers the hop count (TTL) by one and builds a new frame for the next link. The IP packet itself stays the same." },
                 new[] { "Server", top + l4 + " " + ip + " ethernet", (vpn ? "The VPN server unwraps the tunnel first. " : "") + "The server takes off each layer in reverse and hands the data to its app, then answers the same way back." } };
-            if (JLocal(f)) stops = new List<string[]> {   // on your own network: straight there, no NAT, no provider
+            if (JLocal(f)) stops = new List<string[]> {   /* on your own network: straight there, no NAT, no provider */
                 new[] { "This PC", top + l4 + " " + ip + " " + link, "Windows wraps the app's data: " + (f.Udp ? "UDP" : "TCP") + " ports, then IP addresses, then the " + (kind == "Wi-Fi" ? "Wi-Fi" : "Ethernet") + " frame addressed to the device's own hardware address." },
                 new[] { "Your network", top + l4 + " " + ip + " ethernet", (kind == "Wi-Fi" ? "The Wi-Fi access point turns the Wi-Fi frame into an Ethernet one; " : "") + "switches pass the frame on by its hardware address. Nothing is translated - no NAT, no provider, the addresses stay yours." },
                 new[] { "Device", top + l4 + " " + ip + " ethernet", "The device takes off each layer in reverse and hands the data to its own app." } };
-            float colW = (w - 4 * 10 * S) / 5, chipH = 20 * S; float maxY = y;
+            float colW = (w - 4 * 12 * S) / 5, chipH = 24 * S; float maxY = y;
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap, Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
                 for (int i = 0; i < stops.Count; i++)
                 {
-                    float cx = x + i * (colW + 10 * S), cy = y; string err; var layers = Calc.Parse(stops[i][1], out err);
-                    g.DrawString(stops[i][0].ToUpperInvariant(), Draw.fTiny, muted, cx, cy); cy += 18 * S;
+                    float cx = x + i * (colW + 12 * S), cy = y; string err; var layers = Calc.Parse(stops[i][1], out err);
+                    using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T(stops[i][0]), Draw.fBodyB, sb, cx, cy); cy += 24 * S;
                     foreach (var l in layers)
                     {
                         var cr = new RectangleF(cx, cy, colW, chipH); var col = LayerColor(l.Key);
-                        using (var b = new SolidBrush(Color.FromArgb(Theme.Dark ? 90 : 40, col))) g.FillRectangle(b, cr);
-                        using (var p = new Pen(col, 1)) g.DrawRectangle(p, cr.X, cr.Y, cr.Width, cr.Height);
+                        Theme.Fill(g, cr, 6 * S, Color.FromArgb(Theme.Dark ? 48 : 34, col)); Theme.Stroke(g, cr, 6 * S, Color.FromArgb(Theme.Dark ? 120 : 110, col), 1);   /* v8 dark: a tint, not a slab */
                         g.DrawString(l.Name + "  " + (l.Approx ? "~" : "") + l.Bytes, Draw.fSmall, ink, cr, nowrap);
-                        cy += chipH + 2 * S;
+                        cy += chipH + 4 * S;
                     }
                     int over = layers.Where(l => l.Kind != "f").Sum(l => l.Bytes);
-                    g.DrawString((over > 0 ? "~" + over + " bytes of headers" : ""), Draw.fSmall, muted, new RectangleF(cx, cy, colW, 18 * S), nowrap); cy += 20 * S;
+                    cy += 4 * S; g.DrawString((over > 0 ? "~" + over + " bytes of headers" : ""), Draw.fSmall, muted, new RectangleF(cx, cy, colW, 20 * S), nowrap); cy += 24 * S;
                     var tr = new RectangleF(cx, y, colW, cy - y); string tip = stops[i][2]; Act(travelCanvas, tr, delegate { jStackTip = jStackTip == tip ? null : tip; travelCanvas.Invalidate(); });
                     maxY = Math.Max(maxY, cy);
                 }
-            y = maxY + 4 * S;
+            y = maxY + 6 * S;
             if (jStackTip != null) y = Lead(g, jStackTip, x, y, w, false);
-            else { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination."), Draw.fSmall, mb, x, y); y += 22 * S; }
-            return y + 6 * S;
+            else { string ct = L.T("Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination."); float chh = Draw.Measure(ct, Draw.fSmall, (int)w).Height; using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(ct, Draw.fSmall, mb, new RectangleF(x, y, w, chh + 2)); y += chh + 10 * S; }
+            return y + 12 * S;
         }
         string jStackTip;
         static Color LayerColor(string key)
@@ -134,7 +137,7 @@ namespace AdeeboMeter
         // ---------- 2. where the time goes: latency split by leg, and what jitter is
         float PaintJTime(Graphics g, float x, float y, float w, Journey.Flow f)
         {
-            y = Head(g, AdeeboMeter.L.T("WHERE THE TIME GOES"), x, y, w, "travel.JTIME");
+            y = Head(g, AdeeboMeter.Kit.Sent("WHERE THE TIME GOES"), x, y, w, "travel.JTIME");
             double gwMin = MinOf(M.GwPing), netMin = MinOf(M.NetPing); string kind; lock (M.L) kind = M.AdapterKind;
             if (jPing == null)
             {
@@ -178,7 +181,16 @@ namespace AdeeboMeter
                 string lt = L.T("Show my path in the Lab  ›"); var lsz = g.MeasureString(lt, Draw.fSmall); var lab = new RectangleF(x + 150 * S, y - 4 * S, lsz.Width + 4, 20 * S);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lt, Draw.fSmall, lb, lab.X, lab.Y);
                 double best = tMin, gwB = gwMin, netB = netMin; string remote = f.Remote, app = f.App;
-                Act(travelCanvas, lab, delegate { jLabNote = LabLink.Open(LabLink.PathJson(M, remote, app == "" ? "Server" : app + " server", best, gwB, netB), false); travelCanvas.Invalidate(); });
+                Act(travelCanvas, lab, delegate
+                {
+                    // hang hunt 13 Dec: opening the Lab asks WMI and waits for an old Edge window (seconds) - on a worker, one at a time
+                    if (alabBusy) return; alabBusy = true; string js = LabLink.PathJson(M, remote, app == "" ? "Server" : app + " server", best, gwB, netB);
+                    System.Threading.Tasks.Task.Factory.StartNew(() =>
+                    {
+                        string n1; try { n1 = LabLink.Open(js, false); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab open: " + e.Message); n1 = L.T("Couldn't open the Network Lab:") + " " + e.Message; } finally { alabBusy = false; }
+                        try { BeginInvoke((Action)delegate { jLabNote = n1; travelCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+                });
                 if (jLabNote != null) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(jLabNote, Draw.fSmall, mb, lab.Right + 12 * S, lab.Y);
             }
             return y + 18 * S;
@@ -199,7 +211,7 @@ namespace AdeeboMeter
         // ---------- 3. the real packets: capture, play along the path, translate, explain
         float PaintJCapture(Graphics g, float x, float y, float w, Journey.Flow f)
         {
-            y = Head(g, AdeeboMeter.L.T("THE REAL PACKETS"), x, y, w, "travel.JREAL");
+            y = Head(g, AdeeboMeter.Kit.Sent("THE REAL PACKETS"), x, y, w, "travel.JREAL");
             bool rec = jSess != null && !jSess.Done, can = LiveCapture.Available && !Policy.NoCapture;
             if (jNoIface && !rec) { y = Lead(g, AdeeboMeter.L.T("No network adapter is up right now - connect, then capture again."), x, y, w, true); }
             if (!can && (jSess == null || jSess.Snapshot().Count == 0)) return Lead(g, Policy.NoCapture ? "Capturing packets is turned off by your IT team (AdeeboMeter.policy). The stack and the timing above still work." : "Recording the real packets needs Wireshark (with Npcap). The stack and the timing above work without it.", x, y, w, true);
@@ -219,7 +231,7 @@ namespace AdeeboMeter
             if (can) Act(travelCanvas, lr, delegate { if (jSess != null && !jSess.Done) jSess.Stop(); else JCapture(); });
             y += 44 * S;
             var recs = jSess != null ? jSess.Snapshot() : new List<Journey.Rec>();
-            if (jSess == null) return Lead(g, AdeeboMeter.L.T("Records only this conversation (the filter runs in the capture driver - nothing else reaches AdeeboMeter), headers only, and stops by itself. Then it plays the packets along the path above, slowed down, sized by their bytes, with resends and stalls marked, and translates each one into plain words. Start the call, the match or the download first."), x, y, w, true);
+            if (jSess == null) return Lead(g, AdeeboMeter.L.T("Records only this conversation, headers only, and stops by itself. Then it replays the packets along the path, with resends and stalls marked. Start the call, match or download first."), x, y, w, true);
             string status = rec ? "Recording... " + recs.Count + " packets" + (jSess.Before > 0 ? " (" + jSess.Before + " from just before you clicked)" : "") + " · stops by itself at " + jSess.Cap.ToString("N0", CultureInfo.CurrentCulture) + " packets or " + jSess.Secs + " s"
                           : jSess.Error != "" ? jSess.Error : recs.Count + " packets recorded" + (jSess.Before > 0 ? ", " + jSess.Before + " of them from the rewind buffer" : "") + " · nothing runs now";
             y = Lead(g, status, x, y, w, jSess.Error == "");
@@ -227,7 +239,7 @@ namespace AdeeboMeter
             if (jKind == "" || rec) { jKind = Journey.Kind(jSess.F, recs); }
             Journey.Translate(recs, jKind);
             double end = recs[recs.Count - 1].T;
-            if (rec) jPlay = Math.Max(0, end - 0.001);   // while recording, the strip follows the newest packets live
+            if (rec) jPlay = Math.Max(0, end - 0.001);   /* while recording, the strip follows the newest packets live */
             y = PaintJTimeline(g, x, y, w, recs, end);
             jLane = new RectangleF(x, y, w, 120 * S);
             PaintJLane(g, jLane, recs, rec);
@@ -255,14 +267,14 @@ namespace AdeeboMeter
             if (!rec) y = PaintJExplain(g, x, y, w, recs);
             return y;
         }
-        bool jNoIface;   // the last Capture click found no adapter up: said, never a silent no-op
+        bool jNoIface;   /* the last Capture click found no adapter up: said, never a silent no-op */
         void JCapture()
         {
             var f = jFlow; if (f == null) return; string ifc = Packets.Iface(M); if (ifc == "") { jNoIface = true; travelCanvas.Invalidate(); return; } jNoIface = false;
             var sess = new Journey.Session(f, jQuick);
             try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) foreach (var u in n.GetIPProperties().UnicastAddresses) { string a = u.Address.ToString(); int z = a.IndexOf('%'); sess.Mine.Add(z > 0 ? a.Substring(0, z) : a); } } catch (NetworkInformationException) { }
-            LabSim.LastRealCwnd = null;   // a new capture: the old one's window line leaves the TCP lab now, Explain or not
-            jSess = sess; jNotes = null; jKind = ""; jPlay = 0; jPlaying = false; JTimer(false);   // while recording, each new batch repaints (twice a second) - no timer
+            LabSim.LastRealCwnd = null;   /* a new capture: the old one's window line leaves the TCP lab now, Explain or not */
+            jSess = sess; jNotes = null; jKind = ""; jPlay = 0; jPlaying = false; JTimer(false);   /* while recording, each new batch repaints (twice a second) - no timer */
             Task.Factory.StartNew(() => sess.Run(ifc, delegate { try { BeginInvoke((Action)delegate { if (jSess == sess) { if (sess.Done) { JTimer(false); jPlay = 0; } travelCanvas.Invalidate(); } }); } catch (InvalidOperationException) { } }), TaskCreationOptions.LongRunning);
             travelCanvas.Invalidate();
         }
@@ -281,8 +293,8 @@ namespace AdeeboMeter
             // long silences (an idle connection) are skipped, not watched in slow motion: jump to just before the next packet
             if (!recs.Any(r => r.T <= jPlay && jPlay - r.T <= JTrip())) { var nx = recs.FirstOrDefault(r => r.T > jPlay); if (nx != null && nx.T - jPlay > JTrip()) jPlay = nx.T - JTrip() * 0.1; }
             if (jPlay > end + JTrip()) { jPlay = end; jPlaying = false; JTimer(false); travelCanvas.Invalidate(); return; }
-            // the lane every frame; the whole page (the timeline's play head, "In plain words") four times a second
-            if ((now - jFullAt).TotalMilliseconds >= 250) { jFullAt = now; travelCanvas.Invalidate(); }
+            // the lane every frame; the whole page (the timeline's play head, "In plain words") once a second
+            if ((now - jFullAt).TotalMilliseconds >= 1000) { jFullAt = now; travelCanvas.Invalidate(); }   /* 23 Nov: the whole page once a second, not four times */
             else if (jLane.Width > 0) { var r = jLane; r.Offset(travelCanvas.AutoScrollPosition.X, travelCanvas.AutoScrollPosition.Y); travelCanvas.Invalidate(Rectangle.Ceiling(r)); }
         }
         DateTime jFullAt;
@@ -321,7 +333,7 @@ namespace AdeeboMeter
             // where the stops sit: by measured time when we have it, evenly otherwise
             float[] at = { 0f, 0.15f, 0.35f, 0.6f, 1f };
             if (jPing != null) { var v = jPing.Where(d => !double.IsNaN(d)).ToList(); double gw = MinOf(M.GwPing), net = MinOf(M.NetPing); if (v.Count > 0 && !double.IsNaN(gw) && !double.IsNaN(net) && v.Min() > net) { double t = v.Min(); at = new[] { 0f, (float)Math.Max(0.08, gw / t), (float)Math.Max(0.16, Math.Min(0.8, net / t)), (float)Math.Max(0.2, Math.Min(0.9, (net + (t - net) / 2) / t)), 1f }; for (int i = 1; i < at.Length; i++) at[i] = Math.Max(at[i], at[i - 1] + 0.08f); float top = at[at.Length - 1]; if (top > 1f) for (int i = 0; i < at.Length; i++) at[i] /= top; } }   /* scaled back into the lane: the gaps stay, no two stops on one spot */
-            bool laneLocal = jFlow != null && JLocal(jFlow); if (laneLocal) { stops = new[] { "This PC", "Your network", "", "", "Device" }; at = new[] { 0f, 0.5f, 0.5f, 0.5f, 1f }; }   // a device at home: three stops
+            bool laneLocal = jFlow != null && JLocal(jFlow); if (laneLocal) { stops = new[] { "This PC", "Your network", "", "", "Device" }; at = new[] { 0f, 0.5f, 0.5f, 0.5f, 1f }; }   /* a device at home: three stops */
             float lx = lane.X + 60 * S, rx = lane.Right - 60 * S, mid = lane.Y + lane.Height / 2;
             using (var rail = new Pen(Theme.Rail, 2 * S)) g.DrawLine(rail, lx, mid, rx, mid);
             using (var mb = new SolidBrush(Theme.Muted)) using (var ce = new StringFormat { Alignment = StringAlignment.Center })
@@ -335,7 +347,7 @@ namespace AdeeboMeter
                 double prog = (jPlay - r.T) / trip; if (prog < 0 || prog > 1) continue;
                 float bw = Math.Max(4 * S, Math.Min(46 * S, (4 + 42f * Math.Min(1500, Math.Max(40, r.IpLen)) / 1500f) * S)), bh = 16 * S;
                 float px; float py = r.Out ? mid - 22 * S : mid + 6 * S;
-                if (r.IcmpType >= 0 && r.FromRouter) { float from = lx + (at[1] + at[3]) / 2 * (rx - lx); px = from - (float)prog * (from - lx); }   // a router's message comes from somewhere on the way
+                if (r.IcmpType >= 0 && r.FromRouter) { float from = lx + (at[1] + at[3]) / 2 * (rx - lx); px = from - (float)prog * (from - lx); }   /* a router's message comes from somewhere on the way */
                 else px = r.Out ? lx + (float)prog * (rx - lx) : rx - (float)prog * (rx - lx);
                 Color c = r.IcmpType >= 0 ? Theme.Red : r.Resend ? Theme.Amber : r.Out ? Theme.Blue : Theme.Green;
                 var br = new RectangleF(px - bw / 2, py, bw, bh);
@@ -351,7 +363,7 @@ namespace AdeeboMeter
         // the running translation: one plain line per packet, newest last
         float PaintJTranslate(Graphics g, float x, float y, float w, List<Journey.Rec> recs, bool rec)
         {
-            y = Head(g, AdeeboMeter.L.T("IN PLAIN WORDS") + (rec ? "  ·  LIVE" : ""), x, y, w, "travel.JSAY");
+            y = Head(g, AdeeboMeter.Kit.Sent("IN PLAIN WORDS") + (rec ? "  ·  " + L.T("Live") : ""), x, y, w, "travel.JSAY");
             int upto = recs.FindLastIndex(r => r.T <= jPlay + 1e-6); if (upto < 0) upto = rec ? recs.Count - 1 : Math.Min(recs.Count - 1, 9);
             var shown = recs.Skip(Math.Max(0, upto - 9)).Take(Math.Min(10, upto + 1)).ToList();
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -360,7 +372,7 @@ namespace AdeeboMeter
                 {
                     int lv = r.IcmpType >= 0 || r.GapBefore > 0 ? 2 : r.Resend || r.DupAck ? 1 : 3;
                     g.DrawString(r.T.ToString("0.000", CultureInfo.InvariantCulture), Draw.fMonoS, muted, x, y + 2 * S);
-                    using (var ap = new Pen(r.Out ? Theme.Blue : Theme.Green, 2 * S)) { ap.CustomEndCap = Cap34; float ay = y + 10 * S; if (r.Out) g.DrawLine(ap, x + 62 * S, ay, x + 78 * S, ay); else g.DrawLine(ap, x + 78 * S, ay, x + 62 * S, ay); }   // drawn, not a font glyph
+                    using (var ap = new Pen(r.Out ? Theme.Blue : Theme.Green, 2 * S)) { ap.CustomEndCap = Cap34; float ay = y + 10 * S; if (r.Out) g.DrawLine(ap, x + 62 * S, ay, x + 78 * S, ay); else g.DrawLine(ap, x + 78 * S, ay, x + 62 * S, ay); }   /* drawn, not a font glyph */
                     using (var tb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(r.Say, Draw.fBody, tb, new RectangleF(x + 86 * S, y, w - 86 * S, 20 * S), nowrap);
                     y += 21 * S;
                 }
@@ -373,11 +385,11 @@ namespace AdeeboMeter
             {
                 var ls = g.MeasureString(L.T("Explain this capture"), Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 34 * S);
                 Theme.Fill(g, lr, 17 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Explain this capture"), Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
-                Act(travelCanvas, lr, delegate { string k; lock (M.L) k = M.AdapterKind; var rs = jSess.Snapshot(); jNotes = Journey.Explain(jSess.F, rs, jKind, k == "Wi-Fi"); JKeepCwnd(rs); if (rs.Count > 0) EarnPts("journey.explain", true, true); /* Adeebo Points: the first capture explained */ travelCanvas.Invalidate(); });
+                Act(travelCanvas, lr, delegate { string k; lock (M.L) k = M.AdapterKind; var rs = jSess.Snapshot(); jNotes = Journey.Explain(jSess.F, rs, jKind, k == "Wi-Fi"); JKeepCwnd(rs); if (rs.Count > 0) EarnPts("journey.explain", true, true); /* points: the first capture explained */ travelCanvas.Invalidate(); });
                 y += 42 * S;
-                return Lead(g, AdeeboMeter.L.T("Reads these packets with fixed rules - the same every time, nothing guessed, nothing sent anywhere - and says what they show, with the moment each finding is about, and what they can't show."), x, y, w, true);
+                return Lead(g, AdeeboMeter.L.T("Reads these packets with fixed rules (nothing guessed, nothing sent) and says what they show, and what they can't."), x, y, w, true);
             }
-            y = Head(g, AdeeboMeter.L.T("WHAT THESE PACKETS SHOW"), x, y, w, "travel.JEXPLAIN");
+            y = Head(g, AdeeboMeter.Kit.Sent("WHAT THESE PACKETS SHOW"), x, y, w, "travel.JEXPLAIN");
             foreach (var n in jNotes)
             {
                 float th = Draw.Measure(n.Text, Draw.fBody, (int)(w - 40 * S)).Height; var card = new RectangleF(x, y, w, th + 40 * S);
@@ -419,7 +431,7 @@ namespace AdeeboMeter
         static void JKeepCwnd(List<Journey.Rec> rs)
         {
             var syn = rs.FirstOrDefault(r => r.Out && r.Proto == 6 && (r.Flags & 0x12) == 0x02); var sa = rs.FirstOrDefault(r => !r.Out && r.Proto == 6 && (r.Flags & 0x12) == 0x12);
-            LabSim.LastRealCwnd = null;   // a capture without a handshake never leaves the previous capture's line on the graph
+            LabSim.LastRealCwnd = null;   /* a capture without a handshake never leaves the previous capture's line on the graph */
             if (syn == null || sa == null || sa.T <= syn.T) return;
             var c = LabSim.CwndFromCapture(rs.Where(r => r.LPort == syn.LPort).ToList(), sa.T - syn.T); if (c.Count < 3) return;
             LabSim.LastRealCwnd = c; LabSim.LastRealRttMs = (sa.T - syn.T) * 1000;

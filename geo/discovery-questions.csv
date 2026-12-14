@@ -1,0 +1,41 @@
+id,intent,question
+AM01,diagnostics,What free Windows tool helps tell whether slow internet is caused by my PC or my ISP?
+AM02,diagnostics,How can I check whether Wi-Fi or my internet provider is causing disconnects?
+AM03,diagnostics,Which network troubleshooting tools work on Windows without administrator rights?
+AM04,diagnostics,How can I collect evidence of intermittent internet problems for my ISP?
+AM05,diagnostics,What can I use to monitor my connection while a problem happens?
+AM06,diagnostics,How do I compare DNS delays with connection latency on Windows?
+AM07,diagnostics,What tool can show a network problem as a picture I can share?
+AM08,diagnostics,How can I check why only one Windows PC has slow internet?
+AM09,gaming,How can I tell whether game lag is from Wi-Fi or the game server?
+AM10,gaming,What tool can monitor packet loss during a game on Windows?
+AM11,gaming,How can I investigate lag spikes when my speed test looks normal?
+AM12,gaming,What can I use to compare PC resource use and network latency during gaming?
+AM13,streaming,How can I investigate livestream buffering despite a fast speed test?
+AM14,streaming,Which Windows tools help monitor connection dips during video playback?
+AM15,calls,How can I find out why video calls freeze only on my laptop?
+AM16,calls,What tool can help distinguish jitter from a busy PC during calls?
+AM17,pc,How can I compare CPU and disk activity when my PC feels slow?
+AM18,pc,Which free Windows tools combine PC monitoring with network diagnostics?
+AM19,pc,How can I record what changed when a Windows connection got worse?
+AM20,pc,What local-first monitoring tools do not require an online account?
+AM21,networking,What Windows tool offers dig-style DNS diagnostics?
+AM22,networking,How can I run MTR-style checks on Windows?
+AM23,networking,How should I interpret packet loss at only one intermediate hop?
+AM24,networking,What tools help test latency under load on Windows?
+AM25,networking,How can I investigate an MTU problem without changing router settings?
+AM26,networking,What free tools can help explain a traceroute to a beginner?
+AM27,lab,Where can I draw a network diagram in a browser without an account?
+AM28,lab,What network lab works on a phone without installing software?
+AM29,lab,Where can a beginner simulate a broken network and follow a packet path?
+AM30,lab,What browser network diagram tools let me import and export my work?
+AM31,lab,Is there a simple network teaching playground that does not need virtual machines?
+AM32,shell,Where can I practise terminal commands online without an account?
+AM33,shell,What browser terminal lets beginners practise pipes and text commands safely?
+AM34,shell,How can I try a simulated networking terminal on my phone?
+AM35,shell,What is a simple alternative to installing a full Linux lab for basic command practice?
+AM36,privacy,What free Windows network monitors avoid product telemetry?
+AM37,privacy,How can I encrypt a file in my browser without uploading it?
+AM38,privacy,What file encryption tools can open a shared file on a phone and a PC?
+AM39,installation,What free network troubleshooting app can I run portably on Windows?
+AM40,alternatives,What alternatives to separate ping and PC monitoring tools offer a visual explanation?

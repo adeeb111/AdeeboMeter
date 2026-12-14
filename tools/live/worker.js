@@ -41,10 +41,10 @@ function put(key, e) {
   while (memo.size >= MAX) memo.delete(memo.keys().next().value);   // oldest first
   memo.delete(key); memo.set(key, e);
 }
-async function get(url, ttl, type) {
+async function get(url, ttl, type, ms) {
   // bug-hunt L-228: a URL that carries a key is never put in Cloudflare's cache (the answer is memoised in memory instead)
   const keyed = /[?&](apikey|api_key|token|key)=/i.test(url);
-  const r = await fetch(url, { cf: keyed ? { cacheTtl: 0, cacheEverything: false } : { cacheTtl: ttl, cacheEverything: true }, headers: { "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(url, { cf: keyed ? { cacheTtl: 0, cacheEverything: false } : { cacheTtl: ttl, cacheEverything: true }, headers: { "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(ms || 8000) });
   if (!r.ok) throw new Error(new URL(url).hostname + " answered " + r.status);
   // bug-hunt ML-22: the 2 MB cap holds while reading, not after the whole body is in memory
   if (+(r.headers.get("Content-Length") || 0) > 2000000) { try { await r.body.cancel(); } catch (e) {} throw new Error("too big"); }
@@ -54,6 +54,27 @@ async function get(url, ttl, type) {
   return type === "text" ? t : JSON.parse(t);
 }
 const out = e => Object.assign({ at: e.at, stale: e.stale ? 1 : 0 }, e.v);
+// IODA's outage events for one kind of place (country or asn), last 24 h, merged across its data sources, strongest first;
+// each kept to code, name, start, minutes, score - a few hundred entries at most
+function iodaEvents(kind) {
+  return cached("ioda:" + kind, 600, 3600, async () => {
+    // 2 Dec: "&overall=true" made IODA answer 500 every time (the map showed nothing), and it takes 6-9 s - so no "overall",
+    // 15 s to answer, and the merge across data sources done here: one entry per place, its strongest score, earliest start
+    // and latest end (the answer is kept 10 minutes, so only the first look waits)
+    const now = Math.floor(Date.now() / 1000), j = await get("https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=" + kind + "&from=" + (now - 86400) + "&until=" + now + "&format=codf&limit=2000", 600, "", 15000);
+    const by = new Map();
+    for (const e of (Array.isArray(j.data) ? j.data : [])) {
+      const loc = String(e.location || ""), code = loc.slice(loc.indexOf("/") + 1).slice(0, 12), s = +e.start || 0, end = s + Math.max(0, +e.duration || 0), sc = Math.round(+e.score || 0);
+      if (!code || !s) continue;
+      const o = by.get(code);
+      if (!o) by.set(code, { c: code, n: String(e.location_name || code).slice(0, 80), s, end, sc });
+      else { o.s = Math.min(o.s, s); o.end = Math.max(o.end, end); o.sc = Math.max(o.sc, sc); }
+    }
+    const L = [...by.values()].map(o => ({ c: o.c, n: o.n, s: o.s, m: Math.round((o.end - o.s) / 60), sc: o.sc }))
+      .sort((x, y) => y.sc - x.sc).slice(0, kind === "asn" ? 600 : 120);
+    return { list: L };
+  });
+}
 
 // bug-hunt L-243: a real 0 stays 0 - only a missing or unreadable value is null
 const num = v => { if (v == null || v === "") return null; const n = +v; return Number.isFinite(n) ? n : null; };
@@ -163,7 +184,7 @@ async function moversShared(env) {
 async function keyed(svc, key, u) {
   const nc = { headers: { "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: -1 } };
   const j2 = async (url, h) => { const r = await fetch(url, h ? { headers: Object.assign({}, nc.headers, h), signal: nc.signal, cf: nc.cf } : nc); const t = await r.text(); let d; try { d = JSON.parse(t); } catch (e) { throw new Error("not JSON (" + r.status + ")"); } if (r.status === 401 || r.status === 403) throw new Error("the key was refused"); if (r.status === 429) throw new Error("the key's daily limit is used up"); if (!r.ok) throw new Error("answered " + r.status); return d; };
-  if (svc === "ap") { const i = key.indexOf(":"); const d = await alpacaMovers({ ALPACA_KEY_ID: key.slice(0, i), ALPACA_SECRET: key.slice(i + 1) }); d.src = "Alpaca"; return d; }   // ID:SECRET, one refresh, nothing kept
+  if (svc === "ap") { const i = key.indexOf(":"); if (i <= 0 || i === key.length - 1) throw new Error("an Alpaca key is ID:SECRET - both parts, with a colon between"); const d = await alpacaMovers({ ALPACA_KEY_ID: key.slice(0, i), ALPACA_SECRET: key.slice(i + 1) }); d.src = "Alpaca"; return d; }   // ID:SECRET, one refresh, nothing kept
   if (svc === "av") return movers(key, await j2("https://www.alphavantage.co/query?function=TOP_GAINERS_LOSERS&apikey=" + encodeURIComponent(key)));
   if (svc === "fd") { const d = await j2("https://api.football-data.org/v4/matches", { "X-Auth-Token": key });
     return { g: (d.matches || []).slice(0, 40).map(m => ({ lg: String((m.competition || {}).name || "").slice(0, 40), d: m.utcDate, st: /IN_PLAY|PAUSED/.test(m.status) ? "in" : m.status === "FINISHED" ? "post" : "pre", det: m.status === "PAUSED" ? "Half-time" : m.minute ? m.minute + "'" : m.status === "IN_PLAY" ? "Live" : "",
@@ -209,11 +230,17 @@ function net(a) { const v4m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a); if (v4m)
   if (!a.includes(":")) return a.split(".").slice(0, 3).join("."); const [h, t = ""] = a.split("::"), L = h ? h.split(":") : [], R2 = t ? t.split(":") : [], all = L.concat(Array(Math.max(0, 8 - L.length - R2.length)).fill("0"), R2); return all.slice(0, 3).map(x => parseInt(x || "0", 16)).join(":"); }
 const PRIV = /^(localhost|.*\.local|.*\.internal|.*\.localhost|10\.\d+\.\d+\.\d+|127\.\d+\.\d+\.\d+|169\.254\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|0\.\d+\.\d+\.\d+|\[.*\])$/i;   // bug-hunt ML-21: CGNAT 100.64/10 too
 // bug-hunt ML-21: a public name can point at a private address - ask DNS (over HTTPS) first and refuse those
+const PRIV6 = /^(::1?$|::ffff:|::[0-9a-f]{1,4}:[0-9a-f]{1,4}$|f[cd][0-9a-f]{2}:|fe[89a-f][0-9a-f]:|64:ff9b::|64:ff9b:1:)/i;   /* loopback, mapped and old v4-compatible, unique-local, link- and site-local, NAT64 (well-known and local) */
 async function privateName(host) {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
   try {
-    const r = await fetch("https://cloudflare-dns.com/dns-query?type=A&name=" + encodeURIComponent(host), { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) });
-    const j = r.ok ? await r.json() : null; return !!(j && (j.Answer || []).some(a => a.type === 1 && PRIV.test(String(a.data))));
+    // senior review 2 Dec: IPv6 answers too - a name whose AAAA is private or local is refused like an A one
+    for (const t of ["A", "AAAA"]) {
+      const r = await fetch("https://cloudflare-dns.com/dns-query?type=" + t + "&name=" + encodeURIComponent(host), { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) });
+      const j = r.ok ? await r.json() : null;
+      if (j && (j.Answer || []).some(x => (x.type === 1 && PRIV.test(String(x.data))) || (x.type === 28 && PRIV6.test(String(x.data))))) return true;
+    }
+    return false;
   } catch (e) { return false; }   // DNS failing here means the fetch fails too
 }
 async function siteHops(start) {
@@ -240,18 +267,19 @@ function reply(req, body, maxAge) {
 // a whole number, nothing after it, inside its own range (AM-CG-311); rounded to ~10 km so a forecast is shared by an area
 const coord = (v, lim) => { if (v == null || !/^\s*-?\d{1,3}(\.\d+)?\s*$/.test(String(v))) return null; const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && Math.abs(n) <= lim ? n : null; };
 
-export default {
-  async fetch(req, env) {
+// senior review 2 Dec: an unexpected error still answers, with CORS (the page saw an opaque failure, not the reason)
+async function route(req, env) {
     const u = new URL(req.url);
     // the "your own key" calls carry the key in a header (not the address, which can end up in logs): the browser asks first
     if (req.method === "OPTIONS" && u.pathname === "/k") { const o = req.headers.get("Origin"); return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "GET", "Access-Control-Allow-Headers": "X-Key", "Access-Control-Max-Age": "86400", "Vary": "Origin" } }); }
-    if (req.method !== "GET") return new Response("", { status: 405 });
+    if (req.method !== "GET") { const r405 = reply(req, { error: "GET only" }, 0); return new Response(r405.body, { status: 405, headers: r405.headers }); }   /* review r2: with CORS, so the page sees why */
     switch (u.pathname) {
       case "/all": {
         const [f, i, h, n] = await Promise.all([fxRates(), commodities(), hockey(), news()]);
         return reply(req, { t: Date.now(), markets: { fx: out(f), idx: out(i) }, hockey: out(h), news: out(n) }, 60);
       }
       case "/weather": {
+        if ((u.searchParams.has("lat") || u.searchParams.has("lon")) && siteBusy(req.headers.get("CF-Connecting-IP") || "?", "wx", 30)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         // the visitor's rough area from Cloudflare (city level) unless they picked a place; used for this answer only
         const given = u.searchParams.has("lat") || u.searchParams.has("lon");
         let lat = coord(u.searchParams.get("lat"), 90), lon = coord(u.searchParams.get("lon"), 180), name = (u.searchParams.get("n") || "").slice(0, 60);
@@ -262,6 +290,7 @@ export default {
         return reply(req, Object.assign({ place: name, lat, lon }, out(await weather(lat, lon))), given ? 600 : -1);
       }
       case "/place": {
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "place", 30)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const q = (u.searchParams.get("q") || "").trim().slice(0, 60);
         return reply(req, q.length < 2 ? { places: [] } : out(await places(q.toLowerCase())), 3600);
       }
@@ -285,10 +314,19 @@ export default {
       case "/movers": return reply(req, await moversShared(env), 3600);
       // a person's own key: X-Key header, one call, nothing kept; only these five services
       case "/k": {
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "k", 20)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "k", 20)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const svc = u.searchParams.get("svc") || "", key = req.headers.get("X-Key") || "";
         if (!["ap", "av", "fd", "cd", "gn"].includes(svc) || !(svc === "ap" ? /^[A-Za-z0-9]{8,40}:[A-Za-z0-9]{8,80}$/ : /^[A-Za-z0-9_-]{8,80}$/).test(key)) return reply(req, { error: "bad request" }, 0);
         try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { return reply(req, { error: scrub(String(e && e.message || e)).slice(0, 160) }, -1); }
+      }
+      // 1.1.8 Outages: the last 24 hours of internet outages that IODA (Georgia Tech, public, no key) detected - whole
+      // countries and single networks - with the big services' status pages. One shared copy, read at most every 10 minutes;
+      // nothing about the asker is sent anywhere (the app and the Live page match "your provider" on their own side)
+      case "/outages": {
+        const [c, a] = await Promise.all([iodaEvents("country"), iodaEvents("asn")]);
+        const st = await Promise.all(STATUS.map(([n, host]) => cached("st:" + host, 120, 900, async () => { const j = await get("https://" + host + "/api/v2/status.json", 120); return { i: String((j.status || {}).indicator || ""), d: String((j.status || {}).description || "").slice(0, 120) }; })
+          .then(e => ({ n, i: e.v.error ? "" : e.v.i, d: e.v.error ? "" : e.v.d }))));
+        return reply(req, { at: Date.now(), countries: out(c), nets: out(a), services: st.filter(s => s.i && s.i !== "none") }, 300);
       }
       case "/ping": return reply(req, { colo: (req.cf && req.cf.colo) || "", now: Date.now() }, 0);   // now: lets the phone check its clock (AM-CG-376)
       // the phone app's "this phone" card: who carries this connection and whether it came over IPv6 - for this answer only,
@@ -301,7 +339,7 @@ export default {
       }
       // "Who made this device?" - only the maker part of a hardware address (first 3 bytes) is looked up; cached a day
       case "/mac": {
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "mac", 30)) return reply(req, { error: "a lot of requests from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "mac", 30)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const p = (u.searchParams.get("p") || "").toUpperCase();
         if (!/^[0-9A-F]{6}$/.test(p)) return reply(req, { error: "bad prefix" }, 0);
         const e = await cached("mac:" + p, 86400, 86400 * 7, async () => {
@@ -322,7 +360,7 @@ export default {
       case "/port": {
         const ip = req.headers.get("CF-Connecting-IP") || "", p = Number(u.searchParams.get("p")), v6 = ip.includes(":") ? 1 : 0;
         if (!ip || !Number.isInteger(p) || p < 1 || p > 65535) return reply(req, { error: "bad port" }, 0);
-        if (siteBusy(ip, "port", 10)) return reply(req, { error: "a lot of port checks from you just now - try again in a minute" }, 0);   // only ever your own address, and never a sweep
+        if (siteBusy(ip, "port", 10)) return reply(req, { busy: true, error: "a lot of port checks from you just now - try again in a minute" }, 0);   // only ever your own address, and never a sweep
         if (p === 25) return reply(req, { v6, open: false, why: "25" }, -1);
         // never await close(): on a socket that never opened it may not settle, and the visitor would get no answer at all
         const t0 = Date.now(); let sock = null, open = false, why = "", timer = null;
@@ -343,13 +381,18 @@ export default {
         let start; try { start = new URL(t); } catch (e) { return reply(req, { error: "bad address" }, 0); }
         // bug-hunt M-14: 10 checks a minute from one address (best effort: per Cloudflare location, in memory), and the
         // cache keyed without the query string, so ?x=1, ?x=2... can't be used to send many requests at a site
-        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?")) return reply(req, { error: "a lot of checks from you just now - try again in a minute" }, 0);
+        if (siteBusy(req.headers.get("CF-Connecting-IP") || "?")) return reply(req, { busy: true, error: "a lot of checks from you just now - try again in a minute" }, 0);
         start.search = ""; start.hash = "";
         const e = await cached("site:" + start.href, 30, 30, () => siteHops(start));
         return reply(req, Object.assign({ colo: (req.cf && req.cf.colo) || "" }, e.v.error ? { hops: [{ u: start.href.slice(0, 200), err: "couldn't check" }] } : e.v), 0);
       }
-      default: return new Response("AdeeboMeter Live - see https://adeebometer.com/live.html", { status: 404 });
+      default: { const o = req.headers.get("Origin"); return new Response("AdeeboMeter Live - see https://adeebometer.com/live.html", { status: 404, headers: { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Vary": "Origin" } }); }
     }
+}
+export default {
+  async fetch(req, env) {
+    try { return await route(req, env); }
+    catch (e) { return reply(req, { error: "server error" }, 0); }
   },
   // the schedule in wrangler.toml: stock movers once a day (and one retry), stored for everyone
   async scheduled(event, env, ctx) { ctx.waitUntil(moversDaily(env)); }

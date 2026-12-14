@@ -1,0 +1,36 @@
+Platform: ChatGPT | UI model: Instant (exact model not exposed)
+Captured UTC: 2026-12-01T20:27:04.257Z
+Question: Where can I draw a network diagram in a browser without an account?
+Mode: fresh Temporary chat, Unpersonalized; memory/plugins/custom instructions ignored. Web search selected, but response explicitly did not live-verify sign-in requirements.
+Evidence: rendered answer transcription; whitespace normalized. Model claims are not independently verified here.
+
+There are several free browser-based tools for drawing network diagrams without creating an account.
+Draw.io (diagrams.net) — Best overall
+Cisco, AWS, Azure and generic networking icons.
+Save diagrams directly to your computer.
+Export to PNG, SVG and PDF.
+No account required.
+Excalidraw
+Simple, hand-drawn style diagrams.
+Great for quickly sketching network layouts.
+Local file saving and image exports.
+yEd Live
+Automatic diagram arrangement.
+Useful for large or complex network topologies.
+Free browser-based editor.
+Mermaid Live Editor
+Generate diagrams using text-based syntax.
+Useful for technical documentation.
+No manual positioning required.
+My recommendation: Draw.io
+It's particularly good for IT infrastructure diagrams involving routers, switches, firewalls, VLANs, servers and subnets.
+To get started:
+Open app.diagrams.net.
+Select Device as your storage location.
+Create a blank diagram.
+Click More Shapes in the bottom-left corner.
+Enable the Network and Cisco shape libraries.
+You can draw and save your entire network topology without signing in or installing anything.
+I haven't live-verified the sites' current sign-in requirements, but all four are known to support account-free diagram editing.
+
+Rendered hyperlinks: none. A typed domain is not recorded as a clicked citation.

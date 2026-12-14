@@ -36,7 +36,7 @@ namespace AdeeboMeter
                 int n = Marshal.ReadInt32(buf);
                 for (int i = 0; i < n && i < 5000; i++)
                 {
-                    IntPtr r = buf + 4 + i * 56;   // MIB_IPFORWARDROW: 14 DWORDs
+                    IntPtr r = buf + 4 + i * 56;   /* MIB_IPFORWARDROW: 14 DWORDs */
                     Func<int, uint> D = o => (uint)IPAddress.NetworkToHostOrder(Marshal.ReadInt32(r, o));
                     var row = new R { Dest = D(0), Mask = D(4), IfIndex = Marshal.ReadInt32(r, 16), Metric = Marshal.ReadInt32(r, 36) };
                     uint hop = D(12); row.OnLink = hop == 0 || Marshal.ReadInt32(r, 20) == 3; row.Gateway = row.OnLink ? "on this network" : Ip(hop);
@@ -115,7 +115,7 @@ namespace AdeeboMeter
             using (var p = new Ping())
                 for (int i = 0; i < 20; i++)
                 {
-                    progress("Listening to your connection... " + (20 - i) + " s");
+                    progress(string.Format(L.T("Listening to your connection... {0} s"), 20 - i));
                     var t0 = DateTime.UtcNow;
                     if (gw != "") try { var rp = p.Send(gw, 800); g.Add(rp.Status == IPStatus.Success ? Math.Max(1, rp.RoundtripTime) : double.NaN); } catch { g.Add(double.NaN); }
                     try { var rp = p.Send(tgt, 900); n.Add(rp.Status == IPStatus.Success ? Math.Max(1, rp.RoundtripTime) : double.NaN); } catch { n.Add(double.NaN); }
@@ -148,7 +148,7 @@ namespace AdeeboMeter
             var res = new List<Tuple<string, double, int>>();
             foreach (var s in servers)
             {
-                progress("Asking " + s[1] + "...");
+                progress(string.Format(L.T("Asking {0}..."), s[1]));
                 var times = new List<double>(); int fails = 0;
                 foreach (var name in Names)
                 {

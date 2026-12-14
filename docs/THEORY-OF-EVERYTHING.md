@@ -1,6 +1,6 @@
 # AdeeboMeter — The Theory of Everything
 
-*How every part of AdeeboMeter works, in plain words. Version 1.1.5.*
+*How every part of AdeeboMeter works, in plain words. Version 1.1.8.*
 
 ---
 
@@ -23,7 +23,7 @@ Everything else in this document is detail behind those two.
 | Promise | What it means in the code |
 |---|---|
 | **A penny app** | The background work is a few dozen tiny jobs a minute. Anything heavy (capture, traces, the process guide) runs only while you are looking at it, and stops by itself. |
-| **No cloud. No telemetry. Never listens.** | There is no server, no account, no update check. AdeeboMeter never opens a listening port — and checks that about itself every time it starts. Every packet it sends is listed in *About*, and each can be switched off. |
+| **No cloud. No telemetry. Never listens.** | There is no server and no account. The one check for a new version is off until you turn it on. AdeeboMeter never opens a listening port — and checks that about itself every time it starts. Every packet it sends is listed in *About*, and each can be switched off. |
 | **No admin rights** | Everything comes from what Windows already shows a normal user. If Windows says no, that part simply doesn't show. |
 | **Readable source** | Plain C# in `src/`, one file per part, built by the compiler that already ships inside Windows. Nothing to install, nothing hidden. |
 | **A companion, not a robot** | Every message has two versions: a friendly one ("Good morning boss, your PC looks cooked") and a plain one (*Serious* mode). The fix always comes right after the joke. |
@@ -40,7 +40,7 @@ Everything else in this document is detail behind those two.
                                  │  read only
               ┌──────────────────▼──────────────────┐
               │              Monitor                │  two background threads
-              │  Sampler (1 s)     Probe (2-10 s)   │
+              │  Sampler (1 s)     Probe (2-30 s)   │
               │  counters, verdict  pings, Wi-Fi,   │
               │  every 10 s         apps, conns     │
               └──────────────────┬──────────────────┘
@@ -50,7 +50,7 @@ Everything else in this document is detail behind those two.
    Corner widget (AppCtx)                    Engineer view (FullView)
    draws the Snap as an image,               seven sections: Overview, Monitor,
    faded, click-through                      Investigate, Toolbox, Network
-                                             story, Time machine, Learn
+                                             story, History, Learn
                                              (+ Settings, About)
 ```
 
@@ -62,7 +62,7 @@ The rule that keeps it light: **the Monitor is the only thing that always runs**
 
 1. **Start** (`Program.Main`). Windows starts `AdeeboMeter.exe` (by you, or at sign-in if *Start with Windows* is on).
    - It makes sure only one copy runs (`Single`). A second start just tells the first one to open the engineer view.
-   - It loads settings from `AdeeboMeter.settings` next to the exe (and carries over an old `AdeboMeter.settings` from before the rename).
+   - It loads settings from `AdeeboMeter.settings` next to the exe - or in `%LOCALAPPDATA%\AdeeboMeter` when the exe's folder can't be written (Program Files, a Store install) - (and carries over an old `AdeboMeter.settings` from before the rename).
    - It checks it isn't listening on any port. If it ever were, it would refuse to run.
 2. **Run.** The Monitor's two threads start. The tray icon appears. The widget appears in the corner.
 3. **Open the engineer view** — tray click or Ctrl+Alt+A. The Monitor switches to a faster pace while it's open.
@@ -89,7 +89,7 @@ Each part below follows the same pattern: **what it is · how it works · why it
 
 ### 5.3 `Single` and `Job` — good manners
 - **`Single`** uses a named mutex so only one AdeeboMeter runs, plus named events so a second start can ask the first to open its window.
-- **`Job`** runs Windows tools (netsh, ipconfig, tshark) **by their full System32 path, with no shell**, with a timeout, inside a job object that dies with the app. This is why AdeeboMeter can't be tricked into running something else, and can't leave a stray process behind.
+- **`Job`** runs Windows tools **by their full path, with no shell** (netsh and ipconfig from System32; tshark and dumpcap from Wireshark's own folder under Program Files), with a timeout, inside a job object that dies with the app. This is why AdeeboMeter can't be tricked into running something else, and can't leave a stray process behind.
 
 ### 5.4 `Voice` — the companion
 - Every message is written twice: `Voice.P("friendly", "plain")`. *Serious* mode picks the plain one. `Greet()` gives "Good morning / afternoon / evening, boss."
@@ -135,27 +135,28 @@ It walks the path from you outwards — *PC → Wi-Fi/LAN → ISP/VPN → DNS �
 
 ### 5.10 The corner widget (`AppCtx` + `LayeredForm`)
 - **What:** a small card that is **painted as an image** and shown with per-pixel transparency (`UpdateLayeredWindow`).
-- **Never takes clicks:** the window is marked *transparent* to the mouse, so whatever is underneath keeps working. All clicking happens on the tray icon.
-- **30% faded** unless you hover.
-- **Folds away** when a window covers the corner — into a tiny chip. Rest the mouse on the chip for 0.45 s and the card comes back.
+- **Never takes clicks:** the window is marked *transparent* to the mouse, so whatever is underneath keeps working - clicks, right-clicks (press and release), the wheel and finger taps. Opening AdeeboMeter is the tray icon's job (or Ctrl+Alt+A).
+- **30% faded** until the mouse rests on it for the *Hover wait* (0.8 s by default; 0.45 or 1.2 in Settings › Widget). Then it brightens and shows one hint line at its foot, which stays the same for the whole hover.
+- **Moving is on purpose:** after 2.5 s of rest (or tray › Move widget) the widget unlocks and takes the mouse for a moment - drag to move it, click or tap to open AdeeboMeter. Only a real button release counts as a click; a press made elsewhere, the wheel or a lost capture just ends the drag. It locks again by itself. The keyboard is never watched (an earlier "hold Ctrl" made Windows Defender's machine-learning check flag the build).
+- **Folds away** when a window covers the corner — into a tiny chip. Rest the mouse on the chip for the same Hover wait and the card comes back.
 - **Light on the CPU:** it checks the mouse 20×/s only when the mouse is near the corner, 4×/s otherwise, and 2×/s when hidden. It repaints only when the snapshot actually changed.
 
 ### 5.11 The engineer view (`FullView`)
 A full-screen window, built only when you open it and destroyed when you leave.
 
 - **Header:** the logo, the **View** button, Search (Ctrl+K), the light/dark switch, the buddy's face, Settings, the ⋯ menu and *Back to corner*; the verdict sits on the line below with the five path dots.
-- **Sections** (a view decides which show): **Home** (Today, What's wrong?, Connections, Your Wi-Fi / cable, What's running, Live capture, Health) · **Streaming** · **Trading** · **Gamer** · **Toolbox** · **Time machine** (Replay, What changed) · **Learn** (Topics, Inside Windows) · **Network story** · **Security** · **Check a destination**. **Ctrl+K** jumps to anything.
+- **Sections** (a view decides which show): **Home** (Today, What's wrong?, Connections, Your Wi-Fi / cable, What's running, Live capture, Health) · **Streaming** · **Markets** · **Sports** · **Gamer** · **Toolbox** · **History** (Replay, What changed) · **Learn** (Topics, Inside Windows) · **Network story** · **Security** · **Check a destination**. **Ctrl+K** jumps to anything.
 - **Details** shows raw values, sources and the exact time each was read, on every page that has them.
 - **The path strip:** five dots. **Click a dot** to jump to the page that explains it (PC → What's running, Wi-Fi/LAN → Your Wi-Fi, the rest → Check a destination).
 - **Side panel:** TCP/IP health, CPU/memory/disk/download bars, top apps by memory and CPU. It shows fewer rows on small screens instead of cutting them off.
-- **Hover explanations:** wherever the mouse turns into a **?** cursor, a card explains it — 332 terms and 72 programs. Each page records "hot spots" while it paints; the mouse just looks them up.
+- **Hover explanations:** wherever the mouse turns into a **?** cursor, a card explains it — 407 terms and 72 programs. Each page records "hot spots" while it paints; the mouse just looks them up.
 - **Small screens / high scaling:** page buttons switch to short names, extra filter chips hide, and the side panel shrinks to 30% of the width.
-- **Footer:** AdeeboMeter's own CPU and memory, against an 80 MB budget.
+- **Footer:** AdeeboMeter's own CPU and memory, against its 64 MB target (99 MB maximum).
 
 ### 5.12 Connections (`ConnList`)
 - A custom-drawn list of every connection, refreshed every 2 s while visible. New rows flash in; closed rows fade out.
 - Filter by app or text; *Bound / listening* shows idle sockets.
-- **Sniff** on a row records just that conversation (from the live-capture ring buffer plus 15 s more) and opens it in Wireshark.
+- **Sniff** on a row records just that conversation for 30 s and opens it in Wireshark (with Live capture running, it also takes what the ring buffer already holds, plus 15 s more).
 
 ### 5.13 Your Wi-Fi / Your cable (`LinkInfo`, `WlanApi`, `EvLog`, `Arp`, `DriverInfo`)
 Collected only while the page is open, every 10 seconds:
@@ -216,7 +217,7 @@ One click: uptime, pending reboot, disk space, adapter errors, Wi-Fi neighbourho
 ### 5.17c Network story (`FullView.Story`, `Routes`, `M365`, `Packets`)
 One picture, ready when you open it: the busiest app is picked (or type a site) and followed through seven boxes — App → Windows → Wi-Fi / Cable → Router → Provider → Internet → Server. Click a box for two lines and what's behind it: the routing table under *Router*, Teams & Office roles under *App*, packet sizes under *Wi-Fi*, the path under *Internet*, the certificate under *Server*, the PC's background chatter under *Windows*. *Time each step* runs the destination check and draws name · connect · lock · first byte as one bar; with Wireshark, the real handshake packets follow, each explainable layer by layer. Drawing the picture sends nothing.
 
-### 5.17d Time machine: Replay (`History`)
+### 5.17d History: Replay (`History`)
 Drag through any day of history: the five dots at that minute, the numbers against the day's middle value (the PC's disk delay and memory read back from disk too — "it was the disk, not the Wi-Fi"), and what changed 15 minutes either side; step a minute, ten, or to the next problem.
 
 ### 5.17e Watching smarter (`Brain`, `Baseline`, `Alerts`, `Watch`, `Usage`, `Calls`, `Devices`, `WifiAdvisor`)
@@ -225,15 +226,15 @@ Drag through any day of history: the five dots at that minute, the numbers again
 - **Watch and suggest**: first-time internet use, programs in Downloads / Temp or without a publisher, night-time connections, big unexpected uploads — with how to block it. It never blocks.
 - **Wi-Fi without location**: a health score from the router link, link speed, adapter errors and drops; Wi-Fi power-saving advice; the walk test. The channel and band advisor, the sticky access point and look-alike networks need the Wi-Fi scan, which Windows only gives with location on.
 - **Meeting replay**: one sentence after each Teams call; numbers in memory only, nothing about the call is saved.
-- **New devices** come from the ARP table (nothing is scanned) and are listed in *What changed*. A pop-up is off by default; *Home networks only* announces a device with a real hardware address once AdeeboMeter has known the network for a day, at most once an hour — never on a company network or VPN, and never for phones' private addresses, which change. After a ping sweep, what it found is learned quietly. The gateway's hardware address is checked every 30 s — a change is a router takeover, noted on the timeline. Frozen windows, slow leaks and disk delay are watched on a separate low-priority thread.
+- **New devices** come from the ARP table (nothing is scanned) and are listed in *What changed*. A new device is never announced with a pop-up — phones' private addresses change and office networks are full of other people's devices — it's simply listed. After a ping sweep, what it found is learned quietly. The gateway's hardware address is checked with the adapters (every 10 s with the window open, 30 s otherwise, 60 s on Penny): one change is noted plainly, repeated flipping is flagged as possible ARP spoofing — once, then at most every 30 minutes with a count. Frozen windows, slow leaks and disk delay are watched on a separate low-priority thread.
 - **HTTPS inspection**: says when a certificate was re-signed by a root that isn't on Microsoft's public list.
 
 ### 5.17f Learn and the knowledge pack (`Knowledge`)
-The explanations (72 programs, 332 terms, 59 topics) are plain text in `knowledge/`, packed **gzip-compressed inside the exe** and unpacked only while the engineer view needs them. Every Learn topic is two lines, a picture (a step-by-step ladder) and one "if it goes wrong" line — from *the layers, in plain words* to *svchost*. **Inside Windows** shows who started whom, the boot chain, inside each svchost, and what starts with Windows.
+The explanations (72 programs, 407 terms, 98 topics) are plain text in `knowledge/`, packed **gzip-compressed inside the exe** and unpacked only while the engineer view needs them. Every Learn topic is two lines, a picture (a step-by-step ladder) and one "if it goes wrong" line — from *the layers, in plain words* to *svchost*. **Inside Windows** shows who started whom, the boot chain, inside each svchost, and what starts with Windows.
 
 ### 5.17g The Toolbox (`FullView.Toolbox`, `PathTools`, `WhyFails`, `Toolkit`, `Protocols`, `RoutingTools`, `SysTools`, `WinEvidence`, `PcHealth`)
-158 tools an engineer reaches for, in five sections (Network · Devices · Traffic Lab · Engineer · Windows), by question or as one list, each with a made-up Example to look at first, each one a click and at most four boxes, each with a label that stays while you type and the time it takes. **Nothing runs until you press Run, and Stop always works.**
-- **Finding a tool:** four sections — **Network**, **Devices**, **Traffic Lab** and **Windows** — each opening on a home page with a card per group and the tools you used last (this session only). **Quick buttons** on every Toolbox page go straight to SNMP, switch ports, MTR, port test, dig, HTTP & TLS, iperf3 and ping sweep. One search covers every section and ranks its results (*wifi* opens Wi-Fi roams, *nslookup* opens dig, *traceroute* opens MTR); the arrows, Enter, F1 (explains anything), Ctrl+C (copy the result) and Esc work from the keyboard. **SNMP is one tool with view buttons** (Overview · Interfaces · Traffic · CPU & memory · Neighbours · Sensors · Walk · MIBs, Ctrl+PageDown steps through them), and the device you typed carries across. The PC checks (memory, disk, crashes, leaks, battery…) moved to **Investigate › Health**, under *Look deeper*. They're grouped by the question you're asking:
+242 tools an engineer reaches for, in six sections (Network · Devices · Traffic Lab · Engineer · Hardware nerds · Windows), by question or as one list, each with a made-up Example to look at first, each one a click and at most four boxes, each with a label that stays while you type and the time it takes. **Nothing runs until you press Run, and Stop always works.**
+- **Finding a tool:** six sections — **Network**, **Devices**, **Traffic Lab**, **Engineer**, **Hardware nerds** and **Windows** — each opening on a home page with a card per group and the tools you used last (this session only). **Quick buttons** on every Toolbox page go straight to SNMP, switch ports, MTR, port test, dig, HTTP & TLS, iperf3 and ping sweep. One search covers every section and ranks its results (*wifi* opens Wi-Fi roams, *nslookup* opens dig, *traceroute* opens MTR); the arrows, Enter, F1 (explains anything), Ctrl+C (copy the result) and Esc work from the keyboard. **SNMP is one tool with view buttons** (Overview · Interfaces · Traffic · CPU & memory · Neighbours · Sensors · Walk · MIBs, Ctrl+PageDown steps through them), and the device you typed carries across. The PC checks (memory, disk, crashes, leaks, battery…) moved to **Investigate › Health**, under *Look deeper*. They're grouped by the question you're asking:
   - **Path & routing:** MTU per hop (don't-fragment pings with rising TTL, a binary search per hop, *Next hop* searches only below the hop before; it names PPPoE, GRE, VPN and silent black holes), MTR (loss and delay per hop over minutes, with load sharing, reroutes, hidden tunnel hops and delay jumps flagged), the way back (reply-TTL per hop, Record Route, the command to run from the far end), which route Windows picks, your gateway (VRRP / HSRP / GLBP virtual address, takeovers on the timeline, a slow plug-in that points at spanning tree), IPv6 routers (rogue router advertisements), routing protocols on your segment (with Wireshark: OSPF, EIGRP, RIP, IS-IS, PIM, LDP, BFD, VRRP / HSRP, extra DHCP servers, spanning-tree changes, LLDP / CDP, DTP), who announces itself (mDNS, SSDP / UPnP, LLMNR, NetBIOS — and why LLMNR is a risk), IPv6 ping and trace with the path MTU Windows learned, IPv6 vs IPv4, overlapping networks, who carries my traffic (online lookups).
   - **Is it reachable?** port test (refused vs. silently dropped), TCP ping, HTTP and TLS inspector (every header, security headers explained, the whole chain with keys and signatures, revocation only when you press it), HTTP timing repeated (name · connect · lock · first byte · download), which proxy a URL uses, Teams UDP and NAT type, SSH banner, mail server (greeting, STARTTLS, certificate — never logs in), RADIUS Status-Server (the secret signs the request, is masked and never kept), TACACS+.
   - **Speed & quality:** an iperf3 client to your own server (direction and seconds in plain words, iperf3's own options under Advanced), latency under load (bufferbloat, graded A+ to F), sustained ping with a loss timeline, DSCP-marked ping (marked and unmarked in turn), TWAMP-light to your own reflector (loss and jitter each way), nearest cloud.
@@ -278,7 +279,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 - **About** tells this whole story in short, and lists **live** exactly what leaves your PC with your current settings.
 
 ### 5.20 `SelfTest` — proof, not promises
-`AdeeboMeter.exe --selftest` runs 86 checks and writes `AdeeboMeter-selftest.txt`. Among them:
+`AdeeboMeter.exe --selftest` runs 100 checks and writes `AdeeboMeter-selftest.txt`. Among them:
 - the counters, socket tables and DNS reading work
 - **never listens**
 - input validation rejects bad destinations
@@ -286,7 +287,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 - **no handle leaks over 30 open/close cycles** — and, if one appears, it re-runs page by page to name the culprit
 - every label has an explanation
 - the parsers (Wi-Fi lists, Wi-Fi information elements, LLDP/CDP, event logs, RTP call quality, the path story) give the right answers on known samples
-- memory stays inside the 80 MB budget
+- memory stays under the 99 MB maximum
 - DLLs load only from System32
 
 `AdeeboMeter.exe --deeptest` is the hardening run (`FullView.DeepTest`, writes `AdeeboMeter-deeptest.txt`, at low priority with a 20-minute cap; `--local` keeps it off the internet): every tool gets 15 hostile inputs in every box (empty, 5,000 characters, injection strings, impossible addresses, emoji, null characters) and must answer without throwing or hanging; the safe tools run for real; the tools that grew run 15 times in a row and must give memory and handles back; and the Toolbox is stressed — every tool opened twice without new window objects, search, folding, a 600-row result, every section three times. The tools that need your own gear are on a by-hand list.
@@ -297,7 +298,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 
 | What | When | Where to |
 |---|---|---|
-| Router ping | every 2–10 s (Settings) | your own router |
+| Router ping | every 2–30 s (Settings; 30 s on Penny) | your own router |
 | Internet + DNS check | every 15–60 s or off | 1.1.1.1 / 8.8.8.8 and your DNS server |
 | Provider name | once per network (if the internet check is on) | a 6-hop trace toward 1.1.1.1, one reverse-DNS lookup |
 | Wi-Fi details | Settings | nothing leaves — Windows is asked locally |
@@ -324,7 +325,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 
 ## 7. Security, in short
 
-- **No shell, ever.** Tools are started by full System32 path with fixed arguments; user input is validated before it reaches anything.
+- **No system shell, ever.** Tools are started by full System32 path with fixed arguments; user input is validated before it reaches anything. The Terminal (13.2) is AdeeboMeter's own interpreter: it never starts cmd, PowerShell or any other program (the one exception is File Explorer on AdeeboMeter's own folder, `open /data`), and it changes files only inside `/data`.
 - **Paths are fenced.** Capture files can only be written inside AdeeboMeter's own folder.
 - **No risky parsing.** No binary serializers, no XML parser (event data is read with simple patterns), no secrets in the code, no home-made crypto.
 - **TLS done right.** Only TLS 1.2/1.3; Windows validates certificates; nothing is sent over an untrusted connection.
@@ -363,7 +364,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 
 | File | Where | What |
 |---|---|---|
-| `AdeeboMeter.settings` | next to the exe | your choices |
+| `AdeeboMeter.settings` | next to the exe (or `%LOCALAPPDATA%\AdeeboMeter` if that folder can't be written) | your choices |
 | `AdeeboMeter.log` | next to the exe | start/stop and errors, max 256 KB, no window titles or traffic |
 | `AdeeboMeter-selftest.txt`, `-deeptest.txt`, `-perf.txt` | next to the exe | only when you run `--selftest`, `--deeptest` or `--perf` |
 | `captures\` | `%LOCALAPPDATA%\AdeeboMeter` | live-capture ring and sniffs — deleted when capture stops, at the next start and at logoff (*Keep this capture* copies the newest where you choose) |
@@ -373,7 +374,11 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 | `AdeeboMeter-crash.txt` | next to the exe | only after a crash; nothing is sent until you press *Send* in the report box (you see every line first) |
 | `fx.txt`, `bcpi.txt` | `%LOCALAPPDATA%\AdeeboMeter` | the last Bank of Canada rates and commodity index, so Trading opens without asking again |
 | `weather.txt` | `%LOCALAPPDATA%\AdeeboMeter` | only with weather on: the last day and the coming ones, about 2 KB - Remove deletes it |
-| `moments.txt`, `points.txt` | `%LOCALAPPDATA%\AdeeboMeter` | your best speed (for the "new record" moment) and your Adeebo Points |
+| `moments.txt`, `points.txt` | `%LOCALAPPDATA%\AdeeboMeter` | your best speed (for the "new record" moment) and your Points |
+| `scripts\` | `%LOCALAPPDATA%\AdeeboMeter` (the Terminal's `/data/scripts`) | the ready-made scripts (written once - `.written` remembers them, so one you delete stays deleted) and your own |
+| `alltools.out.txt` | next to the exe | only after `alltools` in the Terminal: the whole transcript |
+| `Terminal-session-<time>.txt` | Documents | only when you press *Save log* (or type `save`) in the Terminal; never over an earlier one |
+| `ISP-report-*.html/.csv`, `Letter-*.txt`, `Roast-*.png`, `Six-months-*.html` | `%LOCALAPPDATA%\AdeeboMeter` | only when you make that report |
 
 ---
 
@@ -406,8 +411,8 @@ to exit and removes the folder — it only ever removes `%LOCALAPPDATA%\Programs
 ```
             ┌──────────── the corner ────────────┐        ┌──────────────── the engineer view ────────────────┐
             │ widget  ·  buddy face  ·  weather  │        │ View ▾ · Search · theme · face · ⚙ · ⋯             │
-            │ moments (12 s) · weather (2.5 min) │        │ Home · Streaming · Trading · Gamer · Toolbox ·     │
-            └────────────────┬───────────────────┘        │ Time machine · Learn · More                        │
+            │ moments (12 s) · weather (2.5 min) │        │ Home · Streaming · Markets · Gamer · Toolbox ·     │
+            └────────────────┬───────────────────┘        │ History · Learn · More                        │
                              │ Cfg.Corner                 └──────────────┬─────────────────────────────────────┘
           Quiet ── Quiet + moments ── Follows my view                    │ Views.cs: what each view shows
 ```
@@ -466,3 +471,285 @@ from your faith, or *Common to all* when none is chosen.
 ---
 
 *Created by Adeeb Khan. AdeeboMeter — is it me or the network?*
+
+---
+
+## 13. What 1.1.6 added, part by part
+
+```
+   ┌ header: VIEW · 🌐 language · search · theme · phone · buddy · ⚙ · ⋯ ┐
+   │ sidebar ── Home · Toolbox · Streaming · Sports · Markets · Gamer · History · Learn
+   │            MORE: Network story · Security · Check a destination · Calculators · Network Lab · Terminal · Your phone
+   │ footer  ── AdeeboMeter's own CPU and memory · or "⠹ waiting on …" (Busy)
+   └ every page reachable by keyboard: Tab, arrows (SpatialMove / DB.Hop), Enter
+```
+
+### 13.1 Five languages (`L`, `knowledge/lang-xx.txt`, `FullView.Lang`)
+Every text the app shows goes through `L.T("English")`. Each language is a plain table in `knowledge/lang-fr.txt` (`-es`,
+`-ar`, `-bn`): the English, a TAB, the translation; a missing line stays in English. `tools/langcheck.py fr` lists what a
+table still needs and writes the `#coverage` line shown on the language card (it counts the screens' own text; Learn
+content reached through variables is not counted, and French still has some of it in English). Arabic text reads right
+to left; the window's layout itself is not mirrored. The switch happens at once; a restart finishes the screens that were already built.
+Engineering text that names commands and programs (the Terminal's hints, the "waiting on" note) stays English on purpose.
+
+### 13.2 Terminal, formerly AdeeboShell (`FullView.Shell`, `FullView.ShellSys`, `ShellAwk`, `TermView`, `TermEditor`)
+A Linux-style shell written inside AdeeboMeter - not a wrapper round cmd or PowerShell.
+
+```
+ TermView (draws the text, scrollback, selection, Copy/Save buttons, scroll bar, the passing status line)
+     │ keys
+     ▼
+ ShSubmit ─▶ parser (words, quotes, $( ), $(( )), pipes, redirects, if/for/while/case, functions, arrays)
+     │
+     ▼
+ Dispatch ─▶ functions · builtins (ls cd cat grep sed awk sort … df du ps lsblk) · scripts (./x.sh) · every Toolbox tool (RunTool)
+     │                                    │
+     ▼                                    ▼
+ virtual folders: / pages tools data home mnt proc          writes: only if InData(real path)
+```
+
+- **The folders are a map, not the disk.** `Real()` turns `/data` into AdeeboMeter's data folder, `/home` into your Windows
+  folder, `/mnt/c` into `C:\`; `/pages`, `/tools` and `/proc` exist only in the app. Root names match in any case (`/DATA`).
+  The shell starts at `/`, AdeeboMeter's own folders.
+- **The /data fence (`InData`).** Every command that changes a file - `>` and `>>`, `tee`, `touch`, `mkdir`, `rmdir`, `rm`,
+  `cp`/`mv` (both ends for `mv`), `sed -i`, the editor's save - asks `InData` first. It passes only when the real full path
+  is inside the data folder **and** no part of the way ends in a dot or a space (Windows drops those when it opens a name, so
+  `".. "` could otherwise climb out), no part of the way is a junction or symlink, and the file isn't a hard link (writing
+  one changes the same file under its other name). `rm -r` and `mv` of a folder refuse when a link is inside it. `ls -l`
+  and `test -w` give the same answer as the fence.
+- **Nothing else starts.** There is no command that runs a program; `open` goes to pages and, for `/data` only, opens File
+  Explorer on that folder.
+- **Consent can't be scripted.** The test-traffic tools need `--yes` typed at the prompt (`YesTyped`); a script, a pipe or
+  `alltools` from a script never counts as typed.
+- **Scripts.** `/data/scripts` gets ready-made checks on first run (network, system, destinations, Wi-Fi, a call, ISP
+  evidence, security, health, every tool); each is written once and remembered in `.written`, so a deleted one stays
+  deleted. Scripts run with `./name.sh` or `source`, with `$1…`, functions with `local` (arrays too, gaps kept), `readonly`
+  enforced, `$(( ))` capped at 400 levels, `$( )` at 40, functions at 100 deep, 16 MB of output per command (8 million characters), and 200 MB for everything the shell holds at once.
+- **Seeing what's happening.** A command that goes quiet for 1.5 s gets a passing status line (what runs, seconds, Ctrl+C
+  stops) that disappears when output comes; `alltools` shows `[n/N]`, each tool's output as it comes, and the time per
+  tool. After a `cd` typed at the prompt, one dim line says where you are and what to type next.
+- **Scrollback.** 8,000 lines kept; a scroll bar; while you're scrolled up, new output, a shrinking live table or a
+  resize keeps the same line in view (`anchorLine`), and the view only follows again when you type or scroll to the end.
+
+### 13.3 Network Lab, formerly AdeeboLab (`docs/lab.html`, `LabLink`, `LabViews`, `BrowserStore`, `FullView.LabPage`)
+The lab is one HTML page (`tools/lab/lab.src.html` + `glyphs.json`, built by `tools/lab/build.py` into `docs/lab.html`; the
+app ships the same file and the website serves it). `LabLink` opens it in its own Microsoft Edge window; `LabViews` hands
+over what AdeeboMeter measured (your LAN, your path, Wi-Fi around you, phone vs PC, VPN split) as a drawing.
+
+- **A drawing is data, never code.** Every drawing that arrives (a file, a link, the browser's own storage) goes through
+  `valid()`: known fields only, lengths and counts capped (300 devices, 600 links), text cleaned - nothing in a file can
+  run in the lab window.
+- **Editing.** Drag to move (the device follows the pointer exactly and snaps to a 10 px grid on release; Shift places it
+  freely). Panning and the wheel move only the picture's transform (no full redraw) and the dot grid moves with it.
+  Rename is two quick presses on the same thing (the page holds the pointer during a drag, so the browser's own dblclick
+  can't be relied on) or F2. Devices carry a size (`sc`, 0.5–3×), text a font size (`fs`, 9–72) and areas a width and
+  height, each changed with the blue corner handle; all are kept in the file.
+- **Break it** replays the packet against one chosen fault and shows where it stops.
+
+### 13.4 Your phone (`Relay`, `FullView.Phone`)
+A phone links by QR code to adeebometer.com/app for 30 minutes; nothing happens until you press Allow on the PC. Messages
+are sealed end to end between the PC and the phone; the relay only passes on what it can't read. One phone at a time;
+a remembered phone comes back with Face ID or a fingerprint instead of a code.
+
+### 13.5 Newspaper pages, the Gamer HUD and Home (`Paper`, `FullView.Markets`, `FullView.SportsPage`, `FullView.Gamer`)
+Markets, Sports and Outlook are drawn as newspaper pages by `Paper` (masthead, laurels, columns). The masthead's side
+blocks appear only when they fit between the page edge and the laurels, the last item moving to its own line before
+giving up. The Gamer HUD shows ping as a gauge with its grade and the last minute with spikes and losses. Home is one
+verdict with the path, four live numbers and big tiles; a NOW line (router, internet, Wi-Fi, PC load) sits on
+Streaming and Markets; Gamer has its own HUD instead.
+
+### 13.6 Saying what it's waiting on (`Busy` in `Program.cs`)
+`Busy.Begin("what")` marks work in progress and `End()` removes it. Every Windows program AdeeboMeter starts (`Job.Run`:
+netsh, Wireshark, the event log, PowerShell, ping, tracert), the WMI queries and the long page jobs (a Toolbox tool, the
+health check, the security checkup, routes, connections, Wi-Fi) are marked. The footer shows the oldest one that has
+taken 5 seconds or more, with a spinner, the seconds and "+N more", and goes back to normal when it ends.
+
+### 13.7 Keyboard everywhere (`FullView.WireKeys`, `DB.ArrowStep`, `DB.Hop`, `FullView.SpatialMove`)
+Every painted page registers its buttons and tiles (`Act`); Tab walks them in reading order, the arrow keys move to the
+nearest one in that direction, Enter or Space presses. When a page has nothing further that way, `DB.Hop` hands the arrow to
+`SpatialMove`, which picks the nearest focusable control on that side of the window - the sidebar, the tab row, the header -
+by edge distance first and the middle of where you are second. Text boxes and the shell keep their own arrows.
+
+### 13.8 Smaller things
+- **At logon** the first 45 seconds while Windows joins the network show "waiting for Windows to join" in grey instead of
+  "Not connected", and no false outage is logged.
+- **Judging needs data.** The roast, the letter to your provider and the six-month review wait for a day of history.
+- **Windows' evidence** reads the DHCP lease's real end time from the registry, like the DHCP tool.
+- **lsblk** reads partitions from Windows' Storage view when the older disk links fail (Intel RST RAID).
+- **Every window** that can reach the taskbar carries the AdeeboMeter icon.
+
+- **Companies and three price services** (`MarketData`, `FullView.Markets`). A Companies desk on Markets › Overview and a
+  picker with groups of big names and a search; *Follow* keeps a company on the page, *Add to widget* puts up to four on the
+  Markets widget, and private companies are marked. Quotes come from your own key at Financial Modeling Prep, Finnhub or
+  Twelve Data (`AskQuoteKey` checks a key on AAPL before saving it, encrypted with DPAPI); `FetchList` tries them in turn,
+  so if one can't answer the next one does. "Open" counts only the market's open hours, not a lunch break.
+- **A new ISP report** (`IspReport`, `IspReport.Visual`): the answer and the five stops on page one, what was ruled out,
+  the message to paste, then the path hop by hop with lost probes marked stop by stop, the hours and the week.
+- **Night and day** (`Weather.DayAt`): the sun's height at the forecast's place decides; after sunset the weather glyph is a moon.
+- **One pop-up style** (`Kit.Polish`): every question box gets the card colours, a dark title bar in dark themes, flat
+  buttons and one blue OK; long questions wrap and the box grows to fit.
+- **The language button** is calm: outlined, with a line globe, like the website's.
+
+### 13.9 Testing 1.1.6
+`--selftest` (the CI gate; now also the /data fence and the shell's dot-and-space case),
+`--deeptest`, `--perf`, and the RC check (`rc-walk.ps1`, `rc-leak.ps1`, `rc-local.ps1` in the test kit; `.github/workflows/rc.yml`
+on the `rc-check` branch): every page in five languages with memory, handles, GDI objects and idle CPU per page, and a
+10-minute page-cycling run to catch leaks. On a tester's own PC, `tools\test\Run-AdeeboMeterTests.ps1` runs it all in one go:
+Windows Defender's scan of the exe, the self-test, every widget style at 100-200% in both themes, a sample ISP report, and
+a live run of the widget (hover, unlock, drag with the mouse and a finger, tap, tray › Move widget, right-click and wheel
+passed on), plus the website's pictures.
+
+## 14. What 1.1.7 added, part by part
+
+The goal of 1.1.7 was to make the app simpler. Every new feature sits behind a grouped sidebar, and nothing new was added to the first screen a new user sees.
+
+```
+   sidebar ── Home · Check · My PC · History · Learn        (groups: what people look for)
+              Toolbox · Terminal · Lab · Gamer · Streaming · Markets · Sports · Outlook   (their own entries)
+   My PC   ── PC Care · Network Doctor · Hardware & health · What's running · Connections · Wi-Fi · Live capture · Security
+   Home    ── verdict · plain words under each number · Check my PC · Check my connection · Check a website · Report for my ISP
+```
+
+### 14.1 Plain names and a grouped sidebar (`FullView.Nav`, `FullView.NavSet`, `FullView.SetHome`)
+AdeeboShell is now Terminal, AdeeboLab is the Network Lab ("Lab" on the bar), Adeebo Points is Points and Time machine is History. Web addresses and file names stay the same. The Terminal and the Lab are their own entries on the bar, after the Toolbox; a saved bar gets each of them once (`navshell`, `navlab`). A saved sidebar from an older version keeps working: each old entry maps to its group. Search finds a page by the words people type (*hardware*, *battery*, *terminal*) and says which group the page is in. New installs get four welcome cards after setup (`Welcome`); upgrades don't. Learn starts with four *Using AdeeboMeter* lessons (`use-*` in `knowledge/learn.txt`, also on the website).
+
+### 14.2 PC Care and Check my PC (`FullView.Care`, `CareFix`, `PcInside`)
+PC Care has eight cards. Each card is a Toolbox tool, run one after another when the page opens. Nothing runs in the background. The results are kept for 10 minutes, and only the card that changed is redrawn. The quick fixes need no admin rights:
+- Old temp files are cleaned only after asking, and only inside the temp folder. The cleanup never follows a link, and files in use are left alone.
+- The DNS cache can be flushed, Explorer and the Store cache reset, and Windows' own pages opened.
+- Startup entries are changed only with Windows' own switches, because a program that changes them itself is behaving like malware.
+
+The adware card looks for lookalike search domains, browser extensions (each counted once) and programs that install other programs. Check my PC is the used-laptop check turned to your own PC: verdict first, and each row opens the tool that digs deeper. A check that fails is never shown as "fine".
+
+### 14.3 Network Doctor (`Doctor`, `UpdateBreak`, `FullView.Doctor`)
+Once a day, at low priority, the Doctor takes a small snapshot ("Windows Git"): adapters, routers, DNS, proxy, the hosts file, firewall profiles, installed apps, services, startup items and scheduled task names. It needs no admin rights and no extra library. The snapshots are kept for 30 days, and only while History is on.
+
+The Doctor lines these up with Windows updates, drivers, new hardware, and restarts and crashes from the event log. It names a suspect with `UpdateBreak`'s rule: the change after which things got worse from the next day on. It says "a suspect, not proof". If there is no suspect, it says so, or that the problem looks like the line, or that there isn't enough history yet. Link-speed wobble is not counted as a change.
+
+### 14.4 Flow (`FullView.Flow`)
+Flow is the Terminal's second tab. You build a check from blocks: Tool, Say, Wait, Repeat, For each, If it works, Set and Note. The script beside the blocks changes with every block change, and typing in the script rebuilds the blocks; a line Flow doesn't know becomes a command block, kept as written. Run saves the flow to `/data/flows` and runs it through the Terminal's own runner and fence, so Flow adds no new way to run anything. The self-test checks that every ready-made script survives the trip script → blocks → script.
+
+### 14.5 The Terminal, deeper (`FullView.Shell*`, `ShellAwk`)
+The Terminal adds:
+- more options for `sort`, `find`, `xargs` and `grep`
+- `tac`, `paste`, `column`, `fold`, `comm`, `diff`, `split`, `expr`, `bc`, `numfmt`, `xxd`, `od`, `file`, `cal` and a small `jq`
+- brace expansion, `[[ ]]` with `=~` and `BASH_REMATCH`, and here-documents
+
+The QA round added limits:
+- caps on nesting depth
+- timeouts on regular expressions
+- temporary files only inside `/data`, refused when they are a link
+- a check for Ctrl+C and the 200 MB guard while awk reads a long input
+
+### 14.6 Network Lab additions (`docs/lab.html`, `LabLink`)
+Break it has eight faults: DNS, loss, gateway, MTU, loop, busy Wi-Fi, and the new firewall rule and duplex mismatch. Each fault says what you'd notice and which AdeeboMeter tool catches it. `LabLink.Faults` must match the page's own `FAULTS` list (the self-test reads it from the copy inside the exe).
+
+Learn's Labs tick needs all eight faults. A person who had all six of 1.1.6 when 1.1.7 first ran keeps the tick (`Points.KeepNetLab` writes `kept.rule8` and `kept.netlab`, both worth 0). Six faults watched later on 1.1.7 still need the other two.
+
+The lab also has 8 scored Challenges, a Multicast theater and a Cellular scene. On the website, the Lab and the Terminal playground carry the site bar at the top. The app opens the same `lab.html` from its data folder (`file://`) in its own Edge window; the bar is written only when the page comes over http(s), so there the page stays bare and loads nothing from outside.
+
+### 14.7 Your market (`MyMarket`, `MarketData`, `Markets`)
+Sixteen markets are built in, and Custom market covers every other country. Your market is picked from the Windows region and changed on the Markets page or in Settings. Your market decides:
+- the currency every rate is shown in. Two Bank of Canada series are crossed day by day; open.er-api.com gives the currencies the Bank doesn't publish, and the screen says so.
+- the exchange's hours and holidays. Holidays come from a rule where there is one (Easter, substitute days, Midsummer Eve) or from a published table. Past the table's end the page says "holidays not checked".
+- the index shown first, the widget's tiles and the football leagues.
+
+Prices come from your own key at Financial Modeling Prep, Finnhub or Twelve Data, and the code asks each one in turn. The company picker has local groups for India, Brazil, Australia and Sweden; these hold only tickers seen at Financial Modeling Prep. FMP's free plan prices only US shares, and the screen and these notes say so rather than promise more. Sports is its own view. A team removed with × keeps its row with an Undo link for six seconds, and only that row repaints.
+
+### 14.8 Lighter and sharper
+- The Classic tab row is one window (`NavStrip` in `Controls.cs`) instead of 8-12 buttons.
+- Countdowns, the live cards on Markets, Streaming, Gamer and Outlook, and the Sports and phone pages repaint only what changed.
+- Timers are disposed. Private bytes are read directly, and a quiet trim keeps the app under the 99 MB maximum (the target is 64 MB).
+- The app follows each screen's scale itself (per-monitor v2), so text stays sharp after a scale change.
+- Dates and times follow the Windows region (`Draw.Loc`). Files, logs and parsing keep the invariant format.
+
+### 14.9 Testing 1.1.7
+1.1.7 was tested in three ways:
+- **The QA round.** A code-only bug hunt by ten hunters found 244 findings. Eight fixers checked each finding in the code and fixed it, or said why not, each in their own branch.
+- **New self-test checks.** Each area has its own file (`src/SelfTest.<Area>.cs`) with regression checks for the fixes, for example: every Break it fault earns points, the kept Network Lab tick, holiday calendars, the Flow round trip and the shell's depth caps.
+- **The usual gates.** These are `--selftest`, `--deeptest`, `--perf`, langcheck at 100 % in all five languages, and the site's source checks (`tools/ci_checks.py`).
+
+## 15. What 1.1.8 added, part by part
+
+1.1.8 started as a test of 1.1.7 on a real Windows PC. Every finding from that test was fixed in its own branch and
+checked by the self-test before it was merged. The theme is the same as 1.1.7's: fewer surprises.
+
+```
+   start ── settings file judged ──┬─ good ─────────────► use it
+                                   ├─ damaged, .bak good ► write the .bak back, keep the bad one as .damaged
+                                   └─ both damaged ──────► defaults, both kept for a look
+   network ── sample ── same network? ── offline? router down? DNS? ── one rule each, each with its own test
+   window  ── measure every piece of the top line first ── then place it ── nothing overlaps
+```
+
+### 15.1 Settings that survive a bad day (`SafeFile`, `Single`)
+A settings file is good only when at least one line is a known setting (`Cfg.Known`) and at least a third of its lines
+are. A file of junk, a half-written file or a file from another program no longer counts as "settings". When the main
+file is damaged and the `.bak` is good, the `.bak`'s text is written back to the main file, so the next start doesn't
+recover again; the damaged file is kept beside it as `.damaged`. Settings are written at once on quit and when Windows
+ends the session. A byte-order mark and the U+FFFD replacement character are read as damage, not as text. The points
+file is handled the same way. The single-start lock takes over a lock left behind by a copy that crashed, so the app
+never says "already running" when it isn't.
+
+### 15.2 Network rules as small, tested functions (`Monitor`, `WinNet`)
+The verdict's rules are pure functions that take a sample and return an answer: `Offline`, `RouterDown` (only for a
+home router), `NeverLevel`, `DnsLevel` and `Unconfirmed`. A new network (`NetId`, `SameNet`, `StillSameNet`) resets
+what was learned about the old one, and `WinNet.Forget()` drops the cached answers. A VPN and a cable that's physically
+up are read separately (`VpnSet`, `PhysUp`). Each rule has its own self-test ("network rules 1.1.8").
+
+### 15.3 PC Care says the same thing twice (`FullView.Care`, `CareRunState`)
+The count and the bar always agree ("n of 8"). Each card's state (waiting, running, done, failed) has one colour, and
+the tile lines are translated. The drivers check stops at its time limit and asks Windows only for the fields it uses.
+Temp clean-up deletes exactly the files it counted and showed, and only inside `%LOCALAPPDATA%\Temp`.
+
+### 15.4 A top line that fits (`FullView.Top`, `TopPlan`)
+The top line is planned from measured widths before anything moves. When space runs out, the pieces give way in a
+fixed order: the search box shrinks to its icon, the language shows its short code, the search goes, Restart goes (a
+language switch applies without it), and only then is the view's name cut. Page headers and tiles wrap a long second
+line instead of cutting it, a wrapping tab row is exactly as tall as its rows, and the Esc tip waits until setup and the
+welcome are done. The self-test checks the top line in every language at 100, 125 and 150 %.
+
+### 15.5 Languages, closer to complete (`L`, `knowledge/lang-*.txt`)
+The status chips, the greeting, "Waking up", the window title and the search hint are translated. In Arabic, Latin names
+inside a sentence are wrapped in left-to-right marks (`L.Iso`, `L.F`) so they don't jump to the wrong end, and the
+headline is drawn right to left. Numbers in a key must survive in its translation (the self-test checks every line).
+`tools/langcheck.py` now also finds texts passed through `L.F` and `L.N`.
+
+### 15.6 Lighter (`ProcSnap`, `Cost`)
+The process list comes from one Windows call (`NtQuerySystemInformation`) instead of one call per process. Every ten
+minutes the log gets one line saying which jobs used the CPU (`Cost`), so a slow PC can be explained from its log.
+Live numbers no longer redraw the status strip, and the gateway and certificate work moved off the first Home paint.
+Timing checks in the self-test say SKIP, not FAIL, when the PC is busy with something else.
+
+### 15.7 Testing 1.1.8
+On the test PC the self-test runs 204 checks and all pass (191 when this part was first written). The corner widget alone used 7.9 s of CPU in 10 minutes at
+about 42 MB; GDI and USER handles came back down after the full window closed.
+
+### 15.8 My Internet and the world map (`MyNet`, `FullView.Break`)
+My Internet watches who this PC talks to - apps, countries, encrypted and IPv6 shares, the busiest addresses - and puts
+it on the same world map the Lab uses for your path (undersea cables, your provider's neighbours, the VPN exit,
+satellite links drawn as dish, satellite and far end). Where's the break? checks every layer from the PC to the
+internet; Check a destination shows what TCP, TLS and HTTP each saw. A country is where an address is registered, not
+where the server stands.
+
+### 15.9 How sure an answer is (`BreakCheck`: `Sure`, `Basis`)
+Every network verdict carries Confirmed or Likely and the facts it rests on. Confirmed needs a direct measurement of
+the broken layer; anything inferred from the layers around it is Likely.
+
+### 15.10 Is this PC secure? (`PcSecure`, `SecChecks`)
+Windows' locks, missing Windows fixes, apps on CISA's actively-exploited list and certificate reminders. It never says
+"secure": it says nothing risky was found, or which parts weren't checked.
+
+### 15.11 AI assistants (`Mcp`)
+`AdeeboMeter.exe --mcp` is a small MCP server on standard input and output with no window. It passes each question to
+the running app over the named pipe `AdeeboMeter.mcp.<user SID>`. The pipe's rules (`PipeRules`) allow only this
+Windows user, refuse anyone arriving over the network, and allow extra listeners so a second question is answered while
+a long check runs; the helper checks the pipe's server runs as the same user before it trusts an answer. Four levels in
+Settings - Off (default), Look, Look and run checks, Act - and Act asks first (`Approve`): in the window, a pop-up, or
+not at all if you choose so. A settings import never raises the level. Limits: 30 questions a minute, 3 heavy checks
+per 10 minutes, one check at a time, 6 minutes per check.
+
+### 15.12 Type per script and per scale (`Draw.Use`, `SwapFonts`)
+Font sets are kept per screen scale and per type: Barlow, Windows' Segoe UI (Settings > Text), or the script's own face
+for Arabic, Bengali and Chinese. A language change moves every control's font to the same role in the new set, so
+going back to English puts Barlow back everywhere. The self-test goes through the window's own language picker.

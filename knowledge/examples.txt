@@ -31,6 +31,15 @@ in: example.com
 3|Back (the site to this PC)|11 hops · seen through a public looking glass||i
 1|Different ways|the reply takes another provider back - normal on the internet, but a slow return path won't show in a normal trace||i
 
+== asexplore
+in: AS64500
+-1|THE NETWORK|||
+3|AS64500|Example Cable||m
+3|Announces|120 IPv4 and 8 IPv6 address blocks||m
+-1|UPSTREAMS - who it buys its internet from|||
+3|AS64501|Example Transit · seen on 310 route collectors||m
+3|How it's seen|public routing data (RIPE) and PeeringDB - private links between networks often don't show, so this is the least it has||i
+
 == owners
 in: example.com
 3|Hop 2 · 198.51.100.1|AS64500 Example Cable (your provider)||m
@@ -188,6 +197,7 @@ in: example.com|A|
 3|Browser|Edge: secure DNS on, with your current provider||w
 
 == dnscmp
+in: example.com|192.0.2.1
 0|Same answer|203.0.113.10 from both||m
 3|Your DNS (192.168.1.1)|203.0.113.10 · 3 ms||m
 3|1.1.1.1|203.0.113.10 · 12 ms||m
@@ -213,6 +223,7 @@ in: https://example.com/api/health|GET|
 3|Body|{"status":"ok","version":"2.4.1"}||m
 
 == ntp
+in: 192.0.2.1
 0|Time server|answered in 21 ms · stratum 2||m
 0|Your clock|0.04 s fast - fine||m
 
@@ -762,6 +773,13 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 == tidy
 3|Temp files|3.1 GB in your Temp folder - Settings › System › Storage › Temporary files||w
 3|Downloads|8.4 GB, oldest from 2023||w
+== unwanted
+0|Antivirus|Microsoft Defender · on and up to date||w
+1|Chrome: sites allowed to send notifications|5 · example.com, example.net, example.org, ...|Pop-up ads in the corner of the screen usually come from these.|w
+1|Chrome: search engine|search.example.net|Not one of the usual ones - adware often swaps it.|w
+1|Installed in the last two weeks|4 · Example PDF Tool, Example Toolbar, Example Optimizer, Example Player|Several on the same day - free programs often bring others along.|w
+3|Scan with Windows Security|a real malware scan - it finds what this can't||w
+
 
 == pressure
 0|Memory|9.2 of 16 GB used||m
@@ -800,6 +818,104 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 == battery
 0|Battery health|86% of its design capacity (48 of 56 Wh)||w
 3|Charge cycles|212||w
+
+== startup
+1|Verdict|Start-up took 1 min 42 s · 14 apps start with Windows · 1 left behind by removed apps|Turn off what you don't need right away: Task Manager › Startup apps. Nothing here is changed for you.|w
+3|Start-up took|1 min 42 s · 48 s before the desktop||w
+3|Last start|Mon 30 Nov 08:12 · 2 days ago||w
+-1|STARTS WITH WINDOWS (14)|||
+3|Example Cloud Drive|Example Corp|your Run list (HKCU) - you or an app you installed|w
+1|OldUpdater|points at a file that's gone|Left behind by an app that was removed - safe to turn off.|w
+
+== bsod
+2|Verdict|2 blue screens in 30 days - the same code 2 times: DRIVER_POWER_STATE_FAILURE (0x9F)|A device didn't wake up or go to sleep in time - often a Wi-Fi, USB or graphics driver.|w
+2|Tue 24 Nov 07:58|DRIVER_POWER_STATE_FAILURE (0x9F)|A device didn't wake up or go to sleep in time - often a Wi-Fi, USB or graphics driver.|w
+2|Fri 20 Nov 08:03|DRIVER_POWER_STATE_FAILURE (0x9F)||w
+
+== printer
+2|Verdict|Office Printer: 1 document is stuck in the queue|Settings › Bluetooth & devices › Printers › the printer › Open print queue › Cancel all, then print again.|w
+2|Office Printer (default)|1 document is stuck in the queue||w
+3|Not real printers|2 (PDF, XPS, OneNote) - left out||w
+
+== mypc
+1|Verdict|Mostly fine: the disk is nearly full - everything else is healthy|Click a row to open the tool that digs deeper.|i
+-1|WHAT'S INSIDE|||
+3|This PC|Example Laptop 14 · 8-core CPU · 16 GB memory · 512 GB SSD||w
+-1|SPEED - IS ANYTHING HOLDING IT BACK?|||
+0|Held back|nothing in the last hour||m
+-1|STORAGE|||
+1|Disk C:|41 GB free of 476 GB (9%)|Under 10% free, Windows updates and the swap file run short.|w
+-1|BATTERY|||
+0|Battery health|86% of its design capacity||w
+-1|STABILITY|||
+0|Crashes|none in 30 days||w
+
+== pcsecure
+1|Verdict|2 small things to look at - first: Updates paused: paused until 2026-12-15|Each row's Fix opens the Windows page where you change it.|i
+-1|SETTINGS|||
+0|Antivirus|Microsoft Defender Antivirus · on · up to date||m
+0|Defender definitions|updated today||m
+1|Updates paused|paused until 2026-12-15|Paused updates mean no security fixes either. Settings › Windows Update › Resume updates.|m
+0|Guest account|off||m
+-1|WINDOWS FIXES|||
+0|Windows security fixes|has November's update (out 10 Nov)||i
+-1|APPS|||
+1|Example Archiver 6.10|1 flaw on CISA's list this year (newest CVE-2026-00000, 3 Jun) - check you have the latest version|Most apps update from their own Help › About page or the maker's website.|i
+3|CISA's list|1,450 flaws, fetched 30 Nov||i
+
+== dlls
+in: notepad.exe
+3|notepad.exe|64-bit · 12 DLLs it needs at start · 3 it loads later|C:\Windows\System32\notepad.exe|w
+0|Verdict|every DLL it names directly is there|Only the first level is checked - a DLL can still miss one of its own.|w
+0|KERNEL32.dll|a Windows core DLL (KnownDLLs)||w
+0|api-ms-win-core-synch-l1-2-0.dll|a Windows API set - Windows maps it to a real DLL||w
+0|COMCTL32.dll|in Windows (System32)||w
+0|later: example-helper.dll|next to the program||w
+
+== handles
+0|Growing in 20 s|nothing grew noticeably||m
+3|Most Handles|ExampleApp (4120) 8,412 · svchost (1384) 3,105 · explorer (6012) 2,940||m
+3|Most GDI objects|explorer (6012) 1,204 · ExampleApp (4120) 610|A program dies or draws blank windows near 10,000 GDI or USER objects - Windows' limit per program.|m
+3|Not readable here|38 programs run as another user or as Windows - their GDI and USER counts need admin||u
+
+== envvars
+1|PATH|1 missing folder|Harmless mostly - leftovers of removed programs - but each one is searched every time a program looks for a file.|w
+3|System PATH|9 folders · 412 characters||w
+0|  %SystemRoot%\system32|C:\Windows\system32||w
+1|  C:\Program Files\OldExampleTool\bin|folder doesn't exist||w
+3|Yours: TEMP|C:\Users\Example\AppData\Local\Temp||w
+3|Yours: EXAMPLE_API_TOKEN|hidden here - the name looks like a secret||w
+
+== usbtree
+0|Power budget|every device fits its port's power|Each device's own request (its descriptor), against what its port can give.|w
+3|USB 3 eXtensible host controller|||w
+3|  Port 1: USB Input Device|USB 1 full speed (12 Mb/s) · asks for up to 100 mA of the port's 500 mA||w
+3|  Port 3: Example USB disk|USB 3 (5 Gb/s or more) · asks for up to 896 mA of the port's 900 mA||w
+3|  Port 4: USB hub|USB 2 (480 Mb/s) · brings its own power||w
+
+== pcie
+in: 4|4
+3|PCIe 4.0 x4|7.88 GB/s each way (63 Gb/s)|Real transfers land 5-15 % lower (packet overhead). Each generation doubles a lane; x16 is 16 lanes.|i
+0|  PCIe 4.0 NVMe SSD|fits (needs about 7 GB/s)||i
+1|  PCIe 5.0 NVMe SSD|held back - needs about 12 GB/s||i
+0|Drive: Example NVMe SSD|PCIe 4.0 x4 (7.9 GB/s) now · up to PCIe 4.0 x4 (7.9 GB/s)||w
+1|Graphics: Example GPU|PCIe 4.0 x8 (15.8 GB/s) now · up to PCIe 4.0 x16 (31.5 GB/s)|Graphics cards drop to a slower link when idle to save power - check again during a game.|w
+
+== endurance
+in: 600
+3|Windows drive|Example NVMe SSD 512 GB · SSD||w
+3|Written lately|18.4 GB a day on average (all drives, since the restart 3.2 days ago)||m
+0|Life used|7% of its rated writes, by the drive's own count||w
+3|Rated 600 TBW|about 89 years at 18.4 GB a day|An estimate from your writes since the last restart and the rating you typed (TBW = terabytes written, from the spec sheet).|i
+
+== disklat
+1|Stalls over 100 ms|1 · 14:02:11 1 D: 140 ms||m
+0|Disk 0 C:|reads 0.4 ms · writes 1.2 ms (95% of requests faster) · longest queue 2||m
+1|Disk 1 D:|reads 18 ms · writes 31 ms (95% of requests faster) · longest queue 6|Busy: SSDs answer in under 5 ms, hard disks in 10-20 ms.|m
+
+== edid
+0|EXAMPLE 27Q|maker EXM · native 2560 × 1440 at 59.95 Hz · refresh 48-144 Hz · 27" (60 × 34 cm) · 10-bit colour · HDR · made 2023|Its first listed mode is 60 Hz but it can go to 144 Hz - check Settings → Display → Advanced display that the higher rate is picked.|w
+3|EXM 1A2B (seen before)|maker EXM · native 1920 × 1080 at 60 Hz · 24" (53 × 30 cm) · made 2019||w
 
 # ---------------------------------------------------------------- pages that are still empty
 == page.gamer
@@ -846,6 +962,7 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 3|3. Apex Legends|NA West · 68 ms · jitter 9 ms||m
 
 == console
+in: 192.0.2.20||10
 2|Console verdict|the console's own link: the router answers this PC quickly, the console doesn't - move it closer, use 5 GHz, or a cable||i
 -1|THE FOUR LEGS|30 seconds||m
 1|PC → console|38 ms · jitter 21 ms · loss 7%|Your home network to the console - includes the console's Wi-Fi.|m
@@ -861,7 +978,7 @@ in: october
 3|Usual delay|router 3 ms · internet 15 ms · loss 0.2%||m
 3|Data|182 GB down · 21 GB up|Counted from Windows' own counters, all networks.|w
 0|Best day|Wednesday 7 October||m
-1|Worst day|Sunday 18 October|Open it in the Time machine to see what happened.|m
+1|Worst day|Sunday 18 October|Open it in History to see what happened.|m
 3|Rush hour|Fridays 21:00-22:00 · router 19 ms|The slowest hour of the week on your own network.|m
 0|Compared with September|smoother - 1.3% rough minutes (was 2.1%), 41 outage minutes (was 95)||m
 

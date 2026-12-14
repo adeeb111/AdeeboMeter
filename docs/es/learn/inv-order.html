@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="es" data-language-route="/learn/inv-order.html" data-language-variants="en bn fr es ar">
+<html lang="es" data-language-route="/learn/inv-order.html" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Market and limit orders | Aprender | AdeeboMeter</title>
-<meta name="description" content="&quot;Buy now at any price&quot; or &quot;buy only at my price&quot;.">
+<title>Órdenes de mercado y órdenes limitadas | Aprender | AdeeboMeter</title>
+<meta name="description" content="«Compra ya a cualquier precio» o «compra solo a mi precio»: órdenes de mercado y limitadas.">
 <link rel="canonical" href="https://adeebometer.com/es/learn/inv-order.html">
-<meta property="og:title" content="Market and limit orders | Aprender | AdeeboMeter">
-<meta property="og:description" content="&quot;Buy now at any price&quot; or &quot;buy only at my price&quot;.">
+<meta property="og:title" content="Órdenes de mercado y órdenes limitadas | Aprender | AdeeboMeter">
+<meta property="og:description" content="«Compra ya a cualquier precio» o «compra solo a mi precio»: órdenes de mercado y limitadas.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F6FEB"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
+<!--pwa--><link rel="manifest" href="/es/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
 <style>
 :root{--ink:#1B2330;--sub:#4A5568;--line:#E3E8EF;--page:#FBFCFE;--card:#FFFFFF;--blue:#1F6FEB;--green:#2DA44E;--red:#CF222E;--amber:#9A6700;--tint:#EEF4FF}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#E6EAF0;--sub:#93A6C6;--line:#22355A;--page:#0B1426;--card:#121F38;--blue:#58A6FF;--green:#3FB950;--red:#F85149;--amber:#D29922;--tint:#182844}}
@@ -62,41 +63,44 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Market and limit orders","description":"\"Buy now at any price\" or \"buy only at my price\".","url":"https://adeebometer.com/es/learn/inv-order.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"es","isAccessibleForFree":true,"about":"Mercado e inversión","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/es/"}}</script>
-<script src="/locale-messages.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-order.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Órdenes de mercado y órdenes limitadas","description":"«Compra ya a cualquier precio» o «compra solo a mi precio»: órdenes de mercado y limitadas.","url":"https://adeebometer.com/es/learn/inv-order.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"es","isAccessibleForFree":true,"about":"Mercado e inversión","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/es/"}}</script>
+<script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="es_ES">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-order.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/inv-order.html">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/learn/inv-order.html">
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/learn/inv-order.html">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/learn/inv-order.html">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/learn/inv-order.html">
-<meta property="og:locale" content="es_ES">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/learn/inv-order.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/learn/inv-order.html">
+<link rel="stylesheet" href="/sitebar.css">
 </head>
 <body data-sec="learn">
-<main><nav class="language-links" aria-label="Idioma"><a href="https://adeebometer.com/learn/inv-order.html?lang=en" lang="en">English</a></nav>
-<a class="chip" href="/es/learn/#investing">Mercado e inversión</a>
-<h1>Market and limit orders</h1>
-<p class="tag">"Buy now at any price" or "buy only at my price".</p>
-<div class="card one"><p>A market order fills straight away at the best price on offer, whatever it is. A limit order names your price: it fills only at that price or better, and may not fill at all.</p></div>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/es/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<main><a class="chip" href="/es/learn/#investing">Mercado e inversión</a>
+<h1>Órdenes de mercado y órdenes limitadas</h1>
+<p class="tag">«Comprar ya a cualquier precio» o «comprar solo a mi precio».</p>
+<div class="card one"><p>Una orden de mercado se ejecuta al momento al mejor precio disponible, sea cual sea. Una orden limitada fija tu precio: solo se ejecuta a ese precio o mejor, y puede que no se ejecute nunca.</p></div>
 <h2>Cómo transcurre la comunicación</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>Tú</span><span>Bróker</span></div><ol aria-label="Mensajes entre Tú y Bróker, en orden">
-<li class="msg"><p><span class="sr">Tú → Bróker: </span>buy 10, limit $10.00</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Broker → Exchange: bid $10.00 x 10</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Exchange → Broker: filled at $9.99</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">Bróker → Tú: </span>10 shares at $9.99</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">Tú → Bróker: </span>comprar 10, límite 10,00 $</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Bróker → Bolsa: compra a 10,00 $ x 10</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Bolsa → Bróker: ejecutada a 9,99 $</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">Bróker → Tú: </span>10 acciones a 9,99 $</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>Cuando falla</h2>
-<div class="card warn"><p>In a fast or thin market a market order can fill well away from the last price you saw - the gap is called slippage.</p></div>
+<div class="card warn"><p>En un mercado rápido o con poco volumen, una orden de mercado puede ejecutarse lejos del último precio que viste; esa diferencia se llama deslizamiento.</p></div>
 <h2>Prueba rápida</h2>
-<div class="quiz" data-id="inv-order"><p>A limit order to buy at $10.00 will...</p>
-<button data-ok>Only fill at $10.00 or lower</button>
-<button>Fill straight away at whatever the price is</button>
-<button>Fill at exactly $10.00 tomorrow</button>
-<button>Cancel itself if the price rises a cent</button>
+<div class="quiz" data-id="inv-order"><p>Una orden limitada para comprar a 10,00 $...</p>
+<button data-ok>Solo se ejecutará a 10,00 $ o menos</button>
+<button>Se ejecutará al momento, sea cual sea el precio</button>
+<button>Se ejecutará exactamente a 10,00 $ mañana</button>
+<button>Se cancelará si el precio sube un céntimo</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">Obtén AdeeboMeter para Windows</a><a class="cta ghost" href="/games.html">Juega a los juegos</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">Obtén AdeeboMeter para Windows</a><a class="cta ghost" href="/es/games.html">Juega a los juegos</a></p>
 <h2>Más en Mercado</h2>
 <div class="ui-rows"><a class="ui-row" href="/es/learn/inv-stock.html" data-id="inv-stock"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>Acciones, índices y ETF</b><small>Trading</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/es/learn/inv-move.html" data-id="inv-move"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>Por qué cambian los precios</b><small>Trading</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/es/learn/inv-data.html" data-id="inv-data"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>Precios de cierre, retrasados y en vivo</b><small>Trading</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/es/learn/inv-fx.html" data-id="inv-fx"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>Divisas y tu dinero</b><small>Trading</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/es/learn/inv-fees.html">← Comisiones y tiempo</a><a href="/es/learn/inv-spread.html">Bid, ask and the spread →</a></div>
+<div class="pn"><a href="/es/learn/inv-fees.html">← Comisiones y tiempo</a><a href="/es/learn/inv-spread.html">Precio de compra, de venta y el diferencial →</a></div>
 <footer>Gratis · sin cuenta · las mismas lecciones que en Windows</footer>
 </main>
 <script src="/voice.js"></script>

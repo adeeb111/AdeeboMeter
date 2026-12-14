@@ -32,12 +32,13 @@ namespace AdeeboMeter
         public static List<string[]> Tidy(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>();
-            rows.Add(R(3, "How this works", "AdeeboMeter only looks - it deletes, ends and changes nothing", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
+            rows.Add(R(3, "How this works", "This check only looks - it deletes, ends and changes nothing (PC Care has the few safe fixes)", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
             // temp files older than a week
-            run.Status = "Looking at your temp folder..."; long tb = 0; int tn = 0; string temp = Path.GetTempPath(); var cut = DateTime.Now.AddDays(-7);
-            try { foreach (var f in new DirectoryInfo(temp).EnumerateFiles("*", SearchOption.AllDirectories).Take(200000)) { if (run.Stop) break; try { if (f.LastWriteTime < cut) { tb += f.Length; tn++; } } catch (IOException) { } } }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
-            rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Storage settings › Temporary files does it for you (no admin)." : "", "ms-settings:storagepolicies"));
+            /* review: PC Care's own count (never through a link, an unreadable folder skipped, not the end) - both say the same number */
+            run.Status = L.T("Looking at your temp folder..."); var ts = CareFix.ScanTemp(); long tb = ts.Bytes; int tn = ts.Files;
+            if (ts.Refused) rows.Add(R(3, "Your temp files over a week old", "not counted - the temp folder setting looks wrong (TMP / TEMP)", "", "u"));
+            else rows.Add(Rf(tb > 1L << 30 ? 1 : 3, "Your temp files over a week old", (ts.Partial ? "at least " : "") + tn + " files · " + Mb(tb), tb > 0 ? "Safe to delete. Open shows the folder - or let Windows do it (next line)." : "", "folder:Temp files"));   /* Adeeb, 29 Nov: one click to the folder */
+            rows.Add(Rf(3, "Windows' own cleaner", "Storage settings › Temporary files", "Cleans temp files, update leftovers and more for you - no admin.", "ms-settings:storagepolicies"));
             // recycle bin
             var rb = new RbInfo { Size = Marshal.SizeOf(typeof(RbInfo)) }; long rbb = -1;
             try { if (SHQueryRecycleBin(null, ref rb) == 0) rbb = rb.Bytes; } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
@@ -45,25 +46,22 @@ namespace AdeeboMeter
             // disk space
             try
             {
-                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.TotalFreeSpace * 100.0 / d.TotalSize;
-                rows.Add(Rf(free < 5 ? 2 : free < 10 ? 1 : 0, "Space on " + d.Name.TrimEnd('\\'), Mb(d.TotalFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", free < 10 ? "Under 10% free slows Windows and blocks updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
+                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.AvailableFreeSpace * 100.0 / d.TotalSize; int slv = PcHealth.SpaceLevel(free / 100);   /* review: the same lines as Disk */
+                rows.Add(Rf(slv, "Space on " + d.Name.TrimEnd('\\'), Mb(d.AvailableFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", slv > 0 ? "Under 20% free slows Windows and blocks updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
             }
             catch (IOException) { } catch (ArgumentException) { }
             // startup programs
-            int su = 0;
-            foreach (var h in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
-                try { using (var b = RegistryKey.OpenBaseKey(h, RegistryView.Registry64)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k != null) su += k.ValueCount; } catch (Exception rex) { if (!(rex is System.Security.SecurityException || rex is IOException || rex is UnauthorizedAccessException)) throw; }   /* one unreadable key must not stop the rest */
-            try { su += Directory.GetFiles(Environment.GetFolderPath(Environment.SpecialFolder.Startup)).Count(f => !f.EndsWith("desktop.ini", StringComparison.OrdinalIgnoreCase)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            int su = HwSpecs.StartupApps().Count;   /* the tool run, 22 Nov: the same count as the Security checkup and Hardware (switched-off ones left out) */
             rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
             // frozen or memory-hungry programs
-            run.Status = "Looking at running programs...";
-            var frozen = new List<string>(); string hog = ""; long hogB = 0;
+            run.Status = L.T("Looking at running programs...");
+            var frozen = new List<string>(); string hog = ""; long hogB = 0; int me; using (var cp = Process.GetCurrentProcess()) me = cp.Id;
             foreach (var p in Process.GetProcesses())
                 using (p)
                     try
                     {
                         if (p.MainWindowHandle != IntPtr.Zero && !p.Responding) frozen.Add(p.ProcessName);
-                        long ws = p.WorkingSet64; if (ws > hogB && p.Id != Process.GetCurrentProcess().Id) { hogB = ws; hog = p.ProcessName; }
+                        long ws = p.WorkingSet64; if (ws > hogB && p.Id != me) { hogB = ws; hog = p.ProcessName; }
                     }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } catch (NotSupportedException) { }
             if (frozen.Count > 0) rows.Add(Rf(1, "Not responding", string.Join(", ", frozen.Distinct().Take(5)), "Give it a minute; if it stays frozen, end it in Task Manager (unsaved work in it is lost).", "taskmgr.exe"));
@@ -107,12 +105,12 @@ namespace AdeeboMeter
             Snap prev; lock (snaps) { prev = snaps.LastOrDefault(); snaps.Add(s); if (snaps.Count > 6) snaps.RemoveAt(0); }
             if (prev == null)
             {
-                rows.Add(R(0, "Saved \"" + label + "\"", s.At.ToString("HH:mm:ss", CultureInfo.CurrentCulture), "Now change one thing (VPN on, dock, Wi-Fi -> cable) and run this again with a new name - you'll see exactly what changed. Kept until AdeeboMeter closes, never saved to disk.", "w"));
+                rows.Add(R(0, "Saved \"" + label + "\"", s.At.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), "Now change one thing (VPN on, dock, Wi-Fi -> cable) and run this again with a new name - you'll see exactly what changed. Kept until AdeeboMeter closes, never saved to disk.", "w"));
                 foreach (var kv in s.V) rows.Add(R(3, kv.Key, kv.Value, "", "w"));
                 return rows;
             }
             var diff = s.V.Keys.Union(prev.V.Keys).Where(k => { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); return (a ?? "") != (b ?? ""); }).ToList();
-            rows.Add(R(diff.Count == 0 ? 0 : 3, "\"" + prev.Label + "\" -> \"" + label + "\"", diff.Count == 0 ? "nothing changed" : diff.Count + " things changed", "Comparing with the snapshot taken at " + prev.At.ToString("HH:mm", CultureInfo.CurrentCulture) + ".", "w"));
+            rows.Add(R(diff.Count == 0 ? 0 : 3, "\"" + prev.Label + "\" -> \"" + label + "\"", diff.Count == 0 ? "nothing changed" : diff.Count + " things changed", "Comparing with the snapshot taken at " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ".", "w"));
             foreach (var k in diff) { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); rows.Add(R(1, k, (a ?? "-") + "  ->  " + (b ?? "-"), "", "w")); }
             foreach (var k in s.V.Keys.Except(diff)) rows.Add(R(3, k, s.V[k] + " (same)", "", "w"));
             return rows;
@@ -124,7 +122,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); name = (name ?? "").Trim().TrimEnd('.');
             if (name == "" || name.Length > 253 || !Regex.IsMatch(name, @"^[\w.-]+$")) { rows.Add(R(2, "Name", "type a name - e.g. outlook.office.com", "", "u")); return rows; }
             string dns; lock (m.L) dns = m.DnsServer; IPAddress mine; if (!IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out mine)) { rows.Add(R(2, "Your DNS", "no DNS server set", "", "u")); return rows; }
-            string o = (other ?? "").Trim(); if (o == "") o = "1.1.1.1";
+            string o = (other ?? "").Trim(); if (o == "") { if (Policy.NoOnline) { rows.Add(R(2, "Other DNS", "type the DNS server to compare with - the default 1.1.1.1 is off because your IT team turned online lookups off", "", "u")); return rows; } o = "1.1.1.1"; }   /* review 1.1.6 P2 #10 */
             Func<Toolkit.Msg, List<string>> ans = x => x == null ? null : x.Rrs.Where(r => r.Section == 1 && (r.Type == "A" || r.Type == "AAAA" || r.Type == "CNAME")).Select(r => r.Type + " " + r.Data).OrderBy(z => z, StringComparer.Ordinal).ToList();
             Toolkit.Msg a4 = Toolkit.Query(mine, name, 1, true), a6 = Toolkit.Query(mine, name, 28, true), b4, b6; string where;
             if (o.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (!Uri.TryCreate(o, UriKind.Absolute, out u)) { rows.Add(R(2, "Other server", "not a DoH address", "", "u")); return rows; } string w; b4 = Toolkit.QueryDoh(u, name, 1, out w); b6 = Toolkit.QueryDoh(u, name, 28, out w); where = u.Host + " (DoH)"; }
@@ -180,7 +178,7 @@ namespace AdeeboMeter
             var res = new List<string[]>(); int open = 0;
             foreach (var p in ports)
             {
-                if (run.Stop) break; run.Status = "Port " + p + "..."; double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
+                if (run.Stop) break; run.Status = string.Format(L.T("Port {0}..."), p); double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
                 string n; PortName.TryGetValue(p, out n);
                 res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), st == "refused" ? "The host answered: nothing listens there." : st == "no answer" ? "Dropped on the way - usually a firewall." : "", "m"));
             }
@@ -194,7 +192,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string h; int port;
             if (!Lab.Split(target, 443, out h, out port)) { rows.Add(R(2, "Target", "type a name, or name:port - e.g. outlook.office.com:443", "", "u")); return rows; }
-            IPAddress[] all; try { all = Dns.GetHostAddresses(h); } catch (SocketException) { rows.Add(R(2, h, "the name doesn't resolve", "", "m")); return rows; } catch (ArgumentException) { rows.Add(R(2, h, "not a valid name", "", "u")); return rows; }
+            IPAddress[] all; try { all = Resolve.Addresses(h); if (all.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, h, "the name doesn't resolve", "", "m")); return rows; } catch (ArgumentException) { rows.Add(R(2, h, "not a valid name", "", "u")); return rows; }
             var res = new List<string[]>(); int ok = 0;
             foreach (var a in all.Take(16))
             {
@@ -215,15 +213,15 @@ namespace AdeeboMeter
             foreach (var h in hosts)
             {
                 if (run.Stop) break; run.Status = h + "...";
-                IPAddress[] a; try { a = Dns.GetHostAddresses(h); } catch (SocketException) { rows.Add(R(2, h, "name doesn't resolve", "", "m")); continue; } catch (ArgumentException) { rows.Add(R(2, h, "not a name", "", "m")); continue; }
+                IPAddress[] a; try { a = Resolve.Addresses(h); if (a.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, h, "name doesn't resolve", "", "m")); continue; } catch (ArgumentException) { rows.Add(R(2, h, "not a name", "", "m")); continue; }
                 if (a.Length == 0) { rows.Add(R(2, h, "the name has no addresses", "", "m")); continue; }
-                double ms = double.NaN; string st = "closed"; var a0 = a[0];   // bug-hunt ML-33: every address of the site, until one answers
+                double ms = double.NaN; string st = "closed"; var a0 = a[0];   /* bug-hunt ML-33: every address of the site, until one answers */
                 foreach (var ai in a.OrderBy(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).Take(4)) { st = Knock(ai, 443, out ms); a0 = ai; if (st == "open") break; }
                 if (st != "open") { rows.Add(R(2, h, "HTTPS port " + st, "", "m")); continue; }
                 X509Days(h, out ms);
                 int days = double.IsNaN(ms) ? -1 : (int)ms;
                 bool expired = !double.IsNaN(ms) && ms < 0;
-                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)(-ms) + " days ago") : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
+                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)(-ms) + ((int)(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
             }
             return rows;
         }
@@ -257,7 +255,7 @@ namespace AdeeboMeter
             err = ""; p = (p ?? "").Trim().Trim('"');
             try
             {
-                bool unc = Regex.IsMatch(p, @"^\\\\[^\\?.][^\\]*\\[^\\]+\\.");   // \\server\share\file.txt - a share is fine; \\?\ and \\.\ device paths are not
+                bool unc = Regex.IsMatch(p, @"^\\\\[^\\?.][^\\]*\\[^\\]+\\.");   /* \\server\share\file.txt - a share is fine; \\?\ and \\.\ device paths are not */
                 if (p == "" || !Path.IsPathRooted(p) || (p.StartsWith(@"\\", StringComparison.Ordinal) && !unc)) { err = @"type the full path of a saved .txt result (C:\... or \\server\share\...)"; return null; }
                 var fi = new FileInfo(p); if (!fi.Exists) { err = "not found"; return null; } if (fi.Length > 4 << 20) { err = "bigger than 4 MB - not a saved result"; return null; }
                 return File.ReadAllLines(fi.FullName);
@@ -376,7 +374,7 @@ namespace AdeeboMeter
                 var d = ParseRootDse(b, n);
                 if (d.Count == 0) { rows.Add(R(1, a + ":" + port, n > 0 ? "answered, but not with a directory root" : "connected, no LDAP answer", "", "m")); return rows; }
                 rows.Add(R(0, a + ":" + port + " (" + sw.ElapsedMilliseconds + " ms)", "LDAP answers", "Read anonymously, as every client does first - no password is sent.", "m"));
-                string[] fl = { "2000", "2003 interim", "2003", "2008", "2008 R2", "2012", "2012 R2", "2016", "", "", "2025" };   // 7 covers 2016-2022; 10 is 2025
+                string[] fl = { "2000", "2003 interim", "2003", "2008", "2008 R2", "2012", "2012 R2", "2016", "", "", "2025" };   /* 7 covers 2016-2022; 10 is 2025 */
                 foreach (var kv in d)
                 {
                     string v = kv.Value; int f;
@@ -396,7 +394,7 @@ namespace AdeeboMeter
         public static List<string[]> Shares(string host)
         {
             var rows = new List<string[]>(); string h = (host ?? "").Trim().TrimStart('\\');
-            IPAddress v6h; if (h.StartsWith("[", StringComparison.Ordinal) && h.EndsWith("]", StringComparison.Ordinal)) h = h.Substring(1, h.Length - 2);   // [2001:db8::1] - Windows takes the bare address
+            IPAddress v6h; if (h.StartsWith("[", StringComparison.Ordinal) && h.EndsWith("]", StringComparison.Ordinal)) h = h.Substring(1, h.Length - 2);   /* [2001:db8::1] - Windows takes the bare address */
             bool isV6 = IPAddress.TryParse(h, out v6h) && v6h.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
             if (h == "" || (!isV6 && !Regex.IsMatch(h, @"^[\w.-]{1,253}$"))) { rows.Add(R(2, "Host", "type a PC, NAS or server name - e.g. nas01 or 192.168.1.20", "", "u")); return rows; }
             IntPtr buf; int read, total, rc;
@@ -424,7 +422,7 @@ namespace AdeeboMeter
             foreach (var g in by.Take(25))
             {
                 var f = g.First(); bool crash = g.Any(x => x.e.Id == 7031 || x.e.Id == 7034);
-                rows.Add(R(crash ? 2 : 1, g.Key, g.Count() + "× · last " + f.e.T.ToString("ddd HH:mm", CultureInfo.CurrentCulture) + " · " + (crash ? "stopped unexpectedly" : f.e.Id == 7009 || f.e.Id == 7011 ? "timed out starting" : f.e.Id == 7001 ? "a service it needs failed" : f.e.Id == 7022 ? "hung while starting" : f.e.Id == 7023 || f.e.Id == 7024 ? "started, then stopped with an error" : "failed to start"), Draw.Trunc(f.e.Text, 200), "w"));
+                rows.Add(R(crash ? 2 : 1, g.Key, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " · " + (crash ? "stopped unexpectedly" : f.e.Id == 7009 || f.e.Id == 7011 ? "timed out starting" : f.e.Id == 7001 ? "a service it needs failed" : f.e.Id == 7022 ? "hung while starting" : f.e.Id == 7023 || f.e.Id == 7024 ? "started, then stopped with an error" : "failed to start"), Draw.Trunc(f.e.Text, 200), "w"));
             }
             return rows;
         }

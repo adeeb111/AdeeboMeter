@@ -8,7 +8,8 @@
   function rd(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function wr(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   var mine = rd("am-voice"), chat = rd("am-voice-chat") || "normal", call = rd("am-voice-addr") || "neutral", name = rd("am-voice-name") || "";
-  var pc = null, packs = {}, list = null, fns = [], last = {}, sticky = {};
+  var pc = null, packs = {}, list = null, fns = [], last = {}, sticky = {}, packLanguage = "";
+  function language() { return window.AdeeboMeterLocale ? window.AdeeboMeterLocale.code() : (document.documentElement.lang || "en").split("-")[0]; }
   function get(u) { return fetch(base + u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   function index() { return list ? Promise.resolve(list) : get("kb/voice/index.json").then(function (j) { list = j; return j; }); }
   // Surprise me: one persona a day - the same pick the app makes that day
@@ -24,6 +25,11 @@
   function addr(w) {
     if (call === "name" && name.trim()) return name.trim();
     var epic = w === "epic-fantasy" || w === "shakespeare" || w === "dark-ages";
+    if (language() === "zh") {
+      if (call === "sir") return epic ? "阁下" : w === "bro" || w === "genz" ? "兄弟" : w === "pirate" ? "船长" : "先生";
+      if (call === "maam") return epic ? "女士" : w === "bro" ? "姐妹" : w === "genz" ? "好友" : w === "pirate" ? "船长" : "女士";
+      return { "epic-fantasy": "朋友", shakespeare: "朋友", "dark-ages": "朋友", bro: "兄弟", pirate: "伙计", gamer: "玩家", noir: "朋友", "space-saga": "飞行员", mission: "指挥中心", bestie: "好友", genz: "好友" }[w] || "老板";
+    }
     if (call === "sir") return epic ? "my lord" : w === "bro" || w === "genz" ? "bro" : w === "pirate" ? "captain" : "sir";
     if (call === "maam") return epic ? "my lady" : w === "bro" ? "sis" : w === "genz" ? "bestie" : w === "pirate" ? "captain" : "ma'am";
     return { "epic-fantasy": "friend", shakespeare: "friend", "dark-ages": "friend", bro: "bro", pirate: "matey", gamer: "player", noir: "pal", "space-saga": "pilot", mission: "flight", bestie: "bestie", genz: "bestie" }[w] || "boss";
@@ -31,13 +37,19 @@
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   // how chatty, like the app: face only / quiet (greetings and problems) / normal / chatty (+ idle chatter)
   var KIND = { "app.open": "greet", morning: "greet", "late.night": "greet", "back.again": "greet", "storm.near": "problem", "game.lag": "problem", "trade.slow": "problem", "net.none": "problem", "inet.slow": "problem", "gw.down": "problem", "isp.down": "problem", idle: "idle" };
-  function speaks(key) { var k = KIND[key] || "state"; return chat === "face" ? false : chat === "quiet" ? k === "problem" || k === "greet" : chat === "chatty" ? true : k !== "idle"; }
+  // senior web review 2 Dec: lines exist in English and Chinese only - other languages see the face, not English words
+  function speaks(key) { var lg = language(); if (lg !== "en" && lg !== "zh") return false; var k = KIND[key] || "state"; return chat === "face" ? false : chat === "quiet" ? k === "problem" || k === "greet" : chat === "chatty" ? true : k !== "idle"; }
   // a greeting or a state line stays for 5 minutes (a line that changes every time you look is noise); reactions are fresh
   var STICK = { "app.open": 1, morning: 1, "late.night": 1, "all.good": 1, idle: 1, "market.open": 1, "trade.closed": 1, "storm.near": 1 };
-  function load() { return index().then(function () { return Promise.all(chain().map(function (id) { return packs[id] ? 0 : get("kb/voice/" + id + ".json").then(function (p) { packs[id] = p; }).catch(function () {}); })); }); }   // a failed pack isn't kept as empty: it's tried again (AM-CG-381)
+  function load() { return index().then(function () {
+    var lang = language() === "zh" ? "zh" : "en";
+    if (lang !== packLanguage) { packs = {}; sticky = {}; last = {}; packLanguage = lang; }
+    return Promise.all(chain().map(function (id) { return packs[id] ? 0 : get("kb/voice/" + (lang === "zh" ? "zh/" : "") + id + ".json").then(function (p) { if (packLanguage === lang) packs[id] = p; }).catch(function () {}); }));
+  }); }   /* failed packs are retried; a late response cannot replace another language */
+  document.addEventListener("adeebometerlanguagechange", function () { load().then(fire, function () {}); });
   if (typeof addEventListener === "function") addEventListener("online", function () { load().then(fire, function () {}); });
   function fire() { sticky = {}; fns.forEach(function (f) { try { f(); } catch (e) {} }); }
-  function save() { wr("am-voice", mine); wr("am-voice-chat", chat === "normal" ? "" : chat); wr("am-voice-addr", call === "neutral" ? "" : call); wr("am-voice-name", name); }   // FRESH-098: switching back to "My name" finds it again
+  function save() { wr("am-voice", mine); wr("am-voice-chat", chat === "normal" ? "" : chat); wr("am-voice-addr", call === "neutral" ? "" : call); wr("am-voice-name", name); }   /* FRESH-098: switching back to "My name" finds it again */
 
   // ---- the face: one small drawing, its look set by the moment (calm, happy, worried, sleepy, party, thinking)
   function faceSvg(look, size) {
@@ -65,7 +77,7 @@
     }
     return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true" style="flex:none;display:block"><circle cx="32" cy="35" r="25.5" fill="none" stroke="#1F6FEB" stroke-width="3.2"/>' + brow + '<g class="eyes">' + eyes + '</g>' + mouth + extra + '</svg>';
   }
-  function lookNow() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "sleepy" : "calm"; }   // FRESH-099: sleepy from 22:00, like the app
+  function lookNow() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "sleepy" : "calm"; }   /* FRESH-099: sleepy from 22:00, like the app */
 
   var AMV = {
     ready: null,
@@ -94,19 +106,21 @@
     state: function () { return { mine: mine, chat: chat, call: call, pc: pc }; },
     talk: function (c) { if (["face", "quiet", "normal", "chatty"].indexOf(c) >= 0) { chat = c; save(); fire(); } },
     set: function (id) { mine = id || null; save(); load().then(fire); },
-    follow: function (id) { id = id || null; if (id === pc) return; pc = id; load().then(fire); },   // the PC's voice, unless you picked one here; null when the PC goes (FRESH-096)
+    follow: function (id) { id = id || null; if (id === pc) return; pc = id; load().then(fire); },   /* the PC's voice, unless you picked one here; null when the PC goes (FRESH-096) */
     onchange: function (f) { fns.push(f); return function () { var i = fns.indexOf(f); if (i >= 0) fns.splice(i, 1); }; },
     // the choices, the same as the app's: voice, how chatty, what it calls you
     picker: function (el) {
       index().then(function (j) {
-        var S = 'style="font:inherit;font-size:14px;color:inherit;background:transparent;border:1px solid var(--line,#E3E8EF);border-radius:8px;padding:4px 6px;max-width:210px"';
+        // in the page's language (review 24 Nov: the picker draws after the page is translated, so it translates itself)
+        var T = function (k) { var L = window.AdeeboMeterLocale; return String(L && L.t ? L.t(k) : k).replace(/[<>"]/g, ""); };
+        var S = 'style="font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid var(--line,#E3E8EF);border-radius:8px;padding:8px;min-height:44px;max-width:210px"';
         el.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--sub,#4A5568)">' +
-          '<label>Companion <select data-v ' + S + '><option value="">Same as my PC</option><option value="surprise">Surprise me (a new one each day)</option>' +
-          '<optgroup label="Moods">' + j.moods.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + (m[0] === "plain" ? " (just the facts)" : "") + '</option>'; }).join("") + '</optgroup>' +
-          '<optgroup label="Personas">' + j.personas.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</optgroup></select></label>' +
-          '<label>Talks <select data-c ' + S + '><option value="face">Face only</option><option value="quiet">Quiet</option><option value="normal">Normal</option><option value="chatty">Chatty</option></select></label>' +
-          '<label>Calls me <select data-a ' + S + '><option value="neutral">Boss (neutral)</option><option value="sir">Sir</option><option value="maam">Ma\'am</option><option value="name">My name</option></select></label>' +
-          '<input data-n placeholder="Your name" maxlength="24" ' + S.replace("max-width:210px", "width:130px") + '></div>';
+          '<label>' + T("Companion") + ' <select data-v ' + S + '><option value="">' + T("Same as my PC") + '</option><option value="surprise">' + T("Surprise me daily") + '</option>' +
+          '<optgroup label="' + T("Moods") + '">' + j.moods.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + (m[0] === "plain" ? " " + T("(just the facts)") : "") + '</option>'; }).join("") + '</optgroup>' +
+          '<optgroup label="' + T("Personas") + '">' + j.personas.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</optgroup></select></label>' +
+          '<label>' + T("Talks") + ' <select data-c ' + S + '><option value="face">' + T("Face only") + '</option><option value="quiet">' + T("Quiet") + '</option><option value="normal">' + T("Normal") + '</option><option value="chatty">' + T("Chatty") + '</option></select></label>' +
+          '<label>' + T("Calls me") + ' <select data-a ' + S + '><option value="neutral">' + T("Boss (neutral)") + '</option><option value="sir">' + T("Sir") + '</option><option value="maam">' + T("Ma'am") + '</option><option value="name">' + T("My name") + '</option></select></label>' +
+          '<input data-n placeholder="' + T("Your name") + '" maxlength="24" ' + S.replace("max-width:210px", "width:130px") + '></div>';
         var sv = el.querySelector("[data-v]"), sc = el.querySelector("[data-c]"), sa = el.querySelector("[data-a]"), sn = el.querySelector("[data-n]");
         // FRESH-100: "Same as my PC" only while there is a PC; Surprise me is there either way, so a saved "surprise" always shows
         function sync() { sv.options[0].hidden = sv.options[0].disabled = !pc; sv.value = mine || (pc ? "" : "surprise"); sc.value = chat; sa.value = call; sn.value = name; sn.style.display = call === "name" ? "" : "none"; }
@@ -115,7 +129,7 @@
         sc.onchange = function () { chat = sc.value; save(); fire(); };
         sa.onchange = function () { call = sa.value; sync(); save(); fire(); };
         sn.oninput = function () { name = sn.value.replace(/[<>{}]/g, "").slice(0, 24); save(); fire(); };
-        if (el._amvOff) el._amvOff();   // FRESH-097: mounting again replaces the old subscriber; a removed picker unsubscribes itself
+        if (el._amvOff) el._amvOff();   /* FRESH-097: mounting again replaces the old subscriber; a removed picker unsubscribes itself */
         var off = el._amvOff = AMV.onchange(function () { if (!el.isConnected) { off(); return; } sync(); });
       }).catch(function () {});
     }

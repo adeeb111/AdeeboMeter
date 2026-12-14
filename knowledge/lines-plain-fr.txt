@@ -1,0 +1,152 @@
+# AdeeboMeter buddy lines - Plain. One line: key|text. {addr} = how you like to be called, {v} = the measured value.
+# French (Canada). Max 16 words, no emoji; the fact always survives.
+app.open|AdeeboMeter fonctionne. Tout est surveillé.
+app.open|Prêt. Votre PC et votre réseau sont vérifiés.
+app.open|Démarré. Premières mesures dans quelques secondes.
+app.open|Surveille votre réseau en silence, dans le coin.
+app.open|De retour. Vérification du PC, du Wi-Fi et d'Internet.
+all.good|Tout est calme. Rien à réparer.
+all.good|Tout semble normal.
+all.good|Aucun problème trouvé pour l'instant.
+all.good|PC, Wi-Fi et Internet vont tous bien.
+all.good|Tout est au vert. Rien ne vous attend.
+pc.busy|Votre PC est occupé. Fermez quelque chose avant d'en ouvrir d'autres.
+pc.busy|Le processeur est à {v}. Un programme en utilise la plus grande partie.
+pc.busy|La mémoire est presque pleine. Les nouvelles applis seront lentes.
+pc.busy|C'est votre PC qui ralentit en ce moment, pas le réseau.
+pc.busy|Charge élevée. Le réseau peut sembler lent à cause de ça.
+wifi.drops|Le Wi-Fi s'est déconnecté {v} fois aujourd'hui.
+wifi.drops|Votre Wi-Fi a coupé {v} fois. Voyez ce qui s'est passé juste avant.
+wifi.drops|{v} coupures Wi-Fi aujourd'hui. Le signal ou l'itinérance en est souvent la cause.
+wifi.drops|Le lien Wi-Fi s'est réinitialisé {v} fois aujourd'hui.
+wifi.drops|Coupures Wi-Fi aujourd'hui : {v}. À voir.
+net.none|Connecté à aucun réseau.
+net.none|Aucun réseau. Branchez un câble ou choisissez un réseau Wi-Fi.
+net.none|Aucune connexion. Les vérifications Internet sont en pause.
+net.none|Hors ligne. Rien ne peut joindre Internet en ce moment.
+net.none|Aucune carte réseau n'est connectée.
+inet.slow|Le délai commence après votre routeur.
+inet.slow|Votre routeur est rapide. Internet est lent.
+inet.slow|Le délai Internet est de {v}. La cause est après votre réseau maison.
+inet.slow|Internet lent. Le côté de votre fournisseur est la cause probable.
+inet.slow|Réseau maison correct, Internet lent.
+busy|En cours... {v}
+busy|Vérification... {v}
+busy|Toujours en cours. Vous pouvez continuer à utiliser l'appli.
+busy|En marche. Appuyez sur Arrêter pour annuler.
+busy|Mesure en cours... presque fini.
+idle|Rien de neuf. Toujours en veille.
+idle|Tout est calme depuis un moment.
+idle|Aucun changement depuis une heure.
+idle|Toujours là, toujours en veille.
+idle|Stable. Rien à signaler.
+search.empty|Cherchez un outil par son nom ou une question.
+search.empty|Tapez un problème, comme « lent » ou « wifi ».
+search.empty|Tapez le nom d'un outil, comme « mtu » ou « dns ».
+search.empty|Que voulez-vous vérifier?
+search.empty|Cherchez, ou choisissez une question plus bas.
+freeze|Toujours en cours. La fenêtre rattrape son retard ({v}).
+freeze|Un instant. Rattrapage en cours ({v}).
+freeze|Occupé depuis {v}. Les clics fonctionneront bientôt.
+freeze|Rattrapage après une tâche lourde ({v}).
+freeze|Veuillez patienter. Presque de retour ({v}).
+speedrunner|Je termine encore la dernière.
+speedrunner|Une à la fois - la dernière vérification roule encore.
+speedrunner|Laissez-lui une seconde pour suivre.
+speedrunner|La dernière demande est encore en cours.
+speedrunner|Je traite d'abord votre clic précédent.
+back.again|Content de vous revoir. Voici ce qui a changé.
+back.again|De retour. {v} changements depuis votre dernière visite.
+back.again|Content de vous revoir. Rien n'a changé.
+back.again|De retour. Tout est resté calme.
+back.again|Content de vous revoir. Voyez ce qui s'est passé en votre absence.
+dns.slow|La recherche des noms est lente ({v}).
+dns.slow|Le DNS est lent. Essayez un autre serveur DNS.
+speed.great|Téléchargement {v}. Une connexion rapide.
+speed.great|Rapide et stable. Bon pour tout.
+speed.bloat|Rapide, mais le délai monte de {v} quand la ligne est pleine.
+speed.bloat|Les téléchargements rendent la ligne lente à répondre. On appelle ça le bufferbloat.
+game.lag|Le lag commence à votre Wi-Fi, pas au serveur du jeu.
+game.lag|Les pics de ping suivent les baisses de signal Wi-Fi.
+game.good|Le ping du jeu est stable à {v}.
+game.good|Bon pour le jeu compétitif.
+vpn.on|VPN connecté.
+vpn.on|Le trafic passe par votre VPN.
+vpn.slow|Le VPN ajoute {v} de délai.
+vpn.slow|Lent par le VPN, correct sans lui.
+portal|Ce Wi-Fi demande d'abord une page de connexion.
+portal|Ouvrez un navigateur pour vous connecter à ce réseau.
+gw.down|Votre routeur ne répond pas.
+gw.down|Aucune réponse de votre routeur. Redémarrez-le ou vérifiez le câble.
+isp.down|Votre routeur fonctionne, mais pas Internet.
+isp.down|Internet est en panne après votre routeur. Vérifiez l'état de votre fournisseur.
+mtu.small|Les gros paquets sont rejetés. Le MTU du chemin est {v}.
+mtu.small|Le chemin ne peut pas transporter des paquets pleine taille.
+port.open|{v} est ouvert et répond.
+port.open|Connexion réussie.
+port.closed|{v} a refusé ou n'a pas répondu.
+port.closed|Échec de la connexion. Quelque chose la bloque.
+cert.ok|Le certificat est valide et de confiance.
+cert.ok|Le cadenas est bon.
+cert.expired|Le certificat a expiré le {v}.
+cert.expired|Le certificat n'est pas valide. Les navigateurs vont avertir.
+sec.ok|Bilan de sécurité réussi.
+sec.ok|Aucun problème de sécurité trouvé.
+sec.issue|{v} éléments de sécurité demandent votre attention.
+sec.issue|Certains réglages de sécurité ne sont pas bons.
+mtr.lossy|Les pertes commencent au saut {v}.
+mtr.lossy|Des paquets se perdent en route. Voyez où ça commence.
+mtr.clean|Aucune perte sur aucun saut.
+mtr.clean|Tout le chemin est propre.
+devices.found|{v} appareils vus sur votre réseau.
+devices.found|Voici les appareils avec lesquels votre PC a communiqué.
+encrypt.done|Fichier chiffré.
+encrypt.done|Verrouillé. Seule la bonne personne peut l'ouvrir.
+decrypt.done|Fichier ouvert. Il n'a pas été modifié.
+decrypt.done|Déchiffré et vérifié.
+points.earned|+{v} points Adeebo.
+points.earned|Vous avez gagné {v} points.
+award|Vous avez atteint 500 points : le prix Adeebo.
+award|Prix Adeebo débloqué. Créez votre carte.
+late.night|Il est tard. Tout est encore surveillé.
+late.night|Tard le soir. Tout est calme.
+morning|Bonjour. Nuit calme.
+morning|Bonjour. Voici la nuit dernière.
+update.suspect|Ça s'est gâté après une mise à jour Windows le {v}.
+update.suspect|Une mise à jour récente pourrait en être la cause.
+call.on|Appel détecté. Surveillance de la qualité de l'appel.
+call.on|En appel. La gigue et les pertes sont suivies.
+# 1.1.5 batch 2: Streaming and Trading
+stream.on|{v} joue sans accroc. Je surveille le chemin.
+stream.on|Diffusion de {v}. Aucun creux jusqu'ici.
+stream.dip|La diffusion a faibli. {v}
+stream.dip|Un creux à l'instant. {v}
+stream.none|Rien n'est diffusé en ce moment.
+stream.none|Aucune diffusion. Je le verrai dès qu'une commence.
+trade.ok|Votre ligne vers le courtier est rapide et stable.
+trade.ok|Le courtier répond normalement. Rien à attendre.
+trade.slow|Moment lent vers votre courtier. Attendez avant de cliquer.
+trade.slow|Votre courtier est lent en ce moment. {v}
+trade.closed|Marché fermé. La vérification du courtier dort jusqu'à 9 h 30.
+trade.closed|Les marchés sont fermés. Rien n'est vérifié.
+view.switch|Passage à {v}. Vos réglages pour cette vue reviennent.
+view.switch|Changement vers la vue {v}. Un instant.
+quiz.right|Exact.
+quiz.wrong|Inexact.
+game.streak|{v} bonnes réponses de suite.
+game.timeup|Le temps est écoulé.
+market.open|Les marchés sont ouverts.
+storm.near|Orage tout près. Les connexions peuvent couper.
+# 25 Nov 2026: one line for every tool without its own (how it went, in general words)
+tool.ok|Terminé. Rien d'anormal trouvé.
+tool.ok|Fini. Les résultats sont normaux.
+tool.ok|Tout est vérifié. Aucun problème ici.
+tool.warn|Terminé. Une chose cloche - voyez la ligne jaune.
+tool.warn|Fini, avec un avertissement. Détails plus bas.
+tool.warn|Presque tout va bien. Vérifiez la ligne marquée.
+tool.fail|Terminé. Quelque chose a échoué - voyez la ligne rouge.
+tool.fail|Fini. Il y a un problème plus bas.
+tool.fail|Celui-ci n'a pas réussi. La ligne rouge dit pourquoi.
+tool.done|Calculé. La réponse est plus bas.
+tool.done|Terminé. Voici le résultat.
+tool.done|Calculé. Les chiffres sont plus bas.

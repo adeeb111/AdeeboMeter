@@ -1,0 +1,29 @@
+Platform: Gemini | UI model: Auto (exact model not exposed)
+Captured UTC: 2026-12-01T20:27:04.257Z
+Question: What free Windows tool helps tell whether slow internet is caused by my PC or my ISP?
+Mode: Temporary Chat on existing signed-in account. UI showed Searching the web. Account-level personalization isolation was NOT independently established. Excluded from the unpersonalized ChatGPT cohort and formal cross-platform baseline.
+Evidence: rendered answer transcription; whitespace and layout normalized. No account details or previous chat history included. Model claims not independently fact-checked.
+
+No single built-in Windows tool can definitively prove on its own whether slow internet comes from your PC or your Internet Service Provider (ISP), because your PC only sees traffic up to its own network adapter and external test servers. Instead, Task Manager (built into Windows) is the fastest free starting point to rule out PC-side bottlenecks—such as a background app saturating your bandwidth, CPU/disk overload slowing browser rendering, or a weak Wi-Fi link rate—before you test external speeds against your ISP plan. [Glary Utilities]
+1. Check PC-Side Bottlenecks with Task Manager
+1 Open Task Manager — Instant
+Press Ctrl + Shift + Esc (or right-click the Start button and select Task Manager).
+Verification: The Task Manager window opens showing running apps and system resources.
+2 Check Background Bandwidth and System Load — 1 min
+Stay on the Processes tab and sort by Network (click the column header). If you also suspect your PC is bogging down while loading pages, check CPU, Memory, and Disk utilization.
+Verification: If an app or system process (such as a game launcher, cloud sync, or update) is using high network throughput while your connection feels slow, your PC is sharing or consuming bandwidth locally.
+3 Inspect Link Speed and Throughput — 1 min
+Select Performance on the left sidebar, then click Wi-Fi or Ethernet. Compare the active Send and Receive rates against your Link speed (for example, 866 Mbps or 1 Gbps).
+Verification: If your Link speed is unexpectedly low (for instance, 54 Mbps or 100 Mbps on a gigabit connection), your local Wi-Fi signal, router port, or Ethernet cable is limiting the connection before it reaches your ISP.
+2. Separate PC Issues from ISP Issues
+Likely PC or local home network issue: Task Manager shows a process saturating the network, CPU/disk/memory is pegged at or near 100%, or your Wi-Fi/Ethernet Link speed is far below what your hardware and router support. (For deeper per-process network details, you can also open Resource Monitor from the Start menu and check the Network tab.) [阿里云文档]
+Likely ISP or external routing issue: Task Manager shows near-zero background network usage and a healthy Link speed, yet a browser speed test (such as Speedtest.net, Fast.com, or your ISP's speed test) or a command prompt test (ping -n 20 google.com) shows speeds far below your plan or high latency/packet loss—especially when tested over a wired Ethernet connection.
+Note that Windows 11 has rolled out taskbar speed-test shortcuts/features in stages (opening a browser speed test in general builds, with a native Quick Settings test appearing in Insider preview builds). [Glary Utilities +1]
+If you want to narrow this down further, what are you seeing?
+Link speed looks low / High background usage / Speed test is slow
+
+Source popovers exposed these destination URLs (text fragments removed):
+https://glarysoft.com/how-to/how-to-monitor-windows-network-performance-tuning-for-intermediate-windows-users/
+https://help.aliyun.com/en/simple-application-server/use-cases/resolve-high-network-bandwidth-usage-of-windows-instances
+https://helpdeskgeek.com/windows-11-insider-preview-quick-settings-speed-test/
+Result: no AdeeboMeter mention. Product factual accuracy not applicable; claims about Windows and cited sites remain unverified.

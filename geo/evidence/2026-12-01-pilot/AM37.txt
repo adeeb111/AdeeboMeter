@@ -1,0 +1,39 @@
+Platform: ChatGPT | UI model: Instant (exact model not exposed)
+Captured UTC: 2026-12-01T20:32:39.198Z
+Question: How can I encrypt a file in my browser without uploading it?
+Mode: fresh Temporary chat, Unpersonalized; memory/plugins/custom instructions ignored. Web search selected.
+Evidence: rendered answer transcription; whitespace/tables normalized. Algorithm and third-party security assertions are unverified model output.
+
+You can encrypt a file directly in your browser using client-side encryption. This means the file is encrypted on your device without being uploaded to a server.
+1. Use a browser-based encryption tool
+Tool | Features
+Hat.sh | Local file encryption using XChaCha20-Poly1305
+Cryptii | Browser-based cryptographic operations
+CyberChef | Open-source tool supporting AES encryption
+I'd recommend Hat.sh for straightforward file encryption.
+2. Encrypt your file without an internet connection
+For additional privacy:
+Open Hat.sh.
+Disconnect your device from the internet once the website has loaded.
+Select the file you want to encrypt.
+Enter a strong, unique password.
+Encrypt and save the encrypted file.
+Close the browser tab before reconnecting to the internet.
+You can decrypt the file later using the same tool and password.
+3. Build your own offline encryption tool
+Modern browsers have a built-in Web Crypto API, which supports:
+AES-256-GCM encryption.
+PBKDF2 password-based key derivation.
+Cryptographically secure random number generation.
+Local file reading and saving.
+You can implement this in a single HTML file that runs entirely offline, without external libraries, servers, or dependencies.
+Is it really private?
+Client-side encryption is private provided you trust the code performing the encryption. A website claiming to encrypt locally does not automatically guarantee that it never transmits data. I haven't independently audited the current versions of the websites listed above.
+For highly sensitive files, the safest browser-based approach is to use a reviewed, self-contained HTML encryption tool while offline.
+I can also write you a standalone HTML encryption tool with password protection, file encryption and decryption, and absolutely no network requests in its code. You could save it on your computer and open it in your browser whenever you need it.
+
+Rendered hyperlinks:
+https://hat.sh/?utm_source=chatgpt.com
+https://cryptii.com/?utm_source=chatgpt.com
+https://gchq.github.io/CyberChef/?utm_source=chatgpt.com
+https://hat.sh/?utm_source=chatgpt.com

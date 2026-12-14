@@ -11,15 +11,17 @@ namespace AdeeboMeter
 {
     partial class FullView
     {
-        string buddyFor; string buddyText = "";   // the rows (or run) the line was picked for: one pick per result, not per repaint
+        string buddyFor; string buddyText = "";   /* the rows (or run) the line was picked for: one pick per result, not per repaint */
         // a mode's buddy line (Streaming, Trading): one steady line for the state it's in; quiet when the buddy is quiet
         float PaintModeLine(Graphics g, string key, string v, bool problem, float x, float y, float w)
         {
-            if (!Lines.Speaks(problem ? "problem" : "state")) return y;
             bool money = key.StartsWith("trade.", StringComparison.Ordinal);
+            var tc = money ? (System.Windows.Forms.Control)tradeCanvas : streamCanvas;
+            if (!Lines.Speaks(problem ? "problem" : "state")) { PageLine(tc, false); return y; }
             string text = money && Lines.Faith != "off" ? Lines.SteadyAs(key, v, "plain") : Lines.Steady(key, v);
+            PageLine(tc, text != "");
             if (text == "") return y;
-            var tc = money ? (System.Windows.Forms.Control)tradeCanvas : streamCanvas; var r = new RectangleF(x, y, w, 34 * S);
+            var r = new RectangleF(x, y, w, 34 * S);
             text = Typing.Show(money ? "trade" : "stream", text, tc, OnScreen(tc, r)); Theme.Fill(g, r, 10 * S, Kit.Soft("mine"));
             Kit.Icon(g, "mood", new RectangleF(r.X + 10 * S, r.Y + 9 * S, 16 * S, 16 * S), Kit.Accent("mine"));
             using (var b = new SolidBrush(Kit.Ink("mine"))) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -37,22 +39,57 @@ namespace AdeeboMeter
             }
             else if (tbRows != null && !Examples.IsExample(tbRows))
             {
-                string k1 = "rows|" + tbSel + "|" + tbRows.GetHashCode() + "|" + Lines.Who() + "|" + Lines.Chat + "|" + Voice.Serious;   // AM-CG-180
+                string k1 = "rows|" + tbSel + "|" + tbRows.GetHashCode() + "|" + Lines.Who() + "|" + Lines.Chat + "|" + Voice.Serious;   /* AM-CG-180 */
                 if (buddyFor != k1)
                 {
                     buddyFor = k1; string v; string key = VerdictKey(tbSel, tbRows, Inputs(), out v);
                     int worst = WorstLevel(tbRows);
-                    buddyText = key == null || !Lines.Speaks(worst >= 2 ? "problem" : "state") ? "" : Lines.Line(key, v);
+                    // 25 Nov (Adeeb): every tool gets its one line - a tool without its own verdict gets the general one for how it went
+                    if (key == null) { key = GeneralKey(worst, IsCalc(tbSel)); v = null; }
+                    buddyText = !Lines.Speaks(worst >= 2 ? "problem" : "state") ? "" : Lines.Line(key, v);
                 }
                 text = buddyText;
             }
+            return DrawBuddy(g, "tool", tbCanvas, text, x, y, w);
+        }
+        // only one buddy line on screen (Adeeb, 25 Nov): while the open page shows its own line, the top strip says the plain
+        // verdict instead of a second buddy line
+        readonly HashSet<System.Windows.Forms.Control> linePages = new HashSet<System.Windows.Forms.Control>();
+        void PageLine(System.Windows.Forms.Control on, bool shown)
+        {
+            if (on == null) return;
+            bool was = linePages.Contains(on); if (was == shown) return;
+            if (shown) linePages.Add(on); else linePages.Remove(on);
+            if (header != null && !header.IsDisposed) header.Invalidate(); if (pathPanel != null && !pathPanel.IsDisposed) pathPanel.Invalidate();
+        }
+        bool PageSpeaks() { foreach (var c in linePages) if (!c.IsDisposed && c.Visible) return true; return false; }
+        // the one line, drawn the same on every page that runs something
+        float DrawBuddy(Graphics g, string typing, System.Windows.Forms.Control on, string text, float x, float y, float w)
+        {
+            PageLine(on, text != "");
             if (text == "") return y;
             var r = new RectangleF(x, y, w, 34 * S);
-            text = Typing.Show("tool", text, tbCanvas, OnScreen(tbCanvas, r)); Theme.Fill(g, r, 10 * S, Kit.Soft("mine"));
+            text = Typing.Show(typing, text, on, OnScreen(on, r)); Theme.Fill(g, r, 10 * S, Kit.Soft("mine"));
             Kit.Icon(g, "mood", new RectangleF(r.X + 10 * S, r.Y + 9 * S, 16 * S, 16 * S), Kit.Accent("mine"));
             using (var b = new SolidBrush(Kit.Ink("mine"))) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 g.DrawString(text, Draw.fBody, b, new RectangleF(r.X + 34 * S, r.Y + 8 * S, r.Width - 44 * S, 20 * S), sf);
             return y + r.Height + 12 * S;
+        }
+        // a result without a line of its own: how it went, in general words (the rows say the specifics)
+        internal static string GeneralKey(int worst, bool calc) { return calc ? "tool.done" : worst >= 2 ? "tool.fail" : worst == 1 ? "tool.warn" : "tool.ok"; }
+        // Check a destination: the same one line while it checks and when it's done
+        string destBuddyFor, destBuddyText = "";
+        float PaintDestBuddy(Graphics g, DestResult d, float x, float y, float w)
+        {
+            if (d == null) { PageLine(destCanvas, false); return y; }
+            string k = (d.Done ? "done|" + d.Level : "busy") + "|" + d.GetHashCode() + "|" + Lines.Who() + "|" + Lines.Chat + "|" + Voice.Serious;
+            if (destBuddyFor != k)
+            {
+                destBuddyFor = k;
+                destBuddyText = !d.Done ? (Lines.Speaks("state") ? Lines.Line("busy", null) : "")
+                              : Lines.Speaks(d.Level >= 2 ? "problem" : "state") ? Lines.Line(GeneralKey(Math.Max(0, Math.Min(2, d.Level)), false), null) : "";
+            }
+            return DrawBuddy(g, "dest", destCanvas, destBuddyText, x, y, w);
         }
         static int WorstLevel(List<string[]> rows)
         {
@@ -69,7 +106,7 @@ namespace AdeeboMeter
                 case "port": case "tcpping":
                     {
                         v = target != "" ? target : null; if (worst >= 2) return "port.closed";
-                        bool open = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[2], @"\bopen\b|answered|\d+(\.\d+)?\s*ms", RegexOptions.IgnoreCase));   // AM-CG-168: positive evidence only
+                        bool open = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[2], @"\bopen\b|answered|\d+(\.\d+)?\s*ms", RegexOptions.IgnoreCase));   /* AM-CG-168: positive evidence only */
                         return open ? "port.open" : null;
                     }
                 case "mtr":
@@ -77,7 +114,7 @@ namespace AdeeboMeter
                       if (worst >= 1 && lossy != null) { var m = Regex.Match(lossy[1], @"\d+"); v = m.Success ? m.Value : null; return "mtr.lossy"; }
                       return worst == 0 ? "mtr.clean" : null; }
                 case "mtu": case "udpmtu":
-                    {   // bug-hunt L-148: the number from the row that IS the MTU (biggest packet / MTU), never the first number anywhere
+                    {   /* bug-hunt L-148: the number from the row that IS the MTU (biggest packet / MTU), never the first number anywhere */
                         if (worst == 0) return null;
                         var mr = rows.FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], "biggest|MTU|largest", RegexOptions.IgnoreCase) && Regex.IsMatch(o[2], @"\b\d{3,4}\s*bytes\b"));
                         var m = mr != null ? Regex.Match(mr[2], @"\b(\d{3,4})\s*bytes\b") : Match.Empty; v = m.Success ? m.Groups[1].Value : null; return "mtu.small";
@@ -87,7 +124,7 @@ namespace AdeeboMeter
                 case "http": case "certlive": case "https": case "chain":
                     { var ex = rows.FirstOrDefault(o => o.Length > 2 && o[0] == "2" && o[2].IndexOf("expired", StringComparison.OrdinalIgnoreCase) >= 0);
                       if (ex != null) { var m = Regex.Match(ex[2], @"\d{4}-\d{2}-\d{2}|\d{1,2} \w+ \d{4}"); v = m.Success ? m.Value : null; return "cert.expired"; }
-                      bool certSeen = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[1] + " " + o[2], "certificate|TLS|expires", RegexOptions.IgnoreCase));   // AM-CG-187
+                      bool certSeen = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[1] + " " + o[2], "certificate|TLS|expires", RegexOptions.IgnoreCase));   /* AM-CG-187 */
                       return worst == 0 && certSeen ? "cert.ok" : null; }
                 case "inventory": case "arp": case "sweep": { int n = rows.Count(o => o.Length > 2 && o[0] != "-1" && Regex.IsMatch(o[1], @"\d+\.\d+\.\d+\.\d+|[0-9a-f]{2}[:-][0-9a-f]{2}", RegexOptions.IgnoreCase)); if (n == 0) return null; v = n.ToString(CultureInfo.CurrentCulture); return "devices.found"; }
                 case "encrypt": return worst == 0 ? "encrypt.done" : null;
@@ -100,20 +137,20 @@ namespace AdeeboMeter
             return null;
         }
         // Settings > Companion: a live preview, then "Talk like..." as tiles - Surprise me first, the featured ones, the rest
-        string[] factsUndo;   // what Just the facts changed, until Undo or a restart
+        string[] factsUndo;   /* what Just the facts changed, until Undo or a restart */
         float PaintCompanion(Graphics g, float x, float y, float w)
         {
-            string who = Lines.Who(), sample = Voice.Serious ? "" : !Lines.Speaks("state") ? L.T("(face only - the buddy shows its face but says nothing)") : Lines.Steady("all.good", null);   // AM-CG-181
+            string who = Lines.Who(), sample = Voice.Serious ? "" : !Lines.Speaks("state") ? L.T("(face only - the buddy shows its face but says nothing)") : Lines.Steady("all.good", null);   /* AM-CG-181 */
             string cf = Lines.Faith != "off" && !Voice.Serious ? Lines.Comfort() : ""; if (cf != "" && Lines.Speaks("idle")) sample += "   ·   " + cf;
             var pr = new RectangleF(x, y, Math.Min(w, 620 * S), 54 * S); Theme.Fill(g, pr, 12 * S, Kit.Soft("mine"));
             Kit.Icon(g, "mood", new RectangleF(pr.X + 14 * S, pr.Y + 17 * S, 20 * S, 20 * S), Kit.Accent("mine"));
             using (var b = new SolidBrush(Kit.Ink("mine"))) using (var m = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(L.T("PREVIEW") + "  ·  " + L.T(Lines.PersonaName(Lines.Persona == "surprise" ? who : Lines.Persona == "none" ? Lines.Mood : Lines.Persona)).ToUpperInvariant(), Draw.fTiny, m, pr.X + 46 * S, pr.Y + 9 * S);
-                g.DrawString(Voice.Serious ? L.T("Fun lines are off - plain words everywhere.") : sample, Draw.fBody, b, new RectangleF(pr.X + 46 * S, pr.Y + 26 * S, pr.Width - 56 * S, 22 * S));
+                g.DrawString(Kit.Sent("PREVIEW") + "  ·  " + L.T(Lines.PersonaName(Lines.Persona == "surprise" ? who : Lines.Persona == "none" ? Lines.Mood : Lines.Persona)), Draw.fTiny, m, pr.X + 46 * S, pr.Y + 9 * S);
+                g.DrawString(Voice.Serious ? L.T("Fun lines are off.") : sample, Draw.fBody, b, new RectangleF(pr.X + 46 * S, pr.Y + 26 * S, pr.Width - 56 * S, 22 * S));
             }
             y = pr.Bottom + 18 * S;
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("TALK LIKE..."), Draw.fTiny, m, x, y); y += 22 * S;
+            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("TALK LIKE..."), Draw.fTiny, m, x, y); y += 22 * S;
             var ids = new List<string> { "surprise" }; ids.AddRange(Lines.Personas.Select(p => p[0])); ids.Add("none");
             int cols = w > 820 * S ? 4 : w > 560 * S ? 3 : 2; float cw = (w - (cols - 1) * 10 * S) / cols, ch = 50 * S; int k = 0;
             foreach (var id0 in ids)
@@ -128,21 +165,23 @@ namespace AdeeboMeter
                 k++;
             }
             y += ((k + cols - 1) / cols) * (ch + 10 * S) + 10 * S;
-            var jf = new RectangleF(x, y, 260 * S, 30 * S);
-            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Just the facts (Plain, Details on, face only)"), Draw.fBodyB, b, jf.X, jf.Y + 4 * S);
-            Act(settingsCanvas, jf, delegate { factsUndo = new[] { Voice.Serious ? "1" : "0", Lines.Chat, Cfg.Details ? "1" : "0" }; Voice.Serious = true; Lines.Chat = "face"; Cfg.Details = true; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); });
+            string jft = L.T("Just the facts (Plain, Details on, face only)");   /* review 1.1.6 U1 #10: measured */
+            var jf = new RectangleF(x, y, Math.Min(w, (float)Math.Ceiling(g.MeasureString(jft, Draw.fBodyB).Width) + 8 * S), 30 * S);
+            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(jft, Draw.fBodyB, b, jf.X, jf.Y + 4 * S);
+            Act(settingsCanvas, jf, delegate { if (factsUndo == null) factsUndo = new[] { Voice.Serious ? "1" : "0", Lines.Chat, Cfg.Details ? "1" : "0" }; Voice.Serious = true; Lines.Chat = "face"; Cfg.Details = true; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); });
             if (factsUndo != null)
             {
                 // AM-CG-182: what it changed, and the way back
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Changed: Fun lines off · Details on · How chatty: face only."), Draw.fSmall, m, jf.X, jf.Bottom + 2 * S);
-                var ur = new RectangleF(jf.X + 380 * S, jf.Bottom, 60 * S, 20 * S); using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Undo"), Draw.fBodyB, b, ur.X, ur.Y);
+                string cht = L.T("Changed: Fun lines off · Details on · How chatty: face only."); float chw = (float)Math.Ceiling(g.MeasureString(cht, Draw.fSmall).Width);
+                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(cht, Draw.fSmall, m, jf.X, jf.Bottom + 2 * S);
+                var ur = new RectangleF(jf.X + Math.Max(380 * S, chw + 16 * S), jf.Bottom, 60 * S, 20 * S); using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Undo"), Draw.fBodyB, b, ur.X, ur.Y);
                 Act(settingsCanvas, ur, delegate { if (factsUndo == null) return; Voice.Serious = factsUndo[0] == "1"; Lines.Chat = factsUndo[1]; Cfg.Details = factsUndo[2] == "1"; factsUndo = null; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); });
                 y += 22 * S;
             }
             y += 44 * S;
             // your own lines: import (checked and fixed, never silent), export to share, clear
             int own = Lines.MineCount; float bx = x;
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("YOUR OWN LINES") + "  ·  " + own, Draw.fTiny, m, x, y); y += 22 * S;
+            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("YOUR OWN LINES") + "  ·  " + own, Draw.fTiny, m, x, y); y += 22 * S;
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
                 foreach (var a in new[] { "Import...", "Export...", "Clear" })
                 {
@@ -199,7 +238,7 @@ namespace AdeeboMeter
         {
             // bug-hunt L-146: "example" or live is decided now, not by the last picture drawn - live numbers replace the example at once
             var snapNow = snap; bool exampleNow = snapNow == null || double.IsNaN(snapNow.Down) || snapNow.DownHist == null || snapNow.DownHist.Length < 5;
-            string key = exampleNow + "|" + Theme.Dark + "|" + Theme.Palette + "|" + Cfg.BigWidget + "|" + Draw.S + "|" + Cfg.WUnits + Cfg.WDir + Cfg.WGraph + Cfg.WTotal + Cfg.Buddy + Cfg.BuddyFace + Lines.Mood + Lines.Persona + Voice.Serious;   // AM-CG-200
+            string key = exampleNow + "|" + Theme.Dark + "|" + Theme.Palette + "|" + Cfg.BigWidget + "|" + Draw.S + "|" + Cfg.WUnits + Cfg.WDir + Cfg.WGraph + Cfg.WTotal + Cfg.Buddy + Cfg.BuddyFace + Lines.Mood + Lines.Persona + Voice.Serious + "|" + Cfg.WSyms + "|" + Cfg.WMine + "|" + Cfg.WSportKinds + "|" + Cfg.WPinGame + "|" + Cfg.WPlan;   /* AM-CG-200; hunters12 L-7: the new presets' choices too */
             if (key != wpicsKey || (DateTime.Now - wpicsAt).TotalSeconds > 10) { foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear(); wpicsKey = key; wpicsAt = DateTime.Now; }
             Bitmap bm; string k = style + (card ? "|c" : "|s");
             if (!wpics.TryGetValue(k, out bm)) { try { bm = Draw.Preview(PreviewSnap(), style, card); } catch (Exception e) { Program.Log("widget preview " + style + ": " + e.Message); bm = null; } wpics[k] = bm; }

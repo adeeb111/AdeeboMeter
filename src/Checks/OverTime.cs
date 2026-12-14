@@ -35,16 +35,16 @@ namespace AdeeboMeter
         }
         public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run) { return Sum(m, from, to, run, true, false); }
         public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run, bool games) { return Sum(m, from, to, run, games, false); }
-        public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run, bool games, bool months)   // months: one Period per month, from the same read; games: the laggiest-game pass (not needed for a comparison or a month line)
+        public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run, bool games, bool months)   /* months: one Period per month, from the same read; games: the laggiest-game pass (not needed for a comparison or a month line) */
         {
             var p = new Period { From = from.Date, To = to.Date };
-            var badAt = new HashSet<long>();   // the rough minutes, by minute: an outage minute already counted as rough isn't counted twice
+            var badAt = new HashSet<long>();   /* the rough minutes, by minute: an outage minute already counted as rough isn't counted twice */
             var hourGw = new double[7, 24]; var hourN = new int[7, 24];
-            double gwS = 0, netS = 0, lossS = 0; long gwN = 0, netN = 0, lossN = 0;   // running sums: never a list of every minute of six months
+            double gwS = 0, netS = 0, lossS = 0; long gwN = 0, netN = 0, lossN = 0;   /* running sums: never a list of every minute of six months */
             if (months) p.Months = new Dictionary<DateTime, Period>();
             foreach (var d in History.Days().Where(d => d >= p.From && d <= p.To).OrderBy(d => d))
             {
-                if (run != null) { if (run.Stop) break; run.Status = "Reading " + d.ToString("d MMM", CultureInfo.CurrentCulture) + "..."; }
+                if (run != null) { if (run.Stop) break; run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture)); }
                 var day = History.Load(d); if (day.M.Count == 0) continue;
                 p.Days++; p.Minutes += day.M.Count;
                 int bad = day.M.Count(r => r[1] >= 2); p.BadMinutes += bad;
@@ -62,7 +62,7 @@ namespace AdeeboMeter
                     if (!double.IsNaN(r[4]) && r[4] > p.PeakDown) p.PeakDown = r[4];
                 }
                 if (mp != null) { mp.gwSum += mgS; mp.gwCount += mgN; }
-                foreach (var e in day.E) if (e.Kind == "speed" && p.Speeds.Count < 40) p.Speeds.Add(e.T.ToString("d MMM HH:mm", CultureInfo.CurrentCulture) + " · " + e.Text);
+                foreach (var e in day.E) if (e.Kind == "speed" && p.Speeds.Count < 40) p.Speeds.Add(e.T.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + e.Text);
             }
             p.GwAvg = gwN > 0 ? gwS / gwN : double.NaN; p.NetAvg = netN > 0 ? netS / netN : double.NaN; p.LossAvg = lossN > 0 ? lossS / lossN : double.NaN;
             if (months) foreach (var mo in p.Months.Values) mo.GwAvg = mo.gwCount > 0 ? mo.gwSum / mo.gwCount : double.NaN;
@@ -87,16 +87,16 @@ namespace AdeeboMeter
         static void PeriodRows(Period p, List<string[]> rows)
         {
             var c = CultureInfo.CurrentCulture; double online = 100.0 * (p.Minutes - p.BadMinutes) / Math.Max(1, p.Minutes);
-            rows.Add(R(online >= 99 ? 0 : online >= 95 ? 1 : 2, "Smooth", online.ToString("0.#", c) + "% of the minutes measured (" + N0(p.Minutes / 60.0) + " hours over " + p.Days + " days)", "A minute counts as rough when AdeeboMeter's verdict was a problem.", "m"));
+            rows.Add(R(online >= 99 ? 0 : online >= 95 ? 1 : 2, "Smooth", online.ToString("0.#", c) + "% of the minutes measured (" + N0(p.Minutes / 60.0) + " hours over " + p.Days + (p.Days == 1 ? " day)" : " days)"), "A minute counts as rough when AdeeboMeter's verdict was a problem.", "m"));
             rows.Add(R(p.OutageCount == 0 ? 0 : 1, "Outages", p.OutageCount == 0 ? "none" : p.OutageCount + " · " + N0(p.OutageMin) + " minutes without internet", "The internet check got no answer at all.", "m"));
             rows.Add(R(3, "Usual delay", "router " + N1(p.GwAvg) + " ms · internet " + N1(p.NetAvg) + " ms · loss " + N1(p.LossAvg) + "%", "", "m"));
             rows.Add(R(3, "Data", N1(p.GBDown) + " GB down · " + N1(p.GBUp) + " GB up", "Counted from Windows' own counters, all networks.", "w"));
             if (p.PeakDown > 0) rows.Add(R(3, "Fastest minute", N1(p.PeakDown) + " Mbps on average down", "", "m"));
-            if (!double.IsNaN(p.BestScore)) rows.Add(R(0, "Best day", p.BestDay.ToString("dddd d MMMM", c), "", "m"));
-            if (!double.IsNaN(p.WorstScore) && p.WorstDay != p.BestDay) rows.Add(R(1, "Worst day", p.WorstDay.ToString("dddd d MMMM", c), "Open it in the Time machine to see what happened.", "m"));
+            if (!double.IsNaN(p.BestScore)) rows.Add(R(0, "Best day", p.BestDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), "", "m"));
+            if (!double.IsNaN(p.WorstScore) && p.WorstDay != p.BestDay) rows.Add(R(1, "Worst day", p.WorstDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), "Open it in History to see what happened.", "m"));
             if (p.RushHour >= 0) rows.Add(R(3, "Rush hour", DayNames[p.RushDow] + "s " + p.RushHour.ToString("00", c) + ":00-" + ((p.RushHour + 1) % 24).ToString("00", c) + ":00 · router " + N1(p.RushGw) + " ms", "The slowest hour of the week on your own network.", "m"));
             if (p.Laggiest != "") rows.Add(R(3, "Laggiest game", p.Laggiest + " · " + N0(p.LaggiestMs) + " ms on average", "From the Gamer Zone's history (kept " + Cfg.GameDays + " days).", "m"));
-            double waits = p.BadMinutes + p.OutageUnrecorded;   // rough minutes, plus the outage minutes History didn't already count as rough
+            double waits = p.BadMinutes + p.OutageUnrecorded;   /* rough minutes, plus the outage minutes History didn't already count as rough */
             if (waits > 0) rows.Add(R(3, "Time lost waiting", (waits < 90 ? N0(waits) + " minutes" : N0(waits / 60.0) + " hours") + " of outages and rough minutes", "", "i"));
         }
 
@@ -110,7 +110,9 @@ namespace AdeeboMeter
             else if (w == "this" || w == "now") first = thisMonth;
             else
             {
-                DateTime d; int mi = Array.FindIndex(CultureInfo.CurrentCulture.DateTimeFormat.MonthNames, n => n != "" && n.ToLowerInvariant().StartsWith(w, StringComparison.Ordinal) && w.Length >= 3);
+                // Hunt5: the region's own month names only where its calendar is the Gregorian one - an Um al-Qura (ar-SA) or Thai
+                // Buddhist month name is another month altogether
+                DateTime d; int mi = !(CultureInfo.CurrentCulture.Calendar is GregorianCalendar) ? -1 : Array.FindIndex(CultureInfo.CurrentCulture.DateTimeFormat.MonthNames, n => n != "" && n.ToLowerInvariant().StartsWith(w, StringComparison.Ordinal) && w.Length >= 3);
                 if (mi < 0) mi = Array.FindIndex(CultureInfo.InvariantCulture.DateTimeFormat.MonthNames, n => n != "" && n.ToLowerInvariant().StartsWith(w, StringComparison.Ordinal) && w.Length >= 3);
                 if (mi >= 0) { first = new DateTime(t.Year, mi + 1, 1); if (first > thisMonth) first = first.AddYears(-1); }
                 else if (DateTime.TryParseExact(w, new[] { "yyyy-MM", "yyyy-M", "MM/yyyy", "M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) first = d;
@@ -118,14 +120,14 @@ namespace AdeeboMeter
             }
             var last = first.AddMonths(1).AddDays(-1); if (last > t) last = t;
             var p = Sum(m, first, last, run);
-            rows.Add(R(-1, first.ToString("MMMM yyyy", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture) + " ON YOUR NETWORK", "", "", "m"));
-            if (p.Days == 0) { rows.Add(R(1, "History", "nothing recorded in " + first.ToString("MMMM", CultureInfo.CurrentCulture), "History keeps " + Cfg.HistoryDays + " days (Settings).", "u")); return rows; }
+            rows.Add(R(-1, first.ToString(AdeeboMeter.Draw.Loc("MMMM yyyy"), CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture) + " ON YOUR NETWORK", "", "", "m"));
+            if (p.Days == 0) { rows.Add(R(1, "History", "nothing recorded in " + first.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), "History keeps " + Cfg.HistoryDays + " days (Settings).", "u")); return rows; }
             PeriodRows(p, rows);
             var prev = Sum(m, first.AddMonths(-1), first.AddDays(-1), run, false);
             if (prev.Days >= 7 && !double.IsNaN(prev.GwAvg) && !double.IsNaN(p.GwAvg))
             {
                 double now = 100.0 * p.BadMinutes / Math.Max(1, p.Minutes), was = 100.0 * prev.BadMinutes / Math.Max(1, prev.Minutes);
-                rows.Add(R(now <= was ? 0 : 1, "Compared with " + first.AddMonths(-1).ToString("MMMM", CultureInfo.CurrentCulture), (now <= was ? "smoother" : "rougher") + " - " + N1(now) + "% rough minutes (was " + N1(was) + "%), " + N1(p.OutageMin / Math.Max(1, p.Days)) + " outage min a day (was " + N1(prev.OutageMin / Math.Max(1, prev.Days)) + ")", "", "m"));   /* per day: this month may be only part-way through */
+                rows.Add(R(now <= was ? 0 : 1, "Compared with " + first.AddMonths(-1).ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), (now <= was ? "smoother" : "rougher") + " - " + N1(now) + "% rough minutes (was " + N1(was) + "%), " + N1(p.OutageMin / Math.Max(1, p.Days)) + " outage min a day (was " + N1(prev.OutageMin / Math.Max(1, prev.Days)) + ")", "", "m"));   /* per day: this month may be only part-way through */
             }
             return rows;
         }
@@ -136,8 +138,8 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); if (!Cfg.History || History.Days().Count == 0) return NoHistory();
             var days = History.Days(); var from = days.Min(); var to = DateTime.Today; if ((to - from).TotalDays > 183) from = to.AddDays(-182);
             var p = Sum(m, from, to, run, true, true);
-            rows.Add(R(-1, "SIX MONTHS ON YOUR NETWORK", from.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + " - " + to.ToString("d MMM yyyy", CultureInfo.CurrentCulture), "", "m"));
-            if ((to - from).TotalDays < 150) rows.Add(R(3, "So far", p.Days + " days recorded - a full review needs about six months. Keep history for 180 days (Settings) to get there.", "", "i"));
+            rows.Add(R(-1, "SIX MONTHS ON YOUR NETWORK", from.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - " + to.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m"));
+            if ((to - from).TotalDays < 150) rows.Add(R(3, "So far", p.Days + (p.Days == 1 ? " day" : " days") + " recorded - a full review needs about six months. Keep history for 180 days (Settings) to get there.", "", "i"));
             PeriodRows(p, rows);
             // month by month: one line each
             rows.Add(R(-1, "MONTH BY MONTH", "", "", "m"));
@@ -145,7 +147,7 @@ namespace AdeeboMeter
             {
                 if (run != null && run.Stop) break; Period mp; if (!p.Months.TryGetValue(mo, out mp) || mp.Days == 0) continue;
                 double rough = 100.0 * mp.BadMinutes / Math.Max(1, mp.Minutes);
-                rows.Add(R(rough < 1 ? 0 : rough < 5 ? 1 : 2, mo.ToString("MMMM", CultureInfo.CurrentCulture), N1(100 - rough) + "% smooth · " + mp.OutageCount + " outages · router " + N1(mp.GwAvg) + " ms · " + N1(mp.GBDown) + " GB down", "", "m"));
+                rows.Add(R(rough < 1 ? 0 : rough < 5 ? 1 : 2, mo.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), N1(100 - rough) + "% smooth · " + mp.OutageCount + " outages · router " + N1(mp.GwAvg) + " ms · " + N1(mp.GBDown) + " GB down", "", "m"));
             }
             string file = SaveReview(rows, "Six-months", from, to);
             if (file != null) rows.Add(new[] { "0", "Saved to share", Path.GetFileName(file) + " - open it in your browser; Print > Save as PDF to send it. Names and addresses are left out.", "", "m", "show:" + file });
@@ -159,18 +161,18 @@ namespace AdeeboMeter
             try
             {
                 if (Cfg.HistoryDays < 180 || !Cfg.History) return;
-                if ((DateTime.UtcNow - rollTried).TotalHours < 24) return;   // a review that couldn't be saved (read-only folder): tried again tomorrow, not every 6 h
+                if ((DateTime.UtcNow - rollTried).TotalHours < 24) return;   /* a review that couldn't be saved (read-only folder): tried again tomorrow, not every 6 h */
                 string dir = Path.Combine(Program.DataDir, "reports");
-                var days = History.Days(); if (days.Count == 0 || (DateTime.Today - days.Min()).TotalDays < 175) return;   // the span, not the count: a PC that's often off still gets its review
+                var days = History.Days(); if (days.Count == 0 || (DateTime.Today - days.Min()).TotalDays < 175) return;   /* the span, not the count: a PC that's often off still gets its review */
                 // only an automatic review (or a manual one that already covered ~5 months) counts as done
                 if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
                 rollTried = DateTime.UtcNow; SixMonths(null, null);
                 Program.Log("six-month review written before history rolls off");
-                Alerts.Raise("review", "Your six months on the network are ready to look at and share: Toolbox > Six months on your network. The oldest days now roll off as usual.", 60 * 24);
+                Alerts.Raise("review", "report", 0, "Your six months on the network are ready", "Look at them and share them in Toolbox > Six months on your network. The oldest days now drop off as usual.", "toolbox", "", 60 * 24);
             }
             catch (Exception e) { Program.Log("six months: " + e.Message); }
         }
-        static int Covered(string file)   // Six-months-yyyy-MM-to-yyyy-MM.html: the months it spans, in days
+        static int Covered(string file)   /* Six-months-yyyy-MM-to-yyyy-MM.html: the months it spans, in days */
         {
             var mm = Regex.Match(Path.GetFileName(file), @"([0-9]{4})-([0-9]{2})-to-([0-9]{4})-([0-9]{2})"); if (!mm.Success) return 0;
             int a = int.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture) * 12 + int.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture), b = int.Parse(mm.Groups[3].Value, CultureInfo.InvariantCulture) * 12 + int.Parse(mm.Groups[4].Value, CultureInfo.InvariantCulture);
@@ -184,7 +186,7 @@ namespace AdeeboMeter
                 string file = Path.Combine(dir, kind + "-" + from.ToString("yyyy-MM", CultureInfo.InvariantCulture) + "-to-" + to.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".html");
                 Func<string, string> E = z => WebUtility.HtmlEncode(GameSession.Redact(z ?? "", ""));
                 var sb = new StringBuilder("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Six months on my network</title><style>body{font:15px/1.5 'Segoe UI',sans-serif;color:#1B2330;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0}h2{font-size:13px;letter-spacing:.06em;color:#5B6675;margin:26px 0 6px}.m{color:#5B6675}table{border-collapse:collapse;width:100%}td{padding:7px 8px;border-bottom:1px solid #E3E8EF;vertical-align:top}td.n{font-weight:600;width:34%}.l0{color:#1A7F37}.l1{color:#9A6700}.l2{color:#CF222E}</style></head><body>");
-                sb.Append("<h1>Six months on my network</h1><div class=\"m\">" + E(from.ToString("d MMMM yyyy", CultureInfo.CurrentCulture) + " - " + to.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)) + " · measured on my PC by AdeeboMeter (free, offline)</div><table>");
+                sb.Append("<h1>Six months on my network</h1><div class=\"m\">" + E(from.ToString(AdeeboMeter.Draw.Loc("d MMMM yyyy"), CultureInfo.CurrentCulture) + " - " + to.ToString(AdeeboMeter.Draw.Loc("d MMMM yyyy"), CultureInfo.CurrentCulture)) + " · measured on my PC by AdeeboMeter (free, offline)</div><table>");
                 foreach (var r in rows)
                 {
                     if (r[0] == "-1") { sb.Append("</table><h2>" + E(r[1]) + "</h2><table>"); continue; }
@@ -205,7 +207,7 @@ namespace AdeeboMeter
             var sum = new double[7, 24]; var n = new int[7, 24]; var bad = new int[7, 24];
             foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-27)))
             {
-                if (run != null && run.Stop) break; if (run != null) run.Status = "Reading " + d.ToString("d MMM", CultureInfo.CurrentCulture) + "...";
+                if (run != null && run.Stop) break; if (run != null) run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture));
                 foreach (var r in History.Load(d).M) { int h = Math.Min(23, (int)(r[0] / 3600)), dw = (int)d.DayOfWeek; if (!double.IsNaN(r[5])) { sum[dw, h] += r[5]; n[dw, h]++; } if (r[1] >= 2) bad[dw, h]++;   /* "rough" means a problem minute - the same rule as the month review */ }
             }
             var c = CultureInfo.CurrentCulture; int found = 0;
@@ -229,14 +231,14 @@ namespace AdeeboMeter
         public static List<string[]> WakeUp(Monitor m)
         {
             var rows = new List<string[]>(); var evs = new List<Timeline.Ev>();
-            if (Cfg.History) foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-29))) evs.AddRange(History.EventsOf(d).Where(e => e.Kind == "wake"));
+            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-29))) evs.AddRange(History.EventsOf(d).Where(e => e.Kind == "wake"));
             foreach (var e in m.Events.Recent(300)) if (e.Kind == "wake" && !evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 1.5 && x.Text == e.Text)) evs.Add(e);   /* History keeps whole seconds */
-            var secs = new List<Tuple<DateTime, double, double>>();   // when, seconds to the router, seconds to DNS (NaN: DNS never answered)
-            int failed = 0;   // woke, and the router never answered in 2 minutes
-            foreach (var e in evs)   // bug-hunt L-66: at most 6 digits each side of the point - a damaged line can't overflow
+            var secs = new List<Tuple<DateTime, double, double>>();   /* when, seconds to the router, seconds to DNS (NaN: DNS never answered) */
+            int failed = 0;   /* woke, and the router never answered in 2 minutes */
+            foreach (var e in evs)   /* bug-hunt L-66: at most 6 digits each side of the point - a damaged line can't overflow */
             {
                 var mm = Regex.Match(e.Text, @"router ([0-9]{1,6}(?:\.[0-9]{1,6})?) s(?:.*?DNS ([0-9]{1,6}(?:\.[0-9]{1,6})?) s)?", RegexOptions.CultureInvariant);
-                if (!mm.Success) { var dm = Regex.Match(e.Text, @"waking: DNS ([0-9]{1,6}(?:\.[0-9]{1,6})?) s", RegexOptions.CultureInvariant); if (dm.Success) { double t = double.Parse(dm.Groups[1].Value, CultureInfo.InvariantCulture); secs.Add(Tuple.Create(e.T, t, t)); continue; } }   // a router that ignores ping: DNS answering is "back online"
+                if (!mm.Success) { var dm = Regex.Match(e.Text, @"waking: DNS ([0-9]{1,6}(?:\.[0-9]{1,6})?) s", RegexOptions.CultureInvariant); if (dm.Success) { double t = double.Parse(dm.Groups[1].Value, CultureInfo.InvariantCulture); secs.Add(Tuple.Create(e.T, t, t)); continue; } }   /* a router that ignores ping: DNS answering is "back online" */
                 if (!mm.Success) { if (e.Text.IndexOf("within 2 minutes", StringComparison.Ordinal) >= 0) failed++; continue; }
                 double r = double.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture), dn = mm.Groups[2].Success ? double.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture) : double.NaN;
                 secs.Add(Tuple.Create(e.T, r, dn));
@@ -250,7 +252,7 @@ namespace AdeeboMeter
             if (failed > 0) rows.Add(R(2, "Never came back", failed + " wake-up" + (failed == 1 ? "" : "s") + " - the router didn't answer within 2 minutes", "Not in the average above.", "m"));
             rows.Add(R(-1, "BY DAY", "", "", "m"));
             foreach (var g in secs.GroupBy(s => s.Item1.Date).OrderByDescending(g => g.Key).Take(14))
-                rows.Add(R(g.Max(s => s.Item2) > 30 ? 1 : 3, g.Key.ToString("ddd d MMM", c), g.Count() + (g.Count() == 1 ? " wake-up · " : " wake-ups · ") + N1(g.Average(s => s.Item2)) + " s on average · slowest " + N1(g.Max(s => s.Item2)) + " s", "", "m"));
+                rows.Add(R(g.Max(s => s.Item2) > 30 ? 1 : 3, g.Key.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), c), g.Count() + (g.Count() == 1 ? " wake-up · " : " wake-ups · ") + N1(g.Average(s => s.Item2)) + " s on average · slowest " + N1(g.Max(s => s.Item2)) + " s", "", "m"));
             return rows;
         }
 
@@ -283,7 +285,7 @@ namespace AdeeboMeter
             if (Cfg.History)
                 foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-29)))
                 {
-                    if (run != null && run.Stop) break; if (run != null) run.Status = "Reading " + d.ToString("d MMM", CultureInfo.CurrentCulture) + "...";
+                    if (run != null && run.Stop) break; if (run != null) run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture));
                     var day = History.Load(d);
                     foreach (var e in day.E.Where(e => e.Kind == "speed")) { var mm = Regex.Match(e.Text, @":\s*([\d.,]+)\s*down"); double v; if (mm.Success && double.TryParse(mm.Groups[1].Value.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0) tests.Add(Tuple.Create(e.T, v)); }
                     foreach (var r in day.M) if (!double.IsNaN(r[4])) { int h = Math.Min(23, (int)(r[0] / 3600)); if (r[4] > hourPeak[h]) hourPeak[h] = r[4]; }
@@ -311,8 +313,8 @@ namespace AdeeboMeter
         static double ParseGB(string s)
         {
             var mm = Regex.Match((s ?? "").Trim(), @"^([\d.,]+)\s*(tb|gb|mb|g|m|t)?b?$", RegexOptions.IgnoreCase); if (!mm.Success) return double.NaN;
-            if (mm.Groups[2].Value == "" && Regex.IsMatch(s.Trim(), "b$", RegexOptions.IgnoreCase)) return double.NaN;   // "50 B" is bytes, not gigabytes: say it wasn't understood
-            string num = mm.Groups[1].Value; num = Regex.IsMatch(num, @"^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$") ? num.Replace(",", "") : num.Replace(',', '.');   // 1,000 is a thousand; 1,5 is one and a half
+            if (mm.Groups[2].Value == "" && Regex.IsMatch(s.Trim(), "b$", RegexOptions.IgnoreCase)) return double.NaN;   /* "50 B" is bytes, not gigabytes: say it wasn't understood */
+            string num = mm.Groups[1].Value; num = Regex.IsMatch(num, @"^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$") ? num.Replace(",", "") : num.Replace(',', '.');   /* 1,000 is a thousand; 1,5 is one and a half */
             double v; if (!double.TryParse(num, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return double.NaN;
             string u = mm.Groups[2].Value.ToLowerInvariant(); return u.StartsWith("t", StringComparison.Ordinal) ? v * 1000 : u.StartsWith("m", StringComparison.Ordinal) ? v / 1000 : v;
         }
@@ -359,13 +361,13 @@ namespace AdeeboMeter
             {
                 try { File.WriteAllLines(SnapFile, new[] { "# AdeeboMeter network-settings snapshot " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }.Concat(now.Select(kv => kv.Key.Replace("=", " ") + "=" + kv.Value))); }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Snapshot", "couldn't save: " + e.Message, "", "u")); return rows; }
-                rows.Add(R(0, "Snapshot saved", now.Count + " settings, " + DateTime.Now.ToString("d MMM HH:mm", CultureInfo.CurrentCulture), "Run it again later (before and after a trip, a VPN or a new program) with the box empty to see what changed.", "w"));
+                rows.Add(R(0, "Snapshot saved", now.Count + " settings, " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), "Run it again later (before and after a trip, a VPN or a new program) with the box empty to see what changed.", "w"));
                 foreach (var kv in now) rows.Add(R(3, kv.Key, kv.Value == "" ? "-" : kv.Value, "", "w"));
                 return rows;
             }
             var old = new SortedDictionary<string, string>(StringComparer.Ordinal); string when = "";
             try { foreach (var l in File.ReadLines(SnapFile).Take(500)) { if (l.StartsWith("#", StringComparison.Ordinal)) { if (l.Length > 20) when = l.Substring(l.Length - 16); continue; } int eq = l.IndexOf('='); if (eq > 0) old[l.Substring(0, eq)] = l.Substring(eq + 1); } }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Snapshot", "couldn't read the saved snapshot: " + e.Message, "Type save to make a new one.", "u")); return rows; }   // bug-hunt L-63
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Snapshot", "couldn't read the saved snapshot: " + e.Message, "Type save to make a new one.", "u")); return rows; }   /* bug-hunt L-63 */
             var changed = now.Keys.Union(old.Keys).Where(k => { string x, y; now.TryGetValue(k, out x); old.TryGetValue(k, out y); return (x ?? "") != (y ?? ""); }).ToList();
             rows.Add(R(changed.Count == 0 ? 0 : 1, "Since the snapshot (" + when + ")", changed.Count == 0 ? "nothing changed" : changed.Count + " settings changed", changed.Count == 0 ? "" : "Type save to make this the new snapshot.", "w"));
             foreach (var k in changed)
@@ -387,9 +389,9 @@ namespace AdeeboMeter
         // ---------- IPv6 readiness: one score from the pieces that are scattered elsewhere
         public static List<string[]> Ipv6Score(Monitor m, Toolkit.Run run)
         {
-            if (run == null) run = new Toolkit.Run();   // callers without a run still get a status to write to
+            if (run == null) run = new Toolkit.Run();   /* callers without a run still get a status to write to */
             var rows = new List<string[]>(); int score = 0;
-            var ups = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n) && Props(n) != null).ToList();   // a VPN's IPv6 isn't the home network's
+            var ups = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n) && Props(n) != null).ToList();   /* a VPN's IPv6 isn't the home network's */
             var v6 = ups.SelectMany(n => P(n).UnicastAddresses).Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal && !a.Address.IsIPv6SiteLocal && (a.Address.GetAddressBytes()[0] & 0xE0) == 0x20).ToList();
             bool addr = v6.Count > 0; if (addr) score++;
             rows.Add(R(addr ? 0 : 2, "A public IPv6 address", addr ? v6.Count + " - e.g. " + Mask(v6[0].Address) : "none - this network doesn't hand out IPv6", addr ? "" : "Your router or provider has IPv6 off. Many providers offer it - look for IPv6 / DHCPv6-PD in the router's settings.", "w"));
@@ -399,14 +401,14 @@ namespace AdeeboMeter
             bool gw6 = ups.Any(n => P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetworkV6)); if (gw6) score++;
             rows.Add(R(gw6 ? 0 : (addr ? 1 : 3), "An IPv6 router", gw6 ? "yes - Windows has an IPv6 default route" : "no", "", "w"));
             bool dns6 = false;
-            try { run.Status = "Asking your DNS server for an IPv6 address..."; dns6 = Dns.GetHostAddresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
+            try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Resolve.Addresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
             if (dns6) score++;
             rows.Add(R(dns6 ? 0 : 1, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
             bool reach = false; string how = "";
             if (Policy.NoInternetCheck) how = "not tried: your IT team turned the internet check off";
             else if (gw6)
             {
-                run.Status = "Pinging an IPv6 address on the internet...";
+                run.Status = L.T("Pinging an IPv6 address on the internet...");
                 try { using (var p = new Ping()) { var r = p.Send(IPAddress.Parse("2606:4700:4700::1111"), 2000); reach = r.Status == IPStatus.Success; how = reach ? r.RoundtripTime + " ms to Cloudflare's IPv6 DNS" : "no answer"; } }
                 catch (PingException) { how = "no answer"; } catch (InvalidOperationException) { how = "no answer"; }
             }
@@ -443,21 +445,21 @@ namespace AdeeboMeter
         }
         public static List<string[]> VpnLeak(Monitor m, Toolkit.Run run)
         {
-            if (run == null) run = new Toolkit.Run();   // callers without a run still get a status to write to
+            if (run == null) run = new Toolkit.Run();   /* callers without a run still get a status to write to */
             var rows = new List<string[]>();
             if (Policy.NoOnline || !Online.On) { rows.Add(R(1, "Online lookups", Policy.NoOnline ? "turned off by your IT team" : "off", "This check asks a public STUN server (Cloudflare) which address it sees - turn on Online lookups (top of the window) to run it.", "u")); return rows; }
             var all = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && Props(n) != null).ToList();
             var vpn = all.FirstOrDefault(Monitor.IsVpn);
-            if (vpn != null && Props(vpn) == null) vpn = null;   // gone while asking
+            if (vpn != null && Props(vpn) == null) vpn = null;   /* gone while asking */
             if (vpn == null) { rows.Add(R(3, "VPN", "none connected", "Connect your VPN first, then run this - it checks what still leaves outside the tunnel.", "w")); return rows; }
             var phys = all.Where(n => !Monitor.IsVpn(n) && Props(n) != null && P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))).ToList();
-            IPAddress[] srv; try { run.Status = "Finding the STUN server..."; srv = Dns.GetHostAddresses("stun.cloudflare.com"); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
+            IPAddress[] srv; try { run.Status = L.T("Finding the STUN server..."); srv = Resolve.Addresses("stun.cloudflare.com"); if (srv.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
             var s4 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var s6 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             rows.Add(R(3, "VPN", vpn.Description, "", "w"));
             int leaks = 0, unknown = 0;
             if (s4 != null)
             {
-                run.Status = "Asking which address the internet sees...";
+                run.Status = L.T("Asking which address the internet sees...");
                 var viaDefault = StunVia(s4, 3478, null);
                 var physIp = phys.SelectMany(n => P(n).UnicastAddresses).Select(a => a.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
                 var viaPhys = physIp != null ? StunVia(s4, 3478, physIp) : null;
@@ -470,7 +472,7 @@ namespace AdeeboMeter
             bool v6Vpn = P(vpn).UnicastAddresses.Any(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal);
             if (v6Phys && !v6Vpn && s6 != null)
             {
-                run.Status = "Trying IPv6...";
+                run.Status = L.T("Trying IPv6...");
                 var six = StunVia(s6, 3478, null);
                 if (six != null) { leaks++; rows.Add(R(2, "IPv6 outside the tunnel", "IPv6 traffic leaves directly as " + six.Address, "Your VPN carries only IPv4. Sites that prefer IPv6 see your real address. Turn on the VPN's IPv6 protection, or turn IPv6 off on this adapter while you use it.", "m")); }
                 else { unknown++; rows.Add(R(1, "IPv6", "couldn't tell - the IPv6 STUN server didn't answer (blocked by the VPN, or just filtered)", "Not proof IPv6 is protected.", "m")); }
@@ -495,7 +497,7 @@ namespace AdeeboMeter
                 using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, Status, ConfigManagerErrorCode, Present, PNPClass, DeviceID FROM Win32_PnPEntity WHERE PNPClass = 'Bluetooth'"))
                 {
                     s.Options.Timeout = TimeSpan.FromSeconds(10);
-                    var list = new List<Bt>();   // the collection and each object are disposed: WMI handles aren't left to the finalizer
+                    var list = new List<Bt>();   /* the collection and each object are disposed: WMI handles aren't left to the finalizer */
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) list.Add(new Bt { Name = (o["Name"] as string) ?? "", Id = (o["DeviceID"] as string) ?? "", Err = o["ConfigManagerErrorCode"] is uint ? (uint)o["ConfigManagerErrorCode"] : 0u, Present = o["Present"] is bool && (bool)o["Present"] });
                     var radio = list.Where(x => !x.Id.StartsWith("BTHENUM", StringComparison.OrdinalIgnoreCase) && !x.Id.StartsWith("BTHLE", StringComparison.OrdinalIgnoreCase) && x.Name.IndexOf("Enumerator", StringComparison.OrdinalIgnoreCase) < 0).ToList();
                     var devs = list.Where(x => (x.Id.StartsWith("BTHENUM\\DEV_", StringComparison.OrdinalIgnoreCase) || x.Id.StartsWith("BTHLE\\DEV_", StringComparison.OrdinalIgnoreCase)) && x.Name != "").GroupBy(x => x.Name + "|" + DevKey(x.Id)).Select(g => g.OrderByDescending(x => x.Present).First()).ToList();
@@ -503,7 +505,7 @@ namespace AdeeboMeter
                     foreach (var r in radio.Take(2)) rows.Add(R(r.Err == 0 ? 0 : 2, "Radio", r.Name + (r.Err == 0 ? "" : " · " + DevInfo.Problem((int)r.Err)[0]), r.Err == 0 ? "" : DevInfo.Problem((int)r.Err)[1], "w"));
                     rows.Add(R(-1, "PAIRED WITH THIS PC", Math.Min(40, devs.Count) + (devs.Count > 40 ? " of " + devs.Count : "") + (devs.Count == 1 ? " device" : " devices"), "", "w"));
                     foreach (var d in devs.OrderByDescending(d => d.Present).ThenBy(d => d.Name).Take(40))
-                    {   // bug-hunt L-289: code 45 is Windows' "not connected right now" - for Bluetooth that's just out of range, not a fault
+                    {   /* bug-hunt L-289: code 45 is Windows' "not connected right now" - for Bluetooth that's just out of range, not a fault */
                         bool fault = d.Err != 0 && d.Err != 45, here = d.Present && d.Err != 45;
                         rows.Add(R(fault ? 2 : here ? 0 : 3, d.Name, fault ? DevInfo.Problem((int)d.Err)[0] : here ? "available" : "paired, not around right now", fault ? DevInfo.Problem((int)d.Err)[1] : "", "w"));
                     }
@@ -515,7 +517,7 @@ namespace AdeeboMeter
         }
 
         sealed class Bt { public string Name = "", Id = ""; public uint Err; public bool Present; }
-        static string DevKey(string id) { var mm = Regex.Match(id ?? "", @"DEV_([0-9A-F]{12})", RegexOptions.IgnoreCase); return mm.Success ? mm.Groups[1].Value.ToUpperInvariant() : id; }   // two "AirPods" are two devices
+        static string DevKey(string id) { var mm = Regex.Match(id ?? "", @"DEV_([0-9A-F]{12})", RegexOptions.IgnoreCase); return mm.Success ? mm.Groups[1].Value.ToUpperInvariant() : id; }   /* two "AirPods" are two devices */
         // ---------- another device using my address? Windows notices it (Tcpip 4199) - read live and for 30 days
         public static List<string[]> DuplicateIp(Monitor m)
         {
@@ -532,8 +534,8 @@ namespace AdeeboMeter
             else
             {
                 var last = hits[0];
-                rows.Add(R((DateTime.Now - last.Item1).TotalHours < 24 ? 2 : 1, "Address conflicts", (hits.Count >= 50 ? "50+" : hits.Count.ToString(CultureInfo.CurrentCulture)) + " in 30 days - the last " + last.Item1.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture), "Another device used the same address. Usually a device with a fixed address inside the router's DHCP range: give it an address outside the range, or a reservation in the router.", "w"));
-                foreach (var h in hits.Take(10)) { var mm = Regex.Match(h.Item2, @"([0-9a-fA-F]{2}[-:]){5}[0-9a-fA-F]{2}"); rows.Add(R(3, h.Item1.ToString("d MMM HH:mm", CultureInfo.CurrentCulture), (mm.Success ? "the other device: " + mm.Value + (Toolkit.Vendor(mm.Value) != "" ? " (" + Toolkit.Vendor(mm.Value) + ")" : "") : Draw.Trunc(h.Item2, 140)), "", "w")); }
+                rows.Add(R((DateTime.Now - last.Item1).TotalHours < 24 ? 2 : 1, "Address conflicts", (hits.Count >= 50 ? "50+" : hits.Count.ToString(CultureInfo.CurrentCulture)) + " in 30 days - the last " + last.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "Another device used the same address. Usually a device with a fixed address inside the router's DHCP range: give it an address outside the range, or a reservation in the router.", "w"));
+                foreach (var h in hits.Take(10)) { var mm = Regex.Match(h.Item2, @"([0-9a-fA-F]{2}[-:]){5}[0-9a-fA-F]{2}"); rows.Add(R(3, h.Item1.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), (mm.Success ? "the other device: " + mm.Value + (Toolkit.Vendor(mm.Value) != "" ? " (" + Toolkit.Vendor(mm.Value) + ")" : "") : Draw.Trunc(h.Item2, 140)), "", "w")); }
             }
             rows.Add(R(3, "Your address now", mine == "" ? "-" : mine, "Windows watches this for you all the time; AdeeboMeter reads what it saw.", "w"));
             return rows;
@@ -550,14 +552,14 @@ namespace AdeeboMeter
             var o = Outages.Last(m, 1); if (o.Count > 0) sb.Append("Outages today: ").Append(o.Count).Append('\n');
             string txt = GameSession.Redact(sb.ToString(), "");
             txt = NoAddr(txt);
-            if (max <= 0) return "";   // bug-hunt L-64
+            if (max <= 0) return "";   /* bug-hunt L-64 */
             if (txt.Length <= max) return txt; int cut = max; if (cut > 0 && char.IsHighSurrogate(txt[cut - 1])) cut--; return txt.Substring(0, cut);   /* never half a character */
         }
         // every address out - public ones too (a DNS server, the probe target, a global IPv6): "addresses are left out" means all
         internal static string NoAddr(string t)
         {
             t = Regex.Replace(t ?? "", @"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", "x.x.x.x");
-            return Regex.Replace(t, @"(?<![0-9A-Za-z:])(?:[0-9a-fA-F]{1,4}|)(?::[0-9a-fA-F]{0,4}){3,7}(?![0-9A-Za-z:])", m => m.Value.Contains("::") || m.Value.Count(ch => ch == ':') >= 3 ? "x:x::x" : m.Value);   // 3+ colons: never a clock time
+            return Regex.Replace(t, @"(?<![0-9A-Za-z:])(?:[0-9a-fA-F]{1,4}|)(?::[0-9a-fA-F]{0,4}){3,7}(?![0-9A-Za-z:])", m => m.Value.Contains("::") || m.Value.Count(ch => ch == ':') >= 3 ? "x:x::x" : m.Value);   /* 3+ colons: never a clock time */
         }
         static string Word(int lv) { return lv == 0 ? "OK" : lv == 1 ? "Busy" : lv == 2 ? "Problem" : "-"; }
 

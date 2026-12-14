@@ -15,6 +15,7 @@ namespace AdeeboMeter
     // "How it travels": your own connection, one OSI / TCP-IP layer at a time. Everything runs only when you press a button.
     sealed partial class FullView
     {
+        string travelPickIp; DateTime travelPickAt; int travelPick; Dictionary<int, NetworkInterface> travelNics = new Dictionary<int, NetworkInterface>();   /* the Travel page's route pick, kept per address */
         // arrow heads made once: a Pen copies the cap it is given, so one each is enough (was one per arrow per paint)
         static readonly AdjustableArrowCap Cap45 = new AdjustableArrowCap(4, 5), Cap34 = new AdjustableArrowCap(3, 4);
         Panel travelPage; DB travelCanvas; RoundBox travelBox; PillButton travelGo;
@@ -26,14 +27,14 @@ namespace AdeeboMeter
         Panel BuildTravelPage()
         {
             travelPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(68), BackColor = Theme.Card, Padding = new Padding(Sc(20), Sc(16), 0, 0), WrapContents = false };
             travelBox = new RoundBox(Sc(320), Draw.fInput, "Or type a site - e.g. github.com");
             travelBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StorySite(); } };
             travelGo = new PillButton("Follow", PillButton.K.Primary); travelGo.Click += delegate { StorySite(); };
             bar.Controls.Add(travelBox); bar.Controls.Add(travelGo);
             travelCanvas = new DB { Name = "travelCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             travelCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); if (JLaneOnly(e)) return; PaintTravel(e.Graphics); }; Wire(travelCanvas);
-            travelPage.Controls.Add(travelCanvas); travelPage.Controls.Add(bar);   // the five mode buttons are gone - the boxes lead to each part
+            travelPage.Controls.Add(travelCanvas); travelPage.Controls.Add(bar);   /* the five mode buttons are gone - the boxes lead to each part */
             return travelPage;
         }
 
@@ -42,7 +43,7 @@ namespace AdeeboMeter
             if (travelBusy) return;
             string input = travelBox.Box.Text.Trim(); if (input == "") input = destBox.Box.Text.Trim(); if (input == "") input = "github.com";
             travelBox.Box.Text = input;
-            var r = new DestResult { Input = input }; travelDest = r; travelBusy = true; travelStatus = "Following the packet to " + input + "..."; travelCanvas.Invalidate();
+            var r = new DestResult { Input = input }; travelDest = r; travelBusy = true; travelStatus = string.Format(AdeeboMeter.L.T("Following the packet to {0}..."), input);   /* i18n L-5 */ travelCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             {
                 try { DestCheck.Run(input, r, delegate { try { BeginInvoke((Action)travelCanvas.Invalidate); } catch { } }, M); routeTable = Routes.Read(); }
@@ -52,23 +53,23 @@ namespace AdeeboMeter
         }
         // one read at a time, and a failed one waits a minute - a paint never starts another and another
         bool routesLoading, appsLoading; DateTime appsFailedAt = DateTime.MinValue;
-        void LoadRoutes() { if (routesLoading) return; routesLoading = true; Task.Factory.StartNew(() => { List<Routes.R> t; try { t = Routes.Read(); } catch (Exception e) { Program.Log("routes: " + e.Message); t = new List<Routes.R>(); } try { BeginInvoke((Action)delegate { routeTable = t; routesLoading = false; travelCanvas.Invalidate(); LabRefresh(); }); } catch { routesLoading = false; } }); }
+        void LoadRoutes() { if (routesLoading) return; routesLoading = true; Task.Factory.StartNew(() => { var __bz = Busy.Begin("Reading the route table"); try {  List<Routes.R> t; try { t = Routes.Read(); } catch (Exception e) { Program.Log("routes: " + e.Message); t = new List<Routes.R>(); } try { BeginInvoke((Action)delegate { routeTable = t; routesLoading = false; travelCanvas.Invalidate(); LabRefresh(); }); } catch { routesLoading = false; } } finally { __bz.End(); } }); }
         void LoadApps()
         {
             if (appsLoading || (DateTime.UtcNow - appsFailedAt).TotalSeconds < 60) return; appsLoading = true;
             Task.Factory.StartNew(() =>
-            {
+            { var __bz = Busy.Begin("Finding which apps use the network"); try { 
                 List<M365.Row> rows = null; Dictionary<int, string> fam = null; string fb = ""; List<string[]> ol = null;
                 try { fam = M365.FamilyByPid(); rows = M365.Connections(M); fb = M365.TcpFallback(M, rows); ol = M365.OutlookSlow(M, rows); } catch (Exception e) { Program.Log("m365: " + e.Message); }
                 try { BeginInvoke((Action)delegate { appsLoading = false; if (rows == null) appsFailedAt = DateTime.UtcNow; m365Rows = rows; m365Fam = fam; m365Fallback = fb; outlookRows = ol; travelCanvas.Invalidate(); }); } catch { appsLoading = false; }
-            });
+            } finally { __bz.End(); } });
         }
 
         void PaintTravel(Graphics g)
         {
             g.TranslateTransform(travelCanvas.AutoScrollPosition.X, travelCanvas.AutoScrollPosition.Y);
             Begin(travelCanvas);
-            float x = 14 * S, y = 8 * S, w = travelCanvas.ClientSize.Width - 28 * S;
+            float x = 20 * S, y = 6 * S, w = travelCanvas.ClientSize.Width - 40 * S;
             y = PaintStory(g, x, y, w);
             if (storyTarget != "" || jFlow != null) y = PaintJourney(g, x, y, w);
             var need = new Size(0, (int)(y + 30 * S)); SetNeed(travelCanvas, need);
@@ -83,9 +84,10 @@ namespace AdeeboMeter
         float Head(Graphics g, string t, float x, float y, float w, string key)
         {
             t = L.T(t);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(t, Draw.fTiny, mb, x, y);
-            if (key != null) Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 18 * S), key);
-            return y + 22 * S;
+            // 24 Nov: a sub-heading in the card's own type (was tiny grey capitals), with room under it
+            using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fBodyB, mb, x, y);
+            if (key != null) Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 22 * S), key);
+            return y + 28 * S;
         }
 
         // ---------- layer by layer
@@ -93,7 +95,7 @@ namespace AdeeboMeter
         static readonly Color[] LayerCol = { Theme.C("#8250DF"), Theme.C("#1F6FEB"), Theme.C("#0E8A9E"), Theme.C("#2DA44E"), Theme.C("#BF8700"), Theme.C("#CF222E"), Theme.C("#57606A") };
         float PaintAnatomy(Graphics g, float x, float y, float w, int mtu, bool vpn, int vpnMtu)
         {
-            y = Head(g, AdeeboMeter.L.T("PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK"), x, y, w, "travel.ANATOMY");
+            y = Head(g, AdeeboMeter.Kit.Sent("PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK"), x, y, w, "travel.ANATOMY");
             int payload = Math.Max(0, mtu - 20 - 20 - 5);
             var parts = new List<Tuple<string, int, Color>> { Tuple.Create("Ethernet 14", 14, LayerCol[4]), Tuple.Create("IP 20", 20, LayerCol[3]), Tuple.Create("TCP 20", 20, LayerCol[2]), Tuple.Create("TLS 5", 5, LayerCol[1]), Tuple.Create("your data " + payload, payload, LayerCol[0]) };
             float total = parts.Sum(p => p.Item2), bx = x, bh = 30 * S, min = 54 * S;
@@ -128,7 +130,7 @@ namespace AdeeboMeter
             {
                 int a = int.Parse(st[0], CultureInfo.InvariantCulture), b = int.Parse(st[1], CultureInfo.InvariantCulture);
                 float x1 = x + a * colW + colW / 2, x2 = x + b * colW + colW / 2;
-                if (a == b)   // a step on its own side ("hash the file I got"): a small loop, the words beside it
+                if (a == b)   /* a step on its own side ("hash the file I got"): a small loop, the words beside it */
                 {
                     using (var p = new Pen(Theme.Muted, 2 * S)) { p.CustomEndCap = Cap45; g.DrawLines(p, new[] { new PointF(x1, sy - 8 * S), new PointF(x1 + 14 * S, sy - 8 * S), new PointF(x1 + 14 * S, sy), new PointF(x1 + 3 * S, sy) }); }
                     using (var sub = new SolidBrush(Theme.Sub)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) {
@@ -157,13 +159,16 @@ namespace AdeeboMeter
             if (IPAddress.TryParse(storyIp, out ask) && ask.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
             {
                 List<Routes.R> m; var b = Routes.Best(routeTable, ask, out m);
-                int pick = Routes.WindowsPick(ask); var nic = Routes.Nics(); NetworkInterface ni;
+                // hang hunt 13 Dec: Windows' pick and the adapters asked once per address (and every 30 s), not on every paint - many VPN or
+                // Hyper-V adapters made each repaint slow
+                if (travelPickIp != storyIp || (DateTime.UtcNow - travelPickAt).TotalSeconds > 30) { travelPickIp = storyIp; travelPickAt = DateTime.UtcNow; travelPick = Routes.WindowsPick(ask); travelNics = Routes.Nics(); }
+                int pick = travelPick; var nic = travelNics; NetworkInterface ni;
                 var rows = new List<string[]> { new[] { "Winner", Routes.Plain(b), "0" } };
                 foreach (var o in m.Skip(1).Take(4)) rows.Add(new[] { "Also matched", Routes.Ip(o.Dest) + "/" + o.Prefix + " via " + o.Gateway + " (metric " + o.Metric + ") - less specific or costlier", "3" });
                 rows.Add(new[] { "Windows' own pick", pick > 0 && nic.TryGetValue(pick, out ni) ? ni.Name + (Monitor.IsVpn(ni) ? " (VPN)" : "") : "-", "3" });
                 y = InfoCardOn(travelCanvas, g, "WHICH ROUTE WINS FOR " + ask, rows, "travel.WINS", x, y, w);
             }
-            int shownRoutes = routeTable.Count(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF);   // bug-hunt L-362: "the first 60" when there are more
+            int shownRoutes = routeTable.Count(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF);   /* bug-hunt L-362: "the first 60" when there are more */
             y = Head(g, AdeeboMeter.L.T("ACTIVE ROUTES (IPv4)  ·  ") + routeTable.Count + (shownRoutes > 60 ? "  ·  " + AdeeboMeter.L.T("the first") + " 60 " + AdeeboMeter.L.T("shown") : ""), x, y, w, "travel.ROUTES");
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             {
@@ -215,10 +220,10 @@ namespace AdeeboMeter
             y = InfoCardOn(travelCanvas, g, "WHAT THEY'RE TALKING TO  ·  BY ROLE", roles, "travel.ROLES", x, y, w);
             y = InfoCardOn(travelCanvas, g, "TEAMS CALLS: UDP OR TCP?", new List<string[]> { new[] { "Right now", m365Fallback, m365Fallback.StartsWith("Teams seems", StringComparison.Ordinal) ? "1" : "3" } }, "travel.FALLBACK", x, y, w);
             var call = Knowledge.Topic("teams-call");
-            if (call != null && call["ladder"] != "") { y = Head(g, AdeeboMeter.L.T("HOW A TEAMS CALL CONNECTS"), x, y, w, "travel.CALLFLOW"); y = DrawKnowledgeLadder(g, travelCanvas, call["ladder"], x, y, w); }
+            if (call != null && call["ladder"] != "") { y = Head(g, AdeeboMeter.Kit.Sent("HOW A TEAMS CALL CONNECTS"), x, y, w, "travel.CALLFLOW"); y = DrawKnowledgeLadder(g, travelCanvas, call["ladder"], x, y, w); }
             if (outlookRows != null) y = InfoCardOn(travelCanvas, g, "WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED", outlookRows.Select(r => new[] { r[1], r[2] + (r[3] != "" ? " - " + r[3] : ""), r[0] }).ToList(), "travel.OUTLOOK", x, y, w);
             var o = Knowledge.Topic("outlook-flow");
-            if (o != null && o["ladder"] != "") { y = Head(g, AdeeboMeter.L.T("HOW OUTLOOK GETS YOUR MAIL"), x, y, w, null); y = DrawKnowledgeLadder(g, travelCanvas, o["ladder"], x, y, w); }
+            if (o != null && o["ladder"] != "") { y = Head(g, AdeeboMeter.Kit.Sent("HOW OUTLOOK GETS YOUR MAIL"), x, y, w, null); y = DrawKnowledgeLadder(g, travelCanvas, o["ladder"], x, y, w); }
             var refresh = new RectangleF(x, y, 120 * S, 22 * S);
             using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Refresh  ↻"), Draw.fBodyB, lb, refresh.X, refresh.Y);
             Act(travelCanvas, refresh, delegate { m365Rows = null; travelCanvas.Invalidate(); });
@@ -244,15 +249,15 @@ namespace AdeeboMeter
         {
             if (!LiveCapture.Available) return Lead(g, AdeeboMeter.L.T("Real packets need Wireshark (with Npcap). Everything else on this tab works without it."), x, y + 6 * S, w, true);
             string host = storyTarget != "" ? storyTarget : "github.com";
-            y = Lead(g, AdeeboMeter.L.T("Records 6 seconds of your PC's traffic to ") + host + " while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits.", x, y + 4 * S, w, false);
+            y = Lead(g, string.Format(AdeeboMeter.L.T("Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits."), host), x, y + 4 * S, w, false);
             var go = new RectangleF(x, y, 360 * S, 24 * S);
-            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : "Capture the real handshake with " + host + "  →", Draw.fBodyB, lb, go.X, go.Y);
+            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : string.Format(AdeeboMeter.L.T("Capture the real handshake with {0}"), host) + "  →", Draw.fBodyB, lb, go.X, go.Y);
             if (!travelBusy) Act(travelCanvas, go, delegate { CaptureReal(host); });
             y += 34 * S;
             if (realErr != "") y = Lead(g, realErr, x, y, w, true);
             if (realPkts == null) return y;
             var shown = realPkts.Take(40).ToList();
-            y = Head(g, AdeeboMeter.L.T("THE REAL PACKETS  ·  ") + realPkts.Count + " RECORDED  ·  CLICK ONE TO EXPLAIN IT", x, y, w, "travel.REAL");
+            y = Head(g, AdeeboMeter.Kit.Sent("THE REAL PACKETS  ·  ") + realPkts.Count + " RECORDED  ·  CLICK ONE TO EXPLAIN IT", x, y, w, "travel.REAL");
             float colA = x + 90 * S, colB = x + w - 90 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             {
@@ -274,7 +279,7 @@ namespace AdeeboMeter
             }
             if (realDecode != null)
             {
-                y += 14 * S; y = Head(g, AdeeboMeter.L.T("PACKET ") + realSel + ", EVERY LAYER  ·  WIRESHARK'S DECODE WITH WHAT IT MEANS", x, y, w, "travel.DECODE");
+                y += 14 * S; y = Head(g, AdeeboMeter.Kit.Sent("PACKET ") + realSel + ", EVERY LAYER  ·  WIRESHARK'S DECODE WITH WHAT IT MEANS", x, y, w, "travel.DECODE");
                 foreach (var layer in realDecode)
                 {
                     string story = Packets.LayerStory(layer.Key);
@@ -288,7 +293,7 @@ namespace AdeeboMeter
         void CaptureReal(string host)
         {
             if (travelBusy) return;
-            travelBusy = true; travelStatus = "Recording 6 seconds..."; realErr = ""; realPkts = null; realDecode = null; realSel = -1; travelCanvas.Invalidate();
+            travelBusy = true; travelStatus = L.T("Recording 6 seconds..."); realErr = ""; realPkts = null; realDecode = null; realSel = -1; travelCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             {
                 string err = "", file = ""; List<Packets.Pkt> pk = null; string h = host; int port = 443;
@@ -296,7 +301,7 @@ namespace AdeeboMeter
                 {
                     string hh; int pp; bool t; string e;
                     if (DestCheck.Parse(host, out hh, out pp, out t, out e)) { h = hh; port = pp; }
-                    var addr = Dns.GetHostAddresses(h).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+                    var addr = Resolve.Addresses(h).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
                     if (addr == null) err = "Couldn't find " + h + ".";
                     else
                     {
@@ -321,10 +326,10 @@ namespace AdeeboMeter
             if (!LiveCapture.Available) return Lead(g, AdeeboMeter.L.T("This needs Wireshark (with Npcap) - it listens to your PC's own traffic for 10 seconds."), x, y + 6 * S, w, true);
             y = Lead(g, AdeeboMeter.L.T("Listens to your PC's own traffic for 10 seconds and tells you what it's made of: modern or old protocols, IPv4 or IPv6, and the background chatter Windows sends to your local network. Nothing is kept."), x, y + 4 * S, w, false);
             var go = new RectangleF(x, y, 300 * S, 24 * S);
-            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : "Listen for 10 seconds  →", Draw.fBodyB, lb, go.X, go.Y);
+            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : L.T("Listen for 10 seconds") + "  →", Draw.fBodyB, lb, go.X, go.Y);
             if (!travelBusy) Act(travelCanvas, go, delegate
             {
-                travelBusy = true; travelStatus = "Listening..."; chatPkts = null; chatErr = ""; travelCanvas.Invalidate();
+                travelBusy = true; travelStatus = L.T("Listening..."); chatPkts = null; chatErr = ""; travelCanvas.Invalidate();
                 Task.Factory.StartNew(() =>
                 {
                     string err, file; var pk = Packets.Capture(M, "", 10, null, out file, out err);
@@ -360,21 +365,22 @@ namespace AdeeboMeter
         // InfoCard drawn on any canvas (rows: { label, text, level })
         float InfoCardOn(Control host, Graphics g, string title, List<string[]> rows, string key, float x, float y, float w)
         {
-            float lw = 190 * S, tw = w - lw - 28 * S; var hs = rows.Select(r => Math.Max(22 * S, Draw.Measure(r[1], Draw.fBody, (int)tw).Height + 6 * S)).ToList();
-            var card = new RectangleF(x, y, w, 40 * S + hs.Sum());
-            Kit.Box(g, card);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(title, Draw.fTiny, mb, x + 14 * S, y + 12 * S);
-            if (key != null) Hint(host, new RectangleF(x, y, w, 26 * S), key);
-            float ry = y + 34 * S;
+            // 24 Nov: the card's title in heading type (was tiny grey capitals) and rows with room between them
+            float lw = 190 * S, tw = w - lw - 36 * S; var hs = rows.Select(r => Math.Max(30 * S, Draw.Measure(r[1], Draw.fBody, (int)tw).Height + 10 * S)).ToList();
+            var card = new RectangleF(x, y, w, 16 * S + 36 * S + hs.Sum() + 10 * S);
+            Kit.Box(g, card, 14 * S);
+            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(title), Draw.fHead, ib, x + 18 * S, y + 16 * S);
+            if (key != null) Hint(host, new RectangleF(x, y, w, 40 * S), key);
+            float ry = y + 16 * S + 36 * S;
             using (var muted = new SolidBrush(Theme.Muted))
                 for (int i = 0; i < rows.Count; i++)
                 {
                     int l = 3; if (rows[i].Length > 2) int.TryParse(rows[i][2], NumberStyles.Integer, CultureInfo.InvariantCulture, out l);
-                    g.DrawString(rows[i][0], Draw.fBody, muted, new RectangleF(x + 14 * S, ry, lw - 8 * S, 20 * S));
-                    using (var tb = new SolidBrush(l == 1 || l == 2 ? Theme.LvText(l) : Theme.Ink)) g.DrawString(rows[i][1], Draw.fBody, tb, new RectangleF(x + 14 * S + lw, ry, tw, hs[i]));
+                    g.DrawString(rows[i][0], Draw.fBody, muted, new RectangleF(x + 18 * S, ry, lw - 8 * S, 22 * S));
+                    using (var tb = new SolidBrush(l == 1 || l == 2 ? Theme.LvText(l) : Theme.Ink)) g.DrawString(rows[i][1], Draw.fBody, tb, new RectangleF(x + 18 * S + lw, ry, tw, hs[i]));
                     ry += hs[i];
                 }
-            return y + card.Height + 16 * S;
+            return y + card.Height + 20 * S;
         }
     }
 }

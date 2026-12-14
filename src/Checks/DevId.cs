@@ -41,12 +41,24 @@ namespace AdeeboMeter
         public static Dictionary<string, string> Names(IEnumerable<string> ips)
         {
             var res = new Dictionary<string, string>(); var l = new object();
-            var tasks = ips.Distinct().Take(64).Select(ip => Task.Factory.StartNew(() =>
+            // at most 8 reverse lookups at once (64 pool tasks each blocked in DNS starved the pool), each 1.5 s at most, none started after the budget
+            var todo = new Queue<string>(ips.Distinct().Take(64)); var end = DateTime.UtcNow.AddMilliseconds(1500);
+            ThreadStart work = () =>
             {
-                try { var h = Dns.GetHostEntry(IPAddress.Parse(ip)).HostName; if (!string.IsNullOrEmpty(h) && h != ip && !Regex.IsMatch(h, @"^\d+[-.]\d+[-.]\d+[-.]\d+")) lock (l) res[ip] = Regex.Replace(h, @"\.(local|lan|home|localdomain|home\.arpa)\.?$", "", RegexOptions.IgnoreCase); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            })).ToArray();
-            Task.WaitAll(tasks, 1500);
+                while (DateTime.UtcNow < end)
+                {
+                    string ip; lock (todo) { if (todo.Count == 0) return; ip = todo.Dequeue(); }
+                    try
+                    {
+                        IPAddress a; if (!IPAddress.TryParse(ip, out a)) continue;
+                        var he = Resolve.Entry(a, 1500); var h = he == null ? null : he.HostName;
+                        if (!string.IsNullOrEmpty(h) && h != ip && !Regex.IsMatch(h, @"^\d+[-.]\d+[-.]\d+[-.]\d+")) lock (l) res[ip] = Regex.Replace(h, @"\.(local|lan|home|localdomain|home\.arpa)\.?$", "", RegexOptions.IgnoreCase);
+                    }
+                    catch (Exception) { }   /* a thread of its own: nothing may escape it */
+                }
+            };
+            var threads = new List<Thread>(); int n = Math.Min(8, todo.Count); for (int i = 0; i < n; i++) { var th = new Thread(work); th.IsBackground = true; th.Name = "devid names"; threads.Add(th); th.Start(); }
+            foreach (var th in threads) th.Join(Math.Max(0, (int)(end - DateTime.UtcNow).TotalMilliseconds));
             lock (l) return new Dictionary<string, string>(res);
         }
 
@@ -54,7 +66,7 @@ namespace AdeeboMeter
         static void Mdns(Action<string, Action<Info>> add, Func<bool> stop)
         {
             var q = new List<byte> { 0, 0, 0, 0, 0, (byte)Types.Length, 0, 0, 0, 0, 0, 0 };
-            foreach (var t in Types) { foreach (var part in (t + ".local").Split('.')) { q.Add((byte)part.Length); q.AddRange(Encoding.ASCII.GetBytes(part)); } q.AddRange(new byte[] { 0, 0, 12, 0x80, 1 }); }   // PTR, IN, unicast reply
+            foreach (var t in Types) { foreach (var part in (t + ".local").Split('.')) { q.Add((byte)part.Length); q.AddRange(Encoding.ASCII.GetBytes(part)); } q.AddRange(new byte[] { 0, 0, 12, 0x80, 1 }); }   /* PTR, IN, unicast reply */
             using (var u = new UdpClient(new IPEndPoint(IPAddress.Any, 0)))
             {
                 u.Client.ReceiveTimeout = 400; var to = new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353);
@@ -62,7 +74,7 @@ namespace AdeeboMeter
                 var until = DateTime.UtcNow.AddMilliseconds(2600); bool again = false;
                 while (DateTime.UtcNow < until && !stop())
                 {
-                    if (!again && DateTime.UtcNow > until.AddMilliseconds(-1600)) { again = true; try { u.Send(q.ToArray(), q.Count, to); } catch (SocketException) { } }   // one repeat: Wi-Fi drops multicast
+                    if (!again && DateTime.UtcNow > until.AddMilliseconds(-1600)) { again = true; try { u.Send(q.ToArray(), q.Count, to); } catch (SocketException) { } }   /* one repeat: Wi-Fi drops multicast */
                     IPEndPoint from = null; byte[] b;
                     try { b = u.Receive(ref from); } catch (SocketException) { continue; }
                     if (from == null || !Lan(from.Address)) continue;
@@ -86,10 +98,10 @@ namespace AdeeboMeter
                     string v; string svc = owner.ToLowerInvariant();
                     add(ip, x =>
                     {
-                        if (kv.TryGetValue("fn", out v) && v != "") x.Name = Clean(v);                     // Chromecast / Google TV: its friendly name
-                        if (x.Model == "" && kv.TryGetValue("md", out v)) x.Model = Clean(v);              // model (Chromecast, HomeKit, Apple)
+                        if (kv.TryGetValue("fn", out v) && v != "") x.Name = Clean(v);                     /* Chromecast / Google TV: its friendly name */
+                        if (x.Model == "" && kv.TryGetValue("md", out v)) x.Model = Clean(v);              /* model (Chromecast, HomeKit, Apple) */
                         if (x.Model == "" && kv.TryGetValue("model", out v)) x.Model = Clean(v);
-                        if (x.Model == "" && kv.TryGetValue("ty", out v)) x.Model = Clean(v);              // printers: "HP LaserJet M404"
+                        if (x.Model == "" && kv.TryGetValue("ty", out v)) x.Model = Clean(v);              /* printers: "HP LaserJet M404" */
                         if (x.Maker == "" && kv.TryGetValue("usb_MFG", out v)) x.Maker = Clean(v);
                         if (x.Kind == "") x.Kind = KindOf(svc); x.Via = Via(x.Via, "Bonjour");
                     });

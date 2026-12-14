@@ -20,9 +20,9 @@ namespace AdeeboMeter
         public sealed class Rec
         {
             public double T; public bool Out; public int Len, IpLen, Proto, Flags, Win, PayLen, Ttl, Dscp; public uint Seq, Ack;
-            public int IcmpType = -1, IcmpCode = -1, IcmpMtu; public bool FromRouter; public int LPort;   // this PC's port: tells one connection from another
-            public bool Resend, DupAck, Before, Keepalive;   // Before: from the rewind buffer, before you clicked
-            public double GapBefore;              // a stall right before this packet (seconds), 0 if none
+            public int IcmpType = -1, IcmpCode = -1, IcmpMtu; public bool FromRouter; public int LPort;   /* this PC's port: tells one connection from another */
+            public bool Resend, DupAck, Before, Keepalive;   /* Before: from the rewind buffer, before you clicked */
+            public double GapBefore;              /* a stall right before this packet (seconds), 0 if none */
             public string Say = "";
         }
         public sealed class Note { public int Lv; public string Title = "", Text = ""; public double At = double.NaN; }
@@ -33,9 +33,9 @@ namespace AdeeboMeter
         // ---------- the capture filter: the conversation, plus ICMP about that host ("too big", "unreachable")
         public static string Bpf(Flow f)
         {
-            if (f.Remote == "" && f.Udp && f.LocalPort > 0) return "(udp port " + f.LocalPort + ") or icmp or icmp6";   // the far end isn't known yet
+            if (f.Remote == "" && f.Udp && f.LocalPort > 0) return "(udp port " + f.LocalPort + ") or icmp or icmp6";   /* the far end isn't known yet */
             IPAddress ip; if (!IPAddress.TryParse(f.Remote, out ip)) return null;
-            ip = new IPAddress(ip.GetAddressBytes());   // no zone: capture filters can't take one
+            ip = new IPAddress(ip.GetAddressBytes());   /* no zone: capture filters can't take one */
             bool v6 = ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
             string conv = "host " + ip + (f.RemotePort > 0 ? " and port " + f.RemotePort : "") + (f.LocalPort > 0 ? " and port " + f.LocalPort : "");
             return "(" + conv + ") or (" + (v6 ? "icmp6" : "icmp") + " and host " + ip + ")";
@@ -82,14 +82,14 @@ namespace AdeeboMeter
             var list = new List<Rec>();
             foreach (var k in pk.OrderBy(x => x.Abs))
             {
-                if ((k.Proto == 1 || k.Proto == 58) && f.Remote != "" && !Belongs(k, f)) continue;   // ICMP kept before the far end was known, about someone else
+                if ((k.Proto == 1 || k.Proto == 58) && f.Remote != "" && !Belongs(k, f)) continue;   /* ICMP kept before the far end was known, about someone else */
                 string s = Plain(k.Src);
                 var r = new Rec { T = k.Abs - t0, Out = s != f.Remote, Len = k.Len, IpLen = k.IpLen, Proto = k.Proto, Flags = k.Flags, Win = k.Win, PayLen = k.PayLen, Ttl = k.Ttl, Dscp = k.Dscp, Seq = k.Seq, Ack = k.Ack };
                 r.LPort = r.Out ? k.SrcPort : k.DstPort;
                 if ((k.Proto == 1 || k.Proto == 58) && k.Payload.Length >= 4)
                 {
                     r.IcmpType = k.Payload[0]; r.IcmpCode = k.Payload[1];
-                    if (Plain(k.Dst) == f.Remote) { r.Out = true; r.FromRouter = false; }   // this PC's own ping, or its "port unreachable" back to the server
+                    if (Plain(k.Dst) == f.Remote) { r.Out = true; r.FromRouter = false; }   /* this PC's own ping, or its "port unreachable" back to the server */
                     else { r.FromRouter = s != f.Remote; r.Out = false; }
                     if (k.Proto == 1 && r.IcmpType == 3 && r.IcmpCode == 4 && k.Payload.Length >= 8) r.IcmpMtu = k.Payload[6] << 8 | k.Payload[7];
                     if (k.Proto == 58 && r.IcmpType == 2 && k.Payload.Length >= 8) r.IcmpMtu = (int)Math.Min(65535u, (uint)(k.Payload[4] << 24 | k.Payload[5] << 16 | k.Payload[6] << 8 | k.Payload[7]));
@@ -111,10 +111,10 @@ namespace AdeeboMeter
                 if (r.PayLen > 0)
                 {
                     uint end = r.Seq + (uint)r.PayLen;
-                    if (have && (int)(r.Seq - hi0) < 0) r.Resend = true;   // starts below what was already sent: resent, even when only partly
+                    if (have && (int)(r.Seq - hi0) < 0) r.Resend = true;   /* starts below what was already sent: resent, even when only partly */
                     if (!have || (int)(end - hi0) > 0) seen[r.Out] = end;
                 }
-                else if ((r.Flags & 0x02) != 0) seen[r.Out] = r.Seq + 1;   // SYN takes one sequence number
+                else if ((r.Flags & 0x02) != 0) seen[r.Out] = r.Seq + 1;   /* SYN takes one sequence number */
                 if (r.PayLen == 0 && (r.Flags & 0x10) != 0 && (r.Flags & 0x07) == 0)
                 {
                     // a duplicate ACK only means something while the other side has data out that isn't acknowledged yet
@@ -129,7 +129,7 @@ namespace AdeeboMeter
             {
                 var one = list.Where(x => x.Out == d && x.IcmpType < 0).ToList(); if (one.Count < 20) continue;
                 var gaps = new List<double>(); for (int i = 1; i < one.Count; i++) gaps.Add(one[i].T - one[i - 1].T);
-                double med = Median(gaps); if (med <= 0 || med > 0.25) continue;   // not a steady stream: gaps mean nothing
+                double med = Median(gaps); if (med <= 0 || med > 0.25) continue;   /* not a steady stream: gaps mean nothing */
                 double lim = Math.Max(0.05, med * 4);
                 for (int i = 1; i < one.Count; i++) if (one[i].T - one[i - 1].T > lim) one[i].GapBefore = one[i].T - one[i - 1].T;
             }
@@ -141,7 +141,7 @@ namespace AdeeboMeter
         public static string Kind(Flow f, List<Rec> r)
         {
             int rp = f.RemotePort; IPAddress ip; if (!IPAddress.TryParse(f.Remote, out ip)) ip = null;
-            if ((rp == 53 || rp == 5353) && f.Udp) return "dns";   // one question, one answer: plain DNS over UDP only - DNS over TCP and DoT (853) follow the TCP rules
+            if ((rp == 53 || rp == 5353) && f.Udp) return "dns";   /* one question, one answer: plain DNS over UDP only - DNS over TCP and DoT (853) follow the TCP rules */
             if (rp == 51820 || rp == 500 || rp == 4500 || rp == 1194 || rp == 1701 || (rp == 443 && f.App.IndexOf("vpn", StringComparison.OrdinalIgnoreCase) >= 0)) return "vpn";
             if (ip != null && !Watch.IsPublic(f.Remote)) return "local";
             var data = r.Where(x => x.IcmpType < 0).ToList(); double dur = data.Count > 1 ? data[data.Count - 1].T - data[0].T : 0;
@@ -237,7 +237,7 @@ namespace AdeeboMeter
                 if (idx > 0 && inb.Skip(idx).Count(x => Math.Abs(x.Ttl - first) >= 2) >= 5) findings.Add(N(1, "The route changed during the capture", "Replies started arriving with a different hop count (TTL " + first + " → " + inb[idx].Ttl + ") - the internet moved this conversation to another road mid-way. A short spike or a few lost packets around " + At(inb[idx].T) + " are normal when that happens.", inb[idx].T));
             }
             // per kind
-            if (kind == "realtime" || (f.Udp && (kind == "unknown" || kind == "local"))) RealTime(findings, inb, outb, dur, wifi);   // bug-hunt ML-74: a UDP flow on the home network has a rhythm too
+            if (kind == "realtime" || (f.Udp && (kind == "unknown" || kind == "local"))) RealTime(findings, inb, outb, dur, wifi);   /* bug-hunt ML-74: a UDP flow on the home network has a rhythm too */
             if (!f.Udp) TcpRules(findings, data, inb, outb, dur, kind);
             if (kind == "dns") Dns(findings, data);
             if (kind == "vpn") Vpn(findings, data);
@@ -299,7 +299,7 @@ namespace AdeeboMeter
             int synTries = tcp.Count(x => x.Out && (x.Flags & 0x12) == 0x02);
             if (syn != null && synack == null) n.Add(N(2, "The server never answered", "This PC asked to connect " + synTries + " time(s) and got no reply - a firewall dropping it, the server down, or the wrong port.", syn.T));
             else if (synTries > 1) n.Add(N(1, "The first try to connect was lost", "The connection request went " + synTries + " times before the server answered - each retry waits 1-3 s, which is the delay you saw.", syn.T));
-            var lastSyn = synack == null ? null : tcp.LastOrDefault(x => x.Out && (x.Flags & 0x12) == 0x02 && x.T <= synack.T);   // bug-hunt ML-73: timed from the try that was answered, not a lost first one
+            var lastSyn = synack == null ? null : tcp.LastOrDefault(x => x.Out && (x.Flags & 0x12) == 0x02 && x.T <= synack.T);   /* bug-hunt ML-73: timed from the try that was answered, not a lost first one */
             double rtt = lastSyn != null && synack != null ? synack.T - lastSyn.T : double.NaN;
             if (!double.IsNaN(rtt)) n.Add(N(rtt > 0.15 ? 1 : 3, "Round trip to the server", Ms(rtt) + " (from the connection handshake)" + (rtt > 0.15 ? " - far away or a slow path; every request waits at least this long." : "."), synack.T));
             int resIn = inb.Count(x => x.Resend), resOut = outb.Count(x => x.Resend), dupIn = inb.Count(x => x.DupAck), dupOut = outb.Count(x => x.DupAck);
@@ -334,7 +334,7 @@ namespace AdeeboMeter
                 n.Add(N(3, down ? "Download speed" : "Upload speed", mbps.ToString("0.#", CultureInfo.CurrentCulture) + " Mbps on average over " + At(dur) + ".", double.NaN));
                 if (!double.IsNaN(rtt) && rtt > 0 && maxWin > 0 && maxWin < 65535)
                 {
-                    double cap = maxWin * 8 / rtt / 1e6;   // without window scaling we can't see the real window; only flag the obvious
+                    double cap = maxWin * 8 / rtt / 1e6;   /* without window scaling we can't see the real window; only flag the obvious */
                     // faster than the raw window allows = the window is scaled (the SYN's scale option isn't read here), so the raw
                     // number says nothing: only a speed sitting right at that cap points at the window
                     if (mbps > cap * 0.7 && mbps <= cap * 1.1) n.Add(N(1, "Capped by the receive window", "The receiver offers about " + Bytes(maxWin) + " at a time over a " + Ms(rtt) + " round trip - that alone limits it to about " + cap.ToString("0.#", CultureInfo.CurrentCulture) + " Mbps whatever your plan is.", double.NaN));
@@ -410,8 +410,8 @@ namespace AdeeboMeter
             public readonly Flow F; public readonly int Cap, Secs; public volatile bool Done; public string Error = "", File = "";
             public double T0 = double.NaN; public List<Rec> Recs = new List<Rec>(); public int Before;
             readonly object k = new object(); Process p; volatile bool stop;
-            public HashSet<string> Mine = new HashSet<string>();   // this PC's own addresses
-            public Session(Flow f, List<Rec> made) : this(f, false) { Recs = made; Done = true; }   // a finished one, for the example
+            public HashSet<string> Mine = new HashSet<string>();   /* this PC's own addresses */
+            public Session(Flow f, List<Rec> made) : this(f, false) { Recs = made; Done = true; }   /* a finished one, for the example */
             public Session(Flow f, bool quick) { F = f; Cap = quick ? QuickCap : NormalCap; Secs = quick ? QuickSecs : NormalSecs; }
             public List<Rec> Snapshot() { lock (k) return Recs.ToList(); }
             public void Stop() { stop = true; }
@@ -450,7 +450,7 @@ namespace AdeeboMeter
                 catch (IOException) { return; } catch (UnauthorizedAccessException) { return; }
                 var now = Strip(Pcap.Parse(b, x => Belongs(x, F)));
                 if (F.Remote == "") { FindRemote(F, now, Mine); if (F.Remote == "") return; now = now.Where(x => Belongs(x, F)).ToList(); }
-                var bf = before.Where(x => Belongs(x, F)).ToList();   // carry-over (100-bug #21): the rewind packets go through the same filter once the remote is known
+                var bf = before.Where(x => Belongs(x, F)).ToList();   /* carry-over (100-bug #21): the rewind packets go through the same filter once the remote is known */
                 var all = bf.Concat(now).ToList(); if (all.Count == 0) return;
                 if (double.IsNaN(T0) || bf.Count != before.Count) T0 = all.Min(x => x.Abs);
                 var recs = Records(all, F, T0); foreach (var r in recs.Take(bf.Count)) r.Before = true;

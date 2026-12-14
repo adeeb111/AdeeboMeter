@@ -6,13 +6,13 @@ import html, json, os, re, datetime
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SITE = 'https://adeebometer.com/'
-KINDS = [('basics', 'The basics'), ('protocol', 'How the internet talks'), ('provider', 'Inside your provider'),
+KINDS = [('using', 'Using AdeeboMeter'), ('basics', 'The basics'), ('protocol', 'How the internet talks'), ('provider', 'Inside your provider'),
          ('mobile', 'Mobile, LTE and 5G'), ('windows', 'Your Windows PC'), ('apps', 'Apps on your PC'),
          ('crypto', 'Encryption and keys'), ('streaming', 'Streaming'), ('investing', 'Trading and investing')]
 KN = dict(KINDS)
 # the flat look (docs/ui.css, docs/ui.js): an icon and a short name for each group
-KIC = {'basics': 'layers', 'protocol': 'globe', 'provider': 'router', 'mobile': 'signal', 'windows': 'monitor', 'apps': 'apps', 'crypto': 'lock', 'streaming': 'stream', 'investing': 'chart'}
-KSHORT = {'basics': 'Basics', 'protocol': 'Protocols', 'provider': 'Provider', 'mobile': 'Mobile', 'windows': 'Windows', 'apps': 'Apps', 'crypto': 'Encryption', 'streaming': 'Streaming', 'investing': 'Trading'}
+KIC = {'using': 'apps', 'basics': 'layers', 'protocol': 'globe', 'provider': 'router', 'mobile': 'signal', 'windows': 'monitor', 'apps': 'apps', 'crypto': 'lock', 'streaming': 'stream', 'investing': 'chart'}
+KSHORT = {'using': 'Using it', 'basics': 'Basics', 'protocol': 'Protocols', 'provider': 'Provider', 'mobile': 'Mobile', 'windows': 'Windows', 'apps': 'Apps', 'crypto': 'Encryption', 'streaming': 'Streaming', 'investing': 'Trading'}
 def lrow(t): return (f'<a class="ui-row" href="{t["id"]}.html" data-id="{t["id"]}"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="{KIC.get(t.get("kind"), "book")}"></span>'
                      f'<span class="t"><b>{E(t["title"].split(" - ")[0])}</b><small>{E(KSHORT.get(t.get("kind"), ""))}</small></span><span data-ic="chev"></span></a>')
 E = lambda s: html.escape(s or '', quote=True)
@@ -75,7 +75,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 .chips a{white-space:nowrap}
 @media (max-width:560px){.grid{grid-template-columns:1fr}h1{font-size:25px}}
 """
-PWA = '<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F6FEB"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->'
+PWA = '<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->'
 THEME = '<script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>'
 FOOT = '<footer>Free · no account · the same lessons as the Windows app</footer>'
 
@@ -199,8 +199,10 @@ with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8', newline='\n') 
 
 # sitemap: keep the hand-written pages, replace the learn ones
 sm = os.path.join(root, 'docs/sitemap.xml'); today = datetime.date.today().isoformat()
+# A rebuild is not a content change. Preserve reviewed dates; update the sitemap when content changes.
+previous_dates = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', open(sm, encoding='utf-8').read()))
 keep = [l for l in open(sm, encoding='utf-8').read().splitlines() if '<url>' in l and '/learn/' not in l and 'games.html' not in l and 'live.html' not in l and 'app.html' not in l and 'files.html' not in l]
-new = [f'  <url><loc>{SITE}{p}</loc><lastmod>{today}</lastmod></url>' for p in ['app.html', 'files.html', 'learn/', 'games.html', 'live.html'] + [f'learn/{t["id"]}.html' for t in topics]]
+new = [f'  <url><loc>{SITE}{p}</loc><lastmod>{previous_dates.get(SITE + p, today)}</lastmod></url>' for p in ['app.html', 'files.html', 'learn/', 'games.html', 'live.html'] + [f'learn/{t["id"]}.html' for t in topics]]
 with open(sm, 'w', encoding='utf-8', newline='\n') as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(keep + new) + '\n</urlset>\n')
 print(len(topics), 'lesson pages + index; sitemap', len(keep) + len(new), 'urls')
@@ -239,8 +241,12 @@ for page in ['index.html', 'games.html', 'live.html', 'app.html', 'r.html', 'fil
     h = h.replace('</head>', PWA + '\n</head>', 1)
     with open(f, 'w', encoding='utf-8', newline='\n') as o: o.write(h)
 core = ['locale-surfaces.js', 'locale.js', 'locale-messages.js', 'locale.css', 'img/canada.svg', 'fr/index.html', 'app.html', 'ui.css', 'ui.js', 'calc.js', 'journey.js', 'qr.js', 'img/logo.svg', 'files.html', 'index.html', 'games.html', 'live.html', 'remote.html', 'r.html', 'learn/index.html', 'kb/learn1.json', 'kb/r1.json',
-        'favicon.svg', 'manifest.webmanifest', 'img/app/icon-192.png', 'img/app/apple-touch-icon.png']
-extra = ['bn/index.html', 'bn/blog/index.html', 'bn/wifi-or-isp.html', 'bn/internet-speed-monitor.html', 'bn/pc-monitoring.html', 'bn/isp-report.html', 'bn/video-calls-freeze.html', 'guide.css', 'feature.css', 'lab.html'] + ['bn/learn/index.html'] + [f'bn/learn/{t["id"]}.html' for t in topics] + [f'learn/{t["id"]}.html' for t in topics] + ['voice.js', 'kb/voice/index.json'] + [f'kb/voice/{v}.json' for v in have]
+        'favicon.svg', 'manifest.webmanifest', 'img/app/icon-192.png', 'img/app/apple-touch-icon.png',
+        'base.css', 'brand.css', 'brand-app.css', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',
+        'fonts/barlow-semi-condensed-latin-600-normal.woff2', 'fonts/barlow-semi-condensed-latin-700-normal.woff2', 'sample.js', 'home.js',
+        'site.js', 'sitebar.css', 'fonts/barlow-latin-700-normal.woff2']   # hunters15 SITE-M2: the site bar and its bold font offline (dropped by a regeneration)   # 23 Nov: the brand look and its fonts work offline
+extra = ['adeeboshell.html', 'adeebolab-guide.html', 'blog/index.html', 'gaming.html', 'streaming.html', 'trading.html', 'privacy.html', 'hall-of-fame.html', 'wifi-or-isp.html', 'internet-speed-monitor.html', 'pc-monitoring.html', 'isp-report.html',
+         'img/gaming.png', 'img/streaming.png', 'img/trading.png', 'img/isp-report-example.png', 'img/poster-sm.webp'] + sorted('img/widgets/' + f for f in os.listdir(os.path.join(root, 'docs/img/widgets')) if f.endswith('.png')) + ['bn/index.html', 'bn/blog/index.html', 'bn/wifi-or-isp.html', 'bn/internet-speed-monitor.html', 'bn/pc-monitoring.html', 'bn/isp-report.html', 'bn/video-calls-freeze.html', 'guide.css', 'feature.css', 'lab.html'] + ['bn/learn/index.html'] + [f'bn/learn/{t["id"]}.html' for t in topics] + [f'learn/{t["id"]}.html' for t in topics] + ['voice.js', 'kb/voice/index.json'] + [f'kb/voice/{v}.json' for v in have]
 # Restore the public-page analytics loader after lesson generation.
 runpy.run_path(os.path.join(root, 'tools/web-analytics.py'), run_name='__main__')
 core.append('analytics.js')
@@ -250,6 +256,9 @@ extra += sorted('fr/' + os.path.relpath(os.path.join(base, file), os.path.join(r
 extra += sorted('es/' + os.path.relpath(os.path.join(base, file), os.path.join(root, 'docs/es')).replace(os.sep, '/')
                 for base, _, names in os.walk(os.path.join(root, 'docs/es'))
                 for file in names if file.endswith('.html'))
+extra += sorted('ar/' + os.path.relpath(os.path.join(base, file), os.path.join(root, 'docs/ar')).replace(os.sep, '/')
+                for base, _, names in os.walk(os.path.join(root, 'docs/ar'))
+                for file in names if file.endswith('.html'))   # R2-084: Arabic is kept offline too
 extra = list(dict.fromkeys(x for x in extra if x not in core))
 ver = hashlib.sha256(b''.join(open(os.path.join(root, 'docs', x), 'rb').read() for x in core + extra)).hexdigest()[:12]
 sw = """// AdeeboMeter phone app - offline copy of the site's own pages (generated by tools/learnsite.py; don't edit by hand).
@@ -258,6 +267,9 @@ const V = "am-%s", CORE = %s, EXTRA = %s;
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE).then(() =>
   Promise.all(EXTRA.map(u => c.add(u).catch(() => {}))))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("am-") && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+// SEC-05 (security hunt): a fresh copy replaces the kept one only if it really is that page - not redirected, from this
+// site, and the same kind of file (a captive portal's own 200 page must never take a kept page's place)
+function same(res, h) { const t = x => (x.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase(); return !res.redirected && res.type === "basic" && new URL(res.url).origin === location.origin && t(res) === t(h); }
 function key(u) { let p = u.pathname; if (p.endsWith("/")) p += "index.html"; else if (!/\\.[a-z0-9]+$/i.test(p)) p += ".html"; return p; }
 const OFF = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font:17px system-ui;background:#0B1426;color:#EAF1FF;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><img src="/img/logo.svg" width="72" height="72" alt=""><h1>You’re offline</h1><p>This page isn’t kept on this phone. <a style="color:#7FB0FF" href="/app.html">Open the app</a> or <a style="color:#7FB0FF" href="/learn/">Learn</a> - they work offline.</p></div>', { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 self.addEventListener("fetch", e => {
@@ -267,20 +279,28 @@ self.addEventListener("fetch", e => {
   // pages: the network first (a fresh page after an update, AM-CG-335), the kept copy when offline or slow (4 s);
   // a page that isn't kept says it's offline instead of showing a different page (AM-CG-334)
   if (r.mode === "navigate") {
-    e.respondWith(caches.open(V).then(c => new Promise(done => {
-      const t = setTimeout(() => { c.match(k).then(h => h && done(h)); }, 4000);
-      fetch(r).then(res => { clearTimeout(t); if (res.ok) c.match(k).then(h => { if (h) c.put(k, res.clone()); done(res); }); else done(res); })
-        .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF())); });
-    })));
+    // lab ML-5: a cache that can't be opened at all goes to the network as if nothing were kept
+    e.respondWith(caches.open(V).catch(() => null).then(c => !c ? fetch(r).catch(() => OFF()) : new Promise(done => {
+      // after 4 s the kept copy, if there is one; none, or a cache read that fails, waits for the network as a page not kept
+      // does - the fetch always ends, in a page or in the offline note (hunters15 LAB-ML2)
+      const t = setTimeout(() => { c.match(k).then(h => h && done(h)).catch(() => {}); }, 4000);
+      fetch(r).then(res => { clearTimeout(t); if (res.ok) { const copy = res.clone(); e.waitUntil(c.match(k).then(h => { if (h && same(res, h)) return c.put(k, copy); }).catch(() => {})); } done(res); })   // the page goes to the screen first, always; keeping a copy is a side job
+        .catch(() => { clearTimeout(t); c.match(k).then(h => done(h || OFF()), () => done(OFF())); });
+    })).catch(() => fetch(r).catch(() => OFF())));   // no cache at all: the network, else the offline note
     return;
   }
-  e.respondWith(caches.open(V).then(c => c.match(k).then(hit => {
-    const net = fetch(r).then(res => { if (res.ok && hit) c.put(k, res.clone()); return res; });   // refresh what we keep, quietly
+  // lab ML-5: a cache read that fails is a miss - the file comes from the network, not a failed load
+  e.respondWith(caches.open(V).then(c => c.match(k).catch(() => undefined).then(hit => {
+    const net = fetch(r).then(res => { if (res.ok && hit && same(res, hit)) c.put(k, res.clone()).catch(() => {}); return res; });   // refresh what we keep, quietly
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => Response.error());
-  })));
+  }), () => fetch(r).catch(() => Response.error())));
 });
 """ % (ver, json.dumps(['/' + x for x in core]), json.dumps(['/' + x for x in extra]))
 with open(os.path.join(root, 'docs/sw.js'), 'w', encoding='utf-8', newline='\n') as f: f.write(sw)
 print('sw.js', ver, len(core) + len(extra), 'files')
+# lab ML-6: the lists above know fr/es/ar only - tools/site_cache.py adds bn and zh, the blog, the Terminal page, the voice
+# files and the rest, and works out the hash again, so a run of this script no longer drops a fifth of the offline cache
+runpy.run_path(os.path.join(root, 'tools/site_cache.py'), run_name='__main__')
+__import__('runpy').run_path(os.path.join(root, 'tools', 'search_entrypoints.py'))['install']()
 

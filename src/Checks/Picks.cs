@@ -57,7 +57,7 @@ namespace AdeeboMeter
             at = DateTime.MinValue; string s = w.Trim().ToLowerInvariant(); DateTime day = DateTime.Today;
             if (s.StartsWith("yesterday", StringComparison.Ordinal)) { day = day.AddDays(-1); s = s.Substring(9).Trim(); }
             else if (s.StartsWith("today", StringComparison.Ordinal)) s = s.Substring(5).Trim();
-            var m = Regex.Match(s, @"^(\d{1,2})(?:[:h.](\d{2}))?$"); TimeSpan ts;   // "18:40", "18h40", or a bare hour "9"
+            var m = Regex.Match(s, @"^([0-9]{1,2})(?:[:h.]([0-9]{2}))?$"); TimeSpan ts;   /* "18:40", "18h40", or a bare hour "9" */
             if (m.Success) { int h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), mi = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0; if (h > 23 || mi > 59) return false; at = day.AddHours(h).AddMinutes(mi); if (at > DateTime.Now.AddMinutes(5) && day == DateTime.Today) at = at.AddDays(-1); return true; }
             DateTime full; if (DateTime.TryParse(w, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out full) || DateTime.TryParse(w, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out full)) { at = full; return at <= DateTime.Now.AddMinutes(5); }
             // a time of day only ("18:40:30") - never "9" read as nine days, and never in the future
@@ -122,13 +122,13 @@ namespace AdeeboMeter
             }
             else add(3, "Connection", kind == "LAN" ? "a cable - no Wi-Fi to check" : kind, "");
             // 2. a sign-in page in the way (captive portal): Windows' own test address
-            run.Status = "Checking for a sign-in page...";
+            run.Status = L.T("Checking for a sign-in page...");
             try
             {
-                var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); req.Timeout = 5000; req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.Proxy = null; req.UserAgent = "AdeeboMeter";   // R2-11: set before the request goes out
+                var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); req.Timeout = 5000; req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.Proxy = null; req.UserAgent = "AdeeboMeter";   /* R2-11: set before the request goes out */
                 using (var resp = (HttpWebResponse)req.GetResponse()) using (var sr = new System.IO.StreamReader(resp.GetResponseStream()))
                 {
-                    var cb = new char[200]; int got = sr.ReadBlock(cb, 0, cb.Length); string body = new string(cb, 0, got);   // 200 characters at most: a portal that streams forever can't fill memory
+                    var cb = new char[200]; int got = sr.ReadBlock(cb, 0, cb.Length); string body = new string(cb, 0, got);   /* 200 characters at most: a portal that streams forever can't fill memory */
                     if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first (" + Draw.Trunc(resp.Headers["Location"] ?? "", 60) + ") - open a browser and accept it; until then apps can't get out", "");
                     else if (body.Trim() == "Microsoft Connect Test") add(0, "Sign-in page", "none in the way - you're through to the internet", "");
                     else add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", "");
@@ -136,7 +136,7 @@ namespace AdeeboMeter
             }
             catch (WebException e) { var hr = e.Response as HttpWebResponse; int code = hr != null ? (int)hr.StatusCode : 0; using (e.Response) { } if (code >= 300 && code < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first - open a browser and accept it", ""); else add(1, "Sign-in page", "couldn't reach the internet's test address (" + Draw.Trunc(e.Message, 60) + ")", ""); }
             // 3. DNS that lies: a name that can't exist must not get an answer
-            run.Status = "Checking DNS honesty...";
+            run.Status = L.T("Checking DNS honesty...");
             IPAddress dsrv; if (IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out dsrv))
             {
                 string fake = "adm-" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".example.com";
@@ -152,7 +152,7 @@ namespace AdeeboMeter
             else if (cat == "Public") add(0, "Windows treats it as", "a Public network - this PC stays hidden from other guests", "");
             try { int nb = Arp.Table().Count(e => e.Dynamic && e.Ip != gw); if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             // 5. someone reading HTTPS on the way
-            run.Status = "Checking for HTTPS inspection...";
+            run.Status = L.T("Checking for HTTPS inspection...");
             try
             {
                 System.Security.Cryptography.X509Certificates.X509Certificate seen = null; var errs = System.Net.Security.SslPolicyErrors.None;
@@ -187,8 +187,8 @@ namespace AdeeboMeter
                     if (k != null) foreach (var s in k.GetSubKeyNames()) using (var p = k.OpenSubKey(s))
                             {
                                 if (p == null || !string.Equals(Convert.ToString(p.GetValue("ProfileName", ""), CultureInfo.InvariantCulture), name, StringComparison.Ordinal)) continue;
-                                var b = p.GetValue("DateLastConnected") as byte[]; long when = 0;   // a SYSTEMTIME: year, month, weekday, day, hour, minute, second
-                                if (b != null && b.Length >= 14) foreach (int at in new[] { 0, 2, 6, 8, 10, 12 }) when = when * 10000 + (b[at] | b[at + 1] << 8);
+                                var b = p.GetValue("DateLastConnected") as byte[]; long when = 0;   /* a SYSTEMTIME: year, month, weekday, day, hour, minute, second */
+                                if (b != null && b.Length >= 14) foreach (int at in new[] { 0, 2, 6, 8, 10, 12 }) when = when * 100 + ((b[at] | b[at + 1] << 8) % (at == 0 ? 10000 : 100));   /* review 1.1.6 P3 #7: was *10000 per field, overflowed */
                                 if (when > bestWhen) { bestWhen = when; best = Convert.ToInt32(p.GetValue("Category", -1), CultureInfo.InvariantCulture); }
                             }
                 if (bestWhen >= 0) return best == 0 ? "Public" : best == 1 ? "Private" : best == 2 ? "Domain" : "";
@@ -207,14 +207,14 @@ namespace AdeeboMeter
             foreach (var p in new[] { new[] { "Cloudflare", "1.1.1.1" }, new[] { "Google", "8.8.8.8" }, new[] { "Quad9", "9.9.9.9" } }) { var a = IPAddress.Parse(p[1]); if (!servers.Any(s => s.Item2.Equals(a))) servers.Add(Tuple.Create(p[0] + " (" + p[1] + ")", a)); }
             foreach (var x in (extra ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(3)) { IPAddress a; if (!IPAddress.TryParse(x, out a)) { rows.Add(R(1, "Extra server", "\"" + x + "\" isn't an IP address - left out, the others race", "", "u")); continue; } if (!servers.Any(s => s.Item2.Equals(a))) servers.Add(Tuple.Create(x, a)); }
             string[] names = { "www.google.com", "www.microsoft.com", "www.wikipedia.org", "outlook.office.com", "www.amazon.com", "www.youtube.com" };
-            var res = new List<Tuple<string, double, double, int>>();   // name, typical cached, typical fresh, failures
+            var res = new List<Tuple<string, double, double, int>>();   /* name, typical cached, typical fresh, failures */
             foreach (var s in servers)
             {
-                if (run.Stop) break; run.Status = "Asking " + s.Item1 + "...";
-                var cached = new List<double>(); var fresh = new List<double>(); var first = new List<double>(); int fail = 0;   // carry-over (round-2 ML51): new = the made-up names only - a popular name's first ask is usually cached already
+                if (run.Stop) break; run.Status = string.Format(L.T("Asking {0}..."), s.Item1);
+                var cached = new List<double>(); var fresh = new List<double>(); var first = new List<double>(); int fail = 0;   /* carry-over (round-2 ML51): new = the made-up names only - a popular name's first ask is usually cached already */
                 for (int round = 0; round < 3; round++) foreach (var n in names)
                     {
-                        if (run.Stop || (fail >= 3 && cached.Count + first.Count == 0)) break;   // blocked here: three silences and it's out of the race, not another minute of waiting
+                        if (run.Stop || (fail >= 3 && cached.Count + first.Count == 0)) break;   /* blocked here: three silences and it's out of the race, not another minute of waiting */
                         var q = Toolkit.Query(s.Item2, n, 1, true); if (q == null) fail++; else (round == 0 ? first : cached).Add(q.Ms);
                     }
                 if (cached.Count == 0) cached.AddRange(first);
@@ -229,7 +229,7 @@ namespace AdeeboMeter
             if (ok.Count == 0) { rows.Add(R(2, "DNS race", "no server answered - DNS is blocked or the network is down", "", "m")); return rows; }
             var mine = res.FirstOrDefault(r => r.Item1.StartsWith("Yours", StringComparison.Ordinal)); var best = ok[0];
             bool mineBest = mine != null && (mine == best || (!double.IsNaN(score(mine)) && score(mine) - score(best) < 5));
-            rows.Add(R(mineBest ? 0 : 1, "Winner", best.Item1 + " - " + (double.IsNaN(best.Item2) ? "-" : best.Item2.ToString("0", CultureInfo.CurrentCulture)) + " ms for a name it knows, " + (double.IsNaN(best.Item3) ? "-" : best.Item3.ToString("0", CultureInfo.CurrentCulture)) + " ms for a new one", mineBest ? "Yours is as fast as any - nothing to change." : "Yours is slower here. Speed isn't everything: your provider's DNS may steer you to closer servers, and a company PC must keep its own DNS.", "m"));
+            rows.Add(R(mine == null ? 3 : mineBest ? 0 : 1, "Winner", best.Item1 + " - " + (double.IsNaN(best.Item2) ? "-" : best.Item2.ToString("0", CultureInfo.CurrentCulture)) + " ms for a name it knows, " + (double.IsNaN(best.Item3) ? "-" : best.Item3.ToString("0", CultureInfo.CurrentCulture)) + " ms for a new one", mine == null ? "Your own DNS server isn't known here, so it wasn't in the race - compare these with what your router uses." : mineBest ? "Yours is as fast as any - nothing to change." : "Yours is slower here. Speed isn't everything: your provider's DNS may steer you to closer servers, and a company PC must keep its own DNS.", "m"));
             foreach (var r in res) rows.Add(R(r.Item4 > 3 ? 1 : 3, r.Item1, double.IsNaN(r.Item2) && double.IsNaN(r.Item3) ? "no answer" : (double.IsNaN(r.Item2) ? "-" : r.Item2.ToString("0", CultureInfo.CurrentCulture)) + " ms known · " + (double.IsNaN(r.Item3) ? "-" : r.Item3.ToString("0", CultureInfo.CurrentCulture)) + " ms new" + (r.Item4 > 0 ? " · " + r.Item4 + " unanswered" : ""), "", "m"));
             rows.Add(R(3, "How", "each server was asked for 6 popular names three times and for 3 made-up names. Known = the 2nd and 3rd asks (its cached answer); new = the made-up names, which no server can have cached (it had to go and find out). Typical (middle) times shown.", "", "i"));
             return rows;
@@ -250,6 +250,20 @@ namespace AdeeboMeter
         static void SaveInv() { Store.Write("inventory.txt", inv.Select(i => new[] { i.Net, i.Mac, i.First.ToString("o", CultureInfo.InvariantCulture), i.Last.ToString("o", CultureInfo.InvariantCulture), i.Ip, i.Label })); Store.Write("watched-devices.txt", inv.Where(i => i.Watch).Select(i => new[] { i.Net, i.Mac })); }
         static HashSet<string> WatchSet { get { return new HashSet<string>(Store.Read("watched-devices.txt").Where(r => r.Length > 1).Select(r => r[0] + "|" + r[1])); } }
         public static void LoadWatched() { lock (ik) LoadInv(); }
+        // review 1.1.6 P3 #16: the list follows History - devices you didn't name or watch roll off with the history days, at most
+        // 40 networks are kept, and turning History off forgets every one of them
+        public static void TidyInventory(bool historyOff)
+        {
+            lock (ik)
+            {
+                LoadInv(); int days = Policy.MaxHistoryDays > 0 ? Math.Min(Cfg.HistoryDays, Policy.MaxHistoryDays) : Cfg.HistoryDays; var cut = DateTime.Now.AddDays(-Math.Max(1, days));
+                int before = inv.Count;
+                inv.RemoveAll(x => !x.Watch && x.Label == "" && (historyOff || x.Last < cut));
+                var nets = inv.GroupBy(x => x.Net).OrderByDescending(gp => gp.Max(x => x.Last)).Select(gp => gp.Key).ToList();
+                if (nets.Count > 40) { var keep = new HashSet<string>(nets.Take(40)); inv.RemoveAll(x => !keep.Contains(x.Net) && !x.Watch); }
+                if (inv.Count != before) SaveInv();
+            }
+        }
         public static void SeeDevices(string net, List<Arp.Entry> table, string gw)
         {
             if (net == "" || net == "offline") return;
@@ -269,7 +283,38 @@ namespace AdeeboMeter
                 }
                 SaveInv();
             }
+            TidyInventory(!Cfg.History);
         }
+        // ---------- Network Lab's See my LAN: the same list, as data. identify = ask the devices and ping them now (about 8 s);
+        // otherwise names and times come from the last time Devices on this network ran (lastAt), and nothing is sent.
+        public sealed class LanDev { public string Ip = "", Mac = "", Name = "", Maker = "", Kind = "", Model = "", Label = "", Via = ""; public bool Here, Watch, Router, Random; public double Ms = double.NaN; public DateTime First, Last; }
+        static Dictionary<string, DevId.Info> lastIds = new Dictionary<string, DevId.Info>(); static Dictionary<string, string> lastDns = new Dictionary<string, string>();
+        static Dictionary<string, double> lastPing = new Dictionary<string, double>(); static DateTime lastAt = DateTime.MinValue;
+        public static DateTime LanAskedAt { get { lock (ik) return lastAt; } }
+        public static List<LanDev> LanDevices(Monitor m, bool identify, Func<bool> stop)
+        {
+            var res = new List<LanDev>(); string net = Brain.NetKey, gw; lock (m.L) gw = m.Gateway;
+            if (net == "" || net == "offline") return res;
+            if (identify) { var run = new Toolkit.Run(); Inventory(m, "", "", run); }   /* fills the cache (and the kept list) the usual way */
+            List<Arp.Entry> now; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); }
+            if (!identify) SeeDevices(net, now, gw);
+            var here = new HashSet<string>(now.Where(e => e.Dynamic).Select(e => e.Mac));
+            lock (ik)
+            {
+                foreach (var d in inv.Where(x => x.Net == net).OrderByDescending(x => x.Ip == gw).ThenByDescending(x => x.Watch).ThenByDescending(x => here.Contains(x.Mac)).ThenByDescending(x => x.Last))
+                {
+                    DevId.Info id; lastIds.TryGetValue(d.Ip, out id); string rd; lastDns.TryGetValue(d.Ip, out rd); double ms;
+                    var o = new LanDev { Ip = d.Ip, Mac = d.Mac, Label = d.Label, Here = here.Contains(d.Mac), Watch = d.Watch, Router = d.Ip == gw, First = d.First, Last = d.Last, Random = Arp.Randomised(d.Mac) };
+                    o.Maker = Toolkit.Vendor(d.Mac).Trim('(', ')'); if (o.Maker.StartsWith("random", StringComparison.Ordinal)) o.Maker = "";
+                    if (id != null) { if (id.Maker != "") o.Maker = id.Maker; o.Kind = id.Kind; o.Model = id.Model; o.Via = id.Via; }
+                    o.Name = d.Label != "" ? d.Label : id != null && id.Name != "" ? id.Name : o.Router ? "Your router" : !string.IsNullOrEmpty(rd) ? rd : o.Maker != "" ? o.Maker + " device" : o.Random ? "Private address" : "Unknown device";
+                    if (o.Here && lastPing.TryGetValue(d.Ip, out ms)) o.Ms = ms;
+                    res.Add(o);
+                }
+            }
+            return res;
+        }
+
         // Devices on this network: kept over time (ARP), named the way devices name themselves (DevId), pinged once when you
         // look, and the ones you watch pinged every minute (DevWatch). No alerts - a device going quiet is shown, never announced.
         public static List<string[]> Inventory(Monitor m, string label) { return Inventory(m, label, "", new Toolkit.Run()); }
@@ -284,7 +329,7 @@ namespace AdeeboMeter
             {
                 if (l != "")
                 {
-                    var mm = Regex.Match(l, @"^([0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}|\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4}){2,7})\s*=\s*(.{0,40})$");   // bug-hunt L-197: an IPv6 address too
+                    var mm = Regex.Match(l, @"^([0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}|\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4}){2,7})\s*=\s*(.{0,40})$");   /* bug-hunt L-197: an IPv6 address too */
                     if (!mm.Success) { rows.Add(R(2, "Label", "type it as  aa:bb:cc:dd:ee:ff = Living room TV  or  192.168.1.20 = Printer  or  fe80::1 = Router  (empty after = removes the label)", "", "u")); return rows; }
                     string key = mm.Groups[1].Value.ToLowerInvariant().Replace('-', ':'); var it = inv.FirstOrDefault(x => x.Net == net && (string.Equals(x.Mac.Replace('-', ':'), key, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Ip, key, StringComparison.OrdinalIgnoreCase)));
                     if (it == null) { rows.Add(R(2, "Label", key + " isn't in the list for this network", "", "u")); return rows; }
@@ -304,7 +349,7 @@ namespace AdeeboMeter
             // who they are (asked the way devices ask each other) and how quick they answer right now - in parallel, about 3 s
             var here = new HashSet<string>(now.Where(e => e.Dynamic).Select(e => e.Mac));
             var hereIps = now.Where(e => e.Dynamic).Select(e => e.Ip).Distinct().ToList();
-            run.Status = "Asking the devices who they are...";
+            run.Status = L.T("Asking the devices who they are...");
             // bug-hunt L-98: the tasks fill their own variables; only what finished within the 8 s is used, so a late answer can't change the list mid-draw
             Dictionary<string, DevId.Info> idsT = null; Dictionary<string, string> dnsT = null; var pingT = new Dictionary<string, double>(); var pl = new object();
             var tid = System.Threading.Tasks.Task.Factory.StartNew(() => { try { idsT = DevId.Identify(() => run.Stop); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("devid: " + e.Message); } });
@@ -312,8 +357,9 @@ namespace AdeeboMeter
             var tpg = System.Threading.Tasks.Task.Factory.StartNew(() => System.Threading.Tasks.Parallel.ForEach(hereIps.Take(64), new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 16 }, ip => { double v = Monitor.PingMs(ip); lock (pl) pingT[ip] = v; }));
             System.Threading.Tasks.Task.WaitAll(new[] { tid, tdn, tpg }, 8000);
             var ids = tid.IsCompleted && idsT != null ? idsT : new Dictionary<string, DevId.Info>(); var dns = tdn.IsCompleted && dnsT != null ? dnsT : new Dictionary<string, string>();
-            Dictionary<string, double> ping; lock (pl) ping = new Dictionary<string, double>(pingT);   // a copy - a late ping can't change it mid-draw
-            if (hereIps.Count > 64) rows.Add(R(3, "Pinged", "the first 64 of " + hereIps.Count + " devices here now", "A ping each for the rest would flood a big network - the others show as seen, without a time.", "i"));   // bug-hunt L-97
+            Dictionary<string, double> ping; lock (pl) ping = new Dictionary<string, double>(pingT);   /* a copy - a late ping can't change it mid-draw */
+            lock (ik) { lastIds = ids; lastDns = dns; lastPing = ping; lastAt = DateTime.Now; }   /* Network Lab's See my LAN draws from these without asking again */
+            if (hereIps.Count > 64) rows.Add(R(3, "Pinged", "the first 64 of " + hereIps.Count + " devices here now", "A ping each for the rest would flood a big network - the others show as seen, without a time.", "i"));   /* bug-hunt L-97 */
             lock (ik)
             {
                 var mine = inv.Where(x => x.Net == net).OrderByDescending(x => x.Watch).ThenByDescending(x => here.Contains(x.Mac)).ThenByDescending(x => x.Last).ToList();
@@ -324,7 +370,7 @@ namespace AdeeboMeter
                 {
                     string maker = Toolkit.Vendor(d.Mac).Trim('(', ')'); bool now2 = here.Contains(d.Mac); DevId.Info id; ids.TryGetValue(d.Ip, out id); string rd; dns.TryGetValue(d.Ip, out rd);
                     if (id != null && id.Maker != "") maker = id.Maker;
-                    string name = d.Label != "" ? d.Label : id != null && id.Name != "" ? id.Name : d.Ip == gw ? "Your router" : !string.IsNullOrEmpty(rd) ? rd : maker != "" && !maker.StartsWith("random", StringComparison.Ordinal) ? maker + " device" : d.Ip;
+                    string name = d.Label != "" ? d.Label : id != null && id.Name != "" ? id.Name : d.Ip == gw ? "Your router" : !string.IsNullOrEmpty(rd) ? rd : maker != "" && !maker.StartsWith("random", StringComparison.Ordinal) ? maker + " device" : Arp.Randomised(d.Mac) ? "Private address" : "Unknown device";   /* the tool run, 22 Nov: "10.0.0.180: 10.0.0.180" */
                     double ms = double.NaN; bool pinged = now2 && ping.TryGetValue(d.Ip, out ms);
                     var w = d.Watch ? DevWatch.Get(d.Mac) : null;
                     string what = string.Join(" · ", new[] { id != null ? id.Kind : "", id != null ? id.Model : "", maker != name && maker != "" ? maker : "" }.Where(z => z != "").Distinct());
@@ -338,14 +384,20 @@ namespace AdeeboMeter
         }
 
         // ================================================================== drivers and USB history
-        public static List<string[]> Drivers()
+        public static List<string[]> Drivers() { return Drivers(null); }
+        // run: told to stop (PC Care's time limit), the device lists end at the next device (the check's thread is freed, not left
+        // reading for minutes); each list reads only what is shown (the devices: drivers; USB history: names and times)
+        public static List<string[]> Drivers(Toolkit.Run run)
         {
-            var rows = new List<string[]>(); string err;
-            var all = DevInfo.List("", true, out err);
+            var rows = new List<string[]>(); string err; Func<bool> stop = () => run != null && run.Stop;   /* only a real stop (PC Care's 90 s / 30 s limit, Stop in the Toolbox): a part of the list is no answer */
+            var all = DevInfo.List("", true, out err, DevInfo.Want.Driver, stop);
+            if (err == "stopped") { rows.Add(R(3, "Devices", "didn't finish in time - Windows was slow to list the devices", "", "u")); return rows; }   /* a part of the list never reads as "no problems" */
             if (all.Count == 0) { rows.Add(R(2, "Devices", err != "" ? err : "Windows listed no devices", "", "u")); return rows; }
-            var probs = all.Where(d => d.Problem != 0 && d.Problem != 45).ToList();
+            var probs = all.Where(d => d.Problem != 0 && d.Problem != 45 && d.Problem != 22).ToList();   /* review: 22 = turned off on purpose (Disable device) - information, not a problem */
+            var off = all.Where(d => d.Problem == 22).ToList();
             rows.Add(R(probs.Count > 0 ? 2 : 0, "Devices with a problem", probs.Count == 0 ? "none - every device Windows sees is working" : probs.Count + " - listed first below", "", "w"));
             foreach (var d in probs.Take(20)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), p[0] + " (code " + d.Problem + ")", p[1], "w")); }
+            foreach (var d in off.Take(10)) rows.Add(R(3, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), "turned off (code 22)", "Turned off in Device Manager - right-click it > Enable device if you need it.", "w"));
             foreach (var cls in new[] { new[] { "Net", "Network adapters" }, new[] { "Bluetooth", "Bluetooth" }, new[] { "USB", "USB controllers and hubs" } })
             {
                 var l = all.Where(d => string.Equals(d.Class, cls[0], StringComparison.OrdinalIgnoreCase) && d.DriverVer != "" && d.Name.IndexOf("WAN Miniport", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Kernel Debug", StringComparison.OrdinalIgnoreCase) < 0)
@@ -355,16 +407,17 @@ namespace AdeeboMeter
                 foreach (var d in l)
                 {
                     double years = d.DriverDate == DateTime.MinValue || DevInfo.Inbox(d.DriverDate) ? 0 : (DateTime.Now - d.DriverDate).TotalDays / 365.25; bool old = cls[0] == "Net" && years >= 3 && d.Provider.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0;
-                    rows.Add(R(old ? 1 : 3, Draw.Trunc(d.Name, 50), d.DriverVer + (DevInfo.Inbox(d.DriverDate) ? " · Windows' own driver (updated with Windows)" : d.DriverDate != DateTime.MinValue ? " · " + d.DriverDate.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + " (" + DevInfo.Age(d.DriverDate) + ")" : "") + (d.Provider != "" ? " · " + d.Provider : ""), old ? "An old network driver is a common cause of drops and slow Wi-Fi - the maker's site (or the PC maker's support page) usually has a newer one." : "", "w"));
+                    rows.Add(R(old ? 1 : 3, Draw.Trunc(d.Name, 50), d.DriverVer + (DevInfo.Inbox(d.DriverDate) ? " · Windows' own driver (updated with Windows)" : d.DriverDate != DateTime.MinValue ? " · " + d.DriverDate.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " (" + DevInfo.Age(d.DriverDate) + ")" : "") + (d.Provider != "" ? " · " + d.Provider : ""), old ? "An old network driver is a common cause of drops and slow Wi-Fi - the maker's site (or the PC maker's support page) usually has a newer one." : "", "w"));
                 }
             }
             // USB history: every USB device Windows has seen, by when it last came or went
-            var usb = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Composite Device", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
+            if (stop()) { rows.Add(R(3, "USB HISTORY", "not read - the check ran out of time", "", "u")); return rows; }
+            var usb = DevInfo.List("USB", false, out err, DevInfo.Want.Times, stop).Concat(DevInfo.List("USBSTOR", false, out err, DevInfo.Want.Times, stop)).Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Composite Device", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
                          .OrderByDescending(d => d.Arrived > d.Removed ? d.Arrived : d.Removed).Take(25).ToList();
             if (usb.Count > 0)
             {
                 rows.Add(R(3, "USB HISTORY", "the devices Windows has seen, most recent first", "", "w"));
-                foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
+                foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 && d.Problem != 22 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
             }
             return rows;
         }
@@ -373,12 +426,15 @@ namespace AdeeboMeter
         public static string Weather(Monitor m)
         {
             double net = m.NetPing.Avg(10); var v = m.NetPing.Values(30).Where(x => !double.IsNaN(x)).ToList(); double jit = v.Count > 2 ? v.Zip(v.Skip(1), (a, b) => Math.Abs(a - b)).Average() : double.NaN;
-            var recent = Outages.Last(m, 2).ToList(); var today = recent.Where(o => o.From.Date == DateTime.Today).ToList(); var now = recent.FirstOrDefault(o => o.Ongoing);   // bug-hunt ML-55: an outage that began before midnight is still an outage
-            if (now != null) return "Stormy: the internet has been out since " + now.From.ToString(now.From.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture) + ".";
+            var recent = Outages.Last(m, 2).ToList(); var today = recent.Where(o => o.From.Date == DateTime.Today).ToList(); var now = recent.FirstOrDefault(o => o.Ongoing);   /* bug-hunt ML-55: an outage that began before midnight is still an outage */
+            /* 28 Nov: Home's line, in the app's language - each piece a whole phrase with {0} where the number goes */
+            Func<string, string, string> f1 = (t, a) => L.T(t).Replace("{0}", a);
+            if (now != null) return f1("Stormy: the internet has been out since {0}.", now.From.ToString(now.From.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture));
             if (double.IsNaN(net)) return "";
-            string drops = today.Count == 0 ? "no drops today" : today.Count + (today.Count == 1 ? " drop" : " drops") + " today (last at " + today[0].From.ToString("HH:mm", CultureInfo.CurrentCulture) + ")";
+            string last = today.Count == 0 ? "" : today[0].From.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
+            string drops = today.Count == 0 ? L.T("no drops today") : today.Count == 1 ? f1("1 drop today (last at {0})", last) : L.T("{0} drops today (last at {1})").Replace("{0}", today.Count.ToString(CultureInfo.CurrentCulture)).Replace("{1}", last);
             string word = today.Count >= 3 || net > 150 || jit > 40 ? "Stormy" : today.Count > 0 || net > 60 || jit > 15 ? "Choppy" : "Calm";
-            return word + ": " + net.ToString("0", CultureInfo.CurrentCulture) + " ms to the internet" + (double.IsNaN(jit) ? "" : ", wobbling " + jit.ToString("0", CultureInfo.CurrentCulture) + " ms") + ", " + drops + ".";
+            return L.T(word) + ": " + f1("{0} ms to the internet", net.ToString("0", CultureInfo.CurrentCulture)) + (double.IsNaN(jit) ? "" : ", " + f1("wobbling {0} ms", jit.ToString("0", CultureInfo.CurrentCulture))) + ", " + drops + ".";
         }
     }
 }

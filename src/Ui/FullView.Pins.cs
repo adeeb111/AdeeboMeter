@@ -44,7 +44,7 @@ namespace AdeeboMeter
             else
             {
                 string h; int pt; bool tl; string err = "";
-                if (Cfg.Pins.Count >= 5 || !DestCheck.Parse(t, out h, out pt, out tl, out err)) { SyncPinBtn(); if (Cfg.Pins.Count < 5) pinBtn.Text = "Can't pin: " + Draw.Trunc(string.IsNullOrEmpty(err) ? "not a site or address" : err, 34); return; }   // bug-hunt L-331: says why
+                if (Cfg.Pins.Count >= 5 || !DestCheck.Parse(t, out h, out pt, out tl, out err)) { SyncPinBtn(); if (Cfg.Pins.Count < 5) pinBtn.Text = L.T("Can't pin:") + " " + Draw.Trunc(L.T(string.IsNullOrEmpty(err) ? "not a site or address" : err), 34); return; }   /* bug-hunt L-331: says why (i18n L-10: in the app's language) */
                 lock (Cfg.Pins) Cfg.Pins.Add(t);
             }
             Cfg.Save(); BuildPinBar(); SyncPinBtn();
@@ -52,10 +52,10 @@ namespace AdeeboMeter
         void BuildPinBar()
         {
             pinBar.SuspendLayout();
-            foreach (Control c in pinBar.Controls.Cast<Control>().ToList()) { pinBar.Controls.Remove(c); c.Dispose(); }   // no leaked handles
+            foreach (Control c in pinBar.Controls.Cast<Control>().ToList()) { pinBar.Controls.Remove(c); c.Dispose(); }   /* no leaked handles */
             if (Cfg.Pins.Count > 0)
             {
-                pinBar.Controls.Add(new Label { Text = AdeeboMeter.L.T("SAVED"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Card, Margin = new Padding(0, Sc(10), Sc(8), 0) });
+                pinBar.Controls.Add(new Label { Text = AdeeboMeter.Kit.Sent("SAVED"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Card, Margin = new Padding(0, Sc(10), Sc(8), 0) });
                 foreach (var p in Cfg.Pins)
                 {
                     var b = new PillButton(Draw.Trunc(p, 28), PillButton.K.Chip) { Tag = p, Margin = new Padding(0, Sc(2), Sc(6), 0) };
@@ -69,6 +69,17 @@ namespace AdeeboMeter
             pinBar.Visible = Cfg.Pins.Count > 0;
             pinBar.ResumeLayout();
             Recolor(pinBar);
+        }
+        // what a running check shows: a repaint only when one of these moves (hunters17 - the page was redrawn every tick)
+        string destKey = "";
+        static string DestKey(DestResult r)
+        {
+            if (r == null) return "-";
+            var sb = new System.Text.StringBuilder(); sb.Append(r.Running).Append('|').Append(r.Done).Append('|').Append(r.Level).Append('|').Append(r.Note).Append('|').Append(r.Verdict);
+            for (int i = 0; i < r.Val.Length; i++) sb.Append('|').Append(r.Lv[i]).Append(r.Val[i]);
+            var st = r.Story; var fi = r.Findings; sb.Append('|').Append(st == null ? -1 : st.Count).Append('|').Append(fi == null ? -1 : fi.Count);
+            lock (r.Cards) { sb.Append('|').Append(r.Cards.Count); foreach (var c in r.Cards) sb.Append(',').Append(c.Value.Count); }
+            return sb.ToString();
         }
         void RunAllPins()
         {
@@ -89,7 +100,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(AdeeboMeter.L.T("SAVED DESTINATIONS") + (pinRunning ? "  ·  CHECKING ALL AT ONCE..." : "  ·  CHECKED " + pr[0].At.ToString("HH:mm", CultureInfo.CurrentCulture)), Draw.fTiny, muted, x + 14 * S, y + 12 * S);
+                g.DrawString(AdeeboMeter.Kit.Sent("SAVED DESTINATIONS") + (pinRunning ? "  ·  CHECKING ALL AT ONCE..." : "  ·  CHECKED " + pr[0].At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fTiny, muted, x + 14 * S, y + 12 * S);
                 float yy = y + 32 * S, dotsW = 8 * 14 * S;
                 foreach (var r in pr)
                 {

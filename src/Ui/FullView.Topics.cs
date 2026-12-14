@@ -1,4 +1,4 @@
-// Toolbox, by topic (1.1.6, Adeeb 21 Nov: "by question, by items - SNMP, DNS, DHCP"): the same 232 tools sorted by
+// Toolbox, by topic (1.1.6, Adeeb 21 Nov: "by question, by items - SNMP, DNS, DHCP"): the same tools (243 on 2 Dec) sorted by
 // what they work on - a protocol, a part of the network, or a kind of job - as big icon tiles. A tool can sit in two
 // topics (DoH is DNS and TLS). The self-test fails if a tool has no topic or a topic names a tool that doesn't exist.
 using System;
@@ -38,7 +38,7 @@ namespace AdeeboMeter
         // tool id -> its topics
         internal static readonly Dictionary<string, string> ToolTopics = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "afterstream", "media reports" }, { "allips", "dns" }, { "arp", "dhcp" }, { "arpwho", "lab dhcp" }, { "auth", "auth windows" },
-            { "avgcost", "calc media" }, { "b64", "keys calc" }, { "backup", "calc" }, { "bandwidth", "calc" }, { "battery", "hw" }, { "bdp", "calc speed" },
+            { "avgcost", "calc media" }, { "b64", "keys calc" }, { "backup", "calc" }, { "bandwidth", "calc" }, { "battery", "hw" }, { "startup", "windows" }, { "bsod", "windows hw" }, { "printer", "windows" }, { "mypc", "hw windows reports" }, { "pcsecure", "windows reports" }, { "dlls", "windows" }, { "handles", "windows" }, { "envvars", "windows" }, { "usbtree", "hw" }, { "pcie", "hw calc" }, { "endurance", "hw calc" }, { "disklat", "hw" }, { "edid", "hw" }, { "bdp", "calc speed" },
             { "beforeafter", "reports" }, { "besttime", "media reports" }, { "bg", "windows" }, { "binhex", "calc" }, { "bloat", "speed" },
             { "bluetooth", "windows hw" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
             { "certcmds", "web keys" }, { "certcmp", "web" }, { "certconv", "web keys" }, { "certfile", "web keys" }, { "certlive", "keys web" },
@@ -59,7 +59,7 @@ namespace AdeeboMeter
             { "mail", "email ports" }, { "manyports", "ports" }, { "marketopen", "media" }, { "mibs", "snmp" }, { "month", "reports" },
             { "mtr", "route icmp speed" }, { "mtu", "route icmp" }, { "mysites", "web" }, { "nbname", "dns snmp" }, { "netcap", "hw speed" },
             { "netflow", "lab" }, { "netsnap", "reports windows" }, { "newkey", "keys" }, { "ntp", "time" }, { "obs", "media" }, { "overlap", "vpn dhcp" },
-            { "owners", "route" }, { "pctback", "calc" }, { "pcwhy", "hw" }, { "perunit", "calc" }, { "pfx", "web keys" }, { "phconn", "phone" },
+            { "owners", "route" }, { "asexplore", "route" },{ "pctback", "calc" }, { "pcwhy", "hw" }, { "perunit", "calc" }, { "pfx", "web keys" }, { "phconn", "phone" },
             { "phdns", "phone dns" }, { "phemail", "phone email" }, { "phfastdns", "phone dns" }, { "phmac", "phone snmp" }, { "phonedown", "phone ports" },
             { "phonevs", "phone" }, { "phoneweek", "phone reports" }, { "phport", "phone ports" }, { "phrdap", "phone dns" }, { "phregions", "phone speed" },
             { "phsite", "phone web" }, { "phspam", "phone email" }, { "phspeed", "phone speed" }, { "phstatus", "phone web" }, { "phstun", "phone media" },
@@ -75,14 +75,16 @@ namespace AdeeboMeter
             { "space", "hw" }, { "speedtest", "speed" }, { "srvchange", "web reports" }, { "ssh", "ports" }, { "stack", "calc packets" },
             { "stream", "calc media" }, { "stun", "media ports" }, { "subnet", "dhcp calc" }, { "svcfail", "windows" }, { "sweep", "lab" }, { "syslog", "lab" },
             { "tacacs", "auth" }, { "tcpping", "ports speed" }, { "tcpsend", "lab ports" }, { "tdm", "calc" }, { "teams", "media ports" },
-            { "therapy", "reports" }, { "tickrate", "calc media" }, { "tidy", "windows hw" }, { "timeline", "reports" }, { "timesrc", "time windows" },
+            { "therapy", "reports" }, { "tickrate", "calc media" }, { "tidy", "windows hw" }, { "unwanted", "windows web" }, { "timeline", "reports" }, { "timesrc", "time windows" },
             { "tonight", "media" }, { "tradelat", "calc media" }, { "tradetape", "media reports" }, { "trap", "lab snmp" }, { "twamp", "speed" },
             { "twopc", "reports" }, { "udpmtu", "route dns" }, { "udpsend", "lab" }, { "units", "calc" }, { "ups", "calc hw" }, { "uptime", "reports ports" },
             { "usb", "windows hw" }, { "v6routers", "dhcp route" }, { "v6split", "calc dhcp" }, { "vlsm", "calc dhcp" }, { "vpn", "vpn" },
             { "vpnleak", "vpn dns" }, { "wakeup", "reports wifi" }, { "wifirate", "calc wifi" }, { "wildcard", "calc" }, { "winev", "windows" },
             { "winupdate", "windows" }, { "wol", "lab" } };
         static bool ByTopic { get { return Cfg.TbView == "topic"; } }
-        string tbTopic = "dns";   // the topic open on the right
+        string tbTopic = "dns";   /* the topic open on the right */
+        Dictionary<string, int> topicCounts;   /* R2-212: counted once, not per tile per paint */
+        int TopicCount(string topic) { if (topicCounts == null) { topicCounts = new Dictionary<string, int>(StringComparer.Ordinal); foreach (var tp in Topics) topicCounts[tp[0]] = TopicTools(tp[0]).Count; } int n; return topicCounts.TryGetValue(topic, out n) ? n : TopicTools(topic).Count; }
         List<Tool> TopicTools(string topic) { return Tools2().Where(t => { string v; return ToolTopics.TryGetValue(t.Id, out v) && (" " + v + " ").Contains(" " + topic + " "); }).ToList(); }
         // tools with no topic, topics with no tool, icons that don't exist - empty when all is well (self-test)
         internal string TopicCheck()
@@ -91,6 +93,19 @@ namespace AdeeboMeter
             foreach (var t in ids) if (!ToolTopics.ContainsKey(t)) bad.Add(t + ": no topic");
             foreach (var kv in ToolTopics) { if (!ids.Contains(kv.Key)) bad.Add(kv.Key + ": not a tool"); foreach (var tp in kv.Value.Split(' ')) if (!Topics.Any(z => z[0] == tp)) bad.Add(kv.Key + ": topic " + tp); }
             foreach (var tp in Topics) { if (!Glyphs.Has(tp[2])) bad.Add(tp[0] + ": no icon " + tp[2]); if (TopicTools(tp[0]).Count == 0) bad.Add(tp[0] + ": empty"); }
+            // 29 Nov: every tool row clickable (row, Open, Example) even when a repaint covers only a corner of the page
+            EnsureToolbox(); string keep = tbTopic;
+            using (var bmp = new Bitmap(64, 64)) using (var g = Graphics.FromImage(bmp))
+            {
+                g.SetClip(new RectangleF(0, 0, 4, 4));
+                foreach (var tp in Topics)
+                {
+                    tbTopic = tp[0]; Begin(tbCanvas); PaintTopics(g, 0, 0, 1200 * S);
+                    int want = Topics.Length + TopicTools(tp[0]).Count * 2, got = ActsInOrder(tbCanvas).Count;
+                    if (got < want) bad.Add(tp[0] + ": " + got + " clickable spots after a small repaint, want " + want + " or more");
+                }
+            }
+            tbTopic = keep; Begin(tbCanvas); tbCanvas.Invalidate();
             return string.Join("; ", bad);
         }
         static Color TopicColor(string h) { try { return ColorTranslator.FromHtml(h); } catch (Exception) { return Theme.Blue; } }
@@ -115,7 +130,7 @@ namespace AdeeboMeter
                         Theme.Stroke(g, r, 14 * S, on ? Theme.Blue : Theme.Line, on ? 2 * S : 1);
                         Glyphs.Draw(g, tp[2], new RectangleF(r.X + (r.Width - 36 * S) / 2, r.Y + 12 * S, 36 * S, 36 * S), col, 1.7f);
                         g.DrawString(L.T(tp[1]), Draw.fPill, ink, new RectangleF(r.X + 4 * S, r.Y + 54 * S, r.Width - 8 * S, 32 * S), center);
-                        g.DrawString(TopicTools(tp[0]).Count + " " + L.T("tools"), Draw.fTiny, muted, new RectangleF(r.X, r.Y + 84 * S, r.Width, 16 * S), center);
+                        g.DrawString(TopicCount(tp[0]) + " " + L.T("tools"), Draw.fTiny, muted, new RectangleF(r.X, r.Y + 84 * S, r.Width, 16 * S), center);
                     }
                     string id = tp[0]; Act(tbCanvas, r, delegate { tbTopic = id; tbCanvas.Invalidate(); });
                 }
@@ -129,23 +144,26 @@ namespace AdeeboMeter
                 ry += 66 * S;
                 foreach (var t in list)
                 {
-                    var r = new RectangleF(rx, ry, rw, 52 * S);
+                    // 29 Nov (Adeeb: "most of them don't even open"): the clicks were registered only for rows inside the area
+                    // being repainted - after a hover card or the picture's animation redrew a strip, the other rows' Open and
+                    // Example did nothing. Every row is clickable now, drawn or not (like the question view), and the whole row
+                    // opens the tool; Open and Example are registered after it, so they win where they are.
+                    var r = new RectangleF(rx, ry, rw, 52 * S); string tid = t.Id;
+                    var os = g.MeasureString(L.T("Open"), Draw.fPill); var orr = new RectangleF(r.Right - os.Width - 34 * S, r.Y + 12 * S, os.Width + 20 * S, 28 * S);
+                    bool hasEx = Examples.Get(t.Id) != null; var es = hasEx ? g.MeasureString(L.T("Example"), Draw.fPill) : SizeF.Empty;
+                    var er = new RectangleF(orr.X - 10 * S - es.Width - 8 * S, r.Y + 16 * S, es.Width + 8 * S, 22 * S); float ex = hasEx ? er.X - 8 * S : orr.X - 10 * S;
+                    Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
+                    Act(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
+                    if (hasEx) Act(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); });
+                    Hint(tbCanvas, r, "tb." + tid);
                     if (!Kit.Off(g, r))
                     {
                         Theme.Fill(g, r, 10 * S, Theme.Soft);
                         var term = Explain.Term("tb." + t.Id); string tag = term != null ? term.Tag : "";
-                        var os = g.MeasureString(L.T("Open"), Draw.fPill); var orr = new RectangleF(r.Right - os.Width - 34 * S, r.Y + 12 * S, os.Width + 20 * S, 28 * S);
                         Theme.Fill(g, orr, 9 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Open"), Draw.fPill, wb, orr.X + 10 * S, orr.Y + (28 * S - os.Height) / 2);
-                        string tid = t.Id; Act(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
-                        float ex = orr.X - 10 * S;
-                        if (Examples.Get(t.Id) != null)
-                        {
-                            var es = g.MeasureString(L.T("Example"), Draw.fPill); var er = new RectangleF(ex - es.Width - 8 * S, r.Y + 16 * S, es.Width + 8 * S, 22 * S);
-                            g.DrawString(L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S); Act(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); }); ex = er.X - 8 * S;
-                        }
+                        if (hasEx) g.DrawString(L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S);
                         g.DrawString(t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title), Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, r.Y + (tag == "" ? 16 : 7) * S, ex - r.X - 20 * S, 22 * S), nowrap);
                         if (tag != "") g.DrawString(tag, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 28 * S, ex - r.X - 20 * S, 18 * S), nowrap);
-                        Hint(tbCanvas, r, "tb." + tid);
                     }
                     ry += 58 * S;
                 }

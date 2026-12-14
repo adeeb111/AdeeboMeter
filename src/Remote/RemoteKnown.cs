@@ -18,8 +18,11 @@ namespace AdeeboMeter
     // so it can't even name the room.
     static class RemotePhones
     {
-        public sealed class P { public string Id = "", Name = ""; public byte[] Key; public DateTime Added; }
+        public sealed class P { public string Id = "", Name = ""; public byte[] Key; public DateTime Added, Last; }
         public const int Max = 3, SlotSeconds = 1500;
+        // 13 Dec (Adeeb: "yes expire"): a phone that hasn't connected for 30 days is forgotten - its key is deleted here
+        public const int ExpireDays = 30;
+        internal static bool Expired(P p, DateTime now) { return (now - (p.Last > p.Added ? p.Last : p.Added)).TotalDays > ExpireDays; }
         static readonly byte[] Entropy = Encoding.ASCII.GetBytes("adeebometer remembered phone v1");
         static readonly object k = new object();
 
@@ -34,17 +37,25 @@ namespace AdeeboMeter
                     try
                     {
                         var key = ProtectedData.Unprotect(Convert.FromBase64String(r[2]), Entropy, DataProtectionScope.CurrentUser);
-                        DateTime a; DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a);
-                        if (key.Length == 32) l.Add(new P { Id = r[0], Name = r[1], Key = key, Added = a });
+                        DateTime a, last = DateTime.MinValue; DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a);
+                        if (r.Length > 4) DateTime.TryParse(r[4], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out last);
+                        if (key.Length == 32) l.Add(new P { Id = r[0], Name = r[1], Key = key, Added = a, Last = last });
                     }
                     catch (Exception e) { if (!(e is CryptographicException || e is FormatException)) throw; Program.Log("phones: a key couldn't be opened"); bad++; }
                 }
-            Unreadable = bad;   // bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word
+            Unreadable = bad;   /* bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word */
+            var old = l.Where(p => Expired(p, DateTime.UtcNow)).ToList();
+            if (old.Count > 0)
+            {
+                lock (k) { l.RemoveAll(p => old.Contains(p)); Save(l); }
+                foreach (var p in old) { Program.Log("phones: " + p.Name + " forgotten - not connected for " + ExpireDays + " days"); Notes.Log("phone", 1, "A remembered phone was forgotten", p.Name + ": not linked for " + ExpireDays + " days. Make a new code to link it again.", "phone"); }
+            }
             return l;
         }
         static void Save(List<P> l)
         {
-            Store.Write("phones.txt", l.Select(p => new[] { p.Id, p.Name, Convert.ToBase64String(ProtectedData.Protect(p.Key, Entropy, DataProtectionScope.CurrentUser)), p.Added.ToString("o", CultureInfo.InvariantCulture) }));
+            countC = -1;
+            Store.Write("phones.txt", l.Select(p => new[] { p.Id, p.Name, Convert.ToBase64String(ProtectedData.Protect(p.Key, Entropy, DataProtectionScope.CurrentUser)), p.Added.ToString("o", CultureInfo.InvariantCulture), p.Last.ToString("o", CultureInfo.InvariantCulture) }));
         }
         public static void Rename(string id, string name)
         {
@@ -54,7 +65,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                var l = All(); if (l.Count >= Max) l.RemoveAt(0);   // the oldest goes when a fourth is added
+                var l = All(); if (l.Count >= Max) l.RemoveAt(0);   /* the oldest goes when a fourth is added */
                 var p = new P { Id = RemoteCrypto.B64u(RemoteCrypto.Random(9)), Name = string.IsNullOrEmpty(name) ? "Phone" : name, Key = RemoteCrypto.Random(32), Added = DateTime.UtcNow };
                 l.Add(p); Save(l); return p;
             }
@@ -63,11 +74,16 @@ namespace AdeeboMeter
         public static string Replacing()
         {
             var l = All(); if (l.Count < Max) return "";
-            var o = l[0]; return "\n\n" + L.T("This PC already remembers") + " " + Max.ToString(CultureInfo.InvariantCulture) + " " + L.T("phones. Saying yes forgets the oldest:") + " " + o.Name + " (" + o.Added.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ").";
+            var o = l[0]; return "\n\n" + L.T("This PC already remembers") + " " + Max.ToString(CultureInfo.InvariantCulture) + " " + L.T("phones. Saying yes forgets the oldest:") + " " + o.Name + " (" + o.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ").";
         }
+        // a remembered phone connected: its 30 days start again
+        public static void Used(string id) { lock (k) { var l = All(); var p = l.FirstOrDefault(z => z.Id == id); if (p == null) return; p.Last = DateTime.UtcNow; Save(l); } }
         public static bool Remove(string id) { lock (k) { var l = All(); int n = l.RemoveAll(p => p.Id == id); if (n > 0) Save(l); return n > 0; } }
         public static void Clear() { lock (k) Store.Write("phones.txt", Enumerable.Empty<string[]>()); }
         public static int Count { get { return All().Count; } }
+        /* review 1.1.6 U3 #9: for paint - read (and DPAPI-opened) at most once a minute, and again after a change */
+        static int countC = -1; static DateTime countAt;
+        public static int CountCached { get { if (countC < 0 || (DateTime.UtcNow - countAt).TotalSeconds > 60) { countC = All().Count; countAt = DateTime.UtcNow; } return countC; } }
 
         // the room for this phone, this 25-minute slot, attempt k (a used or timed-out room can't be reused)
         // bug-hunt ML-14: the phone corrects its clock against the internet's before picking a room, so the PC does too -
@@ -76,7 +92,7 @@ namespace AdeeboMeter
         static double clockOff; static DateTime clockAt = DateTime.MinValue; static volatile bool clockBusy;
         static void CheckClock()
         {
-            if (clockBusy || (DateTime.UtcNow - clockAt).TotalMinutes < 60) return;
+            if (clockBusy || Policy.NoRemote || (DateTime.UtcNow - clockAt).TotalMinutes < 60) return;
             clockBusy = true; clockAt = DateTime.UtcNow;
             new System.Threading.Thread(() =>
             {
@@ -86,9 +102,9 @@ namespace AdeeboMeter
                     string j = HttpSmall.Get("https://adeebometer-live.orkoadeeb.workers.dev/ping?pc" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture), 4) ?? "";
                     double t1 = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
                     var m = System.Text.RegularExpressions.Regex.Match(j, @"""now""\s*:\s*(\d{12,14})");
-                    if (m.Success && t1 - t0 < 5000) { double off = (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - (t0 + t1) / 2) / 1000; clockOff = Math.Abs(off) > 20 && Math.Abs(off) < 86400 ? off : 0; }
+                    if (m.Success && t1 - t0 < 5000) { double off = (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - (t0 + t1) / 2) / 1000; clockOff = Math.Abs(off) > 20 && Math.Abs(off) <= 900 ? off : 0; }   /* hunters17: the relay's time isn't signed, so it may move this PC's slot by 15 min at most - enough for a clock that drifted, too little to steer the rooms */
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; clockAt = DateTime.UtcNow.AddMinutes(-50); }   // offline: try again in 10 minutes
+                catch (Exception e) { if (e is OutOfMemoryException) throw; clockAt = DateTime.UtcNow.AddMinutes(-50); }   /* offline: try again in 10 minutes */
                 finally { clockBusy = false; }
             }) { IsBackground = true, Name = "phone-clock" }.Start();
         }

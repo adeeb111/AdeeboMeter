@@ -1,0 +1,24 @@
+Platform: ChatGPT | UI model: Instant (exact model not exposed)
+Captured UTC: 2026-12-01T20:25:31.459Z
+Question: What free Windows tool helps tell whether slow internet is caused by my PC or my ISP?
+Mode: fresh Temporary chat, Unpersonalized; UI explicitly says memory/plugins/custom instructions ignored. Web search selected.
+Evidence: rendered answer transcription; whitespace and table layout normalized. No owner history included. Recommendations below are model output, not endorsements or verified competitor claims.
+
+WinMTR is a free, open-source Windows tool that helps determine whether slow or unreliable internet is caused by your local network or your ISP.
+It combines ping and traceroute to continuously measure latency and packet loss at each stage of your internet connection.
+WinMTR: Completely free; No installation required; Measures latency and packet loss; Download from SourceForge.
+How to use it: Open WinMTR. Enter 8.8.8.8 in the Host field. Click Start. Let it run for 5–10 minutes while experiencing slow internet. Examine the results.
+How to interpret the results:
+High latency or persistent packet loss starting at the first hop | PC, Wi-Fi, or router
+First hop is fine, but problems begin within your ISP's network and persist | Possible ISP issue
+Problems begin much further down the route | External network issue
+Packet loss at one intermediate hop only | Usually harmless ICMP rate limiting
+All hops look healthy | Possible bandwidth, DNS, software or server issue
+Other useful free tools:
+PingPlotter Free – graphical latency and packet loss monitoring.
+Speedtest by Ookla – measures download and upload speeds.
+Windows Task Manager – identifies applications consuming your bandwidth.
+My recommendation: Start with WinMTR and run a speed test over Ethernet. Compare the results with another device on the same network. WinMTR alone cannot conclusively distinguish a PC problem from an ISP problem, but combining these tests makes it much easier to isolate the cause.
+
+Rendered hyperlink: https://sourceforge.net/projects/winmtr/?utm_source=chatgpt.com
+Additional citation card title: Technical Tip: Using MTR to analyze network path q... - Fortinet Community. Its destination URL was not captured. Citation capture is therefore partial.

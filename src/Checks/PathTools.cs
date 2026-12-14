@@ -16,7 +16,7 @@ namespace AdeeboMeter
     static class PathTools
     {
         static string[] Row(params string[] a) { return a; }
-        public sealed class Hop { public int N; public string Ip = ""; public long Rtt = -1; public int ReplyTtl = -1, Mtu = -1; public string MtuNote = "", Owner = ""; public bool Reached, BlackHole, Said; public int Sent, Lost, Switches; public string Cur = ""; public DateTime SwitchedAt; public readonly List<string> Seen = new List<string>(); public double Sum, Best = double.NaN, Worst = double.NaN, Last = double.NaN, Jit; public readonly List<double> Hist = new List<double>(); }   // Hist: one value a round (NaN = lost), for the graph and the recording
+        public sealed class Hop { public int N; public string Ip = ""; public long Rtt = -1; public int ReplyTtl = -1, Mtu = -1; public string MtuNote = "", Owner = ""; public bool Reached, BlackHole, Said; public int Sent, Lost, Switches; public string Cur = ""; public DateTime SwitchedAt; public readonly List<string> Seen = new List<string>(); public double Sum, Best = double.NaN, Worst = double.NaN, Last = double.NaN, Jit; public readonly List<double> Hist = new List<double>(); }   /* Hist: one value a round (NaN = lost), for the graph and the recording */
         public static string F(double v) { return double.IsNaN(v) || v < 0 ? "-" : v.ToString("0", CultureInfo.CurrentCulture); }
 
         // ---------- trace (ICMP, 2 tries per hop)
@@ -28,12 +28,12 @@ namespace AdeeboMeter
                 var h = new Hop { N = ttl };
                 for (int t = 0; t < 2 && h.Ip == ""; t++)
                 {
-                    var r = Icmp.Echo(dst, 32, ttl, false, 1200, false);
+                    var r = dst.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? Icmp.Echo6(dst, 32, ttl, 1200) : Icmp.Echo(dst, 32, ttl, false, 1200, false);   /* 1.1.8: IPv6 too, for My internet's IPv4 vs IPv6 */
                     if (r.Status == Icmp.TtlExpired || r.Status == Icmp.Ok) { h.Ip = r.From; h.Rtt = r.Rtt; h.ReplyTtl = r.ReplyTtl; h.Reached = r.Status == Icmp.Ok; }
                 }
                 hops.Add(h);
                 if (h.Reached) break;
-                if (hops.Count >= 6 && hops.Skip(hops.Count - 5).All(x => x.Ip == "")) { hops.RemoveRange(hops.Count - 4, 4); break; }   // 5 silent hops in a row: the rest won't answer either
+                if (hops.Count >= 6 && hops.Skip(hops.Count - 5).All(x => x.Ip == "")) { hops.RemoveRange(hops.Count - 4, 4); break; }   /* 5 silent hops in a row: the rest won't answer either */
             }
             return hops;
         }
@@ -54,7 +54,7 @@ namespace AdeeboMeter
                     if (r.Status == Icmp.TtlExpired || r.Status == Icmp.Ok) return 1;
                     if (r.Status == Icmp.TooBig) { h.Said = true; return 0; }
                 }
-                return -1;   // silence
+                return -1;   /* silence */
             };
             hi = Math.Max(576, Math.Min(9216, hi));
             int top = probe(hi); if (top == 1) { h.Mtu = hi; h.MtuNote = hi > 1500 ? "jumbo frames - " + hi + " bytes get through" : hi >= 1500 ? "full size" : "same as before"; return; }
@@ -130,7 +130,7 @@ namespace AdeeboMeter
             return DestDark(hops);
         }
         // the destination answered the trace, then lost every ping of the run: it (or the way to it) went down meanwhile
-        static bool DestDark(List<Hop> hops) { var d = hops.LastOrDefault(x => x.Reached); return d != null && d.Sent > 0 && d.Lost >= d.Sent; }
+        static bool DestDark(List<Hop> hops) { var d = hops.LastOrDefault(x => x.Reached); return d != null && d.Sent > 0 && d.Lost * 100 >= d.Sent * 95; }   /* review 1.1.6 P3 #12: 119 of 120 lost is down, not rate limiting */
         static double LossOf(Hop h) { return 100.0 * h.Lost / h.Sent; }
         public static int LossStart(List<Hop> hops)
         {
@@ -138,30 +138,37 @@ namespace AdeeboMeter
             {
                 var h = hops[i]; if (!Answers(hops, i)) continue; double l = LossOf(h); if (l < 3) continue;
                 var later = Enumerable.Range(i + 1, Math.Max(0, hops.Count - i - 1)).Where(j => Answers(hops, j)).Select(j => hops[j]).ToList();
-                if (later.Count == 0) continue;   // loss only at the last hop that answers (the destination too) is that box rate-limiting pings - it has to carry on to count
+                if (later.Count == 0) continue;   /* loss only at the last hop that answers (the destination too) is that box rate-limiting pings - it has to carry on to count */
                 // a lightly lossy hop before an outage isn't where the outage starts - the first dark hop is
                 if (l < 50 && later.Any(x => x.Lost >= x.Sent)) continue;
                 if (later.All(x => LossOf(x) >= l * 0.6)) return i;
             }
             return -1;
         }
-        public static string MtrVerdict(List<Hop> hops)
+        public static string MtrVerdict(List<Hop> hops) { int lv; return MtrVerdict(hops, out lv); }
+        // lv: 0 clean, 1 a little, 2 real loss or an outage, 3 can't tell
+        public static string MtrVerdict(List<Hop> hops, out int lv)
         {
-            var last = hops.LastOrDefault(Answers); if (last == null) return "No hop answered - probes are blocked on the way out (a firewall or VPN).";
+            lv = 2;
+            var last = hops.LastOrDefault(Answers);
+            if (last == null && hops.Any(h => h.Ip != "" && h.Sent > 0)) return "Every hop answered the trace, then stopped answering during the run - from your own router on, the whole path went dark. Your Wi-Fi or internet connection dropped.";   /* review 1.1.6 P3 #10 */
+            if (last == null) { lv = 3; return "No hop answered - probes are blocked on the way out (a firewall or VPN)."; }
             bool dark = DestDark(hops), silentEnd = !dark && !hops.Any(h => h.Reached && Answers(h));
             string tail = dark ? " The destination answered the trace, then stopped answering during the run - it (or the way to it) went down." : silentEnd ? " The destination doesn't answer pings at all, so this is judged by the last router that does (hop " + last.N + ")." : "";
             int i = LossStart(hops);
             if (i >= 0) { var h = hops[i]; return "Real loss starts at hop " + h.N + " (" + h.Ip + ") and carries on to the end - " + LossOf(h).ToString("0", CultureInfo.CurrentCulture) + "% lost from there." + tail; }
-            if (dark) { var d = hops.Last(x => x.Reached); return "The destination stopped answering during the run (all " + d.Sent + " pings lost after it answered the trace) - the server or the way to it went down." + (hops.Any(x => x.N < d.N && Answers(x) && x.Lost < x.Sent) ? " The routers before it still answer." : ""); }
+            if (dark) { var d = hops.Last(x => x.Reached); return "The destination stopped answering during the run (" + d.Lost + " of " + d.Sent + " pings lost after it answered the trace) - the server or the way to it went down." + (hops.Any(x => x.N < d.N && Answers(x) && x.Lost < x.Sent) ? " The routers before it still answer." : ""); }
             double endLoss = LossOf(last);
             // a little loss (1-3%) that every answering hop from some point on keeps: too little to locate for sure, but it isn't the
             // destination's doing - and it's the kind that makes calls sound robotic
             var ans = hops.Where(Answers).ToList();
             for (int k = 0; k + 1 < ans.Count; k++)
                 if (ans.Skip(k).All(x => LossOf(x) >= 1) && LossOf(ans[k]) < 3)
-                    return "A little loss (about " + LossOf(ans[k]).ToString("0.#", CultureInfo.CurrentCulture) + "%) from hop " + ans[k].N + " (" + ans[k].Ip + ") to the end - too little to pin down for sure with this many pings, but it carries on, so it isn't one router ignoring pings. Enough to make calls sound robotic; a longer run shows it better." + tail;
+                { lv = 1; return "A little loss (about " + LossOf(ans[k]).ToString("0.#", CultureInfo.CurrentCulture) + "%) from hop " + ans[k].N + " (" + ans[k].Ip + ") to the end - too little to pin down for sure with this many pings, but it carries on, so it isn't one router ignoring pings. Enough to make calls sound robotic; a longer run shows it better." + tail; }
+            if (silentEnd && endLoss >= 3) { lv = 3; return "Can't tell: the last router that answers (hop " + last.N + ") loses " + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%, and nothing past it answers pings, so there's no way to see whether the loss carries on." + (last == hops.FirstOrDefault(Answers) ? " It's the first router - your own - so the Wi-Fi or cable is the likely cause." : ""); }   /* review 1.1.6 P3 #11 */
+            lv = 0;
             if (endLoss < 1 || silentEnd) return "No real loss: any loss at a middle hop doesn't carry on - that router just ignores some pings (normal)." + tail;
-            return "Loss at the destination only (" + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%) - the server itself drops or rate-limits pings.";
+            lv = 1; return "Loss at the destination only (" + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%) - the server itself drops or rate-limits pings.";
         }
 
         // What routing does that a PC can still see: several routers taking turns at one hop (ECMP / load sharing),
@@ -172,7 +179,7 @@ namespace AdeeboMeter
             foreach (var h in hops.Where(x => x.Seen.Count > 1))
             {
                 if (h.Switches >= 3) rows.Add(Row("3", "Hop " + h.N + ": load sharing", h.Seen.Count + " routers take turns (" + string.Join(", ", h.Seen.Take(4)) + ")", "Equal-cost paths (ECMP) or a bundle: each flow is hashed onto one link. Normal - but an app on a bad link while others are fine can be one of these.", "m"));
-                else rows.Add(Row("1", "Hop " + h.N + ": the path changed", "at " + h.SwitchedAt.ToString("HH:mm:ss", CultureInfo.CurrentCulture) + " from " + h.Seen[0] + " to " + h.Cur, "A reroute: the network moved your traffic (a link or router went down or came back). Loss in the seconds around it is the convergence time.", "m"));
+                else rows.Add(Row("1", "Hop " + h.N + ": the path changed", "at " + h.SwitchedAt.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + (h.Seen[0] == h.Cur ? " through " + h.Seen.FirstOrDefault(x => x != h.Cur) + " and back to " + h.Cur : " from " + h.Seen[0] + " to " + h.Cur), "A reroute: the network moved your traffic (a link or router went down or came back). Loss in the seconds around it is the convergence time.", "m"));
             }
             var end = hops.LastOrDefault(x => x.Reached);
             if (end != null && end.ReplyTtl > 0)
@@ -206,12 +213,14 @@ namespace AdeeboMeter
         // ---------- overlapping networks (home LAN vs VPN)
         public static List<string[]> Overlap()
         {
-            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>();
+            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal);
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 try
                 {
                     if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    /* review r2: a virtual switch with a router of its own (Hyper-V External, bridged to the real LAN) is on that LAN by design */
+                    if (!Monitor.IsVpn(ni) && Monitor.IsVirtualNic(ni) && !ni.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any))) virt.Add(ni.Name);
                     foreach (var u in ni.GetIPProperties().UnicastAddresses)
                     {
                         if (u.Address.AddressFamily != AddressFamily.InterNetwork || u.IPv4Mask == null) continue;
@@ -225,9 +234,14 @@ namespace AdeeboMeter
             bool found = false;
             for (int i = 0; i < nets.Count; i++) for (int j = i + 1; j < nets.Count; j++)
                 {
-                    uint m = Math.Min(nets[i].Item3, nets[j].Item3);   // the wider mask
-                    if (nets[i].Item1 == nets[j].Item1) continue;   // two addresses on one adapter aren't an overlap
-                    if ((nets[i].Item2 & m) == (nets[j].Item2 & m))
+                    uint m = Math.Min(nets[i].Item3, nets[j].Item3);   /* the wider mask */
+                    if (nets[i].Item1 == nets[j].Item1) continue;   /* two addresses on one adapter aren't an overlap */
+                    string vs = virt.Contains(nets[i].Item1) ? nets[i].Item1 : virt.Contains(nets[j].Item1) ? nets[j].Item1 : "";
+                    if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && vs != "" && !(virt.Contains(nets[i].Item1) && virt.Contains(nets[j].Item1)))   /* a WSL / Hyper-V / Docker switch took a range in use: the switch is the cause, not the router */
+                    { found = true; rows.Insert(0, new[] { "2", "Overlap", nets[i].Item1 + " and " + nets[j].Item1 + " use the same addresses (" + Routes.Ip(nets[i].Item2) + ")", vs + " is a virtual switch (WSL, Hyper-V or Docker) that picked a range already in use - restart it (wsl --shutdown, or restart Docker) so it picks another, or set its range in WSL / Docker settings. Your router isn't the cause.", "i" }); }
+                    else if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && !nets[i].Item4 && !nets[j].Item4)   /* review 1.1.6 P3 #13: two LAN adapters on one router is normal */
+                        rows.Insert(0, new[] { "3", "Same network twice", nets[i].Item1 + " and " + nets[j].Item1 + " are both on " + Routes.Ip(nets[i].Item2) + " - normal when a laptop has Wi-Fi and a cable to the same router", "Windows sends traffic over the faster one.", "i" });
+                    else if ((nets[i].Item2 & m) == (nets[j].Item2 & m))
                     { found = true; rows.Insert(0, new[] { "2", "Overlap", nets[i].Item1 + " and " + nets[j].Item1 + " use the same addresses (" + Routes.Ip(nets[i].Item2) + ")", "Anything in that range can only be reached on one of them - usually the company servers on the VPN become unreachable from home. The fix is on the home router (change its network, e.g. to 192.168.77.x).", "i" }); }
                 }
             try
@@ -248,7 +262,7 @@ namespace AdeeboMeter
         public static List<string[]> Ip46(string host)
         {
             var rows = new List<string[]>(); IPAddress[] all;
-            try { all = Dns.GetHostAddresses(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
+            try { all = Resolve.Strict(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
             var v4 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var v6 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             double t4 = v4 == null ? double.NaN : Connect(v4, 443, 3000), t6 = v6 == null ? double.NaN : Connect(v6, 443, 3000);
             rows.Add(new[] { v4 == null ? "3" : double.IsNaN(t4) ? "2" : "0", "IPv4", v4 == null ? "the site has no IPv4 address" : double.IsNaN(t4) ? "couldn't connect to " + v4 : F(t4) + " ms to " + v4, "", "m" });

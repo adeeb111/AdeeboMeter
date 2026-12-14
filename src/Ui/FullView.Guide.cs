@@ -19,10 +19,10 @@ namespace AdeeboMeter
         {
             guidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
-            guideBox = new RoundBox(Sc(320), Draw.fInput, "Site, app or server - e.g. outlook.office.com");
+            guideBox = new RoundBox(Sc(320), Draw.fInput, L.T("Site, app or server - e.g. outlook.office.com"));
             guideBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartGuide("site", false); } };
             bar.Controls.Add(guideBox);
-            bar.Controls.Add(new Label { Text = Voice.P("Pick what's wrong - I'll run the checks and tell you what I saw, what I can't know, and what to try next.", "Choose the problem. AdeeboMeter runs the checks and reports findings, evidence, limits and next steps."), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(10), Sc(10), 0, 0) });
+            /* 2 Dec (fix all): no second "pick what's wrong" line beside the box - the page header already says it */
             guideCanvas = new DB { Name = "guideCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             guideCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintGuide(e.Graphics); }; Wire(guideCanvas);
             guidePage.Controls.Add(guideCanvas); guidePage.Controls.Add(bar);
@@ -33,48 +33,36 @@ namespace AdeeboMeter
         // Full checkup (1.1.5): from Home or the widget's menu; the report opens on What's wrong? like the other checks
         internal void StartCheckup()
         {
-            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   // bug-hunt L-327: said, not silent
+            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   /* bug-hunt L-327: said, not silent */
             Investigate.CheckupSpeed = checkupSpeed;
             tab = "guide"; ShowTab(); SyncNav(); StartGuide("full", false);
         }
         bool? checkupTick;
         // Review-2: the checkup's speed test is opt-in on a metered line and on Penny (low-data views)
-        bool checkupSpeed { get { if (checkupTick == null) checkupTick = !CheckupMetered() && Cfg.Preset != "penny"; return checkupTick.Value; } set { checkupTick = value; } }
+        string checkupTickFor;
+        // hunt-5 M-2: decided again whenever what it reads changes (a cap set, Penny picked, a phone hotspot) - your own tick lasts until then
+        bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = !metered && Cfg.Preset != "penny"; checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
+        // a phone sharing its connection: iPhones always hand out 172.20.10.x (gateway .1), older Androids 192.168.43.1;
+        // otherwise the name people leave on them ("Adeeb's iPhone", "Galaxy S24", "AndroidAP")
+        internal static bool PhoneHotspot(string gw, string ssid)
+        {
+            if (gw == "172.20.10.1" || gw == "192.168.43.1") return true;
+            return System.Text.RegularExpressions.Regex.IsMatch(ssid ?? "", @"\b(iphone|ipad|android|androidap|galaxy|pixel|oneplus|redmi|xiaomi|poco|moto|hotspot)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
         bool CheckupMetered()
         {
-            if (Cfg.CapGB > 0) return true;   // a monthly cap set in Alerts: don't spend it without asking
-            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   // bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts
+            if (Cfg.CapGB > 0) return true;   /* a monthly cap set in Alerts: don't spend it without asking */
+            string gw, ssid; lock (M.L) { gw = M.Gateway ?? ""; ssid = M.Ssid ?? ""; }
+            if (PhoneHotspot(gw, ssid)) return true;   /* hunters17: a phone's hotspot - the checkup's speed test could spend up to 1 GB of its data */
+            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
             catch (InvalidOperationException) { return false; }
-        }
-        float PaintCheckupCard(Graphics g, float x, float y, float w)
-        {
-            var r = guideRun; bool running = guideBusy && r != null && r.Id == "full";
-            var cr = new RectangleF(x, y, w, 74 * S); Kit.Card(g, cr, "home", false);
-            using (var cb = new SolidBrush(Kit.Soft("home"))) g.FillEllipse(cb, cr.X + 16 * S, cr.Y + 19 * S, 38 * S, 38 * S);
-            Kit.Icon(g, "check", new RectangleF(cr.X + 25 * S, cr.Y + 28 * S, 20 * S, 20 * S), Kit.Accent("home"));
-            float tx = cr.X + 66 * S, bw = 190 * S;
-            using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-            {
-                g.DrawString(L.T("Full checkup"), Draw.fHead, ink, tx, cr.Y + 14 * S);
-                g.DrawString(running ? L.T("Running") + ": " + r.Status : L.T("This PC, its disks and apps, your Wi-Fi, router, internet and names - one report, biggest problem first."), Draw.fSmall, m, new RectangleF(tx, cr.Y + 38 * S, Math.Max(40 * S, cr.Width - (tx - cr.X) - bw - 262 * S), 18 * S), sf);
-            }
-            // the speed-test tick (off on a capped or mobile connection) and the button
-            var tk = new RectangleF(cr.Right - bw - 230 * S, cr.Y + 26 * S, 214 * S, 22 * S);   // bug-hunt L-326: ends before the button starts
-            var box = new RectangleF(tk.X, tk.Y + 3 * S, 16 * S, 16 * S); Theme.Fill(g, box, 4 * S, checkupSpeed ? Kit.Accent("home") : Theme.Card); Theme.Stroke(g, box, 4 * S, checkupSpeed ? Kit.Accent("home") : Theme.Line, 1);
-            if (checkupSpeed) Kit.Icon(g, "check", new RectangleF(box.X + 2 * S, box.Y + 2 * S, 12 * S, 12 * S), Color.White);
-            using (var sb2 = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Include a speed test (100-300 MB)"), Draw.fSmall, sb2, box.Right + 6 * S, tk.Y + 2 * S);
-            Act(overviewCanvas, tk, delegate { checkupSpeed = !checkupSpeed; overviewCanvas.Invalidate(); });
-            var br = new RectangleF(cr.Right - bw - 16 * S, cr.Y + 19 * S, bw, 36 * S);
-            Theme.Fill(g, br, 10 * S, running ? Theme.Soft : Kit.Accent("home"));
-            string bt = running ? L.T("See it  ›") : L.T("Run full checkup"); var bs = g.MeasureString(bt, Draw.fBtn);
-            using (var wb = new SolidBrush(running ? Theme.Ink : Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, wb, br.X + (br.Width - bs.Width) / 2, br.Y + (br.Height - bs.Height) / 2);
-            Act(overviewCanvas, br, delegate { StartCheckup(); });
-            return cr.Bottom + 14 * S;
         }
         void StartGuide(string id, bool test)
         {
             guideNote = "";
             if (guideBusy) return;
+            if (!test && ckBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); guideCanvas.Invalidate(); return; }   /* review r3: never two runs sending traffic at once */
+            if (!test) { ckShow = false; ckVerdict = null; }   /* review r3: a new run shows its own result, never an older checkup's */
             var r = new GuideRun { Input = guideBox.Box.Text };
             guideRun = r; guideCanvas.AutoScrollPosition = Point.Empty;
             if (test) { if (id == "slow" || id == "drops") Investigate.Run(id, M, r, delegate { }); else { r.Id = id; r.Title = id == "full" ? "Full checkup" : Investigate.All.First(f => f.Id == id).Title; r.Conclude(3, "(self-test: not run - it would send traffic)"); r.Done = true; } guideCanvas.Invalidate(); return; }
@@ -91,7 +79,7 @@ namespace AdeeboMeter
         static string GuideText(GuideRun r)
         {
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("AdeeboMeter - " + r.Title + (r.Input != "" ? " (" + r.Input + ")" : "") + " - " + r.Started.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture));
+            sb.AppendLine("AdeeboMeter - " + r.Title + (r.Input != "" ? " (" + r.Input + ")" : "") + " - " + r.Started.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture));
             sb.AppendLine("Finding: " + r.Finding);
             foreach (var o in r.ObservedCopy()) sb.AppendLine("  " + o[2] + ": " + o[3] + " [" + o[0] + "]");
             foreach (var n in r.Next) sb.AppendLine("Try: " + n);
@@ -101,53 +89,96 @@ namespace AdeeboMeter
         // icon, colour and one line per problem (the long description stays for hover and the result page)
         static readonly Dictionary<string, string[]> GuideLook = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            { "whats", new[] { "question", "home", "Layer by layer, stops at the first broken one" } }, { "slow", new[] { "speed", "q.slow", "Finds where the delay starts" } },
-            { "site", new[] { "dest", "q.reach", "Name, route, door, lock, answer" } }, { "calls", new[] { "phone", "q.join", "Jitter, loss, upload, Wi-Fi, VPN" } },
-            { "drops", new[] { "wifioff", "q.break", "Today's drops and what came just before" } }, { "vpn", new[] { "lock", "q.padlock", "Overlaps, proxy, VPN names, MTU" } },
-            { "pc", new[] { "cpu", "q.windows", "CPU, memory, disk, heat, drivers" } }
+            { "whats", new[] { "question", "home", L.N("Layer by layer, stops at the first broken one") } }, { "slow", new[] { "speed", "q.slow", L.N("Finds where the delay starts") } },
+            { "site", new[] { "dest", "q.reach", L.N("Name, route, door, lock, answer") } }, { "calls", new[] { "phone", "q.join", L.N("Jitter, loss, upload, Wi-Fi, VPN") } },
+            { "drops", new[] { "wifioff", "q.break", L.N("Today's drops and what came just before") } }, { "vpn", new[] { "lock", "q.padlock", L.N("Overlaps, proxy, VPN names, MTU") } },
+            { "pc", new[] { "cpu", "q.windows", L.N("CPU, memory, disk, heat, drivers") } }
         };
         // { where it goes, title, icon, one line, accent }
         static readonly string[][] MoreProblems = {
-            new[] { "guide:whats", "No internet at all", "wifioff", "Nothing opens - checks every step", "q.break" },
-            new[] { "guide:whats", "Wi-Fi says \"No internet\"", "wifi", "Connected, but nothing works", "q.break" },
-            new[] { "link", "Can't find my Wi-Fi", "wifi", "The network isn't in the list", "q.join" },
-            new[] { "tool:netcap", "Downloads are slow", "speed", "Your plan vs this PC's link and disk", "q.slow" },
-            new[] { "tool:lag", "My game lags", "game", "Your Wi-Fi, your line, or the game", "q.traffic" },
-            new[] { "case:buffer", "Videos keep buffering", "traffic", "Speed now and what else is busy", "q.slow" },
-            new[] { "tool:wakeup", "Slow after sleep or waking", "time", "How long it takes to get back online", "q.hw" },
-            new[] { "tool:mail", "Email won't send", "app", "Can this PC reach your mail server?", "q.reach" },
-            new[] { "tool:inventory", "A device on my network is missing", "devices", "Everything seen on this network", "q.network" } };
+            new[] { "guide:whats", L.N("No internet at all"), "wifioff", L.N("Nothing opens - checks every step"), "q.break" },
+            new[] { "guide:whats", L.N("Wi-Fi says \"No internet\""), "wifi", L.N("Connected, but nothing works"), "q.break" },
+            new[] { "link", L.N("Can't find my Wi-Fi"), "wifi", L.N("The network isn't in the list"), "q.join" },
+            new[] { "tool:netcap", L.N("Downloads are slow"), "speed", L.N("Your plan vs this PC's link and disk"), "q.slow" },
+            new[] { "tool:lag", L.N("My game lags"), "game", L.N("Your Wi-Fi, your line, or the game"), "q.traffic" },
+            new[] { "case:buffer", L.N("Videos keep buffering"), "traffic", L.N("Speed now and what else is busy"), "q.slow" },
+            new[] { "tool:wakeup", L.N("Slow after sleep or waking"), "time", L.N("How long it takes to get back online"), "q.hw" },
+            new[] { "tool:mail", L.N("Email won't send"), "app", L.N("Can this PC reach your mail server?"), "q.reach" },
+            new[] { "tool:inventory", L.N("A device on my network is missing"), "devices", L.N("Everything seen on this network"), "q.network" } };
+        // design 2 (go all, 2 Dec): What's wrong? as one list. The checkups (several tools, one verdict) lead; the two step-by-step
+        // checks no checkup covers (drops, VPN) join them; the one that fits the live problem comes first, ringed; the rarer
+        // problems fold behind "+N more". Each item: { kind (ck / guide / go), id or target, Kit icon, title, line, accent }
+        bool guideMore;
+        static readonly Dictionary<string, string[]> CkLook = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            { "no-net", new[] { "wifioff", "q.break" } }, { "slow-net", new[] { "speed", "q.slow" } }, { "site", new[] { "dest", "q.reach" } }, { "calls", new[] { "phone", "q.join" } },
+            { "game", new[] { "game", "q.traffic" } }, { "slow-pc", new[] { "cpu", "q.windows" } }, { "healthy", new[] { "shield", "q.windows" } }, { "after-update", new[] { "windows", "q.windows" } },
+            { "before-call", new[] { "phone", "q.join" } }, { "all", new[] { "check", "home" } }
+        };
+        List<string[]> ProblemItems()
+        {
+            var l = new List<string[]>();
+            foreach (var d in Checkups.All()) { string[] lk; if (!CkLook.TryGetValue(d.Id, out lk)) lk = new[] { "check", "home" }; l.Add(new[] { "ck", d.Id, lk[0], L.T(d.Title), L.T(d.Blurb), lk[1] }); }
+            int at = Math.Max(0, l.FindIndex(i => i[1] == "all"));
+            foreach (var gid in new[] { "drops", "vpn" })
+            {
+                var f = Investigate.All.FirstOrDefault(z => z.Id == gid); string[] look; if (f == null || !GuideLook.TryGetValue(gid, out look)) continue;
+                l.Insert(at++, new[] { "guide", gid, look[0], L.T(f.Title), L.T(look[2]), look[1] });
+            }
+            return l;
+        }
+        // the item that fits the live problem (the headline's flow; no network at all = No internet)
+        string FitsNow()
+        {
+            var s = snap; if (s == null || s.Level < 1) return "";
+            if (s.Offline) return "ck:no-net";
+            switch (s.Flow) { case "pc": return "ck:slow-pc"; case "slow": return "ck:slow-net"; case "site": return guideBox != null && guideBox.Box.Text.Trim() != "" ? "ck:site" : "ck:no-net";   /* review r3: the site check needs a site typed - with an empty box the names check (No internet) fits */ case "calls": return "ck:calls"; case "drops": return "guide:drops"; default: return ""; }
+        }
+        float PaintProblemList(Graphics g, float x, float y, float w)
+        {
+            var items = ProblemItems(); string fit = FitsNow();
+            int fi = items.FindIndex(i => i[0] + ":" + i[1] == fit); if (fi > 0) { var it = items[fi]; items.RemoveAt(fi); items.Insert(0, it); }
+            if (guideMore) foreach (var p in MoreProblems) items.Add(new[] { "go", p[0], p[2], L.T(p[1]), L.T(p[3]), p[4] });   /* 2 Dec: translated here, so a language switch shows the new one */
+            int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
+            foreach (var it in items) chh = Math.Max(chh, Kit.TileHeight(g, cw, it[4], 76 * S));   /* 2 Dec: one height for the grid - tall enough that no hint is cut */
+            for (int i = 0; i < items.Count; i++)
+            {
+                int col = i % cols; if (L.IsRtl) col = cols - 1 - col;   /* review r3: Arabic reads the grid from the right - the first item is top right */
+                var it = items[i]; var cr = new RectangleF(x + col * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
+                bool hot = fit != "" && it[0] + ":" + it[1] == fit;
+                string pl = L.T("Fits now"); var ps = g.MeasureString(pl, Draw.fTiny);
+                Kit.Tile(g, cr, it[2], it[3], it[4], it[5], hot, -1, hot ? ps.Width + 26 * S : 0);   /* the title stops before the tag */
+                if (hot)
+                {
+                    var pr = new RectangleF(cr.Right - ps.Width - 22 * S, cr.Y + 8 * S, ps.Width + 12 * S, 18 * S);
+                    if (L.IsRtl) pr.X = cr.X + 10 * S;
+                    Theme.Fill(g, pr, 9 * S, Kit.Soft(it[5])); using (var pb = new SolidBrush(Kit.Ink(it[5]))) g.DrawString(pl, Draw.fTiny, pb, pr.X + 6 * S, pr.Y + (pr.Height - ps.Height) / 2);
+                }
+                string kind = it[0], id = it[1];
+                Action open = kind == "ck" ? (Action)delegate { StartCheckup(id); } : kind == "guide" ? (Action)delegate { StartGuide(id, false); } : delegate { FixGo(id); };
+                Act(guideCanvas, cr, open, hot ? it[3] + ", " + pl : it[3]); if (kind == "guide") Hint(guideCanvas, cr, "guide." + id);
+            }
+            y += ((items.Count + cols - 1) / cols) * (chh + 14 * S);
+            string ml = guideMore ? L.T("Fewer") : string.Format(L.T("+{0} more problems"), MoreProblems.Length); var ms = g.MeasureString(ml, Draw.fBodyB);
+            var mr = new RectangleF(L.IsRtl ? x + w - ms.Width - 8 * S : x, y, ms.Width + 8 * S, 28 * S);
+            using (var mb = new SolidBrush(Theme.BlueText)) using (var mf = new StringFormat { FormatFlags = L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0 }) g.DrawString(ml, Draw.fBodyB, mb, new RectangleF(mr.X, mr.Y + 4 * S, mr.Width + 4, 24 * S), mf);
+            Act(guideCanvas, mr, delegate { guideMore = !guideMore; guideCanvas.Invalidate(); }, ml);
+            return y + 40 * S;
+        }
         void PaintGuide(Graphics g)
         {
             g.TranslateTransform(guideCanvas.AutoScrollPosition.X, guideCanvas.AutoScrollPosition.Y);
             float x = 14 * S, y = 8 * S, w = guideCanvas.ClientSize.Width - 28 * S;
             Begin(guideCanvas);
+            if (ckShow) { PaintCheckupView(g, x, y, w); return; }   /* 1.1.8: a checkup's verdict (FullView.Checkups.cs) */
             var r = guideRun;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
                 if (r == null)
                 {
                     if (guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(0))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }
-                    y = Kit.Header(g, x, y, w, "question", "What's wrong?", "Pick what it feels like - I check it step by step.", "home");
-                    // icon tiles, one line each (PLAN 11.5); the full description shows on hover
-                    int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
-                    for (int i = 0; i < Investigate.All.Length; i++)
-                    {
-                        var f = Investigate.All[i]; string[] look; if (!GuideLook.TryGetValue(f.Id, out look)) look = new[] { "question", "home", "" };
-                        var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
-                        Kit.Tile(g, cr, look[0], f.Title.Replace(" (I can't name it)", ""), look[2], look[1], false, -1);
-                        string id = f.Id; Act(guideCanvas, cr, delegate { StartGuide(id, false); }); Hint(guideCanvas, cr, "guide." + id);
-                    }
-                    // more problems (22 Nov): each opens a check that already exists - a guide, a case, a page or a tool
-                    for (int j = 0; j < MoreProblems.Length; j++)
-                    {
-                        int i = Investigate.All.Length + j; var p = MoreProblems[j];
-                        var cr = new RectangleF(x + (i % cols) * (cw + 14 * S), y + (i / cols) * (chh + 14 * S), cw, chh);
-                        Kit.Tile(g, cr, p[2], p[1], p[3], p[4], false, -1);
-                        string go = p[0]; Act(guideCanvas, cr, delegate { FixGo(go); });
-                    }
-                    int all = Investigate.All.Length + MoreProblems.Length;
-                    y += ((all + cols - 1) / cols) * (chh + 14 * S) + 10 * S;
+                    y = Kit.Header(g, x, y, w, "question", "What's wrong?", L.T("Pick what it feels like - I check it step by step."), "home");
+                    y = PaintProblemList(g, x, y, w);   /* design 2 (go all, 2 Dec): one list - checkups and checks together, the one that fits the live problem first */
                     g.DrawString(Voice.P("Every answer says where each fact came from - measured, Windows-reported, seen in packets or inferred - and what I couldn't establish.", "Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S));
                     y += 40 * S;
                 }
@@ -156,25 +187,29 @@ namespace AdeeboMeter
                     var bk = Kit.Back(g, "All problems", x, y, "home", false);
                     Act(guideCanvas, bk, delegate { if (!guideBusy) { guideRun = null; guideCase = null; guideCanvas.Invalidate(); } });
                     y += bk.Height + 14 * S;
-                    if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   // L-327: the "already running" note shows here too
-                    if (CaseShowing) y = PaintCaseHead(g, x, y, w);   // a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs)
-                    g.DrawString(r.Title.ToUpperInvariant() + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input.ToUpperInvariant() : "") + "  ·  " + (r.Done ? "DONE " + r.Started.ToString("HH:mm", CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : "WORKING...")), Draw.fTiny, muted, x, y);
+                    if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   /* L-327: the "already running" note shows here too */
+                    if (CaseShowing) y = PaintCaseHead(g, x, y, w);   /* a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs) */
+                    // 24 Nov (the approved result mockup): what was checked and when, in plain words - no capitals
+                    g.DrawString(r.Title + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input : "") + "  ·  " + (r.Done ? L.T("checked at") + " " + r.Started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : L.T("checking..."))), Draw.fSmall, sub, x, y);
                     y += 26 * S;
                     // the finding
+                    // 24 Nov (result mockup): on a wide window the answer and what was measured on the left, what to do in a column on the right
+                    bool side = r.Done && w / S > 1150 && r.Next.Count > 0;   /* review L-8: the window's width, not scaled by zoom */ float sideW = side ? 360 * S : 0, top0 = y, fullW = w;
+                    if (side) w -= sideW + 16 * S;
                     string fin = r.Done ? r.Finding : Voice.P("Looking...", "Running...");
-                    float fh = Draw.Measure(fin, Draw.fName, (int)(w - 40 * S)).Height;
-                    var frc = new RectangleF(x, y, w, fh + 44 * S);
-                    Theme.Fill(g, frc, 12 * S, Theme.LvSoft(r.Done ? r.Lv : 3));
-                    using (var tb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("FINDING"), Draw.fTiny, tb, x + 18 * S, y + 10 * S);
-                    using (var fb = new SolidBrush(r.Done ? (r.Lv == 0 ? Theme.Ink : Theme.LvText(r.Lv)) : Theme.Muted)) g.DrawString(fin, Draw.fName, fb, new RectangleF(x + 18 * S, y + 28 * S, w - 36 * S, fh + 6));
-                    y += frc.Height + 18 * S;
+                    // the answer on a white card in big ink type, a dot in its level beside it (no tinted wash, no label above it)
+                    float fh = Draw.Measure(fin, Draw.fBig, (int)(w - 64 * S)).Height;
+                    var frc = new RectangleF(x, y, w, fh + 40 * S); Kit.Box(g, frc, 14 * S);
+                    Draw.LvDot(g, r.Done ? r.Lv : 3, x + 20 * S, y + 20 * S + Draw.fBig.GetHeight(g) / 2 - 5 * S, 10 * S, 10 * S);
+                    using (var fb = new SolidBrush(r.Done ? Theme.Ink : Theme.Muted)) g.DrawString(fin, Draw.fBig, fb, new RectangleF(x + 40 * S, y + 20 * S, w - 64 * S, fh + 6));
+                    y += frc.Height + 16 * S;
                     // observed
                     var obs = r.ObservedCopy();
                     if (obs.Count > 0)
                     {
-                        g.DrawString(L.T("WHAT I OBSERVED"), Draw.fTiny, muted, x, y); y += 22 * S;
+                        g.DrawString(L.T("What I measured"), Draw.fHead, ink, x, y); y += 28 * S;
                         float nameW = Math.Min(280 * S, w * 0.34f), pillW = Cfg.Details ? 170 * S : 120 * S;
-                        float ox = x, ow = w; x += 16 * S; w -= 32 * S;   // rows sit inside a raised card
+                        float ox = x, ow = w; x += 16 * S; w -= 32 * S;   /* rows sit inside a raised card */
                         float oh = 12 * S;
                         foreach (var o in obs) oh += Math.Max(30 * S, Draw.Measure(o[3], Draw.fBody, (int)(w - nameW - pillW - 30 * S)).Height + 12 * S);
                         Kit.Box(g, new RectangleF(ox, y, ow, oh + 6 * S)); y += 9 * S;
@@ -198,24 +233,38 @@ namespace AdeeboMeter
                         Func<string, System.Collections.Generic.List<string>, float> list = delegate(string head, System.Collections.Generic.List<string> items)
                         {
                             if (items.Count == 0) return y;
-                            g.DrawString(head, Draw.fTiny, muted, x, y); y += 22 * S;
-                            foreach (var it in items) { float ih = Draw.Measure(it, Draw.fBody, (int)(w - 24 * S)).Height; g.DrawString(L.T("-"), Draw.fBody, sub, x + 2 * S, y); g.DrawString(it, Draw.fBody, sub, new RectangleF(x + 18 * S, y, w - 24 * S, ih + 4)); y += ih + 8 * S; }
+                            // a card per list (24 Nov mockup): numbered steps for what to do, plain dots for what couldn't be told
+                            bool steps = head == "WHAT TO TRY NEXT"; float ch0 = 16 * S + 30 * S;
+                            foreach (var it in items) ch0 += Math.Max(26 * S, Draw.Measure(it, Draw.fBody, (int)(w - 76 * S)).Height + 10 * S);
+                            Kit.Box(g, new RectangleF(x, y, w, ch0), 14 * S); float lx0 = x + 20 * S; y += 16 * S;
+                            g.DrawString(L.T(steps ? L.T("What to do") : "What I couldn't tell"), Draw.fHead, ink, lx0, y); y += 30 * S; int k = 0;
+                            foreach (var it in items)
+                            {
+                                k++; float ih = Draw.Measure(it, Draw.fBody, (int)(w - 76 * S)).Height;
+                                if (steps) { var nr = new RectangleF(lx0, y, 22 * S, 22 * S); Theme.Fill(g, nr, 11 * S, Theme.Soft); string ns = k.ToString(CultureInfo.CurrentCulture); var nsz = g.MeasureString(ns, Draw.fSmall); g.DrawString(ns, Draw.fSmall, sub, nr.X + (nr.Width - nsz.Width) / 2, nr.Y + (nr.Height - nsz.Height) / 2); }
+                                else Draw.LvDot(g, 3, lx0 + 7 * S, y + 7 * S, 8 * S, 8 * S);
+                                g.DrawString(it, Draw.fBody, ink, new RectangleF(lx0 + 34 * S, y + 1 * S, w - 76 * S, ih + 4)); y += Math.Max(26 * S, ih + 10 * S);
+                            }
+                            y += 14 * S;
                             return y + 10 * S;
                         };
-                        y = list("NOT ESTABLISHED", r.NotEst);
+                        float leftEnd = y, lx0s = x;
+                        if (side) { leftEnd = y; x = x + w + 16 * S; w = sideW; y = top0; }
                         y = list("WHAT TO TRY NEXT", r.Next);
+                        if (!side) y = list("NOT ESTABLISHED", r.NotEst);
                         if (r.GoTab != "")
                         {
-                            var ls = g.MeasureString(r.GoLabel + "  >", Draw.fBodyB); var br = new RectangleF(x, y, ls.Width + 28 * S, 34 * S);
-                            Theme.Fill(g, br, 17 * S, Theme.Blue);
-                            using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(r.GoLabel + "  >", Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
-                            string go = r.GoTab; Act(guideCanvas, br, delegate { if (go.StartsWith("guide:", StringComparison.Ordinal)) StartGuide(go.Substring(6), false); else { tab = go; ShowTab(); } });
+                            var ls = g.MeasureString(r.GoLabel + "  ›", Draw.fBodyB); var br = new RectangleF(x, y, side ? w : ls.Width + 28 * S, 38 * S);
+                            Theme.Fill(g, br, 10 * S, Theme.Blue);
+                            using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(r.GoLabel + "  ›", Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
+                            string go = r.GoTab; Act(guideCanvas, br, delegate { if (go.StartsWith("guide:", StringComparison.Ordinal)) StartGuide(go.Substring(6), false); else FixGo(go); });
                             y += 50 * S;
                         }
+                        if (side) { float rightEnd = y; x = lx0s; w = fullW - sideW - 16 * S; y = leftEnd; y = list("NOT ESTABLISHED", r.NotEst); y = Math.Max(y, rightEnd); w = fullW; }
                         // for everyone: did it help, try again, or hand it to someone who can help
                         float lx = x; var r2 = r;
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.Ink : Theme.BlueDark))
-                            foreach (var a in (CaseShowing ? new[] { (DateTime.Now - reportAt).TotalSeconds < 6 ? "Report saved - show it" : "Make a report (PDF)", "Learn why" } : Array.Empty<string>()).Concat(new[] { "It's fixed", "Still broken - check again", (DateTime.Now - guideCopied).TotalSeconds < 3 ? "Copied" : "Copy for someone who can help" }))
+                            foreach (var a in (CaseShowing ? new[] { (DateTime.Now - reportAt).TotalSeconds < 6 ? "Report saved - show it" : "Make a report (PDF)", "Learn why" } : Array.Empty<string>()).Concat(new[] { "It's fixed", "Still broken - check again", "Open as script" })   /* review 1.1.6 U1 #1: English keys, translated when drawn */.Concat(r.Id == "pc" ? Array.Empty<string>() : new[] { "Open in Network Lab" }).Concat(new[] { (DateTime.Now - guideCopied).TotalSeconds < 3 ? "Copied" : L.T("Copy for someone who can help") }))
                             {
                                 var asz = g.MeasureString(L.T(a), Draw.fBodyB); var ar = new RectangleF(lx, y, asz.Width + 28 * S, 34 * S);
                                 if (ar.Right > x + w && lx > x) { lx = x; y += 44 * S; ar = new RectangleF(lx, y, ar.Width, ar.Height); }
@@ -232,11 +281,13 @@ namespace AdeeboMeter
                                         string made = ""; try { made = MakeReport(cc); } catch (Exception re) { if (re is OutOfMemoryException) throw; Program.Log("report: " + re); }
                                         try { BeginInvoke((Action)delegate { reportBusy = false; Cursor = Cursors.Default; reportFile = made; reportAt = DateTime.Now; guideNote = ""; if (reportFile != "") RowAction("show:" + reportFile); guideCanvas.Invalidate(); }); } catch (InvalidOperationException) { reportBusy = false; }
                                     }) { IsBackground = true, Name = "report" };
-                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate();
+                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate(); ReportWatch(th);
                                 }); }
                                 else if (a == "Learn why") { string tp = guideCase.Topic; Act(guideCanvas, ar, delegate { GoTopic(tp); }); }
-                                else if (a == "It's fixed") Act(guideCanvas, ar, delegate { guideNote = "Good. AdeeboMeter keeps watching - if it comes back, it'll tell you."; guideRun = null; guideCanvas.Invalidate(); });
+                                else if (a == "It's fixed") Act(guideCanvas, ar, delegate { guideNote = L.T("Good. AdeeboMeter keeps watching - if it comes back, it'll tell you."); guideRun = null; guideCanvas.Invalidate(); });
                                 else if (a.StartsWith("Still", StringComparison.Ordinal)) Act(guideCanvas, ar, delegate { if (!guideBusy) StartGuide(r2.Id, false); });
+                                else if (a == "Open as script") Act(guideCanvas, ar, delegate { ShellPrefill(GuideScript(r2)); });   /* Monitor -> Shell (FullView.Linked.cs) */
+                                else if (a == "Open in Network Lab") Act(guideCanvas, ar, delegate { OpenLab(null, false, GuideLabView(r2.Id), false); });   /* Monitor -> Lab */
                                 else Act(guideCanvas, ar, delegate { try { string ssid; lock (M.L) ssid = M.Ssid; Clipboard.SetText(GameSession.Redact(GuideText(r2), ssid)); guideCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } guideCanvas.Invalidate(); });
                                 lx += ar.Width + 10 * S;
                             }
@@ -246,6 +297,14 @@ namespace AdeeboMeter
             }
             var need = new Size(0, (int)(y + 20 * S));
             SetNeed(guideCanvas, need);
+        }
+        // hang hunt 13 Dec: a stuck print spooler kept "Making the report..." and a dead button for ever - after 90 s the button
+        // works again (the late report still opens if it ever arrives)
+        void ReportWatch(System.Threading.Thread th)
+        {
+            var wt = new Timer { Interval = 90000 };
+            wt.Tick += delegate { wt.Stop(); wt.Dispose(); if (IsDisposed || !reportBusy || !th.IsAlive) return; Program.Log("report: still printing after 90 s - the button is free again"); reportBusy = false; Cursor = Cursors.Default; guideNote = ""; if (guideCanvas != null) guideCanvas.Invalidate(); };
+            wt.Start();
         }
     }
 }

@@ -1,4 +1,4 @@
-// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+﻿// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -29,6 +29,8 @@ namespace AdeeboMeter
             return b[0] == 10 || b[0] == 127 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
         }
         static double Avg(PathTools.Hop h) { int got = h.Sent - h.Lost; return got > 0 ? h.Sum / got : double.NaN; }
+        // hunters11 core L-3: a grey loss figure says why it is grey - the summary and the chips, not only the hop table
+        static string LossNote(double l, bool real) { return l >= 1 && !real ? "doesn't carry on past this hop - a router ignoring probes, not real loss" : ""; }
         static double Loss(PathTools.Hop h) { return h.Sent > 0 ? 100.0 * h.Lost / h.Sent : double.NaN; }
 
         sealed class Route { public bool V6Only; public string Label, Host; public IPAddress Ip; public List<PathTools.Hop> Hops = new List<PathTools.Hop>(); }
@@ -60,23 +62,25 @@ namespace AdeeboMeter
             else { rows.Add(R(2, "Target", "add a game in the Gamer Zone, or type a host name or IP", "", "")); return rows; }
             foreach (var r in routes)
             {
-                try { IPAddress ip; var all = IPAddress.TryParse(r.Host, out ip) ? new[] { ip } : Dns.GetHostAddresses(r.Host); r.Ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); if (r.Ip == null && all.Length > 0) r.V6Only = true; }
+                try { IPAddress ip; var all = IPAddress.TryParse(r.Host, out ip) ? new[] { ip } : Resolve.Addresses(r.Host); r.Ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); if (r.Ip == null && all.Length > 0) r.V6Only = true; }
                 catch (SocketException) { r.Ip = null; } catch (ArgumentException) { r.Ip = null; }
             }
             // this report measures IPv4 (the hop probes are IPv4 ICMP): an IPv6 address, or a name with only IPv6 ones, says so
             if (routes.Count > 0 && routes[0].Ip == null && routes[0].V6Only) { rows.Add(R(3, "Target", routes[0].Host + " has only IPv6 addresses - this report measures the IPv4 path only", "", "u")); return rows; }
-            foreach (var r in routes.Skip(1).Where(r => r.Ip == null && r.V6Only)) rows.Add(R(3, r.Label, r.Host + " has only IPv6 addresses - left out (this report measures the IPv4 path)", "", "m"));   // bug-hunt ML-107: said, not silently dropped
+            foreach (var r in routes.Skip(1).Where(r => r.Ip == null && r.V6Only)) rows.Add(R(3, r.Label, r.Host + " has only IPv6 addresses - left out (this report measures the IPv4 path)", "", "m"));   /* bug-hunt ML-107: said, not silently dropped */
             routes.RemoveAll(r => r.Ip == null);
+            // review 1.1.6 P2 #2: one device only - never minutes of probes to a broadcast or multicast address
+            foreach (var r in routes.ToList()) { string why = Lab.NotOne(r.Ip); if (why != "") { rows.Add(R(2, r.Label, why, "", "u")); routes.Remove(r); } }
             if (routes.Count == 0) { rows.Add(R(2, "Target", "the name doesn't resolve - check the spelling, or DNS is down (try What's wrong?)", "", "m")); return rows; }
 
             // 1. trace, then MTR on every route at the same time
-            run.Status = "Tracing the path..."; Func<bool> stop = () => run.Stop;
+            run.Status = L.T("Tracing the path..."); Func<bool> stop = () => run.Stop;
             foreach (var r in routes) { r.Hops = PathTools.Trace(r.Ip, 24, stop); if (run.Stop) return rows; }
-            run.Status = "Measuring every hop for " + min + " min (one probe a second each)...";
+            run.Status = string.Format(L.T("Measuring every hop for {0} min (one probe a second each)..."), min);
             var threads = routes.Select(r => new Thread(() => PathTools.Mtr(r.Ip, r.Hops, min * 60, stop, delegate { })) { IsBackground = true }).ToList();
             threads.ForEach(t => t.Start()); threads.ForEach(t => t.Join(min * 60 * 1000 + 30000));
             if (run.Stop) { rows.Add(R(3, "Stopped", "the report needs the full run - press Run again", "", "m")); return rows; }
-            run.Status = "Looking up router names...";
+            run.Status = L.T("Looking up router names...");
             var names = new Dictionary<string, string>();
             var look = routes.SelectMany(r => r.Hops).Where(h => h.Ip != "").Select(h => h.Ip).Distinct().Take(60)
                 .Select(ip => System.Threading.Tasks.Task.Factory.StartNew(() => { try { var h = Native.PtrName(ip); return Tuple.Create(ip, h != "" ? h : ip); } catch (SocketException) { return Tuple.Create(ip, ip); } catch (ArgumentException) { return Tuple.Create(ip, ip); } })).ToArray();
@@ -98,41 +102,47 @@ namespace AdeeboMeter
             int firstIsp = main.Hops.FindIndex(Math.Max(0, gwIdx + 1), h => notHome(h));
             string verdict = PathTools.MtrVerdict(main.Hops);
             int start = StartOfLoss(main.Hops);
-            var router = main.Hops.FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var end = main.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);
+            // carry-over (hunters15): the home router is the gateway when it's on the path, else the first answering hop BEFORE the
+            // provider - never just "the first hop that answered", which can be the provider's when the router ignores probes
+            var router = gwIdx >= 0 && main.Hops[gwIdx].Sent > 0 && main.Hops[gwIdx].Lost < main.Hops[gwIdx].Sent ? main.Hops[gwIdx] : main.Hops.Take(firstIsp >= 0 ? firstIsp : 0).FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var end = main.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);
             bool silentEnd = !main.Hops.Any(h => h.Reached && h.Sent > 0 && h.Lost < h.Sent);
             bool wifi; string ssid, dns; lock (m.L) { wifi = m.AdapterKind.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0; ssid = m.Ssid; dns = m.DnsServer; }
 
             // finding in one line
+            // QA data ML-3: with a VPN on and a private first hop past the router, that hop is the tunnel's - the provider's own
+            // network carries the tunnel and can't be seen, so loss from there on is never put on the provider
+            IPAddress fa; bool viaTunnel = firstIsp >= 0 && vpnOn && IPAddress.TryParse(main.Hops[firstIsp].Ip, out fa) && Private(fa);
+            string place = LossPlace(start, firstIsp, gwIdx, vpnOn, viaTunnel);
             string finding;
-            if (start >= 0 && firstIsp >= 0 && start >= firstIsp) finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "), inside or past the provider's network, and carries through to the destination. The home network was clean.";
-            else if (start >= 0 && vpnOn && gwIdx < 0) finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") - inside the VPN tunnel or at its server. Try once with the VPN off: if the loss goes away, it's the VPN's side.";
+            if (place == "tunnel") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") - inside the VPN tunnel or at its server. Try once with the VPN off: if the loss goes away, it's the VPN's side.";
+            else if (place == "provider") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "), inside or past the provider's network, and carries through to the destination. The home network was clean.";
             else if (start >= 0) finding = "Loss starts at hop " + main.Hops[start].N + " - before the provider (" + (wifi ? "Wi-Fi or the router" : "the home network") + "). Fix the home side first.";
             else if (end != null && Loss(end) >= 1 && !silentEnd) finding = "Only the destination drops some probes - it rate-limits pings; the path itself is clean.";
+            else if (silentEnd && end != null && Loss(end) >= 3) finding = "Can't tell: the last router that answers (hop " + end.N + ") loses " + Loss(end).ToString("0", CultureInfo.CurrentCulture) + "% and nothing past it answers pings.";   /* review 1.1.6 P3 #11 */
             else finding = (silentEnd && end != null ? "The destination doesn't answer pings, so this is judged up to the last router that does (hop " + end.N + "). " : "") + "No real loss on the path during the " + min + "-minute run. If it's an evening problem, run it again in the evening - the 7-day pattern below shows when.";
-            rows.Add(R(start >= 0 ? 2 : 0, "Finding", finding, verdict, "m"));
+            rows.Add(R(start >= 0 ? 2 : finding.StartsWith("Can't tell", StringComparison.Ordinal) ? 3 : 0, "Finding", finding, verdict, "m"));
 
             // each part of the path
             rows.Add(R(-1, "EACH PART OF THE PATH", main.Label + " · " + main.Hops.Sum(h => h.Sent) + " probes", "", "m"));
-            if (router != null) rows.Add(R(Shown(Loss(router), start >= 0 && router.N >= main.Hops[start].N), "Home router (hop " + router.N + ")", F(Avg(router), " ms") + " avg · worst " + F(router.Worst, " ms") + " · jitter " + F(router.Jit, " ms") + " · loss " + F(Loss(router), "%"), "", "m"));
-            // bug-hunt ML-95: with a VPN on, a private first hop is the tunnel's far end, not the provider
-            IPAddress fa; bool viaTunnel = firstIsp >= 0 && vpnOn && IPAddress.TryParse(main.Hops[firstIsp].Ip, out fa) && Private(fa);
-            if (firstIsp >= 0) { var h = main.Hops[firstIsp]; rows.Add(R(Shown(Loss(h), start >= 0 && h.N >= main.Hops[start].N), (viaTunnel ? "First hop through the VPN tunnel (" : "Provider, first hop (") + h.N + ")", F(Avg(h), " ms") + " avg · worst " + F(h.Worst, " ms") + " · loss " + F(Loss(h), "%") + " · " + nm(h.Ip), "", "m")); }
+            if (router != null) rows.Add(R(Shown(Loss(router), start >= 0 && router.N >= main.Hops[start].N), "Home router (hop " + router.N + ")", F(Avg(router), " ms") + " avg · worst " + F(router.Worst, " ms") + " · jitter " + F(router.Jit, " ms") + " · loss " + F(Loss(router), "%"), LossNote(Loss(router), start >= 0 && router.N >= main.Hops[start].N), "m"));
+            // bug-hunt ML-95: with a VPN on, a private first hop is the tunnel's far end, not the provider (viaTunnel, above)
+            if (firstIsp >= 0) { var h = main.Hops[firstIsp]; rows.Add(R(Shown(Loss(h), start >= 0 && h.N >= main.Hops[start].N), (viaTunnel ? "First hop through the VPN tunnel (" : "Provider, first hop (") + h.N + ")", F(Avg(h), " ms") + " avg · worst " + F(h.Worst, " ms") + " · loss " + F(Loss(h), "%") + " · " + nm(h.Ip), LossNote(Loss(h), start >= 0 && h.N >= main.Hops[start].N), "m")); }
             if (start >= 0) { var h = main.Hops[start]; rows.Add(R(2, "Where loss starts (hop " + h.N + ")", F(Avg(h), " ms") + " avg · worst " + F(h.Worst, " ms") + " · loss " + F(Loss(h), "%") + " · " + nm(h.Ip), "", "m")); }
-            if (end != null) rows.Add(R(Shown(Loss(end), start >= 0 && end.N >= main.Hops[start].N), (silentEnd ? "Last router that answers (hop " : "Destination (hop ") + end.N + ")", F(Avg(end), " ms") + " avg · worst " + F(end.Worst, " ms") + " · jitter " + F(end.Jit, " ms") + " · loss " + F(Loss(end), "%"), "", "m"));
+            if (end != null) rows.Add(R(Shown(Loss(end), start >= 0 && end.N >= main.Hops[start].N), (silentEnd ? "Last router that answers (hop " : "Destination (hop ") + end.N + ")", F(Avg(end), " ms") + " avg · worst " + F(end.Worst, " ms") + " · jitter " + F(end.Jit, " ms") + " · loss " + F(Loss(end), "%"), LossNote(Loss(end), start >= 0 && end.N >= main.Hops[start].N), "m"));
 
             // hop by hop
             // who owns each public hop: only with online lookups switched on (public addresses go to RIPEstat) - otherwise said
             var owners = new Dictionary<string, string>();
             if (Online.On)
             {
-                run.Status = "Looking up who owns each network (online lookups are on)...";
+                run.Status = L.T("Looking up who owns each network (online lookups are on)...");
                 foreach (var ip in main.Hops.Select(h => h.Ip).Where(Online.Shareable).Distinct().Take(30)) { var o = Online.Owner(ip); if (o.Asn != "") owners[ip] = "AS" + o.Asn + (o.Name != "" ? " " + o.Name : ""); }
             }
             rows.Add(R(-1, "HOP BY HOP", "loss at one hop that doesn't continue to the next ones is that router ignoring probes - not a problem" + (Online.On ? "" : " · turn on online lookups (Settings) to name who owns each network"), "", "m"));
             foreach (var h in main.Hops)
             {
                 double l = Loss(h); bool real = start >= 0 && h.N >= main.Hops[start].N; string own; owners.TryGetValue(h.Ip, out own);
-                rows.Add(R(h.Ip == "" ? 3 : real ? 2 : l >= 3 ? 1 : 0, "Hop " + h.N, nm(h.Ip) + (h.Ip != "" && nm(h.Ip) != h.Ip ? " (" + h.Ip + ")" : "") + (own != null ? " · " + own : "") + " · avg " + F(Avg(h), " ms") + " · worst " + F(h.Worst, " ms") + " · loss " + F(l, "%"), l >= 3 && !real ? "doesn't carry on - not real" : "", "m"));
+                rows.Add(R(h.Ip == "" ? 3 : real ? 2 : l >= 1 ? 3 : 0, "Hop " + h.N, nm(h.Ip) + (h.Ip != "" && nm(h.Ip) != h.Ip ? " (" + h.Ip + ")" : "") + (own != null ? " · " + own : "") + " · avg " + F(Avg(h), " ms") + " · worst " + F(h.Worst, " ms") + " · loss " + F(l, "%"), l >= 3 && !real ? "doesn't carry on - not real" : "", "m"));
             }
 
             // the same moment over two routes
@@ -141,13 +151,13 @@ namespace AdeeboMeter
                 rows.Add(R(-1, "SAME TIME, TWO ROUTES", "", "", "m"));
                 foreach (var r in routes)
                 {
-                    var e = r.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); int s = StartOfLoss(r.Hops);   // the last hop that answered - a silent tail hop isn't "100% loss"
+                    var e = r.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); int s = StartOfLoss(r.Hops);   /* the last hop that answered - a silent tail hop isn't "100% loss" */
                     string handoff = HandOff(r.Hops, nm);
                     rows.Add(R(e == null ? 3 : s >= 0 ? Lv(Loss(e)) : 0, r.Label, (e == null ? "doesn't answer ping" : F(Avg(e), " ms") + " avg · loss " + F(s >= 0 ? Loss(e) : 0, "%") + (r.Hops.Any(h => h.Reached && h.Lost < h.Sent) ? "" : " (up to hop " + e.N + " - the end doesn't answer ping)")) + (handoff != "" ? " · leaves the provider at " + handoff : "") + (s >= 0 ? " · loss from hop " + r.Hops[s].N : ""), "", "m"));
                 }
                 var a0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var a1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);
                 string h0 = HandOff(routes[0].Hops, nm), h1 = HandOff(routes[1].Hops, nm);
-                bool real0 = StartOfLoss(routes[0].Hops) >= 0, real1 = StartOfLoss(routes[1].Hops) >= 0;   // only loss that carries on counts - not a router ignoring pings
+                bool real0 = StartOfLoss(routes[0].Hops) >= 0, real1 = StartOfLoss(routes[1].Hops) >= 0;   /* only loss that carries on counts - not a router ignoring pings */
                 if (a0 != null && a1 != null && h0 != "" && h1 != "" && h0 != h1 && real0 != real1)
                     rows.Add(R(1, "What it means", "Only the route that leaves at " + (real0 ? h0 : h1) + " loses packets - the problem is on that hand-off, not your line. Your provider can steer that traffic another way.", "", "i"));
                 else rows.Add(R(3, "What it means", h0 == h1 && h0 != "" ? "Both routes leave the provider at the same place, so this comparison can't single out a hand-off." : "No clear difference between the routes in this run.", "", "i"));
@@ -172,11 +182,12 @@ namespace AdeeboMeter
             bool v6 = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Any(n => { try { return n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && n.GetIPProperties().UnicastAddresses.Any(u => u.Address.AddressFamily == AddressFamily.InterNetworkV6 && !u.Address.IsIPv6LinkLocal && !Private(u.Address)); } catch (System.Net.NetworkInformation.NetworkInformationException) { return false; } });   /* one failing adapter must not sink the report */
             rows.Add(R(3, "Addresses", "IPv4" + (v6 ? " and IPv6 (a public IPv6 address)" : " only - no public IPv6") + (pmtu > 0 ? " · adapter MTU " + pmtu : ""), "", "w"));
             var spd = SpeedTest.Last;
-            if (spd != null && (DateTime.Now - spd.T).TotalHours < 24) rows.Add(R(spd.Grade == "" || spd.Grade.StartsWith("A", StringComparison.Ordinal) ? 0 : spd.Grade == "B" ? 1 : 2, "Speed and queueing", SpeedTest.Mbps(spd.Down) + " down" + (spd.NoUpload ? "" : " / " + SpeedTest.Mbps(spd.Up) + " up") + " Mbps · ping " + F(spd.Idle, " ms") + " idle, " + (double.IsNaN(spd.LoadDown) && double.IsNaN(spd.LoadUp) ? "-" : F(Math.Max(double.IsNaN(spd.LoadDown) ? 0 : spd.LoadDown, double.IsNaN(spd.LoadUp) ? 0 : spd.LoadUp), " ms")) + " busy · grade " + (spd.Grade == "" ? "-" : spd.Grade) + " · " + spd.T.ToString("HH:mm", CultureInfo.CurrentCulture) + " to " + spd.Server, spd.Grade != "" && !spd.Grade.StartsWith("A", StringComparison.Ordinal) ? "The delay grows a lot when the line is full (bufferbloat) - that is the router's queue, usually fixed with Smart Queue / SQM on the router, not by the provider." : "", "m"));
+            if (spd != null && (DateTime.Now - spd.T).TotalHours < 24) rows.Add(R(spd.Grade == "" || spd.Grade.StartsWith("A", StringComparison.Ordinal) ? 0 : spd.Grade == "B" ? 1 : 2, "Speed and queueing", SpeedTest.Mbps(spd.Down) + " down" + (spd.NoUpload ? "" : " / " + SpeedTest.Mbps(spd.Up) + " up") + " Mbps · ping " + F(spd.Idle, " ms") + " idle, " + (double.IsNaN(spd.LoadDown) && double.IsNaN(spd.LoadUp) ? "-" : F(Math.Max(double.IsNaN(spd.LoadDown) ? 0 : spd.LoadDown, double.IsNaN(spd.LoadUp) ? 0 : spd.LoadUp), " ms")) + " busy · grade " + (spd.Grade == "" ? "-" : spd.Grade) + " · " + spd.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM, HH:mm"), CultureInfo.CurrentCulture) + " to " + spd.Server, spd.Grade != "" && !spd.Grade.StartsWith("A", StringComparison.Ordinal) ? "The delay grows a lot when the line is full (bufferbloat) - that is the router's queue, usually fixed with Smart Queue / SQM on the router, not by the provider." : "", "m"));
             else rows.Add(R(3, "Speed and queueing", "not measured today - press Test my speed on the home page, then make the report again", "", "u"));
-            if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase) && Policy.NoOnline) rows.Add(R(3, "Public IP", "not asked - online lookups are turned off by your IT team", "", "u"));   /* review 1.1.6 P2 #10 */
+            else if (string.Equals((withIp ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase))
             {
-                run.Status = "Asking Cloudflare for your public address (you said yes)...";
+                run.Status = L.T("Asking Cloudflare for your public address (you said yes)...");
                 string pub = PublicIp(); rows.Add(R(3, "Your public address", pub != "" ? pub : "couldn't get it", "Your provider can find your line by it. Leave it out if you'll post the report publicly.", "m"));
             }
             {
@@ -190,13 +201,13 @@ namespace AdeeboMeter
                 if (nl != null) rows.Add(R(int.Parse(nl[0], CultureInfo.InvariantCulture), "This PC's link", nl[2], nl[3], "w"));
                 else if (!double.IsNaN(hs.NicMbps)) rows.Add(R(0, "This PC's link", hs.NicKind + " at " + HwSpecs.Fmt(hs.NicMbps) + " Mbps - wide enough", "", "w"));
             }
-            run.Status = "Reading the cable modem (if it shows its levels)...";
+            run.Status = L.T("Reading the cable modem (if it shows its levels)...");
             foreach (var l in Modem()) rows.Add(l);
 
             // worst moments: spikes and outages
             rows.Add(R(-1, "WORST MOMENTS", "", "", "m"));
             List<Spike> sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Where(z => game != null && z.Game == game.Id)   /* a typed host: other games' spikes aren't about it */.OrderByDescending(z => z.Ms).Take(5).ToList();
-            foreach (var s in sp) rows.Add(R(1, s.T.ToString("ddd HH:mm:ss", CultureInfo.CurrentCulture), s.Server + " " + F(s.Normal, "") + " -> " + F(s.Ms, " ms") + " · " + s.Blame, "", "m"));
+            foreach (var s in sp) rows.Add(R(1, s.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm:ss"), CultureInfo.CurrentCulture), s.Server + " " + F(s.Normal, "") + " -> " + F(s.Ms, " ms") + " · " + s.Blame, "", "m"));
             foreach (var o in Outages.Last(m, 7).Take(5)) rows.Add(R(2, "Internet outage", Outages.Text(o), "", "h"));
             if (sp.Count == 0) rows.Add(R(3, "Spikes", "none recorded yet", "", "m"));
             // the rest of the week's evidence: every slow moment the streaming, trading and gaming records put past the router
@@ -204,13 +215,13 @@ namespace AdeeboMeter
             if (pm.Count > 0)
             {
                 rows.Add(R(-1, "FROM YOUR RECORDS · LAST 7 DAYS", pm.Count + (pm.Count == 1 ? " slow moment" : " slow moments") + " while streaming, trading or gaming - each with your router answering fine, so past it", "", "h"));
-                foreach (var e in pm.Take(12)) rows.Add(R(1, e.T.ToString("ddd d MMM HH:mm", CultureInfo.CurrentCulture), e.What + " · " + e.Text, "", "h"));
+                foreach (var e in pm.Take(12)) rows.Add(R(1, e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), e.What + " · " + e.Text, "", "h"));
                 if (pm.Count > 12) rows.Add(R(3, "And", (pm.Count - 12) + " more - the Streaming and Trading pages keep each record with its evidence", "", "h"));
             }
 
             // what's already ruled out - the first things a support desk asks you to check
             var ruled = new List<string>();
-            var hop1 = main.Hops.FirstOrDefault();
+            var hop1 = router;   /* carry-over: the real home router, not whichever hop came first */
             if (hop1 != null && hop1.Sent > 0 && Loss(hop1) < 1 && Avg(hop1) < 10) ruled.Add("the home network - the router answered every probe, in " + F(Avg(hop1), " ms"));
             int sig; lock (m.L) sig = m.WifiSignal;
             if (wifi && sig >= 60) ruled.Add("Wi-Fi signal (" + sig + "%)"); else if (!wifi) ruled.Add("Wi-Fi - measured on a cable");
@@ -222,17 +233,21 @@ namespace AdeeboMeter
             foreach (var r in ruled) rows.Add(R(0, "Checked", r, "", "m"));
 
             // the message to paste, and the report file
-            string msg = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat), ssid);   // pasted into a support chat: no home addresses, no Wi-Fi name
+            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat, place), ssid);   /* pasted into a support chat: no home addresses, no Wi-Fi name */
+            // 28 Nov (Adeeb): the message people actually send is a few words, in their own language; the detailed one stays for a network team
+            // QA data ML-2: "my PC and router were checked" only when both were - a DNS or Wi-Fi line isn't the router
+            string msg = Short(heat, place == "provider", ruled.Any(z => z.StartsWith("the home network", StringComparison.Ordinal)) && ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)), wifi, place == "tunnel");
             rows.Add(R(-1, "MESSAGE FOR YOUR PROVIDER'S SUPPORT CHAT", "click to copy", "", "i"));
             rows.Add(new[] { "3", "Message", msg, "", "i", "copy:" + msg });
-            string file = Save(rows, ssid, new Visual { Main = main, Routes = routes, Start = start, FirstIsp = firstIsp, GwIdx = gwIdx, Nm = nm, Owners = owners, Heat = heat, Wifi = wifi, Finding = finding, Ruled = ruled, Msg = msg, Minutes = min, Game = game });
+            rows.Add(new[] { "3", "For their network team", full, "", "i", "copy:" + full });
+            string file = Save(rows, ssid, new Visual { Main = main, Routes = routes, Start = start, FirstIsp = firstIsp, GwIdx = gwIdx, Nm = nm, Owners = owners, Heat = heat, Wifi = wifi, Tunnel = place == "tunnel", Finding = finding, Ruled = ruled, Msg = msg, Minutes = min, Game = game });
             if (file != null) rows.Add(new[] { "0", "Report saved", Path.GetFileName(file) + " - open it in your browser and Print > Save as PDF to attach it", "", "m", "show:" + file });
             string csv = SaveCsv(routes, file);
             if (csv != null) rows.Add(new[] { "3", "Raw data", Path.GetFileName(csv) + " - every hop of every route, for a network engineer", "", "m", "show:" + csv });
             return rows;
         }
         // loss at a hop that doesn't carry on is that router ignoring probes: amber at most, never red
-        static int Shown(double loss, bool real) { int l = Lv(loss); return real || l < 2 ? l : 1; }
+        static int Shown(double loss, bool real) { int l = Lv(loss); return real || l == 0 ? l : 3; }   /* release check 24 Nov: loss that stops at that hop is a router ignoring probes - said, not coloured (a report for the provider said "loss 47%" in amber on the home router) */
         static int Lv(double loss) { return double.IsNaN(loss) ? 3 : loss >= 3 ? 2 : loss >= 1 ? 1 : 0; }
         // the first hop whose loss carries on to the end (the same rule as MtrVerdict)
         public static int StartOfLoss(List<PathTools.Hop> hops) { return PathTools.LossStart(hops); }
@@ -280,8 +295,9 @@ namespace AdeeboMeter
                 // the page lists both directions: downstream power sits around 0 (-7 to +7 dBmV is normal), upstream (what the modem
                 // transmits) around +35 to +51 - judged apart. Uncorrectable errors are real data loss: thousands of them is a line problem.
                 var down = pwr.Where(v => v < 20).ToList(); var upP = pwr.Where(v => v >= 20).ToList(); pwr = down.Count > 0 ? down : pwr;
-                bool okSnr = snr.Count == 0 || snr.Min() >= 33, okPwr = (down.Count == 0 || (down.Min() >= -7 && down.Max() <= 7)) && (upP.Count == 0 || (upP.Min() >= 35 && upP.Max() <= 51)), okUnc = unc.Count == 0 || unc.Sum() < 10000;
-                r.Add(R(okSnr && okPwr && okUnc ? 0 : 1, "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "Levels are fine, but thousands of uncorrectable errors mean data was lost on the line - tell the provider." : "The line's signal is in the normal range.", "m"));
+                // ISP-L4: the published acceptable ranges (DOCSIS 3.0): downstream -15 to +15 dBmV, upstream 35 to 52 dBmV, SNR 30 dB or more
+                bool okSnr = snr.Count == 0 || snr.Min() >= 30, okPwr = (down.Count == 0 || (down.Min() >= -15 && down.Max() <= 15)) && (upP.Count == 0 || (upP.Min() >= 35 && upP.Max() <= 52)), okUnc = unc.Count == 0 || unc.Sum() < 10000;
+                r.Add(R(okSnr && okPwr && okUnc ? 0 : 1, "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + (down.Count > 0 && upP.Count > 0 ? " · upstream " + upP.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + upP.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "") /* QA data L-2: the upstream number too, so it can be quoted */ + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "Levels are fine, but thousands of uncorrectable errors mean data was lost on the line - tell the provider." : "The line's signal is in the normal range.", "m"));
                 return r;
             }
             r.Add(R(3, "Cable modem", "not readable - fibre / DSL, a locked modem, or no modem page at 192.168.100.1", "", "m"));
@@ -305,17 +321,47 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is WebException || e is IOException || e is NotSupportedException || e is UriFormatException)) throw; return null; }
         }
-        static string Message(string finding, List<Route> routes, Route main, int start, int firstIsp, bool wifi, Func<string, string> nm, Dictionary<int, double> heat)
+        static string Runs(List<int> hours)
+        {
+            var parts = new List<string>(); int i = 0;
+            while (i < hours.Count) { int a = hours[i], b = a; while (i + 1 < hours.Count && hours[i + 1] == b + 1) { i++; b++; } parts.Add(a.ToString("00", CultureInfo.InvariantCulture) + ":00-" + ((b + 1) % 24).ToString("00", CultureInfo.InvariantCulture) + ":00"); i++; }
+            return string.Join(", ", parts);
+        }
+        // where the loss starts, for the finding and both messages: "tunnel" (a VPN's, past the router - the provider can't be
+        // seen), "provider", "home", or "" (no loss that carries on)
+        internal static string LossPlace(int start, int firstIsp, int gwIdx, bool vpnOn, bool viaTunnel)
+        {
+            if (start < 0) return "";
+            if (viaTunnel && start >= firstIsp) return "tunnel";
+            if (firstIsp >= 0 && start >= firstIsp) return "provider";
+            if (vpnOn && gwIdx < 0) return "tunnel";
+            return "home";
+        }
+        // a few words in the app's language: what, when, that the home side is ruled out, the ask
+        internal static string Short(Dictionary<int, double> heat, bool inTheirs, bool homeChecked, bool wifi) { return Short(heat, inTheirs, homeChecked, wifi, false); }
+        internal static string Short(Dictionary<int, double> heat, bool inTheirs, bool homeChecked, bool wifi, bool vpn)
+        {
+            var bad = heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
+            string s = bad.Count > 0 ? string.Format(CultureInfo.CurrentCulture, L.T("Hi - my internet loses packets at {0} this week."), Runs(bad)) : L.T("Hi - my internet keeps losing packets.");
+            if (inTheirs) s += " " + L.T("It starts inside your network, not in my home.");
+            else if (vpn) s += " " + L.T("I use a VPN, and the loss starts inside it - I'll test again with the VPN off.");
+            else if (homeChecked && !wifi) s += " " + L.T("My PC and router were checked and are fine.");
+            return s + " " + L.T("Could you check my line? I have a full report if you need it.");
+        }
+        static string Message(string finding, List<Route> routes, Route main, int start, int firstIsp, bool wifi, Func<string, string> nm, Dictionary<int, double> heat, string place)
         {
             var sb = new StringBuilder("Hi - ");
             var bad = heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
-            if (bad.Count > 0) sb.Append("I see packet loss " + (bad.All(h => h >= 17 && h <= 23) ? "in the evenings (" + bad.First().ToString("00", CultureInfo.InvariantCulture) + ":00-" + (bad.Last() + 1).ToString("00", CultureInfo.InvariantCulture) + ":00)" : "at " + string.Join(", ", bad.Select(h => h.ToString("00", CultureInfo.InvariantCulture) + ":00"))) + " over the last week. ");
-            var rt = main.Hops.FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);   // "my router answering normally" only when it was
+            // ISP-ML3: the bad hours exactly, as runs (18:00-20:00, 22:00-23:00) - never one span that claims the clean hours in between
+            if (bad.Count > 0) sb.Append("I see packet loss " + (bad.All(h => h >= 17 && h <= 23) ? "in the evenings (" : "at (") + Runs(bad) + ") over the last week. ");
+            var gw = firstIsp > 0 ? main.Hops.Take(firstIsp).FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent) : null;
+            var rt = gw;   /* "my router answering normally" only when the router itself was seen (carry-over: not the provider's first hop) */
             bool routerFine = rt != null && Loss(rt) < 1 && !(start >= 0 && rt.N >= main.Hops[start].N);
             sb.Append(wifi ? "This was measured on Wi-Fi. " : routerFine ? "This was measured on a cable, with my router answering normally. " : "This was measured on a cable. ");
             if (start >= 0) sb.Append("The loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") and continues to the destination (" + main.Label + "). ");
+            if (place == "tunnel") sb.Append("This ran through a VPN and the loss starts inside its tunnel, so your network can't be seen in this trace - I'll repeat it with the VPN off. ");
             if (routes.Count > 1) { var e0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var e1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); bool r0 = StartOfLoss(routes[0].Hops) >= 0, r1 = StartOfLoss(routes[1].Hops) >= 0; if (e0 != null && e1 != null && r0 != r1) sb.Append("At the same time " + routes[1].Label + " had " + F(r1 ? Loss(e1) : 0, "%") + " loss against " + F(r0 ? Loss(e0) : 0, "%") + ". "); }
-            sb.Append(start >= 0 && firstIsp >= 0 && start >= firstIsp ? "Could your network team check that link, or route this traffic another way? " : "Could you check my line? ");
+            sb.Append(place == "provider" ? "Could your network team check that link, or route this traffic another way? " : "Could you check my line? ");
             sb.Append("I have the full report and raw data if you'd like them.");
             return sb.ToString();
         }
@@ -326,21 +372,20 @@ namespace AdeeboMeter
             {
                 string dir = Path.Combine(Program.DataDir, "reports"); Directory.CreateDirectory(dir);
                 string file = Path.Combine(dir, "ISP-report-" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".html");
-                var sb = new StringBuilder("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Connection quality report</title><style>body{font:14px/1.5 'Segoe UI',sans-serif;color:#1B2330;max-width:900px;margin:32px auto;padding:0 16px}h1{font-size:24px;margin:0 0 4px}h2{font-size:13px;letter-spacing:.06em;color:#4A5568;margin:22px 0 6px;border-bottom:1px solid #E3E8EF;padding-bottom:4px}table{border-collapse:collapse;width:100%}td{padding:4px 8px;border-bottom:1px solid #F0F2F5;vertical-align:top}td.n{font-weight:600;width:240px}.l2{color:#B42318}.l1{color:#8A5A00}.m{color:#4A5568;font-size:12px}.box{background:#F3F5F9;border-radius:8px;padding:12px}@media print{body{margin:0}}.pb{break-before:page;page-break-before:always;height:0}.tag{font-size:11px;letter-spacing:.08em;font-weight:700;color:#6B7685;margin:28px 0 6px}.big{font-size:22px;font-weight:700;line-height:1.3;margin:6px 0 10px}.v0{border-left:6px solid #2DA44E}.v1{border-left:6px solid #BF8700}.v2{border-left:6px solid #CF222E}.card{border:1px solid #E3E8EF;border-radius:12px;padding:14px 18px;margin:0 0 14px;break-inside:avoid}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chip{border-radius:10px;padding:8px 12px;background:#F6F8FB;min-width:150px}.chip b{display:block;font-size:18px}.chip span{font-size:12px;color:#4A5568}.ok{color:#2DA44E;font-weight:700}.ask li{margin:0 0 6px}.cap{font-size:12px;color:#6B7685}svg{max-width:100%;height:auto}@media print{body{margin:0 auto}.card{border-color:#ccc}}</style></head><body>");
+                var sb = new StringBuilder("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connection quality report</title><style>body{font:15px/1.55 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:#16191E;background:#fff;max-width:900px;margin:40px auto;padding:0 20px}h1{font-size:26px;line-height:1.15;margin:0 0 2px;font-weight:700;letter-spacing:-.01em}h2{font-size:19px;line-height:1.25;margin:0 0 6px;font-weight:700}h3{font-size:16px;margin:22px 0 4px;font-weight:700}section{padding:22px 0;border-top:1px solid #DDE1E7;break-inside:avoid}.top{display:flex;gap:14px;align-items:center;margin:0 0 20px}.top .logo{flex:none}.meta{margin:0;color:#5A6270;font-size:13px}.answer{border:0;padding-top:4px}.big{font-size:22px;font-weight:700;line-height:1.3;margin:0 0 18px;max-width:42em}.cap{font-size:13px;color:#5A6270;margin:0 0 12px;max-width:62em}.ruled{list-style:none;margin:6px 0 0;padding:0}.ruled li{display:flex;gap:8px;align-items:center;margin:4px 0}.ask{margin:6px 0 0;padding-left:1.3em}.ask li{margin:0 0 6px}.msg{background:#F1F3F6;border-radius:10px;padding:14px 16px;white-space:pre-wrap}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:6px 8px;border-bottom:1px solid #EEF0F3;vertical-align:top}td.n{font-weight:600;width:240px}.l2{color:#B42318}.l1{color:#875A00}.m{color:#5A6270;font-size:12.5px}.box{background:#F1F3F6;border-radius:10px;padding:12px 14px}.pb{break-before:page;page-break-before:always;height:0}.tier{margin-top:28px}svg{max-width:100%;height:auto;display:block}::selection{background:rgba(17,85,224,.25)}@media print{body{margin:0 auto;max-width:none}}</style></head><body>");
                 Func<string, string> XX = z => Esc(GameSession.Redact(z ?? "", ssid));
-                try { sb.Append(Pages(v, XX)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("isp report pictures: " + e.Message); }
-                sb.Append("<div class=\"pb\"></div><div class=\"tag\">FOR TIER 2 · EVERY MEASUREMENT</div>");
-                sb.Append("<h1>Connection quality report</h1><div class=\"m\">Measured from the customer's PC with AdeeboMeter (free, open source) on " + Esc(DateTime.Now.ToString("ddd d MMM yyyy HH:mm", CultureInfo.CurrentCulture)) + ". Pings and TCP connects from this PC - not the game's own data.</div><table>");
+                bool pages = false; try { sb.Append(Pages(v, XX)); pages = true; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("isp report pictures: " + e.Message); }
+                sb.Append("<div class=\"pb\"></div><section class=\"tier\"><h2>Every measurement, for tier 2</h2><div class=\"m\">Measured from the customer's PC with AdeeboMeter (free, open source) on " + Esc(DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy HH:mm"), CultureInfo.CurrentCulture)) + ". Pings and TCP connects from this PC - not the game's own data.</div><table>");
                 foreach (var r in rows)
                 {
                     // redacted as text first, then made HTML (a Wi-Fi name "AT&T" is found before it becomes AT&amp;T, and a name like "td" can't break the tags)
                     Func<string, string> X = z => Esc(GameSession.Redact(z ?? "", ssid));
-                    if (r[0] == "-1") { sb.Append("</table><h2>" + X(r[1]) + "</h2>" + (r[2] != "" && r[2] != "click to copy" ? "<div class=\"m\">" + X(r[2]) + "</div>" : "") + "<table>"); continue; }
+                    if (r[0] == "-1") { sb.Append("</table><h3>" + X(Sc(r[1])) + "</h3>" + (r[2] != "" && r[2] != "click to copy" ? "<div class=\"m\">" + X(r[2]) + "</div>" : "") + "<table>"); continue; }
                     if (r.Length > 5 && r[5].StartsWith("show:", StringComparison.Ordinal)) continue;
-                    if (r[1] == "Message") { sb.Append("</table><div class=\"box\">" + X(r[2]) + "</div><table>"); continue; }
+                    if (r[1] == "Message") { if (pages) continue; sb.Append("</table><div class=\"box\">" + X(r[2]) + "</div><table>"); continue; }
                     sb.Append("<tr><td class=\"n\">" + X(r[1]) + "</td><td class=\"l" + Esc(r[0]) + "\">" + X(r[2]) + (r[3] != "" ? "<div class=\"m\">" + X(r[3]) + "</div>" : "") + "</td></tr>");
                 }
-                sb.Append("</table></body></html>");
+                sb.Append("</table></section></body></html>");
                 File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));
                 return file;
             }
@@ -369,7 +414,7 @@ namespace AdeeboMeter
         {
             try
             {
-                var req = (HttpWebRequest)WebRequest.Create("https://www.cloudflare.com/cdn-cgi/trace"); req.Timeout = 6000; req.ReadWriteTimeout = 6000; req.UserAgent = "AdeeboMeter/" + Program.Version; req.Proxy = WebRequest.GetSystemWebProxy();
+                var req = (HttpWebRequest)WebRequest.Create("https://www.cloudflare.com/cdn-cgi/trace"); req.Timeout = 6000; req.ReadWriteTimeout = 6000; req.UserAgent = "AdeeboMeter/" + Program.Version; req.Proxy = HttpSmall.Proxy();
                 using (var resp = req.GetResponse()) using (var rd = new StreamReader(resp.GetResponseStream()))
                 {
                     var buf = new char[4096]; int n = rd.Read(buf, 0, buf.Length);

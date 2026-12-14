@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-language-route="/blog/" data-language-variants="en bn fr es ar">
+<html lang="ar" dir="rtl" data-language-route="/blog/" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حل المشاكل في مدونة AdeeboMeter</title>
-<meta name="description" content="مدوّنة حلّ المشكلات">
+<title>أدلة عملية: مختبرات الشبكة والطرفية وخصوصية الملفات | AdeeboMeter</title>
+<meta name="description" content="ابنِ مختبرًا، وتدرّب على الأوامر، واحمِ ملفًا، أو اكتشف ما يبطئك. اختر دليلًا وجرّب شيئًا مفيدًا واحدًا.">
 <link rel="canonical" href="https://adeebometer.com/ar/blog/">
-<meta property="og:title" content="حل المشاكل في مدونة AdeeboMeter">
-<meta property="og:description" content="مدوّنة حلّ المشكلات">
+<meta property="og:title" content="أدلة عملية: مختبرات الشبكة والطرفية وخصوصية الملفات | AdeeboMeter">
+<meta property="og:description" content="ابنِ مختبرًا، وتدرّب على الأوامر، واحمِ ملفًا، أو اكتشف ما يبطئك. اختر دليلًا وجرّب شيئًا مفيدًا واحدًا.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adeebometer.com/ar/blog/">
 <meta property="og:image" content="https://adeebometer.com/img/screenshot.png">
@@ -45,9 +46,11 @@ footer{margin-top:48px;color:var(--sub);font-size:14px}
 figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;height:auto;border:1px solid var(--line);border-radius:10px} figcaption{color:var(--sub);font-size:14px;margin-top:8px}
 </style>
 <link rel="stylesheet" href="/guide.css">
-<script src="/locale-messages.js"></script>
+<script src="/locale-load.js"></script>
 <script src="/locale.js"></script>
 <script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<link rel="stylesheet" href="/blog-index.css">
 <meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/blog/">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/blog/">
@@ -55,20 +58,29 @@ figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;heig
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/blog/">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/blog/">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/blog/">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/blog/">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/blog/">
 </head>
 <body>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main class="troubleshooting">
-<nav class="guide-home" aria-label="الموقع"><a href="/ar/"><img src="/favicon.svg" width="26" height="26" alt="">AdeeboMeter</a><a href="/ar/learn/">تعلّم</a> · <a href="https://adeebometer.com/blog/?lang=en" lang="en">English</a></nav>
-<header class="story-hero">
-  <div><p class="story-kicker">مدوّنة حلّ المشكلات</p><h1>ما سبب البطء؟</h1><p>اختر المشكلة التي تواجهها. شغّل فحصًا واحدًا واعرف ما الذي تفحصه بعده.</p></div>
-  <div class="hero-route" aria-hidden="true"><span>الكمبيوتر</span><span>Wi-Fi</span><span>الراوتر</span><span>الإنترنت</span></div>
+<header class="blog-head">
+<h1>تعلّمه. جرّبه. أصلحه.</h1>
+<p class="dek">ابنِ مختبرًا، وتدرّب على الأوامر، واحمِ ملفًا، أو اكتشف ما يبطئك. اختر دليلًا وجرّب شيئًا مفيدًا واحدًا.</p>
 </header>
-<div class="guide-cards">
-<a class="scenario-card" href="/ar/wifi-or-isp.html"><div aria-hidden="true"><div class="scenario-art art-wifi"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">📶</span><strong>التحقق من Wi-Fi</strong></div><div class="route"><span>الكمبيوتر</span><b>→</b><span>الراوتر</span><b>→</b><span>الإنترنت</span></div><div class="art-note"><span><i></i> Wi-Fi · مراكز</span><span><i></i> إيثرنت · سلس</span></div></div></div><div class="scenario-copy"><h2>هل هو Wi-Fi الخاص بي أو ISP الخاصة بي؟</h2><p>حاول نفس المهمة على Wi-Fi و Ethernet.</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/ar/internet-speed-monitor.html"><div aria-hidden="true"><div class="scenario-art art-speed"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">⏱️</span><strong>التحقق من تأخر</strong></div><div class="plot-label"><span>تأخير الاتصال</span><span>التوضيح</span></div><span class="plot-bars" aria-hidden="true"><i style="--h:18%"></i><i style="--h:20%"></i><i style="--h:17%"></i><i style="--h:21%"></i><i style="--h:24%"></i><i style="--h:42%"></i><i style="--h:72%"></i><i style="--h:89%"></i><i style="--h:83%"></i><i style="--h:86%"></i><i style="--h:48%"></i><i style="--h:25%"></i><i style="--h:20%"></i><i style="--h:19%"></i></span><div class="plot-axis"><span>عفواً</span><span>يبدأ رفع</span><span>الرفع توقف</span></div></div></div><div class="scenario-copy"><h2>لماذا يتباطأ إنترنتي؟</h2><p>لنرى ما يحدث للتأخير عند زيادة حركة المرور</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/ar/pc-monitoring.html"><div aria-hidden="true"><div class="scenario-art art-pc"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">💻</span><strong>فحص الكمبيوتر</strong></div><div class="plot-label"><span>النشاط في مجال الكمبيوتر</span><span>مثال</span></div><div class="meters"><span>CPU<i style="--h:39%"></i></span><span>الذاكرة<i style="--h:64%"></i></span><span>Disk<i style="--h:94%"></i></span></div></div></div><div class="scenario-copy"><h2>لماذا جهاز الكمبيوتر الخاص بي بطيء؟</h2><p>اكتشاف ما يبقى مشغولاً بينما يعمل جهاز الكمبيوتر الخاص بك</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/ar/isp-report.html"><div aria-hidden="true"><div class="scenario-art art-isp"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">📋</span><strong>تقرير ISP</strong></div><div class="plot-label"><span>فقد الحزم</span><span>مثال</span></div><div class="hopline"><span><i></i>الراوتر<small>مستمرة</small></span><span><i></i>بعد ذلك قفز<small>الخسارة تبدأ</small></span><span><i></i>الوجهة<small>الخسارة مستمرة</small></span></div></div></div><div class="scenario-copy"><h2>ماذا يمكنني أن أريك ISP؟</h2><p>حوّل فقد الحزم المتكرّر إلى تقرير.</p><span aria-hidden="true">→</span></div></a>
-</div>
+<ol class="posts">
+<li><a href="/ar/wifi-or-isp.html"><div><h2>هل هي شبكة Wi-Fi أم مزوّد الخدمة؟</h2><p>جرّب الشيء نفسه عبر كابل. إذا كان سلسًا عبر الكابل، فالمشكلة في الاتصال اللاسلكي وليست في باقتك.</p><ul class="meta"><li>الاختبار: Wi-Fi مقابل الكابل</li><li>قراءة 4 دقائق</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="50" y="65" width="74" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><rect x="385" y="65" width="74" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M166 95q85-90 172 0M195 110q56-57 114 0" fill="none" stroke="var(--blue)" stroke-width="5"/><circle cx="252" cy="126" r="7" fill="var(--ok)"/><path d="M125 147H385" fill="none" stroke="var(--ok)" stroke-width="4"/></svg></a></li>
+<li><a href="/ar/internet-speed-monitor.html"><div><h2>لماذا يبطؤ الإنترنت عندما يرفع أحدهم ملفًا؟</h2><p>راقب السرعة والتأخير جنبًا إلى جنب. إذا قفز التأخير لحظة بدء الرفع، فالخط ممتلئ وليس معطّلًا.</p><ul class="meta"><li>الاختبار: التأخير أثناء الرفع</li><li>قراءة 4 دقائق</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><path d="M48 148H466" fill="none" stroke="var(--sub)" stroke-width="4"/><rect x="70" y="118" width="32" height="30" rx="4" fill="var(--ok)"/><rect x="132" y="113" width="32" height="35" rx="4" fill="var(--ok)"/><rect x="194" y="111" width="32" height="37" rx="4" fill="var(--ok)"/><rect x="256" y="55" width="32" height="93" rx="4" fill="var(--warn)"/><rect x="318" y="33" width="32" height="115" rx="4" fill="var(--bad)"/><rect x="380" y="63" width="32" height="85" rx="4" fill="var(--warn)"/></svg></a></li>
+<li><a href="/ar/pc-monitoring.html"><div><h2>لماذا جهاز الكمبيوتر الخاص بي بطيء؟</h2><p>اعثر على التطبيق الذي يبقى مشغولًا بينما يتوقف كل شيء، وهل السبب المعالج أم الذاكرة أم القرص.</p><ul class="meta"><li>الاختبار: التطبيق الأكثر انشغالًا، مباشرة</li><li>قراءة 3 دقائق</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="170" y="35" width="145" height="120" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M150 50H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 50H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 76H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 76H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 102H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 102H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 128H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 128H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M192 120h16l14-35 16 45 20-65 15 55h20" fill="none" stroke="var(--warn)" stroke-width="4"/></svg></a></li>
+<li><a href="/ar/isp-report.html"><div><h2>كيف أُري مزوّد الخدمة أين تبدأ الخسارة؟</h2><p>أنشئ تقريرًا مدته دقيقتان يحدد أول محطة تضيع فيها الحزم، وأرفقه بتذكرتك.</p><ul class="meta"><li>الاختبار: تقرير لمزوّد الخدمة</li><li>قراءة 4 دقائق</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="110" y="25" width="82" height="112" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M128 50H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M128 67H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M128 84H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M240 130h30l20-35 20 35 20-70 20 70h50" fill="none" stroke="var(--bad)" stroke-width="4"/></svg></a></li>
+<li><a href="/ar/adeeboshell.html"><div><h2>كيف أفحص شبكة من لوحة المفاتيح؟</h2><p>ابدأ بـ status في الطرفية، ثم استكشف الأدوات المدمجة دون مغادرة التطبيق.</p><ul class="meta"><li>جرّب: ثلاثة أوامر مدمجة</li><li>قراءة 3 دقائق</li></ul></div><div class="blog-command" aria-hidden="true"><code dir="ltr">status</code><code dir="ltr">ls /tools</code><code dir="ltr">help ping</code></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="70" y="28" width="370" height="130" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M70 54H440" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="87" cy="42" r="4" fill="var(--bad)"/><circle cx="102" cy="42" r="4" fill="var(--warn)"/><circle cx="117" cy="42" r="4" fill="var(--ok)"/><path d="m95 78 14 12-14 12m29 0h24" stroke="var(--ok)" stroke-width="4" fill="none"/><path d="M175 90H275" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M95 123H215" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M230 123H350" fill="none" stroke="var(--ok)" stroke-width="4"/></svg></a></li>
+<li><a href="/ar/adeebolab-guide.html"><div><h2>كيف تتعطل حركة الحزمة؟</h2><p>غيّر عطلًا محاكى واحدًا في مختبر الشبكة وتابع الحزمة خطوة بخطوة.</p><ul class="meta"><li>جرّب: محاكاة شبكة في المتصفح</li><li>قراءة دقيقتين</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="42" y="57" width="85" height="58" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M127 86H235" fill="none" stroke="var(--ok)" stroke-width="4"/><rect x="235" y="62" width="68" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M303 86L405 86" fill="none" stroke="var(--bad)" stroke-width="4" stroke-dasharray="8 7"/><rect x="405" y="40" width="55" height="92" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><circle cx="180" cy="86" r="7" fill="var(--ok)"/><path d="m342 74 24 24m0-24-24 24" stroke="var(--bad)" stroke-width="4"/></svg></a></li>
+</ol>
+<section class="end showcase" aria-labelledby="sc-t">
+<div class="sc-copy"><h2 id="sc-t">المحطات الخمس نفسها، في زاوية شاشتك</h2><p>يواصل AdeeboMeter المراقبة أثناء عملك. عندما يبطؤ شيء ما، تذكر الأداة المحطة والرقم - Wi-Fi أو الراوتر أو مزوّد الخدمة - قبل أن تفتح أي دليل.</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/latest">تحميل لـ Windows - مجاني</a><p class="sc-note">Windows 10 و11 · بلا صلاحيات المسؤول · لا شيء عنك يغادر جهازك</p></div>
+<div class="sc-shots" aria-hidden="true"><img src="/img/widgets/dark-everyday-ok.png" width="264" height="222" alt=""><img src="/img/widgets/dark-sports-ok.png" width="264" height="194" alt=""><img src="/img/widgets/dark-markets-ok.png" width="264" height="190" alt=""></div>
+</section>
+<!--blog-resources:start--><section class="example" aria-labelledby="blog-resources"><h2 id="blog-resources">المزيد للاستكشاف</h2><ul class="next-checks"><li><a href="/ar/gaming.html">الألعاب الإلكترونية</a></li><li><a href="/ar/streaming.html">البث</a></li><li><a href="/ar/trading.html">التداول</a></li><li><a href="/ar/isp-report.html">تقرير لمزوّد الخدمة</a></li><li><a href="/ar/hall-of-fame.html">قاعة المشاهير</a></li><li><a href="/img/poster.png">الملصق</a></li></ul></section><!--blog-resources:end-->
 </main>
 </body>
 </html>

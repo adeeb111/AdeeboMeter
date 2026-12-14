@@ -50,7 +50,7 @@ namespace AdeeboMeter
             if (kind == "Wi-Fi") { bool weak = sig >= 0 && sig < 60; if (weak) warn++; rows.Add(R(weak ? 1 : sig < 0 ? 3 : 0, "Connection", "Wi-Fi · signal " + (sig < 0 ? "hidden by Windows" : sig + "%"), weak ? "Weak signal - a cable is the steadiest choice for this." : "A cable is steadier still.", "w")); }
             else rows.Add(R(0, "Connection", kind == "LAN" ? "cable" : kind, "", "w"));
             double gw = m.GwPing.Avg(10); bool gwSlow = !double.IsNaN(gw) && gw > 15; if (gwSlow) warn++;
-            rows.Add(R(double.IsNaN(gw) ? 3 : gwSlow ? 1 : 0, "Your router", double.IsNaN(gw) ? "not measured" : Ms(gw), gwSlow ? "Slow for a home network - something on it is busy, or the Wi-Fi is." : "", "m"));   // AM-CG-132: unknown stays unknown
+            rows.Add(R(double.IsNaN(gw) ? 3 : gwSlow ? 1 : 0, "Your router", double.IsNaN(gw) ? "not measured" : Ms(gw), gwSlow ? "Slow for a home network - something on it is busy, or the Wi-Fi is." : "", "m"));   /* AM-CG-132: unknown stays unknown */
             if (!double.IsNaN(s.Cpu) && s.Cpu > 70) { warn++; var top = s.TopCpu.FirstOrDefault(); rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + (top != null ? " - most: " + top.Name : ""), "", "m")); }
             foreach (var u in GamerTools.Updaters)
             {
@@ -68,13 +68,13 @@ namespace AdeeboMeter
             string b = (broker ?? "").Trim(); if (b == "") b = Cfg.TradeHost; string host; int port;
             if (!Split(b, 443, out host, out port)) { rows.Add(R(2, "Broker", "type your broker's address (e.g. mybroker.com), or pick it on the Trading page", "", "u")); return rows; }
             rows.AddRange(Pc(m, ref warn));
-            run.Status = "Timing 10 connections to " + host + "...";
+            run.Status = string.Format(L.T("Timing 10 connections to {0}..."), host);
             var k = Knock(host, port, 10, run);
             bool bad = k.Ms.Count == 0, slow = k.Avg > 120 || k.Jit > 30 || k.Lost > 0; if (bad || slow) warn++;
             rows.Add(R(bad ? 2 : slow ? 1 : 0, "Broker " + host, bad ? "no answer on port " + port : Ms(k.Avg) + " average · jitter " + Ms(k.Jit) + " · worst " + Ms(k.Max) + " · " + k.Lost + " of 10 lost",
                 bad ? "The broker doesn't answer from here right now - check its status page, or your connection." : slow ? "Unsteady right now - orders may fill late. Close downloads and streams before the open." : "", "m"));
-            run.Status = "Checking the clock (time.windows.com)...";
-            var clock = Protocols.Ntp("time.windows.com").FirstOrDefault(r => r.Length > 2 && r[1] == "Your clock");
+            run.Status = L.T("Checking the clock (time.windows.com)...");
+            var clock = Protocols.Ntp("time.windows.com").FirstOrDefault(r => r.Length > 2 && r[1].StartsWith("Your clock", StringComparison.Ordinal));   /* review 1.1.6 P3 #4: the row is "Your clock vs this server ..." */
             if (clock != null) { int lv; if (!int.TryParse(clock[0], out lv)) lv = 3; if (lv >= 1) warn++; rows.Add(R(lv, "Clock", clock[2], lv >= 1 ? "Order and fill times are stamped by this clock - fix it in Settings > Time > Sync now." : "", "m")); }
             else { warn++; rows.Add(R(1, "Clock", "couldn't ask the time server - unchecked", "Order times are stamped by this clock; check it once (Settings > Time > Sync now).", "m")); }
             var s = m.Latest; bool busy = !double.IsNaN(s.Down) && s.Down > 20 || !double.IsNaN(s.Up) && s.Up > 5, noTraffic = double.IsNaN(s.Down) && double.IsNaN(s.Up); if (busy) warn++;
@@ -106,13 +106,14 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; string host; int port; if (!Split(it, 443, out host, out port)) { rows.Add(R(2, it, "not a host name or address", "", "u")); continue; }
                 n++; run.Status = host + ":" + port + "...";
-                var k = Knock(host, port, 5, run); if (run.Stop) break;   // stopped mid-way: not a result, not logged as down
+                var k = Knock(host, port, 5, run); if (run.Stop) { n--; break; }   /* stopped mid-way: not a result, not logged as down, not counted (the tool run, 22 Nov: "0 of 3") */
                 Log(host + ":" + port, k, false);
                 if (k.Ms.Count == 0) { rows.Add(R(2, host + ":" + port, "down - no answer to 5 tries", "", "m")); continue; }
                 up++; int lv = k.Lost > 0 || k.Avg > 200 ? 1 : 0;
                 rows.Add(R(lv, host + ":" + port, Ms(k.Avg) + " · min " + Ms(k.Min) + " · max " + Ms(k.Max) + (k.Lost > 0 ? " · " + k.Lost + " of 5 lost" : ""), "", "m"));
             }
-            rows.Insert(0, R(n == 0 ? 2 : up == n ? 0 : up == 0 ? 2 : 1, "Up right now", n == 0 ? "nothing checked - no valid host:port" : up + " of " + n, "TCP handshakes only - connect, time it, close.", "m"));
+            bool stopped = run.Stop;
+            rows.Insert(0, R(stopped && n == 0 ? 3 : n == 0 ? 2 : up == n ? 0 : up == 0 ? 2 : 1, "Up right now", stopped ? (n == 0 ? "stopped before any answer" : up + " of the " + n + " checked before you stopped") : n == 0 ? "nothing checked - no valid host:port" : up + " of " + n, "TCP handshakes only - connect, time it, close.", "m"));
             int wm; string wl; Watch(out wm, out wl); rows.Add(R(3, "Watching", wm > 0 ? "every " + wm + " min while AdeeboMeter runs - see Uptime report" : "off - type a number of minutes in the second box to keep watching", "", "i"));
             return rows;
         }
@@ -125,13 +126,13 @@ namespace AdeeboMeter
             // bug-hunt ML-102: empty means the usual 6000; anything else that isn't a bitrate is said, not swapped silently
             string bt = (bitrate ?? "").Trim(); double kbps;
             if (bt == "") kbps = 6000;
-            else if (!double.TryParse(System.Text.RegularExpressions.Regex.Replace(bt, @"\s*(kbps|kb/s|kbit/s|k)$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase), NumberStyles.Float, ic, out kbps) || double.IsNaN(kbps) || double.IsInfinity(kbps) || kbps <= 0 || kbps > 500000) { rows.Add(R(2, "Bitrate", "type the stream's bitrate in kbps, e.g. 6000", "", "u")); return rows; }   // R2-06: "NaN" and "Infinity" parse as numbers - not a bitrate
+            else if (!double.TryParse(System.Text.RegularExpressions.Regex.Replace(bt, @"\s*(kbps|kb/s|kbit/s|k)$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase), NumberStyles.Float, ic, out kbps) || double.IsNaN(kbps) || double.IsInfinity(kbps) || kbps <= 0 || kbps > 500000) { rows.Add(R(2, "Bitrate", "type the stream's bitrate in kbps, e.g. 6000", "", "u")); return rows; }   /* R2-06: "NaN" and "Infinity" parse as numbers - not a bitrate */
             string sv = (service ?? "").Trim().ToLowerInvariant(); var ing = Ingest.FirstOrDefault(z => sv == "" ? z[0] == "twitch" : z[0] == sv || string.Equals(z[1], sv, StringComparison.OrdinalIgnoreCase));
             string host = ing != null ? ing[2] : sv, name = ing != null ? ing[1] : sv;
             rows.AddRange(Pc(m, ref warn));
             var spd = SpeedTest.Last; double upl = spd != null && (DateTime.Now - spd.T).TotalHours < 24 && !spd.NoUpload ? spd.Up : double.NaN, need = kbps / 1000.0;
             if (double.IsNaN(upl)) { warn++; rows.Add(R(1, "Your upload", "not measured today", "Press Test my speed on the home page first - the check needs your real upload.", "u")); }
-            else { bool tight = upl < need * 1.5; if (tight) warn++; rows.Add(R(upl < need ? 2 : tight ? 1 : 0, "Your upload", SpeedTest.Mbps(upl) + " Mbps (measured " + spd.T.ToString("HH:mm", CultureInfo.CurrentCulture) + ")", tight ? "Too little room - a stream needs about 1.5x its bitrate to stay smooth." : "", "m")); }
+            else { bool tight = upl < need * 1.5; if (tight) warn++; rows.Add(R(upl < need ? 2 : tight ? 1 : 0, "Your upload", SpeedTest.Mbps(upl) + " Mbps (measured " + spd.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")", tight ? "Too little room - a stream needs about 1.5x its bitrate to stay smooth." : "", "m")); }
             double safe = double.IsNaN(upl) ? double.NaN : Math.Floor(upl * 0.7 * 10) / 10;
             rows.Add(R(double.IsNaN(safe) ? 3 : safe * 1000 < kbps ? 2 : 0, "Your bitrate", kbps.ToString("0", ic) + " kbps", "", "u"));
             if (!double.IsNaN(safe)) rows.Add(R(safe * 1000 < kbps ? 1 : 0, "Safe bitrate", (safe * 1000).ToString("0", ic) + " kbps", safe * 1000 < kbps ? "Lower OBS's bitrate to this, or test again on a cable." : "Your bitrate fits.", "i"));
@@ -140,11 +141,11 @@ namespace AdeeboMeter
             if (!Games.ValidHost(host)) { warn++; rows.Add(R(1, "Ingest server", "\"" + service + "\" isn't Twitch, YouTube, Kick or a host name - not checked", "", "u")); }
             else
             {
-                run.Status = "Timing " + name + "'s ingest server...";
+                run.Status = string.Format(L.T("Timing {0}'s ingest server..."), name);
                 var k = Knock(host, 1935, 5, run); bool bad = k.Ms.Count == 0, slow = k.Avg > 80 || k.Lost > 0; if (bad || slow) warn++;
                 rows.Add(R(bad ? 2 : slow ? 1 : 0, name + " ingest", bad ? "no answer on RTMP 1935" : Ms(k.Avg) + " · jitter " + Ms(k.Jit) + (k.Lost > 0 ? " · " + k.Lost + " of 5 lost" : ""), bad ? "Blocked or down - try another ingest server in OBS (Settings > Stream > Server)." : "", "m"));
             }
-            int worstLv = rows.Where(r => r.Length > 0 && r[0] == "2").Any() ? 2 : 1;   // bug-hunt L-206: red when something is red (an upload below the bitrate), not always amber
+            int worstLv = rows.Where(r => r.Length > 0 && r[0] == "2").Any() ? 2 : 1;   /* bug-hunt L-206: red when something is red (an upload below the bitrate), not always amber */
             rows.Insert(0, R(warn == 0 ? 0 : worstLv, "Go-live check", warn == 0 ? "ready - go live" : warn + " thing" + (warn == 1 ? "" : "s") + " to fix first", "AdeeboMeter only checks - it never changes OBS or closes anything.", "i"));
             return rows;
         }

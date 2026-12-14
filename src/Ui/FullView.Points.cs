@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    // ================================================================== Adeebo Points dashboard
+    // ================================================================== points dashboard
     // One place for every feature: your rank, how to earn, and every tool, Learn topic and page as a row with its points
     // and a Go that takes you straight there (a tool opens with its Example). The Adeebo button in the header opens it.
     sealed partial class FullView
@@ -31,8 +31,8 @@ namespace AdeeboMeter
             new[] { "page.security", "security", "Security scorecard", "what's open and exposed on this PC" },
             new[] { "page.gamer", "gamer", "Gamer Zone", "add a game and watch its ping" },
             new[] { "page.travel", "travel", "Network story", "who your apps talk to, and where" },
-            new[] { "page.replay", "replay", "Time machine", "replay any minute of a day you recorded" },
-            new[] { "page.changes", "changes", "What changed", "new apps, networks and settings" },
+            new[] { "page.replay", "replay", "History", "replay any minute of a day you recorded" },
+            new[] { "page.changes", "changes", "What's happened", "everything on this PC and network for 7 days" },
             new[] { "page.windows", "windows", "Windows inside", "what Windows runs, explained" },
             new[] { "page.live", "live", "Live capture", "who's talking on your network, packet by packet" },
         };
@@ -61,7 +61,7 @@ namespace AdeeboMeter
                 l.Add(new PtItem
                 {
                     Key = id, Title = t.Title, Tag = term != null ? term.Tag : "", Group = sec == "health" ? "The PC" : SectionName(sec), Replay = Points.Replay.Contains(id), Value = Points.Value(id),
-                    Go = delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); SelectTool(id); ShowExample(); }   // THE PC tools too: their Example first, never a whole-disk scan straight away
+                    Go = delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); SelectTool(id); ShowExample(); }   /* THE PC tools too: their Example first, never a whole-disk scan straight away */
                 });
             }
             foreach (var t in Knowledge.Learn())
@@ -90,7 +90,7 @@ namespace AdeeboMeter
                 l.Add(new PtItem { Key = k2, Title = title, Tag = gd != null ? gd[2] : "", Group = "Games", Value = Points.Value(k2), Go = delegate { tab = "learn"; ShowTab(); learnSel = "game:" + gid; learnInfo.AutoScrollPosition = Point.Empty; learnList.Invalidate(); learnInfo.Invalidate(); } });
             }
             // 1.1.6 Network Lab: each fault watched to the end in Break it (read back from the lab window's storage)
-            foreach (var fl in LabLink.Faults) l.Add(new PtItem { Key = "nlab." + fl[0], Title = "AdeeboLab: " + fl[1], Tag = "Break it - watch the packet to where it fails", Group = "Challenges", Value = Points.Value("nlab." + fl[0]), Go = delegate { OpenLab(null, true); } });
+            foreach (var fl in LabLink.Faults) l.Add(new PtItem { Key = "nlab." + fl[0], Title = "Network Lab: " + fl[1], Tag = "Break it - watch the packet to where it fails", Group = "Challenges", Value = Points.Value("nlab." + fl[0]), Go = delegate { OpenLab(null, true); } });
             foreach (var pg in PtPages) { string tb = pg[1]; l.Add(new PtItem { Key = pg[0], Title = pg[2], Tag = pg[3], Group = "Pages", Value = Points.Value(pg[0]), Go = delegate { tab = tb; ShowTab(); } }); }
             foreach (var pa in Paths) { var p2 = pa; l.Add(new PtItem { Key = "path." + pa.Id, Title = pa.Title, Tag = pa.Tag, Group = "Learning paths", Value = Points.Value("path." + pa.Id), Go = delegate { tab = "points"; ShowTab(); pointsSearch.Box.Text = ""; pointsCanvas.AutoScrollPosition = Point.Empty; pointsCanvas.Invalidate(); } }); }
             return ptItems = l;
@@ -136,7 +136,7 @@ namespace AdeeboMeter
                 if (awardCode == "" && b[1] == HallOfFame.Form) continue;
                 var sz = g.MeasureString(L.T(b[0]), Draw.fBodyB); var r = new RectangleF(bx, y + 86 * S, sz.Width + 4 * S, 26 * S);
                 g.DrawString(L.T(b[0]), Draw.fBodyB, blue, bx, y + 88 * S); string url = b[1];
-                Act(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } });
+                Act(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { Program.Explorer("/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } });
                 bx += sz.Width + 28 * S;
             }
             return box.Bottom + 18 * S;
@@ -151,7 +151,7 @@ namespace AdeeboMeter
                 var ok = new Button { Text = L.T("Make the card"), DialogResult = DialogResult.OK, Location = new Point(Sc(250), Sc(118)), Size = new Size(Sc(110), Sc(32)) };
                 var no = new Button { Text = L.T("Cancel"), DialogResult = DialogResult.Cancel, Location = new Point(Sc(368), Sc(118)), Size = new Size(Sc(74), Sc(32)) };
                 f.Controls.AddRange(new Control[] { lb, tb, ok, no }); f.AcceptButton = ok; f.CancelButton = no;
-                return f.ShowDialog(this) == DialogResult.OK ? tb.Text : null;
+                Kit.Polish(f); return f.ShowDialog(this) == DialogResult.OK ? tb.Text : null;
             }
         }
 
@@ -163,7 +163,7 @@ namespace AdeeboMeter
             new PathDef { Id = "gamer", Title = "Gamer", Tag = "ping, jitter and lag - where every millisecond goes", Keys = new[] { "learn.udp", "learn.speed-vs-delay", "learn.streaming-vs-calls", "page.gamer", "ping", "lag", "bloat", "gamecompare", "lab.bloat", "lab.jitter", "lab.game" } },
             new PathDef { Id = "engineer", Title = "Network engineer", Tag = "TCP, MTU, routing and subnets - from the packets up", Keys = new[] { "learn.tcp", "learn.mtu", "learn.nat", "learn.ipv6", "learn.bgp", "mtr", "mtu", "subnet", "vlsm", "lab.tcp", "lab.mtu", "lab.route", "quiz.10", "journey.explain" } },
         };
-        public static IEnumerable<string> PathKeys { get { return Paths.SelectMany(p => p.Keys); } }   // the self-test checks every one exists
+        public static IEnumerable<string> PathKeys { get { return Paths.SelectMany(p => p.Keys); } }   /* the self-test checks every one exists */
         // is this a points key something on the Points page can earn? (the self-test runs every path step through it)
         public static bool PtKeyKnown(string k)
         {
@@ -172,7 +172,7 @@ namespace AdeeboMeter
             if (k.StartsWith("lab.", StringComparison.Ordinal)) return LabGoals.ContainsKey(k.Substring(4)) && k != "lab.quiz";
             if (k.StartsWith("page.", StringComparison.Ordinal)) return PtPages.Any(p => p[0] == k);
             if (k.StartsWith("game.", StringComparison.Ordinal)) return LearnGames.Known(k);
-            if (k.StartsWith("nlab.", StringComparison.Ordinal)) return LabLink.KnownFault(k);   // 1.1.6 Network Lab: Break it, one fault watched to the end
+            if (k.StartsWith("nlab.", StringComparison.Ordinal)) return LabLink.KnownFault(k);   /* 1.1.6 Network Lab: Break it, one fault watched to the end */
             if (k == "quiz.5" || k == "quiz.10" || k == "journey.explain") return true;
             if (k.StartsWith("path.", StringComparison.Ordinal)) return Paths.Any(p => "path." + p.Id == k);
             return Explain.Term("tb." + k) != null && Points.Value(k) > 0;
@@ -192,14 +192,14 @@ namespace AdeeboMeter
             return PtAll().Where(i => words.All(wd => (i.Title + " " + L.T(i.Title) + " " + i.Tag + " " + i.Group + " " + L.T(i.Group) + " " + i.Key).IndexOf(wd, StringComparison.OrdinalIgnoreCase) >= 0));
         }
 
-        // award once, flash it on the header button; returns the line to show ("+2 Adeebo Points", "+3 replay bonus" or "")
+        // award once, flash it on the header button; returns the line to show ("+2 points", "+2 replay bonus" or "")
         string EarnPts(string id, bool opened, bool completed)
         {
             if (!Cfg.Points || !completed) return "";
             bool had = Points.Me.Has(id); int before = Points.Me.Total, n = Points.Me.Award(id, opened, true, DateTime.UtcNow);
             if (n <= 0) return "";
             Program.Log("adeebo points: " + id + " +" + n + " (total " + Points.Me.Total + ")");
-            string line = had ? "+" + n + " " + L.T("replay bonus") : id.StartsWith("path.", StringComparison.Ordinal) ? "+" + n + " " + L.T("path finished") : "+" + n + " " + L.T("Adeebo Points");
+            string line = had ? "+" + n + " " + L.T("replay bonus") : id.StartsWith("path.", StringComparison.Ordinal) ? "+" + n + " " + L.T("path finished") : "+" + n + " " + L.T("Points");
             pointsFlash = line; pointsFlashUntil = DateTime.Now.AddSeconds(5);
             if (before < Points.AwardAt && Points.Me.Total >= Points.AwardAt) { pointsFlash = L.T("You got the Adeebo Award!"); pointsFlashUntil = DateTime.Now.AddSeconds(12); Program.Log("adeebo points: the Adeebo Award"); }
             SyncPointsBtn();
@@ -211,7 +211,7 @@ namespace AdeeboMeter
         {
             // bug-hunt ML-77: the Adeebo page opens from the ⋯ menu; the old header button was made but never placed, so it's gone
             if (dotsBtn == null) return;
-            bool dot = DateTime.Now < pointsFlashUntil; if (dotsBtn.Dot != dot) { dotsBtn.Dot = dot; dotsBtn.Invalidate(); }   // points just earned: a gold dot on the ⋯ button
+            bool dot = DateTime.Now < pointsFlashUntil; if (dotsBtn.Dot != dot) { dotsBtn.Dot = dot; dotsBtn.Invalidate(); }   /* points just earned: a gold dot on the ⋯ button */
         }
         // "first use" means doing something there - a click or a key on the page - not just opening the tab
         readonly HashSet<string> useWatched = new HashSet<string>();
@@ -226,12 +226,12 @@ namespace AdeeboMeter
             hook = c => { if (c is ButtonBase || c is PillButton) c.Click += delegate { PageUsed(id); }; var tb = c as TextBox; if (tb != null) tb.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) PageUsed(id); }; foreach (Control k in c.Controls) hook(k); };
             hook(page);
         }
-        // a page's first real use (Gamer Zone: a game added; Time machine: a real day on screen; the others: a click or a key there)
+        // a page's first real use (Gamer Zone: a game added; History: a real day on screen; the others: a click or a key there)
         void PageUsed(string tabId)
         {
             if (!Cfg.Points) return;
             var pg = PtPages.FirstOrDefault(p => p[1] == tabId); if (pg == null || Points.Me.Has(pg[0])) return;
-            if (tabId == "gamer" && Games.Monitored().Count == 0) return;
+            if (tabId == "gamer" && Games.MonitoredCount() == 0) return;
             if (tabId == "replay" && (replayData == null || replayExample || replayData.M.Count == 0)) return;
             EarnPts(pg[0], true, true);
         }
@@ -253,10 +253,10 @@ namespace AdeeboMeter
         float PaintBadges(Graphics g, float x, float y, float w)
         {
             var groups = PtAll().Where(i => i.Group != "").GroupBy(i => i.Group).ToList(); if (groups.Count == 0) return y;
-            using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(L.T("BADGES"), Draw.fTiny, muted, x, y); y += 22 * S;
-            float bw = 104 * S, bh = 112 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0;
+            using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fTiny, muted, x, y); y += 22 * S;
+            float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0;   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
-            using (var center = new StringFormat { Alignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+            using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
                 foreach (var gr in groups)
                 {
                     int all = gr.Count(), done = gr.Count(i => Points.Me.Has(i.Key)); bool full = done == all && all > 0, some = done > 0;
@@ -267,8 +267,8 @@ namespace AdeeboMeter
                     if (some && !full) using (var ap = new Pen(Kit.Accent("learn"), 3 * S)) g.DrawArc(ap, c, -90, 360f * done / all);
                     string icon; if (!BadgeIcons.TryGetValue(gr.Key, out icon)) icon = "star";
                     Kit.Icon(g, icon, new RectangleF(c.X + 16 * S, c.Y + 16 * S, 24 * S, 24 * S), full ? Theme.Amber : some ? Kit.Accent("learn") : Theme.Muted);
-                    g.DrawString(L.T(gr.Key), Draw.fSmall, some ? ink : muted, new RectangleF(r.X, c.Bottom + 6 * S, bw, 18 * S), center);
-                    g.DrawString(done + " / " + all, Draw.fTiny, muted, new RectangleF(r.X, c.Bottom + 24 * S, bw, 16 * S), center);
+                    g.DrawString(L.T(gr.Key), Draw.fSmall, some ? ink : muted, new RectangleF(r.X, c.Bottom + 6 * S, bw, 36 * S), center);
+                    g.DrawString(done + " / " + all, Draw.fTiny, muted, new RectangleF(r.X, c.Bottom + 44 * S, bw, 16 * S), center);
                     k++;
                 }
             return y + ((k + per - 1) / per) * (bh + 10 * S) + 12 * S;
@@ -276,7 +276,7 @@ namespace AdeeboMeter
         void PaintPoints(Graphics g)
         {
             g.TranslateTransform(pointsCanvas.AutoScrollPosition.X, pointsCanvas.AutoScrollPosition.Y); Begin(pointsCanvas);
-            CheckPaths();   // a path finished before 1.1.5 (or in another window) is paid the first time this page is drawn
+            CheckPaths();   /* a path finished before 1.1.5 (or in another window) is paid the first time this page is drawn */
             float x = 24 * S, y = 8 * S, w = pointsCanvas.ClientSize.Width - 48 * S;
             float top = -pointsCanvas.AutoScrollPosition.Y, bottom = top + pointsCanvas.ClientSize.Height;
             int total = Points.Me.Total, left; string rank = Points.Rank(total), next = Points.Next(total, out left);
@@ -291,7 +291,7 @@ namespace AdeeboMeter
                     bool award = total >= Points.AwardAt;
                     var card = new RectangleF(x, y, w, 96 * S); Theme.Fill(g, card, 14 * S, award ? Theme.LvSoft(1) : Theme.BlueSoft);
                     if (award) Theme.Stroke(g, card, 14 * S, Theme.Amber, 2);
-                    g.DrawString(award ? "★  " + L.T("You got the Adeebo Award") + "  ·  " + total + " " + L.T("Adeebo Points") : L.T(rank) + "  ·  " + total + " " + L.T(total == 1 ? "Adeebo Point" : "Adeebo Points"), Draw.fTitle, ink, x + 18 * S, y + 14 * S);
+                    g.DrawString(award ? "★  " + L.T("You got the Adeebo Award") + "  ·  " + total + " " + L.T("Points") : L.T(rank) + "  ·  " + total + " " + L.T(total == 1 ? "Adeebo Point" : "Points"), Draw.fTitle, ink, x + 18 * S, y + 14 * S);
                     if (award)
                     {
                         // the award card: make it, then send it to the Hall of Fame
@@ -299,26 +299,26 @@ namespace AdeeboMeter
                         Theme.Fill(g, mr, 17 * S, Theme.Amber); using (var wb = new SolidBrush(Color.White)) g.DrawString(mk, Draw.fBodyB, wb, mr.X + 14 * S, mr.Y + (34 * S - ms.Height) / 2);
                         Act(pointsCanvas, mr, delegate { MakeAwardCard(); });
                     }
-                    if (!Cfg.Points) g.DrawString(L.T("Earning is off (Settings › Adeebo Points) - your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
+                    if (!Cfg.Points) g.DrawString(L.T("Earning is off (Settings › Points) - your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
                     else
                     {
                         float bw = Math.Min(360 * S, w - 36 * S), frac = next == "" ? 1f : 1f - (float)left / Math.Max(1, left + total - RankFloor(total));
                         var bar = new RectangleF(x + 18 * S, y + 54 * S, bw, 10 * S); Theme.Fill(g, bar, 5 * S, Theme.Track);
                         if (frac > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(10 * S, bw * Math.Min(1f, frac)), bar.Height), 5 * S, Theme.Blue);
-                        g.DrawString(next == "" ? L.T("Nearly everything AdeeboMeter can teach, tried and understood. Well done.") : left + " " + L.T("to") + " " + L.T(next), Draw.fSmall, sub, bar.Right + 12 * S, y + 50 * S);
+                        g.DrawString(next == "" ? L.T("The top rank - about half of everything AdeeboMeter can teach, tried and understood. Well done.") : left + " " + L.T("to") + " " + L.T(next), Draw.fSmall, sub, bar.Right + 12 * S, y + 50 * S);
                     }
                     y += card.Height + 18 * S;
                     if (award && awardFile != "") y = PaintAwardSent(g, x, y, w, ink, sub, blue);
                     y = PaintBadges(g, x, y, w);
                     // how to earn
-                    g.DrawString(L.T("HOW TO EARN"), Draw.fTiny, muted, x, y); y += 20 * S;
+                    g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fTiny, muted, x, y); y += 20 * S;
                     foreach (var h in new[] { new[] { "Open a tool's Example, then run it for real", "+2, or +4 for the longer tests" }, new[] { "Run a tool marked replay again, 10 minutes or more later", "+3, once" }, new[] { "Read a Learn topic to the end", "+2" }, new[] { "Answer its Check yourself question right first time", "+2" }, new[] { "Meet a lab's challenge", "+4" }, new[] { "Subnetting practice: 5 in a row, then 10 in a row", "+3, then +5" }, new[] { "Explain a packet journey of your own", "+3" }, new[] { "Use a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } })
                     {
                         g.DrawString(L.T(h[0]), Draw.fBody, ink, x, y); g.DrawString(L.T(h[1]), Draw.fBodyB, green, x + Math.Min(420 * S, w * 0.6f), y); y += 24 * S;
                     }
                     g.DrawString(L.T("Kept on this PC only. Every feature is below - Go takes you straight there."), Draw.fSmall, muted, x, y + 4 * S); y += 34 * S;
                     // learning paths: progress for each
-                    g.DrawString(L.T("LEARNING PATHS"), Draw.fTiny, muted, x, y); y += 22 * S;
+                    g.DrawString(Kit.Sent("LEARNING PATHS"), Draw.fTiny, muted, x, y); y += 22 * S;
                     var byKey = PtAll().GroupBy(i => i.Key).ToDictionary(gr => gr.Key, gr => gr.First());
                     float pw = Math.Max(220 * S, (w - 28 * S) / 3);
                     for (int i = 0; i < Paths.Length; i++)
@@ -343,7 +343,7 @@ namespace AdeeboMeter
                 foreach (var grp in items.GroupBy(i => i.Group))
                 {
                     var all = PtAll().Where(i => i.Group == grp.Key).ToList(); int done = all.Count(i => Points.Me.Has(i.Key));
-                    y += 6 * S; g.DrawString(L.T(grp.Key).ToUpperInvariant(), Draw.fTiny, muted, x, y);
+                    y += 6 * S; g.DrawString(L.T(grp.Key), Draw.fTiny, muted, x, y);
                     string dn = done + " " + L.T("of") + " " + all.Count + " " + L.T(grp.Key == "Learn" ? "read" : "done"); var ds = g.MeasureString(dn, Draw.fTiny);
                     g.DrawString(dn, Draw.fTiny, muted, x + w - ds.Width, y); y += 22 * S;
                     foreach (var it in grp)

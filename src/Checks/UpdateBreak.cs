@@ -18,18 +18,22 @@ namespace AdeeboMeter
         public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 
         static readonly Dictionary<DateTime, DayStat> dayCache = new Dictionary<DateTime, DayStat>(); static readonly object k = new object();
-        public static List<DateTime> ChangeDays = new List<DateTime>();   // for the week heatmap: days something was installed
-        public static string Strong = "";                                  // one line for the Overview when a match is strong (empty = none)
+        public static void Forget() { lock (k) dayCache.Clear(); }   /* hunters17: Delete all saved history leaves nothing behind in memory */
+        public static List<DateTime> ChangeDays = new List<DateTime>();   /* for the week heatmap: days something was installed */
+        public static string Strong = "";                                  /* one line for the Overview when a match is strong (empty = none) */
 
+        public static string LastErr = "";
         public static List<Change> Changes(int days)
         {
-            var l = new List<Change>(); string err;
+            var l = new List<Change>(); string err; LastErr = "";
             foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", days * 24, 120, out err).Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || EvLog.Field(x.Xml, "updateTitle") != ""))
             {
                 string t = EvLog.Field(e.Xml, "updateTitle");
-                if (Defender(t)) continue;   // Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking
-                l.Add(new Change { T = e.T, What = t != "" ? Short(t) : "a Windows update", Kind = "update" });
+                if (Defender(t)) continue;   /* Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking */
+                string app = StoreApp(t);   /* 28 Nov: Microsoft Store apps arrive through the same event - "9NKSQGP7F2NH-5319275A.WhatsAppDesktop" */
+                l.Add(new Change { T = e.T, What = app != null ? string.Format(L.T("{0} (Microsoft Store app)"), app) : t != "" ? Short(t) : L.T("a Windows update"),   /* i18n ML-4: what was installed, in the app's language */ Kind = app != null ? "app" : "update" });
             }
+            if (!string.IsNullOrEmpty(err)) LastErr = err;   /* review 1.1.6 P3 #15 */
             foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20001", days * 24, 60, out err))
             {
                 // a driver that installed (status 0x0) for a device that can matter to the connection - not a USB stick,
@@ -37,9 +41,17 @@ namespace AdeeboMeter
                 string text = Regex.Replace(e.Text ?? "", @"\s+", " ");
                 if (!Regex.IsMatch(text, @"status:?\s*0x0+\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(text, @"\b0x0+\.")) continue;   /* L-267: 0x00000000 too */
                 if (Regex.IsMatch(text, @"\b(USBSTOR|WPDBUSENUM|SWD\\WPDBUSENUM|HID|STORAGE|SCSI|USBPRINT|MONITOR|DISPLAY|BTHLEDEVICE|BTHENUM)\\", RegexOptions.IgnoreCase)) continue;
-                l.Add(new Change { T = e.T, What = "driver: " + Draw.Trunc(text, 90), Kind = "driver" });
+                l.Add(new Change { T = e.T, What = string.Format(L.T("driver: {0}"), Draw.Trunc(text, 90)), Kind = "driver" });
             }
             return l.OrderBy(c => c.T).ToList();
+        }
+        // a Store package title -> the app's name: "9NKSQGP7F2NH-5319275A.WhatsAppDesktop" -> "WhatsAppDesktop", "9NBLGGH10PG8-MICROSOFT.PEOPLE" -> "People"; null when it isn't one
+        public static string StoreApp(string t)
+        {
+            var m = Regex.Match(t ?? "", @"^[0-9A-Z]{12}-(?:[^.\s]+\.)?([A-Za-z0-9][A-Za-z0-9.]*)$"); if (!m.Success) return null;
+            string n = m.Groups[1].Value; int dot = n.LastIndexOf('.'); if (dot >= 0 && dot < n.Length - 1) n = n.Substring(dot + 1);
+            if (n == n.ToUpperInvariant()) n = n.Substring(0, 1) + n.Substring(1).ToLowerInvariant();
+            return n;
         }
         public static bool Defender(string t) { return Regex.IsMatch(t ?? "", "Security Intelligence|Defender Antivirus|KB2267602|KB2461484", RegexOptions.IgnoreCase); }
         // "2026-11 Cumulative Update for Windows 11 Version 24H2 for x64-based Systems (KB5046617)" -> "KB5046617 (Cumulative Update)"
@@ -70,7 +82,7 @@ namespace AdeeboMeter
             var f = new Finding { C = c }; var d0 = c.T.Date;
             var before = Enumerable.Range(1, 3).Select(i => day(d0.AddDays(-i))).Where(s => !double.IsNaN(s.Ping)).ToList();
             var after = Enumerable.Range(1, 3).Select(i => day(d0.AddDays(i))).Where(s => s.D <= DateTime.Today && !double.IsNaN(s.Ping)).ToList();
-            if (before.Count < 2 || after.Count < 1) { f.Text = "not enough History around it to compare (" + before.Count + " day(s) before, " + after.Count + " after)"; return f; }
+            if (before.Count < 2 || after.Count < 1) { f.Text = string.Format(L.T("not enough History around it to compare ({0} day(s) before, {1} after)"), before.Count, after.Count); return f; }
             f.PingBefore = Journey.Median(before.Select(s => s.Ping).ToList()); f.PingAfter = Journey.Median(after.Select(s => s.Ping).ToList());
             f.DropsBefore = before.Average(s => s.Drops); f.DropsAfter = after.Average(s => s.Drops);
             bool pingUp = f.PingAfter >= f.PingBefore * 2 && f.PingAfter - f.PingBefore >= 10, dropsUp = f.DropsAfter >= f.DropsBefore + 2;
@@ -85,13 +97,21 @@ namespace AdeeboMeter
             f.Step = prevOk && nextBad;
             f.Strong = (pingUp || dropsUp) && after.Count >= 2 && f.Step;
             f.Stayed = last != null && last.D > d0 && f.Step && ((pingUp && last.Ping >= f.PingBefore * 1.6) || (dropsUp && last.Drops >= f.DropsBefore + 1));
-            if (!f.Step && (pingUp || dropsUp)) { pingUp = false; dropsUp = false; someUp = true; }   // worse around then, but it didn't start with this change
+            if (!f.Step && (pingUp || dropsUp)) { pingUp = false; dropsUp = false; someUp = true; }   /* worse around then, but it didn't start with this change */
             f.Lv = f.Strong ? 2 : pingUp || dropsUp || someUp ? 1 : 0;
             Func<double, string> ms = v => v.ToString("0", CultureInfo.CurrentCulture) + " ms"; Func<double, string> dr = v => v.ToString("0.#", CultureInfo.CurrentCulture);
-            string nums = "ping " + ms(f.PingBefore) + " → " + ms(f.PingAfter) + " · drops a day " + dr(f.DropsBefore) + " → " + dr(f.DropsAfter);
-            f.Text = f.Lv == 0 ? "no change after it - " + nums
-                   : (f.Strong ? "things got clearly worse starting the day after - " : f.Step ? "a little worse after it - " : "worse around then, but it didn't start with this change - ") + nums + (f.Stayed ? " - and it's still like that" : f.Strong ? " - since then it has settled" : "");
+            // i18n ML-4: the verdict in the app's language - each sentence is one table line with the numbers as {0}
+            string nums = string.Format(L.T("ping {0} → {1} · drops a day {2} → {3}"), ms(f.PingBefore), ms(f.PingAfter), dr(f.DropsBefore), dr(f.DropsAfter));
+            f.Text = f.Lv == 0 ? string.Format(L.T("no change after it - {0}"), nums)
+                   : string.Format(f.Strong ? L.T("things got clearly worse starting the day after - {0}") : f.Step ? L.T("a little worse after it - {0}") : L.T("worse around then, but it didn't start with this change - {0}"), nums) + (f.Stayed ? L.T(" - and it's still like that") : f.Strong ? L.T(" - since then it has settled") : "");
             return f;
+        }
+
+        // the strongest match; among equals the EARLIEST change - the newest one can't have started something that was already
+        // there. The Doctor's suspect uses this too, so the two pages never blame different changes (QA 29 Nov CORE-M1).
+        public static Finding Worst(IEnumerable<Finding> fs)
+        {
+            return fs.Where(f => f != null && (f.Lv == 1 || f.Lv == 2)).OrderByDescending(f => f.Lv).ThenByDescending(f => f.Stayed).ThenBy(f => f.C.T).FirstOrDefault();
         }
 
         public static List<string[]> Run()
@@ -100,21 +120,28 @@ namespace AdeeboMeter
             var ch = Changes(14);
             if (!Cfg.History)
             {
-                rows.Add(R(1, "History is off", "AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.", "", "i"));
-                foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString("ddd d MMM", CultureInfo.CurrentCulture), c.What, "", "w"));
+                rows.Add(R(3, "History is off", L.T("AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed."), "", "i"));
+                foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), c.What, "", "w"));
                 return rows;
             }
-            if (ch.Count == 0) { rows.Add(R(0, "Verdict", "nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update", "", "w")); return rows; }
+            if (ch.Count == 0 && LastErr != "") { rows.Add(R(3, "Verdict", L.T("couldn't read the Windows event log, so this can't tell what was installed"), LastErr, "w")); return rows; }
+            if (ch.Count == 0)
+            {   /* review: "nothing installed" is Fine only when updates are known to run - a turned-off or unreadable Windows Update service says nothing */
+                int lv = NothingLevel(WuStart());
+                rows.Add(lv == 0 ? R(0, "Verdict", L.T("nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update"), "", "w")
+                                 : R(3, "Verdict", L.T("nothing was installed in the last 14 days - couldn't tell if updates run"), L.T("The Windows Update service is turned off or couldn't be read."), "w"));
+                return rows;
+            }
             // one finding per day (several updates often land together)
-            var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " and " + (gr.Count() - 3) + " more" : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
+            var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
             var fs = byDay.Select(c => Compare(c, Day)).ToList();
-            // the strongest match; among equals the EARLIEST change - the newest one can't have started something that was already there
-            var worst = fs.Where(f => f.Lv >= 1).OrderByDescending(f => f.Lv).ThenByDescending(f => f.Stayed).ThenBy(f => f.C.T).FirstOrDefault();
+            var worst = Worst(fs);
             int alsoStrong = worst != null && worst.Strong ? fs.Count(f => f.Strong && f != worst && Math.Abs((f.C.T.Date - worst.C.T.Date).TotalDays) <= 2) : 0;
-            if (worst == null) rows.Add(R(0, "Verdict", "none of the " + byDay.Count + " install days changed your connection - ping and drops stayed the same before and after", "Compared with AdeeboMeter's History: three days before each install against three days after.", "w"));
-            else rows.Add(R(worst.Lv, "Verdict", (worst.Strong ? "Things got worse starting the day after " : "A small change after ") + worst.C.What + " (" + worst.C.T.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "): " + worst.Text, (alsoStrong > 0 ? "Something else was installed within two days of it too, so it could be either. " : "") + "It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: " + (worst.C.Kind == "driver" ? "Device Manager › the device › Driver › Roll Back Driver." : "Settings › Windows Update › Update history › Uninstall updates.") + " If it gets better, that was it.", "w"));
-            foreach (var f in fs) rows.Add(R(f.Lv, f.C.T.ToString("ddd d MMM", CultureInfo.CurrentCulture) + " · " + (f.C.Kind == "driver" ? "driver" : "update"), f.C.What + " - " + f.Text, "", "w"));
-            rows.Add(R(3, "How", "Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.", "", "i"));
+            if (worst == null && fs.All(f => f.Lv == 3)) rows.Add(R(3, "Verdict", L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install"), L.T("Come back in a few days."), "w"));   /* review 1.1.6 P3 #6 */
+            else if (worst == null) rows.Add(R(0, "Verdict", string.Format(L.T("none of the {0} install days changed your connection - ping and drops stayed the same before and after"), byDay.Count), L.T("Compared with AdeeboMeter's History: three days before each install against three days after."), "w"));
+            else rows.Add(R(worst.Lv, "Verdict", string.Format(worst.Strong ? L.T("Things got worse starting the day after {0} ({1}): {2}") : L.T("A small change after {0} ({1}): {2}"), worst.C.What, worst.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), worst.Text), (alsoStrong > 0 ? L.T("Something else was installed within two days of it too, so it could be either.") + " " : "") + string.Format(L.T("It started then - that's not proof it's the cause (your provider can have a bad week too). To test it: {0} If it gets better, that was it."), worst.C.Kind == "driver" ? L.T("Device Manager › the device › Driver › Roll Back Driver.") : L.T("Settings › Windows Update › Update history › Uninstall updates.")), "w"));
+            foreach (var f in fs) rows.Add(R(f.Lv, f.C.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + " · " + (f.C.Kind == "driver" ? L.T("driver") : L.T("update")), f.C.What + " - " + f.Text, "", "w"));
+            rows.Add(R(3, "How", L.T("Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out."), "", "i"));
             return rows;
         }
         // in the background, at most once an hour: the install days for the week heatmap, and a line for the Overview when a match is strong and still there
@@ -129,14 +156,25 @@ namespace AdeeboMeter
                     var ch = Changes(14); ChangeDays = ch.Select(c => c.T.Date).Distinct().ToList();
                     string s = "";
                     if (Cfg.History)
-                        foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   // earliest first
-                        { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = "Your connection got worse the day after " + c.What + " installed (" + c.T.ToString("ddd", CultureInfo.CurrentCulture) + ") and stayed that way"; break; } }
+                        foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   /* earliest first */
+                        { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = string.Format(L.T("Your connection got worse the day after {0} installed ({1}) and stayed that way"), c.What, c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture)); break; } }
                     Strong = s;
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("update break: " + e.Message); }
                 finally { bgBusy = false; }
             });
         }
+        // the Windows Update service's start type (2 automatic, 3 manual, 4 off), -1 when it can't be read - no admin needed
+        static int WuStart()
+        {
+            try
+            {
+                using (var b = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64)) using (var k = b.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\wuauserv"))
+                { var v = k == null ? null : k.GetValue("Start"); return v is int ? (int)v : -1; }
+            }
+            catch (System.Security.SecurityException) { return -1; } catch (UnauthorizedAccessException) { return -1; } catch (System.IO.IOException) { return -1; }
+        }
+        internal static int NothingLevel(int wuStart) { return wuStart == 2 || wuStart == 3 ? 0 : 3; }   /* updates run: automatic or manual (Windows starts it when needed) */
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
     }
 }

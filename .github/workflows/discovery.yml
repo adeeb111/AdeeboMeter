@@ -1,0 +1,45 @@
+name: Discovery consistency
+on:
+  pull_request:
+    paths: ['geo/**', 'docs/**', 'tools/geo.py', '.github/workflows/discovery.yml']
+  push:
+    branches: [main]
+    paths: ['geo/**', 'docs/**', 'tools/geo.py', '.github/workflows/discovery.yml']
+  release:
+    types: [published]
+  schedule:
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          # Inspect current website facts, even when a release event points at an older tag.
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.sha }}
+      - name: Check facts, generated schema, discovery inventory and local links
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            python3 tools/geo.py --release-tag "$RELEASE_TAG" --inventory discovery-inventory.json > discovery-check.txt 2>&1
+          else
+            python3 tools/geo.py --inventory discovery-inventory.json > discovery-check.txt 2>&1
+          fi
+      - name: Bounded live audit on weekly or manual runs
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python3 tools/geo.py --live >> discovery-check.txt 2>&1
+      - name: Show results
+        if: always()
+        run: cat discovery-check.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: discovery-consistency
+          path: |
+            discovery-check.txt
+            discovery-inventory.json

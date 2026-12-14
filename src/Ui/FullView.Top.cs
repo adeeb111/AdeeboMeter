@@ -7,37 +7,66 @@ using System.Windows.Forms;
 namespace AdeeboMeter
 {
     // ================================================================== the top line (Adeeb, 14 Nov: "crowded - simplify")
-    // logo · your view · search · theme · buddy · Settings · ⋯ · Back to corner. The ⋯ menu holds Details, the layout,
-    // Adeebo points and About; it closes on a click anywhere else, on Esc, or when the window loses focus.
+    // 23 Nov polish: logo · your view · search · theme · ⋯ · Back to corner. The ⋯ menu holds your phone, the companion,
+    // the language, Details, the layout, points and About; it closes on a click anywhere else, on Esc, or when the
+    // window loses focus. Settings is in the ⋯ menu (and at the foot of the side bar).
     sealed partial class FullView
     {
         void PlaceTop()
         {
             if (header == null || backBtn == null) return;
             Func<Control, int> my = c => (header.Height - c.Height) / 2;
-            int xr = header.Width - Sc(20);
-            xr -= backBtn.Width; backBtn.Location = new Point(xr, my(backBtn)); xr -= Sc(12);
-            xr -= dotsBtn.Width; dotsBtn.Location = new Point(xr, my(dotsBtn)); xr -= Sc(8);
-            xr -= gearBtn.Width; gearBtn.Location = new Point(xr, my(gearBtn)); xr -= Sc(8);
-            xr -= Sc(30) + Sc(12);   // the buddy's face, painted
-            if (linkBtn != null) { xr -= linkBtn.Width; linkBtn.Location = new Point(xr, my(linkBtn)); xr -= Sc(12); }   // Your phone (16 Nov)
-            xr -= themeSw.Width; themeSw.Location = new Point(xr, my(themeSw)); xr -= Sc(18);
-            int xl = Sc(18) + Sc(40) + (int)Math.Ceiling(Draw.Measure(L.T("AdeeboMeter"), Draw.fBig, 0).Width) + Sc(16);
-            viewBtn.Location = new Point(xl, my(viewBtn)); xl = viewBtn.Right + Sc(20);
-            if (langBtn != null) { langBtn.Location = new Point(xl - Sc(10), my(langBtn)); xl = langBtn.Right + Sc(20); }   // the language, right beside the view
-            if (restartBtn != null && restartBtn.Visible) { restartBtn.Location = new Point(xl - Sc(10), my(restartBtn)); xl = restartBtn.Right + Sc(20); }
-            int room = xr - xl;
-            bool show = Cfg.Layout != "sidebar" && room >= Sc(40);   // the sidebar has its own search at the top
-            if (headSearch.Visible != show) headSearch.Visible = show;
-            int sw = room >= Sc(140) ? Math.Min(Sc(300), room) : Sc(36);   // bug-hunt ML-78: a usable box down to 140 px; only narrower than that the icon alone
-            headSearch.Size = new Size(sw, Sc(36)); headSearch.Location = new Point(xr - sw, (header.Height - headSearch.Height) / 2);
+            gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
+            // hidden for good, whatever Visible reads: it reads false while the window is still opening, so "if (x.Visible) x.Visible = false"
+            // never ran and the buttons showed up later at their first position, over the logo (24 Nov, Adeeb's screenshot)
+            if (linkBtn != null) linkBtn.Visible = false;   /* Your phone: in the ⋯ menu and the side bar */
+            // 2 Dec (Windows test, French at 1000 px: "Mon installation" sat over "Français (Canada)"): the whole line is planned from
+            // measured widths before anything moves - the search shrinks, then becomes its icon, then the language shows its code,
+            // then the search goes, and only then is the view's name cut. Nothing overlaps (self-test "top line fits").
+            bool rs = restartBtn != null && restartShown;
+            var p = TopPlan(header.Width, LogoEnd(), backBtn.Width, dotsBtn.Width, themeSw.Width, langBtn != null ? langBtn.FullWidth : 0, langBtn != null ? langBtn.ShortWidth : 0, viewBtn.NaturalWidth, ViewButton.MinWidth(), rs ? restartBtn.Width : 0);
+            backBtn.Location = new Point(p[0], my(backBtn)); dotsBtn.Location = new Point(p[1], my(dotsBtn)); themeSw.Location = new Point(p[2], my(themeSw));
+            /* 1.1.6 (Adeeb): the language is always in sight at the top - a wrong pick is one click from undone (its code when the line is full) */
+            if (langBtn != null) { langBtn.Short = p[4] != langBtn.FullWidth; langBtn.Location = new Point(p[3], my(langBtn)); langBtn.Visible = true; }
+            if (viewBtn.Width != p[6]) viewBtn.Width = p[6];
+            viewBtn.Location = new Point(p[5], my(viewBtn));
+            if (rs) { restartBtn.Visible = p[7] >= 0; if (p[7] >= 0) restartBtn.Location = new Point(p[7], my(restartBtn)); }
+            headSearch.Visible = p[9] > 0;   /* the one search, in both layouts (the side bar's own box is gone); Ctrl+K opens it too */
+            if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }   /* bug-hunt ML-78: a usable box down to 140 px; narrower, the icon alone */
             header.Invalidate();
+        }
+        internal static int LogoEnd() { return Sc(18) + Sc(40) + (int)Math.Ceiling(Draw.Measure("AdeeboMeter", Draw.fBig, 0).Width) + Sc(16); }
+        // the top line from measured widths. From the right: Back to corner, ⋯, the theme switch, the language; from the left: the
+        // logo, the view, Restart (when shown); the search in between. Returns { back x, ⋯ x, theme x, language x, language width,
+        // view x, view width, Restart x, search x, search width (0 = hidden) }.
+        internal static int[] TopPlan(int width, int logoEnd, int backW, int dotsW, int themeW, int langFull, int langShort, int viewW, int viewMin, int restartW)
+        {
+            int xr = width - Sc(20) - backW, backX = xr; xr -= Sc(12) + dotsW; int dotsX = xr; xr -= Sc(8) + themeW; int themeX = xr; xr -= Sc(12);
+            int gaps = langFull > 0 ? Sc(38) : Sc(26), rest = restartW > 0 ? restartW + Sc(10) : 0, free = xr - logoEnd - rest - gaps;
+            int langW = langFull, vw = viewW, sw, r = free - viewW - langFull;
+            if (r >= Sc(140)) sw = Math.Min(Sc(300), r);
+            else if (r >= Sc(40)) sw = Sc(36);
+            else
+            {
+                if (langFull > 0) langW = langShort; r = free - viewW - langW;
+                if (r >= Sc(40)) sw = Sc(36);
+                else { sw = 0; if (r < 0) vw = Math.Max(Math.Min(viewW, viewMin), viewW + r); }
+            }
+            // 2 Dec (self-test, 1024 px window in fr/es/bn/ar): with the view at its smallest the line still didn't fit and Restart sat
+            // over the language. Last steps: Restart goes (a language switch already applies without it), then the view's name is
+            // cut down to its icon. Restart x = -1: hidden
+            int restartX = logoEnd + vw + Sc(10);
+            if (rest > 0 && restartX + restartW > xr - langW - Sc(8)) restartX = -1;
+            int over = logoEnd + vw + (restartX >= 0 ? rest : 0) + Sc(8) - (xr - langW);
+            if (over > 0) vw = Math.Max(Sc(44), vw - over);
+            int langX = xr - langW, searchRight = langFull > 0 ? langX - Sc(18) : xr - Sc(6);
+            return new[] { backX, dotsX, themeX, langX, langW, logoEnd, vw, restartX, searchRight - sw, sw };
         }
         void SetDetails(bool on)
         {
             Cfg.Details = on; if (detailsBtn.On != on) detailsBtn.On = on; Cfg.Save();
             if (pathPanel != null) pathPanel.Height = PathHeight;
-            Refresh(); foreach (Control c in Descendants(this)) c.Invalidate();
+            Invalidate(true);   /* redraw hunt 13 Dec: queued, once - not a painted-now Refresh and then every control again */
         }
 
         // ---------- the ⋯ menu: a small card under the button
@@ -52,11 +81,11 @@ namespace AdeeboMeter
                 Controls.Add(topMenu);
                 Deactivate += delegate { HideTopMenu(); };
             }
-            int w = Sc(290), h = Sc(Cfg.Points ? 216 : 178);
+            int w = Sc(300), h = Sc(Cfg.Points ? 346 : 308);
             var at = PointToClient(dotsBtn.Parent.PointToScreen(new Point(dotsBtn.Right, dotsBtn.Bottom)));
             topMenu.Bounds = new Rectangle(Math.Max(Sc(8), at.X - w + Sc(6)), at.Y + Sc(6), w, h);
             topMenu.BackColor = header.BackColor;
-            topMenu.Visible = true; topMenu.BringToFront(); topMenu.Invalidate();
+            topMenu.Visible = true; topMenu.BringToFront(); topMenu.Focus(); topMenu.Invalidate();   /* hunters10 M-3 */
             dotsBtn.Selected = true;
             if (topFilter == null) topFilter = new TopMenuFilter(this);
             Application.AddMessageFilter(topFilter);
@@ -73,7 +102,7 @@ namespace AdeeboMeter
             readonly FullView v; public TopMenuFilter(FullView v) { this.v = v; }
             public bool PreFilterMessage(ref Message m)
             {
-                if (m.Msg != 0x201 && m.Msg != 0x204 && m.Msg != 0xA1) return false;   // left / right button down, title bar
+                if (m.Msg != 0x201 && m.Msg != 0x204 && m.Msg != 0xA1) return false;   /* left / right button down, title bar */
                 try
                 {
                     if (v.IsDisposed || v.topMenu == null || !v.topMenu.Visible) return false;
@@ -105,10 +134,15 @@ namespace AdeeboMeter
                 else if (right != null) { var rs = g.MeasureString(right, Draw.fSmall); using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(right, Draw.fSmall, mb, r.Right - rs.Width - 12 * S, r.Y + (rh - rs.Height) / 2); }
                 Act(topMenu, r, a); y += rh;
             };
-            row(L.T("Details"), null, Cfg.Details, delegate { SetDetails(!Cfg.Details); topMenu.Invalidate(); });
+            string phoneLabel; PhoneHub.StateOf(out phoneLabel);
+            row(L.T("Your phone"), phoneLabel, null, delegate { HideTopMenu(); LinkClicked(); });
+            row(L.T("Companion"), Voice.Serious ? L.T("Plain") : L.T(Lines.Persona == "none" ? Lines.MoodName(Lines.Mood) : Lines.PersonaName(Lines.Persona == "surprise" ? Lines.Today() : Lines.Persona)), null, delegate { HideTopMenu(); BuddySheet(); });
+            row(L.T("Language"), NativeName(L.Code), null, delegate { HideTopMenu(); LangMenu(); });
+            row(L.T("Settings"), null, null, delegate { HideTopMenu(); tab = "settings"; ShowTab(); SyncNav(); });
+            using (var p = new Pen(Theme.Line2)) g.DrawLine(p, x + 6 * S, y + 6 * S, x + w - 6 * S, y + 6 * S); y += 12 * S;
             row(L.T("Sidebar layout"), null, Cfg.Layout == "sidebar", delegate { HideTopMenu(); SetLayout(Cfg.Layout == "sidebar" ? "classic" : "sidebar"); PlaceTop(); });
             using (var p = new Pen(Theme.Line2)) g.DrawLine(p, x + 6 * S, y + 6 * S, x + w - 6 * S, y + 6 * S); y += 12 * S;
-            if (Cfg.Points) row(L.T("Adeebo points"), Points.Me.Total.ToString(CultureInfo.CurrentCulture) + " · " + L.T(Points.Rank(Points.Me.Total)), null, delegate { HideTopMenu(); tab = "points"; ShowTab(); });
+            if (Cfg.Points) row(L.T("points"), Points.Me.Total.ToString(CultureInfo.CurrentCulture) + " · " + L.T(Points.Rank(Points.Me.Total)), null, delegate { HideTopMenu(); tab = "points"; ShowTab(); });
             row(L.T("About · Report a bug"), null, null, delegate { HideTopMenu(); tab = "about"; ShowTab(); });
             using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Esc closes this menu"), Draw.fTiny, m, x + 12 * S, y + 8 * S);
         }

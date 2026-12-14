@@ -14,38 +14,43 @@ namespace AdeeboMeter
     // (.csv.gz, ~15 KB a day) and only opened when you look at them. Every night anything older than your setting goes.
     static class History
     {
-        public static string Dir { get { return Path.Combine(Program.DataDir, "history"); } }   // a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history
-        static readonly object k = new object(); static DateTime lastPrune = DateTime.MinValue; static readonly char[] CommaSep = { ',' };
+        public static string Dir { get { return Path.Combine(Program.DataDir, "history"); } }   /* a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history */
+        static readonly object k = new object(); static DateTime lastPrune = DateTime.UtcNow;   /* review: start-up runs the first tidy (45 s later on a light PC) */ static readonly char[] CommaSep = { ',' };
         static string Name(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         static string FileFor(DateTime d, string kind) { return Path.Combine(Dir, Name(d) + (kind == "ev" ? "-events" : "") + ".csv"); }
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
 
         // One minute. Columns: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up, network
-        static readonly TimeSpan OneDay = TimeSpan.FromDays(1);   // a time of day outside 0-24 h is a damaged line: skipped, never a crash
-        public const int Cols = 15;   // numeric columns after the time (index 1..14 in Day.M rows; index 0 is seconds of day)
-        public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults)
+        static readonly TimeSpan OneDay = TimeSpan.FromDays(1);   /* a time of day outside 0-24 h is a damaged line: skipped, never a crash */
+        public const int Cols = 15;   /* numeric columns after the time (index 1..14 in Day.M rows; index 0 is seconds of day) */
+        public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults, string link = "")
         {
             if (!Cfg.History) return;
             var sb = new StringBuilder(t.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             for (int i = 0; i < Cols - 1; i++) sb.Append(',').Append(i < v.Length ? N(v[i]) : "");
-            sb.Append(',').Append((net ?? "").Replace(',', ' ')).Append(',').Append(N(diskMs)).Append(',').Append(N(faults));   // the PC: disk ms per request, pages read back from disk per second
-            sb.Append(',').Append(((int)TimeZoneInfo.Local.GetUtcOffset(t).TotalMinutes).ToString(CultureInfo.InvariantCulture));   // AM-CG-269: the UTC offset, so the hour the clocks go back is told apart
+            sb.Append(',').Append((net ?? "").Replace(',', ' ')).Append(',').Append(N(diskMs)).Append(',').Append(N(faults));   /* the PC: disk ms per request, pages read back from disk per second */
+            sb.Append(',').Append(((int)TimeZoneInfo.Local.GetUtcOffset(t).TotalMinutes).ToString(CultureInfo.InvariantCulture));   /* AM-CG-269: the UTC offset, so the hour the clocks go back is told apart */
+            sb.Append(',').Append((link ?? "").Replace(',', ' '));   /* 1.1.8: w / e (+v for a VPN) - Compare my connections */
             Write(FileFor(t, "m"), sb.ToString());
         }
         public static void Event(int lv, string kind, string text)
         {
-            if (Report.Active) return;   // --report writes only the file it was asked for
+            if (Report.Active) return;   /* --report writes only the file it was asked for */
             if (!Cfg.History) return;
             Write(FileFor(DateTime.Now, "ev"), DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
         }
+        static string madeDir;   /* memory hunt 13 Dec: the history folder already made (guarded by k) */
         static void Write(string file, string line)
         {
             lock (k)
             {
                 try
                 {
-                    Directory.CreateDirectory(Dir); File.AppendAllText(file, line + "\r\n");
-                    if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   // never on the 1-second sampler
+                    // memory hunt 13 Dec: the folder is made once per folder (not on every line); if it went away meanwhile, made again and written once more
+                    string dir = Dir; if (madeDir != dir) { Directory.CreateDirectory(dir); madeDir = dir; }
+                    try { File.AppendAllText(file, line + "\r\n"); }
+                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, line + "\r\n"); }
+                    if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
                 catch (Exception e) { Program.Log("history: " + e.Message); }
             }
@@ -57,6 +62,7 @@ namespace AdeeboMeter
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
             if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
+            TidyData();
             lock (k)
             {
                 try
@@ -69,7 +75,15 @@ namespace AdeeboMeter
                         string n = Path.GetFileName(f); DateTime d;
                         if (n.Length < 10 || !DateTime.TryParseExact(n.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
                         if (d < cut) { File.Delete(f); continue; }
-                        if (n.EndsWith(".packing", StringComparison.OrdinalIgnoreCase)) { File.Delete(f); continue; }   // left by a tidy that couldn't finish deleting it - already in the .gz
+                        if (n.EndsWith(".packing", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // R2-041: left by a tidy that stopped. In the .gz only if the .gz was written after it (a .gz older than the day's
+                            // lines means the merge never finished - the lines go back to the .csv, and are merged on this pass or the next)
+                            string csv = f.Substring(0, f.Length - ".packing".Length), gz0 = csv + ".gz";
+                            if (File.Exists(gz0) && File.GetLastWriteTimeUtc(gz0) > File.GetLastWriteTimeUtc(f)) File.Delete(f);
+                            else if (!File.Exists(csv)) File.Move(f, csv);
+                            continue;
+                        }
                         if (d < DateTime.Today && n.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                         {
                             // a day already compressed can still get a late .csv (clock or time-zone change): add to it, never replace it
@@ -81,13 +95,13 @@ namespace AdeeboMeter
                                 using (var dst = File.Create(tmp))
                                 using (var z = new GZipStream(dst, CompressionLevel.Optimal))
                                 {
-                                    if (File.Exists(gz)) using (var old = File.OpenRead(gz)) using (var oz = new GZipStream(old, CompressionMode.Decompress)) CopyCapped(oz, z, 64L << 20);   // bug-hunt L-265: a day is a few MB - a bigger one isn't ours
+                                    if (File.Exists(gz)) using (var old = File.OpenRead(gz)) using (var oz = new GZipStream(old, CompressionMode.Decompress)) CopyCapped(oz, z, 64L << 20);   /* bug-hunt L-265: a day is a few MB - a bigger one isn't ours */
                                     using (var src = File.OpenRead(packing)) src.CopyTo(z);
                                 }
                                 Program.ReplaceFile(tmp, gz); merged = true;
                                 File.Delete(packing);
                             }
-                            finally { if (!merged && File.Exists(packing) && !File.Exists(f)) File.Move(packing, f); }   // not merged: the day goes back as it was
+                            finally { if (!merged && File.Exists(packing) && !File.Exists(f)) File.Move(packing, f); }   /* not merged: the day goes back as it was */
                         }
                     }
                     // one damaged day never stops the others: it's left as it is (its temp file removed), the rest go on
@@ -96,16 +110,53 @@ namespace AdeeboMeter
                 catch (Exception e) { Program.Log("history tidy: " + e.Message); }
             }
         }
+        // Other kept files that only ever grew: old lab drawings (redrawn when opened), old ISP reports (newest 20 stay),
+        // reports refused by the server (90 days). Runs with the 6-hourly tidy, off the sampler.
+        static DateTime dataTidied = DateTime.UtcNow;   /* start-up already tidied */
+        public static void TidyDataSoon()
+        {
+            if ((DateTime.UtcNow - dataTidied).TotalHours < 6) return; dataTidied = DateTime.UtcNow;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { TidyData(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy: " + e.Message); } });
+        }
+        public static void TidyData()
+        {
+            string d = Program.DataDir;
+            Prune(Path.Combine(d, "lab"), "chain-*.json", 30, 0);
+            Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
+            Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20);
+            Prune(Path.Combine(d, "outbox", "not-sent"), "*", 90, 0);
+            /* review r3: a save cut off by a power cut or a kill leaves <name>.<8 hex>.tmp / .old (SafeFile, ReplaceFile) - a day later they go */
+            foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); }
+        }
+        // deletes files older than maxDays (0 = no age limit), and beyond the newest `keep` (0 = no count limit); returns how many went
+        public static int Prune(string dir, string pattern, int maxDays, int keep)
+        {
+            int gone = 0;
+            try
+            {
+                if (!Directory.Exists(dir)) return 0;
+                var files = new DirectoryInfo(dir).GetFiles(pattern).OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+                var cut = DateTime.UtcNow.AddDays(-maxDays);
+                for (int i = 0; i < files.Count; i++)
+                    if ((keep > 0 && i >= keep) || (maxDays > 0 && files[i].LastWriteTimeUtc < cut))
+                        try { files[i].Delete(); gone++; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy " + pattern + ": " + e.Message); }
+            return gone;
+        }
         public static void Clear() { lock (k) { try { if (Directory.Exists(Dir)) foreach (var f in Directory.GetFiles(Dir)) File.Delete(f); } catch (Exception e) { Program.Log("history clear: " + e.Message); } } }
         public static long Bytes() { try { return Directory.Exists(Dir) ? Directory.GetFiles(Dir).Sum(f => new FileInfo(f).Length) : 0; } catch { return 0; } }
 
-        public static List<DateTime> Days()
+        public static List<DateTime> Days() { return Days(false); }
+        // withEvents: also the days that only have an events file (hunters17 LAB17-L5: an event logged on a day with no minute row
+        // was invisible to the outage log and the six-month review)
+        public static List<DateTime> Days(bool withEvents)
         {
             var r = new HashSet<DateTime>();
             try
             {
                 if (!Directory.Exists(Dir)) return new List<DateTime>();
-                foreach (var f in Directory.GetFiles(Dir, "????-??-??.csv*"))
+                foreach (var f in withEvents ? Directory.GetFiles(Dir, "????-??-??.csv*").Concat(Directory.GetFiles(Dir, "????-??-??-events.csv*")) : Directory.GetFiles(Dir, "????-??-??.csv*"))
                 { DateTime d; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) r.Add(d); }
             }
             catch { }
@@ -124,35 +175,53 @@ namespace AdeeboMeter
             while ((c = r.Read()) >= 0) { any = true; if (c == '\n') break; if (c != '\r' && sb.Length < 4096) sb.Append((char)c); }
             return any ? sb.ToString() : null;
         }
-        static List<string> Lines(string file, int max)
+        static List<string> Lines(string file, int max) { var list = new List<string>(); EachLine(file, max, list.Add); return list; }
+        // one line at a time, so a caller can keep only what it needs (QA 29 Nov CORE-ML12)
+        static void EachLine(string file, int max, Action<string> each)
         {
-            var list = new List<string>();
+            int n = 0;
             if (File.Exists(file + ".gz"))
                 using (var s = File.OpenRead(file + ".gz")) using (var z = new GZipStream(s, CompressionMode.Decompress)) using (var r = new StreamReader(z))
                 {
                     // bug-hunt L-47: a damaged .gz gives what it can and the plain lines still load; L-45: each line is capped at 4 KB
-                    try { string l; while ((l = CapLine(r)) != null && list.Count < max) list.Add(l); } catch (InvalidDataException e) { Program.Log("history: damaged " + Path.GetFileName(file) + ".gz - " + e.Message); }
+                    try { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } } catch (InvalidDataException e) { Program.Log("history: damaged " + Path.GetFileName(file) + ".gz - " + e.Message); }
                 }
-            if (File.Exists(file)) using (var r = new StreamReader(file)) { string l; while ((l = CapLine(r)) != null && list.Count < max) list.Add(l); }
-            return list;
+            if (File.Exists(file)) using (var r = new StreamReader(file)) { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } }
         }
 
         // M rows: [0] seconds of day, then the 14 numeric columns (older 10-second files fill the first 7; the rest are NaN).
-        public sealed class Day { public List<double[]> M = new List<double[]>(); public List<string> Net = new List<string>(); public List<double[]> Pc = new List<double[]>(); public List<int> Off = new List<int>(); public List<Timeline.Ev> E = new List<Timeline.Ev>(); }
+        public sealed class Day { public List<double[]> M = new List<double[]>(); public List<string> Net = new List<string>(); public List<double[]> Pc = new List<double[]>(); public List<int> Off = new List<int>(); public List<string> Link = new List<string>(); public List<Timeline.Ev> E = new List<Timeline.Ev>(); }
         // just the events of a day (cheap: no measurement rows) - the outage log reads these
+        // a day's events file as it is now (size and time of the plain and .gz files): a past day read before is not read again
+        internal static string EventsStamp(DateTime d)
+        {
+            string f = FileFor(d, "ev"), s = "";
+            foreach (var p in new[] { f, f + ".gz" }) { try { var i = new FileInfo(p); if (i.Exists) s += i.Length + ":" + i.LastWriteTimeUtc.Ticks + "|"; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            return s;
+        }
         public static List<Timeline.Ev> EventsOf(DateTime d)
         {
-            var l = new List<Timeline.Ev>();
+            // the whole day is read, one line at a time (QA 29 Nov CORE-ML12: it used to stop at 20,000 lines, so a very busy day
+            // lost its evening before the trim below could keep it); only the newest 2,000 problems and 2,000 others are held
+            var probs = new Queue<KeyValuePair<int, Timeline.Ev>>(); var rest = new Queue<KeyValuePair<int, Timeline.Ev>>(); int seen = 0;   /* with its line number: the file's order is kept */
             try
             {
-                foreach (var line in Lines(FileFor(d, "ev"), 2000))
+                EachLine(FileFor(d, "ev"), 1000000, line =>
                 {
-                    var f = line.Split(CommaSep, 4); TimeSpan t; int lv; if (f.Length < 4 || !TimeSpan.TryParse(f[0], CultureInfo.InvariantCulture, out t) || t < TimeSpan.Zero || t >= OneDay || !int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) continue;
-                    l.Add(new Timeline.Ev { T = d.Date + t, Lv = lv, Kind = f[2], Text = f[3] });
-                }
+                    var f = line.Split(CommaSep, 4); TimeSpan t; int lv; if (f.Length < 4 || !TimeSpan.TryParse(f[0], CultureInfo.InvariantCulture, out t) || t < TimeSpan.Zero || t >= OneDay || !int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) return;
+                    var q = lv >= 2 ? probs : rest; q.Enqueue(new KeyValuePair<int, Timeline.Ev>(seen++, new Timeline.Ev { T = d.Date + t, Lv = lv, Kind = f[2], Text = f[3] })); if (q.Count > 2000) q.Dequeue();
+                });
             }
             catch (Exception e) { Program.Log("history events: " + e.Message); }
-            return l;
+            return TrimEvents(probs.ToList(), rest.ToList());
+        }
+        // more than 2,000: every problem (level 2) is kept, then the newest of the rest - never the morning at the cost of the evening.
+        // probs and rest: each in file order with its line number, the newest 2,000 of each at most. The answer is in file order.
+        internal static List<Timeline.Ev> TrimEvents(List<KeyValuePair<int, Timeline.Ev>> probs, List<KeyValuePair<int, Timeline.Ev>> rest)
+        {
+            var keep = probs.Skip(Math.Max(0, probs.Count - 2000)).ToList();
+            if (keep.Count < 2000) keep.AddRange(rest.Skip(Math.Max(0, rest.Count - (2000 - keep.Count))));
+            return keep.OrderBy(z => z.Key).Select(z => z.Value).ToList();
         }
         public static Day Load(DateTime d)
         {
@@ -167,12 +236,9 @@ namespace AdeeboMeter
                     for (int i = 1; i < Cols; i++) row[i] = i < f.Length ? P(f[i]) : double.NaN;
                     day.M.Add(row); day.Net.Add(f.Length > Cols ? f[Cols] : ""); day.Pc.Add(new[] { f.Length > Cols + 1 ? P(f[Cols + 1]) : double.NaN, f.Length > Cols + 2 ? P(f[Cols + 2]) : double.NaN });
                     int off; day.Off.Add(f.Length > Cols + 3 && int.TryParse(f[Cols + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out off) && off > -900 && off < 900 ? off : int.MinValue);
+                    day.Link.Add(f.Length > Cols + 4 ? f[Cols + 4].Trim() : "");
                 }
-                foreach (var line in Lines(FileFor(d, "ev"), 2000))
-                {
-                    var f = line.Split(CommaSep, 4); TimeSpan t; int lv; if (f.Length < 4 || !TimeSpan.TryParse(f[0], CultureInfo.InvariantCulture, out t) || t < TimeSpan.Zero || t >= OneDay || !int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) continue;
-                    day.E.Add(new Timeline.Ev { T = d.Date + t, Lv = lv, Kind = f[2], Text = f[3] });
-                }
+                day.E.AddRange(EventsOf(d));   /* review 1.1.6 P1 #12: the whole day, trimmed to the problems and the newest - never just the morning */
             }
             catch (Exception e) { Program.Log("history load: " + e.Message); }
             day.E.Reverse();

@@ -1,0 +1,75 @@
+Platform: ChatGPT | UI model: Instant (exact model not exposed)
+Captured UTC: 2026-12-01T20:31:46.816Z
+Question: Which free Windows tools combine PC monitoring with network diagnostics?
+Mode: fresh Temporary chat, Unpersonalized; memory/plugins/custom instructions ignored. Web search selected.
+Evidence: rendered answer transcription; whitespace/tables normalized. Pricing, tier limits and competitor features below are unverified model claims, not editorial endorsements.
+
+Several free Windows tools combine PC performance monitoring with network monitoring and diagnostics, letting you troubleshoot high CPU usage, memory consumption, slow internet, bandwidth hogs and connection problems.
+The best choice depends on whether you want an all-in-one dashboard, detailed technical diagnostics or lightweight background monitoring.
+Best free Windows tools
+Tool | PC monitoring | Network capabilities | Free version
+System Informer | CPU, RAM, disk, processes | Active connections, ports, network activity | Open source
+SysManager | CPU, RAM, GPU, temperatures | Ping, traceroute, DNS, speed tests | Open source
+Windows Resource Monitor | CPU, RAM, disk, processes | TCP connections, bandwidth, packet loss, latency | Built-in
+Windows Performance Monitor | Detailed performance counters and logging | Network adapter performance, TCP statistics | Built-in
+TrafficMonitor | CPU, RAM | Live upload/download speeds | Open source
+Glances | CPU, RAM, disk, processes | Network throughput and interface statistics | Open source
+Wise System Monitor | CPU, RAM, temperatures | Bandwidth monitoring | Freeware
+PRTG Network Monitor | Local and remote system resources | Ping, SNMP, bandwidth, device monitoring | Free up to 100 sensors
+Top five recommendations
+1. System Informer — Best overall PC monitor
+Real-time performance graphs
+Process-level network connections
+Detailed process and service information
+Portable version available
+Official download · GitHub +1
+2. SysManager — Best all-in-one diagnostic toolkit
+CPU, GPU and memory monitoring
+Historical performance graphs
+Ping and traceroute
+Internet speed tests
+DNS troubleshooting and network repair
+Download on GitHub
+Caveat: A smaller open-source project with unsigned executable releases, according to its documentation. [GitHub]
+3. Windows Resource Monitor — Best without installing software
+Per-application bandwidth usage
+TCP connection latency and packet loss
+Listening ports
+CPU, memory and disk activity
+Press Win + R, type resmon and press Enter.
+4. TrafficMonitor — Best lightweight monitoring
+Taskbar monitoring
+Live upload and download speeds
+CPU and RAM utilization
+Customizable display
+Download on GitHub
+5. PRTG — Best for monitoring an entire network
+Multiple PCs and network devices
+Uptime and latency monitoring
+Bandwidth and hardware statistics
+Historical graphs and alerts
+Official website
+Additional free network diagnostic tools
+These pair well with a PC performance monitor but specialize in networking.
+Wireshark | Deep packet analysis
+WinMTR | Continuous ping, routing and packet loss
+TCPView | Active connections and ports
+Sniffnet | Visual network traffic analysis
+PingPlotter Free | Visual latency troubleshooting
+GlassWire Free | Application traffic graphs
+Which should you choose?
+General PC troubleshooting: System Informer.
+PC and internet troubleshooting in one application: SysManager.
+Gaming lag and packet loss: System Informer + WinMTR.
+Constant taskbar monitoring: TrafficMonitor.
+Home or office network monitoring: PRTG.
+No additional software: Windows Resource Monitor.
+My recommendation is System Informer + WinMTR for a completely free, powerful diagnostic setup without subscription fees.
+I've prioritized Windows desktop tools and included limited free editions where useful. The comparison is based on documented capabilities rather than hands-on benchmarking, and not every free-tier restriction has been independently verified.
+
+Rendered hyperlinks:
+https://systeminformer.dev/?utm_source=chatgpt.com
+https://github.com/laurentiu021/SystemManager?utm_source=chatgpt.com
+https://github.com/zhongyang219/TrafficMonitor?utm_source=chatgpt.com
+https://www.paessler.com/prtg?utm_source=chatgpt.com
+GitHub source card destinations not fully captured; citation capture is partial.

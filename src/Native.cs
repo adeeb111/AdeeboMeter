@@ -29,9 +29,77 @@ namespace AdeeboMeter
     // ================================================================== Win32
     static class Native
     {
+        // hang hunt 13 Dec: a WMI query that gives up (10 s) - the default waits for ever, and a busy or stuck WMI (an offline
+        // network printer, a VPN gone) froze whatever asked; every query goes through here or sets its own limit
+        internal static System.Management.ManagementObjectSearcher Searcher(string query) { return Searcher(null, query); }
+        internal static System.Management.ManagementObjectSearcher Searcher(string scope, string query)
+        {
+            var s = scope == null ? new System.Management.ManagementObjectSearcher(query) : new System.Management.ManagementObjectSearcher(scope, query);
+            s.Options.Timeout = TimeSpan.FromSeconds(10); s.Options.ReturnImmediately = true;
+            if (s.Scope != null) s.Scope.Options.Timeout = TimeSpan.FromSeconds(10);
+            return s;
+        }
         [DllImport("gdi32.dll")] public static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, out uint pcFonts);
-        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   // the freeze watchdog: is a mouse button held right now
+        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   /* the freeze watchdog: is a mouse button held right now */
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();   /* W-ML2: a press and release across Alt+Tab is not a click */
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+        // ---- each screen's own scale (Adeeb, 28 Nov: text went soft after a scale change - Windows was stretching the window)
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
+        [StructLayout(LayoutKind.Sequential)] struct PT { public int x, y; }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(PT pt, uint flags);
+        [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr hmon, int type, out uint x, out uint y);
+        // Per-monitor v2 (Windows 10 1703+): Windows leaves the drawing to the app on every screen and every scale change, instead of
+        // stretching it like a picture; older Windows keep the old way (one scale, read at start)
+        public static bool PerMonitor;
+        public static void DpiAware()
+        {
+            try { if (SetProcessDpiAwarenessContext((IntPtr)(-4))) { PerMonitor = true; return; } } catch (EntryPointNotFoundException) { }
+            try { SetProcessDPIAware(); } catch { }
+        }
+        // the scale (1 = 96 dpi) of the screen at a point / of a window - the start-up scale when Windows can't say
+        public static float ScaleAt(Point p, float fallback)
+        {
+            if (!PerMonitor) return fallback;
+            try { uint x, y; var m = MonitorFromPoint(new PT { x = p.X, y = p.Y }, 2 /*nearest*/); if (m != IntPtr.Zero && GetDpiForMonitor(m, 0 /*effective*/, out x, out y) == 0 && x > 0) return x / 96f; }
+            catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
+            return fallback;
+        }
+        public static float ScaleOf(IntPtr hwnd, float fallback)
+        {
+            if (!PerMonitor || hwnd == IntPtr.Zero) return fallback;
+            try { uint d = GetDpiForWindow(hwnd); if (d > 0) return d / 96f; } catch (EntryPointNotFoundException) { }
+            return fallback;
+        }
+        // ---- the corner widget's move mode (hunters13 widget input, 24 Nov)
+        [StructLayout(LayoutKind.Sequential)] struct CURSORINFO { public int cbSize, flags; public IntPtr hCursor; public int x, y; }
+        [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CURSORINFO ci);
+        // Windows hides the pointer while a finger or a pen is used (CURSOR_SUPPRESSED): the cursor moved by touch, not by a mouse
+        public static bool CursorFromTouch() { try { var ci = new CURSORINFO { cbSize = Marshal.SizeOf(typeof(CURSORINFO)) }; return GetCursorInfo(ref ci) && (ci.flags & 2) != 0; } catch (EntryPointNotFoundException) { return false; } }
+        [StructLayout(LayoutKind.Sequential)] struct PTI { public int X, Y; }
+        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PTI p);
+        [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr h, ref PTI p);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+        // a press or a wheel turn the unlocked widget caught, handed to the window under the pointer once the widget lets clicks
+        // through again (posted to that window - never typed or clicked as new input). The button's release reaches it by itself.
+        // Returns the window it went to (zero: none), so a late release can follow the press there (widget L-2).
+        public static IntPtr PassOn(int msg, int keys, int data) { return PassOnTo(IntPtr.Zero, msg, keys, data); }
+        // to: the window that got the press - its release goes there too, wherever the pointer is now; zero: the window under it
+        public static IntPtr PassOnTo(IntPtr to, int msg, int keys, int data)
+        {
+            try
+            {
+                var c = System.Windows.Forms.Cursor.Position; var p = new PTI { X = c.X, Y = c.Y }; IntPtr h = to != IntPtr.Zero ? to : WindowFromPoint(p); if (h == IntPtr.Zero || !IsWindow(h)) return IntPtr.Zero;
+                bool wheel = msg == 0x020A || msg == 0x020E; if (!wheel) ScreenToClient(h, ref p);
+                var mk = System.Windows.Forms.Control.ModifierKeys; if ((mk & System.Windows.Forms.Keys.Control) != 0) keys |= 0x8; if ((mk & System.Windows.Forms.Keys.Shift) != 0) keys |= 0x4;   /* Ctrl+wheel still zooms */
+                long w = (wheel ? ((long)(short)data << 16) : ((long)(data & 0xFFFF) << 16)) | (uint)keys;
+                PostMessage(h, msg, new IntPtr(w), new IntPtr(((p.Y & 0xFFFF) << 16) | (p.X & 0xFFFF)));
+                return h;
+            }
+            catch (EntryPointNotFoundException) { return IntPtr.Zero; }
+        }
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SystemParametersInfo(uint action, uint param, out bool value, uint winIni);
         [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetDefaultDllDirectories(uint flags);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
         [DllImport("kernel32.dll", CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)] public static extern IntPtr GetProcAddress(IntPtr module, string name);
@@ -42,6 +110,15 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFamilyName(ref int length, char[] name);
         [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll")] public static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+        // this process's private bytes, the number Process.PrivateMemorySize64 gives (perf hunt M6, 29 Nov): on .NET Framework that
+        // property reads every process and thread on the PC to find this one, and the footer asked once a second. -1: not known.
+        [StructLayout(LayoutKind.Sequential)] struct MemCounters { public uint cb, PageFaultCount; public UIntPtr PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage, QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage; }
+        [DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo")] static extern bool GetProcessMemoryInfo(IntPtr p, ref MemCounters c, uint cb);
+        public static long PrivateBytes()
+        {
+            try { var c = new MemCounters(); c.cb = (uint)Marshal.SizeOf(typeof(MemCounters)); return GetProcessMemoryInfo(GetCurrentProcess(), ref c, c.cb) ? (long)c.PrivateUsage.ToUInt64() : -1; }
+            catch (EntryPointNotFoundException) { return -1; }
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public sealed class MEMORYSTATUSEX
@@ -79,6 +156,7 @@ namespace AdeeboMeter
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int idx);
+        [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int idx, int v);   /* the widget takes clicks only while unlocked to move */
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, [Out] char[] s, int n);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
@@ -91,6 +169,25 @@ namespace AdeeboMeter
         {
             IntPtr t; if (!OpenProcessToken(GetCurrentProcess(), 8, out t)) return 0;
             try { int v, r; return GetTokenInformation(t, 18, out v, 4, out r) ? v : 0; } finally { CloseHandle(t); }
+        }
+        // security review 5 Dec (F4): the process at the other end of a pipe runs as this Windows user - another user on the PC
+        // could make AdeeboMeter's pipe name first and answer in its place. A process we can't look into isn't ours.
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
+        public static bool PipeServerIsMe(Microsoft.Win32.SafeHandles.SafePipeHandle pipe)
+        {
+            uint pid; if (!GetNamedPipeServerProcessId(pipe, out pid)) return false;
+            IntPtr p = OpenProcess(0x1000, false, (int)pid); if (p == IntPtr.Zero) return false;   /* PROCESS_QUERY_LIMITED_INFORMATION */
+            try
+            {
+                IntPtr t; if (!OpenProcessToken(p, 8, out t)) return false;   /* TOKEN_QUERY */
+                try
+                {
+                    using (var them = new System.Security.Principal.WindowsIdentity(t)) using (var me = System.Security.Principal.WindowsIdentity.GetCurrent())
+                        return them.User != null && them.User.Equals(me.User);
+                }
+                finally { CloseHandle(t); }
+            }
+            finally { CloseHandle(p); }
         }
         [DllImport("iphlpapi.dll")] public static extern uint SendARP(int dest, int src, byte[] mac, ref int len);
         [StructLayout(LayoutKind.Sequential)] public struct DhcpParamsArray { public uint N; public IntPtr P; }
@@ -149,7 +246,7 @@ namespace AdeeboMeter
                 {
                     var buf = new char[8];
                     int r = ToUnicodeEx((uint)key, 0, st, buf, buf.Length, 4 /*don't change the keyboard state*/, list[i]);
-                    if (r != 0) return true;   // a character, or a dead key that starts one
+                    if (r != 0) return true;   /* a character, or a dead key that starts one */
                 }
             }
             catch (EntryPointNotFoundException) { }
@@ -162,7 +259,7 @@ namespace AdeeboMeter
         // a presentation, a full-screen game or video: the corner widget steps aside (states 2 busy, 3 D3D full screen, 4 presenting)
         public static bool Presenting() { try { int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3 || s == 4); } catch (EntryPointNotFoundException) { return false; } }
         [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);   // 5 = OK to notify; else presenting / full screen / quiet
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);   /* 5 = OK to notify; else presenting / full screen / quiet */
         // Windows says it's fine to pop a notification now (not presenting, not full screen, not in Focus quiet time)
         public static bool CanNotify() { try { int s; return SHQueryUserNotificationState(out s) != 0 || s == 5; } catch (Exception e) { if (e is OutOfMemoryException) throw; return true; } }   /* L-296 */
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool QueryFullProcessImageName(IntPtr h, int flags, [Out] char[] name, ref int size);

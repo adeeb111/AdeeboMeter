@@ -94,7 +94,7 @@
     v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = url;
     try {
       await wait(v, "loadedmetadata", 15000);
-      try { await v.play(); v.pause(); } catch (e) {}   // iOS decodes frames only after a first play
+      try { await v.play(); v.pause(); } catch (e) {}   /* iOS decodes frames only after a first play */
       var full = isFinite(v.duration) ? v.duration : 0, dur = Math.min(full, MAXS), n = Math.max(1, Math.floor(dur)), last = null;
       for (var i = 0; i < n; i++) {
         if (stopped()) break;
@@ -183,7 +183,7 @@
     if (R.nr.n && R.nr.n < R.nr.of) F.push([1, "5G came and went", function () { return message("5G was there in {count} of {total} moments. Each switch is a short pause; if it bothers you, LTE only (Settings › Mobile Data › Voice & Data) is steadier here.", { count: R.nr.n, total: R.nr.of }); }]);
     if (tacs.length > 1) F.push([3, "Crossed an area border", function () { return message("The tracking area changed ({areas}) - the network re-registers you; a second or two of nothing is normal.", { areas: tacs.join(" → ") }); }]);
     if (!F.filter(function (z) { return z[0] >= 1; }).length && P2 != null) F.unshift([0, "Solid all the way", function () { return message("Strength {strength} dBm{detail} - this route is fine for calls, video and games.", { strength: P2, detail: (S != null ? message(", quality {value} dB", {value:S}) : "") + (ch.length ? message(ch.length === 1 ? ", 1 smooth cell change" : ", {count} smooth cell changes", {count:ch.length}) : "") }); }]);
-    var rank = function (lv) { return lv === 3 ? -1 : lv; };   // problems first, plain notes last
+    var rank = function (lv) { return lv === 3 ? -1 : lv; };   /* problems first, plain notes last */
     R.findings = F.sort(function (a, b) { return rank(b[0]) - rank(a[0]); });
     // what you can expect from the quality seen most of the time
     var e = S != null ? S : Q != null ? (Q >= -10 ? 15 : Q >= -15 ? 6 : 0) : null;
@@ -214,7 +214,7 @@
   AMJ.report = function (R) {
     var L = [message("AdeeboMeter - signal journey"), (R.carrier || "") + (R.net ? " · " + R.net : "") + " · " + (R.rat === "nr" ? "5G" : "LTE") + " · " + fmtT(R.span) + " · " + message("{count} moments", {count:R.read})];
     R.findings.forEach(function (f) { L.push("- " + message(f[1]) + ": " + AMJ.findingText(f)); });
-    if (R.rsrp.med != null) L.push(message("Strength (RSRP): {median} dBm ({min} to {max})", {median:R.rsrp.med,min:R.rsrp.min,max:R.rsrp.max}));   // bug-hunt L-360: no "null dBm" when the recording had no strength
+    if (R.rsrp.med != null) L.push(message("Strength (RSRP): {median} dBm ({min} to {max})", {median:R.rsrp.med,min:R.rsrp.min,max:R.rsrp.max}));   /* bug-hunt L-360: no "null dBm" when the recording had no strength */
     if (R.rsrq.med != null) L.push(message("Quality (RSRQ): {value} dB", {value:R.rsrq.med}));
     if (R.sinr.med != null) L.push("SINR: " + R.sinr.ports.map(function (p, i) { return message("antenna {index}: {value} dB", {index:i+1,value:p.med}); }).join(", "));
     L.push(message("Cells: {cells} · {changes}", {cells:R.cells.map(function (c) { return c.pci + (c.enb != null ? message(" - tower {tower}, side {side}", {tower:c.enb,side:c.side}) : "") + " (" + fmtT(c.t) + ")"; }).join(", "), changes:message("{count} changes", {count:R.changes.length})}));

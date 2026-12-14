@@ -48,7 +48,7 @@ namespace AdeeboMeter
                     catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is System.IO.IOException)) throw; }
                 }
                 if (tp.Length != 20 || ctl.Length < 22) return false;
-                for (int i = 0; i + 22 <= ctl.Length; i++)   // each entry: OCTET STRING (04 14) and the 20-byte SHA-1 thumbprint
+                for (int i = 0; i + 22 <= ctl.Length; i++)   /* each entry: OCTET STRING (04 14) and the 20-byte SHA-1 thumbprint */
                 {
                     if (ctl[i] != 0x04 || ctl[i + 1] != 0x14 || ctl[i + 2] != tp[0]) continue;
                     int j = 1; while (j < 20 && ctl[i + 2 + j] == tp[j]) j++;
@@ -59,7 +59,7 @@ namespace AdeeboMeter
         }
         static bool OnPublicList(X509Certificate2 root)
         {
-            bool readAny = false;   // bug-hunt L-266: a store that can't be read doesn't count as "not there"
+            bool readAny = false;   /* bug-hunt L-266: a store that can't be read doesn't count as "not there" */
             foreach (var loc in new[] { StoreLocation.LocalMachine, StoreLocation.CurrentUser })
                 try
                 {

@@ -22,11 +22,15 @@ Write-Host "AdeeboMeter $ver"
 $log = Get-Content -Raw "CHANGELOG.md"
 $i = $log.IndexOf("## $ver ")
 if ($i -lt 0) { throw "CHANGELOG.md has no section '## $ver (date)' - add it first" }
+# hunters17: a version that's already released can't be built again from other code - 1.1.8 must never ship as v1.1.7.
+# On GitHub's build the tag is the commit being built (fine); anywhere else an older tag with this number stops it.
+$tagged = git rev-parse -q --verify "refs/tags/v$ver^{commit}" 2>$null
+if ($tagged -and ($tagged -ne (git rev-parse HEAD))) { throw "v$ver is already released (tag at $($tagged.Substring(0, 8))) - change Program.Version in src\Program.cs and add a '## <new version>' section to CHANGELOG.md first" }
 $j = $log.IndexOf("`n## ", $i + 3)
 $section = if ($j -gt 0) { $log.Substring($i, $j - $i) } else { $log.Substring($i) }
 
 # bug-hunt ML-23: the exe is built from the files on disk and the source zip from HEAD - they must be the same files
-$dirty = git status --porcelain --untracked-files=no -- src knowledge assets build_exe.cmd release.ps1
+$dirty = git status --porcelain --untracked-files=no -- src knowledge assets docs build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17)
 if ($dirty) { throw "Uncommitted changes in the source - commit or stash them first, so the exe and the source zip match:`n$dirty" }
 
 if (-not $NoBuild) {
@@ -40,14 +44,17 @@ if (-not $NoBuild) {
         $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
         $res += "/resource:$gz,AdeeboMeter.knowledge.$($k.BaseName).gz"
     }
-    # the Inter font (assets\fonts, SIL Open Font License - assets\fonts\OFL.txt) rides compressed the same way
+    # the Barlow fonts (assets\fonts, SIL Open Font License - assets\fonts\OFL-Barlow.txt) ride compressed the same way
     foreach ($k in Get-ChildItem assets\fonts\*.ttf) {
         $b = [IO.File]::ReadAllBytes($k.FullName); $gz = "obj\$($k.BaseName).ttf.gz"
         $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)
         $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
         $res += "/resource:$gz,AdeeboMeter.font.$($k.BaseName).gz"
     }
-    $res += "/resource:$((Resolve-Path docs\lab.html).Path),AdeeboMeter.lab.html"   # the Network Lab page (LabLink.cs)
+    $b = [IO.File]::ReadAllBytes((Resolve-Path docs\lab.html).Path); $gz = "obj\lab.html.gz"   # the Network Lab page (LabLink.cs), gzipped
+    $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)
+    $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
+    $res += "/resource:$((Resolve-Path $gz).Path),AdeeboMeter.lab.html.gz"
     # the emoji faces (assets\emoji, Twemoji, CC-BY 4.0 - assets\emoji\CREDIT.txt): small PNGs, already compressed
     foreach ($k in Get-ChildItem assets\emoji\*.png) { $res += "/resource:$($k.FullName),AdeeboMeter.emoji.$($k.BaseName).png" }
     # the Hall of Fame key (the Adeebo Award's claim code): from the HOF_KEY secret on GitHub's build, or secrets\hof.key
@@ -109,7 +116,7 @@ $notes = @"
 **Install in ten seconds:** open the zip → double-click **AdeeboMeter.exe** → **Install**. It installs just for you — no administrator rights — and starts in the bottom-right corner of your screen.
 **Update:** run the new exe and choose **Update**; your settings come along. **Remove:** Settings › Apps › AdeeboMeter.
 
-> Code-signed by **Open Source Developer MdAhasanul Adeeb Khan** (Certum). While the certificate is new, Windows may still show *"Windows protected your PC"* - choose **More info → Run anyway**.
+> Not code-signed yet: the signed files replace these within the day (review 1.1.6 P5 #2 - the signing line is only written once the signature is really on them).
 
 **Requirements:** Windows 10 or 11 (64-bit), .NET Framework 4.8 (built into Windows). Optional: Wireshark for live capture and *Find my switch port*.
 
@@ -129,9 +136,9 @@ In PowerShell: ``Get-FileHash .\AdeeboMeter.exe`` — the hash must match.
 
 ## Feedback
 
-[Report a problem](https://github.com/adeeb111/AdeeboMeter/issues/new/choose) · [Ideas & questions](https://github.com/adeeb111/AdeeboMeter/discussions) · [Website & suggestion box](https://adeeb111.github.io/AdeeboMeter/#feedback) · [Full changelog](https://github.com/adeeb111/AdeeboMeter/blob/main/CHANGELOG.md)
+[Report a problem](https://github.com/adeeb111/AdeeboMeter/issues/new/choose) · [Ideas & questions](https://github.com/adeeb111/AdeeboMeter/discussions) · [Website & suggestion box](https://adeebometer.com/#feedback) · [Full changelog](https://github.com/adeeb111/AdeeboMeter/blob/main/CHANGELOG.md)
 
-<sub>Created by Adeeb Khan · MIT License.</sub>
+<sub>Created by Adeeb Khan · GNU GPL v3 · AdeeboMeter™ and its logo are Adeeb Khan's.</sub>
 "@
 [IO.File]::WriteAllText((Join-Path $dist "RELEASE-NOTES-$ver.md"), $notes)
 Remove-Item -Recurse -Force $stage

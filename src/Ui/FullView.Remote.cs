@@ -15,8 +15,22 @@ namespace AdeeboMeter
         // sends crafted traffic on the network, needs a password or key, works on a local file, or is a hands-on test
         // (screen, keys, sound) that needs someone at the PC.
         // by id: the Toolbox renames its groups for display, so the rule can't lean on group names
+        // B1 (review 1.1.6): an allow-list, so a tool added later is never phone-runnable until someone puts it here.
+        // Left out on purpose: anything that reads a file on the PC (icmpexplain, chain, certcmds - a path can be \\server\share)
+        // or writes one (netsnap's "save"). The deny lists below still apply on top.
+        static readonly HashSet<string> RemoteYes = new HashSet<string> {
+            "mtu", "mtr", "ret", "owners", "route", "gateway", "v6routers", "rlisten", "discover", "ping6", "overlap", "ip46", "vpn", "proxy", "hosts", "dnsrules",
+            "port", "teams", "clock", "ping", "tcpping", "cloud", "dig", "http", "httptime", "doh", "ntp", "mail", "ssh", "stun", "nbname", "allips", "rdpcheck",
+            "ldapcheck", "dnscmp", "srvchange", "board", "uptime", "certcal", "mysites", "svcfail", "speedtest", "gamecompare", "join", "dot1x", "certcmp", "tradetape",
+            "marketopen", "ispreport", "https", "arp", "hairpin", "roams", "dhcp", "subnet", "stack", "vlsm", "bandwidth", "binhex", "wildcard", "v6split", "bdp",
+            "units", "cellular", "wifirate", "linkbudget", "raid", "backup", "ups", "sla", "growth", "datause", "plan", "tdm", "fxconv", "pnl", "possize", "avgcost",
+            "compound", "pctback", "tradelat", "comunits", "futures", "perunit", "tickrate", "timeline", "hotel", "inventory", "drivers", "usb", "lag", "winupdate",
+            "gpn", "afterstream", "golive", "prematch", "besttime", "tonight", "console", "month", "sixmonths", "rushhour", "wakeup", "capfc", "dltime", "ipv6score",
+            "vpnleak", "roast", "therapy", "letter", "bluetooth", "dupip", "winev", "auth", "dc", "gpo", "certs", "fw", "listen", "events", "timesrc", "pressure",
+            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap",
+            "hidden", "laptop" };
         static readonly HashSet<string> RemoteNoGroups = new HashSet<string> { "snmp", "snmpif", "snmptraffic", "snmpcpu", "snmplldp", "snmpsens", "snmpsnap", "snmpmac", "snmpvlan", "snmppoe", "snmplag", "snmpprn", "snmpups", "snmpwalk", "mibs", "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certfile", "pfx", "csr", "certconv", "hashf", "b64" };
-        static readonly HashSet<string> RemoteNo = new HashSet<string> { "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   // bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures
+        static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures */
         // AM-CG-317/318: boxes a phone may not fill - they change something on the PC (start or stop a watch, delete saved runs)
         // or put heavy load on it (the long disk test writes up to 8 GB). The phone never sees them; the PC always runs them empty.
         static readonly Dictionary<string, int[]> RemoteLocked = new Dictionary<string, int[]> { { "board", new[] { 1 } }, { "gamecompare", new[] { 2 } }, { "diskspeed", new[] { 1 } }, { "inventory", new[] { 0, 1 } } };
@@ -24,7 +38,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> RemoteHeavy = new HashSet<string> { "speedtest", "bloat", "mtr", "iperf", "diskspeed", "ramcheck", "cpuheld", "checkup", "gamecompare", "hidden", "pcwhy" };
         bool RemoteOk(Tool t)
         {
-            if (t == null || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
+            if (t == null || !RemoteYes.Contains(t.Id) || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
             if (t.Inputs.Any(SecretInput)) return false;
             return t.Do != null || t.Id == "mtu";
         }
@@ -53,6 +67,25 @@ namespace AdeeboMeter
             parts.Add("{\"t\":\"cat\",\"tools\":[" + sb + "],\"last\":1}");
             return parts;
         }
+        // 5 Dec (AI assistants): the same checks the phone may run, for an assistant - id, group, title, heavy, and each box
+        // (label, hint, the default). The same gate (RemoteOk) decides; locked boxes are left out, as for the phone.
+        internal List<object> McpCatalog()
+        {
+            var list = new List<object>();
+            foreach (var t in Tools2().Where(RemoteOk))
+            {
+                var ins = new List<object>();
+                for (int i = 0; i < t.Inputs.Length; i++)
+                {
+                    if (Locked(t.Id, i)) continue;
+                    string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
+                    ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) } });
+                }
+                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
+            }
+            return list;
+        }
+        internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
         static string RJs(string s)
         {
             var b = new StringBuilder();
@@ -66,7 +99,7 @@ namespace AdeeboMeter
             string gw; lock (M.L) gw = M.Gateway;
             switch (id)
             {
-                case "ping": return i == 0 ? (gw != "" ? "@gw" : "1.1.1.1") :   // AM-CG-365: "your router" is looked up when it runs
+                case "ping": return i == 0 ? (gw != "" ? "@gw" : "1.1.1.1") :   /* AM-CG-365: "your router" is looked up when it runs */
                      i == 1 ? "50" : i == 2 ? "200" : "";
                 case "mtr": return i == 1 ? "1" : "";
                 case "dig": return i == 1 ? "A" : "";
@@ -86,8 +119,8 @@ namespace AdeeboMeter
             // the phone sends only the boxes it was shown (locked ones are left out), so map them back by position
             var a = new string[t.Inputs.Length]; int k = 0; for (int i = 0; i < a.Length; i++) a[i] = Locked(id, i) ? "" : k < input.Length ? (input[k++] ?? "").Trim() : "";
             string gwNow; lock (M.L) gwNow = M.Gateway;
-            for (int i = 0; i < a.Length; i++) { if (a[i] == "@broker") a[i] = Cfg.TradeHost; else if (a[i] == "@gw") a[i] = gwNow != "" ? gwNow : "1.1.1.1"; }   // AM-CG-289: "your broker" without the phone knowing its address
-            if (id == "mtr" && a.Length > 1) { int m; a[1] = int.TryParse(a[1], out m) && m >= 1 && m <= 5 ? m.ToString(CultureInfo.InvariantCulture) : "1"; }   // at most 5 minutes from the phone
+            for (int i = 0; i < a.Length; i++) { if (a[i] == "@broker") a[i] = Cfg.TradeHost; else if (a[i] == "@gw") a[i] = gwNow != "" ? gwNow : "1.1.1.1"; }   /* AM-CG-289: "your broker" without the phone knowing its address */
+            if (id == "mtr" && a.Length > 1) { int m; a[1] = int.TryParse(a[1], out m) && m >= 1 && m <= 5 ? m.ToString(CultureInfo.InvariantCulture) : "1"; }   /* at most 5 minutes from the phone */
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res; List<string[]> hops = null;
@@ -110,7 +143,7 @@ namespace AdeeboMeter
             hopsOut = null; var rows = new List<string[]>();
             if (target == "") { rows.Add(R4("2", "Destination", "type a site or address", "")); return rows; }
             var dst = Icmp.Resolve4(target); if (dst == null) { rows.Add(R4("2", "Destination", "couldn't find " + target, "")); return rows; }
-            run.Status = "Tracing..."; var hops = PathTools.Trace(dst, 30, () => run.Stop); if (hops == null || hops.Count == 0) { rows.Add(R4("2", "Path", "no route found", "")); return rows; }
+            run.Status = L.T("Tracing..."); var hops = PathTools.Trace(dst, 30, () => run.Stop); if (hops == null || hops.Count == 0) { rows.Add(R4("2", "Path", "no route found", "")); return rows; }
             int local; lock (M.L) local = M.PrimaryMtu; if (local < 576) local = 1500;
             foreach (var h in hops.Where(z => z.Ip != ""))
             {

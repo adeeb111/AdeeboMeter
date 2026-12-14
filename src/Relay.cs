@@ -17,8 +17,8 @@ namespace AdeeboMeter
     // time AdeeboMeter starts online (at most 3 kept, each at most 7 days).
     static class Relay
     {
-        public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   // tools/relay/worker.js on Cloudflare
-        public static bool Ready { get { return !Policy.NoOnline; } }   // bug-hunt L-294: Url is a constant - only the policy decides
+        public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   /* tools/relay/worker.js on Cloudflare */
+        public static bool Ready { get { return !Policy.NoOnline; } }   /* bug-hunt L-294: Url is a constant - only the policy decides */
         public sealed class Result { public bool Ok, Queued; public int Number; public string Why = ""; }
 
         // one JSON object, built by hand (no library): kind bug / feedback / hof
@@ -26,7 +26,9 @@ namespace AdeeboMeter
         {
             var sb = new StringBuilder("{");
             Action<string, string> put = (k, v) => { if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(k).Append("\":\"").Append(Esc(v)).Append('"'); };
-            put("kind", kind); put("from", "app"); put("version", Program.Version); put("title", title ?? ""); put("body", body ?? "");
+            put("kind", kind); put("from", "app"); put("version", Program.Version);
+            put("title", title ?? ""); put("body", body ?? "");
+            put("rid", Guid.NewGuid().ToString("N").Substring(0, 24));   /* hunters15 R-ML1: kept in the outbox copy, so a resend is recognised, not filed twice */
             if (card != null) { sb.Append(",\"card\":{"); bool first = true; foreach (var kv in card) { if (!first) sb.Append(','); first = false; sb.Append('"').Append(Esc(kv.Key)).Append("\":\"").Append(Esc(kv.Value)).Append('"'); } sb.Append('}'); }
             return sb.Append('}').ToString();
         }
@@ -36,6 +38,29 @@ namespace AdeeboMeter
             foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c == '\n') sb.Append("\\n"); else if (c == '\r') continue; else if (c == '\t') sb.Append("\\t"); else if (c < ' ') continue; else sb.Append(c); }
             return sb.ToString();
         }
+        // what the outbox keeps: a bug report's or feedback's own words (title, body) cleaned of names, paths and addresses;
+        // everything else as it was. Review: scrubbing the whole JSON broke Hall of Fame cards (a name equal to the PC name,
+        // "J.Smith" taken for a host) and could break the JSON itself (a path running into an escaped quote). A card is never touched.
+        internal static string ForDisk(string json)
+        {
+            var d = AdeeboMeter.Json.Parse(json ?? "") as Dictionary<string, object>;
+            if (d == null) return BugReport.Scrub(json);   /* never one of ours - cleaned whole, as before */
+            object kv; string kind = d.TryGetValue("kind", out kv) ? kv as string : null;
+            if (kind != "bug" && kind != "feedback") return json;
+            var sb = new StringBuilder("{");
+            foreach (var p in d)
+            {
+                if (sb.Length > 1) sb.Append(',');
+                sb.Append('"').Append(Esc(p.Key)).Append("\":");
+                var sv = p.Value as string; var dv = p.Value as Dictionary<string, object>;
+                if (sv != null) sb.Append('"').Append(Esc(p.Key == "title" || p.Key == "body" ? BugReport.Scrub(sv) : sv)).Append('"');
+                else if (dv != null) { sb.Append('{'); bool first = true; foreach (var c in dv) { if (!first) sb.Append(','); first = false; sb.Append('"').Append(Esc(c.Key)).Append("\":\"").Append(Esc(Convert.ToString(c.Value, CultureInfo.InvariantCulture))).Append('"'); } sb.Append('}'); }
+                else if (p.Value is bool) sb.Append((bool)p.Value ? "true" : "false");
+                else if (p.Value is double) sb.Append(((double)p.Value).ToString("R", CultureInfo.InvariantCulture));
+                else sb.Append("null");
+            }
+            return sb.Append('}').ToString();
+        }
         // send now (on a worker thread); offline or the relay unreachable: kept in the outbox and sent later
         public static void Send(string json, Action<Result> done)
         {
@@ -44,7 +69,7 @@ namespace AdeeboMeter
                 Result r;
                 try { r = Post(json); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message }; }
-                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(BugReport.Scrub(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   // cleaned before it touches the disk
+                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
                 if (done != null) done(r);
             }) { IsBackground = true, Name = "relay" }.Start();
         }
@@ -55,35 +80,39 @@ namespace AdeeboMeter
             try
             {
                 var q = (HttpWebRequest)WebRequest.Create(Url); q.Method = "POST"; q.ContentType = "application/json"; q.Timeout = 15000; q.ReadWriteTimeout = 15000;
-                q.UserAgent = "AdeeboMeter/" + Program.Version; q.Proxy = WebRequest.GetSystemWebProxy();
+                q.UserAgent = "AdeeboMeter/" + Program.Version; q.Proxy = HttpSmall.Proxy();
                 var b = Encoding.UTF8.GetBytes(json); q.ContentLength = b.Length;
                 using (var s = q.GetRequestStream()) s.Write(b, 0, b.Length);
-                string body; using (var rs = (HttpWebResponse)q.GetResponse()) using (var rd = new StreamReader(rs.GetResponseStream())) body = rd.ReadToEnd();
+                string body; using (var rs = (HttpWebResponse)q.GetResponse()) using (var rd = new StreamReader(rs.GetResponseStream())) body = Head(rd);
                 return Parse(body);
             }
             catch (WebException e)
             {
                 var hr = e.Response as HttpWebResponse;
-                if (hr == null) return new Result { Why = "offline" };   // no answer at all: try again later
-                string body = ""; try { using (var rd = new StreamReader(hr.GetResponseStream())) body = rd.ReadToEnd(); } catch (IOException) { }
+                if (hr == null) return new Result { Why = "offline" };   /* no answer at all: try again later */
+                string body = ""; try { using (var rd = new StreamReader(hr.GetResponseStream())) body = Head(rd); } catch (IOException) { }
                 var r = Parse(body); if (r.Why == "") r.Why = "the relay said " + (int)hr.StatusCode; return r;
             }
         }
+        // security recheck SECN-3: the relay's answer is a few dozen characters - read 16 KB at most, so a broken or hostile relay can't fill memory
+        static string Head(StreamReader rd) { var cb = new char[16384]; int n = 0, got; while (n < cb.Length && (got = rd.Read(cb, n, cb.Length - n)) > 0) n += got; return new string(cb, 0, n); }
         // {"ok":true,"number":42} or {"ok":false,"why":"..."}
         internal static Result Parse(string body)
         {
             var r = new Result(); body = body ?? "";
             // bug-hunt L-292: the "ok" field itself, read as JSON - never the words "ok":true anywhere in the text
             object okv; var d = AdeeboMeter.Json.Parse(body) as Dictionary<string, object>; r.Ok = d != null && d.TryGetValue("ok", out okv) && okv is bool && (bool)okv;
-            var n = System.Text.RegularExpressions.Regex.Match(body, "\"number\"\\s*:\\s*(\\d{1,9})"); if (n.Success) r.Number = int.Parse(n.Groups[1].Value, CultureInfo.InvariantCulture);
-            var w = System.Text.RegularExpressions.Regex.Match(body, "\"why\"\\s*:\\s*\"([^\"]{0,200})\""); if (w.Success) r.Why = w.Groups[1].Value;
+            // QA 29 Nov (attack L-2): "number" and "why" are read from the same parsed object - never a match anywhere in the text
+            object nv, wv;
+            if (d != null && d.TryGetValue("number", out nv) && nv is double && (double)nv >= 0 && (double)nv <= 999999999 && (double)nv == Math.Floor((double)nv)) r.Number = (int)(double)nv;
+            if (d != null && d.TryGetValue("why", out wv) && wv is string) r.Why = ((string)wv).Length > 200 ? ((string)wv).Substring(0, 200) : (string)wv;
             return r;
         }
 
         // ---------- the outbox: reports written while offline
         static string Box { get { return Path.Combine(Program.DataDir, "outbox"); } }
         public static int Waiting { get { try { return Directory.Exists(Box) ? new DirectoryInfo(Box).GetFiles("*.json").Length : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } } }
-        public static string WaitingText() { try { return Directory.Exists(Box) ? string.Join("\n\n---\n\n", new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.Name).Select(f => File.ReadAllText(f.FullName)).ToArray()) : ""; } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+        public static string WaitingText() { try { return Directory.Exists(Box) ? string.Join("\n\n---\n\n", new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.Name).Select(f => SafeFile.ReadText(f.FullName, 2 << 20)).ToArray()) : ""; } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
         public static bool DropWaiting() { try { if (Directory.Exists(Box)) foreach (var f in new DirectoryInfo(Box).GetFiles("*.json")) f.Delete(); return true; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } }
         static bool Keep(string json)
         {
@@ -92,7 +121,7 @@ namespace AdeeboMeter
                 Directory.CreateDirectory(Box);
                 var old = new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.LastWriteTimeUtc).ToList();
                 while (old.Count >= 3) { old[0].Delete(); old.RemoveAt(0); }
-                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + ".json"), json);   // bug-hunt L-293: never a half-written report
+                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + ".json"), json);   /* bug-hunt L-293: never a half-written report */
                 return true;
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
@@ -111,10 +140,17 @@ namespace AdeeboMeter
                     foreach (var f in new DirectoryInfo(Box).GetFiles("*.json").OrderBy(x => x.Name))
                     {
                         if ((DateTime.UtcNow - f.LastWriteTimeUtc).TotalDays > 7) { f.Delete(); continue; }
+                        if (f.Length > 2 << 20) { f.Delete(); Program.Log("outbox: dropped an oversized file"); continue; }   /* hunters17: a report is never 2 MB - an out-of-memory here would end the app */
                         var r = Post(File.ReadAllText(f.FullName));
-                        if (r.Why == "offline" || Retryable(r.Why)) return;   // still no internet, or the relay busy for a moment (bug-hunt M-24): next time
-                        f.Delete();                          // sent, or refused for good (a refusal won't change by retrying)
-                        Program.Log("outbox: " + (r.Ok ? "sent #" + r.Number : "dropped (" + r.Why + ")"));
+                        if (r.Why == "offline" || Retryable(r.Why)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
+                        if (r.Ok) { f.Delete(); Program.Log("outbox: sent #" + r.Number); continue; }
+                        // hunt-5: refused for good - kept in outbox\not-sent (with the reason) and said once, not deleted in silence:
+                        // a Hall of Fame card's claim lives only in this file
+                        string keep = Path.Combine(Box, "not-sent"); Directory.CreateDirectory(keep);
+                        string to = Path.Combine(keep, f.Name); if (File.Exists(to)) File.Delete(to); f.MoveTo(to);
+                        File.WriteAllText(Path.ChangeExtension(to, ".why.txt"), r.Why ?? "");
+                        Program.Log("outbox: not sent (" + r.Why + ") - kept in " + keep);
+                        Alerts.Raise("outbox", "report", 1, "A report you sent wasn't accepted", "The server said: " + r.Why + ". The report is kept in outbox\\not-sent in AdeeboMeter's data folder.", "", "", 60 * 24);
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outbox: " + e.Message); }

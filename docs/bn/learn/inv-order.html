@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="bn" data-language-route="/learn/inv-order.html" data-language-variants="en bn fr es ar">
+<html lang="bn" data-language-route="/learn/inv-order.html" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Market and limit orders | শিখুন | আদীবওমিটার</title>
-<meta name="description" content="আপনার কাছ থেকে ব্রোকারের কাছে: buy 10, limit $10.00">
+<title>মার্কেট অর্ডার ও লিমিট অর্ডার | শিখুন | AdeeboMeter</title>
+<meta name="description" content="«যেকোনো দামে এখনই কিনুন» নাকি «শুধু আমার দামে কিনুন»: মার্কেট ও লিমিট অর্ডার।">
 <link rel="canonical" href="https://adeebometer.com/bn/learn/inv-order.html">
-<meta property="og:title" content="Market and limit orders | শিখুন | আদীবওমিটার">
-<meta property="og:description" content="আপনার কাছ থেকে ব্রোকারের কাছে: buy 10, limit $10.00">
+<meta property="og:title" content="মার্কেট অর্ডার ও লিমিট অর্ডার | শিখুন | AdeeboMeter">
+<meta property="og:description" content="«যেকোনো দামে এখনই কিনুন» নাকি «শুধু আমার দামে কিনুন»: মার্কেট ও লিমিট অর্ডার।">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<!--pwa--><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F6FEB"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
+<!--pwa--><link rel="manifest" href="/bn/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
 <style>
 :root{--ink:#1B2330;--sub:#4A5568;--line:#E3E8EF;--page:#FBFCFE;--card:#FFFFFF;--blue:#1F6FEB;--green:#2DA44E;--red:#CF222E;--amber:#9A6700;--tint:#EEF4FF}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#E6EAF0;--sub:#93A6C6;--line:#22355A;--page:#0B1426;--card:#121F38;--blue:#58A6FF;--green:#3FB950;--red:#F85149;--amber:#D29922;--tint:#182844}}
@@ -62,40 +63,44 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Market and limit orders", "description": "\"Buy now at any price\" or \"buy only at my price\". A market order fills straight away at the best price on offer, whatever it is. A limit order names your…", "url": "https://adeebometer.com/learn/inv-order.html", "learningResourceType": "Lesson", "educationalLevel": "Beginner", "inLanguage": "en", "isAccessibleForFree": true, "about": "Trading and investing", "isPartOf": {"@type": "WebSite", "name": "AdeeboMeter", "url": "https://adeebometer.com/"}}</script>
-<script src="/locale-messages.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-order.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"মার্কেট অর্ডার ও লিমিট অর্ডার","description":"«যেকোনো দামে এখনই কিনুন» নাকি «শুধু আমার দামে কিনুন»: মার্কেট ও লিমিট অর্ডার।","url":"https://adeebometer.com/bn/learn/inv-order.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"bn","isAccessibleForFree":true,"about":"ট্রেডিং ও বিনিয়োগ","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/bn/"}}</script>
+<script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-order.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/inv-order.html">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/learn/inv-order.html">
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/learn/inv-order.html">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/learn/inv-order.html">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/learn/inv-order.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/learn/inv-order.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/learn/inv-order.html">
+<link rel="stylesheet" href="/sitebar.css">
 </head>
 <body data-sec="learn">
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/bn/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <a class="chip" href="/bn/learn/#investing">ট্রেডিং ও বিনিয়োগ</a>
-<h1>Market and limit orders</h1>
-<p class="tag">"Buy now at any price" or "buy only at my price".</p>
-<div class="card one"><p>A market order fills straight away at the best price on offer, whatever it is. A limit order names your price: it fills only at that price or better, and may not fill at all.</p></div>
+<h1>মার্কেট অর্ডার ও লিমিট অর্ডার</h1>
+<p class="tag">«এখনই যেকোনো দামে কিনুন» নাকি «শুধু আমার দামে কিনুন»।</p>
+<div class="card one"><p>মার্কেট অর্ডার তখনই পাওয়া সেরা দামে পূরণ হয়, যা-ই হোক। লিমিট অর্ডারে আপনি দাম ঠিক করেন: শুধু ওই দাম বা তার চেয়ে ভালো দামে পূরণ হয়, আর একেবারেই পূরণ না-ও হতে পারে।</p></div>
 <h2>কীভাবে বার্তা আদান-প্রদান হয়</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>আপনি</span><span>ব্রোকার</span></div><ol aria-label="আপনার ও ব্রোকারের মধ্যে বার্তার ক্রম">
-<li class="msg"><p><span class="sr">আপনার কাছ থেকে ব্রোকারের কাছে: </span>buy 10, limit $10.00</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Broker → Exchange: bid $10.00 x 10</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Exchange → Broker: filled at $9.99</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">ব্রোকার থেকে আপনার কাছে: </span>10 shares at $9.99</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">আপনার কাছ থেকে ব্রোকারের কাছে: </span>10টি কিনুন, লিমিট $10.00</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>ব্রোকার → এক্সচেঞ্জ: বিড $10.00 x 10</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>এক্সচেঞ্জ → ব্রোকার: $9.99-এ পূরণ</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">ব্রোকার থেকে আপনার কাছে: </span>$9.99-এ 10টি শেয়ার</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>সমস্যা হলে কী হয়</h2>
-<div class="card warn"><p>In a fast or thin market a market order can fill well away from the last price you saw - the gap is called slippage.</p></div>
+<div class="card warn"><p>দ্রুত বা পাতলা বাজারে মার্কেট অর্ডার আপনার দেখা শেষ দাম থেকে অনেক দূরে পূরণ হতে পারে - এই ফারাককে স্লিপেজ বলে।</p></div>
 <h2>ঝটপট যাচাই</h2>
-<div class="quiz" data-id="inv-order"><p>A limit order to buy at $10.00 will...</p>
-<button data-ok>Only fill at $10.00 or lower</button>
-<button>Fill straight away at whatever the price is</button>
-<button>Fill at exactly $10.00 tomorrow</button>
-<button>Cancel itself if the price rises a cent</button>
+<div class="quiz" data-id="inv-order"><p>$10.00-এ কেনার একটি লিমিট অর্ডার...</p>
+<button data-ok>শুধু $10.00 বা তার কমে পূরণ হবে</button>
+<button>দাম যা-ই হোক, সঙ্গে সঙ্গে পূরণ হবে</button>
+<button>আগামীকাল ঠিক $10.00-এ পূরণ হবে</button>
+<button>দাম এক সেন্ট বাড়লে নিজে বাতিল হবে</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">Windows-এর জন্য AdeeboMeter নিন</a><a class="cta ghost" href="/games.html">গেম খেলুন</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">Windows-এর জন্য AdeeboMeter নিন</a><a class="cta ghost" href="/bn/games.html">গেম খেলুন</a></p>
 <h2>ট্রেডিং নিয়ে আরও পাঠ</h2>
 <div class="ui-rows"><a class="ui-row" href="/bn/learn/inv-stock.html" data-id="inv-stock"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>শেয়ার, সূচক ও ETF</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/bn/learn/inv-move.html" data-id="inv-move"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>দাম ওঠানামা করে কেন</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/bn/learn/inv-data.html" data-id="inv-data"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>দিনশেষের, বিলম্বিত ও লাইভ দাম</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/bn/learn/inv-fx.html" data-id="inv-fx"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>মুদ্রার বিনিময়হার ও আপনার টাকা</b><small>ট্রেডিং</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/bn/learn/inv-fees.html">← ফি ও সময়</a><a href="/bn/learn/inv-spread.html">Bid, ask and the spread →</a></div>
+<div class="pn"><a href="/bn/learn/inv-fees.html">← ফি ও সময়</a><a href="/bn/learn/inv-spread.html">বিড, আস্ক ও স্প্রেড →</a></div>
 <footer>বিনামূল্যে · অ্যাকাউন্ট লাগে না · Windows অ্যাপেও একই পাঠ</footer>
 </main>
 <script src="/voice.js"></script>

@@ -14,7 +14,7 @@ namespace AdeeboMeter
     {
         public static readonly string[] Ids = { "companion", "sarcastic", "anxious", "conspiracy", "brutal" };
         public static readonly string[] Names = { "Companion", "Sarcastic engineer", "Anxious network parent", "Conspiracy mode", "Brutally honest" };
-        public static volatile string Name = "companion", Isp = "";   // Isp: your provider's name, once the Monitor has learned it
+        public static volatile string Name = "companion", Isp = "";   /* Isp: your provider's name, once the Monitor has learned it */
         public static bool On { get { return !Voice.Serious && Name != "companion"; } }
 
         // which part of the path is worst right now: 0 PC, 1 your network, 2 provider, 3 DNS, 4 internet (-1: all fine)
@@ -45,24 +45,24 @@ namespace AdeeboMeter
         {
             int lv, at = Worst(s, out lv);
             bool down = at >= 2 && lv == 2 && downSince != DateTime.MinValue;
-            string mo = Moments.FaceFor(s) != null ? Moments.Line : null; if (mo != null) return mo;   // a moment says why the face changed (even in serious mode: it's a fact)
-            if (Voice.Serious) return "";
+            string mo = Moments.FaceFor(s) != null ? Moments.Line : null; if (mo != null) return mo;   /* a moment says why the face changed (even in serious mode: it's a fact) */
+            if (Voice.Serious || s.Waiting) return "";   /* review 1.1.6 D1 #10: no "everything's fine" quip before anything was measured */
             // the provider's excuses: the longer it lasts, the better the story (every mood, Companion too)
-            if (down && (DateTime.Now - downSince).TotalMinutes >= 3) { if (!Lines.Speaks("problem")) return ""; return Lines.Who() == Lines.Mood ? Excuse((DateTime.Now - downSince).TotalMinutes, isp) : Lines.Steady("isp.down", null); }   // AM-CG-188
+            if (down && (DateTime.Now - downSince).TotalMinutes >= 3) { if (!Lines.Speaks("problem")) return ""; return Lines.Who() == Lines.Mood ? Excuse((DateTime.Now - downSince).TotalMinutes, isp) : Lines.Steady("isp.down", null); }   /* AM-CG-188 */
             // 1.1.5: the words come from the lines files (Lines) - the persona if one talks, else the mood
             string key, v = null, kind = "state";
-            bool knownCalm = s.Path != null && s.Path.Length > 2 && s.Path[0] >= 0 && s.Path[0] <= 2 && s.Path.Skip(2).Any(p => p >= 0 && p <= 2) && s.Path[1] != 1 && s.Path[1] != 2;   // AM-CG-169; bug-hunt L-298: a busy or broken Wi-Fi / LAN leg isn't calm
+            bool knownCalm = s.Path != null && s.Path.Length > 2 && s.Path[0] >= 0 && s.Path[0] <= 2 && s.Path.Skip(2).Any(p => p >= 0 && p <= 2) && s.Path[1] != 1 && s.Path[1] != 2;   /* AM-CG-169; bug-hunt L-298: a busy or broken Wi-Fi / LAN leg isn't calm */
             string comfort = s.Level == 0 && !s.Call && knownCalm && Lines.Speaks("idle") ? Lines.Comfort() : "";
-            if (comfort != "" && (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) || (DateTime.Now.Minute < 5 && Lines.Speaks("idle")))) return comfort;   // calm moments only: the greeting, and the first minutes of a quiet hour
+            if (comfort != "" && (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) || (DateTime.Now.Minute < 5 && Lines.Speaks("idle")))) return comfort;   /* calm moments only: the greeting, and the first minutes of a quiet hour */
             if (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) && s.Level == 0 && knownCalm) { key = DateTime.Now.Hour >= 23 || DateTime.Now.Hour < 5 ? "late.night" : DateTime.Now.Hour < 11 ? "morning" : "app.open"; kind = "greet"; }
             else if (at < 0) { if (s.Call) key = "call.on"; else { string koan = Koan(); if (koan != "") return Lines.Speaks("idle") ? koan : ""; key = "all.good"; kind = Lines.Who() == Lines.Mood ? "idle" : "state"; } }
             else
             {
                 kind = lv >= 2 ? "problem" : "state";
                 if (at == 0) { key = "pc.busy"; if (!double.IsNaN(s.Cpu)) v = s.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%"; }
-                else if (at == 1) key = s.PathMain != null && s.PathMain.Length > 1 && (s.PathMain[1] ?? "").IndexOf("not connected", StringComparison.OrdinalIgnoreCase) >= 0 || s.Headline.IndexOf("not connected to any network", StringComparison.OrdinalIgnoreCase) >= 0 ? "net.none" : lv >= 2 ? "gw.down" : "wifi.drops";
+                else if (at == 1) key = s.Offline || s.PathMain != null && s.PathMain.Length > 1 && (s.PathMain[1] ?? "").IndexOf("not connected", StringComparison.OrdinalIgnoreCase) >= 0 || s.Headline.IndexOf("not connected to any network", StringComparison.OrdinalIgnoreCase) >= 0 ? "net.none" : lv >= 2 ? "gw.down" : "wifi.drops";
                 else if (at == 3) { key = "dns.slow"; if (s.DnsMs > 0) v = s.DnsMs.ToString("0", CultureInfo.CurrentCulture) + " ms"; }
-                else key = at == 4 ? "inet.slow" : lv >= 2 ? "isp.down" : "inet.slow";   // bug-hunt L-299: the far end (the site's side) is never the provider's fault in words
+                else key = at == 4 ? "inet.slow" : lv >= 2 ? "isp.down" : "inet.slow";   /* bug-hunt L-299: the far end (the site's side) is never the provider's fault in words */
             }
             if (!Lines.Speaks(kind)) return "";
             return Lines.Steady(key, v);
@@ -80,8 +80,8 @@ namespace AdeeboMeter
             if (Voice.Serious || greenSince == DateTime.MinValue || (DateTime.Now - greenSince).TotalHours < 2) { koanFrom = DateTime.MinValue; return ""; }
             string day = DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture); if (koanDone == day) return "";
             if (koanFrom == DateTime.MinValue) koanFrom = DateTime.Now;
-            if ((DateTime.Now - koanFrom).TotalMinutes > 10) { koanDone = day; koanFrom = DateTime.MinValue; return ""; }   // ten minutes, then quiet until tomorrow
-            return Koans[DateTime.Today.DayOfYear % Koans.Length];
+            if ((DateTime.Now - koanFrom).TotalMinutes > 10) { koanDone = day; koanFrom = DateTime.MinValue; return ""; }   /* ten minutes, then quiet until tomorrow */
+            return L.T(Koans[DateTime.Today.DayOfYear % Koans.Length]);   /* 2 Dec: the header line in your language */
         }
         // the provider's excuses, longer outage - wilder story
         static readonly string[][] Excuses = {
@@ -93,8 +93,9 @@ namespace AdeeboMeter
         static string Excuse(double minutes, string isp)
         {
             int tier = minutes < 10 ? 0 : minutes < 30 ? 1 : minutes < 60 ? 2 : minutes < 180 ? 3 : 4;
-            string who = string.IsNullOrEmpty(isp) ? "Your provider's" : isp + "'s";
-            return who + " excuse, after " + (minutes < 120 ? (int)minutes + " min" : (int)(minutes / 60) + " h") + ": " + Pick(Excuses[tier], 0);
+            // 2 Dec: in your language - the provider's name and "12 min" kept apart in Arabic (L.Iso)
+            string after = L.Iso(minutes < 120 ? ((int)minutes).ToString(CultureInfo.CurrentCulture) + " min" : ((int)(minutes / 60)).ToString(CultureInfo.CurrentCulture) + " h"), why = L.T(Pick(Excuses[tier], 0));
+            return string.IsNullOrEmpty(isp) ? string.Format(L.T("Your provider's excuse, after {0}: {1}"), after, why) : string.Format(L.T("{0}'s excuse, after {1}: {2}"), L.Iso(isp), after, why);
         }
 
         // ---------- seasons: a word or two, never more (the widget card and the header)
@@ -108,13 +109,14 @@ namespace AdeeboMeter
         }
         public static string SeasonLine(Snap s)
         {
-            if (Voice.Serious) return "";
+            if (Voice.Serious || s.Waiting) return "";   /* hunters13 display L-5: nothing measured yet - no "all is well" line */
             int lv, at = Worst(s, out lv);
             switch (Season())
             {
-                case "halloween": return at < 0 ? "🎃 No packet ghosts tonight." : "👻 Packet ghosts detected - " + (at == 1 ? "haunting your Wi-Fi." : at == 0 ? "possessing your PC." : "lurking past your router.");
-                case "winter": return at < 0 ? "❄ Warm and cosy on the network." : "❄ Cold start latency - " + (at == 1 ? "your Wi-Fi needs a scarf." : "something's frozen up the line.");
-                case "newyear": return at < 0 ? "🎆 A clean network to start the year." : "🎆 New year, same " + (at == 1 ? "Wi-Fi" : "provider") + ".";
+                // hunters12 display ML-2: whole sentences, translated, and no emoji in the text (the app's font has none - they drew as a gap)
+                case "halloween": return L.T(at < 0 ? "No packet ghosts tonight." : at == 1 ? "Packet ghosts detected - haunting your Wi-Fi." : at == 0 ? "Packet ghosts detected - possessing your PC." : "Packet ghosts detected - lurking past your router.");
+                case "winter": return L.T(at < 0 ? "Warm and cosy on the network." : at == 1 ? "Cold start latency - your Wi-Fi needs a scarf." : "Cold start latency - something's frozen up the line.");
+                case "newyear": return L.T(at < 0 ? "A clean network to start the year." : at == 1 ? "New year, same Wi-Fi." : at == 2 ? "New year, same provider." : "New year, same old internet hiccups.");   /* hunters13 data ML1: only the provider's own leg blames the provider */
                 default: return "";
             }
         }

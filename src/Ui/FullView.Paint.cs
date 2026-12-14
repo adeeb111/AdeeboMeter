@@ -29,11 +29,11 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         // ---------- painting
-        // ---- the logo's needle (16 Nov, Motion board): it sweeps when the window opens and settles where the connection is;
-        // every 5 minutes, right after a background check lands, it breathes and the three dots ping left to right.
-        // ~1.2 s at 60 frames, then nothing redraws. Off with Windows' "Show animations" off, and while a game is being played.
-        DateTime logoAt = DateTime.MinValue, logoBreath = DateTime.UtcNow; int logoKind; System.Windows.Forms.Timer logoTimer;
-        const double LogoMs = 1200;
+        // ---- the logo's needle (16 Nov, Motion board): it sweeps when the window opens and settles where the connection is
+        // (23 Nov: the 5-minute breath is gone).
+        // ~1 s at 60 frames, then nothing redraws (2 Dec: 1.2 s cut to 1 s - Adeeb, after the motion review). Off with Windows' "Show animations" off, and while a game is being played.
+        DateTime logoAt = DateTime.MinValue; int logoKind; System.Windows.Forms.Timer logoTimer;
+        const double LogoMs = 1000;
         float LogoRest() { int lv = snap != null ? snap.Level : 3; return lv == 0 ? -42f : lv == 1 ? 0f : lv == 2 ? 44f : 36f; }
         void LogoAnim(int kind)
         {
@@ -65,31 +65,38 @@ namespace AdeeboMeter
                 var ts = g.MeasureString("AdeeboMeter", Draw.fBig); var tf = StringFormat.GenericTypographic;
                 float aw = g.MeasureString("Adeebo", Draw.fBig, PointF.Empty, tf).Width;
                 float ty = cy - ts.Height / 2, tx = x + (ts.Width - g.MeasureString("AdeeboMeter", Draw.fBig, PointF.Empty, tf).Width) / 2;
-                g.DrawString(AdeeboMeter.L.T("Adeebo"), Draw.fBig, b, tx, ty, tf); g.DrawString(AdeeboMeter.L.T("Meter"), Draw.fBig, mb, tx + aw, ty, tf);
+                g.DrawString("Adeebo", Draw.fBig, b, tx, ty, tf); g.DrawString("Meter", Draw.fBig, mb, tx + aw, ty, tf);   /* review 1.1.6 D1 #12: the product name is never translated */
             }
-            PaintMood(g, gearBtn.Left - 8 * S, cy);
+            // 23 Nov: the companion's face moved into the ⋯ menu - the top line keeps the logo and the controls
         }
         // the verdict, beside the path it explains: "Not connected to any network · ...   Investigate ›" - returns where it ends
         float PaintVerdict(Graphics g, Control on, float x, float cy, float right)
         {
-            string quip = Mood.Quip(snap); string head = (snap.Level == 0 && !Voice.Serious && quip == "" ? Voice.Greet() + " " : "") + snap.Headline;
+            var vr = new RectangleF(x, cy - 22 * S, Math.Max(0, right - x), 44 * S); if (on == pathPanel) verdictRect = vr;   /* the verdict's own strip: a new number redraws only this */
+            // 25 Nov (Adeeb): one line, not two - the buddy's line when the buddy speaks (it carries the same fact in its voice),
+            // the plain verdict when it doesn't (Serious, face only, quiet with no problem)
+            // a problem keeps the plain verdict (as the widget's hover card does), and so does a page showing its own line
+            string quip = snap.Level == 2 && !snap.Waiting || PageSpeaks() ? "" : Mood.Quip(snap); string head = quip != "" ? Typing.Show("verdict", quip, on, vr) : (snap.Level == 0 && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline; string fullHead = quip != "" ? quip : head; quip = "";
             string link = L.T("Investigate") + "  ›"; float lw = snap.Level > 0 && snap.Flow != "" ? g.MeasureString(link, Draw.fBodyB).Width + 16 * S : 0;
             float room = Math.Max(0, right - x - lw); if (room < 60 * S) return x;
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            using (var hf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(head) ? StringFormatFlags.DirectionRightToLeft : 0) })   /* 2 Dec (Arabic test): an Arabic verdict read left to right put "rustc" among the wrong words */
             {
                 float full = g.MeasureString(head, Draw.fBodyB).Width + 2, hw = Math.Min(full, room);
                 // the buddy's line must not be cut off (Adeeb, 14 Nov): when both don't fit on one line, the line goes under the verdict
                 float qneed = quip == "" ? 0 : g.MeasureString("  ·  " + quip, Draw.fBody).Width + 2; bool stack = quip != "" && full + qneed > room;
                 float hy = stack ? cy - 19 * S : cy - 10 * S;
-                using (var hb = new SolidBrush(snap.Level == 0 || snap.Level == 3 ? Theme.Ink : Theme.LvText(snap.Level))) g.DrawString(head, Draw.fBodyB, hb, new RectangleF(x, hy, hw, 22 * S), sf);
+                using (var hb = new SolidBrush(snap.Level == 0 || snap.Level == 3 ? Theme.Ink : Theme.LvText(snap.Level))) g.DrawString(head, Draw.fBodyB, hb, new RectangleF(x, hy, hw, 22 * S), hf);
+                // 2 Dec (Windows test at 1000 px): a line cut to "…" keeps its whole text one hover away - the ? at its end opens it
+                if (fullHead.Length > 0 && (full > room || g.MeasureString(fullHead, Draw.fBodyB).Width + 2 > room)) Hint(on, new RectangleF(x, hy, hw, 22 * S), "say:" + fullHead);
                 float qx = x + hw;
                 if (stack)
                 {
-                    using (var qb = new SolidBrush(Theme.Sub)) g.DrawString(Typing.Show("verdict", quip, on), Draw.fSmall, qb, new RectangleF(x, cy + 2 * S, room + lw, 20 * S), sf);
+                    using (var qb = new SolidBrush(Theme.Sub)) g.DrawString(Typing.Show("verdict", quip, on, vr), Draw.fSmall, qb, new RectangleF(x, cy + 2 * S, room + lw, 20 * S), sf);
                 }
                 else if (quip != "")
                 {
-                    string q = "  ·  " + Typing.Show("verdict", quip, on); float qw = Math.Min(qneed, room - hw);
+                    string q = "  ·  " + Typing.Show("verdict", quip, on, vr); float qw = Math.Min(qneed, room - hw);
                     using (var qb = new SolidBrush(Theme.Sub)) g.DrawString(q, Draw.fBody, qb, new RectangleF(qx, cy - 10 * S, qw, 22 * S), sf);
                     qx += qw;
                 }
@@ -112,18 +119,41 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             {
                 g.DrawString(L.T("AdeeboMeter itself"), Draw.fBodyB, ink, x, y - 1 * S); x += g.MeasureString(L.T("AdeeboMeter itself"), Draw.fBodyB).Width + 14 * S;
-                string st = selfCpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU    " + (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB of 80 MB budget" + (live.Running && liveView != null ? "    + tshark " + liveView.TsharkMB + " MB (live capture on)" : "");
-                using (var b = new SolidBrush(selfMem > 80L * 1048576 ? Theme.Red : Theme.Ink)) g.DrawString(st, Draw.fMono, b, x, y);
-                // the right-hand line gives way to the numbers (Adeeb, 21 Nov: "0 MB of 80 MB budget is overlapping"):
+                if (selfMem == 0) SelfStats();
+                // 28 Nov (Arabic): each piece drawn on its own, a translated one right to left - one mixed string came out as "54 MB 99 ميزانية من MB"
+                var parts = new List<string> { selfCpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU", (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB" };   /* 2 Dec UX fix: the 99 MB budget is for the corner alone (AppCtx MemoryTick) - with this window open it's just a reading */
+                if (live.Running && liveView != null) parts.Add("+ tshark " + string.Format(L.T("{0} MB (live capture on)"), liveView.TsharkMB));
+                float px = x;
+                using (var b = new SolidBrush(Theme.Sub))
+                    foreach (var part in parts) px = FooterText(g, part, b, px, y) + 16 * S;
+                // the right-hand line gives way to the numbers (Adeeb, 21 Nov: "0 MB of 99 MB budget is overlapping"):
                 // the longest version that fits after them, shorter ones on narrow windows, nothing when even the version won't fit
-                float left = x + g.MeasureString(st, Draw.fMono).Width + 24 * S;
-                foreach (var right in new[] { Program.Version + " · no cloud · no telemetry · never listens · hover the ? cursor to learn · Esc = back to the corner",
-                                              Program.Version + " · no cloud · no telemetry · never listens", Program.Version + " · no cloud · no telemetry", Program.Version })
+                float left = px + 8 * S;
+                // anything AdeeboMeter has waited on for 5 s or more: named here with its seconds, gone when it ends (1.1.6 test day)
+                int more; var bz = Busy.Oldest(out more);
+                if (bz != null)
                 {
-                    var rs = g.MeasureString(right, Draw.fSmall); float rx = r.Width - rs.Width - 20 * S;
-                    if (rx >= left) { g.DrawString(right, Draw.fSmall, muted, rx, y); break; }
+                    int secs = (int)(DateTime.UtcNow - bz.At).TotalSeconds; string spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏".Substring((int)(DateTime.UtcNow.Ticks / 1000000 % 10), 1);
+                    string note = spin + "  " + bz.What + "  ·  " + secs + " s" + (more > 0 ? "  ·  +" + more + " more" : "");
+                    using (var ab = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
+                    using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
+                        g.DrawString(note, Draw.fSmall, ab, new RectangleF(left, y, Math.Max(1, r.Width - 20 * S - left), 20 * S), sf);
+                    return;
                 }
+                // review CD-L4: the shortcut said once, where there's room - the phrase and the version drawn apart (28 Nov, Arabic)
+                string esc = L.T("Esc takes you back to the corner"), ver = Program.Version;
+                float vw = g.MeasureString(ver, Draw.fSmall).Width, ew = g.MeasureString(esc, Draw.fSmall).Width, gap = 16 * S, vx = r.Width - vw - 20 * S;
+                if (vx - gap - ew >= left) FooterText(g, esc, muted, vx - gap - ew, y);
+                if (vx >= left) g.DrawString(ver, Draw.fSmall, muted, vx, y);
             }
+        }
+        // one footer piece at (x, y): right to left when its text is Arabic; returns where it ends
+        static float FooterText(Graphics g, string t, Brush b, float x, float y)
+        {
+            var sz = g.MeasureString(t, Draw.fSmall);
+            using (var sf = new StringFormat(StringFormatFlags.NoWrap | (L.RunsRtl(t) ? StringFormatFlags.DirectionRightToLeft : 0)))
+                g.DrawString(t, Draw.fSmall, b, new RectangleF(x, y, sz.Width + 2, sz.Height), sf);
+            return x + sz.Width;
         }
 
         void PaintSide(Graphics g, Rectangle r)
@@ -131,12 +161,31 @@ namespace AdeeboMeter
             if (!Cfg.SideOpen) { PaintSlim(g, r); return; }
             float x = 0, y = 0, w = r.Width;
             Begin(side);
-            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
+            // three cards, each its own live spot (motion review, 23 Nov): a new CPU % or a new top process redraws its card only,
+            // not the whole panel once a second; OnTimer decides which, and a change of shape (rows added) redraws the panel
+            float h1 = SideHealthH(); var c1 = new RectangleF(x, y, w - 1, h1);
+            PaintSideHealth(g, c1); LiveSpot(side, "side.health", c1, Theme.Bg, gg => PaintSideHealth(gg, c1));
+            y += h1 + 14 * S;
+            var c2 = new RectangleF(x, y, w - 1, 16 * S + 20 * S + 4 * 20 * S + 8 * S);
+            PaintSidePc(g, c2); LiveSpot(side, "side.pc", c2, Theme.Bg, gg => PaintSidePc(gg, c2));
+            y += c2.Height + 14 * S;
+            int n = SideTopRows(r.Height - y); if (n == 0) return;
+            var c3 = new RectangleF(x, y, w - 1, 16 * S + 18 * S + n * 20 * S + 8 * S);
+            PaintSideTop(g, c3, n); LiveSpot(side, "side.top", c3, Theme.Bg, gg => PaintSideTop(gg, c3, n));
+        }
+        float SideHealthH() { return 16 * S + 22 * S + snap.Health.Count * 24 * S + 8 * S; }
+        int SideTopRows(float room)
+        {
+            int fit = (int)((room - 16 * S - 18 * S - 8 * S) / (20 * S));   /* fewer rows on short / high-DPI screens instead of clipping */
+            return Math.Max(0, Math.Min(Math.Min(6, fit), Math.Max(snap.TopMem.Count, snap.TopCpu.Count)));
+        }
+        void PaintSideHealth(Graphics g, RectangleF c1)
+        {
+            Theme.Fill(g, c1, 16 * S, Theme.Card); Kit.Frame(g, c1);
+            float yy = c1.Y + 14 * S, xx = c1.X + 14 * S, ww = c1.Width + 1 - 28 * S;
+            using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             {
-                float h1 = 16 * S + 22 * S + snap.Health.Count * 24 * S + 8 * S;
-                var c1 = new RectangleF(x, y, w - 1, h1); Theme.Fill(g, c1, 16 * S, Theme.Card); Kit.Frame(g, c1);
-                float yy = y + 14 * S, xx = x + 14 * S, ww = w - 28 * S;
-                g.DrawString(L.T("TCP / IP HEALTH"), Draw.fTiny, muted, xx, yy);
+                g.DrawString(Kit.Sent("TCP / IP HEALTH"), Draw.fTiny, muted, xx, yy);
                 var ns = g.MeasureString(L.T("Windows counters · no admin"), Draw.fSmall); g.DrawString(L.T("Windows counters · no admin"), Draw.fSmall, muted, xx + ww - ns.Width, yy - 2 * S);
                 yy += 22 * S;
                 for (int i = 0; i < snap.Health.Count && i < snap.HealthHist.Count; i++)
@@ -147,26 +196,30 @@ namespace AdeeboMeter
                         g.DrawString(hrow[0], Draw.fBody, sub, new RectangleF(xx, yy, ww - 170 * S, 20 * S), sf);
                     Theme.Spark(g, snap.HealthHist[i], new RectangleF(xx + ww - 160 * S, yy + 2 * S, 84 * S, 16 * S), Theme.Lv(lv), 0, false);
                     var vs = g.MeasureString(hrow[1], Draw.fMono);
-                    using (var b = new SolidBrush(lv == 1 || lv == 2 ? Theme.Lv(lv) : Theme.Ink)) g.DrawString(hrow[1], Draw.fMono, b, xx + ww - vs.Width, yy);
+                    using (var b = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(hrow[1], Draw.fMono, b, xx + ww - vs.Width, yy);
                     yy += 24 * S;
                 }
-                y += h1 + 14 * S;
-                float h2 = 16 * S + 20 * S + 4 * 20 * S + 8 * S;
-                var c2 = new RectangleF(x, y, w - 1, h2); Theme.Fill(g, c2, 16 * S, Theme.Card); Kit.Frame(g, c2);
-                yy = y + 14 * S; g.DrawString(L.T("THIS PC"), Draw.fTiny, muted, xx, yy); yy += 20 * S;
-                float yb = yy; Draw.Bar(g, "", "CPU", snap.Cpu, Draw.Fmt(snap.Cpu, "0", "%"), 60, 88, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "CPU");
-                yb = yy; Draw.Bar(g, "", "Memory", snap.Mem, snap.MemText, 80, 90, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "Memory");
-                yb = yy; Draw.Bar(g, "", "Disk", snap.Disk, snap.DiskText, 60, 90, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "Disk");
-                yb = yy; double dn = snap.Down; Draw.Bar(g, "", "Download", double.IsNaN(dn) ? double.NaN : Math.Min(100, dn), Draw.Rate(dn, true), 200, 200, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "Download");
-                y += h2 + 14 * S;
-                int fit = (int)((r.Height - y - 16 * S - 18 * S - 8 * S) / (20 * S));   // fewer rows on short / high-DPI screens instead of clipping
-                int n = Math.Max(0, Math.Min(Math.Min(6, fit), Math.Max(snap.TopMem.Count, snap.TopCpu.Count)));
-                if (n == 0) return;
-                float h3 = 16 * S + 18 * S + n * 20 * S + 8 * S;
-                var c3 = new RectangleF(x, y, w - 1, h3); Theme.Fill(g, c3, 16 * S, Theme.Card); Kit.Frame(g, c3);
-                yy = y + 14 * S; float colW = (ww - 16 * S) / 2;
-                g.DrawString(L.T("TOP BY MEMORY"), Draw.fTiny, muted, xx, yy); g.DrawString(L.T("TOP BY CPU"), Draw.fTiny, muted, xx + colW + 16 * S, yy);
-                Hint(side, new RectangleF(xx, yy, colW, 16 * S), "Top by memory"); Hint(side, new RectangleF(xx + colW + 16 * S, yy, colW, 16 * S), "Top by CPU"); yy += 18 * S;
+            }
+        }
+        void PaintSidePc(Graphics g, RectangleF c2)
+        {
+            Theme.Fill(g, c2, 16 * S, Theme.Card); Kit.Frame(g, c2);
+            float xx = c2.X + 14 * S, ww = c2.Width + 1 - 28 * S, yy = c2.Y + 14 * S;
+            using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("THIS PC"), Draw.fTiny, muted, xx, yy);
+            yy += 20 * S;
+            float yb = yy; Draw.Bar(g, "", "CPU", snap.Cpu, Draw.Fmt(snap.Cpu, "0", "%"), 60, 88, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "CPU");
+            yb = yy; Draw.Bar(g, "", "Memory", snap.Mem, snap.MemText, 80, 90, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "Memory");
+            yb = yy; Draw.Bar(g, "", "Disk", snap.Disk, snap.DiskText, 60, 90, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "Disk");
+            yb = yy; double dn = snap.Down; Draw.Bar(g, "", "Download", double.IsNaN(dn) ? double.NaN : Math.Min(100, dn), Draw.Rate(dn, true), 200, 200, xx, ref yy, ww, null); Hint(side, new RectangleF(xx, yb, ww, yy - yb), "Download");
+        }
+        void PaintSideTop(Graphics g, RectangleF c3, int n)
+        {
+            Theme.Fill(g, c3, 16 * S, Theme.Card); Kit.Frame(g, c3);
+            float xx = c3.X + 14 * S, ww = c3.Width + 1 - 28 * S, yy = c3.Y + 14 * S, colW = (ww - 16 * S) / 2;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
+            {
+                g.DrawString(Kit.Sent("TOP BY MEMORY"), Draw.fTiny, muted, xx, yy); g.DrawString(Kit.Sent("TOP BY CPU"), Draw.fTiny, muted, xx + colW + 16 * S, yy);
+                Hint(side, new RectangleF(xx, yy, colW, 16 * S), L.T("Top by memory")); Hint(side, new RectangleF(xx + colW + 16 * S, yy, colW, 16 * S), "Top by CPU"); yy += 18 * S;
                 for (int i = 0; i < n; i++)
                 {
                     if (i < snap.TopMem.Count) Hint(side, new RectangleF(xx, yy, colW, 20 * S), "proc:" + snap.TopMem[i].Name);
@@ -178,7 +231,8 @@ namespace AdeeboMeter
             }
         }
 
-        static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   // DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path
+        static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   /* DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path */
+        static readonly string[] DestWhat = { "name to address", "which way out", "reach and delay", "port opens", "certificate", "site answers", "biggest packet", "the hops" };   /* the ready page: what each step looks at */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)
         {
@@ -201,12 +255,14 @@ namespace AdeeboMeter
             string verdict = d == null ? Voice.P("Give me a host, an IP or a URL and press Check. Nothing runs until you do.", "Type a host, IP or URL and press Check.")
                                            + (Cfg.Pins.Count == 0 ? Voice.P("\nTip: press Pin to save places you check often - the VPN head-end, Jira, the lab jump host - then run them all at once.", "\nTip: Pin saves a destination; Run all checks every saved one.") : "")
                            : done ? d.Verdict : (d.Note ?? Voice.P("Working through DNS, route, ping, TCP, TLS, HTTP, MTU and path...", "Checking..."));
-            float vh = Draw.Measure(verdict, Draw.fTitle, (int)(w - 32 * S)).Height;
-            var vb = new RectangleF(x, y, w, vh + 38 * S);
+            var vf = d == null ? Draw.fBody : Draw.fTitle;   /* v8: the ready-state instructions in body type - a verdict earns the big type */
+            float vh = Draw.Measure(verdict, vf, (int)(w - 32 * S)).Height;
+            var vb = new RectangleF(x, y, w, vh + 48 * S);
             Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Soft : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Sub : Theme.LvText(lv);
             Theme.Fill(g, vb, 10 * S, bg);
-            using (var b = new SolidBrush(fg)) { g.DrawString(title, Draw.fTiny, b, x + 16 * S, y + 10 * S); g.DrawString(verdict, Draw.fTitle, b, new RectangleF(x + 16 * S, y + 26 * S, w - 32 * S, vh + 4)); }
+            using (var b = new SolidBrush(fg)) { g.DrawString(Kit.Sent(title), Draw.fBodyB, b, x + 16 * S, y + 12 * S); g.DrawString(verdict, vf, b, new RectangleF(x + 16 * S, y + 34 * S, w - 32 * S, vh + 4)); }
             y += vb.Height + 20 * S;
+            y = PaintDestBuddy(g, d, x, y - 8 * S, w);
             if (d == null)
             {
                 // one tap to check again: this session's checks and your pinned places (PLAN 11.5)
@@ -214,8 +270,8 @@ namespace AdeeboMeter
                 if (chips.Count > 0)
                 {
                     float cx0 = x;
-                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("AGAIN"), Draw.fTiny, mb, cx0, y + 8 * S);
-                    cx0 += g.MeasureString(L.T("AGAIN"), Draw.fTiny).Width + 12 * S; float cy0 = y;
+                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("AGAIN"), Draw.fTiny, mb, cx0, y + 8 * S);
+                    cx0 += g.MeasureString(Kit.Sent("AGAIN"), Draw.fTiny).Width + 12 * S; float cy0 = y;
                     foreach (var c0 in chips)
                     {
                         string c = c0; bool pin = Cfg.Pins.Contains(c); var cs = g.MeasureString(c, Draw.fSmall); float cw = cs.Width + (pin ? 38 : 24) * S;
@@ -228,11 +284,29 @@ namespace AdeeboMeter
                     }
                     y = cy0 + 46 * S;
                 }
+                // the busiest addresses My Internet saw: one tap checks the way there (5 Dec - links the section's two halves)
+                var seen = MyNet.Current.Top.Take(4).ToList();
+                if (seen.Count > 0)
+                {
+                    string lab = Kit.Sent("FROM INTERNET TRAFFIC"); float cx0 = x, cy0 = y;
+                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(lab, Draw.fTiny, mb, cx0, y + 8 * S);
+                    cx0 += g.MeasureString(lab, Draw.fTiny).Width + 12 * S;
+                    foreach (var a0 in seen)
+                    {
+                        string ip = a0.Ip, t = ip + (a0.App != "?" ? "  ·  " + a0.App : ""); var cs = g.MeasureString(t, Draw.fSmall); float cw = cs.Width + 24 * S;
+                        if (cx0 + cw > x + w) { cx0 = x; cy0 += 36 * S; }
+                        var cr = new RectangleF(cx0, cy0, cw, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Soft); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
+                        using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, cr.X + 12 * S, cr.Y + (cr.Height - cs.Height) / 2);
+                        Act(destCanvas, cr, delegate { if (destRunning) return; destBox.Box.Text = ip; StartDest(); }, L.T("Check") + " " + ip);
+                        cx0 += cw + 8 * S;
+                    }
+                    y = cy0 + 46 * S;
+                }
             }
             if (done)
             {
                 // Copy as text and Save: only when you press them, only where you choose
-                string ct = destCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : "Copy as text", st = "Save...";
+                string ct = destCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : L.T("Copy as text"), st = "Save...";
                 var cs = g.MeasureString(ct, Draw.fSmall); var ss = g.MeasureString(st, Draw.fSmall); var cr = new RectangleF(x + w - 16 * S - cs.Width, vb.Y + 8 * S, cs.Width, cs.Height); var sr = new RectangleF(cr.X - 14 * S - ss.Width, cr.Y, ss.Width, ss.Height);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { g.DrawString(ct, Draw.fSmall, lb, cr.X, cr.Y); g.DrawString(st, Draw.fSmall, lb, sr.X, sr.Y); }
                 var dd = d; Act(destCanvas, cr, delegate { try { Clipboard.SetText(dd.Text()); destCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } destCanvas.Invalidate(); });
@@ -252,64 +326,19 @@ namespace AdeeboMeter
                     Kit.Icon(g, DestIcons[i], new RectangleF(dr.X + 8 * S, dr.Y + 8 * S, dot - 16 * S, dot - 16 * S), cur ? Theme.Blue : sl < 0 ? Theme.Muted : Theme.Lv(sl));
                     using (var b = new SolidBrush(Theme.Ink)) g.DrawString(DestResult.Steps[i], Draw.fName, b, new RectangleF(cx - slot / 2, y + dot + 3 * S, slot, 18 * S), center);
                     Hint(destCanvas, new RectangleF(cx - slot / 2, y - 4 * S, slot, dot + 44 * S), "step." + DestResult.Steps[i]);
-                    string v = d == null ? "-" : cur ? "checking..." : d.Val[i] ?? "-";
-                    using (var b = new SolidBrush(Theme.Sub)) g.DrawString(v, Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 16 * S), center);
+                    string v = d == null ? L.T(DestWhat[i]) : cur ? "checking..." : d.Val[i] ?? "-";
+                    using (var b = new SolidBrush(d == null ? Theme.Muted : Theme.Sub)) g.DrawString(v, d == null ? Draw.fSmall : Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 18 * S), center);
                 }
             y += dot + 48 * S;
             if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
+            if (done) y = PaintDestMap(g, d, x, y, w);   /* 5 Dec: the way there on the map */
             var cards = d != null ? d.CardsCopy() : new List<KeyValuePair<string, List<string[]>>>();
-            if (cards.Count > 0)
-            {
-                int per = Math.Max(1, (int)(w / (300 * S))); float cw = (w - (per - 1) * 12 * S) / per, inner = cw - 28 * S;
-                // each row: name and value on one line when they fit, otherwise the value gets its own (wrapping) line - nothing is cut
-                var rowHs = new Dictionary<string[], float>();   // bug-hunt ML-138: each row measured once per paint, not twice
-                Func<string[], float> rowH0 = row =>
-                {
-                    string rn = row[0], rv = row.Length > 1 ? row[1] : "";
-                    float nw = g.MeasureString(rn, Draw.fBody).Width, vw = g.MeasureString(rv, Draw.fMonoS).Width;
-                    if (nw + vw + 12 * S <= inner) return 19 * S;
-                    return Draw.Measure(rn, Draw.fBody, (int)inner).Height + Draw.Measure(rv, Draw.fMonoS, (int)inner).Height + 6 * S;
-                };
-                Func<string[], float> rowH = row => { float hh; if (!rowHs.TryGetValue(row, out hh)) { hh = rowH0(row); rowHs[row] = hh; } return hh; };
-                for (int i = 0; i < cards.Count; i += per)
-                {
-                    float rowsH = 0;
-                    for (int j = i; j < Math.Min(cards.Count, i + per); j++) rowsH = Math.Max(rowsH, 38 * S + cards[j].Value.Sum(rowH));
-                    for (int j = i; j < Math.Min(cards.Count, i + per); j++)
-                    {
-                        var cr = new RectangleF(x + (j - i) * (cw + 12 * S), y, cw, rowsH);
-                        Kit.Box(g, cr);
-                        using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(cards[j].Key, Draw.fTiny, mb, new RectangleF(cr.X + 14 * S, cr.Y + 12 * S, inner, 16 * S));
-                        Hint(destCanvas, new RectangleF(cr.X, cr.Y, cr.Width, 26 * S), CardKey(cards[j].Key));
-                        float ry = cr.Y + 30 * S;
-                        foreach (var row in cards[j].Value)
-                        {
-                            string v = row.Length > 1 ? row[1] : ""; float h = rowH(row);
-                            using (var mb = new SolidBrush(Theme.Muted)) using (var vb2 = new SolidBrush(row.Length > 2 ? Theme.LvText(int.Parse(row[2], CultureInfo.InvariantCulture)) : Theme.Ink))
-                            {
-                                if (h <= 19 * S + 0.5f)
-                                {
-                                    g.DrawString(row[0], Draw.fBody, mb, cr.X + 14 * S, ry);
-                                    var vs = g.MeasureString(v, Draw.fMonoS); g.DrawString(v, Draw.fMonoS, vb2, cr.Right - 14 * S - vs.Width, ry + 1 * S);
-                                }
-                                else
-                                {
-                                    float nh = Draw.Measure(row[0], Draw.fBody, (int)inner).Height;
-                                    g.DrawString(row[0], Draw.fBody, mb, new RectangleF(cr.X + 14 * S, ry, inner, nh + 2));
-                                    g.DrawString(v, Draw.fMonoS, vb2, new RectangleF(cr.X + 14 * S, ry + nh, inner, h - nh));
-                                }
-                            }
-                            ry += h;
-                        }
-                    }
-                    y += rowsH + 12 * S;
-                }
-            }
+            if (cards.Count > 0) y = PaintDestCards(g, d, cards, x, y, w);
             Need(destCanvas, y);
         }
 
-        static readonly string[] HealthPoints = { "How long since a restart, and whether Windows is waiting for one", "Memory and free disk space", "Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings" },
-            LivePoints = { "Which apps and conversations use the most traffic", "Call quality (loss, jitter, MOS) and Wireshark's own warnings", "Stays on this PC - nothing is uploaded" };
+        static readonly string[] HealthPoints = { L.T("How long since a restart, and whether Windows is waiting for one"), L.T("Memory and free disk space"), L.T("Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings") },
+            LivePoints = { L.T("Which apps and conversations use the most traffic"), L.T("Call quality (loss, jitter, MOS) and Wireshark's own warnings"), L.T("Stays on this PC - nothing is uploaded") };
         void PaintHealth(Graphics g)
         {
             g.TranslateTransform(healthCanvas.AutoScrollPosition.X, healthCanvas.AutoScrollPosition.Y);
@@ -323,7 +352,7 @@ namespace AdeeboMeter
                 if (health == null)
                 {
                     if (healthRunning) g.DrawString(Voice.P("Poking around...", "Running..."), Draw.fBody, muted, x, y + 6 * S);
-                    else Kit.Empty(g, x, y + 6 * S, Math.Min(w, 760 * S), "cpu", "home", "A quick once-over of this PC", Voice.P("Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.", "Press Run health check. Takes a few seconds."),
+                    else Kit.Empty(g, x, y + 6 * S, Math.Min(w, 760 * S), "cpu", "home", L.T("A quick once-over of this PC"), Voice.P("Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.", "Press Run health check. Takes a few seconds."),
                         HealthPoints);
                     return;
                 }
@@ -347,34 +376,68 @@ namespace AdeeboMeter
         }
 
         // the outage log: every time the internet went quiet in the last 7 days (from history + the last 2 hours)
+        static int outagesReady;   /* 0 not read yet, 1 reading, 2 the shared 7-day list is in (later calls return it at once) */
         float PaintOutages(Graphics g, float x, float y, float w)
         {
-            var list = Outages.Last(M, 7);
+            // review (perf): the first 7-day list reads a week of history and Windows' Wi-Fi log - done on a worker, never in paint
+            if (outagesReady != 2)
+            {
+                if (System.Threading.Interlocked.CompareExchange(ref outagesReady, 1, 0) == 0)
+                {
+                    var mon = M;
+                    new System.Threading.Thread(() =>
+                    {
+                        try { Outages.All(mon, 7); }
+                        catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); }
+                        finally { outagesReady = 2; }
+                        try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (!changesCanvas.IsDisposed) changesCanvas.Invalidate(); }); }
+                        catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
+                    }) { IsBackground = true, Name = "outages first read", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+                }
+                using (var muted = new SolidBrush(Theme.Muted))
+                {
+                    g.DrawString(AdeeboMeter.Kit.Sent("INTERNET OUTAGES · LAST 7 DAYS"), Draw.fTiny, muted, x, y); y += 20 * S;
+                    g.DrawString(L.T("Reading the last 7 days..."), Draw.fBody, muted, x, y); y += 26 * S;
+                }
+                return y + 12 * S;
+            }
+            var list = Outages.All(M, 7);   /* 1.1.8: every gap - the ones you made (or the PC slept through) in grey, not counted */
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(AdeeboMeter.L.T("INTERNET OUTAGES · LAST 7 DAYS") + (Cfg.History ? "" : " · HISTORY IS OFF, SO ONLY THE LAST 2 HOURS"), Draw.fTiny, muted, x, y); y += 20 * S;
-                if (list.Count == 0) { g.DrawString(Cfg.NetSec == 0 ? "The internet check is off in Settings, so outages can't be noticed." : "None - the internet answered every time AdeeboMeter checked.", Draw.fBody, muted, x, y); y += 26 * S; }
+                g.DrawString(AdeeboMeter.Kit.Sent("INTERNET OUTAGES · LAST 7 DAYS") + (Cfg.History ? "" : " · HISTORY IS OFF, SO ONLY THE LAST 2 HOURS"), Draw.fTiny, muted, x, y); y += 20 * S;
+                if (list.Count == 0) { g.DrawString(Cfg.NetSec == 0 ? L.T("The internet check is off in Settings, so outages can't be noticed.") : L.T("None - the internet answered every time AdeeboMeter checked."), Draw.fBody, muted, x, y); y += 26 * S; }
                 foreach (var o in list.Take(8))
                 {
-                    using (var b = new SolidBrush(o.Ongoing ? Theme.Red : Theme.Amber)) g.FillEllipse(b, x + 2 * S, y + 6 * S, 9 * S, 9 * S);
-                    g.DrawString(Outages.Text(o), Draw.fBody, ink, x + 20 * S, y); y += 24 * S;
+                    using (var b = new SolidBrush(!o.Counts ? Theme.Grey : o.Ongoing ? Theme.Red : Theme.Amber)) g.FillEllipse(b, x + 2 * S, y + 6 * S, 9 * S, 9 * S);
+                    string tx = Outages.Text(o); g.DrawString(tx, Draw.fBody, o.Counts ? ink : muted, x + 20 * S, y);
+                    // "That was me": an outage you caused (the router unplugged to move it...) - kept, but not counted; again to undo
+                    if (o.Counts || o.Marked)
+                    {
+                        string lk = o.Counts ? L.T("That was me") : L.T("Undo"); float lx = x + 20 * S + g.MeasureString(tx, Draw.fBody).Width + 14 * S; var ls = g.MeasureString(lk, Draw.fSmall);
+                        if (lx + ls.Width < x + w) { var lr = new RectangleF(lx, y + 2 * S, ls.Width, ls.Height); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y); var oo = o; bool mark = o.Counts; Act(changesCanvas, lr, delegate { Outages.MarkMine(oo, mark); changesCanvas.Invalidate(); }); }
+                    }
+                    y += 24 * S;
                 }
                 if (list.Count > 8) { g.DrawString(AdeeboMeter.L.T("and ") + (list.Count - 8) + " more", Draw.fSmall, muted, x + 20 * S, y); y += 22 * S; }
             }
             return y + 12 * S;
         }
+        // History > What's happened (13 Dec, Adeeb: "store everything there as the first page"): the 7-day list, then when the
+        // network was bad, outages, usage, calls and new devices; one day's chart and saved events only when a day is picked
         void PaintChanges(Graphics g)
         {
             g.TranslateTransform(changesCanvas.AutoScrollPosition.X, changesCanvas.AutoScrollPosition.Y);
             float x = 14 * S, y = 12 * S, w = changesCanvas.ClientSize.Width - 28 * S;
             Begin(changesCanvas);
+            y = PaintNotes(g, x, y, w);
+            y = PaintInsights(g, x, y, w);
+            y = PaintOutages(g, x, y, w);
+            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("One day at a glance"), Draw.fHead, ib, x, y);
+            y += 34 * S;
             y = PaintDayPicker(g, x, y, w);
-            if (histDay == null) y = PaintInsights(g, x, y, w);
-            if (histDay == null) y = PaintOutages(g, x, y, w);
-            var evs = histDay == null ? M.Events.Recent(300) : (histData != null ? histData.E : new List<Timeline.Ev>());
             if (histDay != null && histData != null)
             {
-                float ch = 196 * S; string key = histDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(histData) + "|" + histData.M.Count;   // a reload of the same day (Today again) is new data
+                float ch = 196 * S; string key = histDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(histData) + "|" + histData.M.Count;   /* a reload of the same day (Today again) is new data */
                 if (histBmp == null || histKey != key)
                 {
                     if (histBmp != null) histBmp.Dispose();
@@ -384,48 +447,73 @@ namespace AdeeboMeter
                 g.DrawImageUnscaled(histBmp, (int)x, (int)y);
                 Hint(changesCanvas, new RectangleF(x, y, w, ch), "hist.CHART");
                 y += ch + 14 * S;
-            }
-            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
-            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-            {
-                g.DrawString(histDay == null ? "LAST 2 HOURS · NEWEST FIRST · ONLY CHANGES ARE RECORDED" + (Cfg.History ? " · ALSO SAVED TO HISTORY" : ", IN MEMORY ONLY") : "EVERYTHING THAT CHANGED ON " + histDay.Value.ToString("dddd d MMMM", CultureInfo.CurrentCulture).ToUpperInvariant(), Draw.fTiny, muted, x, y); y += 22 * S;
-                if (evs.Count <= (histDay == null ? 1 : 0)) g.DrawString(Voice.P("Nothing has changed yet. Boring is good.", "No changes recorded yet."), Draw.fBody, muted, x, y + 4 * S);
-                foreach (var e in evs)
+                var evs = histData.E ?? new List<Timeline.Ev>();
+                using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
+                using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString(e.T.ToString("HH:mm:ss", CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
-                    Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
-                    using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(e.Text, e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
-                    var ks = g.MeasureString(e.Kind, Draw.fSmall); g.DrawString(e.Kind, Draw.fSmall, muted, x + w - ks.Width, y + 4 * S);
-                    Hint(changesCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
-                    y += 26 * S; g.DrawLine(line, x, y, x + w, y);
+                    if (evs.Count == 0) g.DrawString(Voice.P("Nothing has changed yet. Boring is good.", "No changes recorded yet."), Draw.fBody, muted, x, y + 4 * S);
+                    foreach (var e in evs)
+                    {
+                        g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
+                        Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
+                        using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(e.Text, e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
+                        var ks = g.MeasureString(e.Kind, Draw.fSmall); g.DrawString(e.Kind, Draw.fSmall, muted, x + w - ks.Width, y + 4 * S);
+                        Hint(changesCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
+                        y += 26 * S; g.DrawLine(line, x, y, x + w, y);
+                    }
                 }
             }
-            var need = new Size(0, (int)(y + 20 * S));
-            SetNeed(changesCanvas, need);
+            SetNeed(changesCanvas, new Size(0, (int)(y + 20 * S)));
         }
 
-        DateTime? histDay; History.Day histData; Bitmap histBmp; string histKey = ""; List<DateTime> histDays; DateTime histDaysAt = DateTime.MinValue;
+        DateTime? histDay; History.Day histData; Bitmap histBmp; string histKey = ""; List<DateTime> histDays; DateTime histDaysAt = DateTime.MinValue; int histDaysBusy;
+        // review (perf): the list of kept days is read on a worker at most once a minute, never inside paint; null until the
+        // first read is in (the canvas that asked is redrawn then). Set on the UI thread only.
+        List<DateTime> HistDays(Control c)
+        {
+            if ((histDays == null || (DateTime.UtcNow - histDaysAt).TotalSeconds > 60) && System.Threading.Interlocked.CompareExchange(ref histDaysBusy, 1, 0) == 0)
+            {
+                histDaysAt = DateTime.UtcNow; bool had = histDays != null;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    var r = History.Days();
+                    try
+                    {
+                        if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate
+                        {
+                            histDaysBusy = 0;
+                            if (had && histDays == null) histDaysAt = DateTime.MinValue;   /* history was cleared meanwhile: this list is old, read again */
+                            else { histDays = r; histDaysAt = DateTime.UtcNow; }
+                            if (!c.IsDisposed) c.Invalidate();
+                        });
+                        else histDaysBusy = 0;
+                    }
+                    catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; histDaysBusy = 0; }
+                });
+            }
+            return histDays;
+        }
         float PaintDayPicker(Graphics g, float x, float y, float w)
         {
-            if (histDays == null || (DateTime.UtcNow - histDaysAt).TotalSeconds > 30) { histDays = History.Days(); histDaysAt = DateTime.UtcNow; }
-            var days = histDays;
+            var days = HistDays(changesCanvas);
+            if (days == null) return y + 32 * S;   /* the first read is on its way */
             if (days.Count == 0)
             {
-                string t = Cfg.History ? "History is on - the first day appears here after a few minutes." : "Want to look back at yesterday? Turn on 7-day history in Settings  >";
+                string t = Cfg.History ? L.T("History is on - the first day appears here after a few minutes.") : L.T("Want to look back at yesterday? Turn on 7-day history in Settings  >");
                 using (var b = new SolidBrush(Cfg.History ? Theme.Muted : (Theme.Dark ? Theme.BlueDark : Theme.Blue))) g.DrawString(t, Draw.fBody, b, x, y);
                 if (!Cfg.History) Act(changesCanvas, new RectangleF(x, y, g.MeasureString(t, Draw.fBody).Width, 20 * S), delegate { tab = "settings"; ShowTab(); });
                 return y + 32 * S;
             }
             float cx = x;
-            var opts = new List<KeyValuePair<string, DateTime?>> { new KeyValuePair<string, DateTime?>("Now (2 h)", null) };
-            foreach (var d in days.Take(7)) opts.Add(new KeyValuePair<string, DateTime?>(d.Date == DateTime.Today ? "Today" : d.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : d.ToString("ddd d MMM", CultureInfo.CurrentCulture), d));
+            var opts = new List<KeyValuePair<string, DateTime?>>();   /* 13 Dec: the 7-day list above has the last hours - here, the days History kept */
+            foreach (var d in days.Take(7)) opts.Add(new KeyValuePair<string, DateTime?>(d.Date == DateTime.Today ? "Today" : d.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : d.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), d));
             foreach (var o in opts)
             {
                 float tw = g.MeasureString(o.Key, Draw.fBody).Width + 26 * S; var r = new RectangleF(cx, y, tw, 30 * S);
                 bool on = histDay == o.Value;
                 Theme.Fill(g, r, 15 * S, on ? Theme.Blue : Theme.Soft); if (!on) Theme.Stroke(g, r, 15 * S, Theme.Line, 1);
                 using (var b = new SolidBrush(on ? Theme.OnBlue : Theme.Sub)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(o.Key, Draw.fBody, b, r, c);
-                var pick = o.Value; Act(changesCanvas, r, delegate { histDay = pick; histData = pick == null ? null : History.Load(pick.Value); changesCanvas.AutoScrollPosition = Point.Empty; changesCanvas.Invalidate(); });
+                var pick = o.Value; Act(changesCanvas, r, delegate { if (histDay == pick) pick = null; histDay = pick; histData = pick == null ? null : History.Load(pick.Value); changesCanvas.Invalidate(); });   /* the day picked again: closed */
                 cx += tw + 8 * S; if (cx > x + w - 120 * S) break;
             }
             return y + 44 * S;
@@ -434,21 +522,23 @@ namespace AdeeboMeter
         static float PaintDayChart(Graphics g, History.Day d, float x, float y, float w)
         {
             float h = 150 * S; var card = new RectangleF(x, y, w, h + 46 * S);
+            if (d == null || d.M == null || Kit.BadRect(card) || w < 80 * S) return y + (Kit.BadRect(card) ? 0 : card.Height + 14 * S);   /* 2 Dec: no history or no room - nothing to draw, and never a NaN shape */
             Kit.Box(g, card);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + h - 18 * S, ph = h - 30 * S;
             Func<double, float> X = sec => px + (float)(sec / 86400.0) * pw;
             using (var axis = new Pen(Theme.Line)) using (var mb = new SolidBrush(Theme.Muted))
                 for (int hr = 0; hr <= 24; hr += 3) { float xx = X(hr * 3600); g.DrawLine(axis, xx, top, xx, bandY); g.DrawString(hr.ToString("00", CultureInfo.InvariantCulture), Draw.fSmall, mb, xx - 7 * S, bandY + 10 * S); }
-            double gmax = Math.Max(20, d.M.Where(m => !double.IsNaN(m[5])).Select(m => m[5]).DefaultIfEmpty(20).Max());
+            double gmax = Math.Max(20, d.M.Where(m => m.Length > 5 && !double.IsNaN(m[5]) && !double.IsInfinity(m[5])).Select(m => m[5]).DefaultIfEmpty(20).Max());
             // the verdict band: one rectangle per run of minutes with the same level (not one per minute)
             var lvBrush = new[] { new SolidBrush(Theme.Lv(0)), new SolidBrush(Theme.Lv(1)), new SolidBrush(Theme.Lv(2)), new SolidBrush(Theme.Lv(3)) };
             try
             {
                 int runLv = -1; double runFrom = 0, runTo = 0;
-                Action flush = delegate { if (runLv >= 0) g.FillRectangle(lvBrush[runLv], X(runFrom), bandY, Math.Max(1.5f, X(runTo) - X(runFrom) + pw / 1440f), 8 * S); };
+                Action flush = delegate { if (runLv >= 0 && !double.IsNaN(runFrom) && !double.IsNaN(runTo) && !double.IsInfinity(runFrom) && !double.IsInfinity(runTo)) g.FillRectangle(lvBrush[runLv], X(runFrom), bandY, Math.Max(1.5f, X(runTo) - X(runFrom) + pw / 1440f), 8 * S); };
                 foreach (var m in d.M)
                 {
+                    if (m.Length < 2 || double.IsNaN(m[0]) || double.IsInfinity(m[0])) continue;
                     int l = double.IsNaN(m[1]) ? 0 : Math.Max(0, Math.Min(3, (int)m[1]));
                     if (l == runLv && m[0] - runTo < 120) { runTo = m[0]; continue; }
                     flush(); runLv = l; runFrom = runTo = m[0];
@@ -465,7 +555,7 @@ namespace AdeeboMeter
                     Action draw = delegate { if (run.Count > 1) g.DrawLines(pen, run.ToArray()); run.Clear(); };
                     foreach (var m in d.M)
                     {
-                        if (double.IsNaN(m[col]) || m[col] < 0) { draw(); continue; }
+                        if (m.Length <= col || double.IsNaN(m[col]) || double.IsInfinity(m[col]) || m[col] < 0 || double.IsNaN(m[0]) || double.IsInfinity(m[0])) { draw(); continue; }
                         if (run.Count > 0 && m[0] - prevT >= 120) draw();
                         run.Add(new PointF(X(m[0]), top + ph - (float)(Math.Min(m[col], max) / max) * ph)); prevT = m[0];
                     }
@@ -491,7 +581,7 @@ namespace AdeeboMeter
                 if (!live.Running || v == null)
                 {
                     if (live.Running) g.DrawString(Voice.P("Warming up tshark...", "Starting..."), Draw.fBody, muted, x, y + 6 * S);
-                    else Kit.Empty(g, x, y + 6 * S, Math.Min(w, 760 * S), "traffic", "home", "See your traffic, live", Voice.P("Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.", "Press Start live capture. Nothing runs until you do."),
+                    else Kit.Empty(g, x, y + 6 * S, Math.Min(w, 760 * S), "traffic", "home", L.T("See your traffic, live"), Voice.P("Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.", "Press Start live capture. Nothing runs until you do."),
                         LivePoints);
                     return;
                 }
@@ -507,7 +597,7 @@ namespace AdeeboMeter
                 // protocol hierarchy
                 var c1 = new RectangleF(x, y, colW, 34 * S + Math.Max(1, v.Phs.Count) * 20 * S);
                 Kit.Box(g, c1);
-                g.DrawString(L.T("PROTOCOL HIERARCHY (BY PACKETS)"), Draw.fTiny, muted, c1.X + 14 * S, c1.Y + 12 * S); Hint(liveCanvas, new RectangleF(c1.X, c1.Y, c1.Width, 26 * S), "live.PROTOCOL HIERARCHY");
+                g.DrawString(Kit.Sent("PROTOCOL HIERARCHY (BY PACKETS)"), Draw.fTiny, muted, c1.X + 14 * S, c1.Y + 12 * S); Hint(liveCanvas, new RectangleF(c1.X, c1.Y, c1.Width, 26 * S), "live.PROTOCOL HIERARCHY");
                 float yy = c1.Y + 30 * S;
                 foreach (var r in v.Phs)
                 {
@@ -522,7 +612,7 @@ namespace AdeeboMeter
                 // expert info
                 var c3 = new RectangleF(x + colW + 24 * S, y, colW, 34 * S + v.Expert.Count * 20 * S);
                 Kit.Box(g, c3);
-                g.DrawString(L.T("EXPERT INFO (WIRESHARK)"), Draw.fTiny, muted, c3.X + 14 * S, c3.Y + 12 * S); Hint(liveCanvas, new RectangleF(c3.X, c3.Y, c3.Width, 26 * S), "live.EXPERT INFO");
+                g.DrawString(Kit.Sent("EXPERT INFO (WIRESHARK)"), Draw.fTiny, muted, c3.X + 14 * S, c3.Y + 12 * S); Hint(liveCanvas, new RectangleF(c3.X, c3.Y, c3.Width, 26 * S), "live.EXPERT INFO");
                 yy = c3.Y + 30 * S;
                 foreach (var e in v.Expert)
                 {
@@ -536,7 +626,7 @@ namespace AdeeboMeter
                 // bytes per app + call quality
                 var c4 = new RectangleF(x, y, colW, 34 * S + Math.Max(1, v.ByApp.Count) * 20 * S);
                 Kit.Box(g, c4);
-                g.DrawString(L.T("BYTES PER APP (SINCE START)"), Draw.fTiny, muted, c4.X + 14 * S, c4.Y + 12 * S); Hint(liveCanvas, new RectangleF(c4.X, c4.Y, c4.Width, 26 * S), "live.BY APP");
+                g.DrawString(Kit.Sent("BYTES PER APP (SINCE START)"), Draw.fTiny, muted, c4.X + 14 * S, c4.Y + 12 * S); Hint(liveCanvas, new RectangleF(c4.X, c4.Y, c4.Width, 26 * S), "live.BY APP");
                 yy = c4.Y + 30 * S;
                 if (v.ByApp.Count == 0) g.DrawString(L.T("-"), Draw.fBody, muted, c4.X + 14 * S, yy);
                 foreach (var a in v.ByApp)
@@ -550,7 +640,7 @@ namespace AdeeboMeter
                 }
                 var c5 = new RectangleF(x + colW + 24 * S, y, colW, 34 * S + Math.Max(2, v.Calls.Count) * 20 * S);
                 Kit.Box(g, c5);
-                g.DrawString(L.T("CALL QUALITY (TEAMS AND OTHER CALLS)"), Draw.fTiny, muted, c5.X + 14 * S, c5.Y + 12 * S); Hint(liveCanvas, new RectangleF(c5.X, c5.Y, c5.Width, 26 * S), "live.CALL QUALITY");
+                g.DrawString(Kit.Sent("CALL QUALITY (TEAMS AND OTHER CALLS)"), Draw.fTiny, muted, c5.X + 14 * S, c5.Y + 12 * S); Hint(liveCanvas, new RectangleF(c5.X, c5.Y, c5.Width, 26 * S), "live.CALL QUALITY");
                 yy = c5.Y + 30 * S;
                 if (!v.Extras) g.DrawString(L.T("Needs a newer Wireshark (3.0 or later)."), Draw.fBody, muted, new RectangleF(c5.X + 14 * S, yy, colW - 28 * S, 40 * S));
                 else if (v.Calls.Count == 0) g.DrawString(Voice.P("No call running. Start a Teams call and I'll grade it live.", "No call media seen yet."), Draw.fBody, muted, new RectangleF(c5.X + 14 * S, yy, colW - 28 * S, 40 * S));
@@ -568,7 +658,7 @@ namespace AdeeboMeter
                 // conversations
                 var c2 = new RectangleF(x, y, w, 34 * S + Math.Max(1, v.Top.Count) * 36 * S);
                 Kit.Box(g, c2);
-                g.DrawString(L.T("TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC"), Draw.fTiny, muted, c2.X + 14 * S, c2.Y + 12 * S); Hint(liveCanvas, new RectangleF(c2.X, c2.Y, c2.Width, 26 * S), "live.TOP CONVERSATIONS");
+                g.DrawString(Kit.Sent("TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC"), Draw.fTiny, muted, c2.X + 14 * S, c2.Y + 12 * S); Hint(liveCanvas, new RectangleF(c2.X, c2.Y, c2.Width, 26 * S), "live.TOP CONVERSATIONS");
                 yy = c2.Y + 30 * S;
                 if (v.Top.Count == 0) g.DrawString(Voice.P("Quiet out there.", "No traffic yet."), Draw.fBody, muted, c2.X + 14 * S, yy);
                 foreach (var c in v.Top)

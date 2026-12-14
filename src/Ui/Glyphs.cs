@@ -23,6 +23,7 @@ namespace AdeeboMeter
             { "camera", "M3 8.5l12-4 2.5 6-12 4zM17.5 10.5l3-1M9 13l1.5 4h-6M4.5 17v4" },
             { "cert", "M5 3h14v12H5zM9 7h6M9 10h4M10 15l-1 6 3-2 3 2-1-6" },
             { "chart", "M3 20h18M6 16l4-5 4 3 5-7" },
+            { "pulse", "M2.5 12h4l2.5-6.5 5 13 2.5-6.5h5" },   /* 2 Dec: PC Care's Stability tile */
             { "clock", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0M12 7v5l3.5 2" },
             { "cloud", "M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z" },
             { "cpe", "M3 13h18v6H3zM6.5 16h.01M10 16h.01M17 16h1.5M8 13l-2-6M16 13l2-6" },
@@ -135,7 +136,7 @@ namespace AdeeboMeter
                     case 'T': { float qx = "QT".IndexOf(char.ToUpperInvariant(last)) >= 0 ? 2 * x - cx : x, qy = "QT".IndexOf(char.ToUpperInvariant(last)) >= 0 ? 2 * y - cy : y;
                                 float nx = ox + N(), ny = oy + N(); Quad(gp, x, y, qx, qy, nx, ny); cx = qx; cy = qy; x = nx; y = ny; break; }
                     case 'A': { float rx = N(), ry = N(), rot = N(); bool large = N() != 0, sweep = N() != 0; float nx = ox + N(), ny = oy + N(); Arc(gp, x, y, rx, ry, rot, large, sweep, nx, ny); x = nx; y = ny; break; }
-                    case 'Z': { if (open) { gp.CloseFigure(); open = false; } x = sx; y = sy; break; }
+                    case 'Z': { if (open) { gp.CloseFigure(); open = false; } x = sx; y = sy; if (i < toks.Count && !(toks[i] is char)) throw new FormatException("a number right after Z"); break; }   /* R2-214: never a loop */
                     default: throw new FormatException("command " + cmd);
                 }
                 last = cmd;
@@ -171,7 +172,7 @@ namespace AdeeboMeter
         }
         static List<object> Tokens(string d)
         {
-            var o = new List<object>(); int i = 0; char cmd = ' '; int n = 0;   // n: numbers since the command letter
+            var o = new List<object>(); int i = 0; char cmd = ' '; int n = 0;   /* n: numbers since the command letter */
             while (i < d.Length)
             {
                 char c = d[i];

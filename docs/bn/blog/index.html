@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="bn" data-language-route="/blog/" data-language-variants="en bn fr es ar">
+<html lang="bn" data-language-route="/blog/" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>সমস্যা সমাধানের ব্লগ | আদীবওমিটার (AdeeboMeter)</title>
-<meta name="description" content="সমস্যা সমাধানের ব্লগ">
+<title>ব্যবহারিক গাইড: নেটওয়ার্ক ল্যাব, টার্মিনাল ও ফাইলের গোপনীয়তা | AdeeboMeter</title>
+<meta name="description" content="একটি ল্যাব বানান, কমান্ড অনুশীলন করুন, একটি ফাইল সুরক্ষিত করুন বা কী ধীর করছে খুঁজে বের করুন। একটি গাইড বেছে নিয়ে একটি কাজের জিনিস চেষ্টা করুন।">
 <link rel="canonical" href="https://adeebometer.com/bn/blog/">
-<meta property="og:title" content="সমস্যা সমাধানের ব্লগ | আদীবওমিটার (AdeeboMeter)">
-<meta property="og:description" content="সমস্যা সমাধানের ব্লগ">
+<meta property="og:title" content="ব্যবহারিক গাইড: নেটওয়ার্ক ল্যাব, টার্মিনাল ও ফাইলের গোপনীয়তা | AdeeboMeter">
+<meta property="og:description" content="একটি ল্যাব বানান, কমান্ড অনুশীলন করুন, একটি ফাইল সুরক্ষিত করুন বা কী ধীর করছে খুঁজে বের করুন। একটি গাইড বেছে নিয়ে একটি কাজের জিনিস চেষ্টা করুন।">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adeebometer.com/bn/blog/">
 <meta property="og:image" content="https://adeebometer.com/img/screenshot.png">
@@ -45,29 +46,40 @@ footer{margin-top:48px;color:var(--sub);font-size:14px}
 figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;height:auto;border:1px solid var(--line);border-radius:10px} figcaption{color:var(--sub);font-size:14px;margin-top:8px}
 </style>
 <link rel="stylesheet" href="/guide.css">
-<script src="/locale-messages.js"></script>
+<script src="/locale-load.js"></script>
 <script src="/locale.js"></script>
 <script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<link rel="stylesheet" href="/blog-index.css">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/blog/">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/blog/">
 <link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/blog/">
 <link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/blog/">
 <link rel="alternate" hreflang="es" href="https://adeebometer.com/es/blog/">
 <link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/blog/">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/blog/">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/blog/">
 </head>
 <body>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/bn/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main class="troubleshooting">
-<nav class="guide-home" aria-label="সাইট"><a href="/bn/"><img src="/favicon.svg" width="26" height="26" alt="">AdeeboMeter</a><a href="/bn/learn/">শিখুন</a></nav>
-<header class="story-hero">
-  <div><p class="story-kicker">সমস্যা সমাধানের ব্লগ</p><h1>কী ধীর হয়ে গেছে?</h1><p>যে সমস্যাটি দেখছেন, সেটি বেছে নিন। একটি পরীক্ষা চালালেই বুঝবেন এরপর কোথায় দেখতে হবে।</p></div>
-  <div class="hero-route" aria-hidden="true"><span>পিসি</span><span>Wi-Fi</span><span>রাউটার</span><span>ইন্টারনেট</span></div>
+<header class="blog-head">
+<h1>শিখুন। চেষ্টা করুন। ঠিক করুন।</h1>
+<p class="dek">একটি ল্যাব বানান, কমান্ড অনুশীলন করুন, একটি ফাইল সুরক্ষিত করুন বা কী ধীর করছে খুঁজে বের করুন। একটি গাইড বেছে নিয়ে একটি কাজের জিনিস চেষ্টা করুন।</p>
 </header>
-<div class="guide-cards">
-<a class="scenario-card" href="/bn/wifi-or-isp.html"><div aria-hidden="true"><div class="scenario-art art-wifi"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">📶</span><strong>Wi-Fi পরীক্ষা</strong></div><div class="route"><span>পিসি</span><b>→</b><span>রাউটার</span><b>→</b><span>ইন্টারনেট</span></div><div class="art-note"><span><i></i> Wi-Fi · আটকে যায়</span><span><i></i> Ethernet · ঠিকমতো চলে</span></div></div></div><div class="scenario-copy"><h2>সমস্যা Wi-Fi-তে, নাকি ইন্টারনেট সেবাদাতার সংযোগে?</h2><p>Wi-Fi আর Ethernet দিয়ে একই কাজ করে দেখুন।</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/bn/internet-speed-monitor.html"><div aria-hidden="true"><div class="scenario-art art-speed"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">⏱️</span><strong>দেরি পরীক্ষা</strong></div><div class="plot-label"><span>সংযোগে দেরি</span><span>চিত্র</span></div><span class="plot-bars" aria-hidden="true"><i style="--h:18%"></i><i style="--h:20%"></i><i style="--h:17%"></i><i style="--h:21%"></i><i style="--h:24%"></i><i style="--h:42%"></i><i style="--h:72%"></i><i style="--h:89%"></i><i style="--h:83%"></i><i style="--h:86%"></i><i style="--h:48%"></i><i style="--h:25%"></i><i style="--h:20%"></i><i style="--h:19%"></i></span><div class="plot-axis"><span>অতিরিক্ত ট্রাফিক নেই</span><span>আপলোড শুরু</span><span>আপলোড থামানো হয়েছে</span></div></div></div><div class="scenario-copy"><h2>ইন্টারনেট কেন ধীর হয়ে যায়?</h2><p>ট্রাফিক বাড়লে সংযোগে দেরি কীভাবে বদলায় দেখুন।</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/bn/pc-monitoring.html"><div aria-hidden="true"><div class="scenario-art art-pc"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">💻</span><strong>পিসি পরীক্ষা</strong></div><div class="plot-label"><span>পিসির কাজকর্ম</span><span>উদাহরণ</span></div><div class="meters"><span>CPU<i style="--h:39%"></i></span><span>মেমরি<i style="--h:64%"></i></span><span>ডিস্ক<i style="--h:94%"></i></span></div></div></div><div class="scenario-copy"><h2>আমার পিসি ধীর কেন?</h2><p>পিসি আটকে গেলে কোন অংশটি ব্যস্ত থাকে, দেখুন।</p><span aria-hidden="true">→</span></div></a>
-<a class="scenario-card" href="/bn/isp-report.html"><div aria-hidden="true"><div class="scenario-art art-isp"><div class="scenario-label"><span class="scenario-emoji" aria-hidden="true">📋</span><strong>সেবাদাতার জন্য রিপোর্ট</strong></div><div class="plot-label"><span>প্যাকেট লস</span><span>উদাহরণ</span></div><div class="hopline"><span><i></i>রাউটার<small>স্থিতিশীল</small></span><span><i></i>পরের হপ<small>প্যাকেট হারানো শুরু</small></span><span><i></i>গন্তব্য<small>প্যাকেট হারানো চলছে</small></span></div></div></div><div class="scenario-copy"><h2>ইন্টারনেট সেবাদাতাকে কী দেখাব?</h2><p>বারবার প্যাকেট হারালে তা নিয়ে একটি রিপোর্ট তৈরি করুন।</p><span aria-hidden="true">→</span></div></a>
-</div>
+<ol class="posts">
+<li><a href="/bn/wifi-or-isp.html"><div><h2>সমস্যা কি আমার Wi-Fi-তে, না প্রোভাইডারে?</h2><p>একই কাজ কেবলে করে দেখুন। কেবলে মসৃণ চললে সমস্যা ওয়্যারলেস সংযোগে, আপনার প্ল্যানে নয়।</p><ul class="meta"><li>পরীক্ষা: Wi-Fi বনাম কেবল</li><li>পড়তে ৪ মিনিট</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="50" y="65" width="74" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><rect x="385" y="65" width="74" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M166 95q85-90 172 0M195 110q56-57 114 0" fill="none" stroke="var(--blue)" stroke-width="5"/><circle cx="252" cy="126" r="7" fill="var(--ok)"/><path d="M125 147H385" fill="none" stroke="var(--ok)" stroke-width="4"/></svg></a></li>
+<li><a href="/bn/internet-speed-monitor.html"><div><h2>কেউ আপলোড করলে ইন্টারনেট ধীর হয় কেন?</h2><p>গতি আর দেরি পাশাপাশি দেখুন। আপলোড শুরু হতেই দেরি লাফিয়ে বাড়লে লাইন ভরা, নষ্ট নয়।</p><ul class="meta"><li>পরীক্ষা: আপলোডের সময় দেরি</li><li>পড়তে ৪ মিনিট</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><path d="M48 148H466" fill="none" stroke="var(--sub)" stroke-width="4"/><rect x="70" y="118" width="32" height="30" rx="4" fill="var(--ok)"/><rect x="132" y="113" width="32" height="35" rx="4" fill="var(--ok)"/><rect x="194" y="111" width="32" height="37" rx="4" fill="var(--ok)"/><rect x="256" y="55" width="32" height="93" rx="4" fill="var(--warn)"/><rect x="318" y="33" width="32" height="115" rx="4" fill="var(--bad)"/><rect x="380" y="63" width="32" height="85" rx="4" fill="var(--warn)"/></svg></a></li>
+<li><a href="/bn/pc-monitoring.html"><div><h2>আমার পিসি ধীর কেন?</h2><p>সব থেমে গেলে কোন অ্যাপ ব্যস্ত থাকে তা খুঁজুন, আর কারণটা প্রসেসর, মেমরি না ডিস্ক।</p><ul class="meta"><li>পরীক্ষা: সবচেয়ে ব্যস্ত অ্যাপ, লাইভ</li><li>পড়তে ৩ মিনিট</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="170" y="35" width="145" height="120" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M150 50H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 50H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 76H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 76H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 102H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 102H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M150 128H170" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M315 128H335" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M192 120h16l14-35 16 45 20-65 15 55h20" fill="none" stroke="var(--warn)" stroke-width="4"/></svg></a></li>
+<li><a href="/bn/isp-report.html"><div><h2>প্রোভাইডারকে কীভাবে দেখাব কোথায় লস শুরু হয়?</h2><p>দুই মিনিটের একটি রিপোর্ট বানান, যা দেখায় প্রথম কোন ধাপে প্যাকেট হারায়, আর তা আপনার টিকিটে যোগ করুন।</p><ul class="meta"><li>পরীক্ষা: প্রোভাইডারের জন্য রিপোর্ট</li><li>পড়তে ৪ মিনিট</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="110" y="25" width="82" height="112" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M128 50H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M128 67H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M128 84H173" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M240 130h30l20-35 20 35 20-70 20 70h50" fill="none" stroke="var(--bad)" stroke-width="4"/></svg></a></li>
+<li><a href="/bn/adeeboshell.html"><div><h2>কিবোর্ড দিয়ে নেটওয়ার্ক পরীক্ষা করব কীভাবে?</h2><p>টার্মিনাল-এ status দিয়ে শুরু করুন, তারপর অ্যাপ না ছেড়েই বিল্ট-ইন টুলগুলো দেখুন।</p><ul class="meta"><li>দেখুন: তিনটি বিল্ট-ইন কমান্ড</li><li>পড়তে ৩ মিনিট</li></ul></div><div class="blog-command" aria-hidden="true"><code dir="ltr">status</code><code dir="ltr">ls /tools</code><code dir="ltr">help ping</code></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="70" y="28" width="370" height="130" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M70 54H440" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="87" cy="42" r="4" fill="var(--bad)"/><circle cx="102" cy="42" r="4" fill="var(--warn)"/><circle cx="117" cy="42" r="4" fill="var(--ok)"/><path d="m95 78 14 12-14 12m29 0h24" stroke="var(--ok)" stroke-width="4" fill="none"/><path d="M175 90H275" fill="none" stroke="var(--sub)" stroke-width="4"/><path d="M95 123H215" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M230 123H350" fill="none" stroke="var(--ok)" stroke-width="4"/></svg></a></li>
+<li><a href="/bn/adeebolab-guide.html"><div><h2>প্যাকেট আটকে যায় কীভাবে?</h2><p>নেটওয়ার্ক ল্যাব-এ একটি কৃত্রিম ত্রুটি বদলে ধাপে ধাপে প্যাকেটের পথ দেখুন।</p><ul class="meta"><li>দেখুন: ব্রাউজারে নেটওয়ার্কের অনুকরণ</li><li>পড়তে ২ মিনিট</li></ul></div><svg class="card-art" viewBox="0 0 510 185" aria-hidden="true" focusable="false"><rect x="42" y="57" width="85" height="58" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M127 86H235" fill="none" stroke="var(--ok)" stroke-width="4"/><rect x="235" y="62" width="68" height="48" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><path d="M303 86L405 86" fill="none" stroke="var(--bad)" stroke-width="4" stroke-dasharray="8 7"/><rect x="405" y="40" width="55" height="92" rx="8" fill="var(--soft)" stroke="var(--blue)" stroke-width="3"/><circle cx="180" cy="86" r="7" fill="var(--ok)"/><path d="m342 74 24 24m0-24-24 24" stroke="var(--bad)" stroke-width="4"/></svg></a></li>
+</ol>
+<section class="end showcase" aria-labelledby="sc-t">
+<div class="sc-copy"><h2 id="sc-t">একই পাঁচটি ধাপ, আপনার স্ক্রিনের কোণে</h2><p>আপনি কাজ করার সময় AdeeboMeter নজর রাখে। কিছু ধীর হলে উইজেট ধাপ আর সংখ্যাটা বলে দেয় - Wi-Fi, রাউটার, প্রোভাইডার - কোনো গাইড খোলার আগেই।</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/latest">Windows-এর জন্য বিনামূল্যে ডাউনলোড</a><p class="sc-note">Windows 10 ও 11 · অ্যাডমিন অধিকার লাগে না · আপনার কোনো তথ্য পিসি থেকে বের হয় না</p></div>
+<div class="sc-shots" aria-hidden="true"><img src="/img/widgets/dark-everyday-ok.png" width="264" height="222" alt=""><img src="/img/widgets/dark-sports-ok.png" width="264" height="194" alt=""><img src="/img/widgets/dark-markets-ok.png" width="264" height="190" alt=""></div>
+</section>
+<!--blog-resources:start--><section class="example" aria-labelledby="blog-resources"><h2 id="blog-resources">আরও দেখুন</h2><ul class="next-checks"><li><a href="/bn/gaming.html">গেমিং</a></li><li><a href="/bn/streaming.html">স্ট্রিমিং</a></li><li><a href="/bn/trading.html">ট্রেডিং</a></li><li><a href="/bn/isp-report.html">ISP রিপোর্ট</a></li><li><a href="/bn/hall-of-fame.html">হল অব ফেম</a></li><li><a href="/img/poster.png">পোস্টার</a></li></ul></section><!--blog-resources:end-->
 </main>
 </body>
 </html>

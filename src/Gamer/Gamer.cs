@@ -22,8 +22,8 @@ namespace AdeeboMeter
     // game traffic, never listening. Caps: 8 servers at once (16 on the Gamer preset), 1 probe a second each, MaxServers + 2 probes a second in total.
     sealed class GameServer
     {
-        public string Name, Where, Host, Kind = "estimate";   // Kind: estimate (cloud region the game runs in) / exact (captured or typed) / valve (Valve's list)
-        public int Port;                                       // 0 = Auto: ICMP, then TCP 443 if ICMP gets no answer; >0 = TCP to this port only; -1 = ICMP only
+        public string Name, Where, Host, Kind = "estimate";   /* Kind: estimate (cloud region the game runs in) / exact (captured or typed) / valve (Valve's list) */
+        public int Port;                                       /* 0 = Auto: ICMP, then TCP 443 if ICMP gets no answer; >0 = TCP to this port only; -1 = ICMP only */
         public string Method { get { return Port > 0 ? "TCP " + Port : Port < 0 ? "ICMP" : "Auto"; } }
         public string Key(string game) { return game + "|" + Name; }
     }
@@ -72,7 +72,7 @@ namespace AdeeboMeter
         static readonly Regex HostRx = new Regex(@"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$", RegexOptions.CultureInvariant);
         public static bool ValidHost(string h)
         {
-            if (string.IsNullOrEmpty(h) || h.Length > 253) return false;
+            if (string.IsNullOrEmpty(h) || h.Length > 253 || Icmp.OddV4(h)) return false;
             IPAddress ip; if (IPAddress.TryParse(h, out ip)) return h.IndexOf('%') < 0;
             return HostRx.IsMatch(h);
         }
@@ -105,7 +105,7 @@ namespace AdeeboMeter
                     string id = Clean(f[1], 40).ToLowerInvariant(); if (id.Length == 0 || !id.All(c => char.IsLetterOrDigit(c) || c == '-')) continue;
                     var g = all.FirstOrDefault(x => x.Id == id);
                     if (g == null) { g = new Game { Id = id, Custom = true }; all.Add(g); }
-                    string nm = Clean(f[2], 40); if (nm.Length > 0) g.Name = nm; else if (string.IsNullOrEmpty(g.Name)) g.Name = id;   // a nameless custom game is shown by its id, never null
+                    string nm = Clean(f[2], 40); if (nm.Length > 0) g.Name = nm; else if (string.IsNullOrEmpty(g.Name)) g.Name = id;   /* a nameless custom game is shown by its id, never null */
                     var ex = f[3].Split(';').Select(x => Clean(x, 60)).Where(x => x.Length > 0 && x.IndexOfAny(Path.GetInvalidFileNameChars()) < 0).Take(4).ToArray();
                     if (ex.Length > 0 || g.Custom) g.Exes = ex;
                 }
@@ -113,7 +113,7 @@ namespace AdeeboMeter
                 {
                     string id = Clean(f[1], 40).ToLowerInvariant(); var g = all.FirstOrDefault(x => x.Id == id); if (g == null) continue;
                     string host = Clean(f[4], 253); int port; if (!ValidHost(host) || !int.TryParse(f[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out port) || port < -1 || port > 65535) continue;
-                    if (edited.Add(id)) g.Servers = new List<GameServer>();   // carry-over (100-bug #3): the built-in list is replaced only by a line that's valid - a bad one alone leaves it as it was
+                    if (edited.Add(id)) g.Servers = new List<GameServer>();   /* carry-over (100-bug #3): the built-in list is replaced only by a line that's valid - a bad one alone leaves it as it was */
                     if (g.Servers.Count < 12) g.Servers.Add(new GameServer { Name = Clean(f[2], 30), Where = Clean(f[3], 40), Host = host, Port = port, Kind = f[6] == "exact" ? "exact" : f[6] == "valve" ? "valve" : "estimate" });
                 }
             }
@@ -149,7 +149,14 @@ namespace AdeeboMeter
 
         // ---------- consent: the games the user clicked
         static readonly char[] CommaSep = { ',' };
-        public static HashSet<string> Monitored() { return new HashSet<string>((Cfg.GameIds ?? "").Split(CommaSep, StringSplitOptions.RemoveEmptyEntries)); }
+        // hunters17 perf L2: built again only when the setting changed (the gamer tick asks every second); callers get their own copy
+        static string monFor; static HashSet<string> monSet = new HashSet<string>();
+        public static HashSet<string> Monitored()
+        {
+            string ids = Cfg.GameIds ?? "";
+            lock (CommaSep) { if (!ReferenceEquals(ids, monFor) && ids != monFor) { monSet = new HashSet<string>(ids.Split(CommaSep, StringSplitOptions.RemoveEmptyEntries)); monFor = ids; } return new HashSet<string>(monSet); }
+        }
+        public static int MonitoredCount() { Monitored(); lock (CommaSep) return monSet.Count; }
         public static void SetMonitored(string id, bool on)
         {
             var m = Monitored(); if (on) m.Add(id); else m.Remove(id);
@@ -160,15 +167,31 @@ namespace AdeeboMeter
     // ================================================================== which games are installed (read-only, nothing sent)
     static class GameFinder
     {
-        static HashSet<string> found; static DateTime at;
-        public static HashSet<string> Installed(List<Game> games)
+        static volatile HashSet<string> found; static DateTime at; static volatile bool scanning;
+        /* review 1.1.6 U1 #12: the disk scan (an unplugged Steam library, an offline share) runs on a pool thread, never in paint -
+           this returns what's known now and calls done when a fresh answer is in */
+        public static HashSet<string> Installed(List<Game> games, Action done)
         {
-            if (found != null && (DateTime.UtcNow - at).TotalMinutes < 2) return found;
+            var f = found;
+            if ((f == null || (DateTime.UtcNow - at).TotalMinutes >= 2) && !scanning)
+            {
+                scanning = true; at = DateTime.UtcNow; var gl = games.ToList();
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try { found = Scan(gl); at = DateTime.UtcNow; if (done != null) done(); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("games installed: " + e.Message); }
+                    finally { scanning = false; }
+                });
+            }
+            return f ?? new HashSet<string>();
+        }
+        static HashSet<string> Scan(List<Game> games)
+        {
             var r = new HashSet<string>();
             var steam = SteamApps(); var epic = EpicApps(); var riot = RiotProducts();
             foreach (var g in games)
                 if (g.SteamIds.Any(steam.Contains) || g.EpicNames.Any(n => epic.Contains(n)) || (g.RiotId != null && riot.Contains(g.RiotId))) r.Add(g.Id);
-            found = r; at = DateTime.UtcNow; return r;
+            return r;
         }
         static string ReadSmall(string f, int max) { var fi = new FileInfo(f); return fi.Exists && fi.Length <= max ? File.ReadAllText(f) : ""; }
         // Steam: its folder from the user's registry, libraryfolders.vdf for the other libraries, appmanifest_<id>.acf per game
@@ -204,7 +227,7 @@ namespace AdeeboMeter
             {
                 string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data", "Manifests");
                 if (!Directory.Exists(d)) return r;
-                foreach (var f in Directory.EnumerateFiles(d, "*.item").Take(3000))   // bug-hunt L-86: room for a big library; still a cap on a folder anyone can fill
+                foreach (var f in Directory.EnumerateFiles(d, "*.item").Take(3000))   /* bug-hunt L-86: room for a big library; still a cap on a folder anyone can fill */
                     foreach (Match m in Regex.Matches(ReadSmall(f, 512 * 1024), "\"AppName\"\\s*:\\s*\"([A-Za-z0-9_.-]{1,80})\"")) r.Add(m.Groups[1].Value);
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; }
@@ -228,7 +251,12 @@ namespace AdeeboMeter
         {
             try
             {
-                var names = new HashSet<string>(Process.GetProcesses().Select(p => { try { using (p) return p.ProcessName; } catch (InvalidOperationException) { return ""; } }), StringComparer.OrdinalIgnoreCase);
+                // memory hunt 13 Dec: one ProcSnap list (names only, no program opened) every 5 s, not Process.GetProcesses();
+                // Process is only the fallback (Mono, Wine), and every Process object is disposed
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var snap = ProcSnap.Take();
+                if (snap != null) foreach (var sp in snap) names.Add(sp.Name);
+                else foreach (var p in Process.GetProcesses()) using (p) try { names.Add(p.ProcessName); } catch (InvalidOperationException) { }
                 // javaw is any Java program (Eclipse, a server...): it counts as Minecraft only when it runs from Minecraft's own Java
                 var on = games.Where(g => monitored.Contains(g.Id) && g.Exes.Any(x => names.Contains(x) && (!string.Equals(x, "javaw", StringComparison.OrdinalIgnoreCase) || JavaIsMinecraft()))).ToList();
                 if (on.Count < 2) return on.FirstOrDefault();
@@ -240,16 +268,35 @@ namespace AdeeboMeter
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        // 24 Nov: the game being played is the window in front - the widget may stay over it (borderless full screen)
+        public static bool PlayingInFront()
+        {
+            var id = GamePing.Me.Playing; if (id == null) return false;
+            var g = Games.All.FirstOrDefault(z => z.Id == id); if (g == null) return false;
+            string f = Front(); return f != "" && g.Exes.Any(x => string.Equals(x, f, StringComparison.OrdinalIgnoreCase));
+        }
+        // review (perf): asked twice a second while a game runs - the name is kept for the same window and process, and a new
+        // one is read from the exe's path (one small handle), not a snapshot of every process on the PC
+        static readonly object frontLock = new object(); static IntPtr frontH; static uint frontPid; static string frontName = "";
         static string Front()
         {
-            try { uint pid; var h = GetForegroundWindow(); if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0) return ""; using (var p = Process.GetProcessById((int)pid)) return p.ProcessName; }
+            try
+            {
+                uint pid; var h = GetForegroundWindow(); if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0) return "";
+                lock (frontLock) if (h == frontH && pid == frontPid) return frontName;
+                string path = Native.ExePath((int)pid), name;
+                if (path != "") name = Path.GetFileNameWithoutExtension(path);
+                else using (var p = Process.GetProcessById((int)pid)) name = p.ProcessName;   /* Windows wouldn't say (rare): once per window */
+                lock (frontLock) { frontH = h; frontPid = pid; frontName = name ?? ""; }
+                return name ?? "";
+            }
             catch (Exception e) { if (!(e is ArgumentException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; return ""; }
         }
         static bool JavaIsMinecraft()
         {
             foreach (var p in Process.GetProcessesByName("javaw"))
                 using (p)
-                    try { var f = p.MainModule.FileName ?? ""; if (f.IndexOf("minecraft", StringComparison.OrdinalIgnoreCase) >= 0) return true; }   // the launcher's own runtime: ...\.minecraft\runtime\... or Minecraft Launcher\runtime
+                    try { var f = p.MainModule.FileName ?? ""; if (f.IndexOf("minecraft", StringComparison.OrdinalIgnoreCase) >= 0) return true; }   /* the launcher's own runtime: ...\.minecraft\runtime\... or Minecraft Launcher\runtime */
                     catch (Exception e) { if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception || e is NotSupportedException)) throw; }
             return false;
         }
@@ -263,7 +310,7 @@ namespace AdeeboMeter
         static string FilePath { get { return Path.Combine(Program.DataDir, "valve-servers.txt"); } }
         public static List<GameServer> Cached()
         {
-            try { return File.Exists(FilePath) ? Parse(File.ReadAllText(FilePath)) : null; } catch (IOException) { return null; }
+            try { return File.Exists(FilePath) ? Parse(SafeFile.ReadText(FilePath, 16 << 20)) : null; } catch (IOException) { return null; }   /* hunters17: a 16 MB cap - a swollen cache file can't take the app's memory */
         }
         // GetSDRConfig: "pops": { "iad": { "desc": "Sterling (Washington DC)", "geo": [...], "relays": [ { "ipv4": "1.2.3.4", ... } ] } ... }
         public static List<GameServer> Parse(string json)
@@ -276,7 +323,7 @@ namespace AdeeboMeter
             {
                 int from = starts[i].Index, to = i + 1 < starts.Count ? starts[i + 1].Index : json.Length;
                 string seg = json.Substring(from, Math.Min(to - from, 6000)), code = starts[i].Groups[1].Value.ToUpperInvariant();
-                if (code == "POPS") continue;   // bug-hunt ML-44: the container of the regions, not a region
+                if (code == "POPS") continue;   /* bug-hunt ML-44: the container of the regions, not a region */
                 var d = Regex.Match(seg, "\"desc\"\\s*:\\s*\"([^\"]{1,60})\""); var ip4 = Regex.Match(seg, "\"ipv4\"\\s*:\\s*\"([0-9.]{7,15})\"");
                 IPAddress ip; if (!d.Success || !ip4.Success || !IPAddress.TryParse(ip4.Groups[1].Value, out ip) || ip.AddressFamily != AddressFamily.InterNetwork) continue;
                 string desc = d.Groups[1].Value; int p = desc.IndexOf('('); string where = p > 0 ? desc.Substring(0, p).Trim() : desc;
@@ -294,7 +341,7 @@ namespace AdeeboMeter
                 using (var resp = (HttpWebResponse)req.GetResponse()) using (var s = resp.GetResponseStream()) using (var rd = new StreamReader(s, Encoding.UTF8))
                 {
                     var buf = new char[2 * 1024 * 1024]; int n = 0, got; while (n < buf.Length && (got = rd.Read(buf, n, buf.Length - n)) > 0) n += got;
-                    if (n == buf.Length && rd.Read() >= 0) return "Valve's list was bigger than expected - kept the old one.";   // bug-hunt L-87: never a cut-off copy
+                    if (n == buf.Length && rd.Read() >= 0) return "Valve's list was bigger than expected - kept the old one.";   /* bug-hunt L-87: never a cut-off copy */
                     body = new string(buf, 0, n);
                 }
                 var list = Parse(body);
@@ -311,7 +358,7 @@ namespace AdeeboMeter
     {
         public readonly string GameId; public readonly GameServer S;
         readonly List<double> ms = new List<double>(); readonly List<DateTime> at = new List<DateTime>();
-        public string Used = "";   // "ICMP" or "TCP 443" - how it actually answered
+        public string Used = "";   /* "ICMP" or "TCP 443" - how it actually answered */
         readonly object k = new object();
         public GameStat(string game, GameServer s) { GameId = game; S = s; }
         public void Add(double v) { lock (k) { ms.Add(v); at.Add(DateTime.Now); if (ms.Count > 900) { ms.RemoveAt(0); at.RemoveAt(0); } } }
@@ -337,7 +384,7 @@ namespace AdeeboMeter
             return "Laggy";
         }
     }
-    sealed class Spike { public DateTime T; public string Game, Server, Blame, Busy = "", Hop = ""; public double Ms, Normal; }   // Busy: what this PC was doing; Hop: where the path jumped (match path recording)
+    sealed class Spike { public DateTime T; public string Game, Server, Blame, Busy = "", Hop = ""; public double Ms, Normal; }   /* Busy: what this PC was doing; Hop: where the path jumped (match path recording) */
 
     sealed class GamePing
     {
@@ -345,9 +392,10 @@ namespace AdeeboMeter
         readonly Dictionary<string, GameStat> stats = new Dictionary<string, GameStat>();
         public readonly List<Spike> Spikes = new List<Spike>();
         readonly object k = new object();
-        public volatile string Playing;            // id of the monitored game running now (null = none)
+        string pendingGame; DateTime pendingSince = DateTime.MinValue;   /* round 6 H6-L10 */
+        public volatile string Playing;            /* id of the monitored game running now (null = none) */
         public DateTime PlayingSince;
-        public volatile GameSession Session, LastSession;   // the open session (or null) and the one before
+        public volatile GameSession Session, LastSession;   /* the open session (or null) and the one before */
         public void StartSession(Game g, bool manual)
         {
             var s = Session; if (s != null && s.Open) { s.End = DateTime.Now; LastSession = s; }
@@ -359,7 +407,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    IPAddress ip; if (!IPAddress.TryParse(b.Host, out ip)) ip = Dns.GetHostAddresses(b.Host).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
+                    IPAddress ip; if (!IPAddress.TryParse(b.Host, out ip)) ip = (global::AdeeboMeter.Resolve.Addresses(b.Host, 5000) ?? new IPAddress[0]).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);   /* memory hunt 13 Dec: a DNS wait capped at 5 s (Resolve: empty on failure) */
                     if (ip == null) return;
                     var hops = PathTools.Trace(ip, 16, () => !ns.Open || stop).Where(h => h.Ip != "").Take(12).Select(h => h.N + "|" + h.Ip).ToList();
                     ns.SetHops(hops);
@@ -373,11 +421,11 @@ namespace AdeeboMeter
             Session = null;
         }
         Thread th; volatile bool stop; Monitor mon;
-        readonly ManualResetEvent wake = new ManualResetEvent(false);   // carry-over: Stop wakes the loop out of its 5 s idle sleep, so Join(3000) never times out
+        readonly ManualResetEvent wake = new ManualResetEvent(false);   /* carry-over: Stop wakes the loop out of its 5 s idle sleep, so Join(3000) never times out */
         public double RouterAvg() { var m = mon; return m == null || Cfg.GwSec == 0 ? double.NaN : m.GwPing.Avg(60 / Math.Max(1, Cfg.GwSec)); }
-        public static long Ver;   // goes up with every new sample: the Gamer page repaints only when something changed
-        public static int MaxPerSecond { get { return MaxServers + 2; } }   // every playing server each second, plus room for the background ones
-        public static int MaxServers { get { return Cfg.GameBgServers >= 5 ? 16 : 8; } }   // set by the Gamer preset (5 regions watched) - tweaking another row keeps it   // the Gamer preset watches twice as many
+        public static long Ver;   /* goes up with every new sample: the Gamer page repaints only when something changed */
+        public static int MaxPerSecond { get { return MaxServers + 2; } }   /* every playing server each second, plus room for the background ones */
+        public static int MaxServers { get { return Cfg.GameBgServers >= 5 ? 16 : 8; } }   /* set by the Gamer preset (5 regions watched) - tweaking another row keeps it   // the Gamer preset watches twice as many */
 
         public void Start(Monitor m) { if (th != null || Policy.NoGamer) return; mon = m; stop = false; wake.Reset(); th = new Thread(Loop) { IsBackground = true, Name = "GamePing", Priority = ThreadPriority.BelowNormal }; th.Start(); }
         public void Stop() { stop = true; wake.Set(); var t = th; th = null; if (t != null) t.Join(3000); }
@@ -409,8 +457,12 @@ namespace AdeeboMeter
                 }
             // a slow survey of every other region (once every 5 minutes each, 30 on Penny) so "best region" compares like with like
             if (Cfg.GameBgSec > 0)
+            {
+                var have = new HashSet<string>(StringComparer.Ordinal);   /* memory hunt 13 Dec: game|server already planned - a set, not r.Any per server (O(n^2)) */
+                foreach (var x in r) have.Add(x.Item1 + "|" + x.Item2.Name);
                 foreach (var g in games.Where(g => monitored.Contains(g.Id) && !g.Soon))
-                    foreach (var s in g.Servers) if (!r.Any(x => x.Item1 == g.Id && x.Item2.Name == s.Name)) r.Add(Tuple.Create(g.Id, s, SurveySec));
+                    foreach (var s in g.Servers) if (have.Add(g.Id + "|" + s.Name)) r.Add(Tuple.Create(g.Id, s, SurveySec));
+            }
             lock (paceLock) { pace.Clear(); foreach (var t in r) { string key = t.Item1 + "|" + t.Item2.Name; int cur; if (!pace.TryGetValue(key, out cur) || t.Item3 < cur) pace[key] = t.Item3; } }
             return r;
         }
@@ -433,7 +485,7 @@ namespace AdeeboMeter
         // how often a server is probed right now (seconds): what the session's "fresh" means
         public int PaceOf(string game, string server) { lock (paceLock) { int v; return pace.TryGetValue(game + "|" + server, out v) ? v : 0; } }
         readonly Dictionary<string, int> pace = new Dictionary<string, int>(); readonly object paceLock = new object();
-        public static int SurveySec { get { return Cfg.GameBgSec >= 60 ? 1800 : 300; } }   // Penny (game ping every 60 s) surveys every 30 min   // Penny surveys each region every 30 min
+        public static int SurveySec { get { return Cfg.GameBgSec >= 60 ? 1800 : 300; } }   /* Penny (game ping every 60 s) surveys every 30 min   // Penny surveys each region every 30 min */
         // the best region: lowest 7-day average with little loss, from history; before there's history, the lowest recent average
         public GameServer Best(Game g) { var b = Memo("b|" + g.Id + "|" + g.Servers.Count, () => new[] { BestNow(g) }); return b[0]; }
         GameServer BestNow(Game g)
@@ -443,8 +495,8 @@ namespace AdeeboMeter
             foreach (var s in g.Servers)
             {
                 double[] w; double sc;
-                if (week.TryGetValue(s.Name, out w) && !double.IsNaN(w[0])) sc = w[0] + 20 * w[1] + w[2];   // avg + 20 x loss% + jitter
-                else { var st = Stat(g.Id, s); var v = st.Window(60, 3600); double a = GameStat.Avg(v); if (double.IsNaN(a)) continue; sc = a + 20 * GameStat.Loss(v) + 1000; }   // recent-only ranks below a known week
+                if (week.TryGetValue(s.Name, out w) && !double.IsNaN(w[0])) sc = w[0] + 20 * w[1] + w[2];   /* avg + 20 x loss% + jitter */
+                else { var st = Stat(g.Id, s); var v = st.Window(60, 3600); double a = GameStat.Avg(v); if (double.IsNaN(a)) continue; sc = a + 20 * GameStat.Loss(v) + 1000; }   /* recent-only ranks below a known week */
                 if (sc < score) { score = sc; best = s; }
             }
             return best;
@@ -452,22 +504,28 @@ namespace AdeeboMeter
 
         void Loop()
         {
-            var due = new Dictionary<string, DateTime>(); bool idle = false; DateTime lastHops = DateTime.MinValue, lastRun = DateTime.MinValue, lastMinute = Clock.Mono;   // intervals on the clock that never jumps
+            var due = new Dictionary<string, DateTime>(); bool idle = false; DateTime lastHops = DateTime.MinValue, lastRun = DateTime.MinValue, lastMinute = Clock.Mono;   /* intervals on the clock that never jumps */
             while (!stop)
             {
                 try
                 {
                     if (wake.WaitOne(idle ? 5000 : 1000)) break;
-                    var mon2 = Cfg.Off("gamer") ? new HashSet<string>() : Games.Monitored();   // Gamer switched off in Settings: no game pings at all
+                    var mon2 = Cfg.Off("gamer") ? new HashSet<string>() : Games.Monitored();   /* Gamer switched off in Settings: no game pings at all */
                     idle = mon2.Count == 0;
-                    if (idle) { Playing = null; var os = Session; if (os != null && os.Open) EndSession(); continue; }   /* carry-over: un-monitoring every game ends a session in progress */   // nothing clicked yet: nothing is sent, and the loop wakes only every 5 s
+                    if (idle) { Playing = null; var os = Session; if (os != null && os.Open) EndSession(); continue; }   /* carry-over: un-monitoring every game ends a session in progress */   /* nothing clicked yet: nothing is sent, and the loop wakes only every 5 s */
                     var games = Games.All;
                     if ((Clock.Mono - lastRun).TotalSeconds >= 5)
                     {
                         lastRun = Clock.Mono;
                         var g = GameFinder.Running(games, mon2); string id = g == null ? null : g.Id;
+                        // round 6 H6-L10: from one game to another (two open, alt-tabbing) only after a minute in front - a quick look at
+                        // the other one doesn't chop both sessions; a game that closed (or the first one) still counts at once
+                        bool swap = id != Playing && id != null && Playing != null;
+                        if (swap) { if (pendingGame != id) { pendingGame = id; pendingSince = Clock.Mono; } if ((Clock.Mono - pendingSince).TotalSeconds < 60) id = Playing; }
+                        else pendingGame = null;
                         if (id != Playing)
                         {
+                            pendingGame = null;
                             Playing = id; PlayingSince = DateTime.Now;
                             var cur = Session;
                             if (g != null && Cfg.GameAuto && (cur == null || !cur.Manual)) StartSession(g, false);
@@ -478,7 +536,7 @@ namespace AdeeboMeter
                     var now = Clock.Mono; var go = new List<Tuple<string, GameServer, int>>();
                     foreach (var p in plan)
                     {
-                        string key = p.Item1 + "|" + p.Item2.Host + "|" + p.Item2.Port; DateTime d;   // by address, as the stats are: two servers with one name both get probed
+                        string key = p.Item1 + "|" + p.Item2.Host + "|" + p.Item2.Port; DateTime d;   /* by address, as the stats are: two servers with one name both get probed */
                         if (!due.TryGetValue(key, out d) || d <= now) { go.Add(p); due[key] = now.AddSeconds(p.Item3); }
                         if (go.Count >= MaxPerSecond) break;
                     }
@@ -511,11 +569,11 @@ namespace AdeeboMeter
         {
             var st = Stat(game, s);
             var began = DateTime.Now; string used; double v = Probe(s, out used); if (used != null && !double.IsNaN(v)) st.Used = used;   /* carry-over: the method that answered, not the one last tried */
-            if ((DateTime.Now - began).TotalSeconds > 4) { st.Add(double.NaN); System.Threading.Interlocked.Increment(ref Ver); return; }   // it outran the second it belonged to (a stuck lookup): filed as no answer, so the series keeps its place and the miss shows (bug-hunt ML-45)
+            if ((DateTime.Now - began).TotalSeconds > 4) { st.Add(double.NaN); System.Threading.Interlocked.Increment(ref Ver); return; }   /* it outran the second it belonged to (a stuck lookup): filed as no answer, so the series keeps its place and the miss shows (bug-hunt ML-45) */
             var prev = st.Window(60, 900); double med = GameStat.Pct(prev, 0.5);
             st.Add(v); System.Threading.Interlocked.Increment(ref Ver);
             // a spike: double the usual and 30 ms more - who to blame is read from the home and internet checks at the same moment
-            int need = Math.Min(20, Math.Max(8, (int)(900 * 0.8 / Math.Max(1, PaceOf(game, s.Name)))));   // bug-hunt ML-48: a server checked once a minute has 15 samples in 15 minutes, not 20
+            int need = Math.Min(20, Math.Max(8, (int)(900 * 0.8 / Math.Max(1, PaceOf(game, s.Name)))));   /* bug-hunt ML-48: a server checked once a minute has 15 samples in 15 minutes, not 20 */
             if (!double.IsNaN(v) && !double.IsNaN(med) && prev.Length >= need && v > med * 2 && v > med + 30)
             {
                 // the home and internet samples count only if they're from around now (the view closed, they can be a minute old)
@@ -558,17 +616,18 @@ namespace AdeeboMeter
         static IPAddress Resolve(string host)
         {
             IPAddress ip; if (IPAddress.TryParse(host, out ip)) return ip;
-            Tuple<IPAddress, DateTime> c; lock (resolved) if (resolved.TryGetValue(host, out c) && Clock.Mono < c.Item2) return c.Item1;   // a failure is remembered too (as null, for 30 s)
+            Tuple<IPAddress, DateTime> c; lock (resolved) if (resolved.TryGetValue(host, out c) && Clock.Mono < c.Item2) return c.Item1;   /* a failure is remembered too (as null, for 30 s) */
             IPAddress[] all;
             Action failed = () => { lock (resolved) { if (resolved.Count > 200) resolved.Clear(); resolved[host] = Tuple.Create((IPAddress)null, Clock.Mono.AddSeconds(30)); } };
-            try { all = Dns.GetHostAddresses(host); } catch (SocketException) { failed(); return null; } catch (ArgumentException) { failed(); return null; }
+            all = global::AdeeboMeter.Resolve.Addresses(host, 5000);   /* memory hunt 13 Dec: capped at 5 s; Resolve never throws - empty or null is the failure */
+            if (all == null || all.Length == 0) { failed(); return null; }
             bool v4 = System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable() && HasV4();
             ip = (v4 ? all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) : null) ?? all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6) ?? all.FirstOrDefault();
             if (ip != null) lock (resolved) { if (resolved.Count > 200) resolved.Clear(); resolved[host] = Tuple.Create(ip, Clock.Mono.AddMinutes(5)); }
             return ip;
         }
         static DateTime v4At; static bool v4Has = true;
-        static bool HasV4()   // an IPv4 default route on any adapter that's up - checked once a minute
+        static bool HasV4()   /* an IPv4 default route on any adapter that's up - checked once a minute */
         {
             if (Clock.Mono < v4At) return v4Has;
             try { v4Has = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up).Any(n => n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))); }
@@ -605,9 +664,9 @@ namespace AdeeboMeter
                 try
                 {
                     var ar = sock.BeginConnect(ip, port, null, null);
-                    using (var wh = ar.AsyncWaitHandle)   // its handle closed every time - hours of TCP probes left one per probe to the finalizer
+                    using (var wh = ar.AsyncWaitHandle)   /* its handle closed every time - hours of TCP probes left one per probe to the finalizer */
                     {
-                        if (!wh.WaitOne(timeoutMs)) { sock.Close(); try { sock.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { } return double.NaN; }   // carry-over (8502674): the attempt is ended, not left pending
+                        if (!wh.WaitOne(timeoutMs)) { sock.Close(); try { sock.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { } return double.NaN; }   /* carry-over (8502674): the attempt is ended, not left pending */
                         sock.EndConnect(ar);
                         return sw.Elapsed.TotalMilliseconds;
                     }
@@ -630,7 +689,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.History) return;
             var lines = new List<string>(); string t = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-            double gw = gp.RouterAvg();   // the router's own ping for that minute: tells a slow game from a slow home network
+            double gw = gp.RouterAvg();   /* the router's own ping for that minute: tells a slow game from a slow home network */
             foreach (var p in plan)
             {
                 var st = gp.Stat(p.Item1, p.Item2); if ((DateTime.Now - st.LastAt).TotalSeconds > 70) continue;
@@ -646,7 +705,19 @@ namespace AdeeboMeter
         static IEnumerable<string> GzLines(string gz)
         {
             using (var s = File.OpenRead(gz)) using (var z = new System.IO.Compression.GZipStream(s, System.IO.Compression.CompressionMode.Decompress)) using (var rd = new StreamReader(z))
-            { string l; int n = 0; while ((l = rd.ReadLine()) != null && n++ < 60000) yield return l; }
+            {
+                // SEC-13 (security hunt): like History's reader - a line is at most 4 KB (the rest is skipped, never held), and the
+                // whole day at most 64 MB unpacked, so one planted endless line can't run the PC out of memory
+                var sb = new StringBuilder(); long total = 0; int n = 0, c; bool any = false;
+                while (n < 60000 && (c = rd.Read()) >= 0)
+                {
+                    if (++total > 64L * 1024 * 1024) yield break;
+                    any = true;
+                    if (c == '\n') { yield return sb.ToString(); sb.Clear(); any = false; n++; continue; }
+                    if (c != '\r' && sb.Length < 4096) sb.Append((char)c);
+                }
+                if (any && n < 60000) yield return sb.ToString();
+            }
         }
         static DateTime tidied;
         // from History's own roll-off and once at start: game days past "Keep game history for" go even with History off or no game watched
@@ -672,7 +743,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             }
         }
-        public sealed class Row { public DateTime T; public string Game, Server; public double Avg, P95, Loss, Jit, Gw = double.NaN; }   // Gw: the router's ping that minute (older files: none)
+        public sealed class Row { public DateTime T; public string Game, Server; public double Avg, P95, Loss, Jit, Gw = double.NaN, Samples = 1; }   /* round 6 H6-L7: Samples - how many probes the minute rests on */   /* Gw: the router's ping that minute (older files: none) */
         // one day's rows for one game, or for every game (game == null: one read of the file for all of them)
         public static List<Row> Read(DateTime day, string game)
         {
@@ -687,10 +758,10 @@ namespace AdeeboMeter
                 foreach (var line in lines.Take(60000))
                 {
                     var c = line.Split(','); TimeSpan t; if (c.Length < 8 || (game != null && c[1] != game) || !TimeSpan.TryParse(c[0], CultureInfo.InvariantCulture, out t)) continue;
-                    r.Add(new Row { T = day.Date + t, Game = c[1], Server = c[2], Avg = P(c[3]), P95 = P(c[4]), Loss = P(c[5]), Jit = P(c[6]), Gw = c.Length > 8 ? P(c[8]) : double.NaN });
+                    r.Add(new Row { T = day.Date + t, Game = c[1], Server = c[2], Avg = P(c[3]), P95 = P(c[4]), Loss = P(c[5]), Jit = P(c[6]), Gw = c.Length > 8 ? P(c[8]) : double.NaN, Samples = Math.Max(1, double.IsNaN(P(c[7])) ? 1 : P(c[7])) });
                 }
             }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)) throw; }   // a damaged day: skipped
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)) throw; }   /* a damaged day: skipped */
             return r;
         }
         // per server over the last 7 days: { avg ms, loss %, jitter, evenings with trouble (of days with data), days with data }
@@ -720,10 +791,12 @@ namespace AdeeboMeter
                 foreach (var grp in rows.GroupBy(x => x.Server))
                 {
                     var days = grp.GroupBy(x => x.T.Date).ToList();
-                    double avg = GameStat.Avg(grp.Select(x => x.Avg).ToArray());   // carry-over (100-bug #22): the same average the screen shows - no-reply minutes are left out, not counted as 0 ms
+                    // round 6 H6-L7: each minute counts by the probes behind it - a played minute (60) outweighs a one-probe survey minute
+                    Func<Func<Row, double>, double> wavg = sel => { double sw = 0, sv = 0; foreach (var x in grp) { double v = sel(x); if (double.IsNaN(v)) continue; sw += x.Samples; sv += v * x.Samples; } return sw > 0 ? sv / sw : double.NaN; };
+                    double avg = wavg(x => x.Avg);   /* carry-over (100-bug #22): the same average the screen shows - no-reply minutes are left out, not counted as 0 ms */
                     double lim = 2 * Math.Max(1, double.IsNaN(avg) ? 0 : avg);
                     int bad = days.Count(d => d.Where(x => x.T.Hour >= 18 && x.T.Hour <= 23).Any(x => x.Loss >= 1 || x.P95 > lim));
-                    w[grp.Key] = new[] { avg, GameStat.Avg(grp.Select(x => x.Loss).ToArray()), GameStat.Avg(grp.Select(x => x.Jit).ToArray()), bad, days.Count };
+                    w[grp.Key] = new[] { avg, wavg(x => x.Loss), wavg(x => x.Jit), bad, days.Count };
                 }
                 lock (k) { if (weekCache.Count > 50) weekCache.Clear(); weekCache[game] = Tuple.Create(DateTime.UtcNow, w); } return w;
             }
@@ -755,8 +828,8 @@ namespace AdeeboMeter
         }
         public List<Sec> Around(DateTime t, int secs) { lock (k) return Rows.Where(r => Math.Abs((r.T - t).TotalSeconds) <= secs).ToList(); }
         public List<Sec> All() { lock (k) return Rows.ToList(); }
-        int ver; public int Ver { get { lock (k) return ver; } }   // bug-hunt ML-136: a page copies the rows only when this moves
-        public void Mark() { lock (k) if (Marks.Count < 1000) Marks.Add(DateTime.Now); }   // only times: a long session keeps them all
+        int ver; public int Ver { get { lock (k) return ver; } }   /* bug-hunt ML-136: a page copies the rows only when this moves */
+        public void Mark() { lock (k) if (Marks.Count < 1000) Marks.Add(DateTime.Now); }   /* only times: a long session keeps them all */
         // match path recording: each router on the way, timed every 15 s (one ping each) while the match runs
         List<string> hops = new List<string>(); readonly List<double[]> hopMs = new List<double[]>();
         public int HopCount { get { lock (k) return hops.Count; } }
@@ -810,19 +883,19 @@ namespace AdeeboMeter
             var gv = rows.Select(r => r.Game).ToArray();
             DateTime end = Open ? DateTime.Now : End;
             sb.AppendLine("AdeeboMeter match report - " + GameName + " (" + Server + ")");
-            sb.AppendLine(Start.ToString("ddd d MMM yyyy HH:mm", c) + " - " + end.ToString("HH:mm", c) + "  (" + Math.Round((end - Start).TotalMinutes) + " min, " + rows.Count + " samples" + (rows.Count > 1 && (end - Start).TotalSeconds > 0 ? ", one every " + Math.Max(1, (end - Start).TotalSeconds / rows.Count).ToString("0.#", c) + " s" : "") + ")");
+            sb.AppendLine(Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy HH:mm"), c) + " - " + end.ToString(AdeeboMeter.Draw.Loc("HH:mm"), c) + "  (" + Math.Round((end - Start).TotalMinutes) + " min, " + rows.Count + " samples" + (rows.Count > 1 && (end - Start).TotalSeconds > 0 ? ", one every " + Math.Max(1, (end - Start).TotalSeconds / rows.Count).ToString("0.#", c) + " s" : "") + ")");
             sb.AppendLine("Game ping: avg " + Fx(GameStat.Avg(gv)) + " ms, 95% " + Fx(GameStat.Pct(gv, 0.95)) + " ms, jitter " + Fx(GameStat.Jitter(gv)) + " ms, loss " + Fx(GameStat.Loss(gv)) + "%");
             sb.AppendLine("Router: avg " + Fx(GameStat.Avg(rows.Select(r => r.Router).ToArray())) + " ms · Internet check: avg " + Fx(GameStat.Avg(rows.Select(r => r.Net).ToArray())) + " ms");
             var mine = spikes.Where(z => z.Game == GameId && z.T >= Start && z.T <= end).ToList();
             sb.AppendLine("Spikes: " + mine.Count + (mine.Count > 0 ? " - " + string.Join(", ", mine.GroupBy(z => z.Blame).Select(gr => gr.Count() + " " + gr.Key)) : ""));
             foreach (var z in mine.OrderByDescending(z => z.Ms).Take(5))
             {
-                var at = Around(z.T, 1).OrderBy(r => Math.Abs((r.T - z.T).TotalMilliseconds)).FirstOrDefault();   // the nearest second: the spike and the row are timed on different threads
-                sb.AppendLine("  " + z.T.ToString("HH:mm:ss", c) + "  " + Fx(z.Normal) + " -> " + Fx(z.Ms) + " ms  · " + z.Blame + (at != null ? "  (router " + Fx(at.Router) + " ms, Wi-Fi " + (at.Signal >= 0 ? at.Signal + "%" : "-") + ", traffic down " + Fx(at.Down) + " / up " + Fx(at.Up) + " Mb/s, CPU " + Fx(at.Cpu) + "%)" : ""));
+                var at = Around(z.T, 1).OrderBy(r => Math.Abs((r.T - z.T).TotalMilliseconds)).FirstOrDefault();   /* the nearest second: the spike and the row are timed on different threads */
+                sb.AppendLine("  " + z.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), c) + "  " + Fx(z.Normal) + " -> " + Fx(z.Ms) + " ms  · " + z.Blame + (at != null ? "  (router " + Fx(at.Router) + " ms, Wi-Fi " + (at.Signal >= 0 ? at.Signal + "%" : "-") + ", traffic down " + Fx(at.Down) + " / up " + Fx(at.Up) + " Mb/s, CPU " + Fx(at.Cpu) + "%)" : ""));
                 if (z.Hop != "") sb.AppendLine("      the path jumped at " + z.Hop);
                 if (z.Busy != "") sb.AppendLine("      " + z.Busy + " (connections, not bytes per app)");
             }
-            foreach (var m in Marks) sb.AppendLine("  Marked as laggy by the player at " + m.ToString("HH:mm:ss", c));
+            foreach (var m in Marks) sb.AppendLine("  Marked as laggy by the player at " + m.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), c));
             sb.AppendLine("Measured with AdeeboMeter (pings / TCP connects to the region - not the game's own in-game ping).");
             return Redact(sb.ToString(), ssid);
         }
@@ -877,7 +950,7 @@ namespace AdeeboMeter
             if (ports.Count == 0) return g.Name + " isn't running, or hasn't opened its game connection yet - start a match first.";
             string ifc = "\\Device\\NPF_{" + gid.ToString().ToUpperInvariant() + "}";
             string filter = "udp and (" + string.Join(" or ", ports.Select(p => "port " + p.ToString(CultureInfo.InvariantCulture))) + ")";
-            string args = "-i \"" + ifc + "\" -n -a duration:8 -c 4000 -f \"" + filter + "\" -T fields -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst";   // IPv6 matches too
+            string args = "-i \"" + ifc + "\" -n -a duration:8 -c 4000 -f \"" + filter + "\" -T fields -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst";   /* IPv6 matches too */
             string text;
             try { text = Job.Run(LiveCapture.Tshark, args, 20000) ?? ""; }
             catch (Exception e) { return "Capture failed: " + Draw.Trunc(e.Message, 80); }
@@ -904,7 +977,7 @@ namespace AdeeboMeter
                     IPAddress a; if (!IPAddress.TryParse(f.Trim(), out a)) continue;
                     if (a.AddressFamily == AddressFamily.InterNetworkV6)
                     {
-                        var b6 = a.GetAddressBytes();   // a global unicast address (2000::/3) - not link-local, unique-local, multicast or loopback
+                        var b6 = a.GetAddressBytes();   /* a global unicast address (2000::/3) - not link-local, unique-local, multicast or loopback */
                         if ((b6[0] & 0xE0) != 0x20 || (mine != null && mine.Contains(a.ToString()))) continue;
                         int c6; count.TryGetValue(a.ToString(), out c6); count[a.ToString()] = c6 + 1; continue;
                     }
@@ -914,7 +987,7 @@ namespace AdeeboMeter
                     if (priv || (mine != null && mine.Contains(a.ToString()))) continue;
                     int c; count.TryGetValue(a.ToString(), out c); count[a.ToString()] = c + 1;
                 }
-            return count.Count == 0 ? null : count.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).First().Key;   // a tie: the same pick every run
+            return count.Count == 0 ? null : count.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).First().Key;   /* a tie: the same pick every run */
         }
     }
 }

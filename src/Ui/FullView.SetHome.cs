@@ -51,13 +51,13 @@ namespace AdeeboMeter
             if (sec == "Companion") return Voice.Serious ? L.T("Plain - no jokes") : L.T(Lines.MoodName(Lines.Mood)) + " · " + L.T(Lines.PersonaName(Lines.Persona));
             // Review-1: "Sidebar · Off" read as the sidebar being off - the layout, then how many pages are hidden
             if (sec == "Navigation") { int hid = items.Count(i => i.Sec == sec && i.Label.StartsWith("Show ", StringComparison.Ordinal) && i.Cur() == 1); return L.T("Layout") + ": " + L.T(Cfg.Layout == "sidebar" ? "Sidebar" : "Classic") + (hid > 0 ? " · " + hid + " " + L.T(hid == 1 ? "page hidden" : "pages hidden") : ""); }
-            var l = items.Where(i => i.Sec == sec).Take(2).Select(i => { int c = i.Cur(); return c >= 0 && c < i.Opts.Length ? L.T(i.Label) + ": " + L.T(i.Opts[c]) : ""; }).Where(t => t != "").ToList();   // "Alerts: On", not a bare "On" - General too (bug-hunt L-334: "View: Everyday · Language: English")
+            var l = items.Where(i => i.Sec == sec).Take(2).Select(i => { int c = i.Cur(); return c >= 0 && c < i.Opts.Length ? L.T(i.Label) + ": " + L.T(i.Opts[c]) : ""; }).Where(t => t != "").ToList();   /* "Alerts: On", not a bare "On" - General too (bug-hunt L-334: "View: Everyday · Language: English") */
             return string.Join(" · ", l);
         }
         float PaintSettingsHome(Graphics g, float x, float y, float w, List<SetItem> items)
         {
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Settings"), Draw.fTitle, ink, x, y); y += 34 * S;
-            int cols = w > 900 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 108 * S; int k = 0;   // Review-1: room for a two-line summary
+            int cols = w > 900 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 108 * S; int k = 0;   /* Review-1: room for a two-line summary */
             foreach (var sec in SetSections)
             {
                 var look = SetQLookOf(sec); var r = new RectangleF(x + (k % cols) * (cw + 12 * S), y + (k / cols) * (ch + 12 * S), cw, ch); k++;
@@ -80,9 +80,9 @@ namespace AdeeboMeter
         {
             string[] bg, card, acc, ink;
             if (theme >= 2 && theme - 2 < Theme.Palettes.Length) { var v = Theme.PaletteColors[Theme.Palettes[theme - 2]]; bg = new[] { v[0] }; card = new[] { v[1] }; acc = new[] { v[12] }; ink = new[] { v[6] }; }
-            else if (theme == 1) { bg = new[] { "#0E1319" }; card = new[] { "#161D26" }; acc = new[] { "#1F6FEB" }; ink = new[] { "#E6EDF3" }; }
-            else if (theme == 0) { bg = new[] { "#F2F5F9" }; card = new[] { "#FFFFFF" }; acc = new[] { "#1F6FEB" }; ink = new[] { "#1B2330" }; }
-            else { bg = new[] { "#F2F5F9", "#0E1319" }; card = new[] { "#FFFFFF", "#161D26" }; acc = new[] { "#1F6FEB" }; ink = new[] { "#1B2330" }; }
+            else if (theme == 1) { bg = new[] { "#111316" }; card = new[] { "#181B20" }; acc = new[] { "#1155E0" }; ink = new[] { "#EEF1F5" }; }
+            else if (theme == 0) { bg = new[] { "#F1F3F6" }; card = new[] { "#FFFFFF" }; acc = new[] { "#1155E0" }; ink = new[] { "#16191E" }; }
+            else { bg = new[] { "#F1F3F6", "#111316" }; card = new[] { "#FFFFFF", "#181B20" }; acc = new[] { "#1155E0" }; ink = new[] { "#16191E" }; }
             Theme.Fill(g, r, r.Height / 2, Theme.C(bg[0]));
             if (bg.Length > 1) { var st = g.Save(); g.SetClip(new RectangleF(r.X + r.Width / 2, r.Y, r.Width / 2, r.Height)); Theme.Fill(g, r, r.Height / 2, Theme.C(bg[1])); g.Restore(st); }
             Theme.Stroke(g, r, r.Height / 2, Theme.Line, 1);
@@ -94,7 +94,7 @@ namespace AdeeboMeter
         // one setting as big cards: its options side by side, the chosen one marked, its help underneath
         float PaintBigChoice(Graphics g, float x, float y, float w, SetItem it, string acc)
         {
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(it.Label).ToUpperInvariant(), Draw.fTiny, m, x, y + 2 * S); y += 22 * S;
+            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(it.Label), Draw.fTiny, m, x, y + 2 * S); y += 22 * S;
             int n = it.Opts.Length, cur = it.Cur(), cols = Math.Max(1, Math.Min(n, Math.Min(4, (int)(w / (150 * S))))); float cw = (w - (cols - 1) * 10 * S) / cols, ch = 58 * S;
             for (int i = 0; i < n; i++)
             {
@@ -113,7 +113,7 @@ namespace AdeeboMeter
         }
         // ---------- first run: four questions on Home, big cards, Skip any time (new installs only). The first one - what the
         // internet is for - shows only the pages that person needs (the rest stay one switch away in Settings › Navigation).
-        int setupStep; readonly HashSet<string> setupUses = new HashSet<string>(StringComparer.Ordinal);
+        int setupStep { get { return Cfg.SetupStep; } set { Cfg.SetupStep = value; } }   /* kept in the settings file: closing mid-setup comes back to the same question */ readonly HashSet<string> setupUses = new HashSet<string>(Cfg.SetupUses.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);   /* and its picks (QA 29 Nov CORE-ML3) */
         internal static readonly string[][] SetupUses = {
             new[] { "calls", "Work calls", "Teams, Zoom, Meet - notices a call and watches closer", "dest" },
             new[] { "game", "Gaming", "Your game servers' ping and whose lag it is", "gamer" },
@@ -124,13 +124,66 @@ namespace AdeeboMeter
         // what the first answer does: the sections that fit, calls on if chosen, every tool for troubleshooters
         internal static void ApplyUses(ICollection<string> uses, Action<string> setMode)
         {
-            if (uses.Count == 0) return;   // nothing picked: leave everything shown
+            if (uses.Count == 0) return;   /* nothing picked: leave everything shown */
             Cfg.SetOff("stream", !uses.Contains("stream")); Cfg.SetOff("trade", !uses.Contains("trade")); Cfg.SetOff("gamer", !uses.Contains("game"));
             if (uses.Contains("calls")) Cfg.Call = true;
             if (uses.Contains("fix") && setMode != null) setMode("pro");
         }
         // the pace that suits the answer: games want Gamer, a light look wants Penny
-        internal static string SuggestedPreset(ICollection<string> uses) { return uses.Contains("game") ? "gamer" : uses.Count > 0 && uses.All(u => u == "check") ? "penny" : "balanced"; }
+        internal static string SuggestedPreset(ICollection<string> uses) { return SuggestedPreset(uses, Program.LowEnd); }
+        internal static string SuggestedPreset(ICollection<string> uses, bool lowEnd) { return uses.Contains("game") && !lowEnd ? "gamer" : lowEnd || uses.Count > 0 && uses.All(u => u == "check") ? "penny" : "balanced"; }   /* 1.1.8: a light PC is suggested Penny */
+        // ---------- the welcome (28 Nov, a user review: "hard to use for non-networking audiences"): four short cards on Home after
+        // setup - what it does, getting around, changing things, when something's wrong. Next / Back / Skip on every card; each
+        // links to its Learn lesson. Once only (Settings › General › "Show the welcome again" brings it back).
+        static readonly string[][] Welcome = {
+            new[] { "use-what", "What AdeeboMeter does", "Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them." },
+            new[] { "use-around", "Getting around", "Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it." },
+            new[] { "use-change", "Changing things", "Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." },
+            new[] { "use-wrong", "When something's wrong", "A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider." } };
+        // the welcome finished or skipped: the next onboarding card (the Esc tip) may show now - one at a time
+        void WelcomeDone() { if (TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) && tipBar == null) BuildTipBar(); overviewCanvas.Invalidate(); }
+        // 2 Dec (Windows test: "--view settings" on a profile whose onboarding wasn't done showed the Esc tip at once): the one rule
+        // for the tip, on every page and every path - setup answered, the welcome done, the tip not yet seen
+        internal static bool TipDue(bool setupDone, int welcomeStep, bool seenTip) { return setupDone && welcomeStep >= 4 && !seenTip; }
+        // the most lines any of these second lines takes at this width (1 to 3) - a card row is as tall as its longest
+        static int SubLines(Graphics g, IEnumerable<string> texts, float w) { int n = 1; foreach (var t in texts) n = Math.Max(n, Kit.LinesOf(g, L.T(t), Draw.fSmall, w, 3)); return n; }
+        float PaintWelcome(Graphics g, float x, float y, float w)
+        {
+            int st = Math.Max(0, Math.Min(3, Cfg.WelcomeStep)); var c = Welcome[st];
+            // Classic has no left side: there Settings is in the ⋯ menu (QA 29 Nov CORE-L8)
+            if (c[0] == "use-change" && Cfg.Layout != "sidebar") c = new[] { c[0], c[1], "Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." };
+            float top = y, pad = 20 * S, tw = w - 2 * pad;
+            float th = g.MeasureString(L.T(c[2]), Draw.fBody, (int)tw).Height;
+            var card = new RectangleF(x, y, w, 150 * S + th);
+            Theme.Fill(g, card, 14 * S, Theme.Card); Theme.Stroke(g, card, 14 * S, Kit.Accent("home"), 1.5f * S);
+            y += 16 * S;
+            using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Welcome · {0} of 4"), st + 1), Draw.fTiny, m, x + pad, y);
+            string sk = L.T("Skip"); var ss = g.MeasureString(sk, Draw.fBodyB); var skr = new RectangleF(x + w - ss.Width - pad, y - 4 * S, ss.Width + 4, 24 * S);
+            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sk, Draw.fBodyB, b, skr.X, skr.Y);
+            Act(overviewCanvas, skr, delegate { Cfg.WelcomeStep = 4; Cfg.Save(); WelcomeDone(); });
+            y += 22 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
+            using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
+            // design 1 (go all, 2 Dec): a four-part bar - the parts done and this one filled, the rest grey (was dots)
+            { float bw = Math.Min(160 * S, w * 0.3f), sw = (bw - 3 * 4 * S) / 4, dx = x + pad; for (int i = 0; i < 4; i++) { Theme.Fill(g, new RectangleF(dx, y + 14 * S, sw, 4 * S), 2 * S, i <= st ? Kit.Accent("home") : Theme.Line); dx += sw + 4 * S; } }
+            float bx = x + w - pad;
+            string nt = L.T(st == 3 ? "Done" : "Next"); var ns = g.MeasureString(nt, Draw.fBtn); var nr = new RectangleF(bx - ns.Width - 32 * S, y, ns.Width + 32 * S, 34 * S);
+            Theme.Fill(g, nr, 10 * S, Theme.Blue); using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(nt, Draw.fBtn, b, nr, cf);
+            Act(overviewCanvas, nr, delegate { Cfg.WelcomeStep = st + 1; Cfg.Save(); if (Cfg.WelcomeStep >= 4) WelcomeDone(); else overviewCanvas.Invalidate(); });
+            bx = nr.X - 10 * S;
+            if (st > 0)
+            {
+                string bt = L.T("Back"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(bx - bs.Width - 28 * S, y, bs.Width + 28 * S, 34 * S);
+                Theme.Fill(g, br, 17 * S, Theme.Card); Theme.Stroke(g, br, 17 * S, Theme.Line, 1);
+                using (var b = new SolidBrush(Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bt, Draw.fBtn, b, br, cf);
+                Act(overviewCanvas, br, delegate { Cfg.WelcomeStep = st - 1; Cfg.Save(); overviewCanvas.Invalidate(); });
+                bx = br.X - 10 * S;
+            }
+            string lt = L.T("More in Learn ›"); var ls = g.MeasureString(lt, Draw.fBody); var lr = new RectangleF(bx - ls.Width - 8 * S, y + 7 * S, ls.Width + 4, 22 * S);
+            using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(lt, Draw.fBody, b, lr.X, lr.Y);
+            string lid = c[0]; Act(overviewCanvas, lr, delegate { tab = "learn"; ShowTab(); SyncNav(); learnSel = "topic:" + lid; learnPkts = null; learnList.Invalidate(); learnInfo.Invalidate(); });
+            return card.Bottom + 16 * S;
+        }
         float PaintSetup(Graphics g, float x, float y, float w)
         {
             if (setupStep == 0) return PaintSetupUses(g, x, y, w);
@@ -142,31 +195,32 @@ namespace AdeeboMeter
             int st = Math.Max(0, Math.Min(2, setupStep - 1)); string sugg = SuggestedPreset(setupUses);
             var card = new RectangleF(x, y, w, 10); float top = y;
             y += 16 * S;
-            using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(L.T("QUICK SETUP") + "  ·  " + (st + 2) + " / 4", Draw.fTiny, m, x + 18 * S, y);
+            using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Step {0} of 4"), st + 2), Draw.fTiny, m, x + 18 * S, y);
             string sk = L.T("Skip"); var ss = g.MeasureString(sk, Draw.fBodyB); var skr = new RectangleF(x + w - ss.Width - 20 * S, y - 4 * S, ss.Width + 4, 24 * S);
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sk, Draw.fBodyB, b, skr.X, skr.Y);
-            Act(overviewCanvas, skr, delegate { Cfg.SetupDone = true; Cfg.Save(); overviewCanvas.Invalidate(); });
+            Act(overviewCanvas, skr, delegate { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; Cfg.Save(); overviewCanvas.Invalidate(); });   /* no fifth question after the four (review 24 Nov) */
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(qs[st]), Draw.fTitle, ink, x + 18 * S, y); y += 38 * S;
             var o = opts[st]; int cols = Math.Min(o.Length, w > 760 * S ? 4 : 2); float cw = (w - 36 * S - (cols - 1) * 10 * S) / cols, ch = st == 0 ? 112 * S : 70 * S;
+            int nl = SubLines(g, o.Select(z => z[2]), cw - 28 * S); float lh = Draw.fSmall.GetHeight(g), extra = (nl - 1) * lh; ch += extra;   /* 2 Dec: a second line wraps (taller cards) instead of ending in "…" */
             for (int i = 0; i < o.Length; i++)
             {
                 var r = new RectangleF(x + 18 * S + (i % cols) * (cw + 10 * S), y + (i / cols) * (ch + 10 * S), cw, ch);
                 Theme.Fill(g, r, 12 * S, Theme.Card); Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
-                using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = nl > 1 ? StringFormatFlags.LineLimit : StringFormatFlags.NoWrap, Trimming = nl > 1 ? StringTrimming.EllipsisWord : StringTrimming.EllipsisCharacter })
                 {
                     g.DrawString(L.T(o[i][1]), Draw.fHead, ink, r.X + 14 * S, r.Y + 12 * S);
                     if (st == 1 && o[i][0] == sugg) { string rt = L.T("Suits you"); var rs = g.MeasureString(rt, Draw.fTiny); var rr = new RectangleF(r.Right - rs.Width - 26 * S, r.Y + 12 * S, rs.Width + 14 * S, 20 * S); Theme.Fill(g, rr, 10 * S, Kit.Soft("home")); using (var rb = new SolidBrush(Kit.Ink("home"))) g.DrawString(rt, Draw.fTiny, rb, rr.X + 7 * S, rr.Y + (20 * S - rs.Height) / 2); }
-                    g.DrawString(L.T(o[i][2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 36 * S, r.Width - 28 * S, 18 * S), sf);
+                    g.DrawString(L.T(o[i][2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 36 * S, r.Width - 28 * S, Math.Max(18 * S, nl * lh + 2)), sf);
                 }
-                if (st == 0) { var pic = WPic(o[i][0], false); if (pic != null) { float k = Math.Min(1f, (r.Width - 28 * S) / pic.Width); g.DrawImage(pic, new RectangleF(r.X + 14 * S, r.Y + 62 * S, pic.Width * k, pic.Height * k)); } }
+                if (st == 0) { var pic = WPic(o[i][0], false); if (pic != null) { float k = Math.Min(1f, (r.Width - 28 * S) / pic.Width); g.DrawImage(pic, new RectangleF(r.X + 14 * S, r.Y + 62 * S + extra, pic.Width * k, pic.Height * k)); } }
                 string id = o[i][0]; int step = st;
                 Act(overviewCanvas, r, delegate
                 {
                     if (step == 0) Cfg.WidgetStyle = id;
                     else if (step == 1) { Cfg.ApplyPreset(id); Policy.Apply(); M.Nudge(); }
                     else { if (id == "plain") Voice.Serious = true; else { Voice.Serious = false; Lines.Persona = id; Lines.Mood = "chill"; } }
-                    if (step == 2) Cfg.SetupDone = true; else setupStep = step + 2;
+                    if (step == 2) { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; } else { setupStep = step + 2; Cfg.Save(); }   /* Simple unless step 1 chose Troubleshooting: no fifth question */
                     Cfg.Save(); Invalidate(true);
                 });
             }
@@ -178,26 +232,27 @@ namespace AdeeboMeter
         float PaintSetupUses(Graphics g, float x, float y, float w)
         {
             var card = new RectangleF(x, y, w, 10); float top = y; y += 16 * S;
-            using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(L.T("QUICK SETUP") + "  ·  1 / 4", Draw.fTiny, m, x + 18 * S, y);
+            using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Step {0} of 4"), 1), Draw.fTiny, m, x + 18 * S, y);
             string sk = L.T("Skip"); var ss = g.MeasureString(sk, Draw.fBodyB); var skr = new RectangleF(x + w - ss.Width - 20 * S, y - 4 * S, ss.Width + 4, 24 * S);
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sk, Draw.fBodyB, b, skr.X, skr.Y);
-            Act(overviewCanvas, skr, delegate { Cfg.SetupDone = true; Views.EnsureStarted(); Cfg.Save(); AfterView(); overviewCanvas.Invalidate(); });
+            Act(overviewCanvas, skr, delegate { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; /* review 1.1.6 U2 #8 */ Views.EnsureStarted(); Cfg.Save(); AfterView(); overviewCanvas.Invalidate(); });
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("What do you use your internet for?"), Draw.fTitle, ink, x + 18 * S, y); y += 34 * S;
             using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings."), Draw.fBody, m, x + 18 * S, y); y += 30 * S;
             int cols = w > 900 * S ? 3 : 2; float cw = (w - 36 * S - (cols - 1) * 10 * S) / cols, ch = 66 * S;
+            int nl = SubLines(g, SetupUses.Select(z => z[2]), cw - 28 * S); float lh = Draw.fSmall.GetHeight(g); ch += (nl - 1) * lh;   /* 2 Dec: a second line wraps (taller cards), not "watches cl..." */
             for (int i = 0; i < SetupUses.Length; i++)
             {
                 var u = SetupUses[i]; bool on = setupUses.Contains(u[0]);
                 var r = new RectangleF(x + 18 * S + (i % cols) * (cw + 10 * S), y + (i / cols) * (ch + 10 * S), cw, ch);
                 Theme.Fill(g, r, 12 * S, on ? Kit.Soft(u[3]) : Theme.Card); Theme.Stroke(g, r, 12 * S, on ? Kit.Accent(u[3]) : Theme.Line, on ? 2 : 1);
                 if (on) Kit.Icon(g, "check", new RectangleF(r.Right - 26 * S, r.Y + 10 * S, 16 * S, 16 * S), Kit.Accent(u[3]));
-                using (var ink = new SolidBrush(on ? Kit.Ink(u[3]) : Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                using (var ink = new SolidBrush(on ? Kit.Ink(u[3]) : Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = nl > 1 ? StringFormatFlags.LineLimit : StringFormatFlags.NoWrap, Trimming = nl > 1 ? StringTrimming.EllipsisWord : StringTrimming.EllipsisCharacter })
                 {
                     g.DrawString(L.T(u[1]), Draw.fHead, ink, r.X + 14 * S, r.Y + 11 * S);
-                    g.DrawString(L.T(u[2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 38 * S, r.Width - 28 * S, 18 * S), sf);
+                    g.DrawString(L.T(u[2]), Draw.fSmall, m, new RectangleF(r.X + 14 * S, r.Y + 38 * S, r.Width - 28 * S, Math.Max(18 * S, nl * lh + 2)), sf);
                 }
-                string id = u[0]; Act(overviewCanvas, r, delegate { if (!setupUses.Remove(id)) setupUses.Add(id); overviewCanvas.Invalidate(); });
+                string id = u[0]; Act(overviewCanvas, r, delegate { if (!setupUses.Remove(id)) setupUses.Add(id); Cfg.SetupUses = string.Join(",", setupUses); Cfg.Save(); overviewCanvas.Invalidate(); });
             }
             y += ((SetupUses.Length + cols - 1) / cols) * (ch + 10 * S) + 6 * S;
             string go = setupUses.Count == 0 ? L.T("Show me everything") : L.T("Next"); var gs = g.MeasureString(go, Draw.fBodyB); var gr = new RectangleF(x + 18 * S, y, gs.Width + 36 * S, 36 * S);

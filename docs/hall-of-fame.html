@@ -1,32 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-language-route="/hall-of-fame.html" data-language-variants="en bn fr es ar zh">
 <head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hall of Fame — AdeeboMeter</title>
-<meta name="description" content="The people who reached 500 Adeebo Points and earned the Adeebo Award - and how Adeebo Points work: what earns them, the ranks, the learning paths and how to join.">
+<meta name="description" content="The people who reached 500 points and earned the Adeebo Award - and how points work: what earns them, the ranks, the learning paths and how to join.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://adeebometer.com/hall-of-fame.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="AdeeboMeter Hall of Fame">
-<meta property="og:description" content="500 Adeebo Points: every tool tried, every topic read, every lab challenge met.">
+<meta property="og:description" content="500 points means you have done about half of everything: most tools tried, Learn topics read, lab challenges met.">
 <meta property="og:image" content="https://adeebometer.com/img/screenshot.png">
 <!-- No fonts, trackers or pictures from anywhere else. A winner shows as a name, and a link to their profile only if they gave one. -->
 <script>try{var t=localStorage.getItem('am-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/base.css">
 <style>
-:root{
-  --blue:#1F6FEB; --blue-d:#1A5FCC; --blue-s:#E8F0FE; --green:#2DA44E; --green-s:#E6F4EA; --gold:#B7861A; --gold-s:#FFF4D6;
-  --ink:#1B2330; --sub:#4A5568; --muted:#6B7685; --line:#E3E8EF; --card:#FFFFFF; --page:#FBFCFE; --soft:#F6F8FB; --nav:rgba(251,252,254,.82);
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --blue:#2F6FDB; --blue-d:#3B7BE6; --blue-s:#14233D; --green:#3FB950; --green-s:#12271A; --gold:#E3B341; --gold-s:#2E2410;
-  --ink:#E6EDF3; --sub:#B4BFCB; --muted:#8B97A5; --line:#26303B; --card:#121820; --page:#0A0E13; --soft:#171E27; --nav:rgba(10,14,19,.78);}}
-:root[data-theme="dark"]{
-  --blue:#2F6FDB; --blue-d:#3B7BE6; --blue-s:#14233D; --green:#3FB950; --green-s:#12271A; --gold:#E3B341; --gold-s:#2E2410;
-  --ink:#E6EDF3; --sub:#B4BFCB; --muted:#8B97A5; --line:#26303B; --card:#121820; --page:#0A0E13; --soft:#171E27; --nav:rgba(10,14,19,.78);}
+:root{--blue-s:color-mix(in srgb,var(--blue) 14%,var(--card));--green-s:color-mix(in srgb,var(--ok) 12%,var(--card));--gold:var(--warn);--gold-s:color-mix(in srgb,var(--warn) 16%,var(--card));--r-md:12px;--r-lg:16px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--page);scroll-behavior:smooth}
-body{background:var(--page);color:var(--ink);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.55;overflow-x:hidden}
+body{background:var(--page);color:var(--ink);font-size:17px;-webkit-font-smoothing:antialiased;line-height:1.6;overflow-x:hidden}
 a{color:var(--blue)}
 .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 .top{position:sticky;top:0;z-index:20;background:var(--nav);-webkit-backdrop-filter:saturate(1.8) blur(14px);backdrop-filter:saturate(1.8) blur(14px);border-bottom:1px solid var(--line)}
@@ -35,34 +28,33 @@ a{color:var(--blue)}
 .brand svg{width:26px;height:26px}
 .links{display:flex;align-items:center;gap:18px;font-size:14px}
 .links a{text-decoration:none;color:var(--sub)}.links a:hover{opacity:.6}
-.pill{display:inline-flex;align-items:center;background:var(--blue);color:#fff!important;text-decoration:none;font-weight:600;border-radius:99px;padding:8px 18px;font-size:15px;white-space:nowrap}
-.pill:hover{background:var(--blue-d)}
-.pill.ghost{background:transparent;color:var(--blue)!important;border:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;min-height:48px;background:var(--face);color:#fff!important;text-decoration:none;font-weight:600;border-radius:12px;padding:0 22px;font-size:16px;white-space:nowrap;transition:transform .14s var(--ease-out),background-color .15s ease}
+@media (hover:hover){.pill:hover{background:var(--blue-d)}}.pill:active{transform:scale(.97)}
+.pill.ghost{background:var(--card);color:var(--ink)!important;border:1px solid var(--line)}@media (hover:hover){.pill.ghost:hover{background:var(--soft)}}
 @media (max-width:640px){.links a.hide-s{display:none}}
 .hero{padding:56px 0 28px;text-align:center}
 .star{width:64px;height:64px;display:block;margin:0 auto 14px}
-h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.02em;line-height:1.1}
+h1{font-size:clamp(40px,6vw,64px);letter-spacing:-.01em;line-height:1.02}
 .lead{color:var(--sub);font-size:clamp(16px,2.2vw,19px);max-width:640px;margin:14px auto 0}
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 section{padding:30px 0}
-h2{font-size:26px;letter-spacing:-.01em;margin-bottom:6px}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.15;margin-bottom:8px}
 h3{font-size:18px;margin:18px 0 6px}
 .sub{color:var(--sub);margin-bottom:16px;max-width:760px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-.winner{background:linear-gradient(135deg,#0E214A,#1F6FEB);color:#fff;border-radius:16px;padding:18px 18px 16px;position:relative;overflow:hidden;min-height:150px}
-.winner::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(rgba(242,204,96,.45),rgba(242,204,96,0) 70%)}
-.winner .k{font-size:11.5px;font-weight:700;letter-spacing:.12em;color:#F2CC60}
+.winner{background:var(--face);color:#fff;border-radius:16px;padding:18px 18px 16px;position:relative;overflow:hidden;min-height:150px}
+.winner .k{font-size:14px;font-weight:600;color:#FCD34D}
 .winner .n{font-size:22px;font-weight:700;margin:6px 0 2px;overflow-wrap:anywhere}
 .winner .p{color:rgba(255,255,255,.85);font-size:13.5px;white-space:nowrap}
 .winner .c{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:12.5px;color:rgba(255,255,255,.7);margin-top:10px}
-.winner a{color:#F2CC60;font-size:13.5px;position:relative;z-index:1}
+.winner a{color:#FCD34D;font-size:13.5px;position:relative;z-index:1;overflow-wrap:anywhere;word-break:break-word}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--sub)}
 .count{color:var(--muted);font-size:14px;margin-bottom:12px}
-table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--soft)}
+th{font-size:14px;font-weight:600;color:var(--sub);background:var(--soft)}
 tr:last-child td{border-bottom:none}
-td.pts{font-weight:700;color:var(--green);white-space:nowrap}
+td.pts{font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ranks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rank{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-size:14px}
 .rank b{margin-left:6px;color:var(--muted);font-weight:600}
@@ -85,25 +77,27 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 footer a{color:inherit}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="/locale-messages.js"></script>
+<script src="/locale-load.js"></script>
 <script src="/locale.js"></script>
 <script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/hall-of-fame.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/hall-of-fame.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/hall-of-fame.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/hall-of-fame.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/hall-of-fame.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/hall-of-fame.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/hall-of-fame.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/hall-of-fame.html">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#1155E0"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M16.04 32.48A16 16 0 0 1 21.29 21.71" stroke="#5EF2B0"/><path d="M26.01 18.77A16 16 0 0 1 37.99 18.77" stroke="#FCD34D"/><path d="M42.71 21.71A16 16 0 0 1 47.96 32.48" stroke="#FF7A6B"/></g><line x1="32" y1="33.6" x2="40.52" y2="21.87" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="33.6" r="2.6" fill="#fff"/><line x1="18.8" y1="42.6" x2="45.2" y2="42.6" stroke="#fff" stroke-width="0.9"/><g fill="#A8F5D4"><circle cx="18.8" cy="42.6" r="2.3"/><circle cx="32" cy="42.6" r="2.3"/><circle cx="45.2" cy="42.6" r="2.3"/></g></svg>AdeeboMeter</a>
-  <nav class="links">
-    <a class="hide-s" href="#winners">Winners</a><a class="hide-s" href="#how">How points work</a><a class="hide-s" href="#join">Join</a>
-    <a class="pill" href="https://github.com/adeeb111/AdeeboMeter/releases/latest">Download</a>
-  </nav>
-</div></header>
-
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <section class="hero"><div class="wrap">
-  <svg class="star" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61.8 35.6 L95.6 37.2 L69.1 58.2 L78.2 90.8 L50 72.2 L21.8 90.8 L30.9 58.2 L4.4 37.2 L38.2 35.6 Z" fill="#F2CC60"/></svg>
+  <svg class="star" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61.8 35.6 L95.6 37.2 L69.1 58.2 L78.2 90.8 L50 72.2 L21.8 90.8 L30.9 58.2 L4.4 37.2 L38.2 35.6 Z" fill="#FCD34D"/></svg>
   <h1>Hall of Fame</h1>
-  <p class="lead">Everyone here reached <b>500 Adeebo Points</b>. They tried almost every tool, read the Learn topics, answered the check questions and met the lab challenges. That's the <b>Adeebo Award</b>.</p>
-  <div class="cta"><a class="pill" href="#join">Join the Hall of Fame</a><a class="pill ghost" href="#how">How Adeebo Points work</a></div>
+  <p class="lead">Everyone here reached <b>500 points</b>. They tried almost every tool, read the Learn topics, answered the check questions and met the lab challenges. That's the <b>Adeebo Award</b>.</p>
+  <div class="cta"><a class="pill" href="#join">Join the Hall of Fame</a><a class="pill ghost" href="#how">How Points work</a></div>
 </div></section>
 
 <section id="winners"><div class="wrap">
@@ -114,17 +108,17 @@ footer a{color:inherit}
 </div></section>
 
 <section id="how"><div class="wrap">
-  <h2>How Adeebo Points work</h2>
-  <p class="sub">Adeebo Points are a small reward for learning AdeeboMeter and how networks work. They're on from the start; you can switch them off in Settings › Adeebo Points (your total is kept). Every item pays <b>once</b>. Points are kept <b>on your PC only</b> - nothing is sent anywhere, there are no streaks and no reminders. Press the <b>Adeebo</b> button at the top of AdeeboMeter to see your rank, your progress on each path, and every feature with a <b>Go</b> that takes you straight there.</p>
+  <h2>How Points work</h2>
+  <p class="sub">Points are a small reward for learning AdeeboMeter and how networks work. They're on from the start; you can switch them off in Settings › Points (your total is kept). Every item pays <b>once</b>. Points are kept <b>on your PC only</b> - nothing is sent anywhere, there are no streaks and no reminders. Press the <b>Adeebo</b> button at the top of AdeeboMeter to see your rank, your progress on each path, and every feature with a <b>Go</b> that takes you straight there.</p>
 
   <h3>What earns points</h3>
   <table>
     <thead><tr><th>Do this</th><th>Points</th><th>Where</th></tr></thead>
     <tbody>
-      <tr><td>Open a tool's <b>Example</b>, then run the tool for real and get a result</td><td class="pts">+2</td><td>Toolbox - 232 tools</td></tr>
+      <tr><td>Open a tool's <b>Example</b>, then run the tool for real and get a result</td><td class="pts">+2</td><td>Toolbox - 247 tools</td></tr>
       <tr><td>…the longer tests (MTR, speed test, iperf3, bufferbloat, ISP report, game compare, MTU per hop)</td><td class="pts">+4</td><td>Toolbox</td></tr>
-      <tr><td>Run a tool marked <b>replay</b> again, 10 minutes or more after the first run - to compare</td><td class="pts">+3</td><td>Toolbox (ISP report, game compare, before/after, certificate compare, MTR)</td></tr>
-      <tr><td>Read a <b>Learn</b> topic to the end</td><td class="pts">+2</td><td>Learn - 90 topics</td></tr>
+      <tr><td>Run a tool marked <b>replay</b> again, 10 minutes or more after the first run - to compare</td><td class="pts">+2</td><td>Toolbox (ISP report, game compare, before/after, certificate compare, MTR)</td></tr>
+      <tr><td>Read a <b>Learn</b> topic to the end</td><td class="pts">+2</td><td>Learn - 102 topics</td></tr>
       <tr><td>Answer the topic's <b>Check yourself</b> question right the first time</td><td class="pts">+2</td><td>End of each Learn topic</td></tr>
       <tr><td>Meet a <b>lab challenge</b></td><td class="pts">+4</td><td>Learn › Labs - 11 challenges</td></tr>
       <tr><td>Subnetting practice: <b>5 right in a row</b>, then <b>10 in a row</b></td><td class="pts">+3, +5</td><td>Learn › Labs › Subnetting practice</td></tr>
@@ -204,7 +198,7 @@ footer a{color:inherit}
 
   <h3>How a card is checked</h3>
   <div class="note">Each card has a <b>claim code</b> like <code>ADB-7K3F-Q9XM-2PLD-…</code>. AdeeboMeter makes it from your name, your points and the date, using a key that only the official download contains. The Hall of Fame computes the same code. A card edited in a picture editor, or someone else's card with a new name, doesn't match. AdeeboMeter built from the source code has no key, so its cards say “unofficial build”.
-  <br><br><b>What the code proves, honestly:</b> that the card came out of AdeeboMeter unchanged - not that every point was earned. AdeeboMeter is offline and open source and your points live on your PC, so a determined person could still cheat. AdeeboMeter only counts items that really exist (never more than everything there is to earn), the check turns away impossible totals and second entries for the same name, and any entry can be taken down. It's a celebration, not a certificate.</div>
+  <br><br><b>What the code proves, honestly:</b> that the card wasn't edited in a picture editor or copied with someone else's name - it stops the easy fakes. It isn't proof: the key has to travel inside the app, so someone skilled could pull it out and make a card by hand, and your points live on your PC. Treat every award as self-reported. AdeeboMeter only counts items that really exist (never more than everything there is to earn), the check turns away impossible totals and second entries for the same name, and any entry can be taken down. It's a celebration, not a certificate.</div>
 
   <h3>Questions</h3>
   <details><summary>Does AdeeboMeter send my points anywhere?</summary><p>No. AdeeboMeter never sends anything about your points. It only saves a picture, and you decide whether to share it.</p></details>
@@ -215,22 +209,27 @@ footer a{color:inherit}
 </div></section>
 </main>
 
-<footer><div class="wrap">Created by Adeeb Khan · <a href="./">AdeeboMeter</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/adeeb111/AdeeboMeter">Source</a></div></footer>
+<footer><div class="wrap">Created by Adeeb Khan · <a href="./">AdeeboMeter</a> · <a href="privacy.html">Privacy</a></div></footer>
 
 <script>
 // the card form: sent to AdeeboMeter's relay, which files it for the same automatic check (no account needed)
 (function () {
   var human = '', f = function (id) { return document.getElementById(id); }, send = f('h-send'), note = f('h-note');
   function ready() { send.disabled = !(f('h-name').value.trim() && f('h-points').value.trim() && f('h-date').value.trim() && f('h-code').value.trim() && human); }
+  // QA site L-18: the notes and the winners line in the page's language (locale.js), English if it isn't loaded
+  function tr(k) { return window.AdeeboMeterLocale ? window.AdeeboMeterLocale.t(k) : k; }
+  function trf(k, v) { return tr(k).replace(/\{(\w+)\}/g, function (m, n) { return Object.prototype.hasOwnProperty.call(v, n) ? v[n] : m; }); }
   window.hofHuman = function (t) { human = t; ready(); };
+  // hunt-5: every try uses a new human check - one used (or lost with the network) can't be sent again; Send waits for the new one
+  function fresh() { human = ''; try { turnstile.reset(); } catch (e) {} ready(); }
   ['h-name', 'h-points', 'h-date', 'h-code'].forEach(function (id) { f(id).addEventListener('input', ready); });
   send.addEventListener('click', function () {
-    send.disabled = true; note.textContent = 'Sending…';
+    send.disabled = true; note.textContent = tr('Sending…');
     var card = { name: f('h-name').value, points: f('h-points').value, date: f('h-date').value, code: f('h-code').value, where: f('h-where').value, handle: f('h-handle').value };
     fetch('https://adeebometer-relay.orkoadeeb.workers.dev/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'hof', from: 'site', card: card, turnstile: human }) })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-      .then(function (j) { note.textContent = j.ok ? 'Sent! If the code checks out, you\u2019re on this page in a couple of minutes.' : 'Couldn\u2019t send: ' + (j.why || 'try again in a minute') + '.'; if (!j.ok) send.disabled = false; human = ''; try { turnstile.reset(); } catch (e) {} })
-      .catch(function () { note.textContent = 'Couldn\u2019t reach the server - try again.'; send.disabled = false; });
+      .then(function (j) { note.textContent = j.ok ? tr('Sent! If the code checks out, you\u2019re on this page in a couple of minutes.') : trf('Couldn\u2019t send: {why}.', { why: j.why || tr('try again in a minute') }); fresh(); })
+      .catch(function () { note.textContent = tr('Couldn\u2019t reach the server \u2014 check your connection and try again.'); fresh(); });
   });
 })();
 (function () {
@@ -238,7 +237,7 @@ footer a{color:inherit}
   var MAIL = 'HALL-OF-FAME-EMAIL';
   var m = document.getElementById('mail');
   if (MAIL.indexOf('@') > 0) m.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Adeebo Award - Hall of Fame');
-  else { m.style.display = 'none'; var rm = document.getElementById('rm-mail'); if (rm) rm.style.display = 'none'; }   // bug-hunt L-115: no address, no promise of one
+  else { m.style.display = 'none'; var rm = document.getElementById('rm-mail'); if (rm) rm.style.display = 'none'; }   /* bug-hunt L-115: no address, no promise of one */
 
   var SITES = {
     github: { name: 'GitHub', url: 'https://github.com/', rx: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/ },
@@ -248,19 +247,22 @@ footer a{color:inherit}
     bluesky: { name: 'Bluesky', url: 'https://bsky.app/profile/', rx: /^[A-Za-z0-9.-]{3,253}$/ }
   };
   // the winners: read from hall-of-fame.json (same site), every field written as text - never as HTML
+  // QA site L-18: the notes and the winners line in the page's language (locale.js), English if it isn't loaded
+  function tr(k) { return window.AdeeboMeterLocale ? window.AdeeboMeterLocale.t(k) : k; }
+  function trf(k, v) { return tr(k).replace(/\{(\w+)\}/g, function (m, n) { return Object.prototype.hasOwnProperty.call(v, n) ? v[n] : m; }); }
   var grid = document.getElementById('grid'), count = document.getElementById('count');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  fetch('hall-of-fame.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
-    var list = (d && d.entries) || [];
+  fetch('/hall-of-fame.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+    var all = (d && d.entries) || [], list = all.filter(function (w) { return !w.disputed; }), held = all.length - list.length;   /* hunt-5: a disputed claim waits for review - not shown as a winner */
     list = list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    if (!list.length) { count.textContent = ''; grid.appendChild(el('p', 'empty', 'No one yet - the first Adeebo Award is still out there. Will it be you?')); return; }
-    count.textContent = list.length + (list.length === 1 ? ' person has' : ' people have') + ' earned the Adeebo Award.';
+    if (!list.length) { count.textContent = ''; grid.appendChild(el('p', 'empty', tr('No one yet - the first Adeebo Award is still out there. Will it be you?'))); return; }
+    count.textContent = trf(list.length === 1 ? '{n} person has earned the Adeebo Award.' : '{n} people have earned the Adeebo Award.', { n: list.length }) + (held ? trf(held === 1 ? ' ({n} more claim is being reviewed.)' : ' ({n} more claims are being reviewed.)', { n: held }) : '');
     list.forEach(function (w) {
       var c = el('div', 'winner');
       c.appendChild(el('div', 'k', '★ ADEEBO AWARD'));
       c.appendChild(el('div', 'n', String(w.name || '')));
       // just the name - and a handle, if they gave one: the link is built here from a known site, never taken from the file
-      var site = SITES[String(w.site || '')], h = String(w.handle || '');
+      var sk = String(w.site || ''), site = Object.prototype.hasOwnProperty.call(SITES, sk) ? SITES[sk] : null, h = String(w.handle || '');
       if (site && site.rx.test(h)) { var a = el('a', null, (w.site === 'linkedin' ? '' : '@') + h + ' on ' + site.name + ' ›'); a.href = site.url + encodeURIComponent(h); a.rel = 'noopener nofollow'; a.target = '_blank'; c.appendChild(a); }
       grid.appendChild(c);
     });
