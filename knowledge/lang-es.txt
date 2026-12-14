@@ -7113,7 +7113,6 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{0} usados de {1} · {2} libres
 {0} years	{0} años
 My storage	Mi almacenamiento
-Looked at when you open this page, at most once a day. Nothing is deleted for you.	Se revisa al abrir esta página, como mucho una vez al día. No se borra nada por ti.
 Videos	Vídeos
 Pictures	Imágenes
 Music	Música
@@ -7160,7 +7159,6 @@ Sizes from My storage's scan of {0}, {1}.	Tamaños del análisis de {0} en Mi al
 Sort by	Ordenar por
 installed {0}	instalada el {0}
 no crashes in 30 days	sin fallos en 30 días
-no program found to check	no se encontró un programa que revisar
 running	en ejecución
 running: {0} memory	en ejecución: {0} de memoria
 signed by {0}	firmada por {0}
@@ -7177,3 +7175,54 @@ Size	Tamaño
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	Lo que ocupa cada app en el disco y lo que está haciendo. No se cambia nada por ti.
 no signature in its file	sin firma en su archivo
 no AppData folder matches its name	ninguna carpeta de AppData coincide con su nombre
+Biggest folders on {0}	Carpetas más grandes en {0}
+Checked {0}	Revisado {0}
+Checking {0}	Revisando {0}
+Code folders	Carpetas de código
+Compared with the check on {0}.	Comparado con la revisión del {0}.
+Games and virtual machines	Juegos y máquinas virtuales
+In the cloud	En la nube
+Leftovers from removed apps	Restos de apps eliminadas
+Memory ran short during the check, so fewer folders are listed; the totals are complete.	Faltó memoria durante la revisión: se listan menos carpetas, pero los totales están completos.
+No installed app matches these names. Look inside before deleting.	Ninguna app instalada coincide con estos nombres. Mira dentro antes de borrar.
+Not a leftover	No es un resto
+Off: drives are checked only when you press Scan now in My storage.	Desactivado: las unidades solo se revisan al pulsar Analizar ahora en Mi almacenamiento.
+On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	Activado: una pasada lenta por semana con el PC inactivo y enchufado - un 2-3 % de CPU, en pausa cuando usas el PC o juegas. Nunca abre tus archivos ni descarga archivos de la nube. Mi almacenamiento y Mis apps lo muestran.
+Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	Los archivos solo en línea nunca se abren ni se descargan. «Guardado en este PC» ocupa espacio real; la app de la nube puede liberarlo.
+Open {0}	Abrir {0}
+Press Scan now to see what fills this drive.	Pulsa Analizar ahora para ver qué llena esta unidad.
+Scan now	Analizar ahora
+Sizes from My storage's check of {0}, {1}.	Tamaños de la revisión de {0} en Mi almacenamiento, {1}.
+Stopped - the next check goes on from where it stopped.	Detenido: la próxima revisión seguirá desde donde se detuvo.
+Stopped: this drive needs more memory than the app may use. The last check stays.	Detenido: esta unidad necesita más memoria de la que puede usar la app. Se mantiene la última revisión.
+What grew since the last check	Lo que creció desde la última revisión
+When {0} fills up	Cuándo se llenará {0}
+about {0} months	unos {0} meses
+about {0} weeks	unas {0} semanas
+about {0} years	unos {0} años
+at {0} a week, from {1} checks	a {0} por semana, según {1} revisiones
+cloud drive	unidad en la nube
+full in about {0} months	lleno en unos {0} meses
+full in about {0} weeks	lleno en unas {0} semanas
+full · {0}	lleno · {0}
+in the cloud, not checked	en la nube, sin revisar
+kept on this PC	guardado en este PC
+largest	el mayor
+next check in about {0} days, while the PC is idle	próxima revisión en unos {0} días, con el PC inactivo
+next check the next time the PC is idle	próxima revisión la próxima vez que el PC esté inactivo
+probably	probablemente
+showing the check from {0} until it's done	se muestra la revisión del {0} hasta que termine
+slowly, so the PC stays quick	despacio, para que el PC siga rápido
+the first check takes a few minutes	la primera revisión tarda unos minutos
+virtual disk	disco virtual
+weekly check is off (Settings)	revisión semanal desactivada (Ajustes)
+yesterday	ayer
+{0} days ago	hace {0} días
+{0} folders	{0} carpetas
+{0} folders not listed	{0} carpetas sin listar
+{0} is online only (cloud) and takes no space here.	{0} está solo en línea (nube) y no ocupa espacio aquí.
+{0} of {1}	{0} de {1}
+{0} only in the cloud	{0} solo en la nube
+{0} {1}% full	{0} lleno al {1} %
+Checked once a week while the PC is idle. Nothing is deleted for you.	Se revisa una vez por semana con el PC inactivo. No se borra nada por ti.
+Check my drives every week	Revisar mis unidades cada semana

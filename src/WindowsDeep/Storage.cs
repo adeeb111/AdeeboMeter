@@ -1,8 +1,10 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 // My storage (12 Dec 2026, Adeeb's design: tools/design/1.1.8-ask-window-and-my-storage.md): what fills a drive, and where
 // space could come back. The rules:
-//   - one walk of a drive, only when My storage is opened and the last walk of that drive is older than a day, or when Scan
-//     is pressed. Never in the background: leaving the page stops it, and a stopped walk is not kept
+//   - 14 Dec (Adeeb): one slow walk a drive a week while the PC is idle (DriveCheck.cs), or Scan now. A walk can stop and go
+//     on later: what it has finished is kept in storage-<drive>.partial, so even 10 million files get done in a few nights
+//   - the walk never opens a file's contents and never goes inside a folder that is only in the cloud (the cloud app would
+//     fetch its list from the internet); online-only files are counted as cloud, never downloaded
 //   - what it can't read (other users, Windows' own folders on a locked PC) is counted as "can't see", never guessed
 //   - files that live only in the cloud (OneDrive "online only") take no space here, so they are not counted as if they did
 //   - links and junctions are not followed: nothing is counted twice through them, and the walk never leaves the drive
@@ -34,6 +36,8 @@ namespace AdeeboMeter
         }
         public sealed class OldFile { public string Path = ""; public long Bytes; public DateTime Modified; }
         public sealed class DataDir { public string Path = "", Name = ""; public int Level; public long Bytes, Cache, Logs; }
+        public sealed class Cloud { public string Name = "", Path = ""; public long Local, Remote; public int Unlisted; }
+        public sealed class Pile { public int Kind; public string Name = "", Top = ""; public long Bytes, TopBytes; public int Count; }
         public sealed class Scan
         {
             public string Drive = ""; public DateTime At; public double Secs; public long Total, Free, Counted, Files, Folders, CloudOnly, Shared, Sparse;   /* Sparse: bytes sparse or compressed files claim beyond what they take on the disk */   /* Shared: bytes of extra names of a hard-linked file, not counted again */
@@ -45,6 +49,12 @@ namespace AdeeboMeter
             public List<DataDir> Data = new List<DataDir>();
             public Dictionary<string, long> Installs = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);   /* install folder -> bytes, for the apps list */
             public Dictionary<string, long> Places = new Dictionary<string, long>(StringComparer.Ordinal);   /* "downloads", "desktop"... -> bytes */
+            public List<Cloud> Clouds = new List<Cloud>();   /* OneDrive, Dropbox... folders: what's here and what's only in the cloud */
+            public List<Pile> Piles = new List<Pile>();      /* code and game folders (node_modules, steamapps...): how many, how big */
+            public List<OldFile> Vms = new List<OldFile>();  /* virtual disks over 1 GB, biggest first */
+            public List<Cloud> SavedClouds = new List<Cloud>();   /* while reading a file back */
+            public int CloudFolders;                         /* folders only in the cloud: not gone into, not listed */
+            public bool Lean;                                /* memory ran short mid-walk: fewer folders kept (the totals are still right) */
             public long Used { get { return Math.Max(0, Total - Free); } }
         }
 
@@ -88,12 +98,40 @@ namespace AdeeboMeter
         }
 
         // ---------- the walk
-        public sealed class Progress { public long Files, Bytes; public volatile string Now = ""; public volatile bool Stop; }
+        public sealed class Progress
+        {
+            public long Files, Bytes; public volatile string Now = ""; public volatile bool Stop;
+            public Func<int> Hold;           /* asked every few hundred entries: more than 0 = wait that many ms, then ask again */
+            public volatile int PaceMs;      /* the least sleep every few hundred entries */
+            public volatile float Duty;      /* and at least this many times as long as the batch took: 1.5 = the walk works 40% of the time, on any PC */
+            public long MemLean = 85L << 20, MemStop = 95L << 20;   /* the app's working set: keep fewer folders, then stop (the app's limit is 99 MB) */
+            public volatile bool TooBig;     /* stopped by MemStop */
+        }
         const int KeepDepth = 3, KeepKids = 14, KeepOld = 60, OldPool = 400;
         internal static long BigOld = 100L << 20; internal static TimeSpan OldAge = TimeSpan.FromDays(180);
         internal static int MaxDepth = 400;
+        internal static TimeSpan SaveEvery = TimeSpan.FromMinutes(2);   /* how often a walk saves where it is (the self-test: at once) */
         internal static string[] LinkRootsFor;   /* the self-test's own folder; null = the Windows folder */   /* deeper than any real tree: past it a folder is "can't see", never a stack overflow */
         const int CloudOnlyAttr = 0x400000;   /* FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: OneDrive "online only" */
+        const int RecallOnOpen = 0x40000;     /* FILE_ATTRIBUTE_RECALL_ON_OPEN: a folder (or file) whose list lives in the cloud - opening it fetches it */
+        // the folders a cloud app syncs, right under the user's folder
+        static bool CloudName(string n)
+        {
+            return n.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase) || n.Equals("Dropbox", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Dropbox (", StringComparison.OrdinalIgnoreCase)
+                || n.Equals("Google Drive", StringComparison.OrdinalIgnoreCase) || n.Equals("iCloudDrive", StringComparison.OrdinalIgnoreCase) || n.Equals("iCloud Drive", StringComparison.OrdinalIgnoreCase)
+                || n.Equals("Box", StringComparison.OrdinalIgnoreCase) || n.Equals("MEGA", StringComparison.OrdinalIgnoreCase) || n.Equals("Nextcloud", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Proton Drive", StringComparison.OrdinalIgnoreCase);
+        }
+        // 14 Dec - the one check every feature that reads a file on its own goes through: true when the file or folder lives only
+        // in the cloud (OneDrive, Dropbox... "online only"), where reading it would download it. A file the user picked
+        // themselves may still be opened; anything the app finds by itself is skipped. Attributes only - nothing is fetched
+        public static bool OnlineOnly(string path)
+        {
+            try { var a = (int)File.GetAttributes(path); return (a & (CloudOnlyAttr | RecallOnOpen | (int)FileAttributes.Offline)) != 0; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+        }
+        // one folder level being walked: what's done inside it, so a stopped walk can go on from here
+        sealed class Frame { public string Path = ""; public long FB, FC, FL; public bool Links, NoCk; public List<Done> Done = new List<Done>(); }
+        sealed class Done { public string Name = ""; public long B, C, L; public Node N; }
 
         sealed class Walker
         {
@@ -106,16 +144,23 @@ namespace AdeeboMeter
             public int Tick;
             public HashSet<string> LinkRoots;   /* where hard links are looked for: the Windows folder */
             public HashSet<ulong> Seen;   /* the ids of hard-linked files already counted */
+            public List<Frame> Stack = new List<Frame>(), Restore; public int RestoreAt;   /* the folders being walked; the saved ones being gone back into */
+            public string PartialFile; public DateTime NextSave; public int Breath; public bool Lean;
+            public System.Diagnostics.Stopwatch Work = System.Diagnostics.Stopwatch.StartNew();   /* time since the last sleep */
+            public Dictionary<string, Cloud> CloudAt; public Cloud CurCloud;
         }
 
         // walks the drive (or any folder - the self-test walks a folder of its own); never throws for a folder it can't read
-        public static Scan Run(string root, Progress p, IEnumerable<string> installs, TimeSpan limit)
+        public static Scan Run(string root, Progress p, IEnumerable<string> installs, TimeSpan limit) { return Run(root, p, installs, limit, null); }
+        // partialFile: where a stopped walk keeps what it finished, and where it goes on from (null: start fresh, keep nothing).
+        // limit 0: no time limit
+        public static Scan Run(string root, Progress p, IEnumerable<string> installs, TimeSpan limit, string partialFile)
         {
             var s = new Scan { Drive = root, At = DateTime.Now };
             var started = DateTime.UtcNow;
             try { var di = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(root))); if (di.IsReady) { s.Total = di.TotalSize; s.Free = di.TotalFreeSpace; } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            var w = new Walker { S = s, P = p ?? new Progress(), Deadline = DateTime.UtcNow + limit, Now = DateTime.UtcNow };
+            var w = new Walker { S = s, P = p ?? new Progress(), Deadline = limit > TimeSpan.Zero ? DateTime.UtcNow + limit : DateTime.MaxValue, Now = DateTime.UtcNow, PartialFile = partialFile, NextSave = DateTime.UtcNow + SaveEvery };
             w.NoOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var sf in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
                 try { string f = Environment.GetFolderPath(sf); if (!string.IsNullOrEmpty(f)) w.NoOld.Add(Norm(f)); } catch (PlatformNotSupportedException) { }
@@ -132,6 +177,12 @@ namespace AdeeboMeter
             if (prof != "") foreach (var pl in new[] { "Downloads", "Desktop", "Documents", "Pictures", "Videos", "Music", "OneDrive" }) w.Places[Norm(System.IO.Path.Combine(prof, pl))] = pl.ToLowerInvariant();
             if (local != "") w.Places[Norm(System.IO.Path.Combine(local, "Temp"))] = "temp";
 
+            w.CloudAt = new Dictionary<string, Cloud>(StringComparer.OrdinalIgnoreCase);
+            if (prof != "" && Norm(prof).StartsWith(Norm(root).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                try { foreach (var cd in new DirectoryInfo(prof).EnumerateDirectories()) if (CloudName(cd.Name)) { var c = new Cloud { Name = cd.Name, Path = Norm(cd.FullName) }; s.Clouds.Add(c); w.CloudAt[c.Path] = c; } }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            if (partialFile != null) Resume(w, partialFile);   /* a walk stopped earlier: its finished folders are not walked again */
+
             var rootDir = new DirectoryInfo(root);
             s.Root = new Node { Name = rootDir.FullName, Path = rootDir.FullName };
             long cache = 0;
@@ -141,6 +192,9 @@ namespace AdeeboMeter
             s.Root.Files = s.Files;
             s.Counted = s.Root.Bytes;
             s.Old = w.Pool.OrderBy(o => o.Modified).Take(KeepOld).ToList();
+            s.Lean = w.Lean;
+            if (s.Partial && partialFile != null && !w.P.TooBig) { }   /* stopped: the last saved point stays for next time */
+            else if (partialFile != null) try { File.Delete(partialFile); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             s.Secs = (DateTime.UtcNow - started).TotalSeconds;
             if (s.Total == 0) { s.Total = s.Counted; s.Free = 0; }
             return s;
@@ -152,87 +206,160 @@ namespace AdeeboMeter
             return p.Length > 3 ? p.TrimEnd('\\', '/') : p;
         }
 
-        // the bytes under a folder; node: kept when depth <= KeepDepth. data: the AppData record this folder counts toward
+        // the bytes under a folder; node: kept when depth <= KeepDepth. data: the AppData record this folder counts toward.
+        // A folder the saved walk was inside is gone back into: its own files and its finished folders are taken from the save
         static long Walk(Walker w, DirectoryInfo dir, int depth, Node node, bool inCache, ref long cacheOut, bool inLogs, ref long logsOut, DataDir data, int dataLevel, bool links, int force)
         {
             var s = w.S; long total = 0, cacheHere = 0, logsHere = 0;
             if (w.P.Stop || DateTime.UtcNow > w.Deadline) { s.Partial = true; return 0; }
             if (depth > MaxDepth) { Blocked(s, Norm(dir.FullName), node); return 0; }
-            s.Folders++; string full = Norm(dir.FullName); w.P.Now = full;
+            string full = Norm(dir.FullName);
+            Frame old = null;
+            if (w.Restore != null)
+            {
+                if (w.RestoreAt < w.Restore.Count && string.Equals(w.Restore[w.RestoreAt].Path, full, StringComparison.OrdinalIgnoreCase)) old = w.Restore[w.RestoreAt++];
+                else w.Restore = null;   /* off the saved path (a folder gone since): walked fresh from here on */
+            }
+            if (old == null) s.Folders++;
+            w.P.Now = full;
             string place; bool isPlace = w.Places.TryGetValue(full, out place);
             bool isInstall = w.Installs.Contains(full), noOld = w.NoOld.Contains(full);
             bool yours = !noOld && !w.NoOld.Any(n => full.StartsWith(n + "\\", StringComparison.OrdinalIgnoreCase));   /* not Windows' or Program Files': the ages count only these */
             links = links || w.LinkRoots.Contains(full);
             int rootLevels; bool dataRoot = w.DataRoots.TryGetValue(full, out rootLevels);
-            IEnumerable<FileSystemInfo> items;
-            try { items = dir.EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Blocked(s, full, node); return 0; }
-            var subs = new List<DirectoryInfo>();
+            Cloud prevCloud = w.CurCloud, cl; if (w.CloudAt.TryGetValue(full, out cl)) w.CurCloud = cl;
+            var fr = new Frame { Path = full, Links = links }; w.Stack.Add(fr);
             try
             {
-                foreach (var it in items)
+                IEnumerable<FileSystemInfo> items;
+                try { items = dir.EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) Blocked(s, full, node); return 0; }
+                var subs = new List<DirectoryInfo>();
+                try
                 {
-                    if (w.P.Stop) { s.Partial = true; break; }
-                    try
+                    foreach (var it in items)
                     {
-                        var a = it.Attributes;
-                        // accuracy hunt 13 Dec: only a real link is skipped (junction, symbolic link, app alias). OneDrive's files and folders,
-                        // CompactOS and deduplicated files are reparse points too - skipping them all counted a OneDrive folder full of
-                        // local files as nothing
-                        if ((a & FileAttributes.ReparsePoint) != 0 && IsLink(it.FullName)) continue;   /* never followed, never counted twice */
-                        var di = it as DirectoryInfo;
-                        if (di != null) { subs.Add(di); continue; }
-                        var fi = (FileInfo)it; long len = fi.Length;
-                        if (((int)a & CloudOnlyAttr) != 0 || (a & FileAttributes.Offline) != 0) { s.CloudOnly += len; continue; }   /* online only: no space here */
-                        // sparse or compressed (a WSL or Docker disk, NTFS or CompactOS compression): what it really takes on the disk -
-                        // a 256 GB sparse disk holding 20 GB counted as 256
-                        if ((a & (FileAttributes.SparseFile | FileAttributes.Compressed | FileAttributes.ReparsePoint)) != 0 && len > 0) { long d = OnDisk(fi.FullName); if (d >= 0 && d < len) { s.Sparse += len - d; len = d; } }
-                        if (links && len > 0) { ulong id; if (LinkedId(fi.FullName, out id) && !w.Seen.Add(id)) { s.Shared += len; continue; } }   /* another name of a file already counted */
-                        total += len; s.Files++; w.P.Files++; w.P.Bytes += len;
-                        int k = force >= 0 ? force : KindOf(fi.Name); s.TypeBytes[k] += len; s.TypeFiles[k]++;
-                        if (inCache) cacheHere += len;
-                        if (inLogs) logsHere += len;
-                        if (yours) s.AgeBytes[AgeOf(fi.LastWriteTimeUtc, w.Now)] += len;
-                        if (len >= BigOld && yours && (a & FileAttributes.System) == 0)
+                        if (w.P.Stop) { s.Partial = true; break; }
+                        try
                         {
-                            DateTime m = fi.LastWriteTime;
-                            if (w.Now - fi.LastWriteTimeUtc >= OldAge) KeepOldFile(w, new OldFile { Path = fi.FullName, Bytes = len, Modified = m });
+                            var a = it.Attributes;
+                            // accuracy hunt 13 Dec: only a real link is skipped (junction, symbolic link, app alias). OneDrive's files and folders,
+                            // CompactOS and deduplicated files are reparse points too - skipping them all counted a OneDrive folder full of
+                            // local files as nothing
+                            if ((a & FileAttributes.ReparsePoint) != 0 && IsLink(it.FullName)) continue;   /* never followed, never counted twice */
+                            var di = it as DirectoryInfo;
+                            if (di != null)
+                            {
+                                // 14 Dec: a folder whose list is only in the cloud is never gone into - listing it makes the cloud app fetch it
+                                if (((int)a & RecallOnOpen) != 0) { if (old == null) { s.CloudFolders++; if (w.CurCloud != null) w.CurCloud.Unlisted++; } continue; }
+                                subs.Add(di); continue;
+                            }
+                            if (old != null) continue;   /* its own files were counted before the walk stopped */
+                            var fi = (FileInfo)it; long len = fi.Length;
+                            if (((int)a & (CloudOnlyAttr | RecallOnOpen)) != 0 || (a & FileAttributes.Offline) != 0) { s.CloudOnly += len; if (w.CurCloud != null) w.CurCloud.Remote += len; continue; }   /* online only: no space here, never opened */
+                            // sparse or compressed (a WSL or Docker disk, NTFS or CompactOS compression): what it really takes on the disk -
+                            // a 256 GB sparse disk holding 20 GB counted as 256
+                            if ((a & (FileAttributes.SparseFile | FileAttributes.Compressed | FileAttributes.ReparsePoint)) != 0 && len > 0) { long d = OnDisk(fi.FullName); if (d >= 0 && d < len) { s.Sparse += len - d; len = d; } }
+                            if (links && len > 0) { ulong id; if (LinkedId(fi.FullName, out id) && !w.Seen.Add(id)) { s.Shared += len; continue; } }   /* another name of a file already counted */
+                            total += len; s.Files++; w.P.Files++; w.P.Bytes += len;
+                            if (w.CurCloud != null) w.CurCloud.Local += len;
+                            int k = force >= 0 ? force : KindOf(fi.Name); s.TypeBytes[k] += len; s.TypeFiles[k]++;
+                            if (KindOf(fi.Name) == KVm && len >= 1L << 30) KeepVm(s, fi.FullName, len);
+                            if (inCache) cacheHere += len;
+                            if (inLogs) logsHere += len;
+                            if (yours) s.AgeBytes[AgeOf(fi.LastWriteTimeUtc, w.Now)] += len;
+                            if (len >= BigOld && yours && (a & FileAttributes.System) == 0)
+                            {
+                                DateTime m = fi.LastWriteTime;
+                                if (w.Now - fi.LastWriteTimeUtc >= OldAge) KeepOldFile(w, new OldFile { Path = fi.FullName, Bytes = len, Modified = m });
+                            }
                         }
+                        catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* a file gone or locked mid-walk: skipped */
+                        if (++w.Tick % 256 == 0) { Breathe(w); if (DateTime.UtcNow > w.Deadline) { s.Partial = true; break; } }   /* give way: pauses and pace from DriveCheck; the time limit holds inside a huge folder too */
                     }
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* a file gone or locked mid-walk: skipped */
-                    if (++w.Tick % 4000 == 0) { Thread.Sleep(1); if (DateTime.UtcNow > w.Deadline) { s.Partial = true; break; } }   /* give way: the walk is the heaviest thing the app does; the time limit holds inside a huge folder too */
                 }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) Blocked(s, full, node); return total; }
+                if (old != null) { total = old.FB; cacheHere = old.FC; logsHere = old.FL; }
+                long filesHere = total; fr.FB = total; fr.FC = cacheHere; fr.FL = logsHere;
+                Dictionary<string, Done> doneAt = null;
+                if (old != null)
+                {
+                    doneAt = new Dictionary<string, Done>(StringComparer.OrdinalIgnoreCase); foreach (var dn in old.Done) if (!doneAt.ContainsKey(dn.Name)) doneAt[dn.Name] = dn;
+                    if (w.Restore != null && w.RestoreAt < w.Restore.Count) { string next = w.Restore[w.RestoreAt].Path; subs = subs.OrderBy(d => string.Equals(Norm(d.FullName), next, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ToList(); }   /* the folder it stopped in first */
+                }
+                foreach (var sd in subs)
+                {
+                    if (w.P.Stop || DateTime.UtcNow > w.Deadline) { s.Partial = true; break; }
+                    Done was;
+                    if (doneAt != null && doneAt.TryGetValue(sd.Name, out was))
+                    {
+                        total += was.B; cacheHere += was.C; logsHere += was.L;
+                        if (node != null && was.N != null) node.Kids.Add(was.N);
+                        fr.Done.Add(was); continue;
+                    }
+                    string sfull = Norm(sd.FullName);
+                    Node child = depth + 1 <= KeepDepth && node != null && !w.Lean ? new Node { Name = sd.Name, Path = sfull } : null;
+                    DataDir rec = data; int lvl = dataLevel;
+                    if (s.Data.Count >= 4000 || w.Lean) { }   /* enough: the rest count toward their parent record only */
+                    else if (dataRoot) { rec = new DataDir { Path = sfull, Name = sd.Name, Level = 1 }; lvl = rootLevels; s.Data.Add(rec); }
+                    else if (data != null && dataLevel == 2 && data.Level == 1 && Norm(System.IO.Path.GetDirectoryName(sfull) ?? "") .Equals(data.Path, StringComparison.OrdinalIgnoreCase))
+                    { rec = new DataDir { Path = sfull, Name = data.Name + "\\" + sd.Name, Level = 2 }; s.Data.Add(rec); }
+                    bool cacheBelow = inCache || sd.Name.IndexOf("cache", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool logsBelow = inLogs || (!cacheBelow && LogFolder(sd.Name));
+                    int fk = force >= 0 ? force : FolderKind(sd.Name);
+                    long c = 0, lg = 0;
+                    long b = Walk(w, sd, depth + 1, child, cacheBelow, ref c, logsBelow, ref lg, rec, lvl, links, fk);
+                    total += b; cacheHere += c; logsHere += lg;
+                    if (rec != null && rec != data) { rec.Bytes = b; rec.Cache = c; rec.Logs = lg; }
+                    if (child != null) { child.Bytes = b; node.Kids.Add(child); }
+                    if (w.P.Stop || DateTime.UtcNow > w.Deadline) continue;   /* that folder is only part-counted: not saved as done */
+                    if (force < 0 && fk >= 0) AddPile(s, fk, sd.Name, sfull, b);
+                    if (!fr.NoCk) { fr.Done.Add(new Done { Name = sd.Name, B = b, C = c, L = lg, N = child }); if (fr.Done.Count > 20000) { fr.NoCk = true; fr.Done.Clear(); } }   /* a folder of 20,000 folders isn't saved mid-way */
+                    SaveSoon(w);
+                }
+                if (node != null)
+                {
+                    if (filesHere > 0 && depth < KeepDepth) node.Kids.Add(new Node { Name = "", Path = full, Bytes = filesHere });   /* "files here": the folder's own files, beside its folders */
+                    Prune(node);
+                }
+                if (isInstall) s.Installs[full] = total;
+                if (isPlace) s.Places[place] = total;
+                cacheOut += cacheHere; logsOut += logsHere;
+                return total;
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Blocked(s, full, node); return total; }
-            long filesHere = total;
-            foreach (var sd in subs)
+            finally { w.Stack.RemoveAt(w.Stack.Count - 1); w.CurCloud = prevCloud; }
+        }
+        // every few hundred entries: wait while DriveCheck says so (the PC is busy or in use), sleep the pace, watch memory
+        static void Breathe(Walker w)
+        {
+            var p = w.P; long worked = w.Work.ElapsedMilliseconds;   /* before any waiting */
+            if (p.Hold != null)
+                while (!p.Stop)
+                {
+                    int h; try { h = p.Hold(); } catch (Exception e) { if (e is OutOfMemoryException) throw; h = 0; }
+                    if (h <= 0) break; Thread.Sleep(Math.Min(h, 5000));
+                }
+            int nap = Math.Max(p.PaceMs, (int)Math.Min(2000, worked * p.Duty));
+            if (nap > 0) Thread.Sleep(nap);
+            w.Work.Restart();
+            if (++w.Breath % 64 == 0)
             {
-                if (w.P.Stop || DateTime.UtcNow > w.Deadline) { s.Partial = true; break; }
-                string sfull = Norm(sd.FullName);
-                Node child = depth + 1 <= KeepDepth && node != null ? new Node { Name = sd.Name, Path = sfull } : null;
-                DataDir rec = data; int lvl = dataLevel;
-                if (s.Data.Count >= 4000) { }   /* enough: the rest count toward their parent record only */
-                else if (dataRoot) { rec = new DataDir { Path = sfull, Name = sd.Name, Level = 1 }; lvl = rootLevels; s.Data.Add(rec); }
-                else if (data != null && dataLevel == 2 && data.Level == 1 && Norm(System.IO.Path.GetDirectoryName(sfull) ?? "") .Equals(data.Path, StringComparison.OrdinalIgnoreCase))
-                { rec = new DataDir { Path = sfull, Name = data.Name + "\\" + sd.Name, Level = 2 }; s.Data.Add(rec); }
-                bool cacheBelow = inCache || sd.Name.IndexOf("cache", StringComparison.OrdinalIgnoreCase) >= 0;
-                bool logsBelow = inLogs || (!cacheBelow && LogFolder(sd.Name));
-                int fk = force >= 0 ? force : FolderKind(sd.Name);
-                long c = 0, lg = 0;
-                long b = Walk(w, sd, depth + 1, child, cacheBelow, ref c, logsBelow, ref lg, rec, lvl, links, fk);
-                total += b; cacheHere += c; logsHere += lg;
-                if (rec != null && rec != data) { rec.Bytes = b; rec.Cache = c; rec.Logs = lg; }
-                if (child != null) { child.Bytes = b; node.Kids.Add(child); }
+                long ws = Environment.WorkingSet;
+                if (ws > p.MemStop) { p.TooBig = true; p.Stop = true; Program.Log("storage: stopped at " + (ws >> 20) + " MB"); }
+                else if (ws > p.MemLean && !w.Lean) { w.Lean = true; GC.Collect(); Program.Log("storage: lean at " + (ws >> 20) + " MB"); }
             }
-            if (node != null)
-            {
-                if (filesHere > 0 && depth < KeepDepth) node.Kids.Add(new Node { Name = "", Path = full, Bytes = filesHere });   /* "files here": the folder's own files, beside its folders */
-                Prune(node);
-            }
-            if (isInstall) s.Installs[full] = total;
-            if (isPlace) s.Places[place] = total;
-            cacheOut += cacheHere; logsOut += logsHere;
-            return total;
+        }
+        static void KeepVm(Scan s, string path, long len)
+        {
+            s.Vms.Add(new OldFile { Path = path, Bytes = len });
+            if (s.Vms.Count > 20) { s.Vms.Sort((a, b) => b.Bytes.CompareTo(a.Bytes)); s.Vms.RemoveRange(10, s.Vms.Count - 10); }
+        }
+        // the outermost code or game folder of its kind: counted, with the biggest one
+        static void AddPile(Scan s, int kind, string name, string path, long bytes)
+        {
+            var p = s.Piles.FirstOrDefault(x => x.Kind == kind && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (p == null) { if (s.Piles.Count >= 40) return; p = new Pile { Kind = kind, Name = name }; s.Piles.Add(p); }
+            p.Count++; p.Bytes += bytes; if (bytes > p.TopBytes) { p.TopBytes = bytes; p.Top = path; }
         }
         // ---------- hard links: a file's id when it has more than one name (the volume serial and the file index together)
         [StructLayout(LayoutKind.Sequential, Pack = 4)] struct BHFI { public uint Attr; public long Created, Accessed, Written; public uint Serial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow; }
@@ -298,11 +425,119 @@ namespace AdeeboMeter
             n.Kids.Add(new Node { Name = "*", Path = n.Path, Bytes = rest.Sum(r => r.Bytes), Files = rest.Count });
         }
 
+        // ---------- a walk that stops goes on later: every 2 minutes (and never inside the Windows folder, whose hard links
+        // can't be saved) what is finished is written to the partial file; Resume reads it back before the walk starts
+        static void SaveSoon(Walker w)
+        {
+            if (w.PartialFile == null || DateTime.UtcNow < w.NextSave) return;
+            foreach (var f in w.Stack) if (f.Links || f.NoCk) return;
+            w.NextSave = DateTime.UtcNow + SaveEvery;
+            try { SafeFile.WriteText(w.PartialFile, SavePartial(w)); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage partial: " + e.Message); }
+        }
+        static string SavePartial(Walker w)
+        {
+            var s = w.S; var b = new StringBuilder("partial\t1\n");
+            var open = new HashSet<string>(w.Stack.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);   /* folders still being walked: their records are made again */
+            b.Append("drive\t").Append(Clean(s.Drive)).Append('\n');
+            b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\n');
+            b.Append("prog\t").Append(L64(w.P.Files)).Append('\t').Append(L64(w.P.Bytes)).Append('\n');
+            b.Append("sizes\t").Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\t').Append(s.CloudFolders).Append('\t').Append(s.BlockedCount).Append('\n');
+            for (int i = 0; i < Kinds.Length; i++) b.Append("kind\t").Append(i).Append('\t').Append(L64(s.TypeBytes[i])).Append('\t').Append(L64(s.TypeFiles[i])).Append('\n');
+            for (int i = 0; i < Ages.Length; i++) b.Append("age\t").Append(i).Append('\t').Append(L64(s.AgeBytes[i])).Append('\n');
+            foreach (var o in w.Pool) b.Append("old\t").Append(L64(o.Bytes)).Append('\t').Append(L64(o.Modified.ToUniversalTime().Ticks)).Append('\t').Append(Clean(o.Path)).Append('\n');
+            foreach (var x in s.Blocked) b.Append("bpath\t").Append(Clean(x)).Append('\n');
+            foreach (var d in s.Data) if (!open.Contains(d.Path)) b.Append("data\t").Append(d.Level).Append('\t').Append(L64(d.Bytes)).Append('\t').Append(L64(d.Cache)).Append('\t').Append(Clean(d.Name)).Append('\t').Append(Clean(d.Path)).Append('\t').Append(L64(d.Logs)).Append('\n');
+            foreach (var kv in s.Installs) b.Append("install\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
+            foreach (var kv in s.Places) b.Append("place\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
+            SaveExtras(b, s);
+            foreach (var f in w.Stack)
+            {
+                b.Append("frame\t").Append(L64(f.FB)).Append('\t').Append(L64(f.FC)).Append('\t').Append(L64(f.FL)).Append('\t').Append(Clean(f.Path)).Append('\n');
+                foreach (var d in f.Done)
+                {
+                    b.Append("done\t").Append(L64(d.B)).Append('\t').Append(L64(d.C)).Append('\t').Append(L64(d.L)).Append('\t').Append(Clean(d.Name)).Append('\n');
+                    if (d.N != null) { Action<Node, int> node = null; node = (n, dd) => { b.Append("dn\t").Append(dd).Append('\t').Append(L64(n.Bytes)).Append('\t').Append(L64(n.Files)).Append('\t').Append(n.Blocked ? "1" : "0").Append('\t').Append(Clean(n.Name)).Append('\t').Append(Clean(n.Path)).Append('\n'); foreach (var k in n.Kids) node(k, dd + 1); }; node(d.N, 0); }
+                }
+            }
+            return b.ToString();
+        }
+        // a partial walk of the same drive, under two weeks old: its numbers and where it was. Anything wrong: start fresh
+        static void Resume(Walker w, string file)
+        {
+            try
+            {
+                if (!File.Exists(file)) return;
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromDays(14)) { File.Delete(file); return; }
+                var t = File.ReadAllText(file, Encoding.UTF8); if (!t.StartsWith("partial\t1\n", StringComparison.Ordinal)) return;
+                var s = new Scan { Drive = w.S.Drive, Total = w.S.Total, Free = w.S.Free, Clouds = w.S.Clouds };
+                var pool = new List<OldFile>(); var frames = new List<Frame>(); Done lastDone = null; var stack = new List<Node>(); long pf = 0, pb = 0; DateTime at = w.S.At;
+                foreach (var line in t.Split('\n'))
+                {
+                    var f = line.Split('\t'); if (f.Length < 2) continue;
+                    Func<int, long> n = i => long.Parse(f[i], CultureInfo.InvariantCulture);
+                    switch (f[0])
+                    {
+                        case "drive": if (f[1] != w.S.Drive) return; break;
+                        case "at": at = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); break;
+                        case "prog": pf = n(1); pb = n(2); break;
+                        case "sizes": s.Files = n(1); s.Folders = n(2); s.CloudOnly = n(3); s.Shared = n(4); s.Sparse = n(5); s.CloudFolders = (int)n(6); s.BlockedCount = (int)n(7); break;
+                        case "kind": { int i = (int)n(1); if (i >= 0 && i < Kinds.Length) { s.TypeBytes[i] = n(2); s.TypeFiles[i] = n(3); } break; }
+                        case "age": { int i = (int)n(1); if (i >= 0 && i < Ages.Length) s.AgeBytes[i] = n(2); break; }
+                        case "old": pool.Add(new OldFile { Bytes = n(1), Modified = new DateTime(n(2), DateTimeKind.Utc).ToLocalTime(), Path = f[3] }); break;
+                        case "bpath": if (s.Blocked.Count < 20) s.Blocked.Add(f[1]); break;
+                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0 }); break;
+                        case "install": s.Installs[f[2]] = n(1); break;
+                        case "place": s.Places[f[2]] = n(1); break;
+                        case "frame": frames.Add(new Frame { FB = n(1), FC = n(2), FL = n(3), Path = f[4] }); lastDone = null; break;
+                        case "done": if (frames.Count == 0) return; lastDone = new Done { B = n(1), C = n(2), L = n(3), Name = f[4] }; frames[frames.Count - 1].Done.Add(lastDone); stack.Clear(); break;
+                        case "dn":
+                            {
+                                if (lastDone == null) return; int d = (int)n(1); var nd = new Node { Bytes = n(2), Files = n(3), Blocked = f[4] == "1", Name = f[5], Path = f[6] };
+                                if (d == 0) { lastDone.N = nd; stack.Clear(); stack.Add(nd); }
+                                else { if (d > stack.Count) return; stack[d - 1].Kids.Add(nd); if (stack.Count > d) stack.RemoveRange(d, stack.Count - d); stack.Add(nd); }
+                                break;
+                            }
+                        default: LoadExtra(s, f); break;
+                    }
+                }
+                if (frames.Count == 0) return;
+                var ws = w.S; ws.At = at; ws.Files = s.Files; ws.Folders = s.Folders; ws.CloudOnly = s.CloudOnly; ws.Shared = s.Shared; ws.Sparse = s.Sparse; ws.CloudFolders = s.CloudFolders; ws.BlockedCount = s.BlockedCount;
+                ws.TypeBytes = s.TypeBytes; ws.TypeFiles = s.TypeFiles; ws.AgeBytes = s.AgeBytes; ws.Blocked = s.Blocked; ws.Data = s.Data; ws.Installs = s.Installs; ws.Places = s.Places; ws.Piles = s.Piles; ws.Vms = s.Vms;
+                foreach (var c in s.SavedClouds) { var mine = ws.Clouds.FirstOrDefault(x => string.Equals(x.Path, c.Path, StringComparison.OrdinalIgnoreCase)); if (mine != null) { mine.Local = c.Local; mine.Remote = c.Remote; mine.Unlisted = c.Unlisted; } }
+                w.Pool = pool; w.Restore = frames; w.RestoreAt = 0; w.P.Files = pf; w.P.Bytes = pb;
+                Program.Log("storage: going on from " + frames[frames.Count - 1].Path);
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage partial: " + e.Message); }
+        }
+        // what 1.1.9's weekly check added to a kept walk: cloud folders, code and game piles, virtual disks
+        static void SaveExtras(StringBuilder b, Scan s)
+        {
+            b.Append("cfold\t").Append(s.CloudFolders).Append('\t').Append(s.Lean ? "1" : "0").Append('\n');
+            foreach (var c in s.Clouds) b.Append("cloud\t").Append(L64(c.Local)).Append('\t').Append(L64(c.Remote)).Append('\t').Append(c.Unlisted).Append('\t').Append(Clean(c.Name)).Append('\t').Append(Clean(c.Path)).Append('\n');
+            foreach (var p in s.Piles) b.Append("pile\t").Append(p.Kind).Append('\t').Append(p.Count).Append('\t').Append(L64(p.Bytes)).Append('\t').Append(L64(p.TopBytes)).Append('\t').Append(Clean(p.Name)).Append('\t').Append(Clean(p.Top)).Append('\n');
+            foreach (var v in s.Vms) b.Append("vm\t").Append(L64(v.Bytes)).Append('\t').Append(Clean(v.Path)).Append('\n');
+        }
+        static void LoadExtra(Scan s, string[] f)
+        {
+            Func<int, long> n = i => long.Parse(f[i], CultureInfo.InvariantCulture);
+            switch (f[0])
+            {
+                case "cfold": s.CloudFolders = (int)n(1); s.Lean = f.Length > 2 && f[2] == "1"; break;
+                case "cloud": if (f.Length > 5 && s.SavedClouds.Count < 20) s.SavedClouds.Add(new Cloud { Local = n(1), Remote = n(2), Unlisted = (int)n(3), Name = f[4], Path = f[5] }); break;
+                case "pile": if (f.Length > 6 && s.Piles.Count < 40) s.Piles.Add(new Pile { Kind = (int)n(1), Count = (int)n(2), Bytes = n(3), TopBytes = n(4), Name = f[5], Top = f[6] }); break;
+                case "vm": if (f.Length > 2 && s.Vms.Count < 10) s.Vms.Add(new OldFile { Bytes = n(1), Path = f[2] }); break;
+            }
+        }
+
         // ---------- kept between visits: one small text file a drive, beside the other data
-        public static string FileFor(string drive)
+        public static string FileFor(string drive) { return FileFor(drive, ".txt"); }
+        public static string PartialFor(string drive) { return FileFor(drive, ".partial"); }
+        public static string HistoryFor(string drive) { return FileFor(drive, "-history.txt"); }
+        static string FileFor(string drive, string ext)
         {
             string letter = new string((drive ?? "").Where(char.IsLetterOrDigit).Take(8).ToArray()); if (letter == "") letter = "root";
-            return System.IO.Path.Combine(Program.DataDir, "storage-" + letter + ".txt");
+            return System.IO.Path.Combine(Program.DataDir, "storage-" + letter + ext);
         }
         static string Clean(string s) { return (s ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '); }
         static string L64(long v) { return v.ToString(CultureInfo.InvariantCulture); }
@@ -323,6 +558,7 @@ namespace AdeeboMeter
             foreach (var d in s.Data) b.Append("data\t").Append(d.Level).Append('\t').Append(L64(d.Bytes)).Append('\t').Append(L64(d.Cache)).Append('\t').Append(Clean(d.Name)).Append('\t').Append(Clean(d.Path)).Append('\t').Append(L64(d.Logs)).Append('\n');
             foreach (var kv in s.Installs) b.Append("install\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
             foreach (var kv in s.Places) b.Append("place\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
+            SaveExtras(b, s);
             return b.ToString();
         }
         // null when the text isn't a kept walk (or is damaged): the page then simply walks again
@@ -357,10 +593,12 @@ namespace AdeeboMeter
                         case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0 }); break;
                         case "install": if (s.Installs.Count < 2000) s.Installs[f[2]] = n(1); break;
                         case "place": s.Places[f[2]] = n(1); break;
+                        default: LoadExtra(s, f); break;
                     }
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+            if (root) { s.Clouds = s.SavedClouds; s.SavedClouds = new List<Cloud>(); }
             return root ? s : null;
         }
         // the kept walk of a drive, or null
@@ -576,6 +814,18 @@ namespace AdeeboMeter
             if (d >= 60) return string.Format(L.T("{0} months"), ((int)(d / 30)).ToString(CultureInfo.CurrentCulture));
             return string.Format(L.T("{0} days"), ((int)d).ToString(CultureInfo.CurrentCulture));
         }
+        // 14 Dec: a drive letter that is a cloud app's window on its files (Google Drive's G:, pCloud, Box...): Windows calls it a
+        // fixed disk, but walking it would list the whole cloud over the internet. Known by its label, or a file system a real
+        // disk doesn't use. Never walked; shown as "in the cloud"
+        public static bool CloudDrive(DriveInfo d)
+        {
+            string label = "", fs = "";
+            try { label = d.VolumeLabel ?? ""; fs = d.DriveFormat ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+            foreach (var c in new[] { "Google Drive", "pCloud", "Box", "Dropbox", "OneDrive", "iCloud", "Nextcloud", "Proton Drive", "MEGA", "Tresorit", "Sync" })
+                if (label.StartsWith(c, StringComparison.OrdinalIgnoreCase)) return true;
+            return fs != "" && !(fs.Equals("NTFS", StringComparison.OrdinalIgnoreCase) || fs.Equals("ReFS", StringComparison.OrdinalIgnoreCase) || fs.StartsWith("FAT", StringComparison.OrdinalIgnoreCase) || fs.Equals("exFAT", StringComparison.OrdinalIgnoreCase));
+        }
+        public static string DriveLabel(DriveInfo d) { try { return d.VolumeLabel ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } }
         // fixed drives that are ready, the system drive first
         public static List<DriveInfo> Drives()
         {

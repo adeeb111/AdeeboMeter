@@ -7125,7 +7125,6 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{0} utilisés sur {1} · {2} libres
 {0} years	{0} ans
 My storage	Mon stockage
-Looked at when you open this page, at most once a day. Nothing is deleted for you.	Examiné à l'ouverture de cette page, au plus une fois par jour. Rien n'est supprimé à votre place.
 Videos	Vidéos
 Pictures	Images
 Music	Musique
@@ -7172,7 +7171,6 @@ Sizes from My storage's scan of {0}, {1}.	Tailles tirées de l'analyse de {0} pa
 Sort by	Trier par
 installed {0}	installée le {0}
 no crashes in 30 days	aucun plantage en 30 jours
-no program found to check	aucun programme à vérifier
 running	en cours
 running: {0} memory	en cours : {0} de mémoire
 signed by {0}	signée par {0}
@@ -7189,3 +7187,54 @@ Size	Taille
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	Ce que chaque appli occupe sur le disque, et ce qu'elle fait. Rien n'est modifié pour vous.
 no signature in its file	pas de signature dans son fichier
 no AppData folder matches its name	aucun dossier AppData ne porte son nom
+Biggest folders on {0}	Plus gros dossiers sur {0}
+Checked {0}	Vérifié {0}
+Checking {0}	Vérification de {0}
+Code folders	Dossiers de code
+Compared with the check on {0}.	Par rapport à la vérification du {0}.
+Games and virtual machines	Jeux et machines virtuelles
+In the cloud	Dans le cloud
+Leftovers from removed apps	Restes d'applis supprimées
+Memory ran short during the check, so fewer folders are listed; the totals are complete.	La mémoire a manqué pendant la vérification : moins de dossiers sont listés, mais les totaux sont complets.
+No installed app matches these names. Look inside before deleting.	Aucune appli installée ne porte ces noms. Regardez dedans avant de supprimer.
+Not a leftover	Pas un reste
+Off: drives are checked only when you press Scan now in My storage.	Désactivé : les disques ne sont vérifiés que si vous appuyez sur Analyser maintenant dans Mon stockage.
+On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	Activé : un passage lent par semaine quand le PC est inactif et branché - environ 2-3 % du processeur, en pause quand vous utilisez le PC ou jouez. N'ouvre jamais vos fichiers et ne télécharge jamais les fichiers du cloud. Mon stockage et Mes applis l'affichent.
+Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	Les fichiers uniquement en ligne ne sont jamais ouverts ni téléchargés. « Gardé sur ce PC » prend de la vraie place ; l'appli cloud peut la libérer.
+Open {0}	Ouvrir {0}
+Press Scan now to see what fills this drive.	Appuyez sur Analyser maintenant pour voir ce qui remplit ce disque.
+Scan now	Analyser maintenant
+Sizes from My storage's check of {0}, {1}.	Tailles issues de la vérification de {0} par Mon stockage, {1}.
+Stopped - the next check goes on from where it stopped.	Arrêté - la prochaine vérification reprendra là où elle s'est arrêtée.
+Stopped: this drive needs more memory than the app may use. The last check stays.	Arrêté : ce disque demande plus de mémoire que l'appli ne peut en utiliser. La dernière vérification est conservée.
+What grew since the last check	Ce qui a grossi depuis la dernière vérification
+When {0} fills up	Quand {0} sera plein
+about {0} months	environ {0} mois
+about {0} weeks	environ {0} semaines
+about {0} years	environ {0} ans
+at {0} a week, from {1} checks	à {0} par semaine, d'après {1} vérifications
+cloud drive	disque cloud
+full in about {0} months	plein dans environ {0} mois
+full in about {0} weeks	plein dans environ {0} semaines
+full · {0}	plein · {0}
+in the cloud, not checked	dans le cloud, non vérifié
+kept on this PC	gardé sur ce PC
+largest	le plus gros
+next check in about {0} days, while the PC is idle	prochaine vérification dans environ {0} jours, quand le PC est inactif
+next check the next time the PC is idle	prochaine vérification dès que le PC est inactif
+probably	probablement
+showing the check from {0} until it's done	la vérification du {0} reste affichée jusqu'à la fin
+slowly, so the PC stays quick	lentement, pour que le PC reste rapide
+the first check takes a few minutes	la première vérification prend quelques minutes
+virtual disk	disque virtuel
+weekly check is off (Settings)	vérification hebdomadaire désactivée (Paramètres)
+yesterday	hier
+{0} days ago	il y a {0} jours
+{0} folders	{0} dossiers
+{0} folders not listed	{0} dossiers non listés
+{0} is online only (cloud) and takes no space here.	{0} est uniquement en ligne (cloud) et ne prend pas de place ici.
+{0} of {1}	{0} sur {1}
+{0} only in the cloud	{0} uniquement dans le cloud
+{0} {1}% full	{0} plein à {1} %
+Checked once a week while the PC is idle. Nothing is deleted for you.	Vérifié une fois par semaine quand le PC est inactif. Rien n'est supprimé à votre place.
+Check my drives every week	Vérifier mes disques chaque semaine

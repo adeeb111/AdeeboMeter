@@ -19,7 +19,9 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Panel appsPage; DB appsCanvas; TextBox appsFind;
-        List<Storage.App> appsList; Storage.Scan appsScan; bool myAppsLoading; string appsSort = "total", appsOpen = ""; bool appsAll;
+        List<Storage.App> appsList; Storage.Scan appsScan; bool myAppsLoading;
+        List<string> appsDrives = new List<string>();   /* 14 Dec: the drives whose checks gave the sizes (C: and D:...) */
+        Dictionary<string, DriveCheck.History> appsHist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase); string appsSort = "total", appsOpen = ""; bool appsAll;
         readonly Dictionary<string, double[]> appsRun = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);   /* app name -> { memory bytes, CPU % } */
         readonly Dictionary<int, TimeSpan> appsCpu = new Dictionary<int, TimeSpan>(); DateTime appsCpuAt; volatile bool appsSampling; int appsTick;
         readonly Dictionary<string, AppFacts> appsFacts = new Dictionary<string, AppFacts>(StringComparer.OrdinalIgnoreCase);
@@ -52,10 +54,25 @@ namespace AdeeboMeter
             myAppsLoading = true; string drive = SystemDrive(); var known = storageScan != null && storageScan.Drive == drive ? storageScan : null;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                List<Storage.App> filled = null; Storage.Scan s = null;
-                try { s = known ?? Storage.Kept(drive); var apps = Storage.InstalledApps(); filled = Storage.Fill(apps, s); }
+                List<Storage.App> filled = null; Storage.Scan s = null; var drives = new List<string>(); var hist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    s = known ?? Storage.Kept(drive); var apps = Storage.InstalledApps();
+                    // 14 Dec: every local drive's check gives its install folders - an app on D: gets its real size too
+                    var all = s; if (s != null) { drives.Add(s.Drive); hist[s.Drive] = DriveCheck.HistoryOf(s.Drive); }
+                    foreach (var d in Storage.Drives())
+                    {
+                        if (string.Equals(d.Name, drive, StringComparison.OrdinalIgnoreCase) || Storage.CloudDrive(d)) continue;
+                        var o = Storage.Kept(d.Name); if (o == null) continue;
+                        if (all == null) all = new Storage.Scan { Drive = drive };
+                        else if (all == s) all = new Storage.Scan { Drive = s.Drive, At = s.At, Data = s.Data, Installs = new Dictionary<string, long>(s.Installs, StringComparer.OrdinalIgnoreCase) };
+                        foreach (var kv in o.Installs) all.Installs[kv.Key] = kv.Value;
+                        drives.Add(o.Drive); hist[o.Drive] = DriveCheck.HistoryOf(o.Drive);
+                    }
+                    filled = Storage.Fill(apps, all);
+                }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps: " + e.Message); }
-                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; if (tab == "apps") AppsLoadIcons(filled); if (Program.StartDest == "first" && filled.Count > 0) { Program.StartDest = null; var pick = filled.FirstOrDefault(z => z.Data > 0) ?? filled[0]; appsOpen = pick.Name; AppsLookAt(pick); AppsSample(); } } if (tab == "apps") appsCanvas.Invalidate(); })); }
+                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; appsDrives = drives; appsHist = hist; if (tab == "apps") AppsLoadIcons(filled); } if (tab == "apps") appsCanvas.Invalidate(); })); }
                 catch (InvalidOperationException) { myAppsLoading = false; }
             });
             AppsSample();
@@ -197,11 +214,11 @@ namespace AdeeboMeter
                 long sum = shown.Sum(a => a.Known);
                 g.DrawString(string.Format(L.T("{0} apps · {1}"), shown.Count.ToString("N0", CultureInfo.CurrentCulture), Storage.Size(sum)), Draw.fBodyB, ink, x, y);
                 string from = s == null ? L.T("Install sizes are Windows' own estimates until My storage scans this drive.")
-                            : string.Format(L.T("Sizes from My storage's scan of {0}, {1}."), s.Drive.TrimEnd('\\'), s.At.Date == DateTime.Today ? L.T("today") : s.At.ToString("d MMM", CultureInfo.CurrentCulture));
+                            : string.Format(L.T("Sizes from My storage's check of {0}, {1}."), string.Join(", ", appsDrives.Select(d => d.TrimEnd('\\'))), s.At.Date == DateTime.Today ? L.T("today") : s.At.ToString("d MMM", CultureInfo.CurrentCulture));
                 g.DrawString(from, Draw.fSmall, sub, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
-                if (s == null || Storage.Stale(s, DateTime.Now))
+                if (s == null)
                 {
-                    string go = s == null ? L.T("Scan in My storage") : L.T("Scan again in My storage"); float gw = g.MeasureString(go, Draw.fSmall).Width + 24 * S;
+                    string go = L.T("Scan in My storage"); float gw = g.MeasureString(go, Draw.fSmall).Width + 24 * S;
                     var gb = new RectangleF(x + w - gw, y, gw, 28 * S); Theme.Stroke(g, gb, 14 * S, Theme.Line2, 1); g.DrawString(go, Draw.fSmall, blue, gb, cf);
                     Act(appsCanvas, gb, delegate { tab = "storage"; ShowTab(); SyncNav(); }, go);
                 }
@@ -279,10 +296,22 @@ namespace AdeeboMeter
                     g.DrawString(a.Name, Draw.fBody, ink, new RectangleF(row.X + 26 * S, row.Y + 5 * S, nameW - 30 * S, 20 * S), nf);
                     string meta = a.Publisher + (a.Version != "" ? (a.Publisher != "" ? " · " : "") + a.Version : "");
                     g.DrawString(meta, Draw.fTiny, mut, new RectangleF(row.X + 26 * S, row.Y + 25 * S, nameW - 30 * S, 16 * S), nf);
+                    float tagX = row.X + nameW;
                     if (running)
                     {
-                        string rt = L.T("running"); float rw = g.MeasureString(rt, Draw.fTiny).Width + 16 * S; var rr = new RectangleF(row.X + nameW, row.Y + 13 * S, rw, 20 * S);
-                        Theme.Fill(g, rr, 10 * S, Kit.Soft("home")); g.DrawString(rt, Draw.fTiny, blue, rr, cf);
+                        string rt = L.T("running"); float rw = g.MeasureString(rt, Draw.fTiny).Width + 16 * S; var rr = new RectangleF(tagX, row.Y + 13 * S, rw, 20 * S);
+                        Theme.Fill(g, rr, 10 * S, Kit.Soft("home")); g.DrawString(rt, Draw.fTiny, blue, rr, cf); tagX = rr.Right + 4 * S;
+                    }
+                    // 14 Dec: the drive when it isn't Windows' own, and how much it grew since the last check (amber)
+                    {
+                        string root = a.Install.Length >= 3 ? a.Install.Substring(0, 3) : "";
+                        string dt = root.TrimEnd('\\'); float dw = g.MeasureString(dt, Draw.fTiny).Width + 14 * S;
+                        if (root != "" && !string.Equals(root, SystemDrive(), StringComparison.OrdinalIgnoreCase) && tagX + dw <= row.X + nameW + 76 * S)
+                        { var dr = new RectangleF(tagX, row.Y + 13 * S, dw, 20 * S); Theme.Fill(g, dr, 10 * S, Kit.Soft("home")); g.DrawString(dt, Draw.fTiny, blue, dr, cf); tagX = dr.Right + 4 * S; }
+                        DriveCheck.History hh; long grew = root != "" && appsHist.TryGetValue(root, out hh) ? DriveCheck.AppDelta(hh, a) : 0;
+                        string gt = "+" + Storage.Size(grew); float gw2 = g.MeasureString(gt, Draw.fTiny).Width + 14 * S;
+                        if (grew >= 100L << 20 && tagX + gw2 <= row.X + nameW + 76 * S)
+                        { var gr = new RectangleF(tagX, row.Y + 13 * S, gw2, 20 * S); Theme.Fill(g, gr, 10 * S, Kit.Mix(Theme.Amber, Theme.Card, 0.84f)); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(gt, Draw.fTiny, ab, gr, cf); }
                     }
                     long key = Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort));
                     float bx = row.X + nameW + 80 * S, bw = row.Right - 110 * S - bx;
@@ -321,7 +350,7 @@ namespace AdeeboMeter
             if (f == null || !f.Done) facts.Add(L.T("Looking..."));
             else
             {
-                facts.Add(f.Signer != "" ? string.Format(L.T("signed by {0}"), f.Signer) : f.Exe != "" ? L.T("no signature in its file") : L.T("no program found to check"));
+                if (f.Signer != "") facts.Add(string.Format(L.T("signed by {0}"), f.Signer)); else if (f.Exe != "") facts.Add(L.T("no signature in its file"));   /* no program found: nothing to say */
                 if (f.Startup) facts.Add(L.T("starts with Windows"));
                 if (f.Crashes >= 0) facts.Add(f.Crashes == 0 ? L.T("no crashes in 30 days") : string.Format(f.Crashes == 1 ? L.T("1 crash in 30 days") : L.T("{0} crashes in 30 days"), f.Crashes.ToString(CultureInfo.CurrentCulture)));
             }
@@ -342,7 +371,7 @@ namespace AdeeboMeter
                 if (v < 0 && pi > 0 && p[2] != null) { g.DrawString((string)p[2], Draw.fSmall, mut, new RectangleF(bx, y + 3 * S, w - 26 * S - lw, 20 * S), nf); y += 26 * S; continue; }   /* sees none of its folders: said once, in words */
                 var bar = new RectangleF(bx, y + 10 * S, Math.Max(10 * S, bw), 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
                 if (v > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * v / (float)most), bar.Height), 2.5f * S, Theme.Blue);
-                string t = v >= 0 ? (pi == 0 ? Storage.Size(v) : string.Format(L.T("about {0}"), Storage.Size(v))) : (string)p[2] ?? L.T("can't see");
+                string t = v == 0 && pi > 0 ? L.T("none") : v >= 0 ? (pi == 0 ? Storage.Size(v) : string.Format(L.T("about {0}"), Storage.Size(v))) : (string)p[2] ?? L.T("can't see");
                 g.DrawString(t, Draw.fSmall, v >= 0 ? ink : mut, new RectangleF(x + w - vw, y + 3 * S, vw, 20 * S), rf);
                 y += 26 * S;
             }
