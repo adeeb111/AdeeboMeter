@@ -21,22 +21,24 @@ jobs:
         run: ./release.ps1
       - name: Render pages
         shell: pwsh
-        timeout-minutes: 30   # a slow runner stops here - and the pictures made so far are still committed below
+        timeout-minutes: 25   # a slow runner stops here - and the pictures made so far are still committed below
         run: |
           New-Item -ItemType File AdeeboMeter.portable -Force | Out-Null
           New-Item -ItemType Directory shots -Force | Out-Null
-          # past the first-run setup, Toolbox opening by topic
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list"
-          # the first page waits 3 minutes so history, events and the Time machine have something to show
-          $pages = @(@('overview',180), @('toolbox',25), @('replay',25), @('gamer',25), @('stream',25), @('trade',25), @('security',25), @('learn',25), @('travel',40))
-          foreach ($p in $pages) {
-            $name = $p[0]; $wait = $p[1]
-            Remove-Item peek-test.jpg -ErrorAction SilentlyContinue
-            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view","peek:$name","--view-after","$wait" -PassThru
-            $t = 0; while (-not (Test-Path peek-test.jpg) -and $t -lt ($wait + 60)) { Start-Sleep 2; $t += 2 }
-            Start-Sleep 2; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
-            if (Test-Path peek-test.jpg) { Move-Item peek-test.jpg "shots/$name.jpg" -Force } else { "no picture for $name" | Add-Content shots/missing.txt }
+          # 1. My storage walks C: once (at most its own 10-minute limit) and keeps the result in data\storage-C.txt
+          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view","storage","--view-after","20" -PassThru
+          $t = 0; while (-not (Get-ChildItem data -Filter "storage-*.txt" -ErrorAction SilentlyContinue) -and $t -lt 720) { Start-Sleep 5; $t += 5 }
+          "storage walk: $t s" | Add-Content shots/notes.txt
+          Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+          # 2. the pages from that kept walk, a few screens each (shot:<page>@N scrolls one screen at a time)
+          foreach ($p in @(@('storage@4', 'shot-storage-4.png', @()), @('apps@3', 'shot-apps-3.png', @('--dest','first')))) {
+            $args2 = @("--view", "shot:" + $p[0], "--view-after", "20") + $p[2]
+            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList $args2 -PassThru
+            $t = 0; while (-not (Test-Path $p[1]) -and $t -lt 150) { Start-Sleep 2; $t += 2 }
+            Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
           }
+          Move-Item shot-*.png shots/ -Force -ErrorAction SilentlyContinue
           Get-ChildItem shots
       - name: Commit to the branch "shots"
         if: always()

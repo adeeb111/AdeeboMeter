@@ -935,14 +935,23 @@ namespace AdeeboMeter
             // shot-gamer.png beside the exe (or in the portable folder) at full size. Add --dark for the dark theme.
             if (page == "shot" && sub != null)
             {
-                string want = sub; page = sub; sub = null;
+                string want = sub; int many = 1; int at = want.IndexOf('@'); if (at > 0) { int.TryParse(want.Substring(at + 1), out many); want = want.Substring(0, at); many = Math.Max(1, Math.Min(8, many)); }
+                page = want; sub = null;
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 var size = new Size(Sc(1280), Sc(860)); if (Size != size) Size = size;
                 var wait = new System.Windows.Forms.Timer { Interval = 8000 };
                 wait.Tick += (o, e) =>
                 {
                     wait.Stop(); wait.Dispose();
-                    try { var pb = ShotPage(); string f = Path.Combine(Program.WriteDir, "shot-" + want + ".png"); File.WriteAllBytes(f, pb); Program.Log("shot: wrote " + f); }
+                    try
+                    {
+                        var cv = Descendants(this).OfType<DB>().FirstOrDefault(c => c.Visible && c.AutoScroll && c.Parent != null && c.Parent.Visible);
+                        for (int i = 0; i < many; i++)
+                        {
+                            if (cv != null && i > 0) { cv.AutoScrollPosition = new Point(0, i * Math.Max(100, cv.ClientSize.Height - Sc(40))); cv.Update(); }
+                            var pb = ShotPage(); string f = Path.Combine(Program.WriteDir, "shot-" + want + (many > 1 ? "-" + (i + 1) : "") + ".png"); File.WriteAllBytes(f, pb); Program.Log("shot: wrote " + f);
+                        }
+                    }
                     catch (Exception x) { if (x is OutOfMemoryException) throw; Program.Log("shot: " + x.Message); }
                 };
                 wait.Start();

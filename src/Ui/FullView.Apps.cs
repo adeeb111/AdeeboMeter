@@ -54,7 +54,7 @@ namespace AdeeboMeter
                 List<Storage.App> filled = null; Storage.Scan s = null;
                 try { s = known ?? Storage.Kept(drive); var apps = Storage.InstalledApps(); filled = Storage.Fill(apps, s); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps: " + e.Message); }
-                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; } if (tab == "apps") appsCanvas.Invalidate(); })); }
+                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; if (Program.StartDest == "first" && filled.Count > 0) { Program.StartDest = null; appsOpen = filled[0].Name; AppsLookAt(filled[0]); AppsSample(); } } if (tab == "apps") appsCanvas.Invalidate(); })); }
                 catch (InvalidOperationException) { myAppsLoading = false; }
             });
             AppsSample();
