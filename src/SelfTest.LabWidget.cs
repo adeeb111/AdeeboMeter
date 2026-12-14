@@ -1060,9 +1060,99 @@ namespace AdeeboMeter
                 if (Storage.ExeOf("\"C:\\Program Files\\App\\app.exe\",0") != "C:\\Program Files\\App\\app.exe" || Storage.ExeOf("C:\\Program Files\\App\\unins000.exe") != ""
                     || Storage.ExeOf("C:\\App\\app.ico") != "" || Storage.ExeOf("app.exe") != "" || Storage.ExeOf("C:\\x\\Setup.exe,0") != "") bad.Add("the program in DisplayIcon");
                 var a1 = new Storage.App { Name = "Spotify", Publisher = "Spotify AB" };
-                var sc = new Storage.Scan(); sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\U\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 900, Cache = 500, Logs = 40 });
+                var sc = new Storage.Scan(); sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\U\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 900, Cache = 500, Logs = 40 , Newest = DateTime.UtcNow.AddDays(-200).Ticks });
                 Storage.Fill(new List<Storage.App> { a1 }, sc);
                 if (a1.Data != 900 || a1.Cache != 500 || a1.Logs != 40) bad.Add("an app's data, cache and logs: " + a1.Data + "/" + a1.Cache + "/" + a1.Logs);
+                if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
+
+            // the weekly drive check (14 Dec): a walk stopped part-way goes on from its saved point and ends with the same totals as
+            // one walk; what a walk keeps doesn't grow with the number of files; the pace holds the walk to its share of the time;
+            // when a drive fills up, what grew, the biggest folders and leftovers of removed apps
+            T("Weekly drive check: a stopped walk goes on, memory and pace stay small, fills up, grew, biggest, leftovers", () =>
+            {
+                var bad = new List<string>();
+                string box = Path.Combine(Path.GetTempPath(), "am-check-" + Guid.NewGuid().ToString("N")), part = box + ".partial";
+                var saveEvery = Storage.SaveEvery; var linkRoots = Storage.LinkRootsFor;
+                try
+                {
+                    for (int i = 0; i < 40; i++)
+                    {
+                        string d = Path.Combine(box, "f" + i.ToString("00", CultureInfo.InvariantCulture)); Directory.CreateDirectory(Path.Combine(d, "sub"));
+                        for (int j = 0; j < 20; j++) File.WriteAllBytes(Path.Combine(d, "a" + j + (j % 3 == 0 ? ".mp4" : ".txt")), new byte[100 + i + j]);
+                        for (int j = 0; j < 5; j++) File.WriteAllBytes(Path.Combine(d, "sub", "b" + j + ".zip"), new byte[50 + j]);
+                    }
+                    Storage.LinkRootsFor = new[] { Path.Combine(box, "no-such-folder") }; Storage.SaveEvery = TimeSpan.Zero;
+                    var full = Storage.Run(box, new Storage.Progress(), null, TimeSpan.Zero, null);
+                    int calls = 0; var p1 = new Storage.Progress(); p1.Hold = () => { if (++calls == 3) p1.Stop = true; return 0; };
+                    var s1 = Storage.Run(box, p1, null, TimeSpan.Zero, part);
+                    if (!s1.Partial) bad.Add("the stopped walk didn't say it stopped");
+                    if (!File.Exists(part)) bad.Add("a stopped walk kept no saved point");
+                    else
+                    {
+                        var s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.Zero, part);
+                        if (s2.Partial) bad.Add("the walk that went on stopped too");
+                        if (s2.Files != full.Files || s2.Root.Bytes != full.Root.Bytes || s2.Folders != full.Folders) bad.Add("went on to " + s2.Files + " files, " + s2.Root.Bytes + " bytes, " + s2.Folders + " folders; one walk: " + full.Files + ", " + full.Root.Bytes + ", " + full.Folders);
+                        if (s2.TypeBytes.Sum() != full.TypeBytes.Sum() || s2.TypeBytes[0] != full.TypeBytes[0] || s2.AgeBytes.Sum() != full.AgeBytes.Sum()) bad.Add("kinds or ages differ after going on");
+                        if (s2.Root.Kids.Count != full.Root.Kids.Count || s2.Root.Kids.Sum(k => k.Bytes) != full.Root.Kids.Sum(k => k.Bytes)) bad.Add("the kept folders differ after going on");
+                        if (File.Exists(part)) bad.Add("the saved point stayed after the walk finished");
+                    }
+                    // what a walk keeps: the same with 6 times the files (only folders are kept, and few of them)
+                    var small = Storage.Save(full).Length;
+                    for (int i = 0; i < 40; i++) for (int j = 20; j < 120; j++) File.WriteAllBytes(Path.Combine(box, "f" + i.ToString("00", CultureInfo.InvariantCulture), "c" + j + ".txt"), new byte[10]);
+                    var proc = System.Diagnostics.Process.GetCurrentProcess(); var cpu0 = proc.TotalProcessorTime; var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var paced = new Storage.Progress { Duty = 1.5f };
+                    var big = Storage.Run(box, paced, null, TimeSpan.Zero, null); sw.Stop(); proc.Refresh();
+                    if (Storage.Save(big).Length > small + 400) bad.Add("what a walk keeps grew with the files: " + small + " -> " + Storage.Save(big).Length + " characters");
+                    double share = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / Math.Max(1, sw.ElapsedMilliseconds) / Environment.ProcessorCount;
+                    if (Type.GetType("Mono.Runtime") == null && sw.ElapsedMilliseconds > 300 && share > 0.5) bad.Add("paced at 1.5 the walk still used " + (share * 100).ToString("0", CultureInfo.InvariantCulture) + "% of the PC");
+                    if (Storage.OnlineOnly(Path.Combine(box, "f00", "a1.txt"))) bad.Add("a plain local file taken as online only");
+                    // cloud folders, code and game piles, virtual disks: kept and read back
+                    var ex = Storage.Load(Storage.Save(full)); full.Clouds.Add(new Storage.Cloud { Name = "OneDrive", Path = "C:\\U\\OneDrive", Local = 12, Remote = 38, Unlisted = 2 });
+                    full.Piles.Add(new Storage.Pile { Kind = Storage.KCode, Name = "node_modules", Count = 14, Bytes = 5200, Top = "C:\\code\\site\\node_modules", TopBytes = 900 }); full.Vms.Add(new Storage.OldFile { Path = "C:\\vm\\disk.vhdx", Bytes = 2100 });
+                    ex = Storage.Load(Storage.Save(full));
+                    if (ex == null || ex.Clouds.Count != 1 || ex.Clouds[0].Remote != 38 || ex.Clouds[0].Unlisted != 2 || ex.Piles.Count != 1 || ex.Piles[0].Count != 14 || ex.Vms.Count != 1 || ex.Vms[0].Bytes != 2100) bad.Add("cloud, piles or virtual disks didn't read back");
+                }
+                finally
+                {
+                    Storage.SaveEvery = saveEvery; Storage.LinkRootsFor = linkRoots;
+                    try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                // when it fills up: 476 GB, three weekly checks growing 3.4 GB a week from 106.8 GB used -> about 108 weeks
+                long gb = 1L << 30; var h = new DriveCheck.History(); var t = DateTime.UtcNow.AddDays(-14).Ticks;
+                h.Checks.Add(new[] { t, 100 * gb, 476 * gb }); h.Checks.Add(new[] { t + 7 * TimeSpan.TicksPerDay, (long)(103.4 * gb), 476 * gb }); h.Checks.Add(new[] { t + 14 * TimeSpan.TicksPerDay, (long)(106.8 * gb), 476 * gb });
+                var f = DriveCheck.FillsUp(h);
+                if (f == null || Math.Abs(f.Weeks - 108.6) > 1 || f.Checks != 3) bad.Add("fills up: " + (f == null ? "nothing" : f.Weeks.ToString("0.0", CultureInfo.InvariantCulture) + " weeks"));
+                var shrink = new DriveCheck.History(); shrink.Checks.Add(new[] { t, 100 * gb, 476 * gb }); shrink.Checks.Add(new[] { t + 7 * TimeSpan.TicksPerDay, 90 * gb, 476 * gb });
+                if (DriveCheck.FillsUp(shrink) != null) bad.Add("a shrinking drive got a date to fill up");
+                // what grew: a folder whose growth is one folder inside it gives way to that one
+                h.Before["C:\\U\\AppData\\Local"] = 20 * gb; h.Now["C:\\U\\AppData\\Local"] = 23 * gb;
+                h.Before["C:\\U\\AppData\\Local\\Docker"] = 9 * gb; h.Now["C:\\U\\AppData\\Local\\Docker"] = 12 * gb;
+                h.Before["C:\\U\\Downloads"] = 5 * gb; h.Now["C:\\U\\Downloads"] = 4 * gb;
+                var gr = DriveCheck.Grew(h, 6);
+                if (gr.Count != 2 || gr[0].Path != "C:\\U\\AppData\\Local\\Docker" || gr[0].Delta != 3 * gb || gr[1].Delta != -gb) bad.Add("what grew: " + string.Join(", ", gr.Select(c => c.Path + " " + c.Delta / gb)));
+                // the biggest folders and leftovers, from a made-up walk
+                var sc = new Storage.Scan(); sc.Root = new Storage.Node { Name = "C:\\", Path = "C:\\" };
+                var users = new Storage.Node { Name = "Users", Path = "C:\\Users", Bytes = 100 * gb }; var me = new Storage.Node { Name = "me", Path = "C:\\Users\\me", Bytes = 90 * gb };
+                users.Kids.Add(me); sc.Root.Kids.Add(users); sc.Root.Kids.Add(new Storage.Node { Name = "Games", Path = "C:\\Games", Bytes = 40 * gb });
+                sc.Data.Add(new Storage.DataDir { Name = "Zoom", Path = "C:\\Users\\me\\AppData\\Roaming\\Zoom", Level = 1, Bytes = 2 * gb, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\Users\\me\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 3 * gb });
+                sc.Data.Add(new Storage.DataDir { Name = "Microsoft", Path = "C:\\Users\\me\\AppData\\Local\\Microsoft", Level = 1, Bytes = 5 * gb, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Tiny", Path = "C:\\Users\\me\\AppData\\Roaming\\Tiny", Level = 1, Bytes = 10L << 20, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Slack", Path = "C:\\Users\\me\\AppData\\Roaming\\Slack", Level = 1, Bytes = gb, Newest = DateTime.UtcNow.AddDays(-2).Ticks });   /* written to this week: in use, not a leftover */
+                var big2 = DriveCheck.Biggest(sc, 5);
+                if (big2.Count == 0 || big2[0].Key != "C:\\Users\\me" || big2.Any(b => b.Key == "C:\\Users")) bad.Add("biggest: " + string.Join(", ", big2.Select(b => b.Key)));
+                var apps = Storage.Fill(new List<Storage.App> { new Storage.App { Name = "Spotify", Publisher = "Spotify AB" } }, sc);
+                var notLeft = Cfg.NotLeftover; Cfg.NotLeftover = "";
+                try
+                {
+                    var left = DriveCheck.Leftovers(sc, apps);
+                    if (left.Count != 1 || !left[0].Key.EndsWith("Zoom", StringComparison.Ordinal)) bad.Add("leftovers: " + string.Join(", ", left.Select(l => l.Key)) + " (want Zoom only: Spotify is installed, Microsoft is Windows', Tiny is small, Slack changed this week)");
+                    Cfg.NotLeftover = "C:\\Users\\me\\AppData\\Roaming\\Zoom";
+                    if (DriveCheck.Leftovers(sc, apps).Count != 0) bad.Add("\"Not a leftover\" didn't hide it");
+                }
+                finally { Cfg.NotLeftover = notLeft; }
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
             });
 

@@ -174,6 +174,7 @@ namespace AdeeboMeter
         public static Reply Answer(string intent, Snap s, double usualGw, double usualNet, int dropsToday)
         {
             var r = new Reply { Intent = intent ?? "" };
+            if (r.Intent == "disk") return DiskAnswer(r);   /* 14 Dec: from the weekly drive check - no network needed */
             if (s == null || s.Offline)
             {
                 r.Lv = s == null ? 3 : 2; r.Title = s == null ? "Still starting - ask again in a few seconds" : "This PC has no network right now";
@@ -237,6 +238,25 @@ namespace AdeeboMeter
             else if (r.Lv >= 1 && r.Title.Contains("router")) r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
             else if (id == "game") r.Acts.Add(new[] { "Open the Gamer Zone", "gamer" });
             else if (cpu.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });
+            return r;
+        }
+        // what fills Windows' drive, from its last check: free space, what grew, the biggest folders
+        static Reply DiskAnswer(Reply r)
+        {
+            string drive = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "C:\\";
+            long tot = 0, free = 0;
+            try { var di = new System.IO.DriveInfo(drive); tot = di.TotalSize; free = di.TotalFreeSpace; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var scan = Storage.Kept(drive); var h = DriveCheck.HistoryOf(drive); var fill = DriveCheck.FillsUp(h); var grew = DriveCheck.Grew(h, 1);
+            double usedPct = tot > 0 ? 100.0 * (tot - free) / tot : double.NaN;
+            var f1 = new Fact { Name = drive.TrimEnd('\\') + " used", Icon = "disk", Value = double.IsNaN(usedPct) ? "not measured" : usedPct.ToString("0", CultureInfo.InvariantCulture) + "%", Lv = double.IsNaN(usedPct) ? 3 : usedPct >= 95 ? 2 : usedPct >= 85 ? 1 : 0, Frac = double.IsNaN(usedPct) ? 0 : (float)Math.Max(0.02, usedPct / 100) };
+            r.Facts.Add(f1);
+            if (fill != null) r.Facts.Add(new Fact { Name = "Grows", Icon = "time", Value = "+" + Storage.Size(fill.PerWeek) + " a week", Lv = fill.Weeks < 13 ? 1 : 0, Frac = (float)Math.Max(0.02, Math.Min(1, 13 / Math.Max(1, fill.Weeks))) });
+            if (grew.Count > 0) r.Facts.Add(new Fact { Name = "Grew most", Icon = "disk", Value = System.IO.Path.GetFileName(grew[0].Path) + " " + (grew[0].Delta >= 0 ? "+" : "-") + Storage.Size(Math.Abs(grew[0].Delta)), Lv = 3 });
+            string sub = "";
+            if (scan != null) { var big = DriveCheck.Biggest(scan, 3); if (big.Count > 0) sub = "From the check of " + scan.At.ToString("d MMM", CultureInfo.InvariantCulture) + ": " + string.Join(", ", big.Select(b => System.IO.Path.GetFileName(b.Key) + " " + Storage.Size(b.Value))); }
+            else sub = "Not checked yet - My storage looks in a few minutes";
+            Say(r, f1.Lv == 3 ? 3 : f1.Lv, tot > 0 ? drive.TrimEnd('\\') + " has " + Storage.Size(free) + " left" + (fill != null && fill.Weeks < 104 ? " - full in about " + (fill.Weeks < 8 ? Math.Max(1, (int)Math.Round(fill.Weeks)) + " weeks" : (int)Math.Round(fill.Weeks / 4.35) + " months") : "") : "Can't read the drive's space right now", sub);
+            r.Acts.Add(new[] { "Open My storage", "storage" }); r.Acts.Add(new[] { "My apps", "apps" });
             return r;
         }
         static void Say(Reply r, int lv, string title, string sub) { r.Lv = lv; r.Title = title; r.Sub = sub ?? ""; }

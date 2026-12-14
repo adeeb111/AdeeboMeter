@@ -13,51 +13,54 @@ Started 6 Dec 2026, after 1.1.8 shipped. Branch: **dev-1.1.9**.
   - Code: `src/Ui/TermView.cs` (`OnPaint`, `InvalidateCaret`), `src/Ui/FullView.Shell.cs` (`ShChar`).
   - Add a self-test check with the fix.
 
-## Weekly drive check (designed 14 Dec, mockups approved; not built yet)
+## Weekly drive check (designed and built 14 Dec)
 One slow scan per drive, kept on disk, used in many places. The pages always show the last finished check.
 
 ### When and how
-- [ ] **Weekly by default**, only when the PC has been idle about 5 minutes, on mains power, no game or full-screen app,
+- [x] **Weekly by default**, only when the PC has been idle about 5 minutes, on mains power, no game or full-screen app,
   Battery saver off. Settings switch "Check my drives every week while the PC is idle" (on by default, `Cfg.Known`).
-- [ ] **Scan now** by hand: starts at once, no 10-minute limit, a Stop button; a stopped scan is picked up by the next one.
-- [ ] Top of My storage: "Checked 3 days ago · next check in about 4 days [Scan now]"; while running
+- [x] **Scan now** by hand: starts at once, no 10-minute limit, a Stop button; a stopped scan is picked up by the next one.
+- [x] Top of My storage: "Checked 3 days ago · next check in about 4 days [Scan now]"; while running
   "Checking C: · 41% [Stop]" with a bar, saying the old check is shown until it's done.
-- [ ] One drive at a time, C: first. USB and network drives skipped.
+- [x] One drive at a time, C: first. USB and network drives skipped.
 
 ### Staying light (must hold at 10 million files)
-- [ ] One thread, Windows background mode (`THREAD_MODE_BACKGROUND_BEGIN`: low CPU, disk and memory priority, no admin).
-- [ ] Batches with sleeps. Weekly: about 2-3% CPU on average, pauses when the PC is used, the CPU is over 20% or a disk
-  is busy. Scan now: about 10%, slows down instead of pausing; half speed on battery. Both pause for games/full screen.
-- [ ] Memory stays inside the app's limit (99 MB): the walk streams (files are added to their folder's total and
+- [x] One thread, Windows background mode (`THREAD_MODE_BACKGROUND_BEGIN`: low CPU, disk and memory priority, no admin).
+- [x] Batches with sleeps. Weekly: about 2-3% CPU on average, pauses when the PC is used, the CPU is over 20% or a disk
+  is busy (disk: over 80% busy, from the sampler). Scan now: about 10%, slows down instead of pausing; half speed on battery. Both pause for games/full screen.
+- [x] Memory stays inside the app's limit (99 MB): the walk streams (files are added to their folder's total and
   forgotten); near 85 MB it keeps fewer folder levels; past that it stops cleanly and keeps the old check.
-- [ ] **Resume**: each finished folder 1-2 levels down is saved to `storage-<drive>.partial`; after sleep, restart or reboot
+- [x] **Resume**: each finished folder 1-2 levels down is saved to `storage-<drive>.partial`; after sleep, restart or reboot
   the walk skips finished folders. The new check is written to its own file and swapped in only when complete.
-- [ ] A drive that took over an hour is checked every week anyway, never more often.
-- [ ] Never: reading the disk's file table or the change journal (both need admin), skipping folders by their date
+- [x] A drive that took over an hour is checked every week anyway, never more often.
+- [x] Never: reading the disk's file table or the change journal (both need admin), skipping folders by their date
   (a file growing doesn't change it).
-- [ ] Self-test: walk a big fake tree (millions of entries); fail if memory passes the limit or average CPU the target.
+- [x] Self-test: a walk stopped part-way goes on to the same totals; what a walk keeps is the same with 6x the files; paced at
+  1.5 it stays under half the PC. (Not millions of real files - too slow for the self-test; memory is bounded by design.)
 
 ### Cloud (never download anything)
-- [ ] Online-only files (`RECALL_ON_DATA_ACCESS`, `OFFLINE`) are counted as cloud, never opened - already true.
-- [ ] **New:** never go inside online-only folders (`RECALL_ON_OPEN`, 0x40000) - walking them makes the cloud app fetch the
+- [x] Online-only files (`RECALL_ON_DATA_ACCESS`, `OFFLINE`) are counted as cloud, never opened - already true.
+- [x] **New:** never go inside online-only folders (`RECALL_ON_OPEN`, 0x40000) - walking them makes the cloud app fetch the
   list from the internet. Count them as "in the cloud, not listed".
-- [ ] **New:** only walk real local disks (NTFS/ReFS). Cloud drive letters (Google Drive's G: and similar) get a dashed chip
+- [x] **New:** only walk real local disks (NTFS/ReFS). Cloud drive letters (Google Drive's G: and similar) get a dashed chip
   "in the cloud, not checked", no Scan button. Confirm how Google Drive shows up on Adeeb's PC before relying on the rule.
-- [ ] "In the cloud" card: per cloud folder (OneDrive, Dropbox...), only-in-cloud size and "kept on this PC" (real space)
+- [x] "In the cloud" card: per cloud folder (OneDrive, Dropbox...), only-in-cloud size and "kept on this PC" (real space)
   with an Open button.
 - [ ] **One shared check for every feature that opens files** (Ask, hash tools, Doctor...): skip anything online-only unless
   the user opened that exact file. Fix at the source, not per feature. Same rule goes into MINDBOT-BUGS.md for the
   MindBot host (the AdeeboAsk pilot downloaded a whole cloud folder and crashed the PC).
+  Done on dev-1.1.9: `Storage.OnlineOnly(path)`, used by the walk and the Gamer's library read. Still to do: the AdeeboAsk
+  bridge and MINDBOT-BUGS.md on `integration/mindbot-ask`.
 
 ### What the check shows
-- [ ] **History per drive**: date, used space, top ~200 folder sizes (a few KB per check). Scan now counts too.
-- [ ] **When C: fills up**: past checks + dashed forecast; needs 2+ checks, quiet until then.
-- [ ] **What grew this week**: folders up (amber) and down (green), against the previous check.
-- [ ] **Leftovers from removed apps** ("probably"): AppData / Program Files folders no installed app matches.
+- [x] **History per drive**: date, used space, top ~200 folder sizes (a few KB per check). Scan now counts too.
+- [x] **When C: fills up**: past checks + dashed forecast; needs 2+ checks, quiet until then.
+- [x] **What grew this week**: folders up (amber) and down (green), against the previous check.
+- [x] **Leftovers from removed apps** ("probably"): AppData / Program Files folders no installed app matches.
   Open folder + "Not a leftover" (hides a wrong guess for good). Never deletes.
-- [ ] **Biggest folders** on the drive (top 10, bars).
-- [ ] **Code folders** (node_modules, .venv... count + largest) - only when over 1 GB. **Games and virtual machines**.
-- [ ] **My apps reads every drive's check**: real sizes for apps on D: (a `D:` tag); amber "+3.1 GB" when it grew.
-- [ ] Elsewhere: Home tile only when a drive is over 85% full or fills within 3 months; What's wrong? "My PC is slow"
+- [x] **Biggest folders** on the drive (top 10, bars).
+- [x] **Code folders** (node_modules, .venv... count + largest) - only when over 1 GB. **Games and virtual machines**.
+- [x] **My apps reads every drive's check**: real sizes for apps on D: (a `D:` tag); amber "+3.1 GB" when it grew.
+- [x] Elsewhere: Home tile only when a drive is over 85% full or fills within 3 months; What's wrong? "My PC is slow"
   answer; one History line per check; Ctrl+K "what's eating my disk?".
-- [ ] Every new text in all 5 languages; `knowledge/examples.txt` entries; self-test checks for history, growth, leftovers.
+- [x] Every new text in all 5 languages; `knowledge/examples.txt` entries; self-test checks for history, growth, leftovers.

@@ -1,0 +1,316 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// The weekly drive check (14 Dec 2026, Adeeb's design: PLAN-1.1.9.md "Weekly drive check"). One slow walk of each drive a
+// week, kept on disk, used in many places: My storage, My apps, Home, What's wrong?, History and Ctrl+K.
+//   - when: a drive not checked for 7 days, only while the PC has been idle 5 minutes, on mains power, Battery saver off, no
+//     game or full-screen app. Settings > My PC can turn it off. Scan now (My storage) starts one at once
+//   - how light: one thread in Windows' background mode (low CPU, disk and memory priority, no admin). It sleeps between
+//     batches - weekly about 6 times as long as it worked, Scan now about 1.5 times - and waits while you use the PC, the
+//     CPU is over 20% or the disk is busy (weekly), or a game is in front (both). Memory: Storage.Run keeps fewer folders near
+//     85 MB and stops near 95 MB (the app's limit is 99 MB)
+//   - a walk that stops (sleep, restart, Stop) goes on next time from storage-<drive>.partial
+//   - never: reading the disk's own file table or change journal (both need admin), going inside a folder that is only in the
+//     cloud, opening a file's contents
+// History: each finished check adds one line (used space) and the sizes of the biggest folders, to storage-<drive>-history.txt
+// - what grew since the last check and when the drive fills up come from it.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+namespace AdeeboMeter
+{
+    static class DriveCheck
+    {
+        public const int WeekDays = 7;
+        public static volatile string Running = "";   /* the drive being walked, "" when none */
+        public static volatile bool Manual;           /* Scan now (faster, no waiting for idle) */
+        public static volatile Storage.Progress Prog;
+        public static volatile string Note = "";      /* how the last walk ended when it didn't finish ("" when it did) */
+        public static event Action<string, Storage.Scan> Finished;   /* raised on the walk's thread */
+        static Func<double> cpuNow = () => double.NaN, diskNow = () => double.NaN;
+        static DateTime nextLook = DateTime.MinValue; static volatile bool looking;
+
+        // the corner's sampler gives the CPU and disk load (it runs anyway); without it those checks are skipped
+        static Monitor mon;
+        public static void Wire(Monitor m) { mon = m; if (m != null) { cpuNow = () => m.Cpu.Last; diskNow = () => m.Disk.Last; } }
+
+        // ---------- the PC's state, asked at most once a second
+        [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize, dwTime; }
+        [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO i);
+        [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread();
+        [DllImport("kernel32.dll")] static extern bool SetThreadPriority(IntPtr t, int p);
+        const int BackgroundBegin = 0x00010000, BackgroundEnd = 0x00020000;   /* THREAD_MODE_BACKGROUND_BEGIN / _END: CPU, disk and memory priority together */
+        public static double IdleSeconds()
+        {
+            try { var i = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO)) }; if (!GetLastInputInfo(ref i)) return 0; return unchecked((uint)Environment.TickCount - i.dwTime) / 1000.0; }
+            catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return 1e9; throw; }   /* no such call (the self-test elsewhere): treated as idle */
+        }
+        // on battery, or Battery saver on
+        public static bool Saving()
+        {
+            try { Native.SYSTEM_POWER_STATUS ps; if (!Native.GetSystemPowerStatus(out ps)) return false; return ps.ACLineStatus == 0 || ps.SystemStatusFlag == 1; }
+            catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return false; throw; }
+        }
+        static bool PcBusy() { double c = cpuNow(), d = diskNow(); return (!double.IsNaN(c) && c > 20) || (!double.IsNaN(d) && d > 80); }
+        static bool Presenting() { try { return Native.Presenting(); } catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return false; throw; } }
+
+        // ---------- the weekly start: OnUi (AppCtx) calls this often; it looks once a minute, and the drives are asked off the
+        // window's thread (a sleeping disk answers slowly)
+        public static void Tick()
+        {
+            if (!Cfg.DriveWeekly || Running != "" || looking || SelfTest.Running || Clock.Mono < nextLook) return;
+            nextLook = Clock.Mono.AddMinutes(1);
+            if (IdleSeconds() < 300 || Saving() || Presenting() || PcBusy()) return;
+            looking = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { string d = Due(); if (d != null) Start(d, false); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); }
+                finally { looking = false; }
+            });
+        }
+        // the first local drive not checked for a week (or with a walk to finish), the system drive first
+        static string Due()
+        {
+            foreach (var d in Storage.Drives())
+            {
+                if (Storage.CloudDrive(d)) continue;
+                if (File.Exists(Storage.PartialFor(d.Name))) return d.Name;
+                var at = LastCheck(d.Name);
+                if (at == null || DateTime.Now - at.Value >= TimeSpan.FromDays(WeekDays) || at.Value > DateTime.Now.AddMinutes(5)) return d.Name;
+            }
+            return null;
+        }
+        // when a drive was last checked: the kept walk's time (read from the file's first lines only)
+        public static DateTime? LastCheck(string drive)
+        {
+            try
+            {
+                string p = Storage.FileFor(drive); if (!File.Exists(p)) return null;
+                using (var r = new StreamReader(p, Encoding.UTF8))
+                    for (int i = 0; i < 4; i++) { var l = r.ReadLine(); if (l == null) break; if (l.StartsWith("at\t", StringComparison.Ordinal)) { long t; if (long.TryParse(l.Split('\t')[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out t)) return new DateTime(t, DateTimeKind.Utc).ToLocalTime(); } }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            return null;
+        }
+        public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : at.Value.AddDays(WeekDays); }
+
+        // ---------- one walk. manual: Scan now. False when a walk already runs
+        static readonly object gate = new object();
+        public static bool Start(string drive, bool manual)
+        {
+            lock (gate) { if (Running != "") return false; Running = drive; }
+            Manual = manual; Note = "";
+            var p = new Storage.Progress(); Prog = p;
+            DateTime lastAsk = DateTime.MinValue; int lastAnswer = 0;
+            p.Hold = delegate
+            {
+                if (p.Stop) return 0;
+                if ((DateTime.UtcNow - lastAsk).TotalMilliseconds < 1000) return lastAnswer;   /* asked at most once a second */
+                lastAsk = DateTime.UtcNow;
+                int wait = 0;
+                if (Presenting()) wait = 5000;   /* a game or full-screen app: both wait */
+                else if (!Manual)
+                {
+                    if (IdleSeconds() < 60) wait = 3000;   /* someone is using the PC */
+                    else if (Saving()) wait = 15000;       /* unplugged or Battery saver: the weekly check waits for the charger */
+                    else if (PcBusy()) wait = 3000;
+                }
+                p.Duty = Manual ? (Saving() ? 3f : 1.5f) : 6f;   /* sleep this many times as long as it worked: Scan now ~40% of one core, weekly ~15% */
+                lastAnswer = wait; return wait;
+            };
+            p.Duty = manual ? 1.5f : 6f;
+            new Thread(() =>
+            {
+                bool bg = false;
+                try { bg = SetThreadPriority(GetCurrentThread(), BackgroundBegin); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
+                var bz = manual ? AdeeboMeter.Busy.Begin(L.T("Looking at your storage")) : null;
+                Storage.Scan s = null;
+                try
+                {
+                    var apps = Storage.InstalledApps();
+                    s = Storage.Run(drive, p, apps.Where(a => Storage.OwnFolder(a.Install)).Select(a => a.Install), TimeSpan.Zero, Storage.PartialFor(drive));
+                    if (p.TooBig) { Note = "toobig"; s = null; }
+                    else if (p.Stop || s.Partial) { Note = "stopped"; s = null; }
+                    else if (Storage.Unreadable(s)) { Note = "unreadable"; s = null; }
+                    else { Storage.Keep(s); AddHistory(s); Tell(s); }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); Note = "failed"; s = null; }
+                finally
+                {
+                    if (bz != null) bz.End();
+                    if (bg) try { SetThreadPriority(GetCurrentThread(), BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
+                    Running = ""; Prog = null;
+                    var f = Finished; if (f != null) try { f(drive, s); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check done: " + e.Message); }
+                }
+            }, 16 << 20) { IsBackground = true, Name = "drive check", Priority = ThreadPriority.Lowest }.Start();   /* a big stack: the walk goes one call a folder level */
+            return true;
+        }
+        // one line in What's happened: the check, and how much the drive changed since the one before
+        static void Tell(Storage.Scan s)
+        {
+            var m = mon; if (m == null) return;
+            var h = HistoryOf(s.Drive); string text = "Drive check: " + s.Drive.TrimEnd('\\') + " " + Storage.Size(s.Used) + " used";
+            if (h.Checks.Count >= 2) { var a = h.Checks[h.Checks.Count - 2]; long d = s.Used - a[1]; text += ", " + (d >= 0 ? "+" : "-") + Storage.Size(Math.Abs(d)) + " since " + new DateTime(a[0], DateTimeKind.Utc).ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture); }
+            try { m.Events.Add(3, "storage", text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check event: " + e.Message); }
+        }
+        public static void Stop() { var p = Prog; if (p != null) p.Stop = true; }
+        // how far a running walk is, 0..1, from the bytes counted against the drive's used space
+        public static double Done01(long used) { var p = Prog; if (p == null || used <= 0) return 0; return Math.Max(0, Math.Min(0.99, p.Bytes / (double)used)); }
+
+        // ---------- history: one line per check, and the biggest folders of the last two
+        public sealed class History { public List<long[]> Checks = new List<long[]>(); public Dictionary<string, long> Now = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase), Before = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); public DateTime BeforeAt; }
+        /* Checks: { ticks (UTC), used, total } oldest first */
+        static readonly Dictionary<string, History> cache = new Dictionary<string, History>(StringComparer.OrdinalIgnoreCase);
+        public static History HistoryOf(string drive)
+        {
+            lock (cache) { History h; if (cache.TryGetValue(drive, out h)) return h; }
+            var r = ReadHistory(drive);
+            lock (cache) cache[drive] = r;
+            return r;
+        }
+        static History ReadHistory(string drive)
+        {
+            var h = new History();
+            try
+            {
+                string p = Storage.HistoryFor(drive); if (!File.Exists(p)) return h;
+                foreach (var line in File.ReadAllLines(p, Encoding.UTF8))
+                {
+                    var f = line.Split('\t'); long a, b, c;
+                    if (f[0] == "check" && f.Length >= 4 && long.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && long.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && long.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out c)) h.Checks.Add(new[] { a, b, c });
+                    else if (f[0] == "f" && f.Length >= 4 && long.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out a)) (f[1] == "1" ? h.Now : h.Before)[f[3]] = a;
+                    else if (f[0] == "before" && f.Length >= 2 && long.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a)) h.BeforeAt = new DateTime(a, DateTimeKind.Utc).ToLocalTime();
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive history: " + e.Message); }
+            return h;
+        }
+        // folder -> bytes from a walk: the kept tree, the apps' data folders, the install folders. Only 10 MB and up, 3000 at most
+        public static Dictionary<string, long> FolderSizes(Storage.Scan s)
+        {
+            var d = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            Action<Storage.Node, int> walk = null;
+            walk = (n, depth) => { if (depth > 0 && n.Name != "" && n.Name != "*" && !n.Blocked) d[n.Path] = n.Bytes; foreach (var k in n.Kids) walk(k, depth + 1); };
+            if (s.Root != null) walk(s.Root, 0);
+            foreach (var x in s.Data) d[x.Path] = x.Bytes;
+            foreach (var kv in s.Installs) d[kv.Key] = kv.Value;
+            return d.Where(kv => kv.Value >= 10L << 20).OrderByDescending(kv => kv.Value).Take(3000).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        }
+        public static void AddHistory(Storage.Scan s)
+        {
+            if (s == null) return;
+            var old = ReadHistory(s.Drive);
+            long ticks = s.At.ToUniversalTime().Ticks;
+            old.Checks.RemoveAll(c => Math.Abs(c[0] - ticks) < TimeSpan.TicksPerMinute);
+            old.Checks.Add(new[] { ticks, s.Used, s.Total });
+            var keep = old.Checks.OrderBy(c => c[0]).Skip(Math.Max(0, old.Checks.Count - 60)).ToList();   /* a little over a year of weeks */
+            var b = new StringBuilder("history\t1\n");
+            foreach (var c in keep) b.Append("check\t").Append(c[0].ToString(CultureInfo.InvariantCulture)).Append('\t').Append(c[1].ToString(CultureInfo.InvariantCulture)).Append('\t').Append(c[2].ToString(CultureInfo.InvariantCulture)).Append('\n');
+            if (old.Now.Count > 0 && keep.Count >= 2) b.Append("before\t").Append(keep[keep.Count - 2][0].ToString(CultureInfo.InvariantCulture)).Append('\n');
+            foreach (var kv in old.Now) b.Append("f\t0\t").Append(kv.Value.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(kv.Key.Replace('\t', ' ')).Append('\n');
+            foreach (var kv in FolderSizes(s)) b.Append("f\t1\t").Append(kv.Value.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(kv.Key.Replace('\t', ' ')).Append('\n');
+            try { SafeFile.WriteText(Storage.HistoryFor(s.Drive), b.ToString()); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive history: " + e.Message); }
+            lock (cache) cache.Remove(s.Drive);
+        }
+
+        // ---------- what the history says
+        // when the drive fills up: bytes a week over the checks of the last 3 months (2 or more, at least 5 days apart).
+        // null when it isn't growing or there isn't enough to say
+        public sealed class Fill { public double Weeks; public long PerWeek; public int Checks; public List<long[]> Points = new List<long[]>(); }
+        public static Fill FillsUp(History h)
+        {
+            var pts = h.Checks.Where(c => new DateTime(c[0], DateTimeKind.Utc) > DateTime.UtcNow.AddDays(-92)).OrderBy(c => c[0]).ToList();
+            if (pts.Count < 2) return null;
+            double span = (pts[pts.Count - 1][0] - pts[0][0]) / (double)TimeSpan.TicksPerDay; if (span < 5) return null;
+            /* least squares: used bytes over days */
+            double mx = pts.Average(c => c[0] / (double)TimeSpan.TicksPerDay), my = pts.Average(c => (double)c[1]), sxy = 0, sxx = 0;
+            foreach (var c in pts) { double dx = c[0] / (double)TimeSpan.TicksPerDay - mx; sxy += dx * (c[1] - my); sxx += dx * dx; }
+            if (sxx <= 0) return null;
+            double perDay = sxy / sxx; if (perDay <= 0) return null;
+            var last = pts[pts.Count - 1]; double free = last[2] - last[1]; if (free <= 0) return null;
+            return new Fill { Weeks = free / perDay / 7, PerWeek = (long)(perDay * 7), Checks = pts.Count, Points = pts };
+        }
+        // what grew or shrank since the check before, by 100 MB or more; a folder whose change is mostly one inside it is left
+        // out (that one says it better)
+        public sealed class Change { public string Path = ""; public long Delta, Bytes; }
+        public static List<Change> Grew(History h, int max)
+        {
+            var all = new List<Change>();
+            foreach (var kv in h.Now) { long was; long delta = kv.Value - (h.Before.TryGetValue(kv.Key, out was) ? was : 0); if (h.Before.Count > 0 && Math.Abs(delta) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta, Bytes = kv.Value }); }
+            foreach (var kv in h.Before) if (!h.Now.ContainsKey(kv.Key) && kv.Value >= 100L << 20 && !Gone(kv.Key, h.Now)) all.Add(new Change { Path = kv.Key, Delta = -kv.Value, Bytes = 0 });
+            var keep = all.Where(c => !all.Any(o => o != c && o.Path.StartsWith(c.Path + "\\", StringComparison.OrdinalIgnoreCase) && Math.Sign(o.Delta) == Math.Sign(c.Delta) && Math.Abs(o.Delta) >= Math.Abs(c.Delta) * 0.7)).ToList();
+            return keep.OrderByDescending(c => Math.Abs(c.Delta)).Take(max).ToList();
+        }
+        /* a folder missing now only because it dropped under 10 MB or out of the kept list is not "gone": only when its parent is still listed */
+        static bool Gone(string path, Dictionary<string, long> now) { int i = path.LastIndexOf('\\'); string parent = i > 2 ? path.Substring(0, i) : ""; return !now.ContainsKey(parent); }
+
+        // ---------- what the walk itself says
+        // the biggest folders: a folder mostly made of one inside it gives way to that one
+        public static List<KeyValuePair<string, long>> Biggest(Storage.Scan s, int max)
+        {
+            var d = FolderSizes(s).Where(kv => kv.Key.TrimEnd('\\').Count(ch => ch == '\\') >= 2).ToList();   /* the drive's own top folders (Windows, Program Files) are in the treemap already */
+            var keep = d.Where(kv => !d.Any(o => o.Key.Length > kv.Key.Length && o.Key.StartsWith(kv.Key + "\\", StringComparison.OrdinalIgnoreCase) && o.Value >= kv.Value / 2)).ToList();
+            /* one per branch: a folder and one inside it are never both listed (dotnet beside dotnet\\sdk, seen 14 Dec) */
+            var outp = new List<KeyValuePair<string, long>>();
+            foreach (var one in keep.OrderByDescending(x => x.Value))
+            {
+                if (outp.Any(o => o.Key.StartsWith(one.Key + "\\", StringComparison.OrdinalIgnoreCase) || one.Key.StartsWith(o.Key + "\\", StringComparison.OrdinalIgnoreCase))) continue;
+                outp.Add(one); if (outp.Count >= max) break;
+            }
+            return outp;
+        }
+        // folders in AppData and ProgramData that no installed app looks like and where nothing has changed for 60 days: probably
+        // left by an app that was removed (it stopped writing). Program Files is left out - a folder there with no uninstall
+        // entry is mostly a tool in use (an SDK, WSL), seen on the first real render. Loose on purpose the other way: anything an
+        // app's name or publisher could own is not listed. 200 MB and up
+        static readonly string[] NotApps = { "microsoft", "windows", "packages", "temp", "programs", "common files", "internet explorer", "windowsapps", "modifiablewindowsapps", "reference assemblies", "msbuild", "dotnet", "windows defender", "windows nt", "windows mail", "windows media player", "windows photo viewer", "windows portable devices", "windows sidebar", "windowspowershell", "package cache", "nvidia", "nvidia corporation", "intel", "amd", "realtek", "crashdumps", "d3dscache", "connecteddevicesplatform", "comms", "publishers", "virtualstore", "regid", "ssh", "adeebometer", "pip", "npm", "npm-cache", "nuget", "uninstall information", "installshield installation information", "usoshared", "usoprivate", "softwaredistribution", "ssl", "docker", "jetbrains", "github", "mozilla", "google", "apple", "adobe", "oracle", "java", "python", "steam", "epic", "unity", "hp", "dell", "lenovo", "asus", "acer", "logitech", "chocolatey", "android", "wsl", "runner" };
+        public static List<KeyValuePair<string, long>> Leftovers(Storage.Scan s, List<Storage.App> apps)
+        {
+            var outp = new List<KeyValuePair<string, long>>(); if (s == null || apps == null) return outp;
+            var hidden = new HashSet<string>((Cfg.NotLeftover ?? "").Split('|').Where(z => z != ""), StringComparer.OrdinalIgnoreCase);
+            var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var squashed = new List<string>();
+            foreach (var a in apps)
+            {
+                foreach (var p in a.DataPaths) claimed.Add(p);
+                if (a.Install != "") claimed.Add(a.Install);
+                foreach (var w in Storage.Words(a.Name).Concat(Storage.Words(a.Publisher))) if (w.Length >= 4) words.Add(w);
+                squashed.Add(Squash(a.Name)); squashed.Add(Squash(a.Publisher));
+            }
+            var cand = new List<KeyValuePair<string, long>>(); long quiet = (DateTime.UtcNow - TimeSpan.FromDays(60)).Ticks;
+            foreach (var d in s.Data) if (d.Level == 1 && d.Newest > 0 && d.Newest < quiet) cand.Add(new KeyValuePair<string, long>(d.Path, d.Bytes));   /* 0: a walk from before 14 Dec, not known - not listed */
+            foreach (var c in cand)
+            {
+                if (c.Value < 200L << 20 || hidden.Contains(c.Key)) continue;
+                string name = Leaf(c.Key); string sq = Squash(name);
+                if (sq.Length < 3 || NotApps.Contains(name.ToLowerInvariant()) || name.StartsWith(".", StringComparison.Ordinal) || name.StartsWith("{", StringComparison.Ordinal)) continue;
+                if (claimed.Contains(c.Key) || claimed.Any(p => p.StartsWith(c.Key + "\\", StringComparison.OrdinalIgnoreCase) || c.Key.StartsWith(p + "\\", StringComparison.OrdinalIgnoreCase))) continue;
+                if (Storage.Words(name).Any(w => words.Contains(w)) || squashed.Any(q => q.Length >= 3 && (q.Contains(sq) || sq.Contains(q)))) continue;
+                outp.Add(c);
+            }
+            return outp.OrderByDescending(c => c.Value).Take(8).ToList();
+        }
+        // a path's last part, by Windows' separator (the self-test runs elsewhere too)
+        public static string Leaf(string p) { p = (p ?? "").TrimEnd('\\'); int i = p.LastIndexOf('\\'); return i >= 0 ? p.Substring(i + 1) : p; }
+        static string Squash(string s) { return new string((s ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray()); }
+        // how much an app's folders (install and data) changed since the check before; 0 when unknown
+        public static long AppDelta(History h, Storage.App a)
+        {
+            if (h == null || h.Before.Count == 0) return 0;
+            long d = 0; bool any = false;
+            foreach (var p in new[] { a.Install }.Concat(a.DataPaths))
+            {
+                if (string.IsNullOrEmpty(p)) continue; long now, was;
+                bool n1 = h.Now.TryGetValue(p, out now), n0 = h.Before.TryGetValue(p, out was);
+                if (n1 || n0) { d += now - was; any = true; }
+            }
+            return any ? d : 0;
+        }
+    }
+}
