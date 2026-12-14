@@ -945,7 +945,7 @@ namespace AdeeboMeter
                     wait.Stop(); wait.Dispose();
                     try
                     {
-                        var cv = Descendants(this).OfType<DB>().FirstOrDefault(c => c.Visible && c.AutoScroll && c.Parent != null && c.Parent.Visible);
+                        var cv = Descendants(this).OfType<DB>().FirstOrDefault(d => d.Visible && d.AutoScroll && d.Parent != null && d.Parent.Visible);
                         for (int i = 0; i < many; i++)
                         {
                             if (cv != null && i > 0) { cv.AutoScrollPosition = new Point(0, i * Math.Max(100, cv.ClientSize.Height - Sc(40))); cv.Update(); }
