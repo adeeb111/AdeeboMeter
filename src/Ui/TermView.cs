@@ -241,10 +241,10 @@ namespace AdeeboMeter
                 }
                 foreach (var sg in row.S)
                 {
-                    TextRenderer.DrawText(g, sg.T, mono, new Point((int)(x + col * cw), (int)y), sg.C, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
+                    TextRenderer.DrawText(g, sg.T, mono, new Point((int)(x + col * cw), (int)y), sg.C, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
                     col += sg.T.Length;
                 }
-                if (Numbers && !row.IsInput) { int no = NoOf(row); if (no > 0) { string ns = no.ToString(System.Globalization.CultureInfo.InvariantCulture); TextRenderer.DrawText(g, ns, mono, new Point((int)(numRight - ns.Length * cw), (int)y), NumColor, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping); } }
+                if (Numbers && !row.IsInput) { int no = NoOf(row); if (no > 0) { string ns = no.ToString(System.Globalization.CultureInfo.InvariantCulture); TextRenderer.DrawText(g, ns, mono, new Point((int)(numRight - ns.Length * cw), (int)y), NumColor, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping); } }
                 // the cursor: a glowing block
                 if (row.IsInput && row.Line == caretLine && caretCol >= row.From && (caretCol < row.From + cols || r == count - 1) && caretCol - row.From <= cols)
                 {
@@ -256,7 +256,7 @@ namespace AdeeboMeter
                         else using (var cp = new Pen(CaretColor, 1)) g.DrawRectangle(cp, cx, y + 1 * S, cw, chh - 3 * S);
                         int ic = caretCol - InputStartCol();
                         string under = ic >= 0 && ic < Input.Length ? Input.Substring(ic, 1) : "";
-                        if (under != "" && Focused) TextRenderer.DrawText(g, Secret ? "*" : under, mono, new Point((int)cx, (int)y), Bg, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
+                        if (under != "" && Focused) TextRenderer.DrawText(g, Secret ? "*" : under, mono, new Point((int)cx, (int)y), Bg, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
                     }
                 }
             }

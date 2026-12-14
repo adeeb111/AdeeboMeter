@@ -7229,3 +7229,50 @@ Check my drives every week	فحص أقراصي كل أسبوع
 line numbers on the right	أرقام الأسطر على اليمين
 matches with line numbers · passwords and keys masked (the file isn't changed)	التطابقات مع أرقام الأسطر · كلمات المرور والمفاتيح مخفية (لا يتغير الملف)
 what you can read and write · make a folder writable (asked once)	ما يمكنك قراءته وكتابته · جعل مجلد قابلًا للكتابة (يُسأل مرة واحدة)
+Drive encryption	تشفير القرص
+User Account Control	التحكم في حساب المستخدم
+Windows version still supported	إصدار Windows ما زال مدعومًا
+SMBv1	SMBv1
+SMB signing	توقيع SMB
+Remote Assistance	المساعدة عن بُعد
+Name broadcasts (LLMNR, NetBIOS, mDNS)	بث الأسماء (LLMNR وNetBIOS وmDNS)
+Automatic proxy detection (WPAD)	الكشف التلقائي عن الوكيل (WPAD)
+Open to the network	مفتوح على الشبكة
+Trusted root certificates	شهادات الجذر الموثوقة
+Programs that start with Windows	برامج تبدأ مع Windows
+Scheduled tasks	المهام المجدولة
+Sign-in secrets protection	حماية أسرار تسجيل الدخول
+Memory integrity	تكامل الذاكرة
+SmartScreen	SmartScreen
+AutoPlay	التشغيل التلقائي
+Everyday account	حساب الاستخدام اليومي
+Screen lock	قفل الشاشة
+Saved open Wi-Fi networks	شبكات Wi-Fi مفتوحة محفوظة
+PowerShell script policy	سياسة نصوص PowerShell
+Defender definitions	تعريفات Defender
+Old encryption (TLS 1.0/1.1)	تشفير قديم (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	أمان شبكة Wi-Fi هذه
+DNS honesty	نزاهة DNS
+Encrypted traffic inspected?	هل تُفحص الحركة المشفرة؟
+ARP spoofing signs	علامات انتحال ARP
+A second DHCP server	خادم DHCP ثانٍ
+Router UPnP	UPnP في الراوتر
+Router admin page over http	صفحة إدارة الراوتر عبر http
+Router old services	خدمات قديمة في الراوتر
+Public IPv6 address	عنوان IPv6 عام
+DNS leak on VPN	تسرب DNS عبر VPN
+New devices	أجهزة جديدة
+Certificate expiring	شهادة على وشك الانتهاء
+Old TLS still accepted	ما زال TLS القديم مقبولًا
+Security headers	ترويسات الأمان
+SPF, DKIM and DMARC	SPF وDKIM وDMARC
+This is my own network, or I'm allowed to send test traffic to it	هذه شبكتي، أو مسموح لي بإرسال حركة اختبار إليها
+download the security lists on their own	تنزيل قوائم الأمان من تلقاء نفسه
+let Terminal change files in: 	السماح للطرفية بتغيير الملفات في: 
+look for a new version once a week	البحث عن إصدار جديد مرة أسبوعيًا
+download the country list for the world map	تنزيل قائمة الدول لخريطة العالم
+fetch the world outage list	جلب قائمة الانقطاعات العالمية
+remind you before kickoffs (fetches the fixtures)	تذكيرك قبل انطلاق المباريات (يجلب جدول المباريات)
+watch your broker in the evening session	مراقبة وسيطك في الجلسة المسائية
+Ask	اسأل

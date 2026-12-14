@@ -784,7 +784,10 @@ namespace AdeeboMeter
         static readonly string[] PrivateKeys = { "wplace", "tradehost", "sportteams", "addrname", "faith", "faithlast", "searches", "wgeo", "wapi", "wsyms", "wpin", "wpos", "wscreen", "wposgame", "wheld", "wback" };   /* hunters12 ML-1: your symbols, a pinned game and this PC's screens stay on this PC too   // review 1.1.6 U3 #2: your recent searches and weather servers stay yours */
         // settings that make AdeeboMeter reach out to someone else's server on its own: an imported file asks first (AM-CG-124)
         static readonly string[][] OutboundKeys = { new[] { "tradelive", "watch your broker in market hours" }, new[] { "tradecrypto", "watch your broker around the clock" }, new[] { "streams2", "notice streams and check their server" },
-            new[] { "weather", "fetch the weather" }, new[] { "tradefx2", "fetch the day's currency rates" }, new[] { "sports", "fetch sports scores and headlines" } };
+            new[] { "weather", "fetch the weather" }, new[] { "tradefx2", "fetch the day's currency rates" }, new[] { "sports", "fetch sports scores and headlines" },
+            /* hunt 19 H10-1: the 1.1.8 background opt-ins are asked first too */
+            new[] { "newver", "look for a new version once a week" }, new[] { "worldcc", "download the country list for the world map" }, new[] { "outmap", "fetch the world outage list" },
+            new[] { "kickremind", "remind you before kickoffs (fetches the fixtures)" }, new[] { "tradeeve", "watch your broker in the evening session" } };
         // may an imported "mcp" / "mcpask" line load? Only when it gives an assistant no more than it has now (other keys: yes)
         internal static bool ImportAiOk(string k, string v, int level, string ask)
         {
@@ -836,6 +839,8 @@ namespace AdeeboMeter
                         else if (x.Key == "net" && (cur == "0" || cur == "") && x.Value != "0") asks.Add(new[] { x.Key, AdeeboMeter.L.T("turn the internet check on (a ping to 1.1.1.1 in the background)") });
                         else if (x.Key == "gauto" && x.Value != "0" && !Cfg.GameAuto) asks.Add(new[] { x.Key, AdeeboMeter.L.T("start game monitoring on its own when a game opens") });   /* hunters11 sec L1 */
                         else if (x.Key == "phonestandby" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("keep a waiting room for remembered phones at AdeeboMeter's relay") });
+                        else if (x.Key == "seclists" && (x.Value == "weekly" || x.Value == "daily")) asks.Add(new[] { x.Key, AdeeboMeter.L.T("download the security lists on their own") + AdeeboMeter.L.T(" (contacts a server on its own)") });
+                        else if (x.Key == "shwrite" && x.Value.Trim() != "") asks.Add(new[] { x.Key, AdeeboMeter.L.T("let Terminal change files in: ") + Program.Plain(x.Value.Length > 80 ? x.Value.Substring(0, 80) + "..." : x.Value.Replace("|", ", ")) });   /* 14 Dec: write access is never imported quietly */
                         else if (x.Key == "portal" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("ask msftconnecttest.com when a check fails (sign-in page check)") });
                     }
                     {   /* SEC-03: the file's pinned addresses replace yours and get pinged - say which, ask first */

@@ -482,9 +482,12 @@ namespace AdeeboMeter
             standbyAt = DateTime.UtcNow;
             if (!Cfg.PhoneStandby || Policy.NoRemote) { if (standby.Count > 0) StopStandby(); if (Policy.NoRemote && Remote.Now != null && Remote.Now.St != Remote.State.Ended) Remote.Now.End("turned off by your IT team"); return; }   /* review 1.1.6: phone_remote = off (or online_lookups = off) ends it all   // bug-hunt ML-111: your switch on the Phone page */
             var now = Remote.Now; if (now != null && now.St != Remote.State.Ended && now.Known == null) { StopStandby(); return; }   /* a code session is open */
-            if (now != null && now.Known != null && now.St == Remote.State.Paired) return;                                       /* a remembered phone is connected */
             List<RemotePhones.P> phones; try { phones = RemotePhones.All(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phones: " + e.Message); return; }
+            // hunt 19 H7-1: a forgotten phone's room and session end before anything else - the early return below kept a phone that
+            // reconnected right after Remove for up to 30 minutes
             foreach (var id in standby.Keys.Where(k => phones.All(p => p.Id != k)).ToList()) { standby[id].End("forgotten"); standby.Remove(id); }
+            if (now != null && now.Known != null && now.St != Remote.State.Ended && phones.All(p => p.Id != now.Known.Id)) { now.End("forgotten"); PhoneHub.Fire(); return; }
+            if (now != null && now.Known != null && now.St == Remote.State.Paired) return;                                       /* a remembered phone is connected */
             if (phones.Count == 0) return;   /* round 6 TA6-1: no remembered phone, no waiting room - and no hourly clock check either */
             long slot = RemotePhones.Slot;
             foreach (var p in phones)
@@ -502,6 +505,10 @@ namespace AdeeboMeter
         void KnownChanged(Remote r)
         {
             if (r.St != Remote.State.Paired || Remote.Now == r) return;
+            {   /* hunt 19 H7-1: a phone removed a moment ago doesn't get in through its room that was still open */
+                bool still = false; try { still = r.Known != null && RemotePhones.All().Any(p => p.Id == r.Known.Id); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                if (!still) { r.End("forgotten"); return; }
+            }
             // bug-hunt ML-113: one live session at a time - a code session that's open (linking or linked) keeps the place
             var cur = Remote.Now; if (cur != null && cur.Known == null && cur.St != Remote.State.Ended) { r.End("another phone is linked with a code"); return; }
             Remote.Now = r;

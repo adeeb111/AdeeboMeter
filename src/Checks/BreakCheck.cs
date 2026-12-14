@@ -148,7 +148,7 @@ namespace AdeeboMeter
                 var q = (HttpWebRequest)WebRequest.Create(u); q.Method = "HEAD"; q.Proxy = px; q.Timeout = 6000; q.ReadWriteTimeout = 6000; q.AllowAutoRedirect = false; q.UserAgent = "AdeeboMeter";
                 using (var resp = (HttpWebResponse)q.GetResponse()) return true;
             }
-            catch (WebException we) { return we.Response != null; }   /* any HTTP answer (even 403 from the proxy's rules) means the proxy reaches out */
+            catch (WebException we) { var hr = we.Response as HttpWebResponse; if (we.Response != null) we.Response.Close(); return hr != null && (int)hr.StatusCode < 400; }   /* hunt 19 H4-1: a 403 or 407 from the proxy means the proxy answers, not that the web works */
             catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
         // Windows' own connectivity test page: anything but its known text (or a redirect) is a sign-in page in the way

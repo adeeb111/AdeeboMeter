@@ -39,7 +39,8 @@ namespace AdeeboMeter
             DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
             got = got.Where(r => r.At >= newest.AddHours(-24)).ToList();
             if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }
-            bool mainFailed = got.Any(r => r.Id == t.Run && ToolMemory.OnlyUnknown(r));   /* review r3: the area's own check didn't answer */
+            // hunt 19 H5-2: any check of the area that just failed (PC Care runs unwanted for Security, bsod beside crash) - not only the first
+            bool mainFailed = got.Any(r => ToolMemory.OnlyUnknown(r) && r.At >= newest.AddMinutes(-30));   /* review r3: the area's own check didn't answer */
             got = got.Where(r => !ToolMemory.OnlyUnknown(r)).ToList();
             if (mainFailed && !got.Any(r => { int l = ToolMemory.Level(r); return l == 1 || l == 2; })) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* ...so another tool's "fine" never stands in for it; a problem another tool found still shows */
             foreach (var r in got)
@@ -48,6 +49,8 @@ namespace AdeeboMeter
                 int lv = ToolMemory.Level(r); int rank = lv == 3 ? 0 : lv + 1;   /* info-only answers rank below fine */
                 if (rank > wl) { wl = rank; worst = r; }
             }
+            // hunt 19 H4-2: Fine needs the area's own check (the first tool); others alone can show a problem, never make it Fine
+            if (worst != null && ToolMemory.Level(worst) == 0 && !got.Any(r => r.Id == t.Run)) { t.Known = false; t.Lv = 3; t.Line = "Not checked yet"; t.From = ""; return t; }
             // review: answers that judge nothing (no battery, not enough history yet) are "Checked" - never Fine, never "not checked"
             if (worst != null && ToolMemory.Level(worst) == 3) { t.Info = true; t.Lv = 0; t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             else if (worst != null) { t.Lv = ToolMemory.Level(worst); t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
@@ -63,7 +66,7 @@ namespace AdeeboMeter
             var c = Count(ts);
             if (c[3] == ts.Count) return L.T("Not checked yet");
             if (c[4] == ts.Count) return L.T("Checked");   /* only information came back everywhere: not "All fine" */
-            string head = c[2] > 0 ? "Needs attention" : c[1] > 0 ? "Mostly fine" : c[3] > 0 ? "Fine so far" : "All fine";
+            string head = c[2] > 0 ? "Needs attention" : c[1] > 0 ? "Mostly fine" : c[3] > 0 || c[4] > 0 ? "Fine so far" : "All fine";   /* hunt 19 H5-3: "All fine" only when every area was judged fine */
             var parts = new List<string>();
             if (c[2] > 0) parts.Add(string.Format(L.T(c[2] == 1 ? "{0} problem" : "{0} problems"), c[2]));
             if (c[1] > 0) parts.Add(string.Format(L.T("{0} worth a look"), c[1]));
@@ -148,7 +151,8 @@ namespace AdeeboMeter
             bool long_ = upDays >= 14;
             int more = ts.Count(t => t.Known && t.Lv >= 1) - 1;
             if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " · " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
-            else if (ts.Any(t => t.Known && !t.Info)) { s.Lv = 0; s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
+            else if (ts.Count(t => t.Known && !t.Info) * 2 >= ts.Count) { s.Lv = 0;   /* hunt 19 H5-3: half the areas or more judged fine, not one of eight */ s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
+            else if (ts.Any(t => t.Known)) { s.Lv = 3; s.Text = L.T("This PC") + " · " + string.Format(L.T("{0} not checked"), ts.Count(t => !t.Known)); s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
             if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
             return s;
@@ -157,7 +161,8 @@ namespace AdeeboMeter
         // a section's "ready?" card: the kept answer of its check tool, else Unknown with the button that runs it
         public static Tile Ready(string id, string title, string icon, string run, string[] tools, Func<string, ToolMemory.Res> get, double maxHours)
         {
-            var t = Area(new[] { id, title, icon, "" }.Concat(tools.Take(1)).ToArray(),   /* review: judged on its own check only - another tool's answer never makes it Fine */ x => { var r = get(x); return r != null && (DateTime.Now - r.At).TotalHours <= maxHours ? r : null; });
+            /* hunt 19 H5-1: every judging tool's kept answer counts - a problem from any of them shows; Fine still needs the card's own check (Area) */
+            var t = Area(new[] { id, title, icon, "" }.Concat(tools).ToArray(), x => { var r = get(x); return r != null && (DateTime.Now - r.At).TotalHours <= maxHours ? r : null; });
             t.Run = run; return t;
         }
     }

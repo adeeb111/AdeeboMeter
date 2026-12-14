@@ -877,7 +877,7 @@ namespace AdeeboMeter
             if (tbTarget == "" && destBox.Box.Text.Trim() != "") tbTarget = destBox.Box.Text.Trim();
             tbOpen.Add(t.Group);
             if (t.Id == "iperf" && tbBoxes.Count > 2) { tbBoxes[1].Box.Text = AdeeboMeter.L.T("both"); tbBoxes[2].Box.Text = "10"; }
-            tbSweepOk.Visible = t.Id == "sweep" || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id); tbSweepOk.Checked = false; tbSweepOk.Text = t.Id == "sweep" ? "This is my own network, or I'm allowed to scan it" : "This is my own network, or I'm allowed to send test traffic to it";
+            tbSweepOk.Visible = t.Id == "sweep" || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id); tbSweepOk.Checked = false; tbSweepOk.Text = t.Id == "sweep" ? L.T("This is my own network, or I'm allowed to scan it") : L.T("This is my own network, or I'm allowed to send test traffic to it")   /* hunt 19 H9-2 */;
             if (t.Id == "ping" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw != "" ? gw : "1.1.1.1"; tbBoxes[1].Box.Text = "50"; tbBoxes[2].Box.Text = "200"; }   /* 10 seconds; type more for longer */
             if (t.Id == "mtr" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "1";
             if (t.Id == "dig" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "A";

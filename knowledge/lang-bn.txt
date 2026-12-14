@@ -7229,3 +7229,50 @@ Check my drives every week	প্রতি সপ্তাহে আমার �
 line numbers on the right	ডানে লাইন নম্বর
 matches with line numbers · passwords and keys masked (the file isn't changed)	লাইন নম্বরসহ মিল · পাসওয়ার্ড ও কী লুকানো (ফাইল বদলায় না)
 what you can read and write · make a folder writable (asked once)	কী পড়তে ও লিখতে পারবেন · একটি ফোল্ডারে লেখার অনুমতি (একবার জিজ্ঞেস করা হয়)
+Drive encryption	ড্রাইভ এনক্রিপশন
+User Account Control	ইউজার অ্যাকাউন্ট কন্ট্রোল
+Windows version still supported	উইন্ডোজ সংস্করণ এখনও সমর্থিত
+SMBv1	SMBv1
+SMB signing	SMB সাইনিং
+Remote Assistance	রিমোট অ্যাসিস্ট্যান্স
+Name broadcasts (LLMNR, NetBIOS, mDNS)	নাম সম্প্রচার (LLMNR, NetBIOS, mDNS)
+Automatic proxy detection (WPAD)	স্বয়ংক্রিয় প্রক্সি শনাক্তকরণ (WPAD)
+Open to the network	নেটওয়ার্কে খোলা
+Trusted root certificates	বিশ্বস্ত রুট সার্টিফিকেট
+Programs that start with Windows	উইন্ডোজের সঙ্গে চালু হওয়া প্রোগ্রাম
+Scheduled tasks	নির্ধারিত কাজ
+Sign-in secrets protection	সাইন-ইন গোপন তথ্যের সুরক্ষা
+Memory integrity	মেমরি ইন্টিগ্রিটি
+SmartScreen	SmartScreen
+AutoPlay	অটোপ্লে
+Everyday account	প্রতিদিনের অ্যাকাউন্ট
+Screen lock	স্ক্রিন লক
+Saved open Wi-Fi networks	সংরক্ষিত খোলা ওয়াই-ফাই নেটওয়ার্ক
+PowerShell script policy	PowerShell স্ক্রিপ্ট নীতি
+Defender definitions	Defender সংজ্ঞা
+Old encryption (TLS 1.0/1.1)	পুরনো এনক্রিপশন (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	এই ওয়াই-ফাইয়ের নিরাপত্তা
+DNS honesty	DNS-এর সততা
+Encrypted traffic inspected?	এনক্রিপ্টেড ট্রাফিক পরীক্ষা করা হচ্ছে?
+ARP spoofing signs	ARP স্পুফিংয়ের লক্ষণ
+A second DHCP server	দ্বিতীয় একটি DHCP সার্ভার
+Router UPnP	রাউটারের UPnP
+Router admin page over http	http-এ রাউটারের অ্যাডমিন পেজ
+Router old services	রাউটারের পুরনো সার্ভিস
+Public IPv6 address	পাবলিক IPv6 ঠিকানা
+DNS leak on VPN	VPN-এ DNS লিক
+New devices	নতুন ডিভাইস
+Certificate expiring	সার্টিফিকেটের মেয়াদ শেষ হচ্ছে
+Old TLS still accepted	পুরনো TLS এখনও গৃহীত
+Security headers	সিকিউরিটি হেডার
+SPF, DKIM and DMARC	SPF, DKIM ও DMARC
+This is my own network, or I'm allowed to send test traffic to it	এটি আমার নিজের নেটওয়ার্ক, অথবা এতে পরীক্ষামূলক ট্রাফিক পাঠানোর অনুমতি আমার আছে
+download the security lists on their own	নিজে থেকে নিরাপত্তা তালিকা ডাউনলোড করা
+let Terminal change files in: 	টার্মিনালকে এখানে ফাইল বদলাতে দিন: 
+look for a new version once a week	সপ্তাহে একবার নতুন সংস্করণ খোঁজা
+download the country list for the world map	বিশ্ব মানচিত্রের জন্য দেশের তালিকা ডাউনলোড করা
+fetch the world outage list	বিশ্বের বিভ্রাটের তালিকা আনা
+remind you before kickoffs (fetches the fixtures)	খেলা শুরুর আগে মনে করিয়ে দেওয়া (সূচি আনে)
+watch your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার দেখা
+Ask	জিজ্ঞাসা

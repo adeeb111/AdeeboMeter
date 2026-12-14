@@ -129,10 +129,10 @@ namespace AdeeboMeter
                     else if (Saving()) wait = 15000;       /* unplugged or Battery saver: the weekly check waits for the charger */
                     else if (PcBusy()) wait = 3000;
                 }
-                p.Duty = Manual ? 0f : 6f;   /* sleep this many times as long as it worked: Scan now ~40% of one core, weekly ~15% */
+                p.Duty = 0f;   /* sleep this many times as long as it worked: Scan now ~40% of one core, weekly ~15% */
                 lastAnswer = wait; return wait;
             };
-            p.Duty = manual ? 0f : 6f;   /* shots-run only */
+            p.Duty = 0f;
             new Thread(() =>
             {
                 bool bg = false;

@@ -311,7 +311,10 @@ namespace AdeeboMeter
         string ShAsk(string q, bool secret, int ms, out bool late)
         {
             var w = new ManualResetEvent(false); shAskAnswer = null; late = false;
-            Ui(delegate { term.EndLive(); term.Write(q, ShAmber); term.PromptSegs = new List<TermView.Seg>(); term.Secret = secret; shAskWait = w; term.ShowInput = true; term.Input = ""; term.Caret = 0; term.Invalidate(); });
+            // hunt 19 H3-1: the question is the waiting one from now, not from when the window gets round to showing it - so the time
+            // running out (read -t 0, a busy window) takes it back for sure, and a question taken back is never shown
+            shAskWait = w;
+            Ui(delegate { if (shAskWait != w) return; term.EndLive(); term.Write(q, ShAmber); term.PromptSegs = new List<TermView.Seg>(); term.Secret = secret; term.ShowInput = true; term.Input = ""; term.Caret = 0; term.Invalidate(); });
             if (!w.WaitOne(ms < 0 ? Timeout.Infinite : ms))
             {
                 // hang hunt 13 Dec: the question is taken back here, on this thread, in one step - Ui() only posts, so the old check ran
@@ -319,8 +322,9 @@ namespace AdeeboMeter
 #pragma warning disable 420
                 bool gone = Interlocked.CompareExchange(ref shAskWait, null, w) == w;
 #pragma warning restore 420
-                if (gone) { late = true; Ui(delegate { term.Write("\n", ShFg); term.Input = ""; term.Caret = 0; term.Secret = false; ShPromptKeepHidden(); }); using (w) { } return null; }
+                if (gone) { late = true; Ui(delegate { if (!term.AtLineStart) term.Write("\n", ShFg); term.Input = ""; term.Caret = 0; term.Secret = false; ShPromptKeepHidden(); }); using (w) { } return null; }
                 w.WaitOne(5000);   /* answered at the very moment it ran out: Enter or Ctrl+C took it and sets it at once */
+                return shAskAnswer;   /* not disposed: whoever took it may still Set it - the collector closes it */
             }
             using (w) { }
             Ui(delegate { term.Secret = false; ShPromptKeepHidden(); });
@@ -1229,7 +1233,7 @@ namespace AdeeboMeter
         // rm -r and mv of a folder: never into a link inside it (it would empty the folder the link points to)
         static bool HasLinkInside(string dir)
         {
-            try { var st = new Stack<string>(); st.Push(dir); int n = 0; while (st.Count > 0 && n++ < 200000) { var d0 = st.Pop(); foreach (var e in Directory.EnumerateFileSystemEntries(d0)) { if (IsLink(e)) return true; if (Directory.Exists(e)) st.Push(e); } } return false; }
+            try { var st = new Stack<string>(); st.Push(dir); int n = 0; while (st.Count > 0) { if (n++ >= 200000) return true; var d0 = st.Pop(); foreach (var e in Directory.EnumerateFileSystemEntries(d0)) { if (IsLink(e)) return true; if (Directory.Exists(e)) st.Push(e); } } return false; }   /* hunt 19 H7-2: too big to look through all of it counts as "may hold a link" - refused, never deleted through */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return true; }
         }
         bool Writable(string real, string shown, string cmd, ShCtx c) { if (InWritable(real)) return true; Err(c, cmd + ": " + shown + ReadOnlyNote); return false; }

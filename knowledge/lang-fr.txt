@@ -7241,3 +7241,50 @@ Check my drives every week	Vérifier mes disques chaque semaine
 line numbers on the right	numéros de ligne à droite
 matches with line numbers · passwords and keys masked (the file isn't changed)	les correspondances avec numéros de ligne · mots de passe et clés masqués (le fichier n'est pas modifié)
 what you can read and write · make a folder writable (asked once)	ce que vous pouvez lire et écrire · rendre un dossier modifiable (demandé une fois)
+Drive encryption	Chiffrement du disque
+User Account Control	Contrôle de compte d'utilisateur
+Windows version still supported	Version de Windows encore prise en charge
+SMBv1	SMBv1
+SMB signing	Signature SMB
+Remote Assistance	Assistance à distance
+Name broadcasts (LLMNR, NetBIOS, mDNS)	Diffusion de noms (LLMNR, NetBIOS, mDNS)
+Automatic proxy detection (WPAD)	Détection automatique du proxy (WPAD)
+Open to the network	Ouvert sur le réseau
+Trusted root certificates	Certificats racines de confiance
+Programs that start with Windows	Programmes qui démarrent avec Windows
+Scheduled tasks	Tâches planifiées
+Sign-in secrets protection	Protection des secrets de connexion
+Memory integrity	Intégrité de la mémoire
+SmartScreen	SmartScreen
+AutoPlay	Exécution automatique
+Everyday account	Compte de tous les jours
+Screen lock	Verrouillage de l'écran
+Saved open Wi-Fi networks	Réseaux Wi-Fi ouverts enregistrés
+PowerShell script policy	Stratégie d'exécution PowerShell
+Defender definitions	Définitions de Defender
+Old encryption (TLS 1.0/1.1)	Ancien chiffrement (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	Sécurité de ce Wi-Fi
+DNS honesty	Honnêteté du DNS
+Encrypted traffic inspected?	Trafic chiffré inspecté ?
+ARP spoofing signs	Signes d'usurpation ARP
+A second DHCP server	Un second serveur DHCP
+Router UPnP	UPnP du routeur
+Router admin page over http	Page d'administration du routeur en http
+Router old services	Anciens services du routeur
+Public IPv6 address	Adresse IPv6 publique
+DNS leak on VPN	Fuite DNS sur le VPN
+New devices	Nouveaux appareils
+Certificate expiring	Certificat qui expire
+Old TLS still accepted	Ancien TLS encore accepté
+Security headers	En-têtes de sécurité
+SPF, DKIM and DMARC	SPF, DKIM et DMARC
+This is my own network, or I'm allowed to send test traffic to it	C'est mon propre réseau, ou j'ai le droit d'y envoyer du trafic de test
+download the security lists on their own	télécharger les listes de sécurité tout seul
+let Terminal change files in: 	laisser le Terminal modifier les fichiers dans : 
+look for a new version once a week	chercher une nouvelle version une fois par semaine
+download the country list for the world map	télécharger la liste des pays pour la carte du monde
+fetch the world outage list	récupérer la liste mondiale des pannes
+remind you before kickoffs (fetches the fixtures)	vous rappeler avant les coups d'envoi (récupère le calendrier)
+watch your broker in the evening session	surveiller votre courtier pendant la séance du soir
+Ask	Demander

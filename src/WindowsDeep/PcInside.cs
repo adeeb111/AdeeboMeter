@@ -250,7 +250,14 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- environment variables and PATH
-        static readonly string[] SecretWords = { "TOKEN", "SECRET", "PASSWORD", "PASSWD", "PWD", "KEY", "AUTH", "CREDENTIAL", "COOKIE" };
+        static readonly string[] SecretWords = { "TOKEN", "SECRET", "PASSWORD", "PASSWD", "PWD", "KEY", "AUTH", "CREDENTIAL", "COOKIE", "DSN", "CONNECTION_STRING", "CONNSTR", "SESSION", "JWT", "PRIVATE" };
+        // hunt 19 H10-2: a value that carries a secret whatever its name - scheme://user:pass@, a connection string, a JWT or key block
+        internal static bool SecretValue(string v)
+        {
+            v = v ?? "";
+            return System.Text.RegularExpressions.Regex.IsMatch(v, @"(?i)\b[a-z][a-z0-9+.-]*://[^\s/@:]+:[^\s/@]+@|(?:^|;)\s*(?:password|pwd|accountkey|sharedaccesskey|secret)\s*=|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY")
+                || System.Text.RegularExpressions.Regex.IsMatch(v.Trim(), @"^[A-Za-z0-9+/_=-]{32,}$");   /* a long token-looking string on its own */
+        }
         internal static bool LooksSecret(string name) { string u = (name ?? "").ToUpperInvariant(); return u != "PWD" && SecretWords.Any(w => u.Contains(w)) && !u.EndsWith("PATH", StringComparison.Ordinal); }
         public static List<string[]> Env()
         {
@@ -280,7 +287,7 @@ namespace AdeeboMeter
             // the rest: yours, then the system's; values that look like secrets are hidden
             foreach (var t in new[] { Tuple.Create("Yours", user), Tuple.Create("System", mach) })
                 foreach (var kv in t.Item2.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Where(x => !x.Key.Equals("Path", StringComparison.OrdinalIgnoreCase)))
-                    rows.Add(R(3, t.Item1 + ": " + kv.Key, LooksSecret(kv.Key) ? "hidden here - the name looks like a secret" : Draw.Trunc(kv.Value, 120), "", "w"));
+                    rows.Add(R(3, t.Item1 + ": " + kv.Key, LooksSecret(kv.Key) ? "hidden here - the name looks like a secret" : SecretValue(kv.Value) ? "hidden here - the value holds a password or a connection string" : Draw.Trunc(kv.Value, 120), "", "w"));   /* hunt 19 H10-2: the value is looked at too */
             // set since AdeeboMeter started: programs started before a change keep the old value until they restart
             // QA data L-7: a name in both scopes holds your value (yours wins), so it's compared with yours only
             var changed = user.Concat(mach.Where(kv => !user.ContainsKey(kv.Key))).Where(kv => !kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase) && proc.ContainsKey(kv.Key) && Environment.ExpandEnvironmentVariables(kv.Value) != proc[kv.Key]).Select(kv => kv.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

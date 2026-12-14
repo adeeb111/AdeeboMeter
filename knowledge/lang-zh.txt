@@ -7221,3 +7221,50 @@ Check my drives every week	每周检查我的磁盘
 line numbers on the right	右侧的行号
 matches with line numbers · passwords and keys masked (the file isn't changed)	带行号的匹配 · 隐藏密码和密钥（文件不会被修改）
 what you can read and write · make a folder writable (asked once)	可以读写的位置 · 让一个文件夹可写（只问一次）
+Drive encryption	驱动器加密
+User Account Control	用户帐户控制
+Windows version still supported	Windows 版本仍受支持
+SMBv1	SMBv1
+SMB signing	SMB 签名
+Remote Assistance	远程协助
+Name broadcasts (LLMNR, NetBIOS, mDNS)	名称广播（LLMNR、NetBIOS、mDNS）
+Automatic proxy detection (WPAD)	自动代理检测（WPAD）
+Open to the network	对网络开放
+Trusted root certificates	受信任的根证书
+Programs that start with Windows	随 Windows 启动的程序
+Scheduled tasks	计划任务
+Sign-in secrets protection	登录机密保护
+Memory integrity	内存完整性
+SmartScreen	SmartScreen
+AutoPlay	自动播放
+Everyday account	日常使用的帐户
+Screen lock	屏幕锁定
+Saved open Wi-Fi networks	已保存的开放 Wi-Fi 网络
+PowerShell script policy	PowerShell 脚本策略
+Defender definitions	Defender 定义
+Old encryption (TLS 1.0/1.1)	旧加密（TLS 1.0/1.1）
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	此 Wi-Fi 的安全性
+DNS honesty	DNS 是否可信
+Encrypted traffic inspected?	加密流量是否被检查？
+ARP spoofing signs	ARP 欺骗迹象
+A second DHCP server	第二台 DHCP 服务器
+Router UPnP	路由器 UPnP
+Router admin page over http	通过 http 的路由器管理页面
+Router old services	路由器的旧服务
+Public IPv6 address	公网 IPv6 地址
+DNS leak on VPN	VPN 上的 DNS 泄露
+New devices	新设备
+Certificate expiring	证书即将过期
+Old TLS still accepted	仍接受旧 TLS
+Security headers	安全标头
+SPF, DKIM and DMARC	SPF、DKIM 和 DMARC
+This is my own network, or I'm allowed to send test traffic to it	这是我自己的网络，或者我被允许向它发送测试流量
+download the security lists on their own	自动下载安全列表
+let Terminal change files in: 	允许终端更改以下位置的文件：
+look for a new version once a week	每周检查一次新版本
+download the country list for the world map	下载世界地图的国家列表
+fetch the world outage list	获取全球中断列表
+remind you before kickoffs (fetches the fixtures)	开赛前提醒你（会获取赛程）
+watch your broker in the evening session	在晚间交易时段监视你的券商
+Ask	提问
