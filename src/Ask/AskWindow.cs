@@ -49,16 +49,17 @@ namespace AdeeboMeter
             idle.Tick += (o, e) => { idle.Stop(); Rest(); };
         }
 
-        // where the page is: the ask folder next to the exe when there is one (a build from the repo), otherwise the copy
-        // inside the exe (build_exe.cmd packs it), unpacked once per build into DataDir\ask-page\<stamp> - an installed
+        // where the page is: the copy inside the exe (build_exe.cmd packs it), otherwise the ask folder next to the exe, unpacked once per build into DataDir\ask-page\<stamp> - an installed
         // AdeeboMeter is the exe alone. Null when neither is there. Not on the window thread the first time (it unpacks).
         public static string Folder
         {
             get
             {
+                // security hunt 13 Dec: the copy inside the exe first - an "ask" folder dropped next to a copy run from Downloads (an
+                // unzipped archive) would have been served with the whole bridge; the side folder serves only an exe without one
+                lock (unpackLock) { if (unpacked == null) unpacked = Unpack(); if (unpacked != null) return unpacked; }
                 string here = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? ".", "ask");
-                if (File.Exists(Path.Combine(here, "index.html"))) return here;
-                lock (unpackLock) { if (unpacked == null) unpacked = Unpack(); return unpacked; }
+                return File.Exists(Path.Combine(here, "index.html")) ? here : null;
             }
         }
         static readonly object unpackLock = new object(); static string unpacked;
@@ -170,7 +171,7 @@ namespace AdeeboMeter
         public void Rest()
         {
             if (view == null || resting || IsDisposed) return;
-            if (working > 0 || pending.Count > 0) { idle.Start(); return; }   /* a check is still running, or waits for Run / Not now: later */
+            if (working > 0 || asking > 0) { idle.Start(); return; }   /* a check is still running, or waits for Run / Not now: later */
             trim.Stop(); CloseView(); resting = true; ReadyMs = -1;
             Program.Log("ask: resting - the browser closed after " + (RestAfterMs / 60000) + " min in the background");
             Invalidate();
@@ -186,7 +187,6 @@ namespace AdeeboMeter
         public void Post(Dictionary<string, object> m) { var v = view; if (v != null && !IsDisposed) v.Post(Json.Write(m)); }
         void Reply(object id, bool ok, object data) { if (working > 0) working--; Post(new Dictionary<string, object> { { "t", "reply" }, { "id", id }, { "ok", ok }, { "data", data } }); }
 
-        readonly Dictionary<string, string> pending = new Dictionary<string, string>();   /* one-time code -> the exact call it allows */
         readonly Random rnd = new Random();
 
         readonly System.Windows.Forms.Timer trim = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -234,26 +234,38 @@ namespace AdeeboMeter
             if (call == "run_check") return 2;
             var d = Mcp.Tools.FirstOrDefault(x => x[0] == call); return d == null ? -1 : int.Parse(d[3], CultureInfo.InvariantCulture);
         }
-        static string Key(string call, Dictionary<string, object> a) { var c = new Dictionary<string, object>(a); c.Remove("nonce"); return call + "|" + Json.Write(c); }
 
         void Run(object id, Dictionary<string, object> a)
         {
             string call = S(a, "call"); int lv = LevelOf(call);
             if (lv < 0) { Reply(id, false, "Unknown call: " + call); return; }
             var cargs = a.ContainsKey("args") ? a["args"] as Dictionary<string, object> ?? new Dictionary<string, object>() : new Dictionary<string, object>();
-            if (lv >= 2)
+            // security hunt 13 Dec: what sends packets or changes something is asked here, on AdeeboMeter's own card - the page
+            // asked itself and was handed a one-time code it could send straight back, so any script in the page could approve
+            // its own call. The card answers No by itself after 60 s; posted, so the page's message returns first.
+            if (lv >= 2 && (!Bench || !BenchMayRun(call)))
             {
-                string key = Key(call, cargs), nonce = S(a, "nonce"), want;
-                bool okd = nonce != "" && pending.TryGetValue(nonce, out want) && want == key;
-                if (okd) pending.Remove(nonce);
-                else if (!Bench || !BenchMayRun(call))
+                string what = What(call, cargs); asking++;
+                try
                 {
-                    string code = rnd.Next(100000000, 999999999).ToString(CultureInfo.InvariantCulture) + rnd.Next(1000, 9999).ToString(CultureInfo.InvariantCulture);
-                    if (pending.Count > 20) pending.Clear(); pending[code] = key;
-                    Reply(id, true, new Dictionary<string, object> { { "needOk", true }, { "nonce", code }, { "what", What(call, cargs) }, { "level", (double)lv } });
-                    return;
+                    BeginInvoke((Action)delegate
+                    {
+                        DialogResult r = DialogResult.No;
+                        try { if (!IsDisposed) r = AskCard.ShowTimed(this, L.F("An AI assistant asks to {0}.", what) + "\n\n" + L.T("Allow it only if you asked the assistant for this."), L.T("AI assistant"), 60000); }
+                        finally { asking--; }
+                        if (IsDisposed) return;
+                        if (r != DialogResult.Yes) { Reply(id, false, "Okay, not now."); return; }
+                        Go(id, call, cargs);
+                    });
                 }
+                catch (InvalidOperationException) { asking--; }
+                return;
             }
+            Go(id, call, cargs);
+        }
+        int asking;   /* approval cards open now (the idle rest waits for them) */
+        void Go(object id, string call, Dictionary<string, object> cargs)
+        {
             if (call == "persona" || call == "mood")
             {
                 string v = S(cargs, "id"); bool ok = call == "persona" ? Lines.PersonaKnown(v) : Array.IndexOf(Lines.Moods, v) >= 0;

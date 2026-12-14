@@ -202,6 +202,15 @@ namespace AdeeboMeter
                 string m = TakeString(p); var h = Message; if (m != null && h != null) h(m);
             }));
             Add(25, H((sender, args) => Fail("The Ask view stopped (its process ended).")));   /* add_ProcessFailed */
+            // security hunt 13 Dec: no window of its own (window.open, a target=_blank link) and no page but this folder - a new
+            // window would have been the runtime's, outside the request filter
+            Add(44, H((sender, args) => { Slot<IntFn>(args, 6)(args, 1); Blocked++; Program.Log("ask: refused a new window"); }));   /* add_NewWindowRequested: put_Handled(TRUE) with no window = none opens */
+            Add(7, H((sender, args) =>   /* add_NavigationStarting */
+            {
+                IntPtr pu; string uri = null; if (Slot<OutPtrFn>(args, 3)(args, out pu) >= 0) uri = TakeString(pu);   /* get_Uri */
+                if (uri != null && (uri.StartsWith(Origin, StringComparison.OrdinalIgnoreCase) || uri == "about:blank")) return;
+                Slot<IntFn>(args, 8)(args, 1); Blocked++; Program.Log("ask: refused to leave the page");   /* put_Cancel(TRUE) */
+            }));
             Resize(); Slot<IntFn>(ctl, 4)(ctl, 1);   /* put_IsVisible */
             Slot<StrFn>(wv, 5)(wv, Origin + startPage);   /* Navigate */
         }
