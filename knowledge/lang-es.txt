@@ -7160,7 +7160,6 @@ Sizes from My storage's scan of {0}, {1}.	Tamaños del análisis de {0} en Mi al
 Sort by	Ordenar por
 installed {0}	instalada el {0}
 no crashes in 30 days	sin fallos en 30 días
-no program found to check	no se encontró un programa que revisar
 running	en ejecución
 running: {0} memory	en ejecución: {0} de memoria
 signed by {0}	firmada por {0}
@@ -7176,3 +7175,4 @@ Older	Más antiguos
 Size	Tamaño
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	Lo que ocupa cada app en el disco y lo que está haciendo. No se cambia nada por ti.
 no signature in its file	sin firma en su archivo
+no AppData folder matches its name	ninguna carpeta de AppData coincide con su nombre

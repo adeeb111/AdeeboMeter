@@ -7152,7 +7152,6 @@ Sizes from My storage's scan of {0}, {1}.	大小来自“我的存储”对 {0} 
 Sort by	排序方式
 installed {0}	安装于 {0}
 no crashes in 30 days	30 天内没有崩溃
-no program found to check	没有找到可检查的程序
 running	运行中
 running: {0} memory	运行中：内存 {0}
 signed by {0}	由 {0} 签名
@@ -7168,3 +7167,4 @@ Older	更早
 Size	大小
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	每个应用在磁盘上占多少空间、正在做什么。不会替你更改任何东西。
 no signature in its file	文件中没有签名
+no AppData folder matches its name	AppData 中没有与其名称匹配的文件夹

@@ -24,6 +24,7 @@ namespace AdeeboMeter
         readonly Dictionary<int, TimeSpan> appsCpu = new Dictionary<int, TimeSpan>(); DateTime appsCpuAt; volatile bool appsSampling; int appsTick;
         readonly Dictionary<string, AppFacts> appsFacts = new Dictionary<string, AppFacts>(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, int> appsCrashes;   /* exe name -> crashes and hangs in 30 days; null until read */
+        Dictionary<string, Bitmap> appsIcons;   /* app name -> its own icon, read off the window's thread; let go when the page closes */
         sealed class AppFacts { public bool Done; public string Signer = "", Exe = ""; public bool Startup; public int Crashes = -1; }
 
         Panel BuildAppsPage()
@@ -54,12 +55,34 @@ namespace AdeeboMeter
                 List<Storage.App> filled = null; Storage.Scan s = null;
                 try { s = known ?? Storage.Kept(drive); var apps = Storage.InstalledApps(); filled = Storage.Fill(apps, s); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps: " + e.Message); }
-                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; } if (tab == "apps") appsCanvas.Invalidate(); })); }
+                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; if (tab == "apps") AppsLoadIcons(filled); } if (tab == "apps") appsCanvas.Invalidate(); })); }
                 catch (InvalidOperationException) { myAppsLoading = false; }
             });
             AppsSample();
         }
-        void AppsHidden() { if (appsFind != null) appsFind.Visible = false; }
+        void AppsHidden()
+        {
+            if (appsFind != null) appsFind.Visible = false;
+            var ic = appsIcons; appsIcons = null; if (ic != null) foreach (var b in ic.Values) if (b != null) b.Dispose();   /* light: the pictures go with the page */
+        }
+        // each app's own icon (the file its uninstall entry names), once per visit
+        void AppsLoadIcons(List<Storage.App> list)
+        {
+            if (appsIcons != null) return;
+            var mine = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); appsIcons = mine;
+            var want = list.Where(a => a.IconFile != "").Take(400).Select(a => new KeyValuePair<string, string>(a.Name, a.IconFile)).ToList();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                var got = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in want)
+                {
+                    try { if (!System.IO.File.Exists(kv.Value)) continue; using (var ico = Icon.ExtractAssociatedIcon(kv.Value)) if (ico != null) got[kv.Key] = ico.ToBitmap(); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no icon: the row shows its first letter */
+                }
+                try { BeginInvoke((Action)(() => { if (appsIcons == mine) { foreach (var kv in got) mine[kv.Key] = kv.Value; if (tab == "apps") appsCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
+                catch (InvalidOperationException) { foreach (var b in got.Values) b.Dispose(); }
+            });
+        }
         // once a second (OnTimer2): the running apps every 3 s, while the page is open
         void AppsTick() { if (tab != "apps" || appsCanvas == null) return; if (++appsTick % 3 == 0) AppsSample(); }
 
@@ -196,17 +219,30 @@ namespace AdeeboMeter
                 }
                 if (appsFind == null)
                 {
-                    appsFind = new TextBox { Font = Draw.fInput, MaxLength = 80, BorderStyle = BorderStyle.FixedSingle };
+                    appsFind = new TextBox { Font = Draw.fInput, MaxLength = 80, BorderStyle = BorderStyle.None, AccessibleName = L.T("Find an app") };
                     appsFind.TextChanged += delegate { appsAll = false; appsCanvas.Invalidate(); };
+                    appsFind.KeyDown += (o, e) => { if (e.KeyCode == Keys.Escape && appsFind.Text != "") { e.SuppressKeyPress = true; e.Handled = true; appsFind.Text = ""; } };   /* Esc empties the box first */
                     string cue = L.T("Find an app"); var box = appsFind;
                     appsFind.HandleCreated += delegate { AppsCue(box.Handle, 0x1501, (IntPtr)1, cue); };   /* EM_SETCUEBANNER: the grey hint in the empty box */
                     appsCanvas.Controls.Add(appsFind);
                 }
-                float fw = Math.Min(260 * S, Math.Max(140 * S, x + w - cx - 10 * S));
-                var fb = new Rectangle((int)(x + w - fw), (int)(y + sp.Y), (int)fw, appsFind.PreferredHeight);
+                // the search field: drawn like the chips beside it (rounded, a search glyph, a clear button), the real text box inside
+                float fw = Math.Min(260 * S, Math.Max(150 * S, x + w - cx - 10 * S));
+                var field = new RectangleF(x + w - fw, y, fw, 28 * S);
+                Theme.Fill(g, field, 14 * S, Theme.Soft); Theme.Stroke(g, field, 14 * S, appsFind.Focused ? Theme.BlueLine : Theme.Line2, 1);
+                Kit.Icon(g, "search", new RectangleF(field.X + 10 * S, field.Y + 7 * S, 14 * S, 14 * S), Theme.Muted);
+                bool hasText = appsFind.Text != "";
+                float tx = field.X + 30 * S, tw = field.Width - 30 * S - (hasText ? 28 * S : 12 * S);
+                var fb = new Rectangle((int)tx, (int)(field.Y + (field.Height - appsFind.PreferredHeight) / 2 + sp.Y) + 1, (int)tw, appsFind.PreferredHeight);
                 if (appsFind.Bounds != fb) appsFind.Bounds = fb;
                 if (!appsFind.Visible) appsFind.Visible = true;
-                appsFind.BackColor = Theme.Card; appsFind.ForeColor = Theme.Ink;
+                appsFind.BackColor = Theme.Soft; appsFind.ForeColor = Theme.Ink;
+                if (hasText)
+                {
+                    var xr = new RectangleF(field.Right - 26 * S, field.Y + 4 * S, 20 * S, 20 * S);
+                    using (var pen = new Pen(Theme.Muted, 1.6f * S)) { float c = 5 * S, mx = xr.X + xr.Width / 2, my = xr.Y + xr.Height / 2; g.DrawLine(pen, mx - c, my - c, mx + c, my + c); g.DrawLine(pen, mx - c, my + c, mx + c, my - c); }
+                    Act(appsCanvas, xr, delegate { appsFind.Text = ""; appsFind.Focus(); }, L.T("Clear"));
+                }
                 y += 40 * S;
 
                 // ---- the rows
@@ -217,14 +253,28 @@ namespace AdeeboMeter
                 int max = appsAll ? rows.Count : Math.Min(30, rows.Count);
                 long most = Math.Max(1, rows.Take(max).Max(a => Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort))));
                 var open = rows.Take(max).FirstOrDefault(a => a.Name == appsOpen);
-                float openH = open != null ? AppsDetailH() : 0;
+                float openH = open != null ? AppsDetailH(open) : 0;
                 var card = new RectangleF(x, y, w, max * 46 * S + openH + 8 * S); Kit.Box(g, card, 12 * S);
                 float ry = y + 4 * S, nameW = w * 0.5f;
                 foreach (var a in rows.Take(max))
                 {
                     var row = new RectangleF(x + 14 * S, ry, w - 28 * S, 46 * S); bool isOpen = a == open;
                     if (isOpen) Theme.Fill(g, new RectangleF(x + 4 * S, ry, w - 8 * S, 46 * S + openH), 8 * S, Kit.Soft("home"));
-                    Kit.Icon(g, "app", new RectangleF(row.X, row.Y + 13 * S, 18 * S, 18 * S), Theme.Muted);
+                    var pic = new RectangleF(row.X - 2 * S, row.Y + 11 * S, 22 * S, 22 * S); Bitmap bmp = null; var ic = appsIcons;
+                    if (ic != null && ic.TryGetValue(a.Name, out bmp) && bmp != null) { var im = g.InterpolationMode; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(bmp, pic); g.InterpolationMode = im; }
+                    else
+                    {   /* no icon of its own: the first letter, quiet */
+                        Theme.Fill(g, pic, 6 * S, Theme.Track);
+                        string ch = a.Name.Length > 0 ? a.Name.Substring(0, 1).ToUpperInvariant() : "?";
+                        g.DrawString(ch, Draw.fSmall, sub, pic, cf);
+                    }
+                    // the disclosure chevron: points right, down when the row is open
+                    {
+                        var cr = new RectangleF(row.Right - 12 * S, row.Y + 17 * S, 12 * S, 12 * S); float mx = cr.X + cr.Width / 2, my = cr.Y + cr.Height / 2, c = 3.5f * S;
+                        using (var pen = new Pen(Theme.Muted, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                            if (isOpen) g.DrawLines(pen, new[] { new PointF(mx - c, my - c / 2), new PointF(mx, my + c / 2), new PointF(mx + c, my - c / 2) });
+                            else g.DrawLines(pen, new[] { new PointF(mx - c / 2, my - c), new PointF(mx + c / 2, my), new PointF(mx - c / 2, my + c) });
+                    }
                     double[] run; bool running = appsRun.TryGetValue(a.Name, out run);
                     g.DrawString(a.Name, Draw.fBody, ink, new RectangleF(row.X + 26 * S, row.Y + 5 * S, nameW - 30 * S, 20 * S), nf);
                     string meta = a.Publisher + (a.Version != "" ? (a.Publisher != "" ? " · " : "") + a.Version : "");
@@ -235,12 +285,12 @@ namespace AdeeboMeter
                         Theme.Fill(g, rr, 10 * S, Kit.Soft("home")); g.DrawString(rt, Draw.fTiny, blue, rr, cf);
                     }
                     long key = Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort));
-                    float bx = row.X + nameW + 80 * S, bw = row.Right - 90 * S - bx;
+                    float bx = row.X + nameW + 80 * S, bw = row.Right - 110 * S - bx;
                     if (bw > 30 * S) { var bar = new RectangleF(bx, row.Y + 21 * S, bw, 4 * S); Theme.Fill(g, bar, 2 * S, Theme.Track); if (key > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * key / (float)most), bar.Height), 2 * S, Theme.Blue); }
                     string size = appsSort == "cache" ? (a.Cache >= 0 ? Storage.Size(a.Cache) : L.T("can't see")) : appsSort == "data" ? (a.Data >= 0 ? Storage.Size(a.Data) : L.T("can't see"))
                                 : appsSort == "install" ? (a.Measured >= 0 ? Storage.Size(a.Measured) : a.RegKb > 0 ? string.Format(L.T("about {0}"), Storage.Size(a.RegKb * 1024)) : L.T("can't see"))
                                 : a.Known > 0 ? Storage.Size(a.Known) : L.T("can't see");
-                    g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, new RectangleF(row.Right - 86 * S, row.Y + 13 * S, 86 * S, 20 * S), rf);
+                    g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, new RectangleF(row.Right - 106 * S, row.Y + 13 * S, 86 * S, 20 * S), rf);
                     string nm = a.Name; var aa = a;
                     Act(appsCanvas, row, delegate { appsOpen = appsOpen == nm ? "" : nm; if (appsOpen != "") AppsLookAt(aa); appsCanvas.Invalidate(); }, a.Name);
                     ry += 46 * S;
@@ -259,7 +309,9 @@ namespace AdeeboMeter
                 return y + 10 * S;
             }
         }
-        float AppsDetailH() { return 30 * S + 4 * 26 * S + 4 * S + 46 * S; }   /* PaintAppDetail's own steps */
+        // PaintAppDetail's own steps: the facts line, a bar per part it can see (or one line when it sees none), the buttons
+        float AppsDetailH(Storage.App a) { return 30 * S + (AppsSeesData(a) ? 4 : 2) * 26 * S + 4 * S + 46 * S; }
+        static bool AppsSeesData(Storage.App a) { return a.Data >= 0 || a.Cache >= 0 || a.Logs >= 0; }
 
         // the opened app: one line of facts, its four parts as bars (install, data, cache, logs - they add up), and the buttons
         float PaintAppDetail(Graphics g, float x, float y, float w, Storage.App a, double[] run, Brush ink, Brush sub, Brush mut, Brush blue, StringFormat nf, StringFormat rf, StringFormat cf)
@@ -269,7 +321,7 @@ namespace AdeeboMeter
             if (f == null || !f.Done) facts.Add(L.T("Looking..."));
             else
             {
-                facts.Add(f.Signer != "" ? string.Format(L.T("signed by {0}"), f.Signer) : f.Exe != "" ? L.T("no signature in its file") : L.T("no program found to check"));
+                if (f.Signer != "") facts.Add(string.Format(L.T("signed by {0}"), f.Signer)); else if (f.Exe != "") facts.Add(L.T("no signature in its file"));   /* no program found: nothing to say */
                 if (f.Startup) facts.Add(L.T("starts with Windows"));
                 if (f.Crashes >= 0) facts.Add(f.Crashes == 0 ? L.T("no crashes in 30 days") : string.Format(f.Crashes == 1 ? L.T("1 crash in 30 days") : L.T("{0} crashes in 30 days"), f.Crashes.ToString(CultureInfo.CurrentCulture)));
             }
@@ -280,15 +332,17 @@ namespace AdeeboMeter
             long inst = a.Measured >= 0 ? a.Measured : -1, cache = a.Cache, logs = a.Logs, data = a.Data >= 0 ? Math.Max(0, a.Data - Math.Max(0, a.Cache) - Math.Max(0, a.Logs)) : -1;
             var parts = new[] { new object[] { L.T("Install"), inst, a.Measured < 0 && a.RegKb > 0 ? string.Format(L.T("about {0}"), Storage.Size(a.RegKb * 1024)) : null },
                                 new object[] { L.T("Data"), data, null }, new object[] { L.T("Cache"), cache, null }, new object[] { L.T("Logs"), logs, null } };
+            if (!AppsSeesData(a)) parts = new[] { parts[0], new object[] { L.T("Data"), -1L, L.T("no AppData folder matches its name") } };   /* one line, not three empty bars */
             long most = Math.Max(1, parts.Max(p => Math.Max(0, (long)p[1])));
             float lw = 90 * S, vw = 90 * S, bx = x + 26 * S + lw, bw = w - 26 * S - lw - vw - 10 * S;
             for (int pi = 0; pi < parts.Length; pi++)
             {
                 var p = parts[pi]; long v = (long)p[1];
                 g.DrawString((string)p[0], Draw.fSmall, ink, new RectangleF(x + 26 * S, y + 3 * S, lw, 20 * S), nf);
+                if (v < 0 && pi > 0 && p[2] != null) { g.DrawString((string)p[2], Draw.fSmall, mut, new RectangleF(bx, y + 3 * S, w - 26 * S - lw, 20 * S), nf); y += 26 * S; continue; }   /* sees none of its folders: said once, in words */
                 var bar = new RectangleF(bx, y + 10 * S, Math.Max(10 * S, bw), 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
                 if (v > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * v / (float)most), bar.Height), 2.5f * S, Theme.Blue);
-                string t = v >= 0 ? (pi == 0 ? Storage.Size(v) : string.Format(L.T("about {0}"), Storage.Size(v))) : (string)p[2] ?? L.T("can't see");
+                string t = v == 0 && pi > 0 ? L.T("none") : v >= 0 ? (pi == 0 ? Storage.Size(v) : string.Format(L.T("about {0}"), Storage.Size(v))) : (string)p[2] ?? L.T("can't see");
                 g.DrawString(t, Draw.fSmall, v >= 0 ? ink : mut, new RectangleF(x + w - vw, y + 3 * S, vw, 20 * S), rf);
                 y += 26 * S;
             }

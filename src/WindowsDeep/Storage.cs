@@ -380,7 +380,7 @@ namespace AdeeboMeter
         // ---------- apps: the uninstall list, matched to what the walk counted
         public sealed class App
         {
-            public string Name = "", Publisher = "", Install = "", Version = "", Exe = "";   /* Exe: the program the uninstall list names (DisplayIcon), "" when it names none */
+            public string Name = "", Publisher = "", Install = "", Version = "", Exe = "", IconFile = "";   /* IconFile: DisplayIcon's file (exe, ico or dll) for the row's picture */   /* Exe: the program the uninstall list names (DisplayIcon), "" when it names none */
             public DateTime Installed;   /* MinValue when the list doesn't say */
             public long RegKb;          /* the uninstall list's own estimate (KB), shown only as "about" */
             public long Measured = -1;  /* the install folder, counted by the walk: exact */
@@ -420,7 +420,7 @@ namespace AdeeboMeter
                                             if (loc != "" && loc.IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0 && System.IO.Path.IsPathRooted(loc)) a.Install = Norm(loc);
                                             object es = k.GetValue("EstimatedSize"); if (es is int) a.RegKb = Math.Max(0, (int)es);
                                             a.Version = ((k.GetValue("DisplayVersion") as string) ?? "").Trim();
-                                            a.Exe = ExeOf(k.GetValue("DisplayIcon") as string);
+                                            a.Exe = ExeOf(k.GetValue("DisplayIcon") as string); a.IconFile = IconOf(k.GetValue("DisplayIcon") as string);
                                             DateTime idt; string id = (k.GetValue("InstallDate") as string ?? "").Trim();
                                             if (id.Length == 8 && DateTime.TryParseExact(id, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out idt)) a.Installed = idt;
                                             if (seen.Add(a.Name + "|" + a.Publisher)) list.Add(a);
@@ -446,6 +446,15 @@ namespace AdeeboMeter
             string n = p.Substring(p.LastIndexOfAny(new[] { '\\', '/' }) + 1);   /* Windows' separator, also where the self-test runs on another system */
             if (n.StartsWith("unins", StringComparison.OrdinalIgnoreCase) || n.IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("install", StringComparison.OrdinalIgnoreCase) >= 0 || n.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)) return "";
             return p;
+        }
+        // the file in DisplayIcon without its icon number ("C:\\...\\app.exe,0" -> the exe), "" when it isn't a plain local path
+        internal static string IconOf(string icon)
+        {
+            string p = (icon ?? "").Trim(); int comma = p.LastIndexOf(','); if (comma > 0 && p.Substring(comma + 1).Trim().TrimStart('-').All(char.IsDigit)) p = p.Substring(0, comma);
+            p = p.Trim().Trim('"');
+            bool rooted = p.Length > 3 && char.IsLetter(p[0]) && p[1] == ':' && p[2] == '\\';   /* a network path could hang the page */
+            string e = p.Length > 4 ? p.Substring(p.Length - 4).ToLowerInvariant() : "";
+            return rooted && (e == ".exe" || e == ".ico" || e == ".dll") && p.IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0 ? p : "";
         }
         // an install folder that is a whole drive, Windows or Program Files itself is no app's own folder
         internal static bool OwnFolder(string p)

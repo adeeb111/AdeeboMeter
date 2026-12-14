@@ -304,9 +304,9 @@ namespace AdeeboMeter
                     {
                         string name = System.IO.Path.GetFileName(o.Path), dir = System.IO.Path.GetDirectoryName(o.Path) ?? "";
                         var row = new RectangleF(x + 14 * S, ry, w - 28 * S, 44 * S);
-                        g.DrawString(name, Draw.fBody, ink, new RectangleF(row.X, row.Y + 5 * S, row.Width * 0.5f, 20 * S), nf);
-                        g.DrawString(dir, Draw.fTiny, mut, new RectangleF(row.X, row.Y + 25 * S, row.Width * 0.5f, 16 * S), nf);
-                        float vx = row.X + row.Width * 0.52f, vw = row.Width * 0.2f;
+                        g.DrawString(name, Draw.fBody, ink, new RectangleF(row.X, row.Y + 5 * S, row.Width * 0.45f, 20 * S), nf);
+                        using (var pf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisPath }) g.DrawString(dir, Draw.fTiny, mut, new RectangleF(row.X, row.Y + 25 * S, row.Width * 0.45f, 16 * S), pf);   /* the middle goes: the drive and the last folder both stay */
+                        float vx = row.X + row.Width * 0.47f, vw = row.Width * 0.15f;   /* narrower bar so the date fits ("changed a ye..." at 1024 px, 14 Dec) */
                         g.DrawString(Storage.Size(o.Bytes), Draw.fBody, ink, new RectangleF(vx, row.Y + 5 * S, vw, 20 * S), nf);
                         var mb = new RectangleF(vx, row.Y + 28 * S, vw - 12 * S, 4 * S); Theme.Fill(g, mb, 2 * S, Theme.Track); Theme.Fill(g, new RectangleF(mb.X, mb.Y, Math.Max(3 * S, mb.Width * o.Bytes / (float)most), mb.Height), 2 * S, Theme.Blue);
                         string op = L.T("Open folder"); float ow = g.MeasureString(op, Draw.fSmall).Width + 20 * S;
@@ -460,7 +460,8 @@ namespace AdeeboMeter
                 g.DrawString(L.T(Storage.Ages[i]), Draw.fSmall, ink, new RectangleF(x + 16 * S, ry + 3 * S, lw, 20 * S), nf);
                 var bar = new RectangleF(x + 16 * S + lw, ry + 10 * S, Math.Max(20 * S, w - 32 * S - lw - vw - 10 * S), 6 * S); Theme.Fill(g, bar, 3 * S, Theme.Track);
                 if (v > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * v / (float)most), bar.Height), 3 * S, i == Storage.Ages.Length - 1 ? Theme.Blue : StorageTint(4));
-                g.DrawString(Storage.Size(v) + "  " + ((int)Math.Round(100.0 * v / all)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, v > 0 ? ink : mut, new RectangleF(x + w - 16 * S - vw, ry + 3 * S, vw, 20 * S), rf);
+                g.DrawString(Storage.Size(v), Draw.fSmall, v > 0 ? ink : mut, new RectangleF(x + w - 16 * S - vw, ry + 3 * S, vw - 44 * S, 20 * S), rf);
+                g.DrawString(((int)Math.Round(100.0 * v / all)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, mut, new RectangleF(x + w - 16 * S - 40 * S, ry + 3 * S, 40 * S, 20 * S), rf);
                 ry += 30 * S;
             }
             y = card.Bottom + 6 * S;
