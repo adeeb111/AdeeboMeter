@@ -150,7 +150,7 @@ namespace AdeeboMeter
                         string to = Path.Combine(keep, f.Name); if (File.Exists(to)) File.Delete(to); f.MoveTo(to);
                         File.WriteAllText(Path.ChangeExtension(to, ".why.txt"), r.Why ?? "");
                         Program.Log("outbox: not sent (" + r.Why + ") - kept in " + keep);
-                        Alerts.Raise("outbox", "A report you sent earlier wasn't accepted (" + r.Why + "). It's kept in the outbox\\not-sent folder in AdeeboMeter's data folder.", 60 * 24);
+                        Alerts.Raise("outbox", "report", 1, "A report you sent wasn't accepted", "The server said: " + r.Why + ". The report is kept in outbox\\not-sent in AdeeboMeter's data folder.", "", "", 60 * 24);
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outbox: " + e.Message); }

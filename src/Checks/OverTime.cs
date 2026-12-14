@@ -168,7 +168,7 @@ namespace AdeeboMeter
                 if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
                 rollTried = DateTime.UtcNow; SixMonths(null, null);
                 Program.Log("six-month review written before history rolls off");
-                Alerts.Raise("review", "Your six months on the network are ready to look at and share: Toolbox > Six months on your network. The oldest days now roll off as usual.", 60 * 24);
+                Alerts.Raise("review", "report", 0, "Your six months on the network are ready", "Look at them and share them in Toolbox > Six months on your network. The oldest days now drop off as usual.", "toolbox", "", 60 * 24);
             }
             catch (Exception e) { Program.Log("six months: " + e.Message); }
         }
@@ -401,7 +401,7 @@ namespace AdeeboMeter
             bool gw6 = ups.Any(n => P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetworkV6)); if (gw6) score++;
             rows.Add(R(gw6 ? 0 : (addr ? 1 : 3), "An IPv6 router", gw6 ? "yes - Windows has an IPv6 default route" : "no", "", "w"));
             bool dns6 = false;
-            try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Dns.GetHostAddresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
+            try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Resolve.Addresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
             if (dns6) score++;
             rows.Add(R(dns6 ? 0 : 1, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
             bool reach = false; string how = "";
@@ -453,7 +453,7 @@ namespace AdeeboMeter
             if (vpn != null && Props(vpn) == null) vpn = null;   /* gone while asking */
             if (vpn == null) { rows.Add(R(3, "VPN", "none connected", "Connect your VPN first, then run this - it checks what still leaves outside the tunnel.", "w")); return rows; }
             var phys = all.Where(n => !Monitor.IsVpn(n) && Props(n) != null && P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))).ToList();
-            IPAddress[] srv; try { run.Status = L.T("Finding the STUN server..."); srv = Dns.GetHostAddresses("stun.cloudflare.com"); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
+            IPAddress[] srv; try { run.Status = L.T("Finding the STUN server..."); srv = Resolve.Addresses("stun.cloudflare.com"); if (srv.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
             var s4 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var s6 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             rows.Add(R(3, "VPN", vpn.Description, "", "w"));
             int leaks = 0, unknown = 0;

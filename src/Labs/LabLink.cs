@@ -175,7 +175,7 @@ namespace AdeeboMeter
             try
             {
                 var pids = new HashSet<int>(); string prof = Profile;
-                using (var mos = new System.Management.ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
+                using (var mos = Native.Searcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
                     foreach (System.Management.ManagementObject mo in mos.Get())
                         using (mo) { var cl = mo["CommandLine"] as string; if (cl != null && cl.IndexOf(prof, StringComparison.OrdinalIgnoreCase) >= 0) pids.Add(Convert.ToInt32(mo["ProcessId"], System.Globalization.CultureInfo.InvariantCulture)); }
                 if (pids.Count == 0) return;

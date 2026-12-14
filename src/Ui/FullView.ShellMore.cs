@@ -667,7 +667,7 @@ namespace AdeeboMeter
             if (!int.TryParse(OptVal(a, "-t", "64"), out ttl) || ttl < 1 || ttl > 255) ttl = 64; if (!int.TryParse(OptVal(a, "-s", "56"), out size) || size < 0 || size > 65000) size = 56;
             bool quiet = a.Remove("-q"), v6 = a.Remove("-6"); a.Remove("-4"); a.Remove("-n");
             var host = a.LastOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)); if (host == null) { Err(c, "usage: ping [-c count] [-i secs] [-W secs] [-s size] [-t ttl] [-q] [-4|-6] host"); return 2; }
-            IPAddress ip; if (!IPAddress.TryParse(host, out ip)) { try { var all = Dns.GetHostAddresses(host); ip = all.FirstOrDefault(x => x.AddressFamily == (v6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } }   /* one lookup, not two */
+            IPAddress ip; if (!IPAddress.TryParse(host, out ip)) { try { var all = Resolve.Addresses(host); ip = all.FirstOrDefault(x => x.AddressFamily == (v6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? all.FirstOrDefault(); } catch (SocketException) { ip = null; } }   /* one lookup, not two */
             if (ip == null) { Err(c, "ping: " + host + ": Name or service not known"); return 2; }
             OL(c, "PING " + host + " (" + ip + ") " + size + "(" + (size + 28) + ") bytes of data.");
             var times = new List<double>(); int sent = 0; var sw = Stopwatch.StartNew(); var buf = new byte[size]; for (int k = 0; k < size; k++) buf[k] = (byte)(k & 0xff);
@@ -706,7 +706,7 @@ namespace AdeeboMeter
             if (rev) type = "PTR";
             if (shortOut && server == "" && (type == "" || type == "A" || type == "AAAA"))
             {
-                try { foreach (var ip in Dns.GetHostAddresses(name).Where(x => type == "AAAA" ? x.AddressFamily == AddressFamily.InterNetworkV6 : x.AddressFamily == AddressFamily.InterNetwork)) OL(c, ip.ToString()); return 0; }
+                try { foreach (var ip in Resolve.Addresses(name).Where(x => type == "AAAA" ? x.AddressFamily == AddressFamily.InterNetworkV6 : x.AddressFamily == AddressFamily.InterNetwork)) OL(c, ip.ToString()); return 0; }
                 catch (SocketException) { return 0; }   /* +short prints nothing when there's no answer, as dig does */
             }
             return ToolAs("dig", new List<string> { name, type == "" ? "A" : type, server }, c, null);
@@ -763,7 +763,7 @@ namespace AdeeboMeter
         {
             var pos = Files(a); if (pos.Count == 0) { Err(c, "usage: telnet host [port]"); return 2; }
             int port = 23; if (pos.Count > 1 && (!int.TryParse(pos[1], out port) || port < 1 || port > 65535)) {   /* hunters17 shell L9: 1-65535 */ Err(c, "telnet: " + pos[1] + ": not a port"); return 2; }
-            IPAddress[] ips; try { ips = Dns.GetHostAddresses(pos[0]); } catch (SocketException) { Err(c, "telnet: could not resolve " + pos[0] + ": Name or service not known"); return 1; }
+            IPAddress[] ips; try { ips = Resolve.Addresses(pos[0]); if (ips.Length == 0) throw new SocketException(11001); } catch (SocketException) { Err(c, "telnet: could not resolve " + pos[0] + ": Name or service not known"); return 1; }
             OL(c, "Trying " + (ips.FirstOrDefault() != null ? ips.First().ToString() : pos[0]) + "...");
             string e = Knock(pos[0], port, 5000);
             if (e != null) { Err(c, "telnet: Unable to connect to remote host: " + e); return 1; }
@@ -961,7 +961,7 @@ namespace AdeeboMeter
             var l = new List<Dictionary<string, string>>();
             try
             {
-                using (var s = new System.Management.ManagementObjectSearcher(query)) using (var res = s.Get())
+                using (var s = Native.Searcher(query)) using (var res = s.Get())
                     foreach (System.Management.ManagementObject o in res) using (o) { var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); foreach (var p in props) { object v; try { v = o[p]; } catch (System.Management.ManagementException) { v = null; } d[p] = v == null ? "" : Convert.ToString(v, CultureInfo.InvariantCulture); } l.Add(d); }
             }
             catch (Exception e) { if (!(e is System.Management.ManagementException || e is UnauthorizedAccessException || e is COMException)) throw; Program.Log("shell wmi: " + e.Message); return null; }

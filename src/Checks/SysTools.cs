@@ -122,7 +122,7 @@ namespace AdeeboMeter
             var h = (host ?? "").Trim().Trim('[', ']'); IPAddress a;
             if (IPAddress.TryParse(h, out a)) return a.AddressFamily == AddressFamily.InterNetworkV6 ? a : null;
             if (h.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || h.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (Uri.TryCreate(h, UriKind.Absolute, out u)) h = u.Host; }
-            try { return Dns.GetHostAddresses(h).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetworkV6); } catch { return null; }
+            try { return Resolve.Addresses(h).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetworkV6); } catch { return null; }
         }
 
         // ---------- domain controllers
@@ -146,7 +146,7 @@ namespace AdeeboMeter
                 {
                     var targets = msg.Rrs.Where(x => x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().Take(6).ToList();
                     rows.Add(R(0, "DNS record for domain controllers", targets.Count + " listed: " + string.Join(", ", targets), "", "m"));
-                    foreach (var t in targets.Take(3)) { try { var all = Dns.GetHostAddresses(t); var ip = all.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); if (ip != null) dcs.Add(Tuple.Create(t, ip)); else rows.Add(R(2, t, "its name doesn't resolve - its ports weren't tested", "", "m")); } catch { } }
+                    foreach (var t in targets.Take(3)) { try { var all = Resolve.Addresses(t); var ip = all.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); if (ip != null) dcs.Add(Tuple.Create(t, ip)); else rows.Add(R(2, t, "its name doesn't resolve - its ports weren't tested", "", "m")); } catch { } }
                 }
             }
             var ports = new[] { new[] { "88", "Kerberos" }, new[] { "389", "LDAP" }, new[] { "636", "LDAPS" }, new[] { "445", "SMB (Group Policy files)" }, new[] { "135", "RPC" }, new[] { "3268", "Global catalog" } };

@@ -110,7 +110,21 @@ namespace AdeeboMeter
             return withPort && u.Port > 0 ? h + ":" + u.Port.ToString(CultureInfo.InvariantCulture) : h;
         }
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
-        public sealed class Run { public volatile string Status = ""; public volatile bool Stop; public DateTime Deadline; public readonly List<double> Series = new List<double>(); public string SeriesUnit = ""; public void Add(double v) { lock (Series) Series.Add(v); } public List<double> Copy() { lock (Series) return Series.ToList(); } public int Count { get { lock (Series) return Series.Count; } } }   /* Count: bug-hunt ML-145, no copy just to count */
+        public sealed class Run { public volatile string Status = ""; public volatile bool Stop, LetGo; public DateTime Deadline; /* UTC (hang hunt 13 Dec) */ public bool Expired { get { return Stop || (Deadline != DateTime.MinValue && DateTime.UtcNow > Deadline); } } public readonly List<double> Series = new List<double>(); public string SeriesUnit = ""; public void Add(double v) { lock (Series) Series.Add(v); } public List<double> Copy() { lock (Series) return Series.ToList(); } public int Count { get { lock (Series) return Series.Count; } } }   /* Count: bug-hunt ML-145, no copy just to count */
+
+        // hang hunt 13 Dec (Topogram's pattern): a soft limit (run.Deadline - the tool returns what it has) and a hard one here - a
+        // tool still running hardSec later is told to stop, given 3 s, then let go with a "stopped at its limit" row, so one stuck
+        // call (WMI, a dead share, a DNS server gone) can't hold a checkup or an investigation for ever
+        public static List<string[]> Guarded(Func<Run, List<string[]>> f, Run run, int hardSec)
+        {
+            if (Stuck.WorkFull) return new List<string[]> { R(1, "Not run", Stuck.Work + " earlier checks are still stuck waiting on Windows - this one was not started; try again later or restart AdeeboMeter", "", "u") };
+            List<string[]> res = null; Exception err = null; int gone = 0;
+            var th = new Thread(() => { try { res = f(run); } catch (Exception e) { err = e; } finally { if (Interlocked.Exchange(ref gone, 2) == 1) Stuck.Ended(); } }) { IsBackground = true, Name = "guarded tool", Priority = ThreadPriority.BelowNormal };
+            th.Start();
+            if (!th.Join(hardSec * 1000)) { run.Stop = true; if (!th.Join(3000) && Interlocked.CompareExchange(ref gone, 1, 0) == 0) { run.LetGo = true; Stuck.LetGoThread("a tool"); Program.Log("tool let go after " + hardSec + " s"); return new List<string[]> { R(1, "Stopped at its limit", "It took longer than " + hardSec + " s and was let go - this part is not complete", "", "u") }; } }
+            if (err != null) { if (err is OutOfMemoryException) throw err; throw new InvalidOperationException(err.Message, err); }
+            return res;
+        }
 
         // ================================================================== iperf3 client
         const int Cookie = 37;
@@ -268,7 +282,8 @@ namespace AdeeboMeter
         {
             bool udp = o.Udp; int port = o.Port, par = o.Par, secs = o.Secs + o.Omit; long udpRate = o.Rate; int len = BlockLen(o);
             var rows = new List<string[]>();
-            var addr = Dns.GetHostAddresses(host).FirstOrDefault(a => o.V6 ? a.AddressFamily == AddressFamily.InterNetworkV6 : o.V4 ? a.AddressFamily == AddressFamily.InterNetwork : a.AddressFamily == AddressFamily.InterNetwork || a.AddressFamily == AddressFamily.InterNetworkV6);
+            var all = Resolve.Addresses(host); if (all.Length == 0) throw new SocketException(11001);
+            var addr = all.FirstOrDefault(a => o.V6 ? a.AddressFamily == AddressFamily.InterNetworkV6 : o.V4 ? a.AddressFamily == AddressFamily.InterNetwork : a.AddressFamily == AddressFamily.InterNetwork || a.AddressFamily == AddressFamily.InterNetworkV6);
             if (addr == null) throw new InvalidOperationException(o.V6 ? "this server has no IPv6 address" : o.V4 ? "this server has no IPv4 address" : "this name has no address");
             var rnd = new byte[36]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd);
             var cookie = new byte[Cookie]; const string abc = "abcdefghijklmnopqrstuvwxyz234567"; for (int i = 0; i < 36; i++) cookie[i] = (byte)abc[rnd[i] % 32];
@@ -487,7 +502,7 @@ namespace AdeeboMeter
                 if (portM.Success && portM.Groups[1].Value != "53") { rows.Add(R(2, "Server", "only port 53 is supported - type the server without :" + portM.Groups[1].Value, "", "u")); return rows; }
                 if (sv != "" && !IPAddress.TryParse(svh, out srv))
                 {
-                    IPAddress[] byName = null; try { byName = Dns.GetHostAddresses(svh); } catch (SocketException) { } catch (ArgumentException) { }
+                    IPAddress[] byName = null; try { byName = Resolve.Addresses(svh); } catch (SocketException) { } catch (ArgumentException) { }
                     srv = byName == null ? null : byName.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? byName.FirstOrDefault();
                     if (srv == null) { rows.Add(R(2, "Server", "\"" + sv + "\" isn't an address, and the name doesn't resolve - type an IP (1.1.1.1) or a DoH address (https://...)", "", "u")); return rows; }
                     rows.Add(R(3, "Server", svh + " is " + srv + " (looked up with this PC's DNS)", "", "m"));
@@ -522,7 +537,7 @@ namespace AdeeboMeter
                 rows.Add(R(3, "step " + (step + 1), sname + " (" + msg.Ms + " ms) says: ask the servers for " + (zone == "" ? "." : zone) + " - " + string.Join(", ", ns.Take(3)), step == 0 ? "The root servers only know who runs each top-level domain." : "", "m"));
                 var glue = msg.Rrs.Where(x => x.Section == 3 && (x.Type == "A" || x.Type == "AAAA") && ns.Contains(x.Name, StringComparer.OrdinalIgnoreCase)).OrderBy(x => x.Type == "A" ? 0 : 1).FirstOrDefault();   /* IPv6-only glue is glue too */
                 IPAddress next = null; if (glue != null && !IPAddress.TryParse(glue.Data, out next)) next = null;
-                if (next == null) try { var na = Dns.GetHostAddresses(ns[0]); next = na.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? na.FirstOrDefault(); } catch { }
+                if (next == null) try { var na = Resolve.Addresses(ns[0]); next = na.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? na.FirstOrDefault(); } catch { }
                 if (next == null) { rows.Add(R(1, "next", "couldn't find the address of " + ns[0], "", "m")); break; }
                 server = next; sname = glue != null ? glue.Name : ns[0];
             }
@@ -733,7 +748,7 @@ namespace AdeeboMeter
         internal static bool PublicOnly(string host)
         {
             if (string.IsNullOrEmpty(host)) return false;   /* "" would give this PC's own addresses */
-            IPAddress[] a; try { a = Dns.GetHostAddresses(host); } catch (SocketException) { return false; } catch (ArgumentException) { return false; }
+            IPAddress[] a; try { a = Resolve.Addresses(host); } catch (SocketException) { return false; } catch (ArgumentException) { return false; }
             return a.Length > 0 && a.All(SpeedTest.Reachable);
         }
         // the headers that make a site safer in a browser - present or missing, each in one plain line
@@ -858,7 +873,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; run.Status = string.Format(L.T("Timing {0}..."), c[0]);
                 double best = double.NaN; IPAddress a = null;
-                try { a = Dns.GetHostAddresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch { }
+                try { a = Resolve.Addresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch { }
                 if (a != null) for (int i = 0; i < 3; i++) { double t = PathTools.Connect(a, 443, 3000); if (!double.IsNaN(t) && (double.IsNaN(best) || t < best)) best = t; }
                 rows.Add(R(double.IsNaN(best) ? 2 : best > 100 ? 1 : 0, c[0], double.IsNaN(best) ? "couldn't connect" : best.ToString("0", CultureInfo.CurrentCulture) + " ms (" + a + ")", "", "m"));
             }

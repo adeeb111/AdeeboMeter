@@ -255,7 +255,7 @@ namespace AdeeboMeter
             var rows = new List<string[]> { new[] { "NAME", "SIZE", "TYPE", "FSTYPE", "LABEL", "MOUNTPOINT", "MODEL" } }; var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase); string wmiErr = null;
             try
             {
-                using (var q = new System.Management.ManagementObjectSearcher("SELECT DeviceID, Index, Model, Size FROM Win32_DiskDrive"))
+                using (var q = Native.Searcher("SELECT DeviceID, Index, Model, Size FROM Win32_DiskDrive"))
                     foreach (var disk in q.Get().Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
                         using (disk)
                         {
@@ -265,7 +265,7 @@ namespace AdeeboMeter
                             int rows0 = rows.Count; var placed0 = new HashSet<string>(placed, StringComparer.OrdinalIgnoreCase);   /* review F2: a half-listed disk is undone before the fallback lists it */
                             try   /* 1.1.6 PC test: one disk WMI can't follow (a card reader, a virtual disk: "Not found") no longer hides the others */
                             {
-                            using (var pq = new System.Management.ManagementObjectSearcher("ASSOCIATORS OF {Win32_DiskDrive.DeviceID='" + Convert.ToString(disk["DeviceID"], CultureInfo.InvariantCulture).Replace("\\", "\\\\") + "'} WHERE AssocClass = Win32_DiskDriveToDiskPartition"))
+                            using (var pq = Native.Searcher("ASSOCIATORS OF {Win32_DiskDrive.DeviceID='" + Convert.ToString(disk["DeviceID"], CultureInfo.InvariantCulture).Replace("\\", "\\\\") + "'} WHERE AssocClass = Win32_DiskDriveToDiskPartition"))
                             {
                                 var parts = pq.Get().Cast<System.Management.ManagementObject>().OrderBy(p => Convert.ToInt32(p["Index"], CultureInfo.InvariantCulture)).ToList();
                                 for (int i = 0; i < parts.Count; i++)
@@ -273,7 +273,7 @@ namespace AdeeboMeter
                                     {
                                         bool last = i == parts.Count - 1; ulong psz = 0; try { psz = Convert.ToUInt64(part["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                         string letter = "", fs = "", label = "";
-                                        using (var lq = new System.Management.ManagementObjectSearcher("ASSOCIATORS OF {Win32_DiskPartition.DeviceID='" + Convert.ToString(part["DeviceID"], CultureInfo.InvariantCulture) + "'} WHERE AssocClass = Win32_LogicalDiskToPartition"))
+                                        using (var lq = Native.Searcher("ASSOCIATORS OF {Win32_DiskPartition.DeviceID='" + Convert.ToString(part["DeviceID"], CultureInfo.InvariantCulture) + "'} WHERE AssocClass = Win32_LogicalDiskToPartition"))
                                             foreach (System.Management.ManagementObject ld in lq.Get()) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
                                         if (letter != "") placed.Add(letter);
                                         rows.Add(new[] { (last ? "└─" : "├─") + dn + "p" + (i + 1), Human(psz), "part", fs, label, letter != "" ? "/mnt/" + letter.Substring(0, 1).ToLowerInvariant() : "", "" });
@@ -288,7 +288,7 @@ namespace AdeeboMeter
                                 var sp = new List<string[]>();
                                 try
                                 {
-                                    using (var sq = new System.Management.ManagementObjectSearcher(@"\\.\root\Microsoft\Windows\Storage", "SELECT PartitionNumber, Size, DriveLetter FROM MSFT_Partition WHERE DiskNumber = " + n))
+                                    using (var sq = Native.Searcher(@"\\.\root\Microsoft\Windows\Storage", "SELECT PartitionNumber, Size, DriveLetter FROM MSFT_Partition WHERE DiskNumber = " + n))
                                         foreach (System.Management.ManagementObject o in sq.Get()) using (o)
                                         {
                                             ulong psz = 0; try { psz = Convert.ToUInt64(o["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }

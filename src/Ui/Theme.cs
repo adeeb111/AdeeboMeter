@@ -557,7 +557,7 @@ namespace AdeeboMeter
                 SizeF sz; if (measured.TryGetValue(key, out sz)) return sz;
                 sz = width > 0 ? measureG.MeasureString(t, f, width) : measureG.MeasureString(t, f);
                 // bug-hunt L-262: the oldest thousand go when it's full - the rest of the page's text stays measured
-                if (measured.Count >= 3000) for (int i = 0; i < 1000 && measuredOrder.Count > 0; i++) measured.Remove(measuredOrder.Dequeue());
+                if (measured.Count >= 1000) for (int i = 0; i < 300 && measuredOrder.Count > 0; i++) measured.Remove(measuredOrder.Dequeue());   /* memory hunt 13 Dec: at most 1000 kept (was 3000 - whole paragraphs as keys), the oldest 300 go */
                 measured[key] = sz; measuredOrder.Enqueue(key); return sz;
             }
         }
@@ -633,7 +633,8 @@ namespace AdeeboMeter
             lock (emoji)
             {
                 Bitmap b; if (emoji.TryGetValue(code, out b)) return b;
-                try { using (var st = typeof(Draw).Assembly.GetManifestResourceStream("AdeeboMeter.emoji." + code + ".png")) b = st == null ? null : new Bitmap(st); } catch (ArgumentException) { b = null; }
+                // memory hunt 13 Dec: GDI+ needs the stream for the bitmap's whole life - copied into a bitmap of its own before the stream closes
+                try { using (var st = typeof(Draw).Assembly.GetManifestResourceStream("AdeeboMeter.emoji." + code + ".png")) { if (st == null) b = null; else using (var tmp = new Bitmap(st)) b = new Bitmap(tmp); } } catch (ArgumentException) { b = null; }
                 emoji[code] = b; return b;
             }
         }

@@ -36,7 +36,7 @@ namespace AdeeboMeter
         static IPAddress Resolve(GameServer s)
         {
             IPAddress ip; if (IPAddress.TryParse(s.Host, out ip)) return ip;
-            try { return Dns.GetHostAddresses(s.Host).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
+            try { return AdeeboMeter.Resolve.Addresses(s.Host).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
         }
 
         // ---------- would a GPN (a paid "ping reducer") help me? Only where the trouble is on the internet between your provider

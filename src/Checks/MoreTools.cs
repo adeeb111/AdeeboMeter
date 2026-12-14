@@ -192,7 +192,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string h; int port;
             if (!Lab.Split(target, 443, out h, out port)) { rows.Add(R(2, "Target", "type a name, or name:port - e.g. outlook.office.com:443", "", "u")); return rows; }
-            IPAddress[] all; try { all = Dns.GetHostAddresses(h); } catch (SocketException) { rows.Add(R(2, h, "the name doesn't resolve", "", "m")); return rows; } catch (ArgumentException) { rows.Add(R(2, h, "not a valid name", "", "u")); return rows; }
+            IPAddress[] all; try { all = Resolve.Addresses(h); if (all.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, h, "the name doesn't resolve", "", "m")); return rows; } catch (ArgumentException) { rows.Add(R(2, h, "not a valid name", "", "u")); return rows; }
             var res = new List<string[]>(); int ok = 0;
             foreach (var a in all.Take(16))
             {
@@ -213,7 +213,7 @@ namespace AdeeboMeter
             foreach (var h in hosts)
             {
                 if (run.Stop) break; run.Status = h + "...";
-                IPAddress[] a; try { a = Dns.GetHostAddresses(h); } catch (SocketException) { rows.Add(R(2, h, "name doesn't resolve", "", "m")); continue; } catch (ArgumentException) { rows.Add(R(2, h, "not a name", "", "m")); continue; }
+                IPAddress[] a; try { a = Resolve.Addresses(h); if (a.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, h, "name doesn't resolve", "", "m")); continue; } catch (ArgumentException) { rows.Add(R(2, h, "not a name", "", "m")); continue; }
                 if (a.Length == 0) { rows.Add(R(2, h, "the name has no addresses", "", "m")); continue; }
                 double ms = double.NaN; string st = "closed"; var a0 = a[0];   /* bug-hunt ML-33: every address of the site, until one answers */
                 foreach (var ai in a.OrderBy(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).Take(4)) { st = Knock(ai, 443, out ms); a0 = ai; if (st == "open") break; }

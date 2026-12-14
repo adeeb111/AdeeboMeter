@@ -135,7 +135,7 @@ namespace AdeeboMeter
             if (m.Success) asn = m.Groups[1].Value;
             else
             {
-                IPAddress a; if (!IPAddress.TryParse(s, out a)) { try { a = Dns.GetHostAddresses(s).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (System.Net.Sockets.SocketException) { a = null; } catch (ArgumentException) { a = null; } }
+                IPAddress a; if (!IPAddress.TryParse(s, out a)) { try { a = Resolve.Addresses(s).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (System.Net.Sockets.SocketException) { a = null; } catch (ArgumentException) { a = null; } }
                 if (a == null) { rows.Add(new[] { "2", "Input", "type a network number (AS13335), an address or a website", "", "u" }); return rows; }
                 ip = a.ToString(); if (!Shareable(ip)) { rows.Add(new[] { "3", ip, "a private address - it belongs to your own network, not one on the internet", "", "u" }); return rows; }
                 var n = Owner(ip); asn = n.Asn; prefix = n.Prefix;

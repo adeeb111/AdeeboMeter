@@ -292,14 +292,16 @@ namespace AdeeboMeter
         {
             bool on = tab == "toolbox" && Visible && WindowState != FormWindowState.Minimized && Form.ActiveForm == this && (Animated.Contains(tbSel) || Animates3(tbSel)) && !tbHome && !tbBusy && visRect.Height > 0 && WindowsAnimates();
             if (!on) { animTimer.Stop(); return; }   /* review 1.1.6 U1 #13: no 20 ticks a second on pages with nothing moving - EnsureAnim starts it again */
-            if (AnimHolding) return;
+            // redraw hunt 13 Dec: while the picture holds still the timer sleeps until the hold ends (it ticked 20 times a second for 50 s)
+            if (AnimHolding) { double cyc = AnimPlay + AnimHold, left = cyc - Math.Max(0, AnimSince) % cyc; animTimer.Interval = Math.Max(50, (int)(left * 1000)); return; }
+            if (animTimer.Interval != 50) animTimer.Interval = 50;
             var r = new Rectangle((int)visRect.X + tbCanvas.AutoScrollPosition.X, (int)visRect.Y + tbCanvas.AutoScrollPosition.Y, (int)visRect.Width + 1, (int)visRect.Height + 1);
             if (r.Bottom < 0 || r.Top > tbCanvas.ClientSize.Height) return;   /* scrolled away */
             tbCanvas.Invalidate(r);
         }
         void EnsureAnim()
         {
-            if (animTimer != null) { if (!animTimer.Enabled) animTimer.Start(); return; }
+            if (animTimer != null) { if (animTimer.Interval != 50) animTimer.Interval = 50; if (!animTimer.Enabled) animTimer.Start(); return; }   /* a sleeping hold wakes for a new picture */
             Activated += delegate { if (animTimer != null && tab == "toolbox") animTimer.Start(); };
             animTimer = new Timer { Interval = 50 }; animTimer.Tick += delegate { try { AnimTick(); } catch (Exception e) { Program.Log("anim: " + e.Message); animTimer.Stop(); } }; animTimer.Start();
         }

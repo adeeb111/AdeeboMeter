@@ -132,18 +132,23 @@ namespace AdeeboMeter
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
             tray.Icon = Theme.MakeIcon(Math.Max(16, (int)(16 * sc)));
-            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = L.Reverse();
+            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang) menuBack = MenuBack(menu.Items); };   /* items added since are covered too */
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
             tray.Visible = true;
             // Alerts: only when there's something to do; never at night (Settings) or while you present / play full screen.
-            Alerts.CanShow = delegate { int hr = DateTime.Now.Hour; return !(Cfg.Quiet && (hr >= 22 || hr < 7)) && DateTime.UtcNow >= Remote.MuteUntil && Native.CanNotify(); };
+            // Alerts: a balloon only when there's something to do; held back at night (Settings), when muted from the phone or while
+            // you present / play full screen - and then kept in What changed > Worth a look with the reason (Notes)
+            Alerts.HeldWhy = delegate
+            {
+                int hr = DateTime.Now.Hour;
+                if (Cfg.Quiet && (hr >= 22 || hr < 7)) return L.T("Held: quiet hours");
+                if (DateTime.UtcNow < Remote.MuteUntil) return L.T("Held: muted from your phone");
+                if (!Native.CanNotify()) return L.T("Held: you were presenting or in full screen");
+                return "";
+            };
             Alerts.Show = delegate(string title, string text)
             {
-                int hour = DateTime.Now.Hour;
-                if (Cfg.Quiet && (hour >= 22 || hour < 7)) return;
-                if (DateTime.UtcNow < Remote.MuteUntil) return;   /* muted from the phone */
-                if (!Native.CanNotify()) return;
-                try { marshal.BeginInvoke((Action)delegate { if (quitting) return; BalloonIs(null, null); tray.ShowBalloonTip(8000, title, text, ToolTipIcon.Info); }); } catch { }
+                try { marshal.BeginInvoke((Action)delegate { if (quitting) return; BalloonIs(null, null); balloonPage = "changes"; tray.ShowBalloonTip(8000, title, text, ToolTipIcon.Info); }); } catch (InvalidOperationException) { }
             };
             // round 6 ML-1: a click acts on the balloon that was clicked - each balloon sets its own action, and one that closes
             // unclicked takes its action with it (a crash note no longer hijacks the next alert's click)
@@ -152,6 +157,7 @@ namespace AdeeboMeter
             {
                 // a crash note: the report box, with the note in it - the person reads it and presses Send
                 if (crashNote != null) { string n = crashNote; crashNote = null; OpenFull(); if (full != null && !full.IsDisposed) full.ReportDialog("bug", "It closed unexpectedly. I was doing: \n\n---\nCrash note (no user names or folders):\n" + n); return; }
+                if (balloonPage != null) { string pg = balloonPage; balloonPage = null; OpenFull(); if (full != null && !full.IsDisposed) full.ShowPage(pg); return; }   /* a notification: where it is kept (Worth a look) */
                 if (balloonTool != null) { string t = balloonTool; balloonTool = null; OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool(t, true); return; }
                 OpenFull();
             };
@@ -172,7 +178,7 @@ namespace AdeeboMeter
                 {
                     string note; using (var cr = new StreamReader(Crash.FilePath)) { var cb = new char[6000]; int cn = cr.ReadBlock(cb, 0, cb.Length); note = new string(cb, 0, cn); }   /* L-48: only what's shown is read */ File.Delete(Crash.FilePath + ".seen"); File.Move(Crash.FilePath, Crash.FilePath + ".seen");
                     var once = new System.Windows.Forms.Timer { Interval = 4000 };
-                    once.Tick += delegate { once.Stop(); once.Dispose(); BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
+                    once.Tick += delegate { once.Stop(); once.Dispose(); Notes.Add("pc", 2, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), "", "", ""); BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
                     once.Start();
                 }
             }
@@ -253,6 +259,7 @@ namespace AdeeboMeter
 
             if (Program.AskBenchRun) { var b = new System.Windows.Forms.Timer { Interval = 500 }; b.Tick += delegate { b.Stop(); b.Dispose(); AskBench.Run(M, marshal, Quit); }; b.Start(); }
             else if (Program.AskOpen) { var a = new System.Windows.Forms.Timer { Interval = 1500 }; a.Tick += delegate { a.Stop(); a.Dispose(); AskWindow.Show(M); }; a.Start(); }
+            else if (Program.SoakMin > 0) { var go = new System.Windows.Forms.Timer { Interval = 3000 }; go.Tick += delegate { go.Stop(); go.Dispose(); StartSoak(); }; go.Start(); }
             else if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
             {
                 var hello = new System.Windows.Forms.Timer { Interval = 1500 };
@@ -503,6 +510,7 @@ namespace AdeeboMeter
             Remote.Now = r;
             foreach (var s in standby.Values) if (s != r && s.St != Remote.State.Ended) s.End("another phone connected");
             PhoneHub.Fire();   /* the link button turns green with the phone's name; Your phone has End */
+            Notes.Add("phone", 0, r.PhoneName, L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), "phone", "", "");
             try { BalloonIs(null, null); tray.ShowBalloonTip(5000, "AdeeboMeter", r.PhoneName + " " + L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), ToolTipIcon.Info); } catch (InvalidOperationException) { }
         }
         // a locked file double-clicked while AdeeboMeter already ran: the new copy left its path here and asked us to open
@@ -530,7 +538,7 @@ namespace AdeeboMeter
                     catch (InvalidOperationException) { }
                 };
             }
-            M.ViewOpen = true; M.Nudge();
+            M.ViewOpen = true; M.ViewActive = true; M.Nudge();   /* opened: in front, fast pace until the window says otherwise */
             full.Show();
             FullView.ReopenAsked = delegate
             {
@@ -579,6 +587,35 @@ namespace AdeeboMeter
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         System.Windows.Forms.Timer quitWait; int quitTries;
+        // --soak <minutes> (isolation hunt 13 Dec, "leaks over days"): every page in turn, 2 s each, the window closed and opened
+        // again every 5 minutes, a reading each minute; at the end AdeeboMeter-soak.txt says what grew between the first and the
+        // last third, and the exit code is 1 when handles, GDI or USER objects kept growing
+        void StartSoak()
+        {
+            var pages = FullView.SoakPages(); var end = DateTime.UtcNow.AddMinutes(Program.SoakMin); int tick = 0;
+            var rows = new List<long[]>(); var lines = new List<string> { "AdeeboMeter soak - " + Program.SoakMin + " min, " + pages.Count + " pages, started " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) };
+            var t = new System.Windows.Forms.Timer { Interval = 2000 };
+            t.Tick += delegate
+            {
+                try
+                {
+                    tick++;
+                    if (tick % 30 == 0) { GC.Collect(); GC.WaitForPendingFinalizers(); var r = LeakWatch.ReadNow(); if (r != null) { rows.Add(r); lines.Add(DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "  " + LeakWatch.Text(r)); } }
+                    if (DateTime.UtcNow >= end)
+                    {
+                        t.Stop(); t.Dispose(); if (full != null && !full.IsDisposed) full.Close();
+                        int code = LeakWatch.Verdict(rows, lines);
+                        try { File.WriteAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AdeeboMeter-soak.txt"), lines); } catch (IOException) { }
+                        Program.Log("soak: done - " + lines[lines.Count - 1]); Environment.ExitCode = code; Quit(); return;
+                    }
+                    if (tick % 150 == 0 && full != null && !full.IsDisposed) { full.Close(); return; }   /* every 5 minutes: closed, opened next tick */
+                    if (full == null || full.IsDisposed) OpenFull();
+                    if (full != null && !full.IsDisposed && pages.Count > 0) full.ShowPage(pages[tick % pages.Count]);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soak: " + e.Message); }
+            };
+            t.Start();
+        }
         void Quit()
         {
             // a dialog is open over the view (Ctrl+K, Save, Export - a form or a Windows file dialog): close it and come back once
@@ -626,9 +663,10 @@ namespace AdeeboMeter
             return p.Width > 1 && p.Height > 1 ? Rectangle.Union(z, p) : z;
         }
 
-        void BalloonIs(string crash, string tool) { crashNote = crash; balloonTool = tool; }
+        string balloonPage;
+        void BalloonIs(string crash, string tool) { crashNote = crash; balloonTool = tool; balloonPage = null; }
         // a takeover arrives with one short fade (150 ms, three steps) - nothing else on the widget animates
-        string lastEff, sinceLine = ""; bool wasHovered; DateTime fadeAt = DateTime.MinValue, presentAt = DateTime.MinValue;
+        string lastEff, sinceLine = ""; bool wasHovered; DateTime fadeAt = DateTime.MinValue, presentAt = DateTime.MinValue, stillSince = DateTime.MinValue; Point stillAt;   /* where the mouse last moved, and when (the corner poll rests with it) */
         bool Fading { get { return (Clock.Mono - fadeAt).TotalMilliseconds < 160; } }
         int FadeStep { get { return Fading ? (int)((Clock.Mono - fadeAt).TotalMilliseconds / 50) : 9; } }
         float FadeK { get { return Fading ? (float)Math.Min(1, 0.25 + (Clock.Mono - fadeAt).TotalMilliseconds / 160 * 0.75) : 1f; } }
@@ -812,13 +850,18 @@ namespace AdeeboMeter
             Draw.ClearMeasured();
             long now = Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond, at = System.Threading.Interlocked.Read(ref freedAt); if (at != 0 && now - at < 60000) return;   /* review: Environment.TickCount went negative after 25 days up - trims stopped */
             if (System.Threading.Interlocked.CompareExchange(ref freeing, 1, 0) != 0) return;
+            // hang hunt 13 Dec: with a window on screen only a plain collection - compacting the large-object heap pauses every thread
+            // (the window too), and emptying the working set made the next paint page it all back in (the 6-8 s "window froze
+            // while drawing" lines in the log came with these clean-ups); the deep clean waits until only the corner shows
+            bool deep = true;
+            try { foreach (Form f in Application.OpenForms) if (f is FullView && f.Visible && f.WindowState != FormWindowState.Minimized) { deep = false; break; } } catch (InvalidOperationException) { }
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
-                    System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                    try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+                    if (deep) System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect(); if (deep) { GC.WaitForPendingFinalizers(); GC.Collect(); }
+                    if (deep) try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
                 }
                 finally { System.Threading.Interlocked.Exchange(ref freedAt, Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond); System.Threading.Interlocked.Exchange(ref freeing, 0); }
             });
@@ -838,6 +881,8 @@ namespace AdeeboMeter
         DateTime memAt, memTrimAt; long memLogged, memTrimMb; int memTrims;
         void MemoryTick()
         {
+            PcEvents.Tick();   /* restarts, shutdowns, updates, drives filling up - into the 7-day history */
+            LeakWatch.Tick();   /* once an hour: handles, GDI, USER, threads and memory to the log, and whether they keep climbing */
             if (full != null || (DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
             History.TidyDataSoon();   /* review: old lab drawings and reports are tidied every 6 h even with History off */
             long mb = Native.PrivateBytes() >> 20; if (mb < 99) { memTrimMb = 0; memTrims = 0; return; }
@@ -885,14 +930,30 @@ namespace AdeeboMeter
             if (L.Code != menuLang)
             {
                 menuLang = L.Code;
-                var back = menuBack; menuBack = L.Reverse();
+                var back = menuBack;
                 trayMenu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
-                RelabelItems(trayMenu.Items, back);
+                RelabelItems(trayMenu.Items, back); menuBack = MenuBack(trayMenu.Items);
             }
             // review 5 Dec: the menu's fonts at the screen's own scale (Draw.S here can be the window's zoom), submenus too
             float keep = Draw.S; Draw.Use(Draw.Base);
             try { trayMenu.Font = Draw.fBody; if (menuBold != null) menuBold.Font = Draw.fBodyB; MenuFonts(trayMenu.Items); }
             finally { Draw.Use(keep); }
+        }
+        // memory hunt 13 Dec: the way back to English for the menu's own texts only - the whole reversed language (0.3-0.5 MB in
+        // Bengali) was kept for the app's life to relabel a dozen items
+        static Dictionary<string, string> MenuBack(ToolStripItemCollection items)
+        {
+            var all = L.Reverse(); var keep = new Dictionary<string, string>(StringComparer.Ordinal); MenuBackAdd(items, all, keep); return keep;
+        }
+        static void MenuBackAdd(ToolStripItemCollection items, Dictionary<string, string> all, Dictionary<string, string> keep)
+        {
+            foreach (ToolStripItem it in items)
+            {
+                string en; if (it.Text != null && all != null && all.TryGetValue(it.Text, out en)) keep[it.Text] = en;
+                var mi = it as ToolStripMenuItem; if (mi == null) continue;
+                if (mi.ShortcutKeyDisplayString != null && all != null && all.TryGetValue(mi.ShortcutKeyDisplayString, out en)) keep[mi.ShortcutKeyDisplayString] = en;
+                if (mi.HasDropDownItems) MenuBackAdd(mi.DropDownItems, all, keep);
+            }
         }
         static void MenuFonts(ToolStripItemCollection items)
         {
@@ -935,7 +996,10 @@ namespace AdeeboMeter
                 { if (Corner.Effective != lastEff) { if (lastEff != null) fadeAt = Clock.Mono; lastEff = Corner.Effective; drawnKey = ""; } }
                 // Poll fast only when the mouse is near the corner; otherwise 4 times a second is plenty.
                 var near = Zone(); near.Inflate((int)(120 * Draw.Base), (int)(120 * Draw.Base));
-                bool nearC = near.Contains(Cursor.Position);
+                var curNow = Cursor.Position; if (curNow != stillAt) { stillAt = curNow; stillSince = Clock.Mono; }
+                // redraw hunt 13 Dec: a mouse resting near the corner (the clock, the tray) kept 10 polls a second for as long as it lay
+                // there; still for 1.5 s and nothing hovered, it polls at the far rate until it moves again
+                bool nearC = near.Contains(curNow) && (Clock.Mono - stillSince).TotalMilliseconds < 1500;
                 int want = hovered || dwell > 0 || dwellStart != DateTime.MinValue ? 50 : nearC ? 100 : Cfg.Preset == "penny" ? 1000 : 500;   /* the mouse far away: twice a second, once on Penny. Review (perf): near the corner 10 a second until the hover delay starts, then 20 */
                 if (moveOn || Fading) want = 50;
                 if (ui.Interval != want) ui.Interval = want;
@@ -1102,7 +1166,7 @@ namespace AdeeboMeter
                         // the view already open, or Windows won't show a note (notifications off, Focus assist): the answer opens right away
                         bool open = full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized;
                         if (open || !Native.CanNotify()) { OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool("feltslow", true); return; }
-                        BalloonIs(null, "feltslow"); tray.ShowBalloonTip(10000, c.Who == "pc" ? L.T("It's this PC") : c.Who == "internet" ? L.T("It's the internet") : c.Who == "both" ? L.T("This PC and the internet") : c.Who == "app" ? L.T("Not the PC, not the internet") : c.Who == "notpc" ? L.T("Not this PC") : "AdeeboMeter", Draw.Trunc(c.Text, 230), ToolTipIcon.Info);   /* i18n ML-5 */
+                        { string ft = c.Who == "pc" ? L.T("It's this PC") : c.Who == "internet" ? L.T("It's the internet") : c.Who == "both" ? L.T("This PC and the internet") : c.Who == "app" ? L.T("Not the PC, not the internet") : c.Who == "notpc" ? L.T("Not this PC") : "AdeeboMeter"; Notes.Add("pc", 1, ft, c.Text, "tool:feltslow", "", ""); BalloonIs(null, "feltslow"); tray.ShowBalloonTip(10000, ft, Draw.Trunc(c.Text, 230), ToolTipIcon.Info); }   /* i18n ML-5 */
                     });
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("felt slow: " + e.Message); }

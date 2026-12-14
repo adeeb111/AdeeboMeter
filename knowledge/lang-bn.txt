@@ -7121,3 +7121,18 @@ Documents	ডকুমেন্ট
 Archives	আর্কাইভ
 Disk images and installers	ডিস্ক ইমেজ আর ইনস্টলার
 Logs and data	লগ আর ডেটা
+Clear all?	সব মুছবেন?
+Everything on this PC and network in the last 7 days · {0}	গত ৭ দিনে এই পিসি ও নেটওয়ার্কে যা ঘটেছে · {0}
+Held: muted from your phone	আটকে রাখা: আপনার ফোন থেকে নীরব করা
+Held: notifications are off in Settings	আটকে রাখা: সেটিংসে বিজ্ঞপ্তি বন্ধ
+Held: quiet hours	আটকে রাখা: নীরব সময়
+Held: you were presenting or in full screen	আটকে রাখা: আপনি প্রেজেন্ট করছিলেন বা ফুল স্ক্রিনে ছিলেন
+Nothing yet. What happens on this PC and network in the next 7 days shows here.	এখনও কিছু নেই। আগামী ৭ দিনে এই পিসি ও নেটওয়ার্কে যা ঘটবে তা এখানে দেখাবে।
+Show more ({0} left)	আরও দেখান ({0}টি বাকি)
+{0} earlier	আগে {0}টি
+{0} times: {1}	{0} বার: {1}
+Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.	গত ৭ দিনে এই পিসি ও নেটওয়ার্কে যা ঘটেছে: বিজ্ঞপ্তি, সংযোগ বিচ্ছিন্ন হওয়া, রিস্টার্ট, আপডেট এবং ড্রাইভ ভরে যাওয়া।
+One day at a glance	এক নজরে একটি দিন
+What's happened	কী ঘটেছে
+Happened	ঘটেছে
+everything on this PC and network for 7 days	৭ দিন ধরে এই পিসি ও নেটওয়ার্কের সবকিছু

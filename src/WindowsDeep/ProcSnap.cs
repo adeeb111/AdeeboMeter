@@ -33,37 +33,54 @@ namespace AdeeboMeter
         {
             if (off) return null;
             lock (k)
+            {
                 for (int tries = 0; tries < 5; tries++)
                 {
-                    IntPtr buf = Marshal.AllocHGlobal(bufSize);
-                    try
+                    // memory hunt 13 Dec: one buffer kept for every list (guarded by k), made again only when it has to grow - not
+                    // a fresh 256 KB+ allocation each time
+                    if (buf == IntPtr.Zero || bufHave < bufSize)
                     {
-                        int need, st;
-                        try { st = NtQuerySystemInformation(SystemProcessInformation, buf, bufSize, out need); }
-                        catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) { off = true; return null; } throw; }
-                        if (st == InfoLengthMismatch) { bufSize = Math.Min(64 << 20, Math.Max(bufSize * 2, need + 64 * 1024)); continue; }   /* programs started meanwhile: a bigger buffer, again */
-                        if (st != 0) return null;
-                        Taken++;
-                        return Parse(buf, bufSize);
+                        if (buf != IntPtr.Zero) { Marshal.FreeHGlobal(buf); buf = IntPtr.Zero; bufHave = 0; }
+                        buf = Marshal.AllocHGlobal(bufSize); bufHave = bufSize;
                     }
-                    finally { Marshal.FreeHGlobal(buf); }
+                    int need, st;
+                    try { st = NtQuerySystemInformation(SystemProcessInformation, buf, bufHave, out need); }
+                    catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) { off = true; Marshal.FreeHGlobal(buf); buf = IntPtr.Zero; bufHave = 0; return null; } throw; }
+                    if (st == InfoLengthMismatch) { bufSize = Math.Min(64 << 20, Math.Max(bufHave * 2, need + 64 * 1024)); continue; }   /* programs started meanwhile: a bigger buffer, again */
+                    if (st != 0) return null;
+                    Taken++;
+                    return Parse(buf, bufHave);
                 }
+            }
             return null;
         }
+        static IntPtr buf; static int bufHave;   /* memory hunt 13 Dec: the kept buffer and its size (guarded by k) */
+        // memory hunt 13 Dec: pid -> (start time, name) from the last list: a program still running keeps its one name string,
+        // not a new one (two, with ShortName) every list; two maps swapped each time, so a closed program's pid is forgotten
+        static Dictionary<int, KeyValuePair<long, string>> names = new Dictionary<int, KeyValuePair<long, string>>(), namesNext = new Dictionary<int, KeyValuePair<long, string>>();
         static List<P> Parse(IntPtr buf, int len)
         {
             var l = new List<P>(400); long off0 = 0;
+            namesNext.Clear();
             while (off0 + Size <= len)
             {
                 var at = new IntPtr(buf.ToInt64() + off0);
                 var s = (Spi)Marshal.PtrToStructure(at, typeof(Spi));
                 int pid = (int)s.UniqueProcessId.ToInt64();
-                string raw = s.NamePtr != IntPtr.Zero && s.NameLength > 0 ? Marshal.PtrToStringUni(s.NamePtr, s.NameLength / 2) : pid == 0 ? "Idle" : "";
-                l.Add(new P { Pid = pid, Name = ShortName(raw), WorkingSet = (long)s.WorkingSetSize.ToUInt64(), Private = (long)s.PrivatePageCount.ToUInt64(), Handles = (int)s.HandleCount,
+                KeyValuePair<long, string> nk; string nm;
+                if (names.TryGetValue(pid, out nk) && nk.Key == s.CreateTime) nm = nk.Value;
+                else
+                {
+                    string raw = s.NamePtr != IntPtr.Zero && s.NameLength > 0 ? Marshal.PtrToStringUni(s.NamePtr, s.NameLength / 2) : pid == 0 ? "Idle" : "";
+                    nm = ShortName(raw);
+                }
+                namesNext[pid] = new KeyValuePair<long, string>(s.CreateTime, nm);
+                l.Add(new P { Pid = pid, Name = nm, WorkingSet = (long)s.WorkingSetSize.ToUInt64(), Private = (long)s.PrivatePageCount.ToUInt64(), Handles = (int)s.HandleCount,
                               Cpu = new TimeSpan(s.UserTime + s.KernelTime), ReadBytes = s.ReadTransferCount, WriteBytes = s.WriteTransferCount });
                 if (s.NextEntryOffset == 0) break;
                 off0 += s.NextEntryOffset;
             }
+            var sw = names; names = namesNext; namesNext = sw;
             return l;
         }
         // the name as Process.ProcessName gives it: no folder, no ".exe"

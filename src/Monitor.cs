@@ -75,6 +75,9 @@ namespace AdeeboMeter
         DateTime lastFullSnap = DateTime.MinValue;
         // something on screen names apps right now: the hover card, a call, or a widget style that lists them
         bool AppsShown { get { return HoverOpen || CallLikely || Cfg.WidgetStyle == "speedapps" || Cfg.WidgetStyle == "engineer" || Cfg.WidgetStyle == "mine"; } }
+        // memory hunt 13 Dec: the window is open AND in front (not covered or minimised) - only then the fast pace; FullView sets it
+        // (call Nudge() when it turns true so the fast pace starts at once). Default true: same as before when nothing sets it.
+        public volatile bool ViewActive = true;
         public volatile bool ViewOpen, ProcsTab;   /* ProcsTab: the What's running tab is showing - keep the process list at 2 s       // engineer view open: probe faster, read processes more often */
         public volatile Snap Latest = new Snap();
         public int Version;
@@ -257,9 +260,10 @@ namespace AdeeboMeter
                 DateTime t0 = Clock.Mono;
                 try
                 {
-                    bool fast = ViewOpen || CallLikely || (Streams.Active && Cfg.Preset != "penny");   /* a stream playing counts like a call: the internet check every 5 s */
+                    bool vf = ViewOpen && ViewActive;   /* memory hunt 13 Dec: the fast pace only while the open window is also active */
+                    bool fast = vf || CallLikely || (Streams.Active && Cfg.Preset != "penny");   /* a stream playing counts like a call: the internet check every 5 s */
                     // Every interval comes from Settings; the open engineer view (or a call) always gets the fast pace.
-                    int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : ViewOpen ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : ViewOpen ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : ViewOpen ? 2 : Cfg.AppsSec, procSec = ProcEvery(Cfg.AppsSec, ViewOpen, ProcsTab, AppsShown);
+                    int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : vf ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : vf ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : vf ? 2 : Cfg.AppsSec, procSec = ProcEvery(Cfg.AppsSec, vf, ProcsTab, AppsShown);
                     GwSecNow = gwSec; NetSecNow = netSec;   /* the pace the rings fill at (the overlay plots them by time) */
                     /* review r2: an address event alone (a VPN reconnecting, a new IPv6 prefix, a DHCP renew) isn't a new network - everything
                        is asked afresh only when the adapter or the router changed, after waking, or when every connection dropped */
@@ -308,7 +312,7 @@ namespace AdeeboMeter
                         }
                         string gwNow; lock (L) gwNow = Gateway != "" ? Gateway : Gateway6;
                         // the DNS lookup skips the cache, so it reaches the DNS server: at most once a minute, every 15 s with the view open
-                        if ((gwNow != "" || VpnUp) && ((t0 - lastDns).TotalSeconds >= (ViewOpen ? 15 : 60) - 0.2 || (Waking(t0) && !double.IsNaN(wakeGw) && (t0 - lastDns).TotalSeconds >= WakeStepSec(t0) - 0.2))) { lastDns = t0; ProbeDns(); bool dok; lock (L) dok = !DnsFailedLast; WakeStep(t0, false, dok); }   /* no way out: a DNS failure would only be noise */
+                        if ((gwNow != "" || VpnUp) && ((t0 - lastDns).TotalSeconds >= (vf ? 15 : 60) - 0.2 || (Waking(t0) && !double.IsNaN(wakeGw) && (t0 - lastDns).TotalSeconds >= WakeStepSec(t0) - 0.2))) { lastDns = t0; ProbeDns(); bool dok; lock (L) dok = !DnsFailedLast; WakeStep(t0, false, dok); }   /* no way out: a DNS failure would only be noise */
                         Cost.Stop("probe.internet+dns", cmNet);
                     }
                     // internet check turned off: forget what it measured, so old pings and loss are never judged as now
@@ -326,12 +330,15 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { Program.Log("probe: " + e.Message); }
                 // Sleep until the next job is due (2 s with the view open or a call; 1 s just after waking; up to 30 s on Penny).
-                int pace = Waking(Clock.Mono) ? 1 : ViewOpen || CallLikely ? 2 : Streams.Active ? Streams.SampleSec : new[] { Cfg.GwSec, Cfg.NetSec, Cfg.WifiSec, Cfg.AppsSec, IfEvery }.Where(v => v > 0).Min();
+                /* memory hunt 13 Dec: the window counts only while active; the smallest interval that's on by Math.Min, not an array + LINQ every loop */
+                int pace = Waking(Clock.Mono) ? 1 : (ViewOpen && ViewActive) || CallLikely ? 2 : Streams.Active ? Streams.SampleSec : MinOn(MinOn(MinOn(MinOn(Cfg.GwSec, Cfg.NetSec), Cfg.WifiSec), Cfg.AppsSec), IfEvery);
                 int wait = Math.Max(Waking(Clock.Mono) ? 1 : 2, pace) * 1000 - (int)(Clock.Mono - t0).TotalMilliseconds;
                 if (wait > 0) wake.WaitOne(wait);
             }
         }
 
+        // memory hunt 13 Dec: the smaller of two intervals, a 0 (off) one ignored
+        static int MinOn(int a, int b) { return a <= 0 ? b : b <= 0 ? a : Math.Min(a, b); }
         public const string V6Target = "2606:4700:4700::1111";   /* 1.1.1.1's IPv6 address: the internet check on an IPv6-only network */
         public const string ConnectUrl = "http://www.msftconnecttest.com/connecttest.txt";
         int proxyBusy; volatile int netGen; DateTime netJoinedAt = Clock.Mono; bool gwNoted; public volatile bool NetProxied;   /* netGen: goes up with each new network; netJoinedAt: when this one was joined */   /* web traffic from this PC goes through a proxy (asked only while the internet hasn't answered) */
@@ -834,7 +841,8 @@ namespace AdeeboMeter
                 }
             }
             foreach (var k in synFirst.Keys.Where(x => !syn.Contains(x)).ToList()) synFirst.Remove(k);
-            prevKeys = new HashSet<string>(list.Select(c => c.Key));
+            if (prevKeys == null) prevKeys = new HashSet<string>(); else prevKeys.Clear();   /* memory hunt 13 Dec: one set, refilled - not a new one every pass (only the probe thread uses it) */
+            foreach (var c in list) prevKeys.Add(c.Key);
             try { Watch.Conns(this, list); } catch (Exception e) { Program.Log("watch: " + e.Message); }
             try { Streams.Conns(this, list); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("streams: " + e.Message); }
         }
@@ -928,7 +936,8 @@ namespace AdeeboMeter
             foreach (var gone in nameLook.Keys.Where(z => !seen.Contains(z)).ToList()) nameLook.Remove(gone);   /* names that left Windows' cache */
             // Some Windows builds hand back an empty table from that API. Then read the same cache the way Windows' own
             // ipconfig /displaydns shows it - still offline, only while the engineer view is open, at most every 30 s.
-            if (map.Count == 0 && !dnsCacheLocked && (Clock.Mono - lastDisplayDns).TotalSeconds >= (emptyDisplayDns >= 2 ? 300 : 120))   /* every 2 min; two empty answers in a row: every 5 min (bug-hunt M-17) */
+            /* memory hunt 13 Dec: ViewOpen - as the comment says, only while the window is open (it ran every 2-5 min with only the widget) */
+            if (map.Count == 0 && ViewOpen && !dnsCacheLocked && (Clock.Mono - lastDisplayDns).TotalSeconds >= (emptyDisplayDns >= 2 ? 300 : 120))   /* every 2 min; two empty answers in a row: every 5 min (bug-hunt M-17) */
             {
                 lastDisplayDns = Clock.Mono;
                 try
@@ -1374,7 +1383,8 @@ namespace AdeeboMeter
                         var la = new IPAddress((uint)Marshal.ReadInt32(row, 4)); var ra = new IPAddress((uint)Marshal.ReadInt32(row, 12));
                         int lp = Port((uint)Marshal.ReadInt32(row, 8)), rp = Port((uint)Marshal.ReadInt32(row, 16)), pid = Marshal.ReadInt32(row, 20);
                         if (!idle && !loopback && IPAddress.IsLoopback(ra)) continue;
-                        list.Add(new Conn { Key = "T|" + la + ":" + lp + "|" + ra + ":" + rp + "|" + pid, Proto = "TCP", State = State(st), Local = la + ":" + lp, Remote = idle ? "*" : ra + ":" + rp, RemoteIp = idle ? "" : ra.ToString(), RemotePort = rp, LocalPort = lp, Pid = pid, Proc = nm(pid) });
+                        string ls = la.ToString(), rs = ra.ToString(), lps = lp.ToString(), rps = rp.ToString(), loc = ls + ":" + lps, rem = rs + ":" + rps;   /* memory hunt 13 Dec: each address and port turned to text once per row, not 3 times */
+                        list.Add(new Conn { Key = "T|" + loc + "|" + rem + "|" + pid, Proto = "TCP", State = State(st), Local = loc, Remote = idle ? "*" : rem, RemoteIp = idle ? "" : rs, RemotePort = rp, LocalPort = lp, Pid = pid, Proc = nm(pid) });
                     }
                 }
                 finally { Marshal.FreeHGlobal(b); }
@@ -1393,7 +1403,8 @@ namespace AdeeboMeter
                         var la = new IPAddress(l); var ra = new IPAddress(r);
                         int lp = Port((uint)Marshal.ReadInt32(row, 20)), rp = Port((uint)Marshal.ReadInt32(row, 44)), pid = Marshal.ReadInt32(row, 52);
                         if (!idle && !loopback && IPAddress.IsLoopback(ra)) continue;
-                        list.Add(new Conn { Key = "T6|" + la + "|" + lp + "|" + ra + "|" + rp + "|" + pid, Proto = "TCP6", State = State(st), Local = "[" + la + "]:" + lp, Remote = idle ? "*" : "[" + ra + "]:" + rp, RemoteIp = idle ? "" : ra.ToString(), RemotePort = rp, LocalPort = lp, Pid = pid, Proc = nm(pid) });
+                        string ls = la.ToString(), rs = ra.ToString(), lps = lp.ToString(), rps = rp.ToString();   /* memory hunt 13 Dec: each address and port turned to text once per row, not 3 times */
+                        list.Add(new Conn { Key = "T6|" + ls + "|" + lps + "|" + rs + "|" + rps + "|" + pid, Proto = "TCP6", State = State(st), Local = "[" + ls + "]:" + lps, Remote = idle ? "*" : "[" + rs + "]:" + rps, RemoteIp = idle ? "" : rs, RemotePort = rp, LocalPort = lp, Pid = pid, Proc = nm(pid) });
                     }
                 }
                 finally { Marshal.FreeHGlobal(b); }

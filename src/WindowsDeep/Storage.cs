@@ -6,6 +6,8 @@
 //   - what it can't read (other users, Windows' own folders on a locked PC) is counted as "can't see", never guessed
 //   - files that live only in the cloud (OneDrive "online only") take no space here, so they are not counted as if they did
 //   - links and junctions are not followed: nothing is counted twice through them, and the walk never leaves the drive
+//   - hard links (Windows keeps one file under several names: WinSxS and System32) are counted once, by the file's own id;
+//     only under the Windows folder, where they are, because asking costs one open of each file
 //   - it deletes nothing. The page opens folders and points to Windows' own tools
 // What a walk keeps is small and bounded: folders three levels down (the biggest 14 under each), bytes by kind of file, the 60
 // oldest big files, apps' data folders two levels into AppData, the install folders the uninstall list names. A few hundred
@@ -16,6 +18,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -33,7 +36,7 @@ namespace AdeeboMeter
         public sealed class DataDir { public string Path = "", Name = ""; public int Level; public long Bytes, Cache; }
         public sealed class Scan
         {
-            public string Drive = ""; public DateTime At; public double Secs; public long Total, Free, Counted, Files, Folders, CloudOnly;
+            public string Drive = ""; public DateTime At; public double Secs; public long Total, Free, Counted, Files, Folders, CloudOnly, Shared, Sparse;   /* Sparse: bytes sparse or compressed files claim beyond what they take on the disk */   /* Shared: bytes of extra names of a hard-linked file, not counted again */
             public bool Partial; public Node Root = new Node();
             public long[] TypeBytes = new long[Kinds.Length], TypeFiles = new long[Kinds.Length];
             public List<OldFile> Old = new List<OldFile>();
@@ -72,6 +75,8 @@ namespace AdeeboMeter
         public sealed class Progress { public long Files, Bytes; public volatile string Now = ""; public volatile bool Stop; }
         const int KeepDepth = 3, KeepKids = 14, KeepOld = 60, OldPool = 400;
         internal static long BigOld = 100L << 20; internal static TimeSpan OldAge = TimeSpan.FromDays(180);
+        internal static int MaxDepth = 400;
+        internal static string[] LinkRootsFor;   /* the self-test's own folder; null = the Windows folder */   /* deeper than any real tree: past it a folder is "can't see", never a stack overflow */
         const int CloudOnlyAttr = 0x400000;   /* FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: OneDrive "online only" */
 
         sealed class Walker
@@ -83,6 +88,8 @@ namespace AdeeboMeter
             public Dictionary<string, string> Places;   /* folder -> place name */
             public List<OldFile> Pool = new List<OldFile>();
             public int Tick;
+            public HashSet<string> LinkRoots;   /* where hard links are looked for: the Windows folder */
+            public HashSet<ulong> Seen;   /* the ids of hard-linked files already counted */
         }
 
         // walks the drive (or any folder - the self-test walks a folder of its own); never throws for a folder it can't read
@@ -104,13 +111,16 @@ namespace AdeeboMeter
             if (pdata != "") w.DataRoots[Norm(pdata)] = 1;
             w.Installs = new HashSet<string>((installs ?? new string[0]).Where(x => !string.IsNullOrEmpty(x)).Select(Norm), StringComparer.OrdinalIgnoreCase);
             w.Places = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            w.LinkRoots = new HashSet<string>((LinkRootsFor ?? new[] { Environment.GetFolderPath(Environment.SpecialFolder.Windows) }).Where(x => !string.IsNullOrEmpty(x)).Select(Norm), StringComparer.OrdinalIgnoreCase);
+            w.Seen = new HashSet<ulong>();
             if (prof != "") foreach (var pl in new[] { "Downloads", "Desktop", "Documents", "Pictures", "Videos", "Music", "OneDrive" }) w.Places[Norm(System.IO.Path.Combine(prof, pl))] = pl.ToLowerInvariant();
             if (local != "") w.Places[Norm(System.IO.Path.Combine(local, "Temp"))] = "temp";
 
             var rootDir = new DirectoryInfo(root);
             s.Root = new Node { Name = rootDir.FullName, Path = rootDir.FullName };
             long cache = 0;
-            s.Root.Bytes = Walk(w, rootDir, 0, s.Root, false, ref cache, null, 0);
+            s.Root.Bytes = Walk(w, rootDir, 0, s.Root, false, ref cache, null, 0, false);
+            w.Seen = null;
             s.Root.Files = s.Files;
             s.Counted = s.Root.Bytes;
             s.Old = w.Pool.OrderBy(o => o.Modified).Take(KeepOld).ToList();
@@ -126,13 +136,15 @@ namespace AdeeboMeter
         }
 
         // the bytes under a folder; node: kept when depth <= KeepDepth. data: the AppData record this folder counts toward
-        static long Walk(Walker w, DirectoryInfo dir, int depth, Node node, bool inCache, ref long cacheOut, DataDir data, int dataLevel)
+        static long Walk(Walker w, DirectoryInfo dir, int depth, Node node, bool inCache, ref long cacheOut, DataDir data, int dataLevel, bool links)
         {
             var s = w.S; long total = 0, cacheHere = 0;
             if (w.P.Stop || DateTime.UtcNow > w.Deadline) { s.Partial = true; return 0; }
+            if (depth > MaxDepth) { Blocked(s, Norm(dir.FullName), node); return 0; }
             s.Folders++; string full = Norm(dir.FullName); w.P.Now = full;
             string place; bool isPlace = w.Places.TryGetValue(full, out place);
             bool isInstall = w.Installs.Contains(full), noOld = w.NoOld.Contains(full);
+            links = links || w.LinkRoots.Contains(full);
             int rootLevels; bool dataRoot = w.DataRoots.TryGetValue(full, out rootLevels);
             IEnumerable<FileSystemInfo> items;
             try { items = dir.EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly); }
@@ -146,22 +158,29 @@ namespace AdeeboMeter
                     try
                     {
                         var a = it.Attributes;
-                        if ((a & FileAttributes.ReparsePoint) != 0) continue;   /* a link or junction: never followed, never counted twice */
+                        // accuracy hunt 13 Dec: only a real link is skipped (junction, symbolic link, app alias). OneDrive's files and folders,
+                        // CompactOS and deduplicated files are reparse points too - skipping them all counted a OneDrive folder full of
+                        // local files as nothing
+                        if ((a & FileAttributes.ReparsePoint) != 0 && IsLink(it.FullName)) continue;   /* never followed, never counted twice */
                         var di = it as DirectoryInfo;
                         if (di != null) { subs.Add(di); continue; }
                         var fi = (FileInfo)it; long len = fi.Length;
                         if (((int)a & CloudOnlyAttr) != 0 || (a & FileAttributes.Offline) != 0) { s.CloudOnly += len; continue; }   /* online only: no space here */
+                        // sparse or compressed (a WSL or Docker disk, NTFS or CompactOS compression): what it really takes on the disk -
+                        // a 256 GB sparse disk holding 20 GB counted as 256
+                        if ((a & (FileAttributes.SparseFile | FileAttributes.Compressed | FileAttributes.ReparsePoint)) != 0 && len > 0) { long d = OnDisk(fi.FullName); if (d >= 0 && d < len) { s.Sparse += len - d; len = d; } }
+                        if (links && len > 0) { ulong id; if (LinkedId(fi.FullName, out id) && !w.Seen.Add(id)) { s.Shared += len; continue; } }   /* another name of a file already counted */
                         total += len; s.Files++; w.P.Files++; w.P.Bytes += len;
                         int k = KindOf(fi.Name); s.TypeBytes[k] += len; s.TypeFiles[k]++;
                         if (inCache) cacheHere += len;
-                        if (len >= BigOld && !noOld && !w.NoOld.Any(n => full.StartsWith(n + "\\", StringComparison.OrdinalIgnoreCase)))
+                        if (len >= BigOld && !noOld && (a & FileAttributes.System) == 0 && !w.NoOld.Any(n => full.StartsWith(n + "\\", StringComparison.OrdinalIgnoreCase)))
                         {
                             DateTime m = fi.LastWriteTime;
                             if (w.Now - fi.LastWriteTimeUtc >= OldAge) KeepOldFile(w, new OldFile { Path = fi.FullName, Bytes = len, Modified = m });
                         }
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* a file gone or locked mid-walk: skipped */
-                    if (++w.Tick % 4000 == 0) Thread.Sleep(1);   /* give way: the walk is the heaviest thing the app does */
+                    if (++w.Tick % 4000 == 0) { Thread.Sleep(1); if (DateTime.UtcNow > w.Deadline) { s.Partial = true; break; } }   /* give way: the walk is the heaviest thing the app does; the time limit holds inside a huge folder too */
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Blocked(s, full, node); return total; }
@@ -178,7 +197,7 @@ namespace AdeeboMeter
                 { rec = new DataDir { Path = sfull, Name = data.Name + "\\" + sd.Name, Level = 2 }; s.Data.Add(rec); }
                 bool cacheBelow = inCache || sd.Name.IndexOf("cache", StringComparison.OrdinalIgnoreCase) >= 0;
                 long c = 0;
-                long b = Walk(w, sd, depth + 1, child, cacheBelow, ref c, rec, lvl);
+                long b = Walk(w, sd, depth + 1, child, cacheBelow, ref c, rec, lvl, links);
                 total += b; cacheHere += c;
                 if (rec != null && rec != data) { rec.Bytes = b; rec.Cache = c; }
                 if (child != null) { child.Bytes = b; node.Kids.Add(child); }
@@ -193,6 +212,51 @@ namespace AdeeboMeter
             cacheOut += cacheHere;
             return total;
         }
+        // ---------- hard links: a file's id when it has more than one name (the volume serial and the file index together)
+        [StructLayout(LayoutKind.Sequential, Pack = 4)] struct BHFI { public uint Attr; public long Created, Accessed, Written; public uint Serial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow; }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFileInformationByHandle(IntPtr h, out BHFI info);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        // ---------- reparse points and sizes on the disk
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]   /* FILETIMEs are two DWORDs: 8-byte alignment shifted every field after Attr */
+        struct FINDDATA { public uint Attr; public long Created, Accessed, Written; public uint SizeHigh, SizeLow, Reserved0, Reserved1; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)] public string Alt; }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr FindFirstFileW(string name, out FINDDATA d);
+        [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr h);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern uint GetCompressedFileSizeW(string name, out uint high);
+        static string Long(string path) { return path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\" + path : path; }
+        // a reparse point that points somewhere else: a symbolic link, a junction or mount point, an app alias (WindowsApps);
+        // any other tag (OneDrive and cloud placeholders, dedup, compression) is a real file or folder here and is counted;
+        // an entry Windows won't describe is treated as a link (the old, safe answer)
+        internal static bool IsLink(string path)
+        {
+            FINDDATA d; IntPtr h = FindFirstFileW(Long(path), out d);
+            if (h == IntPtr.Zero || h == new IntPtr(-1)) return true;
+            FindClose(h);
+            uint tag = d.Reserved0;   /* dwReserved0: the reparse tag when the reparse attribute is set */
+            return tag == 0xA000000C || tag == 0xA0000003 || tag == 0x8000001B || tag == 0x8000000A;   /* SYMLINK, MOUNT_POINT, APPEXECLINK, DFS (a share's link) */
+        }
+        // the bytes a file takes on the disk (sparse and compressed files take less than their length); -1 when Windows doesn't say
+        internal static long OnDisk(string path)
+        {
+            uint hi; uint lo = GetCompressedFileSizeW(Long(path), out hi);
+            if (lo == 0xFFFFFFFF && Marshal.GetLastWin32Error() != 0) return -1;
+            return ((long)hi << 32) | lo;
+        }
+        static bool LinkedId(string path, out ulong id)
+        {
+            id = 0;
+            /* attributes only (the contents are never read), shared with everyone, never following a link */
+            IntPtr h = CreateFileW(path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\" + path : path, 0x80, 7, IntPtr.Zero, 3, 0x02000000 | 0x00200000, IntPtr.Zero);
+            if (h == IntPtr.Zero || h == new IntPtr(-1)) return false;
+            try
+            {
+                BHFI i; if (!GetFileInformationByHandle(h, out i) || i.Links < 2) return false;
+                id = ((ulong)i.Serial << 48) ^ ((ulong)i.IndexHigh << 32) ^ i.IndexLow; return true;
+            }
+            finally { CloseHandle(h); }
+        }
+        // a walk that couldn't read the drive at all (gone, locked, no access): not kept, so the next visit tries again
+        public static bool Unreadable(Scan s) { return s == null || (s.Files == 0 && s.Root != null && s.Root.Blocked); }
         static void Blocked(Scan s, string path, Node node)
         {
             s.BlockedCount++; if (s.Blocked.Count < 20) s.Blocked.Add(path);
@@ -225,7 +289,7 @@ namespace AdeeboMeter
             var b = new StringBuilder("storage\t1\n");
             b.Append("drive\t").Append(Clean(s.Drive)).Append('\n');
             b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\t').Append(s.Secs.ToString("0.0", CultureInfo.InvariantCulture)).Append('\n');
-            b.Append("sizes\t").Append(L64(s.Total)).Append('\t').Append(L64(s.Free)).Append('\t').Append(L64(s.Counted)).Append('\t').Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(s.Partial ? "1" : "0").Append('\n');
+            b.Append("sizes\t").Append(L64(s.Total)).Append('\t').Append(L64(s.Free)).Append('\t').Append(L64(s.Counted)).Append('\t').Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(s.Partial ? "1" : "0").Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\n');
             Action<Node, int> node = null;
             node = (n, d) => { b.Append("node\t").Append(d).Append('\t').Append(L64(n.Bytes)).Append('\t').Append(L64(n.Files)).Append('\t').Append(n.Blocked ? "1" : "0").Append('\t').Append(Clean(n.Name)).Append('\t').Append(Clean(n.Path)).Append('\n'); foreach (var k in n.Kids) node(k, d + 1); };
             node(s.Root, 0);
@@ -253,7 +317,7 @@ namespace AdeeboMeter
                     {
                         case "drive": s.Drive = f[1]; break;
                         case "at": s.At = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); if (f.Length > 2) s.Secs = double.Parse(f[2], CultureInfo.InvariantCulture); break;
-                        case "sizes": s.Total = n(1); s.Free = n(2); s.Counted = n(3); s.Files = n(4); s.Folders = n(5); s.CloudOnly = n(6); s.Partial = f[7] == "1"; break;
+                        case "sizes": s.Total = n(1); s.Free = n(2); s.Counted = n(3); s.Files = n(4); s.Folders = n(5); s.CloudOnly = n(6); s.Partial = f[7] == "1"; if (f.Length > 8) s.Shared = n(8); if (f.Length > 9) s.Sparse = n(9); break;
                         case "node":
                             {
                                 int d = int.Parse(f[1], CultureInfo.InvariantCulture); if (d < 0 || d > KeepDepth || d > stack.Count) return null;

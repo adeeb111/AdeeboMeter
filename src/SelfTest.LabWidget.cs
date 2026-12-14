@@ -12,6 +12,16 @@ namespace AdeeboMeter
     // QA round (29 Nov), Lab and corner widget: regression checks for the fixes in results-labwidget.md
     static partial class SelfTest
     {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool CreateHardLinkW(string link, string existing, IntPtr sec);
+        // a second name for a file (My storage's hard-link check); false where the folder's drive can't hold one (FAT, a network share)
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle h, uint code, IntPtr inBuf, int inLen, IntPtr outBuf, int outLen, out int got, IntPtr ov);
+        // a file Windows keeps sparse (as WSL and Docker disks are): its length is large, the disk holds almost nothing of it
+        static bool StorageSparse(string path, long length)
+        {
+            try { using (var fs = new FileStream(path, FileMode.Create, FileAccess.ReadWrite)) { int got; if (!DeviceIoControl(fs.SafeFileHandle, 0x900C4, IntPtr.Zero, 0, IntPtr.Zero, 0, out got, IntPtr.Zero)) return false; fs.SetLength(length); } return true; }   /* FSCTL_SET_SPARSE */
+            catch (EntryPointNotFoundException) { return false; } catch (IOException) { return false; }
+        }
+        static bool StorageLink(string link, string existing) { try { return CreateHardLinkW(link, existing, IntPtr.Zero); } catch (EntryPointNotFoundException) { return false; } }
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
@@ -906,6 +916,76 @@ namespace AdeeboMeter
             });
             // Ask (8 Dec): the meaning model understands questions in plain English, says so for other languages, and the answer
             // names the first part of the path that's wrong, from the numbers alone
+            // 7-day history (13 Dec): repeats fold into one line with a count and their times; a Windows-log entry read twice
+            // stays one line; older than 7 days is dropped; a balloon held back keeps its reason and doesn't pop up; it all reads
+            // back the same from the file; and the restart reader names Windows Update and runs without admin
+            T("History: 7 days kept, repeats folded with their times, held balloons kept with the reason", () =>
+            {
+                var bad = new List<string>(); string keepFile = Notes.File; bool keepAlerts = Cfg.Alerts; var keepShow = Alerts.Show; int shown = 0;
+                Notes.File = "notes-selftest.txt";
+                try
+                {
+                    try { File.Delete(Store.PathOf(Notes.File)); } catch (IOException) { }
+                    Notes.Reload(); Notes.Clear();
+                    Notes.Log("wifi", 2, "Wi-Fi dropped (signal 41%)", "", "link"); Notes.Log("wifi", 2, "Wi-Fi dropped (signal 38%)", "", "link"); Notes.Log("wifi", 2, "Wi-Fi dropped (signal 40%)", "", "link");
+                    Notes.Log("dns", 1, "DNS server changed to 1.1.1.1", "", "");
+                    var t0 = DateTime.Now.AddMinutes(-30);
+                    Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", ""); Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
+                    Notes.LogAt(DateTime.Now.AddDays(-8), "sys:selftest2", "power", 3, "Windows started", "", "");
+                    Alerts.Show = delegate { shown++; }; Cfg.Alerts = false;
+                    Alerts.Raise("selftest-held", "net", 2, "The internet went quiet", "Self-test", "", "", 0);
+                    var r = Notes.Recent();
+                    var wifi = r.Where(n => n.Kind == "wifi").ToList();
+                    if (wifi.Count != 1 || wifi[0].Count != 3 || wifi[0].Times.Count != 3) bad.Add("three Wi-Fi drops weren't one line of 3 (" + wifi.Count + " lines" + (wifi.Count > 0 ? ", " + wifi[0].Count : "") + ")");
+                    if (r.Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("the same Windows-log entry read twice made two lines");
+                    if (r.Any(n => n.Title == "Windows started")) bad.Add("an 8-day-old entry was kept");
+                    var held = r.FirstOrDefault(n => n.Text == "Self-test");
+                    if (held == null || held.Held == "") bad.Add("a balloon held back (notifications off) wasn't kept with its reason");
+                    if (shown != 0) bad.Add("a balloon popped up with notifications off");
+                    Notes.SaveNow(); Notes.Reload(); var back = Notes.Recent();
+                    if (back.Count != r.Count || back.First(n => n.Kind == "wifi").Count != 3 || back.First(n => n.Kind == "wifi").Times.Count != 3 || !back.Any(n => n.Held != "")) bad.Add("read back from the file differently: " + back.Count + " lines, not " + r.Count);
+                    Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
+                    if (Notes.Recent().Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("after reading back, the same Windows-log entry was added again");
+                    if (PcEvents.Who(@"C:\Windows\servicing\TrustedInstaller.exe") != "Windows Update" || PcEvents.Who(@"C:\Windows\System32\shutdown.exe") != "a shutdown command") bad.Add("the restart reader didn't name who asked");
+                    Notes.Clear(); PcEvents.ReadLog();   /* Windows' System log, no admin: it reads, or says nothing - never throws */
+                }
+                finally
+                {
+                    Cfg.Alerts = keepAlerts; Alerts.Show = keepShow; Notes.SaveNow(); Notes.File = keepFile; Notes.Reload();
+                    try { File.Delete(Store.PathOf("notes-selftest.txt")); } catch (IOException) { }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // isolation hunt (13 Dec): a helper started at low integrity really is low, reads its pipe and ends; the stuck count
+            // goes up for a lookup let go and down when it ends; the soak's verdict calls growth a leak and a flat line steady
+            T("Isolation: low-integrity helper, stuck-work count, soak verdict", () =>
+            {
+                var bad = new List<string>();
+                // findstr waits on its input (the way tshark waits on packets): its token is read while it waits, then the
+                // input is closed and what it echoed must come back (not whoami: at low integrity it takes ~25 s naming groups)
+                string fs = Path.Combine(Environment.SystemDirectory, "findstr.exe");
+                if (File.Exists(fs))
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var lp = LowProc.Start(fs, "x", Environment.SystemDirectory, true, System.Text.Encoding.ASCII);
+                    int il = LowProc.IntegrityOf(lp.P);
+                    var bytes = System.Text.Encoding.ASCII.GetBytes("pax\r\nno\r\n"); lp.In.Write(bytes, 0, bytes.Length); lp.In.Dispose();
+                    string o = lp.Out.ReadToEnd(); lp.Err.ReadToEnd(); bool ended = lp.P.WaitForExit(10000); lp.P.Dispose();
+                    if (!lp.Low) bad.Add("Windows refused the low-integrity start (see the log)");
+                    else if (il != 4096) bad.Add("the helper ran at integrity " + il + ", not low (4096)");
+                    if (o.Trim() != "pax") bad.Add("the low helper's pipes didn't carry the text: '" + Draw.Trunc(o.Trim(), 60) + "'");
+                    if (!ended) bad.Add("the low helper didn't end");
+                    if (sw.ElapsedMilliseconds > 15000) bad.Add("the low helper took " + sw.ElapsedMilliseconds / 1000 + " s");
+                }
+                var gate = new System.Threading.Tasks.TaskCompletionSource<bool>(); int before = Stuck.Dns;
+                Stuck.LetGo(gate.Task, true, "self-test"); if (Stuck.Dns != before + 1) bad.Add("a lookup let go wasn't counted");
+                gate.SetResult(true); if (Stuck.Dns != before) bad.Add("a lookup that ended still counts as stuck");
+                var rows = new List<long[]>(); for (int i = 0; i < 9; i++) rows.Add(new long[] { 900 + i * 40, 50 + i * 10, 40, 30, 60 });
+                var lines = new List<string>(); if (LeakWatch.Verdict(rows, lines) != 1 || !lines.Last().Contains("LEAK")) bad.Add("growing handles weren't called a leak: " + lines.Last());
+                rows.Clear(); for (int i = 0; i < 9; i++) rows.Add(new long[] { 900 + i % 2, 50, 40, 30, 60 }); lines.Clear();
+                if (LeakWatch.Verdict(rows, lines) != 0 || !lines.Last().Contains("steady")) bad.Add("a flat soak wasn't steady: " + lines.Last());
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             // My storage (12 Dec): a real walk of a folder of its own - sizes, kinds, old big files, data folders, install folders -
             // then the kept text read back the same, the treemap filling its box, and apps matched only to their own folders
             T("My storage: walks a folder, keeps it, lays out the treemap and finds apps' own folders", () =>
@@ -937,6 +1017,40 @@ namespace AdeeboMeter
                     }
                     if (Storage.Load("storage\t1\nnode\t2\t5\t0\t0\tx\ty\n") != null || Storage.Load("nonsense") != null) bad.Add("a damaged file must read as nothing (the page walks again)");
                     if (!Storage.Stale(null, DateTime.Now) || Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-3) }, DateTime.Now) || !Storage.Stale(new Storage.Scan { At = DateTime.Now.AddHours(-25) }, DateTime.Now)) bad.Add("once a day");
+                    // hardened (12 Dec): a system file (pagefile, hiberfil) is never "an old file of yours"; past the depth limit a folder
+                    // is "can't see", not a stack overflow; a drive that can't be read at all is not kept
+                    string sys = Path.Combine(box, "Work", "pagefile.sys");   /* depth 1: walked even with the limit at 1 */ File.WriteAllBytes(sys, new byte[9000]); File.SetLastWriteTimeUtc(sys, DateTime.UtcNow.AddDays(-800));
+                    File.SetAttributes(sys, FileAttributes.System);
+                    int maxDepth = Storage.MaxDepth; Storage.MaxDepth = 1;
+                    Storage.Scan s2;
+                    try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); }
+                    finally { Storage.MaxDepth = maxDepth; File.SetAttributes(sys, FileAttributes.Normal); }
+                    if (s2.BlockedCount == 0 || s2.Old.Any(o => o.Path.EndsWith("pagefile.sys", StringComparison.Ordinal))) bad.Add("depth limit or system file: blocked " + s2.BlockedCount + ", old " + string.Join(",", s2.Old.Select(o => Path.GetFileName(o.Path))));
+                    s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                    if (s2.Old.Count != 2 || Storage.Unreadable(s2)) bad.Add("a plain walk again: " + s2.Old.Count + " old (want 2: the zip and the file no longer marked system)");
+                    // a hard link (Windows keeps one file under two names in WinSxS and System32): counted once, the extra name as shared
+                    string twin = Path.Combine(box, "Videos", "trip-again.mp4");
+                    if (StorageLink(twin, Path.Combine(box, "Videos", "trip.mp4")))
+                    {
+                        Storage.LinkRootsFor = new[] { box };
+                        try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); } finally { Storage.LinkRootsFor = null; }
+                        if (s2.Counted != 46100 + 9000 || s2.Shared != 30000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 55100 and 30000)");
+                        var s3 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                        if (s3.Shared != 0 || s3.Counted != 46100 + 9000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
+                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 30000) bad.Add("shared bytes didn't read back");
+                    }
+                    if (!Storage.Unreadable(Storage.Run(Path.Combine(box, "not-there"), new Storage.Progress(), null, TimeSpan.FromMinutes(1)))) bad.Add("a drive that can't be read must not be kept as an empty walk");
+                    // accuracy hunt 13 Dec: a sparse disk image counts what it holds, not its length; only real links are skipped
+                    long before = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)).Counted;
+                    if (StorageSparse(Path.Combine(box, "Videos", "wsl-disk.vhdx"), 64L << 20))
+                    {
+                        var s4 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                        if (s4.Counted - before > (1L << 20) || s4.Sparse < (63L << 20)) bad.Add("sparse file: counted " + (s4.Counted - before) + " more, sparse " + s4.Sparse + " (want under 1 MB and 63 MB+)");
+                        var back3 = Storage.Load(Storage.Save(s4)); if (back3 == null || back3.Sparse != s4.Sparse) bad.Add("sparse bytes didn't read back");
+                    }
+                    if (Storage.IsLink(box)) bad.Add("a plain folder was taken for a link");
+                    string dands = Path.Combine(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? @"C:\", "Documents and Settings");
+                    try { if (Directory.Exists(dands) && (File.GetAttributes(dands) & FileAttributes.ReparsePoint) != 0 && !Storage.IsLink(dands)) bad.Add("Windows' own junction (Documents and Settings) wasn't seen as a link"); } catch (UnauthorizedAccessException) { }
                 }
                 finally { Storage.BigOld = bigOld; try { Directory.Delete(box, true); } catch (IOException) { } }
                 // the treemap: every size gets a block, the blocks fill the box and stay inside it

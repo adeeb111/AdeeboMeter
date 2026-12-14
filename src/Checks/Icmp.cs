@@ -119,7 +119,7 @@ namespace AdeeboMeter
             else
             {
                 string hh; int p; bool t; string e; if (!DestCheck.Parse(h, out hh, out p, out t, out e)) return null;
-                try { got = Dns.GetHostAddresses(hh).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch { return null; }
+                try { got = Resolve.Addresses(hh).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch { return null; }
             }
             // one device only: never a broadcast or a multicast group (the sweep and the ICMP builder never allow it either)
             if (got != null) { string no = Lab.NotOne(got); if (no != "") { why = no; return null; } }

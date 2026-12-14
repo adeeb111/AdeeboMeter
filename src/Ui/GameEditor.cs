@@ -149,7 +149,7 @@ namespace AdeeboMeter
             try
             {
                 // read the name while the process object is still open, then dispose it (one step - reading after Dispose throws)
-                var names = Process.GetProcesses().Select(p => { try { using (p) return p.MainWindowHandle != IntPtr.Zero ? p.ProcessName : ""; } catch (InvalidOperationException) { return ""; } catch (System.ComponentModel.Win32Exception) { return ""; } })
+                var names = WindowedPids().Select(pid => { try { using (var p = Process.GetProcessById(pid)) return p.ProcessName; } catch (ArgumentException) { return ""; } catch (InvalidOperationException) { return ""; } catch (System.ComponentModel.Win32Exception) { return ""; } })   /* hang hunt 13 Dec: one window walk, then only those processes - MainWindowHandle walked every window once per process */
                     .Where(z => z != "" && !string.Equals(z, "AdeeboMeter", StringComparison.OrdinalIgnoreCase))
                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(z => z, StringComparer.OrdinalIgnoreCase).Take(40).ToList();
                 foreach (var n in names) { string pn = n; menu.Items.Add(pn, null, delegate
@@ -209,6 +209,15 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; err.Text = AdeeboMeter.L.T("Couldn't read it: ") + e.Message; }
             }
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        // the programs with a visible main window (no owner), each once
+        static List<int> WindowedPids()
+        {
+            var l = new HashSet<int>();
+            Native.EnumWindows(delegate(IntPtr hw, IntPtr x) { if (Native.IsWindowVisible(hw) && GetWindow(hw, 4) == IntPtr.Zero) { uint pid; GetWindowThreadProcessId(hw, out pid); if (pid != 0) l.Add((int)pid); } return true; }, IntPtr.Zero);   /* 4: GW_OWNER */
+            return l.ToList();
         }
     }
 }

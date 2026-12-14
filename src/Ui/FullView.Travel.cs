@@ -15,6 +15,7 @@ namespace AdeeboMeter
     // "How it travels": your own connection, one OSI / TCP-IP layer at a time. Everything runs only when you press a button.
     sealed partial class FullView
     {
+        string travelPickIp; DateTime travelPickAt; int travelPick; Dictionary<int, NetworkInterface> travelNics = new Dictionary<int, NetworkInterface>();   /* the Travel page's route pick, kept per address */
         // arrow heads made once: a Pen copies the cap it is given, so one each is enough (was one per arrow per paint)
         static readonly AdjustableArrowCap Cap45 = new AdjustableArrowCap(4, 5), Cap34 = new AdjustableArrowCap(3, 4);
         Panel travelPage; DB travelCanvas; RoundBox travelBox; PillButton travelGo;
@@ -158,7 +159,10 @@ namespace AdeeboMeter
             if (IPAddress.TryParse(storyIp, out ask) && ask.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
             {
                 List<Routes.R> m; var b = Routes.Best(routeTable, ask, out m);
-                int pick = Routes.WindowsPick(ask); var nic = Routes.Nics(); NetworkInterface ni;
+                // hang hunt 13 Dec: Windows' pick and the adapters asked once per address (and every 30 s), not on every paint - many VPN or
+                // Hyper-V adapters made each repaint slow
+                if (travelPickIp != storyIp || (DateTime.UtcNow - travelPickAt).TotalSeconds > 30) { travelPickIp = storyIp; travelPickAt = DateTime.UtcNow; travelPick = Routes.WindowsPick(ask); travelNics = Routes.Nics(); }
+                int pick = travelPick; var nic = travelNics; NetworkInterface ni;
                 var rows = new List<string[]> { new[] { "Winner", Routes.Plain(b), "0" } };
                 foreach (var o in m.Skip(1).Take(4)) rows.Add(new[] { "Also matched", Routes.Ip(o.Dest) + "/" + o.Prefix + " via " + o.Gateway + " (metric " + o.Metric + ") - less specific or costlier", "3" });
                 rows.Add(new[] { "Windows' own pick", pick > 0 && nic.TryGetValue(pick, out ni) ? ni.Name + (Monitor.IsVpn(ni) ? " (VPN)" : "") : "-", "3" });
@@ -297,7 +301,7 @@ namespace AdeeboMeter
                 {
                     string hh; int pp; bool t; string e;
                     if (DestCheck.Parse(host, out hh, out pp, out t, out e)) { h = hh; port = pp; }
-                    var addr = Dns.GetHostAddresses(h).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+                    var addr = Resolve.Addresses(h).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
                     if (addr == null) err = "Couldn't find " + h + ".";
                     else
                     {

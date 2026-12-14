@@ -32,7 +32,7 @@ namespace AdeeboMeter
             new[] { "page.gamer", "gamer", "Gamer Zone", "add a game and watch its ping" },
             new[] { "page.travel", "travel", "Network story", "who your apps talk to, and where" },
             new[] { "page.replay", "replay", "History", "replay any minute of a day you recorded" },
-            new[] { "page.changes", "changes", "What changed", "new apps, networks and settings" },
+            new[] { "page.changes", "changes", "What's happened", "everything on this PC and network for 7 days" },
             new[] { "page.windows", "windows", "Windows inside", "what Windows runs, explained" },
             new[] { "page.live", "live", "Live capture", "who's talking on your network, packet by packet" },
         };

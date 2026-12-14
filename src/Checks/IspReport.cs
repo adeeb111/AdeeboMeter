@@ -62,7 +62,7 @@ namespace AdeeboMeter
             else { rows.Add(R(2, "Target", "add a game in the Gamer Zone, or type a host name or IP", "", "")); return rows; }
             foreach (var r in routes)
             {
-                try { IPAddress ip; var all = IPAddress.TryParse(r.Host, out ip) ? new[] { ip } : Dns.GetHostAddresses(r.Host); r.Ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); if (r.Ip == null && all.Length > 0) r.V6Only = true; }
+                try { IPAddress ip; var all = IPAddress.TryParse(r.Host, out ip) ? new[] { ip } : Resolve.Addresses(r.Host); r.Ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); if (r.Ip == null && all.Length > 0) r.V6Only = true; }
                 catch (SocketException) { r.Ip = null; } catch (ArgumentException) { r.Ip = null; }
             }
             // this report measures IPv4 (the hop probes are IPv4 ICMP): an IPv6 address, or a name with only IPv6 ones, says so

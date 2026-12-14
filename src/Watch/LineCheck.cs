@@ -28,7 +28,7 @@ namespace AdeeboMeter
                     string hn; int port; if (!Lab.Split(host, 443, out hn, out port)) { hn = host; port = 443; }
                     System.Net.IPAddress ip;
                     if (!System.Net.IPAddress.TryParse(hn, out ip))
-                        try { var a = System.Net.Dns.GetHostAddresses(hn); ip = a.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? a.FirstOrDefault(); }
+                        try { var a = Resolve.Addresses(hn); ip = a.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? a.FirstOrDefault(); }
                         catch (Exception e) { if (!(e is System.Net.Sockets.SocketException || e is ArgumentException)) throw; ip = null; }
                     var end = DateTime.UtcNow.AddSeconds(20);   /* R2-147: a 20-second look, even against a host that drops knocks slowly */
                     for (int i = 0; i < 20 && ip != null && DateTime.UtcNow < end; i++)

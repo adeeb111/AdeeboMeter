@@ -251,7 +251,12 @@ namespace AdeeboMeter
         {
             try
             {
-                var names = new HashSet<string>(Process.GetProcesses().Select(p => { try { using (p) return p.ProcessName; } catch (InvalidOperationException) { return ""; } }), StringComparer.OrdinalIgnoreCase);
+                // memory hunt 13 Dec: one ProcSnap list (names only, no program opened) every 5 s, not Process.GetProcesses();
+                // Process is only the fallback (Mono, Wine), and every Process object is disposed
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var snap = ProcSnap.Take();
+                if (snap != null) foreach (var sp in snap) names.Add(sp.Name);
+                else foreach (var p in Process.GetProcesses()) using (p) try { names.Add(p.ProcessName); } catch (InvalidOperationException) { }
                 // javaw is any Java program (Eclipse, a server...): it counts as Minecraft only when it runs from Minecraft's own Java
                 var on = games.Where(g => monitored.Contains(g.Id) && g.Exes.Any(x => names.Contains(x) && (!string.Equals(x, "javaw", StringComparison.OrdinalIgnoreCase) || JavaIsMinecraft()))).ToList();
                 if (on.Count < 2) return on.FirstOrDefault();
@@ -402,7 +407,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    IPAddress ip; if (!IPAddress.TryParse(b.Host, out ip)) ip = Dns.GetHostAddresses(b.Host).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
+                    IPAddress ip; if (!IPAddress.TryParse(b.Host, out ip)) ip = (global::AdeeboMeter.Resolve.Addresses(b.Host, 5000) ?? new IPAddress[0]).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);   /* memory hunt 13 Dec: a DNS wait capped at 5 s (Resolve: empty on failure) */
                     if (ip == null) return;
                     var hops = PathTools.Trace(ip, 16, () => !ns.Open || stop).Where(h => h.Ip != "").Take(12).Select(h => h.N + "|" + h.Ip).ToList();
                     ns.SetHops(hops);
@@ -452,8 +457,12 @@ namespace AdeeboMeter
                 }
             // a slow survey of every other region (once every 5 minutes each, 30 on Penny) so "best region" compares like with like
             if (Cfg.GameBgSec > 0)
+            {
+                var have = new HashSet<string>(StringComparer.Ordinal);   /* memory hunt 13 Dec: game|server already planned - a set, not r.Any per server (O(n^2)) */
+                foreach (var x in r) have.Add(x.Item1 + "|" + x.Item2.Name);
                 foreach (var g in games.Where(g => monitored.Contains(g.Id) && !g.Soon))
-                    foreach (var s in g.Servers) if (!r.Any(x => x.Item1 == g.Id && x.Item2.Name == s.Name)) r.Add(Tuple.Create(g.Id, s, SurveySec));
+                    foreach (var s in g.Servers) if (have.Add(g.Id + "|" + s.Name)) r.Add(Tuple.Create(g.Id, s, SurveySec));
+            }
             lock (paceLock) { pace.Clear(); foreach (var t in r) { string key = t.Item1 + "|" + t.Item2.Name; int cur; if (!pace.TryGetValue(key, out cur) || t.Item3 < cur) pace[key] = t.Item3; } }
             return r;
         }
@@ -610,7 +619,8 @@ namespace AdeeboMeter
             Tuple<IPAddress, DateTime> c; lock (resolved) if (resolved.TryGetValue(host, out c) && Clock.Mono < c.Item2) return c.Item1;   /* a failure is remembered too (as null, for 30 s) */
             IPAddress[] all;
             Action failed = () => { lock (resolved) { if (resolved.Count > 200) resolved.Clear(); resolved[host] = Tuple.Create((IPAddress)null, Clock.Mono.AddSeconds(30)); } };
-            try { all = Dns.GetHostAddresses(host); } catch (SocketException) { failed(); return null; } catch (ArgumentException) { failed(); return null; }
+            all = global::AdeeboMeter.Resolve.Addresses(host, 5000);   /* memory hunt 13 Dec: capped at 5 s; Resolve never throws - empty or null is the failure */
+            if (all == null || all.Length == 0) { failed(); return null; }
             bool v4 = System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable() && HasV4();
             ip = (v4 ? all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) : null) ?? all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6) ?? all.FirstOrDefault();
             if (ip != null) lock (resolved) { if (resolved.Count > 200) resolved.Clear(); resolved[host] = Tuple.Create(ip, Clock.Mono.AddMinutes(5)); }

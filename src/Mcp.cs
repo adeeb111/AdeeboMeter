@@ -168,28 +168,32 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- the running app's side: the pipe and the tools
-        static Thread host; static volatile bool hostOn; static volatile NamedPipeServerStream current; static SynchronizationContext ui;
+        static Thread host; static volatile bool hostOn; static volatile int hostGen; static volatile NamedPipeServerStream current; static SynchronizationContext ui;
         // called every second from the app's tick (the UI thread): the choice in Settings starts and stops the pipe
         public static void Sync(Monitor m)
         {
             if (ui == null) ui = SynchronizationContext.Current;
             bool want = Cfg.McpLevel > 0 && !Report.Active;
-            if (want && !hostOn) { hostOn = true; host = new Thread(() => Host(m)) { IsBackground = true, Name = "mcp-host", Priority = ThreadPriority.BelowNormal }; host.Start(); Program.Log("mcp: on - assistants on this PC can ask (read-only)"); }
+            if (want && !hostOn) { hostOn = true; int gen = ++hostGen; host = new Thread(() => Host(m, gen)) { IsBackground = true, Name = "mcp-host", Priority = ThreadPriority.BelowNormal }; host.Start(); Program.Log("mcp: on - assistants on this PC can ask (read-only)"); }
             else if (!want && hostOn) { hostOn = false; var c = current; if (c != null) try { c.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("mcp: off"); }
         }
         // a listener is always waiting: each question is answered on its own thread while the next listener is already up (one
         // listener re-made between questions turned a quick second question away). Tools run one at a time (runLock).
         static readonly object runLock = new object();
-        static void Host(Monitor m)
+        // hang hunt 13 Dec: the listener waits in steps of a second (an asynchronous pipe), so turning assistants off ends it at
+        // once; a generation number keeps an old listener from carrying on beside a new one when they're turned straight back on
+        static void Host(Monitor m, int gen)
         {
-            while (hostOn)
+            while (hostOn && gen == hostGen)
             {
                 NamedPipeServerStream p = null;
                 try
                 {
                     p = MakePipe(); current = p;
-                    p.WaitForConnection();
-                    if (!hostOn) { p.Dispose(); break; }
+                    var ar = p.BeginWaitForConnection(null, null);
+                    while (hostOn && gen == hostGen && !ar.AsyncWaitHandle.WaitOne(1000)) { }
+                    if (!hostOn || gen != hostGen) { p.Dispose(); p = null; break; }
+                    p.EndWaitForConnection(ar);
                     var conn = p; p = null; current = null;
                     new Thread(() => Answer(conn, m)) { IsBackground = true, Name = "mcp-answer", Priority = ThreadPriority.BelowNormal }.Start();
                 }
@@ -214,7 +218,9 @@ namespace AdeeboMeter
                 if (tool == null) res = Tuple.Create(false, "a question AdeeboMeter couldn't read");
                 else lock (runLock) res = hostOn ? Run(tool, args ?? new Dictionary<string, object>(), m) : Tuple.Create(false, "AI assistants were just turned off in AdeeboMeter.");
                 w.WriteLine(Json.Write(new Dictionary<string, object> { { "ok", res.Item1 }, { "text", res.Item2 } }));
-                try { p.WaitForPipeDrain(); } catch (IOException) { } catch (NotSupportedException) { }
+                // the helper reads the answer, then the pipe closes - 10 s at most (a helper that never reads held this thread for ever)
+                var dr = System.Threading.Tasks.Task.Factory.StartNew(() => { try { p.WaitForPipeDrain(); } catch (IOException) { } catch (NotSupportedException) { } catch (ObjectDisposedException) { } });
+                dr.Wait(10000);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp answer: " + e.Message); }
             finally { try { p.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
@@ -236,9 +242,9 @@ namespace AdeeboMeter
             try
             {
                 var sec = PipeRules();
-                return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.None, 65536, 65536, sec);
+                return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 65536, 65536, sec);
             }
-            catch (Exception e) { if (!(e is NotImplementedException || e is PlatformNotSupportedException)) throw; return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4); }   /* Mono (the self-test on Linux) has no pipe security */
+            catch (Exception e) { if (!(e is NotImplementedException || e is PlatformNotSupportedException)) throw; return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.Asynchronous); }   /* Mono (the self-test on Linux) has no pipe security */
         }
 
         // one tool, run here in the app. Every one only reads or measures.
@@ -396,13 +402,17 @@ namespace AdeeboMeter
             }
             return Tuple.Create(false, "Unknown tool: " + tool);
         }
-        static string Arg(Dictionary<string, object> a, string k) { object v; return a != null && a.TryGetValue(k, out v) && v is string ? ((string)v).Trim() : ""; }
+        // security hunt 13 Dec: an argument with a control character in it (a line break hidden in a pin) counts as not given
+        static string Arg(Dictionary<string, object> a, string k) { object v; if (a == null || !a.TryGetValue(k, out v) || !(v is string)) return ""; string s = ((string)v).Trim(); foreach (char ch in s) if (ch < ' ' || ch == '\u007f') return ""; return s; }
         // on the app's own thread (settings, the clipboard, cards are only touched there)
         static string OnUi(Func<string> f)
         {
             var c = ui; if (c == null) return f();
-            string r = null; Exception ex = null;
-            c.Send(_ => { try { r = f(); } catch (Exception e) { ex = e; } }, null);
+            // hang hunt 13 Dec: posted and waited for 70 s (the approval card's own limit is 60) - Send waited for ever, holding the
+            // request lock, so a busy window queued every assistant request behind it
+            string r = null; Exception ex = null; var done = new ManualResetEventSlim(false);
+            c.Post(_ => { try { r = f(); } catch (Exception e) { ex = e; } finally { done.Set(); } }, null);
+            if (!done.Wait(70000)) throw new InvalidOperationException("AdeeboMeter's window is busy - try again in a moment");
             if (ex != null) throw new InvalidOperationException(ex.Message, ex);
             return r;
         }

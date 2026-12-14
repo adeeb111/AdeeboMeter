@@ -230,7 +230,7 @@ namespace AdeeboMeter
         void ShInterrupt()
         {
             var fg = shFg;
-            if (shAskWait != null) { shAskAnswer = null; var w = shAskWait; shAskWait = null; term.Write((term.Secret ? new string('*', term.Input.Length) : ShMasked(term.Input)) + "^C\n", ShDim); term.Input = ""; term.Caret = 0; w.Set(); return; }
+            var aw = shAskWait != null ? TakeAsk() : null; if (aw != null) { shAskAnswer = null; var w = aw; term.Write((term.Secret ? new string('*', term.Input.Length) : ShMasked(term.Input)) + "^C\n", ShDim); term.Input = ""; term.Caret = 0; w.Set(); return; }
             if (fg != null)
             {
                 // #34: let go means let go - nothing more from it reaches the screen or a file
@@ -247,7 +247,7 @@ namespace AdeeboMeter
         void ShSubmit(string line)
         {
             term.Follow(); term.ClearSel();
-            if (shAskWait != null) { term.Write(term.Secret ? new string('*', line.Length) + "\n" : line + "\n", ShFg); shAskAnswer = line; var w = shAskWait; shAskWait = null; term.Secret = false; term.ShowInput = false; term.Invalidate(); w.Set(); return; }
+            var aw = shAskWait != null ? TakeAsk() : null; if (aw != null) { term.Write(term.Secret ? new string('*', line.Length) + "\n" : line + "\n", ShFg); shAskAnswer = line; var w = aw; term.Secret = false; term.ShowInput = false; term.Invalidate(); w.Set(); return; }
             if (shFg != null) { if (line.Trim() != "") { term.Input = line; term.Caret = line.Length; term.Flash("still running - your line waits here; Ctrl+C stops the command"); } return; }   /* hunters11 shell ML-5: never lost */
             // the line as typed goes on the screen right after the prompt (secrets as ****)
             var p = term.PromptSegs; foreach (var sg in p) term.Write(sg.T, sg.C);
@@ -299,14 +299,22 @@ namespace AdeeboMeter
             Ui(delegate { term.EndLive(); term.Write(q, ShAmber); term.PromptSegs = new List<TermView.Seg>(); term.Secret = secret; shAskWait = w; term.ShowInput = true; term.Input = ""; term.Caret = 0; term.Invalidate(); });
             if (!w.WaitOne(ms < 0 ? Timeout.Infinite : ms))
             {
-                bool gone = false; Ui(delegate { if (shAskWait == w) { shAskWait = null; gone = true; term.Write("\n", ShFg); term.Input = ""; term.Caret = 0; } });
-                if (gone) { late = true; Ui(delegate { term.Secret = false; ShPromptKeepHidden(); }); using (w) { } return null; }
-                w.WaitOne();   /* answered at the very moment it ran out */
+                // hang hunt 13 Dec: the question is taken back here, on this thread, in one step - Ui() only posts, so the old check ran
+                // before the post and was always false, and the command then waited for ever on an answer nobody could give
+#pragma warning disable 420
+                bool gone = Interlocked.CompareExchange(ref shAskWait, null, w) == w;
+#pragma warning restore 420
+                if (gone) { late = true; Ui(delegate { term.Write("\n", ShFg); term.Input = ""; term.Caret = 0; term.Secret = false; ShPromptKeepHidden(); }); using (w) { } return null; }
+                w.WaitOne(5000);   /* answered at the very moment it ran out: Enter or Ctrl+C took it and sets it at once */
             }
             using (w) { }
             Ui(delegate { term.Secret = false; ShPromptKeepHidden(); });
             return shAskAnswer;
         }
+        // the waiting question, taken by whoever answers it first (Enter, Ctrl+C, or the time running out)
+#pragma warning disable 420
+        ManualResetEvent TakeAsk() { return Interlocked.Exchange(ref shAskWait, null); }
+#pragma warning restore 420
         void ShPromptKeepHidden() { term.PromptSegs = ShPromptSegs(); term.ShowInput = shFg == null; term.Invalidate(); }
 
         // ---------- secrets never shown (shared secret, community, password, code boxes). Carry-over C2: every place a command can
@@ -1248,7 +1256,7 @@ namespace AdeeboMeter
             switch (seg[0].ToLowerInvariant())
             {
                 case "proc": if (seg.Length == 1) { foreach (var f in ProcFiles) r.Add(new[] { f, "f", "" }); return r; } break;
-                case "mnt": if (seg.Length == 1) { foreach (var d in DriveInfo.GetDrives()) { string lab = ""; try { if (d.IsReady) lab = d.VolumeLabel + " · " + (d.AvailableFreeSpace / 1073741824) + " GB free"; } catch (IOException) { } r.Add(new[] { d.Name.Substring(0, 1).ToLowerInvariant(), "d", d.DriveType + (lab != "" ? " · " + lab : "") }); } return r; } break;
+                case "mnt": if (seg.Length == 1) { foreach (var d in DriveInfo.GetDrives()) { string lab = ""; try { if (d.DriveType != DriveType.Network && d.DriveType != DriveType.CDRom && d.IsReady) lab = d.VolumeLabel + " · " + (d.AvailableFreeSpace / 1073741824) + " GB free"; } catch (IOException) { } r.Add(new[] { d.Name.Substring(0, 1).ToLowerInvariant(), "d", d.DriveType + (lab != "" ? " · " + lab : "") }); } return r; } break;
                 case "pages": if (seg.Length == 1) { foreach (var id in ShPageIds()) r.Add(new[] { id, "d", NavInfo.ContainsKey(id) ? NavName(id) : id }); return r; } if (seg.Length == 2 && ShPageIds().Contains(seg[1].ToLowerInvariant())) return r; break;
                 case "tools":
                     if (shTools == null) break;
@@ -3141,7 +3149,16 @@ namespace AdeeboMeter
             if (hits.Count > 120) term.Write("... " + (hits.Count - 120) + " more\n", ShDim);
             foreach (var sg in pr) { } shTabTwice = false; term.Invalidate();
         }
+        // hang hunt 13 Dec: the folder is read on a worker and given 1.5 s - Tab on a mapped drive whose VPN is gone waited 20-60 s with
+        // the window and the corner frozen; too slow: no suggestions this time
         List<string> PathCandidates(string word)
+        {
+            var t = System.Threading.Tasks.Task.Factory.StartNew(() => PathCandidates0(word));
+            try { if (t.Wait(1500)) return t.Result; Stuck.LetGo(t, false, "Tab on a slow folder"); }
+            catch (AggregateException e) { Program.Log("tab: " + e.InnerException.Message); }
+            return new List<string>();
+        }
+        List<string> PathCandidates0(string word)
         {
             var r = new List<string>(); string dirPart = word.Contains("/") ? word.Substring(0, word.LastIndexOf('/') + 1) : "";
             string v = Abs(dirPart == "" ? "." : dirPart);
