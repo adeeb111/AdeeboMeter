@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 if (blame == null && (!double.IsNaN(s.Far) && s.Far > 100)) blame = "far";
                 if (blame == "far" && s.FarLost && farOk.Count == 0) blame = null;
                 var d = maker.Add(s, blame, Sec, FarName); if (d != null) Day.Dips.Add(d);
-                if (blame != null && Cfg.TradeAlert) Alerts.Raise("broker", "Slow connection to your broker: " + WatchKit.BlameName(blame, FarName).ToLowerInvariant() + " - " + WatchKit.Evidence(s, blame, FarName), 2);
+                if (blame != null && Cfg.TradeAlert) Alerts.Raise("broker", "trade", 1, "Slow connection to your broker", WatchKit.BlameName(blame, FarName) + ": " + WatchKit.Evidence(s, blame, FarName), "trade", "", 2);
                 int mi = (int)(s.T - Day.Start).TotalMinutes;
                 // AM-CG-118: one point a minute, the WORST of that minute (a lost reply beats any time), not the first
                 float fv = s.NoProbe ? float.NaN : double.IsNaN(s.Far) ? -1f : (float)s.Far;

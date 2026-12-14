@@ -7133,3 +7133,18 @@ Documents	Documents
 Archives	Archives
 Disk images and installers	Images disque et installateurs
 Logs and data	Journaux et données
+Clear all?	Tout effacer ?
+Everything on this PC and network in the last 7 days · {0}	Tout ce qui s'est passé sur ce PC et ce réseau ces 7 derniers jours · {0}
+Held: muted from your phone	Retenue : mise en sourdine depuis votre téléphone
+Held: notifications are off in Settings	Retenue : les notifications sont désactivées dans les Réglages
+Held: quiet hours	Retenue : heures calmes
+Held: you were presenting or in full screen	Retenue : vous présentiez ou étiez en plein écran
+Nothing yet. What happens on this PC and network in the next 7 days shows here.	Rien pour l'instant. Ce qui se passe sur ce PC et ce réseau dans les 7 prochains jours apparaîtra ici.
+Show more ({0} left)	Afficher plus ({0} restants)
+{0} earlier	{0} plus tôt
+{0} times: {1}	{0} fois : {1}
+Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.	Tout ce qui s'est passé sur ce PC et ce réseau ces 7 derniers jours : notifications, coupures, redémarrages, mises à jour et disques qui se remplissent.
+One day at a glance	Une journée en un coup d'œil
+What's happened	Ce qui s'est passé
+Happened	Passé
+everything on this PC and network for 7 days	tout ce qui se passe sur ce PC et ce réseau, sur 7 jours

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace AdeeboMeter
 {
-    // What changed: when is my network bad (7 x 24), data usage, what's normal here, calls, suggestions, new devices.
+    // What's happened, below the 7-day list: when is my network bad (7 x 24), data usage, what's normal here, calls, suggestions, new devices.
     sealed partial class FullView
     {
         Bitmap weekBmp; string weekKey = ""; int[,] weekLv; double[,] weekGw; static string[,] weekWhy; DateTime weekAt = DateTime.MinValue; volatile bool weekBusy;
@@ -84,10 +84,6 @@ namespace AdeeboMeter
             List<string[]> calls; lock (Calls.Summaries) calls = Calls.Summaries.ToList();   /* a copy: a call can end while this paints */
             if (calls.Count > 0)
                 y = InfoCard(g, "AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED", calls.Select(c => new[] { c[0], c[1], c[2] }).ToList(), "hist.CALLS", x, y, w);
-            // ---- watch and suggest
-            List<Watch.Sug> sugs; lock (Watch.List) sugs = Watch.List.Take(8).ToList();
-            if (sugs.Count > 0)
-                y = InfoCard(g, "WORTH A LOOK  ·  AdeeboMeter ONLY SUGGESTS - IT NEVER BLOCKS ANYTHING", sugs.Select(s => new[] { s.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + "  " + Draw.Trunc(s.App, 18), s.Why + "  " + s.How, s.Lv.ToString(CultureInfo.InvariantCulture) }).ToList(), "hist.WATCH", x, y, w);
             List<string[]> joined; lock (Devices.Joined) joined = Devices.Joined.ToList();
             if (joined.Count > 0)
                 y = InfoCard(g, "NEW DEVICES ON YOUR NETWORK", joined.Take(6).Select(d => new[] { d[0], d[2] + " on " + d[1] + " - " + d[4], "1" }).ToList(), "hist.DEVICES", x, y, w);

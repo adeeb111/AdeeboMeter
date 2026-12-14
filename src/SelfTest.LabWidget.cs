@@ -916,6 +916,46 @@ namespace AdeeboMeter
             });
             // Ask (8 Dec): the meaning model understands questions in plain English, says so for other languages, and the answer
             // names the first part of the path that's wrong, from the numbers alone
+            // 7-day history (13 Dec): repeats fold into one line with a count and their times; a Windows-log entry read twice
+            // stays one line; older than 7 days is dropped; a balloon held back keeps its reason and doesn't pop up; it all reads
+            // back the same from the file; and the restart reader names Windows Update and runs without admin
+            T("History: 7 days kept, repeats folded with their times, held balloons kept with the reason", () =>
+            {
+                var bad = new List<string>(); string keepFile = Notes.File; bool keepAlerts = Cfg.Alerts; var keepShow = Alerts.Show; int shown = 0;
+                Notes.File = "notes-selftest.txt";
+                try
+                {
+                    try { File.Delete(Store.PathOf(Notes.File)); } catch (IOException) { }
+                    Notes.Reload(); Notes.Clear();
+                    Notes.Log("wifi", 2, "Wi-Fi dropped (signal 41%)", "", "link"); Notes.Log("wifi", 2, "Wi-Fi dropped (signal 38%)", "", "link"); Notes.Log("wifi", 2, "Wi-Fi dropped (signal 40%)", "", "link");
+                    Notes.Log("dns", 1, "DNS server changed to 1.1.1.1", "", "");
+                    var t0 = DateTime.Now.AddMinutes(-30);
+                    Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", ""); Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
+                    Notes.LogAt(DateTime.Now.AddDays(-8), "sys:selftest2", "power", 3, "Windows started", "", "");
+                    Alerts.Show = delegate { shown++; }; Cfg.Alerts = false;
+                    Alerts.Raise("selftest-held", "net", 2, "The internet went quiet", "Self-test", "", "", 0);
+                    var r = Notes.Recent();
+                    var wifi = r.Where(n => n.Kind == "wifi").ToList();
+                    if (wifi.Count != 1 || wifi[0].Count != 3 || wifi[0].Times.Count != 3) bad.Add("three Wi-Fi drops weren't one line of 3 (" + wifi.Count + " lines" + (wifi.Count > 0 ? ", " + wifi[0].Count : "") + ")");
+                    if (r.Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("the same Windows-log entry read twice made two lines");
+                    if (r.Any(n => n.Title == "Windows started")) bad.Add("an 8-day-old entry was kept");
+                    var held = r.FirstOrDefault(n => n.Text == "Self-test");
+                    if (held == null || held.Held == "") bad.Add("a balloon held back (notifications off) wasn't kept with its reason");
+                    if (shown != 0) bad.Add("a balloon popped up with notifications off");
+                    Notes.SaveNow(); Notes.Reload(); var back = Notes.Recent();
+                    if (back.Count != r.Count || back.First(n => n.Kind == "wifi").Count != 3 || back.First(n => n.Kind == "wifi").Times.Count != 3 || !back.Any(n => n.Held != "")) bad.Add("read back from the file differently: " + back.Count + " lines, not " + r.Count);
+                    Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
+                    if (Notes.Recent().Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("after reading back, the same Windows-log entry was added again");
+                    if (PcEvents.Who(@"C:\Windows\servicing\TrustedInstaller.exe") != "Windows Update" || PcEvents.Who(@"C:\Windows\System32\shutdown.exe") != "a shutdown command") bad.Add("the restart reader didn't name who asked");
+                    Notes.Clear(); PcEvents.ReadLog();   /* Windows' System log, no admin: it reads, or says nothing - never throws */
+                }
+                finally
+                {
+                    Cfg.Alerts = keepAlerts; Alerts.Show = keepShow; Notes.SaveNow(); Notes.File = keepFile; Notes.Reload();
+                    try { File.Delete(Store.PathOf("notes-selftest.txt")); } catch (IOException) { }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             // isolation hunt (13 Dec): a helper started at low integrity really is low, reads its pipe and ends; the stuck count
             // goes up for a lookup let go and down when it ends; the soak's verdict calls growth a leak and a flat line steady
             T("Isolation: low-integrity helper, stuck-work count, soak verdict", () =>

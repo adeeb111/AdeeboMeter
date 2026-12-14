@@ -119,7 +119,10 @@ namespace AdeeboMeter
             }
             History.Event(lv, kind, text);   /* bug-hunt L-73: the file is written after the list's lock is let go */
             var ev = new Ev { T = DateTime.Now, Lv = lv, Kind = kind, Text = text };
-            try { Alerts.OnEvent(ev); Calls.OnEvent(ev); } catch { }
+            bool said = false;
+            try { said = Alerts.OnEvent(ev); Calls.OnEvent(ev); } catch { }
+            // 13 Dec: the 7-day history (Worth a look) - every change, quietly; not the app's own start, not one a balloon said
+            if (!said && kind != "app") try { Notes.Log(kind, lv, text, "", kind == "wifi" ? "link" : kind == "pc" ? "procs" : ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
         }
         public List<Ev> Recent(int n) { lock (k) { var r = list.Skip(Math.Max(0, list.Count - n)).ToList(); r.Reverse(); return r; } }
         public static string Ago(DateTime t) { return Ago(DateTime.Now - t); }

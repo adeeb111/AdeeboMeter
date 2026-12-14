@@ -168,7 +168,7 @@ namespace AdeeboMeter
                 if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
                 rollTried = DateTime.UtcNow; SixMonths(null, null);
                 Program.Log("six-month review written before history rolls off");
-                Alerts.Raise("review", "Your six months on the network are ready to look at and share: Toolbox > Six months on your network. The oldest days now roll off as usual.", 60 * 24);
+                Alerts.Raise("review", "report", 0, "Your six months on the network are ready", "Look at them and share them in Toolbox > Six months on your network. The oldest days now drop off as usual.", "toolbox", "", 60 * 24);
             }
             catch (Exception e) { Program.Log("six months: " + e.Message); }
         }

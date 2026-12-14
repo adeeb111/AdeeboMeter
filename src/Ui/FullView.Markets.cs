@@ -157,14 +157,14 @@ namespace AdeeboMeter
                         double ch = FxOver(c, 7); DateTime was;
                         if (double.IsNaN(ch) || Math.Abs(ch) <= 2 || (casualMoved.TryGetValue(c, out was) && (now - was).TotalDays < 7)) continue;
                         casualMoved[c] = now;
-                        Alerts.Raise("casualfx", MyMarket.Canada ? string.Format(CultureInfo.CurrentCulture, L.T("The {0} moved {1:0.0}% against the Canadian dollar this week."), c, ch) : string.Format(CultureInfo.CurrentCulture, L.T("The {0} moved {1:0.0}% against the {2} this week."), c, ch, L.T(MyMarket.HomeName)), 0);
+                        Alerts.Raise("casualfx", "market", 0, MyMarket.Canada ? string.Format(CultureInfo.CurrentCulture, L.T("The {0} moved {1:0.0}% against the Canadian dollar this week."), c, ch) : string.Format(CultureInfo.CurrentCulture, L.T("The {0} moved {1:0.0}% against the {2} this week."), c, ch, L.T(MyMarket.HomeName)), "", "trade", "", 0);
                     }
                 if (Cfg.CasualFriday && now.DayOfWeek == DayOfWeek.Friday && now.Hour >= 17 && casualFriDone.Date != now.Date)
                 {
                     foreach (var c in new[] { MyMarket.Anchor }.Concat(MarketData.MyFx())) MarketData.LoadFx(c);
                     var facts = MkWeekFacts(); if (facts.Count == 0) return;
                     casualFriDone = now;
-                    Alerts.Raise("casualfri", MkHeadline() + " - " + facts[0].Item2, 0);
+                    Alerts.Raise("casualfri", "market", 0, MkHeadline(), facts[0].Item2, "trade", "", 0);
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep it light: " + e.Message); }

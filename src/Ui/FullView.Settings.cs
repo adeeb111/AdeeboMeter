@@ -537,7 +537,7 @@ namespace AdeeboMeter
             new[] { "What's running", AdeeboMeter.L.T("What each program on your PC does, and whether it's safe to close. It only explains; it never closes anything.") },
             new[] { "Check a destination", AdeeboMeter.L.T("Type a name, an IP or a URL. It checks every step on the way and says in one sentence where it breaks. Pin the places you check often.") },
             new[] { "Health check", AdeeboMeter.L.T("Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.") },
-            new[] { "What changed", AdeeboMeter.L.T("Every drop, roam, DNS change and VPN flap in the last two hours, with the time.") },
+            new[] { "What's happened", AdeeboMeter.L.T("Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.") },
             new[] { AdeeboMeter.L.T("How it travels"), AdeeboMeter.L.T("Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.") },
             new[] { "Inside Windows", AdeeboMeter.L.T("Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.") },
             new[] { "Learn (Ctrl+K)", AdeeboMeter.L.T("Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.") },

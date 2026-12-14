@@ -422,15 +422,19 @@ namespace AdeeboMeter
             }
             return y + 12 * S;
         }
+        // History > What's happened (13 Dec, Adeeb: "store everything there as the first page"): the 7-day list, then when the
+        // network was bad, outages, usage, calls and new devices; one day's chart and saved events only when a day is picked
         void PaintChanges(Graphics g)
         {
             g.TranslateTransform(changesCanvas.AutoScrollPosition.X, changesCanvas.AutoScrollPosition.Y);
             float x = 14 * S, y = 12 * S, w = changesCanvas.ClientSize.Width - 28 * S;
             Begin(changesCanvas);
+            y = PaintNotes(g, x, y, w);
+            y = PaintInsights(g, x, y, w);
+            y = PaintOutages(g, x, y, w);
+            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("One day at a glance"), Draw.fHead, ib, x, y);
+            y += 34 * S;
             y = PaintDayPicker(g, x, y, w);
-            if (histDay == null) y = PaintInsights(g, x, y, w);
-            if (histDay == null) y = PaintOutages(g, x, y, w);
-            var evs = histDay == null ? M.Events.Recent(300) : (histData != null ? histData.E : new List<Timeline.Ev>());
             if (histDay != null && histData != null)
             {
                 float ch = 196 * S; string key = histDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(histData) + "|" + histData.M.Count;   /* a reload of the same day (Today again) is new data */
@@ -443,24 +447,23 @@ namespace AdeeboMeter
                 g.DrawImageUnscaled(histBmp, (int)x, (int)y);
                 Hint(changesCanvas, new RectangleF(x, y, w, ch), "hist.CHART");
                 y += ch + 14 * S;
-            }
-            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
-            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-            {
-                g.DrawString(histDay == null ? "Last 2 hours · newest first · only changes are recorded" + (Cfg.History ? " · also saved to history" : ", in memory only") : "Everything that changed on " + histDay.Value.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), CultureInfo.CurrentCulture), Draw.fTiny, muted, x, y); y += 22 * S;
-                if (evs.Count <= (histDay == null ? 1 : 0)) g.DrawString(Voice.P("Nothing has changed yet. Boring is good.", "No changes recorded yet."), Draw.fBody, muted, x, y + 4 * S);
-                foreach (var e in evs)
+                var evs = histData.E ?? new List<Timeline.Ev>();
+                using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
+                using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
-                    Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
-                    using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(e.Text, e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
-                    var ks = g.MeasureString(e.Kind, Draw.fSmall); g.DrawString(e.Kind, Draw.fSmall, muted, x + w - ks.Width, y + 4 * S);
-                    Hint(changesCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
-                    y += 26 * S; g.DrawLine(line, x, y, x + w, y);
+                    if (evs.Count == 0) g.DrawString(Voice.P("Nothing has changed yet. Boring is good.", "No changes recorded yet."), Draw.fBody, muted, x, y + 4 * S);
+                    foreach (var e in evs)
+                    {
+                        g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
+                        Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
+                        using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(e.Text, e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
+                        var ks = g.MeasureString(e.Kind, Draw.fSmall); g.DrawString(e.Kind, Draw.fSmall, muted, x + w - ks.Width, y + 4 * S);
+                        Hint(changesCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
+                        y += 26 * S; g.DrawLine(line, x, y, x + w, y);
+                    }
                 }
             }
-            var need = new Size(0, (int)(y + 20 * S));
-            SetNeed(changesCanvas, need);
+            SetNeed(changesCanvas, new Size(0, (int)(y + 20 * S)));
         }
 
         DateTime? histDay; History.Day histData; Bitmap histBmp; string histKey = ""; List<DateTime> histDays; DateTime histDaysAt = DateTime.MinValue; int histDaysBusy;
@@ -502,7 +505,7 @@ namespace AdeeboMeter
                 return y + 32 * S;
             }
             float cx = x;
-            var opts = new List<KeyValuePair<string, DateTime?>> { new KeyValuePair<string, DateTime?>("Now (2 h)", null) };
+            var opts = new List<KeyValuePair<string, DateTime?>>();   /* 13 Dec: the 7-day list above has the last hours - here, the days History kept */
             foreach (var d in days.Take(7)) opts.Add(new KeyValuePair<string, DateTime?>(d.Date == DateTime.Today ? "Today" : d.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : d.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), d));
             foreach (var o in opts)
             {
@@ -510,7 +513,7 @@ namespace AdeeboMeter
                 bool on = histDay == o.Value;
                 Theme.Fill(g, r, 15 * S, on ? Theme.Blue : Theme.Soft); if (!on) Theme.Stroke(g, r, 15 * S, Theme.Line, 1);
                 using (var b = new SolidBrush(on ? Theme.OnBlue : Theme.Sub)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(o.Key, Draw.fBody, b, r, c);
-                var pick = o.Value; Act(changesCanvas, r, delegate { histDay = pick; histData = pick == null ? null : History.Load(pick.Value); changesCanvas.AutoScrollPosition = Point.Empty; changesCanvas.Invalidate(); });
+                var pick = o.Value; Act(changesCanvas, r, delegate { if (histDay == pick) pick = null; histDay = pick; histData = pick == null ? null : History.Load(pick.Value); changesCanvas.Invalidate(); });   /* the day picked again: closed */
                 cx += tw + 8 * S; if (cx > x + w - 120 * S) break;
             }
             return y + 44 * S;

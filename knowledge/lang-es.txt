@@ -7121,3 +7121,18 @@ Documents	Documentos
 Archives	Archivos comprimidos
 Disk images and installers	Imágenes de disco e instaladores
 Logs and data	Registros y datos
+Clear all?	¿Borrar todo?
+Everything on this PC and network in the last 7 days · {0}	Todo lo ocurrido en este PC y esta red en los últimos 7 días · {0}
+Held: muted from your phone	Retenida: silenciada desde tu teléfono
+Held: notifications are off in Settings	Retenida: las notificaciones están desactivadas en Ajustes
+Held: quiet hours	Retenida: horas de silencio
+Held: you were presenting or in full screen	Retenida: estabas presentando o en pantalla completa
+Nothing yet. What happens on this PC and network in the next 7 days shows here.	Nada todavía. Lo que ocurra en este PC y esta red en los próximos 7 días aparecerá aquí.
+Show more ({0} left)	Mostrar más (quedan {0})
+{0} earlier	{0} antes
+{0} times: {1}	{0} veces: {1}
+Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.	Todo lo ocurrido en este PC y esta red en los últimos 7 días: notificaciones, cortes, reinicios, actualizaciones y discos que se llenan.
+One day at a glance	Un día de un vistazo
+What's happened	Lo que ha pasado
+Happened	Pasado
+everything on this PC and network for 7 days	todo lo de este PC y esta red durante 7 días

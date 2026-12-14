@@ -7113,3 +7113,18 @@ Documents	文档
 Archives	压缩包
 Disk images and installers	磁盘映像和安装程序
 Logs and data	日志和数据
+Clear all?	全部清除？
+Everything on this PC and network in the last 7 days · {0}	这台电脑和网络过去 7 天的所有情况 · {0}
+Held: muted from your phone	未弹出：已从手机静音
+Held: notifications are off in Settings	未弹出：设置中已关闭通知
+Held: quiet hours	未弹出：免打扰时段
+Held: you were presenting or in full screen	未弹出：你正在演示或全屏
+Nothing yet. What happens on this PC and network in the next 7 days shows here.	暂无记录。这台电脑和网络接下来 7 天发生的事会显示在这里。
+Show more ({0} left)	显示更多（还有 {0} 条）
+{0} earlier	更早 {0} 次
+{0} times: {1}	{0} 次：{1}
+Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.	这台电脑和网络过去 7 天的所有情况：通知、断线、重启、更新以及磁盘快满。
+One day at a glance	一天概览
+What's happened	发生了什么
+Happened	经过
+everything on this PC and network for 7 days	这台电脑和网络 7 天内的一切

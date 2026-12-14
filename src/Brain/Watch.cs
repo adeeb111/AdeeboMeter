@@ -15,20 +15,24 @@ namespace AdeeboMeter
     // by whoever shows it (AppCtx). Never information for its own sake.
     static class Alerts
     {
-        public static Action<string, string> Show = delegate { }; public static Func<bool> CanShow;     /* (title, text) - set by AppCtx */
+        public static Action<string, string> Show = delegate { };   /* (title, text) - set by AppCtx */
+        public static Func<string> HeldWhy;   /* "" when a balloon may show now, else why not ("Held: quiet hours") - set by AppCtx */
         static readonly Dictionary<string, DateTime> last = new Dictionary<string, DateTime>();
         static bool inetDownSaid;
-        public static bool Raise(string kind, string text, int cooldownMin)
+        // A notification: a balloon when one may show, and always a line in Worth a look (Notes) with the same title and text -
+        // or, when Windows or the settings hold the balloon back, the line with the reason. key: the cooldown's name (one
+        // balloon per key per cooldown, shown or held). Returns true when it was recorded.
+        public static bool Raise(string key, string kind, int lv, string title, string text, string act, string more, int cooldownMin)
         {
-            if (!Cfg.Alerts) return false;
-            if (CanShow != null && !CanShow()) return false;   /* round 6: a balloon that can't be shown now (quiet hours, muted, full screen) doesn't use up its cooldown */
+            string held = !Cfg.Alerts ? L.T("Held: notifications are off in Settings") : HeldWhy != null ? (HeldWhy() ?? "") : "";
             lock (last)
             {
-                DateTime t; if (last.TryGetValue(kind, out t) && (DateTime.UtcNow - t).TotalMinutes < cooldownMin) return false;
-                last[kind] = DateTime.UtcNow;
-                if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   /* bug-hunt L-55: a day-old cooldown is over anyway */
+                DateTime t; if (last.TryGetValue(key, out t) && (DateTime.UtcNow - t).TotalMinutes < cooldownMin) return false;
+                last[key] = DateTime.UtcNow;
+                if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   /* bug-hunt L-55: a day-old cooldown is over */
             }
-            try { Show("AdeeboMeter", text); } catch { }
+            try { Notes.Add(kind, lv, title, text, act, more, held); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("notes: " + e.Message); }
+            if (held == "") try { Show(title, text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("alert: " + e.Message); }
             return true;
         }
         // Windows drops in a row, internet gone, router hardware changed: learned from the timeline as it happens
@@ -37,17 +41,19 @@ namespace AdeeboMeter
         // before "the internet went quiet"), never from one lost ping or a provider's box going quiet
         static DateTime routerSilentAt = DateTime.MinValue;
         internal static bool RouterNoted(DateTime gwNoteAt, DateTime inetAt) { double s = (inetAt - gwNoteAt).TotalSeconds; return s >= 0 && s <= 5; }
-        internal static string InetDownText(bool routerSilent) { return routerSilent ? "The internet went quiet, and your router isn't answering either - check the Wi-Fi or cable first, then the router." : "The internet went quiet. Your router still answers - it's your provider or the line, not your PC."; }
-        public static void OnEvent(Timeline.Ev e)
+        internal static string InetDownText(bool routerSilent) { return routerSilent ? "Your router isn't answering either. Check the Wi-Fi or cable first, then the router." : "Your router still answers, so it's your provider or the line, not your PC."; }
+        public static bool OnEvent(Timeline.Ev e)   /* true when it raised a notification (the history then has that line already) */
         {
+            bool said = false;
             if (e.Kind == "wifi" && e.Lv == 2)
             {
-                lock (drops) { drops.Add(e.T); drops.RemoveAll(t => (e.T - t).TotalMinutes > 10); if (drops.Count >= 3) Raise("drops", "Wi-Fi dropped " + drops.Count + " times in 10 minutes. Move closer to the router, or switch to 5 GHz if it's offered.", 30); }
+                lock (drops) { drops.Add(e.T); drops.RemoveAll(t => (e.T - t).TotalMinutes > 10); if (drops.Count >= 3) said = Raise("drops", "wifi", 1, "Wi-Fi dropped " + drops.Count + " times in 10 minutes", "Move closer to the router, or switch to 5 GHz if your router offers it.", "link", "", 30); }
             }
-            else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ Raise("arp", "Your router's hardware address changed on the same network - possible spoofing. Use the VPN until you know why.", 60);
+            else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ said = Raise("arp", "net", 2, "Your router's hardware address changed", "Something else is answering as your router on the same network. That can be spoofing. Use your VPN until you know why.", "security", "", 60);
             else if (e.Kind == "gw" && e.Lv == 2) routerSilentAt = e.T;   /* Monitor's "your router isn't answering either": a home router, 3 misses in a row */
-            else if (e.Kind == "inet" && e.Lv == 2) inetDownSaid |= Raise("inet", InetDownText(RouterNoted(routerSilentAt, e.T)), 20);
-            else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; Raise("inetback", e.Text + ". Every outage is listed in History.", 1); } }   /* round 6: "back" only follows a "went quiet" that was shown */
+            else if (e.Kind == "inet" && e.Lv == 2) { said = Raise("inet", "net", 2, "The internet went quiet", InetDownText(RouterNoted(routerSilentAt, e.T)), "", "", 20); inetDownSaid |= said; }
+            else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; said = Raise("inetback", "net", 0, e.Text, "Every outage of the last 7 days is listed on this page.", "", "", 1); } }   /* round 6: "back" only follows a "went quiet" that was shown */
+            return said;
         }
     }
 
@@ -99,7 +105,7 @@ namespace AdeeboMeter
                 Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
                 if (Summaries.Count > 10) Summaries.RemoveAt(Summaries.Count - 1);
             }
-            if (lv > 0) Alerts.Raise("call", "After your call: " + s, 5);
+            if (lv > 0) Alerts.Raise("call", "call", lv, "After your call", s, "", "", 5);
         }
     }
 
@@ -128,15 +134,17 @@ namespace AdeeboMeter
             Store.Write("seen-apps.txt", rows);
         }
         static bool Learning { get { return (DateTime.UtcNow - learnStart).TotalHours < 24; } }
-        static void Add(int lv, string app, string path, string why, string how)
+        // title: what happened, said whole ("setup.exe went online from your Downloads folder"); text: what it means for you;
+        // more: the how-to-block steps, behind Details; act: a page for its Open button
+        static void Add(int lv, string app, string path, string title, string text, string more, string act)
         {
             lock (List)
             {
-                if (List.Any(s => s.Path == path && s.Why == why)) return;
-                List.Insert(0, new Sug { T = DateTime.Now, App = app, Path = path, Why = why, How = how, Lv = lv });
+                if (List.Any(s => s.Path == path && s.Why == title)) return;
+                List.Insert(0, new Sug { T = DateTime.Now, App = app, Path = path, Why = title, How = more, Lv = lv });
                 if (List.Count > 50) List.RemoveAt(List.Count - 1);
             }
-            Alerts.Raise("watch|" + path, app + ": " + why, 24 * 60);
+            Alerts.Raise("watch|" + path, "app", lv, title, text, act, more, 24 * 60);
         }
         public static string HowToBlock(string path)
         {
@@ -178,13 +186,13 @@ namespace AdeeboMeter
                         bool odd = where == "downloads" || where == "temp" || path.IndexOf("\\Downloads\\", StringComparison.OrdinalIgnoreCase) >= 0 || path.IndexOf("\\Temp\\", StringComparison.OrdinalIgnoreCase) >= 0;
                         bool noPublisher = facts.Length > 1 && string.IsNullOrEmpty(facts[1]);
                         // temp-folder updaters are normal while it's still learning this PC: amber then, red afterwards
-                        if (odd) Add(Learning ? 1 : 2, c0.Proc, path, "connects to the internet from " + (path.IndexOf("Downloads", StringComparison.OrdinalIgnoreCase) >= 0 ? "your Downloads folder" : "a temporary folder") + " - programs normally live in Program Files.", HowToBlock(path));
-                        else if (!Learning) Add(noPublisher ? 2 : 1, c0.Proc, path, "connected to the internet for the first time" + (noPublisher ? ", and its file has no publisher (it isn't signed)" : "") + " (" + Draw.Trunc(c0.Host != "" ? c0.Host : c0.RemoteIp, 40) + ").", noPublisher ? HowToBlock(path) : "If you just installed or updated it, that's expected. If not, look it up before trusting it. " + HowToBlock(path));
+                        if (odd) Add(Learning ? 1 : 2, c0.Proc, path, c0.Proc + " went online from " + (path.IndexOf("Downloads", StringComparison.OrdinalIgnoreCase) >= 0 ? "your Downloads folder" : "a temporary folder"), "Installed programs run from Program Files. If you didn't just download it, check what it is.", HowToBlock(path), "procs");
+                        else if (!Learning) Add(noPublisher ? 2 : 1, c0.Proc, path, c0.Proc + " went online for the first time", "It talked to " + Draw.Trunc(c0.Host != "" ? c0.Host : c0.RemoteIp, 40) + "." + (noPublisher ? " Its file isn't signed by a publisher." : "") + " Expected if you just installed or updated it. If not, look it up before you trust it.", HowToBlock(path), "procs");
                     }
                     if (atNight && !night.Contains(path))
                     {
                         night.Add(path); changed = true;
-                        if (!Learning && known) Add(1, c0.Proc, path, "was talking to the internet at " + now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - first time at night. Updates do this; unknown programs shouldn't.", HowToBlock(path));
+                        if (!Learning && known) Add(1, c0.Proc, path, c0.Proc + " was online at " + now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), "The first time at night. Updates do this. A program you don't know shouldn't.", HowToBlock(path), "procs");
                     }
                 }
                 if (pidPath.Count > livePids.Count) { foreach (var gone in pidPath.Keys.Where(x => !livePids.Contains(x)).ToList()) pidPath.Remove(gone); }   /* memory hunt 13 Dec: a closed program's pid is forgotten (pid reuse) */
@@ -207,7 +215,7 @@ namespace AdeeboMeter
                 try { who = string.Join(", ", m.Connections(false).Where(c => c.State == "ESTABLISHED" && IsPublic(c.RemoteIp) && !string.IsNullOrEmpty(c.Proc)).GroupBy(c => c.Proc, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key)); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; who = ""; }
                 if (who == "") who = "(couldn't tell)";
-                Add(1, "Upload", "upload|" + DateTime.Now.ToString("yyyyMMddHH", CultureInfo.InvariantCulture), "your PC has been uploading more than 5 Mb/s for a minute. Programs connected to the internet right now: " + who + ". Backups and OneDrive do this; if you didn't expect it, check them.", "Live capture (with Wireshark) shows exactly which program is uploading and where to.");
+                Add(1, "Upload", "upload|" + DateTime.Now.ToString("yyyyMMddHH", CultureInfo.InvariantCulture), "Your PC uploaded over 5 Mb/s for a minute", "Online then: " + who + ". Backups and OneDrive do this. If you didn't expect it, Live capture shows which program it is.", "", "live");
             }
         }
         public static bool IsPublic(string ip)
