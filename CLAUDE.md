@@ -63,7 +63,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - `src/Checks/` - checks and reports (`Investigate*.cs`, `IspReport.cs`). `src/WindowsDeep/` - PC internals (`PcReport.cs`).
 - `src/Ui/Theme.cs`, `Kit.cs`, `Draw` helpers - colours, fonts, icons. `src/Lang.cs` - `L.T` translation lookup.
 - `src/SelfTest.cs` - the self-test (add a check with every new parser or rule).
-- `src/WindowsDeep/Storage.cs` + `src/Ui/FullView.Storage.cs` - My storage. `src/Brain/Ask.cs` + `knowledge/ask.txt` -
+- `src/WindowsDeep/Storage.cs` + `src/Ui/FullView.Storage.cs` - My storage; `src/Ui/FullView.Apps.cs` - My apps (reads the same kept scan). `src/Brain/Ask.cs` + `knowledge/ask.txt` -
   Ctrl+K questions. What's happened is the `changes` page id (History).
 - Branch `integration/mindbot-ask` - the AdeeboAsk pilot on MindBot (WebView2 window, `--askbench`, `MINDBOT-BUGS.md`).
   Not merged into dev; MindBot's own code is never edited here.

@@ -7143,3 +7143,36 @@ Blocked	Bloqueado
 Allowed	Permitido
 Allowed: an assistant can point checks at your router and other devices at home.	Permitido: un asistente puede dirigir comprobaciones a tu router y a otros dispositivos de casa.
 Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	Bloqueado: las comprobaciones de un asistente solo llegan a internet, nunca a este PC ni a los dispositivos de casa.
+1 crash in 30 days	1 fallo en 30 días
+Apps: {0} in {1} apps	Apps: {0} en {1} apps
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	Según el último cambio de cada archivo. Se dejan fuera Windows y los programas instalados: son tus archivos y los datos de tus apps.
+Each app's install, data, cache and logs	Instalación, datos, caché y registros de cada app
+Find an app	Buscar una app
+How old your files are	Qué antigüedad tienen tus archivos
+Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta. Datos, caché y registros son las carpetas de la app en AppData, emparejadas por nombre: «aprox.», o «no se ve» si ninguna coincide.
+Install sizes are Windows' own estimates until My storage scans this drive.	Los tamaños de instalación son estimaciones de Windows hasta que Mi almacenamiento analice esta unidad.
+Logs	Registros
+My apps	Mis apps
+No app matches that.	Ninguna app coincide.
+Scan again in My storage	Analizar de nuevo en Mi almacenamiento
+Scan in My storage	Analizar en Mi almacenamiento
+Sizes from My storage's scan of {0}, {1}.	Tamaños del análisis de {0} en Mi almacenamiento, {1}.
+Sort by	Ordenar por
+installed {0}	instalada el {0}
+no crashes in 30 days	sin fallos en 30 días
+no program found to check	no se encontró un programa que revisar
+not signed	sin firma
+running	en ejecución
+running: {0} memory	en ejecución: {0} de memoria
+signed by {0}	firmada por {0}
+starts with Windows	se inicia con Windows
+{0} apps · {1}	{0} apps · {1}
+{0} crashes in 30 days	{0} fallos en 30 días
+{0}% CPU	{0}% de CPU
+Virtual machines	Máquinas virtuales
+Code	Código
+This week	Esta semana
+This year	Este año
+Older	Más antiguos
+Size	Tamaño
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	Lo que ocupa cada app en el disco y lo que está haciendo. No se cambia nada por ti.

@@ -7155,3 +7155,36 @@ Blocked	Bloqué
 Allowed	Autorisé
 Allowed: an assistant can point checks at your router and other devices at home.	Autorisé : un assistant peut viser votre routeur et les autres appareils de la maison.
 Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	Bloqué : les vérifications d'un assistant n'atteignent qu'internet, jamais ce PC ni les appareils de la maison.
+1 crash in 30 days	1 plantage en 30 jours
+Apps: {0} in {1} apps	Applis : {0} dans {1} applis
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	Selon la dernière modification de chaque fichier. Windows et les programmes installés sont exclus : ce sont vos fichiers et les données de vos applis.
+Each app's install, data, cache and logs	L'installation, les données, le cache et les journaux de chaque appli
+Find an app	Trouver une appli
+How old your files are	L'âge de vos fichiers
+Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	L'installation est comptée exactement. Données, cache et journaux sont les dossiers de l'appli dans AppData, trouvés par leur nom : « environ », ou « invisible » si aucun ne correspond.
+Install sizes are Windows' own estimates until My storage scans this drive.	Les tailles d'installation sont les estimations de Windows tant que Mon stockage n'a pas analysé ce disque.
+Logs	Journaux
+My apps	Mes applis
+No app matches that.	Aucune appli ne correspond.
+Scan again in My storage	Analyser à nouveau dans Mon stockage
+Scan in My storage	Analyser dans Mon stockage
+Sizes from My storage's scan of {0}, {1}.	Tailles tirées de l'analyse de {0} par Mon stockage, {1}.
+Sort by	Trier par
+installed {0}	installée le {0}
+no crashes in 30 days	aucun plantage en 30 jours
+no program found to check	aucun programme à vérifier
+not signed	non signée
+running	en cours
+running: {0} memory	en cours : {0} de mémoire
+signed by {0}	signée par {0}
+starts with Windows	démarre avec Windows
+{0} apps · {1}	{0} applis · {1}
+{0} crashes in 30 days	{0} plantages en 30 jours
+{0}% CPU	{0} % de processeur
+Virtual machines	Machines virtuelles
+Code	Code
+This week	Cette semaine
+This year	Cette année
+Older	Plus ancien
+Size	Taille
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	Ce que chaque appli occupe sur le disque, et ce qu'elle fait. Rien n'est modifié pour vous.

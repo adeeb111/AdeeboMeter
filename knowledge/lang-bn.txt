@@ -7143,3 +7143,36 @@ Blocked	বন্ধ
 Allowed	অনুমোদিত
 Allowed: an assistant can point checks at your router and other devices at home.	অনুমোদিত: সহকারী আপনার রাউটার ও বাড়ির অন্য ডিভাইসে পরীক্ষা চালাতে পারে।
 Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	বন্ধ: সহকারীর পরীক্ষা শুধু ইন্টারনেটে যায়, এই পিসি বা বাড়ির ডিভাইসে কখনো নয়।
+1 crash in 30 days	30 দিনে 1 বার ক্র্যাশ
+Apps: {0} in {1} apps	অ্যাপ: {1}টি অ্যাপে {0}
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	প্রতিটি ফাইল শেষ কবে বদলেছে সেই অনুযায়ী। Windows ও ইনস্টল করা প্রোগ্রাম বাদ - এগুলো আপনার ফাইল ও আপনার অ্যাপের ডেটা।
+Each app's install, data, cache and logs	প্রতিটি অ্যাপের ইনস্টল, ডেটা, ক্যাশ ও লগ
+Find an app	অ্যাপ খুঁজুন
+How old your files are	আপনার ফাইলগুলো কত পুরোনো
+Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়। ডেটা, ক্যাশ ও লগ হলো AppData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
+Install sizes are Windows' own estimates until My storage scans this drive.	আমার স্টোরেজ এই ড্রাইভ স্ক্যান না করা পর্যন্ত ইনস্টলের মাপ Windows-এর নিজের আনুমানিক হিসাব।
+Logs	লগ
+My apps	আমার অ্যাপ
+No app matches that.	কোনো অ্যাপ মেলেনি।
+Scan again in My storage	আমার স্টোরেজে আবার স্ক্যান করুন
+Scan in My storage	আমার স্টোরেজে স্ক্যান করুন
+Sizes from My storage's scan of {0}, {1}.	আমার স্টোরেজের {0} স্ক্যান থেকে মাপ, {1}।
+Sort by	সাজান
+installed {0}	ইনস্টল {0}
+no crashes in 30 days	30 দিনে কোনো ক্র্যাশ নেই
+no program found to check	যাচাই করার মতো প্রোগ্রাম পাওয়া যায়নি
+not signed	স্বাক্ষর নেই
+running	চলছে
+running: {0} memory	চলছে: {0} মেমরি
+signed by {0}	{0} স্বাক্ষর করেছে
+starts with Windows	Windows-এর সাথে চালু হয়
+{0} apps · {1}	{0}টি অ্যাপ · {1}
+{0} crashes in 30 days	30 দিনে {0} বার ক্র্যাশ
+{0}% CPU	{0}% CPU
+Virtual machines	ভার্চুয়াল মেশিন
+Code	কোড
+This week	এই সপ্তাহে
+This year	এই বছরে
+Older	আরও পুরোনো
+Size	আকার
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	প্রতিটি অ্যাপ ডিস্কে কতটা নেয় আর কী করছে। আপনার হয়ে কিছুই বদলানো হয় না।

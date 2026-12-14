@@ -25,6 +25,13 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is CryptographicException || e is IOException || e is UnauthorizedAccessException || e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return false; }
         }
+        // who signed a program, when Windows says the signature is valid; "" when it isn't signed or the signature doesn't hold (My apps)
+        public static string Name(string file)
+        {
+            if (string.IsNullOrEmpty(file) || !File.Exists(file)) return "";
+            try { if (!Valid(file)) return ""; using (var c = new X509Certificate2(X509Certificate.CreateFromSignedFile(file))) return (c.GetNameInfo(X509NameType.SimpleName, false) ?? "").Trim(); }
+            catch (Exception e) { if (!(e is CryptographicException || e is IOException || e is UnauthorizedAccessException || e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return ""; }
+        }
         static bool Valid(string file)
         {
             var fi = new FILE_INFO { cbStruct = (uint)Marshal.SizeOf(typeof(FILE_INFO)), pcwszFilePath = file };

@@ -1027,6 +1027,45 @@ namespace AdeeboMeter
                 if (LeakWatch.Verdict(rows, lines) != 0 || !lines.Last().Contains("steady")) bad.Add("a flat soak wasn't steady: " + lines.Last());
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // My storage and My apps (14 Dec): a game library is Games whatever its files are, a virtual disk a Virtual machine,
+            // a repository Code; files by age; an app's logs; the program an uninstall entry names (never its uninstaller)
+            T("My storage and My apps: games, virtual machines and code by purpose, file ages, app logs", () =>
+            {
+                var bad = new List<string>();
+                string box = Path.Combine(Path.GetTempPath(), "am-purpose-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(box, "steamapps", "common", "Game")); Directory.CreateDirectory(Path.Combine(box, "vm")); Directory.CreateDirectory(Path.Combine(box, "proj", ".git", "objects"));
+                    File.WriteAllBytes(Path.Combine(box, "steamapps", "common", "Game", "level.pak"), new byte[7000]);
+                    File.WriteAllBytes(Path.Combine(box, "steamapps", "common", "Game", "intro.mp4"), new byte[3000]);
+                    File.WriteAllBytes(Path.Combine(box, "vm", "disk.vhdx"), new byte[4000]);
+                    File.WriteAllBytes(Path.Combine(box, "proj", ".git", "objects", "ab12"), new byte[600]);
+                    File.WriteAllBytes(Path.Combine(box, "proj", "main.py"), new byte[400]);
+                    string old = Path.Combine(box, "proj", "notes.txt"); File.WriteAllBytes(old, new byte[200]); File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-500));
+                    var s = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                    if (s.TypeBytes[Storage.KGames] != 10000) bad.Add("games " + s.TypeBytes[Storage.KGames] + " (want 10000: the pak and the video in steamapps)");
+                    if (s.TypeBytes[Storage.KVm] != 4000) bad.Add("virtual machines " + s.TypeBytes[Storage.KVm]);
+                    if (s.TypeBytes[Storage.KCode] != 1000) bad.Add("code " + s.TypeBytes[Storage.KCode] + " (want 1000: .git and main.py)");
+                    if (s.TypeBytes[0] != 0) bad.Add("a game's video counted as Videos");
+                    if (s.AgeBytes[0] != 15000 || s.AgeBytes[Storage.Ages.Length - 1] != 200) bad.Add("ages " + string.Join(",", s.AgeBytes));
+                    var back = Storage.Load(Storage.Save(s));
+                    if (back == null || back.AgeBytes[0] != 15000 || back.TypeBytes[Storage.KGames] != 10000) bad.Add("ages or games didn't read back");
+                    if (Storage.Load(Storage.Save(s).Replace("storage\t2\n", "storage\t1\n")) != null) bad.Add("a walk kept in the old format must be walked again");
+                }
+                finally { try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                var now = DateTime.UtcNow;
+                if (Storage.AgeOf(now.AddHours(-2), now) != 0 || Storage.AgeOf(now.AddDays(-3), now) != 1 || Storage.AgeOf(now.AddDays(-20), now) != 2 || Storage.AgeOf(now.AddDays(-200), now) != 3 || Storage.AgeOf(now.AddDays(-900), now) != 4) bad.Add("age buckets");
+                if (!Storage.LogFolder("Logs") || !Storage.LogFolder("Crashpad") || Storage.LogFolder("Login")) bad.Add("log folders");
+                if (Storage.FolderKind("node_modules") != Storage.KCode || Storage.FolderKind("Epic Games") != Storage.KGames || Storage.FolderKind("Games and stuff") != -1) bad.Add("folder kinds");
+                if (Storage.ExeOf("\"C:\\Program Files\\App\\app.exe\",0") != "C:\\Program Files\\App\\app.exe" || Storage.ExeOf("C:\\Program Files\\App\\unins000.exe") != ""
+                    || Storage.ExeOf("C:\\App\\app.ico") != "" || Storage.ExeOf("app.exe") != "" || Storage.ExeOf("C:\\x\\Setup.exe,0") != "") bad.Add("the program in DisplayIcon");
+                var a1 = new Storage.App { Name = "Spotify", Publisher = "Spotify AB" };
+                var sc = new Storage.Scan(); sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\U\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 900, Cache = 500, Logs = 40 });
+                Storage.Fill(new List<Storage.App> { a1 }, sc);
+                if (a1.Data != 900 || a1.Cache != 500 || a1.Logs != 40) bad.Add("an app's data, cache and logs: " + a1.Data + "/" + a1.Cache + "/" + a1.Logs);
+                if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
+
             // My storage (12 Dec): a real walk of a folder of its own - sizes, kinds, old big files, data folders, install folders -
             // then the kept text read back the same, the treemap filling its box, and apps matched only to their own folders
             T("My storage: walks a folder, keeps it, lays out the treemap and finds apps' own folders", () =>

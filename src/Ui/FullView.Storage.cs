@@ -1,7 +1,8 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 // My PC › My storage (12 Dec 2026, Adeeb's design: tools/design/1.1.8-ask-window-and-my-storage.md). One page: the drive's
-// space, a treemap (click a block to go in), the kinds of file (donut), where space can come back, big files left alone
-// for half a year (oldest first) and the apps with their install, cache and data.
+// space, a treemap (click a block to go in), the kinds of file (donut; games, virtual machines and code by what they're
+// for), how old your files are, where space can come back, big files left alone for half a year (oldest first) and one
+// line for the apps - their own page, My apps (14 Dec), shows each app from this same walk.
 // The walk (Storage.Run) runs only here: when the page opens and the kept walk of that drive is a day old or more, or when
 // Scan is pressed. Leaving the page stops it and nothing half-done is kept. It deletes nothing: buttons open the folder, the
 // Recycle Bin, PC Care's temp clean-up (which asks first) or Windows' own Storage and Apps settings.
@@ -19,10 +20,10 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Panel storagePage; DB storageCanvas;
-        Storage.Scan storageScan; List<Storage.App> storageApps; string storageDrive = "", storageApp = "", storageNote = "";
+        Storage.Scan storageScan; List<Storage.App> storageApps; string storageDrive = "", storageNote = "";
         volatile bool storageBusy; Storage.Progress storageProg; long storageBin = -1;
         readonly List<Storage.Node> storageTrail = new List<Storage.Node>();   /* where the treemap is: the root, then each block gone into */
-        bool storageAllApps; Rectangle storageLive = Rectangle.Empty;   /* the status line, repainted alone while a walk runs */
+        Rectangle storageLive = Rectangle.Empty;   /* the status line, repainted alone while a walk runs */
 
         Panel BuildStoragePage()
         {
@@ -103,7 +104,7 @@ namespace AdeeboMeter
                             storageBusy = false;
                             if (p.Stop) storageNote = L.T("Stopped - nothing was kept. Scan again when you like.");
                             else if (s == null) storageNote = L.T("The scan stopped - try again");
-                            else if (drive == storageDrive) { SetStorage(s, null); storageApps = apps; storageBin = bin; storageApp = ""; }
+                            else if (drive == storageDrive) { SetStorage(s, null); storageApps = apps; storageBin = bin; if (drive == SystemDrive()) appsScan = null; }
                             if (tab == "storage") storageCanvas.Invalidate();
                         }));
                     }
@@ -285,6 +286,9 @@ namespace AdeeboMeter
                 else y = PaintStorageKinds(g, x, y + 8 * S, w, ink, sub, nf, rf);
                 y += 16 * S;
 
+                // ---- how old your files are (not Windows' or installed programs')
+                y = PaintStorageAges(g, x, y, w, s, ink, sub, mut, nf, rf);
+
                 // ---- where space can come back
                 y = PaintStorageFree(g, x, y, w, s, ink, sub, mut, nf, rf);
 
@@ -317,8 +321,8 @@ namespace AdeeboMeter
                     y += 34 * S;
                 }
 
-                // ---- apps
-                y = PaintStorageApps(g, x, y, w, s, ink, sub, mut, nf, rf, cf);
+                // ---- apps: one line, their own page
+                y = PaintStorageAppsLine(g, x, y, w, ink, sub, cf);
 
                 string foot = L.T("Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.")
                     + (s.CloudOnly > 0 ? " " + string.Format(L.T("{0} in OneDrive is online only and takes no space here."), Storage.Size(s.CloudOnly)) : "")
@@ -419,7 +423,7 @@ namespace AdeeboMeter
             if (storageBin >= 0) rows.Add(new object[] { "cabinet", L.T("Recycle Bin"), storageBin, L.T("deleted files still taking space"), L.T("Open"), (Action)delegate { SecFix("shell:RecycleBinFolder"); } });
             if (s.Places.TryGetValue("temp", out v)) rows.Add(new object[] { "clock", L.T("Temp files"), v, L.T("PC Care clears the ones older than a week, after asking"), L.T("PC Care"), (Action)delegate { tab = "care"; ShowTab(); SyncNav(); } });
             rows.Add(new object[] { "win", L.T("Windows clean-up"), -1L, L.T("update leftovers, thumbnails, old Windows files - Windows' own Storage settings"), L.T("Open"), (Action)delegate { SecFix("ms-settings:storagesense"); } });
-            rows.Add(new object[] { "board", L.T("Apps you don't use"), -1L, L.T("uninstalling frees their install, cache and data"), L.T("Open"), (Action)delegate { SecFix("ms-settings:appsfeatures"); } });
+            rows.Add(new object[] { "board", L.T("Apps you don't use"), -1L, L.T("uninstalling frees their install, cache and data"), L.T("My apps"), (Action)delegate { tab = "apps"; ShowTab(); SyncNav(); } });
             var card = new RectangleF(x, y, w, rows.Count * 50 * S + 8 * S); Kit.Box(g, card, 12 * S);
             float ry = y + 4 * S;
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
@@ -442,68 +446,42 @@ namespace AdeeboMeter
             return card.Bottom + 22 * S;
         }
 
-        float PaintStorageApps(Graphics g, float x, float y, float w, Storage.Scan s, Brush ink, Brush sub, Brush mut, StringFormat nf, StringFormat rf, StringFormat cf)
+        // your files by when they last changed: today ... older than a year (Windows and installed programs left out)
+        float PaintStorageAges(Graphics g, float x, float y, float w, Storage.Scan s, Brush ink, Brush sub, Brush mut, StringFormat nf, StringFormat rf)
         {
-            g.DrawString(L.T("Apps"), Draw.fHead, ink, x, y); y += 30 * S;
-            var apps = storageApps;
-            if (apps == null) { g.DrawString(L.T("Reading the list of installed apps..."), Draw.fSmall, sub, x, y); return y + 34 * S; }
-            var shown = apps.Where(a => a.Known > 0).ToList();
-            if (shown.Count == 0) { g.DrawString(L.T("Windows didn't list any installed apps this account can see."), Draw.fSmall, sub, x, y); return y + 34 * S; }
-            int max = storageAllApps ? shown.Count : Math.Min(15, shown.Count);
-            float c1 = w * 0.46f, cw = (w - c1 - 28 * S) / 3;
-            g.DrawString(L.T("Install"), Draw.fSmall, mut, new RectangleF(x + 14 * S + c1, y, cw, 18 * S), rf);
-            g.DrawString(L.T("Cache"), Draw.fSmall, mut, new RectangleF(x + 14 * S + c1 + cw, y, cw, 18 * S), rf);
-            g.DrawString(L.T("Data"), Draw.fSmall, mut, new RectangleF(x + 14 * S + c1 + 2 * cw, y, cw, 18 * S), rf);
-            y += 22 * S;
-            long most = Math.Max(1, shown.Take(max).Max(a => a.Known));
-            var open = shown.Take(max).FirstOrDefault(a => a.Name == storageApp);
-            var card = new RectangleF(x, y, w, max * 44 * S + (open != null ? 52 * S : 0) + 8 * S); Kit.Box(g, card, 12 * S);
-            float ry = y + 4 * S;
-            foreach (var a in shown.Take(max))
+            long all = s.AgeBytes.Sum(); if (all <= 0) return y;
+            g.DrawString(L.T("How old your files are"), Draw.fHead, ink, x, y); y += 30 * S;
+            long most = Math.Max(1, s.AgeBytes.Max());
+            var card = new RectangleF(x, y, w, Storage.Ages.Length * 30 * S + 12 * S); Kit.Box(g, card, 12 * S);
+            float ry = y + 8 * S, lw = 130 * S, vw = 110 * S;
+            for (int i = 0; i < Storage.Ages.Length; i++)
             {
-                var row = new RectangleF(x + 14 * S, ry, w - 28 * S, 44 * S); bool isOpen = a == open;
-                if (isOpen) Theme.Fill(g, new RectangleF(x + 4 * S, ry, w - 8 * S, 44 * S + 52 * S), 8 * S, Kit.Soft("home"));
-                Kit.Icon(g, "app", new RectangleF(row.X, row.Y + 12 * S, 18 * S, 18 * S), Theme.Muted);
-                g.DrawString(a.Name, Draw.fBody, ink, new RectangleF(row.X + 26 * S, row.Y + 5 * S, c1 - 30 * S, 20 * S), nf);
-                g.DrawString(a.Publisher, Draw.fTiny, mut, new RectangleF(row.X + 26 * S, row.Y + 25 * S, c1 - 30 * S, 16 * S), nf);
-                var kb = new RectangleF(row.X + 26 * S, row.Bottom - 5 * S, c1 - 40 * S, 3 * S); Theme.Fill(g, kb, 1.5f * S, Theme.Track); Theme.Fill(g, new RectangleF(kb.X, kb.Y, Math.Max(2 * S, kb.Width * a.Known / (float)most), kb.Height), 1.5f * S, Theme.Blue);
-                string inst = a.Measured >= 0 ? Storage.Size(a.Measured) : a.RegKb > 0 ? string.Format(L.T("about {0}"), Storage.Size(a.RegKb * 1024)) : L.T("can't see");
-                string cache = a.Cache >= 0 ? string.Format(L.T("about {0}"), Storage.Size(a.Cache)) : L.T("can't see");
-                string data = a.Data >= 0 ? string.Format(L.T("about {0}"), Storage.Size(a.Data)) : L.T("can't see");
-                g.DrawString(inst, Draw.fSmall, a.Measured >= 0 ? ink : sub, new RectangleF(row.X + c1, row.Y + 13 * S, cw, 20 * S), rf);
-                g.DrawString(cache, Draw.fSmall, a.Cache >= 0 ? sub : mut, new RectangleF(row.X + c1 + cw, row.Y + 13 * S, cw, 20 * S), rf);
-                g.DrawString(data, Draw.fSmall, a.Data >= 0 ? sub : mut, new RectangleF(row.X + c1 + 2 * cw, row.Y + 13 * S, cw, 20 * S), rf);
-                string nm = a.Name; Act(storageCanvas, row, delegate { storageApp = storageApp == nm ? "" : nm; storageCanvas.Invalidate(); }, a.Name);
-                ry += 44 * S;
-                if (isOpen)
-                {
-                    float bx = row.X + 26 * S; var aa = a;
-                    var btns = new List<KeyValuePair<string, Action>>();
-                    if (a.Install != "" && !a.Install.StartsWith(@"\\", StringComparison.Ordinal) && StorageLocalDisk(a.Install) && System.IO.Directory.Exists(a.Install))   /* never a network path while painting: it can hang */ btns.Add(new KeyValuePair<string, Action>(L.T("Install folder"), delegate { StorageOpen(aa.Install, false); }));
-                    if (a.DataPaths.Count > 0) btns.Add(new KeyValuePair<string, Action>(L.T("Data folder"), delegate { StorageOpen(aa.DataPaths[0], false); }));
-                    btns.Add(new KeyValuePair<string, Action>(L.T("Uninstall in Windows"), delegate { SecFix("ms-settings:appsfeatures"); }));
-                    foreach (var b in btns)
-                    {
-                        float bw = g.MeasureString(b.Key, Draw.fSmall).Width + 22 * S; var bb = new RectangleF(bx, ry + 10 * S, bw, 28 * S);
-                        Theme.Fill(g, bb, 14 * S, Theme.Card); Theme.Stroke(g, bb, 14 * S, Theme.Line2, 1);
-                        using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(b.Key, Draw.fSmall, lb, bb, cf);
-                        Act(storageCanvas, bb, b.Value, b.Key + " " + a.Name); bx += bw + 8 * S;
-                    }
-                    ry += 52 * S;
-                }
+                long v = s.AgeBytes[i];
+                g.DrawString(L.T(Storage.Ages[i]), Draw.fSmall, ink, new RectangleF(x + 16 * S, ry + 3 * S, lw, 20 * S), nf);
+                var bar = new RectangleF(x + 16 * S + lw, ry + 10 * S, Math.Max(20 * S, w - 32 * S - lw - vw - 10 * S), 6 * S); Theme.Fill(g, bar, 3 * S, Theme.Track);
+                if (v > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * v / (float)most), bar.Height), 3 * S, i == Storage.Ages.Length - 1 ? Theme.Blue : StorageTint(4));
+                g.DrawString(Storage.Size(v) + "  " + ((int)Math.Round(100.0 * v / all)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, v > 0 ? ink : mut, new RectangleF(x + w - 16 * S - vw, ry + 3 * S, vw, 20 * S), rf);
+                ry += 30 * S;
             }
             y = card.Bottom + 6 * S;
-            g.DrawString(L.T("Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or \"can't see\" when none match."), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf);
-            y += 24 * S;
-            if (shown.Count > 15)
-            {
-                string more = storageAllApps ? L.T("Show fewer") : string.Format(L.T("Show all {0}"), shown.Count.ToString(CultureInfo.CurrentCulture));
-                float mw = g.MeasureString(more, Draw.fSmall).Width;
-                using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(more, Draw.fSmall, lb, x, y);
-                Act(storageCanvas, new RectangleF(x, y, mw, 20 * S), delegate { storageAllApps = !storageAllApps; storageCanvas.Invalidate(); }, more);
-                y += 26 * S;
-            }
-            return y + 14 * S;
+            g.DrawString(L.T("By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data."), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf);
+            return y + 34 * S;
+        }
+
+        // the apps' total, and a way to their page
+        float PaintStorageAppsLine(Graphics g, float x, float y, float w, Brush ink, Brush sub, StringFormat cf)
+        {
+            var apps = storageApps; if (apps == null) return y;
+            var known = apps.Where(a => a.Known > 0).ToList(); if (known.Count == 0) return y;
+            var card = new RectangleF(x, y, w, 52 * S); Kit.Box(g, card, 12 * S);
+            Glyphs.Tile(g, "board", new RectangleF(x + 14 * S, y + 11 * S, 30 * S, 30 * S), Theme.Blue, 8 * S);
+            g.DrawString(string.Format(L.T("Apps: {0} in {1} apps"), Storage.Size(known.Sum(a => a.Known)), known.Count.ToString("N0", CultureInfo.CurrentCulture)), Draw.fBody, ink, x + 56 * S, y + 7 * S);
+            g.DrawString(L.T("Each app's install, data, cache and logs"), Draw.fSmall, sub, x + 56 * S, y + 28 * S);
+            string op = L.T("My apps"); float ow = g.MeasureString(op, Draw.fSmall).Width + 22 * S;
+            var ob = new RectangleF(card.Right - 14 * S - ow, y + 13 * S, ow, 26 * S); Theme.Stroke(g, ob, 13 * S, Theme.Line2, 1);
+            using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(op, Draw.fSmall, lb, ob, cf);
+            Act(storageCanvas, ob, delegate { tab = "apps"; ShowTab(); SyncNav(); }, op);
+            return card.Bottom + 22 * S;
         }
     }
 }

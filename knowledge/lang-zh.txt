@@ -7135,3 +7135,36 @@ Blocked	已阻止
 Allowed	已允许
 Allowed: an assistant can point checks at your router and other devices at home.	已允许：助手可以检查你的路由器和家中的其他设备。
 Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	已阻止：助手的检查只能到达互联网，不会到达这台电脑或家中设备。
+1 crash in 30 days	30 天内崩溃 1 次
+Apps: {0} in {1} apps	应用：{1} 个应用共 {0}
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	按每个文件最后修改的时间。不含 Windows 和已安装的程序——这些是你的文件和应用的数据。
+Each app's install, data, cache and logs	每个应用的安装、数据、缓存和日志
+Find an app	查找应用
+How old your files are	你的文件有多旧
+Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	安装大小精确统计。数据、缓存和日志是该应用在 AppData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
+Install sizes are Windows' own estimates until My storage scans this drive.	在“我的存储”扫描此驱动器之前，安装大小是 Windows 自己的估计。
+Logs	日志
+My apps	我的应用
+No app matches that.	没有匹配的应用。
+Scan again in My storage	在“我的存储”中重新扫描
+Scan in My storage	在“我的存储”中扫描
+Sizes from My storage's scan of {0}, {1}.	大小来自“我的存储”对 {0} 的扫描，{1}。
+Sort by	排序方式
+installed {0}	安装于 {0}
+no crashes in 30 days	30 天内没有崩溃
+no program found to check	没有找到可检查的程序
+not signed	未签名
+running	运行中
+running: {0} memory	运行中：内存 {0}
+signed by {0}	由 {0} 签名
+starts with Windows	随 Windows 启动
+{0} apps · {1}	{0} 个应用 · {1}
+{0} crashes in 30 days	30 天内崩溃 {0} 次
+{0}% CPU	CPU {0}%
+Virtual machines	虚拟机
+Code	代码
+This week	本周
+This year	今年
+Older	更早
+Size	大小
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	每个应用在磁盘上占多少空间、正在做什么。不会替你更改任何东西。

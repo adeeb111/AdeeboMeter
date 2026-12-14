@@ -8,6 +8,8 @@ A drive you can see into, a week you can look back on, and an app that doesn't h
 
 ### New
 - My storage (My PC): what fills a drive, as a map you click into, and where space can come back - Downloads, the Recycle Bin, temp files, big files untouched for 6 months, and each app's install, cache and data. One walk when the page opens and the last one is a day old, or on Scan; it deletes nothing and says what it can't see.
+- My apps (My PC): every installed app with its install (exact), data, cache and logs, sortable and searchable. Open one to see who signed it, whether it's running (memory, CPU), whether it starts with Windows and its crashes in 30 days. Sizes come from My storage's scan; nothing is changed.
+- My storage adds how old your files are, and counts games, virtual machines and code by what they're for. The apps moved to their own page.
 - History > What's happened: this PC and network's last 7 days - every notification as it was shown (and the ones Windows held back, with why), network events, restarts and who asked for them, updates installed, drives getting full. It replaces What changed; the same thing again within 3 hours folds into one line.
 - Ctrl+K answers a question in English ("why is my internet slow?") from the live numbers and the normal for this network, and opens the checks that fit. Another language gets one plain line saying it only understands English.
 - AI assistants: Settings > General > Home network for assistants (off) - until it's on, checks an assistant starts can't reach this PC or your home network.

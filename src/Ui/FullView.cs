@@ -333,7 +333,7 @@ namespace AdeeboMeter
             aboutPage.Controls.Add(aboutCanvas);
 
             left.Controls.Add(BuildOverviewPage()); left.Controls.Add(BuildToolboxPage()); left.Controls.Add(BuildGuidePage()); left.Controls.Add(BuildReplayPage());
-            left.Controls.Add(BuildTravelPage()); left.Controls.Add(BuildInsidePage()); left.Controls.Add(BuildLearnPage()); left.Controls.Add(BuildSecurityPage()); left.Controls.Add(BuildOutagesPage()); left.Controls.Add(BuildMyNetPage()); left.Controls.Add(BuildBreakPage()); left.Controls.Add(BuildStoragePage()); left.Controls.Add(BuildGamerPage()); left.Controls.Add(BuildStreamPage()); left.Controls.Add(BuildSportsPage()); left.Controls.Add(BuildTradePage()); left.Controls.Add(BuildOutlookPage()); left.Controls.Add(BuildShellPage()); left.Controls.Add(BuildLabPage());
+            left.Controls.Add(BuildTravelPage()); left.Controls.Add(BuildInsidePage()); left.Controls.Add(BuildLearnPage()); left.Controls.Add(BuildSecurityPage()); left.Controls.Add(BuildOutagesPage()); left.Controls.Add(BuildMyNetPage()); left.Controls.Add(BuildBreakPage()); left.Controls.Add(BuildStoragePage()); left.Controls.Add(BuildAppsPage()); left.Controls.Add(BuildGamerPage()); left.Controls.Add(BuildStreamPage()); left.Controls.Add(BuildSportsPage()); left.Controls.Add(BuildTradePage()); left.Controls.Add(BuildOutlookPage()); left.Controls.Add(BuildShellPage()); left.Controls.Add(BuildLabPage());
             left.Controls.Add(connPage); left.Controls.Add(linkPage); left.Controls.Add(procPage); left.Controls.Add(settingsPage); left.Controls.Add(aboutPage); left.Controls.Add(BuildPointsPage()); left.Controls.Add(BuildDoctorPage()); left.Controls.Add(BuildCarePage()); left.Controls.Add(BuildPhonePage()); left.Controls.Add(BuildMinePage()); left.Controls.Add(destPage); left.Controls.Add(healthPage); left.Controls.Add(changesPage); left.Controls.Add(livePage); left.Controls.Add(tabLine); left.Controls.Add(subTabs); left.Controls.Add(tabs);
             side = new DB { Name = "side", Dock = DockStyle.Fill, BackColor = Theme.Bg, Margin = new Padding(0), Tag = "bg" };
             side.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSide(e.Graphics, side.ClientRectangle); }; Wire(side);
@@ -550,7 +550,7 @@ namespace AdeeboMeter
             bool enterGuide = tab == "guide" && !guidePage.Visible;
             doctorPage.Visible = tab == "doctor"; if (tab == "doctor") DoctorShown();
             carePage.Visible = tab == "care"; if (tab == "care") CareShown();
-            overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); else OutagesHidden(); mynetPage.Visible = tab == "mynet"; if (tab == "mynet") MyNetShown(); else MyNetHidden(tab); breakPage.Visible = tab == "break"; storagePage.Visible = tab == "storage"; if (tab == "storage") StorageShown(); else StorageHidden(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
+            overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); else OutagesHidden(); mynetPage.Visible = tab == "mynet"; if (tab == "mynet") MyNetShown(); else MyNetHidden(tab); breakPage.Visible = tab == "break"; storagePage.Visible = tab == "storage"; if (tab == "storage") StorageShown(); else StorageHidden(); appsPage.Visible = tab == "apps"; if (tab == "apps") AppsShown(); else AppsHidden(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
             if (tab == "replay") ReplayOpen();
             // 28 Nov (perf): a hidden page's live spots and their painters (each holding that paint's data) go - its next paint makes them again
             foreach (var c in liveSpots.Keys.Where(k => !k.Visible).ToList()) liveSpots.Remove(c);
@@ -578,7 +578,7 @@ namespace AdeeboMeter
             // entries: two ways in. Every page is still here; only where it lives changed.
             new[] { "home", "Home", "overview", "guide" },
             new[] { "check", "My Internet", "mynet", "break", "outages", "dest", "travel" },   /* 13 Dec (Adeeb): Network story moved here from History */   /* 5 Dec (Adeeb): Internet traffic, Where's the break?, World outages, Check a destination */   /* 5 Dec (Adeeb, the My Internet blueprint): the section is My Internet - who this PC talks to, the world's outages, then one destination */
-            new[] { "pc", "My PC", "care", "storage", "health", "doctor", "procs", "conn", "link", "live", "security" },
+            new[] { "pc", "My PC", "care", "storage", "apps", "health", "doctor", "procs", "conn", "link", "live", "security" },
             new[] { "toolbox", "Toolbox", "toolbox" },
             new[] { "shell", "Terminal", "shell" },   /* 28 Nov (Adeeb): the Terminal is its own entry, not inside Check */
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
@@ -607,7 +607,7 @@ namespace AdeeboMeter
             { "overview", new[] { "Today", "Today" } },
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
             { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "Hardware & health", "Hardware" } },
-            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Gamer Zone", "Gamer" } }, { "stream", new[] { "Streaming", "Streaming" } }, { "sports", new[] { "Sports", "Sports" } }, { "trade", new[] { "Markets", "Markets" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Security", "Security" } },
+            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "My apps", "Apps" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Gamer Zone", "Gamer" } }, { "stream", new[] { "Streaming", "Streaming" } }, { "sports", new[] { "Sports", "Sports" } }, { "trade", new[] { "Markets", "Markets" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Security", "Security" } },
             { "travel", new[] { "Network story", "Story" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
             { "learn", new[] { "Topics", "Topics" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
@@ -731,6 +731,7 @@ namespace AdeeboMeter
             ViewSightTick();
             MyNetTick();   /* My Internet: a new sample, or the country lists just arrived */
             StorageTick();   /* My storage: the walk's count, its line only */
+            AppsTick();   /* My apps: which apps run, every 3 s, only while it is open */
             if (Outages.Landed != outLanded) { outLanded = Outages.Landed; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); else if (tab == "overview" && overviewCanvas != null) overviewCanvas.Invalidate(); }
             if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string quipNow = Mood.Quip(snap), hk = snap.Level + "|" + NumRx.Replace(snap.Headline ?? "", "#") + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + NumRx.Replace(quipNow, "#");   /* the mood line changes on its own (excuses, koans) */
                 // redraw hunt 13 Dec: a new number in the verdict (CPU %, ms) redraws the verdict's strip only, a new verdict the path
@@ -1063,7 +1064,7 @@ namespace AdeeboMeter
             tab = "overview"; ShowTab();
             return n;
         }
-        internal static readonly string[] WalkPages = { "mynet", "break", "outages", "care", "storage", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
+        internal static readonly string[] WalkPages = { "mynet", "break", "outages", "care", "storage", "apps", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
         public int TestGuides()
         {
             int n = 0; foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }

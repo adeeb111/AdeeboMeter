@@ -7143,3 +7143,36 @@ Blocked	محظور
 Allowed	مسموح
 Allowed: an assistant can point checks at your router and other devices at home.	مسموح: يمكن للمساعد توجيه الفحوصات إلى الراوتر والأجهزة الأخرى في المنزل.
 Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	محظور: فحوصات المساعد تصل إلى الإنترنت فقط، وليس إلى هذا الكمبيوتر أو أجهزة المنزل.
+1 crash in 30 days	تعطل 1 مرة في 30 يومًا
+Apps: {0} in {1} apps	التطبيقات: {0} في {1} تطبيق
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	حسب آخر تغيير لكل ملف. يُستثنى Windows والبرامج المثبتة - هذه ملفاتك وبيانات تطبيقاتك.
+Each app's install, data, cache and logs	تثبيت كل تطبيق وبياناته وذاكرته المؤقتة وسجلاته
+Find an app	ابحث عن تطبيق
+How old your files are	عمر ملفاتك
+Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. البيانات والذاكرة المؤقتة والسجلات هي مجلدات التطبيق في AppData، مطابقة بالاسم - «تقريبًا»، أو «لا يمكن الرؤية» إن لم يطابق شيء.
+Install sizes are Windows' own estimates until My storage scans this drive.	أحجام التثبيت تقديرات Windows حتى تفحص مساحة التخزين هذا القرص.
+Logs	السجلات
+My apps	تطبيقاتي
+No app matches that.	لا يطابق ذلك أي تطبيق.
+Scan again in My storage	افحص مجددًا في مساحة التخزين
+Scan in My storage	افحص في مساحة التخزين
+Sizes from My storage's scan of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
+Sort by	رتّب حسب
+installed {0}	ثُبّت في {0}
+no crashes in 30 days	لا تعطل في 30 يومًا
+no program found to check	لم يُعثر على برنامج للتحقق منه
+not signed	غير موقّع
+running	قيد التشغيل
+running: {0} memory	قيد التشغيل: {0} من الذاكرة
+signed by {0}	موقّع من {0}
+starts with Windows	يبدأ مع Windows
+{0} apps · {1}	{0} تطبيق · {1}
+{0} crashes in 30 days	تعطل {0} مرات في 30 يومًا
+{0}% CPU	{0}% من المعالج
+Virtual machines	الأجهزة الافتراضية
+Code	الشيفرة
+This week	هذا الأسبوع
+This year	هذا العام
+Older	أقدم
+Size	الحجم
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	ما يشغله كل تطبيق على القرص وما يفعله. لا يُغيَّر شيء نيابةً عنك.
