@@ -254,13 +254,15 @@ namespace AdeeboMeter
         // the biggest folders: a folder mostly made of one inside it gives way to that one
         public static List<KeyValuePair<string, long>> Biggest(Storage.Scan s, int max)
         {
-            var d = FolderSizes(s).Where(kv => kv.Key.Length > 3).ToList();
+            var d = FolderSizes(s).Where(kv => kv.Key.TrimEnd('\\').Count(ch => ch == '\\') >= 2).ToList();   /* the drive's own top folders (Windows, Program Files) are in the treemap already */
             var keep = d.Where(kv => !d.Any(o => o.Key.Length > kv.Key.Length && o.Key.StartsWith(kv.Key + "\\", StringComparison.OrdinalIgnoreCase) && o.Value >= kv.Value / 2)).ToList();
             return keep.OrderByDescending(kv => kv.Value).Take(max).ToList();
         }
-        // folders in AppData, ProgramData and Program Files that no installed app looks like: probably left by an app that was
-        // removed. Loose on purpose the other way: anything an app's name or publisher could own is not listed. 200 MB and up
-        static readonly string[] NotApps = { "microsoft", "windows", "packages", "temp", "programs", "common files", "internet explorer", "windowsapps", "modifiablewindowsapps", "reference assemblies", "msbuild", "dotnet", "windows defender", "windows nt", "windows mail", "windows media player", "windows photo viewer", "windows portable devices", "windows sidebar", "windowspowershell", "package cache", "nvidia", "nvidia corporation", "intel", "amd", "realtek", "crashdumps", "d3dscache", "connecteddevicesplatform", "comms", "publishers", "virtualstore", "regid", "ssh", "adeebometer", "pip", "npm", "npm-cache", "nuget", "uninstall information", "installshield installation information", "usoshared", "usoprivate", "softwaredistribution", "ssl", "docker", "jetbrains", "github", "mozilla", "google", "apple", "adobe", "oracle", "java", "python", "steam", "epic", "unity", "hp", "dell", "lenovo", "asus", "acer", "logitech" };
+        // folders in AppData and ProgramData that no installed app looks like and where nothing has changed for 60 days: probably
+        // left by an app that was removed (it stopped writing). Program Files is left out - a folder there with no uninstall
+        // entry is mostly a tool in use (an SDK, WSL), seen on the first real render. Loose on purpose the other way: anything an
+        // app's name or publisher could own is not listed. 200 MB and up
+        static readonly string[] NotApps = { "microsoft", "windows", "packages", "temp", "programs", "common files", "internet explorer", "windowsapps", "modifiablewindowsapps", "reference assemblies", "msbuild", "dotnet", "windows defender", "windows nt", "windows mail", "windows media player", "windows photo viewer", "windows portable devices", "windows sidebar", "windowspowershell", "package cache", "nvidia", "nvidia corporation", "intel", "amd", "realtek", "crashdumps", "d3dscache", "connecteddevicesplatform", "comms", "publishers", "virtualstore", "regid", "ssh", "adeebometer", "pip", "npm", "npm-cache", "nuget", "uninstall information", "installshield installation information", "usoshared", "usoprivate", "softwaredistribution", "ssl", "docker", "jetbrains", "github", "mozilla", "google", "apple", "adobe", "oracle", "java", "python", "steam", "epic", "unity", "hp", "dell", "lenovo", "asus", "acer", "logitech", "chocolatey", "android", "wsl", "runner" };
         public static List<KeyValuePair<string, long>> Leftovers(Storage.Scan s, List<Storage.App> apps)
         {
             var outp = new List<KeyValuePair<string, long>>(); if (s == null || apps == null) return outp;
@@ -274,12 +276,8 @@ namespace AdeeboMeter
                 foreach (var w in Storage.Words(a.Name).Concat(Storage.Words(a.Publisher))) if (w.Length >= 4) words.Add(w);
                 squashed.Add(Squash(a.Name)); squashed.Add(Squash(a.Publisher));
             }
-            var cand = new List<KeyValuePair<string, long>>();
-            foreach (var d in s.Data) if (d.Level == 1) cand.Add(new KeyValuePair<string, long>(d.Path, d.Bytes));
-            string pf = Storage.Norm(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)), pf86 = Storage.Norm(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86));
-            Action<Storage.Node> look = null;
-            look = n => { foreach (var k in n.Kids) { if (k.Name == "" || k.Name == "*") continue; string parent = Storage.Norm(Path.GetDirectoryName(k.Path) ?? ""); if ((pf != "" && parent.Equals(pf, StringComparison.OrdinalIgnoreCase)) || (pf86 != "" && parent.Equals(pf86, StringComparison.OrdinalIgnoreCase))) cand.Add(new KeyValuePair<string, long>(k.Path, k.Bytes)); else if (k.Path.Length < 64) look(k); } };
-            if (s.Root != null) look(s.Root);
+            var cand = new List<KeyValuePair<string, long>>(); long quiet = (DateTime.UtcNow - TimeSpan.FromDays(60)).Ticks;
+            foreach (var d in s.Data) if (d.Level == 1 && d.Newest > 0 && d.Newest < quiet) cand.Add(new KeyValuePair<string, long>(d.Path, d.Bytes));   /* 0: a walk from before 14 Dec, not known - not listed */
             foreach (var c in cand)
             {
                 if (c.Value < 200L << 20 || hidden.Contains(c.Key)) continue;

@@ -1060,7 +1060,7 @@ namespace AdeeboMeter
                 if (Storage.ExeOf("\"C:\\Program Files\\App\\app.exe\",0") != "C:\\Program Files\\App\\app.exe" || Storage.ExeOf("C:\\Program Files\\App\\unins000.exe") != ""
                     || Storage.ExeOf("C:\\App\\app.ico") != "" || Storage.ExeOf("app.exe") != "" || Storage.ExeOf("C:\\x\\Setup.exe,0") != "") bad.Add("the program in DisplayIcon");
                 var a1 = new Storage.App { Name = "Spotify", Publisher = "Spotify AB" };
-                var sc = new Storage.Scan(); sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\U\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 900, Cache = 500, Logs = 40 });
+                var sc = new Storage.Scan(); sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\U\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 900, Cache = 500, Logs = 40 , Newest = DateTime.UtcNow.AddDays(-200).Ticks });
                 Storage.Fill(new List<Storage.App> { a1 }, sc);
                 if (a1.Data != 900 || a1.Cache != 500 || a1.Logs != 40) bad.Add("an app's data, cache and logs: " + a1.Data + "/" + a1.Cache + "/" + a1.Logs);
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
@@ -1136,10 +1136,11 @@ namespace AdeeboMeter
                 var sc = new Storage.Scan(); sc.Root = new Storage.Node { Name = "C:\\", Path = "C:\\" };
                 var users = new Storage.Node { Name = "Users", Path = "C:\\Users", Bytes = 100 * gb }; var me = new Storage.Node { Name = "me", Path = "C:\\Users\\me", Bytes = 90 * gb };
                 users.Kids.Add(me); sc.Root.Kids.Add(users); sc.Root.Kids.Add(new Storage.Node { Name = "Games", Path = "C:\\Games", Bytes = 40 * gb });
-                sc.Data.Add(new Storage.DataDir { Name = "Zoom", Path = "C:\\Users\\me\\AppData\\Roaming\\Zoom", Level = 1, Bytes = 2 * gb });
+                sc.Data.Add(new Storage.DataDir { Name = "Zoom", Path = "C:\\Users\\me\\AppData\\Roaming\\Zoom", Level = 1, Bytes = 2 * gb, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
                 sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\Users\\me\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 3 * gb });
-                sc.Data.Add(new Storage.DataDir { Name = "Microsoft", Path = "C:\\Users\\me\\AppData\\Local\\Microsoft", Level = 1, Bytes = 5 * gb });
-                sc.Data.Add(new Storage.DataDir { Name = "Tiny", Path = "C:\\Users\\me\\AppData\\Roaming\\Tiny", Level = 1, Bytes = 10L << 20 });
+                sc.Data.Add(new Storage.DataDir { Name = "Microsoft", Path = "C:\\Users\\me\\AppData\\Local\\Microsoft", Level = 1, Bytes = 5 * gb, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Tiny", Path = "C:\\Users\\me\\AppData\\Roaming\\Tiny", Level = 1, Bytes = 10L << 20, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Slack", Path = "C:\\Users\\me\\AppData\\Roaming\\Slack", Level = 1, Bytes = gb, Newest = DateTime.UtcNow.AddDays(-2).Ticks });   /* written to this week: in use, not a leftover */
                 var big2 = DriveCheck.Biggest(sc, 5);
                 if (big2.Count == 0 || big2[0].Key != "C:\\Users\\me" || big2.Any(b => b.Key == "C:\\Users")) bad.Add("biggest: " + string.Join(", ", big2.Select(b => b.Key)));
                 var apps = Storage.Fill(new List<Storage.App> { new Storage.App { Name = "Spotify", Publisher = "Spotify AB" } }, sc);
@@ -1147,7 +1148,7 @@ namespace AdeeboMeter
                 try
                 {
                     var left = DriveCheck.Leftovers(sc, apps);
-                    if (left.Count != 1 || !left[0].Key.EndsWith("Zoom", StringComparison.Ordinal)) bad.Add("leftovers: " + string.Join(", ", left.Select(l => l.Key)) + " (want Zoom only: Spotify is installed, Microsoft is Windows', Tiny is small)");
+                    if (left.Count != 1 || !left[0].Key.EndsWith("Zoom", StringComparison.Ordinal)) bad.Add("leftovers: " + string.Join(", ", left.Select(l => l.Key)) + " (want Zoom only: Spotify is installed, Microsoft is Windows', Tiny is small, Slack changed this week)");
                     Cfg.NotLeftover = "C:\\Users\\me\\AppData\\Roaming\\Zoom";
                     if (DriveCheck.Leftovers(sc, apps).Count != 0) bad.Add("\"Not a leftover\" didn't hide it");
                 }

@@ -35,7 +35,7 @@ namespace AdeeboMeter
             public List<Node> Kids = new List<Node>();
         }
         public sealed class OldFile { public string Path = ""; public long Bytes; public DateTime Modified; }
-        public sealed class DataDir { public string Path = "", Name = ""; public int Level; public long Bytes, Cache, Logs; }
+        public sealed class DataDir { public string Path = "", Name = ""; public int Level; public long Bytes, Cache, Logs, Newest; }   /* Newest: the latest change of a file inside (UTC ticks), 0 = not known */
         public sealed class Cloud { public string Name = "", Path = ""; public long Local, Remote; public int Unlisted; }
         public sealed class Pile { public int Kind; public string Name = "", Top = ""; public long Bytes, TopBytes; public int Count; }
         public sealed class Scan
@@ -267,6 +267,7 @@ namespace AdeeboMeter
                             if (KindOf(fi.Name) == KVm && len >= 1L << 30) KeepVm(s, fi.FullName, len);
                             if (inCache) cacheHere += len;
                             if (inLogs) logsHere += len;
+                            if (data != null) { long wt = fi.LastWriteTimeUtc.Ticks; if (wt > data.Newest) data.Newest = wt; }
                             if (yours) s.AgeBytes[AgeOf(fi.LastWriteTimeUtc, w.Now)] += len;
                             if (len >= BigOld && yours && (a & FileAttributes.System) == 0)
                             {
@@ -310,7 +311,7 @@ namespace AdeeboMeter
                     long c = 0, lg = 0;
                     long b = Walk(w, sd, depth + 1, child, cacheBelow, ref c, logsBelow, ref lg, rec, lvl, links, fk);
                     total += b; cacheHere += c; logsHere += lg;
-                    if (rec != null && rec != data) { rec.Bytes = b; rec.Cache = c; rec.Logs = lg; }
+                    if (rec != null && rec != data) { rec.Bytes = b; rec.Cache = c; rec.Logs = lg; if (data != null && rec.Newest > data.Newest) data.Newest = rec.Newest; }
                     if (child != null) { child.Bytes = b; node.Kids.Add(child); }
                     if (w.P.Stop || DateTime.UtcNow > w.Deadline) continue;   /* that folder is only part-counted: not saved as done */
                     if (force < 0 && fk >= 0) AddPile(s, fk, sd.Name, sfull, b);
@@ -447,7 +448,7 @@ namespace AdeeboMeter
             for (int i = 0; i < Ages.Length; i++) b.Append("age\t").Append(i).Append('\t').Append(L64(s.AgeBytes[i])).Append('\n');
             foreach (var o in w.Pool) b.Append("old\t").Append(L64(o.Bytes)).Append('\t').Append(L64(o.Modified.ToUniversalTime().Ticks)).Append('\t').Append(Clean(o.Path)).Append('\n');
             foreach (var x in s.Blocked) b.Append("bpath\t").Append(Clean(x)).Append('\n');
-            foreach (var d in s.Data) if (!open.Contains(d.Path)) b.Append("data\t").Append(d.Level).Append('\t').Append(L64(d.Bytes)).Append('\t').Append(L64(d.Cache)).Append('\t').Append(Clean(d.Name)).Append('\t').Append(Clean(d.Path)).Append('\t').Append(L64(d.Logs)).Append('\n');
+            foreach (var d in s.Data) if (!open.Contains(d.Path)) b.Append("data\t").Append(d.Level).Append('\t').Append(L64(d.Bytes)).Append('\t').Append(L64(d.Cache)).Append('\t').Append(Clean(d.Name)).Append('\t').Append(Clean(d.Path)).Append('\t').Append(L64(d.Logs)).Append('\t').Append(L64(d.Newest)).Append('\n');
             foreach (var kv in s.Installs) b.Append("install\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
             foreach (var kv in s.Places) b.Append("place\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
             SaveExtras(b, s);
@@ -486,7 +487,7 @@ namespace AdeeboMeter
                         case "age": { int i = (int)n(1); if (i >= 0 && i < Ages.Length) s.AgeBytes[i] = n(2); break; }
                         case "old": pool.Add(new OldFile { Bytes = n(1), Modified = new DateTime(n(2), DateTimeKind.Utc).ToLocalTime(), Path = f[3] }); break;
                         case "bpath": if (s.Blocked.Count < 20) s.Blocked.Add(f[1]); break;
-                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0 }); break;
+                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
                         case "install": s.Installs[f[2]] = n(1); break;
                         case "place": s.Places[f[2]] = n(1); break;
                         case "frame": frames.Add(new Frame { FB = n(1), FC = n(2), FL = n(3), Path = f[4] }); lastDone = null; break;
@@ -555,7 +556,7 @@ namespace AdeeboMeter
             foreach (var o in s.Old) b.Append("old\t").Append(L64(o.Bytes)).Append('\t').Append(L64(o.Modified.ToUniversalTime().Ticks)).Append('\t').Append(Clean(o.Path)).Append('\n');
             b.Append("blocked\t").Append(s.BlockedCount).Append('\n');
             foreach (var x in s.Blocked) b.Append("bpath\t").Append(Clean(x)).Append('\n');
-            foreach (var d in s.Data) b.Append("data\t").Append(d.Level).Append('\t').Append(L64(d.Bytes)).Append('\t').Append(L64(d.Cache)).Append('\t').Append(Clean(d.Name)).Append('\t').Append(Clean(d.Path)).Append('\t').Append(L64(d.Logs)).Append('\n');
+            foreach (var d in s.Data) b.Append("data\t").Append(d.Level).Append('\t').Append(L64(d.Bytes)).Append('\t').Append(L64(d.Cache)).Append('\t').Append(Clean(d.Name)).Append('\t').Append(Clean(d.Path)).Append('\t').Append(L64(d.Logs)).Append('\t').Append(L64(d.Newest)).Append('\n');
             foreach (var kv in s.Installs) b.Append("install\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
             foreach (var kv in s.Places) b.Append("place\t").Append(L64(kv.Value)).Append('\t').Append(Clean(kv.Key)).Append('\n');
             SaveExtras(b, s);
@@ -590,7 +591,7 @@ namespace AdeeboMeter
                         case "old": if (s.Old.Count < KeepOld) s.Old.Add(new OldFile { Bytes = n(1), Modified = new DateTime(n(2), DateTimeKind.Utc).ToLocalTime(), Path = f[3] }); break;
                         case "blocked": s.BlockedCount = (int)n(1); break;
                         case "bpath": if (s.Blocked.Count < 20) s.Blocked.Add(f[1]); break;
-                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0 }); break;
+                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
                         case "install": if (s.Installs.Count < 2000) s.Installs[f[2]] = n(1); break;
                         case "place": s.Places[f[2]] = n(1); break;
                         default: LoadExtra(s, f); break;

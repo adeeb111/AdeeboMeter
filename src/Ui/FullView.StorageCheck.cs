@@ -101,7 +101,7 @@ namespace AdeeboMeter
                 float bw = g.MeasureString(bl, Draw.fSmall).Width + 26 * S, right = card.Right - 14 * S;
                 float pctW = busy ? 46 * S : 0;
                 float textW = right - bw - pctW - 12 * S - tx;
-                float hw = Math.Min(textW, g.MeasureString(head, Draw.fBodyB).Width + 4 * S);
+                float hw = Math.Min(textW, g.MeasureString(head, Draw.fBodyB).Width - 4 * S);   /* MeasureString pads both ends: the dot sits right after the words */
                 float ty = busy ? card.Y + 7 * S : cy - 10 * S;
                 g.DrawString(head, Draw.fBodyB, ink, new RectangleF(tx, ty, hw, 22 * S), nf);
                 g.DrawString(" · " + tail, Draw.fSmall, mut, new RectangleF(tx + hw, ty + 2 * S, Math.Max(10 * S, textW - hw), 20 * S), nf);
