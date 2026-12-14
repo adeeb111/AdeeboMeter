@@ -23,7 +23,7 @@ namespace AdeeboMeter
             f.HandleCreated += delegate { DarkTitle(f.Handle); };
             PolishAll(f, f);
         }
-        static void PaintPill(Button b, Graphics g, bool main)
+        internal static void PaintPill(Button b, Graphics g, bool main)
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(0.5f, 0.5f, b.Width - 2, b.Height - 2);

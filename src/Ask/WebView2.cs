@@ -233,10 +233,12 @@ namespace AdeeboMeter
             }
         }
 
+        public int BottomInset;   /* pixels at the bottom the page leaves to the window (AskWindow's approval strip) */
         public void Resize()
         {
             if (ctl == IntPtr.Zero || Closed) return;
             RECT r; GetClientRect(hwnd, out r);
+            r.Bottom = Math.Max(r.Top, r.Bottom - BottomInset);   /* room for the window's own approval strip */
             Slot<RectFn>(ctl, 6)(ctl, r);   /* put_Bounds */
         }
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);

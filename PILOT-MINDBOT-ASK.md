@@ -1,4 +1,4 @@
-# Ask pilot: handover (12 Dec 2026, after the Windows sessions)
+# Ask pilot: handover (13 Dec 2026, MindBot main 31472da)
 
 Branch `integration/mindbot-ask` from dev-1.1.8 (9e401d1b). A pilot: not for a release, not merged.
 The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`, `ask/`, `adeeboask.js`) are unchanged.
@@ -12,19 +12,20 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
  │  registry (pages,       │ call/reply JSON│ ask/app.js (built, don't edit):            │
  │   checks, Mcp.Tools,    │                │   tools/ask/main.ts   host, Run cards,     │
  │   personas, moods)      │                │                       bench, app colours   │
- │  run -> Mcp.RunForAsk   │ lv 2/3: card + │   MindBot site/chat-view, mind-view,       │
- │  diagnose (measure hook)│ one-time code  │   mind-map (unchanged)                     │
+ │  run -> Mcp.RunForAsk   │ lv 2/3: strip  │   MindBot site/chat-view, mind-view,       │
+ │  diagnose (measure hook)│ in the window  │   mind-map (unchanged)                     │
  │  environment, line      │                │   ask/adeeboask.js    askBot: the host     │
  └─────────────────────────┘                │ ask/mindbot/  engine, build:lib            │
                                             └────────────────────────────────────────────┘
-   MindBot pinned at branch claude/ask-network 061a951 (main 1bd8187 plus the network fixes; ask/MINDBOT-PIN.txt). WebView2Host: no SDK DLL; every request
+   MindBot pinned at main 31472da (ask/MINDBOT-PIN.txt). WebView2Host: no SDK DLL; every request
    outside ask/ is refused. One browser process (WebView2Host.LeanArgs); it closes after 3 min in the background.
 ```
 
 - The screens are MindBot's own, so Memory shows and undoes what MindBot really keeps, and Academy studies only when
   "Study a little now" is pressed (autoStudy stays off). The Files button is left out: Ask reads no files.
 - "System" theme = AdeeboMeter's colours; MindBot's Paper, Midnight and Porcelain are still in the picker.
-- Start over asks in place (MindBot's `askedTwice`); a level 2/3 call shows a Run / Not now card in the chat.
+- Start over asks in place (MindBot's `askedTwice`). A level 2/3 call is asked by AdeeboMeter itself, on a strip at the
+  bottom of the window (Run / Not now; Run works after 1 s, Esc or 60 s is Not now). The page can't answer for you.
 - A problem ("my wifi keeps dropping") goes through MindBot's `measure` hook to AdeeboMeter's own reader
   (`Ask.Understand`, knowledge/ask.txt) and its live numbers; the check to run comes back as the offer. No TEMP code is left.
 - Resting: 3 minutes with another window active (or minimized) and the browser closes (0 MB); coming back wakes it in
@@ -37,6 +38,39 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
   opened and pictured (`AdeeboMeter-askbench-chat.png`, `-mind.png`, `-academy.png`), quiet after answering, rest and
   wake (`-woke.png`), close, Network Lab, heartbeat. Browser memory is split by process type. `AM_ASK_ARGS` overrides
   the browser arguments, for comparing.
+
+## 13 Dec 2026: MindBot main 31472da (three bench runs, this PC)
+
+| | 12 Dec (061a951) | 13 Dec (31472da) |
+|---|---|---|
+| Browser, Ask open and idle | 50-57 MB | 58-68 MB |
+| Browser, peak answering 33 questions | 85-94 MB | 82-86 MB |
+| Browser, after 100 more turns | - | 104-106 MB (B23: the chat never takes old turns off the page) |
+| Browser, resting / closed | 0 / 0 | 0 / 0 |
+| AdeeboMeter.exe: widget / peak / closed +30 s | 37 / 48 / 45 MB | 42 / 62-68 / 51-57 MB |
+| CPU, widget alone (of one core) | - | 3-5% |
+| CPU, Ask open and quiet: app / browser | - | 2-4% / 1-5% |
+| CPU, minimized before resting: browser | - | 0.2-0.3% |
+| Answers (median of 100 turns) | 10-100 ms | 34-36 ms |
+| Window thread, longest wait while answering | 75 ms | 206 ms (a check finishing) |
+
+- New in 31472da and used here: `notPrivate` (IP, MAC and host names are shown, it's a network app), `words.own`,
+  `onHang` (MindBot holding the page 3 s or more is written to AdeeboMeter's log), `actsOnFiles: false`.
+- The page is 797 files (MindBot loads its parts lazily). An exe with no ask folder beside it unpacks them once per
+  build: 6-9 s at start, off the window thread. The first open of a new build still makes the checks list (about 1 s on
+  the window thread, Open item 2); later opens read it from disk.
+- The CPU readings were taken with Windows Defender scanning the fresh build (the PC at 93-100%), so they are high.
+
+Fixed here on 13 Dec:
+- The chat was lost after resting: 31472da makes the chat screen follow `keepConversation: false`. The page now keeps
+  the chat through a rest (the window reopens it with `#wake`) and starts empty in a new window. Bench: 139 turns kept.
+- A busy PC got the "thy provider doth dawdle" voice line. The line now follows the cause the answer found
+  (`AskWindow.VoiceKey`, with a self-test check); it is the reply's lead, so a title no longer runs into the next line.
+- Header: the AdeeboMeter logo, so MindBot's face sits on it as a badge (below 720 px it floated over the Chat tab).
+  Scroll bars follow the page's colours; a dark app theme sets `color-scheme: dark`.
+- The approval strip uses the app's pill buttons and plain weights.
+- Bench: CPU per phase, 100 more turns, a picture of a measured answer and of the strip; pictures no longer stall the
+  window thread.
 
 ## Windows results (this PC, 12 Dec 2026)
 

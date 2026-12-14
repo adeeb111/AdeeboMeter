@@ -29,7 +29,9 @@ export interface Passage {
     exact?: number; /** the question names it: a word of its title is in the question */
     named?: boolean; /** how near in meaning (0 to 1), with the meaning model */
     near?: number; /** how near its nearest sentence is */
-    line?: number;
+    line?: number; /** words asked that it has only as a spelling guess or another word: [asked, found] */
+    readAs?: [string, string][]; /** words asked that only its file's name or title has, not the passage (H3-56) */
+    inName?: string[];
 }
 export declare function terms(text: string): string[];
 /** A word's root, for telling forms of one word apart from other words: "plumber", "plumbing" and "plumb" are one;
@@ -37,6 +39,21 @@ export declare function terms(text: string): string[];
 export declare function rootOf(w: string): string;
 /** A word without its ending, so "invoices", "invoiced" and "invoicing" are found as one. */
 export declare function stem(w: string): string;
+export declare class Counts {
+    private readonly v;
+    private readonly ids;
+    private readonly n;
+    private constructor();
+    static of(words: string[]): Counts;
+    get size(): number;
+    private at;
+    get(w: string): number | undefined;
+    has(w: string): boolean;
+    keys(): IterableIterator<string>;
+    /** Each word, without making an iterator (the count of every word in every piece, on every question). */
+    eachWord(fn: (w: string) => void): void;
+    [Symbol.iterator](): IterableIterator<[string, number]>;
+}
 /** What the folder index (folder-index.ts) knows of all its files, for scoring a question over only the few files it
  *  loaded: how many pieces it has and their total length, the words the question may use (in the order they were first
  *  indexed) with how many pieces hold each, and the paths of the files it loaded. With it, a passage scores exactly as
@@ -55,7 +72,7 @@ export declare const pieces: (d: Doc) => {
     where: string;
     page?: number;
     text: string;
-    tf: Map<string, number>;
+    tf: Counts;
     len: number;
 }[];
 /** Every word whose first letter a question word may lead the search to (itself, the words that ask the same thing,
@@ -67,16 +84,19 @@ export declare function groupsOf(qs: string[], df: Map<string, number>): {
     each: string[][];
     fixed: [string, string][];
     lw: Map<string, number>;
+    sw: Set<string>;
+    as: Map<string, string>;
 };
-/** The passages that best fit the question, best first. `covered` is the share of the question's words the passage
- *  has (1 = all of them). Fixed words are reported, so the answer can say "read as". `corpus`: the folder index's
- *  figures, when `docs` holds only the files it loaded for this question (useCorpus sets them for a turn). */
 export declare function retrieve(docs: Doc[], question: string, k?: number, m?: Meaning | null, corpus?: Corpus | null): Passage[] & {
     fixed: [string, string][];
-    absent: string[];
+    absent: string[]; /** what the search could not do, to be said with the answer (review 1, H1-29) */
+    limits?: string[];
 };
 /** Passages this near in meaning are worth showing; this near, they are taken as the answer. */
 export declare const NEAR_LOW = 0.45, NEAR_SURE = 0.6, NEAR_LINE = 0.52;
+/** Whether a search of these files is by meaning as well as by words: with a meaning model, and not past
+ *  MEANING_MOST pieces (then it is by words only, and should say so). */
+export declare const byMeaning: (docs: Doc[], m?: Meaning | null) => boolean;
 /** Working memory in use, in bytes. */
 export declare const ramUsed: () => {
     pieces: number;
@@ -121,6 +141,11 @@ export declare function quotesHold(answer: string, cited: Passage[]): boolean;
  *  value for what was asked ("Monthly rent: $1,500"), the answer's value must be that one, not another field's (facts.ts).
  *  Amounts and dates are where a model goes wrong. */
 export declare function grounded(answer: string, cited: Passage[], question?: string): boolean;
+/** The second check reads meaning, not only numbers (review 1, H3-5): every name the answer gives is in a passage it
+ *  cites; two names said in one order ("Acme owes Beta") are not the passages' other order ("Beta owes Acme"); and a
+ *  sentence does not say "not" where every passage line it rests on says the opposite. */
+export declare function meaningHolds(answer: string, cited: Passage[]): boolean;
+export declare function inFull(text: string): string;
 export declare const ANSWER_SCHEMA: {
     type: string;
     additionalProperties: boolean;
@@ -144,6 +169,8 @@ export declare const ANSWER_SCHEMA: {
         };
     };
 };
+/** A model's answer past the length allowed ends at its last whole sentence, or word, with "…", never mid-word as if whole. */
+export declare function cutAt(text: string, max: number): string;
 /** With a model on this PC: it writes the answer from the passages, then the answer is checked against them (each
  *  cited passage exists, each number is in one of them). An answer that fails the check is not shown; the quoted one
  *  is, with a note. */
@@ -156,11 +183,7 @@ export type Intent = 'ask' | 'act' | 'find' | 'hello' | 'help';
 /** A question to answer, files to find, something to do with files, or a greeting. Doing wins when the message asks for
  *  bricks ("combine...", "make ... searchable"); a question shape wins otherwise. */
 export declare function intent(text: string, hasSteps: boolean, doing?: RegExp): Intent;
-/** Words that ask for something to be done, when the app gives none of its own (Host.doingWords): the common ones,
- *  for an app that runs checks or changes its settings, and PDFBrick's file verbs. */
-export declare const DOING_WORDS: string[];
-/** The doing words as one pattern, whole words only, any case. */
-export declare const doingPattern: (words: readonly string[]) => RegExp;
+export { DOING_WORDS, doingPattern, DOING_VERBS } from './words';
 /** The part of a request that names which files ("put all March invoices in one sheet" -> "march invoices"): what is
  *  left once the doing words are taken out. */
 export declare function subjectOf(text: string, brickWords: Set<string>): string;

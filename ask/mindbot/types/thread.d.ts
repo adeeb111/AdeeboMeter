@@ -1,9 +1,13 @@
 export type Kind = 'good_news' | 'plan' | 'setback' | 'receiving';
-export declare const forgetThread: () => void;
+export declare function forgetThread(): void;
+/** Forgets what you said that `hit` finds (words since redacted from a file): those lines go, and what was to be asked
+ *  about them. False when they could not be written out of this computer's copy. */
+export declare function forgetSaid(hit: (text: string) => boolean): boolean;
 /** One of your messages, kept in the thread. Returns how long it was since the one before (for "welcome back"). */
 export declare function heard(text: string, now?: number): number;
-/** What is never kept as typed: card, account and ID numbers, long numbers, email addresses, and what follows
- *  "password", "PIN" or "code is". */
+/** What is never kept as typed: card, account and ID numbers, long numbers, email addresses, what follows
+ *  "password", "PIN", "code is", "token is", "API key:", "community is" or "pre-shared key is", and anything shaped like a key (sk-..., ghp_..., AKIA..., a JWT,
+ *  a long run of letters and digits mixed). */
 export declare function masked(text: string): string;
 /** "Don't keep what we talk about" (Memory): nothing is kept from then on, and what was kept is deleted. */
 export declare function keepThread(on: boolean): void;

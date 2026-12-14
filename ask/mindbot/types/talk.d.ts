@@ -1,15 +1,11 @@
+import { asks, teaches, problem, onlyGreeting } from './turn';
+export { asks, teaches, problem, onlyGreeting };
 export interface Talk {
     text: string;
     key: string;
 }
 /** A message about the files, a tool or a number is not small talk: "my table keeps breaking" is about the table. */
 export declare function techy(text: string): boolean;
-/** A sentence that teaches (a condition, a cause, a rule for every one, an order to remember): a lesson to keep. */
-export declare function teaches(text: string): boolean;
-/** A problem said as a statement ("teams calls keep freezing", "my disk is full", "no internet but wifi says
- *  connected"): a request for help, never something to keep as a fact or a lesson. Read by how trouble is said, not by
- *  what has it; a sentence that teaches (a condition, a cause, a rule about every one) is not a problem report. */
-export declare function problem(text: string): boolean;
 export declare const SAY: Record<string, string[]>;
 /** What Ask calls you: the name you gave it ("call me Adeeb"), or nothing. */
 export declare const addr: () => string;
@@ -20,7 +16,8 @@ export declare function fill(line: string, v?: string): string;
 export declare function pick(key: string, v?: string, rnd?: () => number): string;
 /** The moment Ask last spoke a line for ("say it like ... instead" rewrites that one). */
 export declare const lastKey: () => string | undefined;
-/** "March 3", "3 Mar", "3rd of March", "3/10" (month first) as "03-03", or null when it is not a real day. */
+/** "March 3", "3 Mar", "3rd of March", "3/10" (in this PC's order of day and month, unless only one order makes a day)
+ *  as "03-03", or null when it is not a real day. */
 export declare function mdOf(s: string): string | null;
 export declare const sayDate: (md: string) => string;
 /** A message in a crisis gets this, and only this: a person to reach now, by where you are. Never stored. */
@@ -33,10 +30,9 @@ export declare function walkout(text: string, locale?: string): string | null;
 /** Small talk: a line to say back, or null when the message is about the files (it goes on to be answered). What
  *  happens in your life (a birthday, an exam, a trip) is kept, so Ask can wish you on the day or ask how it went, once. */
 export declare function reply(text: string, now?: Date): Talk | null;
+/** What Ask costs and which languages it speaks: a fixed line, or null (T77-16). */
+export declare function product(text: string): Talk | null;
 /** "hi, what is the rent?": a short greeting back, and the rest of the message to answer. */
-/** Whether a message is a greeting and nothing else ("hello", "hi there!"): what greeting() reads as one, without
- *  choosing a line. Readers of facts, names and instructions have nothing to read in it. */
-export declare function onlyGreeting(text: string): boolean;
 export declare function greeting(text: string): {
     line: string;
     rest: string;

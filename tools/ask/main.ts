@@ -3,7 +3,7 @@
    this file is only the host around them, as MindBot's site/main.ts is for its chat page:
    - the bridge to AdeeboMeter (window.chrome.webview messages, named calls only);
    - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
-   - the Run / Not now card for a call that sends packets or changes something;
+   - runs the app's checks (AdeeboMeter asks first, below the page, for anything that sends or changes);
    - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
 import * as mindbot from './mindbot/index.js';
@@ -38,23 +38,14 @@ function appColours(c: Record<string, string> | undefined) {
   const v = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: c.blue, soft: c.soft };
   const body = Object.entries(v).filter(([, x]) => /^#[0-9a-f]{6}$/i.test(x || '')).map(([k, x]) => `--${k}: ${x};`).join(' ');
   /* CSSOM, so the page's Content-Security-Policy needs no inline styles for it */
-  if (sheet && body) sheet.insertRule(`:root:not([data-theme]) { ${body} }`, sheet.cssRules.length);
+  /* the browser's own parts (scroll bars, the text box's caret and selection) follow a dark app theme too */
+  const n = parseInt((c.bg || '#ffffff').slice(1), 16), dark = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) < 128;
+  if (sheet && body) sheet.insertRule(`:root:not([data-theme]) { ${body} color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
 }
 
-/* ---------------------------------------------------------------- a call that needs the user's OK */
+/* ---------------------------------------------------------------- a call that sends or changes something
+   AdeeboMeter asks first, on a strip it draws below this page (Run / Not now): the page can't answer for the user. */
 const chat = $('chat');
-function card(what: string, yesLabel: string): Promise<boolean> {
-  return new Promise(res => {
-    const c = document.createElement('div'); c.className = 'msg bot askcard';
-    const p = document.createElement('p'); p.textContent = what;
-    const row = document.createElement('div'); row.className = 'row';
-    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'go'; yes.textContent = yesLabel;
-    const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Not now';
-    const done = (v: boolean) => { yes.disabled = no.disabled = true; c.classList.add('done'); res(v); };
-    yes.onclick = () => done(true); no.onclick = () => done(false);
-    row.append(yes, no); c.append(p, row); chat.append(c); chat.scrollTop = chat.scrollHeight; yes.focus();
-  });
-}
 /* what a check returned, in a few short lines */
 function summary(text: string): string {
   let o: any = null; try { o = JSON.parse(text); } catch { o = null; }
@@ -67,11 +58,8 @@ function summary(text: string): string {
 }
 let view: ReturnType<typeof chatView> | null = null;
 async function run(name: string, args: Msg, label: string): Promise<Msg | null> {
-  let r = await call('run', { call: name, args }, 400000);
-  if (r.ok && r.data && r.data.needOk) {
-    if (!(await card(r.data.what || label, 'Run'))) { view?.note('', 'Okay, not now.'); return null; }
-    r = await call('run', { call: name, args, nonce: r.data.nonce }, 400000);
-  }
+  const r = await call('run', { call: name, args }, 400000);
+  if (!r.ok && r.data === 'Okay, not now.') { view?.note('', 'Okay, not now.'); return null; }
   const d = r.data || {};
   view?.note('', !r.ok ? (typeof r.data === 'string' ? r.data : 'That didn\'t work.') : d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? d.text : JSON.stringify(d)));
   return r;
@@ -98,9 +86,14 @@ const ready = (async () => {
   greet.innerHTML = '<p><b></b></p><p></p>';
   greet.querySelector('b')!.textContent = registry.greeting || 'Hi. What\'s wrong?';
   greet.querySelectorAll('p')[1].textContent = registry.help || '';
+  /* The chat lives through a rest (the window closes its browser after 3 min in the background and opens it again
+     with #wake); a new Ask window starts empty, as keepConversation: false says. MindBot's own 'unset' would follow
+     keepConversation and drop it at every wake. */
+  const waking = location.hash === '#wake';
+  if (!waking) try { localStorage.removeItem('adeeboask.chat'); } catch { /* nothing kept */ }
   view = chatView({
     chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
-    storageKey: 'adeeboask.chat', empty: greet.outerHTML,
+    storageKey: 'adeeboask.chat', keep: 'local', empty: greet.outerHTML,
     onBusy: hooks.onBusy,
     afterTurn: t => {
       hooks.afterTurn(t); tell({ t: 'turn' });

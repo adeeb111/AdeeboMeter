@@ -9,6 +9,8 @@ export declare const LIMITS: {
 };
 /** Erases every named person and thing and every fact about them (purgeTold in forget-told.ts). */
 export declare function purgeEntities(): void;
+/** Whether any fact about a named person or thing is kept (the index only: nothing loaded). */
+export declare const hasEntityFacts: () => boolean;
 export declare function load(): E.Book;
 interface Told {
     name: string;
@@ -59,6 +61,9 @@ export declare function recallFacts(now: Date): {
     inYear(y: number): boolean;
     nowHolds: boolean;
 }[];
+/** Forgets named people and things whole (review 1, H2-5): every entity `hit` takes, with what identifies it, how it is
+ *  yours, every fact about it and every merge or "kept apart" that names it. How many entities went. */
+export declare function forgetEntities(hit: (name: string) => boolean): number;
 /** Takes one such fact away, or puts another value in its place; false when it is not kept. */
 export declare function changeEntityFact(id: string, o: string | null): boolean;
 export {};

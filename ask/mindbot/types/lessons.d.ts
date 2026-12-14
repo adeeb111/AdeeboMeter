@@ -26,6 +26,12 @@ export interface Claim extends Told {
     unless?: boolean;
     /** "most": so for most of the kind, not all: a member probably is */
     most?: boolean;
+    /** how often, as said ("sometimes", "usually", "often"): never dropped, so "birds sometimes fly" is no rule */
+    freq?: string;
+    /** "only": this and nothing else of the relation ("Alpha only eats fish": not meat) */
+    only?: boolean;
+    /** said of the past ("flew", "has flown", "was"): not an answer to what holds now, nor the other way */
+    past?: boolean;
     neg: boolean;
 }
 export interface Cause extends Told {
@@ -176,10 +182,20 @@ export declare function askRel(question: string): Promise<Answer | null>;
 export declare function answer(question: string): Promise<Answer | null>;
 /** Whether a message names something you taught (a thing, a kind, something like it): then what was taught is asked
  *  first, before small talk ("are krells afraid of thunder?") or files. */
+/** Names you gave a thing ("the ottawa core is PE1-OTT", "our main office is HQ-2"): what you called it and the name,
+ *  for reading the next question by the name (Topogram pilot MB-T08). A name is one word written with a capital, a
+ *  digit or a dash; "the creek is cold" gives none. */
+export declare function namesGiven(): {
+    called: string;
+    name: string;
+}[];
 export declare function mentions(text: string): boolean;
 /** A turn about what was taught rather than teaching: "study Tambers" (with the host's teachers), "confirm that",
  *  "forget what Ada taught you", "how well do you know Tambers?", "why can't you tell me whether ...". */
 export declare function about(text: string, teachers: Teacher[]): Promise<Answer | null>;
+/** An answer to a question asked as so, said as the answer to it asked with a no: "Yes" is "No", "Probably" is
+ *  "Probably not", "Possibly" "Possibly not"; an answer that says neither ("I don't know", two that disagree) stays. */
+export declare function turned(text: string): string;
 export interface Study {
     asked: string[];
     accepted: string[];

@@ -121,7 +121,7 @@ namespace AdeeboMeter
             if (IsDisposed) return;
             if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = "The Ask page isn't in this AdeeboMeter.exe or next to it (the ask folder)."; Invalidate(); return; }
             kept = folder; resting = false; fail = null;
-            view = new WebView2Host(Handle, folder, "index.html");
+            view = new WebView2Host(Handle, folder, waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had */
             view.Message = OnMessage;
             view.Failed = why => { fail = why; Invalidate(); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
@@ -163,7 +163,7 @@ namespace AdeeboMeter
         public const int RestAfterMs = 180000;
         const string RestText = "Ask is resting, to keep AdeeboMeter light.\nClick here to wake it - the chat comes back as it was.";
         readonly System.Windows.Forms.Timer idle = new System.Windows.Forms.Timer { Interval = RestAfterMs };
-        string kept; bool resting; int working;   /* working: calls the page made that haven't had their reply yet */
+        string kept; bool resting, waking; int working;   /* working: calls the page made that haven't had their reply yet */
         public bool Resting { get { return resting; } }
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (view != null && !Bench) { idle.Stop(); idle.Start(); } }
         protected override void OnActivated(EventArgs e) { base.OnActivated(e); idle.Stop(); if (resting) Wake(); }
@@ -180,14 +180,13 @@ namespace AdeeboMeter
         {
             if (!resting || IsDisposed) return;
             Program.Log("ask: waking - the browser starts again");
-            resting = false; Invalidate(); StartView(kept);
+            resting = false; waking = true; Invalidate(); StartView(kept);
         }
 
         // ---------------------------------------------------------------- the bridge
         public void Post(Dictionary<string, object> m) { var v = view; if (v != null && !IsDisposed) v.Post(Json.Write(m)); }
         void Reply(object id, bool ok, object data) { if (working > 0) working--; Post(new Dictionary<string, object> { { "t", "reply" }, { "id", id }, { "ok", ok }, { "data", data } }); }
 
-        readonly Random rnd = new Random();
 
         readonly System.Windows.Forms.Timer trim = new System.Windows.Forms.Timer { Interval = 4000 };
         void OnMessage(string raw)
@@ -211,6 +210,7 @@ namespace AdeeboMeter
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
+                case "hang": Program.Log("ask: MindBot held the page " + S(args, "ms") + " ms (" + Draw.Trunc(S(args, "doing"), 120) + ")"); Reply(id, true, ""); return;
             }
             Reply(id, false, "Unknown call: " + name);
         }
@@ -243,27 +243,82 @@ namespace AdeeboMeter
             // security hunt 13 Dec: what sends packets or changes something is asked here, on AdeeboMeter's own card - the page
             // asked itself and was handed a one-time code it could send straight back, so any script in the page could approve
             // its own call. The card answers No by itself after 60 s; posted, so the page's message returns first.
-            if (lv >= 2 && (!Bench || !BenchMayRun(call)))
-            {
-                string what = What(call, cargs); asking++;
-                try
-                {
-                    BeginInvoke((Action)delegate
-                    {
-                        DialogResult r = DialogResult.No;
-                        try { if (!IsDisposed) r = AskCard.ShowTimed(this, L.F("An AI assistant asks to {0}.", what) + "\n\n" + L.T("Allow it only if you asked the assistant for this."), L.T("AI assistant"), 60000); }
-                        finally { asking--; }
-                        if (IsDisposed) return;
-                        if (r != DialogResult.Yes) { Reply(id, false, "Okay, not now."); return; }
-                        Go(id, call, cargs);
-                    });
-                }
-                catch (InvalidOperationException) { asking--; }
-                return;
-            }
+            // security hunt 13 Dec: what sends packets or changes something is asked by AdeeboMeter, on a strip it draws below the
+            // page - the page used to ask itself and could press its own Run. Not a pop-up (Adeeb's rule): part of the window.
+            if (lv >= 2 && (!Bench || !BenchMayRun(call))) { AskFirst(id, call, cargs); return; }
             Go(id, call, cargs);
         }
-        int asking;   /* approval cards open now (the idle rest waits for them) */
+        int asking;   /* calls waiting for Run / Not now (the idle rest waits for them) */
+        public bool Asking { get { return showing != null; } }
+        internal void BenchAskFirst(string call) { AskFirst(-1.0, call, new Dictionary<string, object>()); }   /* the bench pictures the strip (id -1: no page waits for it) */
+        internal void BenchAnswer(bool yes) { Answer(yes); }
+
+        // ---------- the approval strip: one call at a time, Run held for a second (a click already on its way can't land on
+        // it), Esc or 60 s is Not now. The page can't reach it: it's AdeeboMeter's own controls, outside the view.
+        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; }
+        readonly Queue<Waiting> waitingOk = new Queue<Waiting>(); Waiting showing; DateTime showingAt;
+        Panel strip; Label stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
+        void AskFirst(object id, string call, Dictionary<string, object> cargs)
+        {
+            waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs }); asking++;
+            if (showing == null) NextApproval();
+        }
+        void NextApproval()
+        {
+            if (waitingOk.Count == 0) { showing = null; stripTick.Stop(); if (strip != null) strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } return; }
+            showing = waitingOk.Dequeue(); showingAt = DateTime.UtcNow;
+            if (strip == null) MakeStrip();
+            stripText.Text = What(showing.Call, showing.Args) + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
+            stripRun.Enabled = false; strip.Visible = true; strip.BringToFront();
+            if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
+            stripNo.Focus(); stripTick.Start();
+            Program.Log("ask: asking before " + showing.Call);
+        }
+        void Answer(bool yes)
+        {
+            var w = showing; if (w == null) return;
+            showing = null; stripTick.Stop(); asking--;
+            Program.Log("ask: " + w.Call + (yes ? " allowed" : " not now"));
+            bool bench = w.Id is double && (double)w.Id == -1;   /* the bench's picture of the strip: nothing waits */
+            if (bench) { } else if (yes) Go(w.Id, w.Call, w.Args); else Reply(w.Id, false, "Okay, not now.");
+            NextApproval();
+        }
+        void MakeStrip()
+        {
+            float sc = DeviceDpi / 96f; int pad = (int)(14 * sc);
+            strip = new Panel { Dock = DockStyle.Bottom, Height = (int)(104 * sc), BackColor = Theme.Card, Visible = false };
+            strip.Paint += (o, e) => { using (var p = new Pen(Theme.Line)) e.Graphics.DrawLine(p, 0, 0, strip.Width, 0); };
+            var head = new Label { Text = L.T("Ask wants to:"), Font = Draw.fBody, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(pad, (int)(10 * sc)), BackColor = Color.Transparent };
+            stripText = new Label { Font = Draw.fBody, ForeColor = Theme.Ink, AutoSize = false, Location = new Point(pad, (int)(32 * sc)), BackColor = Color.Transparent, AutoEllipsis = true };
+            stripRun = new Button { Text = L.T("Run"), FlatStyle = FlatStyle.Flat, BackColor = Theme.Blue, ForeColor = Theme.OnBlue, Font = Draw.fBodyB, Size = new Size((int)(96 * sc), (int)(32 * sc)), UseVisualStyleBackColor = false };
+            stripNo = new Button { Text = L.T("Not now"), FlatStyle = FlatStyle.Flat, BackColor = Theme.Soft, ForeColor = Theme.Ink, Font = Draw.fBody, Size = new Size((int)(96 * sc), (int)(32 * sc)), UseVisualStyleBackColor = false };
+            stripRun.FlatAppearance.BorderSize = 0; stripNo.FlatAppearance.BorderColor = Theme.Line;
+            /* the app's own pills (the page's buttons are rounded too): blue Run, outlined Not now, no bold */
+            stripRun.Font = Draw.fBody; stripRun.Cursor = stripNo.Cursor = Cursors.Hand;
+            stripRun.Paint += (o, e) => Kit.PaintPill(stripRun, e.Graphics, true); stripNo.Paint += (o, e) => Kit.PaintPill(stripNo, e.Graphics, false);
+            foreach (var b in new[] { stripRun, stripNo }) { var bb = b; bb.MouseEnter += delegate { bb.Invalidate(); }; bb.MouseLeave += delegate { bb.Invalidate(); }; bb.EnabledChanged += delegate { bb.Invalidate(); }; }
+            stripRun.Click += (o, e) => Answer(true); stripNo.Click += (o, e) => Answer(false);
+            strip.Controls.AddRange(new Control[] { head, stripText, stripRun, stripNo });
+            Action lay = () =>
+            {
+                int bw = stripRun.Width, by = strip.Height - stripRun.Height - (int)(12 * sc);
+                stripNo.Location = new Point(strip.Width - pad - bw, by); stripRun.Location = new Point(stripNo.Left - (int)(8 * sc) - bw, by);
+                stripText.Size = new Size(Math.Max(40, strip.Width - 2 * pad), Math.Max(20, by - stripText.Top - (int)(4 * sc)));
+            };
+            strip.Resize += (o, e) => lay();
+            Controls.Add(strip); lay();
+            stripTick.Tick += (o, e) =>
+            {
+                double s2 = (DateTime.UtcNow - showingAt).TotalSeconds;
+                if (!stripRun.Enabled && s2 >= 1) stripRun.Enabled = true;
+                if (s2 >= 60) Answer(false);   /* nobody answered: no */
+            };
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && showing != null) { Answer(false); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
         void Go(object id, string call, Dictionary<string, object> cargs)
         {
             if (call == "persona" || call == "mood")
@@ -363,6 +418,14 @@ namespace AdeeboMeter
 
         // ---------- MindBot's measure hook (B1, fixed in MindBot): a problem or "what's wrong" question, read by AdeeboMeter's own Ask
         // and answered from the live numbers (nothing is sent); the deeper check is offered, and needs the user's OK
+        internal static string VoiceKey(string intent, AdeeboMeter.Ask.Reply r, int drops, bool offline)
+        {
+            if (offline) return "net.none";
+            if (r.Lv == 0) return "all.good";
+            if (intent == "pc" || r.Sub.StartsWith("The network is fine; the processor", StringComparison.Ordinal)) return "pc.busy";
+            if (intent == "drops" && drops > 0) return "wifi.drops";
+            return r.Title.StartsWith("The delay starts past your router", StringComparison.Ordinal) ? "inet.slow" : null;
+        }
         Dictionary<string, object> Diagnose(string q)
         {
             var g = AdeeboMeter.Ask.Understand(q);
@@ -371,9 +434,11 @@ namespace AdeeboMeter
             int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
             var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
             var lines = new List<object>();
-            string key = r.Lv == 0 ? "all.good" : g.Intent == "pc" ? "pc.busy" : g.Intent == "drops" && drops > 0 ? "wifi.drops" : (g.Intent == "slow" || g.Intent == "buffer" || g.Intent == "game") && r.Lv >= 1 ? "inet.slow" : null;
-            var s0 = M.Latest; if (s0 != null && s0.Offline) key = "net.none";
-            if (key != null) { string lead = Lines.Line(key, key == "wifi.drops" ? drops.ToString(CultureInfo.InvariantCulture) : null); if (lead != "") lines.Add(lead); }
+            /* the voice line says what the answer found, never more: "the provider dawdles" only when the delay starts past the
+               router, "thy PC labours" when the processor is the cause (13 Dec pilot: a busy PC got the provider line) */
+            var s0 = M.Latest; string key = VoiceKey(g.Intent, r, drops, s0 != null && s0.Offline);
+            string kv = key == "wifi.drops" ? drops.ToString(CultureInfo.InvariantCulture) : key == "pc.busy" && s0 != null && !double.IsNaN(s0.Cpu) ? s0.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%" : null;
+            string voice = key != null ? Lines.Line(key, kv) : "";   /* the lead: the chat shows it inline, before the title */
             lines.Add(r.Title); if (r.Sub != "") lines.Add(r.Sub);
             foreach (var f in r.Facts) lines.Add(f.Name + ": " + f.Value + (f.Usual != "" ? " (" + f.Usual + ")" : ""));
             if (g.Intent == "pc" && System.Text.RegularExpressions.Regex.IsMatch(q ?? "", @"\b(disk|drive|storage|space)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
@@ -388,7 +453,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; }
             }
             string call = g.Intent == "pc" ? "pc_report" : "whats_wrong";
-            return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lines", lines },
+            return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines },
                 { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
         }
 

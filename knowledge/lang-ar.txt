@@ -7136,3 +7136,4 @@ One day at a glance	يوم واحد في لمحة
 What's happened	ما الذي حدث
 Happened	ما حدث
 everything on this PC and network for 7 days	كل ما يحدث على هذا الكمبيوتر وهذه الشبكة لمدة 7 أيام
+Ask wants to:	يريد Ask:

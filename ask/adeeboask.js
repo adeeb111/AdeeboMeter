@@ -59,13 +59,20 @@ export function makeHost(reg, bridge, onMeasured) {
   return {
     name: 'AdeeboMeter',
     languages: ['en'],
-    words: { otherLanguage: ONLY_ENGLISH },
+    words: { otherLanguage: ONLY_ENGLISH, own: ['AdeeboMeter', 'Ask'] },
+    /* a network app: addresses and names are what it's about, so answers show them (MindBot hides them otherwise) */
+    notPrivate: ['IP address', 'MAC address', 'host name'],
     actsOnFiles: false,
+    /* MindBot held the page's thread 3 s or more: a line in AdeeboMeter's log */
+    onHang: h => { void bridge.call('hang', { ms: String(Math.round(h.lateMs)), doing: String(h.doing || '').slice(0, 120) }); },
     /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure */
     measure: async q => {
       const d = await bridge.call('diagnose', { text: q });
       if (!(d && d.ok && d.data && d.data.sure && Array.isArray(d.data.lines) && d.data.lines.length)) return null;
-      const [lead, ...lines] = d.data.lines, m = { lead, lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
+      /* the lead is AdeeboMeter's voice line only: MindBot shows it inline before the lines, so a title there ran into the
+         next line ("not the internet The network is fine") */
+      const lead = typeof d.data.lead === 'string' && d.data.lead ? d.data.lead : undefined;
+      const m = { ...(lead ? { lead } : {}), lines: d.data.lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
       if (onMeasured) onMeasured(m);
       return m;
     },

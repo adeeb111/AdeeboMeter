@@ -1107,6 +1107,14 @@ namespace AdeeboMeter
                 if (wait.Lv != 3 || wait.Facts.Any(f => f.Lv != 3)) bad.Add("nothing measured yet must not judge");
                 a = Ask.Answer("slow", snap(3, 25, double.NaN, 0, 10), double.NaN, double.NaN, 0);
                 if (a.Facts.Any(f => f.Value.IndexOf("NaN", StringComparison.Ordinal) >= 0)) bad.Add("a missing number shows NaN");
+                /* the Ask window's voice line names only the cause the answer found (13 Dec: a busy PC got "thy provider doth dawdle") */
+                Func<string, Ask.Reply, string> vk = (i, x) => AskWindow.VoiceKey(i, x, 0, false);
+                if (vk("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 99), 4, 22, 0)) != "pc.busy") bad.Add("voice: a busy PC on 'slow' isn't pc.busy");
+                if (vk("game", Ask.Answer("game", snap(3, 25, 30, 0, 98), 4, 22, 0)) != "pc.busy") bad.Add("voice: a busy PC in a game isn't pc.busy");
+                if (vk("slow", Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0)) != "inet.slow") bad.Add("voice: slow past the router isn't inet.slow");
+                if (vk("slow", Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0)) != null) bad.Add("voice: a slow router got a provider line");
+                if (vk("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0)) != "all.good") bad.Add("voice: all fine isn't all.good");
+                if (AskWindow.VoiceKey("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0), 0, true) != "net.none") bad.Add("voice: offline isn't net.none");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
         }

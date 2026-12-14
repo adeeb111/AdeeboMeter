@@ -1,5 +1,6 @@
 # MindBot bugs found by the Ask pilot
 
+Ask is pinned to MindBot main **31472da** (13 Dec 2026), which has B1-B22. B23 and B24 were found on it and filed as MindBot issues.
 MindBot commit for B1-B11: **8ec10b4**. The pin moved to **3e65c9a** (branch `claude/neutral-examples`, 8ec10b4 plus
 B12 and B13 below, no change to how it answers); B1-B11 are unchanged there (Windows bench, 12 Dec 2026).
 See `ask/MINDBOT-PIN.txt`.
@@ -48,6 +49,8 @@ Fixed in MindBot since: all of them, on MindBot branch `claude/ask-fixes` (each 
 | B20 | Anything MindBot didn't know | "I only know ... the files you add": AdeeboMeter takes no files. | With `actsOnFiles: false`: "I don't know that yet." | Low |
 | B21 | 2.4 vs 5 GHz, enough speed, Ethernet or Wi-Fi, change DNS, restart vs reset the router, NAT type, router address; can't join Wi-Fi, VPN drops, IP conflict, unidentified network, printer unreachable, Teams freezing, no Wi-Fi, DNS not resolving, "speedtest shows 50 but i pay for 500" | No answer, or the measured lines with no advice. | net-know entries for each. | Medium |
 | B22 | "my laptop gets hot when gaming" | Kept as a fact about the laptop: a trailing "when gaming" read as a rule. | A "when" ending something said of mine is when it happens; a problem is never kept as a fact. | Medium |
+| B23 | 100 turns in one visit (Ask pilot on main 31472da) | The chat screen adds every turn to the page and never takes old ones off; only a reload draws one page (40). Browser memory 81 -> 106 MB over 100 turns while the JS heap stayed 9.5 MB; 62 MB after a reload of the same chat. | Keep about two pages on screen while at the bottom; older ones come back on scroll. Filed: adeeb111/MindBot#2 | Medium |
+| B24 | "run a speed test", "talk like a pirate" (one-step plans) | "Speed test: here is what I'd do. 1. Speed test": the head and the only step say the same thing. | Skip the list, or a plain head, when the one step is the plan's name (text and html alike). Filed: adeeb111/MindBot#3 | Low |
 
 Adapter fixes in this repo (not MindBot): "yes", "run it", "ok do that" after an offer bring up its Run card; "what is my ip", "my router's ip", "which dns", "wifi link speed / signal / name" are read live from the sampler (bridge call `netfacts`; the public address is never looked up from the chat).
 | — | Windows test run (`npx vitest run`): 982 pass, the same 7 tests in 8 files fail at 3e65c9a and at 8ec10b4 | cpu-budget, examiner-seal, folder-index, general-plain-node, node-reread-changed, restraint, restraint-review, v2-runtime: symlinks (EPERM without admin or Developer Mode), SIGKILL (Windows has none), a CPU budget timed on another machine. | Skip or adapt those on Windows. | Low: environment, not MindBot |

@@ -71,8 +71,10 @@ export interface Offer {
 export interface MeasureContext {
     /** the question before this one, for "and now?" or "still slow" */
     prev?: string;
-    /** why `measure` was asked: MindBot read a problem in the words ('words'), or the app's `understand` said so ('app') */
-    by: 'words' | 'app';
+    /** why `measure` was asked: MindBot read a problem in the words ('words'), the app's `understand` said so ('app'), or
+     *  nothing else took the statement and the app may know it as one of its problems in its own words ('last': MindBot
+     *  read no problem in it; Topogram pilot MB-T11) */
+    by: 'words' | 'app' | 'last';
 }
 export interface AskBook {
     name: string;
@@ -161,6 +163,10 @@ export interface Host {
      *  `words.otherLanguage` (or "I only understand English.") and nothing else is done with it. Without it, every
      *  message is read as it is. */
     languages?: string[];
+    /** Kinds of detail that are what the app is about, so they are not private in it and answers show them as the files
+     *  have them: a network app's 'IP address', 'MAC address', 'host name'. Keys and passwords are never shown, listed
+     *  here or not. Without it, every kind is private unless the question asks for it (private.ts). */
+    notPrivate?: ('IP address' | 'MAC address' | 'host name' | 'serial number' | 'email address' | 'phone number')[];
     /** The app's own words for MindBot's few fixed lines. Each is optional: without it, MindBot's own line, which names
      *  no app and no kind of file. {addr} in a line is what the person asked to be called. */
     words?: {
@@ -171,6 +177,9 @@ export interface Host {
         nothingTold?: string;
         /** a message in a language not in `languages`; default "I only understand English." (the languages named) */
         otherLanguage?: string;
+        /** the app's own name and product words ("PDFBrick", "brick", "guide"): never read as what a file is about, so a
+         *  file named after the app is not found by its name (find.ts). The app's `name` always counts. */
+        own?: string[];
     };
     /** The app's thread was held 3 s or more while MindBot was working (pace.ts): for a line in the app's hang.log. */
     onHang?(h: {
@@ -180,6 +189,14 @@ export interface Host {
     }): void;
     /** Stop reading a folder ("forget Downloads"): the app removes it from the folders it reads. */
     dropFolder?(folder: string): void | Promise<void>;
+    /** Heavy work run by the app in a process it can end, with the operating system's limits (docs/ARCHITECTURE.md F):
+     *  a study pass now, big indexing later. The app starts a process that calls MindBot's `runJob(job)` (index.ts) on
+     *  the same store and resolves with what it returns; ending the process gives every byte back. Without it, MindBot
+     *  runs the job in a worker it ends after the pass, watched by its governor. */
+    run?(job: HeavyJob, limits: {
+        heapMb: number;
+        ms: number;
+    }): Promise<unknown>;
     /** teachers to study with ("study Tambers"); none: it learns only from you */
     teachers?: Teacher[];
     /** what it says when asked what it is ("what's this", "what can you do") */
@@ -193,9 +210,9 @@ export interface Host {
      *  take things back by talking instead */
     memory?: string;
     /** the app's map: its features, their old names and the words people use for them (app-map.ts) */
-    appMap?(): AppFeature[];
+    appMap?(): AppFeature[] | Promise<AppFeature[]>;
     /** the app's own knowledge: is this question about the app, and its answer */
-    aboutApp?(q: string): boolean;
+    aboutApp?(q: string): boolean | Promise<boolean>;
     askApp?(q: string, k: Knows, extra: Doc[], m?: Meaning | null): Promise<Said | null>;
     /** questions about the app's source code, and the system text a model gets for them */
     aboutCode?(q: string): boolean;
@@ -223,21 +240,28 @@ export interface Host {
     }): Promise<Understood & {
         from: 'memory' | 'model' | 'rules';
     }>;
-    labelOf?(id: string): string;
+    labelOf?(id: string): string | Promise<string>;
     findTools?(q: string): {
         id: string;
         [k: string]: unknown;
-    }[];
+    }[] | Promise<{
+        id: string;
+        [k: string]: unknown;
+    }[]>;
     /** reading files the app knows into text units */
     textUnits?(name: string, bytes: Uint8Array): {
         where: string;
         page?: number;
         text: string;
-    }[];
+    }[] | Promise<{
+        where: string;
+        page?: number;
+        text: string;
+    }[]>;
     /** spreadsheets: workbooks and questions about them */
     books?: {
-        isBook(name: string): boolean;
-        readBook(name: string, bytes: Uint8Array): unknown[];
+        isBook(name: string): boolean | Promise<boolean>;
+        readBook(name: string, bytes: Uint8Array): unknown[] | Promise<unknown[]>;
         askBooks(q: string, books: AskBook[], o: {
             now?: Date | number;
             ask?: unknown;
@@ -245,7 +269,7 @@ export interface Host {
         }): Promise<BookReply | null>;
     };
     /** a spreadsheet formula worked out exactly ("=SUM(3,4)" → "7"), or null */
-    calculate?(formula: string): string | null;
+    calculate?(formula: string): string | null | Promise<string | null>;
     /** the meaning model's files (tokenizer.json, model.safetensors), when the app ships them */
     meaningFile?(name: string): Promise<ArrayBuffer>;
     /** pages of a PDF with text a reader may not see */
@@ -284,4 +308,12 @@ export interface AppFeature {
     words?: string[];
     /** one plain line on what it does */
     what?: string;
+}
+/** A heavy job MindBot hands to the app (Host.run) */
+export interface HeavyJob {
+    kind: 'study';
+    space: string;
+    slices: number;
+    deep: boolean;
+    now?: number;
 }

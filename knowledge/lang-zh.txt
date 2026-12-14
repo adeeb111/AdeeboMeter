@@ -7128,3 +7128,4 @@ One day at a glance	一天概览
 What's happened	发生了什么
 Happened	经过
 everything on this PC and network for 7 days	这台电脑和网络 7 天内的一切
+Ask wants to:	Ask 想要：
