@@ -256,7 +256,14 @@ namespace AdeeboMeter
         {
             var d = FolderSizes(s).Where(kv => kv.Key.TrimEnd('\\').Count(ch => ch == '\\') >= 2).ToList();   /* the drive's own top folders (Windows, Program Files) are in the treemap already */
             var keep = d.Where(kv => !d.Any(o => o.Key.Length > kv.Key.Length && o.Key.StartsWith(kv.Key + "\\", StringComparison.OrdinalIgnoreCase) && o.Value >= kv.Value / 2)).ToList();
-            return keep.OrderByDescending(kv => kv.Value).Take(max).ToList();
+            /* one per branch: a folder and one inside it are never both listed (dotnet beside dotnet\\sdk, seen 14 Dec) */
+            var outp = new List<KeyValuePair<string, long>>();
+            foreach (var one in keep.OrderByDescending(x => x.Value))
+            {
+                if (outp.Any(o => o.Key.StartsWith(one.Key + "\\", StringComparison.OrdinalIgnoreCase) || one.Key.StartsWith(o.Key + "\\", StringComparison.OrdinalIgnoreCase))) continue;
+                outp.Add(one); if (outp.Count >= max) break;
+            }
+            return outp;
         }
         // folders in AppData and ProgramData that no installed app looks like and where nothing has changed for 60 days: probably
         // left by an app that was removed (it stopped writing). Program Files is left out - a folder there with no uninstall
