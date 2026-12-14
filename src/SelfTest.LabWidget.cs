@@ -1050,7 +1050,7 @@ namespace AdeeboMeter
                     if (s.AgeBytes[0] != 15000 || s.AgeBytes[Storage.Ages.Length - 1] != 200) bad.Add("ages " + string.Join(",", s.AgeBytes));
                     var back = Storage.Load(Storage.Save(s));
                     if (back == null || back.AgeBytes[0] != 15000 || back.TypeBytes[Storage.KGames] != 10000) bad.Add("ages or games didn't read back");
-                    if (Storage.Load(Storage.Save(s).Replace("storage\t2\n", "storage\t1\n")) != null) bad.Add("a walk kept in the old format must be walked again");
+                    if (Storage.Load(Storage.Save(s).Replace("storage\t3\n", "storage\t1\n")) != null) bad.Add("a walk kept in the old format must be walked again");
                 }
                 finally { try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 var now = DateTime.UtcNow;
@@ -1153,6 +1153,10 @@ namespace AdeeboMeter
                     if (DriveCheck.Leftovers(sc, apps).Count != 0) bad.Add("\"Not a leftover\" didn't hide it");
                 }
                 finally { Cfg.NotLeftover = notLeft; }
+                // Ctrl+K: a disk question is the disk answer (no network needed), and it opens My storage
+                foreach (var q in new[] { "what's eating my disk", "my c drive is full", "where did my disk space go" }) { var gq = Ask.Understand(q); if (gq.Intent != "disk") bad.Add("\"" + q + "\" was taken as " + (gq.Intent == "" ? "nothing" : gq.Intent)); }
+                var da = Ask.Answer("disk", null, double.NaN, double.NaN, 0);
+                if (da.Acts.Count == 0 || da.Acts[0][1] != "storage") bad.Add("the disk answer doesn't open My storage");
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
             });
 

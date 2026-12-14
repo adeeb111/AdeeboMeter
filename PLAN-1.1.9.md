@@ -46,11 +46,12 @@ One slow scan per drive, kept on disk, used in many places. The pages always sho
   "in the cloud, not checked", no Scan button. Confirm how Google Drive shows up on Adeeb's PC before relying on the rule.
 - [x] "In the cloud" card: per cloud folder (OneDrive, Dropbox...), only-in-cloud size and "kept on this PC" (real space)
   with an Open button.
-- [ ] **One shared check for every feature that opens files** (Ask, hash tools, Doctor...): skip anything online-only unless
+- [x] **One shared check for every feature that opens files** (Ask, hash tools, Doctor...): skip anything online-only unless
   the user opened that exact file. Fix at the source, not per feature. Same rule goes into MINDBOT-BUGS.md for the
   MindBot host (the AdeeboAsk pilot downloaded a whole cloud folder and crashed the PC).
-  Done on dev-1.1.9: `Storage.OnlineOnly(path)`, used by the walk and the Gamer's library read. Still to do: the AdeeboAsk
-  bridge and MINDBOT-BUGS.md on `integration/mindbot-ask`.
+  Done on dev-1.1.9: `Storage.OnlineOnly(path)`, used by the walk and the Gamer's library read - the only features that read
+  files on their own. The AdeeboAsk bridge gives MindBot no files at all, so the crash came from a host that reads documents
+  (PDFBrick): MINDBOT-BUGS.md B25, as a patch for `integration/mindbot-ask` (applied from the PC session).
 
 ### What the check shows
 - [x] **History per drive**: date, used space, top ~200 folder sizes (a few KB per check). Scan now counts too.
@@ -61,6 +62,8 @@ One slow scan per drive, kept on disk, used in many places. The pages always sho
 - [x] **Biggest folders** on the drive (top 10, bars).
 - [x] **Code folders** (node_modules, .venv... count + largest) - only when over 1 GB. **Games and virtual machines**.
 - [x] **My apps reads every drive's check**: real sizes for apps on D: (a `D:` tag); amber "+3.1 GB" when it grew.
-- [x] Elsewhere: Home tile only when a drive is over 85% full or fills within 3 months; What's wrong? "My PC is slow"
-  answer; one History line per check; Ctrl+K "what's eating my disk?".
-- [x] Every new text in all 5 languages; `knowledge/examples.txt` entries; self-test checks for history, growth, leftovers.
+- [x] Elsewhere: Home line only when a drive is over 85% full or fills within 3 months; Ctrl+K "My PC is slow" (drive free,
+  "nearly full" when under 5 GB or 95%); one History line per check; Ctrl+K "what's eating my disk?".
+- [x] Every new text in all 5 languages (no new tool, so no `examples.txt` entry); self-test checks for history, growth, leftovers.
+- [ ] On Adeeb's PC: confirm OneDrive's "In the cloud" card and how Google Drive's letter shows (the log has a
+  `drive check: G:\ "label" format` line per drive).

@@ -78,12 +78,21 @@ namespace AdeeboMeter
         {
             foreach (var d in Storage.Drives())
             {
-                if (Storage.CloudDrive(d)) continue;
+                bool cloud = Storage.CloudDrive(d);
+                lock (logged) if (logged.Add(d.Name)) { string fs = ""; try { fs = d.DriveFormat; } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("drive check: " + d.Name + " \"" + Storage.DriveLabel(d) + "\" " + fs + (cloud ? " - cloud, never walked" : "")); }   /* once a run: what each drive looks like (to confirm the cloud rule) */
+                if (cloud) continue;
                 if (File.Exists(Storage.PartialFor(d.Name))) return d.Name;
+                if (OldFormat(d.Name)) return d.Name;   /* kept before data folders had dates: leftovers need one more check */
                 var at = LastCheck(d.Name);
                 if (at == null || DateTime.Now - at.Value >= TimeSpan.FromDays(WeekDays) || at.Value > DateTime.Now.AddMinutes(5)) return d.Name;
             }
             return null;
+        }
+        static readonly HashSet<string> logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static bool OldFormat(string drive)
+        {
+            try { string p = Storage.FileFor(drive); if (!File.Exists(p)) return false; using (var r = new StreamReader(p, Encoding.UTF8)) return r.ReadLine() == "storage\t2"; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
         // when a drive was last checked: the kept walk's time (read from the file's first lines only)
         public static DateTime? LastCheck(string drive)

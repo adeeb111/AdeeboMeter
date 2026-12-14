@@ -200,12 +200,16 @@ namespace AdeeboMeter
             {
                 var disk = Pct("Disk busy", "cpu", s.Disk, 100, 90, 101);
                 r.Facts.AddRange(new[] { cpu, mem, disk });
+                var room = DriveRoom();   /* 14 Dec: a nearly full drive slows a PC too (updates, the page file, temp files) */
+                if (room != null) r.Facts.Add(room);
                 var top = s.TopCpu != null && s.TopCpu.Count > 0 ? s.TopCpu[0] : null;
                 if (cpu.Lv == 2) Say(r, 2, "Your processor is flat out", top != null ? "Busiest app: " + top.Name + " (" + top.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%)" : "");
                 else if (mem.Lv == 2) Say(r, 2, "Memory is nearly full", "Windows is swapping to disk - apps open slowly");
+                else if (room != null && room.Lv == 2) Say(r, 2, "Your drive is nearly full", "Windows needs free space for updates, the page file and temp files - see what fills it");
                 else if (cpu.Lv == 1 || mem.Lv == 1 || disk.Lv == 1) Say(r, 1, "Your PC is busy, not stuck", top != null ? "Busiest app: " + top.Name : "");
                 else Say(r, 0, "Your PC has room to spare right now", "Processor, memory and disk all have headroom");
                 r.Acts.Add(new[] { "Investigate", CaseOf(id) }); r.Acts.Add(new[] { "See what's using it", "procs" });
+                if (room != null && room.Lv >= 1) r.Acts.Add(new[] { "Open My storage", "storage" });
                 return r;
             }
             if (id == "drops")
@@ -240,10 +244,22 @@ namespace AdeeboMeter
             else if (cpu.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });
             return r;
         }
+        // Windows' drive: how full, as a fact (null when Windows doesn't say)
+        static Fact DriveRoom()
+        {
+            try
+            {
+                string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); if (win == "") return null; string drive = System.IO.Path.GetPathRoot(win) ?? ""; if (drive == "") return null;
+                var di = new System.IO.DriveInfo(drive); long tot = di.TotalSize, free = di.TotalFreeSpace; if (tot <= 0) return null;
+                double used = 100.0 * (tot - free) / tot;
+                return new Fact { Name = drive.TrimEnd('\\') + " free", Icon = "disk", Value = Storage.Size(free), Lv = used >= 95 || free < 5L << 30 ? 2 : used >= 85 ? 1 : 0, Frac = (float)Math.Max(0.02, used / 100) };
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+        }
         // what fills Windows' drive, from its last check: free space, what grew, the biggest folders
         static Reply DiskAnswer(Reply r)
         {
-            string drive = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "C:\\";
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows), drive = win != "" ? System.IO.Path.GetPathRoot(win) ?? "C:\\" : "C:\\";
             long tot = 0, free = 0;
             try { var di = new System.IO.DriveInfo(drive); tot = di.TotalSize; free = di.TotalFreeSpace; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var scan = Storage.Kept(drive); var h = DriveCheck.HistoryOf(drive); var fill = DriveCheck.FillsUp(h); var grew = DriveCheck.Grew(h, 1);
