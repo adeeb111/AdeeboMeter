@@ -100,6 +100,8 @@ namespace AdeeboMeter
                 string w = a[i];
                 if (cmd == "curl" && (w == "-O" || w == "--remote-name")) { ignored.Add(w); continue; }   /* QA 29 Nov: curl's -O takes no value (wget's -O file does) - the address after it is the address */
                 if (takesValue.Contains(w)) { string val = i + 1 < a.Count ? a[++i] : ""; bool hidden = w == "-u" || w == "--user" || w == "--proxy-user" || w == "-U" || w == "-H" || w == "--header" || w == "-b" || w == "--cookie" || w == "-d" || w == "--data" || w == "-F" || w == "--form"; ignored.Add(w + (hidden ? " ****" : " " + val)); continue; }   /* review 1.1.6 (security #7): a password, header, cookie or body is never echoed */
+                if (w.Length > 2 && w[0] == '-' && "uUbdHF".IndexOf(w[1]) >= 0) { ignored.Add(w.Substring(0, 2) + " ****"); continue; }   /* hunt 19 H7-4: a joined secret (-uuser:pass, -bSESSION=x) is left out as ****, never echoed */
+                if (w.StartsWith("--", StringComparison.Ordinal) && w.Contains("=") && ShScrub(w) != w) { ignored.Add(ShScrub(w)); continue; }
                 if (w.StartsWith("-", StringComparison.Ordinal)) { if (w != "-I" && w != "-s" && w != "-L" && w != "-v" && w != "-i" && w != "-sS" && w != "--head" && w != "--silent" && w != "--location") ignored.Add(w); continue; }
                 if (url == null) url = w; else ignored.Add(w);
             }

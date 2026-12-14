@@ -166,6 +166,7 @@ namespace AdeeboMeter
         {
             r.Status = L.T("Running the pre-call check..."); changed();
             var pre = Tools.PreCall(m, delegate(string st) { r.Status = st; changed(); });
+            var preV = pre.FirstOrDefault(x => x.Length > 2 && x[1] == "Verdict"); int preLv = 0; if (preV != null) int.TryParse(preV[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out preLv); if (preLv == 3) preLv = 0;
             double jit = m.NetPing.Jitter(20), loss = m.Latest.LossPct, up = m.Up.Avg(10);
             int nb; double bloat = Bloat.Extra(out nb);
             bool wifi, vpn; int sig; lock (m.L) { wifi = m.AdapterKind == "Wi-Fi"; vpn = m.VpnUp; sig = m.WifiSignal; }
@@ -187,6 +188,9 @@ namespace AdeeboMeter
             else if (relayUnknown) { r.Conclude(3, "Couldn't test UDP to Teams - the relay's name didn't resolve (" + stun[0][2] + "). Check DNS first (A website won't open, with teams.microsoft.com)."); }
             else if (!udpOk) { r.Conclude(2, "UDP to Teams is blocked on this network - every call is squeezed into TCP 443, which stutters as soon as anything is lost or busy. Ask IT to allow UDP 3478-3481."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (fb.Contains("over TCP 443") && !fb.Contains("no call")) { r.Conclude(1, "Teams is carrying the call over TCP 443 because UDP is blocked - fine on a quiet line, stuttery under load. Ask IT to allow UDP 3478-3481."); r.GoTab = "travel"; r.GoLabel = "Open Network story"; }
+            // hunt 19 T14-1: the 20 s of pings it just ran count - background numbers alone (off, or not in yet) never say "no loss"
+            else if (preLv >= 1 && preV != null) { r.Conclude(preLv, "The pre-call check found trouble: " + preV[2] + (preV.Length > 3 && preV[3] != "" ? " - " + preV[3] : "")); }
+            else if (preV == null && double.IsNaN(jit) && double.IsNaN(loss)) { r.Conclude(3, "Couldn't measure the line for calls - the pre-call check gave no answer and the background checks have no numbers yet. Try again in a minute."); }
             else { r.Conclude(0, "Your end looks fine for calls right now: low jitter, no loss" + (double.IsNaN(bloat) ? "." : ", and your router keeps up under load.") + " If calls still break up, it's likely the other person's connection."); r.GoTab = "live"; r.GoLabel = "Open Live capture"; }
             r.Next.Add("During the next call, start Live capture - it measures the real call stream (jitter, loss, MOS).");
             if (wifi) r.Next.Add("Try one call on a cable: if it's clean, it was the Wi-Fi.");
@@ -204,7 +208,7 @@ namespace AdeeboMeter
             foreach (var day in new[] { DateTime.Today.AddDays(-1), DateTime.Today })   /* 24 hours reach into yesterday */
                 try { foreach (var e in History.Load(day).E) if (!evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 2 && x.Text == e.Text)) evs.Add(e); } catch (Exception e) { Program.Log("roams history: " + e.Message); }
             var since = DateTime.Now.AddHours(-24); evs = evs.Where(e => e.Kind == "wifi" && e.T >= since).OrderBy(e => e.T).ToList();
-            var roams = evs.Where(e => e.Text.Contains("access point")).ToList();
+            var roams = evs.Where(e => Monitor.IsRoamText(e.Text)).ToList();
             bool onWifi; lock (m.L) onWifi = m.AdapterKind == "Wi-Fi";
             if (evs.Count == 0) { rows.Add(new[] { "0", "Wi-Fi events", "none in the last 24 hours" + (onWifi ? "" : " - this PC isn't on Wi-Fi now"), "Roams, drops, channel changes and signal falls appear here as AdeeboMeter sees them.", "w" }); return rows; }
             // back-and-forth: straight back to the access point it just left, within 2 minutes (needs the from / to recorded since 1.1.2)
@@ -218,7 +222,7 @@ namespace AdeeboMeter
             Timeline.Ev prev = null; var lines = new List<string[]>();
             foreach (var e in evs.Skip(Math.Max(0, evs.Count - 120)))
             {
-                bool isRoam = e.Text.Contains("access point"), pp = isRoam && prev != null && back(prev, e);
+                bool isRoam = Monitor.IsRoamText(e.Text), pp = isRoam && prev != null && back(prev, e);
                 if (isRoam) prev = e;
                 string when = (e.T.Date == DateTime.Today ? "" : e.T.Date == DateTime.Today.AddDays(-1) ? L.T("Yesterday") + " " : e.T.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + " ") + e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture);
                 lines.Add(new[] { e.Lv == 2 || pp ? "7" : "6", "", when + "  " + e.Text + (pp ? "   <- back again within 2 min" : ""), "", "" });
@@ -235,7 +239,7 @@ namespace AdeeboMeter
             var since = DateTime.Now.AddHours(-24); evs = evs.Where(e => e.T >= since).OrderBy(e => e.T).ToList();
             Func<Timeline.Ev, bool> drop = e => (e.Kind == "wifi" && e.Lv == 2) || e.Kind == "inet" && e.Lv == 2;
             var drops = evs.Where(drop).ToList();
-            int roams = evs.Count(e => e.Kind == "wifi" && e.Text.Contains("access point"));
+            int roams = evs.Count(e => e.Kind == "wifi" && Monitor.IsRoamText(e.Text));
             int weak = evs.Count(e => e.Kind == "wifi" && e.Text.StartsWith("Wi-Fi signal fell", StringComparison.Ordinal));
             int vpnDrops = evs.Count(e => e.Kind == "vpn" && e.Text.Contains("dropped"));
             int netSwitch = evs.Count(e => e.Kind == "net");
@@ -312,8 +316,9 @@ namespace AdeeboMeter
         {
             r.Status = AdeeboMeter.L.T("Reading the PC's counters..."); changed();
             foreach (var row in PcHealth.Pressure(m)) r.Obs(row[4], int.Parse(row[0], CultureInfo.InvariantCulture), row[1], row[2]);
-            double cpu = m.Cpu.Avg(10);
-            r.Obs("w", cpu > 90 ? 2 : cpu > 75 ? 1 : 0, "Processor busy", cpu.ToString("0", CultureInfo.CurrentCulture) + "%");
+            double cpu = m.Cpu.Avg(10); var unread = new List<string>();   /* hunt 19 T3-1: what couldn't be checked - never "all fine" over it */
+            if (double.IsNaN(cpu)) { r.Obs("u", 3, "Processor busy", "not measured yet"); unread.Add("the processor"); }
+            else r.Obs("w", cpu > 90 ? 2 : cpu > 75 ? 1 : 0, "Processor busy", cpu.ToString("0", CultureInfo.CurrentCulture) + "%");
             r.Status = AdeeboMeter.L.T("Checking background jobs..."); changed();
             var bg = PcHealth.Background(); foreach (var row in bg.Where(x => x[0] != "0" || x[1] != "Background jobs").Take(4)) r.Obs(row[4], int.Parse(row[0], CultureInfo.InvariantCulture), row[1], row[2]);
             var hung = m.Events.Recent(300).Where(e => e.Kind == "pc" && e.T > DateTime.Now.AddHours(-2)).ToList();
@@ -323,7 +328,8 @@ namespace AdeeboMeter
             foreach (var q in quick) r.Obs(q[4], int.Parse(q[0], CultureInfo.InvariantCulture), q[1], q[2] + (q[3] != "" ? " - " + q[3] : ""));
             var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now); if (cap.Pts.Count >= 3) r.Obs("m", cap.Who == "pc" || cap.Who == "both" ? cap.Lv : 0, "The last 2 minutes", cap.Who == "pc" || cap.Who == "both" ? cap.Cause : "quiet");
             string pat = PcRecord.Pattern(); if (pat != "") r.Obs("m", 3, "When it felt slow before", pat);
-            List<string[]> why = new List<string[]>(); try { why = HwTools.WhySlow(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("why slow: " + e.Message); }
+            List<string[]> why = new List<string[]>(); try { why = HwTools.WhySlow(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("why slow: " + e.Message); unread.Add("memory, disk and drivers (Windows didn't answer)"); }
+            if (quick.Count == 0) unread.Add("the quick disk test");
             foreach (var w in why.Where(x => x[1] != "Verdict" && x[0] != "-1")) r.Obs(w[4] == "" ? "i" : w[4], int.Parse(w[0], CultureInfo.InvariantCulture), w[1], w[2]);
             var whyV = why.FirstOrDefault(x => x[1] == "Verdict");
             var obs = r.ObservedCopy(); Func<string, int> L = name => obs.Where(o => o[2].StartsWith(name, StringComparison.Ordinal)).Select(o => int.Parse(o[1], CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
@@ -340,6 +346,7 @@ namespace AdeeboMeter
             else if (hung.Count > 0) { r.Conclude(1, "The PC itself is fine, but a program keeps freezing (" + hung[0].Text + ")."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (quick.Any(q => q[0] == "2")) { var q = quick.First(z => z[0] == "2"); r.Conclude(2, q[1] + ": " + q[2] + (q[3] != "" ? ". " + q[3] : "")); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (quick.Any(q => q[0] == "1")) { var q = quick.First(z => z[0] == "1"); r.Conclude(1, "Nothing is slow right this second, but: " + q[1].ToLowerInvariant() + " - " + q[2] + (q[3] != "" ? ". " + q[3] : "")); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
+            else if (unread.Count > 0) { r.Conclude(3, "Nothing looked slow in what could be checked - but " + string.Join(", ", unread) + " couldn't be. Run it again in a minute."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else { r.Conclude(0, "Nothing on the PC is slow right now - processor, memory, disk and drivers are all fine. If one app is slow, it's that app (or the network: try The internet is slow)."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             r.Next.Add("When it feels slow next time, press Ctrl+Alt+S (or the tray menu): the moment is frozen and judged - this PC, the internet, or the app.");
             r.Next.Add("Toolbox > Hardware nerds: each part against its own ceiling (disk, memory, graphics, processor) and the hidden reasons.");

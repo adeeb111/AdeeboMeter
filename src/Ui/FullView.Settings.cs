@@ -111,6 +111,13 @@ namespace AdeeboMeter
             if (Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade")) l.Add("broker check " + Every(Trading.Sec) + (Cfg.TradeCrypto ? "" : " in market hours"));
             if (Weather.Active) l.Add(Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("weather every 6 h") : AdeeboMeter.L.T("weather about every 2 days"));
             { int ph = 0; try { if (Cfg.PhoneStandby) ph = RemotePhones.CountCached; } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (ph > 0) l.Add(AdeeboMeter.L.T("a waiting room for your phone, and a clock check once an hour")); }   /* round 6 TA6-1 */
+            // hunt 19 H10-3: the background fetches you turned on are named too - "sends nothing" was said with them on
+            if (Cfg.NewVer) l.Add(AdeeboMeter.L.T("a new-version check once a week"));
+            if (Cfg.SecLists != "") l.Add(Cfg.SecLists == "daily" ? AdeeboMeter.L.T("the security lists once a day") : AdeeboMeter.L.T("the security lists once a week"));
+            if (Cfg.WorldCc) l.Add(AdeeboMeter.L.T("the country lists once a month"));
+            if (Cfg.OutMap) l.Add(AdeeboMeter.L.T("the world outage list when the map is open"));
+            if (Cfg.KickoffRemind && Cfg.Sports && !Cfg.Off("sports")) l.Add(AdeeboMeter.L.T("match times near your teams' games"));
+            if (Cfg.TradeEvening && !Cfg.Off("trade")) l.Add(AdeeboMeter.L.T("your broker in the evening session"));
             if (Online.On) l.Add(AdeeboMeter.L.T("online lookups (") + Math.Ceiling(Online.Left.TotalMinutes) + AdeeboMeter.L.T(" min left)"));
             return l.Count == 0 ? AdeeboMeter.L.T("Right now this PC sends nothing in the background.") : AdeeboMeter.L.T("Right now this PC sends: ") + string.Join(" · ", l) + ".";
         }
@@ -139,7 +146,7 @@ namespace AdeeboMeter
             add("General", "Markets and Sports look", TagPc, () => Paper.App ? AdeeboMeter.L.T("App: the same cards and type as every other page.") : AdeeboMeter.L.T("Newspaper: a masthead, serif headlines and cream paper."), SetPaperOpts, () => Paper.App ? 0 : Cfg.Paper == "white" ? 2 : Cfg.Paper == "theme" ? 3 : 1, i => { Cfg.Paper = i == 0 ? "app" : i == 2 ? "white" : i == 3 ? "theme" : "cream"; Cfg.Save(); Invalidate(true); }, null, "newspaper paper markets sports look style cream");
             // 24 Nov: the Details switch left the ⋯ menu - it only adds engineers' extra numbers now (worst values, sources, link rates)
             // 28 Nov (Adeeb couldn't find it): the update check was only at the bottom of About - now a row of its own, found by search too
-            add("General", "Updates", TagOnline, () => string.Format(CultureInfo.CurrentCulture, AdeeboMeter.L.T("You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own."), Program.Version),
+            add("General", "Updates", TagOnline, () => string.Format(CultureInfo.CurrentCulture, Cfg.NewVer ? AdeeboMeter.L.T("You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.") : AdeeboMeter.L.T("You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own."), Program.Version),   /* hunt 19 H10-4 */
                 new[] { "Check now" }, () => -1, i2 => Crash.OpenUrl("https://adeebometer.com/?v=" + Uri.EscapeDataString(Program.Version) + "#update"), null, "update updates new version upgrade check latest release download about");
             add("General", "Welcome cards", TagPc, () => Cfg.WelcomeStep < 4 ? AdeeboMeter.L.T("Showing on Home: four short cards on what AdeeboMeter does and how to get around.") : AdeeboMeter.L.T("Done. Turn them on to see the four cards on Home again."), SetS10, () => Cfg.WelcomeStep < 4 ? 0 : 1, i2 => { Cfg.WelcomeStep = i2 == 0 ? 0 : 4; Cfg.Save(); if (i2 != 0) WelcomeDone(); else DropEarlyTip(); if (overviewCanvas != null) overviewCanvas.Invalidate(); settingsCanvas.Invalidate(); }, null, "welcome tour introduction getting started help new");   /* 28 Nov */
             add("General", "Extra numbers for engineers", TagPc, () => Cfg.Details ? AdeeboMeter.L.T("On: worst values, where each number comes from and link rates, in History and the tools.") : AdeeboMeter.L.T("Off: the plain readings only."), SetOnOff, () => Cfg.Details ? 0 : 1, i => SetDetails(i == 0), null, "details raw values engineer worst sources");
@@ -378,7 +385,7 @@ namespace AdeeboMeter
                         {
                             int nd = History.Days().Count;
                             if (AskCard.Show(this, AdeeboMeter.L.T("Delete all saved history?") + "\n\n" + nd + " " + AdeeboMeter.L.T("days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too."), "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-                            History.Clear(); AirLog.Clear(); Doctor.ClearSnapshots(); UpdateBreak.Forget(); histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); try { File.Delete(Store.PathOf("space.txt")); } catch (Exception de) { if (!(de is IOException || de is UnauthorizedAccessException)) throw; }   /* the 30 days of free space per drive are history too */ docRes = null; docDiff = null; docDiffKey = ""; settingsCanvas.Invalidate();   /* Hunt5: the Doctor page's last analysis (kept 10 minutes) went on showing the deleted days */
+                            History.Clear(); AirLog.Clear(); Doctor.ClearSnapshots(); UpdateBreak.Forget(); Store.ForgetAll(); spots.Clear(); histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); try { File.Delete(Store.PathOf("space.txt")); } catch (Exception de) { if (!(de is IOException || de is UnauthorizedAccessException)) throw; }   /* the 30 days of free space per drive are history too */ docRes = null; docDiff = null; docDiffKey = ""; settingsCanvas.Invalidate();   /* Hunt5: the Doctor page's last analysis (kept 10 minutes) went on showing the deleted days */
                         });
                         y += 30 * S;
                     }
@@ -405,7 +412,8 @@ namespace AdeeboMeter
         void SetMcp(int lv)
         {
             lv = Math.Max(0, Math.Min(3, lv)); if (lv == Cfg.McpLevel) return;
-            bool was = Cfg.McpLevel > 0; Cfg.McpLevel = lv; Cfg.Save();
+            bool was = Cfg.McpLevel > 0; Cfg.McpLevel = lv; if (lv < 3 && Cfg.McpAsk == "none") Cfg.McpAsk = "window";   /* hunt 19 T8-2: "Don't ask" ends when Act does - choosing Act again asks again, with its warning */
+            Cfg.Save();
             if (lv > 0 && !was)
             {
                 string setup = "{\"mcpServers\": {\"adeebometer\": {\"command\": " + AdeeboMeter.Json.Write(Application.ExecutablePath) + ", \"args\": [\"--mcp\"]}}}";
@@ -521,7 +529,7 @@ namespace AdeeboMeter
         static readonly string[] LeaveIsp = { AdeeboMeter.L.T("Report for my ISP"), AdeeboMeter.L.T("Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison."), "1" };
         static readonly string[] LeaveChecks = { AdeeboMeter.L.T("Checks you start"), AdeeboMeter.L.T("Check a destination sends only what you ask for, to where you ask, when you press Check - plus one DNS question for the same name to 1.1.1.1 (8.8.8.8 if that fails) - or, when an IT policy turns online lookups off, to your own DNS server, the second opinion that spots a filter. An IT policy with online_lookups = off sends it to your own DNS server instead."), "1" };
         static readonly string[] LeaveLive = { "Live capture", AdeeboMeter.L.T("Listens to your own adapter only while you press Start. Nothing is sent; captures are deleted when AdeeboMeter exits."), "-1" };
-        static readonly string[] LeaveNever = { "Never", AdeeboMeter.L.T("No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts."), "0" };
+        static readonly string[] LeaveNever = { "Never", AdeeboMeter.L.T("No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs."), "0" };
         static readonly string[][] AboutNav = {
                     new[] { AdeeboMeter.L.T("Open this view"), AdeeboMeter.L.T("Click the tray icon, or press Ctrl+Alt+A from anywhere.") },
                     new[] { AdeeboMeter.L.T("Back to the corner"), AdeeboMeter.L.T("Esc, minimise, X or Back to corner all close this view and free its memory. The widget keeps watching.") },
@@ -640,6 +648,8 @@ namespace AdeeboMeter
                     Row("Toolbox", AdeeboMeter.L.T("Only when you press Run: MTU per hop and MTR (pings with a rising TTL), port and Teams UDP tests, dig and TLS checks, iperf3 to your own server, ping sweep of your own network, nearest-cloud timing, the clock check (one request to msftconnecttest.com)."), "1"),
                     new[] { AdeeboMeter.L.T("Sign-in page check"), Cfg.Portal ? AdeeboMeter.L.T("Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).") : "Off.", Cfg.Portal ? "1" : "-1" },
                     LeaveLive,
+                    /* hunt 19 H10-8: said where it's true - a proxy that asks gets your Windows sign-in, and the market keys you typed go in the request */
+                    new[] { AdeeboMeter.L.T("Company proxy"), HttpSmall.ProxyInUse() ? AdeeboMeter.L.T("Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.") : AdeeboMeter.L.T("No proxy is set on this PC."), HttpSmall.ProxyInUse() ? "1" : "0" },
                     LeaveNever };
                 y = Rows(g, leaves, x, y, w);
                 var setLink = new RectangleF(x, y, 260 * S, 22 * S);
@@ -836,6 +846,9 @@ namespace AdeeboMeter
                         // review 1.1.6 U3 #2: a different weather server gets your place's coordinates; the internet check, the phone's
                         // waiting room and the sign-in page check each reach a server on their own - all asked first
                         else if (x.Key == "wapi" || x.Key == "wgeo") asks.Add(new[] { x.Key, AdeeboMeter.L.T("send your weather place to a different server: ") + Program.Plain(x.Value.Length > 60 ? x.Value.Substring(0, 60) + "..." : x.Value) });
+                        // hunt 19 T2-1: the router check coming back on, and a view (its own pace for the checks) are asked too
+                        else if (x.Key == "gw" && cur == "0" && x.Value != "0") asks.Add(new[] { x.Key, AdeeboMeter.L.T("turn the router check on (a ping to your router in the background)") });
+                        else if (x.Key == "view" && x.Value != "" && x.Value != Cfg.View) asks.Add(new[] { x.Key, string.Format(AdeeboMeter.L.T("switch to the view \"{0}\" - it sets how often the background checks run"), Program.Plain(x.Value.Length > 30 ? x.Value.Substring(0, 30) : x.Value)) });
                         else if (x.Key == "net" && (cur == "0" || cur == "") && x.Value != "0") asks.Add(new[] { x.Key, AdeeboMeter.L.T("turn the internet check on (a ping to 1.1.1.1 in the background)") });
                         else if (x.Key == "gauto" && x.Value != "0" && !Cfg.GameAuto) asks.Add(new[] { x.Key, AdeeboMeter.L.T("start game monitoring on its own when a game opens") });   /* hunters11 sec L1 */
                         else if (x.Key == "phonestandby" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("keep a waiting room for remembered phones at AdeeboMeter's relay") });
@@ -854,7 +867,7 @@ namespace AdeeboMeter
                     {
                         var ans = AskCard.Show(this, AdeeboMeter.L.T("This file would also:") + "\n\n- " + string.Join("\n- ", asks.Select(o => AdeeboMeter.L.T(o[1])).ToArray()) + "\n\n" + AdeeboMeter.L.T("Yes: apply these too.  No: load the rest of the file without them.  Cancel: change nothing."), "AdeeboMeter", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
                         if (ans == DialogResult.Cancel) { settingsNote = AdeeboMeter.L.T("Nothing changed."); settingsCanvas.Invalidate(); return; }
-                        if (ans != DialogResult.Yes) kv = kv.Where(x => !asks.Any(o => o[0] == x.Key)).ToList();
+                        if (ans != DialogResult.Yes) kv = kv.Where(x => !asks.Any(o => o[0] == x.Key) && !(x.Key == "views" && asks.Any(o => o[0] == "view"))).ToList();   /* a No to the view keeps your views too (their pace is inside) */
                     }
                     int n = 0; bool aiKept = false; if (kv.Any(x => x.Key == "pin")) lock (Cfg.Pins) Cfg.Pins.Clear();   /* pins are replaced only when the file has its own */
                     foreach (var x in kv)
@@ -870,6 +883,7 @@ namespace AdeeboMeter
                         else Cfg.Read(k, v);
                         n++;
                     }
+                    if (Cfg.Preset != "custom" && !Cfg.MatchesPreset(Cfg.Preset)) Cfg.Preset = "custom";   /* hunt 19 T8-1: the file's own intervals stand - a preset line never overwrites them at the next start */
                     Policy.Apply();   /* an IT policy still wins over an imported file */
                     { string vNew = Cfg.View; if (vNew != viewBefore && vNew != "") { Cfg.View = viewBefore; try { SwitchView(vNew); } catch (Exception e) { if (e is OutOfMemoryException) throw; Cfg.View = vNew; Program.Log("import view: " + e.Message); } } }
                     Cfg.Save(); M.Nudge(); BuildPinBar();

@@ -40,6 +40,7 @@ namespace AdeeboMeter
         public sealed class Pile { public int Kind; public string Name = "", Top = ""; public long Bytes, TopBytes; public int Count; }
         public sealed class Scan
         {
+            public string Volume = "";   /* hunt 19 H2-21: the volume's serial - another disk on the same letter isn't this scan */
             public string Drive = ""; public DateTime At; public double Secs; public long Total, Free, Counted, Files, Folders, CloudOnly, Shared, Sparse;   /* Sparse: bytes sparse or compressed files claim beyond what they take on the disk */   /* Shared: bytes of extra names of a hard-linked file, not counted again */
             public bool Partial; public Node Root = new Node();
             public long[] TypeBytes = new long[Kinds.Length], TypeFiles = new long[Kinds.Length];
@@ -100,6 +101,7 @@ namespace AdeeboMeter
         // ---------- the walk
         public sealed class Progress
         {
+            public volatile bool LetGo; public DateTime StopAt;   /* hunt 19 H2-8 */
             public long Files, Bytes; public volatile string Now = ""; public volatile bool Stop;
             public Func<int> Hold;           /* asked every few hundred entries: more than 0 = wait that many ms, then ask again */
             public volatile int PaceMs;      /* the least sleep every few hundred entries */
@@ -140,6 +142,7 @@ namespace AdeeboMeter
             public Dictionary<string, int> DataRoots;   /* AppData\Local, Roaming, LocalLow (2 levels kept), ProgramData (1) */
             public HashSet<string> Installs;   /* the uninstall list's install folders */
             public Dictionary<string, string> Places;   /* folder -> place name */
+            public bool InTemp; public long TempOld;   /* hunt 19 H2-20: the temp files PC Care would clear (a week old) */
             public List<OldFile> Pool = new List<OldFile>();
             public int Tick;
             public HashSet<string> LinkRoots;   /* where hard links are looked for: the Windows folder */
@@ -156,7 +159,7 @@ namespace AdeeboMeter
         // limit 0: no time limit
         public static Scan Run(string root, Progress p, IEnumerable<string> installs, TimeSpan limit, string partialFile)
         {
-            var s = new Scan { Drive = root, At = DateTime.Now };
+            var s = new Scan { Drive = root, At = DateTime.Now, Volume = VolumeOf(root) };
             var started = DateTime.UtcNow;
             try { var di = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(root))); if (di.IsReady) { s.Total = di.TotalSize; s.Free = di.TotalFreeSpace; } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
@@ -188,8 +191,7 @@ namespace AdeeboMeter
             w.Places = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             w.LinkRoots = new HashSet<string>((LinkRootsFor ?? new[] { Environment.GetFolderPath(Environment.SpecialFolder.Windows) }).Where(x => !string.IsNullOrEmpty(x)).Select(Norm), StringComparer.OrdinalIgnoreCase);
             w.Seen = new HashSet<ulong>();
-            if (prof != "") foreach (var pl in new[] { "Downloads", "Desktop", "Documents", "Pictures", "Videos", "Music", "OneDrive" }) w.Places[Norm(System.IO.Path.Combine(prof, pl))] = pl.ToLowerInvariant();
-            if (local != "") w.Places[Norm(System.IO.Path.Combine(local, "Temp"))] = "temp";
+            foreach (var kv in KnownPlaces()) w.Places[Norm(kv.Value)] = kv.Key;   /* hunt 19 H2-10: where Windows says they are (moved to OneDrive or D:), not assumed under the profile */
 
             w.CloudAt = new Dictionary<string, Cloud>(StringComparer.OrdinalIgnoreCase);
             if (prof != "" && Norm(prof).StartsWith(Norm(root).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
@@ -205,6 +207,7 @@ namespace AdeeboMeter
             w.Seen = null;
             s.Root.Files = s.Files;
             s.Counted = s.Root.Bytes;
+            if (s.Places.ContainsKey("temp")) s.Places["tempold"] = w.TempOld;
             s.Old = w.Pool.OrderBy(o => o.Modified).Take(KeepOld).ToList();
             s.Lean = w.Lean;
             if (s.Partial && partialFile != null && !w.P.TooBig) { }   /* stopped: the last saved point stays for next time */
@@ -212,6 +215,36 @@ namespace AdeeboMeter
             s.Secs = (DateTime.UtcNow - started).TotalSeconds;
             if (s.Total == 0) { s.Total = s.Counted; s.Free = 0; }
             return s;
+        }
+        // hunt 19 H2-10: the user's folders where Windows keeps them (Known Folders - a Downloads moved to D: or into OneDrive)
+        internal static Dictionary<string, string> KnownPlaces()
+        {
+            var d = new Dictionary<string, string>(StringComparer.Ordinal);
+            Action<string, string> add = (name, path) => { if (!string.IsNullOrEmpty(path)) d[name] = path; };
+            string prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            add("downloads", Remote.DownloadsDir());
+            add("desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            add("documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            add("pictures", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+            add("videos", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+            add("music", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+            string od = Environment.GetEnvironmentVariable("OneDrive"); add("onedrive", !string.IsNullOrEmpty(od) ? od : prof != "" ? System.IO.Path.Combine(prof, "OneDrive") : "");
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); if (local != "") add("temp", System.IO.Path.Combine(local, "Temp"));
+            return d;
+        }
+        // hunt 19 H2-12: an 8.3 short name (PROGRA~1) as the full name, so it meets the walk's paths
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern uint GetLongPathNameW(string s, StringBuilder l, uint n);
+        internal static string LongName(string p)
+        {
+            if (p == null || p.IndexOf('~') < 0) return p;
+            try { var sb = new StringBuilder(1024); uint n = GetLongPathNameW(p, sb, 1024); return n > 0 && n < 1024 ? sb.ToString() : p; }
+            catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return p; throw; }
+        }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetVolumeInformationW(string root, StringBuilder name, int nameLen, out uint serial, out uint maxComp, out uint flags, StringBuilder fs, int fsLen);
+        internal static string VolumeOf(string root)
+        {
+            try { uint ser, mc, fl; return GetVolumeInformationW(root, null, 0, out ser, out mc, out fl, null, 0) ? ser.ToString("X8", CultureInfo.InvariantCulture) : ""; }
+            catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return ""; throw; }
         }
         internal static string Norm(string p)
         {
@@ -242,6 +275,7 @@ namespace AdeeboMeter
             links = links || w.LinkRoots.Contains(full);
             int rootLevels; bool dataRoot = w.DataRoots.TryGetValue(full, out rootLevels);
             Cloud prevCloud = w.CurCloud, cl; if (w.CloudAt.TryGetValue(full, out cl)) w.CurCloud = cl;
+            bool wasTemp = w.InTemp; if (isPlace && place == "temp") w.InTemp = true;
             var fr = new Frame { Path = full, Links = links }; w.Stack.Add(fr);
             try
             {
@@ -280,6 +314,7 @@ namespace AdeeboMeter
                             int k = force >= 0 ? force : KindOf(fi.Name); s.TypeBytes[k] += len; s.TypeFiles[k]++;
                             if (KindOf(fi.Name) == KVm && len >= 1L << 30) KeepVm(s, fi.FullName, len);
                             if (inCache) cacheHere += len;
+                            if (w.InTemp && (w.Now - fi.LastWriteTimeUtc).TotalDays >= 7) w.TempOld += len;
                             if (inLogs) logsHere += len;
                             if (data != null) { long wt = fi.LastWriteTimeUtc.Ticks; if (wt > data.Newest) data.Newest = wt; }
                             if (yours) s.AgeBytes[AgeOf(fi.LastWriteTimeUtc, w.Now)] += len;
@@ -293,7 +328,7 @@ namespace AdeeboMeter
                         if (++w.Tick % 256 == 0) { Breathe(w); if (DateTime.UtcNow > w.Deadline) { s.Partial = true; break; } }   /* give way: pauses and pace from DriveCheck; the time limit holds inside a huge folder too */
                     }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) Blocked(s, full, node); return total; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) { s.BlockedCount++; if (s.Blocked.Count < 20) s.Blocked.Add(full); } }   /* hunt 19 H2-6: a list that broke part-way - what it gave is kept and its folders are still walked; it's counted as partly unseen */
                 if (old != null) { total = old.FB; cacheHere = old.FC; logsHere = old.FL; }
                 long filesHere = total; fr.FB = total; fr.FC = cacheHere; fr.FL = logsHere;
                 Dictionary<string, Done> doneAt = null;
@@ -342,7 +377,7 @@ namespace AdeeboMeter
                 cacheOut += cacheHere; logsOut += logsHere;
                 return total;
             }
-            finally { w.Stack.RemoveAt(w.Stack.Count - 1); w.CurCloud = prevCloud; }
+            finally { w.Stack.RemoveAt(w.Stack.Count - 1); w.CurCloud = prevCloud; w.InTemp = wasTemp; }
         }
         // every few hundred entries: wait while DriveCheck says so (the PC is busy or in use), sleep the pace, watch memory
         static void Breathe(Walker w)
@@ -429,7 +464,7 @@ namespace AdeeboMeter
         static void KeepOldFile(Walker w, OldFile o)
         {
             w.Pool.Add(o);
-            if (w.Pool.Count > OldPool) { w.Pool.Sort((a, b) => b.Bytes.CompareTo(a.Bytes)); w.Pool.RemoveRange(OldPool / 2, w.Pool.Count - OldPool / 2); }   /* keeps the biggest */
+            if (w.Pool.Count > OldPool) { w.Pool.Sort((a, b) => a.Modified.CompareTo(b.Modified)); w.Pool.RemoveRange(OldPool / 2, w.Pool.Count - OldPool / 2); }   /* hunt 19 H2-15: keeps the oldest (the list is "oldest first"), not the biggest */
         }
         // the biggest kids stay; the rest fold into one "everything else" (its name "*")
         internal static void Prune(Node n)
@@ -455,6 +490,7 @@ namespace AdeeboMeter
             var s = w.S; var b = new StringBuilder("partial\t1\n");
             var open = new HashSet<string>(w.Stack.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);   /* folders still being walked: their records are made again */
             b.Append("drive\t").Append(Clean(s.Drive)).Append('\n');
+            b.Append("volume\t").Append(Clean(s.Volume)).Append('\n');
             b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\n');
             b.Append("prog\t").Append(L64(w.P.Files)).Append('\t').Append(L64(w.P.Bytes)).Append('\n');
             b.Append("sizes\t").Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\t').Append(s.CloudFolders).Append('\t').Append(s.BlockedCount).Append('\n');
@@ -494,6 +530,7 @@ namespace AdeeboMeter
                     switch (f[0])
                     {
                         case "drive": if (f[1] != w.S.Drive) return; break;
+                        case "volume": if (f[1] != "" && w.S.Volume != "" && f[1] != w.S.Volume) return; break;
                         case "at": at = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); break;
                         case "prog": pf = n(1); pb = n(2); break;
                         case "sizes": s.Files = n(1); s.Folders = n(2); s.CloudOnly = n(3); s.Shared = n(4); s.Sparse = n(5); s.CloudFolders = (int)n(6); s.BlockedCount = (int)n(7); break;
@@ -560,6 +597,7 @@ namespace AdeeboMeter
         {
             var b = new StringBuilder("storage\t3\n");   /* 3: data folders carry their last change (14 Dec); a 2 is read but checked again soon */
             b.Append("drive\t").Append(Clean(s.Drive)).Append('\n');
+            b.Append("volume\t").Append(Clean(s.Volume)).Append('\n');
             b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\t').Append(s.Secs.ToString("0.0", CultureInfo.InvariantCulture)).Append('\n');
             b.Append("sizes\t").Append(L64(s.Total)).Append('\t').Append(L64(s.Free)).Append('\t').Append(L64(s.Counted)).Append('\t').Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(s.Partial ? "1" : "0").Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\n');
             Action<Node, int> node = null;
@@ -590,6 +628,7 @@ namespace AdeeboMeter
                     switch (f[0])
                     {
                         case "drive": s.Drive = f[1]; break;
+                        case "volume": s.Volume = f[1]; break;
                         case "at": s.At = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); if (f.Length > 2) s.Secs = double.Parse(f[2], CultureInfo.InvariantCulture); break;
                         case "sizes": s.Total = n(1); s.Free = n(2); s.Counted = n(3); s.Files = n(4); s.Folders = n(5); s.CloudOnly = n(6); s.Partial = f[7] == "1"; if (f.Length > 8) s.Shared = n(8); if (f.Length > 9) s.Sparse = n(9); break;
                         case "node":
@@ -619,7 +658,12 @@ namespace AdeeboMeter
         // the kept walk of a drive, or null
         public static Scan Kept(string drive)
         {
-            try { string p = FileFor(drive); if (!File.Exists(p)) return null; var s = Load(File.ReadAllText(p, Encoding.UTF8)); return s != null && s.Drive == drive ? s : null; }
+            try
+            {
+                string p = FileFor(drive); if (!File.Exists(p)) return null; var s = Load(File.ReadAllText(p, Encoding.UTF8)); if (s == null || s.Drive != drive) return null;
+                if (s.Volume != "") { string now = VolumeOf(drive); if (now != "" && now != s.Volume) return null; }   /* hunt 19 H2-21: a different disk on this letter */
+                return s;
+            }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage: " + e.Message); return null; }
         }
         public static void Keep(Scan s)
@@ -669,14 +713,14 @@ namespace AdeeboMeter
                                             if (k.GetValue("ParentKeyName") != null) continue;   /* an update of another entry */
                                             string rt = k.GetValue("ReleaseType") as string; if (rt != null && rt.IndexOf("update", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                                             var a = new App { Name = name.Trim(), Publisher = ((k.GetValue("Publisher") as string) ?? "").Trim() };
-                                            string loc = ((k.GetValue("InstallLocation") as string) ?? "").Trim().Trim('"');
-                                            if (loc != "" && loc.IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0 && System.IO.Path.IsPathRooted(loc)) a.Install = Norm(loc);
+                                            string loc = Environment.ExpandEnvironmentVariables(((k.GetValue("InstallLocation") as string) ?? "").Trim().Trim('"')).Trim();   /* hunt 19 H2-12: "%ProgramFiles%\\App" too */
+                                            if (loc != "" && loc.IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0 && System.IO.Path.IsPathRooted(loc)) a.Install = Norm(LongName(loc));
                                             object es = k.GetValue("EstimatedSize"); if (es is int) a.RegKb = Math.Max(0, (int)es);
                                             a.Version = ((k.GetValue("DisplayVersion") as string) ?? "").Trim();
                                             a.Exe = ExeOf(k.GetValue("DisplayIcon") as string); a.IconFile = IconOf(k.GetValue("DisplayIcon") as string);
                                             DateTime idt; string id = (k.GetValue("InstallDate") as string ?? "").Trim();
                                             if (id.Length == 8 && DateTime.TryParseExact(id, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out idt)) a.Installed = idt;
-                                            if (seen.Add(a.Name + "|" + a.Publisher)) list.Add(a);
+                                            if (seen.Add(a.Name + "|" + a.Publisher + "|" + (a.Install ?? ""))) list.Add(a);   /* hunt 19 H2-13: a second install somewhere else is its own row */
                                         }
                                     }
                                     catch (Exception e) { if (e is OutOfMemoryException) throw; }
@@ -713,6 +757,11 @@ namespace AdeeboMeter
         internal static bool OwnFolder(string p)
         {
             if (string.IsNullOrEmpty(p) || p.Length <= 3) return false;
+            // hunt 19 H2-11: nothing inside Windows, the Users folder itself, and the shared folders (Common Files) are an app's own
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows), prof0 = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (win != "" && p.StartsWith(Norm(win) + "\\", StringComparison.OrdinalIgnoreCase)) return false;
+            string users = prof0 != "" ? System.IO.Path.GetDirectoryName(Norm(prof0)) ?? "" : ""; if (users != "" && string.Equals(Norm(users), p, StringComparison.OrdinalIgnoreCase)) return false;
+            string leaf = p.Substring(p.LastIndexOf('\\') + 1); if (leaf.Equals("Common Files", StringComparison.OrdinalIgnoreCase) || leaf.Equals("WindowsApps", StringComparison.OrdinalIgnoreCase)) return false;
             foreach (var sf in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.UserProfile, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.CommonApplicationData })
                 try { string f = Environment.GetFolderPath(sf); if (f != "" && string.Equals(Norm(f), p, StringComparison.OrdinalIgnoreCase)) return false; } catch (PlatformNotSupportedException) { }
             return true;
@@ -763,10 +812,21 @@ namespace AdeeboMeter
         // the apps with what the walk saw of them, biggest first
         public static List<App> Fill(List<App> apps, Scan s)
         {
+            // hunt 19 H2-11: an install folder another app's is the same as, or inside, is a suite's or a shared one - nobody's exact size
+            var installs = apps.Where(a => !string.IsNullOrEmpty(a.Install)).Select(a => a.Install).ToList();
+            Func<string, bool> shared = p => installs.Count(x => string.Equals(x, p, StringComparison.OrdinalIgnoreCase)) > 1 || installs.Any(x => x.StartsWith(p + "\\", StringComparison.OrdinalIgnoreCase));
+            // H2-14: a data folder two apps match goes to the one whose name says the most ("Microsoft Teams" over "Teams")
+            var claims = new Dictionary<App, List<DataDir>>(); var owner = new Dictionary<string, App>(StringComparer.OrdinalIgnoreCase);
             foreach (var a in apps)
             {
-                long m; a.Measured = a.Install != "" && OwnFolder(a.Install) && s != null && s.Installs.TryGetValue(a.Install, out m) ? m : -1;
-                var dd = s != null ? DataOf(a, s.Data) : new List<DataDir>();
+                var dd = s != null ? DataOf(a, s.Data) : new List<DataDir>(); claims[a] = dd;
+                foreach (var d in dd) { App o; if (!owner.TryGetValue(d.Path, out o) || Words(a.Name).Count > Words(o.Name).Count) owner[d.Path] = a; }
+            }
+            foreach (var a in apps)
+            {
+                long m; a.Measured = a.Install != "" && OwnFolder(a.Install) && !shared(a.Install) && s != null && s.Installs.TryGetValue(a.Install, out m) ? m : -1;
+                var dd = claims[a].Where(d => owner[d.Path] == a).ToList();
+                if (dd.Count > 0 && dd.All(d => d.Bytes == 0 && d.Newest == 0)) dd.Clear();   /* H2-14: an unreadable or empty folder is "can't see", not "about 0" */
                 if (dd.Count > 0) { a.Data = dd.Sum(d => d.Bytes); a.Cache = dd.Sum(d => d.Cache); a.Logs = dd.Sum(d => d.Logs); a.DataPaths = dd.Select(d => d.Path).ToList(); }
                 else { a.Data = -1; a.Cache = -1; a.Logs = -1; a.DataPaths = new List<string>(); }
             }
@@ -842,14 +902,15 @@ namespace AdeeboMeter
         }
         public static string DriveLabel(DriveInfo d) { try { return d.VolumeLabel ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } }
         // fixed drives that are ready, the system drive first
-        public static List<DriveInfo> Drives()
+        // hunt 19 H2-19: removable drives (a USB disk, an SD card) can be checked by hand - the weekly check stays on fixed ones
+        public static List<DriveInfo> Drives(bool removable = false)
         {
             var outp = new List<DriveInfo>();
             try
             {
                 string sys = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "";
-                foreach (var d in DriveInfo.GetDrives()) try { if (d.DriveType == DriveType.Fixed && d.IsReady) outp.Add(d); } catch (IOException) { }
-                outp = outp.OrderBy(d => string.Equals(d.Name, sys, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(d => d.Name).Take(8).ToList();
+                foreach (var d in DriveInfo.GetDrives()) try { if ((d.DriveType == DriveType.Fixed || (removable && d.DriveType == DriveType.Removable && d.TotalSize >= 1L << 30)) && d.IsReady) outp.Add(d); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                outp = outp.OrderBy(d => string.Equals(d.Name, sys, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(d => d.Name).Take(16).ToList();
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             return outp;

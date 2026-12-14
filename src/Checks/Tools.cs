@@ -154,7 +154,7 @@ namespace AdeeboMeter
                 {
                     string err; var sw = Stopwatch.StartNew();
                     var ans = DnsAsk.Ask(name, s[0], 2000, out err);
-                    if (ans == null || ans.Count == 0) fails++; else times.Add(sw.Elapsed.TotalMilliseconds);
+                    if (!DnsAsk.Answered(ans)) fails++; else times.Add(sw.Elapsed.TotalMilliseconds);   /* "no such name" for these is a failure too */
                 }
                 times.Sort();
                 res.Add(Tuple.Create(s[1], times.Count > 0 ? times[times.Count / 2] : double.NaN, fails));
@@ -165,6 +165,10 @@ namespace AdeeboMeter
                 r.Add(new[] { double.IsNaN(t.Item2) ? "2" : t == best ? "0" : "3", t.Item1, double.IsNaN(t.Item2) ? "no answers" : t.Item2.ToString("0", CultureInfo.CurrentCulture) + " ms typical" + (t.Item3 > 0 ? " · " + t.Item3 + " failed" : ""), t == best ? "Fastest here." : "" });
             if (me != null && best != null && me != best && mine != "" && !double.IsNaN(me.Item2) && me.Item2 - best.Item2 > 15)
                 r.Insert(0, new[] { "1", "Verdict", "Switching would save about " + (me.Item2 - best.Item2).ToString("0", CultureInfo.CurrentCulture) + " ms per new website", "Change DNS in Settings → Network → your connection → DNS server assignment (on a work PC, leave it: company DNS is often required)." });
+            // hunt 19 T14-2: no DNS server of yours, yours not answering, or nobody answering - never "as quick as the public ones"
+            else if (mine == "") r.Insert(0, new[] { "3", "Verdict", "No DNS server of yours to compare - Windows didn't say which one this PC uses", "", "u" });
+            else if (best == null) r.Insert(0, new[] { "2", "Verdict", "No DNS server answered - names can't be looked up from here", "Check the connection first (What's wrong?).", "w" });
+            else if (me != null && double.IsNaN(me.Item2)) r.Insert(0, new[] { "2", "Verdict", "Your DNS server didn't answer, while " + best.Item1 + " did", "Use another DNS server in Settings → Network → your connection, or restart the router.", "w" });
             else r.Insert(0, DnsFine);
             return r;
         }

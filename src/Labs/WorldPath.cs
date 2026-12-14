@@ -106,8 +106,8 @@ namespace AdeeboMeter
         }
         static void Locate(H x, Online.Place me, bool online, Func<string, string> rdns)
         {
-            try { x.Host = rdns(x.Ip) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            if (x.Private) { x.Conf = "near"; return; }   /* your router, your provider's inside: drawn at you */
+            if (x.Private) { x.Conf = "near"; return; }   /* hunt 19 H7-3: your own network's addresses are never asked about (a name lookup tells your DNS server about them) */
+            try { x.Host = rdns(x.Ip) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* a public hop's name comes from your own DNS server, as tracert asks it */   /* your router, your provider's inside: drawn at you */
             if (online) { var n = Online.Owner(x.Ip); x.Asn = n.Asn; x.As = n.Name; x.Ix = n.Ix; }
             var c = FromHostName(x.Host);
             if (c != null) { x.City = c.Name; x.Cc = c.Cc; x.Lat = c.Lat; x.Lon = c.Lon; x.Conf = "city"; }

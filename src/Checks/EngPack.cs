@@ -214,7 +214,10 @@ namespace AdeeboMeter
                 rows.Add(R(double.IsNaN(n) ? 2 : 0, "6. Internet", double.IsNaN(n) ? "no answer from the internet check" : Math.Round(n) + " ms" + (tcp ? " (TCP - ping is blocked here)" : ""), double.IsNaN(n) ? "A company network may only allow the internet through a proxy - see VPN and company proxy." : "", "m"));
                 if (nRan && double.IsNaN(n)) stopAt = "the way out to the internet";
             }
-            rows.Insert(0, R(stopAt == "" ? 0 : 2, "Verdict", stopAt == "" ? "This PC joined the network and reaches the internet - every step checks out." : "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i"));
+            // hunt 19 T9-1: steps not checked yet are said - the internet is never vouched for on a step that didn't run
+            var notRun = rows.Where(x => x.Length > 2 && x[0] == "3" && !x[1].StartsWith("2.", StringComparison.Ordinal) && x[1].Length > 3 && char.IsDigit(x[1][0])).Select(x => x[1].Substring(3).ToLowerInvariant()).ToList();
+            if (stopAt == "" && notRun.Count > 0) rows.Insert(0, R(3, "Verdict", "This PC joined the network - " + string.Join(", ", notRun) + (notRun.Count == 1 ? " wasn't" : " weren't") + " checked yet, so whether it reaches the internet isn't known.", "", "i"));
+            else rows.Insert(0, R(stopAt == "" ? 0 : 2, "Verdict", stopAt == "" ? "This PC joined the network and reaches the internet - every step checks out." : "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i"));
             return rows;
         }
 

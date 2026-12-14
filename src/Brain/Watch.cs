@@ -27,7 +27,7 @@ namespace AdeeboMeter
             string held = !Cfg.Alerts ? L.T("Held: notifications are off in Settings") : HeldWhy != null ? (HeldWhy() ?? "") : "";
             lock (last)
             {
-                DateTime t; if (last.TryGetValue(key, out t) && (DateTime.UtcNow - t).TotalMinutes < cooldownMin) return false;
+                DateTime t; if (last.TryGetValue(key, out t) && Clock.Since(t).TotalMinutes < cooldownMin) return false;
                 last[key] = DateTime.UtcNow;
                 if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   /* bug-hunt L-55: a day-old cooldown is over */
             }
@@ -115,6 +115,7 @@ namespace AdeeboMeter
         public sealed class Sug { public DateTime T; public string App = "", Path = "", Why = "", How = ""; public int Lv; }
         public static readonly List<Sug> List = new List<Sug>();
         static Dictionary<string, DateTime> seen; static HashSet<string> night; static DateTime learnStart; static readonly object k = new object(); static DateTime saved = DateTime.MinValue;
+        public static void Forget() { lock (k) { seen = null; night = null; Store.Delete("seen-apps.txt"); } }
         static void Load()
         {
             if (seen != null) return;
@@ -237,6 +238,7 @@ namespace AdeeboMeter
         public static DateTime QuietUntil = DateTime.MinValue;   /* after a ping sweep: learn what it found, without "new device" alerts */
         static Dictionary<string, DateTime> netSince;
         // Every new device is listed (What changed) and in Devices on this network - never announced.
+        public static void Forget() { lock (k) { known = null; netSince = null; Store.Delete("devices.txt"); Store.Delete("device-nets.txt"); } }
         public static void Check(Monitor m)
         {
             // bug-hunt ML-83: the device lists are history too - History off deletes them (like air.txt), and they never grow without end

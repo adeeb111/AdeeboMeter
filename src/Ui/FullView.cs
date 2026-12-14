@@ -81,6 +81,7 @@ namespace AdeeboMeter
         static bool jitWindow;
         public FullView(Icon icon, Monitor m)
         {
+            Investigate.Metered = CheckupMetered;   /* hunt 19 T1-2: every checkup asks, whoever starts it */
             if (!jitWindow) { jitWindow = true; try { System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-window.jit"); } catch (Exception) { } }   /* the window's own first-open compile, remembered too (Program.cs) */
             Draw.Use(Draw.ViewScale);   /* the window's zoom (the corner widget keeps the screen's own scale) */
             M = m; snap = m.Latest; Knowledge.Hold = true; FreezeCard.On();
@@ -564,7 +565,7 @@ namespace AdeeboMeter
             if (tab == "changes") changesSeen = DateTime.Now;
             if (tab == "procs") RefreshProcs();
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
-            if (tab != "live" && live.Running) { LiveOff(false); liveBtn.Text = AdeeboMeter.L.T("Start live capture"); liveView = null; }
+            if (tab != "live" && live.Running) { LiveOff(false); liveView = null; }   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
             SyncNav(); if (minePage != null) minePage.Visible = tab == "mine";
             foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == tab;
             if (tab == "dest") destBox.Box.Focus();
@@ -706,14 +707,17 @@ namespace AdeeboMeter
         void ViewSightTick()
         {
             if (++viewLook % 4 != 0) return;
-            bool seen = Form.ActiveForm == this;
-            if (!seen) try { seen = !CoveredWhole(Handle, RectangleToScreen(ClientRectangle)); } catch (Exception e) { if (e is OutOfMemoryException) throw; seen = true; }
+            // hunt 19 H3-2: minimised, hidden or on another virtual desktop (cloaked) is out of sight too
+            bool seen = Form.ActiveForm == this && WindowState != FormWindowState.Minimized;
+            if (!seen && (!Visible || WindowState == FormWindowState.Minimized)) seen = false;
+            else if (!seen) try { int cl; seen = !(Native.DwmGetWindowAttribute(Handle, 14, out cl, 4) == 0 && cl != 0) && !CoveredWhole(Handle, RectangleToScreen(ClientRectangle)); } catch (Exception e) { if (e is OutOfMemoryException) throw; seen = true; }
             bool back = seen && !M.ViewActive; M.ViewActive = seen; if (back) M.Nudge();   /* in sight again: fresh numbers now, not after a slow sleep */
         }
-        // one visible window above this one holds all of it (the windows come in z-order, top first: reaching this one ends the walk)
+        // the windows above this one hold all of it between them (hunt 19 H3-2: two half-screen windows cover it too) - the windows
+        // come in z-order, top first: reaching this one ends the walk
         static bool CoveredWhole(IntPtr me, Rectangle mine)
         {
-            bool covered = false;
+            bool covered = false; var open = new List<Rectangle> { mine };
             Native.EnumWindows(delegate(IntPtr hw, IntPtr l)
             {
                 if (hw == me) return false;
@@ -721,10 +725,26 @@ namespace AdeeboMeter
                 int ex = Native.GetWindowLong(hw, -20); if ((ex & 0x80) != 0 || ((ex & 0x20) != 0 && (ex & 0x80000) != 0)) return true;   /* tool windows, click-through overlays */
                 int cl; if (Native.DwmGetWindowAttribute(hw, 14, out cl, 4) == 0 && cl != 0) return true;   /* cloaked: not really there */
                 Native.RECT r; if (!Native.GetWindowRect(hw, out r)) return true;
-                if (Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom).Contains(mine)) { covered = true; return false; }
+                open = Uncovered(open, Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
+                if (open.Count == 0) { covered = true; return false; }
+                if (open.Count > 64) return false;   /* in pieces: called seen */
                 return true;
             }, IntPtr.Zero);
             return covered;
+        }
+        // what's left of each rectangle once one window is over it
+        internal static List<Rectangle> Uncovered(List<Rectangle> open, Rectangle w)
+        {
+            var outp = new List<Rectangle>();
+            foreach (var r in open)
+            {
+                var x = Rectangle.Intersect(r, w); if (x.IsEmpty) { outp.Add(r); continue; }
+                if (x.Top > r.Top) outp.Add(Rectangle.FromLTRB(r.Left, r.Top, r.Right, x.Top));
+                if (x.Bottom < r.Bottom) outp.Add(Rectangle.FromLTRB(r.Left, x.Bottom, r.Right, r.Bottom));
+                if (x.Left > r.Left) outp.Add(Rectangle.FromLTRB(r.Left, x.Top, x.Left, x.Bottom));
+                if (x.Right < r.Right) outp.Add(Rectangle.FromLTRB(x.Right, x.Top, r.Right, x.Bottom));
+            }
+            return outp;
         }
         void OnTimer2()
         {
@@ -792,7 +812,12 @@ namespace AdeeboMeter
         void LiveOff(bool dispose)
         {
             var lc = live;
-            new System.Threading.Thread(() => { try { if (dispose) lc.Dispose(); else lc.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("live stop: " + e.GetType().Name); } }) { IsBackground = true, Name = "live stop" }.Start();
+            if (!dispose && liveBtn != null) { liveBtn.Enabled = false; liveBtn.Text = AdeeboMeter.L.T("Stopping..."); }
+            new System.Threading.Thread(() =>
+            {
+                try { if (dispose) lc.Dispose(); else lc.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("live stop: " + e.GetType().Name); }
+                if (!dispose) try { if (!IsDisposed) BeginInvoke((Action)delegate { liveBtn.Enabled = true; liveBtn.Text = AdeeboMeter.L.T(live.Running ? "Stop live capture" : "Start live capture"); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
+            }) { IsBackground = true, Name = "live stop" }.Start();
         }
         void ToggleLive()
         {

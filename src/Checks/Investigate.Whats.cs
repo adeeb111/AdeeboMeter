@@ -68,7 +68,8 @@ namespace AdeeboMeter
 
             // 1. this PC
             step(L.T("Checking this PC..."));
-            r.Obs("w", cpu > 95 ? 2 : cpu > 80 ? 1 : 0, "1. This PC: processor", F(cpu, "% busy"));
+            r.Obs(double.IsNaN(cpu) ? "u" : "w", double.IsNaN(cpu) ? 3 : cpu > 95 ? 2 : cpu > 80 ? 1 : 0, "1. This PC: processor", double.IsNaN(cpu) ? "not measured yet" : F(cpu, "% busy"));   /* hunt 19 T9-2 */
+            if (double.IsNaN(mem)) r.Obs("u", 3, "1. This PC: memory", "not measured yet");
             if (!double.IsNaN(mem)) r.Obs("w", mem > 95 ? 2 : mem > 88 ? 1 : 0, "1. This PC: memory", F(mem, "% in use"));
             // 1.1.5: the busiest app and a nearly full system drive - before anything gets blamed on the network
             List<AppStat> busy; lock (m.L) busy = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle").OrderByDescending(a => a.Cpu).Take(1).ToList();
@@ -79,7 +80,7 @@ namespace AdeeboMeter
                 if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", PcHealth.SpaceLevel(free / 100), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB)");
                     if (free < 10) r.Next.Add("Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."); }
             }
-            catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
+            catch (System.IO.IOException) { r.Obs("u", 3, "1. This PC: system drive", "not measured yet"); } catch (UnauthorizedAccessException) { r.Obs("u", 3, "1. This PC: system drive", "not measured yet"); } catch (ArgumentException) { }
             if ((cpu > 95 || mem > 95) && !fullMode)   /* in a full checkup it notes this and still checks the network */
             {
                 r.Conclude(1, "This PC itself is overloaded (" + (cpu > 95 ? "processor " + F(cpu, "%") : "memory " + F(mem, "%")) + ") - that makes everything slow, including the network, before the network is even involved.");
@@ -194,6 +195,13 @@ namespace AdeeboMeter
                 var w = weak[0]; r.Conclude(1, "Nothing is broken, but " + w[2].Substring(3).ToLowerInvariant() + " is weak: " + w[3] + ". That's where to look if things feel slow or unreliable.");
                 r.Next.Add("Run The internet is slow - it digs into exactly this."); r.GoTab = "guide:slow"; r.GoLabel = "Run The internet is slow";
                 r.NotEst.Add("Problems that come and go - this is a check of right now."); around(); return;
+            }
+            // hunt 19 T9-2: a part that wasn't measured is said, never vouched for
+            var unmeasured = r.ObservedCopy().Where(o => o[1] == "3" && o[2].StartsWith("1. This PC", StringComparison.Ordinal) && o[3] == "not measured yet").Select(o => o[2].Substring(12)).ToList();
+            if (unmeasured.Count > 0)
+            {
+                r.Conclude(3, "Nothing looks wrong on the network - but this PC's " + string.Join(" and ", unmeasured) + " wasn't measured yet. Ask again in a few seconds.");
+                r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return;
             }
             // all fine: say what was checked, hand to the guided checks for a named symptom
             r.Conclude(0, "Nothing is wrong right now - your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and names" : ", names and the way in") + " all work. If something still fails, it's one site or app, or it comes and goes.");

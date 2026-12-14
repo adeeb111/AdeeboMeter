@@ -5037,7 +5037,7 @@ access points nearby	个附近接入点
 Everything AdeeboMeter observed	AdeeboMeter 观察到的全部情况
 The whole session · download (green) · stream server delay (purple) · dips shaded	整轮运行 · 下载（绿色）· 播放服务器延迟（紫色）· 阴影表示降速
 tool	工具
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	无需账号，无遥测、自动更新、广告和崩溃上报。不监听端口，每次启动还会自检这一点。
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	无需账号，无遥测、自动更新、广告和崩溃上报。从不等待外来连接，运行期间还会自检这一点。
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	无需账号，无遥测，不监听端口。下方列出发送的每种数据包，每项都可关闭。
 Open as script	作为脚本打开
 Open in Network Lab	在 网络实验室 中打开
@@ -7078,7 +7078,7 @@ Scanned {0} · {1} files in {2}	{0} 已扫描 · {2} 内 {1} 个文件
 Scanning... {0} files · {1} counted	正在扫描... {0} 个文件 · 已统计 {1}
 Show all {0}	显示全部 {0} 个
 Show fewer	收起
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	大小是文件本身的内容。不会跟随链接和交接点，因此不会重复计算。
+Sizes are what the files hold. Links and junctions aren't followed.	大小是文件本身所占的内容。链接和联接点不会跟随。
 Stopped - nothing was kept. Scan again when you like.	已停止 - 没有保留任何结果。随时可以再次扫描。
 Temp files	临时文件
 The first look takes a few minutes. You can use the rest of the app meanwhile.	第一次查看需要几分钟。期间你可以使用应用的其他部分。
@@ -7140,7 +7140,7 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	每个应用的安装、数据、缓存和日志
 Find an app	查找应用
 How old your files are	你的文件有多旧
-Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	安装大小精确统计。数据、缓存和日志是该应用在 AppData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	安装大小精确统计。数据、缓存和日志是该应用在 AppData, ProgramData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
 Install sizes are Windows' own estimates until My storage scans this drive.	在“我的存储”扫描此驱动器之前，安装大小是 Windows 自己的估计。
 Logs	日志
 My apps	我的应用
@@ -7268,3 +7268,394 @@ fetch the world outage list	获取全球中断列表
 remind you before kickoffs (fetches the fixtures)	开赛前提醒你（会获取赛程）
 watch your broker in the evening session	在晚间交易时段监视你的券商
 Ask	提问
+{0} in Windows is the same files under a second name, counted once.	Windows 中的 {0} 是同一批文件的第二个名称，只计算一次。
+0, 1, 5, 6 or 10	0, 1, 5, 6 或 10
+1 to 31	1 到 31
+1 to 35 (empty = 7)	1 到 35（留空 = 7）
+1, 2 or 5 minutes	1、2 或 5 分钟
+1, 2, 3 or 4	1, 2, 3 或 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 或 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 或 https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 或 30
+15, 30 or 60	15, 30 或 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 或 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200、0xC8、0b11001000、IPv4 地址或 MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0、/22 或反掩码 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 或 7
+443 or 53	443 或 53
+A game you added, or a host / IP	你添加的游戏，或主机 / IP
+A game you added, or a host / IP (empty = the game you play)	你添加的游戏，或主机 / IP（留空 = 你在玩的游戏）
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP 或 TRACE
+Account	账户
+Action (optional)	操作（可选）
+Add each month	每月追加
+Advanced (optional)	高级（可选）
+Also for me?	也给我？
+Antenna gains	天线增益
+Bandwidth	带宽
+Bank markup	银行加价
+Bitrate in kbps	码率（kbps）
+Block	地址块
+Body (optional)	正文（可选）
+Busy at once	同时占用
+Buy price	买入价
+Capacity (optional)	容量（可选）
+Capture file	抓包文件
+Capture file, or a type/code	抓包文件，或类型/代码
+Certificate	证书
+Changes each day (optional)	每天变化量（可选）
+Channel width (MHz)	信道宽度（MHz）
+Codec	编解码器
+Codec (optional)	编解码器（可选）
+Collector	收集器
+Community (default public)	团体名（默认 public）
+Console address	主机地址
+Contract	合约
+Contracts	合约数
+Crop	裁剪
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	DNS 名称和 IP，例如 vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	每日波动
+Data size in bytes (optional)	数据大小（字节，可选）
+Days	天数
+Delay variation	延迟变化
+Direction	方向
+Disk size	磁盘大小
+Disks	磁盘数
+Distance and frequency	距离和频率
+Domain	域
+Domain controller or domain	域控制器或域
+Domain controller or domain (empty = your domain)	域控制器或域（留空 = 你的域）
+Domain or IP	域名或 IP
+Drive (optional)	驱动器（可选）
+E1 or T1	E1 或 T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 或 0-63
+Entry price	入场价
+Every ms (20-5000)	间隔 ms（20-5000）
+Expected hash (optional)	预期哈希（可选）
+Extra servers to race (optional)	额外比较的服务器（可选）
+Fees	费用
+File	文件
+File path	文件路径
+File path (optional)	文件路径（可选）
+File path, or paste the PEM text	文件路径，或粘贴 PEM 文本
+Filter (optional)	过滤（可选）
+First saved result (.txt)	第一个已保存结果（.txt）
+For	用于
+G711, G729 or Opus	G711、G729 或 Opus
+Game (optional)	游戏（可选）
+Gaming hours a day	每天游戏小时数
+Gateway (optional)	网关（可选）
+Growth	增长
+Growth a year	每年增长
+H264, HEVC or AV1	H264, HEVC 或 AV1
+Headers (optional)	请求头（可选）
+Host	主机
+Hosts and ports	主机和端口
+Hosts each subnet needs	每个子网需要的主机数
+How long	时长
+How many (1-1000)	数量（1-1000）
+How many (1-50)	数量（1-50）
+How many (1-500)	数量（1-500）
+How many (10-2000)	数量（10-2000）
+How many (2-200)	数量（2-200）
+How many days to look back	回看天数
+How many days to look back (1-180, empty = 30)	回看天数（1-180，留空 = 30）
+IP	IP
+IP on your network	你网络中的 IP
+IPv4 or IPv6	IPv4 或 IPv6
+Include my public IP? type yes (it asks Cloudflare once)	包含我的公网 IP？输入 yes（向 Cloudflare 询问一次）
+Input	输入
+Inverter efficiency (optional)	逆变器效率（可选）
+Is this IP inside? (optional)	这个 IP 在内吗？（可选）
+Its intermediate / root files (optional, separate with ;)	其中间 / 根证书文件（可选，用 ; 分隔）
+Keep watching every	持续监测间隔
+Key	密钥
+LTE or NR	LTE 或 NR
+Label one (optional)	标记一个（可选）
+Lanes (optional)	通道数（可选）
+Layers, top to bottom	层，从上到下
+Level (optional)	级别（可选）
+Link MTU	链路 MTU
+Local HTTPS, Lab server or mTLS client	本地 HTTPS、实验室服务器或 mTLS 客户端
+Long test (optional)	长时间测试（可选）
+MAC	MAC
+MAC address	MAC 地址
+MIMO and modulation	MIMO 和调制
+Mail domain	邮件域
+Mask	掩码
+Method	方法
+Minutes (1-60)	分钟（1-60）
+Month (optional)	月份（可选）
+Move	波动
+NR subcarrier spacing (kHz)	NR 子载波间隔（kHz）
+Name this moment	为此刻命名
+Name this run	为本次运行命名
+Name this run (Wi-Fi, Cable, Laptop)	为本次运行命名（Wi-Fi、网线、笔记本）
+Name to ask for (optional, SNI)	请求的名称（可选，SNI）
+Name to look for (optional)	要查找的名称（可选）
+Name: value; Name: value	名称: 值; 名称: 值
+Number	数字
+Options	选项
+Other DNS	其他 DNS
+PCIe generation (optional)	PCIe 代数（可选）
+Packet time (ms)	包时长（ms）
+Packets (10-1000)	数据包（10-1000）
+Password	密码
+Password (optional)	密码（可选）
+Paste the text	粘贴文本
+Payload	载荷
+Per	每
+Ping target (optional)	Ping 目标（可选）
+Plan download	套餐下行
+Plan upload (optional)	套餐上行（可选）
+Port	端口
+Port (optional, 22)	端口（可选，22）
+Prefix	前缀
+Preset	预设
+Price	价格
+Prices	价格列表
+Program or DLL	程序或 DLL
+Purpose	用途
+Put them together? type yes	合并它们？输入 yes
+RAID level	RAID 级别
+Rated TBW (optional)	额定 TBW（可选）
+Receiver sensitivity (optional)	接收灵敏度（可选）
+Reflector	反射器
+Resolution and frame rate	分辨率和帧率
+Risk per trade	每笔交易风险
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 或 MD5
+STUN server	STUN 服务器
+Search your MIBs	搜索你的 MIB
+Second saved result (.txt)	第二个已保存结果（.txt）
+Seconds (1-60)	秒（1-60）
+Seconds (10-120)	秒（10-120）
+SecureOn, 6 bytes like a MAC	SecureOn，6 字节，格式同 MAC
+Sell price	卖出价
+Server (optional)	服务器（可选）
+Shared secret	共享密钥
+Shares	股数
+Show per	显示单位
+Smoothing	平滑
+Split into	拆分为
+Start with	起始值
+Stop price	止损价
+Storage now	当前存储
+Streams	流数
+Subject (optional)	主题（可选）
+TCP window (optional)	TCP 窗口（可选）
+TX and RX, e.g. 23 and 23 dBi	发射和接收，例如 23 和 23 dBi
+Target	目标
+Technology	技术
+Test account and server	测试账户和服务器
+Text (optional)	文本（可选）
+Their key (optional)	对方的密钥（可选）
+Tick rate	刷新率
+Timeslots (optional)	时隙（可选）
+To	收件人
+Transmit power	发射功率
+Trap receiver	Trap 接收器
+Twitch, YouTube, Kick or an ingest host	Twitch、YouTube、Kick 或推流主机
+Type	类型
+Type (optional)	类型（可选）
+Type clear to delete this game's saved runs	输入 clear 删除此游戏保存的记录
+Type for files	文件类型
+URL	URL
+Unit	单位
+Uptime	可用率
+User (optional)	用户（可选）
+Value	值
+Video call hours a day	每天视频通话小时数
+Video hours a day	每天视频小时数
+Watch one (optional)	监视一个（可选）
+Website	网站
+What the seller said (optional)	卖家的说法（可选）
+When it broke	出问题的时间
+Which day	哪一天
+Which device (optional)	哪个设备（可选）
+Which sample	哪个样例
+Which session	哪次会话
+Which stream	哪个流
+Wi-Fi generation	Wi-Fi 代数
+Your iperf3 server	你的 iperf3 服务器
+Your upload (optional)	你的上行（可选）
+a .adeebo or .p7m	一个 .adeebo 或 .p7m
+a full path, or a name like notepad.exe	完整路径，或像 notepad.exe 这样的名称
+a website (port 443) or a DNS server (port 53)	网站（端口 443）或 DNS 服务器（端口 53）
+both, upload or download	both、upload 或 download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code（用代码分享）或收件人姓名，例如 Munif, Lab team
+does it fit in one packet?	能放进一个数据包吗？
+e.g. -80 dBm	例如 -80 dBm
+e.g. /56, /64 or a count like 4	例如 /56、/64 或数量如 4
+e.g. 1	例如 1
+e.g. 1 Gbps	例如 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	例如 1.1.1.1 或 DoH 地址（默认 1.1.1.1）
+e.g. 10 Mbps	例如 10 Mbps
+e.g. 10 TB	例如 10 TB
+e.g. 10 min (optional) - any two give the third	例如 10 分钟（可选）- 任意两个得出第三个
+e.g. 10.0.0.0/22	例如 10.0.0.0/22
+e.g. 10.0.0.1	例如 10.0.0.1
+e.g. 10.0.0.5	例如 10.0.0.5
+e.g. 10.0.0.5:5060	例如 10.0.0.5:5060
+e.g. 10.0.0.5:8080	例如 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	例如 10.1.2.3/22、10.1.2.3 255.255.252.0 或 2001:db8::1/64（留空 = 本机）
+e.g. 10.20.30.40 or a name	例如 10.20.30.40 或名称
+e.g. 100 Mbps or 12 MB/s	例如 100 Mbps 或 12 MB/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	例如 100 Mbps、12 MB/s、1 GiB 或 90 分钟
+e.g. 1080p60	例如 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	例如 18:40 或 yesterday 18:40（留空 = 最近一次中断）
+e.g. 192.168.1.23	例如 192.168.1.23
+e.g. 192.168.1.40	例如 192.168.1.40
+e.g. 2	例如 2
+e.g. 2 4k, 1 call, 1 game	例如 2 4k, 1 call, 1 game
+e.g. 2 TB	例如 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	例如 2 x 12 V 9 Ah, 或 216 Wh
+e.g. 20 MHz or 100 MHz	例如 20 MHz 或 100 MHz
+e.g. 20 Mbps	例如 20 Mbps
+e.g. 20 dBm	例如 20 dBm
+e.g. 200, 60, 12, 2	例如 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	例如 2001:db8:abcd::/48
+e.g. 208.67.222.222	例如 208.67.222.222
+e.g. 25565	例如 25565
+e.g. 3 h HD (or SD, 4K)	例如 3 h HD (or SD, 4K)
+e.g. 3 or 4	例如 3 或 4
+e.g. 3% a month or 2 TB a year	例如每月 3% 或每年 2 TB
+e.g. 3/4, or v6 2/0	例如 3/4, 或 v6 2/0
+e.g. 30 ms, or the range 20-70 ms	例如 30 ms，或范围 20-70 ms
+e.g. 300 Mbps	例如 300 Mbps
+e.g. 300 W	例如 300 W
+e.g. 3C:84:6A:12:34:56	例如 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	例如 3c:22:fb:12:34:56
+e.g. 4 TB	例如 4 TB
+e.g. 4.7 GB (optional)	例如 4.7 GB（可选）
+e.g. 40 TB	例如 40 TB
+e.g. 4x4 256QAM	例如 4x4 256QAM
+e.g. 5 km at 5.8 GHz	例如 5 km at 5.8 GHz
+e.g. 5% or 100 GB	例如 5% 或 100 GB
+e.g. 50 GB or 800 MB	例如 50 GB 或 800 MB
+e.g. 6	例如 6
+e.g. 64 KB	例如 64 KB
+e.g. 80 ms	例如 80 ms
+e.g. 85%	例如 85%
+e.g. 99.9%, or a downtime like 4 h a year	例如 99.9%，或每年 4 小时的停机
+e.g. Adeeb work	例如 Adeeb 工作
+e.g. CN=vpn.example.com, O=Example	例如 CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	例如 D（留空 = Windows 所在盘）
+e.g. DNS, Tcpip or an event ID	例如 DNS、Tcpip 或事件 ID
+e.g. Munif	例如 Munif
+e.g. VPN off	例如 VPN 关闭
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	例如 aa:bb:cc:dd:ee:ff = 客厅电视
+e.g. dc01 or mail.example.com	例如 dc01 或 mail.example.com
+e.g. discord	例如 discord
+e.g. example.com	例如 example.com
+e.g. example.com or vpn.example.com:8443	例如 example.com 或 vpn.example.com:8443
+e.g. fortnite	例如 fortnite
+e.g. fortnite (empty = the one you play)	例如 fortnite（留空 = 你在玩的）
+e.g. github.com	例如 github.com
+e.g. github.com or an IP	例如 github.com 或 IP
+e.g. github.com or https://203.0.113.5	例如 github.com 或 https://203.0.113.5
+e.g. github.com:443	例如 github.com:443
+e.g. gmail.com	例如 gmail.com
+e.g. https://example.com/api/health	例如 https://example.com/api/health
+e.g. https://outlook.office.com	例如 https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	例如 i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	例如 lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	例如 labtest@10.0.0.5 或 labtest@radius.lab:1812
+e.g. local7.warning	例如 local7.warning
+e.g. mail.example.com	例如 mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	例如 mail.example.com, vpn.example.com（留空 = 你监视的那些）
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	例如 nas.local:445, mail.example.com:587（留空 = 你固定的站点）
+e.g. nas01 or 192.168.1.20	例如 nas01 或 192.168.1.20
+e.g. netflix.com	例如 netflix.com
+e.g. october, 2026-10 or this (empty = last month)	例如 october、2026-10 或 this（留空 = 上个月）
+e.g. outlook.office.com	例如 outlook.office.com
+e.g. outlook.office.com:443	例如 outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	例如 size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	例如 smtp.office365.com:587
+e.g. stun.example.com:3478	例如 stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	例如 tcp ipv4 wireguard pppoe ethernet，或预设：web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	例如 teams 或 chrome.exe
+e.g. temperature, optic, fan	例如 temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	例如 time.windows.com 或 pool.ntp.org
+e.g. valorant (empty = the one you play)	例如 valorant（留空 = 你在玩的）
+e.g. vpn.example.com or 10.0.0.5:8443	例如 vpn.example.com 或 10.0.0.5:8443
+e.g. www.example.com	例如 www.example.com
+e.g. www.google.com	例如 www.google.com
+empty = 1500	留空 = 1500
+empty = 4455	留空 = 4455
+empty = 6000	留空 = 6000
+empty = the one on the Trading page	留空 = 交易页上的那个
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	留空 = 常用的，auto，城市（vultr toronto），文件 URL - 或 list / check
+empty for the list	留空显示列表
+empty uses Windows' own stores	留空使用 Windows 自带的存储
+file path or pasted PEM	文件路径或粘贴的 PEM
+files (default), server or client	files（默认）、server 或 client
+fills in the commands	填入命令
+for files shared with a code, or a key backup's passphrase	用于以代码分享的文件，或密钥备份的口令
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	来自 OBS > 工具 > WebSocket 服务器设置（没有则留空）；从不保存
+from the drive's spec sheet, e.g. 600	来自硬盘规格表，例如 600
+host or host:port	主机或 主机:端口
+host or host:port (1812)	主机或 主机:端口（1812）
+host or host:port (3389)	主机或 主机:端口（3389）
+host or host:port (49)	主机或 主机:端口（49）
+host or host:port (UDP 162)	主机或 主机:端口（UDP 162）
+host or host:port (UDP 2055)	主机或 主机:端口（UDP 2055）
+host or host:port (UDP 514)	主机或 主机:端口（UDP 514）
+host or host:port (UDP 862)	主机或 主机:端口（UDP 862）
+host:port	主机:端口
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	iperf3 选项：-P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	其地址或标签，每分钟 ping 一次；-名称 停止
+last, yesterday or a date (empty = the latest)	last、yesterday 或日期（留空 = 最新）
+longer runs are a recording: a graph and a file you can keep	较长的运行是一段记录：一张图表和一个可保留的文件
+may carry its own mask, e.g. 10.1.0.1/22	可带自身掩码，例如 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	分钟，例如 5（留空 = 一次，off = 停止）
+name:port	名称:端口
+no by default	默认 no
+on the far side of the line	线路的另一端
+one of My keys, or a new name to make one	“我的密钥”之一，或输入新名称来创建
+or paste a run copied on another PC	或粘贴在另一台电脑上复制的运行
+part of its name, e.g. headset, mouse, disk	名称的一部分，例如 headset、mouse、disk
+path of a .pcap or .pcapng	一个 .pcap 或 .pcapng 的路径
+path of the file	文件路径
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard（RSA，.p7m，到处都能打开）或 P-384（.adeebo，仅 AdeeboMeter）
+text, or hex:0a0b0c	文本，或 hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	对方发来的 .cer 或 .adeebokey，用于添加
+the file you meant to deploy	你打算部署的文件
+the file your CA sent back, or paste it	你的 CA 发回的文件，或粘贴
+the new file goes next to it	新文件放在它旁边
+the server itself, or e.g. 1.1.1.1	服务器本身，或例如 1.1.1.1
+the test account's (never your own)	测试账户的（绝不要用你自己的）
+today, yesterday or a date (empty = the latest)	today、yesterday 或日期（留空 = 最新）
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today、yesterday 或日期如 2026-11-03（留空 = 过去 7 天里最差的一天）
+type save for a new snapshot; empty compares with the saved one	输入 save 保存新快照；留空则与已保存的比较
+used once, never kept	只用一次，从不保存
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - 或端口 80,443
+yes (default) or no	yes（默认）或 no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes：最多 8 GB / 25 秒，可发现廉价 SSD 的缓存掉速
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	带 \r\n 的文本，或 hex:0a0b0c
+Answers are in English for now	目前回答为英文
+Company proxy	公司代理
+No proxy is set on this PC.	此电脑未设置代理。
+READY, WITH CARE - 	可以开始，但需注意 - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	可以开始？抖动和丢包尚未测量
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	Windows 通过你的代理发送网页请求；如果代理要求，AdeeboMeter 会以你的身份（Windows 登录）登录，和浏览器一样。你输入的行情数据密钥会随请求地址发送到对应服务。
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	你使用的是 {0}。已开启查找新版本：AdeeboMeter 每周询问一次最新版本号，不会下载任何内容。
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	路由器有响应 - 设置中已关闭互联网检查，因此不评判互联网。
+Your router answers - the internet hasn't been checked lately.	路由器有响应 - 最近没有检查互联网。
+a new-version check once a week	每周一次新版本检查
+lost packets	丢包
+match times near your teams' games	你的球队比赛前后的赛程
+older than a week, of {0} in all - PC Care clears these, after asking	超过一周的，共 {0} - PC Care 询问后清除
+reading today's history...	正在读取今天的历史...
+switch to the view "{0}" - it sets how often the background checks run	切换到视图“{0}” - 它决定后台检查的频率
+the country lists once a month	每月一次国家列表
+the security lists once a day	每天一次安全列表
+the security lists once a week	每周一次安全列表
+the whole folder - check what you still need	整个文件夹 - 看看还需要什么
+the world outage list when the map is open	地图打开时的全球中断列表
+turn the router check on (a ping to your router in the background)	开启路由器检查（在后台 ping 路由器）
+weak Wi-Fi	Wi-Fi 信号弱
+your broker in the evening session	晚间时段的你的券商

@@ -153,8 +153,8 @@ namespace AdeeboMeter
                 {
                     if (bz != null) bz.End();
                     if (bg) try { SetThreadPriority(GetCurrentThread(), BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
-                    Running = ""; Prog = null;
-                    var f = Finished; if (f != null) try { f(drive, s); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check done: " + e.Message); }
+                    lock (gate) if (Prog == p) { Running = ""; Prog = null; }   /* hunt 19 H2-8: a walk let go of (stuck) never clears a newer one */
+                    var f = Finished; if (f != null && !p.LetGo) try { f(drive, s); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check done: " + e.Message); }
                 }
             }, 16 << 20) { IsBackground = true, Name = "drive check", Priority = ThreadPriority.Lowest }.Start();   /* a big stack: the walk goes one call a folder level */
             return true;
@@ -167,7 +167,15 @@ namespace AdeeboMeter
             if (h.Checks.Count >= 2) { var a = h.Checks[h.Checks.Count - 2]; long d = s.Used - a[1]; text += ", " + (d >= 0 ? "+" : "-") + Storage.Size(Math.Abs(d)) + " since " + new DateTime(a[0], DateTimeKind.Utc).ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture); }
             try { m.Events.Add(3, "storage", text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check event: " + e.Message); }
         }
-        public static void Stop() { var p = Prog; if (p != null) p.Stop = true; }
+        public static void Stop() { var p = Prog; if (p != null) { if (!p.Stop) p.StopAt = DateTime.UtcNow; p.Stop = true; } }
+        // hunt 19 H2-8: a walk told to stop that hasn't moved for 20 s is stuck in one folder or file on a sleeping or failing drive -
+        // it's let go (its thread ends when Windows answers, and its result is dropped), so the page can start again
+        public static bool LetGoIfStuck()
+        {
+            var p = Prog; if (p == null || !p.Stop || (DateTime.UtcNow - p.StopAt).TotalSeconds < 20) return false;
+            lock (gate) { if (Prog != p) return false; p.LetGo = true; Running = ""; Prog = null; }
+            Program.Log("drive check: let go of a walk that didn't stop in 20 s"); return true;
+        }
         // how far a running walk is, 0..1, from the bytes counted against the drive's used space
         public static double Done01(long used) { var p = Prog; if (p == null || used <= 0) return 0; return Math.Max(0, Math.Min(0.99, p.Bytes / (double)used)); }
 

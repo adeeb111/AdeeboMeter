@@ -385,13 +385,17 @@ namespace AdeeboMeter
             var ec = EcRecipient(name); if (ec != null) return "EC P-384 · " + EcKeys.Fingerprint(ec);
             using (var c = Recipient(name)) return c == null ? "" : CerPrint(c);
         }
+        // the typed name is a saved name exactly (the file name keeps only letters, digits, space, - _ . @ and 40 characters)
+        static bool SavedAs(string name) { string t = (name ?? "").Trim(); return t != "" && string.Equals(Safe(t, 40), t, StringComparison.OrdinalIgnoreCase); }
         public static byte[] EcRecipient(string name)
         {
+            if (!SavedAs(name)) return null;   /* hunt 19 T9-3: "A/B" or a 41st letter never lands on another person's key */
             string f = Path.Combine(RecipDir, Safe(name, 40) + ".adeebokey"); if (!File.Exists(f)) return null; string nm;
             return EcKeys.ReadPublic(SafeFile.ReadText(f), out nm);
         }
         public static X509Certificate2 Recipient(string name)
         {
+            if (!SavedAs(name)) return null;
             string f = Path.Combine(RecipDir, Safe(name, 40) + ".cer"); if (!File.Exists(f)) return null;
             try { return Load(f); } catch (CryptographicException) { return null; }
         }

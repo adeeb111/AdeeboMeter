@@ -64,7 +64,7 @@ namespace AdeeboMeter
         // (a damaged file) counts as none; a failed fetch (offline, a portal page) is tried again after 6 hours, not every hour.
         public static void Tick()
         {
-            if (!Applies || fetching || (DateTime.UtcNow - lastTry).TotalHours < 6) return;
+            if (!Applies || fetching || Clock.Since(lastTry).TotalHours < 6) return;
             fetching = true;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -157,14 +157,14 @@ namespace AdeeboMeter
                 if (a != null && VerCmp(a.Version, f[1]) < 0 && !rows.Any(r => r[1] == a.Name))
                     rows.Add(R(2, a.Name, "version " + a.Version + " has " + f[2] + ", a flaw used in real attacks - fixed in " + f[1], "Update it from the maker's website (it doesn't update itself).", "i", ""));
             }
-            if (!haveList) { rows.Add(R(3, "Apps with attacked flaws", "no list yet - turn on Security lists (Settings › Privacy & online lookups) to compare your apps with CISA's list", "", "i", "settings")); return rows; }
+            if (!haveList) { rows.Add(R(3, "Apps with attacked flaws", kev.Count > 0 ? "no list from the last six weeks - the one kept is too old to vouch for anything; Security lists (Settings › Privacy & online lookups) fetches a new one" : "no list yet - turn on Security lists (Settings › Privacy & online lookups) to compare your apps with CISA's list", "", "i", "settings")); return rows; }   /* hunt 19 T4-1 */
             var recent = kev.Where(k => (today - k.Added).TotalDays <= 365).ToList();
             foreach (var a in apps)
             {
                 if (rows.Any(r => r[1] == a.Name)) continue;
                 var hit = recent.Where(k => Names(a, k)).OrderByDescending(k => k.Added).ToList(); if (hit.Count == 0) continue;
                 var last = hit[0]; bool after = a.Installed != DateTime.MinValue && a.Installed >= last.Added;
-                rows.Add(after ? R(0, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one", "", "i", "")
+                rows.Add(after ? R(3, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - installed or updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one was listed", "That date alone doesn't prove the fix is in - check it's the maker's latest version.", "i", "")   /* final check: an install date isn't the fixed version */
                     : R(1, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year (newest " + last.Cve + ", " + last.Added.ToString("d MMM", CultureInfo.InvariantCulture) + ") - check you have the latest version", "Most apps update from their own Help › About page or the maker's website.", "i", ""));
                 if (rows.Count >= 12) break;
             }
@@ -186,12 +186,12 @@ namespace AdeeboMeter
                 var c = Security.All.FirstOrDefault(x => x.Id == id); if (c == null) continue;
                 rows.AddRange(Security.RunOne(c, m, null));
             }
-            DateTime at; var kev = Load(out at); bool have = kev.Count > 0;
+            DateTime at; var kev = Load(out at); bool have = kev.Count > 0 && (DateTime.Now - at).TotalDays <= 45;   /* hunt 19 T4-1: a list over six weeks old vouches for nothing this year */
             if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
             rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
             rows.Add(PatchRow(DateTime.Now, Security.LastHotfix(), kev, have));
             if (run != null && !run.Stop) { run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
-            rows.Add(R(3, "CISA's list", have ? kev.Count + " flaws, fetched " + at.ToString("d MMM", CultureInfo.InvariantCulture) : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
+            rows.Add(R(3, "CISA's list", kev.Count > 0 ? kev.Count + " flaws, fetched " + at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + (have ? "" : " - too old to compare") : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
             return Verdict(rows, run != null && run.Stop);
         }
         internal static List<string[]> Verdict(List<string[]> rows, bool stopped)
@@ -199,7 +199,7 @@ namespace AdeeboMeter
             var bad = rows.Where(r => Lv(r) == 1 || Lv(r) == 2).OrderByDescending(Lv).ToList();
             // review 2 Dec: three answers, never "secure" - nothing risky found, some of it not checked, or things to fix. A check
             // finds known risks; it can't prove a PC is safe.
-            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && (r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
+            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && ((r.Length > 4 && r[4] == "u") || r[2].StartsWith("off", StringComparison.Ordinal) || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
             string v = bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];

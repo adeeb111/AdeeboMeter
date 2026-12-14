@@ -359,9 +359,16 @@ namespace AdeeboMeter
         }
         // security recheck L-1: secrets typed for other programs never reach the screen, history, Copy or Save-log -
         // an Authorization / Bearer value, NAME=value for token-, key-, secret- and password-like names, --token value, and user:password@ in an address
+        // hunt 19 T2-3: a network share is never looked at to decide what an input is (that sends your Windows sign-in to it)
+        static bool LocalPathExists(string p) { if (string.IsNullOrEmpty(p) || NetPath.Is(p)) return false; try { return File.Exists(p) || Directory.Exists(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } }
         static readonly Regex ScrubAuth = new Regex(@"(?i)\b(authorization\s*:\s*(?:bearer|basic|token|digest|negotiate)?\s*|bearer\s+|x-api-key\s*:\s*|api-key\s*:\s*)([^\s""'\\;|&]{4,})", RegexOptions.Compiled);
         static readonly Regex ScrubVar = new Regex(@"(?i)\b([A-Za-z0-9_]*(?:token|secret|passw(?:or)?d|pwd|api_?key|apikey|access_?key|private_?key|auth_?token|authorization|credentials?)[A-Za-z0-9_]*=)(""[^""]*""|'[^']*'|[^\s;|&]+)", RegexOptions.Compiled);
         static readonly Regex ScrubFlag = new Regex(@"(?i)((?:--?(?:token|password|passwd|pass|secret|api-?key|auth|access-key|client-secret|user|proxy-user)|-u|-U)(?:=|\s+))(""[^""]*""|'[^']*'|[^\s;|&-][^\s;|&]*)", RegexOptions.Compiled);
+        // hunt 19 H7-4: the joined forms curl also takes - -uuser:pass, -bSESSION=abc, --cookie=..., -d{...}, -Hvalue
+        static readonly Regex ScrubJoined = new Regex(@"(?<=^|\s)(-[uU]|--(?:user|proxy-user|cookie|header|data(?:-raw|-binary|-urlencode)?|form)=)(""[^""]*""|'[^']*'|\S+)", RegexOptions.Compiled);
+        static readonly Regex ScrubCurlShort = new Regex(@"(?<=^|\s)(-[bdHF]\s*)(""[^""]*""|'[^']*'|\S+)", RegexOptions.Compiled);   /* only on a curl or wget line: cut -d, grep -F mean other things */
+        static readonly Regex CurlLine = new Regex(@"(?i)\b(curl|wget)\b", RegexOptions.Compiled);
+        static readonly Regex ScrubSpaced = new Regex(@"(?i)(?<=^|\s)((?:--(?:cookie|header|data(?:-raw|-binary|-urlencode)?|form))\s+)(""[^""]*""|'[^']*'|\S+)", RegexOptions.Compiled);
         static readonly Regex ScrubUrl = new Regex(@"(?i)(\b[a-z][a-z0-9+.-]*://[^\s/:@]+:)([^\s/@]+)(@)", RegexOptions.Compiled);
         internal static string ShScrub(string s)
         {
@@ -369,6 +376,9 @@ namespace AdeeboMeter
             s = ScrubAuth.Replace(s, m => m.Groups[1].Value + "****");
             s = ScrubVar.Replace(s, m => m.Groups[2].Value == "****" ? m.Value : m.Groups[1].Value + "****");
             s = ScrubFlag.Replace(s, m => m.Groups[1].Value + "****");
+            s = ScrubJoined.Replace(s, m => m.Groups[2].Value.Contains("****") ? m.Value : m.Groups[1].Value + "****");
+            s = ScrubSpaced.Replace(s, m => m.Groups[2].Value.Contains("****") ? m.Value : m.Groups[1].Value + "****");
+            if (CurlLine.IsMatch(s)) s = ScrubCurlShort.Replace(s, m => m.Groups[2].Value.Contains("****") ? m.Value : m.Groups[1].Value + "****");
             s = ScrubUrl.Replace(s, m => m.Groups[1].Value + "****" + m.Groups[3].Value);
             return s;
         }
@@ -2741,9 +2751,9 @@ namespace AdeeboMeter
             for (int i = 0; i < a.Length; i++)   /* a file you name from here: found from the folder you're in */
             {
                 if (string.IsNullOrEmpty(a[i]) || a[i].Contains("://") || (i < t.Inputs.Length && SecretInput(t.Inputs[i]))) continue;
-                if (a[i].Contains("/") || a[i].StartsWith("~", StringComparison.Ordinal) || Regex.IsMatch(a[i], @"\.[A-Za-z0-9]{1,6}$")) { string r = Real(Abs(a[i])); if (r != null && (File.Exists(r) || Directory.Exists(r))) a[i] = r; }
+                if (a[i].Contains("/") || a[i].StartsWith("~", StringComparison.Ordinal) || Regex.IsMatch(a[i], @"\.[A-Za-z0-9]{1,6}$")) { string r = Real(Abs(a[i])); if (r != null && LocalPathExists(r)) a[i] = r; }
             }
-            if (!UrlTools.Contains(t.Id)) for (int i = 0; i < t.Inputs.Length; i++) if (!SecretInput(t.Inputs[i]) && !PayloadBox(t.Id, i) && t.Inputs[i].IndexOf("DoH", StringComparison.Ordinal) < 0 && t.Inputs[i].IndexOf("https://", StringComparison.Ordinal) < 0 && !File.Exists(a[i] ?? "") && !Directory.Exists(a[i] ?? "")) a[i] = Toolkit.UrlToTarget(a[i] ?? "", t.Inputs[i].IndexOf(":port", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (!UrlTools.Contains(t.Id)) for (int i = 0; i < t.Inputs.Length; i++) if (!SecretInput(t.Inputs[i]) && !PayloadBox(t.Id, i) && t.Inputs[i].IndexOf("DoH", StringComparison.Ordinal) < 0 && t.Inputs[i].IndexOf("https://", StringComparison.Ordinal) < 0 && !LocalPathExists(a[i])) a[i] = Toolkit.UrlToTarget(a[i] ?? "", t.Inputs[i].IndexOf(":port", StringComparison.OrdinalIgnoreCase) >= 0);
             if (t.Id == "sweep" || LabGate.Contains(t.Id)) a[3] = yes ? "yes" : "";
             string sender = SenderGate.Contains(t.Id) ? (yes ? "yes" : "") : null;
             bool exclusive = ShExclusive.Contains(t.Id); if (exclusive) System.Threading.Monitor.Enter(shExLock);

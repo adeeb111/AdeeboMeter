@@ -5047,7 +5047,7 @@ access points nearby	نقاط وصول قريبة
 Everything AdeeboMeter observed	كل ما لاحظه AdeeboMeter
 The whole session · download (green) · stream server delay (purple) · dips shaded	الجلسة كاملة · التنزيل (أخضر) · تأخير خادم البث (بنفسجي) · الانخفاضات مظللة
 tool	أداة
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	لا حساب، لا قياسات عن بُعد، لا تحديثات، لا إعلانات، لا تقارير أعطال. لا يستمع أبدًا على أي منفذ، ويتحقق من ذلك بنفسه في كل تشغيل.
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	لا حساب، لا قياسات عن بُعد، لا تحديثات تلقائية، لا إعلانات، لا تقارير أعطال. لا ينتظر اتصالات أبدًا، ويتحقق من ذلك بنفسه أثناء عمله.
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	لا حساب. لا جمع بيانات عن بُعد. لا يستمع أبدًا. كل حزمة يرسلها مذكورة أدناه - ويمكنك إيقاف كل واحدة منها.
 Open as script	افتح كسكربت
 Open in Network Lab	افتح في مختبر الشبكة
@@ -7086,7 +7086,7 @@ Scanned {0} · {1} files in {2}	فُحص {0} · {1} ملف في {2}
 Scanning... {0} files · {1} counted	جارٍ الفحص... {0} ملف · {1} محسوب
 Show all {0}	عرض الكل ({0})
 Show fewer	عرض أقل
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	الأحجام هي ما تحويه الملفات. لا تُتبع الروابط ونقاط الوصل، فلا يُحسب شيء مرتين.
+Sizes are what the files hold. Links and junctions aren't followed.	الأحجام هي ما تحتويه الملفات. لا يتم تتبع الروابط ونقاط الوصل.
 Stopped - nothing was kept. Scan again when you like.	توقف - لم يُحفظ شيء. افحص مجددًا متى شئت.
 Temp files	الملفات المؤقتة
 The first look takes a few minutes. You can use the rest of the app meanwhile.	الفحص الأول يستغرق بضع دقائق. يمكنك استخدام بقية التطبيق في الأثناء.
@@ -7148,7 +7148,7 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	تثبيت كل تطبيق وبياناته وذاكرته المؤقتة وسجلاته
 Find an app	ابحث عن تطبيق
 How old your files are	عمر ملفاتك
-Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. البيانات والذاكرة المؤقتة والسجلات هي مجلدات التطبيق في AppData، مطابقة بالاسم - «تقريبًا»، أو «لا يمكن الرؤية» إن لم يطابق شيء.
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. البيانات والذاكرة المؤقتة والسجلات هي مجلدات التطبيق في AppData, ProgramData، مطابقة بالاسم - «تقريبًا»، أو «لا يمكن الرؤية» إن لم يطابق شيء.
 Install sizes are Windows' own estimates until My storage scans this drive.	أحجام التثبيت تقديرات Windows حتى تفحص مساحة التخزين هذا القرص.
 Logs	السجلات
 My apps	تطبيقاتي
@@ -7276,3 +7276,394 @@ fetch the world outage list	جلب قائمة الانقطاعات العالم�
 remind you before kickoffs (fetches the fixtures)	تذكيرك قبل انطلاق المباريات (يجلب جدول المباريات)
 watch your broker in the evening session	مراقبة وسيطك في الجلسة المسائية
 Ask	اسأل
+{0} in Windows is the same files under a second name, counted once.	{0} في Windows هي الملفات نفسها باسم ثانٍ، وتُحسب مرة واحدة.
+0, 1, 5, 6 or 10	0, 1, 5, 6 أو 10
+1 to 31	من 1 إلى 31
+1 to 35 (empty = 7)	من 1 إلى 35 (فارغ = 7)
+1, 2 or 5 minutes	1 أو 2 أو 5 دقائق
+1, 2, 3 or 4	1, 2, 3 أو 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 أو 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 أو https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 أو 30
+15, 30 or 60	15, 30 أو 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 أو 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200 أو 0xC8 أو 0b11001000 أو عنوان IPv4 أو MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0 أو /22 أو قناع معكوس 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 أو 7
+443 or 53	443 أو 53
+A game you added, or a host / IP	لعبة أضفتها، أو مضيف / IP
+A game you added, or a host / IP (empty = the game you play)	لعبة أضفتها، أو مضيف / IP (فارغ = اللعبة التي تلعبها)
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP أو TRACE
+Account	الحساب
+Action (optional)	الإجراء (اختياري)
+Add each month	الإضافة كل شهر
+Advanced (optional)	متقدم (اختياري)
+Also for me?	لي أيضًا؟
+Antenna gains	كسب الهوائيات
+Bandwidth	عرض النطاق
+Bank markup	هامش البنك
+Bitrate in kbps	معدل البت بالكيلوبت/ث
+Block	الكتلة
+Body (optional)	المحتوى (اختياري)
+Busy at once	مشغولة في وقت واحد
+Buy price	سعر الشراء
+Capacity (optional)	السعة (اختياري)
+Capture file	ملف الالتقاط
+Capture file, or a type/code	ملف الالتقاط، أو نوع/رمز
+Certificate	الشهادة
+Changes each day (optional)	التغييرات كل يوم (اختياري)
+Channel width (MHz)	عرض القناة (ميغاهرتز)
+Codec	الترميز
+Codec (optional)	الترميز (اختياري)
+Collector	المجمّع
+Community (default public)	المجتمع (الافتراضي public)
+Console address	عنوان الجهاز
+Contract	العقد
+Contracts	العقود
+Crop	الاقتصاص
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	أسماء DNS وعناوين IP، مثال: vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	التحرك اليومي
+Data size in bytes (optional)	حجم البيانات بالبايت (اختياري)
+Days	الأيام
+Delay variation	تفاوت التأخير
+Direction	الاتجاه
+Disk size	حجم القرص
+Disks	الأقراص
+Distance and frequency	المسافة والتردد
+Domain	النطاق
+Domain controller or domain	وحدة تحكم المجال أو المجال
+Domain controller or domain (empty = your domain)	وحدة تحكم المجال أو المجال (فارغ = مجالك)
+Domain or IP	النطاق أو IP
+Drive (optional)	محرك الأقراص (اختياري)
+E1 or T1	E1 أو T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 أو 0-63
+Entry price	سعر الدخول
+Every ms (20-5000)	كل مللي ثانية (20-5000)
+Expected hash (optional)	البصمة المتوقعة (اختياري)
+Extra servers to race (optional)	خوادم إضافية للمقارنة (اختياري)
+Fees	الرسوم
+File	الملف
+File path	مسار الملف
+File path (optional)	مسار الملف (اختياري)
+File path, or paste the PEM text	مسار الملف، أو الصق نص PEM
+Filter (optional)	المرشح (اختياري)
+First saved result (.txt)	أول نتيجة محفوظة (.txt)
+For	لـ
+G711, G729 or Opus	G711 أو G729 أو Opus
+Game (optional)	اللعبة (اختياري)
+Gaming hours a day	ساعات اللعب يوميًا
+Gateway (optional)	البوابة (اختياري)
+Growth	النمو
+Growth a year	النمو سنويًا
+H264, HEVC or AV1	H264, HEVC أو AV1
+Headers (optional)	الترويسات (اختياري)
+Host	المضيف
+Hosts and ports	المضيفون والمنافذ
+Hosts each subnet needs	المضيفون لكل شبكة فرعية
+How long	المدة
+How many (1-1000)	العدد (1-1000)
+How many (1-50)	العدد (1-50)
+How many (1-500)	العدد (1-500)
+How many (10-2000)	العدد (10-2000)
+How many (2-200)	العدد (2-200)
+How many days to look back	عدد الأيام للرجوع
+How many days to look back (1-180, empty = 30)	عدد الأيام للرجوع (1-180، فارغ = 30)
+IP	IP
+IP on your network	عنوان IP على شبكتك
+IPv4 or IPv6	IPv4 أو IPv6
+Include my public IP? type yes (it asks Cloudflare once)	تضمين عنوان IP العام؟ اكتب yes (يسأل Cloudflare مرة واحدة)
+Input	الإدخال
+Inverter efficiency (optional)	كفاءة العاكس (اختياري)
+Is this IP inside? (optional)	هل هذا العنوان ضمنها؟ (اختياري)
+Its intermediate / root files (optional, separate with ;)	ملفاته الوسيطة / الجذرية (اختياري، افصل بـ ;)
+Keep watching every	متابعة المراقبة كل
+Key	المفتاح
+LTE or NR	LTE أو NR
+Label one (optional)	تسمية جهاز (اختياري)
+Lanes (optional)	المسارات (اختياري)
+Layers, top to bottom	الطبقات من الأعلى إلى الأسفل
+Level (optional)	المستوى (اختياري)
+Link MTU	MTU الرابط
+Local HTTPS, Lab server or mTLS client	HTTPS محلي أو خادم Lab أو عميل mTLS
+Long test (optional)	اختبار طويل (اختياري)
+MAC	MAC
+MAC address	عنوان MAC
+MIMO and modulation	MIMO والتعديل
+Mail domain	نطاق البريد
+Mask	القناع
+Method	الطريقة
+Minutes (1-60)	الدقائق (1-60)
+Month (optional)	الشهر (اختياري)
+Move	التحرك
+NR subcarrier spacing (kHz)	تباعد الموجات الفرعية NR (كيلوهرتز)
+Name this moment	سمِّ هذه اللحظة
+Name this run	سمِّ هذا التشغيل
+Name this run (Wi-Fi, Cable, Laptop)	سمِّ هذا التشغيل (Wi-Fi، كابل، حاسوب محمول)
+Name to ask for (optional, SNI)	الاسم المطلوب (اختياري، SNI)
+Name to look for (optional)	الاسم للبحث (اختياري)
+Name: value; Name: value	الاسم: القيمة؛ الاسم: القيمة
+Number	الرقم
+Options	الخيارات
+Other DNS	DNS آخر
+PCIe generation (optional)	جيل PCIe (اختياري)
+Packet time (ms)	زمن الحزمة (مللي ثانية)
+Packets (10-1000)	الحزم (10-1000)
+Password	كلمة المرور
+Password (optional)	كلمة المرور (اختياري)
+Paste the text	الصق النص
+Payload	الحمولة
+Per	لكل
+Ping target (optional)	هدف ping (اختياري)
+Plan download	تنزيل الباقة
+Plan upload (optional)	رفع الباقة (اختياري)
+Port	المنفذ
+Port (optional, 22)	المنفذ (اختياري، 22)
+Prefix	البادئة
+Preset	الإعداد المسبق
+Price	السعر
+Prices	الأسعار
+Program or DLL	برنامج أو DLL
+Purpose	الغرض
+Put them together? type yes	دمجها؟ اكتب yes
+RAID level	مستوى RAID
+Rated TBW (optional)	TBW المقدَّر (اختياري)
+Receiver sensitivity (optional)	حساسية المستقبل (اختياري)
+Reflector	العاكس
+Resolution and frame rate	الدقة ومعدل الإطارات
+Risk per trade	المخاطرة لكل صفقة
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 أو MD5
+STUN server	خادم STUN
+Search your MIBs	ابحث في MIB لديك
+Second saved result (.txt)	ثاني نتيجة محفوظة (.txt)
+Seconds (1-60)	الثواني (1-60)
+Seconds (10-120)	الثواني (10-120)
+SecureOn, 6 bytes like a MAC	SecureOn، 6 بايت مثل MAC
+Sell price	سعر البيع
+Server (optional)	الخادم (اختياري)
+Shared secret	السر المشترك
+Shares	الأسهم
+Show per	العرض لكل
+Smoothing	التنعيم
+Split into	التقسيم إلى
+Start with	البدء بـ
+Stop price	سعر الإيقاف
+Storage now	التخزين الحالي
+Streams	التدفقات
+Subject (optional)	الموضوع (اختياري)
+TCP window (optional)	نافذة TCP (اختياري)
+TX and RX, e.g. 23 and 23 dBi	TX وRX، مثال: 23 و23 dBi
+Target	الهدف
+Technology	التقنية
+Test account and server	حساب الاختبار والخادم
+Text (optional)	النص (اختياري)
+Their key (optional)	مفتاحهم (اختياري)
+Tick rate	معدل التحديث
+Timeslots (optional)	الفترات الزمنية (اختياري)
+To	إلى
+Transmit power	قدرة الإرسال
+Trap receiver	مستقبل الإشعارات (Trap)
+Twitch, YouTube, Kick or an ingest host	Twitch أو YouTube أو Kick أو مضيف استقبال
+Type	النوع
+Type (optional)	النوع (اختياري)
+Type clear to delete this game's saved runs	اكتب clear لحذف التشغيلات المحفوظة لهذه اللعبة
+Type for files	النوع للملفات
+URL	URL
+Unit	الوحدة
+Uptime	مدة التشغيل
+User (optional)	المستخدم (اختياري)
+Value	القيمة
+Video call hours a day	ساعات مكالمات الفيديو يوميًا
+Video hours a day	ساعات الفيديو يوميًا
+Watch one (optional)	مراقبة جهاز (اختياري)
+Website	الموقع
+What the seller said (optional)	ما قاله البائع (اختياري)
+When it broke	متى تعطّل
+Which day	أي يوم
+Which device (optional)	أي جهاز (اختياري)
+Which sample	أي عينة
+Which session	أي جلسة
+Which stream	أي تدفق
+Wi-Fi generation	جيل Wi-Fi
+Your iperf3 server	خادم iperf3 الخاص بك
+Your upload (optional)	سرعة الرفع لديك (اختياري)
+a .adeebo or .p7m	ملف .adeebo أو .p7m
+a full path, or a name like notepad.exe	مسار كامل، أو اسم مثل notepad.exe
+a website (port 443) or a DNS server (port 53)	موقع (المنفذ 443) أو خادم DNS (المنفذ 53)
+both, upload or download	both أو upload أو download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code (مشاركة برمز) أو أسماء المستلمين، مثال: Munif, Lab team
+does it fit in one packet?	هل يتسع في حزمة واحدة؟
+e.g. -80 dBm	مثال: -80 dBm
+e.g. /56, /64 or a count like 4	مثال: /56 أو /64 أو عدد مثل 4
+e.g. 1	مثال: 1
+e.g. 1 Gbps	مثال: 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	مثال: 1.1.1.1 أو عنوان DoH (الافتراضي 1.1.1.1)
+e.g. 10 Mbps	مثال: 10 Mbps
+e.g. 10 TB	مثال: 10 TB
+e.g. 10 min (optional) - any two give the third	مثال: 10 دقائق (اختياري) - أي قيمتين تعطيان الثالثة
+e.g. 10.0.0.0/22	مثال: 10.0.0.0/22
+e.g. 10.0.0.1	مثال: 10.0.0.1
+e.g. 10.0.0.5	مثال: 10.0.0.5
+e.g. 10.0.0.5:5060	مثال: 10.0.0.5:5060
+e.g. 10.0.0.5:8080	مثال: 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	مثال: 10.1.2.3/22 أو 10.1.2.3 255.255.252.0 أو 2001:db8::1/64 (فارغ = عنوان هذا الحاسوب)
+e.g. 10.20.30.40 or a name	مثال: 10.20.30.40 أو اسم
+e.g. 100 Mbps or 12 MB/s	مثال: 100 Mbps أو 12 MB/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	مثال: 100 Mbps أو 12 MB/s أو 1 GiB أو 90 دقيقة
+e.g. 1080p60	مثال: 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	مثال: 18:40 أو yesterday 18:40 (فارغ = آخر انقطاع)
+e.g. 192.168.1.23	مثال: 192.168.1.23
+e.g. 192.168.1.40	مثال: 192.168.1.40
+e.g. 2	مثال: 2
+e.g. 2 4k, 1 call, 1 game	مثال: 2 4k, 1 call, 1 game
+e.g. 2 TB	مثال: 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	مثال: 2 x 12 V 9 Ah, أو 216 Wh
+e.g. 20 MHz or 100 MHz	مثال: 20 MHz أو 100 MHz
+e.g. 20 Mbps	مثال: 20 Mbps
+e.g. 20 dBm	مثال: 20 dBm
+e.g. 200, 60, 12, 2	مثال: 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	مثال: 2001:db8:abcd::/48
+e.g. 208.67.222.222	مثال: 208.67.222.222
+e.g. 25565	مثال: 25565
+e.g. 3 h HD (or SD, 4K)	مثال: 3 h HD (or SD, 4K)
+e.g. 3 or 4	مثال: 3 أو 4
+e.g. 3% a month or 2 TB a year	مثال: 3% شهريًا أو 2 TB سنويًا
+e.g. 3/4, or v6 2/0	مثال: 3/4, أو v6 2/0
+e.g. 30 ms, or the range 20-70 ms	مثال: 30 مللي ثانية، أو المدى 20-70 مللي ثانية
+e.g. 300 Mbps	مثال: 300 Mbps
+e.g. 300 W	مثال: 300 W
+e.g. 3C:84:6A:12:34:56	مثال: 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	مثال: 3c:22:fb:12:34:56
+e.g. 4 TB	مثال: 4 TB
+e.g. 4.7 GB (optional)	مثال: 4.7 GB (اختياري)
+e.g. 40 TB	مثال: 40 TB
+e.g. 4x4 256QAM	مثال: 4x4 256QAM
+e.g. 5 km at 5.8 GHz	مثال: 5 km at 5.8 GHz
+e.g. 5% or 100 GB	مثال: 5% أو 100 GB
+e.g. 50 GB or 800 MB	مثال: 50 GB أو 800 MB
+e.g. 6	مثال: 6
+e.g. 64 KB	مثال: 64 KB
+e.g. 80 ms	مثال: 80 ms
+e.g. 85%	مثال: 85%
+e.g. 99.9%, or a downtime like 4 h a year	مثال: 99.9%، أو توقف مثل 4 ساعات سنويًا
+e.g. Adeeb work	مثال: Adeeb العمل
+e.g. CN=vpn.example.com, O=Example	مثال: CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	مثال: D (فارغ = محرك Windows)
+e.g. DNS, Tcpip or an event ID	مثال: DNS أو Tcpip أو معرف حدث
+e.g. Munif	مثال: Munif
+e.g. VPN off	مثال: VPN متوقف
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	مثال: aa:bb:cc:dd:ee:ff = تلفاز غرفة الجلوس
+e.g. dc01 or mail.example.com	مثال: dc01 أو mail.example.com
+e.g. discord	مثال: discord
+e.g. example.com	مثال: example.com
+e.g. example.com or vpn.example.com:8443	مثال: example.com أو vpn.example.com:8443
+e.g. fortnite	مثال: fortnite
+e.g. fortnite (empty = the one you play)	مثال: fortnite (فارغ = التي تلعبها)
+e.g. github.com	مثال: github.com
+e.g. github.com or an IP	مثال: github.com أو IP
+e.g. github.com or https://203.0.113.5	مثال: github.com أو https://203.0.113.5
+e.g. github.com:443	مثال: github.com:443
+e.g. gmail.com	مثال: gmail.com
+e.g. https://example.com/api/health	مثال: https://example.com/api/health
+e.g. https://outlook.office.com	مثال: https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	مثال: i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	مثال: lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	مثال: labtest@10.0.0.5 أو labtest@radius.lab:1812
+e.g. local7.warning	مثال: local7.warning
+e.g. mail.example.com	مثال: mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	مثال: mail.example.com, vpn.example.com (فارغ = التي تراقبها)
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	مثال: nas.local:445, mail.example.com:587 (فارغ = مواقعك المثبتة)
+e.g. nas01 or 192.168.1.20	مثال: nas01 أو 192.168.1.20
+e.g. netflix.com	مثال: netflix.com
+e.g. october, 2026-10 or this (empty = last month)	مثال: october أو 2026-10 أو this (فارغ = الشهر الماضي)
+e.g. outlook.office.com	مثال: outlook.office.com
+e.g. outlook.office.com:443	مثال: outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	مثال: size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	مثال: smtp.office365.com:587
+e.g. stun.example.com:3478	مثال: stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	مثال: tcp ipv4 wireguard pppoe ethernet، أو إعداد مسبق: web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	مثال: teams أو chrome.exe
+e.g. temperature, optic, fan	مثال: temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	مثال: time.windows.com أو pool.ntp.org
+e.g. valorant (empty = the one you play)	مثال: valorant (فارغ = التي تلعبها)
+e.g. vpn.example.com or 10.0.0.5:8443	مثال: vpn.example.com أو 10.0.0.5:8443
+e.g. www.example.com	مثال: www.example.com
+e.g. www.google.com	مثال: www.google.com
+empty = 1500	فارغ = 1500
+empty = 4455	فارغ = 4455
+empty = 6000	فارغ = 6000
+empty = the one on the Trading page	فارغ = الموجود في صفحة التداول
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	فارغ = المعتاد، auto، مدينة (vultr toronto)، رابط ملف - أو list / check
+empty for the list	فارغ لعرض القائمة
+empty uses Windows' own stores	فارغ يستخدم مخازن Windows نفسها
+file path or pasted PEM	مسار الملف أو PEM ملصوق
+files (default), server or client	files (الافتراضي) أو server أو client
+fills in the commands	يملأ الأوامر
+for files shared with a code, or a key backup's passphrase	للملفات المشتركة برمز، أو عبارة المرور لنسخة المفتاح الاحتياطية
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	من OBS > Tools > WebSocket Server Settings (فارغ إن لم يوجد)؛ لا يُحفظ أبدًا
+from the drive's spec sheet, e.g. 600	من ورقة مواصفات القرص، مثال: 600
+host or host:port	مضيف أو مضيف:منفذ
+host or host:port (1812)	مضيف أو مضيف:منفذ (1812)
+host or host:port (3389)	مضيف أو مضيف:منفذ (3389)
+host or host:port (49)	مضيف أو مضيف:منفذ (49)
+host or host:port (UDP 162)	مضيف أو مضيف:منفذ (UDP 162)
+host or host:port (UDP 2055)	مضيف أو مضيف:منفذ (UDP 2055)
+host or host:port (UDP 514)	مضيف أو مضيف:منفذ (UDP 514)
+host or host:port (UDP 862)	مضيف أو مضيف:منفذ (UDP 862)
+host:port	مضيف:منفذ
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	خيارات iperf3: -P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	عنوانه أو تسميته، يُرسل له ping كل دقيقة؛ -الاسم يوقفه
+last, yesterday or a date (empty = the latest)	last أو yesterday أو تاريخ (فارغ = الأحدث)
+longer runs are a recording: a graph and a file you can keep	التشغيلات الأطول تسجيل: رسم بياني وملف يمكنك الاحتفاظ به
+may carry its own mask, e.g. 10.1.0.1/22	قد يحمل قناعه، مثال: 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	دقائق، مثال: 5 (فارغ = مرة واحدة، off = إيقاف)
+name:port	الاسم:المنفذ
+no by default	no افتراضيًا
+on the far side of the line	على الطرف الآخر من الخط
+one of My keys, or a new name to make one	أحد مفاتيحي، أو اسم جديد لإنشاء واحد
+or paste a run copied on another PC	أو الصق تشغيلًا نُسخ من حاسوب آخر
+part of its name, e.g. headset, mouse, disk	جزء من اسمه، مثال: headset, mouse, disk
+path of a .pcap or .pcapng	مسار ملف .pcap أو .pcapng
+path of the file	مسار الملف
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard (RSA و.p7m، يُفتح في أي مكان) أو P-384 (.adeebo، AdeeboMeter فقط)
+text, or hex:0a0b0c	نص، أو hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	ملف .cer أو .adeebokey الذي أرسلوه، لإضافتهم
+the file you meant to deploy	الملف الذي أردت نشره
+the file your CA sent back, or paste it	الملف الذي أعادته جهة الشهادات، أو الصقه
+the new file goes next to it	يُوضع الملف الجديد بجانبه
+the server itself, or e.g. 1.1.1.1	الخادم نفسه، أو مثال: 1.1.1.1
+the test account's (never your own)	الخاصة بحساب الاختبار (ليست كلمة مرورك أبدًا)
+today, yesterday or a date (empty = the latest)	today أو yesterday أو تاريخ (فارغ = الأحدث)
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today أو yesterday أو تاريخ مثل 2026-11-03 (فارغ = الأسوأ في آخر 7 أيام)
+type save for a new snapshot; empty compares with the saved one	اكتب save للقطة جديدة؛ فارغ يقارن بالمحفوظة
+used once, never kept	يُستخدم مرة واحدة، ولا يُحفظ أبدًا
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - أو المنافذ 80,443
+yes (default) or no	yes (الافتراضي) أو no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: حتى 8 GB / 25 ثانية، يكشف هبوط ذاكرة التخزين المؤقت في SSD رخيص
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	نص مع \r\n، أو hex:0a0b0c
+Answers are in English for now	الإجابات بالإنجليزية حاليًا
+Company proxy	وكيل الشركة
+No proxy is set on this PC.	لا يوجد وكيل مضبوط على هذا الحاسوب.
+READY, WITH CARE - 	جاهز، بحذر - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	جاهز؟ لم يُقَس التذبذب والفقد بعد
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	يرسل Windows طلبات الويب عبر الوكيل؛ وإن طلب ذلك يسجّل AdeeboMeter الدخول إليه باسمك (تسجيل دخول Windows) كما يفعل متصفحك. مفاتيح بيانات السوق التي كتبتها تنتقل في عنوان الطلب إلى خدمتها.
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	لديك {0}. البحث عن إصدار جديد مفعّل: مرة أسبوعيًا يسأل AdeeboMeter عن رقم أحدث إصدار - ولا يُنزَّل شيء.
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	الموجّه يستجيب - فحص الإنترنت متوقف في الإعدادات، لذا لا يُحكم على الإنترنت.
+Your router answers - the internet hasn't been checked lately.	الموجّه يستجيب - لم يُفحص الإنترنت مؤخرًا.
+a new-version check once a week	فحص إصدار جديد مرة أسبوعيًا
+lost packets	حزم مفقودة
+match times near your teams' games	مواعيد المباريات قرب مباريات فرقك
+older than a week, of {0} in all - PC Care clears these, after asking	أقدم من أسبوع، من أصل {0} - يحذفها PC Care بعد السؤال
+reading today's history...	جارٍ قراءة سجل اليوم...
+switch to the view "{0}" - it sets how often the background checks run	التبديل إلى العرض "{0}" - يحدد عدد مرات تشغيل الفحوص في الخلفية
+the country lists once a month	قوائم البلدان مرة شهريًا
+the security lists once a day	قوائم الأمان مرة يوميًا
+the security lists once a week	قوائم الأمان مرة أسبوعيًا
+the whole folder - check what you still need	المجلد كله - تحقق مما لا تزال تحتاجه
+the world outage list when the map is open	قائمة الانقطاعات العالمية عند فتح الخريطة
+turn the router check on (a ping to your router in the background)	تشغيل فحص الموجّه (ping للموجّه في الخلفية)
+weak Wi-Fi	Wi-Fi ضعيف
+your broker in the evening session	وسيطك في جلسة المساء

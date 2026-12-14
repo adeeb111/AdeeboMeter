@@ -80,8 +80,8 @@ namespace AdeeboMeter
                 case "pc": return "Processor at " + s.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%" + (s.Busy != "" ? " (" + s.Busy + ")" : "") + " - the PC itself was too busy.";
                 case "wifi": return (s.RouterLost ? "Your router stopped answering" : s.Signal >= 0 && s.Signal < 30 ? "Wi-Fi signal fell to " + s.Signal + "%" : "Router answered in " + ms(s.Router)) + (s.Signal >= 0 ? " (signal " + s.Signal + "%)" : "") + " - the problem was before your router.";
                 case "home": return (s.RouterLost ? "Your router stopped answering" : "Router answered in " + ms(s.Router)) + " on a cable - your home network or router.";
-                case "provider": return (s.NetLost ? "The internet check lost a reply" : "Internet answered in " + ms(s.Net)) + "; your router was fine (" + ms(s.Router) + ") - the problem was past your router.";
-                case "far": return (s.FarLost ? Cap(far) + " stopped answering" : Cap(far) + " answered in " + ms(s.Far)) + "; your router (" + ms(s.Router) + ") and the internet (" + ms(s.Net) + ") were normal.";
+                case "provider": return (s.NetLost ? "The internet check lost a reply" : "Internet answered in " + ms(s.Net)) + (double.IsNaN(s.Router) ? "; your router wasn't measured, so it may be nearer home." : "; your router was fine (" + ms(s.Router) + ") - the problem was past your router.");   /* hunt 19 T12-6: an unmeasured hop is never "fine" */
+                case "far": return (s.FarLost ? Cap(far) + " stopped answering" : Cap(far) + " answered in " + ms(s.Far)) + (double.IsNaN(s.Router) || double.IsNaN(s.Net) ? "; " + (double.IsNaN(s.Router) && double.IsNaN(s.Net) ? "your router and the internet weren't measured" : double.IsNaN(s.Router) ? "the internet was normal (" + ms(s.Net) + "), your router wasn't measured" : "your router was normal (" + ms(s.Router) + "), the internet wasn't measured") + "." : "; your router (" + ms(s.Router) + ") and the internet (" + ms(s.Net) + ") were normal.");
                 default: return "Something was off but the evidence doesn't point one way.";
             }
         }

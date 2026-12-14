@@ -39,7 +39,7 @@ namespace AdeeboMeter
             { "azurevpn", new[] { "Azure VPN Client", "VPN" } }, { "f5fpclientw", new[] { "F5 BIG-IP Edge Client", "VPN" } } };
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
-        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool AdapterUp, FullTunnel, Zero; public IPAddress FarSide; }
+        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp; public IPAddress FarSide; }
         public static Info Detect()
         {
             var i = new Info();
@@ -71,9 +71,10 @@ namespace AdeeboMeter
                     {
                         if (Convert.ToInt32(k.GetValue("ProxyEnable", 0), CultureInfo.InvariantCulture) == 1) i.Proxy = Convert.ToString(k.GetValue("ProxyServer", ""), CultureInfo.InvariantCulture);
                         i.Pac = Convert.ToString(k.GetValue("AutoConfigURL", ""), CultureInfo.InvariantCulture);
+                        i.AutoDetect = Convert.ToInt32(k.GetValue("AutoDetect", 0), CultureInfo.InvariantCulture) == 1;   /* hunt 19 T12-2: WPAD finds a proxy by itself */
                     }
             }
-            catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }   /* bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check */
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; i.Unread = true; }   /* bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check */
             return i;
         }
         static double Ms(IPAddress ip)
@@ -88,6 +89,10 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); run.Status = L.T("Looking for VPN and zero-trust clients...");
             var i = Detect();
             bool any = i.Products.Count > 0 || i.AdapterUp || i.Proxy != "" || i.Pac != "";
+            // hunt 19 T12-2: "straight to the internet" only when the proxy settings were read and Windows' own route says so; a
+            // proxy found by auto-detect, or settings that couldn't be read, are said instead of a green "none"
+            bool defaultViaVpnLike = false; try { var best = Routes.Read().Where(r => r.Prefix == 0).OrderBy(r => r.Metric).FirstOrDefault(); defaultViaVpnLike = best != null && best.Vpn; } catch (Exception e1) { if (e1 is OutOfMemoryException) throw; }
+            if (!any && (i.Unread || i.AutoDetect || defaultViaVpnLike)) { rows.Add(R(3, "VPN or company proxy", i.Unread ? "none found - the proxy settings couldn't be read" : i.AutoDetect ? "none set - but proxy auto-detect is on, so a proxy may be found on this network" : "none recognised - but the default route goes through a tunnel adapter", "", "w")); return rows; }
             if (!any) { rows.Add(R(0, "VPN or company proxy", "none - this PC goes straight to the internet", "", "w")); return rows; }
             if (i.Products.Count > 0) rows.Add(R(3, "Client running", string.Join(", ", i.Products) + " · " + i.Kind, i.Zero ? "Zero-trust clients send your traffic through the company's cloud security service - every site goes the long way round, by design." : "", "w"));
             rows.Add(R(3, "Tunnel adapter", i.AdapterUp ? i.Adapter : "none up" + (i.Zero ? " (normal for zero-trust clients - they capture traffic without a classic tunnel)" : " - the VPN isn't connected right now"), "", "w"));

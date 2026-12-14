@@ -57,6 +57,7 @@ namespace AdeeboMeter
                     {
                         if (IsDisposed || drive != storageDrive) return;
                         if (kept != null && kept != storageScan) { SetStorage(kept, storageApps); if (storageApps == null) LoadStorageApps(kept); }
+                        else if (kept != null) RefreshBin(kept);   /* hunt 19 H2-18: the Recycle Bin is asked again on every visit - it may have been emptied */
                         if (tab == "storage" && !SelfTest.Running && kept == null && !storageBusy && !System.IO.File.Exists(Storage.PartialFor(drive))) StartStorage();   /* a drive never checked: the first look starts now; after that, weekly */
                         if (tab == "storage") storageCanvas.Invalidate();
                     }));
@@ -79,6 +80,14 @@ namespace AdeeboMeter
             });
         }
 
+        void RefreshBin(Storage.Scan s)
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                long bin = RecycleBytes(s.Drive);
+                try { BeginInvoke((Action)(() => { if (storageScan == s && bin != storageBin) { storageBin = bin; if (tab == "storage") storageCanvas.Invalidate(); } })); } catch (InvalidOperationException) { }
+            });
+        }
         void StartStorage()
         {
             if (storageBusy || storageDrive == "") return;
@@ -105,7 +114,7 @@ namespace AdeeboMeter
                 storageDrivesBusy = true; storageDrivesAt = DateTime.UtcNow;
                 ThreadPool.QueueUserWorkItem(delegate
                 {
-                    var l = Storage.Drives(); var room = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
+                    var l = Storage.Drives(true); var room = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
                     var cloud = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var d in l) { var r = new long[2]; try { r[0] = d.TotalSize; r[1] = d.TotalFreeSpace; } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } room[d.Name] = r; if (Storage.CloudDrive(d)) { cloud.Add(d.Name); string lb = Storage.DriveLabel(d); if (lb != "") labels[d.Name] = lb; } }
                     try { BeginInvoke((Action)delegate { storageDrivesBusy = false; storageDrives = l; storageRoom = room; storageCloud = cloud; storageLabel = labels; if (storageCanvas != null && tab == "storage") storageCanvas.Invalidate(); }); }
@@ -118,7 +127,7 @@ namespace AdeeboMeter
         // a folder on a fixed disk of this PC (a mapped network letter or a disc can take a minute to answer while painting)
         static bool StorageLocalDisk(string path)
         {
-            try { string root = System.IO.Path.GetPathRoot(path); return !string.IsNullOrEmpty(root) && new System.IO.DriveInfo(root).DriveType == System.IO.DriveType.Fixed; }
+            try { string root = System.IO.Path.GetPathRoot(path); return !string.IsNullOrEmpty(root) && (new System.IO.DriveInfo(root).DriveType == System.IO.DriveType.Fixed || new System.IO.DriveInfo(root).DriveType == System.IO.DriveType.Removable); }
             catch (ArgumentException) { return false; }
         }
         // a drive's size and free space, asked of Windows with the list (every 10 s), not on every paint
@@ -257,7 +266,9 @@ namespace AdeeboMeter
                 // ---- apps: one line, their own page
                 y = PaintStorageAppsLine(g, x, y, w, ink, sub, cf);
 
-                string foot = L.T("Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.")
+                string foot = L.T("Sizes are what the files hold. Links and junctions aren't followed.")
+                    /* hunt 19 H2-5: what was found under another name (hard links in Windows), counted once - now said */
+                    + (s.Shared > 0 ? " " + string.Format(L.T("{0} in Windows is the same files under a second name, counted once."), Storage.Size(s.Shared)) : "")
                     + (s.CloudOnly > 0 ? " " + string.Format(L.T("{0} is online only (cloud) and takes no space here."), Storage.Size(s.CloudOnly)) : "")
                     + (s.Lean ? " " + L.T("Memory ran short during the check, so fewer folders are listed; the totals are complete.") : "")
                     + " " + L.T("Nothing leaves this PC.");
@@ -353,9 +364,10 @@ namespace AdeeboMeter
             g.DrawString(L.T("Where space can come back"), Draw.fHead, ink, x, y); y += 30 * S;
             long v;
             var rows = new List<object[]>();   /* glyph, title, size or -1, what it means, button, action */
-            if (s.Places.TryGetValue("downloads", out v)) rows.Add(new object[] { "send", L.T("Downloads"), v, L.T("installers and files you've already used"), L.T("Open folder"), (Action)delegate { StorageOpen(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), false); } });
+            if (s.Places.TryGetValue("downloads", out v)) rows.Add(new object[] { "send", L.T("Downloads"), v, L.T("the whole folder - check what you still need"), L.T("Open folder"), (Action)delegate { StorageOpen(Remote.DownloadsDir(), false); } });   /* hunt 19 H2-10/H2-20 */
             if (storageBin >= 0) rows.Add(new object[] { "cabinet", L.T("Recycle Bin"), storageBin, L.T("deleted files still taking space"), L.T("Open"), (Action)delegate { SecFix("shell:RecycleBinFolder"); } });
-            if (s.Places.TryGetValue("temp", out v)) rows.Add(new object[] { "clock", L.T("Temp files"), v, L.T("PC Care clears the ones older than a week, after asking"), L.T("PC Care"), (Action)delegate { tab = "care"; ShowTab(); SyncNav(); } });
+            long tempOld; bool hasOld = s.Places.TryGetValue("tempold", out tempOld);   /* hunt 19 H2-20: what PC Care would clear, not every temp file */
+            if (s.Places.TryGetValue("temp", out v)) rows.Add(new object[] { "clock", L.T("Temp files"), hasOld ? tempOld : v, hasOld ? string.Format(L.T("older than a week, of {0} in all - PC Care clears these, after asking"), Storage.Size(v)) : L.T("PC Care clears the ones older than a week, after asking"), L.T("PC Care"), (Action)delegate { tab = "care"; ShowTab(); SyncNav(); } });
             rows.Add(new object[] { "win", L.T("Windows clean-up"), -1L, L.T("update leftovers, thumbnails, old Windows files - Windows' own Storage settings"), L.T("Open"), (Action)delegate { SecFix("ms-settings:storagesense"); } });
             rows.Add(new object[] { "board", L.T("Apps you don't use"), -1L, L.T("uninstalling frees their install, cache and data"), L.T("My apps"), (Action)delegate { tab = "apps"; ShowTab(); SyncNav(); } });
             var card = new RectangleF(x, y, w, rows.Count * 50 * S + 8 * S); Kit.Box(g, card, 12 * S);

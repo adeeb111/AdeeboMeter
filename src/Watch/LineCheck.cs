@@ -84,8 +84,10 @@ namespace AdeeboMeter
                 s -= Math.Min(40, lossPct * 8);                                /* each 1% lost costs 8 */
                 s -= Math.Min(15, (r.Days - r.DaysClean) * 4);                 /* dips on recent market days */
                 if (!double.IsNaN(cpu) && cpu > 85) s -= 8;
+                // hunt 19 T12-4: wobble counts too, and one lucky knock is not a verdict - "Ready to trade" needs a few
+                if (far.Count >= 3) { double mean = far.Average(), sd = Math.Sqrt(far.Sum(x => (x - mean) * (x - mean)) / far.Count); if (sd > 20) s -= Math.Min(20, (sd - 20) / 2); }
                 r.Score = (int)Math.Max(0, Math.Min(100, Math.Round(s)));
-                r.Verdict = r.Score >= 80 ? "Ready to trade" : r.Score >= 55 ? "Ready, with care" : "Not ready";
+                r.Verdict = knocked < 5 && r.Score >= 55 ? "Still checking" : r.Score >= 80 ? "Ready to trade" : r.Score >= 55 ? "Ready, with care" : "Not ready";
                 r.Line = "Your broker answers in " + (double.IsNaN(r.FarMs) ? "-" : r.FarMs.ToString("0", CultureInfo.InvariantCulture)) + " ms" + (lost > 0 ? ", " + lost + " of " + knocked + " knocks lost" : "") + (r.Days > 0 ? " · " + (r.DaysClean == r.Days ? "no dips in " + r.Days + " market days" : (r.Days - r.DaysClean) + " of " + r.Days + " market days had a dip") : "") + ".";
             }
             var dips = days.SelectMany(d => d.Dips).ToList();

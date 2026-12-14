@@ -44,6 +44,12 @@ namespace AdeeboMeter
                 return r;
             }
         }
+        // the middle value, NaN left out (NaN when nothing was measured)
+        public static double Middle(double[] v)
+        {
+            var x = (v ?? new double[0]).Where(d => !double.IsNaN(d)).OrderBy(d => d).ToArray(); if (x.Length == 0) return double.NaN;
+            return x.Length % 2 == 1 ? x[x.Length / 2] : (x[x.Length / 2 - 1] + x[x.Length / 2]) / 2;
+        }
         public double Avg(int last)
         {
             lock (k)
@@ -145,6 +151,8 @@ namespace AdeeboMeter
         public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
         public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   /* NetHist: the internet check, last 60 */
         public double GwMs = double.NaN;
+        // hunt 19 H1-8: the middle of the last five samples (and loss over the last 30) - Ask judges these, so one spike is not "the slow part"
+        public double GwSteady = double.NaN, PingSteady = double.NaN, DnsSteady = double.NaN, CpuSteady = double.NaN, LossSteady = double.NaN;
         public bool Call; public double TodayDown, TodayUp;   /* bytes since midnight (while AdeeboMeter ran) */
         public string MemText = "", DiskText = "";
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();

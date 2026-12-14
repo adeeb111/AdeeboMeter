@@ -43,6 +43,7 @@ namespace AdeeboMeter
         public static Snap Parse(string json)
         {
             var o = Json.Parse(json ?? "") as Dictionary<string, object>; if (o == null || P(o, "countries") == null) return null;
+            if (P(P(o, "countries"), "list") as List<object> == null || P(o, "error") != null) return null;   /* final check M-2: an answer without its list (an error) is not "no outages" */
             var s = new Snap { At = D(o, "at") > 0 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(D(o, "at")).ToLocalTime() : DateTime.Now, Countries = Evs(P(o, "countries")), Nets = Evs(P(o, "nets")) };
             s.Fetched = s.At;   /* the callers set this PC's own time of the fetch */
             var sv = P(o, "services") as List<object>;
@@ -76,7 +77,7 @@ namespace AdeeboMeter
             {
                 SafeFile.WriteText(LastFile, j);
                 var lines = File.Exists(LogFile) ? File.ReadAllLines(LogFile).ToList() : new List<string>();
-                lines.Add(DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + s.Countries.Count + "\t" + s.Nets.Count + "\t" + s.Services.Count + "\t" + (Mine(s.Nets, myAsn) != null ? "provider" : "") + "\t" + (Mine(s.Countries, myCc) != null ? "country" : ""));
+                lines.Add(DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + s.Countries.Count + "\t" + s.Nets.Count + "\t" + s.Services.Count + "\t" + (MineAt(s.Nets, myAsn, DateTime.Now, DateTime.Now, s.Fetched) != null ? "provider" : "") + "\t" + (MineAt(s.Countries, myCc, DateTime.Now, DateTime.Now, s.Fetched) != null ? "country" : "")   /* final check M-3: only what's running now */);
                 if (lines.Count > 300) lines = lines.Skip(lines.Count - 300).ToList();
                 SafeFile.WriteText(LogFile, string.Concat(lines.Select(l => l + "\r\n"))); lock (k) logCache = null;
             }

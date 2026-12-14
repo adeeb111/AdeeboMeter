@@ -326,7 +326,7 @@ namespace AdeeboMeter
                     if (isOpen) ry = PaintAppDetail(g, x + 14 * S, ry, w - 28 * S, a, running ? run : null, ink, sub, mut, blue, nf, rf, cf);
                 }
                 y = card.Bottom + 6 * S;
-                g.DrawString(L.T("Install is counted exactly. Data, cache and logs are the app's folders in AppData, matched by name - about, or \"can't see\" when none match."), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf);
+                g.DrawString(L.T("Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or \"can't see\" when none match."), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf);
                 y += 24 * S;
                 if (rows.Count > 30)
                 {

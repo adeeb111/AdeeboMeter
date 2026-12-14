@@ -129,6 +129,7 @@ namespace AdeeboMeter
             lock (k) { Load(); all = mem.Values.Where(r => (DateTime.Now - r.At).TotalHours <= maxHours).ToList(); }
             foreach (var r in all)
             {
+                if (!string.IsNullOrEmpty(r.Key)) continue;   /* hunt 19 H5-10: an answer about one server, game or broker isn't evidence about the one in front of you now */
                 int lv = Level(r); if (lv != 1 && lv != 2) continue; string line = Line(r);
                 f[r.Id + ":1"] = line; if (lv == 2) f[r.Id + ":2"] = line;
             }
@@ -220,7 +221,8 @@ namespace AdeeboMeter
         // run a checkup: tool(id, inputs, run) runs one Toolbox tool; titles names it. input fills {in}. status says what's on.
         public static Verdict Run(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop)
         {
-            var v = new Verdict { Id = d.Id, Title = d.Title }; Verdict was; lock (previous) previous.TryGetValue(d.Id, out was);
+            string pkey = d.Id + "|" + (input ?? "").Trim().ToLowerInvariant();   /* hunt 19 H4-8: "did the fix work?" compares the same site or game, never another */
+            var v = new Verdict { Id = d.Id, Title = d.Title }; Verdict was; lock (previous) previous.TryGetValue(pkey, out was);
             if (was != null && (DateTime.Now - was.At).TotalHours > 2) was = null;   /* "did the fix work?" is a re-run within 2 hours; later runs use kept answers again */
             foreach (var s in d.Steps)
             {
@@ -248,7 +250,7 @@ namespace AdeeboMeter
                 }
             }
             Judge(v, d, Decide.Facts(m));
-            if (!v.Stopped) { v.Since = SinceText(was, v); lock (previous) previous[d.Id] = v; }
+            if (!v.Stopped) { v.Since = SinceText(was, v); lock (previous) previous[pkey] = v; }
             ToolMemory.Save(); LastVerdict = v; return v;
         }
 

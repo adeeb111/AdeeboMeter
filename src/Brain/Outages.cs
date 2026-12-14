@@ -15,7 +15,7 @@ namespace AdeeboMeter
         // its network, the internet stopped answering); "you" = Wi-Fi turned off or disconnected on this PC (Windows' Wi-Fi log
         // says by the user), or "That was me"; "sleep" = the PC slept; "nonet" = no network on this PC at all (Wi-Fi off, cable
         // out, airplane mode); "moved" = it changed networks; "router" = the router stopped answering too (home, not the provider). Only real ones count - in verdicts, the 7-day count, the ISP report.
-        public sealed class O { public DateTime From, To; public bool Ongoing, EndUnseen; public string Cause = ""; public bool Marked; public bool Counts { get { return Cause == ""; } } public TimeSpan Len { get { var d = To - From; return d < TimeSpan.Zero ? TimeSpan.Zero : d; } } /* local times: a DST fall-back mid-outage must not give a negative length */ }
+        public sealed class O { public DateTime From, To; public bool Ongoing, EndUnseen; public string Cause = "", Before = ""; public bool Marked; public bool Counts { get { return Cause == ""; } } public TimeSpan Len { get { var d = To - From; return d < TimeSpan.Zero ? TimeSpan.Zero : d; } } /* local times: a DST fall-back mid-outage must not give a negative length */ }
         static readonly object k = new object();
         // the outages that count (what every count, verdict and report uses)
         public static List<O> Last(Monitor m, int days) { return All(m, days).Where(o => o.Counts).ToList(); }
@@ -66,7 +66,8 @@ namespace AdeeboMeter
                    the window gets an empty list and draws again when it lands; other threads wait for the one read, never start a second */
                 if (System.Windows.Forms.Application.MessageLoop)
                 {
-                    lock (k) if (!refreshing) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; lock (k) need = all == null; if (need) { var r = Compute(m, 7); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = 7; } Landed++; } } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
+                    /* hunt 19 H5-11: a read that failed isn't tried again on every paint (a minute apart); a list another thread filled still says it landed */
+                    lock (k) if (!refreshing && (DateTime.UtcNow - coldFailed).TotalSeconds > 60) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; lock (k) need = all == null; if (need) { var r = Compute(m, 7); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } Landed++; } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); lock (k) coldFailed = DateTime.UtcNow; } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
                     return new List<O>();
                 }
                 lock (cold)
@@ -77,6 +78,9 @@ namespace AdeeboMeter
             }
             var from = DateTime.Today.AddDays(-(days - 1)); return days >= allDays ? have : have.Where(o => o.From >= from).ToList();
         }
+        static DateTime coldFailed = DateTime.MinValue;
+        // hunt 19 H5-11: false until the first list is worked out - pages say "reading" instead of reading empty as "fine"
+        public static bool Ready { get { lock (k) return all != null; } }
         static List<O> Compute(Monitor m, int days)
         {
             var evs = new List<Timeline.Ev>();
@@ -89,8 +93,10 @@ namespace AdeeboMeter
             var mine = Mine(); var none = new List<DateTime>();   /* the marks as clicked, even before the file is written */
             foreach (var o in res)
             {
-                o.Cause = CauseOf(o, evs, none, mine);
-                if ((o.Cause == "" || o.Cause == "router") && UserTurnedWifiOff(o.From)) o.Cause = "you";   /* Windows' Wi-Fi log: only around a real outage's start, once each */
+                // hunt 19 H1-19/H5-6: the cause without "That was me" is kept, so an Undo goes back to it (it became a counted outage)
+                string real = CauseOf(o, evs, none, noMarks);
+                if ((real == "" || real == "router") && UserTurnedWifiOff(o.From)) real = "you";   /* Windows' Wi-Fi log: only around a real outage's start, once each */
+                o.Before = real; o.Cause = CauseOf(o, evs, none, mine) == "you" && mine.Contains(Key(o.From)) ? "you" : real;
             }
             return res;
         }
@@ -133,7 +139,7 @@ namespace AdeeboMeter
             string key = Key(o.From);
             lock (k)
             {
-                foreach (var x in (all ?? new List<O>()).Concat(new[] { o }).Where(x => Key(x.From) == key)) { x.Marked = mineNow; x.Cause = mineNow ? "you" : ""; }
+                foreach (var x in (all ?? new List<O>()).Concat(new[] { o }).Where(x => Key(x.From) == key)) { x.Marked = mineNow; x.Cause = mineNow ? "you" : x.Before ?? ""; }
                 allAt = DateTime.MinValue; gen++;
             }
             lock (mineFile) { if (mineSet == null) mineSet = MineRead(); if (mineNow) mineSet.Add(key); else mineSet.Remove(key); }
@@ -149,14 +155,18 @@ namespace AdeeboMeter
             });
         }
         static readonly object mineFile = new object();
+        public static void ForgetMine() { lock (mineFile) { mineSet = new HashSet<string>(); try { if (System.IO.File.Exists(MineFile)) System.IO.File.Delete(MineFile); } catch (Exception e) { if (e is OutOfMemoryException) throw; } } lock (k) { all = null; allAt = DateTime.MinValue; gen++; } }
         // Windows' own Wi-Fi log: "disconnected by the user" (WLAN-AutoConfig 8003) in the 4 minutes around an outage's start - read
         // where a normal account may; nothing when it may not. One small query per outage, remembered (the log doesn't change).
-        static readonly Dictionary<string, bool> wlanSeen = new Dictionary<string, bool>(StringComparer.Ordinal);
+        static readonly HashSet<string> noMarks = new HashSet<string>();
+        static readonly Dictionary<string, DateTime> wlanSeen = new Dictionary<string, DateTime>(StringComparer.Ordinal);   /* when it was asked; DateTime.MaxValue = yes, for good */
         static bool UserTurnedWifiOff(DateTime from)
         {
-            string key = Key(from); lock (wlanSeen) { bool b; if (wlanSeen.TryGetValue(key, out b)) return b; }
+            // hunt 19 H1-20: a "yes" is kept; a "no" is asked again after 5 minutes while the outage is less than a day old (the log
+            // may not have been written yet, or a read failed)
+            string key = Key(from); lock (wlanSeen) { DateTime at; if (wlanSeen.TryGetValue(key, out at) && (at == DateTime.MaxValue || (DateTime.UtcNow - at).TotalMinutes < 5 || (DateTime.Now - from).TotalHours > 24)) return at == DateTime.MaxValue; }
             bool hit = false; try { hit = WlanUserOff(from.AddSeconds(-180), from.AddSeconds(60)); } catch (TypeLoadException) { }   /* no Windows event log here (Mono) */
-            lock (wlanSeen) { if (wlanSeen.Count > 500) wlanSeen.Clear(); wlanSeen[key] = hit; }
+            lock (wlanSeen) { if (wlanSeen.Count > 500) wlanSeen.Clear(); wlanSeen[key] = hit ? DateTime.MaxValue : DateTime.UtcNow; }
             return hit;
         }
         static bool WlanUserOff(DateTime a, DateTime b)
