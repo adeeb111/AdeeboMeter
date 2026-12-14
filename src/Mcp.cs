@@ -286,7 +286,13 @@ namespace AdeeboMeter
                 object io0; var in0 = args.TryGetValue("inputs", out io0) ? io0 as List<object> : null;
                 foreach (var x in (in0 ?? new List<object>()).Take(8)) { var xs = x as string; if (xs == null) continue; string hn = HomeBlocked(xs.Trim(), true); if (hn != null) return Tuple.Create(false, hn); }
             }
-            lock (runLock) return Do(tool, args, m);
+            lock (runLock)
+            {
+                // hunt 19 H1-4: asked again just before it runs - a Yes clicked after AI assistants were turned off or down (or a request
+                // that waited on another one meanwhile) does nothing
+                if (Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed any more: AI assistants were turned off or down in AdeeboMeter's Settings while this waited.");
+                return Do(tool, args, m);
+            }
         }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
         {

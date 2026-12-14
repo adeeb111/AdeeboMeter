@@ -164,6 +164,20 @@ namespace AdeeboMeter
             w.NoOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var sf in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
                 try { string f = Environment.GetFolderPath(sf); if (!string.IsNullOrEmpty(f)) w.NoOld.Add(Norm(f)); } catch (PlatformNotSupportedException) { }
+            // hunt 19 H2-3: on every drive, Windows' and the system's own places and other people's folders are never "your" files -
+            // an old Windows on D:, the Recycle Bin (already deleted), Recovery, ProgramData, other users' profiles
+            try
+            {
+                string driveRoot = System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(root)) ?? "";
+                if (driveRoot != "")
+                {
+                    foreach (var n in new[] { "Windows", "Windows.old", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "Recovery", "System Volume Information", "$Windows.~BT", "$Windows.~WS", "$WinREAgent", "$SysReset", "Config.Msi", "MSOCache", "PerfLogs", "Intel", "AMD", "NVIDIA" })
+                        w.NoOld.Add(Norm(System.IO.Path.Combine(driveRoot, n)));
+                    string users = System.IO.Path.Combine(driveRoot, "Users"), me = Environment.UserName ?? "";
+                    if (Directory.Exists(users)) foreach (var u in Directory.EnumerateDirectories(users)) { string un = System.IO.Path.GetFileName(u); if (!string.Equals(un, me, StringComparison.OrdinalIgnoreCase)) w.NoOld.Add(Norm(u)); }
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
             w.DataRoots = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), roam = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                    pdata = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

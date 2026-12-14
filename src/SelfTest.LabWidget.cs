@@ -229,6 +229,34 @@ namespace AdeeboMeter
                 var now = new Checkups.Verdict(); now.Areas.Add(new Checkups.Area { Name = "Disk", Lv = 0 }); now.Areas.Add(new Checkups.Area { Name = "Memory", Lv = 1 });
                 string since = Checkups.SinceText(was, now); if (!since.Contains("fixed: Disk") || !since.Contains("still there: Memory")) throw new InvalidOperationException("since: " + since);
             });
+            // the well-dry hunt's Highs (14 Dec): Fine needs the area's own check, a problem from any judging tool shows, "All fine" only
+            // when every area was judged, Home's PC line needs half the areas, unmeasured network isn't fine, secrets by value, Ask shown
+            T("hunt 19 Highs: verdicts never green on unknowns, secrets by value, Ask in Ctrl+K", () =>
+            {
+                var bad = new List<string>();
+                Func<string, int, string, ToolMemory.Res> res = (id, lv, val) => new ToolMemory.Res { Id = id, At = DateTime.Now.AddHours(-1), Rows = new List<string[]> { new[] { lv.ToString(System.Globalization.CultureInfo.InvariantCulture), "Verdict", val, "", "w" } } };
+                var sec = SectionSay.PcTiles(id => id == "unwanted" ? res("unwanted", 0, "nothing unwanted") : null).First(z => z.Id == "security");
+                if (sec.Known && sec.Lv == 0) bad.Add("H4-2: Security Fine without its own check");
+                var sec2 = SectionSay.PcTiles(id => id == "unwanted" ? res("unwanted", 2, "adware found") : null).First(z => z.Id == "security");
+                if (!sec2.Known || sec2.Lv != 2) bad.Add("H4-2: a problem another tool found must still show");
+                var failedNow = new ToolMemory.Res { Id = "unwanted", At = DateTime.Now, Rows = new List<string[]> { new[] { "2", "Scan", "couldn't check", "", "u" } } };
+                var sec3 = SectionSay.PcTiles(id => id == "pcsecure" ? res("pcsecure", 0, "fine") : id == "unwanted" ? failedNow : null).First(z => z.Id == "security");
+                if (sec3.Known && sec3.Lv == 0 && !sec3.Failed) bad.Add("H5-2: a check that just failed hides behind an older fine one");
+                var rdy = SectionSay.Ready("gready", "Ready to play?", "game", "prematch", new[] { "prematch", "cpuheld" }, id => id == "prematch" ? res("prematch", 0, "fine") : id == "cpuheld" ? res("cpuheld", 2, "a core held at 100%") : null, 2);
+                if (rdy.Lv != 2) bad.Add("H5-1: Ready card Fine while cpuheld found a problem");
+                var one = SectionSay.PcTiles(id => id == "disk" ? res("disk", 0, "fine") : id == "battery" ? new ToolMemory.Res { Id = "battery", At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "Battery", "no battery", "", "w" } } } : null);
+                if (SectionSay.RingVerdict(one).StartsWith("All fine", StringComparison.Ordinal)) bad.Add("H5-3: All fine with areas unchecked");
+                var home = SectionSay.HomePc(id => id == "disk" ? res("disk", 0, "fine") : null, 2);
+                if (home.Lv == 0) bad.Add("H5-3: Home says the PC is fine from 1 area of 8");
+                if (!FullView.SearchGroups.Contains("Ask") || !FullView.SearchGroups.Contains("Investigate")) bad.Add("H1-1: Ask or Investigate rows are filtered out of Ctrl+K");
+                var sn = new Snap { GwMs = double.NaN, Ping = 20, DnsMs = double.NaN, LossPct = double.NaN, Jitter = 2, Cpu = 5, Mem = 30 };
+                var a = Ask.Answer("slow", sn, double.NaN, double.NaN, 0);
+                if (a.Lv == 0) bad.Add("H1-5: \"" + a.Title + "\" with the router, names and loss unmeasured");
+                foreach (var v in new[] { "postgres://user:pa55@db.local/app", "Server=x;Database=y;User Id=u;Password=p", "http://me:secret@proxy:8080", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc" })
+                    if (!PcInside.SecretValue(v)) bad.Add("H10-2: not hidden: " + v);
+                if (PcInside.SecretValue("C:\\Windows\\system32") || PcInside.SecretValue("https://example.com/")) bad.Add("H10-2: a plain value hidden");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths", () =>
             {
                 string lad = @"C:\Users\a\AppData\Local", pr = @"C:\Users\a", win = @"C:\Windows"; var per = new[] { @"C:\Users\a\Documents", @"C:\Users\a\Desktop", @"C:\Users\a\OneDrive", null };
@@ -1246,7 +1274,7 @@ namespace AdeeboMeter
                 if (match("Spotify", "Spotify AB") != "Spotify") bad.Add("Spotify -> " + match("Spotify", "Spotify AB") + " (want Spotify, once)");
                 if (match("Microsoft Teams", "Microsoft Corporation") != "Microsoft\\Teams") bad.Add("Teams -> " + match("Microsoft Teams", "Microsoft Corporation"));
                 if (match("Notepad++", "Notepad++ Team") != "" || match("7-Zip 23.01 (x64)", "Igor Pavlov") != "") bad.Add("an app with no folder of its own must get none (\"can't see\")");
-                if (Storage.KindOf("a.MKV") != 0 || Storage.KindOf("x.vhdx") != 5 || Storage.KindOf("noext") != Storage.Kinds.Length - 1) bad.Add("kinds of file");
+                if (Storage.KindOf("a.MKV") != 0 || Storage.KindOf("x.vhdx") != Storage.KVm || Storage.KindOf("x.iso") != 5 || Storage.KindOf("noext") != Storage.Kinds.Length - 1) bad.Add("kinds of file");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("Ask: understands the question, knows it's English only, and answers from the live numbers", () =>

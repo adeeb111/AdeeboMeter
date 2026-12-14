@@ -20,7 +20,7 @@ namespace AdeeboMeter
     sealed class TermView : Control, ITouchPan
     {
         public struct Seg { public string T; public Color C; public Seg(string t, Color c) { T = t; C = c; } }
-        sealed class Line { public readonly List<Seg> S = new List<Seg>(); public int Len; public string Text { get { var sb = new StringBuilder(); foreach (var s in S) sb.Append(s.T); return sb.ToString(); } } public void Add(Seg s) { S.Add(s); Len += s.T.Length; } }
+        sealed class Line { public int No;   /* its number in the last command's output, shown on the right (0: none) */ public readonly List<Seg> S = new List<Seg>(); public int Len; public string Text { get { var sb = new StringBuilder(); foreach (var s in S) sb.Append(s.T); return sb.ToString(); } } public void Add(Seg s) { S.Add(s); Len += s.T.Length; } }
         readonly List<Line> lines = new List<Line> { new Line() };
         const int MaxLines = 8000, MaxLine = 20000;
         const long MaxChars = 4000000;   /* perf hunt ML3 (29 Nov): and 4 million characters (8 MB) at most - 8,000 long lines were 320 MB */
@@ -31,6 +31,14 @@ namespace AdeeboMeter
         public Color Bg = Color.FromArgb(12, 16, 22), Fg = Color.FromArgb(201, 209, 217), CaretColor = Color.FromArgb(63, 230, 120), SelColor = Color.FromArgb(70, 88, 166, 255);
         public string Title = "";
         public TermEditor Editor;   /* nano / vim / less: while set, it owns the screen and the keys */
+        // 14 Dec (Adeeb): each line of a command's output numbered on the right, for the eyes to keep their place; and plain
+        // output coloured by what it is (errors, addresses, times...) - Highlight gives the pieces, Numbers turns the numbers on
+        public bool Numbers = true; public Func<string, List<Seg>> Highlight; int numNext; bool numOn;
+        public Color NumColor = Color.FromArgb(78, 88, 100);
+        // the shell: the next lines are a command's output (numbered from 1), or not (the typed line, the welcome)
+        public void NumberStart() { numOn = true; numNext = 0; var l = lines[lines.Count - 1]; if (l.Len == 0) l.No = ++numNext; }
+        public void NumberStop() { numOn = false; var l = lines[lines.Count - 1]; if (l.Len == 0) l.No = 0; }
+        int GutterCols { get { return Numbers ? 6 : 0; } }
         Font mono; float cw, chh; int scroll;   /* scroll: visual rows up from the bottom (0 = following the output) */
         readonly Timer blink; bool caretOn = true; DateTime typedAt;
         Point selA = new Point(-1, -1), selB = new Point(-1, -1); bool selecting;
@@ -60,18 +68,19 @@ namespace AdeeboMeter
             var parts = s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             for (int i = 0; i < parts.Length; i++)
             {
-                if (i > 0) lines.Add(new Line());
+                if (i > 0) lines.Add(new Line { No = numOn && liveAt < 0 ? ++numNext : 0 });
                 var ln = lines[lines.Count - 1]; string t = parts[i];
                 if (t.Length == 0 || ln.Len > MaxLine) continue;
                 int before = ln.Len;
                 if (t.IndexOf('\t') >= 0) { var sb = new StringBuilder(); int col = ln.Len; foreach (char ch in t) { if (ch == '\t') { int n = 8 - (col % 8); sb.Append(' ', n); col += n; } else { sb.Append(ch); col++; } } t = sb.ToString(); }
                 if (ln.Len + t.Length > MaxLine) { int keep = Math.Max(0, MaxLine - ln.Len); ln.Add(new Seg(t.Substring(0, keep), c)); ln.Add(new Seg("  … (" + (t.Length - keep).ToString("N0") + " more characters on this line - not shown; > file keeps them all)", Color.FromArgb(125, 133, 144))); ln.Len = MaxLine + 1; held += ln.Len - before; continue; }
+                if (Highlight != null && c == Fg && t.Length <= 4000) { var hs = Highlight(t); if (hs != null) { foreach (var h in hs) ln.Add(h); held += t.Length; continue; } }   /* plain output: coloured by what it is */
                 ln.Add(new Seg(t, c)); held += t.Length;
             }
             Trim(); Changed();
         }
         // hunters11 shell ML-7: Ctrl+L as in bash - the screen is cleared by scrolling, the scrollback stays (scroll up, Copy All, Save log)
-        public void ClearScreen() { int n = VisibleRows - 1; if (!AtLineStart) n++; Write(new string('\n', Math.Max(1, n)), Color.Empty); scroll = 0; Invalidate(); }
+        public void ClearScreen() { int n = VisibleRows - 1; if (!AtLineStart) n++; bool on = numOn; numOn = false; Write(new string('\n', Math.Max(1, n)), Color.Empty); numOn = on; scroll = 0; Invalidate(); }   /* the blank screen isn't numbered */
         public void Clear() { lines.Clear(); lines.Add(new Line()); liveAt = -1; held = 0; scroll = 0; ClearSel(); ResetCache(); Changed(); }
         // a live region: these lines replace the last live ones (a status line, a hop table) until EndLive
         // a passing status line ("running: ping 1.1.1.1 · 12 s"): shown only while nothing else is live and the line is empty,
@@ -133,10 +142,11 @@ namespace AdeeboMeter
         public string AllText() { return string.Join("\n", lines.Select(l => l.Text)); }
 
         // ---------- layout: every logical line wrapped into rows of Cols characters; all but the last line cached
-        int Cols { get { return Math.Max(10, (int)((ClientSize.Width - 2 * Pad) / cw)); } }
+        int Cols { get { return Math.Max(10, (int)((ClientSize.Width - 2 * Pad - 10 * Draw.S) / cw) - GutterCols); } }   /* the scroll bar and the numbers keep their own room */
         float Pad { get { return 14 * Draw.S; } }
         float TopY { get { return 40 * Draw.S; } }   /* the window bar */
         sealed class Row { public List<Seg> S = new List<Seg>(); public int Line, From; public bool IsInput; }
+        int NoOf(Row r) { return r.From == 0 && r.Line >= 0 && r.Line < lines.Count ? lines[r.Line].No : 0; }
         readonly List<Row> cache = new List<Row>(); int cachedLines, cacheCols = -1;
         List<Row> tail = new List<Row>(); string tailKey = ""; object tailFor;
         string PromptKey() { var sb = new StringBuilder(); foreach (var p in PromptSegs) sb.Append(p.T).Append('\u0001').Append(p.C.ToArgb()).Append('\u0002'); return sb.ToString(); }
@@ -217,6 +227,9 @@ namespace AdeeboMeter
             if (scroll > 0 && first < count) { var ar = RowAt(first); anchorLine = ar.Line; anchorFrom = ar.From; } else anchorLine = -1;
             float y = TopY; var sel = SelRange();
             var clip = e.ClipRectangle;
+            // 14 Dec (Adeeb's screenshot: a line with output above it): the rows never reach into the window bar, whatever is repainted
+            var keep = g.Clip; g.SetClip(new RectangleF(0, 31 * S, ClientSize.Width, Math.Max(1, ClientSize.Height - 31 * S)), CombineMode.Intersect);
+            float numRight = ClientSize.Width - 12 * S;
             for (int r = first; r < count && r < first + vis; r++, y += chh)
             {
                 if (y + chh + 4 < clip.Top || y - 4 > clip.Bottom) continue;   /* Hunt3: a caret blink or a status tick repaints a row or two - the other rows aren't drawn again */
@@ -228,9 +241,10 @@ namespace AdeeboMeter
                 }
                 foreach (var sg in row.S)
                 {
-                    TextRenderer.DrawText(g, sg.T, mono, new Point((int)(x + col * cw), (int)y), sg.C, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
+                    TextRenderer.DrawText(g, sg.T, mono, new Point((int)(x + col * cw), (int)y), sg.C, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
                     col += sg.T.Length;
                 }
+                if (Numbers && !row.IsInput) { int no = NoOf(row); if (no > 0) { string ns = no.ToString(System.Globalization.CultureInfo.InvariantCulture); TextRenderer.DrawText(g, ns, mono, new Point((int)(numRight - ns.Length * cw), (int)y), NumColor, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping); } }
                 // the cursor: a glowing block
                 if (row.IsInput && row.Line == caretLine && caretCol >= row.From && (caretCol < row.From + cols || r == count - 1) && caretCol - row.From <= cols)
                 {
@@ -242,10 +256,11 @@ namespace AdeeboMeter
                         else using (var cp = new Pen(CaretColor, 1)) g.DrawRectangle(cp, cx, y + 1 * S, cw, chh - 3 * S);
                         int ic = caretCol - InputStartCol();
                         string under = ic >= 0 && ic < Input.Length ? Input.Substring(ic, 1) : "";
-                        if (under != "" && Focused) TextRenderer.DrawText(g, Secret ? "*" : under, mono, new Point((int)cx, (int)y), Bg, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                        if (under != "" && Focused) TextRenderer.DrawText(g, Secret ? "*" : under, mono, new Point((int)cx, (int)y), Bg, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping);
                     }
                 }
             }
+            g.Clip = keep;
             var th = Thumb(count, vis);
             if (th.Height > 0) { using (var tb = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(tb, Track()); using (var tb = new SolidBrush(Color.FromArgb(dragging || scroll > 0 ? 150 : 90, 139, 148, 158))) g.FillRectangle(tb, th); }
             if (scroll > 0)
@@ -262,7 +277,7 @@ namespace AdeeboMeter
             if (!ShowInput || scroll > 0) return;
             int count = Relayout(), vis = VisibleRows, first = Math.Max(0, count - vis);
             // RG-9: every row of the input, however many it wraps to (walked back from the end while they're input rows)
-            for (int r = count - 1; r >= first; r--) { if (!RowAt(r).IsInput) { if (r < count - 1) break; continue; } Invalidate(new Rectangle(0, (int)(TopY + (r - first) * chh) - 2, Width, (int)chh + 4)); }
+            for (int r = count - 1; r >= first; r--) { if (!RowAt(r).IsInput) { if (r < count - 1) break; continue; } Invalidate(new Rectangle(0, (int)(TopY + (r - first) * chh), Width, (int)chh + 2)); }   /* 14 Dec: from the row's own top - a strip 2 px higher cut through the row above */
         }
 
         // ---------- scrolling and selection

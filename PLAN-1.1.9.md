@@ -4,6 +4,9 @@ Started 6 Dec 2026, after 1.1.8 shipped. Branch: **dev-1.1.9**.
 
 ## To fix
 - [ ] **Terminal (AdeeboShell): "--------" like marks show up when you type something** (Adeeb, 6 Dec, 1.1.8).
+  14 Dec: his screenshot shows a full-width line between the output and the prompt. Fixed on suspicion, not reproduced: the
+  rows can no longer paint into the window bar (clipped below it), and the caret repaint starts at its own row (it began 2 px
+  higher, cutting the row above). Waiting for his look on the real PC.
   Not reproduced yet - needs a screenshot, or what was typed and whether the marks show while typing or after Enter.
   - Looked at so far: the page is clean before typing (1.1.8, 125% scale, English, light theme). No code prints a dashed
     line while you type; only some commands' output has dashes (`diff`, the ping summary, the certificate output).
@@ -67,3 +70,18 @@ One slow scan per drive, kept on disk, used in many places. The pages always sho
 - [x] Every new text in all 5 languages (no new tool, so no `examples.txt` entry); self-test checks for history, growth, leftovers.
 - [ ] On Adeeb's PC: confirm OneDrive's "In the cloud" card and how Google Drive's letter shows (the log has a
   `drive check: G:\ "label" format` line per drive).
+
+## Terminal at work (14 Dec, from Adeeb's day with tech-support files under /mnt/c)
+- [x] `allow <folder>` makes a folder writable (asked once, kept; `allow -r` takes it back); never a drive, Windows, Program
+  Files, ProgramData, AppData or the user folder itself; same link and name checks as /data
+- [x] `where`: an emulated shell, here = which real folder, writable or not, what can be written, how Windows paths map
+- [x] A copied prompt (user@host:~$, [x]$, PS C:\>, C:\>, A:node#, $) or a placeholder (..., <file>) isn't run: says why and
+  puts the cleaned line back (a block: shown again, Enter runs it)
+- [x] "no such file / folder" lists close names; Tab puts a name with a space in quotes
+- [x] `peek <pattern> <file>` (grep -n -i -C 2 -m 50, any size); `redact` masks passwords, keys, communities, hashes; the file is
+  never changed
+- [x] Redirects: the place is checked before the command runs; the file is written when it ends - a failed command with nothing
+  to say leaves no empty file (and `sort f > f` works)
+- [x] Line numbers on the right for each command's output (`numbers off` hides them); plain output coloured (errors red,
+  warnings amber, good words green, addresses cyan, times purple, sizes blue); grep's matches stand out
+- [ ] Toposhell's /data and layout differences: that's the Topogram repo, not this one

@@ -23,7 +23,7 @@ namespace AdeeboMeter
         // (SectionSay.PcAreas). Opening the page runs one quick tool per area (CareRun); the area's other tools add their kept
         // answers (ToolMemory, 7 days) when someone ran them. An area with no answer at all is Unknown, never fine.
         static string[][] CareCards { get { return SectionSay.PcAreas; } }
-        static readonly string[] CareRun = { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
+        static readonly string[] CareRun = { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "pcsecure", "unwanted", "startup", "tidy" };   /* hunt 19 H4-2: Security's own check runs too */
         static string CareAreaOf(string tool) { var a = SectionSay.PcAreas.FirstOrDefault(z => z.Skip(4).Contains(tool)); return a != null ? a[0] : tool; }
         // 2 Dec Windows test ("1 of 10" beside an 8-part bar; "Waiting..." over "Couldn't check"): an area in the run going now is
         // 0 answered (or no run going), 1 being checked, 2 waiting for its turn - the count, the bar and the tile all read this

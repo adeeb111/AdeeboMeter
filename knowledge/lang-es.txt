@@ -7226,3 +7226,53 @@ yesterday	ayer
 {0} {1}% full	{0} lleno al {1} %
 Checked once a week while the PC is idle. Nothing is deleted for you.	Se revisa una vez por semana con el PC inactivo. No se borra nada por ti.
 Check my drives every week	Revisar mis unidades cada semana
+line numbers on the right	números de línea a la derecha
+matches with line numbers · passwords and keys masked (the file isn't changed)	coincidencias con números de línea · contraseñas y claves ocultas (el archivo no cambia)
+what you can read and write · make a folder writable (asked once)	qué puedes leer y escribir · hacer una carpeta modificable (se pregunta una vez)
+Drive encryption	Cifrado de la unidad
+User Account Control	Control de cuentas de usuario
+Windows version still supported	Versión de Windows aún compatible
+SMBv1	SMBv1
+SMB signing	Firma SMB
+Remote Assistance	Asistencia remota
+Name broadcasts (LLMNR, NetBIOS, mDNS)	Difusión de nombres (LLMNR, NetBIOS, mDNS)
+Automatic proxy detection (WPAD)	Detección automática de proxy (WPAD)
+Open to the network	Abierto a la red
+Trusted root certificates	Certificados raíz de confianza
+Programs that start with Windows	Programas que se inician con Windows
+Scheduled tasks	Tareas programadas
+Sign-in secrets protection	Protección de secretos de inicio de sesión
+Memory integrity	Integridad de memoria
+SmartScreen	SmartScreen
+AutoPlay	Reproducción automática
+Everyday account	Cuenta de uso diario
+Screen lock	Bloqueo de pantalla
+Saved open Wi-Fi networks	Redes Wi-Fi abiertas guardadas
+PowerShell script policy	Directiva de scripts de PowerShell
+Defender definitions	Definiciones de Defender
+Old encryption (TLS 1.0/1.1)	Cifrado antiguo (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	Seguridad de esta Wi-Fi
+DNS honesty	Honestidad del DNS
+Encrypted traffic inspected?	¿Se inspecciona el tráfico cifrado?
+ARP spoofing signs	Señales de suplantación ARP
+A second DHCP server	Un segundo servidor DHCP
+Router UPnP	UPnP del router
+Router admin page over http	Página de administración del router por http
+Router old services	Servicios antiguos del router
+Public IPv6 address	Dirección IPv6 pública
+DNS leak on VPN	Fuga de DNS en la VPN
+New devices	Dispositivos nuevos
+Certificate expiring	Certificado a punto de caducar
+Old TLS still accepted	TLS antiguo aún aceptado
+Security headers	Encabezados de seguridad
+SPF, DKIM and DMARC	SPF, DKIM y DMARC
+This is my own network, or I'm allowed to send test traffic to it	Es mi propia red, o tengo permiso para enviarle tráfico de prueba
+download the security lists on their own	descargar las listas de seguridad por su cuenta
+let Terminal change files in: 	dejar que la Terminal cambie archivos en: 
+look for a new version once a week	buscar una versión nueva una vez por semana
+download the country list for the world map	descargar la lista de países para el mapa del mundo
+fetch the world outage list	obtener la lista mundial de caídas
+remind you before kickoffs (fetches the fixtures)	avisarte antes de los partidos (obtiene el calendario)
+watch your broker in the evening session	vigilar tu bróker en la sesión de la tarde
+Ask	Preguntar

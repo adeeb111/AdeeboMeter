@@ -166,6 +166,65 @@ namespace AdeeboMeter
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 14 Dec (Adeeb's day with tech-support files): a copied prompt or a placeholder isn't run; secrets masked; a folder he
+            // allows is writable; a command that fails writes no empty file; plain output coloured; Tab quotes a name with a space
+            T("shell at work: copied prompts and placeholders aren't run, secrets are masked", () =>
+            {
+                var bad = new List<string>(); string why;
+                foreach (var kv in new[] { new[] { "user@host:~$ ls -l", "ls -l" }, new[] { "[me@box tmp]$ cat f", "cat f" }, new[] { "PS C:\\Users\\me> dir", "dir" }, new[] { "C:\\x>ping 1.1.1.1", "ping 1.1.1.1" }, new[] { "A:node1# show router interface", "show router interface" }, new[] { "$ grep x f", "grep x f" } })
+                { string f = FullView.CopiedPrompt(kv[0], out why); if (f != kv[1]) bad.Add("copied prompt \"" + kv[0] + "\" -> \"" + (f ?? "(run)") + "\""); }
+                foreach (var ok in new[] { "ls -l", "echo $HOME", "grep -E 'a|b' f > out.txt", "cd ..", "x=1; echo $x" }) if (FullView.CopiedPrompt(ok, out why) != null) bad.Add("\"" + ok + "\" taken for a copied prompt or placeholder");
+                if (FullView.CopiedPrompt("grep error ...", out why) == null || why == null || FullView.CopiedPrompt("cat <file>", out why) == null) bad.Add("a placeholder (... or <file>) runs");
+                int hits; string red = FullView.Redact("password \"Secr3t!\"\nsnmp community public\nconfigure system security user admin password \"$2y$10$abcdefghijkl\" hash2\nauthentication-key \"xyz\"\nhostname r1", out hits);
+                if (red.Contains("Secr3t") || red.Contains("public") || red.Contains("abcdefghijkl") || red.Contains("xyz") || !red.Contains("hostname r1") || hits < 4) bad.Add("redact: " + hits + " - " + red.Replace("\n", " | "));
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("shell at work: allowed folders, no empty file on failure, colours, numbers", () =>
+            {
+                var bad = new List<string>();
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                string box = Path.Combine(Path.GetTempPath(), "am-allow-" + Guid.NewGuid().ToString("N")), was = Cfg.ShWrite;
+                try
+                {
+                    fv.TestShellReset(); int ex; string o;
+                    Directory.CreateDirectory(box);
+                    if (FullView.InWritable(Path.Combine(box, "out.txt"))) bad.Add("a folder nobody allowed is writable");
+                    Cfg.ShWrite = box;
+                    if (!FullView.InWritable(Path.Combine(box, "out.txt")) || !FullView.InWritable(Path.Combine(box, "sub", "x.txt"))) bad.Add("an allowed folder isn't writable");
+                    if (FullView.InWritable(Path.Combine(Path.GetDirectoryName(box), "elsewhere.txt"))) bad.Add("beside the allowed folder is writable too");
+                    if (FullView.NotAllowable(Path.GetPathRoot(box)) == null) bad.Add("a whole drive can be allowed");
+                    // a failing command leaves no empty file; a working one writes; > on a file a command reads keeps what it read
+                    string f1 = Path.Combine(Program.DataDir, "selftest-fail.txt"), f2 = Path.Combine(Program.DataDir, "selftest-ok.txt");
+                    try
+                    {
+                        File.Delete(f1); File.Delete(f2);
+                        o = fv.TestShell("cat /data/no-such-file-here > /data/selftest-fail.txt", out ex);
+                        if (ex == 0 || File.Exists(f1)) bad.Add("a failed command left " + (File.Exists(f1) ? "an empty file" : "exit 0"));
+                        if (o.IndexOf("nothing written", StringComparison.Ordinal) < 0) bad.Add("a failed redirect didn't say nothing was written: " + o.Trim());
+                        o = fv.TestShell("echo b > /data/selftest-ok.txt; echo a >> /data/selftest-ok.txt; sort /data/selftest-ok.txt > /data/selftest-ok.txt", out ex);
+                        string got = File.Exists(f2) ? File.ReadAllText(f2).Replace("\r", "") : "(none)";
+                        if (got != "a\nb\n") bad.Add("sort f > f gave \"" + got.Replace("\n", "|") + "\"");
+                    }
+                    finally { try { File.Delete(f1); File.Delete(f2); } catch (IOException) { } }
+                    // colours: an address, a failure and a time each their own piece
+                    var hl = fv.ShHighlight("12:01:02 ping 10.0.0.1 failed after 12 ms");
+                    if (hl == null || hl.Count < 6 || hl.Select(z => z.C).Distinct().Count() < 4) bad.Add("colours: " + (hl == null ? "none" : string.Join(" | ", hl.Select(z => z.T))));
+                    if (fv.ShHighlight("nothing to colour here") != null) bad.Add("plain words were coloured");
+                }
+                finally
+                {
+                    Cfg.ShWrite = was; fv.TestShellReset(); fv.Close(); fv.Dispose(); Application.DoEvents();
+                    try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                // the numbers are painted, never part of the text that Copy takes
+                using (var font = new System.Drawing.Font(System.Drawing.FontFamily.GenericMonospace, 10f))
+                using (var tv = new TermView(font) { Width = 600, Height = 300 })
+                {
+                    tv.NumberStart(); tv.Write("one\ntwo\n", System.Drawing.Color.White); tv.NumberStop();
+                    if (tv.AllText() != "one\ntwo\n") bad.Add("the text changed with numbers on: " + tv.AllText().Replace("\n", "|"));
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

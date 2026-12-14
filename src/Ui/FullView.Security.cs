@@ -49,7 +49,7 @@ namespace AdeeboMeter
             { var __bz = Busy.Begin(L.T("Running the security checkup")); try { 
                 foreach (var c in list)
                 {
-                    if (secStop) break; secNow = c.Title;
+                    if (secStop) break; secNow = L.T(c.Title);   /* hunt 19 H9-1: the checks' names in the app's language */
                     try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                     var r = Security.RunOne(c, M, sites); lock (secRes) secRes[c.Id] = r;
                 }
@@ -149,7 +149,7 @@ namespace AdeeboMeter
                             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                             {
                                 float tx = x + 38 * S, tw2 = w - 38 * S - 20 * S - bw;
-                                g.DrawString(o[1] + (o[2] != "" ? " - " + o[2] : ""), Draw.fBodyB, ink, new RectangleF(tx, ry + 11 * S, tw2, 20 * S), nf);
+                                g.DrawString(L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""), Draw.fBodyB, ink, new RectangleF(tx, ry + 11 * S, tw2, 20 * S), nf);
                                 g.DrawString(o[3] != "" ? o[3] : o[2], Draw.fSmall, muted, new RectangleF(tx, ry + 33 * S, tw2, 18 * S), nf);
                             }
                             Act(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); });
@@ -183,7 +183,7 @@ namespace AdeeboMeter
                             {
                                 if (!open && shownN >= 5 && checks.Count > 6) break;
                                 List<string[]> r0; bool done = res.TryGetValue(c.Id, out r0); int lv = done ? SecLevel(r0) : -1;
-                                string t = c.Title; float tw3 = g.MeasureString(t, Draw.fSmall).Width + 30 * S;
+                                string t = L.T(c.Title); float tw3 = g.MeasureString(t, Draw.fSmall).Width + 30 * S;
                                 if (cx0 + tw3 > cmax && cx0 > x + 62 * S) { if (!open) break; cx0 = x + 62 * S; cy += 32 * S; }
                                 var chr = new RectangleF(cx0, cy, tw3, 26 * S); Theme.Fill(g, chr, 7 * S, Theme.Soft);
                                 if (lv >= 0) Draw.LvDot(g, lv, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S); else using (var ob = new Pen(Theme.Line, 1.4f * S)) g.DrawEllipse(ob, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S);

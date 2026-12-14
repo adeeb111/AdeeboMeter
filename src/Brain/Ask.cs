@@ -231,6 +231,7 @@ namespace AdeeboMeter
             else if (inet.Lv >= 1) Say(r, inet.Lv, "The delay starts past your router", "Your provider or the internet beyond - not your Wi-Fi");
             else if (router.Lv == 1) Say(r, 1, "The link to your router is a little slow", "Not broken - worth a look if it stays");
             else if (cpu.Lv == 2) Say(r, 2, realtime ? "Your internet might not be the problem" : "Your PC is the busy one, not the internet", "The network is fine; the processor is at " + cpu.Value);
+            else if (new[] { router, inet, dns, loss }.Any(f => f.Lv == 3) || (realtime && jit.Lv == 3)) Say(r, 3, "Can't call it fine yet - some of it isn't measured", "Not measured: " + string.Join(", ", new[] { router, inet, dns, loss }.Concat(realtime ? new[] { jit } : new Fact[0]).Where(f => f.Lv == 3).Select(f => f.Name)) + " - the case measures them");   /* hunt 19 H1-5: unmeasured is not fine */
             else if (id == "vpn") Say(r, 0, s.PathLabel.Length > 2 && s.PathLabel[2] == "VPN" ? "The VPN is up and the path through it looks fine" : "No VPN is up right now", "The case checks the tunnel, the routes and the names");
             else Say(r, 0, "Nothing looks wrong right now", "If it comes and goes, the case looks back at the last 30 minutes too");
             // the three numbers that tell this story

@@ -19,7 +19,8 @@ namespace AdeeboMeter
 
     partial class FullView
     {
-        internal static readonly string[] SearchGroups = { "Tools", "Pages", "Fix a problem", "Settings", "Learn", "Terms", "Programs", "Today", "Sites" };
+        internal static readonly string[] SearchGroups = { "Ask", "Investigate", "Tools",   /* hunt 19 H1-1: Ask and Investigate are shown first - they were filtered out */
+             "Pages", "Fix a problem", "Settings", "Learn", "Terms", "Programs", "Today", "Sites" };
         internal static readonly string[] SearchExamples = { "port 443", "why is my game lagging", "wifi channel", "github.com", "dns", "mtu", "speed test", "who is on my network" };
 
         static readonly Dictionary<string, string> PageWords = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -100,8 +101,8 @@ namespace AdeeboMeter
                 var l = toolHits(q); var ask = AskRows(q);
                 if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
                 var sym = Cases.Match(q);
-                if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
-                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
+                if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
+                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
             };
             if (openPal != null && !openPal.IsDisposed) { openPal.Activate(); return; }
@@ -126,7 +127,7 @@ namespace AdeeboMeter
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
             if (!g.Sure) return null;
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
+            int drops = Outages.Last(M, 1).Count(o => o.Ongoing || o.From.Date == DateTime.Today || o.To.Date == DateTime.Today);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
             var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
             var rows = new List<PalItem>();
             string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";

@@ -16,6 +16,7 @@ A drive you can see into, a week you can look back on, and an app that doesn't h
 - Ctrl+K answers a question in English ("why is my internet slow?") from the live numbers and the normal for this network, and opens the checks that fit. Another language gets one plain line saying it only understands English.
 - AI assistants: Settings > General > Home network for assistants (off) - until it's on, checks an assistant starts can't reach this PC or your home network.
 - `--soak <minutes>` walks every page and writes a leak verdict; an hourly line in the log watches handles, GDI, threads and memory.
+- Terminal at work: `allow <folder>` lets you write beside your files (asked once), `where` shows what's readable and writable and how Windows paths map, `peek` shows matches with line numbers, `redact` masks passwords and keys for sharing. A copied prompt or a placeholder is caught before it runs; a missing file lists close names; Tab quotes names with spaces. Output is coloured by what it is, grep's matches stand out, and each command's lines are numbered on the right.
 
 ### Changed
 - Network story moved from History to My Internet.
@@ -25,6 +26,7 @@ A drive you can see into, a week you can look back on, and an app that doesn't h
 - Lighter: a covered window drops to the slow pace, fewer process lists, and repaints only what changed (verdict strip, connection rows, the corner while the mouse rests, the editor caret).
 - Security: settings can't be slipped in through a line break; tshark reads packets at low integrity; helper processes are capped at 1.5 GB; the assistants' approval card waits 1 s before Yes works; a remembered phone is forgotten after 30 days without a link; the phone link waits for a late message instead of dropping the session.
 - Investigate's deadlines compared local time with UTC.
+- Verdicts never read green on something unchecked: PC Care's Security needs its own check, a check that just failed shows, "All fine" and Home's PC line need the areas checked, Ask says "can't call it fine" when the router, names or loss aren't measured. Secrets in environment values are hidden by their shape, a settings import asks before turning on downloads or Terminal write folders, a Yes to an assistant after it was turned down does nothing, and Ctrl+K shows Ask and Investigate rows.
 - My storage: hard links counted once, sparse and compressed files at their size on disk, long paths.
 
 ## 1.1.8 (2026-12-06)
