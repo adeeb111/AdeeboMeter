@@ -7226,3 +7226,6 @@ yesterday	গতকাল
 {0} {1}% full	{0} {1}% পূর্ণ
 Checked once a week while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে সপ্তাহে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Check my drives every week	প্রতি সপ্তাহে আমার ড্রাইভ পরীক্ষা
+line numbers on the right	ডানে লাইন নম্বর
+matches with line numbers · passwords and keys masked (the file isn't changed)	লাইন নম্বরসহ মিল · পাসওয়ার্ড ও কী লুকানো (ফাইল বদলায় না)
+what you can read and write · make a folder writable (asked once)	কী পড়তে ও লিখতে পারবেন · একটি ফোল্ডারে লেখার অনুমতি (একবার জিজ্ঞেস করা হয়)

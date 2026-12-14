@@ -7218,3 +7218,6 @@ yesterday	昨天
 {0} {1}% full	{0} 已满 {1}%
 Checked once a week while the PC is idle. Nothing is deleted for you.	每周在电脑空闲时检查一次。不会替您删除任何东西。
 Check my drives every week	每周检查我的磁盘
+line numbers on the right	右侧的行号
+matches with line numbers · passwords and keys masked (the file isn't changed)	带行号的匹配 · 隐藏密码和密钥（文件不会被修改）
+what you can read and write · make a folder writable (asked once)	可以读写的位置 · 让一个文件夹可写（只问一次）

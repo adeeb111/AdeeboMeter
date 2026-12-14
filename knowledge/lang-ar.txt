@@ -7226,3 +7226,6 @@ yesterday	أمس
 {0} {1}% full	{0} ممتلئ بنسبة {1}%
 Checked once a week while the PC is idle. Nothing is deleted for you.	يُفحص مرة أسبوعيًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
 Check my drives every week	فحص أقراصي كل أسبوع
+line numbers on the right	أرقام الأسطر على اليمين
+matches with line numbers · passwords and keys masked (the file isn't changed)	التطابقات مع أرقام الأسطر · كلمات المرور والمفاتيح مخفية (لا يتغير الملف)
+what you can read and write · make a folder writable (asked once)	ما يمكنك قراءته وكتابته · جعل مجلد قابلًا للكتابة (يُسأل مرة واحدة)

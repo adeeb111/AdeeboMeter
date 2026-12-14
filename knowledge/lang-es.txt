@@ -7226,3 +7226,6 @@ yesterday	ayer
 {0} {1}% full	{0} lleno al {1} %
 Checked once a week while the PC is idle. Nothing is deleted for you.	Se revisa una vez por semana con el PC inactivo. No se borra nada por ti.
 Check my drives every week	Revisar mis unidades cada semana
+line numbers on the right	números de línea a la derecha
+matches with line numbers · passwords and keys masked (the file isn't changed)	coincidencias con números de línea · contraseñas y claves ocultas (el archivo no cambia)
+what you can read and write · make a folder writable (asked once)	qué puedes leer y escribir · hacer una carpeta modificable (se pregunta una vez)
