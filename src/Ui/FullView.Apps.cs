@@ -104,7 +104,8 @@ namespace AdeeboMeter
             });
         }
 
-        // the opened app: who signed its program, does it start with Windows, how often did it crash - once, off the window's thread
+        // the opened app: who signed its program ("no signature in its file" is not "unsigned": some programs, Microsoft's
+        // among them, are signed in Windows' catalogue instead - seen on Visual Studio, 14 Dec), does it start with Windows, how often did it crash - once, off the window's thread
         void AppsLookAt(Storage.App a)
         {
             if (appsFacts.ContainsKey(a.Name)) return;
@@ -268,7 +269,7 @@ namespace AdeeboMeter
             if (f == null || !f.Done) facts.Add(L.T("Looking..."));
             else
             {
-                facts.Add(f.Signer != "" ? string.Format(L.T("signed by {0}"), f.Signer) : f.Exe != "" ? L.T("not signed") : L.T("no program found to check"));
+                facts.Add(f.Signer != "" ? string.Format(L.T("signed by {0}"), f.Signer) : f.Exe != "" ? L.T("no signature in its file") : L.T("no program found to check"));
                 if (f.Startup) facts.Add(L.T("starts with Windows"));
                 if (f.Crashes >= 0) facts.Add(f.Crashes == 0 ? L.T("no crashes in 30 days") : string.Format(f.Crashes == 1 ? L.T("1 crash in 30 days") : L.T("{0} crashes in 30 days"), f.Crashes.ToString(CultureInfo.CurrentCulture)));
             }

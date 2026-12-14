@@ -309,9 +309,9 @@ namespace AdeeboMeter
                         float vx = row.X + row.Width * 0.52f, vw = row.Width * 0.2f;
                         g.DrawString(Storage.Size(o.Bytes), Draw.fBody, ink, new RectangleF(vx, row.Y + 5 * S, vw, 20 * S), nf);
                         var mb = new RectangleF(vx, row.Y + 28 * S, vw - 12 * S, 4 * S); Theme.Fill(g, mb, 2 * S, Theme.Track); Theme.Fill(g, new RectangleF(mb.X, mb.Y, Math.Max(3 * S, mb.Width * o.Bytes / (float)most), mb.Height), 2 * S, Theme.Blue);
-                        g.DrawString(string.Format(L.T("changed {0} ago"), Storage.Age(o.Modified, now)), Draw.fSmall, sub, new RectangleF(vx + vw, row.Y + 7 * S, row.Width * 0.18f, 20 * S), nf);
                         string op = L.T("Open folder"); float ow = g.MeasureString(op, Draw.fSmall).Width + 20 * S;
-                        var ob = new RectangleF(row.Right - ow, row.Y + 8 * S, ow, 26 * S); Theme.Stroke(g, ob, 13 * S, Theme.Line2, 1);
+                        var ob = new RectangleF(row.Right - ow, row.Y + 8 * S, ow, 26 * S);
+                        g.DrawString(string.Format(L.T("changed {0} ago"), Storage.Age(o.Modified, now)), Draw.fSmall, sub, new RectangleF(vx + vw, row.Y + 11 * S, Math.Max(10 * S, ob.X - vx - vw - 8 * S), 20 * S), nf);   /* ends before the button (seen overlapping at 1024 px, 14 Dec) */ Theme.Stroke(g, ob, 13 * S, Theme.Line2, 1);
                         using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(op, Draw.fSmall, lb, ob, cf);
                         string path = o.Path; Act(storageCanvas, ob, delegate { StorageOpen(path, true); }, op + " " + name);
                         ry += 44 * S;
