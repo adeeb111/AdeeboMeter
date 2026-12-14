@@ -2,6 +2,27 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
+## 1.1.9 (not released yet)
+
+A drive you can see into, a week you can look back on, and an app that doesn't hang.
+
+### New
+- My storage (My PC): what fills a drive, as a map you click into, and where space can come back - Downloads, the Recycle Bin, temp files, big files untouched for 6 months, and each app's install, cache and data. One walk when the page opens and the last one is a day old, or on Scan; it deletes nothing and says what it can't see.
+- History > What's happened: this PC and network's last 7 days - every notification as it was shown (and the ones Windows held back, with why), network events, restarts and who asked for them, updates installed, drives getting full. It replaces What changed; the same thing again within 3 hours folds into one line.
+- Ctrl+K answers a question in English ("why is my internet slow?") from the live numbers and the normal for this network, and opens the checks that fit. Another language gets one plain line saying it only understands English.
+- AI assistants: Settings > General > Home network for assistants (off) - until it's on, checks an assistant starts can't reach this PC or your home network.
+- `--soak <minutes>` walks every page and writes a leak verdict; an hourly line in the log watches handles, GDI, threads and memory.
+
+### Changed
+- Network story moved from History to My Internet.
+
+### Fixed
+- No hangs: live capture, WMI (10 s), DNS (5 s), stuck Toolbox tools (15 s), the Terminal's `read -t`, report printing, Sniff and the assistants' pipe all give up instead of freezing the window; at most 16 stuck name lookups and 8 stuck checks.
+- Lighter: a covered window drops to the slow pace, fewer process lists, and repaints only what changed (verdict strip, connection rows, the corner while the mouse rests, the editor caret).
+- Security: settings can't be slipped in through a line break; tshark reads packets at low integrity; helper processes are capped at 1.5 GB; the assistants' approval card waits 1 s before Yes works; a remembered phone is forgotten after 30 days without a link; the phone link waits for a late message instead of dropping the session.
+- Investigate's deadlines compared local time with UTC.
+- My storage: hard links counted once, sparse and compressed files at their size on disk, long paths.
+
 ## 1.1.8 (2026-12-06)
 
 Where the internet goes, how sure each answer is, and a PC that's looked after: My Internet on a world map, Confirmed or Likely on every verdict, PC Care in eight areas, a security check, AI assistants that can ask AdeeboMeter (off unless you turn them on), and a full test of 1.1.7 on a real Windows PC. Every fix has a self-test check; 204 checks pass on Windows.

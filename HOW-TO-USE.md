@@ -1,6 +1,6 @@
 # AdeeboMeter — How to Use It
 
-*Every section, what it's for and how to use it, in plain words. Version 1.1.8.*
+*Every section, what it's for and how to use it, in plain words. Version 1.1.9.*
 
 ---
 
@@ -92,7 +92,7 @@ AdeeboMeter, its promises and the ways to help.
 |---|---|
 | **View** | switches the whole app to fit what you're doing (see 5) |
 | **🌐 Language** | English, Français (Canada), Español, العربية, বাংলা, 中文 - see 17 |
-| **Search** (Ctrl+K or /) | jumps to any page, tool, setting, program or term - it forgives typos |
+| **Search** (Ctrl+K or /) | jumps to any page, tool, setting, program or term - it forgives typos. Ask a question in English ("why is my internet slow?") and it answers from the live numbers |
 | **☀ / ☾** | light or dark (Settings has four more themes) |
 | **The face** | the buddy sheet: mood, voice, fun lines, words of comfort |
 | **⚙** | Settings |
@@ -157,11 +157,15 @@ Click **View**, pick one - a short card says it's switching. Each view remembers
 - **Where's the break?** - every layer from your PC to the internet, stopping at the first broken one.
 - **World outages** - big outages around the world right now.
 - **Check a destination** - is this site, server or game reachable, and how well? Pin it to watch it all day.
+- **Network story** - follow one connection box by box, from the app to the server, with the labels each hop adds.
 
 ## 8. My PC
 
 - **PC Care** - eight areas (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Security, Start-up), each
   built from the Toolbox's own tools, with safe quick fixes that need no admin rights.
+- **My storage** - what fills a drive, as a map you click into, and where space can come back: Downloads, the Recycle
+  Bin, temp files, big files untouched for six months, and each app's install, cache and data. It deletes nothing - the
+  buttons open the folder or Windows' own tools - and it says plainly what it can't see.
 - **Hardware & health** - every part of the PC against its own ceiling: disk, memory, heat, battery.
 - **Network Doctor** - what changed on this PC: Windows updates, drivers, new hardware, restarts and crashes, and a small
   daily snapshot of adapters, routes, DNS, proxy, firewall, apps and startup items.
@@ -254,8 +258,8 @@ trade latency), **commodities** (units, futures contracts, price per unit) and *
 **History**
 
 - **Replay** - drag back through any minute of the last days (History must be on). The whole app shows that minute.
-- **What changed** - a timeline of every change: new Wi-Fi, new DNS, a program that started talking, an outage.
-- **Network story** - follow one connection box by box, from the app to the server, with the labels each hop adds.
+- **What's happened** - this PC and network's last 7 days: every notification AdeeboMeter showed (and the ones Windows
+  held back, with why), network events, restarts and who asked for them, updates installed, drives getting full.
 
 **Learn**
 
@@ -410,6 +414,7 @@ sends** sums up everything that leaves your PC.
 - **AI assistants** - an assistant on this PC, such as Claude Desktop, can ask AdeeboMeter through `AdeeboMeter.exe --mcp`.
   Four levels: Off (the default), Look, Look and run checks, Act.
 - **Text** - AdeeboMeter's own type (Barlow) or Windows' (Segoe UI).
+- **Home network for assistants** - off by default: checks an assistant starts can't reach this PC or your home network.
 - **Updates** - *Check now*.
 - **Welcome cards** - brings the four first-start cards back.
 
