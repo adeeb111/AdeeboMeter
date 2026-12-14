@@ -28,21 +28,11 @@ jobs:
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list"
           # 1. My storage walks C: once (at most its own 10-minute limit) and keeps the result in data\storage-C.txt
           $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view","storage","--view-after","20" -PassThru
-          $t = 0; while (-not (Get-ChildItem data -Filter "storage-*.txt" -ErrorAction SilentlyContinue) -and $t -lt 900) { Start-Sleep 5; $t += 5 }
+          $t = 0; while (-not (Get-ChildItem data -Filter "storage-*.txt" -ErrorAction SilentlyContinue) -and $t -lt 720) { Start-Sleep 5; $t += 5 }
           "storage walk: $t s" | Add-Content shots/notes.txt
           Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
           # 2. the pages from that kept walk, a few screens each (shot:<page>@N scrolls one screen at a time)
-          # made-up earlier checks (shots only): three weekly points before the real one, and last week's folder sizes a bit smaller
-          $hf = Get-ChildItem data -Filter "storage-*-history.txt" | Select-Object -First 1
-          if ($hf) {
-            $h = Get-Content $hf.FullName; $check = $h | Where-Object { $_ -like "check`t*" } | Select-Object -Last 1
-            $p = $check.Split("`t"); $t = [int64]$p[1]; $u = [int64]$p[2]; $tot = $p[3]; $wk = [int64]7 * 864000000000
-            $new = @("history`t1"); foreach ($k in 3,2,1) { $new += "check`t$($t - $k * $wk)`t$($u - $k * 3650000000)`t$tot" }
-            $new += $check; $new += "before`t$($t - $wk)"; $i = 0
-            foreach ($l in ($h | Where-Object { $_ -like "f`t1`t*" })) { $f = $l.Split("`t"); $b = [int64]$f[2]; if ($i -lt 6 -and $b -gt 1500000000) { $b = [int64]($b * 0.85); $i++ }; $new += "f`t0`t$b`t$($f[3])"; $new += $l }
-            Set-Content $hf.FullName $new; "seeded $($hf.Name)" | Add-Content shots/notes.txt
-          }
-          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--view shot:storage@7 --view-after 20' -PassThru
+          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--view shot:storage@4 --view-after 20' -PassThru
           $t = 0; while (-not (Test-Path shot-storage-4.png) -and $t -lt 150) { Start-Sleep 2; $t += 2 }
           Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
           $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--view shot:apps@3 --view-after 20 --dest first' -PassThru

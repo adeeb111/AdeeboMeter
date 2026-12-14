@@ -544,7 +544,7 @@ namespace AdeeboMeter
         static string L64(long v) { return v.ToString(CultureInfo.InvariantCulture); }
         public static string Save(Scan s)
         {
-            var b = new StringBuilder("storage\t2\n");
+            var b = new StringBuilder("storage\t3\n");   /* 3: data folders carry their last change (14 Dec); a 2 is read but checked again soon */
             b.Append("drive\t").Append(Clean(s.Drive)).Append('\n');
             b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\t').Append(s.Secs.ToString("0.0", CultureInfo.InvariantCulture)).Append('\n');
             b.Append("sizes\t").Append(L64(s.Total)).Append('\t').Append(L64(s.Free)).Append('\t').Append(L64(s.Counted)).Append('\t').Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(s.Partial ? "1" : "0").Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\n');
@@ -565,7 +565,7 @@ namespace AdeeboMeter
         // null when the text isn't a kept walk (or is damaged): the page then simply walks again
         public static Scan Load(string text)
         {
-            if (string.IsNullOrEmpty(text) || !text.StartsWith("storage\t2\n", StringComparison.Ordinal)) return null;   /* a walk kept by 1.1.9's first builds (no ages, games or logs): walked again */
+            if (string.IsNullOrEmpty(text) || !(text.StartsWith("storage\t3\n", StringComparison.Ordinal) || text.StartsWith("storage\t2\n", StringComparison.Ordinal))) return null;   /* a walk kept by 1.1.9's first builds (no ages, games or logs): walked again */
             var s = new Scan(); var stack = new List<Node>(); bool root = false;
             try
             {

@@ -7113,6 +7113,7 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{0} مستخدم من {1} · {2} متاح
 {0} years	{0} سنوات
 My storage	مساحة التخزين
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	يُفحص عند فتح هذه الصفحة، مرة واحدة في اليوم على الأكثر. لا يُحذف شيء نيابةً عنك.
 Videos	مقاطع فيديو
 Pictures	صور
 Music	موسيقى
@@ -7159,6 +7160,7 @@ Sizes from My storage's scan of {0}, {1}.	الأحجام من فحص مساحة 
 Sort by	رتّب حسب
 installed {0}	ثُبّت في {0}
 no crashes in 30 days	لا تعطل في 30 يومًا
+no program found to check	لم يُعثر على برنامج للتحقق منه
 running	قيد التشغيل
 running: {0} memory	قيد التشغيل: {0} من الذاكرة
 signed by {0}	موقّع من {0}
@@ -7175,54 +7177,3 @@ Size	الحجم
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	ما يشغله كل تطبيق على القرص وما يفعله. لا يُغيَّر شيء نيابةً عنك.
 no signature in its file	لا توقيع في ملفه
 no AppData folder matches its name	لا يطابق اسمه أي مجلد في AppData
-Biggest folders on {0}	أكبر المجلدات على {0}
-Checked {0}	فُحص {0}
-Checking {0}	جارٍ فحص {0}
-Code folders	مجلدات الأكواد
-Compared with the check on {0}.	مقارنة بفحص {0}.
-Games and virtual machines	الألعاب والأجهزة الافتراضية
-In the cloud	في السحابة
-Leftovers from removed apps	بقايا تطبيقات محذوفة
-Memory ran short during the check, so fewer folders are listed; the totals are complete.	نفدت الذاكرة أثناء الفحص، لذا تظهر مجلدات أقل؛ والمجاميع كاملة.
-No installed app matches these names. Look inside before deleting.	لا يطابق أي تطبيق مثبّت هذه الأسماء. انظر داخلها قبل الحذف.
-Not a leftover	ليس بقايا
-Off: drives are checked only when you press Scan now in My storage.	متوقف: لا تُفحص الأقراص إلا عند الضغط على افحص الآن في مساحة التخزين.
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	مفعّل: مرور بطيء واحد أسبوعيًا عندما يكون الحاسوب خاملًا وموصولًا بالكهرباء - نحو 2-3% من المعالج، ويتوقف مؤقتًا عند استخدامك الحاسوب أو اللعب. لا يفتح ملفاتك أبدًا ولا ينزّل ملفات السحابة. تعرضه مساحة التخزين وتطبيقاتي.
-Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	لا تُفتح الملفات المتاحة عبر الإنترنت فقط ولا تُنزَّل أبدًا. «المحفوظ على هذا الحاسوب» يشغل مساحة حقيقية، ويمكن لتطبيق السحابة تحريرها.
-Open {0}	فتح {0}
-Press Scan now to see what fills this drive.	اضغط افحص الآن لترى ما يملأ هذا القرص.
-Scan now	افحص الآن
-Sizes from My storage's check of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
-Stopped - the next check goes on from where it stopped.	توقف - سيكمل الفحص التالي من حيث توقف.
-Stopped: this drive needs more memory than the app may use. The last check stays.	توقف: يحتاج هذا القرص ذاكرة أكثر مما يُسمح للتطبيق باستخدامه. يبقى آخر فحص.
-What grew since the last check	ما الذي كبر منذ آخر فحص
-When {0} fills up	متى يمتلئ {0}
-about {0} months	نحو {0} أشهر
-about {0} weeks	نحو {0} أسابيع
-about {0} years	نحو {0} سنوات
-at {0} a week, from {1} checks	بمعدل {0} أسبوعيًا، من {1} فحوص
-cloud drive	قرص سحابي
-full in about {0} months	يمتلئ خلال نحو {0} أشهر
-full in about {0} weeks	يمتلئ خلال نحو {0} أسابيع
-full · {0}	ممتلئ · {0}
-in the cloud, not checked	في السحابة، غير مفحوص
-kept on this PC	محفوظ على هذا الحاسوب
-largest	الأكبر
-next check in about {0} days, while the PC is idle	الفحص التالي بعد نحو {0} أيام، عندما يكون الحاسوب خاملًا
-next check the next time the PC is idle	الفحص التالي في المرة القادمة التي يكون فيها الحاسوب خاملًا
-probably	على الأرجح
-showing the check from {0} until it's done	يُعرض فحص {0} حتى ينتهي
-slowly, so the PC stays quick	ببطء، ليبقى الحاسوب سريعًا
-the first check takes a few minutes	يستغرق الفحص الأول بضع دقائق
-virtual disk	قرص افتراضي
-weekly check is off (Settings)	الفحص الأسبوعي متوقف (الإعدادات)
-yesterday	أمس
-{0} days ago	منذ {0} أيام
-{0} folders	{0} مجلدات
-{0} folders not listed	{0} مجلدات غير مدرجة
-{0} is online only (cloud) and takes no space here.	{0} متاح عبر الإنترنت فقط (سحابة) ولا يشغل مساحة هنا.
-{0} of {1}	{0} من {1}
-{0} only in the cloud	{0} في السحابة فقط
-{0} {1}% full	{0} ممتلئ بنسبة {1}%
-Checked once a week while the PC is idle. Nothing is deleted for you.	يُفحص مرة أسبوعيًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
-Check my drives every week	فحص أقراصي كل أسبوع

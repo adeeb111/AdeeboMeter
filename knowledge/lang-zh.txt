@@ -7105,6 +7105,7 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	已用 {0}，共 {1} · 可用 {2}
 {0} years	{0} 年
 My storage	我的存储
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	打开此页面时查看，每天最多一次。不会替你删除任何内容。
 Videos	视频
 Pictures	图片
 Music	音乐
@@ -7151,6 +7152,7 @@ Sizes from My storage's scan of {0}, {1}.	大小来自“我的存储”对 {0} 
 Sort by	排序方式
 installed {0}	安装于 {0}
 no crashes in 30 days	30 天内没有崩溃
+no program found to check	没有找到可检查的程序
 running	运行中
 running: {0} memory	运行中：内存 {0}
 signed by {0}	由 {0} 签名
@@ -7167,54 +7169,3 @@ Size	大小
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	每个应用在磁盘上占多少空间、正在做什么。不会替你更改任何东西。
 no signature in its file	文件中没有签名
 no AppData folder matches its name	AppData 中没有与其名称匹配的文件夹
-Biggest folders on {0}	{0} 上最大的文件夹
-Checked {0}	{0}已检查
-Checking {0}	正在检查 {0}
-Code folders	代码文件夹
-Compared with the check on {0}.	与 {0} 的检查相比。
-Games and virtual machines	游戏和虚拟机
-In the cloud	在云端
-Leftovers from removed apps	已删除应用的残留
-Memory ran short during the check, so fewer folders are listed; the totals are complete.	检查时内存不足，因此列出的文件夹较少；总数是完整的。
-No installed app matches these names. Look inside before deleting.	没有已安装的应用与这些名称匹配。删除前请先查看里面的内容。
-Not a leftover	不是残留
-Off: drives are checked only when you press Scan now in My storage.	关闭：只有在“我的存储”中按“立即扫描”时才检查磁盘。
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	开启：电脑空闲且接通电源时每周慢速检查一次——约占 2-3% CPU，您使用电脑或玩游戏时暂停。从不打开您的文件，也不下载云端文件。在“我的存储”和“我的应用”中显示。
-Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	仅在线文件从不打开或下载。“保留在此电脑上”占用真实空间；云应用可以释放它。
-Open {0}	打开 {0}
-Press Scan now to see what fills this drive.	按“立即扫描”查看是什么占满了这个磁盘。
-Scan now	立即扫描
-Sizes from My storage's check of {0}, {1}.	大小来自“我的存储”对 {0} 的检查，{1}。
-Stopped - the next check goes on from where it stopped.	已停止——下次检查会从停止处继续。
-Stopped: this drive needs more memory than the app may use. The last check stays.	已停止：这个磁盘需要的内存超过了应用允许使用的量。保留上次检查。
-What grew since the last check	自上次检查以来增长的内容
-When {0} fills up	{0} 何时会满
-about {0} months	约 {0} 个月
-about {0} weeks	约 {0} 周
-about {0} years	约 {0} 年
-at {0} a week, from {1} checks	按每周 {0}，基于 {1} 次检查
-cloud drive	云盘
-full in about {0} months	约 {0} 个月后满
-full in about {0} weeks	约 {0} 周后满
-full · {0}	满 · {0}
-in the cloud, not checked	在云端，未检查
-kept on this PC	保留在此电脑上
-largest	最大
-next check in about {0} days, while the PC is idle	约 {0} 天后在电脑空闲时进行下次检查
-next check the next time the PC is idle	下次电脑空闲时进行下次检查
-probably	可能
-showing the check from {0} until it's done	完成前显示 {0} 的检查
-slowly, so the PC stays quick	慢慢进行，让电脑保持流畅
-the first check takes a few minutes	第一次检查需要几分钟
-virtual disk	虚拟磁盘
-weekly check is off (Settings)	每周检查已关闭（设置）
-yesterday	昨天
-{0} days ago	{0} 天前
-{0} folders	{0} 个文件夹
-{0} folders not listed	{0} 个文件夹未列出
-{0} is online only (cloud) and takes no space here.	{0} 仅在线（云端），不占用这里的空间。
-{0} of {1}	{0} / {1}
-{0} only in the cloud	{0} 仅在云端
-{0} {1}% full	{0} 已满 {1}%
-Checked once a week while the PC is idle. Nothing is deleted for you.	每周在电脑空闲时检查一次。不会替您删除任何东西。
-Check my drives every week	每周检查我的磁盘

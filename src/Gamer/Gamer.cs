@@ -193,7 +193,7 @@ namespace AdeeboMeter
                 if (g.SteamIds.Any(steam.Contains) || g.EpicNames.Any(n => epic.Contains(n)) || (g.RiotId != null && riot.Contains(g.RiotId))) r.Add(g.Id);
             return r;
         }
-        static string ReadSmall(string f, int max) { var fi = new FileInfo(f); return fi.Exists && fi.Length <= max && !Storage.OnlineOnly(f) ? File.ReadAllText(f) : ""; }   /* a library in a cloud folder: never downloaded to read its list */
+        static string ReadSmall(string f, int max) { var fi = new FileInfo(f); return fi.Exists && fi.Length <= max ? File.ReadAllText(f) : ""; }
         // Steam: its folder from the user's registry, libraryfolders.vdf for the other libraries, appmanifest_<id>.acf per game
         public static HashSet<int> SteamApps()
         {

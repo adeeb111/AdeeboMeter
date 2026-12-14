@@ -7113,6 +7113,7 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{1}-এর মধ্যে {0} ব্যবহৃত · {2} খালি
 {0} years	{0} বছর
 My storage	আমার স্টোরেজ
+Looked at when you open this page, at most once a day. Nothing is deleted for you.	এই পাতা খুললে দেখা হয়, দিনে বড়জোর একবার। আপনার হয়ে কিছুই মোছা হয় না।
 Videos	ভিডিও
 Pictures	ছবি
 Music	গান
@@ -7159,6 +7160,7 @@ Sizes from My storage's scan of {0}, {1}.	আমার স্টোরেজে�
 Sort by	সাজান
 installed {0}	ইনস্টল {0}
 no crashes in 30 days	30 দিনে কোনো ক্র্যাশ নেই
+no program found to check	যাচাই করার মতো প্রোগ্রাম পাওয়া যায়নি
 running	চলছে
 running: {0} memory	চলছে: {0} মেমরি
 signed by {0}	{0} স্বাক্ষর করেছে
@@ -7175,54 +7177,3 @@ Size	আকার
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	প্রতিটি অ্যাপ ডিস্কে কতটা নেয় আর কী করছে। আপনার হয়ে কিছুই বদলানো হয় না।
 no signature in its file	ফাইলে কোনো স্বাক্ষর নেই
 no AppData folder matches its name	এর নামের সাথে AppData-র কোনো ফোল্ডার মেলেনি
-Biggest folders on {0}	{0}-এর সবচেয়ে বড় ফোল্ডার
-Checked {0}	পরীক্ষা হয়েছে {0}
-Checking {0}	{0} পরীক্ষা হচ্ছে
-Code folders	কোড ফোল্ডার
-Compared with the check on {0}.	{0}-এর পরীক্ষার তুলনায়।
-Games and virtual machines	গেম ও ভার্চুয়াল মেশিন
-In the cloud	ক্লাউডে
-Leftovers from removed apps	মুছে ফেলা অ্যাপের অবশিষ্ট
-Memory ran short during the check, so fewer folders are listed; the totals are complete.	পরীক্ষার সময় মেমরি কম ছিল, তাই কম ফোল্ডার দেখানো হয়েছে; মোট হিসাব সম্পূর্ণ।
-No installed app matches these names. Look inside before deleting.	কোনো ইনস্টল করা অ্যাপের সঙ্গে এই নাম মেলে না। মোছার আগে ভেতরে দেখে নিন।
-Not a leftover	অবশিষ্ট নয়
-Off: drives are checked only when you press Scan now in My storage.	বন্ধ: শুধু আমার স্টোরেজে এখনই স্ক্যান চাপলে ড্রাইভ পরীক্ষা হয়।
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	চালু: পিসি অলস ও চার্জে থাকলে সপ্তাহে একবার ধীরে পরীক্ষা - প্রায় ২-৩% সিপিইউ, আপনি পিসি ব্যবহার করলে বা খেললে থেমে থাকে। কখনো আপনার ফাইল খোলে না বা ক্লাউড ফাইল ডাউনলোড করে না। আমার স্টোরেজ ও আমার অ্যাপে দেখা যায়।
-Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	শুধু-অনলাইন ফাইল কখনো খোলা বা ডাউনলোড হয় না। "এই পিসিতে রাখা" আসল জায়গা নেয়; ক্লাউড অ্যাপ তা খালি করতে পারে।
-Open {0}	{0} খুলুন
-Press Scan now to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে এখনই স্ক্যান চাপুন।
-Scan now	এখনই স্ক্যান
-Sizes from My storage's check of {0}, {1}.	আমার স্টোরেজের {0} পরীক্ষা থেকে আকার, {1}।
-Stopped - the next check goes on from where it stopped.	থেমেছে - পরের পরীক্ষা যেখানে থেমেছিল সেখান থেকে চলবে।
-Stopped: this drive needs more memory than the app may use. The last check stays.	থেমেছে: এই ড্রাইভের জন্য অ্যাপের অনুমোদিত মেমরির চেয়ে বেশি লাগে। শেষ পরীক্ষাটি থাকছে।
-What grew since the last check	শেষ পরীক্ষার পর যা বেড়েছে
-When {0} fills up	{0} কবে ভরবে
-about {0} months	প্রায় {0} মাস
-about {0} weeks	প্রায় {0} সপ্তাহ
-about {0} years	প্রায় {0} বছর
-at {0} a week, from {1} checks	সপ্তাহে {0} হারে, {1}টি পরীক্ষা থেকে
-cloud drive	ক্লাউড ড্রাইভ
-full in about {0} months	প্রায় {0} মাসে ভরবে
-full in about {0} weeks	প্রায় {0} সপ্তাহে ভরবে
-full · {0}	পূর্ণ · {0}
-in the cloud, not checked	ক্লাউডে, পরীক্ষা হয়নি
-kept on this PC	এই পিসিতে রাখা
-largest	সবচেয়ে বড়
-next check in about {0} days, while the PC is idle	পরের পরীক্ষা প্রায় {0} দিনে, পিসি অলস থাকলে
-next check the next time the PC is idle	পরের পরীক্ষা পিসি পরের বার অলস হলে
-probably	সম্ভবত
-showing the check from {0} until it's done	শেষ না হওয়া পর্যন্ত {0}-এর পরীক্ষা দেখানো হচ্ছে
-slowly, so the PC stays quick	ধীরে, যাতে পিসি দ্রুত থাকে
-the first check takes a few minutes	প্রথম পরীক্ষায় কয়েক মিনিট লাগে
-virtual disk	ভার্চুয়াল ডিস্ক
-weekly check is off (Settings)	সাপ্তাহিক পরীক্ষা বন্ধ (সেটিংস)
-yesterday	গতকাল
-{0} days ago	{0} দিন আগে
-{0} folders	{0}টি ফোল্ডার
-{0} folders not listed	{0}টি ফোল্ডার তালিকাভুক্ত নয়
-{0} is online only (cloud) and takes no space here.	{0} শুধু অনলাইনে (ক্লাউড) আছে, এখানে জায়গা নেয় না।
-{0} of {1}	{1}-এর মধ্যে {0}
-{0} only in the cloud	শুধু ক্লাউডে {0}
-{0} {1}% full	{0} {1}% পূর্ণ
-Checked once a week while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে সপ্তাহে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
-Check my drives every week	প্রতি সপ্তাহে আমার ড্রাইভ পরীক্ষা
