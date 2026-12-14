@@ -181,6 +181,46 @@ namespace AdeeboMeter
             string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); }); overviewCanvas.Acc.Add(Tuple.Create(s.Text, Rectangle.Round(r), (Action)delegate { FixGo(go); }));   /* screen readers hear it */
             return y + r.Height + 10 * S;
         }
+        // 14 Dec: a drive nearly full, or filling within 3 months by the weekly checks - one quiet line, only then. Worked out
+        // off the window's thread every 10 minutes (the drives and the history files are read there)
+        string homeDisk = ""; float homeDiskFrac; DateTime homeDiskAt = DateTime.MinValue; volatile bool homeDiskBusy;
+        float PaintHomeDisk(Graphics g, float x, float y, float w)
+        {
+            if (!homeDiskBusy && (DateTime.UtcNow - homeDiskAt).TotalMinutes > 10)
+            {
+                homeDiskBusy = true; homeDiskAt = DateTime.UtcNow;
+                Task.Factory.StartNew(() =>
+                {
+                    string t = ""; float f = 0;
+                    try
+                    {
+                        foreach (var d in Storage.Drives())
+                        {
+                            if (Storage.CloudDrive(d)) continue;
+                            long tot = d.TotalSize, free = d.TotalFreeSpace; if (tot <= 0) continue;
+                            double used = (tot - free) / (double)tot; var fill = DriveCheck.FillsUp(DriveCheck.HistoryOf(d.Name));
+                            if (used < 0.85 && (fill == null || fill.Weeks > 13)) continue;
+                            t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture))
+                              + (fill != null ? " · " + (fill.Weeks < 8 ? string.Format(L.T("full in about {0} weeks"), Math.Max(1, (int)Math.Round(fill.Weeks)).ToString(CultureInfo.CurrentCulture)) : string.Format(L.T("full in about {0} months"), ((int)Math.Round(fill.Weeks / 4.35)).ToString(CultureInfo.CurrentCulture))) : "");
+                            f = (float)used; break;
+                        }
+                    }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("home disk: " + e.Message); }
+                    try { BeginInvoke((Action)delegate { homeDiskBusy = false; bool changed = t != homeDisk; homeDisk = t; homeDiskFrac = f; if (changed && tab == "overview") overviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { homeDiskBusy = false; }
+                });
+            }
+            if (homeDisk == "") return y;
+            var r = new RectangleF(x, y - 8 * S, w, 34 * S);
+            Theme.Fill(g, r, 10 * S, Theme.Soft);
+            Draw.LvDot(g, 1, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
+            float bw = Math.Min(160 * S, w * 0.22f);
+            using (var tb = new SolidBrush(Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString(homeDisk + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S - bw - 12 * S, 22 * S), nw);
+            var bar = new RectangleF(r.Right - 20 * S - bw, r.Y + 15 * S, bw, 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
+            Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * homeDiskFrac), bar.Height), 2.5f * S, Theme.Amber);
+            Act(overviewCanvas, r, delegate { tab = "storage"; ShowTab(); SyncNav(); }); overviewCanvas.Acc.Add(Tuple.Create(homeDisk, Rectangle.Round(r), (Action)delegate { tab = "storage"; ShowTab(); SyncNav(); }));
+            return y + r.Height + 10 * S;
+        }
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute
         string weather = ""; DateTime weatherAt = DateTime.MinValue; volatile bool weatherBusy;
         string WeatherLine()
@@ -341,7 +381,7 @@ namespace AdeeboMeter
                 }
                 // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a
                 // run of its own; a PC never checked says so (Unknown is not fine), and 14+ days without a restart is worth a look
-                y = PaintHomePc(g, x, y, w); OvLap("pc");
+                y = PaintHomePc(g, x, y, w); y = PaintHomeDisk(g, x, y, w); OvLap("pc");
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
                 y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it

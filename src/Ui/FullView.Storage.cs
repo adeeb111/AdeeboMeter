@@ -3,8 +3,9 @@
 // space, a treemap (click a block to go in), the kinds of file (donut; games, virtual machines and code by what they're
 // for), how old your files are, where space can come back, big files left alone for half a year (oldest first) and one
 // line for the apps - their own page, My apps (14 Dec), shows each app from this same walk.
-// The walk (Storage.Run) runs only here: when the page opens and the kept walk of that drive is a day old or more, or when
-// Scan is pressed. Leaving the page stops it and nothing half-done is kept. It deletes nothing: buttons open the folder, the
+// 14 Dec: the walk is the weekly drive check (DriveCheck.cs) - once a week while the PC is idle, or Scan now; the first look
+// at a drive never checked starts when the page opens. What the check adds (fills up, what grew, cloud, leftovers, biggest
+// folders, code and games) is painted in FullView.StorageCheck.cs. It deletes nothing: buttons open the folder, the
 // Recycle Bin, PC Care's temp clean-up (which asks first) or Windows' own Storage and Apps settings.
 using System;
 using System.Collections.Generic;
@@ -21,7 +22,7 @@ namespace AdeeboMeter
     {
         Panel storagePage; DB storageCanvas;
         Storage.Scan storageScan; List<Storage.App> storageApps; string storageDrive = "", storageNote = "";
-        volatile bool storageBusy; Storage.Progress storageProg; long storageBin = -1;
+        long storageBin = -1;
         readonly List<Storage.Node> storageTrail = new List<Storage.Node>();   /* where the treemap is: the root, then each block gone into */
         Rectangle storageLive = Rectangle.Empty;   /* the status line, repainted alone while a walk runs */
 
@@ -33,10 +34,11 @@ namespace AdeeboMeter
             {
                 Prep(e.Graphics); var sp = storageCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(storageCanvas);
                 float x = 24 * S, y = 18 * S, w = storageCanvas.ClientSize.Width - 48 * S;
-                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", "Looked at when you open this page, at most once a day. Nothing is deleted for you.", "home") + 10 * S;
+                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", "Checked once a week while the PC is idle. Nothing is deleted for you.", "home") + 10 * S;
                 y = PaintStorage(e.Graphics, x, y, w, sp); Need(storageCanvas, y + 16 * S);
             };
             Wire(storageCanvas); storagePage.Controls.Add(storageCanvas);
+            if (!storageWired) { storageWired = true; DriveCheck.Finished += StorageCheckDone; FormClosed += delegate { DriveCheck.Finished -= StorageCheckDone; }; }
             return storagePage;
         }
 
@@ -55,14 +57,14 @@ namespace AdeeboMeter
                     {
                         if (IsDisposed || drive != storageDrive) return;
                         if (kept != null && kept != storageScan) { SetStorage(kept, storageApps); if (storageApps == null) LoadStorageApps(kept); }
-                        if (tab == "storage" && !SelfTest.Running && Storage.Stale(kept, DateTime.Now)) StartStorage();   /* once a day, and only while the page is open */
+                        if (tab == "storage" && !SelfTest.Running && kept == null && !storageBusy && !System.IO.File.Exists(Storage.PartialFor(drive))) StartStorage();   /* a drive never checked: the first look starts now; after that, weekly */
                         if (tab == "storage") storageCanvas.Invalidate();
                     }));
                 }
                 catch (InvalidOperationException) { }
             });
         }
-        void StorageHidden() { var p = storageProg; if (storageBusy && p != null) p.Stop = true; }   /* leaving stops the walk; nothing half-done is kept */
+        void StorageHidden() { }   /* 14 Dec: a check goes on when you leave the page - it's slow and light, and Stop is on its line */
         void SetStorage(Storage.Scan s, List<Storage.App> apps)
         {
             storageScan = s; storageTrail.Clear(); if (s != null) storageTrail.Add(s.Root);
@@ -80,37 +82,9 @@ namespace AdeeboMeter
         void StartStorage()
         {
             if (storageBusy || storageDrive == "") return;
-            var p = new Storage.Progress(); storageProg = p; storageBusy = true; storageNote = ""; string drive = storageDrive;
-            storageCanvas.Invalidate();
-            new Thread(() =>
-            {
-                var bz = Busy.Begin(L.T("Looking at your storage"));
-                Storage.Scan s = null; List<Storage.App> apps = null; long bin = -1;
-                try
-                {
-                    apps = Storage.InstalledApps();
-                    s = Storage.Run(drive, p, apps.Where(a => Storage.OwnFolder(a.Install)).Select(a => a.Install), TimeSpan.FromMinutes(10));
-                    if (!p.Stop && Storage.Unreadable(s)) s = null;   /* the drive couldn't be read: nothing kept, the next visit tries again */
-                    if (!p.Stop && s != null) { Storage.Keep(s); apps = Storage.Fill(apps, s); bin = RecycleBytes(drive); }
-                }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage: " + e.Message); s = null; }
-                finally
-                {
-                    bz.End();
-                    try
-                    {
-                        BeginInvoke((Action)(() =>
-                        {
-                            storageBusy = false;
-                            if (p.Stop) storageNote = L.T("Stopped - nothing was kept. Scan again when you like.");
-                            else if (s == null) storageNote = L.T("The scan stopped - try again");
-                            else if (drive == storageDrive) { SetStorage(s, null); storageApps = apps; storageBin = bin; if (drive == SystemDrive()) appsScan = null; }
-                            if (tab == "storage") storageCanvas.Invalidate();
-                        }));
-                    }
-                    catch (InvalidOperationException) { storageBusy = false; }
-                }
-            }, 16 << 20) { IsBackground = true, Name = "storage", Priority = ThreadPriority.Lowest }.Start();   /* a big stack: the walk goes one call a folder level, and some trees are deep */
+            storageNote = "";
+            if (!DriveCheck.Start(storageDrive, true)) return;
+            if (storageCanvas != null) storageCanvas.Invalidate();
         }
         // once a second while a walk runs (OnTimer2): only the status line is repainted
         void StorageTick()
@@ -132,8 +106,9 @@ namespace AdeeboMeter
                 ThreadPool.QueueUserWorkItem(delegate
                 {
                     var l = Storage.Drives(); var room = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var d in l) { var r = new long[2]; try { r[0] = d.TotalSize; r[1] = d.TotalFreeSpace; } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } room[d.Name] = r; }
-                    try { BeginInvoke((Action)delegate { storageDrivesBusy = false; storageDrives = l; storageRoom = room; if (storageCanvas != null && tab == "storage") storageCanvas.Invalidate(); }); }
+                    var cloud = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var d in l) { var r = new long[2]; try { r[0] = d.TotalSize; r[1] = d.TotalFreeSpace; } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } room[d.Name] = r; if (Storage.CloudDrive(d)) { cloud.Add(d.Name); string lb = Storage.DriveLabel(d); if (lb != "") labels[d.Name] = lb; } }
+                    try { BeginInvoke((Action)delegate { storageDrivesBusy = false; storageDrives = l; storageRoom = room; storageCloud = cloud; storageLabel = labels; if (storageCanvas != null && tab == "storage") storageCanvas.Invalidate(); }); }
                     catch (InvalidOperationException) { storageDrivesBusy = false; }
                 });
             }
@@ -190,66 +165,14 @@ namespace AdeeboMeter
             using (var rf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
-                // ---- the drives, and Scan / Stop
-                string bl = storageBusy ? L.T("Stop") : L.T("Scan");
-                float bw = g.MeasureString(bl, Draw.fBody).Width + 30 * S;
-                var br = new RectangleF(x + w - bw, y, bw, 34 * S);
-                Theme.Fill(g, br, 17 * S, storageBusy ? Theme.Card : Theme.Blue); if (storageBusy) Theme.Stroke(g, br, 17 * S, Theme.Line, 1);
-                using (var tb = new SolidBrush(storageBusy ? Theme.Ink : Theme.OnBlue)) g.DrawString(bl, Draw.fBody, tb, br, cf);
-                Act(storageCanvas, br, storageBusy ? (Action)delegate { var p = storageProg; if (p != null) p.Stop = true; } : StartStorage, bl);
-                float cx = x;
-                foreach (var d in StorageDrives())
-                {
-                    var room = StorageRoom(d); long tot = room[0], free = room[1];
-                    string label = d.Name.TrimEnd('\\'), val = string.Format(L.T("{0} free"), Storage.Size(free));
-                    float cw = Math.Max(150 * S, g.MeasureString(label + "  " + val, Draw.fSmall).Width + 34 * S);
-                    if (cx + cw > br.X - 10 * S) break;
-                    var chip = new RectangleF(cx, y, cw, 34 * S); bool on = string.Equals(d.Name, storageDrive, StringComparison.OrdinalIgnoreCase);
-                    Theme.Fill(g, chip, 10 * S, on ? Kit.Soft("home") : Theme.Card); Theme.Stroke(g, chip, 10 * S, on ? Theme.BlueLine : Theme.Line2, 1);
-                    Kit.Icon(g, "disk", new RectangleF(chip.X + 10 * S, chip.Y + 6 * S, 16 * S, 16 * S), on ? Theme.Blue : Theme.Muted);
-                    g.DrawString(label, Draw.fBodyB, ink, chip.X + 30 * S, chip.Y + 5 * S);
-                    g.DrawString(val, Draw.fSmall, sub, new RectangleF(chip.X + 30 * S + g.MeasureString(label, Draw.fBodyB).Width, chip.Y + 8 * S, cw, 18 * S), nf);
-                    var bar = new RectangleF(chip.X + 10 * S, chip.Bottom - 7 * S, cw - 20 * S, 3 * S); Theme.Fill(g, bar, 1.5f * S, Theme.Track);
-                    if (tot > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(2 * S, bar.Width * (float)((tot - free) / (double)tot)), bar.Height), 1.5f * S, free < tot / 10 ? Theme.Lv(1) : Theme.Blue);
-                    string dn = d.Name;
-                    if (!on && !storageBusy) Act(storageCanvas, chip, delegate { storageDrive = dn; storageScan = null; storageApps = null; storageTrail.Clear(); storageNote = ""; StorageShown(); storageCanvas.Invalidate(); }, label);
-                    cx += cw + 8 * S;
-                }
-                y += 44 * S;
-
-                // ---- the status line (alone repainted while scanning)
-                string status;
-                var pg = storageProg;
-                if (storageBusy && pg != null) status = string.Format(L.T("Scanning... {0} files · {1} counted"), pg.Files.ToString("N0", CultureInfo.CurrentCulture), Storage.Size(pg.Bytes));
-                else if (storageNote != "") status = storageNote;
-                else if (s == null) status = L.T("Not scanned yet");
-                else status = string.Format(L.T("Scanned {0} · {1} files in {2}"), s.At.Date == now.Date ? L.T("today") + " " + s.At.ToString("t", CultureInfo.CurrentCulture) : s.At.ToString("d MMM, t", CultureInfo.CurrentCulture),
-                    s.Files.ToString("N0", CultureInfo.CurrentCulture), s.Secs >= 90 ? string.Format(L.T("{0} min"), ((int)Math.Round(s.Secs / 60)).ToString(CultureInfo.CurrentCulture)) : string.Format(L.T("{0} s"), ((int)Math.Max(1, s.Secs)).ToString(CultureInfo.CurrentCulture)))
-                    + (s.Partial ? " · " + L.T("stopped at its 10-minute limit, so some folders are missing") : "");
-                var sr = new RectangleF(x, y, w, 40 * S);
-                storageLive = Rectangle.Round(new RectangleF(sr.X + sp.X - 2, sr.Y + sp.Y - 2, sr.Width + 4, sr.Height + 4));
-                g.DrawString(status, Draw.fSmall, storageBusy ? ink : sub, new RectangleF(x, y, w, 20 * S), nf);
-                if (storageBusy && pg != null) g.DrawString(pg.Now, Draw.fTiny, mut, new RectangleF(x, y + 20 * S, w, 16 * S), nf);
-                if (storageBusy)
-                {
-                    // the walk's line repaints itself while it counts (only the count and the folder move; a finished walk redraws the page)
-                    float lx = x, ly = y, lw = w;
-                    LiveSpot(storageCanvas, "st.status", sr, storageCanvas.BackColor, gg =>
-                    {
-                        var p2 = storageProg; if (p2 == null) return;
-                        using (var b1 = new SolidBrush(Theme.Ink)) using (var b2 = new SolidBrush(Theme.Muted)) using (var f2 = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        {
-                            gg.DrawString(string.Format(L.T("Scanning... {0} files · {1} counted"), p2.Files.ToString("N0", CultureInfo.CurrentCulture), Storage.Size(p2.Bytes)), Draw.fSmall, b1, new RectangleF(lx, ly, lw, 20 * S), f2);
-                            gg.DrawString(p2.Now, Draw.fTiny, b2, new RectangleF(lx, ly + 20 * S, lw, 16 * S), f2);
-                        }
-                    });
-                }
-                y += 42 * S;
+                // ---- 14 Dec: when it was checked, Scan now / Stop; then the drives
+                y = PaintStorageCheckLine(g, x, y, w, sp);
+                y = PaintStorageChips(g, x, y, w, ink, sub, nf);
 
                 if (s == null)
                 {
                     var card = new RectangleF(x, y, w, 70 * S); Theme.Fill(g, card, 12 * S, Theme.Soft);
-                    g.DrawString(storageBusy ? L.T("The first look takes a few minutes. You can use the rest of the app meanwhile.") : L.T("Press Scan to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S));
+                    g.DrawString(storageBusy ? L.T("The first look takes a few minutes. You can use the rest of the app meanwhile.") : L.T("Press Scan now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S));
                     return card.Bottom + 12 * S;
                 }
 
@@ -278,6 +201,10 @@ namespace AdeeboMeter
                     y += 6 * S;
                 }
 
+                // ---- 14 Dec: from the checks - when it fills up, and what grew since the last one
+                y = PaintStorageFill(g, x, y, w, s, ink, sub, mut);
+                y = PaintStorageGrew(g, x, y, w, s, ink, sub, mut, nf, rf);
+
                 // ---- the two maps: the treemap (where) and the donut (what kind)
                 bool side = w >= 760 * S; float mapW = side ? w * 0.62f : w, mapH = 280 * S;
                 float yMap = y;
@@ -292,6 +219,12 @@ namespace AdeeboMeter
                 // ---- where space can come back
                 y = PaintStorageFree(g, x, y, w, s, ink, sub, mut, nf, rf);
 
+                // ---- 14 Dec: cloud folders, leftovers of removed apps, the biggest folders, code and games
+                y = PaintStorageCloud(g, x, y, w, s, ink, sub, mut, nf, rf);
+                y = PaintStorageLeftovers(g, x, y, w, s, ink, sub, mut, nf, rf);
+                y = PaintStorageBiggest(g, x, y, w, s, ink, sub, mut, nf, rf);
+                y = PaintStoragePiles(g, x, y, w, s, ink, sub, mut, nf, rf);
+
                 // ---- big files left alone, oldest first
                 g.DrawString(L.T("Big files untouched for 6 months"), Draw.fHead, ink, x, y); y += 30 * S;
                 if (s.Old.Count == 0) { g.DrawString(L.T("None over 100 MB - nothing forgotten here."), Draw.fSmall, sub, x, y); y += 30 * S; }
@@ -304,9 +237,9 @@ namespace AdeeboMeter
                     {
                         string name = System.IO.Path.GetFileName(o.Path), dir = System.IO.Path.GetDirectoryName(o.Path) ?? "";
                         var row = new RectangleF(x + 14 * S, ry, w - 28 * S, 44 * S);
-                        g.DrawString(name, Draw.fBody, ink, new RectangleF(row.X, row.Y + 5 * S, row.Width * 0.5f, 20 * S), nf);
-                        using (var pf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisPath }) g.DrawString(dir, Draw.fTiny, mut, new RectangleF(row.X, row.Y + 25 * S, row.Width * 0.5f, 16 * S), pf);   /* the middle goes: the drive and the last folder both stay */
-                        float vx = row.X + row.Width * 0.52f, vw = row.Width * 0.2f;
+                        g.DrawString(name, Draw.fBody, ink, new RectangleF(row.X, row.Y + 5 * S, row.Width * 0.45f, 20 * S), nf);
+                        using (var pf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisPath }) g.DrawString(dir, Draw.fTiny, mut, new RectangleF(row.X, row.Y + 25 * S, row.Width * 0.45f, 16 * S), pf);   /* the middle goes: the drive and the last folder both stay */
+                        float vx = row.X + row.Width * 0.47f, vw = row.Width * 0.15f;   /* narrower bar so the date fits ("changed a ye..." at 1024 px, 14 Dec) */
                         g.DrawString(Storage.Size(o.Bytes), Draw.fBody, ink, new RectangleF(vx, row.Y + 5 * S, vw, 20 * S), nf);
                         var mb = new RectangleF(vx, row.Y + 28 * S, vw - 12 * S, 4 * S); Theme.Fill(g, mb, 2 * S, Theme.Track); Theme.Fill(g, new RectangleF(mb.X, mb.Y, Math.Max(3 * S, mb.Width * o.Bytes / (float)most), mb.Height), 2 * S, Theme.Blue);
                         string op = L.T("Open folder"); float ow = g.MeasureString(op, Draw.fSmall).Width + 20 * S;
@@ -325,7 +258,8 @@ namespace AdeeboMeter
                 y = PaintStorageAppsLine(g, x, y, w, ink, sub, cf);
 
                 string foot = L.T("Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.")
-                    + (s.CloudOnly > 0 ? " " + string.Format(L.T("{0} in OneDrive is online only and takes no space here."), Storage.Size(s.CloudOnly)) : "")
+                    + (s.CloudOnly > 0 ? " " + string.Format(L.T("{0} is online only (cloud) and takes no space here."), Storage.Size(s.CloudOnly)) : "")
+                    + (s.Lean ? " " + L.T("Memory ran short during the check, so fewer folders are listed; the totals are complete.") : "")
                     + " " + L.T("Nothing leaves this PC.");
                 float fh = Draw.Measure(foot, Draw.fSmall, (int)Math.Min(w, 900 * S)).Height;
                 g.DrawString(foot, Draw.fSmall, mut, new RectangleF(x, y, Math.Min(w, 900 * S), fh + 4));
