@@ -7127,7 +7127,7 @@ Held: muted from your phone	مؤجَّل: تم كتم الصوت من هاتفك
 Held: notifications are off in Settings	مؤجَّل: الإشعارات متوقفة في الإعدادات
 Held: quiet hours	مؤجَّل: ساعات الهدوء
 Held: you were presenting or in full screen	مؤجَّل: كنت تعرض أو في وضع ملء الشاشة
-Nothing yet. What happens on this PC and network in the next 7 days shows here.	لا شيء بعد. سيظهر هنا ما يحدث على هذا الكمبيوتر وهذه الشبكة في الأيام السبعة القادمة.
+Nothing yet. What happens on this PC and network in the next 7 days shows here.	لا شيء بعد. سيظهر هنا ما يحدث على هذا الكمبيوتر وهذه الشبكة خلال الـ 7 أيام القادمة.
 Show more ({0} left)	عرض المزيد (متبقٍ {0})
 {0} earlier	{0} قبل ذلك
 {0} times: {1}	{0} مرات: {1}
