@@ -7136,3 +7136,10 @@ One day at a glance	يوم واحد في لمحة
 What's happened	ما الذي حدث
 Happened	ما حدث
 everything on this PC and network for 7 days	كل ما يحدث على هذا الكمبيوتر وهذه الشبكة لمدة 7 أيام
+last linked	آخر ربط
+A phone not linked for 30 days is forgotten.	يُنسى الهاتف الذي لم يُربط منذ 30 يومًا.
+Home network for assistants	الشبكة المنزلية للمساعدين
+Blocked	محظور
+Allowed	مسموح
+Allowed: an assistant can point checks at your router and other devices at home.	مسموح: يمكن للمساعد توجيه الفحوصات إلى الراوتر والأجهزة الأخرى في المنزل.
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	محظور: فحوصات المساعد تصل إلى الإنترنت فقط، وليس إلى هذا الكمبيوتر أو أجهزة المنزل.

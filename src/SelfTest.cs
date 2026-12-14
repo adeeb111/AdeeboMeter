@@ -600,6 +600,17 @@ namespace AdeeboMeter
                 if (lane.Open(fr) != null) throw new InvalidOperationException("a replayed frame opened");
                 var bad = new RemoteCrypto.Lane(secret, z, 1); var bb = RemoteCrypto.Unb64u(fr); bb[30] ^= 1; if (bad.Open(RemoteCrypto.B64u(bb)) != null) throw new InvalidOperationException("a changed frame opened");
                 var a1 = new RemoteCrypto.Lane(secret, z, 2); var b1 = new RemoteCrypto.Lane(secret, z, 2); if (b1.Open(a1.Seal("hello")) != "hello") throw new InvalidOperationException("round trip");
+                // 13 Dec: a gap is waited for (Adeeb: "wait for a few minutes"), in order; given up after WaitGap, never closes the session
+                var sa = new RemoteCrypto.Lane(secret, z, 2); var sb2 = new RemoteCrypto.Lane(secret, z, 2); var t0 = DateTime.UtcNow;
+                string f1 = sa.Seal("1"), f2 = sa.Seal("2"), f3 = sa.Seal("3"), f4 = sa.Seal("4"), f5 = sa.Seal("5");
+                if (string.Join(",", sb2.Take(f1, t0)) != "1") throw new InvalidOperationException("gap: the first didn't open");
+                if (sb2.Take(f3, t0).Count != 0 || sb2.Held != 1) throw new InvalidOperationException("gap: a message after a gap wasn't held");
+                if (string.Join(",", sb2.Take(f2, t0.AddSeconds(30))) != "2,3") throw new InvalidOperationException("gap: the late one didn't come first, in order");
+                if (sb2.Take(f5, t0.AddSeconds(31)).Count != 0) throw new InvalidOperationException("gap: 5 went before 4");
+                if (sb2.Due(t0.AddMinutes(2)).Count != 0) throw new InvalidOperationException("gap: given up on before the wait");
+                if (string.Join(",", sb2.Due(t0.AddMinutes(4))) != "5" || sb2.Missed != 1) throw new InvalidOperationException("gap: not given up on after the wait");
+                if (sb2.Take(f4, t0.AddMinutes(5)) == null || sb2.Take(f4, t0.AddMinutes(5)).Count != 0) throw new InvalidOperationException("gap: a message given up on opened late, or closed the session");
+                var tampered = RemoteCrypto.Unb64u(sa.Seal("6")); tampered[30] ^= 1; if (sb2.Take(RemoteCrypto.B64u(tampered), t0.AddMinutes(5)) != null) throw new InvalidOperationException("gap: a changed frame wasn't refused");
             });
             T("never listens", () => { if (Tables.OwnListener()) throw new InvalidOperationException("AdeeboMeter owns a listening socket"); });
             T("destination input validation", () =>

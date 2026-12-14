@@ -7136,3 +7136,10 @@ One day at a glance	Un día de un vistazo
 What's happened	Lo que ha pasado
 Happened	Pasado
 everything on this PC and network for 7 days	todo lo de este PC y esta red durante 7 días
+last linked	último enlace
+A phone not linked for 30 days is forgotten.	Un teléfono sin enlazar durante 30 días se olvida.
+Home network for assistants	Red doméstica para asistentes
+Blocked	Bloqueado
+Allowed	Permitido
+Allowed: an assistant can point checks at your router and other devices at home.	Permitido: un asistente puede dirigir comprobaciones a tu router y a otros dispositivos de casa.
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	Bloqueado: las comprobaciones de un asistente solo llegan a internet, nunca a este PC ni a los dispositivos de casa.

@@ -7136,3 +7136,10 @@ One day at a glance	এক নজরে একটি দিন
 What's happened	কী ঘটেছে
 Happened	ঘটেছে
 everything on this PC and network for 7 days	৭ দিন ধরে এই পিসি ও নেটওয়ার্কের সবকিছু
+last linked	শেষ সংযোগ
+A phone not linked for 30 days is forgotten.	30 দিন সংযোগ না হলে ফোনটি ভুলে যাওয়া হয়।
+Home network for assistants	সহকারীদের জন্য হোম নেটওয়ার্ক
+Blocked	বন্ধ
+Allowed	অনুমোদিত
+Allowed: an assistant can point checks at your router and other devices at home.	অনুমোদিত: সহকারী আপনার রাউটার ও বাড়ির অন্য ডিভাইসে পরীক্ষা চালাতে পারে।
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	বন্ধ: সহকারীর পরীক্ষা শুধু ইন্টারনেটে যায়, এই পিসি বা বাড়ির ডিভাইসে কখনো নয়।

@@ -711,12 +711,53 @@ namespace AdeeboMeter
                     Mcp.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
                     lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x == "selftest.example");
                     if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
+                    // 13 Dec: after a No nothing is asked for a minute
+                    question = null; yes = true;
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null) throw new InvalidOperationException("asked again straight after a No");
+                    Mcp.refusedUntil = DateTime.MinValue;
                     yes = true; question = null;
                     if (!Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
                     Cfg.McpAsk = "none"; question = null;
                     if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
                 }
-                finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+            });
+            // 13 Dec (Adeeb: "yes blocked"): an assistant's checks can't reach this PC or the home network unless allowed; a pin is
+            // kept as the card showed it
+            T("AI assistants (MCP): home network blocked unless allowed, pins kept clean", () =>
+            {
+                var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; var resWas = Mcp.Resolve; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
+                try
+                {
+                    Cfg.McpHome = false; lock (Mcp.askedAt) Mcp.askedAt.Clear();
+                    Mcp.Resolve = h => h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "rebind.example.com" ? new[] { System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("127.0.0.1") } : new[] { System.Net.IPAddress.Parse("93.184.216.34") };
+                    foreach (var t in new[] { "192.168.1.1", "10.0.0.5:22", "127.0.0.1", "[::1]:80", "[fe80::1%12]", "169.254.1.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "[::ffff:192.168.0.1]", "router", "nas.local", "localhost", "printer.lan", "nas.example.com", "rebind.example.com", "http://192.168.0.1/admin" })
+                    { string h0, e0; int p0; bool s0; if (DestCheck.Parse(t, out h0, out p0, out s0, out e0) && Mcp.HomeBlocked(t) == null) bad.Add("not blocked: " + t); }
+                    foreach (var t in new[] { "example.com", "8.8.8.8", "https://example.com/x", "[2606:4700::1111]:443" })
+                        if (Mcp.HomeBlocked(t) != null) bad.Add("blocked: " + t);
+                    if (Mcp.HomeBlocked("google", true) != null) bad.Add("a plain word input was blocked");
+                    Cfg.McpLevel = 3; Cfg.McpAsk = "none";
+                    if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "192.168.1.1" } }, M).Item1) bad.Add("check_destination reached the router");
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "10.0.0.1" } }, M).Item1) bad.Add("a home address was pinned");
+                    Cfg.McpHome = true;
+                    if (Mcp.HomeBlocked("192.168.1.1") != null) bad.Add("allowed, still blocked");
+                    Cfg.McpHome = false;
+                    if (FullView.ImportAiOk("mcphome", "1", 3, "window")) bad.Add("an import opened the home network");
+                    if (!FullView.ImportAiOk("mcphome", "0", 3, "window")) bad.Add("an import couldn't close the home network");
+                    lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x.StartsWith("selftest2.example", StringComparison.Ordinal));
+                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example/some/path?x=1" } }, M);
+                    lock (Cfg.Pins) if (!Cfg.Pins.Contains("selftest2.example")) bad.Add("the pin wasn't kept clean: " + string.Join(", ", Cfg.Pins));
+                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest2.example:443" } }, M); lock (Cfg.Pins) if (Cfg.Pins.Count(x => x.StartsWith("selftest2.example", StringComparison.Ordinal)) != 1) bad.Add("the same destination pinned twice: " + string.Join(", ", Cfg.Pins));
+                    if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example" } }, M).Item1) bad.Add("unpin by another spelling failed");
+                    if (Mcp.PinText("example.com", 8443) != "example.com:8443" || Mcp.PinText("2001:db8::1", 443) != "[2001:db8::1]") bad.Add("pin text");
+                }
+                finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; Mcp.Resolve = resWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                // phones: forgotten after 30 days without a link
+                var now = DateTime.UtcNow;
+                if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-40), Last = now.AddDays(-5) }, now)) bad.Add("a phone linked 5 days ago expired");
+                if (!RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-40) }, now)) bad.Add("a phone never linked for 40 days didn't expire");
+                if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-10) }, now)) bad.Add("a phone added 10 days ago expired");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             // security review 5 Dec (F1-F5): the pipe takes a second question while one is answered, refuses the network, the
             // helper trusts only its own user's AdeeboMeter, an import never gives an assistant more, the card shows a clean target
@@ -740,7 +781,7 @@ namespace AdeeboMeter
                     Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://example.com/" + new string('a', 150) + "?Allow=all" } }, M);
                     if (question == null || !question.EndsWith("example.com:443", StringComparison.Ordinal)) bad.Add("the card showed: " + question);
                 }
-                finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
                 // F1, F2, F4 - Windows only (Mono has no pipe security)
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT)
                 {

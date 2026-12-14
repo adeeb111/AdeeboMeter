@@ -7128,3 +7128,10 @@ One day at a glance	一天概览
 What's happened	发生了什么
 Happened	经过
 everything on this PC and network for 7 days	这台电脑和网络 7 天内的一切
+last linked	上次连接
+A phone not linked for 30 days is forgotten.	30 天未连接的手机会被忘记。
+Home network for assistants	助手可用的家庭网络
+Blocked	已阻止
+Allowed	已允许
+Allowed: an assistant can point checks at your router and other devices at home.	已允许：助手可以检查你的路由器和家中的其他设备。
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	已阻止：助手的检查只能到达互联网，不会到达这台电脑或家中设备。

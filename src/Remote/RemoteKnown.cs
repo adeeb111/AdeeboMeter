@@ -18,8 +18,11 @@ namespace AdeeboMeter
     // so it can't even name the room.
     static class RemotePhones
     {
-        public sealed class P { public string Id = "", Name = ""; public byte[] Key; public DateTime Added; }
+        public sealed class P { public string Id = "", Name = ""; public byte[] Key; public DateTime Added, Last; }
         public const int Max = 3, SlotSeconds = 1500;
+        // 13 Dec (Adeeb: "yes expire"): a phone that hasn't connected for 30 days is forgotten - its key is deleted here
+        public const int ExpireDays = 30;
+        internal static bool Expired(P p, DateTime now) { return (now - (p.Last > p.Added ? p.Last : p.Added)).TotalDays > ExpireDays; }
         static readonly byte[] Entropy = Encoding.ASCII.GetBytes("adeebometer remembered phone v1");
         static readonly object k = new object();
 
@@ -34,18 +37,25 @@ namespace AdeeboMeter
                     try
                     {
                         var key = ProtectedData.Unprotect(Convert.FromBase64String(r[2]), Entropy, DataProtectionScope.CurrentUser);
-                        DateTime a; DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a);
-                        if (key.Length == 32) l.Add(new P { Id = r[0], Name = r[1], Key = key, Added = a });
+                        DateTime a, last = DateTime.MinValue; DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a);
+                        if (r.Length > 4) DateTime.TryParse(r[4], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out last);
+                        if (key.Length == 32) l.Add(new P { Id = r[0], Name = r[1], Key = key, Added = a, Last = last });
                     }
                     catch (Exception e) { if (!(e is CryptographicException || e is FormatException)) throw; Program.Log("phones: a key couldn't be opened"); bad++; }
                 }
             Unreadable = bad;   /* bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word */
+            var old = l.Where(p => Expired(p, DateTime.UtcNow)).ToList();
+            if (old.Count > 0)
+            {
+                lock (k) { l.RemoveAll(p => old.Contains(p)); Save(l); }
+                foreach (var p in old) { Program.Log("phones: " + p.Name + " forgotten - not connected for " + ExpireDays + " days"); Notes.Log("phone", 1, "A remembered phone was forgotten", p.Name + ": not linked for " + ExpireDays + " days. Make a new code to link it again.", "phone"); }
+            }
             return l;
         }
         static void Save(List<P> l)
         {
             countC = -1;
-            Store.Write("phones.txt", l.Select(p => new[] { p.Id, p.Name, Convert.ToBase64String(ProtectedData.Protect(p.Key, Entropy, DataProtectionScope.CurrentUser)), p.Added.ToString("o", CultureInfo.InvariantCulture) }));
+            Store.Write("phones.txt", l.Select(p => new[] { p.Id, p.Name, Convert.ToBase64String(ProtectedData.Protect(p.Key, Entropy, DataProtectionScope.CurrentUser)), p.Added.ToString("o", CultureInfo.InvariantCulture), p.Last.ToString("o", CultureInfo.InvariantCulture) }));
         }
         public static void Rename(string id, string name)
         {
@@ -66,6 +76,8 @@ namespace AdeeboMeter
             var l = All(); if (l.Count < Max) return "";
             var o = l[0]; return "\n\n" + L.T("This PC already remembers") + " " + Max.ToString(CultureInfo.InvariantCulture) + " " + L.T("phones. Saying yes forgets the oldest:") + " " + o.Name + " (" + o.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ").";
         }
+        // a remembered phone connected: its 30 days start again
+        public static void Used(string id) { lock (k) { var l = All(); var p = l.FirstOrDefault(z => z.Id == id); if (p == null) return; p.Last = DateTime.UtcNow; Save(l); } }
         public static bool Remove(string id) { lock (k) { var l = All(); int n = l.RemoveAll(p => p.Id == id); if (n > 0) Save(l); return n > 0; } }
         public static void Clear() { lock (k) Store.Write("phones.txt", Enumerable.Empty<string[]>()); }
         public static int Count { get { return All().Count; } }

@@ -166,14 +166,27 @@ namespace AdeeboMeter
                 Send("{\"t\":\"ok\",\"v\":" + Proto.ToString(CultureInfo.InvariantCulture) + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok"), pk, myPk)) + "\",\"mac2\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok|" + Proto.ToString(CultureInfo.InvariantCulture)), pk, myPk)) + "\"}");   /* hunters17: mac2 signs the version too */
                 mine.Dispose(); mine = null;   /* the one-time private key goes as soon as the session keys exist */
                 Started = DateTime.UtcNow;   /* the 30 minutes run from pairing (bug-hunt ML-110 - the relay starts its clock at the same moment) */
+                if (Known != null) try { RemotePhones.Used(Known.Id); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phones: " + e.Message); }
                 St = State.Paired; Note(); SendLive(); try { var cat = Catalog != null ? Catalog() : null; if (cat != null) foreach (var part in cat) Seal(part); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote catalog: " + e.Message); } return;
             }
             if (St != State.Paired || rx == null) return;
             // bug-hunt ML-24: an unsealed message (a phone page that reloaded and says hello again) is ignored, not fatal -
             // only a sealed one that fails to open means someone is tampering, and that still closes the session
             if (j.S("s") == null) { Program.Log("remote: unsealed '" + Clip(j.S("t") ?? "", 12) + "' after pairing - ignored"); return; }
-            string plain = rx.Open(j.S("s"));
-            if (plain == null) { End("a message didn't check out - the session was closed to be safe"); return; }
+            var r0 = rx; if (r0 == null) return;
+            List<string> got = r0.Take(j.S("s"));
+            if (got == null) { End("a message didn't check out - the session was closed to be safe"); return; }
+            Handle(got);
+        }
+        // the phone's messages, in the order it sent them (a gap is waited for in RemoteCrypto.Lane: up to 3 minutes)
+        readonly object handleLock = new object();
+        void Handle(List<string> got)
+        {
+            if (got.Count == 0) return;
+            lock (handleLock) foreach (var plain in got) { if (St != State.Paired) return; HandleOne(plain); }
+        }
+        void HandleOne(string plain)
+        {
             var c = Msg.Of(plain); if (c == null) return;
             switch (c.S("t"))
             {
@@ -259,6 +272,7 @@ namespace AdeeboMeter
             if (St == State.Ended) return;
             if (DateTime.UtcNow - Started > TimeSpan.FromMinutes(Minutes)) { End("30 minutes are up"); return; }
             if (St == State.Waiting && DateTime.UtcNow - Started > TimeSpan.FromMinutes(Known != null ? 25 : 2)) { End(Known != null ? "a new room" : "no phone joined within 2 minutes"); return; }
+            if (St == State.Paired) { var r0 = rx; if (r0 != null) Handle(r0.Due()); }
             if (St == State.Paired) { SendLive(); if ((DateTime.UtcNow - mktAt).TotalMinutes >= 10) { mktAt = DateTime.UtcNow; SendMarkets(); } }
             Note();
         }

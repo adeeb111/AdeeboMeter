@@ -164,6 +164,8 @@ namespace AdeeboMeter
             // 5 Dec (Adeeb): an AI assistant on this PC may ask AdeeboMeter what it measures (MCP, read-only). Off until turned on
             add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel, i => SetMcp(i), null, "ai assistant mcp claude agent chatgpt copilot");
             add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 60 s means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
+            // 13 Dec (Adeeb: "yes blocked"): checks an assistant starts can't reach this PC or the home network unless this is on
+            add("General", "Home network for assistants", TagPc, () => Cfg.McpHome ? AdeeboMeter.L.T("Allowed: an assistant can point checks at your router and other devices at home.") : AdeeboMeter.L.T("Blocked: an assistant's checks reach only the internet, never this PC or devices at home."), SetHomeOpts, () => Cfg.McpHome ? 1 : 0, i => { Cfg.McpHome = i == 1; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate(); }, () => Cfg.McpLevel >= 2, "ai assistant home network local lan router private");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
             foreach (var hs in Cfg.Hideable)
             {
@@ -419,6 +421,7 @@ namespace AdeeboMeter
             if (mode == "none" && AskCard.Show(this, AdeeboMeter.L.T("The assistant will flush DNS and change your watched destinations without asking you.") + "\n\n" + AdeeboMeter.L.T("It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch."), AdeeboMeter.L.T("Don't ask before acting?"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             Cfg.McpAsk = mode; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate();
         }
+        static readonly string[] SetHomeOpts = { "Blocked", "Allowed" };
         static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows" }, SetFace = { "Drawn", "Emoji" };
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };
         static readonly string[] WStyle = { "Speed only", "Speed + status", "Speed + apps", "Everyday", "Gamer", "Calls", "Engineer", "Auto", "Markets", "Sports", "Data use", "Weather", "My widget" }, WStyleIds = { "speed", "speedstatus", "speedapps", "everyday", "gamer", "calls", "engineer", "auto", "markets", "sports", "data", "weather", "mine" };
@@ -786,6 +789,7 @@ namespace AdeeboMeter
         {
             if (k == "mcp") { int ml; return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) && ml <= level; }
             if (k == "mcpask") return v != "none" || ask == "none";
+            if (k == "mcphome") return v != "1" || Cfg.McpHome;   /* 13 Dec: an import never opens the home network to assistants */
             return true;
         }
         void ImportSettings()

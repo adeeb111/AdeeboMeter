@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
+using System.Net;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -178,7 +179,8 @@ namespace AdeeboMeter
             else if (!want && hostOn) { hostOn = false; var c = current; if (c != null) try { c.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("mcp: off"); }
         }
         // a listener is always waiting: each question is answered on its own thread while the next listener is already up (one
-        // listener re-made between questions turned a quick second question away). Tools run one at a time (runLock).
+        // listener re-made between questions turned a quick second question away). Tools run one at a time (runLock), but
+        // waiting for the user's Yes holds nothing (13 Dec review: a card left open for 60 s queued every other question).
         static readonly object runLock = new object();
         // hang hunt 13 Dec: the listener waits in steps of a second (an asynchronous pipe), so turning assistants off ends it at
         // once; a generation number keeps an old listener from carrying on beside a new one when they're turned straight back on
@@ -216,7 +218,7 @@ namespace AdeeboMeter
                 var args = q != null && q.TryGetValue("args", out ao) ? ao as Dictionary<string, object> : null;
                 Tuple<bool, string> res;
                 if (tool == null) res = Tuple.Create(false, "a question AdeeboMeter couldn't read");
-                else lock (runLock) res = hostOn ? Run(tool, args ?? new Dictionary<string, object>(), m) : Tuple.Create(false, "AI assistants were just turned off in AdeeboMeter.");
+                else res = hostOn ? Run(tool, args ?? new Dictionary<string, object>(), m) : Tuple.Create(false, "AI assistants were just turned off in AdeeboMeter.");
                 w.WriteLine(Json.Write(new Dictionary<string, object> { { "ok", res.Item1 }, { "text", res.Item2 } }));
                 // the helper reads the answer, then the pipe closes - 10 s at most (a helper that never reads held this thread for ever)
                 var dr = System.Threading.Tasks.Task.Factory.StartNew(() => { try { p.WaitForPipeDrain(); } catch (IOException) { } catch (NotSupportedException) { } catch (ObjectDisposedException) { } });
@@ -275,8 +277,19 @@ namespace AdeeboMeter
                     shown = (h0.Contains(":") ? "[" + h0 + "]" : h0) + ":" + p0.ToString(CultureInfo.InvariantCulture);
                 }
                 string what = tool == "flush_dns" ? L.T("empty Windows' name cache (flush DNS)") : (tool == "pin_destination" ? L.T("watch a destination: ") : L.T("stop watching: ")) + Program.Plain(shown);
+                if (tool == "pin_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
                 string why; if (!Approve(what, out why)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
+            if (tool == "check_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            if (tool == "run_check")
+            {
+                object io0; var in0 = args.TryGetValue("inputs", out io0) ? io0 as List<object> : null;
+                foreach (var x in (in0 ?? new List<object>()).Take(8)) { var xs = x as string; if (xs == null) continue; string hn = HomeBlocked(xs.Trim(), true); if (hn != null) return Tuple.Create(false, hn); }
+            }
+            lock (runLock) return Do(tool, args, m);
+        }
+        static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
+        {
             switch (tool)
             {
                 case "my_internet":
@@ -331,14 +344,16 @@ namespace AdeeboMeter
                 case "pin_destination":
                 case "unpin_destination":
                     {
-                        string target = Arg(args, "target"), h; int pt; bool tls; string err = "";
-                        if (target == "" || !DestCheck.Parse(target, out h, out pt, out tls, out err)) return Tuple.Create(false, "Not a destination: " + (target == "" ? "give a host name or address" : err));
+                        string raw = Arg(args, "target"), h; int pt; bool tls; string err = "";
+                        if (raw == "" || !DestCheck.Parse(raw, out h, out pt, out tls, out err)) return Tuple.Create(false, "Not a destination: " + (raw == "" ? "give a host name or address" : err));
+                        /* 13 Dec review: kept as the card showed it (host, or host:port when not 443) - never the assistant's raw text */
+                        string target = PinText(h, pt);
                         bool add = tool == "pin_destination";
                         string said = OnUi(() =>
                         {
                             lock (Cfg.Pins)
                             {
-                                var have = Cfg.Pins.FirstOrDefault(p => string.Equals(p, target, StringComparison.OrdinalIgnoreCase));
+                                var have = Cfg.Pins.FirstOrDefault(p => string.Equals(p, target, StringComparison.OrdinalIgnoreCase) || SameDest(p, h, pt));
                                 if (add && have != null) return "Already watched: " + target;
                                 if (add && Cfg.Pins.Count >= 5) return "Not added: 5 destinations are watched already - unpin one first.";
                                 if (!add && have == null) return "Not watched: " + target;
@@ -419,12 +434,44 @@ namespace AdeeboMeter
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
         // resource limits: at most 30 questions a minute, 3 heavy checks per 10 minutes (a looping assistant can't load the PC)
-        static readonly List<DateTime> heavyAt = new List<DateTime>(), askedAt = new List<DateTime>();   /* the self-test answers instead of a person */
+        internal static readonly List<DateTime> heavyAt = new List<DateTime>(), askedAt = new List<DateTime>();   /* the self-test answers instead of a person */
+        internal static DateTime refusedUntil = DateTime.MinValue;
+        internal static string PinText(string h, int port) { string host = h.Contains(":") ? "[" + h + "]" : h; return port == 443 ? host : host + ":" + port.ToString(CultureInfo.InvariantCulture); }
+        static bool SameDest(string pin, string h, int port) { string h2, e2; int p2; bool t2; return DestCheck.Parse(pin, out h2, out p2, out t2, out e2) && p2 == port && string.Equals(h2, h, StringComparison.OrdinalIgnoreCase); }
+        // 13 Dec (Adeeb: "yes blocked"): a check an assistant starts may not point at this PC or the home network (loopback,
+        // private, link-local, carrier NAT, multicast; a name that resolves to one, or a single-label/.local name) unless
+        // Settings > AI assistants > Home network allows it. null = fine. loose: an input that isn't a destination is fine.
+        internal static Func<string, IPAddress[]> Resolve = h => { try { var t = Dns.GetHostAddressesAsync(h); return t.Wait(2000) ? t.Result : new IPAddress[0]; } catch (Exception e) { if (e is OutOfMemoryException) throw; return new IPAddress[0]; } };
+        internal static string HomeBlocked(string target, bool loose = false)
+        {
+            if (Cfg.McpHome || string.IsNullOrEmpty(target)) return null;
+            string h, e; int p; bool t;
+            if (!DestCheck.Parse(target, out h, out p, out t, out e)) return null;   /* not a destination: the tool says so itself */
+            if (loose && !target.Contains(".") && !target.Contains(":")) { IPAddress lit; if (!IPAddress.TryParse(target, out lit)) return null; }   /* a word, not a host ("google" as a choice) */
+            const string no = "Not allowed: checks from an assistant can't reach this PC or the home network. The user can allow it in AdeeboMeter's Settings > General > Home network for assistants.";
+            string hl = h.ToLowerInvariant().TrimEnd('.'); int zone = hl.IndexOf('%'); if (zone >= 0) hl = hl.Substring(0, zone);
+            IPAddress ip;
+            if (IPAddress.TryParse(hl, out ip)) return Home(ip) ? no : null;
+            if (hl == "localhost" || hl.EndsWith(".localhost", StringComparison.Ordinal) || hl.EndsWith(".local", StringComparison.Ordinal) || hl.EndsWith(".lan", StringComparison.Ordinal) || hl.EndsWith(".home.arpa", StringComparison.Ordinal) || hl.EndsWith(".internal", StringComparison.Ordinal) || !hl.Contains(".")) return no;
+            var all = Resolve(hl) ?? new IPAddress[0];
+            return all.Any(Home) ? no : null;
+        }
+        internal static bool Home(IPAddress a)
+        {
+            if (a == null) return true;
+            if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+            if (IPAddress.IsLoopback(a) || IspReport.Private(a)) return true;
+            var b = a.GetAddressBytes();
+            if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) return b[0] == 0 || b[0] >= 224;   /* this network, multicast, reserved, broadcast */
+            return a.Equals(IPAddress.IPv6Any) || b[0] == 0xFF;   /* :: and multicast */
+        }
         static bool Approve(string what, out string why)
         {
             string mode = Cfg.McpAsk; why = "";
             if (mode == "none") { why = "not asked - Settings say don't ask"; return true; }
-            if (AskHook != null) { bool ok = AskHook(what, mode); why = ok ? "allowed" : "said no"; return ok; }
+            // 13 Dec review: after a No, nothing more is asked for a minute - an assistant can't wear the user down with cards
+            if (DateTime.UtcNow < refusedUntil) { why = "you said no less than a minute ago - wait, then ask the user again"; return false; }
+            if (AskHook != null) { bool ok = AskHook(what, mode); why = ok ? "allowed" : "said no"; if (!ok) refusedUntil = DateTime.UtcNow.AddSeconds(60); return ok; }
             string answer = OnUi(() =>
             {
                 Form owner = null;
@@ -433,6 +480,7 @@ namespace AdeeboMeter
                 var r = AskCard.ShowTimed(mode == "window" ? owner : null, L.F("An AI assistant asks to {0}.", what) + "\n\n" + L.T("Allow it only if you asked the assistant for this."), L.T("AI assistant"), 60000);
                 return r == DialogResult.Yes ? "yes" : "no";
             });
+            if (answer == "no") refusedUntil = DateTime.UtcNow.AddSeconds(60);
             why = answer == "closed" ? "AdeeboMeter's window is closed - open it to approve, or choose pop-ups in Settings" : answer == "yes" ? "allowed" : "said no or didn't answer in 60 s";
             return answer == "yes";
         }
