@@ -7173,7 +7173,6 @@ Sort by	Trier par
 installed {0}	installée le {0}
 no crashes in 30 days	aucun plantage en 30 jours
 no program found to check	aucun programme à vérifier
-not signed	non signée
 running	en cours
 running: {0} memory	en cours : {0} de mémoire
 signed by {0}	signée par {0}
@@ -7188,3 +7187,5 @@ This year	Cette année
 Older	Plus ancien
 Size	Taille
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	Ce que chaque appli occupe sur le disque, et ce qu'elle fait. Rien n'est modifié pour vous.
+no signature in its file	pas de signature dans son fichier
+no AppData folder matches its name	aucun dossier AppData ne porte son nom

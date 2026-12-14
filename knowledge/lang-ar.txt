@@ -7161,7 +7161,6 @@ Sort by	رتّب حسب
 installed {0}	ثُبّت في {0}
 no crashes in 30 days	لا تعطل في 30 يومًا
 no program found to check	لم يُعثر على برنامج للتحقق منه
-not signed	غير موقّع
 running	قيد التشغيل
 running: {0} memory	قيد التشغيل: {0} من الذاكرة
 signed by {0}	موقّع من {0}
@@ -7176,3 +7175,5 @@ This year	هذا العام
 Older	أقدم
 Size	الحجم
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	ما يشغله كل تطبيق على القرص وما يفعله. لا يُغيَّر شيء نيابةً عنك.
+no signature in its file	لا توقيع في ملفه
+no AppData folder matches its name	لا يطابق اسمه أي مجلد في AppData

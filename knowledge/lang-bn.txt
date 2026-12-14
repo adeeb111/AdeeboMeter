@@ -7161,7 +7161,6 @@ Sort by	সাজান
 installed {0}	ইনস্টল {0}
 no crashes in 30 days	30 দিনে কোনো ক্র্যাশ নেই
 no program found to check	যাচাই করার মতো প্রোগ্রাম পাওয়া যায়নি
-not signed	স্বাক্ষর নেই
 running	চলছে
 running: {0} memory	চলছে: {0} মেমরি
 signed by {0}	{0} স্বাক্ষর করেছে
@@ -7176,3 +7175,5 @@ This year	এই বছরে
 Older	আরও পুরোনো
 Size	আকার
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	প্রতিটি অ্যাপ ডিস্কে কতটা নেয় আর কী করছে। আপনার হয়ে কিছুই বদলানো হয় না।
+no signature in its file	ফাইলে কোনো স্বাক্ষর নেই
+no AppData folder matches its name	এর নামের সাথে AppData-র কোনো ফোল্ডার মেলেনি
