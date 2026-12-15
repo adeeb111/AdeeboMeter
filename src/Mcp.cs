@@ -58,10 +58,12 @@ namespace AdeeboMeter
             var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             try
             {
-                string line;
-                while ((line = input.ReadLine()) != null)
+                string line; bool over;
+                // outstanding report: a line is read into at most 1 MB - the rest of a bigger one is read and thrown away, never held
+                // (ReadLine kept the whole line in memory before its size was looked at)
+                while ((line = ReadBounded(input, 1000000, out over)) != null)
                 {
-                    if (line.Length > 1000000) continue;   /* a message this big is nobody's honest question */
+                    if (over) { Program.Log("mcp: a message over 1 MB was skipped"); continue; }   /* a message this big is nobody's honest question */
                     if (line.Trim() == "") continue;
                     string reply = Handle(line, Ask);
                     if (reply != null) output.WriteLine(reply);
@@ -155,13 +157,26 @@ namespace AdeeboMeter
             catch (UnauthorizedAccessException) { return Tuple.Create(false, "AdeeboMeter is running for another Windows user - it only answers its own user."); }
         }
         const string NotRunning = "AdeeboMeter isn't answering: open AdeeboMeter on this PC and turn on Settings > General > AI assistants.";
+        // one line of at most max characters: past that, the rest of the line is read and dropped (over = true); null at the end
+        internal static string ReadBounded(TextReader r, int max, out bool over)
+        {
+            over = false; var sb = new StringBuilder(); int c; bool any = false;
+            while ((c = r.Read()) >= 0)
+            {
+                any = true; if (c == '\n') break;
+                if (sb.Length < max) sb.Append((char)c); else over = true;
+            }
+            if (!any) return null;
+            if (sb.Length > 0 && sb[sb.Length - 1] == '\r') sb.Length--;
+            return over ? "" : sb.ToString();
+        }
         // a line, but never more than max characters and never longer than ms (a stuck peer can't hold the helper forever)
         static string ReadLineLimited(StreamReader r, int max, int ms)
         {
             string got = null; var done = new ManualResetEvent(false);
             var th = new Thread(() =>
             {
-                try { var sb = new StringBuilder(); int c; while ((c = r.Read()) >= 0 && c != '\n') { if (sb.Length < max) sb.Append((char)c); } got = sb.ToString(); }
+                try { bool over; got = ReadBounded(r, max, out over); if (over) got = null; }   /* a cut answer is no answer (outstanding report) */
                 catch (IOException) { } catch (ObjectDisposedException) { }
                 finally { done.Set(); }
             }) { IsBackground = true, Name = "mcp-read" };
@@ -169,6 +184,7 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- the running app's side: the pipe and the tools
+        static readonly List<Toolkit.Run> inFlight = new List<Toolkit.Run>();   /* the checks assistants are running now */
         static Thread host; static volatile bool hostOn; static volatile int hostGen; static volatile NamedPipeServerStream current; static SynchronizationContext ui;
         // called every second from the app's tick (the UI thread): the choice in Settings starts and stops the pipe
         public static void Sync(Monitor m)
@@ -176,7 +192,13 @@ namespace AdeeboMeter
             if (ui == null) ui = SynchronizationContext.Current;
             bool want = Cfg.McpLevel > 0 && !Report.Active;
             if (want && !hostOn) { hostOn = true; int gen = ++hostGen; host = new Thread(() => Host(m, gen)) { IsBackground = true, Name = "mcp-host", Priority = ThreadPriority.BelowNormal }; host.Start(); Program.Log("mcp: on - assistants on this PC can ask (read-only)"); }
-            else if (!want && hostOn) { hostOn = false; var c = current; if (c != null) try { c.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("mcp: off"); }
+            else if (!want && hostOn)
+            {
+                hostOn = false; var c = current; if (c != null) try { c.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                // outstanding report: turning assistants off stops the checks they started, not only new questions
+                lock (inFlight) { foreach (var r in inFlight) r.Stop = true; }
+                Program.Log("mcp: off");
+            }
         }
         // a listener is always waiting: each question is answered on its own thread while the next listener is already up (one
         // listener re-made between questions turned a quick second question away). Tools run one at a time (runLock), but
@@ -362,8 +384,19 @@ namespace AdeeboMeter
                             lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 3) return Tuple.Create(false, "Resource limit: 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes - try again later or use a lighter check."); heavyAt.Add(DateTime.UtcNow); }
                         }
                         var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) }; var done = new ManualResetEventSlim(false); string title = id; List<string[]> rows = null;
-                        cr(id, ins, run, (t, res) => { title = t; rows = res; done.Set(); });
-                        if (!done.Wait(TimeSpan.FromMinutes(6))) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
+                        lock (inFlight) inFlight.Add(run);
+                        try
+                        {
+                            cr(id, ins, run, (t, res) => { title = t; rows = res; done.Set(); });
+                            var until = DateTime.UtcNow.AddMinutes(6);
+                            while (!done.Wait(1000))
+                            {
+                                if (Cfg.McpLevel < 2 || run.Stop) { run.Stop = true; return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped."); }   /* outstanding report */
+                                if (DateTime.UtcNow > until) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
+                            }
+                        }
+                        finally { lock (inFlight) inFlight.Remove(run); }
+                        if (Cfg.McpLevel < 2) return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the answer wasn't sent.");
                         var outRows = (rows ?? new List<string[]>()).Take(400).Select(rw => (object)new Dictionary<string, object> {
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
@@ -456,7 +489,7 @@ namespace AdeeboMeter
             string r = null; Exception ex = null; var done = new ManualResetEventSlim(false);
             // hunt 19 H3-5: a post that waited past the limit never runs later (a pin added after the assistant was told "busy")
             int state = 0;   /* 0 waiting, 1 running, 2 given up */
-            c.Post(_ => { if (Interlocked.CompareExchange(ref state, 1, 0) != 0) { done.Dispose(); return; } try { r = f(); } catch (Exception e) { ex = e; } finally { done.Set(); } }, null);
+            c.Post(_ => { if (Interlocked.CompareExchange(ref state, 1, 0) != 0) { done.Dispose(); return; } if (Cfg.McpLevel == 0) { ex = new InvalidOperationException("AI assistants were turned off in AdeeboMeter - nothing was done."); done.Set(); return; } try { r = f(); }   /* outstanding report: no pin or note lands after Off */ catch (Exception e) { ex = e; } finally { done.Set(); } }, null);
             if (!done.Wait(70000))
             {
                 if (Interlocked.CompareExchange(ref state, 2, 0) == 0) throw new InvalidOperationException("AdeeboMeter's window is busy - try again in a moment");

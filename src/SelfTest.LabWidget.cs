@@ -289,6 +289,30 @@ namespace AdeeboMeter
                 if (Storage.OwnFolder(Storage.Norm(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows) == "" ? "C:\\Windows" : Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32"))) && Environment.GetFolderPath(Environment.SpecialFolder.Windows) != "") bad.Add("H2-11: System32 is an app's own folder");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // outstanding report (14 Dec): the helper never holds a giant line in memory; a check an assistant started stops when assistants are turned off
+            T("assistants: a giant message is skipped without holding it, a check stops when assistants are turned off", () =>
+            {
+                var big = new string('x', 3000000);
+                using (var rd = new StringReader(big + "\n{\"ok\":1}\r\n"))
+                {
+                    bool over; string a = Mcp.ReadBounded(rd, 1000000, out over);
+                    if (!over || a != "") throw new InvalidOperationException("the 3 MB line wasn't marked as too big");
+                    string b = Mcp.ReadBounded(rd, 1000000, out over);
+                    if (over || b != "{\"ok\":1}") throw new InvalidOperationException("the next message: " + b);
+                    if (Mcp.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
+                }
+                int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; Mcp.CheckAllowed = null;
+                Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
+                try
+                {
+                    Cfg.McpLevel = 2; Tuple<bool, string> res = null;
+                    var th = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M); }); th.Start();
+                    System.Threading.Thread.Sleep(300); Cfg.McpLevel = 0;
+                    if (!th.Join(5000)) throw new InvalidOperationException("the check kept running after assistants were turned off");
+                    if (res == null || res.Item1 || res.Item2.IndexOf("turned off", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer: " + (res == null ? "none" : res.Item2));
+                }
+                finally { Cfg.McpLevel = lv; gate.Set(); Mcp.CheckRun = cr0; Mcp.CheckAllowed = ca0; }
+            });
             T("PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths", () =>
             {
                 string lad = @"C:\Users\a\AppData\Local", pr = @"C:\Users\a", win = @"C:\Windows"; var per = new[] { @"C:\Users\a\Documents", @"C:\Users\a\Desktop", @"C:\Users\a\OneDrive", null };
