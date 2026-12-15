@@ -37,6 +37,7 @@ button, textarea, input { font: inherit; color: inherit; }
 .bot + .bot { margin-top: -6px; border-top-left-radius: 6px; }
 .bot:not(:has(+ .bot))::before { content: ""; position: absolute; left: -34px; bottom: 0; width: 26px; height: 26px; border-radius: 8px; background: url(logo.svg) center / cover; }
 .bot .lead { color: var(--muted); }
+.bot .unsure { display: block; color: var(--muted); font-size: 0.9em; margin-top: 4px; }
 .bot ol { margin: 6px 0 0; padding-left: 20px; white-space: normal; }
 .bot table { border-collapse: collapse; margin-top: 6px; font-size: 14px; white-space: normal; }
 .bot td { padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }

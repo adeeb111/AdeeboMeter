@@ -121,6 +121,26 @@ namespace AdeeboMeter
             return m;
         }
 
+        // the problems and their example sentences, as data for MindBot (Host.problems, MindBot issue #5): MindBot reads the
+        // question against them and says which one it is, so AdeeboMeter does not read the sentence again
+        internal static List<KeyValuePair<string, List<string>>> Problems()
+        {
+            var outp = new List<KeyValuePair<string, List<string>>>(); List<string> cur = null;
+            foreach (var l0 in (Knowledge.RawText("ask") ?? "").Split('\n'))
+            {
+                string l = l0.Trim(); if (l == "" || l.StartsWith("#", StringComparison.Ordinal) || l.StartsWith("~", StringComparison.Ordinal)) continue;
+                if (l.StartsWith("==", StringComparison.Ordinal)) { cur = new List<string>(); outp.Add(new KeyValuePair<string, List<string>>(l.Substring(2).Trim(), cur)); continue; }
+                if (cur != null) cur.Add(l);
+            }
+            return outp;
+        }
+        // a problem MindBot already read (ctx.kind from Host.problems): the Guess the answer rules take, no second reading
+        public static Guess Given(string intent, bool sure)
+        {
+            var g = new Guess(); if (string.IsNullOrEmpty(intent) || !Problems().Any(p => p.Key == intent)) return g;
+            g.Intent = intent; g.Score = sure ? 1 : 0.4; g.Second = 0; g.Known = 1; return g;
+        }
+
         // which problem a question is about (Intent "" = none). Known: the share of its words the model knows - under half
         // and it's taken for another language
         public static Guess Understand(string question)

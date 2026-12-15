@@ -1,3 +1,4 @@
+import type { sameAs as SameAs } from './everyday';
 export interface Card {
     q: string;
     a: string;
@@ -6,6 +7,8 @@ export interface Card {
     at: number;
 }
 export declare const lifeGet: (q: string) => Card | undefined;
+/** A new note's name, never one kept already (two notes in one millisecond would be one). */
+export declare const factQ: () => string;
 /** Keeps a card (a = null takes it away). */
 export declare function lifeSet(q: string, a: string | null, more?: Partial<Card>): boolean;
 /** Your own line for a moment ("done.file") or for words you say ("said:thanks"), if you gave one. */
@@ -63,18 +66,23 @@ export declare function told(sayDate: (md: string) => string): {
 export declare const forget: (q: string) => boolean;
 export declare const everyOf: (c: Card) => Every | null;
 export declare const ruleSay: (r: string) => string;
-/** The repeating reminders you set. */
+/** Whether two repeating reminders are the same one (the same days, time and words). */
+export declare const sameEvery: (a: Every, b: Every) => boolean;
+/** The repeating reminders you set (one set twice before this was checked is one). */
 export declare const reminders: () => {
     q: string;
     e: Every;
 }[];
+/** The repeating reminders due now: on their day, at or past their time, each said once that day (kept, so a restart does
+ *  not say it again). For the app to call on its own clock (PDFBrick pilot MB-26: MindBot promised them, and no app
+ *  could read them). */
+export declare function dueReminders(now?: Date): string[];
 /** Whether a reminder's day is today. */
 export declare function onDay(rule: string, d: Date): boolean;
 /** The notes kept with "remember …" that a phrase names: every word it names is in the note. */
 export declare function factCards(phrase: string): Card[];
-/** Forgets the notes a phrase names; how many. */
-/** Forgets the notes kept at or after a time (their key holds when they were made). */
-export declare function forgetFactsSince(since: number, until?: number): number;
-export declare function forgetFacts(phrase: string): number;
 /** What you told Ask to keep that a question is about ("what's my blood pressure pill?"), best first. */
-export declare function factsAbout(question: string): string[];
+/** Whether any note you asked to keep is there (the everyday words are loaded only then). */
+export declare const hasNotes: () => boolean;
+export declare const factNotes: () => string[];
+export declare function factsAbout(question: string, sameAs?: typeof SameAs, holds?: (a: string) => boolean): string[];

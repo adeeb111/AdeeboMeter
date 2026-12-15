@@ -31,8 +31,10 @@ export interface Turn {
     level: Level;
     risk: 'low' | 'high';
     /** a question MindBot asked and is waiting on ("which Sam?", "keep it?", "wipe everything?") */
-    waiting?: 'which' | 'keep' | 'wipe' | 'confirm';
+    waiting?: 'which' | 'keep' | 'wipe';
 }
+type Fine = (k: string, text: string, v: any) => any;
+export declare const refine: (f: Fine) => void;
 export declare function asks(text: string): boolean;
 export declare function yesNo(text: string): boolean;
 /** The greeting a message opens with, and what follows it ("hi, what is the rent?") */
@@ -42,13 +44,19 @@ export declare function greetingOf(text: string): {
 } | null;
 /** A greeting and nothing else ("hello", "hi there!") */
 export declare function onlyGreeting(text: string): boolean;
-/** A sentence that teaches (a condition, a cause, a rule for every one, an order to remember) */
 export declare function teaches(text: string): boolean;
 /** A problem said as a statement ("teams calls keep freezing", "my disk is full", "no internet but wifi says
  *  connected"): a request for help, never something to keep as a fact or a lesson. A sentence that teaches is not one. */
 export declare function problem(text: string): boolean;
 export declare function askedToDo(text: string): boolean;
+/** A sum said as a story: two numbers or more and what's left, each one's share, the whole, or a part of one ("I had
+ *  1200, spent 345 on groceries, whats left", "split an 84 dollar dinner three ways", "a twenty percent tip on 65",
+ *  "divide 1000 by 8") */
+export declare function wordProblem(text: string): boolean;
 /** A sum, said as one ("17 * 23", "what is 4 plus 9", "20% of 340") */
+/** A message that is only names written with slashes and no spaces ("1/1/2", "1/1/c1/1", "2/3/4 2/3/4"): a port, a
+ *  path or a date part, never a sum. Asked as a sum ("what is 1/1/2") it is one. */
+export declare const slashedNames: (text: string) => boolean;
 export declare function sumShaped(text: string): boolean;
 /** The language a text's letters say ('latin' for Latin letters), or null when no script has half its letters. */
 export declare function scriptLanguage(text: string): string | null;
@@ -58,7 +66,6 @@ export declare function notEnglish(text: string): string | null;
 export declare function languageOf(text: string): string | null;
 /** What is asked, about what, of one or of a set */
 export declare function frameOf(text: string, question?: boolean): TurnFrame;
-/** The turn record for a message. `ctx` holds the question before and what MindBot is waiting on. */
 export declare function triage(text: string, ctx?: {
     prev?: string;
     waiting?: Turn['waiting'];
@@ -70,14 +77,14 @@ export declare function beginTurn(text: string, ctx?: {
     waiting?: Turn['waiting'];
 }): Turn;
 /** The words the turn is read from, once spelling is read as meant (plain.ts): the record is made again from them, so
- *  every lane reads one record, found by the words as typed or as read (H4-9). */
+ *  every lane reads one record, found by the words as typed or as read. */
 export declare function readAs(text: string): void;
 /** The turn being answered, or a reading of this text when no turn is open (a test calling a module directly) */
 export declare function turnNow(text?: string): Turn;
 /** The one gate for keeping something lasting (docs/ARCHITECTURE.md G): only telling, teaching and a reply keep. Small
  *  talk, a sum, a question (with or without its "?"), a problem or a request keeps nothing; a command keeps only when
- *  it sets something about you ("call me Sam", "set my birthday to Oct 22"), never "send me the report" (H4-1).
+ *  it sets something about you ("call me Sam", "set my birthday to Oct 22"), never "send me the report".
  *  Outside a turn (an app or a test calling a store) it is the caller's word. */
 export declare function mayKeep(text?: string): boolean;
 export declare function endTurn(): void;
-export declare const WAITING_KEYS: Partial<Record<NonNullable<Turn['waiting']>, string>>;
+export {};

@@ -75,7 +75,8 @@ export declare class Capped<V> {
     cap(budget: number): void;
 }
 export declare const learningOn: () => boolean;
-export declare function setLearning(on: boolean): void;
+/** Turns learning on or off; false when the choice could not be kept past this session. */
+export declare function setLearning(on: boolean): boolean;
 export interface Used {
     q: string;
     words: string[];
@@ -105,6 +106,6 @@ export declare function wrongFor(q: string): {
     line: string;
     ver?: number;
 }[];
-/** An opened file stops coming first after this long without being opened again for a question like it (H1-25). */
+/** An opened file stops coming first after this long without being opened again for a question like it. */
 export declare const BOOST_DAYS = 180;
 export declare function usedFor(q: string): Map<string, number>;

@@ -46,8 +46,17 @@ export type Piece = {
     /** what was left out or read with a caveat (too deep, too many, keys given twice), so nothing is dropped silently */
     notes?: string[];
 };
-/** RFC 4180 CSV with quoted fields. The delimiter is found from the first line (comma, semicolon or tab). */
-export declare function parseCsv(text: string, maxRows?: number): string[][];
+/** RFC 4180 CSV with quoted fields. The delimiter (comma, semicolon or tab) is the one that splits the first lines
+ *  the same number of times, most often; a quote left open at the end is said in `notes`. */
+export declare function parseCsv(text: string, maxRows?: number, notes?: string[]): string[][];
+/** A CSV as a table: the first row is its headings unless it holds values (a number, a date) where the next rows have
+ *  them too, as a file with no heading row does; then no row is lost and the columns are "column 1", "column 2".
+ *  A heading said twice is told apart ("Amount", "Amount (2)"). */
+export declare function csvTable(text: string, notes?: string[], maxRows?: number): {
+    headers: string[];
+    rows: string[][];
+    first: number;
+};
 /** A table the host opened (a spreadsheet sheet, a CSV). Each row becomes "header: value; header: value". */
 export declare function tableUnits(input: {
     source: string;
@@ -56,6 +65,7 @@ export declare function tableUnits(input: {
     name: string;
     headers: string[];
     rows: string[][];
+    first?: number;
 }): StructuredUnit[];
 /** Slides the host opened: titles, bullets and speaker notes. */
 export declare function slideUnits(input: {
@@ -80,7 +90,7 @@ type CommentStyle = {
     symbol?: RegExp;
 };
 /** Comments in source code, found by reading strings and comments in order: a comment mark inside a string is not a
- *  comment, and code inside a comment is not code (H8-119). Also returns the text with strings and comments blanked
+ *  comment, and code inside a comment is not code. Also returns the text with strings and comments blanked
  *  (newlines kept), where names are looked for. Python's triple-quoted strings count as comments (docstrings). */
 export declare function scanCode(text: string, style: CommentStyle): {
     comments: {

@@ -1,5 +1,6 @@
 import type { Kept } from './space';
 import { type Admit, type SourceStatus } from './lifecycle';
+export declare const evAt: (path: string) => number[];
 export declare class Ledger {
     private raw;
     private book;
@@ -20,7 +21,12 @@ export declare class Ledger {
     /** Whether the research engine's own tombstones were moved in already (migrate). */
     migrated(): boolean;
     private strict;
+    private evicting;
     private save;
+    private notKept;
+    /** Whether changes are held in memory only, because the last write of the ledger did not land: until one does, a
+     *  restart would not see them. */
+    unsaved(): boolean;
     private folderOf;
     private stopped;
     /** Whether a document may be learned, and how: `hash` is its content now. Records a new or changed hash. */
@@ -43,7 +49,10 @@ export declare class Ledger {
     /** Lifts the tombstone of a source, or of a folder and every source under it, so it may be learned again. Not
      *  while a forget of it is still under way (finish those first): those stay refused. How many were lifted. */
     relearn(pathOrFolder: string): number;
-    /** A changed source whose old version could not be taken back (review 1, H1-5): its hash is cleared, so the next
+    /** What was learned from a changed source's old version was taken back: its new version is now the one known. */
+    settle(path: string): void;
+    private readonly handed;
+    /** A changed source whose old version could not be taken back: its hash is cleared, so the next
      *  admit finds it changed again and the taking back is tried again. */
     unsettle(path: string): void;
     /** Lets go of a live source's row (a document the app no longer has: bot.retract). A tombstone, or a forget still

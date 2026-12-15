@@ -66,8 +66,11 @@ export function makeHost(reg, bridge, onMeasured) {
     /* MindBot held the page's thread 3 s or more: a line in AdeeboMeter's log */
     onHang: h => { void bridge.call('hang', { ms: String(Math.round(h.lateMs)), doing: String(h.doing || '').slice(0, 120) }); },
     /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure */
-    measure: async q => {
-      const d = await bridge.call('diagnose', { text: q });
+    /* AdeeboMeter's problems, as data: MindBot says which one a complaint is about (ctx.kind), so the app never reads
+       the sentence again (MindBot issue #5) */
+    problems: Array.isArray(reg.problems) ? reg.problems : undefined,
+    measure: async (q, ctx) => {
+      const d = await bridge.call('diagnose', { text: q, kind: (ctx && ctx.kind) || '', sure: ctx && ctx.sure ? '1' : '' });
       if (!(d && d.ok && d.data && d.data.sure && Array.isArray(d.data.lines) && d.data.lines.length)) return null;
       /* the lead is AdeeboMeter's voice line only: MindBot shows it inline before the lines, so a title there ran into the
          next line ("not the internet The network is fine") */

@@ -21,6 +21,9 @@ export interface Proofread {
     words: number;
     sentences: number;
 }
+/** Each misspelling the table fixes, and whether the fix is forced (sure). A word the dictionary knows is never a sure
+ *  fix: tests/review-f11-proofread-words.test.ts checks every row against the word tables. */
+export declare const spellingFixes: () => [said: string, fix: string, sure: boolean][];
 /** Checks one text. `own`: it is MindBot's own text, so what it quotes from your files is not checked. */
 export declare function proofread(text: string, own?: boolean): Proofread;
 /** The text with the given fixes made, the earlier one winning where two overlap. */
@@ -33,3 +36,9 @@ export declare function proofreadReply(text: string, mode: 'check' | 'better'): 
 /** "Is it 'a university' or 'an university'?": the one written right, and why. Null when it can't tell them apart
  *  (both right, both wrong, or not a question about writing). */
 export declare function whichIsRight(a: string, b: string): string | null;
+/** The check an app's "Check grammar" uses with no model (MindBot.grammar): the word tables loaded for the text first,
+ *  so verbs and comparatives are known. Never throws. */
+export declare function grammar(text: string): Promise<{
+    issues: Issue[];
+    fixed: string;
+}>;

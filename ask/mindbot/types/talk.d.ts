@@ -4,6 +4,8 @@ export interface Talk {
     text: string;
     key: string;
 }
+/** True when the words are about files or doing something to them (not numbers or paths alone). */
+export declare function fileWords(text: string): boolean;
 /** A message about the files, a tool or a number is not small talk: "my table keeps breaking" is about the table. */
 export declare function techy(text: string): boolean;
 export declare const SAY: Record<string, string[]>;
@@ -30,7 +32,7 @@ export declare function walkout(text: string, locale?: string): string | null;
 /** Small talk: a line to say back, or null when the message is about the files (it goes on to be answered). What
  *  happens in your life (a birthday, an exam, a trip) is kept, so Ask can wish you on the day or ask how it went, once. */
 export declare function reply(text: string, now?: Date): Talk | null;
-/** What Ask costs and which languages it speaks: a fixed line, or null (T77-16). */
+/** What Ask costs and which languages it speaks: a fixed line, or null. */
 export declare function product(text: string): Talk | null;
 /** "hi, what is the rent?": a short greeting back, and the rest of the message to answer. */
 export declare function greeting(text: string): {

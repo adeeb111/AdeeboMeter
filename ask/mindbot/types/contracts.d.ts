@@ -7,7 +7,8 @@ export type Source = {
 } | {
     from: 'you';
     said: string;
-    at: number;
+    at: number; /** a guess it rests on, made when it was told ("I read \u201cShe\u201d as \u201cMina\u201d") */
+    read?: string;
 } | {
     from: 'concluded';
     rule: string;
@@ -41,6 +42,19 @@ export interface Item {
     scoped?: Scope;
     /** the time the fact holds, as dates (developmental/scope-time.ts); `when` keeps the words it was said in */
     interval?: Interval;
+    /** which version of its source it was read from (a file's version by content, lifecycle.ts docVersion; a package's
+     *  release) */
+    rev?: string;
+    /** the evidence for and against it, counted in sources (truth.ts): files that agree add theirs, a file that says
+     *  otherwise counts against. None kept: the one source its confidence stands for. */
+    ev?: {
+        pos: number;
+        neg: number;
+    };
+    /** 'replaced': from the version of its source before the one read now, kept to say what it was before and what
+     *  changed, never as what holds now (fact-table.ts keeps one such version). A fact whose source is forgotten is
+     *  not kept at all. */
+    state?: 'replaced';
 }
 /** Where a fact holds: an organisation, a place, a project. Older facts kept a plain string; what could not be read
  *  into a part stays in `text`. */
@@ -86,7 +100,7 @@ export type Gap = {
     gap: 'unsupported';
     claim: string;
 };
-/** An Item as it may be kept, or null when it can't be one (review 1, H2-65, T3-37): a kept copy from an older version
+/** An Item as it may be kept, or null when it can't be one: a kept copy from an older version
  *  or a damaged store is checked here, where it is read or written, never far away in sorting or wording. Confidence
  *  is held to 0..1 and a missing time is 0 (oldest), so nothing orders by NaN. */
 export declare function asItem(x: unknown): Item | null;

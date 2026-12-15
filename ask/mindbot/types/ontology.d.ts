@@ -1,5 +1,7 @@
 import type { Doc } from './find';
 import { type Span } from './when';
+import { KIND_WORDS } from './domains/doc-kinds';
+export { KIND_WORDS };
 export type Kind = 'invoice' | 'receipt' | 'quote' | 'contract' | 'cv' | 'statement' | 'report' | 'form' | 'letter' | 'slides' | 'spreadsheet' | 'other';
 export interface Amount {
     value: number;
@@ -17,7 +19,8 @@ export interface Facts {
     owed?: Amount;
     parties: string[];
     ids: string[];
-    due?: number;
+    due?: number; /** another kind it also is: a paid invoice ("Invoice 55102 … Payment VISA") is a receipt that is still an invoice */
+    also?: Kind[];
 }
 /** What an amount is worth, however it is grouped: 1,234.50, 1,23,456.00, 1 234,50, 1.234,56. */
 export declare function money(s: string, /** a currency is written with it: a dot before three digits groups ("EUR 1.234") */ withCurrency?: boolean): number;
@@ -45,6 +48,9 @@ export interface Ask {
 /** "all invoices from Acme over $500", "how much did we pay Acme in March", "contracts that end this year": what to
  *  filter by, or null when the question is not about kinds, names or amounts. */
 export declare function askOf(text: string, docs: Doc[], now?: Date, /** words that say what to do, not which files */ doing?: (w: string) => boolean): Ask | null;
+/** The name a question says, of the names the files hold: the whole name, the longest that fits; or a first word
+ *  alone ("Bell"), which stands for every name it starts ("Bell Canada" and "Bell Plumbing"), never the first indexed. */
+export declare function partySaid(text: string, parties: Map<string, string>): string | undefined;
 /** The words of a question about kinds, names and amounts that say something else. */
 export declare function restOf(text: string, party: string | undefined, span: Span | null): string[];
 /** Invoices that a receipt shows were paid: the same party (the whole name, not its first word), the same currency and

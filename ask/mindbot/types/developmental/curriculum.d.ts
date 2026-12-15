@@ -37,6 +37,8 @@ export type CurriculumState = {
         claim: LearnedClaim;
         why: string;
     }[];
+    /** each package's release when its items were last studied: a new release's items are studied again */
+    releases?: Record<string, string>;
 };
 export type SliceReport = {
     ran: boolean;
@@ -45,7 +47,7 @@ export type SliceReport = {
     /** a lessons item learned into the language memory */
     studied?: string;
     /** a facts item read for the education teacher to vouch from: not learned into memory, so never called studied,
-     *  never reviewed and never graded (H8-63, H8-64) */
+     *  never reviewed and never graded */
     read?: string;
     reviewed: number;
     sleep?: {
@@ -66,7 +68,8 @@ export type CurriculumProgress = {
     studied: number;
     read: number;
     facts: number; /** items past the cortex's 128, not studied */
-    dropped: number;
+    dropped: number; /** packages left out: a dependency missing or circular */
+    blocked: number;
     next: string | null;
     due: number;
     domains: Record<string, {
@@ -74,6 +77,10 @@ export type CurriculumProgress = {
         mastered: number;
         total: number;
     }>;
+    /** names a person can read: the next lesson's (its package's title and part, "Words and sentences,
+     *  part 1"), and each subject's ("English") */
+    nextName: string | null;
+    domainNames: Record<string, string>;
     /** English words the language memory has kept (consolidated lexemes) */
     words: number;
     claims: {
@@ -82,11 +89,16 @@ export type CurriculumProgress = {
         rejected: number;
     };
 };
-/** The curriculum items for a set of packages, with what each item covers. */
+/** The curriculum items for a set of packages, with what each item covers. `dropped`: the items past the cortex's
+ *  128; `blocked`: packages left out because a dependency is missing or circular, with why. */
 export declare function buildCurriculum(packages: readonly EducationPackage[]): {
     items: CurriculumItem[];
     parts: Map<string, CurriculumPart>;
     dropped: string[];
+    blocked: {
+        id: string;
+        why: string;
+    }[];
 };
 /** The facts of every studied facts item: what the education teacher may vouch for. */
 export declare function studiedFacts(state: CurriculumState, packages: readonly EducationPackage[]): PackageFact[];
@@ -105,11 +117,14 @@ export type SliceOptions = {
     allowRemote?: boolean;
     /** how many teachers must agree before a claim is promoted (default 1: the education teacher) */
     agreement?: number;
+    /** what paid teachers may cost in a calendar month, across every review (default 100, the old per-review budget) */
+    monthlyCost?: number;
     /** claims checked per slice (default 8) */
     claimsPerSlice?: number;
     reviewsPerSlice?: number;
 };
-/** One idle slice: study the next item, review due cards, then sleep (consolidate, check claims). Never throws. */
+/** One idle slice: study the next item, review due cards, then sleep (consolidate, check claims). Never throws: a
+ *  failure in any step (loading packages, study, grading, the academy's sleep) is said in `waited` ("failed: ..."). */
 export declare function studySlice(o: SliceOptions): Promise<SliceReport>;
 /** Makes the engine's "mentor-accepted" source hold exactly the kept accepted claims; nothing when it already does.
  *  Safe to run any number of times, so a write cut off between the kept state and the engine is finished by the next. */

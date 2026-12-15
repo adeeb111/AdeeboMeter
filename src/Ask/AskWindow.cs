@@ -206,7 +206,7 @@ namespace AdeeboMeter
                 case "registry": Off(id, () => Registry()); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine()); return;
-                case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;
+                case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
@@ -394,7 +394,7 @@ namespace AdeeboMeter
             return new Dictionary<string, object> {
                 { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
-                { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
+                { "pages", pages }, { "checks", checks ?? new List<object>() }, { "problems", AdeeboMeter.Ask.Problems().Select(p => (object)new Dictionary<string, object> { { "id", p.Key }, { "examples", p.Value.Select(x => (object)x).ToList() } }).ToList() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
                 { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) } } } };
         }
@@ -426,9 +426,11 @@ namespace AdeeboMeter
             if (intent == "drops" && drops > 0) return "wifi.drops";
             return r.Title.StartsWith("The delay starts past your router", StringComparison.Ordinal) ? "inet.slow" : null;
         }
-        Dictionary<string, object> Diagnose(string q)
+        Dictionary<string, object> Diagnose(string q, string kind, bool sure)
         {
-            var g = AdeeboMeter.Ask.Understand(q);
+            /* MindBot read which problem it is (ctx.kind, from the registry's problems): taken as read; an older MindBot without
+               it still gets AdeeboMeter's own reading */
+            var g = !string.IsNullOrEmpty(kind) ? AdeeboMeter.Ask.Given(kind, sure) : AdeeboMeter.Ask.Understand(q);
             if (!g.Sure) return new Dictionary<string, object> { { "sure", false }, { "intent", g.Intent }, { "score", g.Score } };
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
             int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
