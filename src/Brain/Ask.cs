@@ -152,6 +152,7 @@ namespace AdeeboMeter
         }
         // hunt 19 H1-7: "my internet is not slow", "wifi isn't dropping any more", "who is on my network", "which apps use the internet" -
         // a negation right before a symptom (but "not working", "won't load" are the problem itself), or a who/which/list question
+        // (the same reading is MindBot issue #4, so AdeeboAsk and the other apps get it from the shared engine; this stays until Ctrl+K moves onto MindBot)
         static readonly HashSet<string> Nots = new HashSet<string>("not no never isnt isn't arent aren't wasnt wasn't doesnt doesn't dont don't wont won't cant can't cannot nolonger".Split(' '), StringComparer.Ordinal);
         static readonly string[] Symptoms = { "slow", "down", "drop", "lag", "laggy", "buffer", "freez", "froze", "broken", "disconnect", "crash", "stutter", "choppy", "jitter" };
         internal static bool Denied(string q)
