@@ -1086,6 +1086,10 @@ namespace AdeeboMeter
                 foreach (var w in want) { var g = Ask.Understand(w[0]); if (!g.Sure || g.Intent != w[1]) bad.Add("\"" + w[0] + "\" -> " + g.Intent + " " + g.Score.ToString("0.00", CultureInfo.InvariantCulture) + (g.Sure ? "" : " (not sure)")); }
                 foreach (var q in new[] { "pourquoi mon internet est lent", "mi internet es muy lento", "الإنترنت بطيء جدا" }) if (Ask.Understand(q).English) bad.Add("taken for English: " + q);
                 foreach (var q in new[] { "weather tomorrow please", "how do i change my password" }) if (Ask.Understand(q).Sure) bad.Add("off-topic answered: " + q);
+                /* MindBot issue #5: the problems sent to MindBot as data, and the problem MindBot read taken as read */
+                var probs = Ask.Problems();
+                if (probs.Count < 10 || probs.Sum(p => p.Value.Count) != Ask.Examples) bad.Add("problems for MindBot: " + probs.Count + " problems, " + probs.Sum(p => p.Value.Count) + " examples");
+                if (Ask.Given("buffer", true).Intent != "buffer" || !Ask.Given("buffer", true).Sure || Ask.Given("nonsense", true).Intent != "" || Ask.Given("slow", false).Sure) bad.Add("a problem MindBot read");
                 Func<double, double, double, double, double, Snap> snap = (gw, net, dns, loss, cpu) => new Snap { Waiting = false, GwMs = gw, Ping = net, DnsMs = dns, LossPct = loss, Jitter = 4, Cpu = cpu, Mem = 50, Disk = 5, Path = new[] { 0, 0, 0, 0, 0 } };
                 var a = Ask.Answer("slow", snap(3, 25, 842, 0, 10), 4, 22, 0);
                 if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dns")) bad.Add("slow DNS: " + a.Title);
