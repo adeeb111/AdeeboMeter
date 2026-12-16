@@ -1,8 +1,8 @@
 export interface FieldWords {
     name: string;
     asked: RegExp;
-    label: RegExp;
-    value: 'amount' | 'number' | 'date'; /** the field to read when a document has no line for this one (a bill with no "amount due" line bills its total) */
+    label: RegExp; /** party: the company or person the file is from (its facts), on the line that names it */
+    value: 'amount' | 'number' | 'date' | 'party'; /** the field to read when a document has no line for this one (a bill with no "amount due" line bills its total) */
     else?: string;
 }
 export declare const FIELDS: FieldWords[];

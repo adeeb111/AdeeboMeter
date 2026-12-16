@@ -7129,3 +7129,4 @@ What's happened	发生了什么
 Happened	经过
 everything on this PC and network for 7 days	这台电脑和网络 7 天内的一切
 Ask wants to:	Ask 想要：
+Ask about this	向 Ask 提问

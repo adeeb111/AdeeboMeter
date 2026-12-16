@@ -7137,3 +7137,4 @@ What's happened	কী ঘটেছে
 Happened	ঘটেছে
 everything on this PC and network for 7 days	৭ দিন ধরে এই পিসি ও নেটওয়ার্কের সবকিছু
 Ask wants to:	Ask যা করতে চায়:
+Ask about this	এ বিষয়ে Ask-কে জিজ্ঞেস করুন

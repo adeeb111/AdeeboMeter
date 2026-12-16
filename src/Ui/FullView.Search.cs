@@ -124,14 +124,10 @@ namespace AdeeboMeter
             if (!g.English)
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
             if (!g.Sure) return null;
-            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
-            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
-            var rows = new List<PalItem>();
-            string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
-            rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
-            foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
-            return rows;
+            /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
+               numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
+            string q1 = q;
+            return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Go = delegate { AskWindow.AskNow(M, q1); } } };
         }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
 

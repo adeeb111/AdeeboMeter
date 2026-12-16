@@ -155,6 +155,8 @@ if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
   if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
   if (m.t === 'ask') void benchAsk(m);
+  /* Ctrl+K in AdeeboMeter: a problem typed in its search, asked here as if typed and sent */
+  if (m.t === 'type' && typeof m.text === 'string' && m.text.trim()) { const q = $<HTMLTextAreaElement>('q'); q.value = m.text.slice(0, 2000); $<HTMLFormElement>('ask').requestSubmit(); }
   if (m.t === 'heap') { const pm = (performance as any).memory; let turns = -1; try { const l = JSON.parse(localStorage.getItem('adeeboask.chat') ?? '[]'); turns = Array.isArray(l) ? l.length : -1; } catch { turns = -1; } tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns }); }
   /* the bench opens a tab as a click would; on Memory it also presses Show map once the screen is drawn */
   if (m.t === 'tab' && shell) {

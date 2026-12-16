@@ -7149,3 +7149,4 @@ What's happened	Ce qui s'est passé
 Happened	Passé
 everything on this PC and network for 7 days	tout ce qui se passe sur ce PC et ce réseau, sur 7 jours
 Ask wants to:	Ask veut :
+Ask about this	Demander à Ask

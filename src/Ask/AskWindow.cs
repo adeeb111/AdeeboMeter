@@ -33,6 +33,17 @@ namespace AdeeboMeter
             w = new AskWindow(m); open = w; w.Show(); return w;
         }
 
+        // Ctrl+K (option A, 15 Dec): a problem typed in the search box is asked here, so MindBot reads it and the search keeps
+        // no second reader of its own. The text waits until the page says it is ready, then goes in as if typed and sent.
+        string pendingAsk;
+        public static void AskNow(Monitor m, string question)
+        {
+            if (string.IsNullOrWhiteSpace(question)) { Show(m); return; }
+            var w = Current;
+            if (w != null && w.ReadyMs > 0) { w.Activate(); w.Post(new Dictionary<string, object> { { "t", "type" }, { "text", question.Trim() } }); return; }
+            w = Show(m); w.pendingAsk = question.Trim();
+        }
+
         AskWindow(Monitor m)
         {
             M = m;
@@ -194,6 +205,7 @@ namespace AdeeboMeter
             if (raw == null || raw.Length > 20000) return;
             var m = Json.ParseWhole(raw) as Dictionary<string, object>; if (m == null) return;
             string t = S(m, "t");
+            if (t == "ready" && pendingAsk != null) { string q0 = pendingAsk; pendingAsk = null; BeginInvoke((Action)delegate { Post(new Dictionary<string, object> { { "t", "type" }, { "text", q0 } }); }); }   /* Ctrl+K: the question waiting for the page */
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
             if (t == "turn") { trim.Stop(); trim.Start(); }   /* 4 s after the last answer, the browser drops what it cached for it */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
