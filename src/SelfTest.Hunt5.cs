@@ -295,6 +295,19 @@ namespace AdeeboMeter
                     release.Set(); builder.Join(5000); Knowledge.Hold = hold0;
                 }
             });
+            T("remote: a cut text never keeps half of an emoji pair", () =>
+            {
+                /* Remote.Cut is private, so it is called by reflection */
+                var m = typeof(Remote).GetMethod("Cut", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                string r = (string)m.Invoke(null, new object[] { "ab\uD83D\uDE00cd", 4 });
+                bool lone = false;
+                for (int i = 0; i < r.Length; i++)
+                {
+                    if (char.IsHighSurrogate(r[i]) && (i + 1 >= r.Length || !char.IsLowSurrogate(r[i + 1]))) lone = true;
+                    if (char.IsLowSurrogate(r[i]) && (i == 0 || !char.IsHighSurrogate(r[i - 1]))) lone = true;
+                }
+                if (lone || r != "ab\u2026") throw new InvalidOperationException("a cut text kept half of an emoji pair: " + r);
+            });
         }
     }
 }
