@@ -95,6 +95,6 @@ namespace AdeeboMeter
         {
             lock (mine) { string v; return mine.TryGetValue(key, out v) ? v : current; }
         }
-        public static void Reset() { NoInternetCheck = NoOnline = NoSpeed = NoLab = NoCapture = NoGamer = false; MaxHistoryDays = 0; Mode = ""; File = ""; lock (mine) mine.Clear(); }
+        public static void Reset() { NoInternetCheck = NoOnline = NoSpeed = NoLab = NoCapture = NoGamer = NoPhone = false; MaxHistoryDays = 0; Mode = ""; File = ""; lock (mine) mine.Clear(); }
     }
 }

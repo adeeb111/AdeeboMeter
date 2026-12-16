@@ -2361,6 +2361,17 @@ namespace AdeeboMeter
                 var o = Json.Parse(j) as Dictionary<string, object>;
                 if (o == null || Convert.ToString(o["verdict"], CultureInfo.InvariantCulture) != "warning" || !(o["observed"] is List<object>)) throw new InvalidOperationException("report JSON: " + j);
             });
+            T("policy reset clears phone_remote too", () =>
+            {
+                try
+                {
+                    Policy.Reset(); Policy.Parse(new[] { "phone_remote = off" });
+                    if (!Policy.NoPhone || !Policy.NoRemote) throw new InvalidOperationException("phone_remote not set");
+                    Policy.Reset();
+                    if (Policy.NoPhone || Policy.NoRemote) throw new InvalidOperationException("Reset kept NoPhone");
+                }
+                finally { Policy.Reset(); }
+            });
             T("side-by-side runs: line round-trip, junk refused, verdict", () =>
             {
                 var a = new GameCompare.Saved { Game = "valorant", Name = "Wi-Fi", T = new DateTime(2026, 11, 11, 21, 0, 0) }; a.Rows.Add(new GameCompare.RunRow { Server = "NA East", Avg = 40, P95 = 70, Jit = 12, Loss = 2 });
