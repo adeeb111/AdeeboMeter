@@ -323,6 +323,17 @@ namespace AdeeboMeter
                 if (LabViews.KindOf(new Picks.LanDev { Name = "Ring Doorbell" }, out g) != "camera") bad.Add("Ring Doorbell is not a camera");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("time pins: after midnight yesterday's last minute is not shown as now", () =>
+            {
+                var mi = typeof(FullView).GetMethod("TmDayRow", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                if (mi == null) throw new InvalidOperationException("no day-stamp check for the pinned-minute now row");
+                var d = new History.Day(); d.M.Add(new double[] { 86340 }); d.Net.Add("home");
+                object[] stale = { d, DateTime.Today.AddDays(-1), DateTime.Today, null, null };
+                if (mi.Invoke(null, stale) != null) throw new InvalidOperationException("yesterday's last minute was shown as now");
+                object[] fresh = { d, DateTime.Today, DateTime.Today, null, null };
+                var row = (double[])mi.Invoke(null, fresh);
+                if (row == null || (DateTime)fresh[4] != DateTime.Today.AddSeconds(86340) || (string)fresh[3] != "home") throw new InvalidOperationException("today's last minute was not shown as now");
+            });
         }
     }
 }
