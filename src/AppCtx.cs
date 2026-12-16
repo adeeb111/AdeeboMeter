@@ -712,7 +712,7 @@ namespace AdeeboMeter
         public static void Trace(string m)
         {
             if (!Program.WidgetTrace) return;
-            try { lock (traceLock) File.AppendAllText(Path.Combine(Program.WriteDir, "widget-trace.txt"), DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + m + Environment.NewLine); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { lock (traceLock) { string tp = Path.Combine(Program.WriteDir, "widget-trace.txt"); if (File.Exists(tp) && new FileInfo(tp).Length > 256 * 1024) { string old = tp + ".1"; if (File.Exists(old)) File.Delete(old); File.Move(tp, old); } File.AppendAllText(tp, DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + m + Environment.NewLine); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         // tray > Move widget (M-4: a re-shown widget stays shown)
         void TrayMove()
