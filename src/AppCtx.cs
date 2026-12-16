@@ -388,6 +388,24 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log(why + ": settings " + e.Message); }
             finally { System.Threading.Monitor.Exit(setWrite); }
         }
+        // who keeps "start with Windows" when it points at another copy: null = this copy takes it; otherwise why it stays.
+        // The newest copy that exists keeps it; on equal versions the installed copy keeps it (a download of the same version
+        // never takes over). Pure, so the self-test checks it.
+        internal static string StartKeeper(string curExe, bool curExists, string curVer, string myVer, bool curInstalled)
+        {
+            if (string.IsNullOrEmpty(curExe) || !curExists) return null;
+            Version c, m;
+            if (!Version.TryParse(myVer ?? "", out m)) return "this copy's version is unknown";
+            if (!Version.TryParse(curVer ?? "", out c)) return null;   /* a copy with no readable version is not kept over a known one */
+            if (c > m) return "a newer copy (" + curVer + ") starts with Windows";
+            if (c == m && curInstalled) return "the installed copy (same version) starts with Windows";
+            return null;
+        }
+        internal static string ExeVersion(string exe)
+        {
+            try { return string.IsNullOrEmpty(exe) || !File.Exists(exe) ? null : System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileVersion; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+        }
         const string OldName = "Ade" + "boMeter";
         void ApplyAutoStart()
         {
@@ -400,8 +418,11 @@ namespace AdeeboMeter
                     if (k.GetValue(OldName) != null) k.DeleteValue(OldName);   /* the app used to be called AdeboMeter - don't start the old copy */
                     // a copy only ever changes its own entry: a downloaded copy never takes over (or removes) the installed copy's
                     var cur = k.GetValue("AdeeboMeter") as string; string me = "\"" + Application.ExecutablePath + "\"";
-                    bool installedOwns = cur != null && !Setup.RunningInstalled && Setup.Under(cur.Trim().Trim('"'), Setup.Base) && File.Exists(cur.Trim().Trim('"'));
-                    if (autoStart) { if (installedOwns) Program.Log("autostart: the installed copy already starts with Windows - left as it is"); else if (cur != me) k.SetValue("AdeeboMeter", me); }
+                    // 16 Dec (work PC: 1.1 at every login, then 1.1.5, then 1.1.8): the entry belongs to the NEWEST copy that still
+                    // exists - an older copy (installed or not) never keeps it from a newer one, and never takes it from one
+                    string curExe = cur == null ? null : cur.Trim().Trim('"');
+                    string keep = cur == null || cur == me ? null : StartKeeper(curExe, File.Exists(curExe ?? ""), ExeVersion(curExe), Program.FileVersion, Setup.Under(curExe ?? "", Setup.Base));
+                    if (autoStart) { if (keep != null) Program.Log("autostart: " + keep + " - left as it is"); else if (cur != me) { if (cur != null) Program.Log("autostart: moved from " + curExe + " (" + (ExeVersion(curExe) ?? "?") + ") to this copy (" + Program.FileVersion + ")"); k.SetValue("AdeeboMeter", me); } }
                     else if (cur != null && string.Equals(cur.Trim().Trim('"'), Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) k.DeleteValue("AdeeboMeter");
                 }
             }
