@@ -224,6 +224,29 @@ namespace AdeeboMeter
                 if (o(System.Windows.Forms.MouseButtons.Left, 1, 2)) throw new InvalidOperationException("a press on one row released on another opened a result");
                 if (!o(System.Windows.Forms.MouseButtons.Left, 2, 2)) throw new InvalidOperationException("a left click on a row no longer opens it");
             });
+            T("rounding: a number's decimals are chosen after it is rounded - 9.96 ms reads 10, not 10.0", () =>
+            {
+                var bad = new List<string>();
+                var fl = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                var dd = new[] { typeof(double) };
+                Func<Type, string, Type[], object[], string> call = (ty, name, types, args) =>
+                {
+                    var mi = ty.GetMethod(name, fl, null, types, null);
+                    return mi == null ? "(missing " + ty.Name + "." + name + ")" : (string)mi.Invoke(null, args);
+                };
+                var sites = new Dictionary<string, Func<double, string>>();
+                sites["Protocols.Ms"] = v => call(typeof(Protocols), "Ms", dd, new object[] { v });
+                sites["Sectors.Ms"] = v => call(typeof(Sectors), "Ms", dd, new object[] { v });
+                sites["IspReport.N1"] = v => call(typeof(IspReport), "N1", dd, new object[] { v });
+                foreach (var kv in sites)
+                {
+                    string hi = kv.Value(9.96).Replace(',', '.'), lo = kv.Value(9.94).Replace(',', '.'), ten = kv.Value(10.0).Replace(',', '.');
+                    if (!(hi == "10" || hi.StartsWith("10 "))) bad.Add(kv.Key + ": 9.96 reads '" + hi + "'");
+                    if (!lo.StartsWith("9.9")) bad.Add(kv.Key + ": 9.94 reads '" + lo + "'");
+                    if (!(ten == "10" || ten.StartsWith("10 "))) bad.Add(kv.Key + ": 10 reads '" + ten + "'");
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

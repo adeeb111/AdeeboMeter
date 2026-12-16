@@ -22,7 +22,7 @@ namespace AdeeboMeter
         }
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static string N0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(Inv); }
-        static string N1(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", Inv); }
+        static string N1(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", Inv); }
 
         // ---- the look (24 Nov, Adeeb: "we will have to enhance the ISP report"): the website's and the widget's - the logo's blue
         // and the gauge's three colours darkened for paper, sentence-case headings, the same five stops the widget shows. Light on
