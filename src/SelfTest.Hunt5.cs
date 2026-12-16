@@ -308,6 +308,21 @@ namespace AdeeboMeter
                 }
                 if (lone || r != "ab\u2026") throw new InvalidOperationException("a cut text kept half of an emoji pair: " + r);
             });
+            T("lan: a short keyword is a whole word (Panasonic and Nassim are not a NAS, Nestor not iot, Ringo not a camera), real NAS and Ring names still match", () =>
+            {
+                string g;
+                var bad = new List<string>();
+                if (LabViews.KindOf(new Picks.LanDev { Maker = "Panasonic" }, out g) == "database") bad.Add("Panasonic is a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Nassim's laptop" }, out g) == "database") bad.Add("Nassim's laptop is a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Nestor" }, out g) == "iot") bad.Add("Nestor is iot");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Ringo" }, out g) == "camera") bad.Add("Ringo is a camera");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "String lights" }, out g) == "camera") bad.Add("String lights is a camera");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "honest" }, out g) == "iot") bad.Add("honest is iot");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Office NAS" }, out g) != "database") bad.Add("Office NAS is not a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "My-NAS" }, out g) != "database") bad.Add("My-NAS is not a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Ring Doorbell" }, out g) != "camera") bad.Add("Ring Doorbell is not a camera");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }
