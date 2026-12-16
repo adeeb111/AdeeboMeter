@@ -937,6 +937,7 @@ namespace AdeeboMeter
                     new object[] { "DNS server down",           0, 0, 0, 2, 0, 0, "",   3, 2, true },
                     new object[] { "the apps' servers down",    0, 0, 0, 0, 0, 2, "",   5, 1, true },
                     new object[] { "public servers firewalled", 0, 0, 1, 0, 2, 0, "",  -1, 1, true },
+                    new object[] { "IPv4 sites only, no app servers", 0, 0, 0, 0, 1, 1, "", -1, 1, false },
                     new object[] { "proxy-only company",        0, 0, 1, 0, 1, 3, "p", -1, 0, true },
                     new object[] { "hotel sign-in page",        0, 0, 0, 0, 2, 3, "c",  4, 2, true },
                     new object[] { "VPN broken",                0, 0, 1, 2, 2, 3, "v",  2, 2, false },

@@ -133,7 +133,7 @@ namespace AdeeboMeter
         {
             int[] l = r.Lv; int at = r.BreakAt;
             if (l[0] == 2 || r.Captive || r.Proxied) { r.Sure = true; r.Basis = r.Captive ? L.T("Windows' test page came back as something else") : r.Proxied ? L.T("the proxy answered for a well-known site") : L.T("no network adapter is connected"); return; }
-            if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("only some public servers connect"); return; }
+            if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("based on direct connections to public servers - a firewall can block them too"); return; }
             if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1 || l[5] == 0 || l[5] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
             if (at == 5) { r.Sure = true; r.Basis = L.T("the public servers connect; these didn't"); return; }
             if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows has no default gateway"); return; }
