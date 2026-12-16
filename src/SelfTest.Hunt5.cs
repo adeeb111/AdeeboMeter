@@ -351,6 +351,12 @@ namespace AdeeboMeter
                 }
                 finally { defs[0].Steps = steps; wantedF.SetValue(null, null); }
             });
+            T("ping: a run stopped before its first ping says 0 of 0, not 0 of 10", () =>
+            {
+                /* a run stopped before any ping was sent: the row counts the pings sent, not ten */
+                var rows = SysTools.Ping6("::1", new Toolkit.Run { Stop = true });
+                if (rows.Count == 0 || !rows[0][2].StartsWith("0 of 0 answered", StringComparison.Ordinal)) throw new InvalidOperationException("a run stopped before any ping says: " + (rows.Count == 0 ? "nothing" : rows[0][2]));
+            });
         }
     }
 }
