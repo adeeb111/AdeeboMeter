@@ -13,6 +13,12 @@ namespace AdeeboMeter
     {
         static partial void Hunt5Tests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            T("settings: the checks-a-minute figure counts the Brain PC jobs", () =>
+            {
+                /* Balanced 67 + 21 PC jobs, Gamer 71 + 21, Penny 8 + 7 (the PC jobs run 3 times less often) */
+                int bal = Cfg.JobsForPreset("balanced"), gmr = Cfg.JobsForPreset("gamer"), pen = Cfg.JobsForPreset("penny");
+                if (bal != 88 || gmr != 92 || pen != 15) throw new InvalidOperationException("jobs a minute left out the PC jobs: " + pen + "/" + bal + "/" + gmr);
+            });
             T("mcp: a refused ask is not listed as Last asked; a run one is", () =>
             {
                 int lvWas = Cfg.McpLevel;
