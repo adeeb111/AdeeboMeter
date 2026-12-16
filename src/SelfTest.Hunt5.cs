@@ -28,6 +28,27 @@ namespace AdeeboMeter
                 }
                 finally { Cfg.McpLevel = lvWas; }
             });
+            T("data: the ISP report's CSV starts with a UTF-8 BOM, as the other Excel CSVs do", () =>
+            {
+                var routeType = typeof(IspReport).GetNestedType("Route", System.Reflection.BindingFlags.NonPublic);
+                var route = Activator.CreateInstance(routeType);
+                routeType.GetField("Label").SetValue(route, "test route");
+                ((System.Collections.IList)routeType.GetField("Hops").GetValue(route)).Add(new PathTools.Hop { N = 1, Ip = "8.8.8.8", Sent = 4 });
+                var routes = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(routeType));
+                routes.Add(route);
+                var save = typeof(IspReport).GetMethod("SaveCsv", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                string dir = Path.Combine(Path.GetTempPath(), "am-selftest-ispcsv-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                try
+                {
+                    string html = Path.Combine(dir, "report.html");
+                    File.WriteAllText(html, "x");
+                    byte[] b = File.ReadAllBytes((string)save.Invoke(null, new object[] { routes, html }));
+                    /* the Excel CSV starts with the BOM EF BB BF */
+                    if (b.Length < 3 || b[0] != 0xEF || b[1] != 0xBB || b[2] != 0xBF) throw new InvalidOperationException("the ISP report CSV has no UTF-8 BOM, so Excel may misread its labels");
+                }
+                finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+            });
             T("data: PC Care temp clean-up deletes only the files it counted, and only the folders it emptied", () =>
             {
                 // a made-up temp folder inside the real temp folder (TMP pointed at it for this test), never the real one itself - not
