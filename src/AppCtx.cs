@@ -1150,8 +1150,16 @@ namespace AdeeboMeter
                 }
             else if (detailWin.Placed.Width > 1) detailWin.Vanish();
             string tip = "AdeeboMeter - " + s.Chip.ToLowerInvariant();
-            if (tip.Length > 63) tip = tip.Substring(0, 63);   /* Windows keeps 63 characters: compare what it holds, or it is rewritten every second */
+            if (tip.Length > 63) tip = ClipTip(tip);   /* Windows keeps 63 characters: compare what it holds, or it is rewritten every second */
             if (tray.Text != tip) tray.Text = tip;
+        }
+
+        /* Windows keeps 63 characters of the tip: never end it on half a surrogate pair */
+        internal static string ClipTip(string tip)
+        {
+            if (tip.Length <= 63) return tip;
+            int n = char.IsHighSurrogate(tip[62]) ? 62 : 63;
+            return tip.Substring(0, n);
         }
 
         // Any normal window over the widget's corner? (Desktop icons are ignored by design.)

@@ -168,6 +168,23 @@ namespace AdeeboMeter
                 if (st != L.T("Problem") || lv != 2) bad.Add("a problem found: " + st + " / " + lv);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("tray: the tip is cut without splitting a surrogate pair", () =>
+            {
+                var bad = new List<string>();
+                var m = typeof(AppCtx).GetMethod("ClipTip", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (m == null) throw new InvalidOperationException("AppCtx.ClipTip is missing");
+                Func<string, string> clip = z => (string)m.Invoke(null, new object[] { z });
+                /* an emoji with its high half at index 62: a cut at 63 would leave a lone high surrogate */
+                string straddle = new string('a', 62) + "\uD83D\uDE00" + "bc";
+                string c1 = clip(straddle);
+                if (c1.Length != 62 || char.IsHighSurrogate(c1[c1.Length - 1])) bad.Add("straddling pair: length " + c1.Length);
+                if (clip(new string('b', 80)).Length != 63) bad.Add("a plain tip is cut to " + clip(new string('b', 80)).Length + ", want 63");
+                string exact = new string('c', 63);
+                if (clip(exact) != exact) bad.Add("a 63-char tip changed");
+                /* a whole pair ending at index 62 stays */
+                if (clip(new string('d', 61) + "\uD83D\uDE00" + "e").Length != 63) bad.Add("a whole pair before the cut was not kept");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }
