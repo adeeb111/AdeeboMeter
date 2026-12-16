@@ -13,6 +13,21 @@ namespace AdeeboMeter
     {
         static partial void Hunt5Tests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            T("mcp: a refused ask is not listed as Last asked; a run one is", () =>
+            {
+                int lvWas = Cfg.McpLevel;
+                try
+                {
+                    Cfg.McpLevel = 3;
+                    string before = Mcp.RecentText();
+                    /* a destination that isn't one is refused before anyone is asked */
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was pinned");
+                    if (Mcp.RecentText() != before) throw new InvalidOperationException("a refused ask was listed as Last asked");
+                    if (!Mcp.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
+                    if (!Mcp.RecentText().StartsWith("my_internet", StringComparison.Ordinal)) throw new InvalidOperationException("a run ask was not listed");
+                }
+                finally { Cfg.McpLevel = lvWas; }
+            });
             T("data: PC Care temp clean-up deletes only the files it counted, and only the folders it emptied", () =>
             {
                 // a made-up temp folder inside the real temp folder (TMP pointed at it for this test), never the real one itself - not
