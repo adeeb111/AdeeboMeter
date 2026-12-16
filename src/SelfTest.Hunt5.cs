@@ -334,6 +334,23 @@ namespace AdeeboMeter
                 var row = (double[])mi.Invoke(null, fresh);
                 if (row == null || (DateTime)fresh[4] != DateTime.Today.AddSeconds(86340) || (string)fresh[3] != "home") throw new InvalidOperationException("today's last minute was not shown as now");
             });
+            T("data: a kept answer is stored after one failed build of the checkup list", () =>
+            {
+                // the first build of the checkup list throws: the answer must still be kept once it works again
+                var wantedF = typeof(ToolMemory).GetField("wanted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                var defs = Checkups.All();
+                var steps = defs[0].Steps;
+                try
+                {
+                    defs[0].Steps = null;
+                    wantedF.SetValue(null, null);
+                    ToolMemory.Put("disk", new string[] { "t1" }, new List<string[]> { new string[] { "ok" } });
+                    defs[0].Steps = steps;
+                    ToolMemory.Put("disk", new string[] { "t1" }, new List<string[]> { new string[] { "ok" } });
+                    if (ToolMemory.Get("disk", "t1", 60) == null) throw new InvalidOperationException("a kept answer was dropped after one failed build of the checkup list");
+                }
+                finally { defs[0].Steps = steps; wantedF.SetValue(null, null); }
+            });
         }
     }
 }
