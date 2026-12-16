@@ -247,6 +247,32 @@ namespace AdeeboMeter
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("sports: a kick-off reminder slept through is still given on wake, once", () =>
+            {
+                var shown = new List<string>(); var showWas = Alerts.Show; var heldWas = Alerts.HeldWhy; string notesWas = Notes.File;
+                Notes.File = "notes-selftest.txt";   /* a raised alert also writes a note: not in the user's own list */
+                bool alertsWas = Cfg.Alerts, sportsWas = Cfg.Sports, remindWas = Cfg.KickoffRemind; string teamsWas = Cfg.SportTeams;
+                List<Sports.Game> gamesWas; DateTime fetchedWas;
+                lock (Sports.k) { gamesWas = Sports.Games; fetchedWas = Sports.FetchedAt; }
+                try
+                {
+                    Cfg.Alerts = true; Cfg.Sports = true; Cfg.KickoffRemind = true; Cfg.SportTeams = "Zzhunt5home"; Alerts.HeldWhy = null;
+                    try { File.Delete(Store.PathOf(Notes.File)); } catch (IOException) { } Notes.Reload();
+                    Alerts.Show = delegate(string title, string text) { shown.Add(text); };
+                    lock (Sports.k)
+                    {
+                        Sports.Games = new List<Sports.Game> { new Sports.Game { Sport = "football", Home = "Zzhunt5home", Away = "Zzhunt5away", State = "soon", StartUtc = DateTime.UtcNow.AddMinutes(-10) } };
+                        Sports.FetchedAt = DateTime.UtcNow;   /* a fresh feed: the tick makes no request */
+                    }
+                    Sports.ReminderTick(); Sports.ReminderTick();
+                    if (shown.Count != 1) throw new InvalidOperationException("a game that started 10 minutes ago raised " + shown.Count + " reminders, want 1");
+                }
+                finally
+                {
+                    Alerts.Show = showWas; Alerts.HeldWhy = heldWas; Notes.SaveNow(); Notes.File = notesWas; Notes.Reload(); try { File.Delete(Store.PathOf("notes-selftest.txt")); } catch (IOException) { } Cfg.Alerts = alertsWas; Cfg.Sports = sportsWas; Cfg.KickoffRemind = remindWas; Cfg.SportTeams = teamsWas;
+                    lock (Sports.k) { Sports.Games = gamesWas; Sports.FetchedAt = fetchedWas; }
+                }
+            });
         }
     }
 }
