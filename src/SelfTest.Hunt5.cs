@@ -212,6 +212,18 @@ namespace AdeeboMeter
                 if (clip(new string('d', 61) + "\uD83D\uDE00" + "e").Length != 63) bad.Add("a whole pair before the cut was not kept");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("search: a right-click, or a release that didn't start on the row, never opens a result", () =>
+            {
+                var pal = typeof(FullView).Assembly.GetType("AdeeboMeter.Palette");
+                if (pal == null) throw new InvalidOperationException("Palette type not found");
+                var opens = pal.GetMethod("Opens", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                if (opens == null) throw new InvalidOperationException("Palette.Opens not found: the list opens rows without checking the button or the press");
+                Func<System.Windows.Forms.MouseButtons, int, int, bool> o = (b, press, row) => (bool)opens.Invoke(null, new object[] { b, press, row });
+                if (o(System.Windows.Forms.MouseButtons.Right, 2, 2)) throw new InvalidOperationException("a right-click opened a result");
+                if (o(System.Windows.Forms.MouseButtons.Left, -1, 2)) throw new InvalidOperationException("a release with no press on the list opened a result");
+                if (o(System.Windows.Forms.MouseButtons.Left, 1, 2)) throw new InvalidOperationException("a press on one row released on another opened a result");
+                if (!o(System.Windows.Forms.MouseButtons.Left, 2, 2)) throw new InvalidOperationException("a left click on a row no longer opens it");
+            });
         }
     }
 }

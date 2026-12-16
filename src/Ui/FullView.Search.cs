@@ -197,6 +197,8 @@ namespace AdeeboMeter
         readonly List<PalItem> all; readonly Func<string, List<PalItem>> toolHits; readonly HashSet<string> vocab; readonly Action<string> pin;
         readonly RoundBox box; readonly ListBox list; readonly Label foot; string fixedNote = "";
         public Action Chosen; public string Pinned;
+        int pressRow = -1;   /* the row a left press began on; -1 when the press began elsewhere */
+        internal static bool Opens(MouseButtons button, int pressRow, int row) { return button == MouseButtons.Left && row >= 0 && row == pressRow; }
         static float S { get { return Draw.S; } }
         static readonly StringFormat TitleFmt = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter }, SubFmt = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far };
         public Palette(List<PalItem> items, Func<string, List<PalItem>> toolHits, HashSet<string> vocab, Action<string> pin)
@@ -213,7 +215,8 @@ namespace AdeeboMeter
             var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
             Controls.Add(list); Controls.Add(foot); Controls.Add(gap); Controls.Add(box);
             box.Box.TextChanged += delegate { Fill(); };
-            list.MouseUp += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location); if (i >= 0 && !((PalItem)list.Items[i]).Header) { list.SelectedIndex = i; Pick(); } };
+            list.MouseDown += delegate(object s, MouseEventArgs e) { pressRow = e.Button == MouseButtons.Left ? list.IndexFromPoint(e.Location) : -1; };
+            list.MouseUp += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location), p = pressRow; pressRow = -1; if (Opens(e.Button, p, i) && !((PalItem)list.Items[i]).Header) { list.SelectedIndex = i; Pick(); } };
             list.SelectedIndexChanged += delegate { if (list.SelectedIndex >= 0 && ((PalItem)list.Items[list.SelectedIndex]).Header) Step(1); };
             KeyDown += delegate(object s, KeyEventArgs e)
             {
