@@ -258,6 +258,20 @@ namespace AdeeboMeter
                 if (PcInside.SecretValue("C:\\Windows\\system32") || PcInside.SecretValue("https://example.com/")) bad.Add("H10-2: a plain value hidden");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 16 Dec (work PC flipped between 1.1, 1.1.5 and 1.1.8): "start with Windows" belongs to the newest copy that exists
+            T("autostart: the newest copy that exists keeps start with Windows, an older installed one never does", () =>
+            {
+                var bad = new List<string>();
+                Func<string, bool, string, string, bool, bool> keeps = (exe, ex, cv, mv, inst) => AppCtx.StartKeeper(exe, ex, cv, mv, inst) != null;
+                if (keeps("C:\\inst\\AdeeboMeter.exe", true, "1.1.0.0", "1.1.8.0", true)) bad.Add("an older installed copy kept it from 1.1.8");
+                if (keeps("C:\\dl\\AdeeboMeter.exe", true, "1.1.5.0", "1.1.8.0", false)) bad.Add("an older download kept it");
+                if (!keeps("C:\\new\\AdeeboMeter.exe", true, "1.1.8.0", "1.1.5.0", false)) bad.Add("an older copy took it from 1.1.8");
+                if (!keeps("C:\\inst\\AdeeboMeter.exe", true, "1.1.8.0", "1.1.8.0", true)) bad.Add("a download of the same version took it from the installed copy");
+                if (keeps("C:\\dl\\AdeeboMeter.exe", true, "1.1.8.0", "1.1.8.0", false)) bad.Add("a same-version download kept it from this copy");
+                if (keeps("C:\\gone\\AdeeboMeter.exe", false, "9.9.9.9", "1.1.8.0", true)) bad.Add("a copy that no longer exists kept it");
+                if (keeps("C:\\odd\\AdeeboMeter.exe", true, null, "1.1.8.0", false)) bad.Add("a copy with no version kept it");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             // the well-dry hunt's Mediums (14 Dec): the pure parts, each at the source the fix went into
             T("hunt 19 Mediums: Ask's negations and steady numbers, DNS answers, assistant tools, secrets, ranges, sight, presets, readiness", () =>
             {
