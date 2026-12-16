@@ -273,6 +273,28 @@ namespace AdeeboMeter
                     lock (Sports.k) { Sports.Games = gamesWas; Sports.FetchedAt = fetchedWas; }
                 }
             });
+            T("knowledge: a pack being unpacked does not hold up Knowledge.Hold", () =>
+            {
+                /* Cached is private: reached by name so the test builds before and after the fix */
+                var cached = typeof(Knowledge).GetMethod("Cached", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).MakeGenericMethod(typeof(string));
+                var started = new System.Threading.ManualResetEvent(false); var release = new System.Threading.ManualResetEvent(false);
+                bool hold0 = Knowledge.Hold; bool setterDone = false;
+                Func<string> slow = () => { started.Set(); release.WaitOne(10000); return "built"; };
+                var builder = new System.Threading.Thread(() => { try { cached.Invoke(null, new object[] { "selftest:slow-" + Guid.NewGuid().ToString("N"), slow }); } catch (Exception) { } });
+                builder.IsBackground = true; builder.Start();
+                try
+                {
+                    if (!started.WaitOne(5000)) throw new InvalidOperationException("the build never started");
+                    var setter = new System.Threading.Thread(() => { Knowledge.Hold = false; setterDone = true; });
+                    setter.IsBackground = true; setter.Start();
+                    setter.Join(3000);
+                    if (!setterDone) throw new InvalidOperationException("Knowledge.Hold waited for a pack that was still being unpacked");
+                }
+                finally
+                {
+                    release.Set(); builder.Join(5000); Knowledge.Hold = hold0;
+                }
+            });
         }
     }
 }
