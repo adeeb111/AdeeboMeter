@@ -7667,3 +7667,8 @@ the world outage list when the map is open	মানচিত্র খোলা
 turn the router check on (a ping to your router in the background)	রাউটার চেক চালু করুন (ব্যাকগ্রাউন্ডে রাউটারে একটি পিং)
 weak Wi-Fi	দুর্বল Wi-Fi
 your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার
+The web works through the proxy - name lookups don't	প্রক্সির মাধ্যমে ওয়েব চলে - নাম খোঁজা চলে না
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	ব্রাউজার অফিসের প্রক্সি দিয়ে বের হয়, কিন্তু এই পিসির DNS সার্ভার সাড়া দেয় না, তাই যে অ্যাপ প্রক্সি ব্যবহার করে না সেগুলো তাদের সার্ভার খুঁজে পায় না।
+One part of the check still failed - see the red row.	পরীক্ষার একটি অংশ তবুও ব্যর্থ হয়েছে - লাল সারিটি দেখুন।
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	প্রক্সি একটি পরিচিত সাইটের হয়ে সাড়া দিয়েছে, আর আপনার DNS সার্ভারকে সরাসরি জিজ্ঞেস করা হয়েছিল, সাড়া দেয়নি
+{0} fine	{0}টি ঠিক আছে

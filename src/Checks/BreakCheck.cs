@@ -107,6 +107,7 @@ namespace AdeeboMeter
             int[] l = r.Lv;
             if (l[0] == 2) Say(r, 0, 2, L.T("Break at: this PC"), L.T("No network connection is up - Wi-Fi off, the cable out, or the adapter turned off."));
             else if (r.Captive) Say(r, 4, 2, L.T("A sign-in page is waiting"), L.T("This network wants you to sign in first (hotel, airport, guest Wi-Fi). Open a browser - the page should appear."));
+            else if (r.Proxied && l[3] == 2) Say(r, 3, 1, L.T("The web works through the proxy - name lookups don't"), L.T("Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers."));
             else if (r.Proxied) Say(r, -1, 0, L.T("No break - this network goes out through a proxy"), L.T("Direct connections are blocked here; the web works through the proxy, as on many company networks."));
             else if (l[4] == 0 || l[4] == 1)
             {
@@ -123,6 +124,7 @@ namespace AdeeboMeter
             else if (l[2] != 0) Say(r, 2, 2, L.T("Break at: your provider"), L.T("Your router answers; nothing past it does. Check the modem's lights, then call your provider."));
             else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
             Confidence(r, vpn);
+            NoAllClearOverAProblem(r);
             if (vpn && r.Verdict != L.T("Break inside the VPN")) r.Why = (r.Why + " " + L.T("Your VPN is on - everything goes through it.")).Trim();
             r.Done = true;
         }
@@ -132,6 +134,7 @@ namespace AdeeboMeter
         static void Confidence(BreakResult r, bool vpn)
         {
             int[] l = r.Lv; int at = r.BreakAt;
+            if (r.Proxied && l[3] == 2) { r.Sure = true; r.Basis = L.T("the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer"); return; }
             if (l[0] == 2 || r.Captive || r.Proxied) { r.Sure = true; r.Basis = r.Captive ? L.T("Windows' test page came back as something else") : r.Proxied ? L.T("the proxy answered for a well-known site") : L.T("no network adapter is connected"); return; }
             if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("based on direct connections to public servers - a firewall can block them too"); return; }
             if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1 || l[5] == 0 || l[5] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
@@ -139,6 +142,17 @@ namespace AdeeboMeter
             if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows has no default gateway"); return; }
             r.Sure = false;
             r.Basis = at == 1 ? L.T("based on ping - some routers ignore it") : vpn && at == 2 ? L.T("based on ping through the tunnel") : at == 2 && l[2] == 1 ? L.T("based on ping past your router - some networks block it") : L.T("based on direct connections to public servers - a firewall can block them too");
+        }
+        // the source rule (Levels): a green verdict never stands over a layer that failed, and it is only sure when the
+        // layers it rests on were measured. Whatever branch above made the verdict, this holds.
+        internal static void NoAllClearOverAProblem(BreakResult r)
+        {
+            if (r.Level != Levels.Fine) return;
+            int[] l = r.Lv; var failed = new List<int>();
+            for (int i = 0; i < l.Length; i++) if (l[i] == Levels.Bad) failed.Add(i);
+            if (failed.Count == 0) return;
+            r.Level = Levels.Look; r.Sure = false; if (r.BreakAt < 0) r.BreakAt = failed[0];
+            r.Why = (r.Why + " " + L.T("One part of the check still failed - see the red row.")).Trim();
         }
         static void Say(BreakResult r, int at, int lv, string v, string why) { r.BreakAt = at; r.Level = lv; r.Verdict = v; r.Why = why; }
 
