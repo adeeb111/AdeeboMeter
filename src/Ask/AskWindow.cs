@@ -1,7 +1,8 @@
 // Ask pilot (12 Dec 2026): a small phone-like window running MindBot in WebView2 (ask/index.html).
 // Nothing starts until the window opens; closing it closes the view and lets the runtime go (no hidden engine).
 // The bridge is narrow: the page sends named calls, C# answers. MindBot never gets a shell, files or the network.
-// A call that sends packets or changes something (Mcp.Tools level 2 or 3, a persona or mood) needs the user's OK:
+// A call that sends packets or changes something (Mcp.Tools level 2 or 3) needs the user's OK. Ask never sets the buddy's
+// persona or mood (17 Dec, Adeeb): those stay in Settings, as in the app today.
 // the first call returns a card with a one-time code; only the same call with that code, sent when the user presses
 // Run in the window, runs it. Pilot only: on branch integration/mindbot-ask, not in a release.
 using System;
@@ -230,7 +231,6 @@ namespace AdeeboMeter
         // what a named call needs: 1 look (runs at once), 2 sends test packets, 3 changes something
         static int LevelOf(string call)
         {
-            if (call == "persona" || call == "mood") return 3;
             if (call == "run_check") return 2;
             var d = Mcp.Tools.FirstOrDefault(x => x[0] == call); return d == null ? -1 : int.Parse(d[3], CultureInfo.InvariantCulture);
         }
@@ -321,15 +321,6 @@ namespace AdeeboMeter
         }
         void Go(object id, string call, Dictionary<string, object> cargs)
         {
-            if (call == "persona" || call == "mood")
-            {
-                string v = S(cargs, "id"); bool ok = call == "persona" ? Lines.PersonaKnown(v) : Array.IndexOf(Lines.Moods, v) >= 0;
-                if (!ok) { Reply(id, false, "Not a " + call + ": " + v); return; }
-                if (call == "persona") Lines.Persona = v; else Lines.Mood = v;
-                Cfg.Save();
-                Reply(id, true, new Dictionary<string, object> { { "done", (call == "persona" ? "Now talking as " + Lines.PersonaName(v) : "Mood: " + Lines.MoodName(v)) + "." }, { "line", Lines.Line("app.open", null) } });
-                return;
-            }
             var m = M;
             Off(id, () => { var r = Mcp.RunForAsk(call, cargs, m); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; });
         }
@@ -346,8 +337,6 @@ namespace AdeeboMeter
                 case "flush_dns": return "Empty Windows' name cache (flush DNS).";
                 case "pin_destination": return "Watch " + S(a, "target") + " in the background.";
                 case "unpin_destination": return "Stop watching " + S(a, "target") + ".";
-                case "persona": return "Talk as " + Lines.PersonaName(S(a, "id")) + " from now on.";
-                case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
             }
             return call;
         }
@@ -388,14 +377,12 @@ namespace AdeeboMeter
             foreach (var p in FullView.PageNames()) pages.Add(new Dictionary<string, object> { { "id", p.Key }, { "names", p.Value.Select(x => (object)x).ToList() } });
             var checks = checksKept;   /* only when already read this run: reading it makes the hidden Toolbox view (about 0.3 s on the window thread), so the page asks for it after it is ready ("checks") */
             var calls = Mcp.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "what", x[1] }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
-            var personas = Lines.Personas.Select(x => (object)new Dictionary<string, object> { { "id", x[0] }, { "name", x[1] } }).ToList();
-            var moods = Lines.Moods.Select((x, i) => (object)new Dictionary<string, object> { { "id", x }, { "name", Lines.MoodNames[i] } }).ToList();
             Func<Color, string> hex = c => "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
             return new Dictionary<string, object> {
                 { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
-                { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
-                { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
+                { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls },
+                { "greeting", Lines.Line("app.open", null) }, { "who", Lines.PersonaKnown(Lines.Who()) ? Lines.PersonaName(Lines.Who()) : Lines.MoodName(Lines.Who()) }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) } } } };
         }
 

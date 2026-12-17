@@ -65,7 +65,6 @@ async function run(name: string, args: Msg, label: string): Promise<Msg | null> 
   return r;
 }
 function stepCall(s: Msg): [string, Msg] | null {
-  if (s.step === 'persona' || s.step === 'mood') return [s.step, { id: s.id }];
   if (s.step === 'check') return ['run_check', { id: s.id, inputs: [] }];
   return null;
 }
@@ -75,10 +74,9 @@ let shell: Shell | undefined;
 let onTurn: ((t: Turn) => void) | null = null;
 const ready = (async () => {
   const reg = await call('registry', {}, 30000);
-  const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
+  const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [] };
   appColours(registry.colors);
-  const who = (registry.personas || []).find((p: Msg) => p.id === registry.persona);
-  $('who').textContent = who ? who.name : '';
+  $('who').textContent = registry.who || '';   /* who the buddy is talking as: shown only, set in Settings */
   const ab = askBot({ mindbot, registry, bridge });
   const q = $<HTMLTextAreaElement>('q');
   const hooks = chatHooks(() => shell, q);

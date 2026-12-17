@@ -39,13 +39,7 @@ function bestOf(list, text, wordsOf, most) {
 
 /** MindBot's host: what only AdeeboMeter has. onMeasured(m) hears each measurement AdeeboMeter gave. */
 export function makeHost(reg, bridge, onMeasured) {
-  const persona = text => {
-    const t = text.toLowerCase();
-    if (!/\b(talk|speak|be|mode|persona|voice|switch|change|set|use)\b/.test(t)) return null;
-    for (const p of reg.personas || []) if (t.includes(p.name.toLowerCase()) || new RegExp(`\\b${p.id}\\b`).test(t)) return { step: 'persona', id: p.id, label: 'Talk as ' + p.name };
-    for (const m of reg.moods || []) if (new RegExp(`\\b${m.id}\\b`).test(t) || t.includes(m.name.toLowerCase())) return { step: 'mood', id: m.id, label: 'Mood: ' + m.name };
-    return null;
-  };
+  /* 17 Dec (Adeeb): Ask never sets the buddy's persona or mood - those stay in Settings, as in the app today */
   const run = text => {
     const t = text.toLowerCase();
     if (!/^(please |can you |could you |pls )?(run|start|do|check|test|measure|scan|ping|trace)\b/.test(t)) return null;
@@ -53,7 +47,7 @@ export function makeHost(reg, bridge, onMeasured) {
     return c ? { step: 'check', id: c.id, label: c.title, level: 2 } : null;
   };
   const read = async text => {
-    const s = persona(text) || run(text);
+    const s = run(text);
     return { steps: s ? [s] : [], heard: [], fixed: [], questions: [], notes: [], name: s ? s.label : '', followUp: false };
   };
   return {
