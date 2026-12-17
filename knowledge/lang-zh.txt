@@ -7659,3 +7659,8 @@ the world outage list when the map is open	地图打开时的全球中断列表
 turn the router check on (a ping to your router in the background)	开启路由器检查（在后台 ping 路由器）
 weak Wi-Fi	Wi-Fi 信号弱
 your broker in the evening session	晚间时段的你的券商
+The web works through the proxy - name lookups don't	网页可经代理访问 - 域名解析不行
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	浏览器经公司代理出网，但本机的 DNS 服务器没有响应，不走代理的应用找不到它们的服务器。
+One part of the check still failed - see the red row.	检查中仍有一项失败 - 见红色那一行。
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	代理替一个知名网站作了响应，而直接询问你的 DNS 服务器时它没有响应
+{0} fine	{0} 项正常

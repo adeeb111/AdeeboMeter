@@ -7679,3 +7679,8 @@ the world outage list when the map is open	la liste mondiale des pannes quand la
 turn the router check on (a ping to your router in the background)	activer la vérification du routeur (un ping vers votre routeur en arrière-plan)
 weak Wi-Fi	Wi-Fi faible
 your broker in the evening session	votre courtier en séance du soir
+The web works through the proxy - name lookups don't	Le web passe par le proxy - pas la résolution des noms
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	Les navigateurs sortent par le proxy de l'entreprise, mais le serveur DNS de ce PC ne répond pas : les applis qui n'utilisent pas le proxy ne trouvent pas leurs serveurs.
+One part of the check still failed - see the red row.	Une partie du test a quand même échoué - voir la ligne rouge.
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	le proxy a répondu pour un site connu, et votre serveur DNS, interrogé directement, n'a pas répondu
+{0} fine	{0} OK

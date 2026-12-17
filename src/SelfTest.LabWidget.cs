@@ -258,6 +258,42 @@ namespace AdeeboMeter
                 if (PcInside.SecretValue("C:\\Windows\\system32") || PcInside.SecretValue("https://example.com/")) bad.Add("H10-2: a plain value hidden");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 16 Dec (Adeeb checked these himself, also in 1.1.8): unknown is never fine, and no green stands over a failed part
+            T("unknown is never fine: proxy with DNS down, a silent path with loss at its last router, layers that couldn't be checked", () =>
+            {
+                var bad = new List<string>();
+                if (Levels.Combine(new[] { 0, 3, 0 }) != Levels.Unknown) bad.Add("fine + unknown combined to " + Levels.Combine(new[] { 0, 3, 0 }));
+                if (Levels.Combine(new[] { 0, 1, 3 }) != Levels.Look || Levels.Combine(new[] { 1, 2 }) != Levels.Bad || Levels.Combine(new[] { 0, 0 }) != Levels.Fine || Levels.Combine(new int[0]) != Levels.Unknown) bad.Add("Combine order");
+                // a working proxy, DNS not answering: not a sure green
+                var br = new BreakResult(); int[] lv = { 0, 0, 1, 2, 1, 3 }; for (int i = 0; i < 6; i++) br.Lv[i] = lv[i]; br.Proxied = true;
+                BreakCheck.Verdict(br, false);
+                if (br.Level == Levels.Fine) bad.Add("proxy + DNS down gave green: " + br.Verdict);
+                if (br.BreakAt != 3) bad.Add("proxy + DNS down didn't point at name lookups (" + br.BreakAt + ")");
+                // the same with DNS fine is still the proxy's green
+                var ok = new BreakResult(); int[] lv2 = { 0, 0, 1, 0, 1, 3 }; for (int i = 0; i < 6; i++) ok.Lv[i] = lv2[i]; ok.Proxied = true;
+                BreakCheck.Verdict(ok, false);
+                if (ok.Level != Levels.Fine || !ok.Sure) bad.Add("proxy with DNS fine lost its green: " + ok.Verdict);
+                // the guard on its own: a green over a failed row is lowered, whatever branch made it
+                var g = new BreakResult(); for (int i = 0; i < 6; i++) g.Lv[i] = 0; g.Lv[5] = 2; g.Level = 0; g.Sure = true; g.BreakAt = -1;
+                BreakCheck.NoAllClearOverAProblem(g);
+                if (g.Level == Levels.Fine || g.Sure) bad.Add("a green stood over a failed row");
+                // a silent destination with a little loss at the last router that answers: can't tell, not "no real loss"
+                Func<int, int, string, PathTools.Hop> H = (n, lost, ip) => { var h = new PathTools.Hop { N = n, Ip = ip, Sent = 100, Lost = lost }; h.Sum = 10 * (100 - lost); return h; };
+                var path = new List<PathTools.Hop> { H(1, 0, "10.0.0.1"), H(2, 0, "203.0.113.1"), H(3, 2, "198.51.100.7"), H(4, 100, "") };
+                int mlv; string mv = PathTools.MtrVerdict(path, out mlv);
+                if (mlv == 0 || mv.StartsWith("No real loss", StringComparison.Ordinal)) bad.Add("silent end + 2% at the last router: " + mv);
+                var clean = new List<PathTools.Hop> { H(1, 0, "10.0.0.1"), H(2, 0, "203.0.113.1"), H(3, 0, "198.51.100.7"), H(4, 100, "") };
+                PathTools.MtrVerdict(clean, out mlv); if (mlv != 0) bad.Add("a clean path to a silent destination lost its green (" + mlv + ")");
+                // the full check's summary: a layer that couldn't be checked is not "fine"
+                var lr = new LayerResult();
+                foreach (var ly in lr.Layers) { ly.State = 2; ly.Lv = 0; }
+                lr.Layers[3].Lv = 3;
+                string sum = FullView.LayerSummary(lr);
+                if (sum.Contains("all 8 layers fine") || !sum.Contains("couldn't be checked")) bad.Add("summary with an unknown layer: " + sum);
+                lr.Layers[3].Lv = 0; sum = FullView.LayerSummary(lr);
+                if (!sum.Contains("all 8 layers fine")) bad.Add("all fine no longer said: " + sum);
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             // 16 Dec (work PC flipped between 1.1, 1.1.5 and 1.1.8): "start with Windows" belongs to the newest copy that exists
             T("autostart: the newest copy that exists keeps start with Windows, an older installed one never does", () =>
             {
@@ -937,6 +973,7 @@ namespace AdeeboMeter
                     new object[] { "DNS server down",           0, 0, 0, 2, 0, 0, "",   3, 2, true },
                     new object[] { "the apps' servers down",    0, 0, 0, 0, 0, 2, "",   5, 1, true },
                     new object[] { "public servers firewalled", 0, 0, 1, 0, 2, 0, "",  -1, 1, true },
+                    new object[] { "IPv4 sites only, no app servers", 0, 0, 0, 0, 1, 1, "", -1, 1, false },
                     new object[] { "proxy-only company",        0, 0, 1, 0, 1, 3, "p", -1, 0, true },
                     new object[] { "hotel sign-in page",        0, 0, 0, 0, 2, 3, "c",  4, 2, true },
                     new object[] { "VPN broken",                0, 0, 1, 2, 2, 3, "v",  2, 2, false },

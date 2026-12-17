@@ -7667,3 +7667,8 @@ the world outage list when the map is open	قائمة الانقطاعات ال�
 turn the router check on (a ping to your router in the background)	تشغيل فحص الموجّه (ping للموجّه في الخلفية)
 weak Wi-Fi	Wi-Fi ضعيف
 your broker in the evening session	وسيطك في جلسة المساء
+The web works through the proxy - name lookups don't	الويب يعمل عبر الوكيل - لكن البحث عن الأسماء لا يعمل
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	تخرج المتصفحات عبر وكيل الشركة، لكن خادم DNS لهذا الجهاز لا يرد، فالتطبيقات التي لا تستخدم الوكيل لا تجد خوادمها.
+One part of the check still failed - see the red row.	فشل جزء من الفحص رغم ذلك - انظر الصف الأحمر.
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	رد الوكيل عن موقع معروف، وسُئل خادم DNS لديك مباشرة ولم يرد
+{0} fine	{0} سليمة
