@@ -118,7 +118,7 @@ namespace AdeeboMeter
             OL(c, "  write in  /data  (" + Program.DataDir + ")" + string.Concat(ShAllowed().Select(a => "  ·  " + ShName(a))), ShGreen);
             OL(c, "  read      ~ = " + Home + "  ·  /mnt/c = C:\\  ·  /mnt/d = D:\\ ...  - paste a Windows path as it is (C:\\x\\y works)", ShFg);
             OL(c, "  allow <folder> makes a folder writable (say, your ticket folder) · allow lists them · allow -r <folder> takes one back", ShDim);
-            OL(c, "  big files: grep, head, tail, wc and peek read any size line by line; cat and sort stop at 20 MB", ShDim);
+            OL(c, "  big files: cat, grep, head, tail, wc, peek, sed, awk, cut, uniq, nl and rev read any size line by line; sort and tac stop at 20 MB - give the file to the command (sed x big.log), not through cat |", ShDim);
             return 0;
         }
         // matches with their line numbers and a little around them, 50 at most - grep -n -C 2 -m 50 underneath
@@ -162,6 +162,23 @@ namespace AdeeboMeter
 
         // ---------- a copied prompt or a placeholder: not run, explained, the cleaned line put back
         static readonly Regex PromptRx = new Regex(@"^\s*(?:[\w.-]+@[\w.-]+:[^\s$#]*[$#]\s+|\[[^\]\n]{1,60}\][$#]\s+|\$\s+|PS [A-Za-z]:\\[^>\n]*>\s*|[A-Za-z]:\\[^>\n]*>\s*|\*?[AB]:[\w.@-]*#\s+)", RegexOptions.Compiled);
+        // 17 Dec: a whole terminal session pasted (prompts, commands and their output) - only the commands are kept: the text
+        // after each prompt, with its "> " continuation lines. null when nothing in it is a prompt (a script), or every line is
+        // one (CopiedPrompt cleans those). dropped = the output lines left out.
+        internal static List<string> TranscriptCommands(List<string> lines, out int dropped)
+        {
+            dropped = 0; int prompts = lines.Count(l => PromptRx.IsMatch(l));
+            if (prompts == 0 || prompts == lines.Count) return null;
+            var keep = new List<string>(); bool inCmd = false;
+            foreach (var l in lines)
+            {
+                var m = PromptRx.Match(l);
+                if (m.Success) { string cmd = l.Substring(m.Length).Trim(); if (cmd != "") { keep.Add(cmd); inCmd = true; } else inCmd = false; continue; }
+                if (inCmd && l.StartsWith(">", StringComparison.Ordinal)) { keep[keep.Count - 1] += "\n" + l.Substring(1).TrimStart(); continue; }
+                inCmd = false; dropped++;
+            }
+            return keep;
+        }
         internal static string CopiedPrompt(string line, out string why)
         {
             why = null; var m = PromptRx.Match(line ?? "");
