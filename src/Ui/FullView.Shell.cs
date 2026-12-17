@@ -180,12 +180,14 @@ namespace AdeeboMeter
             string t; try { t = Clipboard.GetText(); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is ThreadStateException)) throw; return; }
             if (string.IsNullOrEmpty(t) || shPasteBlock != null) return; t = t.Replace("\r\n", "\n").Replace('\r', '\n');
             var lines = t.Split('\n').Where(z => z.Trim() != "").ToList();
-            if (lines.Count <= 1 || shAskWait != null || shFg != null) { string one = string.Join(" ", lines).Replace("\t", " "); term.Input = term.Input.Insert(term.Caret, one); term.Caret += one.Length; term.Invalidate(); return; }
+            int outDropped = 0, pastedN = lines.Count; { var cmds = TranscriptCommands(lines, out outDropped); if (cmds != null && cmds.Count > 0) lines = cmds; }   /* 17 Dec: a whole session pasted */
+            if (lines.Count <= 1 && outDropped == 0 || shAskWait != null || shFg != null) { string one = string.Join(" ", lines).Replace("\t", " "); term.Input = term.Input.Insert(term.Caret, one); term.Caret += one.Length; term.Invalidate(); return; }
             shPasteBlock = (term.Input.Trim() != "" ? term.Input + "\n" : "") + string.Join("\n", lines); term.Input = ""; term.Caret = 0;
             term.Write("\n", ShFg);
             foreach (var l in lines.Take(14)) term.Write("  │ " + ShScrub(ShMasked(l)) + "\n", ShDim);   /* hunters11 shell ML-2 */
             if (lines.Count > 14) term.Write("  │ … " + (lines.Count - 14) + " more lines\n", ShDim);
-            term.Write("Pasted " + lines.Count + " lines. Enter runs them · Esc cancels\n", ShAmber);
+            term.Write(outDropped > 0 ? "Pasted a copied session (" + pastedN + " lines): kept " + lines.Count + " command" + (lines.Count == 1 ? "" : "s") + ", left out " + outDropped + " line" + (outDropped == 1 ? "" : "s") + " of output. Enter runs · Esc cancels\n"
+                : "Pasted " + lines.Count + " lines. Enter runs them · Esc cancels\n", ShAmber);
             ShPrompt();
         }
         void ShKey(object s, KeyEventArgs e)
@@ -253,7 +255,7 @@ namespace AdeeboMeter
             // the line as typed goes on the screen right after the prompt (secrets as ****)
             term.NumberStop();   /* the typed line isn't numbered; what the command writes is, from 1 */
             var p = term.PromptSegs; foreach (var sg in p) term.Write(sg.T, sg.C);
-            string shown = ShMasked(line); term.Write(shown.Replace("\n", "\n> ") + "\n", ShFg);
+            string shown = ShMasked(line); term.Write(shown.Replace("\n", "\n  │ ") + "\n", ShFg);   /* 17 Dec: "> " read as "still waiting for input" */
             line = line.Trim(); shHi = -1; shDraft = null;
             if (line == "") { ShPrompt(); return; }
             {   /* 14 Dec: a copied prompt (user@host:~$, PS C:\>, A:node#) or a placeholder (..., <file>) - explained, not run */
@@ -1579,7 +1581,7 @@ namespace AdeeboMeter
                             ua.Add(a);
                         }
                         if (ua.Count > 2) { Err(c, "uniq: one input and one output file at most"); return 1; }
-                        var l = InLines(ua.Count > 0 ? new List<string> { ua[0] } : new List<string>(), c); if (l == null) return 1;
+                        var l = InStream(ua.Count > 0 ? new List<string> { ua[0] } : new List<string>(), c); if (l == null) return 1;
                         bool cnt = fl.Contains('c'), dup = fl.Contains('d'), uniqOnly = fl.Contains('u'); var cmp = fl.Contains('i') ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
                         Func<string, string> key = x => { string y = x; for (int q = 0; q < skipF; q++) { var fm = Regex.Match(y, @"^\s*\S+"); y = fm.Success ? y.Substring(fm.Length) : ""; } return skipC >= y.Length ? "" : y.Substring(skipC); };
                         var outL = new List<string>(); string prev = null, prevK = null; int n = 0;
@@ -1978,7 +1980,7 @@ namespace AdeeboMeter
         {
             // Flags() skips "-<digit>..." (head -5); ls takes no numbers, so -1 and -1r are its flags here
             string fl = string.Concat(args.Where(z => z.Length > 1 && z.StartsWith("-", StringComparison.Ordinal) && !z.StartsWith("--", StringComparison.Ordinal)).Select(z => z.Substring(1))); bool all = fl.Contains('a'); longForm |= fl.Contains('l');
-            bool byTime = fl.Contains('t'), bySize = fl.Contains('S'), rev = fl.Contains('r'), selfOnly = fl.Contains('d'), onePer = fl.Contains('1');   /* hunters11 shell L-1 */
+            bool byTime = fl.Contains('t'), bySize = fl.Contains('S'), rev = fl.Contains('r'), selfOnly = fl.Contains('d'), onePer = fl.Contains('1'), human = fl.Contains('h');   /* hunters11 shell L-1 */
             { var odd = fl.Where(ch => "alhtrS1d".IndexOf(ch) < 0).ToList(); if (odd.Count > 0) { Err(c, "ls: -" + odd[0] + ": not an option this ls knows (-a -l -h -t -S -r)"); return 2; } }
             var targets = Files(args); if (targets.Count == 0) targets.Add(".");
             if (targets.Count > 1)   /* Hunt3: ls C:\Users\me\My Documents without quotes, as cd - the words together name one real folder */
@@ -2000,8 +2002,8 @@ namespace AdeeboMeter
                     foreach (var e in l) { O(c, (e[0] + (e[1] == "d" ? "/" : "")).PadRight(w + 1), e[1] == "d" ? ShBlue : e[1] == "x" ? ShGreen : ShFg); OL(c, e[2], ShDim); }
                     continue;
                 }
-                if (File.Exists(real)) { var fi = new FileInfo(real); OL(c, longForm ? FmtLs(fi) : fi.Name); continue; }
-                if (selfOnly && Directory.Exists(real)) { var dd = new DirectoryInfo(real); OL(c, longForm ? FmtLs(dd) : tg, ShBlue); continue; }
+                if (File.Exists(real)) { var fi = new FileInfo(real); OL(c, longForm ? FmtLs(fi, human) : fi.Name); continue; }
+                if (selfOnly && Directory.Exists(real)) { var dd = new DirectoryInfo(real); OL(c, longForm ? FmtLs(dd, human) : tg, ShBlue); continue; }
                 if (!Directory.Exists(real)) { Err(c, "ls: " + tg + ": no such file or folder"); ex = 1; continue; }
                 try
                 {
@@ -2022,7 +2024,7 @@ namespace AdeeboMeter
                         if (keep.Count < 5000) keep.Add(z); else if (cmp(z, keep.Max) < 0) { keep.Remove(keep.Max); keep.Add(z); }
                     }
                     var ents = keep.ToList(); if (allN > 5000) lsMore += allN - 5000;
-                    if (longForm || onePer) { foreach (var e in ents) OL(c, longForm ? FmtLs(e) : e.Name + (e is DirectoryInfo && c.Out.Screen ? "/" : ""), e is DirectoryInfo ? ShBlue : IsScript(e.Name) ? ShGreen : ShFg); if (c.Out.Screen && longForm) OL(c, ents.Count + " entries", ShDim); }
+                    if (longForm || onePer) { if (longForm) OL(c, "total " + ents.Sum(e => e is FileInfo ? (((FileInfo)e).Length + 1023) / 1024 : 4).ToString(CultureInfo.InvariantCulture)); foreach (var e in ents) OL(c, longForm ? FmtLs(e, human) : e.Name + (e is DirectoryInfo && c.Out.Screen ? "/" : ""), e is DirectoryInfo ? ShBlue : IsScript(e.Name) ? ShGreen : ShFg); if (c.Out.Screen && longForm) OL(c, ents.Count + " entries", ShDim); }
                     else
                     {
                         // columns, like ls on a terminal (one name per line into a pipe or a file)
@@ -2036,10 +2038,32 @@ namespace AdeeboMeter
             return ex;
         }
         static bool IsScript(string n) { return n.EndsWith(".sh", StringComparison.OrdinalIgnoreCase); }
-        static string FmtLs(FileSystemInfo e)
+        // 17 Dec: ls -l in Linux's own columns (mode, links, owner, group, size, date, name), so people and scripts can read it;
+        // -h gives 4.0K / 41M. What can't be written here shows no w; folders and .sh files show x.
+        internal static string FmtLs(FileSystemInfo e, bool human)
         {
-            var fi = e as FileInfo; string size = fi == null ? "-" : fi.Length < 1024 ? fi.Length + " B" : fi.Length < 1048576 ? (fi.Length / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + " K" : (fi.Length / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " M";
-            return (e is DirectoryInfo ? "d" : "-") + ((e.Attributes & FileAttributes.ReadOnly) != 0 || !InWritable(e.FullName) ? "r-" : "rw") + "  " + size.PadLeft(9) + "  " + e.LastWriteTime.ToString(AdeeboMeter.Draw.Loc("dd MMM HH:mm"), CultureInfo.CurrentCulture) + "  " + e.Name + (e is DirectoryInfo ? "/" : "");
+            var fi = e as FileInfo; bool dir = e is DirectoryInfo, ro = (e.Attributes & FileAttributes.ReadOnly) != 0 || !InWritable(e.FullName), x = dir || IsScript(e.Name);
+            string w = ro ? "-" : "w", xs = x ? "x" : "-";
+            string mode = (dir ? "d" : "-") + "r" + w + xs + "r-" + xs + "r-" + xs;
+            long len = fi == null ? 4096 : fi.Length;
+            return mode + " 1 " + ShUser + " " + ShUser + " " + (human ? LsHuman(len).PadLeft(5) : len.ToString(CultureInfo.InvariantCulture).PadLeft(10)) + " " + LsWhen(e.LastWriteTime, DateTime.Now) + " " + e.Name;
+        }
+        // GNU's -h: under 1024 as is; then K, M, G, T with one decimal below 10 (4.0K), whole above (41M), always rounded up
+        internal static string LsHuman(long n)
+        {
+            if (n < 1024) return n.ToString(CultureInfo.InvariantCulture);
+            double v = n; string u = "KMGTPE"; int i = -1;
+            do { v /= 1024; i++; } while (v >= 1024 && i < u.Length - 1);
+            if (v < 10) { double r = Math.Ceiling(v * 10) / 10; if (r >= 10) return "10" + u[i]; return r.ToString("0.0", CultureInfo.InvariantCulture) + u[i]; }
+            double rw = Math.Ceiling(v); if (rw >= 1024 && i < u.Length - 1) return "1.0" + u[i + 1];
+            return rw.ToString("0", CultureInfo.InvariantCulture) + u[i];
+        }
+        // GNU's date column: "Dec 17 12:30" within six months, "Dec 17  2025" further back or in the future
+        internal static string LsWhen(DateTime t, DateTime now)
+        {
+            string md = t.ToString("MMM", CultureInfo.InvariantCulture) + " " + t.Day.ToString(CultureInfo.InvariantCulture).PadLeft(2);
+            double days = (now - t).TotalDays;
+            return md + " " + (days >= 0 && days < 182 ? t.ToString("HH:mm", CultureInfo.InvariantCulture) : " " + t.Year.ToString(CultureInfo.InvariantCulture));
         }
         // hunters11 shell M-1: the link itself, whether its target exists or not (GetAttributes reads the link, not its target);
         // a name that isn't there yet is no link
@@ -2062,7 +2086,7 @@ namespace AdeeboMeter
             OL(c, ShShort(Abs(p)), ShBlue); treeDeep = false; walk(real, "", 1); if (n > 400) OL(c, "... (stopped at 400)", ShDim); if (treeDeep) OL(c, "... (3 levels shown - deeper folders aren't listed; use find for all of it)", ShDim); return 0;   /* hunters11 shell L-3 */
         }
         [ThreadStatic] static bool treeDeep;
-        const long ShReadCap = 20L * 1048576;
+        internal static long ShReadCap = 20L * 1048576;   /* commands that need a file whole (sort, tac, cat of a small file...); the self-test lowers it */
         // review F6: what ls lists under /pages and /tools reads as a short note, not "no such file"
         string VirtualNote(string av)
         {
@@ -2078,7 +2102,7 @@ namespace AdeeboMeter
             string av = Abs(f); if (av.StartsWith("/proc/", StringComparison.Ordinal)) { var pf = ProcFile(av.Substring(6)); if (pf == null) Err(c, f + ": no such file"); return pf; }
             { var vn = VirtualNote(av); if (vn != null) return vn; }
             string r = Real(av); if (r == null || !File.Exists(r)) { Err(c, f + ": " + (r != null && Directory.Exists(r) ? "is a folder" : "no such file" + Near(f))); return null; }
-            var fi = new FileInfo(r); if (fi.Length > ShReadCap) { Err(c, f + ": over 20 MB (" + (fi.Length / 1048576) + " MB) - head, tail, grep and wc read files of any size; for the rest, narrow it first (grep x " + f + " | sort)"); return null; }
+            var fi = new FileInfo(r); if (fi.Length > ShReadCap) { Err(c, f + ": over " + (ShReadCap >> 20) + " MB (" + (fi.Length / 1048576) + " MB) - this command needs the file whole. cat, grep, head, tail, wc, sed, awk, cut, uniq, nl and rev read files of any size; for the rest, narrow it first (grep x " + f + " | sort)"); return null; }
             try { return File.ReadAllText(r); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, f + ": " + e.Message); return null; }
         }
         // a file's lines one at a time, any size (#26) - head, tail, grep and wc use it; - is the pipe, /proc works too
@@ -2122,6 +2146,15 @@ namespace AdeeboMeter
             Err(c, "nothing to read - give a file name, or pipe text in (echo hello | sort, cat notes.txt | wc -l)");
             return true;
         }
+        // 17 Dec (a 41 MB modem log): the files' lines one at a time, any size - for commands that work line by line (cat, sed,
+        // cut, uniq, nl, rev). Every file is checked before the first line, so a missing one stops it with nothing written.
+        IEnumerable<string> InStream(List<string> files, ShCtx c)
+        {
+            if (files.Count == 0) return NoInput(c) ? null : SplitLines(c.Stdin);
+            var parts = new List<IEnumerable<string>>();
+            foreach (var f in files) { var s = StreamLines(f, c); if (s == null) return null; parts.Add(s); }
+            return parts.SelectMany(z => z);
+        }
         List<string> InLines(List<string> files, ShCtx c)
         {
             if (files.Count == 0) return NoInput(c) ? null : SplitLines(c.Stdin);
@@ -2134,12 +2167,30 @@ namespace AdeeboMeter
             int ex = 0, n = 0;
             foreach (var f in files)
             {
+                string big = BigFile(f);
+                if (big != null)   /* 17 Dec: over the whole-file cap, cat reads it line by line */
+                {
+                    if (Binary(big)) { Err(c, "cat: " + f + ": a binary file - sha256sum, base64 or the hashf tool can read it"); ex = 1; continue; }
+                    foreach (var ln in FileLines(big, c)) OL(c, num ? (++n).ToString(CultureInfo.InvariantCulture).PadLeft(6) + "  " + ln : ln);
+                    continue;
+                }
                 var t = ReadAll(f, c); if (t == null) { ex = 1; continue; }
                 if (f != "-" && t.Take(8000).Count(ch => ch == '\0') > 2) { Err(c, "cat: " + f + ": a binary file - sha256sum, base64 or the hashf tool can read it"); ex = 1; continue; }
                 if (num) { foreach (var ln in SplitLines(t)) OL(c, (++n).ToString(CultureInfo.InvariantCulture).PadLeft(6) + "  " + ln); }
                 else { O(c, t, ShFg); if (t.Length > 0 && !t.EndsWith("\n", StringComparison.Ordinal) && c.Out.Screen) O(c, "\n", ShFg); }
             }
             return ex;
+        }
+        // a real file over the whole-file cap (its path on the disk), or null
+        string BigFile(string f)
+        {
+            if (f == "-") return null; string av = Abs(f); if (av.StartsWith("/proc/", StringComparison.Ordinal)) return null;
+            string r = Real(av); return r != null && File.Exists(r) && new FileInfo(r).Length > ShReadCap ? r : null;
+        }
+        static bool Binary(string path)
+        {
+            try { using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { var b = new byte[8000]; int n = fs.Read(b, 0, b.Length), z = 0; for (int i = 0; i < n; i++) if (b[i] == 0) z++; return z > 2; } }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
         }
         int HeadTail(bool head, List<string> args, ShCtx c)
         {

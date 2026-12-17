@@ -53,6 +53,49 @@ namespace AdeeboMeter
                 r = run("{x = $1; y = $2; print (x < y)}", "10 9"); if (r != "0") bad.Add("fields still compare as numbers: " + r);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 17 Dec (a 41 MB modem log in Terminal): line-by-line commands read any size, a pasted session keeps its commands,
+            // ls -l is Linux's own columns
+            T("Terminal: big files stream through cat/sed/cut/uniq/nl, a pasted session keeps only its commands, ls -l is Linux's", () =>
+            {
+                var bad = new List<string>(); int dr;
+                var sess = new List<string> { "user@box:~$ ls -l", "total 8", "-rw-r--r-- 1 me me 120 Dec 17 12:30 a (copy).txt", "user@box:~$ for x in 1 2; do", "> echo $x", "> done", "1", "2", "PS C:\\Users\\me> dir" };
+                var k = FullView.TranscriptCommands(sess, out dr);
+                if (k == null || k.Count != 3 || k[0] != "ls -l" || k[1] != "for x in 1 2; do\necho $x\ndone" || k[2] != "dir" || dr != 4) bad.Add("session: " + (k == null ? "null" : string.Join(" | ", k)) + " dropped " + dr);
+                if (FullView.TranscriptCommands(new List<string> { "cd /data", "grep x f" }, out dr) != null) bad.Add("a plain script was taken for a session");
+                if (FullView.TranscriptCommands(new List<string> { "user@box:~$ cd /data", "user@box:/data$ ls" }, out dr) != null) bad.Add("prompts only should stay with CopiedPrompt");
+                var hs = new[] { new object[] { 0L, "0" }, new object[] { 1023L, "1023" }, new object[] { 1024L, "1.0K" }, new object[] { 4097L, "4.1K" }, new object[] { 43000000L, "42M" }, new object[] { 10L * 1048576 - 1, "10M" } };
+                foreach (var h in hs) { string got = FullView.LsHuman((long)h[0]); if (got != (string)h[1]) bad.Add("ls -h " + h[0] + ": " + got + " not " + h[1]); }
+                var now = new DateTime(2026, 12, 17, 12, 0, 0);
+                if (FullView.LsWhen(new DateTime(2026, 12, 3, 9, 5, 0), now) != "Dec  3 09:05") bad.Add("ls date recent: " + FullView.LsWhen(new DateTime(2026, 12, 3, 9, 5, 0), now));
+                if (FullView.LsWhen(new DateTime(2025, 1, 30, 9, 5, 0), now) != "Jan 30  2025") bad.Add("ls date old: " + FullView.LsWhen(new DateTime(2025, 1, 30, 9, 5, 0), now));
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                long cap0 = FullView.ShReadCap; string bd = Path.Combine(Program.DataDir, "selftest-big"); Directory.CreateDirectory(bd);
+                try
+                {
+                    fv.TestShellReset();
+                    var big = new StringBuilder(); for (int i = 1; i <= 400; i++) big.Append("t" + i + " a,b,c\r\n"); big.Append("t400 a,b,c\r\n");
+                    File.WriteAllText(Path.Combine(bd, "log.txt"), big.ToString());
+                    FullView.ShReadCap = 1000;   /* the file is "big" now: about 4 KB */
+                    int ex; string o;
+                    o = fv.TestShell("cd /data/selftest-big; sed -n '/^t399 /,$p' log.txt", out ex);
+                    if (ex != 0 || o.Trim() != "t399 a,b,c\nt400 a,b,c\nt400 a,b,c") bad.Add("sed on a big file: exit " + ex + " [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; sed -n '$p' log.txt", out ex); if (o.Trim() != "t400 a,b,c") bad.Add("sed $ streamed: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; cut -d, -f2 log.txt | wc -l", out ex); if (o.Trim() != "401") bad.Add("cut on a big file: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; uniq -d log.txt", out ex); if (o.Trim() != "t400 a,b,c") bad.Add("uniq on a big file: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; nl log.txt | tail -1", out ex); if (!o.Contains("401") || !o.Contains("t400")) bad.Add("nl on a big file: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; cat log.txt | tail -1", out ex); if (ex != 0 || o.Trim() != "t400 a,b,c") bad.Add("cat on a big file: exit " + ex + " [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; sort log.txt", out ex); if (ex == 0 || !o.Contains("needs the file whole")) bad.Add("sort on a big file should still say it's too big: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; sed -n 1p nothere.txt log.txt", out ex); if (ex == 0 || o.Contains("t1 ")) bad.Add("sed with a missing file wrote lines first");
+                    FullView.ShReadCap = cap0;
+                    o = fv.TestShell("cd /data/selftest-big; ls -l", out ex);
+                    var row = o.Split('\n').FirstOrDefault(z => z.EndsWith("log.txt", StringComparison.Ordinal));
+                    if (!o.StartsWith("total ", StringComparison.Ordinal) || row == null || !System.Text.RegularExpressions.Regex.IsMatch(row, @"^-rw-r--r-- 1 \S+ \S+ +\d+ [A-Z][a-z]{2} [ \d]\d (\d\d:\d\d| \d{4}) log\.txt$")) bad.Add("ls -l isn't Linux's: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; ls -lh", out ex); row = o.Split('\n').FirstOrDefault(z => z.EndsWith("log.txt", StringComparison.Ordinal));
+                    if (row == null || !System.Text.RegularExpressions.Regex.IsMatch(row, @" 4\.6K ")) bad.Add("ls -lh size: [" + row + "]");
+                }
+                finally { FullView.ShReadCap = cap0; try { Directory.Delete(bd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } fv.TestShellReset(); fv.Close(); fv.Dispose(); Application.DoEvents(); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("shell: xxd -c and ls keep to what they show (hunters17 lows)", () =>
             {
                 var bad = new List<string>();

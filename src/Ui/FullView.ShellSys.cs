@@ -52,8 +52,8 @@ namespace AdeeboMeter
                 case "sed": return Sed(a, c);
                 case "awk": case "gawk": return Awk(a, c);
                 case "xargs": return Xargs(a, c);
-                case "rev": { var l = InLines(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   /* #71: characters, not UTF-16 halves */
-                case "nl": { var l = InLines(Files(a), c); if (l == null) return 1; int n = 0; foreach (var x in l) OL(c, (x.Trim() == "" ? "" : (++n).ToString(CultureInfo.InvariantCulture)).PadLeft(6) + (x.Trim() == "" ? "" : "\t" + x)); return 0; }
+                case "rev": { var l = InStream(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   /* #71: characters, not UTF-16 halves */
+                case "nl": { var l = InStream(Files(a), c); if (l == null) return 1; int n = 0; foreach (var x in l) OL(c, (x.Trim() == "" ? "" : (++n).ToString(CultureInfo.InvariantCulture)).PadLeft(6) + (x.Trim() == "" ? "" : "\t" + x)); return 0; }
                 case "shuf":   /* Hunt3: -n N (shuf -n 1 file read "1" as a file name) */
                     {
                         a = new List<string>(a); int take; string nv = OptVal(a, "-n", OptVal(a, "--head-count", null)); if (nv == null) take = int.MaxValue; else if (!int.TryParse(nv, NumberStyles.None, CultureInfo.InvariantCulture, out take)) { Err(c, "shuf: -n " + nv + ": a number of lines"); return 1; }
@@ -692,7 +692,7 @@ namespace AdeeboMeter
                 if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   /* QA 29 Nov: never an overflow, never skipped in silence */
                 if (mm.Success && int.TryParse(mm.Groups[1].Value, out x0) && int.TryParse(mm.Groups[2].Value, out y0) && part.Contains("-") && y0 < x0) { Err(c, "cut: invalid decreasing range " + part); return 2; }
             }
-            var l = InLines(files, c); if (l == null) return 1;
+            var l = InStream(files, c); if (l == null) return 1;
             Func<string, int, List<int>> pick = (spec, max) => { var r = new SortedSet<int>(); foreach (var part in spec.Split(',')) { var m = Regex.Match(part, @"^(\d*)-(\d*)$"); int x, y; if (m.Success) { x = m.Groups[1].Value == "" ? 1 : int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); y = m.Groups[2].Value == "" ? max : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); for (int k = x; k <= Math.Min(y, max); k++) r.Add(k); } else if (int.TryParse(part, out x)) r.Add(x); } return r.ToList(); };
             foreach (var x in l)
             {
@@ -818,23 +818,28 @@ namespace AdeeboMeter
             foreach (var target in inPlace ? files : new List<string> { null })
             {
                 // RG-1: sed -i reads the file the way it will write it back (its own encoding, BOM, CRLF) - an ANSI é stays é
-                TextShape shape = null; List<string> l;
+                TextShape shape = null; IEnumerable<string> l;
                 if (target != null)
                 {
                     string rp = Real(Abs(target)); if (rp == null || !File.Exists(rp)) { Err(c, "sed -i: " + target + ": not a file on a disk"); return 1; }
                     shape = new TextShape(); try { l = SplitLines(ReadShaped(rp, shape)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "sed -i: " + target + ": " + e.Message); return 1; }
                 }
-                else { l = InLines(files, c); if (l == null) return 1; }
-                var outp = new StringBuilder();
+                else { l = InStream(files, c); if (l == null) return 1; }   /* 17 Dec: line by line, any size ($ is known one line ahead) */
+                var outp = new StringBuilder(); long written = 0;
                 try
                 {
-                    for (int n = 0; n < l.Count; n++)
+                    using (var en = l.GetEnumerator())
                     {
-                        string x = l[n]; bool print = false;
-                        foreach (var st in steps) { x = st(x, n + 1, l.Count); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } }
-                        if (x == null) continue;
-                        if (!quiet) outp.Append(x).Append('\n'); if (print) outp.Append(x).Append('\n');
-                        if (outp.Length > ShMaxCap) throw new ShTooBig();
+                        bool more = en.MoveNext(); int n = 0;
+                        while (more)
+                        {
+                            string x = en.Current; more = en.MoveNext(); n++; int tot = more ? int.MaxValue : n; bool print = false;
+                            foreach (var st in steps) { x = st(x, n, tot); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } }
+                            if (x == null) continue;
+                            if (!quiet) outp.Append(x).Append('\n'); if (print) outp.Append(x).Append('\n');
+                            if (written + outp.Length > ShMaxCap) throw new ShTooBig();
+                            if (target == null && outp.Length > 65536) { written += outp.Length; O(c, outp.ToString(), ShFg); outp.Clear(); }
+                        }
                     }
                 }
                 catch (RegexMatchTimeoutException) { Err(c, "sed: the pattern took too long - stopped"); return 2; }
