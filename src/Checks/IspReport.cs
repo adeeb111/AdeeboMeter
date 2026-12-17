@@ -406,7 +406,7 @@ namespace AdeeboMeter
                         IPAddress a; string ip = IPAddress.TryParse(h.Ip, out a) && Private(a) ? "(private)" : h.Ip;
                         sb.Append(string.Join(",", new[] { FullView.Cv(r.Label), h.N.ToString(CultureInfo.InvariantCulture), ip, h.Sent.ToString(CultureInfo.InvariantCulture), h.Lost.ToString(CultureInfo.InvariantCulture), Num(Loss(h)), Num(Avg(h)), Num(h.Best), Num(h.Worst), Num(h.Jit) })).Append("\r\n");
                     }
-                string file = Path.ChangeExtension(html, ".csv"); File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false)); return file;
+                string file = Path.ChangeExtension(html, ".csv"); File.WriteAllText(file, sb.ToString(), new UTF8Encoding(true)); return file;
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("isp csv: " + e.Message); return null; }
         }

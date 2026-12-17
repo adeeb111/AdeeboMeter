@@ -74,12 +74,15 @@ namespace AdeeboMeter
 
         static T Cached<T>(string key, Func<T> build) where T : class
         {
+            WeakReference w; T v, v2;
+            lock (k) { if (cache.TryGetValue(key, out w) && (v = w.Target as T) != null) { if (Hold) held[key] = v; return v; } }
+            v = build();   /* outside the lock: the Hold setter (the UI closing the engineer view) must not wait for an unpack */
             lock (k)
             {
-                WeakReference w; T v;
-                if (cache.TryGetValue(key, out w) && (v = w.Target as T) != null) { if (Hold) held[key] = v; return v; }
-                v = build(); cache[key] = new WeakReference(v); if (Hold) held[key] = v; return v;
+                if (cache.TryGetValue(key, out w) && (v2 = w.Target as T) != null) v = v2; else cache[key] = new WeakReference(v);   /* two builders raced: keep the first */
+                if (Hold) held[key] = v;
             }
+            return v;
         }
 
         // The program guide and the glossary as Explain entries, keyed by every name they answer to.

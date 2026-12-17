@@ -41,24 +41,32 @@ namespace AdeeboMeter
 
         // "now" for the comparison: the newest minute history wrote today, re-read at most once a minute
         // review (perf): read on a worker, never inside paint - the comparison shows once today's file is in
-        static volatile History.Day tmNowDay; static DateTime tmNowAt = DateTime.MinValue; static int tmNowBusy;
+        sealed class TmNowDay { public History.Day D; public DateTime For; }
+        static volatile TmNowDay tmNow; static DateTime tmNowAt = DateTime.MinValue; static int tmNowBusy;
         double[] TmPinNow(out string net, out DateTime at)
         {
             net = ""; at = DateTime.MinValue;
-            if (((DateTime.UtcNow - tmNowAt).TotalSeconds > 60 || tmNowDay == null) && System.Threading.Interlocked.CompareExchange(ref tmNowBusy, 1, 0) == 0)
+            if (((DateTime.UtcNow - tmNowAt).TotalSeconds > 60 || tmNow == null) && System.Threading.Interlocked.CompareExchange(ref tmNowBusy, 1, 0) == 0)
             {
                 tmNowAt = DateTime.UtcNow;
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
                 {
-                    try { var day = History.Load(DateTime.Today); if (day != null) tmNowDay = day; }
+                    try { var today = DateTime.Today; var day = History.Load(today); if (day != null) tmNow = new TmNowDay { D = day, For = today }; }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tmPins: " + e.Message); }
                     finally { tmNowBusy = 0; }
                     try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (replayCanvas != null && !replayCanvas.IsDisposed) replayCanvas.Invalidate(); }); }
                     catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
                 });
             }
-            var d = tmNowDay; if (d == null || d.M.Count == 0) return null;
-            int i = d.M.Count - 1; net = i < d.Net.Count ? d.Net[i] : ""; at = DateTime.Today.AddSeconds(d.M[i][0]); return d.M[i];
+            var c = tmNow; if (c == null) return null;
+            return TmDayRow(c.D, c.For, DateTime.Today, out net, out at);
+        }
+
+        internal static double[] TmDayRow(History.Day d, DateTime dayOf, DateTime today, out string net, out DateTime at)
+        {
+            net = ""; at = DateTime.MinValue;
+            if (d == null || d.M.Count == 0 || dayOf.Date != today.Date) return null;   /* a day loaded for another date is not "now" */
+            int i = d.M.Count - 1; net = i < d.Net.Count ? d.Net[i] : ""; at = dayOf.Date.AddSeconds(d.M[i][0]); return d.M[i];
         }
 
         // drawn under the plain-words box of History; returns the new y

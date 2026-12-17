@@ -385,7 +385,7 @@ namespace AdeeboMeter
         // the phone and PC message version: the phone page refuses a PC newer than it understands and asks to be reloaded (AM-CG-335)
         public const int Proto = 2;
         static string Clip(string s, int n) { s = new string((s ?? "").Where(ch => ch >= ' ' && ch != '\u007f').ToArray()); return s.Length <= n ? s : s.Substring(0, n); }   /* security hunt 13 Dec: no control characters (a name with a line break split the saved phone list) */
-        static string Cut(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1).TrimEnd() + "\u2026"; }
+        static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k).TrimEnd() + "\u2026"; }
         static string J(string s)
         {
             var b = new StringBuilder();

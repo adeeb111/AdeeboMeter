@@ -16,7 +16,7 @@ namespace AdeeboMeter
     static partial class Sectors
     {
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
-        static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " ms"; }
+        static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " ms"; }
 
         // n timed TCP handshakes: average, min, max, jitter (mean change between tries), lost
         public sealed class Knocks { public List<double> Ms = new List<double>(); public int Lost; public int Tried { get { return Ms.Count + Lost; } } public double Avg { get { return Ms.Count == 0 ? double.NaN : Ms.Average(); } } public double Min { get { return Ms.Count == 0 ? double.NaN : Ms.Min(); } } public double Max { get { return Ms.Count == 0 ? double.NaN : Ms.Max(); } } public double Jit { get { return Ms.Count < 2 ? double.NaN : Enumerable.Range(1, Ms.Count - 1).Average(i => Math.Abs(Ms[i] - Ms[i - 1])); } } }

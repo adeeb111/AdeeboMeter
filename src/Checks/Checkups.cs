@@ -62,7 +62,7 @@ namespace AdeeboMeter
         public static void Put(string id, string[] inputs, List<string[]> rows)
         {
             if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
-            if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections), StringComparer.Ordinal); } catch (Exception e) { if (e is OutOfMemoryException) throw; wanted = new HashSet<string>(); } }
+            if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections), StringComparer.Ordinal); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
             if (!wanted.Contains(id)) return;
             lock (k)
             {

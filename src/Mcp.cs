@@ -285,7 +285,14 @@ namespace AdeeboMeter
         static readonly List<string> recent = new List<string>();
         public static string RecentText() { lock (recent) return string.Join(" · ", recent.Take(3)); }
         static void Note(string what) { lock (recent) { recent.Insert(0, what + " " + DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)); if (recent.Count > 10) recent.RemoveAt(10); } }
+        // runs the ask; only one that succeeded is listed as "Last asked" (H1-41): refused, denied and failed asks are not
         internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive = null)
+        {
+            var r = RunAsked(tool, args, m, alive);
+            if (r.Item1 && tool != "__allowed") Note(tool);
+            return r;
+        }
+        static Tuple<bool, string> RunAsked(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive)
         {
             if (tool == "__allowed") return Tuple.Create(true, Allowed());
             var def = Tools.FirstOrDefault(t => t[0] == tool);
@@ -293,7 +300,7 @@ namespace AdeeboMeter
             int need = int.Parse(def[3], CultureInfo.InvariantCulture);
             lock (askedAt) { askedAt.RemoveAll(t => (DateTime.UtcNow - t).TotalSeconds > 60); if (askedAt.Count >= 30) return Tuple.Create(false, "Resource limit: 30 questions a minute - wait a moment."); askedAt.Add(DateTime.UtcNow); }
             if (Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed: AdeeboMeter's Settings > General > AI assistants is at '" + LevelName(Cfg.McpLevel) + "'; " + tool + " needs '" + LevelName(need) + "'. Only the user can change that.");
-            Program.Log("mcp: " + tool); Note(tool);
+            Program.Log("mcp: " + tool);
             if (need == 3)
             {
                 // security review 5 Dec (F5): the card shows the destination as parsed (host:port), never the assistant's raw text,

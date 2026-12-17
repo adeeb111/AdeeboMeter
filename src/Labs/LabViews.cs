@@ -72,7 +72,7 @@ namespace AdeeboMeter
         internal static string KindOf(Picks.LanDev d, out string group)
         {
             string k = (d.Kind ?? "").ToLowerInvariant(), mk = (d.Maker + " " + d.Model + " " + d.Name).ToLowerInvariant();
-            Func<string, bool> has = w => w.Split('|').Any(x => mk.Contains(x));
+            Func<string, bool> has = w => w.Split('|').Any(x => System.Text.RegularExpressions.Regex.IsMatch(mk, "(?<![a-z])" + System.Text.RegularExpressions.Regex.Escape(x) + ("|nas|ring|nest|tcl|vivo|echo|mesh|".Contains("|" + x + "|") ? "(?![a-z])" : "")));   /* a keyword starts a word; the short ones (nas, ring, nest...) are whole words: not Panasonic, Nassim, String, honest */
             if (d.Router) { group = "gear"; return "cpe"; }
             if (k.Contains("router") || has("ubiquiti|eero|tp-link deco|netgear orbi|access point|mesh|aruba|ruckus|meraki|mikrotik")) { group = "gear"; return "wifi"; }
             if (k.Contains("printer") || has("printer|epson|brother|canon|lexmark|kyocera|xerox")) { group = "print"; return "printer"; }

@@ -18,13 +18,14 @@ namespace AdeeboMeter
         static readonly string[] MediaRanges = { "52.112.0.0/14", "52.122.0.0/15", "52.120.0.0/14" };
         static readonly string[][] Hosts =
         {
+            new[] { "config.teams", "Settings" }, new[] { "config.office", "Settings" },
             new[] { "login.microsoftonline.com", "Sign-in" }, new[] { "login.live.com", "Sign-in" }, new[] { "login.windows.net", "Sign-in" }, new[] { "aadcdn.", "Sign-in" }, new[] { "msauth", "Sign-in" },
             new[] { "teams.microsoft.com", "Signalling" }, new[] { "teams.live.com", "Signalling" }, new[] { "skype.com", "Signalling" }, new[] { "trouter", "Signalling" }, new[] { "teams.cdn.office.net", "App content" },
             new[] { "outlook.office365.com", "Mail" }, new[] { "outlook.office.com", "Mail" }, new[] { "outlook.live.com", "Mail" }, new[] { "outlook.cloud.microsoft", "Mail" }, new[] { "substrate.office.com", "Mail and search" },
             new[] { "sharepoint.com", "Files (OneDrive / SharePoint)" }, new[] { "onedrive.live.com", "Files (OneDrive)" }, new[] { "1drv.com", "Files (OneDrive)" }, new[] { "storage.live.com", "Files (OneDrive)" },
             new[] { "officecdn.microsoft.com", "Updates" }, new[] { "officeapps.live.com", "Office apps" }, new[] { "office.net", "Office content" }, new[] { "office.com", "Office" }, new[] { "cloud.microsoft", "Office" },
             new[] { "events.data.microsoft.com", "Telemetry" }, new[] { "aria.microsoft.com", "Telemetry" }, new[] { "vortex", "Telemetry" }, new[] { "self.events", "Telemetry" },
-            new[] { "graph.microsoft.com", "Microsoft Graph (your data)" }, new[] { "config.teams", "Settings" }, new[] { "config.office", "Settings" },
+            new[] { "graph.microsoft.com", "Microsoft Graph (your data)" },
         };
         static readonly string[] MsDomains = { "microsoft.com", "microsoftonline.com", "msauth.net", "msftauth.net", "live.com", "live.net", "office.com", "office.net", "office365.com", "skype.com", "sharepoint.com", "cloud.microsoft", "windows.net", "azureedge.net", "msedge.net", "trafficmanager.net", "msidentity.com", "teams.microsoft" };
         public static string Role(string host, string ip, int port)

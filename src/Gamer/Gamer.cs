@@ -899,7 +899,7 @@ namespace AdeeboMeter
             sb.AppendLine("Measured with AdeeboMeter (pings / TCP connects to the region - not the game's own in-game ping).");
             return Redact(sb.ToString(), ssid);
         }
-        static string Fx(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.InvariantCulture); }
+        static string Fx(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.InvariantCulture); }
         // home and provider-inside addresses (CGNAT 100.64/10 too), link-local with its zone (fe80::1%12), and IPv6 addresses
         // built from the network card's MAC (EUI-64: ff:fe in the middle) - none of them belong in a report you send
         static readonly Regex PrivIp = new Regex(@"\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|f[cd][0-9a-f]{2}:[0-9a-f:]+|fe80:[0-9a-f:]+(%\w+)?|[0-9a-f:]*:[0-9a-f]{1,2}ff:fe[0-9a-f]{2}:[0-9a-f]{1,4})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

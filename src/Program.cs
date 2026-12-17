@@ -478,11 +478,13 @@ namespace AdeeboMeter
             return same;
         }
         // background checks per minute, on top of the once-a-second counter read the widget always does
-        public static int JobsPerMinute() { return JobsPerMinute(GwSec, NetSec, WifiSec, AppsSec, Preset == "penny" ? 60 : 10); }
-        static int JobsPerMinute(int gw, int net, int wifi, int apps, int ifs)
+        public static int JobsPerMinute() { return JobsPerMinute(GwSec, NetSec, WifiSec, AppsSec, Preset == "penny" ? 60 : 10, Preset == "penny" ? 3 : 1); }
+        static int JobsPerMinute(int gw, int net, int wifi, int apps, int ifs, int k)
         {
             Func<int, double> per = delegate(int sec) { return sec > 0 ? 60.0 / sec : 0; };
-            return (int)Math.Round(per(ifs) /*adapters*/ + per(gw) + per(net) + (net > 0 ? per(Math.Max(net, 60)) : 0) /*DNS: at most once a minute*/ + per(wifi) + 2 * per(apps));
+            /* the Brain PC jobs (Brain.cs): counters 5 s, frozen windows 10 s, router MAC 30 s, disk users 60 s, leaks 300 s - each k times slower on Penny */
+            double pc = per(5 * k) + per(10 * k) + per(30 * k) + per(60 * k) + per(300 * k);
+            return (int)Math.Round(per(ifs) /*adapters*/ + per(gw) + per(net) + (net > 0 ? per(Math.Max(net, 60)) : 0) /*DNS: at most once a minute*/ + per(wifi) + 2 * per(apps) + pc);
         }
         // what a preset would cost, worked out without touching the live settings the monitor reads
         // game pings in the background, per minute, once a game is watched (more while one is played) - shown next to the checks
@@ -491,8 +493,8 @@ namespace AdeeboMeter
         public static bool PresetSaved;   /* the settings file named a preset (an old file without one keeps its own intervals) */
         public static int JobsForPreset(string p)
         {
-            if (p == "penny") return JobsPerMinute(30, 300, 120, 30, 60);
-            return JobsPerMinute(2, 15, p == "gamer" ? 10 : 30, 5, 10);   /* Balanced checks Wi-Fi every 30 s, Gamer every 10 s */
+            if (p == "penny") return JobsPerMinute(30, 300, 120, 30, 60, 3);
+            return JobsPerMinute(2, 15, p == "gamer" ? 10 : 30, 5, 10, 1);   /* Balanced checks Wi-Fi every 30 s, Gamer every 10 s */
         }
         // security hunt 13 Dec: one setting is one line - a value holding a line break (a pin an AI assistant sent with "\nmcpask=none"
         // in it) would have become settings of its own at the next start; breaks are written as spaces

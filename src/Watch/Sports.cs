@@ -159,9 +159,10 @@ namespace AdeeboMeter
             foreach (var g in due)
             {
                 double mins = (g.StartUtc - DateTime.UtcNow).TotalMinutes; string gk = g.Home + "|" + g.Away + "|" + g.StartUtc.Ticks;
-                if (mins <= 0 || mins > 15) continue;
+                if (mins > 15 || mins <= -15) continue;   /* a kick-off slept through (sleep, long lock) is still said on wake, for up to 15 minutes after the start */
                 lock (reminded) { if (reminded.Contains(gk)) continue; reminded.Add(gk); if (reminded.Count > 200) reminded.Clear(); }
-                Alerts.Raise("kickoff|" + gk, "sports", 0, g.Home + " " + L.T("vs") + " " + g.Away + " " + L.T("starts in") + " " + Math.Ceiling(mins) + " " + L.T("min"), L.T("Stream Check is on the Sports page"), "sports", "", 0);
+                string when = mins > 0 ? " " + L.T("starts in") + " " + Math.Ceiling(mins) + " " + L.T("min") : "";
+                Alerts.Raise("kickoff|" + gk, "sports", 0, g.Home + " " + L.T("vs") + " " + g.Away + when, L.T("Stream Check is on the Sports page"), "sports", "", 0);
             }
         }
         public static void Fetch(Action done) { Fetch(done, false, false); }

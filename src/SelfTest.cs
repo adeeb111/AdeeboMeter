@@ -1002,6 +1002,10 @@ namespace AdeeboMeter
                 if (M365.Role("login.microsoftonline.com", "", 443) != "Sign-in" || M365.Role("eu.trouter.teams.microsoft.com", "", 443) == "") throw new InvalidOperationException("a real name lost its role");
                 foreach (var h in new[] { "msauth.evil.example", "notskype.com.attacker.net", "myoffice.com.example.net" }) if (M365.Role(h, "", 443) != "") throw new InvalidOperationException(h + " got a Microsoft role");
             });
+            T("Microsoft 365 Settings hosts win over the broader Microsoft rules", () =>
+            {
+                if (M365.Role("config.teams.microsoft.com", "", 443) != "Settings" || M365.Role("config.office.com", "", 443) != "Settings") throw new InvalidOperationException("config hosts got the wrong role");
+            });
             T("code keys: Windows' fast PBKDF2 gives the same bytes as the managed one", () =>
             {
                 var pw = Encoding.UTF8.GetBytes("ABCD2345EFGH6789JKMN"); var salt = new byte[16]; for (int i = 0; i < 16; i++) salt[i] = (byte)(i * 7);
@@ -2356,6 +2360,17 @@ namespace AdeeboMeter
                 string j = Report.Json(new Monitor(), r, 1);
                 var o = Json.Parse(j) as Dictionary<string, object>;
                 if (o == null || Convert.ToString(o["verdict"], CultureInfo.InvariantCulture) != "warning" || !(o["observed"] is List<object>)) throw new InvalidOperationException("report JSON: " + j);
+            });
+            T("policy reset clears phone_remote too", () =>
+            {
+                try
+                {
+                    Policy.Reset(); Policy.Parse(new[] { "phone_remote = off" });
+                    if (!Policy.NoPhone || !Policy.NoRemote) throw new InvalidOperationException("phone_remote not set");
+                    Policy.Reset();
+                    if (Policy.NoPhone || Policy.NoRemote) throw new InvalidOperationException("Reset kept NoPhone");
+                }
+                finally { Policy.Reset(); }
             });
             T("side-by-side runs: line round-trip, junk refused, verdict", () =>
             {
