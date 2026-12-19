@@ -49,7 +49,7 @@ namespace AdeeboMeter
         public static List<Row> Load() { lock (k) { try { var cut = DateTime.Now.AddDays(-7); var ahead = DateTime.Now.AddHours(2); return System.IO.File.Exists(File) ? System.IO.File.ReadAllLines(File).Take(20000).Select(Parse).Where(r => r != null && r.T >= cut && r.T <= ahead).ToList()   /* 19 Dec (T50-1): the last 7 days only, whether or not Wi-Fi was read since - the prune only runs on a Wi-Fi read */ : new List<Row>(); } catch (IOException) { return new List<Row>(); } catch (UnauthorizedAccessException) { return new List<Row>(); } } }
 
         // ---------- the wars: per network, per day - signal, channel, and who was strongest on your channel
-        public sealed class Net { public string Name = "", Band = ""; public bool Mine, Same; public double Rssi; public int Channel, Width; public string Sec = ""; public string Moved = ""; public readonly Dictionary<DateTime, int> ChByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, int> WidthByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, double> RssiByDay = new Dictionary<DateTime, double>(); }
+        public sealed class Net { public string Name = "", Band = "", Key = "";   /* Key: the group it came from - two same-named access points stay two (T48-2) */ public bool Mine, Same; public double Rssi; public int Channel, Width; public string Sec = ""; public string Moved = ""; public readonly Dictionary<DateTime, int> ChByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, int> WidthByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, double> RssiByDay = new Dictionary<DateTime, double>(); }
         public sealed class Wars { public List<Net> Nets = new List<Net>(); public List<DateTime> DaysSeen = new List<DateTime>(); public Dictionary<DateTime, string> Winner = new Dictionary<DateTime, string>(); public Dictionary<DateTime, double> Crowding = new Dictionary<DateTime, double>(); public Dictionary<DateTime, int> MyChByDay = new Dictionary<DateTime, int>(); public int MyChannel, MyWidth; public string MyBand = "", Verdict = ""; public int Quiet = -1; public bool MovedLately; }
         static double Pct(int rssi) { return Math.Max(0, Math.Min(100, 2 * (rssi + 100))); }
 
@@ -94,7 +94,7 @@ namespace AdeeboMeter
             {
                 var hourly = gr.GroupBy(r => r.T).Select(h => h.OrderByDescending(r => r.Rssi).First()).ToList();
                 var first = gr.First();
-                var n = new Net { Name = first.Mine ? first.Ssid : first.Ssid == "" ? "(hidden network)" : first.Same ? first.Ssid + " (another access point of yours)" : first.Ssid, Band = w.MyBand, Mine = first.Mine, Same = first.Same, Rssi = hourly.Average(r => (double)r.Rssi), Sec = gr.Last().Sec };
+                var n = new Net { Key = gr.Key, Name = first.Mine ? first.Ssid : first.Ssid == "" ? "(hidden network)" : first.Same ? first.Ssid + " (another access point of yours)" : first.Ssid, Band = w.MyBand, Mine = first.Mine, Same = first.Same, Rssi = hourly.Average(r => (double)r.Rssi), Sec = gr.Last().Sec };
                 var last = hourly.OrderBy(r => r.T).Last(); n.Channel = last.Channel; n.Width = last.Width;
                 foreach (var d in hourly.GroupBy(r => r.T.Date))
                 {
@@ -120,7 +120,7 @@ namespace AdeeboMeter
                 int myCh; if (!w.MyChByDay.TryGetValue(d, out myCh)) continue;
                 int myW; if (me == null || !me.WidthByDay.TryGetValue(d, out myW)) myW = w.MyWidth;
                 var onMine = everyone.Where(n => n.ChByDay.ContainsKey(d) && (n.Mine || Overlap(n.ChByDay[d], n.WidthByDay[d], myCh, myW, w.MyBand))).ToList();
-                var best = onMine.Where(n => n.Mine || !n.Same).OrderByDescending(n => n.RssiByDay[d]).FirstOrDefault(); if (best != null) w.Winner[d] = best.Mine ? "you" : best.Name;
+                var best = onMine.Where(n => n.Mine || !n.Same).OrderByDescending(n => n.RssiByDay[d]).FirstOrDefault(); if (best != null) w.Winner[d] = best.Mine ? "you" : best.Key;
                 w.Crowding[d] = onMine.Where(n => !n.Mine && !n.Same).Sum(n => Math.Pow(Pct((int)n.RssiByDay[d]) / 100, 2)) * 100;
             }
             // the quietest channel all week, among the usual ones for the band - judged at your own width

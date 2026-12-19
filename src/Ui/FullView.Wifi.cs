@@ -15,7 +15,7 @@ namespace AdeeboMeter
     {
         WifiAdvisor.Extra linkExtra;
         // ---------- walk test: only runs while you record a spot (20 pings to your own router in 10 s)
-        sealed class Spot { public string Room; public double Avg, Jitter, Loss; public long Speed; public int Signal; }
+        sealed class Spot { public string Room, Net = ""; public double Avg, Jitter, Loss; public long Speed; public int Signal; public DateTime At = DateTime.MinValue; }   /* 19 Dec (T51-4): when and on which network each room was measured */
         readonly List<Spot> spots = new List<Spot>(); FlowLayoutPanel walkBar; RoundBox walkRoom; PillButton walkRec; Label walkStatus; volatile bool walking; string walkRename;   /* set while a room is being renamed */
 
         // bug-hunt ML-84: the rooms you recorded are kept (walk.txt), so a walk survives closing the window
@@ -30,7 +30,8 @@ namespace AdeeboMeter
                 {
                     Func<string, double> d = s => { double v; return double.TryParse(s, System.Globalization.NumberStyles.Float, ic, out v) ? v : double.NaN; };
                     long sp; int sg; long.TryParse(r[4], System.Globalization.NumberStyles.Integer, ic, out sp); if (!int.TryParse(r[5], System.Globalization.NumberStyles.Integer, ic, out sg)) sg = -1;
-                    spots.Add(new Spot { Room = r[0], Avg = d(r[1]), Jitter = d(r[2]), Loss = d(r[3]), Speed = sp, Signal = sg });
+                    long at; DateTime when = r.Length > 6 && long.TryParse(r[6], System.Globalization.NumberStyles.Integer, ic, out at) && at > 0 && at < DateTime.MaxValue.Ticks ? new DateTime(at) : DateTime.MinValue;
+                    spots.Add(new Spot { Room = r[0], Avg = d(r[1]), Jitter = d(r[2]), Loss = d(r[3]), Speed = sp, Signal = sg, At = when, Net = r.Length > 7 ? r[7] : "" });
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("walk: " + e.Message); }
@@ -38,7 +39,7 @@ namespace AdeeboMeter
         void SaveSpots()
         {
             var ic = System.Globalization.CultureInfo.InvariantCulture;
-            try { Store.Write("walk.txt", spots.Select(s => new[] { s.Room, s.Avg.ToString("R", ic), s.Jitter.ToString("R", ic), s.Loss.ToString("R", ic), s.Speed.ToString(ic), s.Signal.ToString(ic) }).ToList()); }
+            try { Store.Write("walk.txt", spots.Select(s => new[] { s.Room, s.Avg.ToString("R", ic), s.Jitter.ToString("R", ic), s.Loss.ToString("R", ic), s.Speed.ToString(ic), s.Signal.ToString(ic), s.At.Ticks.ToString(ic), s.Net }).ToList()); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("walk save: " + e.Message); }
         }
         void BuildWalkBar()
@@ -86,7 +87,7 @@ namespace AdeeboMeter
                 var ok = ms.Where(v => !double.IsNaN(v)).ToList();
                 long speed = 0; try { if (nic != null) speed = nic.Speed; } catch { }
                 int sig; lock (M.L) sig = M.WifiSignal;
-                var sp = new Spot { Room = room, Avg = ok.Count > 0 ? ok.Average() : double.NaN, Jitter = ok.Count > 2 ? ok.Zip(ok.Skip(1), (a, b) => Math.Abs(a - b)).Average() : double.NaN, Loss = 100.0 * (ms.Count - ok.Count) / ms.Count, Speed = speed, Signal = sig };
+                var sp = new Spot { Room = room, Avg = ok.Count > 0 ? ok.Average() : double.NaN, Jitter = ok.Count > 2 ? ok.Zip(ok.Skip(1), (a, b) => Math.Abs(a - b)).Average() : double.NaN, Loss = 100.0 * (ms.Count - ok.Count) / ms.Count, Speed = speed, Signal = sig, At = DateTime.Now, Net = M.Ssid ?? "" };
                 try { BeginInvoke((Action)delegate { walking = false; walkRec.Enabled = true; spots.RemoveAll(s => s.Room == sp.Room); spots.Add(sp); SaveSpots(); walkRoom.Box.Text = ""; walkStatus.Text = AdeeboMeter.L.T("Recorded ") + sp.Room + ". Walk to the next room."; linkCanvas.Invalidate(); }); } catch { walking = false; }
             });
         }
@@ -130,7 +131,9 @@ namespace AdeeboMeter
             LoadSpots();
             var wr = new RectangleF(x, y, w, (spots.Count == 0 ? 74 : 92 + spots.Count * 30) * S);
             Kit.Box(g, wr);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("WALK TEST  ·  WHICH ROOMS ARE GOOD, WHICH AREN'T"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            var oldest = spots.Where(z => z.At != DateTime.MinValue).Select(z => z.At).DefaultIfEmpty(DateTime.MinValue).Min(); string curNet = M.Ssid ?? ""; bool otherNet = spots.Any(z => z.Net != "" && curNet != "" && z.Net != curNet);
+            string walkHead = Kit.Sent("WALK TEST  ·  WHICH ROOMS ARE GOOD, WHICH AREN'T") + (spots.Count > 0 && oldest != DateTime.MinValue ? "  ·  " + L.T("measured") + " " + oldest.ToString(AdeeboMeter.Draw.Loc("d MMM"), System.Globalization.CultureInfo.CurrentCulture) : "") + (otherNet ? "  ·  " + L.T("some rooms on another network") : "");   /* T51-4: dated, and another network is said */
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(walkHead, Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.WALK");
             var start = new RectangleF(x + 14 * S, y + 36 * S, 260 * S, 22 * S);
             using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(walkBar.Visible ? "Walk test is on - use the bar at the top" : spots.Count == 0 ? "Start walk test →" : "Add more rooms →", Draw.fBodyB, lb, start.X, start.Y);

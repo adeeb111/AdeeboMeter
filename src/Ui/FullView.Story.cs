@@ -34,7 +34,7 @@ namespace AdeeboMeter
             storyApp = app; storyBox = -1;
             var c = connSnap.Where(x => x.Proc == app && x.State == "ESTABLISHED" && Watch.IsPublic(x.RemoteIp))
                             .GroupBy(x => x.RemoteIp + ":" + x.RemotePort).OrderByDescending(gr => gr.Count() + (gr.First().RemotePort == 443 ? 100 : 0)).Select(gr => gr.First()).FirstOrDefault();
-            if (c == null) return;
+            if (c == null) { storyTarget = ""; storyIp = ""; storyPort = 0; storyLocal = 0; storyNote = ""; realPkts = null; realDecode = null; realErr = ""; travelCanvas.Invalidate(); return; }   /* 19 Dec (T60-3): no conversation found - the last app's target isn't shown under this one */
             StoryFollow(c);
         }
         // follow one exact connection of the picked app (1.1.7 idea from PR #29's X-Ray, done in the story itself)
@@ -49,7 +49,7 @@ namespace AdeeboMeter
         }
         void StorySite()
         {
-            string t = travelBox.Box.Text.Trim(); if (t == "") return;
+            string t = travelBox.Box.Text.Trim(); if (t == "" || travelBusy) return;   /* 19 Dec (T59-4): while a trip runs, the story isn't rewritten under it */
             storyApp = null; storyTarget = t; storyIp = ""; storyPort = 0; storyLocal = 0; storyUdp = false; storyNote = ""; storyBox = -1; realPkts = null; realDecode = null; realErr = "";
             // a plain IPv4 address: the route card answers it straight away (the routing table is local - nothing is sent for it)
             System.Net.IPAddress typed; if (System.Net.IPAddress.TryParse(t, out typed) && typed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && t.Count(ch => ch == '.') == 3) storyIp = typed.ToString();
@@ -140,7 +140,7 @@ namespace AdeeboMeter
                 new[] { conv != null ? conv.Proto.Split(' ')[0] : "a socket", conv != null ? "port " + conv.LocalPort + " → " + conv.RemotePort : "port " + (storyPort > 0 ? storyPort : 443), "3" },
                 new[] { kind == "Wi-Fi" ? (ch != "" ? "channel " + ch : "radio") : (nic != null && nic.Speed > 0 ? (nic.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : kind), kind == "Wi-Fi" ? (sig >= 0 ? sig + "% signal" : rx > 0 ? rx + " Mb/s link" : "signal hidden") : "to the switch", kind == "Wi-Fi" && sig >= 0 && sig < 40 ? "1" : "0" },
                 new[] { ms(gms), gw != "" ? gw : "router", double.IsNaN(gms) ? "2" : gms > 50 ? "2" : gms > 15 ? "1" : "0" },
-                new[] { double.IsNaN(nms) || double.IsNaN(gms) ? "-" : "+" + Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture) + " ms", vpn ? "VPN" : "router → internet gap", double.IsNaN(nms) ? "2" : nms - gms > 120 ? "1" : "0" },
+                new[] { double.IsNaN(nms) || double.IsNaN(gms) ? "-" : "+" + Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture) + " ms", vpn ? "VPN" : "router → internet gap", double.IsNaN(nms) ? "2" : double.IsNaN(gms) ? "3" : nms - gms > 120 ? "1" : "0" },   /* 19 Dec (T59-3): no router time = the gap is unknown, not green */
                 new[] { hops > 0 ? hops + " networks" : ms(nms), hops > 0 ? "on the way" : "to the internet", "3" },
                 new[] { ShortIp(conv != null && conv.Host != "" ? conv.Host : storyTarget, 22), role != "" ? Draw.Trunc(role, 24) : storyIp != "" ? ShortIp(storyIp, 24) : "", r != null && r.Level >= 0 ? r.Level.ToString(CultureInfo.InvariantCulture) : "3" } };
             cardTop = y; x += 18 * S; w -= 36 * S; y += 16 * S;
@@ -207,7 +207,7 @@ namespace AdeeboMeter
                         if (storyApp != null && (storyApp.StartsWith("Teams", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("ms-teams", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("Outlook", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("olk", StringComparison.OrdinalIgnoreCase)))
                             y = PaintApps(g, x, y, w);
                         else if (mine.Count > 0)
-                            y = InfoCardOn(travelCanvas, g, "WHO " + storyApp.ToUpperInvariant() + " IS TALKING TO", mine.Where(c => c.RemoteIp != "").GroupBy(c => c.Host != "" ? c.Host : c.RemoteIp).OrderByDescending(gr => gr.Count()).Take(8).Select(gr => new[] { Draw.Trunc(gr.Key, 40), gr.Count() + " connection" + (gr.Count() == 1 ? "" : "s") + " · port " + gr.First().RemotePort, "3" }).ToList(), null, x, y, w);
+                            y = InfoCardOn(travelCanvas, g, "WHO " + storyApp.ToUpperInvariant() + " IS TALKING TO", mine.Where(c => c.RemoteIp != "").GroupBy(c => c.Host != "" ? c.Host : c.RemoteIp).OrderByDescending(gr => gr.Count()).Take(8).Select(gr => new[] { Draw.Trunc(gr.Key, 40), gr.Count() + " connection" + (gr.Count() == 1 ? "" : "s") + " · port" + (gr.Select(c => c.RemotePort).Distinct().Count() == 1 ? " " : "s ") + string.Join(", ", gr.Select(c => c.RemotePort).Distinct().OrderBy(z => z).Take(4).Select(z => z.ToString(CultureInfo.InvariantCulture))), "3" })   /* T61-3: every port, not the first */.ToList(), null, x, y, w);
                         break;
                     case 1:
                         { var t = Knowledge.Topic("apps-internet"); if (t != null && t["ladder"] != "") y = DrawKnowledgeLadder(g, travelCanvas, t["ladder"], x, y, w); }

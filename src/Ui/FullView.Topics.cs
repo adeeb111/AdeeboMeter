@@ -101,7 +101,7 @@ namespace AdeeboMeter
                 foreach (var tp in Topics)
                 {
                     tbTopic = tp[0]; Begin(tbCanvas); PaintTopics(g, 0, 0, 1200 * S);
-                    int want = Topics.Length + TopicTools(tp[0]).Count * 2, got = ActsInOrder(tbCanvas).Count;
+                    int want = Topics.Length + TopicTools(tp[0]).Sum(t => Examples.Get(t.Id) != null ? 3 : 2), got = ActsInOrder(tbCanvas).Count;   /* 19 Dec (T63-3/T64-2): Example counts too - a lost Example click fails here */
                     if (got < want) bad.Add(tp[0] + ": " + got + " clickable spots after a small repaint, want " + want + " or more");
                 }
             }

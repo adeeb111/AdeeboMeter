@@ -28,6 +28,8 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
+        /* 19 Dec (T48-3): the width you were on that day - the ring is drawn against it, as the day's crowding was counted */
+        static int MyWidthOn(AirLog.Wars wr, DateTime d) { var me = wr.Nets.FirstOrDefault(n => n.Mine); int x; return me != null && me.WidthByDay.TryGetValue(d, out x) ? x : wr.MyWidth; }
         // hunters11 core ML-4: a value is data - a network called "Home" stays "Home". Only a value that is a known UI word
         // (for example "no answer") is translated, and never under a label that names something.
         static string LinkVal(string label, string v)
@@ -289,8 +291,8 @@ namespace AdeeboMeter
                     g.DrawString(n.Rssi.ToString("0", CultureInfo.CurrentCulture) + " dBm · ch " + n.Channel + (n.Width > 20 ? " · " + n.Width + " MHz" : "") + (n.Moved != "" ? " · " + L.T("moved") + " " + n.Moved : ""), Draw.fSmall, share ? amb : sub, new RectangleF(x + nameW, y + 2 * S, infoW - 6 * S, 18 * S), nowrap);
                     for (int i = 0; i < days.Count; i++)
                     {
-                        string win; bool won = wr.Winner.TryGetValue(days[i], out win) && (n.Mine ? win == "you" : win == n.Name);
-                        int ch, myCh; bool here = n.ChByDay.TryGetValue(days[i], out ch); bool onMine = here && wr.MyChByDay.TryGetValue(days[i], out myCh) && (n.Mine || AirLog.Overlap(ch, n.WidthByDay[days[i]], myCh, wr.MyWidth, wr.MyBand));
+                        string win; bool won = wr.Winner.TryGetValue(days[i], out win) && (n.Mine ? win == "you" : win == n.Key);
+                        int ch, myCh; bool here = n.ChByDay.TryGetValue(days[i], out ch); bool onMine = here && wr.MyChByDay.TryGetValue(days[i], out myCh) && (n.Mine || AirLog.Overlap(ch, n.WidthByDay[days[i]], myCh, MyWidthOn(wr, days[i]), wr.MyBand));   /* T48-3: your width on that day */
                         var cr = new RectangleF(x + nameW + infoW + i * dayW + dayW / 2 - 7 * S, y + 3 * S, 14 * S, 14 * S);
                         if (won) using (var wb = new SolidBrush(n.Mine ? Theme.Green : Theme.Amber)) g.FillEllipse(wb, cr);
                         else if (onMine) using (var p = new Pen(n.Mine ? Theme.Green : Theme.Amber, 1.5f * S)) g.DrawEllipse(p, cr);

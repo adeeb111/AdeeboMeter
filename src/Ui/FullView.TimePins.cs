@@ -16,24 +16,29 @@ namespace AdeeboMeter
         const int TmPinMax = 64;
         static List<DateTime> tmPins;
         static string TmPinFile { get { return Path.Combine(Program.DataDir, "time-pins.txt"); } }
+        static DateTime tmPinsRetry = DateTime.MinValue;
         static List<DateTime> TmPins()
         {
             if (tmPins != null) return tmPins;
-            tmPins = new List<DateTime>();
+            if (Clock.Mono < tmPinsRetry) return new List<DateTime>();
+            /* 19 Dec (T56-3): a big file is read to its newest pins (not skipped); a read that fails is tried again in a minute, not cached as "no pins" */
+            var got = new HashSet<DateTime>(); int bad = 0;
             try
             {
-                if (File.Exists(TmPinFile) && new FileInfo(TmPinFile).Length < 64 * 1024)
-                    foreach (var l in File.ReadAllLines(TmPinFile))
+                if (File.Exists(TmPinFile))
+                    foreach (var l in File.ReadLines(TmPinFile).Take(200000))
                     {
-                        DateTime t; if (DateTime.TryParseExact(l.Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && !tmPins.Contains(t)) tmPins.Add(t);
+                        DateTime t; if (DateTime.TryParseExact(l.Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) got.Add(t); else if (l.Trim() != "") bad++;
                     }
             }
-            catch (Exception e) { Program.Log("tmPins: " + e.Message); }
-            tmPins = tmPins.OrderBy(t => t).Skip(Math.Max(0, tmPins.Count - TmPinMax)).ToList();
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tmPins: " + e.Message + " - tried again in a minute"); tmPinsRetry = Clock.Mono.AddMinutes(1); return new List<DateTime>(); }
+            if (bad > 0 || got.Count > TmPinMax) Program.Log("tmPins: " + got.Count + " kept (newest " + TmPinMax + " shown), " + bad + " lines not understood");
+            tmPins = got.OrderBy(t => t).Skip(Math.Max(0, got.Count - TmPinMax)).ToList();
             return tmPins;
         }
         static void SaveTmPins()
         {
+            if (tmPins == null) { Program.Log("tmPins: not saved - the kept pins couldn't be read, so writing would erase them"); return; }
             try { SafeFile.WriteText(TmPinFile, string.Join("\r\n", TmPins().Select(t => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)).ToArray())); }
             catch (Exception e) { Program.Log("tmPins: " + e.Message); }
         }

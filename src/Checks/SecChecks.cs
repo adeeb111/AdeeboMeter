@@ -669,9 +669,11 @@ namespace AdeeboMeter
         }
         static List<string[]> PerSite(List<string> sites, string title, Func<string, string[]> f)
         {
-            var hosts = sites.Select(HostOf).Where(h => h != null).Distinct().Take(10).ToList();
+            var all = sites.Select(HostOf).Where(h => h != null).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); var hosts = all.Take(10).ToList();
             if (hosts.Count == 0) return One(3, title, "no sites to check", "Type your website or mail domain in the box above, or pin sites in Investigate › Check a destination.", null);
-            return hosts.Select(f).ToList();
+            var res = hosts.Select(f).ToList();
+            if (all.Count > 10) res.Add(R(3, title, (all.Count - 10) + " more sites not checked - 10 at a time (typed ones first, then pins)", "", null));   /* 19 Dec (T59-2): the cut is said */
+            return res;
         }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate to report on it - nothing is sent")]
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5397", Justification = "asking whether a site still accepts old TLS is the point of the check")]

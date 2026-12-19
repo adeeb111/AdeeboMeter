@@ -13,18 +13,23 @@ namespace AdeeboMeter
     {
         // SEC-06 (security hunt): redirects are followed by hand, and only on the same site and never from https down to http -
         // so no request (and no key header) ever goes to a host that wasn't asked for, instead of refusing the data afterwards
-        public static HttpWebResponse SameSite(Uri u, Func<Uri, HttpWebRequest> make)
+        public static HttpWebResponse SameSite(Uri u, Func<Uri, HttpWebRequest> make) { return SameSite(u, make, DateTime.MaxValue); }
+        public static HttpWebResponse SameSite(Uri u, DateTime deadline, Func<Uri, HttpWebRequest> make) { return SameSite(u, make, deadline); }
+        /* 19 Dec (T62-4): the same port too (a key header never goes to another service on the host), except http -> https on their usual ports;
+           (T63-5): one deadline for every hop - each request waits only what's left of it */
+        public static HttpWebResponse SameSite(Uri u, Func<Uri, HttpWebRequest> make, DateTime deadline)
         {
-            string host = u.Host; bool secure = u.Scheme == "https";
+            string host = u.Host; bool secure = u.Scheme == "https"; int port = u.Port; bool defPort = u.IsDefaultPort;
             for (int hop = 0; hop <= 3; hop++)
             {
                 var q = make(u); q.AllowAutoRedirect = false; HttpWebResponse r;
+                if (deadline != DateTime.MaxValue) { int left = (int)(deadline - DateTime.UtcNow).TotalMilliseconds; if (left <= 0) throw new InvalidDataException("answer too slow"); q.Timeout = Math.Min(q.Timeout, left); q.ReadWriteTimeout = Math.Min(q.ReadWriteTimeout, left); }
                 try { r = (HttpWebResponse)q.GetResponse(); }
                 catch (WebException we) { var er = we.Response as HttpWebResponse; if (er == null || (int)er.StatusCode < 300 || (int)er.StatusCode >= 400) throw; r = er; }
                 int code = (int)r.StatusCode; string loc = r.Headers["Location"];
                 if (code < 300 || code >= 400 || loc == null) return r;
                 r.Close(); Uri next;
-                if (!Uri.TryCreate(u, loc, out next) || !string.Equals(next.Host, host, StringComparison.OrdinalIgnoreCase) || (secure && next.Scheme != "https") || (next.Scheme != "https" && next.Scheme != "http"))
+                if (!Uri.TryCreate(u, loc, out next) || !string.Equals(next.Host, host, StringComparison.OrdinalIgnoreCase) || (secure && next.Scheme != "https") || (next.Scheme != "https" && next.Scheme != "http") || !(next.Port == port || (!secure && next.Scheme == "https" && defPort && next.IsDefaultPort)))
                     throw new InvalidDataException("the site redirected somewhere else (" + (next != null ? next.Host : "?") + ") - not followed");   /* bug-hunt L-39, before the request now */
                 u = next;
             }
@@ -39,7 +44,7 @@ namespace AdeeboMeter
         static string Get1(string url, int maxKb, string header, string value, bool plain)
         {
             var deadline = DateTime.UtcNow.AddSeconds(20);
-            using (var r = SameSite(new Uri(url), x => { var q = (HttpWebRequest)WebRequest.Create(x); q.Timeout = 10000; q.ReadWriteTimeout = 10000; q.UserAgent = "AdeeboMeter/" + Program.Version; q.Proxy = Proxy(); if (plain) q.Headers[HttpRequestHeader.AcceptEncoding] = "identity"; else q.AutomaticDecompression = DecompressionMethods.GZip;   /* gzip only: .NET Framework reads "deflate" as raw deflate, so a server sending zlib-wrapped deflate failed with "Found invalid data while decoding" (the weather search, 24 Nov) */ if (header != null) q.Headers[header] = value; return q; }))
+            using (var r = SameSite(new Uri(url), deadline, x => { var q = (HttpWebRequest)WebRequest.Create(x); q.Timeout = 10000; q.ReadWriteTimeout = 10000; q.UserAgent = "AdeeboMeter/" + Program.Version; q.Proxy = Proxy(); if (plain) q.Headers[HttpRequestHeader.AcceptEncoding] = "identity"; else q.AutomaticDecompression = DecompressionMethods.GZip;   /* gzip only: .NET Framework reads "deflate" as raw deflate, so a server sending zlib-wrapped deflate failed with "Found invalid data while decoding" (the weather search, 24 Nov) */ if (header != null) q.Headers[header] = value; return q; }))
             using (var s = r.GetResponseStream())
             {
                 // 19 Dec (H10-16): read into a buffer that grows with the answer - a big cap no longer costs its whole size up front

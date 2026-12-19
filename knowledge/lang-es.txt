@@ -7879,3 +7879,5 @@ every hour while the corner widget shows the weather (or rain-soon is on).	cada 
 Nothing - the Gamer Zone is hidden, so its background checks are stopped.	Nada: la Zona de juegos está oculta, así que sus comprobaciones en segundo plano están detenidas.
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows no dejó reiniciar el Explorador desde aquí: cierra sesión y vuelve a entrar para refrescar la barra de tareas.
 Off - your IT team switched online lookups off.	Desactivado: tu equipo de TI desactivó las consultas en línea.
+measured	medido
+some rooms on another network	algunas habitaciones en otra red

@@ -201,7 +201,7 @@ namespace AdeeboMeter
         public sealed class Fact { public int Lv; public string Area = "", Name = "", Val = "", Adv = "", Src = "", SrcId = "", Act = ""; public DateTime At; public bool Kept; }
         public sealed class Verdict
         {
-            public string Id = "", Title = "", Sentence = "", Also = "", Since = ""; public int Lv = 3; public DateTime At = DateTime.Now; public bool Stopped;
+            public string Id = "", Title = "", Sentence = "", Also = "", Since = ""; public int Lv = 3, WhyMore;   /* WhyMore: findings past the 8 shown (T55-2) */ public DateTime At = DateTime.Now; public bool Stopped;
             public List<Area> Areas = new List<Area>(); public List<Fact> Why = new List<Fact>(); public List<KeyValuePair<string, string>> Do = new List<KeyValuePair<string, string>>(); public List<string> RuledOut = new List<string>();
             public List<Fact> All = new List<Fact>();
         }
@@ -308,7 +308,7 @@ namespace AdeeboMeter
             }
             v.Lv = v.Areas.Where(a => a.Lv <= 2).Select(a => a.Lv).DefaultIfEmpty(3).Max();
             var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(x => x.Lv).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
-            v.Why = bad.GroupBy(x => x.Name + "|" + x.Val).Select(g => g.First()).Take(8).ToList();
+            var whyAll = bad.GroupBy(x => x.Name + "|" + x.Val).Select(g => g.First()).ToList(); v.Why = whyAll.Take(8).ToList(); v.WhyMore = Math.Max(0, whyAll.Count - 8);
             // the rules: the shared facts and every tool's own, for this checkup
             var facts = new Dictionary<string, string>(known, StringComparer.Ordinal); foreach (var kv in ToolFacts(v)) facts[kv.Key] = kv.Value;
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();

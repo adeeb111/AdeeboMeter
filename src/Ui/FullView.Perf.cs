@@ -107,7 +107,7 @@ namespace AdeeboMeter
             tab = "toolbox"; ShowTab(); EnsureToolbox(); Application.DoEvents();
             foreach (var id in new[] { "space", "drivers", "winev", "certs", "listen", "pressure", "subnet", "units" })
             {
-                if (!Tools2().Any(t => t.Id == id)) continue;
+                if (!Tools2().Any(t => t.Id == id)) { bad.Add(id + ": no tool by that name any more - the list here needs the new id"); continue; }   /* 19 Dec (T61-5): a renamed tool isn't skipped silently */
                 SelectTool(id); Application.DoEvents();
                 var sw = Stopwatch.StartNew(); StartTool(); double ms = sw.Elapsed.TotalMilliseconds;
                 // the window answers while it runs

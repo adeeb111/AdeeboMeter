@@ -258,7 +258,7 @@ namespace AdeeboMeter
             if (realErr != "") y = Lead(g, realErr, x, y, w, true);
             if (realPkts == null) return y;
             var shown = realPkts.Take(40).ToList();
-            y = Head(g, AdeeboMeter.Kit.Sent("THE REAL PACKETS  ·  ") + realPkts.Count + " RECORDED  ·  CLICK ONE TO EXPLAIN IT", x, y, w, "travel.REAL");
+            y = Head(g, AdeeboMeter.Kit.Sent("THE REAL PACKETS  ·  ") + (realPkts.Count > 40 ? "40 OF " : "") + realPkts.Count + " RECORDED  ·  CLICK ONE TO EXPLAIN IT"   /* T62-5: the 40-row cut is said */, x, y, w, "travel.REAL");
             float colA = x + 90 * S, colB = x + w - 90 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             {

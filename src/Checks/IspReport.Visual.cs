@@ -141,7 +141,7 @@ namespace AdeeboMeter
         // the hop ladder: whose stretch each hop is (home / provider / beyond), avg bar + worst whisker, loss % (red only where it carries on)
         static string PathSvg(Visual v, List<PathTools.Hop> hops, Func<string, string> X)
         {
-            hops = hops.Take(20).ToList(); int W = 860, rowH = 32,   /* R2-16: room for "12.5% lost" and the zone name side by side */
+            hops = hops.Take(24).ToList(); int W = 860, rowH = 32,   /* T57-3: every hop the trace keeps (24) - none cut */   /* R2-16: room for "12.5% lost" and the zone name side by side */
             top = 4, H = top + hops.Count * rowH + 26, lx = 330, bw = 300;
             double max = Math.Max(20, hops.Select(h => double.IsNaN(h.Worst) ? Avg(h) : Math.Min(h.Worst, Avg(h) * 4 + 20)).Where(z => !double.IsNaN(z)).DefaultIfEmpty(20).Max() * 1.1);
             var sb = new StringBuilder(Svg(W, H, 13));

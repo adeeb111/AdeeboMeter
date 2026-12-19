@@ -144,7 +144,7 @@ namespace AdeeboMeter
             rows.Add(R(3, "How to choose", "type auto, an id or words (e.g. vultr toronto), or a file URL", "Your own servers: add lines to " + FilePath + "  as  server|id|provider|city|download URL|upload URL (optional)", ""));
             foreach (var g in l.GroupBy(s => s.Provider))
             {
-                rows.Add(R(-1, g.Key.ToUpperInvariant(), g.First().Up != "" ? "download and upload" : "download only", "", "m"));
+                rows.Add(R(-1, g.Key.ToUpperInvariant(), g.All(z => z.Up != "") ? "download and upload" : g.Any(z => z.Up != "") ? "download; upload on some" : "download only", "", "m"));   /* 19 Dec (T58-3): the whole group, not its first server */
                 foreach (var s in g)
                 {
                     if (run.Expired) return rows;

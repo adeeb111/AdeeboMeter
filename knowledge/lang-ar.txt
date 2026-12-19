@@ -7879,3 +7879,5 @@ every hour while the corner widget shows the weather (or rain-soon is on).	كل 
 Nothing - the Gamer Zone is hidden, so its background checks are stopped.	لا شيء - منطقة الألعاب مخفية، لذا توقفت فحوصها في الخلفية.
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	لم يسمح Windows بإعادة تشغيل المستكشف من هنا - سجّل الخروج ثم الدخول لتحديث شريط المهام.
 Off - your IT team switched online lookups off.	متوقف - أوقف فريق تقنية المعلومات عمليات البحث عبر الإنترنت.
+measured	قيس
+some rooms on another network	بعض الغرف على شبكة أخرى
