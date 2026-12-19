@@ -2692,6 +2692,7 @@ namespace AdeeboMeter
                    background fetch during the run) otherwise leaves its segment committed; runs jumped between 76 and 121 MB */
                 System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                using (var p0 = Process.GetCurrentProcess()) sb.AppendLine("      DIAG managed " + (GC.GetTotalMemory(true) >> 20) + " MB · threads " + p0.Threads.Count + " · handles " + p0.HandleCount + " · ws " + (p0.WorkingSet64 >> 20) + " MB · gen2 " + GC.CollectionCount(2));
                 using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
             });
             AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */
