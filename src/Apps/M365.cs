@@ -112,7 +112,7 @@ namespace AdeeboMeter
             bool call; lock (m.L) call = m.CallLikely;
             if (call) return "Teams is in a call with UDP media - the best path. Good.";
             double up = m.Up.Last, down = m.Down.Last;
-            if (media443 && (up > 0.2 || down > 0.2)) return "Teams seems to be carrying a call over TCP 443 - that happens when your network blocks UDP 3478-3481. Audio over TCP stutters more under loss. Ask IT to allow UDP 3478-3481 to Microsoft's Teams ranges.";
+            if (media443 && (up > 0.2 || down > 0.2)) return "Teams may be carrying a call over TCP 443 (data is moving, but the PC's total can't say whose) - that happens when your network blocks UDP 3478-3481. Audio over TCP stutters more under loss. Ask IT to allow UDP 3478-3481 to Microsoft's Teams ranges.";
             return media443 ? "Teams has a connection to its media relays on TCP 443 (no call traffic right now)." : "No Teams call traffic right now.";
         }
         // "Why is Outlook slow?" - the usual suspects, checked

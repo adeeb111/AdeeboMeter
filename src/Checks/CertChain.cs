@@ -196,10 +196,12 @@ namespace AdeeboMeter
             var leafC = certs[0];
             if (certs.Count > 1) { var notIssuer = certs.Where(c => !SelfSigned(c) && !certs.Any(o => !ReferenceEquals(o, c) && SameName(o.IssuerName, c.SubjectName))).ToList(); leafC = notIssuer.Count > 0 ? notIssuer[0] : certs[0]; }
             var given = certs.Where(c => !ReferenceEquals(c, leafC)).ToList();
-            foreach (var part in (others ?? "").Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x != "").Take(8))
+            var parts2 = (others ?? "").Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x != "").ToList();
+            foreach (var part in parts2.Take(8))
             {
                 string l2; var more = CertTools.LoadCerts(part, rows, out l2); if (more != null) given.AddRange(more);
             }
+            if (parts2.Count > 8) rows.Add(R(1, "Not read", (parts2.Count - 8) + " more files - 8 are read at most; put the ones that matter first", "", "m"));   /* 19 Dec (T54-2): the cap is said */
             rows.Add(R(3, label, given.Count == 0 ? "1 certificate - the rest of its chain comes from Windows' own stores" : "1 certificate + " + given.Count + " to build its chain from (then Windows' own stores)", CertCfg.Revocation && !Policy.NoOnline ? "Checked on this PC - plus one question to the issuer's revocation list (Settings › Certificate revocation)." : "Checked on this PC: nothing is fetched from the internet.", "m"));
             Ladder(rows, leafC, given, false);
             if (CertCfg.Revocation && !Policy.NoOnline) Revocation(rows, leafC, given);

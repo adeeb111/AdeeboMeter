@@ -61,8 +61,10 @@ namespace AdeeboMeter
             // review 1.1.6 (security #8): whole paths and shares go first, so no folder or file name (and no surname after a space) is left behind
             s = unc.Replace(s ?? "", "<path>"); s = anyPath.Replace(s, "<path>");
             s = userPath.Replace(s, "$1<user>");
-            if (!string.IsNullOrEmpty(user) && user.Length >= 2) s = Regex.Replace(s, Regex.Escape(user), "<user>", RegexOptions.IgnoreCase);
-            if (!string.IsNullOrEmpty(pc) && pc.Length >= 2) s = Regex.Replace(s, Regex.Escape(pc), "<pc>", RegexOptions.IgnoreCase);
+            /* 19 Dec (T64-3): a short name (2-4 letters: "al", "test") is taken out as a whole word only - "always" stays readable; longer names everywhere */
+            Func<string, string> pat = nm => nm.Length <= 4 ? @"(?<![\p{L}\p{Nd}])" + Regex.Escape(nm) + @"(?![\p{L}\p{Nd}])" : Regex.Escape(nm);
+            if (!string.IsNullOrEmpty(user) && user.Length >= 2) s = Regex.Replace(s, pat(user), "<user>", RegexOptions.IgnoreCase);
+            if (!string.IsNullOrEmpty(pc) && pc.Length >= 2) s = Regex.Replace(s, pat(pc), "<pc>", RegexOptions.IgnoreCase);
             // bug-hunt L-291: a one-letter name is taken out where it's named as one (user X, PC X, \\X\\) - not every lone letter
             if (!string.IsNullOrEmpty(user) && user.Length == 1) s = Regex.Replace(s, @"(?<=\b(?:user|username|account|signed in as)[ :=]+)" + Regex.Escape(user) + @"\b", "<user>", RegexOptions.IgnoreCase);
             if (!string.IsNullOrEmpty(pc) && pc.Length == 1) s = Regex.Replace(s, @"(?<=\b(?:pc|computer|machine|host)[ :=]+)" + Regex.Escape(pc) + @"\b|(?<=\\\\)" + Regex.Escape(pc) + @"(?=\\)", "<pc>", RegexOptions.IgnoreCase);

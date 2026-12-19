@@ -125,6 +125,7 @@ namespace AdeeboMeter
         {
             var data = Input(input, rows, out label); if (data == null) return null;
             var certs = new List<X509Certificate2>();
+            { int nb = Blocks(data, "CERTIFICATE").Count(); if (nb > 10) rows.Add(R(1, "Left out", (nb - 10) + " more certificates in the file - 10 are read at most", "", "m")); }   /* 19 Dec (T60-4): the cut is said */
             foreach (var b in Blocks(data, "CERTIFICATE").Take(10)) try { if (X509Certificate2.GetCertContentType(b) == X509ContentType.Cert) certs.Add(new X509Certificate2(b)); } catch (CryptographicException) { }
             if (certs.Count == 0) foreach (var b in Blocks(data, "PKCS7").Take(2)) certs.AddRange(P7b(b));
             if (certs.Count == 0)
@@ -143,6 +144,7 @@ namespace AdeeboMeter
             if (Encoding.ASCII.GetString(data).Contains("PRIVATE KEY")) rows.Add(R(1, "Private key inside", "this file also holds a private key", "Keep it safe - anyone with it can pretend to be this server. AdeeboMeter doesn't read or show the key.", "m"));
             var certs = new List<X509Certificate2>();
             // only plain certificates: a PFX handed in here would otherwise have its private key imported into the user's key store
+            { int nb = Blocks(data, "CERTIFICATE").Count(); if (nb > 10) rows.Add(R(1, "Left out", (nb - 10) + " more certificates in the file - 10 are read at most", "", "m")); }   /* 19 Dec (T60-4): the cut is said */
             foreach (var b in Blocks(data, "CERTIFICATE").Take(10)) try { if (X509Certificate2.GetCertContentType(b) == X509ContentType.Cert) certs.Add(new X509Certificate2(b)); } catch (CryptographicException) { }
             // a .p7b (PKCS#7 bundle: certificates only, never a key) - binary or "-----BEGIN PKCS7-----"
             if (certs.Count == 0) foreach (var b in Blocks(data, "PKCS7").Take(2)) certs.AddRange(P7b(b));
@@ -270,6 +272,7 @@ namespace AdeeboMeter
                     if (!usable) try { using (var e = c.GetECDsaPrivateKey()) if (e != null) { usable = true; using (var pub = c.GetECDsaPublicKey()) pair = pub != null && pub.VerifyData(probe, e.SignData(probe, HashAlgorithmName.SHA256), HashAlgorithmName.SHA256); } } catch (CryptographicException) { } catch (NotSupportedException) { }
                     rows.Add(R(pair ? 0 : 2, "Key", pair ? "matches the certificate and is usable for " + c.GetNameInfo(X509NameType.SimpleName, false) : usable ? "present, but it doesn't match this certificate" : "present but Windows can't use it", usable && !pair ? "The file pairs a certificate with someone else's key - a server can't use it. Export it again from where the certificate was made." : "", "m"));
                 }
+                if (col.Count > 10) rows.Add(R(1, "Left out", (col.Count - 10) + " more certificates in the file - 10 are described at most", "", "m"));
                 foreach (var c in col.Cast<X509Certificate2>().OrderBy(c => c.HasPrivateKey ? 0 : 1).Take(10)) Describe(rows, c, c.HasPrivateKey ? "Certificate (with key)" : c.Subject == c.Issuer ? "Root CA" : "Issuer");
                 var leaf = keyed.FirstOrDefault();
                 if (leaf != null)

@@ -207,7 +207,9 @@ namespace AdeeboMeter
                 if (n.Asn != "" && n.Asn != prevAs) { prevAs = n.Asn; prevName = n.Name; }
             }
             // per network: how much delay each one added
-            var per = hops.Where(h => h.Owner != "" && h.Rtt >= 0).GroupBy(h => h.Owner).Select(g => Tuple.Create(g.Key, g.Max(x => x.Rtt))).ToList();
+            /* 19 Dec (T58-4): consecutive runs of one network, in path order - a path that leaves a network and comes back is two stretches, not one */
+            var per = new List<Tuple<string, long>>();
+            foreach (var h in hops.Where(h => h.Owner != "" && h.Rtt >= 0)) { if (per.Count > 0 && per[per.Count - 1].Item1 == h.Owner) per[per.Count - 1] = Tuple.Create(h.Owner, Math.Max(per[per.Count - 1].Item2, (long)h.Rtt)); else per.Add(Tuple.Create(h.Owner, (long)h.Rtt)); }
             long before = 0; var parts = new List<string>();
             foreach (var p in per) { parts.Add(p.Item1.Split(' ').Skip(1).FirstOrDefault() + " +" + Math.Max(0, p.Item2 - before) + " ms"); before = Math.Max(before, p.Item2); }
             if (parts.Count > 0) rows.Insert(0, new[] { "3", "Delay by network", string.Join("  →  ", parts), "Where the milliseconds are added - call the network with the big number, not the others.", "i" });

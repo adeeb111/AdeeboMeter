@@ -251,17 +251,20 @@ namespace AdeeboMeter
         // ================================================================== devices on this network, kept over time
         // From the ARP table AdeeboMeter already reads every ten minutes: first and last seen, the address it had, a label
         // you can give it. Nothing is scanned for it.
-        sealed class Inv { public string Net = "", Mac = "", Ip = "", Label = ""; public DateTime First, Last; public bool Watch; }
+        sealed class Inv { public string Net = "", Mac = "", Ip = "", Label = "", FirstRaw = "", LastRaw = ""; public DateTime First, Last; public bool Watch; }
+        /* 19 Dec (T51-5): rows this build can't read, and watches whose row was among them, are written back as they were - a pass over the ARP table never erases them */
+        static List<string[]> invSpare = new List<string[]>(), watchSpare = new List<string[]>();
         static List<Inv> inv; static readonly object ik = new object();
         public static void ForgetInventory() { lock (ik) { inv = new List<Inv>(); Store.Delete("inventory.txt"); } }
         static void LoadInv()
         {
-            if (inv != null) return; inv = new List<Inv>();
-            foreach (var r in Store.Read("inventory.txt")) { if (r.Length < 6) continue; DateTime f, l; DateTime.TryParse(r[2], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out f); DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out l); inv.Add(new Inv { Net = r[0], Mac = r[1], First = f, Last = l, Ip = r[4], Label = r[5] }); }
+            if (inv != null) return; inv = new List<Inv>(); invSpare = new List<string[]>(); watchSpare = new List<string[]>();
+            foreach (var r in Store.Read("inventory.txt")) { if (r.Length < 6) { if (r.Length > 0) invSpare.Add(r); continue; } DateTime f, l; bool fo = DateTime.TryParse(r[2], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out f), lo = DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out l); inv.Add(new Inv { Net = r[0], Mac = r[1], First = f, Last = lo ? l : (r[5] != "" ? DateTime.Now : l), FirstRaw = fo ? "" : r[2], LastRaw = lo ? "" : r[3], Ip = r[4], Label = r[5] }); }
+            var have = new HashSet<string>(inv.Select(i => i.Net + "|" + i.Mac)); foreach (var w in Store.Read("watched-devices.txt").Where(w => w.Length > 1 && !have.Contains(w[0] + "|" + w[1]))) watchSpare.Add(w);
             for (int n = 0; n < inv.Count; n++) inv[n].Watch = WatchSet.Contains(inv[n].Net + "|" + inv[n].Mac);
             foreach (var w in inv.Where(x => x.Watch)) DevWatch.Set(w.Mac, w.Ip, w.Label, true);
         }
-        static void SaveInv() { Store.Write("inventory.txt", inv.Select(i => new[] { i.Net, i.Mac, i.First.ToString("o", CultureInfo.InvariantCulture), i.Last.ToString("o", CultureInfo.InvariantCulture), i.Ip, i.Label })); Store.Write("watched-devices.txt", inv.Where(i => i.Watch).Select(i => new[] { i.Net, i.Mac })); }
+        static void SaveInv() { Store.Write("inventory.txt", inv.Select(i => new[] { i.Net, i.Mac, i.FirstRaw != "" ? i.FirstRaw : i.First.ToString("o", CultureInfo.InvariantCulture), i.LastRaw != "" && i.Label == "" ? i.LastRaw : i.Last.ToString("o", CultureInfo.InvariantCulture), i.Ip, i.Label }).Concat(invSpare)); Store.Write("watched-devices.txt", inv.Where(i => i.Watch).Select(i => new[] { i.Net, i.Mac }).Concat(watchSpare)); }
         static HashSet<string> WatchSet { get { return new HashSet<string>(Store.Read("watched-devices.txt").Where(r => r.Length > 1).Select(r => r[0] + "|" + r[1])); } }
         public static void LoadWatched() { lock (ik) LoadInv(); }
         // review 1.1.6 P3 #16: the list follows History - devices you didn't name or watch roll off with the history days, at most
@@ -412,11 +415,13 @@ namespace AdeeboMeter
             var off = all.Where(d => d.Problem == 22).ToList();
             rows.Add(R(probs.Count > 0 ? 2 : 0, "Devices with a problem", probs.Count == 0 ? "none - every device Windows sees is working" : probs.Count + " - listed first below", "", "w"));
             foreach (var d in probs.Take(20)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), p[0] + " (code " + d.Problem + ")", p[1], "w")); }
+            if (probs.Count > 20) rows.Add(R(2, "More with a problem", "+" + (probs.Count - 20) + " - Device Manager lists every one (yellow mark)", "", "w"));   /* 19 Dec (T54-3): every cut is said */
+            if (off.Count > 0) rows.Add(R(3, "Turned off", off.Count + (off.Count > 10 ? " - the first 10 below" : ""), "", "w"));
             foreach (var d in off.Take(10)) rows.Add(R(3, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), "turned off (code 22)", "Turned off in Device Manager - right-click it > Enable device if you need it.", "w"));
             foreach (var cls in new[] { new[] { "Net", "Network adapters" }, new[] { "Bluetooth", "Bluetooth" }, new[] { "USB", "USB controllers and hubs" } })
             {
                 var l = all.Where(d => string.Equals(d.Class, cls[0], StringComparison.OrdinalIgnoreCase) && d.DriverVer != "" && d.Name.IndexOf("WAN Miniport", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Kernel Debug", StringComparison.OrdinalIgnoreCase) < 0)
-                           .GroupBy(d => d.Name).Select(gr => gr.First()).OrderBy(d => d.Name).ToList();
+                           .GroupBy(d => d.Name + "|" + d.DriverVer + "|" + d.DriverDate.Ticks + "|" + d.Provider).Select(gr => gr.First()).OrderBy(d => d.Name).ToList();   /* 19 Dec (T53-2): twins with different drivers are both listed - only true duplicates fold */
                 if (l.Count == 0) continue;
                 rows.Add(R(3, cls[1].ToUpperInvariant(), l.Count > 15 ? "the first 15 of " + l.Count : "", "", "w")); l = l.Take(15).ToList();
                 foreach (var d in l)
@@ -428,10 +433,10 @@ namespace AdeeboMeter
             // USB history: every USB device Windows has seen, by when it last came or went
             if (stop()) { rows.Add(R(3, "USB HISTORY", "not read - the check ran out of time", "", "u")); return rows; }
             var usb = DevInfo.List("USB", false, out err, DevInfo.Want.Times, stop).Concat(DevInfo.List("USBSTOR", false, out err, DevInfo.Want.Times, stop)).Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Composite Device", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
-                         .OrderByDescending(d => d.Arrived > d.Removed ? d.Arrived : d.Removed).Take(25).ToList();
+                         .OrderByDescending(d => d.Arrived > d.Removed ? d.Arrived : d.Removed).Take(26).ToList(); bool usbMore = usb.Count > 25; usb = usb.Take(25).ToList();
             if (usb.Count > 0)
             {
-                rows.Add(R(3, "USB HISTORY", stop() ? "the part read before the check ran out of time - more may be missing" : "the devices Windows has seen, most recent first", "", "w"));   /* 19 Dec (H4-15): a cut-short list says so */
+                rows.Add(R(3, "USB HISTORY", stop() ? "the part read before the check ran out of time - more may be missing" : "the devices Windows has seen, most recent first" + (usbMore ? " (the 25 most recent)" : ""), "", "w"));   /* 19 Dec (H4-15): a cut-short list says so */
                 foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 && d.Problem != 22 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : d.StateUnknown ? "plugged in or not: Windows didn't say" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
             }
             return rows;

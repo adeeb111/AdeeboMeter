@@ -226,7 +226,7 @@ namespace AdeeboMeter
             double dur = data[data.Count - 1].T - data[0].T; var inb = data.Where(x => !x.Out).ToList(); var outb = data.Where(x => x.Out).ToList();
             var findings = new List<Note>();
             // shared rules: ICMP errors, route changes, this PC sending late
-            foreach (var r in list.Where(x => x.IcmpType >= 0).GroupBy(x => x.IcmpType * 1000 + x.IcmpCode).Select(gr => gr.First()))
+            foreach (var r in list.Where(x => x.IcmpType >= 0).GroupBy(x => x.Proto + "|" + x.IcmpType + "|" + x.IcmpCode + "|" + x.FromRouter + "|" + x.IcmpMtu).Select(gr => gr.First()))   /* 19 Dec (T61-2): different senders and MTUs are different findings */
             {
                 bool big = (r.Proto == 1 && r.IcmpType == 3 && r.IcmpCode == 4) || (r.Proto == 58 && r.IcmpType == 2);
                 bool unreach = (r.Proto == 1 && r.IcmpType == 3) || (r.Proto == 58 && r.IcmpType == 1);

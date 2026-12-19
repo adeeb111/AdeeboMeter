@@ -92,11 +92,12 @@ namespace AdeeboMeter
         public static List<LogLine> Log(int n)
         {
             lock (k) if (logCache != null && logCacheN == n) return logCache;
-            var r = LogRead(n); lock (k) { logCache = r; logCacheN = n; } return r;
+            bool failed; var r = LogRead(n, out failed); if (!failed) lock (k) { logCache = r; logCacheN = n; } return r;   /* 19 Dec (T63-2): a read that failed isn't kept as the answer - the next paint reads again */
         }
-        static List<LogLine> LogRead(int n)
+        static List<LogLine> LogRead(int n) { bool failed; return LogRead(n, out failed); }
+        static List<LogLine> LogRead(int n, out bool failed)
         {
-            var o = new List<LogLine>();
+            var o = new List<LogLine>(); failed = false;
             try
             {
                 if (!File.Exists(LogFile)) return o;
@@ -107,7 +108,7 @@ namespace AdeeboMeter
                     o.Add(new LogLine { At = t, Countries = a, Nets = b, Services = c, Provider = f[4] == "provider", Country = f[5] == "country" });
                 }
             }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            catch (IOException) { failed = true; } catch (UnauthorizedAccessException) { failed = true; }
             return o;
         }
         // your provider's (or country's) strongest event in a list; null when it isn't there

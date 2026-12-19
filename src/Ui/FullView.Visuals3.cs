@@ -64,7 +64,7 @@ namespace AdeeboMeter
             for (int i = 0; i < steps.Count; i++)
             {
                 var s = steps[i]; float ry = lifeTop + 16 * S + i * rowH + 16 * S, fx = AX(s.From), tx = s.All ? AX(actors.Length - 1) : AX(s.To); bool back = tx < fx;
-                Color col = s.Lv == 2 ? Theme.Red : s.Lv == 1 ? Theme.Amber : back ? Theme.Green : Theme.Blue;
+                Color col = s.Lv == 2 ? Theme.Red : s.Lv == 1 ? Theme.Amber : s.Lv == 3 ? Theme.Muted : back ? Theme.Green : Theme.Blue;   /* T52-3: "no reply" / unknown is grey, never green */
                 bool done = i < cur, now = i == cur;
                 using (var p = new Pen(done ? col : Color.FromArgb(70, col), done ? 2.2f * S : 1.5f * S) { DashStyle = done ? (s.All ? DashStyle.Dash : DashStyle.Solid) : DashStyle.Dot }) { p.CustomEndCap = Cap45; g.DrawLine(p, fx, ry, tx + (back ? 6 * S : -6 * S), ry); }
                 if (!now)

@@ -7871,3 +7871,5 @@ every hour while the corner widget shows the weather (or rain-soon is on).	角�
 Nothing - the Gamer Zone is hidden, so its background checks are stopped.	无 - 游戏专区已隐藏，因此它的后台检查已停止。
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows 不允许从这里重启资源管理器 - 请注销后重新登录以刷新任务栏。
 Off - your IT team switched online lookups off.	已关闭 - 你的 IT 团队关闭了在线查询。
+measured	测量于
+some rooms on another network	部分房间在另一个网络上

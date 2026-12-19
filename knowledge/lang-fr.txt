@@ -7891,3 +7891,5 @@ every hour while the corner widget shows the weather (or rain-soon is on).	toute
 Nothing - the Gamer Zone is hidden, so its background checks are stopped.	Rien - la Zone joueur est masquée, ses vérifications en arrière-plan sont donc arrêtées.
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows n'a pas permis de redémarrer l'Explorateur d'ici - déconnectez-vous puis reconnectez-vous pour rafraîchir la barre des tâches.
 Off - your IT team switched online lookups off.	Désactivé - votre équipe informatique a désactivé les recherches en ligne.
+measured	mesuré
+some rooms on another network	certaines pièces sur un autre réseau

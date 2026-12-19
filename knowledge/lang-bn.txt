@@ -7879,3 +7879,5 @@ every hour while the corner widget shows the weather (or rain-soon is on).	ক�
 Nothing - the Gamer Zone is hidden, so its background checks are stopped.	কিছুই না - গেমিং জোন লুকানো, তাই এর পটভূমির পরীক্ষা বন্ধ।
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows এখান থেকে এক্সপ্লোরার আবার চালু করতে দেয়নি - টাস্কবার নতুন করতে সাইন আউট করে আবার সাইন ইন করুন।
 Off - your IT team switched online lookups off.	বন্ধ - আপনার আইটি দল অনলাইন খোঁজ বন্ধ করেছে।
+measured	মাপা হয়েছে
+some rooms on another network	কিছু ঘর অন্য নেটওয়ার্কে

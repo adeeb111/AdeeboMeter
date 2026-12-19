@@ -250,7 +250,7 @@ namespace AdeeboMeter
                         for (int i = 0; i < act.Length; i++) { box(act[i], "rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF1F5;strokeColor=#E3E8EF;fontStyle=1;", 40 + i * gap, top, 160, 36); line("", "endArrow=none;dashed=1;html=1;strokeColor=#B4BDC9;", 120 + i * gap, top + 36, 120 + i * gap, bottom); }
                         for (int i = 0; i < st.Count; i++)
                         {
-                            var s = st[i]; int to = s.All ? act.Length - 1 : s.To; double y = top + 70 + i * rowH, x1 = 120 + s.From * gap, x2 = 120 + to * gap; string c = s.Lv == 2 ? "#CF222E" : s.Lv == 1 ? "#BF8700" : to < s.From ? "#2DA44E" : "#1F6FEB";
+                            var s = st[i]; int to = s.All ? act.Length - 1 : s.To; double y = top + 70 + i * rowH, x1 = 120 + s.From * gap, x2 = 120 + to * gap; string c = s.Lv == 2 ? "#CF222E" : s.Lv == 1 ? "#BF8700" : s.Lv == 3 ? "#8C959F" : to < s.From ? "#2DA44E" : "#1F6FEB";   /* T54-1: the same grey as on screen */
                             string v = (s.Sealed ? "\U0001F512 " : "") + s.Label + (s.Detail != "" ? "\n" + s.Detail : "") + (double.IsNaN(s.Ms) ? "" : "  (" + Nm(s.Ms) + " ms)");
                             if (s.From == to) box(v, Txt + "fontColor=" + c + ";", x1 + 10, y - 18, 300, 40);
                             else line(v, "endArrow=block;endFill=1;html=1;strokeWidth=2;strokeColor=" + c + ";fontSize=11;labelBackgroundColor=#FFFFFF;" + (s.All ? "dashed=1;" : ""), x1, y, x2, y);

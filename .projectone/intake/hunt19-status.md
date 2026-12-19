@@ -748,3 +748,37 @@ here are still open.
 | T49-2 | fixed | already: info-only reads "N not checked", not "not checked yet" |
 | T49-3 | fixed | plan calculator: counts optional, each item split on commas/and, unknowns listed |
 | T50-3 | fixed | AltGr check reads every layout (up to 512) instead of calling many "safe" |
+| T48-2 | fixed | air log winner kept by group key - two same-named access points never both crowned |
+| T48-3 | fixed | ring per day uses your width on that day |
+| T51-4 | fixed | walk test rooms keep date and network; card says when and flags another network (5 languages) |
+| T51-5 | fixed | device inventory: unreadable rows and orphaned watches are written back, original dates kept |
+| T52-3 | fixed | sequence steps at Lv3 are grey, not green |
+| T53-2 | fixed | driver list folds only true duplicates - twins with different drivers both show |
+| T54-1 | fixed | export uses the same grey for Lv3 steps |
+| T54-2 | fixed | chain files over 8 are said |
+| T54-3 | fixed | drivers: problem devices past 20, turned-off count, and USB history cut all said |
+| T55-2 | fixed | checkup "Why" says +N more past 8 |
+| T56-3 | fixed | time pins: big files read to the newest pins; a failed read retries and never erases the file |
+| T57-1 | fixed | usage per network: "+N more" row adds up the rest |
+| T57-2 | fixed | Learn packets card says "the first 30" |
+| T57-3 | fixed | ISP report path draws all 24 hops kept |
+| T58-3 | fixed | speed test servers: provider header from the whole group |
+| T58-4 | fixed | delay by network: consecutive stretches, so A > B > A isn't merged |
+| T58-5 | fixed | money game: the panic ghost's new money stays out until the buy-back |
+| T59-2 | fixed | site checks: sites past 10 are said |
+| T59-3 | fixed | story: no router time = provider gap grey, not green |
+| T59-4 | fixed | story: Follow while a trip runs doesn't rewrite the story |
+| T60-3 | fixed | story: picking an app with no conversation clears the old target |
+| T60-4 | fixed | certificate files: certificates past 10 are said (PEM and PFX) |
+| T61-2 | fixed | journey: ICMP errors grouped by sender and MTU too |
+| T61-3 | fixed | story: every port of a host is listed, not the first |
+| T61-4 | fixed | settings self-test checks each section has a summary |
+| T61-5 | fixed | perf self-test fails on a renamed heavy tool instead of skipping it |
+| T62-4 | fixed | redirects: same port too (http->https on usual ports allowed) - a key header never reaches another service |
+| T62-5 | fixed | real packets header says "40 OF N" |
+| T63-2 | fixed | outage log: a failed read isn't cached as the answer |
+| T63-3 | fixed | topics self-test counts the Example click |
+| T63-4 | fixed | Teams TCP verdict says the total rate can't tell whose traffic it is |
+| T63-5 | fixed | HttpSmall: one deadline across every redirect hop |
+| T64-2 | fixed | same as T63-3 |
+| T64-3 | fixed | bug report scrub: short names taken out as whole words only |

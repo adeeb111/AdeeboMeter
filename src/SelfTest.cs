@@ -1382,7 +1382,8 @@ namespace AdeeboMeter
                 var w = AirLog.Analyse(rows);
                 if (w.MyChannel != 6 || w.DaysSeen.Count != 3) bad.Add("my channel " + w.MyChannel + " days " + w.DaysSeen.Count);
                 string win0, win2; w.Winner.TryGetValue(d0, out win0); w.Winner.TryGetValue(d0.AddDays(2), out win2);
-                if (win0 != "you" || win2 != "Neighbour") bad.Add("winners " + win0 + " / " + win2);
+                string win2n = w.Nets.Where(n => n.Key == win2).Select(n => n.Name).FirstOrDefault();   /* the winner is kept by its group key (two same-named access points stay two) */
+                if (win0 != "you" || win2n != "Neighbour") bad.Add("winners " + win0 + " / " + win2n);
                 var nb = w.Nets.FirstOrDefault(n => n.Name == "Neighbour"); if (nb == null || nb.Moved == "") bad.Add("the move onto channel 6 not seen");
                 if (w.Nets.Any(n => n.Name == "Far" && n.Moved != "")) bad.Add("Far moved?");
                 if (w.Quiet != 1) bad.Add("quietest " + w.Quiet);
