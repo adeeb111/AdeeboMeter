@@ -38,7 +38,7 @@ namespace AdeeboMeter
                 var e = new PROCESSENTRY32 { dwSize = Marshal.SizeOf(typeof(PROCESSENTRY32)) };
                 if (Process32FirstW(h, ref e))
                     do { var p = new P { Pid = e.th32ProcessID, Parent = e.th32ParentProcessID, Name = e.szExeFile, Threads = e.cntThreads }; all.Add(p); byPid[p.Pid] = p; }
-                    while (Process32NextW(h, ref e) && all.Count < 5000);
+                    while (Process32NextW(h, ref e) && all.Count < 50000);   /* T143-1: a guard against a broken snapshot, far past any real PC */
             }
             finally { Native.CloseHandle(h); }
             // Windows reuses process ids: a "parent" that started after its child is a newcomer with the old parent's id

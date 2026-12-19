@@ -25,15 +25,16 @@ namespace AdeeboMeter
             try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) try { var p = n.GetIPProperties().GetIPv4Properties(); if (p != null) d[p.Index] = n; } catch { } } catch { }
             return d;
         }
+        public static volatile bool LastCapped;   /* T140-1: the last Read stopped at 5000 rows - there were more */
         public static List<R> Read()
         {
-            var list = new List<R>(); int size = 0; var nics = Nics();
+            LastCapped = false; var list = new List<R>(); int size = 0; var nics = Nics();
             if (GetIpForwardTable(IntPtr.Zero, ref size, true) != 122 || size <= 0) return list;
             size += 4096; IntPtr buf = Marshal.AllocHGlobal(size);
             try
             {
                 if (GetIpForwardTable(buf, ref size, true) != 0) return list;
-                int n = Marshal.ReadInt32(buf);
+                int n = Marshal.ReadInt32(buf); if (n > 5000) LastCapped = true;
                 for (int i = 0; i < n && i < 5000; i++)
                 {
                     IntPtr r = buf + 4 + i * 56;   /* MIB_IPFORWARDROW: 14 DWORDs */
@@ -93,9 +94,9 @@ namespace AdeeboMeter
             string err; EvLog.WifiDrops(1, out err);
             A(err == "", "Windows' Wi-Fi drop log", "readable", "not readable" + (err != "" ? " (" + Draw.Trunc(err, 40) + ")" : ""), "Your IT may restrict event logs. Drops still show from AdeeboMeter's own watch.");
             int routes = 0; try { routes = Routes.Read().Count; } catch { }
-            A(routes > 0, "Routing table", routes + " routes", "not readable", "Unusual - nothing to fix.");
-            int arp = 0; try { arp = Arp.Table().Count; } catch { }
-            A(arp > 0, "Devices your PC has talked to (ARP)", arp + " devices", "empty", "Normal right after connecting.");
+            A(routes > 0, "Routing table", routes + (Routes.LastCapped ? "+" : "") + " routes", "not readable", "Unusual - nothing to fix.");
+            int arp = -1; try { arp = Arp.Table().Count(e => e.Dynamic);   /* T154-1: only learned entries are devices talked to */ } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* T127-2: -1 = not readable */
+            A(arp > 0, "Devices your PC has talked to (ARP)", arp + (Arp.LastCapped ? "+" : "") + " devices", arp < 0 ? "not readable" : "empty", "Normal right after connecting.");
             A(!m.dnsCacheLocked, "Names from Windows' DNS cache", "readable", "admin-only on this PC", "Names then come from live capture (with Wireshark). Nothing to fix.");
             int total = 0, hidden = 0;
             foreach (var p in Process.GetProcesses()) { try { total++; if (p.Id > 4 && Native.ExePath(p.Id) == "") hidden++; } catch { } finally { p.Dispose(); } }

@@ -267,7 +267,8 @@ namespace AdeeboMeter
             foreach (var c in Idx)
             {
                 List<Tuple<DateTime, double>> l; if (!byCode.TryGetValue(c, out l) || l.Count == 0) continue;
-                var o = l.OrderBy(t => t.Item1).Skip(Math.Max(0, l.Count - 5)).ToList();
+                var dd = l.GroupBy(t => t.Item1).Select(g => g.Last()).OrderBy(t => t.Item1).ToList();   /* 19 Dec (T131-1): one value a date */
+                var o = dd.Skip(Math.Max(0, dd.Count - 5)).ToList();
                 r.Add(new Index { Code = c, Day = o[o.Count - 1].Item1, V = o.Select(t => t.Item2).ToArray() });
             }
             return r;

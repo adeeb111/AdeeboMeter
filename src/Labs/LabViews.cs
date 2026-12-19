@@ -235,7 +235,7 @@ namespace AdeeboMeter
                 }
                 y0 += laneH + 40;
             }
-            d.Note = list.Count + " access points heard" + (drawn < list.Count ? " (" + drawn + " drawn - up to 5 loudest per channel, among the 40 loudest)" : "") + ". " + (mine != null ? "Yours is white; " : "") + "amber = a loud neighbour on a channel that overlaps yours. Hover one for details.";   /* R2-107: says what's really drawn */
+            d.Note = list.Count + (WlanApi.LastCapped ? "+" : "") + " access points heard" + (drawn < list.Count ? " (" + drawn + " drawn - up to 5 loudest per channel, among the 40 loudest)" : "") + ". " + (mine != null ? "Yours is white; " : "") + "amber = a loud neighbour on a channel that overlaps yours. Hover one for details.";   /* R2-107: says what's really drawn */
             return Json(d);
         }
         static string BandOf(WlanApi.Bss b) { return b.FreqMHz >= 5925 ? "6" : b.FreqMHz >= 4900 ? "5" : "2.4"; }

@@ -38,13 +38,14 @@ namespace AdeeboMeter
         {
             IPAddress ip; if (IPAddress.TryParse((host ?? "").Trim('[', ']'), out ip)) return Open(new[] { ip }, port, ms);
             IPAddress[] all;
-            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(Math.Min(ms, 5000))) return null; all = t.Result; }
+            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(Math.Min(ms, 5000))) return null; all = Resolve.Uniq(t.Result); }
             catch (AggregateException) { return null; } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
             return Open(all, port, ms);
         }
         public static TcpClient Open(IPAddress ip, int port, int ms) { return Open(new[] { ip }, port, ms); }
         public static TcpClient Open(IPAddress[] all, int port, int ms)
         {
+            all = Resolve.Uniq(all);
             var v6 = all.Where(a => a.AddressFamily == AddressFamily.InterNetworkV6).ToList(); var v4 = all.Where(a => a.AddressFamily == AddressFamily.InterNetwork).ToList();
             var order = new List<IPAddress>(); for (int i = 0; i < Math.Max(v6.Count, v4.Count); i++) { if (i < v6.Count) order.Add(v6[i]); if (i < v4.Count) order.Add(v4[i]); }
             var sw = System.Diagnostics.Stopwatch.StartNew();

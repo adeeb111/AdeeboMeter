@@ -7854,3 +7854,5 @@ older	más antiguos
 nothing - it reads what Windows logged about address conflicts	nada - lee lo que Windows registró sobre conflictos de dirección
 pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	pings con límite de saltos creciente a la dirección que escribe, y luego la dirección de cada salto público a RIPEstat y PeeringDB (por HTTPS)
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	una conexión al puerto 443 en las direcciones IPv4 e IPv6 del sitio (tras una consulta DNS) - sin pings
+Couldn't read the route table just now - it's read again when you come back.	No se pudo leer la tabla de rutas ahora - se vuelve a leer cuando regrese.
+Couldn't read History just now - tried again in a couple of minutes.	No se pudo leer el Historial ahora - se reintenta en un par de minutos.

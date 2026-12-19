@@ -33,7 +33,7 @@ namespace AdeeboMeter
         public static List<Kev> Parse(string json)
         {
             var l = new List<Kev>();
-            var d = Json.Parse(json ?? "") as Dictionary<string, object>; object v;
+            var d = Json.Parse(json ?? "") as Dictionary<string, object>; object v; var seenCve = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (d == null || !d.TryGetValue("vulnerabilities", out v) || !(v is List<object>)) return l;
             foreach (var o in (List<object>)v)
             {
@@ -41,6 +41,7 @@ namespace AdeeboMeter
                 Func<string, string> s = k => { object x; return e.TryGetValue(k, out x) && x != null ? Convert.ToString(x, CultureInfo.InvariantCulture) : ""; };
                 DateTime a; if (!DateTime.TryParseExact(s("dateAdded"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out a)) continue;
                 if (a > DateTime.Today.AddDays(2)) continue;   /* 19 Dec (T121-1): a date in the future isn't a real entry */
+                string cve0 = s("cveID"); if (cve0 != "" && !seenCve.Add(cve0)) continue;   /* T134-1: one entry per CVE - counts are flaws, not rows */
                 if (l.Count >= 5000) break;                    /* the real list is ~1,500 - 5,000 is room to grow, never 100,000 to match against every app */
                 l.Add(new Kev { Cve = Draw.Trunc(s("cveID"), 24), Vendor = Draw.Trunc(s("vendorProject"), 60), Product = Draw.Trunc(s("product"), 80), Name = Draw.Trunc(s("vulnerabilityName"), 120), Added = a, Ransom = s("knownRansomwareCampaignUse").Equals("Known", StringComparison.OrdinalIgnoreCase) });
             }
@@ -164,15 +165,19 @@ namespace AdeeboMeter
             }
             if (!haveList) { rows.Add(R(3, "Apps with attacked flaws", kev.Count > 0 ? "no list from the last six weeks - the one kept is too old to vouch for anything; Security lists (Settings › Privacy & online lookups) fetches a new one" : "no list yet - turn on Security lists (Settings › Privacy & online lookups) to compare your apps with CISA's list", "", "i", "settings")); return rows; }   /* hunt 19 T4-1 */
             var recent = kev.Where(k => (today - k.Added).TotalDays <= 365).ToList();
+            /* 19 Dec (T130-1): every app is compared; the ones to check (amber) come before the ones updated after (grey), and past 12 rows the rest are counted */
+            var found = new List<string[]>();
             foreach (var a in apps)
             {
-                if (rows.Any(r => r[1] == a.Name)) continue;
+                if (rows.Any(r => r[1] == a.Name) || found.Any(r => r[1] == a.Name)) continue;
                 var hit = recent.Where(k => Names(a, k)).OrderByDescending(k => k.Added).ToList(); if (hit.Count == 0) continue;
                 var last = hit[0]; bool after = a.Installed != DateTime.MinValue && a.Installed >= last.Added;
-                rows.Add(after ? R(3, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - installed or updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one was listed", "That date alone doesn't prove the fix is in - check it's the maker's latest version.", "i", "")   /* final check: an install date isn't the fixed version */
+                found.Add(after ? R(3, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - installed or updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one was listed", "That date alone doesn't prove the fix is in - check it's the maker's latest version.", "i", "")   /* final check: an install date isn't the fixed version */
                     : R(1, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year (newest " + last.Cve + ", " + last.Added.ToString("d MMM", CultureInfo.InvariantCulture) + ") - check you have the latest version", "Most apps update from their own Help › About page or the maker's website.", "i", ""));
-                if (rows.Count >= 12) break;
             }
+            var ordered = found.OrderBy(r => r[0] == "1" ? 0 : 1).ToList(); int room = Math.Max(0, 12 - rows.Count);
+            rows.AddRange(ordered.Take(room));
+            if (ordered.Count > room) rows.Add(R(ordered.Skip(room).Any(r => r[0] == "1") ? 1 : 3, "More apps", "+" + (ordered.Count - room) + " more on CISA's list this year", "", "i", ""));
             if (rows.Count == 0) rows.Add(R(0, "Apps with attacked flaws", "none of your " + apps.Count + " apps is on CISA's list this year", "", "i", ""));
             return rows;
         }

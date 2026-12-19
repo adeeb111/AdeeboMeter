@@ -41,6 +41,13 @@ namespace AdeeboMeter
         static int RegInt(RegistryHive h, string p, string n, int def) { var v = Reg(h, p, n); try { return v == null ? def : Convert.ToInt32(v, CultureInfo.InvariantCulture); } catch (FormatException) { return def; } catch (InvalidCastException) { return def; } catch (OverflowException) { return def; } }
         static bool KeyExists(string path) { try { using (var b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = b.OpenSubKey(path)) return k != null; } catch (System.Security.SecurityException) { return false; } }
         const RegistryHive LM = RegistryHive.LocalMachine, CU = RegistryHive.CurrentUser;
+        /* 19 Dec (T141-1): one place says whether another firewall is registered and on - null when Security Center couldn't be read */
+        public static string OtherFirewallOn()
+        {
+            var third = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct");
+            if (third == null) return null;
+            return string.Join(", ", third.Where(x => ((Convert.ToInt64(x["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1).Select(x => x["displayName"]));
+        }
         static List<Dictionary<string, object>> Wmi(string scope, string query)
         {
             var l = new List<Dictionary<string, object>>();
@@ -84,20 +91,28 @@ namespace AdeeboMeter
             }
             return rows;
         }
-        static List<string[]> Firewall(Monitor m, List<string> s)
+        /* 19 Dec (T144-1, T144-2): the network types Windows Firewall is off for - policy first, then its own value; one reader for every page */
+        public static List<string> FirewallOff()
         {
             const string b = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\", pb = @"SOFTWARE\Policies\Microsoft\WindowsFirewall\";
             var off = new List<string>();
+            if (RegInt(LM, @"SYSTEM\CurrentControlSet\Services\MpsSvc", "Start", 2) == 4) return new List<string> { "work (domain)", "private", "public" };   /* T150-1: the firewall service turned off - every profile is off whatever it says */
             foreach (var p in new[] { new[] { "DomainProfile", "work (domain)" }, new[] { "StandardProfile", "private" }, new[] { "PublicProfile", "public" } })
             {
                 int pol = RegInt(LM, pb + p[0], "EnableFirewall", -1), own = RegInt(LM, b + p[0], "EnableFirewall", -1);
                 if ((pol >= 0 ? pol : own) == 0) off.Add(p[1]);
             }
+            return off;
+        }
+        static List<string[]> Firewall(Monitor m, List<string> s)
+        {
+            const string b = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\", pb = @"SOFTWARE\Policies\Microsoft\WindowsFirewall\";
+            var off = FirewallOff();
             int known = 0; foreach (var p2 in new[] { "DomainProfile", "StandardProfile", "PublicProfile" }) if (RegInt(LM, pb + p2, "EnableFirewall", -1) >= 0 || RegInt(LM, b + p2, "EnableFirewall", -1) >= 0) known++;
             if (known == 0) return One(3, "Firewall", "Windows didn't say (the firewall settings couldn't be read here)", "Windows Security › Firewall & network protection shows it.", "windowsdefender://network");
-            var third = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct");
-            string other = third != null ? string.Join(", ", third.Where(x => ((Convert.ToInt64(x["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1).Select(x => x["displayName"])) : "";   /* registered AND on */
+            string other = OtherFirewallOn(); bool thirdUnread = other == null; if (other == null) other = "";   /* registered AND on */
             if (off.Count == 0) return One(0, "Firewall", "Windows Firewall on for every network type", "", "windowsdefender://network");
+            if (thirdUnread) return One(3, "Firewall", "Windows Firewall OFF for " + string.Join(", ", off) + " networks · couldn't tell if another firewall is on", "Windows Security › Firewall & network protection shows which firewall is in charge.", "windowsdefender://network");   /* 19 Dec (T138-1): an unread Security Center isn't "no other firewall" */
             return One(other != "" ? 3 : off.Contains("public") ? 2 : 1, "Firewall", "Windows Firewall OFF for " + string.Join(", ", off) + " networks" + (other != "" ? " · " + other + " is on instead" : ""), other != "" ? "Another firewall is in charge - fine if it's on." : "Turn it back on in Windows Security › Firewall & network protection.", "windowsdefender://network");
         }
         static List<string[]> BitLocker(Monitor m, List<string> s)
@@ -202,15 +217,18 @@ namespace AdeeboMeter
         {
             bool llmnr = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", "EnableMulticast", 1) != 0, mdns = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters", "EnableMDNS", 1) != 0;
             // bug-hunt L-31: every connected adapter, not just the main one - NetBIOS on any of them answers
-            bool nb = false; int nbO = 2; NetworkInterface[] nics; try { nics = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; }
+            bool nb = false; int nbO = 2; NetworkInterface[] nics; bool nicsUnread = false; try { nics = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; nicsUnread = true; }
             foreach (var nic in nics.Where(x => x.OperationalStatus == OperationalStatus.Up && x.NetworkInterfaceType != NetworkInterfaceType.Loopback && x.NetworkInterfaceType != NetworkInterfaceType.Tunnel))
             { int o = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\Tcpip_" + nic.Id, "NetbiosOptions", 0); if (o != 2) { nb = true; if (nbO != 1) nbO = o; } }   /* 0: the DHCP server decides */
             var on = new List<string>(); if (llmnr) on.Add("LLMNR"); if (nb) on.Add(nbO == 0 ? "NetBIOS (as the DHCP server says - usually on)" : "NetBIOS"); if (mdns) on.Add("mDNS");
+            if (nicsUnread && on.Count == 0) return One(3, "Name broadcasts", "LLMNR and mDNS off; NetBIOS couldn't be checked (Windows didn't list the adapters)", "", null);   /* 19 Dec (T127-3) */
             return One(on.Count == 0 ? 0 : 3, "Name broadcasts", on.Count == 0 ? "LLMNR, NetBIOS and mDNS all off" : string.Join(", ", on) + " on · this PC answers to \"" + Environment.MachineName + "\" on the local network", on.Count == 0 ? "" : "Handy at home; on public Wi-Fi an attacker can answer these name questions falsely and catch sign-in attempts. Companies often turn LLMNR and NetBIOS off by policy.", "ncpa.cpl");
         }
         static List<string[]> Wpad(Monitor m, List<string> s)
         {
-            var v = Reg(CU, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings\Connections", "DefaultConnectionSettings") as byte[];
+            /* 19 Dec (T147-3): with ProxySettingsPerUser = 0 (policy) the PC-wide settings apply, not yours */
+            bool perMachine = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxySettingsPerUser", 1) == 0;
+            var v = Reg(perMachine ? LM : CU, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings\Connections", "DefaultConnectionSettings") as byte[];
             bool auto = v != null && v.Length > 8 && (v[8] & 0x08) != 0;
             return One(auto ? 3 : 0, "Automatic proxy detection (WPAD)", auto ? "on - Windows looks for a proxy script on every network" : "off", auto ? "On company networks this is how the proxy is found. On public Wi-Fi a false WPAD answer could route your web traffic through someone else - turn it off if you're not on a company network." : "", "ms-settings:network-proxy");
         }
@@ -337,6 +355,7 @@ namespace AdeeboMeter
         {
             int ppl = RegInt(LM, @"SYSTEM\CurrentControlSet\Control\Lsa", "RunAsPPL", 0);
             var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
+            if ((dg == null || dg.Count == 0) && ppl < 1) return One(3, "Sign-in secrets protection", "LSA protection off · Credential Guard: Windows doesn't say", "", null);   /* 19 Dec (T135-1): unread isn't "off" */
             var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;   /* WMI gives uint32[]; read any number type */
             var run = arr == null ? Array.Empty<int>() : arr.Cast<object>().Select(x => Convert.ToInt32(x, CultureInfo.InvariantCulture)).ToArray();
             bool cg = run.Contains(1);
@@ -345,6 +364,13 @@ namespace AdeeboMeter
         static List<string[]> Hvci(Monitor m, List<string> s)
         {
             int v = RegInt(LM, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
+            if (v == 1)
+            {   /* 19 Dec (T147-1): switched on isn't running - Windows says which security services actually run (2 = memory integrity) */
+                var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
+                var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;
+                if (arr != null && !arr.Cast<object>().Any(x => Convert.ToInt32(x, CultureInfo.InvariantCulture) == 2))
+                    return One(1, "Memory integrity", "switched on, but not running yet", "Restart the PC; if it still isn't running, an old driver is blocking it - Windows Security › Device security › Core isolation lists it.", "windowsdefender://coreisolation");
+            }
             return One(v == 1 ? 0 : 1, "Memory integrity", v == 1 ? "on" : "off", v == 1 ? "" : "Stops malicious drivers loading. Windows Security › Device security › Core isolation; an old driver can block it - Windows lists which.", "windowsdefender://devicesecurity");
         }
         static List<string[]> SmartScreen(Monitor m, List<string> s)
@@ -393,6 +419,11 @@ namespace AdeeboMeter
             // Defender switched off (another antivirus is in charge): its old definitions date isn't a risk - "doesn't show" instead of a red row
             if (st != null && st.Count > 0 && st[0]["AntivirusEnabled"] is bool && !(bool)st[0]["AntivirusEnabled"]) return DefVerdict(DateTime.MinValue, DateTime.Now);
             if (st != null && st.Count > 0 && st[0]["AntivirusSignatureLastUpdated"] != null) at = DefTime(Convert.ToString(st[0]["AntivirusSignatureLastUpdated"], CultureInfo.InvariantCulture));
+            if (!(st != null && st.Count > 0 && st[0]["AntivirusEnabled"] is bool))
+            {   /* 19 Dec (T141-2): Defender's own status unread - if another antivirus is on, Defender's old date isn't a risk */
+                var av = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct");
+                if (av != null && av.Any(a => ((Convert.ToInt64(a["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1 && Convert.ToString(a["displayName"], CultureInfo.InvariantCulture).IndexOf("Defender", StringComparison.OrdinalIgnoreCase) < 0)) return DefVerdict(DateTime.MinValue, DateTime.Now);
+            }
             if (at == DateTime.MinValue)
             {   /* the registry keeps the same time as a FILETIME */
                 var b = Reg(LM, @"SOFTWARE\Microsoft\Windows Defender\Signature Updates", "SignaturesLastUpdated") as byte[];

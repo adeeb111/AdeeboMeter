@@ -101,7 +101,7 @@ namespace AdeeboMeter
             s.V["Router answers in"] = double.IsNaN(m.GwPing.Avg(6)) ? "no answer" : m.GwPing.Avg(6).ToString("0", CultureInfo.CurrentCulture) + " ms";
             s.V["Internet answers in"] = double.IsNaN(m.NetPing.Avg(6)) ? "no answer" : m.NetPing.Avg(6).ToString("0", CultureInfo.CurrentCulture) + " ms";
             s.V["Default routes"] = I(NetworkInterface.GetAllNetworkInterfaces().Count(n => n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Any(g => !g.Address.Equals(IPAddress.Any))));
-            s.V["Proxy"] = Convert.ToString(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxyServer", ""), CultureInfo.InvariantCulture) ?? "";
+            { var px = ProxyReg.Get(); s.V["Proxy"] = !px.Read ? "couldn't be read" : (px.On ? px.Server : "off") + (px.Pac != "" ? " · script " + px.Pac : "") + (px.AutoDetect ? " · detect automatically" : "") + (px.PerMachine ? " · for the whole PC" : ""); }   /* T150-2: the effective setting */
             Snap prev; lock (snaps) { prev = snaps.LastOrDefault(); snaps.Add(s); if (snaps.Count > 6) snaps.RemoveAt(0); }
             if (prev == null)
             {

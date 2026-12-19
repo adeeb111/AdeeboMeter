@@ -372,7 +372,7 @@ namespace AdeeboMeter
             if (dns == null) { rows.Add(R(2, "DNS", "this PC has no DNS server to ask", "", "w")); return rows; }
             run.Status = string.Format(L.T("Asking for {0}'s mail servers (MX)..."), d);
             var msg = Toolkit.Query(dns, d, 15, true);
-            var mx = msg == null ? new List<string[]>() : msg.Rrs.Where(r => r.Type == "MX" && r.Section == 1).Select(r => r.Data.Split(' ')).Where(x => x.Length == 2).OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList();
+            var mx = msg == null ? new List<string[]>() : msg.Rrs.Where(r => r.Type == "MX" && r.Section == 1).Select(r => r.Data.Split(' ')).Where(x => x.Length == 2).GroupBy(x => x[1].TrimEnd('.').ToLowerInvariant()).Select(g => g.OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).First()).OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList()   /* 19 Dec (T134-2): one row per mail server */;
             if (mx.Count > 0 && mx.Any(x => x[1].Trim('.') == "") && mx.Any(x => x[1].Trim('.') != "")) mx = mx.Where(x => x[1].Trim('.') != "").ToList();   /* R2-140: a null MX beside a real one (against RFC 7505) - the real ones are tested */
             if (mx.Count > 0 && mx.All(x => x[1].Trim('.') == "")) { rows.Add(R(1, "MX", d + " accepts no mail - it publishes a \"null MX\" (RFC 7505)", "The owner says on purpose that nobody should send mail to this domain - nothing to test.", "m")); return rows; }   /* tool-run 22 Nov: example.com showed "MX:  (0)" */
             /* 19 Dec (T120-4): a failed lookup or a domain that doesn't exist is said as that, never as "no MX records" */

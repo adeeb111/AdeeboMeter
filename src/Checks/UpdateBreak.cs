@@ -15,7 +15,7 @@ namespace AdeeboMeter
     {
         public sealed class Change { public DateTime T; public string What = "", Kind = ""; }
         /* one change per day, naming everything that installed that day (shared by the tool and the background line) */
-        static IEnumerable<Change> ByDay(List<Change> ch) { return ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }); }
+        static IEnumerable<Change> ByDay(List<Change> ch) { return ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Select(c => c.What).Distinct().Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Select(c => c.What).Distinct().Count() - 3) : "") /* T142-1: counted after the dedupe */, Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }); }
         public sealed class DayStat { public DateTime D; public double Ping = double.NaN, Gw = double.NaN; public int Drops, Minutes; }
         public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 

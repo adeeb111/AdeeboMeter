@@ -160,7 +160,7 @@ namespace AdeeboMeter
             if (cat == "Private") add(2, "Windows treats it as", "a Private (home) network - other guests can find this PC and its shared folders", "Settings › Network › this network › set it to Public.");
             else if (cat == "Public") add(0, "Windows treats it as", "a Public network - this PC stays hidden from other guests", "");
             else add(3, "Windows treats it as", cat == "Domain" ? "a work (domain) network - its sharing rules come from your IT team" : "couldn't read the network's profile", "");
-            try { bool arpBad; var arpT = Arp.Table(out arpBad); int nb = arpT.Count(e => e.Dynamic && e.Ip != gw); if (arpBad) add(3, "Other devices seen", "couldn't read the neighbour table", "");   /* 19 Dec (T125-2): unread isn't "none - kept apart" */ else if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            try { bool arpBad; var arpT = Arp.Table(out arpBad); int nb = arpT.Count(e => e.Dynamic && e.Ip != gw); if (arpBad) add(3, "Other devices seen", "couldn't read the neighbour table", "");   /* 19 Dec (T125-2): unread isn't "none - kept apart" */ else if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + (Arp.LastCapped ? "+" : "") + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             // 5. someone reading HTTPS on the way
             run.Status = L.T("Checking for HTTPS inspection...");
             try
@@ -309,8 +309,8 @@ namespace AdeeboMeter
             var res = new List<LanDev>(); string net = Brain.NetKey, gw; lock (m.L) gw = m.Gateway;
             if (net == "" || net == "offline") return res;
             if (identify) { var run = new Toolkit.Run(); Inventory(m, "", "", run); }   /* fills the cache (and the kept list) the usual way */
-            List<Arp.Entry> now; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); }
-            if (!identify) SeeDevices(net, now, gw);
+            List<Arp.Entry> now; bool arpRead = true; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); arpRead = false; }
+            if (!identify && arpRead) SeeDevices(net, now, gw);   /* 19 Dec (T127-2): an unread table marks nobody as gone */
             var here = new HashSet<string>(now.Where(e => e.Dynamic).Select(e => e.Mac));
             lock (ik)
             {
@@ -335,8 +335,8 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string net = Brain.NetKey, gw; lock (m.L) gw = m.Gateway;
             if (net == "" || net == "offline") { rows.Add(R(2, "Network", "not connected", "", "u")); return rows; }
-            List<Arp.Entry> now; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); }
-            SeeDevices(net, now, gw);
+            List<Arp.Entry> now; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = null; rows.Add(R(3, "Neighbour table", "couldn't read it just now - the list below is the kept one", "", "u")); }
+            if (now != null) SeeDevices(net, now, gw); else now = new List<Arp.Entry>();
             string l = (label ?? "").Trim(), wt = (watch ?? "").Trim();
             lock (ik)
             {

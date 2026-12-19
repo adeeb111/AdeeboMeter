@@ -32,8 +32,10 @@ namespace AdeeboMeter
         static List<Ev> Evs(object block)
         {
             var l = new List<Ev>(); var list = P(block, "list") as List<object>; if (list == null) return l;
+            var seenEv = new HashSet<string>(StringComparer.Ordinal);   /* 19 Dec (T131-2): one event per code and start */
             foreach (var o in list.Take(1000))
             {
+                if (!seenEv.Add(S(o, "c") + "|" + S(o, "s"))) continue;
                 double st = D(o, "s"); if (st <= 0) continue;
                 l.Add(new Ev { Code = Draw.Trunc(S(o, "c"), 12), Name = Draw.Trunc(S(o, "n"), 80), Start = FromUnix(st), Min = (int)Math.Min(100000, Math.Max(0, D(o, "m"))), Score = (int)Math.Min(int.MaxValue, Math.Max(0, D(o, "sc"))) });
             }
@@ -47,7 +49,7 @@ namespace AdeeboMeter
             var s = new Snap { At = D(o, "at") > 0 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(D(o, "at")).ToLocalTime() : DateTime.Now, Countries = Evs(P(o, "countries")), Nets = Evs(P(o, "nets")) };
             s.Fetched = s.At;   /* the callers set this PC's own time of the fetch */
             var sv = P(o, "services") as List<object>;
-            if (sv != null) foreach (var x in sv.Take(60)) s.Services.Add(new Svc { Name = Draw.Trunc(S(x, "n"), 60), Ind = Draw.Trunc(S(x, "i"), 20), Desc = Draw.Trunc(S(x, "d"), 120) });
+            if (sv != null) foreach (var x in sv.Take(60)) if (!s.Services.Any(z => z.Name == Draw.Trunc(S(x, "n"), 60))) s.Services.Add(new Svc { Name = Draw.Trunc(S(x, "n"), 60), Ind = Draw.Trunc(S(x, "i"), 20), Desc = Draw.Trunc(S(x, "d"), 120) });
             return s;
         }
         static readonly object k = new object(); static Snap last; static bool lastRead;

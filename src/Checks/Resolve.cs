@@ -1,5 +1,6 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 
@@ -16,7 +17,7 @@ namespace AdeeboMeter
             if (host == null) return new IPAddress[0];
             IPAddress ip; if (IPAddress.TryParse(host.Trim('[', ']'), out ip)) return new[] { ip };
             if (Stuck.DnsFull) return new IPAddress[0];   /* lookups are piling up on a dead DNS server: no more threads for it */
-            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); return new IPAddress[0]; } return t.Result ?? new IPAddress[0]; }
+            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); return new IPAddress[0]; } return Uniq(t.Result); }
             catch (AggregateException) { return new IPAddress[0]; } catch (SocketException) { return new IPAddress[0]; } catch (ArgumentException) { return new IPAddress[0]; }
         }
 
@@ -47,8 +48,10 @@ namespace AdeeboMeter
                 if (inner is ArgumentException) throw (ArgumentException)inner;
                 throw new SocketException((int)SocketError.NoRecovery);
             }
-            return t.Result ?? new IPAddress[0];
+            return Uniq(t.Result);
         }
+        /* 19 Dec (T137-1, T139-1): a resolver can repeat an address - every cap after this counts distinct ones */
+        public static IPAddress[] Uniq(IPAddress[] a) { return a == null ? new IPAddress[0] : a.Distinct().ToArray(); }
 
         // the full entry (HostName, aliases, addresses) - null when it fails or runs out of time; an IP gives its reverse name
         public static IPHostEntry Entry(string host) { return Entry(host, 5000); }

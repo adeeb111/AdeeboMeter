@@ -39,7 +39,7 @@ namespace AdeeboMeter
             { "azurevpn", new[] { "Azure VPN Client", "VPN" } }, { "f5fpclientw", new[] { "F5 BIG-IP Edge Client", "VPN" } } };
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
-        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp, FarIsDns; public IPAddress FarSide; }
+        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool RoutesUnread; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp, FarIsDns; public IPAddress FarSide; }
         public static Info Detect()
         {
             var i = new Info();
@@ -58,7 +58,8 @@ namespace AdeeboMeter
                     try
                     {
                         var v4 = ip.GetIPv4Properties(); int idx = v4 != null ? v4.Index : -1;
-                        if (idx >= 0) i.FullTunnel = Routes.Read().Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
+                        var rt = Routes.Read(); if (rt.Count == 0) i.RoutesUnread = true;   /* 19 Dec (T132-1): an empty route table is a failed read - the tunnel's reach is then unknown */
+                        if (idx >= 0) i.FullTunnel = rt.Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
                     }
                     catch (NetworkInformationException) { }
                 i.FarIsDns = ip.DnsAddresses.Any(d => d.AddressFamily == AddressFamily.InterNetwork);   /* 19 Dec (T12-7): the row names what it timed */
@@ -67,13 +68,10 @@ namespace AdeeboMeter
             }
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
-                    if (k != null)
-                    {
-                        if (Convert.ToInt32(k.GetValue("ProxyEnable", 0), CultureInfo.InvariantCulture) == 1) i.Proxy = Convert.ToString(k.GetValue("ProxyServer", ""), CultureInfo.InvariantCulture);
-                        i.Pac = Convert.ToString(k.GetValue("AutoConfigURL", ""), CultureInfo.InvariantCulture);
-                        i.AutoDetect = Convert.ToInt32(k.GetValue("AutoDetect", 0), CultureInfo.InvariantCulture) == 1;   /* hunt 19 T12-2: WPAD finds a proxy by itself */
-                    }
+                var px = ProxyReg.Get();   /* T150-3: the effective setting (per-machine when policy says so) */
+                if (px.On) i.Proxy = px.Server;
+                i.Pac = px.Pac;
+                i.AutoDetect = px.AutoDetect;   /* hunt 19 T12-2: WPAD finds a proxy by itself */
             }
             catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; i.Unread = true; }   /* bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check */
             return i;
@@ -97,7 +95,8 @@ namespace AdeeboMeter
             if (!any) { rows.Add(R(0, "VPN or company proxy", "none - this PC goes straight to the internet", "", "w")); return rows; }
             if (i.Products.Count > 0) rows.Add(R(3, "Client running", string.Join(", ", i.Products) + " · " + i.Kind, i.Zero ? "Zero-trust clients send your traffic through the company's cloud security service - every site goes the long way round, by design." : "", "w"));
             rows.Add(R(3, "Tunnel adapter", i.AdapterUp ? i.Adapter : "none up" + (i.Zero ? " (normal for zero-trust clients - they capture traffic without a classic tunnel)" : " - the VPN isn't connected right now"), "", "w"));
-            if (i.AdapterUp) rows.Add(R(3, "What goes through it", i.FullTunnel ? "everything (full tunnel)" : "company traffic only (split tunnel)", i.FullTunnel ? "Your internet goes to the company first and out from there - YouTube and games included. That adds distance to everything." : "Internet sites go direct; only company addresses use the tunnel.", "w"));
+            if (i.AdapterUp && !i.FullTunnel && i.RoutesUnread) rows.Add(R(3, "What goes through it", "couldn't tell - the route table couldn't be read", "", "u"));   /* T132-1 */
+            else if (i.AdapterUp) rows.Add(R(3, "What goes through it", i.FullTunnel ? "everything (full tunnel)" : "company traffic only (split tunnel)", i.FullTunnel ? "Your internet goes to the company first and out from there - YouTube and games included. That adds distance to everything." : "Internet sites go direct; only company addresses use the tunnel.", "w"));
             if (i.Proxy != "") rows.Add(R(3, "Proxy", i.Proxy, "Web traffic goes to this proxy first.", "w"));
             if (i.Pac != "") rows.Add(R(3, "PAC script", i.Pac, "A script picks a proxy per site.", "w"));
             // the tunnel as its own layer

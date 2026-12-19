@@ -65,16 +65,18 @@ namespace AdeeboMeter
             procConnBusy = true;
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Listing this program's connections")); try { 
-                List<Conn> l = null; try { l = M.Connections(true).Where(c => c.Proc == name).ToList(); } catch (Exception e) { Program.Log("app connections: " + e.Message); }
+                List<Conn> l = null; try { l = M.Connections(true).Where(c => c.Proc == name).ToList(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app connections: " + e.Message); l = ConnUnread; }   /* 19 Dec (T129-2): a failed read says so - never "reading..." forever */
                 try { BeginInvoke((Action)delegate { procConnBusy = false; if (procSel == name) { procConns = l; procInfo.Invalidate(); } }); } catch (InvalidOperationException) { procConnBusy = false; }
             } finally { __bz.End(); } });
         }
+        static readonly List<Conn> ConnUnread = new List<Conn>();
         static readonly string[] ConnReading = { "Connections", "reading..." }, ConnNone = { "Connections", "none right now - it isn't using the network" }, ConnMore = { "", "... and more - Monitor › Connections shows them all" };
         static List<string[]> ConnRows(List<Conn> l)
         {
             var rows = new List<string[]>();
             if (l == null) { rows.Add(ConnReading); return rows; }
-            var tcp = l.Where(c => c.Proto != "UDP" && c.State != "LISTEN").ToList(); var lis = l.Where(c => c.State == "LISTEN").ToList(); var udp = l.Where(c => c.Proto == "UDP").ToList();
+            if (ReferenceEquals(l, ConnUnread)) { rows.Add(new[] { "Connections", "couldn't read Windows' connection table just now - pick the program again" }); return rows; }
+            var tcp = l.Where(c => c.Proto != "UDP" && c.State != "LISTEN" && c.State != "BOUND").ToList();   /* T152-1: an idle bound socket isn't a connection */ var lis = l.Where(c => c.State == "LISTEN").ToList(); var udp = l.Where(c => c.Proto == "UDP").ToList();
             if (l.Count == 0) { rows.Add(ConnNone); return rows; }
             foreach (var g in tcp.GroupBy(c => (c.Host != "" ? c.Host : c.RemoteIp) + ":" + c.RemotePort.ToString(CultureInfo.InvariantCulture)).OrderByDescending(g => g.Count()).Take(20))
                 rows.Add(new[] { "TCP to", g.Key + (g.Count() > 1 ? "  × " + g.Count() : "") + "  ·  " + string.Join(", ", g.Select(c => c.State).Distinct()) });

@@ -7846,3 +7846,5 @@ older	更早
 nothing - it reads what Windows logged about address conflicts	不发送 - 只读取 Windows 关于地址冲突的记录
 pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	向你输入的地址发送逐跳增加的 ping，然后把每个公网跳点的地址发给 RIPEstat 和 PeeringDB（通过 HTTPS）
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	在一次 DNS 查询后连接网站 IPv4 和 IPv6 地址的 443 端口 - 不发 ping
+Couldn't read the route table just now - it's read again when you come back.	现在无法读取路由表 - 你回来时会再读一次。
+Couldn't read History just now - tried again in a couple of minutes.	现在无法读取历史 - 几分钟后重试。

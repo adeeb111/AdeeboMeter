@@ -76,8 +76,9 @@ namespace AdeeboMeter
             using (r)
             {
                 // the body: 64 KB at most, 20 s at most in all (a server dripping a byte at a time can't keep the Toolbox busy), Stop ends it
-                var buf = new MemoryStream(); bool cut = false; var dl = Stopwatch.StartNew();
-                try { using (var s = r.GetResponseStream()) { var b = new byte[8192]; int k; while (buf.Length < 65536 && (k = s.Read(b, 0, b.Length)) > 0) { buf.Write(b, 0, k); if (dl.ElapsedMilliseconds > 20000 || (run != null && run.Stop)) { cut = true; break; } } } } catch (IOException) { } catch (WebException) { }
+                var buf = new MemoryStream(); bool cut = false; string broke = null; var dl = Stopwatch.StartNew();
+                try { using (var s = r.GetResponseStream()) { var b = new byte[8192]; int k; while (buf.Length < 65536 && (k = s.Read(b, 0, b.Length)) > 0) { buf.Write(b, 0, k); if (dl.ElapsedMilliseconds > 20000 || (run != null && run.Stop)) { cut = true; break; } } } } catch (IOException e) { broke = e.Message; } catch (WebException e) { broke = e.Message; }   /* T151-1: a body cut short by the connection is said */
+                if (broke != null) rows.Add(R(1, "Body", "the connection broke after " + I((int)buf.Length) + " bytes - the body is incomplete (" + Draw.Trunc(broke, 60) + ")", "", "m"));
                 if (cut) rows.Add(R(1, "Body", "stopped reading after " + I((int)buf.Length) + " bytes - the server was sending very slowly (or you pressed Stop)", "", "m"));
                 int code = (int)r.StatusCode;
                 rows.Add(R(code >= 500 ? 2 : code >= 400 ? 1 : 0, m + " " + Draw.Trunc(NoUser(uri.ToString()), 80), I(code) + " " + r.StatusDescription + " · " + sw.ElapsedMilliseconds + " ms · " + I(buf.Length) + (buf.Length >= 65536 ? "+" : "") + " bytes",

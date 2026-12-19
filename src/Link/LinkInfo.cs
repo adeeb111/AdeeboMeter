@@ -212,10 +212,10 @@ namespace AdeeboMeter
                 if (WlanEnumInterfaces(h, IntPtr.Zero, out ifl) != 0) return -1;
                 int n = Marshal.ReadInt32(ifl); if (n <= 0) return -2;
                 Guid want; bool hasWant = Guid.TryParse(prefer ?? "", out want);
-                int pick = -1;
-                for (int i = 0; i < n && i < 8 && hasWant; i++) { var gi = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gi, 0, 16); if (new Guid(gi) == want) { pick = i; break; } }
-                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) == 1) pick = i;   /* WLAN_INTERFACE_INFO.isState: 1 = connected */
-                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) != 4) pick = i;   /* reconnecting (associating...) beats an idle one that's disconnected */
+                int pick = -1;   /* T140-2: up to 64 adapters - a 9th one connected is still found */
+                for (int i = 0; i < n && i < 64 && hasWant; i++) { var gi = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gi, 0, 16); if (new Guid(gi) == want) { pick = i; break; } }
+                for (int i = 0; i < n && i < 64 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) == 1) pick = i;   /* WLAN_INTERFACE_INFO.isState: 1 = connected */
+                for (int i = 0; i < n && i < 64 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) != 4) pick = i;   /* reconnecting (associating...) beats an idle one that's disconnected */
                 if (pick < 0) pick = 0;
                 var gb = new byte[16]; Marshal.Copy(ifl + 8 + pick * 532, gb, 0, 16); var g = new Guid(gb);
                 int st = Marshal.ReadInt32(ifl + 8 + pick * 532 + 528);
@@ -246,9 +246,10 @@ namespace AdeeboMeter
         public sealed class Bss { public string Bssid = "", Ssid = "", Sec = ""; public int Rssi, FreqMHz, Channel, Width = 20; public bool K, V, R; public string Band = ""; }
         static DateTime lastScan = DateTime.MinValue;
 
+        public static volatile bool LastCapped;   /* T136-2: the last List stopped at 400 - there were more */
         public static List<Bss> List(bool scan, out string err)
         {
-            var res = new List<Bss>(); err = ""; IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero;
+            var res = new List<Bss>(); err = ""; LastCapped = false; IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero;
             try
             {
                 int ver; if (WlanOpenHandle(2, IntPtr.Zero, out ver, out h) != 0) { err = "Wi-Fi service not available"; return res; }
@@ -265,7 +266,7 @@ namespace AdeeboMeter
                     {
                         int total = Marshal.ReadInt32(bl, 0), cnt = Marshal.ReadInt32(bl, 4);   /* dwTotalSize, dwNumberOfItems */
                         // bug-hunt L-275: only entries (and their IEs) inside the buffer Windows says it filled
-                        for (int j = 0; j < cnt && j < 400 && 8 + (j + 1) * 360 <= total; j++) res.Add(ParseEntry(bl + 8 + j * 360, total - (8 + j * 360)));   /* WLAN_BSS_ENTRY is 360 bytes */
+                        if (cnt > 400) LastCapped = true; for (int j = 0; j < cnt && j < 400 && 8 + (j + 1) * 360 <= total; j++) res.Add(ParseEntry(bl + 8 + j * 360, total - (8 + j * 360)));   /* WLAN_BSS_ENTRY is 360 bytes */
                     }
                     finally { WlanFreeMemory(bl); }
                 }
@@ -387,11 +388,13 @@ namespace AdeeboMeter
     {
         [DllImport("iphlpapi.dll")] static extern int GetIpNetTable(IntPtr table, ref int size, bool order);
         public sealed class Entry { public string Ip = "", Mac = ""; public int IfIndex; public bool Dynamic; }
-        public static List<Entry> Table() { bool failed; return Table(out failed); }
+        /* 19 Dec (T127-2): a table Windows wouldn't give throws - "couldn't read" can never pass for "nobody on the network" */
+        public static List<Entry> Table() { bool failed; var l = Table(out failed); if (failed) throw new System.IO.IOException("Windows didn't hand over the neighbour (ARP) table"); return l; }
         /* 19 Dec (T123-1): failed = Windows wouldn't give the table (an error, not an empty one - 232 "no data" is a real empty table) */
+        public static volatile bool LastCapped;   /* T140-3: the last Table stopped at 4000 rows - there were more */
         public static List<Entry> Table(out bool failed)
         {
-            var list = new List<Entry>(); int size = 0; failed = false;
+            var list = new List<Entry>(); int size = 0; failed = false; LastCapped = false;
             int rc0 = GetIpNetTable(IntPtr.Zero, ref size, true);
             if (rc0 == 232) return list;
             if (rc0 != 122 && rc0 != 0) { failed = true; return list; }
@@ -401,6 +404,7 @@ namespace AdeeboMeter
             {
                 if (GetIpNetTable(buf, ref size, true) != 0) { failed = true; return list; }
                 int n = Marshal.ReadInt32(buf);
+                if (n > 4000) LastCapped = true;
                 for (int i = 0; i < n && i < 4000; i++)
                 {
                     IntPtr r = buf + 4 + i * 24;   /* MIB_IPNETROW: index, physLen, phys[8], addr, type */

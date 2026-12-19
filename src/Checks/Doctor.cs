@@ -56,6 +56,11 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; missed.Add("Hosts"); }
             foreach (var prof in new[] { "DomainProfile", "StandardProfile", "PublicProfile" })
                 Reg("Firewall", Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\" + prof, (k, n, v) => { if (n == "EnableFirewall") add("Firewall", prof.Replace("Profile", "") == "Standard" ? "Private" : prof.Replace("Profile", ""), v == "1" ? "on" : "off"); });
+            /* 19 Dec (T144-2): the policy values win over the PC's own - a change there is a change too */
+            Reg("Proxy", Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings", (k, n, v) => { if (n == "ProxyEnable" || n == "ProxyServer" || n == "AutoConfigURL" || n == "ProxySettingsPerUser") add("Proxy", n + " (policy)", v); });
+            Reg("Proxy", Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\CurrentVersion\Internet Settings", (k, n, v) => { if (n == "ProxyEnable" || n == "ProxyServer" || n == "AutoConfigURL") add("Proxy", n + " (policy)", v); });
+            foreach (var prof in new[] { "DomainProfile", "StandardProfile", "PublicProfile" })
+                Reg("Firewall", Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\WindowsFirewall\" + prof, (k, n, v) => { if (n == "EnableFirewall") add("Firewall", (prof.Replace("Profile", "") == "Standard" ? "Private" : prof.Replace("Profile", "")) + " (policy)", v == "1" ? "on" : "off"); });
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     Subkeys("App", root, path, k => { string n = Convert.ToString(k.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); object sc = k.GetValue("SystemComponent"); if (n != "" && !(sc is int && (int)sc == 1))   /* T12-10: present-but-0 is an app, as in Unwanted */ add("App", n, Convert.ToString(k.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture)); });
