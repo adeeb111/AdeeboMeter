@@ -785,10 +785,13 @@ namespace AdeeboMeter
                 var arp = arpAll.Take(40).ToList(); s.LanMore = Math.Max(0, arpAll.Count - 40);
                 var ptr = new Dictionary<string, string>();
                 if ((DateTime.UtcNow - lanAt).TotalMinutes < 5) lock (lanNames) foreach (var kv in lanNames) ptr[kv.Key] = kv.Value;
+                /* 19 Dec (T67-6): only real names are kept (an empty answer is asked again next time), and a name that arrives after
+                   the 2.5 s wait still lands in the kept list for the next paint */
+                lock (lanNames) if ((DateTime.UtcNow - lanAt).TotalMinutes >= 5) { lanNames.Clear(); lanAt = DateTime.UtcNow; }
                 var tasks = arp.Where(e => !ptr.ContainsKey(e.Ip)).Select(e => Task.Factory.StartNew(() => { try { return Tuple.Create(e.Ip, Native.PtrName(e.Ip)); } catch { return Tuple.Create(e.Ip, ""); } })).ToArray();
+                foreach (var t in tasks) t.ContinueWith(tt => { if (tt.Status == TaskStatus.RanToCompletion && !string.IsNullOrEmpty(tt.Result.Item2)) lock (lanNames) lanNames[tt.Result.Item1] = tt.Result.Item2; });
                 try { Task.WaitAll(tasks, 2500); } catch (AggregateException) { }
-                foreach (var t in tasks) if (t.Status == TaskStatus.RanToCompletion) ptr[t.Result.Item1] = t.Result.Item2;
-                lock (lanNames) { if ((DateTime.UtcNow - lanAt).TotalMinutes >= 5) { lanNames.Clear(); lanAt = DateTime.UtcNow; } foreach (var kv in ptr) lanNames[kv.Key] = kv.Value; }
+                foreach (var t in tasks) if (t.Status == TaskStatus.RanToCompletion && t.Result.Item2 != "") ptr[t.Result.Item1] = t.Result.Item2;
                 foreach (var e in arp.OrderBy(e => e.Ip == gw ? 0 : 1).ThenBy(e => e.Ip.Split('.').Select(x => x.PadLeft(3, '0')).Aggregate((a, b) => a + b), StringComparer.Ordinal))
                 {
                     string nm; ptr.TryGetValue(e.Ip, out nm);

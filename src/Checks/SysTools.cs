@@ -174,7 +174,10 @@ namespace AdeeboMeter
             lock (gpLock)
             {
                 if (gpLast != null && (DateTime.UtcNow - gpAt).TotalMinutes < 5) return gpLast.Select(z => (string[])z.Clone()).ToList();
-                var fresh = GroupPolicyNow(); gpLast = fresh.Select(z => (string[])z.Clone()).ToList(); gpAt = DateTime.UtcNow; return fresh;
+                var fresh = GroupPolicyNow();
+                bool failed = fresh.Any(z => z.Length > 2 && (z[2].IndexOf("gave no answer", StringComparison.Ordinal) >= 0 || z[2].IndexOf("couldn't be read", StringComparison.Ordinal) >= 0 || z[2].IndexOf("couldn't read", StringComparison.Ordinal) >= 0));
+                if (!failed) { gpLast = fresh.Select(z => (string[])z.Clone()).ToList(); gpAt = DateTime.UtcNow; }   /* 19 Dec (T67-7): a failed answer isn't kept for 5 minutes - asking again asks again */
+                return fresh;
             }
         }
         static List<string[]> GroupPolicyNow()

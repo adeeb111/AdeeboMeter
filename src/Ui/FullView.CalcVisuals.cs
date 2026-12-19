@@ -345,7 +345,7 @@ namespace AdeeboMeter
         // ---------- VLSM: the block as one bar, cut into the subnets, biggest first
         float VisVlsm(Graphics g, float x, float y, float w, string st)
         {
-            var sp = VSpec(); var pre = System.Text.RegularExpressions.Regex.Match(sp.F[0].Text ?? "", @"/(\d+)"); int bp = pre.Success ? int.Parse(pre.Groups[1].Value, CultureInfo.InvariantCulture) : 24; if (bp > 32) bp = 32;   /* L-337: a /31 is drawn as a /31 */
+            var sp = VSpec(); var pre = System.Text.RegularExpressions.Regex.Match(sp.F[0].Text ?? "", @"/(\d{1,3})(?!\d)"); int bp = pre.Success ? int.Parse(pre.Groups[1].Value, CultureInfo.InvariantCulture) : 24;   /* T72-4: at most 3 digits - a long number can't overflow the parse */ if (bp > 32) bp = 32;   /* L-337: a /31 is drawn as a /31 */
             double total = Math.Pow(2, 32 - bp); var need = sp.F[1].Items.Select(z => NV(new CF { Text = z })).Where(z => !double.IsNaN(z) && z > 0).OrderByDescending(z => z).ToList();
             var r = VisCard(g, x, y, w, 150 * S, "THE BLOCK /" + bp + " (" + total.ToString("N0", CultureInfo.CurrentCulture) + " ADDRESSES), CUT BIGGEST FIRST", st);
             float bx = r.X + 18 * S, bw = r.Width - 36 * S, by = r.Y + 56 * S; Theme.Fill(g, new RectangleF(bx, by, bw, 34 * S), 6 * S, Theme.Soft);
@@ -398,7 +398,7 @@ namespace AdeeboMeter
         // ---------- IPv6 split: the prefix and the pieces it makes
         float VisV6(Graphics g, float x, float y, float w, string st)
         {
-            var sp = VSpec(); var m = System.Text.RegularExpressions.Regex.Match(sp.F[0].Text ?? "", @"/(\d+)"); int p = m.Success ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 48; string to = Opt(sp.F[1]);
+            var sp = VSpec(); var m = System.Text.RegularExpressions.Regex.Match(sp.F[0].Text ?? "", @"/(\d{1,3})(?!\d)"); int p = m.Success ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 48; if (p > 128) p = 128;   /* T72-4 */ string to = Opt(sp.F[1]);
             int np = to.StartsWith("/", StringComparison.Ordinal) ? int.Parse(to.Substring(1), CultureInfo.InvariantCulture) : p + (int)Math.Ceiling(Math.Log(Math.Max(1, int.Parse(to, CultureInfo.InvariantCulture)), 2));
             int bitsMore = Math.Max(0, np - p); double parts = Math.Pow(2, bitsMore); int drawn = (int)Math.Min(parts, 64);
             var r = VisCard(g, x, y, w, 150 * S, "/" + p + " SPLIT INTO /" + np + " - " + parts.ToString("N0", CultureInfo.CurrentCulture) + " PIECES", st);

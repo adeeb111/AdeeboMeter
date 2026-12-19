@@ -613,10 +613,10 @@ namespace AdeeboMeter
                     string prov = (string)rbs.First(r => r.Checked).Tag, k = tb.Text.Trim();
                     if (k == "") { Sports.SetKey(prov, ""); f.DialogResult = DialogResult.OK; return; }
                     if (k.Length < 10 || k.Length > 80 || k.Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_')) { msg.ForeColor = Theme.LvText(2); msg.Text = L.T("That doesn't look like a key: letters and digits only."); return; }
-                    ok.Enabled = false; msg.ForeColor = Theme.Muted; msg.Text = L.T("Checking the key with one price...");
+                    ok.Enabled = false; tb.Enabled = false; foreach (var r0 in rbs) r0.Enabled = false; msg.ForeColor = Theme.Muted; msg.Text = L.T("Checking the key with one price...");   /* 19 Dec (T76-3): the key and service can't change under the check */
                     System.Threading.Tasks.Task.Factory.StartNew(() => { try { return MarketData.Ask(prov, k, "AAPL") != null ? "ok" : "no"; } catch (System.Net.WebException we) { var hr = we.Response as System.Net.HttpWebResponse; return hr != null && ((int)hr.StatusCode == 401 || (int)hr.StatusCode == 403) ? "no" : "net"; } })
                         .ContinueWith(t => { try { f.BeginInvoke((Action)delegate {
-                            if (f.IsDisposed) return; ok.Enabled = true;
+                            if (f.IsDisposed) return; ok.Enabled = true; tb.Enabled = true; foreach (var r0 in rbs) r0.Enabled = true;
                             if (t.Result == "ok") { Sports.SetKey(prov, k); f.DialogResult = DialogResult.OK; return; }
                             msg.ForeColor = Theme.LvText(2); msg.Text = t.Result == "no" ? L.T("The service didn't accept that key. Check you picked the right service above.") : L.T("Couldn't reach the service just now - the key was kept and will be tried again."); if (t.Result == "net") { Sports.SetKey(prov, k); } }); } catch (InvalidOperationException) { } });
                 };

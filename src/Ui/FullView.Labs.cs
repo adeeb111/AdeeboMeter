@@ -38,7 +38,7 @@ namespace AdeeboMeter
         string LS(string k, string d) { string v; return labS.TryGetValue(k, out v) ? v : d; }
         Control labHost; Form labWin; System.Windows.Forms.Timer labTimer; int labShown = -1;   /* TCP: rounds drawn so far while playing (-1 = all) */
         readonly Dictionary<int, string> tcpEvents = new Dictionary<int, string>();
-        List<string[]> labDns; bool labBusy, labNatBusy;   /* finding 11: the DNS walk and the NAT trace each have their own */ string labCg = ""; bool labCgOk; int quizSeed = Environment.TickCount & 0xFFFF, quizRight, quizAll; string quizPick = ""; int quizStreak;
+        List<string[]> labDns; string labDnsFor = ""; bool labBusy, labNatBusy;   /* finding 11: the DNS walk and the NAT trace each have their own */ string labCg = ""; bool labCgOk; int quizSeed = Environment.TickCount & 0xFFFF, quizRight, quizAll; string quizPick = ""; int quizStreak;
 
         // one frame of the TCP lab playing: the graph's spot on whichever surface shows it (the page and/or the full-screen window)
         void LabPlayFrame()
@@ -84,7 +84,7 @@ namespace AdeeboMeter
             Theme.Fill(g, minus, 6 * S, Theme.Soft); Theme.Fill(g, plus, 6 * S, Theme.Soft);
             using (var tb = new SolidBrush(Theme.Ink)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             { g.DrawString("−", Draw.fBodyB, tb, minus, c); g.DrawString("+", Draw.fBodyB, tb, plus, c); g.DrawString(val, Draw.fBodyB, tb, new RectangleF(minus.Right, by, vw, 26 * S), c); }
-            int ii = i; Act(h, minus, delegate { labV[key] = steps[Math.Max(0, ii - 1)]; LabChanged(key); }); Act(h, plus, delegate { labV[key] = steps[Math.Min(steps.Length - 1, ii + 1)]; LabChanged(key); });
+            int ii = i; Act(h, minus, delegate { labV[key] = steps[Math.Max(0, ii - 1)]; if (key == "a.nb") labNbTouched = true; LabChanged(key); }); Act(h, plus, delegate { labV[key] = steps[Math.Min(steps.Length - 1, ii + 1)]; if (key == "a.nb") labNbTouched = true; LabChanged(key); });
             return Math.Max(lw, plus.Right - x) + 22 * S;
         }
         float Choice(Control h, Graphics g, string key, string label, string[][] opts, string def, float x, float y)
@@ -110,9 +110,11 @@ namespace AdeeboMeter
         static string N0(double v) { return double.IsInfinity(v) ? "no limit" : v.ToString(v < 10 ? "0.#" : "N0", CultureInfo.CurrentCulture); }
 
         // ---------- full screen: the same lab in its own maximised window (Esc closes it)
+        string labWinId = "";
         void LabFull(string id)
         {
-            if (labWin != null && !labWin.IsDisposed) { labWin.Activate(); return; }
+            if (labWin != null && !labWin.IsDisposed) { if (labWinId == id) { labWin.Activate(); return; } labWin.Close(); }   /* 19 Dec (T70-7): another lab replaces the open one */
+            labWinId = id;
             var f = new Form { Text = AdeeboMeter.L.T("AdeeboMeter · ") + Labs.First(l => l[0] == id)[1], WindowState = FormWindowState.Maximized, BackColor = Theme.Card, KeyPreview = true, Icon = Icon, ShowInTaskbar = true };
             var db = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             db.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); e.Graphics.TranslateTransform(db.AutoScrollPosition.X, db.AutoScrollPosition.Y); Begin(db); float yy = PaintLab(db, e.Graphics, id, 28 * S, 20 * S, db.ClientSize.Width - 56 * S); Need(db, yy + 20 * S); };
@@ -393,11 +395,13 @@ namespace AdeeboMeter
         }
 
         // ================================================================== Wi-Fi airtime
+        bool labNbSeeded, labNbTouched;
         float LabAir(Control h, Graphics g, float x, float y, float w)
         {
             int neighbours = 0; string ch = ""; lock (M.L) ch = M.WifiChannel;
             var ls = linkSnap; if (ls != null && ls.MyChannel > 0) neighbours = ls.Aps.Count(a => a.Band == ls.MyBand && a.Channel == ls.MyChannel && !string.Equals(a.Bssid, ls.MyBssid, StringComparison.OrdinalIgnoreCase) && a.Signal >= 40);
-            if (!labV.ContainsKey("a.nb")) labV["a.nb"] = Math.Min(6, neighbours);
+            if ((!labV.ContainsKey("a.nb") || !labNbSeeded) && ls != null && ls.MyChannel > 0) { if (!labV.ContainsKey("a.nb") || !labNbTouched) labV["a.nb"] = Math.Min(6, neighbours); labNbSeeded = true; }   /* 19 Dec (T70-5): seeded from the scan once it's in, not from an empty first paint */
+            else if (!labV.ContainsKey("a.nb")) labV["a.nb"] = 0;
             float cx = x;
             cx += Stepper(h, g, "a.slow", "A far-away old device", new double[] { 0, 1, 2 }, 1, v => v == 0 ? "none" : N0(v), cx, y);
             cx += Stepper(h, g, "a.fast", "Devices near the router", new double[] { 1, 2, 3, 5 }, 2, v => N0(v), cx, y);
@@ -440,10 +444,10 @@ namespace AdeeboMeter
             Button(h, g, labBusy ? "Asking..." : "Do it for real for " + name + "  ›", true, labBusy ? (Action)null : delegate
             {
                 labBusy = true; labDns = null; LabRefresh(); string n = name;
-                Task.Factory.StartNew(() => { List<string[]> r; try { r = Toolkit.Dig(n, "TRACE", "", M); } catch (Exception e) { if (e is OutOfMemoryException) throw; r = new List<string[]> { new[] { "2", "Error", e.Message, "", "u" } }; } try { BeginInvoke((Action)delegate { labBusy = false; labDns = r; LabRefresh(); }); } catch (InvalidOperationException) { labBusy = false; } });
+                Task.Factory.StartNew(() => { List<string[]> r; try { r = Toolkit.Dig(n, "TRACE", "", M); } catch (Exception e) { if (e is OutOfMemoryException) throw; r = new List<string[]> { new[] { "2", "Error", e.Message, "", "u" } }; } try { BeginInvoke((Action)delegate { labBusy = false; labDns = r; labDnsFor = n; LabRefresh(); }); } catch (InvalidOperationException) { labBusy = false; } });
             }, x, y);
             y += 44 * S;
-            if (labDns != null) y = InfoCardOn(h, g, "THE REAL WALK (ASKED STRAIGHT FROM THIS PC)", labDns.Select(r => new[] { r[1], r[2], r[0] }).ToList(), null, x, y, w);
+            if (labDns != null && labDnsFor == name) y = InfoCardOn(h, g, "THE REAL WALK (ASKED STRAIGHT FROM THIS PC)",   /* 19 Dec (T70-6): only the walk for the name picked now */ labDns.Select(r => new[] { r[1], r[2], r[0] }).ToList(), null, x, y, w);
             return y;
         }
 

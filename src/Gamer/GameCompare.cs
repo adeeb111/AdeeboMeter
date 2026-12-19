@@ -86,7 +86,7 @@ namespace AdeeboMeter
                 foreach (var sv in servers) { var v = samples[sv.Name].ToArray(); s.Rows.Add(new RunRow { Server = sv.Name, Avg = GameStat.Avg(v), P95 = GameStat.Pct(v, 0.95), Jit = GameStat.Jitter(v), Loss = GameStat.Loss(v), N = v.Length }); }
                 all.Add(s);
             }
-            var mine = all.Where(z => z.Game == game.Id).ToList();
+            var mine = all.Where(z => z.Game == game.Id).OrderBy(z => z.T).ToList();   /* 19 Dec (T66-2): by when each run was made - a pasted older run isn't "the latest" */
             if (mine.Count > MaxRuns) { foreach (var old in mine.Take(mine.Count - MaxRuns)) all.Remove(old); mine = mine.Skip(mine.Count - MaxRuns).ToList(); }
             Store(all);
             // side by side: one row per server, each run's avg / 95% / jitter / loss

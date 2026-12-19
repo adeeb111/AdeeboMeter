@@ -68,7 +68,7 @@ namespace AdeeboMeter
             string place = Weather.Active ? Weather.PlaceName() : L.T("Choose a place for the weather");
             var ps = g.MeasureString(place, Draw.fBtn); var pr = new RectangleF(x + w - ps.Width - 40 * S - 120 * S, y + 8 * S, ps.Width + 40 * S, 40 * S); Kit.Box(g, pr, 10 * S);
             Kit.Icon(g, "dest", new RectangleF(pr.X + 10 * S, pr.Y + 11 * S, 18 * S, 18 * S), Theme.Blue); OlText(g, place, Draw.fBtn, Theme.Ink, pr.X + 32 * S, pr.Y + (pr.Height - ps.Height) / 2);
-            Act(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Cfg.Save(); oc.Invalidate(); } });
+            Act(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Weather.Forget(); Cfg.Save(); Weather.Fetch(); oc.Invalidate(); }   /* 19 Dec (T75-2): the same as the Weather page - the old place's forecast goes, the new one is asked for */ });
             DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   /* hunt-5: when the forecast was fetched, not when this was painted */
             OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : L.T("Not fetched yet"), Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
             y += 86 * S;
@@ -140,7 +140,7 @@ namespace AdeeboMeter
             }
             var ur = new RectangleF(x + lw3 + 16 * S, y, w - lw3 - 16 * S, 210 * S); Kit.Box(g, ur); float ux = ur.X;
             /* review 1.1.6 U2 #5: Toronto only "keeps the same hours" when its next session is New York's - not on a US- or Canada-only holiday */
-            Func<Tuple<DateTime, DateTime>, string> TsxLine = nys => { var tsx = MarketData.Exchanges.FirstOrDefault(e => e.Name == "Toronto"); var ts = tsx == null ? null : MarketData.NextSession(tsx, DateTime.UtcNow); return ts == null || ts.Item1 == nys.Item1 ? L.T("Toronto keeps the same hours") : L.T("Toronto opens") + " " + ts.Item1.ToString(AdeeboMeter.Draw.Loc("dddd h:mm tt"), CultureInfo.CurrentCulture); };
+            Func<Tuple<DateTime, DateTime>, string> TsxLine = nys => { var tsx = MarketData.Exchanges.FirstOrDefault(e => e.Name == "Toronto"); var ts = tsx == null ? null : MarketData.NextSession(tsx, DateTime.UtcNow); if (ts == null) return L.T("Toronto keeps the same hours"); if (ts.Item1 == nys.Item1 && ts.Item2 == nys.Item2) return L.T("Toronto keeps the same hours"); if (ts.Item1 == nys.Item1) return L.T("Toronto closes") + " " + ts.Item2.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h:mm tt"), CultureInfo.CurrentCulture); return L.T("Toronto opens") + " " + ts.Item1.ToString(AdeeboMeter.Draw.Loc("dddd h:mm tt"), CultureInfo.CurrentCulture); };   /* 19 Dec (T76-2): the close is compared too (an early close isn't "the same hours") */
             OlText(g, L.T("Coming up"), Draw.fName, Theme.Ink, ux + 20 * S, y + 16 * S);
             float uy = y + 54 * S;
             Sports.Game next = null; if (Cfg.Sports && !Cfg.Off("sports")) lock (Sports.k) next = SpNext(Sports.Games.ToList());

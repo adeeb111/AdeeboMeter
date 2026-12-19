@@ -244,7 +244,7 @@ namespace AdeeboMeter
             return null;
         }
         public static string Profile { get { return Path.Combine(Program.DataDir, "lab", "edge-profile"); } }
-        static string lastStamp = "", missStamp = ""; static int missCount; static readonly object pickLock = new object();
+        static string lastStamp = "", missStamp = ""; static int missCount; static DateTime missFirst = DateTime.MinValue; static readonly object pickLock = new object();
         // the faults watched to the end, read from the lab window's own storage: each earns its points once (Points keeps
         // the record, so reading again never pays twice). Cheap when nothing changed: a folder fingerprint first.
         public static int Pickup()
@@ -257,8 +257,8 @@ namespace AdeeboMeter
                 string v;
                 if (!BrowserStore.LocalStorage(Profile, "adeebometer-lab:").TryGetValue("adeebometer-lab:solved", out v))
                 {
-                    if (st == missStamp) missCount++; else { missStamp = st; missCount = 1; }
-                    if (missCount >= 3) lastStamp = st;
+                    if (st == missStamp) missCount++; else { missStamp = st; missCount = 1; missFirst = DateTime.UtcNow; }
+                    if (missCount >= 3 && (DateTime.UtcNow - missFirst).TotalMinutes >= 2) lastStamp = st;   /* 19 Dec (T67-5): given up only after two minutes of tries, not three quick looks while Edge still writes */
                     return 0;
                 }
                 lastStamp = st;

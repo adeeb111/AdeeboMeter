@@ -7873,3 +7873,6 @@ Windows didn't let Explorer be restarted from here - sign out and back in to ref
 Off - your IT team switched online lookups off.	已关闭 - 你的 IT 团队关闭了在线查询。
 measured	测量于
 some rooms on another network	部分房间在另一个网络上
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	文件在发送时变短了 - 已停止。等它不再变化后再发送一次。
+Put this game back to the servers it came with? Your changes to it are removed.	把这个游戏恢复为自带的服务器吗？你对它的修改会被移除。
+Toronto closes	多伦多收盘

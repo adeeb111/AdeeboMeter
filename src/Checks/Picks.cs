@@ -375,7 +375,10 @@ namespace AdeeboMeter
             System.Threading.Tasks.Task.WaitAll(new[] { tid, tdn, tpg }, 8000);
             var ids = tid.IsCompleted && idsT != null ? idsT : new Dictionary<string, DevId.Info>(); var dns = tdn.IsCompleted && dnsT != null ? dnsT : new Dictionary<string, string>();
             Dictionary<string, double> ping; lock (pl) ping = new Dictionary<string, double>(pingT);   /* a copy - a late ping can't change it mid-draw */
-            lock (ik) { lastIds = ids; lastDns = dns; lastPing = ping; lastAt = DateTime.Now; }   /* Network Lab's See my LAN draws from these without asking again */
+            /* 19 Dec (T67-3): a part that didn't finish in 8 s keeps the last complete answer instead of wiping it - and is said */
+            bool idsDone = tid.IsCompleted, dnsDone = tdn.IsCompleted, pingDone = tpg.IsCompleted;
+            lock (ik) { if (idsDone) lastIds = ids; if (dnsDone) lastDns = dns; if (pingDone) lastPing = ping; if (idsDone && dnsDone && pingDone) lastAt = DateTime.Now; }   /* Network Lab's See my LAN draws from these without asking again */
+            if (!idsDone || !dnsDone || !pingDone) rows.Add(R(3, "Still answering", string.Join(", ", new[] { !idsDone ? "who the devices are" : null, !dnsDone ? "their names" : null, !pingDone ? "some pings" : null }.Where(z => z != null).ToArray()) + " didn't finish in 8 s - run it again for the rest", "", "i"));
             if (hereIps.Count > 64) rows.Add(R(3, "Pinged", "the first 64 of " + hereIps.Count + " devices here now", "A ping each for the rest would flood a big network - the others show as seen, without a time.", "i"));   /* bug-hunt L-97 */
             lock (ik)
             {

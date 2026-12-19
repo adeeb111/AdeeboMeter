@@ -7881,3 +7881,6 @@ Windows didn't let Explorer be restarted from here - sign out and back in to ref
 Off - your IT team switched online lookups off.	বন্ধ - আপনার আইটি দল অনলাইন খোঁজ বন্ধ করেছে।
 measured	মাপা হয়েছে
 some rooms on another network	কিছু ঘর অন্য নেটওয়ার্কে
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	পাঠানোর সময় ফাইলটি ছোট হয়ে গেছে - থামানো হলো। বদলানো শেষ হলে আবার পাঠান।
+Put this game back to the servers it came with? Your changes to it are removed.	এই গেমটিকে এর আসল সার্ভারে ফিরিয়ে নেবেন? এতে আপনার করা পরিবর্তন মুছে যাবে।
+Toronto closes	টরন্টো বন্ধ হয়

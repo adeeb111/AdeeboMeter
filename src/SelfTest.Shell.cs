@@ -144,6 +144,7 @@ namespace AdeeboMeter
                     {
                         // the cases run on a 1 MB stack; each one must answer with its cap's message, never overflow
                         Exception died = null;
+                        var capsBad = new List<string>(); var capsGiveUp = new[] { 0 };
                         var th = new Thread(() =>
                         {
                             try
@@ -173,10 +174,11 @@ namespace AdeeboMeter
                                 };
                                 foreach (var cs in cases)
                                 {
+                                    if (System.Threading.Volatile.Read(ref capsGiveUp[0]) == 1) break;   /* 19 Dec (T65-2): the test gave up waiting - stop before the window goes */
                                     fv.TestShellReset(); int ex; string got;
                                     try { got = fv.TestShell(cs[0], out ex).Trim(); } catch (Exception e) { if (e is OutOfMemoryException) throw; got = "threw " + e.GetType().Name + ": " + e.Message; }
                                     if (!(cs[1].Contains("\n") || char.IsDigit(cs[1][0]) ? got.EndsWith(cs[1], StringComparison.Ordinal) : got.Contains(cs[1])))
-                                        bad.Add("\"" + (cs[0].Length > 60 ? cs[0].Substring(0, 60) + "..." : cs[0]) + "\" gave \"" + (got.Length > 160 ? got.Substring(0, 160) + "..." : got).Replace("\n", "\\n") + "\"");
+                                        lock (capsBad) capsBad.Add("\"" + (cs[0].Length > 60 ? cs[0].Substring(0, 60) + "..." : cs[0]) + "\" gave \"" + (got.Length > 160 ? got.Substring(0, 160) + "..." : got).Replace("\n", "\\n") + "\"");
                                 }
                                 int ex0; fv.TestShell("unalias " + string.Join(" ", Enumerable.Range(1, 301).Select(i => "qa" + i)) + " 2>/dev/null", out ex0);
                             }
@@ -184,7 +186,8 @@ namespace AdeeboMeter
                         }, 1024 * 1024) { IsBackground = true, Name = "selftest shell caps" };
                         th.Start();
                         var sw = System.Diagnostics.Stopwatch.StartNew(); while (th.IsAlive && sw.ElapsedMilliseconds < 60000) { Application.DoEvents(); Thread.Sleep(20); }
-                        if (th.IsAlive) bad.Add("the cases didn't finish in 60 s");
+                        if (th.IsAlive) { System.Threading.Volatile.Write(ref capsGiveUp[0], 1); bad.Add("the cases didn't finish in 60 s"); th.Join(15000); }
+                        lock (capsBad) bad.AddRange(capsBad);   /* the worker kept its own list - never two threads on one */
                         if (died != null) bad.Add("a case threw " + died.GetType().Name + ": " + died.Message);
                         sb.AppendLine("      caps checked in " + sw.ElapsedMilliseconds + " ms on a 1 MB stack");
 

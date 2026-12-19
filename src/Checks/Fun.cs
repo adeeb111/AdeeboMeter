@@ -92,7 +92,9 @@ namespace AdeeboMeter
             var bad = worst.Where(e => e.Lv == 1 || e.Lv == 2).ToList();
             DateTime from = worst[0].T, to = worst[worst.Count - 1].T;
             var low = bad.FirstOrDefault(e => e.Lv == 2) ?? bad[0];
-            int blame = bad.GroupBy(Layer).OrderByDescending(gr => gr.Count(e => e.Lv == 2) * 3 + gr.Count()).First().Key;
+            /* 19 Dec (T66-4): ties are broken on purpose (more reds, then whichever came first) and the story says it was shared */
+            var votes = bad.GroupBy(Layer).Select(gr => new { gr.Key, Score = gr.Count(e => e.Lv == 2) * 3 + gr.Count(), Reds = gr.Count(e => e.Lv == 2), First = gr.Min(e => e.T) }).OrderByDescending(v => v.Score).ThenByDescending(v => v.Reds).ThenBy(v => v.First).ToList();
+            int blame = votes[0].Key; bool shared = votes.Count > 1 && votes[1].Score == votes[0].Score;
             var healed = worst.LastOrDefault(e => e.Lv == 0 && e.T > low.T);
             var outs = Outages.Last(m, Math.Max(1, (int)(DateTime.Today - day).TotalDays + 1)).Where(o => !o.EndUnseen && o.From >= from.AddMinutes(-1) && o.From <= to.AddMinutes(1)).ToList();
             double outMin = outs.Sum(o => o.Len.TotalMinutes);
@@ -112,6 +114,7 @@ namespace AdeeboMeter
                        : blame == 1 ? Voice.P("This one was close to home: your Wi-Fi or router. It's not a character flaw. A cable, or moving closer to the router, is self-care.", "Most of it was your Wi-Fi or router. A cable or a better spot helps; Toolbox › Wi-Fi has the details.")
                        : blame == 3 ? Voice.P("It was DNS. It's always DNS. Toolbox › DNS race finds you a calmer one.", "Most of it was DNS. Toolbox › DNS race compares servers.")
                        : Voice.P("It was this PC, working too hard. Rest is productive. So is closing a few apps.", "Most of it was this PC being busy. The Apps tab shows what.");
+            if (shared) { Func<int, string> lname = k => k == 2 ? "your provider" : k == 1 ? "your Wi-Fi or router" : k == 3 ? "DNS" : "this PC"; who += " " + Voice.P("Honestly, " + lname(votes[1].Key) + " had just as big a part.", "(" + char.ToUpperInvariant(lname(votes[1].Key)[0]) + lname(votes[1].Key).Substring(1) + " played as big a part.)"); }
             ch.Add(new[] { Voice.P("What we learned", "Cause"), who, "smug" });
 
             string title = Voice.P("Network therapy: " + when, "What happened " + dayName);

@@ -16,7 +16,7 @@ namespace AdeeboMeter
     // how to measure). Everything is validated here and again when the file is read; nothing typed can become a command.
     sealed class GameEditor : Form
     {
-        sealed class Line { public RoundBox Name, Where, Host, Port; public ComboBox How; public Label Result; public PillButton Remove; public Panel Row; }
+        sealed class Line { public RoundBox Name, Where, Host, Port; public ComboBox How; public Label Result; public PillButton Remove; public Panel Row; public int Gen; }
         readonly Game g; readonly bool isNew;
         readonly RoundBox name, exe; readonly FlowLayoutPanel list; readonly Label err; readonly List<Line> lines = new List<Line>();
         public bool Saved;
@@ -46,7 +46,7 @@ namespace AdeeboMeter
             var test = new PillButton("Test these now", PillButton.K.Chip); test.Click += delegate { TestAll(); };
             var imp = new PillButton("Import...", PillButton.K.Chip); imp.Click += delegate { Import(); };
             var expo = new PillButton("Export...", PillButton.K.Chip); expo.Click += delegate { Export(); };
-            var reset = new PillButton("Reset to defaults", PillButton.K.Chip) { Visible = !g.Custom && !asNew }; reset.Click += delegate { Games.Reset(g.Id); Saved = true; Close(); };
+            var reset = new PillButton("Reset to defaults", PillButton.K.Chip) { Visible = !g.Custom && !asNew }; reset.Click += delegate { if (AskCard.Show(this, L.T("Put this game back to the servers it came with? Your changes to it are removed."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Games.Reset(g.Id); Saved = true; Close(); };   /* 19 Dec (T75-3): asked first - it can't be undone */
             var cancel = new PillButton("Cancel", PillButton.K.Chip); cancel.Click += delegate { Close(); };
             var save = new PillButton("Save", PillButton.K.Primary); save.Click += delegate { Save(); };
             foreach (var b in new Control[] { add, test, imp, expo, reset, cancel, save }) { b.Margin = new Padding(0, 0, Sc(8), 0); bottom.Controls.Add(b); }
@@ -75,6 +75,8 @@ namespace AdeeboMeter
             l.Remove.Click += delegate { lines.Remove(l); list.Controls.Remove(row); row.Dispose(); };
             l.Host.Tag = s.Kind + "|" + s.Host;   /* the kind, and the host it was loaded with (bug-hunt M-6) */
             row.Controls.AddRange(new Control[] { l.Name, l.Where, l.Host, l.How, l.Port, l.Result, l.Remove });
+            EventHandler stale = delegate { l.Gen++; l.Result.Text = ""; };   /* 19 Dec (T75-1): a result belongs to what was tested - an edit clears it, and a late answer for the old values is dropped */
+            l.Host.Box.TextChanged += stale; l.Port.Box.TextChanged += stale; l.How.SelectedIndexChanged += stale;
             lines.Add(l); list.Controls.Add(row);
         }
 
@@ -134,12 +136,12 @@ namespace AdeeboMeter
             foreach (var l in targets) l.Result.Text = "...";
             for (int i = 0; i < targets.Count && i < servers.Count; i++)
             {
-                var l = targets[i]; var s = servers[i];
+                var l = targets[i]; var s = servers[i]; int g0 = l.Gen;
                 Task.Factory.StartNew(() =>
                 {
                     string used; double v = GamePing.Probe(s, out used);
                     string t = double.IsNaN(v) ? AdeeboMeter.L.T("no reply") : Math.Round(v) + " ms";
-                    try { BeginInvoke((Action)delegate { if (!l.Result.IsDisposed) l.Result.Text = t; }); } catch (InvalidOperationException) { }
+                    try { BeginInvoke((Action)delegate { if (!l.Result.IsDisposed && l.Gen == g0) l.Result.Text = t; }); } catch (InvalidOperationException) { }
                 });
             }
         }
