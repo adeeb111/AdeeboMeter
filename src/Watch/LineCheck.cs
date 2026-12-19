@@ -79,10 +79,11 @@ namespace AdeeboMeter
                 int knocked = recent.Count(z => !z.NoProbe);
                 double ms = double.IsNaN(r.FarMs) ? 999 : r.FarMs, lossPct = knocked == 0 ? 0 : 100.0 * lost / knocked;
                 double s = 100;
-                if (ms > 40) s -= Math.Min(40, (ms - 40) / 4);                 /* every 4 ms over 40 costs a point, at most 40 */
+                /* 19 Dec (T84-1/T86-2/T87-2): the deductions keep growing - a line far past a threshold is "Not ready", never the same as one just past it */
+                if (ms > 40) s -= Math.Min(70, (ms - 40) / 4);                 /* every 4 ms over 40 costs a point (from ~320 ms: Not ready) */
                 if (!double.IsNaN(r.Usual) && ms > r.Usual * 1.5) s -= 10;     /* slower than this line usually is */
-                s -= Math.Min(40, lossPct * 8);                                /* each 1% lost costs 8 */
-                s -= Math.Min(15, (r.Days - r.DaysClean) * 4);                 /* dips on recent market days */
+                s -= Math.Min(70, lossPct * 8);                                /* each 1% lost costs 8 (from ~6%: Not ready) */
+                s -= Math.Min(30, (r.Days - r.DaysClean) * 4);                 /* dips on recent market days (every day dipping: never "Ready to trade") */
                 if (!double.IsNaN(cpu) && cpu > 85) s -= 8;
                 // hunt 19 T12-4: wobble counts too, and one lucky knock is not a verdict - "Ready to trade" needs a few
                 if (far.Count >= 3) { double mean = far.Average(), sd = Math.Sqrt(far.Sum(x => (x - mean) * (x - mean)) / far.Count); if (sd > 20) s -= Math.Min(20, (sd - 20) / 2); }

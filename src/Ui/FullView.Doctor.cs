@@ -171,9 +171,11 @@ namespace AdeeboMeter
                         y += 44 * S;
                         DateTime b2 = days[days.Count - 1], a = days.Where(d => d <= b2.AddDays(-docSince)).DefaultIfEmpty(days[0]).Last(); if (docSince == 99) a = days[0];
                         string key = a.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + b2.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-                        if (docDiffKey != key) { docDiffKey = key; docDiff = Doctor.Diff(Doctor.Load(a), Doctor.Load(b2)); }
+                        /* 19 Dec (T111-1): a snapshot that couldn't be read isn't "nothing changed" - it says so, and is tried again next paint */
+                        if (docDiffKey != key) { var la = Doctor.Load(a); var lb = Doctor.Load(b2); if (la == null || lb == null) { docDiff = null; docDiffKey = ""; } else { docDiffKey = key; docDiff = Doctor.Diff(la, lb); } }
                         g.DrawString(string.Format(L.T("{0} compared with {1}"), b2.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), a.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture)), Draw.fSmall, muted, x, y); y += 24 * S;
-                        if (docDiff == null || docDiff.Count == 0) { g.DrawString(L.T("Nothing changed between them."), Draw.fBody, muted, x, y); y += 28 * S; }
+                        if (docDiff == null) { g.DrawString(L.T("Couldn't read one of the two snapshots - try again in a moment."), Draw.fBody, muted, x, y); y += 28 * S; }
+                        else if (docDiff.Count == 0) { g.DrawString(L.T("Nothing changed between them."), Draw.fBody, muted, x, y); y += 28 * S; }
                         else foreach (var d in docDiff.Take(80))
                             {
                                 Color dc = d[0] == '+' ? Theme.Green : d[0] == '-' ? Theme.Red : Theme.Amber;

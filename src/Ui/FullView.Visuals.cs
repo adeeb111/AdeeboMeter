@@ -708,13 +708,17 @@ namespace AdeeboMeter
         float VisRoams(Graphics g, float x, float y, float w, string state)
         {
             var evs = new List<object[]>();
-            foreach (var o in VisRows())
+            /* 19 Dec (T122-1): the tool's event rows (levels 6/7, the time in front of the text) are what the day is drawn from -
+               VisRows leaves those out, so the picture always said "No moves" */
+            foreach (var o in (tbRows ?? new List<string[]>()).Where(z => z.Length > 2))
             {
-                var m = Regex.Match(o[1], @"^([0-9]{1,2}):([0-9]{2})$"); if (!m.Success) continue;
+                var m = Regex.Match(o[1], @"^([0-9]{1,2}):([0-9]{2})$");
+                if (!m.Success && (o[0] == "6" || o[0] == "7")) m = Regex.Match(o[2], @"(?:^|\s)([0-9]{1,2}):([0-9]{2}):[0-9]{2}(?=\s)");
+                if (!m.Success) continue;
                 double hr = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) / 60.0;
                 bool drop = o[2].IndexOf("drop", StringComparison.OrdinalIgnoreCase) >= 0 || o[2].IndexOf("lost", StringComparison.OrdinalIgnoreCase) >= 0 || o[0] == "2";
                 var sg = Regex.Match(o[2], @"([0-9]+%\s*→\s*[0-9]+%)");
-                evs.Add(new object[] { hr, o[1], drop, sg.Success ? sg.Groups[1].Value : "" });
+                evs.Add(new object[] { hr, m.Groups[1].Value + ":" + m.Groups[2].Value, drop, sg.Success ? sg.Groups[1].Value : "" });
             }
             var r = VisCard(g, x, y, w, 172 * S, "THE LAST DAY - EVERY MOVE BETWEEN ACCESS POINTS", state);
             float bx = r.X + 28 * S, bw = r.Width - 56 * S, ay = r.Y + 96 * S;

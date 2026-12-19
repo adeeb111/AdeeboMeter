@@ -172,7 +172,9 @@ namespace AdeeboMeter
             {
                 var f = line.TrimEnd('\r').Split('|'); if (f.Length < 4 || f[0] == "") continue;
                 string k = discovery ? DiscKind(f[0]) : Kind(f[0]); if (k == "") continue;
-                List<string[]> l; if (!seen.TryGetValue(k, out l)) { l = new List<string[]>(); seen[k] = l; } if (l.Count < 200) l.Add(f); int hc; heard.TryGetValue(k, out hc); heard[k] = hc + 1;
+                List<string[]> l; if (!seen.TryGetValue(k, out l)) { l = new List<string[]>(); seen[k] = l; } /* 19 Dec (T81-2): past the first 200, a packet from a sender (or DHCP server id) not seen yet is still kept - a second server heard late counts */
+                Func<string[], string> who = x => (x.Length > 10 && x[10].Trim() != "" ? x[10].Trim() : "") + "|" + (x[2] != "" ? x[2] : x[3] != "" ? x[3] : x[1]);
+                if (l.Count < 200 || (l.Count < 1000 && !l.Any(x => who(x) == who(f)))) l.Add(f); int hc; heard.TryGetValue(k, out hc); heard[k] = hc + 1;
             }
             if (seen.Count == 0 && (run.Stop || cutShort != "" || listened < secs)) { rows.Add(R(3, "Heard nothing", "in " + listened + " of " + secs + " s - " + (run.Stop ? "stopped by you" : "the capture ended early" + (cutShort != "" ? ": " + Draw.Trunc(cutShort, 60) : "")) + ", so this isn't a full listen", "", "u")); return rows; }
             if (seen.Count == 0) rows.Add(discovery ? R(0, "Heard nothing", "no mDNS, SSDP, LLMNR or NetBIOS in " + secs + " s", "A quiet, well-run network - or one that blocks multicast between devices (common on guest Wi-Fi).", "m") : R(0, "Heard nothing", "no routing protocol, redundancy or switch control traffic in " + secs + " s", "That's how a user segment should look: routers keep their protocols on their own links.", "m"));

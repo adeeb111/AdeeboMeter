@@ -175,6 +175,7 @@ namespace AdeeboMeter
                 // AM-CG-278: each feed shows up as soon as it's in, and a feed that fails keeps what it had (marked as old)
                 Action<string, List<Game>, List<Story>, string> publish = (feed, gs, ss, note) =>
                 {
+                    if (gs != null && gs.Count > 300) gs = gs.Take(300).ToList();   /* 19 Dec (T124-1): a real feed has dozens of games a day - never thousands to keep and match */
                     lock (k)
                     {
                         if (gen != keyGen) return;   /* the key changed while this ran - this answer is for the old one */

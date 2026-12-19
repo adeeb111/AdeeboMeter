@@ -214,7 +214,7 @@ namespace AdeeboMeter
         // ---------- overlapping networks (home LAN vs VPN)
         public static List<string[]> Overlap()
         {
-            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal);
+            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal); int unreadParts = 0;   /* T129-1 */
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 try
@@ -229,7 +229,7 @@ namespace AdeeboMeter
                         nets.Add(Tuple.Create(ni.Name, ip & m, m, Monitor.IsVpn(ni)));
                     }
                 }
-                catch (Exception e) { Program.Log("overlap: " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("overlap: " + e.Message); unreadParts++; }
             }
             foreach (var n in nets) rows.Add(new[] { "3", n.Item1 + (n.Item4 ? " (VPN)" : ""), Routes.Ip(n.Item2) + "/" + Bits(n.Item3), "", "w" });
             bool found = false; var told = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* 19 Dec (H4-17): one row per virtual switch and range */
@@ -248,13 +248,15 @@ namespace AdeeboMeter
                 }
             try
             {
-                var routes = Routes.Read(); var lan = nets.Where(n => !n.Item4).ToList();
+                var routes = Routes.Read(); var lan = nets.Where(n => !n.Item4).ToList(); if (routes.Count == 0) unreadParts++;   /* a route table is never empty - empty is a failed read */
                 foreach (var r in routes.Where(r => r.Vpn && r.Prefix > 0 && r.Prefix < 32))
                     // only a VPN route at least as specific as the LAN's own wins over it (0/1 + 128/1 of a full tunnel doesn't)
                     foreach (var l in lan) { uint m = Math.Min(r.Mask, l.Item3); if (r.Mask >= l.Item3 && (r.Dest & m) == (l.Item2 & m)) { found = true; rows.Insert(0, new[] { "1", "VPN route over your LAN", "the VPN claims " + Routes.Ip(r.Dest) + "/" + r.Prefix + ", which covers your home network " + Routes.Ip(l.Item2), "Printers and other home devices may become unreachable while the VPN is up.", "i" }); } }
             }
-            catch (Exception e) { Program.Log("overlap routes: " + e.Message); }
-            if (!found) rows.Insert(0, Row("0", "Overlap", "none - your networks and the VPN don't share addresses", "", "i"));
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("overlap routes: " + e.Message); unreadParts++; }
+            /* 19 Dec (T129-1): "none" only when everything was read */
+            if (!found) rows.Insert(0, unreadParts > 0 ? Row("3", "Overlap", "none found in what could be read - " + unreadParts + " part" + (unreadParts == 1 ? "" : "s") + " (an adapter or the route table) couldn't be read", "", "u")
+                                                     : Row("0", "Overlap", "none - your networks and the VPN don't share addresses", "", "i"));
             return rows;
         }
         static uint BE(IPAddress a) { var b = a.GetAddressBytes(); return (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]); }

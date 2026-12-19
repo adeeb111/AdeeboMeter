@@ -311,3 +311,74 @@ here are still open.
 | T76-1 | fixed | Find my match: uses the game as it is now; nothing saved while its editor is open |
 | T78-1 | kept | PrivatePageCount in SYSTEM_PROCESS_INFORMATION is bytes (.NET's own PrivateMemorySize64 reads the same field) - no change |
 | T80-1 | fixed | Connect: unreadable PC counters say "not cleared" instead of "not the cause" |
+| T3-8 | fixed | = T3-5 above (worker.js strips user:pass) |
+| T3-9 | fixed | = T3-6 above (Cases: "slow" reaches the PC keys) |
+| T3-10 | fixed | = T3-6 above (Sure for Lv0 needs measured observations) |
+| T3-11 | fixed | = T3-7 above (ISP report: cable and "wide enough" only when known) |
+| T4-8 | fixed | ToolMemory.Level: a "u" row at Lv1/2 counts beside rows that judged |
+| T4-9 | fixed | Ready chips coloured by today's answer only |
+| T81-1 | fixed | PVID table flags a native VLAN that isn't on the switch or has no untagged ports |
+| T81-2 | fixed | Listen: past 200 packets, a new sender / DHCP server is still kept |
+| T82-1 | fixed | Slow and PC flows: unreadable counters read "not cleared", never "quiet" |
+| T83-1 | fixed | Trade LOSS (1 MIN): the last 60 s by the samples' own time |
+| T84-1 | fixed | Line Check: loss deduction keeps growing (up to 70) |
+| T84-2 | fixed | OBS: the last 3 s of drops count, not only since the stream started |
+| T85-1 | fixed | Is it down: with online lookups off the PC isn't tried or blamed; the phone's answer stands alone |
+| T86-1 | fixed | Wi-Fi score: loss over 20% costs 60 |
+| T86-2 | fixed | Line Check: latency deduction keeps growing (up to 70) |
+| T87-1 | fixed | Wi-Fi score: router over 150 ms costs 60 |
+| T87-2 | fixed | Line Check: dip-days deduction up to 30 |
+| T88-1 | fixed | IPv6 readiness: a forbidden reach test is grey and out of the score (of 4) |
+| T89-1 | fixed | Wi-Fi score: jitter steps 15 / 30 / 50 |
+| T89-2 | fixed | Wi-Fi score: drops steps 5 / 25 / 50 |
+| T90-1 | fixed | Stream score: a one-quality stream playing smoothly is 100 |
+| T91-1 | fixed | Console verdict: a bad console leg is never "fine" |
+| T91-2 | fixed | Pre-match: "nothing in the way" needs router, traffic and signal measured |
+| T92-1 | fixed | Settings import: repeated keys count once (pins stay a list) |
+| T93-1 | fixed | Stream no-ladder verdict uses the slow moments, like the score |
+| T94-1 | fixed | Printer: stopped printing is a problem; other/unknown status is "can't tell" (grey) |
+| T95-1 | fixed | Best/worst hours show the spikes (P95) they are ranked by |
+| T97-1 | fixed | Check my PC: warned disks and screens with advice are never the ones cut; +N more counted |
+| T99-1 | fixed | = T97-1 |
+| T99-2 | fixed | Update-break: room for 800 updates / 600 driver events before filtering |
+| T100-1 | fixed | Memory: below-rated sticks come first; +N more counted |
+| T101-1 | fixed | Hosts file judged whole (up to 500,000 lines; more says so) |
+| T102-1 | fixed | Disk picture: no made-up cache cliff - "too quick to draw" |
+| T103-1 | fixed | SENDS: shares (SMB with your account), dc (DNS + 6 ports) |
+| T103-2 | fixed | SENDS: asexplore (RIPEstat/PeeringDB), hotel (HTTP test page + DNS) |
+| T104-1 | fixed | Felt-slow picture: no made-up timeline under YOUR RESULT |
+| T104-2 | fixed | Neighbourhood picture: no made-up devices under YOUR RESULT |
+| T104-3 | fixed | Memory picture: no made-up sticks/channels under YOUR RESULT |
+| T106-1 | fixed | VPN-leak picture: no made-up green steps under YOUR RESULT |
+| T106-2 | fixed | Gateway picture: no made-up 192.168.1.1 under YOUR RESULT (hops picture too) |
+| T106-3 | fixed | Net-capacity picture: no made-up pipes under YOUR RESULT |
+| T107-1 | fixed | Call priority: UDP-family call packets only; green only when most are marked |
+| T108-1 | fixed | SENDS: certcmp (TLS handshake), route (DNS for a name), printer (printer ports) |
+| T109-1 | fixed | Duplicate-IP picture needs the "Address conflicts" row; unread log gets no picture |
+| T109-2 | fixed | Hash picture: no made-up fingerprint or "does NOT match" when nothing was read |
+| T111-1 | fixed | Network Doctor: an unreadable snapshot says so, never "Nothing changed" |
+| T111-2 | fixed | UDP-MTU picture: no made-up 1452 under YOUR RESULT |
+| T114-1 | fixed | DNS compare: SERVFAIL/REFUSED can't compare; NXDOMAIN isn't the same as an empty answer |
+| T114-2 | fixed | Kick-off outlook: a week the line was down counts as a drop |
+| T114-3 | fixed | Game compare: an unreadable file is never written over |
+| T116-1 | fixed | DASH $Number%0Nd$ width capped at 2 digits |
+| T119-1 | fixed | HLS/DASH ladder: set-based dedupe, at most 200 qualities |
+| T120-1 | fixed | DNS race: REFUSED/SERVFAIL are failures, not fast answers |
+| T120-2 | fixed | already done (DnsAsk.Answered: NXDOMAIN counts as a failure) |
+| T120-3 | fixed | Mail protection: SERVFAIL/REFUSED is "couldn't check" |
+| T120-5 | fixed | Domain controllers: an answer with no SRV records is red, not "0 listed" |
+| T121-1 | fixed | KEV list: at most 5,000 entries, future dates dropped |
+| T122-1 | fixed | Roams picture reads the event rows (levels 6/7) |
+| T122-2 | fixed | Listening: an unread connection table says so, not "0 ports" |
+| T123-1 | fixed | ARP: Arp.Table(out failed); a failed read isn't "0 neighbours" |
+| T123-2 | fixed | Security headers: an error page (4xx/5xx) isn't judged |
+| T124-1 | fixed | Sports: at most 300 games kept per feed |
+| T125-1 | fixed | Saved Wi-Fi: profiles that couldn't be read are counted; "none open" only when all were read |
+| T125-2 | fixed | Hotel check: unread neighbour table isn't "none - kept apart" |
+| T127-1 | fixed | Trusted roots: a machine-store interceptor is named even beside a user root |
+| T129-1 | fixed | Overlap: "none" only when every adapter and the route table were read |
+| T168-1 | fixed | Disconnects: VPN drops counted by event level, not words |
+| T170-1 | fixed | What changed: updates and sleep/wake chosen by provider and event number |
+| T172-1 | fixed | 802.1X: 15503 disconnected and 15514 failed by number |
+| T175-1 | fixed | Six months: a stopped run isn't saved |
+| T181-1 | fixed | KEV: an answer under 90% of the kept list doesn't replace it |

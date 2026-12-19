@@ -162,7 +162,7 @@ namespace AdeeboMeter
             if (pvid.Count > 0)
             {
                 rows.Add(R(4, "Native VLAN per port (PVID)", pvid.Count + " ports", "Untagged traffic arriving on the port lands in this VLAN. A PVID that isn't one of the port's untagged VLANs is usually a mistake.", "m"));
-                Table(rows, new[] { "Port", "Native VLAN" }, pvid.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(500).Select(p => new[] { pn(p), I((long)Snmp.Num(pvid[p])) }).ToList(), pvid.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(500).Select(p => { string v = I((long)Snmp.Num(pvid[p])); var vl = list.FirstOrDefault(r => r.i == v); return vl != null && vl.Un.Count > 0 && !vl.Un.Contains(pn(p)); }).ToList());
+                Table(rows, new[] { "Port", "Native VLAN" }, pvid.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(500).Select(p => new[] { pn(p), I((long)Snmp.Num(pvid[p])) }).ToList(), pvid.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(500).Select(p => { string v = I((long)Snmp.Num(pvid[p])); var vl = list.FirstOrDefault(r => r.i == v); return list.Count > 0 && (vl == null || !vl.Un.Contains(pn(p))); }).ToList());   /* 19 Dec (T81-1): a native VLAN that isn't on the switch, or has no untagged ports, is flagged too */
             }
             return rows;
         }

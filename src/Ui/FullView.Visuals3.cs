@@ -219,6 +219,7 @@ namespace AdeeboMeter
                 if (tbSel == "inventory") { if (o[1] == "Home" || o[2] == "") continue; devs.Add(Tuple.Create(o[1], o[2].Split(DotSep2, StringSplitOptions.None)[0], o[2].Contains("here now"))); }
                 else if (Regex.IsMatch(o[1], @"^\d+\.\d+\.\d+\.\d+$")) { string[] p = o[2].Split(DotSep1, StringSplitOptions.None); devs.Add(Tuple.Create(p.Length > 1 && !Regex.IsMatch(p[1], @"^\d+ ms$") ? p[1] : o[1], o[1], true)); }
             }
+            if (devs.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
             if (devs.Count == 0) devs = HoodDefault.Select(z => Tuple.Create(L.T(z), "", true)).ToList();
             var r = VisCard(g, x, y, w, 300 * S, tbSel == "sweep" ? "A KNOCK ON EVERY ADDRESS - WHO ANSWERED" : "WHO'S ON YOUR NETWORK", st);
             float cx = r.X + r.Width / 2, cy = r.Y + 150 * S, rad = Math.Min(110 * S, r.Width / 4); int n = Math.Min(devs.Count, 10); bool live = WindowsAnimates();

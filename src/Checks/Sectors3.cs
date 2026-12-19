@@ -293,7 +293,12 @@ namespace AdeeboMeter
                     double kbps = live && live2 && !double.IsNaN(b1) && !double.IsNaN(b2) && b2 > b1 && secs > 0.5 ? (b2 - b1) * 8 / secs / 1000 : double.NaN;
                     int warn = 0; var s = m.Latest;
                     rows.Add(R(live ? 0 : 3, "Streaming", live ? "live" + (!double.IsNaN(kbps) ? " · sending " + Math.Round(kbps) + " kbps right now" : "") : "not live right now (the numbers below are OBS's since it started)", "", "m"));
-                    double netDrop = tot > 0 ? 100 * sk / tot : double.NaN; bool nd = netDrop >= 1; if (nd) warn++;
+                    /* 19 Dec (T84-2): the last 3 s (between the two readings) count, not only the rate since the stream started - a stream
+                       dropping everything now isn't hidden behind two good hours */
+                    double sk1 = J(s1, "outputSkippedFrames"), tot1 = J(s1, "outputTotalFrames");
+                    double nowDrop = live && live2 && !double.IsNaN(sk1) && !double.IsNaN(tot1) && tot - tot1 > 0 ? 100 * Math.Max(0, sk - sk1) / (tot - tot1) : double.NaN;
+                    double netDrop = tot > 0 ? 100 * sk / tot : double.NaN; if (!double.IsNaN(nowDrop) && (double.IsNaN(netDrop) || nowDrop > netDrop)) netDrop = nowDrop;
+                    bool nd = netDrop >= 1; if (nd) warn++;
                     rows.Add(R(double.IsNaN(netDrop) ? 3 : nd ? 2 : 0, "Dropped (network)", double.IsNaN(netDrop) ? "-" : netDrop.ToString("0.0", CultureInfo.InvariantCulture) + "% of frames" + (!double.IsNaN(cong) ? " · congestion " + Math.Round(cong * 100) + "%" : ""), nd ? "The upload can't keep up: lower the bitrate (Ready to stream? suggests a safe one), use a cable, or pause uploads." : "", "m"));
                     double encDrop = eTot > 0 ? 100 * eLag / eTot : double.NaN; bool ed = encDrop >= 1; if (ed) warn++;
                     rows.Add(R(double.IsNaN(encDrop) ? 3 : ed ? 1 : 0, "Skipped (encoding)", double.IsNaN(encDrop) ? "-" : encDrop.ToString("0.0", CultureInfo.InvariantCulture) + "% of frames", ed ? "The encoder can't keep up - not the network: use the GPU encoder (NVENC, QuickSync, AMF) or a faster preset." : "", "m"));

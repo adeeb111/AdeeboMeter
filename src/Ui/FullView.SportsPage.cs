@@ -287,7 +287,7 @@ namespace AdeeboMeter
                 MkSpText(g, s.Day.ToString(AdeeboMeter.Draw.Loc("MMM d"), CultureInfo.CurrentCulture), Draw.fTiny, Paper.Muted, bx - 4 * S, ch.Bottom + 4 * S);
             }
             // the outlook beside it: from those weeks only
-            double med = ok.Select(s => s.Ms).OrderBy(v => v).ElementAt(ok.Count / 2); bool lossy = ok.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2);
+            double med = ok.Select(s => s.Ms).OrderBy(v => v).ElementAt(ok.Count / 2); bool lossy = slots.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2) || slots.Any(s => double.IsNaN(s.Ms) && !double.IsNaN(s.Loss));   /* 19 Dec (T114-2): a week the line was down at this hour (no answers, loss recorded) counts as a drop */
             float ox = x + w * 0.66f; MkSpText(g, L.T("Outlook for kick-off"), Paper.Head3, Paper.Head, ox, y + 58 * S);
             Paper.Pill(g, ok.Count < 3 ? L.T("Too little history") : lossy ? L.T("Watch out") : med < 50 ? L.T("Good") : L.T("Fair"), ox + 80 * S, y + 88 * S, ok.Count < 3 ? Paper.Muted : lossy ? Paper.Amber : med < 50 ? Paper.Green : Paper.Amber);
             float ty = y + 128 * S;

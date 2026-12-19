@@ -151,6 +151,7 @@ namespace AdeeboMeter
             // the lines: processor %, disk busy %, ping (own scale)
             Func<string, List<double>> ser = name => { var m = Regex.Match(tl, name + @"\s+([-\dx ]+)"); return m.Success ? m.Groups[1].Value.Trim().Split(' ').Select(t => t == "x" ? -1 : t == "-" ? double.NaN : double.Parse(t, CultureInfo.InvariantCulture)).ToList() : new List<double>(); };
             var cpu = ser("CPU"); var disk = ser("Disk"); var mem = ser("Memory"); var ping = ser("Ping");
+            if (cpu.Count < 2 && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
             if (cpu.Count < 2) { cpu = new List<double> { 10, 12, 30, 20, 15, 12 }; disk = new List<double> { 5, 8, 10, 6, 5, 4 }; mem = new List<double> { 52, 53, 58, 57, 55, 54 }; /* L-282: all four lines */ ping = new List<double> { 14, 15, 14, 16, 15, 14 }; }
             var gr = new RectangleF(r.X + 50 * S, r.Y + 100 * S, r.Width - 110 * S, 150 * S);
             using (var p = new Pen(Theme.Line, 1 * S)) { g.DrawRectangle(p, gr.X, gr.Y, gr.Width, gr.Height); g.DrawLine(p, gr.X, gr.Y + gr.Height * 0.1f, gr.Right, gr.Y + gr.Height * 0.1f); }
@@ -189,11 +190,15 @@ namespace AdeeboMeter
             var gr = new RectangleF(r.X + 60 * S, by + 20 * S, r.Width - 340 * S, 150 * S);
             using (var p = new Pen(Theme.Line, 1 * S)) g.DrawRectangle(p, gr.X, gr.Y, gr.Width, gr.Height);
             VText(g, L.T("write speed, every ½ second"), Draw.fTiny, Theme.Sub, gr.X, gr.Y - 16 * S);
-            if (series.Count < 2) series = new List<double> { 1800, 1850, 1820, 1790, 1800, 1810, 240, 230, 235, 228 };
-            double smax = Math.Max(series.Max(), 1) * 1.1; var pts = series.Select((v, i) => new PointF(gr.X + gr.Width * i / (series.Count - 1), gr.Bottom - gr.Height * (float)(v / smax))).ToArray();
-            using (var p = new Pen(VPurple, 2.5f * S)) g.DrawLines(p, pts);
-            string cliff = RV("Write cache runs out"); if (cliff != "") VText(g, "↓ " + L.T("cache full") + ": " + Cut(cliff, 60), Draw.fSmall, Theme.Red, gr.X + 10 * S, gr.Bottom + 6 * S);
-            VText(g, HwSpecs.Fmt(smax / 1.1) + " MB/s", Draw.fTiny, Theme.Sub, r.X + 14 * S, gr.Y);
+            /* 19 Dec (T102-1): no curve was measured (the write was too quick) - the box says so; no made-up cliff */
+            if (series.Count < 2) VText(g, L.T("too quick to draw - the write finished inside a second"), Draw.fSmall, Theme.Sub, gr.X + 12 * S, gr.Y + gr.Height / 2 - 8 * S);
+            else
+            {
+                double smax = Math.Max(series.Max(), 1) * 1.1; var pts = series.Select((v, i) => new PointF(gr.X + gr.Width * i / (series.Count - 1), gr.Bottom - gr.Height * (float)(v / smax))).ToArray();
+                using (var p = new Pen(VPurple, 2.5f * S)) g.DrawLines(p, pts);
+                string cliff = RV("Write cache runs out"); if (cliff != "") VText(g, "↓ " + L.T("cache full") + ": " + Cut(cliff, 60), Draw.fSmall, Theme.Red, gr.X + 10 * S, gr.Bottom + 6 * S);
+                VText(g, HwSpecs.Fmt(smax / 1.1) + " MB/s", Draw.fTiny, Theme.Sub, r.X + 14 * S, gr.Y);
+            }
             // one small read on a log scale: SSD 0.1 ms, eMMC 1 ms, spinning disk 10 ms
             float lx = gr.Right + 40 * S, lw = r.Right - 30 * S - lx, ly = gr.Y + 40 * S;
             VText(g, L.T("one small read"), Draw.fTiny, Theme.Sub, lx, gr.Y - 16 * S);
@@ -210,6 +215,7 @@ namespace AdeeboMeter
         {
             var sticks = Res().Where(o => o[2].Contains("GB") && (o[1].Contains("DIMM") || o[1].Contains("Channel") || o[1].Contains("Bank") || o[1] == "Memory stick" || o[1].Contains("Slot"))).ToList();
             double ch = HN(RV("Channels"), @"^(\d)"), ceil = HN(RV("Ceiling"), @"([\d,.]+)\s*GB/s"), got = HN(RV("Measured"), @"([\d,.]+)\s*GB/s"), borrow = HN(RV("Built-in graphics borrows"), @"([\d.]+)\s*GB");
+            if ((double.IsNaN(ch) || sticks.Count == 0) && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
             if (double.IsNaN(ch)) ch = 2; if (sticks.Count == 0) sticks = IdleSticks.ToList();
             var r = VisCard(g, x, y, w, 300 * S, "THE MEMORY: STICKS, CHANNELS (LANES) AND SPEED", st);
             // two lanes to the processor; each stick sits on one
@@ -307,6 +313,7 @@ namespace AdeeboMeter
             pipes.Add(Tuple.Create("This PC's link", HN(RV("This PC's link"), @"([\d,.]+)\s*Mbps")));
             double wifi = HN(RV("Wi-Fi link rate"), @"([\d,.]+)\s*Mbps"); if (!double.IsNaN(wifi)) pipes.Add(Tuple.Create("Wi-Fi (≈60% of its rate)", wifi * 0.6));
             pipes.Add(Tuple.Create("Disk (writing)", HN(RV("Disk write speed"), @"=\s*([\d,.]+)\s*Mbps")));
+            if (pipes.All(p => double.IsNaN(p.Item2)) && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
             if (pipes.All(p => double.IsNaN(p.Item2))) pipes = new List<Tuple<string, double>> { Tuple.Create("Internet", 940.0), Tuple.Create("This PC's link", 1000.0), Tuple.Create("Disk (writing)", 760.0) };
             var known = pipes.Where(p => !double.IsNaN(p.Item2)).ToList(); double max = known.Max(p => p.Item2), min = known.Min(p => p.Item2);
             var r = VisCard(g, x, y, w, 120 * S + pipes.Count * 50 * S, "FROM THE INTERNET TO YOUR FILES: THE NARROWEST PIPE WINS", st);

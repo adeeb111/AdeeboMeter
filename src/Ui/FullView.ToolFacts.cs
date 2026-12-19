@@ -48,8 +48,16 @@ namespace AdeeboMeter
                 case "chain": case "certfile": case "pfx": case "csr": case "certconv": case "hashf": case "b64": case "certcmds": case "certmatch": return "nothing - it reads the file or text you give it";
                 case "qr": return "nothing - the result rides in the code";
                 // bug-hunt R2-008: the group switch below missed most groups - these are what each one really sends
-                case "subnet": case "roams": case "dhcp": case "dot1x": case "join": case "hosts": case "arp": case "icmpexplain": case "dhcpreplay": case "rareplay": case "eapreplay": case "twopc": case "samplelab": case "friend": case "overlap": case "route": case "shares": case "certcmp":
+                case "subnet": case "roams": case "dhcp": case "dot1x": case "join": case "hosts": case "arp": case "icmpexplain": case "dhcpreplay": case "rareplay": case "eapreplay": case "twopc": case "samplelab": case "friend": case "overlap":
                     return "nothing - it reads this PC, Windows or what you paste";
+                /* 19 Dec (T103-1/T103-2/T108-1): what these really send */
+                case "shares": return "an SMB request to the PC or NAS you type, signed in with your own Windows account";
+                case "dc": return "DNS questions for your domain's controllers, then a connection to six ports on up to three of them";
+                case "certcmp": return "one TLS handshake to the site you type";
+                case "route": return "nothing for an address; a DNS question when you type a name";
+                case "printer": return "a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it";
+                case "asexplore": return "your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)";
+                case "hotel": return "one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name";
                 case "beforeafter": return "the same small checks as Home (router, internet, names), to compare";
                 case "sweep": return "one ping to every address in your network (you confirm it's yours)";
                 case "inventory": return "broadcast and multicast name questions on your own network";

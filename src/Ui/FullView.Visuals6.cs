@@ -328,6 +328,7 @@ namespace AdeeboMeter
         // a file's fingerprint: change one byte and the whole hash changes; compare it with the one the site published
         float HashPic(Graphics g, float x, float y, float w, string st)
         {
+            if (st == "YOUR RESULT" && RV("SHA-256") == "") return y;   /* 19 Dec (T109-2): no hash read (stopped, unreadable) - no made-up fingerprint, no "does NOT match" */
             string file = System.IO.Path.GetFileName(Or(VisIn()[0], "tool.zip")), h = Or(RV("SHA-256"), "3f2a9c…e71b"), want = VisIn().Length > 1 ? VisIn()[1].Trim() : ""; var r = VisCard(g, x, y, w, 200 * S, "THE FILE'S FINGERPRINT", st);
             var doc = new RectangleF(r.X + 30 * S, r.Y + 50 * S, 70 * S, 86 * S); Theme.Fill(g, doc, 6 * S, Theme.Soft); Kit.Icon(g, "report", new RectangleF(doc.X + 20 * S, doc.Y + 20 * S, 30 * S, 30 * S), Theme.Blue); VTextC(g, Cut(file, 20), Draw.fTiny, Theme.Sub, doc.X + doc.Width / 2, doc.Bottom + 6 * S, 140 * S);
             float hx = doc.Right + 70 * S; using (var p = new Pen(Theme.Ink, 2 * S)) { p.CustomEndCap = Cap45; g.DrawLine(p, doc.Right + 10 * S, doc.Y + 43 * S, hx - 10 * S, doc.Y + 43 * S); } VTextC(g, "SHA-256", Draw.fTiny, Theme.Sub, (doc.Right + hx) / 2, doc.Y + 22 * S, 80 * S);

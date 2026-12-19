@@ -7840,3 +7840,12 @@ Stopped early - nothing wrong in the steps that ran. Run it again for a full ans
 Stopped early - some steps didn't run.	Detenido antes de terminar - algunos pasos no se hicieron.
 Couldn't look inside Windows - trying again in a moment.	No se pudo mirar dentro de Windows - se reintenta en un momento.
 not added while the game's servers are being edited. Press Find my match server again when you're done.	no se añadió mientras se editan los servidores del juego. Pulse Buscar el servidor de mi partida otra vez al terminar.
+an SMB request to the PC or NAS you type, signed in with your own Windows account	una petición SMB al PC o NAS que escribe, con su propia cuenta de Windows
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	consultas DNS de los controladores de su dominio y luego una conexión a seis puertos en hasta tres de ellos
+one TLS handshake to the site you type	un saludo TLS con el sitio que escribe
+nothing for an address; a DNS question when you type a name	nada para una dirección; una consulta DNS si escribe un nombre
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	una conexión al puerto de cada impresora de red (9100, 631 o 515), en la dirección que Windows tiene para ella
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	su dirección pública, su red y su prefijo a RIPEstat y PeeringDB (por HTTPS)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	una descarga HTTP simple de la página de prueba de conexión de Microsoft y una consulta DNS de un nombre inventado
+Couldn't read one of the two snapshots - try again in a moment.	No se pudo leer una de las dos instantáneas - inténtelo de nuevo en un momento.
+too quick to draw - the write finished inside a second	demasiado rápido para dibujarlo - la escritura terminó en menos de un segundo

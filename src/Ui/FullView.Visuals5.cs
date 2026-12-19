@@ -118,7 +118,9 @@ namespace AdeeboMeter
                         // address, "is at <MAC> (N ms)" or "no ARP answer"
                         bool clash = tbSel == "dupip"; string me = Or(RV("Your address now"), Or(VisIn()[0], "192.0.2.37")); string maker = RV("Maker");
                         var ans = res.FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], @"^\d+\.\d+\.\d+\.\d+$")); bool noArp = ans != null && ans[2].StartsWith("no ARP", StringComparison.Ordinal);
-                        bool none = clash && ran && RLv("Address conflicts") < 1;
+                        /* 19 Dec (T109-1): "nobody else answered" needs the row that says so - an unread log has none, and gets no picture */
+                        if (clash && st == "YOUR RESULT" && RRow("Address conflicts") == null) return y;
+                        bool none = clash && ran && RRow("Address conflicts") != null && RLv("Address conflicts") == 0;
                         var events = res.Where(o => Regex.IsMatch(o[1], @"^\d{1,2} \w{3}") && Regex.IsMatch(o[2], @"([0-9A-Fa-f]{2}[-:]){5}")).Take(3).ToList();
                         who = new[] { L.T("This PC"), clash ? L.T("another device") : (ans != null ? ans[1] : me), L.T("everyone else") };
                         s.Add(Bc(0, 2, L.T("who has") + " " + (clash ? me : Or(ans != null ? ans[1] : "", me)) + "?", L.T("ARP · broadcast to every device here")));
@@ -177,6 +179,7 @@ namespace AdeeboMeter
                             if (tbSel == "owners") hops.Add(Tuple.Create(num, addr, double.NaN, Regex.Replace(o[2], @"\s*\(.*\)$", ""), Lv(o)));
                             else hops.Add(Tuple.Create(num, addr, RowMs(o[2]), Or(o.Length > 3 ? Regex.Replace(o[3], @"\s*-.*$", "") : "", "the internet"), Lv(o)));
                         }
+                        if (hops.Count == 0 && st == "YOUR RESULT") return y;
                         if (hops.Count == 0) hops = new List<Tuple<string, string, double, string, int>> { Tuple.Create("1", "192.168.1.1", 2.0, "your router", -1), Tuple.Create("2", "198.51.100.1", 8.0, "your provider", -1), Tuple.Create("5", "198.51.100.22", 11.0, "the internet (transit)", -1), Tuple.Create("8", "203.0.113.10", 21.0, "the server", -1) };
                         string why = tbSel == "owners" ? RV("Delay by network") : RV("Would a GPN"); var gr = RRow("Would a GPN");
                         return HopRoad(g, x, y, w, st, tbSel == "owners" ? "WHO CARRIES YOUR TRAFFIC, STRETCH BY STRETCH" : Or(res.Where(o => o[0] == "-1").Select(o => o[1]).FirstOrDefault(), "THE WAY TO THE GAME, HOP BY HOP"), hops,
@@ -249,7 +252,8 @@ namespace AdeeboMeter
                     break;
                 case "gateway":
                     {
-                        string gw = RV("Your gateway"), bk = RV("Backup"), v6 = RV("IPv6 gateway"); string ip = Or(P(gw, 0), "192.168.1.1");
+                        string gw = RV("Your gateway"), bk = RV("Backup"), v6 = RV("IPv6 gateway"); if (P(gw, 0) == "" && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
+                        string ip = Or(P(gw, 0), "192.168.1.1");
                         who = new[] { L.T("This PC"), ip + (P(gw, 2) != "" ? " · " + P(gw, 2) : ""), L.T("the internet") };
                         s.Add(Bc(0, 1, L.T("who has") + " " + ip + "?", L.T("ARP - finding the router's MAC")));
                         s.Add(X(1, 0, L.T("me"), L.T("its MAC address"), double.NaN));

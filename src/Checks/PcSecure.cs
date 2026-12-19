@@ -40,6 +40,8 @@ namespace AdeeboMeter
                 var e = o as Dictionary<string, object>; if (e == null) continue;
                 Func<string, string> s = k => { object x; return e.TryGetValue(k, out x) && x != null ? Convert.ToString(x, CultureInfo.InvariantCulture) : ""; };
                 DateTime a; if (!DateTime.TryParseExact(s("dateAdded"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out a)) continue;
+                if (a > DateTime.Today.AddDays(2)) continue;   /* 19 Dec (T121-1): a date in the future isn't a real entry */
+                if (l.Count >= 5000) break;                    /* the real list is ~1,500 - 5,000 is room to grow, never 100,000 to match against every app */
                 l.Add(new Kev { Cve = Draw.Trunc(s("cveID"), 24), Vendor = Draw.Trunc(s("vendorProject"), 60), Product = Draw.Trunc(s("product"), 80), Name = Draw.Trunc(s("vulnerabilityName"), 120), Added = a, Ransom = s("knownRansomwareCampaignUse").Equals("Known", StringComparison.OrdinalIgnoreCase) });
             }
             return l;
@@ -70,10 +72,12 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    DateTime at; if (Load(out at).Count > 0 && Clock.Age(at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
+                    DateTime at; int had = Load(out at).Count; if (had > 0 && Clock.Age(at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
                     lastTry = DateTime.UtcNow; Program.MarkTried("kev");
                     string j = HttpSmall.Get(KevUrl, 32768, null, null) ?? "";   /* 19 Dec (H10-16): room to grow (1.5 MB today) - a cap hit is said in the log and in Settings' note */
-                    if (Parse(j).Count < 100) { Program.Log("kev: the list didn't look right - kept the old one"); return; }   /* never replace a good list with a broken answer */
+                    int got = Parse(j).Count;
+                    /* 19 Dec (T181-1): the list only grows - an answer much shorter than the one kept is a cut-down copy, not an update */
+                    if (got < 100 || got < had * 9 / 10) { Program.Log("kev: the list didn't look right (" + got + " entries, kept " + had + ") - kept the old one"); return; }   /* never replace a good list with a broken answer */
                     string tmp = Program.TmpFor(KevFile); File.WriteAllText(tmp, j); Program.ReplaceFile(tmp, KevFile);
                     Program.Log("kev: list updated (" + (j.Length >> 10) + " KB)");
                 }

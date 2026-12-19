@@ -122,8 +122,9 @@ namespace AdeeboMeter
             if (!double.IsNaN(s.Mem) && s.Mem > 85) { warn++; var top = s.TopMem.FirstOrDefault(); rows.Add(R(1, "Memory", Math.Round(s.Mem) + "% used" + (top != null ? " - most: " + top.Name : ""), "Close a browser with many tabs before you play.", "w")); }
             string e; var g = Pick("", out e);
             if (g != null) { var b = Best(g); if (b != null) { var v = GamePing.Me.Stat(g.Id, b).Recent(30); rows.Add(R(3, "Best server now", g.Name + " · " + b.Name + " · " + Ms(GameStat.Avg(v)) + (GameStat.Loss(v) > 0 ? " · loss " + Pc(GameStat.Loss(v)) : ""), b.Kind == "estimate" ? "A region estimate - the game picks the real server." : "", "m")); } }
-            bool unknown = double.IsNaN(net);
-            rows.Insert(0, R(warn == 0 ? (unknown ? 3 : 0) : 1, "Ready to play?", warn == 0 ? (unknown ? "not checked yet - the internet check has no reading" : "yes - nothing in the way") : warn + " thing" + (warn == 1 ? "" : "s") + " could spoil the match", "AdeeboMeter only suggests - it never closes a program for you.", "i"));
+            /* 19 Dec (T91-2): "nothing in the way" needs the router and this PC's traffic measured too (and the signal, on Wi-Fi) */
+            bool unknown = double.IsNaN(net) || double.IsNaN(gw) || noTraffic || (kind == "Wi-Fi" && sig < 0);
+            rows.Insert(0, R(warn == 0 ? (unknown ? 3 : 0) : 1, "Ready to play?", warn == 0 ? (unknown ? (double.IsNaN(net) ? "not checked yet - the internet check has no reading" : "nothing in the way so far - some parts weren't measured yet (grey below)") : "yes - nothing in the way") : warn + " thing" + (warn == 1 ? "" : "s") + " could spoil the match", "AdeeboMeter only suggests - it never closes a program for you.", "i"));
             return rows;
         }
         static string Pc0(double v) { return double.IsNaN(v) ? "-" : v.ToString("0.#", CultureInfo.CurrentCulture); }
@@ -158,15 +159,16 @@ namespace AdeeboMeter
             var slots = perSlot[server].Where(x => x.Value.N >= 30)   /* bug-hunt ML-52: half an hour of minutes, at least, before an hour can be "the best time" */
                 .Select(x => new { D = x.Key / 24, H = x.Key % 24, Avg = x.Value.Avg, P95 = x.Value.P95, Loss = x.Value.Loss })
                 .Where(x => !double.IsNaN(x.Loss))   /* 19 Dec: an hour with loss unknown isn't scored as no loss */
-                .Select(x => new { x.D, x.H, x.Avg, x.Loss, Score = x.P95 + 20 * x.Loss }).Where(x => !double.IsNaN(x.Score)).ToList();
+                .Select(x => new { x.D, x.H, x.Avg, x.P95, x.Loss, Score = x.P95 + 20 * x.Loss }).Where(x => !double.IsNaN(x.Score)).ToList();
             if (slots.Count < 3) { rows.Add(R(1, "Not enough yet", "need a few different hours recorded", "", "u")); return rows; }
             var c = CultureInfo.CurrentCulture; var dn = c.DateTimeFormat.DayNames;
             Func<int, string> hr = h => h.ToString("00", c) + ":00";
             rows.Add(R(3, "Server", server + " · " + Ms(perServer[server].Avg) + " on average", g.Name + "'s best server over " + Cfg.GameDays + " days.", "m"));
             rows.Add(R(-1, "BEST HOURS", "", "", "m"));
-            foreach (var x in slots.OrderBy(x => x.Score).Take(3)) rows.Add(R(0, dn[x.D] + " " + hr(x.H), Ms(x.Avg) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : ""), "", "m"));
+            /* 19 Dec (T95-1): hours are ranked by their spikes (95th percentile) - that number is shown beside the average */
+            foreach (var x in slots.OrderBy(x => x.Score).Take(3)) rows.Add(R(0, dn[x.D] + " " + hr(x.H), Ms(x.Avg) + " · spikes to " + Ms(x.P95) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : ""), "", "m"));
             rows.Add(R(-1, "WORST HOURS", "", "", "m"));
-            foreach (var x in slots.OrderByDescending(x => x.Score).Take(3)) rows.Add(R(x.Score > slots.Min(z => z.Score) * 1.5 ? 1 : 3, dn[x.D] + " " + hr(x.H), Ms(x.Avg) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : ""), "", "m"));
+            foreach (var x in slots.OrderByDescending(x => x.Score).Take(3)) rows.Add(R(x.Score > slots.Min(z => z.Score) * 1.5 ? 1 : 3, dn[x.D] + " " + hr(x.H), Ms(x.Avg) + " · spikes to " + Ms(x.P95) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : ""), "", "m"));
             var ev = slots.Where(x => x.H >= 19 && x.H <= 22).ToList();
             if (ev.Count > 0 && ev.Average(x => x.Score) > slots.Average(x => x.Score) * 1.3) rows.Add(R(1, "Evenings", "worse than the rest of the day", "Peak time on your provider's network. Not much a player can do - except avoid big downloads at home then.", "i"));
             return rows;
@@ -247,6 +249,7 @@ namespace AdeeboMeter
             else if (conBad && !double.IsNaN(ga) && ga < 10) { lv = 2; v = "the console's own link: the router answers this PC quickly, the console doesn't - move it closer, use 5 GHz, or a cable"; }
             else if (!double.IsNaN(ga) && ga > 20) { lv = 1; v = "your home network is slow for everyone right now - something is downloading, or the router is busy"; }
             else if (!double.IsNaN(na) && na > 80) { lv = 1; v = "your internet connection is slow right now - a provider problem if it lasts"; }
+            else if (conBad) { lv = 1; v = "the console's link is slower than this PC's (router " + Ms(ga) + ") - most likely the console's Wi-Fi: move it closer, use 5 GHz, or a cable"; }   /* 19 Dec (T91-1): a bad console leg is never "fine" */
             else if (double.IsNaN(ga) || double.IsNaN(na)) { lv = 3; v = "the console's link looks fine; " + (double.IsNaN(ga) ? "your router" : "the internet") + " wasn't timed in this window, so that part is unknown - try again in a minute"; }   /* carry-over: never "fine" for a leg that wasn't measured */
             else { lv = 0; v = "home, router and internet look fine - lag now would be the game server or the console itself"; }
             rows.Insert(0, R(lv, "Console verdict", v, "", "i"));

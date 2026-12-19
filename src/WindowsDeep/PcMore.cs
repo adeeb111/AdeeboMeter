@@ -215,25 +215,30 @@ namespace AdeeboMeter
                 bool r; string why = Problem(p, reach.TryGetValue(p.Name, out r) ? (bool?)r : null);
                 probs.Add(Tuple.Create(p, why));
             }
-            var first = !spOk ? null : probs.FirstOrDefault(x => x.Item2 != "" && x.Item1.Default) ?? probs.FirstOrDefault(x => x.Item2 != "");
+            var first = !spOk ? null : probs.FirstOrDefault(x => (PrnLv(x.Item2) == 1 || PrnLv(x.Item2) == 2) && x.Item1.Default) ?? probs.FirstOrDefault(x => PrnLv(x.Item2) == 1 || PrnLv(x.Item2) == 2)
+                        ?? probs.FirstOrDefault(x => PrnLv(x.Item2) == 3 && x.Item1.Default);
             string verdict = !spOk ? "The print service (Spooler) is " + spooler.ToLowerInvariant() + " - nothing prints until it runs"
                            : real.Count == 0 ? "No printer is set up on this PC (only PDF and similar)"
                            : first != null ? first.Item1.Name + ": " + first.Item2 : (real.Any(p => p.Default) ? real.First(p => p.Default).Name + " is ready" : "Printers look ready") + " - nothing stuck";
             if (unread && spOk && first == null) verdict = (real.Any(p => p.Default) ? real.First(p => p.Default).Name : "Printers") + ": no problem found - but the print queue or the Spooler couldn't be read";
-            rows.Add(R(!spOk ? 2 : first != null ? (Minor(first.Item2) ? 1 : 2) : unread ? 3 : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
+            rows.Add(R(!spOk ? 2 : first != null ? PrnLv(first.Item2) : unread ? 3 : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
             foreach (var x in probs.Take(10))
-                rows.Add(R(x.Item2 != "" ? (Minor(x.Item2) ? 1 : 2) : 0, x.Item1.Name + (x.Item1.Default ? " (default)" : ""), x.Item2 != "" ? x.Item2 : "ready" + (x.Item1.Jobs > 0 ? " · " + x.Item1.Jobs + " waiting" : ""), "", "w"));
+                rows.Add(R(PrnLv(x.Item2), x.Item1.Name + (x.Item1.Default ? " (default)" : ""), x.Item2 != "" ? x.Item2 : "ready" + (x.Item1.Jobs > 0 ? " · " + x.Item1.Jobs + " waiting" : ""), "", "w"));
             int virt = list.Count - real.Count; if (virt > 0) rows.Add(R(3, "Not real printers", virt + " (PDF, XPS, OneNote) - left out", "", "w"));
             return rows;
         }
         static bool Minor(string why) { return why.StartsWith("low on", StringComparison.Ordinal); }   /* low paper or toner still prints */
+        const string UnkWhy = "Windows can't tell its state - print a test page to be sure";
+        static int PrnLv(string why) { return why == "" ? 0 : why == UnkWhy ? 3 : Minor(why) ? 1 : 2; }
         static string Problem(Prn p, bool? reachable)
         {
             if (p.StuckJobs > 0) return p.StuckJobs + (p.StuckJobs == 1 ? " document is stuck" : " documents are stuck") + " in the queue";
             if (p.Offline) return "set to Use printer offline";
             if (p.Error >= 3 && p.Error < Errs.Length && Errs[p.Error] != "") return Errs[p.Error];
             if (p.Status == 7) return "offline";
+            if (p.Status == 6) return "stopped printing (Windows says so)";   /* 19 Dec (T94-1) */
             if (reachable == false) return "doesn't answer on the network";
+            if (p.Status == 1 || p.Status == 2 || p.Error == 1) return UnkWhy;   /* "other" / "unknown": not shown as ready */
             return "";
         }
         static string Fix(string why)

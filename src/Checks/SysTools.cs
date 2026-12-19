@@ -146,8 +146,10 @@ namespace AdeeboMeter
                 if (msg == null || msg.Rcode != 0) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") doesn't know _ldap._tcp.dc._msdcs." + dom, "Your PC asks a DNS server that doesn't serve the domain - usually a VPN DNS setting.", "m"));
                 else
                 {
-                    var targets = msg.Rrs.Where(x => x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().Take(6).ToList();
-                    rows.Add(R(0, "DNS record for domain controllers", targets.Count + " listed: " + string.Join(", ", targets), "", "m"));
+                    var targets = msg.Rrs.Where(x => x.Section == 1 && x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().Take(6).ToList();
+                    /* 19 Dec (T120-5): an answer with no controllers in it is a problem, never a green "0 listed" */
+                    if (targets.Count == 0) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") answered, but lists no domain controllers for " + dom, "The domain exists in DNS but publishes no _ldap._tcp.dc._msdcs record - sign-in and policies can't find a controller. Ask IT.", "m"));
+                    else rows.Add(R(0, "DNS record for domain controllers", targets.Count + " listed: " + string.Join(", ", targets), "", "m"));
                     foreach (var t in targets.Take(3)) { try { var all = Resolve.Addresses(t); var ip = all.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); if (ip != null) dcs.Add(Tuple.Create(t, ip)); else rows.Add(R(2, t, "its name doesn't resolve - its ports weren't tested", "", "m")); } catch { } }
                 }
             }
@@ -285,7 +287,9 @@ namespace AdeeboMeter
         static string LocalHost(string ep) { if (ep.StartsWith("[", StringComparison.Ordinal)) { int e = ep.IndexOf(']'); return e > 0 ? ep.Substring(1, e - 1) : ep; } int c = ep.LastIndexOf(':'); return c > 0 ? ep.Substring(0, c) : ep; }
         public static List<string[]> Listening(Monitor m)
         {
-            var rows = new List<string[]>(); List<Conn> all; try { all = m.Connections(true); } catch { all = new List<Conn>(); }
+            var rows = new List<string[]>(); List<Conn> all;
+            try { all = m.Connections(true); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Listening", "couldn't read Windows' connection table (" + e.Message + ") - try again", "", "u")); return rows; }   /* 19 Dec (T122-2): unread isn't "0 ports open" */
             // IPv4 and IPv6 listeners alike (a service bound only to [::] is open too); loopback = 127.x or [::1]
             var tcp = all.Where(c => (c.Proto == "TCP" || c.Proto == "TCP6") && c.State == "LISTEN").ToList(); var udp = all.Where(c => c.Proto == "UDP" || c.Proto == "UDP6").ToList();
             Func<Conn, bool> loop = c => c.Local.StartsWith("127.", StringComparison.Ordinal) || c.Local.StartsWith("[::1]", StringComparison.Ordinal);

@@ -7832,3 +7832,12 @@ Stopped early - nothing wrong in the steps that ran. Run it again for a full ans
 Stopped early - some steps didn't run.	提前停止 - 有些步骤没有运行。
 Couldn't look inside Windows - trying again in a moment.	无法查看 Windows 内部 - 稍后重试。
 not added while the game's servers are being edited. Press Find my match server again when you're done.	编辑游戏服务器时不会添加。完成后再按“查找对局服务器”。
+an SMB request to the PC or NAS you type, signed in with your own Windows account	向你输入的电脑或 NAS 发送一个 SMB 请求，使用你自己的 Windows 帐户
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	查询你所在域的域控制器的 DNS，然后连接其中最多三台的六个端口
+one TLS handshake to the site you type	与你输入的网站进行一次 TLS 握手
+nothing for an address; a DNS question when you type a name	输入地址时不发送；输入名称时发送一个 DNS 查询
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	连接每台网络打印机自己的端口（9100、631 或 515），使用 Windows 记录的地址
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	把你的公网地址、所属网络和前缀发给 RIPEstat 和 PeeringDB（通过 HTTPS）
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	以明文 HTTP 获取一次 Microsoft 的连接测试页，并对一个虚构名称做一次 DNS 查询
+Couldn't read one of the two snapshots - try again in a moment.	无法读取两个快照中的一个 - 请稍后再试。
+too quick to draw - the write finished inside a second	太快，画不出来 - 写入在一秒内完成
