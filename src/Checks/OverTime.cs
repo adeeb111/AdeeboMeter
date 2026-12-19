@@ -152,6 +152,8 @@ namespace AdeeboMeter
                 double rough = 100.0 * mp.BadMinutes / Math.Max(1, mp.Known);
                 rows.Add(R(rough < 1 ? 0 : rough < 5 ? 1 : 2, mo.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), N1(100 - rough) + "% smooth · " + mp.OutageCount + " outages · router " + N1(mp.GwAvg) + " ms · " + N1(mp.GBDown) + " GB down", "", "m"));
             }
+            /* 19 Dec (T175-1): a stopped review is never saved over a whole one */
+            if (run != null && run.Stop) { rows.Insert(0, R(3, "Stopped", "stopped before the end - the review wasn't saved; run it again for the whole six months", "", "u")); return rows; }
             string file = SaveReview(rows, "Six-months", from, to);
             if (file != null) rows.Add(new[] { "0", "Saved to share", Path.GetFileName(file) + " - open it in your browser; Print > Save as PDF to send it. Names and addresses are left out.", "", "m", "show:" + file });
             rows.Add(R(3, "Then", "the raw minutes roll off by themselves after the History setting (180 days at most); the review file stays until you delete it", "", "i"));
@@ -422,9 +424,11 @@ namespace AdeeboMeter
             }
             else how = "not tried - no IPv6 router";
             if (reach) score++;
-            rows.Add(R(reach ? 0 : (gw6 ? 2 : 3), "Reaches the IPv6 internet", reach ? "yes · " + how : how, "", "m"));
-            string verdict = score >= 5 ? "Ready" : score >= 3 ? "Half-ready" : score >= 1 ? "Barely" : "Off";
-            rows.Insert(0, R(score >= 5 ? 0 : score >= 3 ? 1 : 3, "IPv6 readiness", verdict + " · " + score + " of 5", score >= 5 ? "Games, calls and apps can use IPv6 here - often a shorter path and no shared NAT." : score == 0 ? "IPv4 only. Nothing is wrong with that - but with IPv6, apps don't have to squeeze through your provider's shared NAT." : "Something is missing - the red line below is the one to fix first.", "m"));
+            /* 19 Dec (T88-1): a reach test IT forbade is "not tried" (grey) and is out of the score - never the red line to fix */
+            bool forbidden = Policy.NoInternetCheck; int outOf = forbidden ? 4 : 5;
+            rows.Add(R(reach ? 0 : forbidden ? 3 : (gw6 ? 2 : 3), "Reaches the IPv6 internet", reach ? "yes · " + how : how, "", forbidden ? "u" : "m"));
+            string verdict = score >= outOf ? "Ready" : score >= 3 ? "Half-ready" : score >= 1 ? "Barely" : "Off";
+            rows.Insert(0, R(score >= outOf ? 0 : score >= 3 ? 1 : 3, "IPv6 readiness", verdict + " · " + score + " of " + outOf, score >= outOf ? "Games, calls and apps can use IPv6 here - often a shorter path and no shared NAT." : score == 0 ? "IPv4 only. Nothing is wrong with that - but with IPv6, apps don't have to squeeze through your provider's shared NAT." : "Something is missing - the red line below is the one to fix first.", "m"));
             return rows;
         }
         // one adapter that can't answer (a driver mid-reset) mustn't sink the whole tool: it's left out

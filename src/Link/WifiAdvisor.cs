@@ -44,12 +44,14 @@ namespace AdeeboMeter
             if (lastErr >= 0 && (DateTime.UtcNow - lastErrAt).TotalSeconds > 5) errPerMin = errs < lastErr ? double.NaN /* the adapter was reset: its counters started again */ : (errs - lastErr) / (DateTime.UtcNow - lastErrAt).TotalMinutes;
             if (lastErr < 0 || (DateTime.UtcNow - lastErrAt).TotalSeconds > 5) { lastErr = errs; lastErrAt = DateTime.UtcNow; }
             int score = 100;
-            if (!double.IsNaN(avg)) { if (avg > 50) score -= 40; else if (avg > 20) score -= 20; }
-            if (!double.IsNaN(jit) && jit > 10) score -= 15;
-            if (!double.IsNaN(loss) && loss > 1) score -= loss > 5 ? 30 : 15;
+            /* 19 Dec (T86-1/T87-1/T89-1/T89-2): far past a threshold costs more - a router answering in 500 ms, losing 90%, wobbling by
+               half a second or dropping 50 times a day is "Struggling", never the same score as one just over the line */
+            if (!double.IsNaN(avg)) { if (avg > 150) score -= 60; else if (avg > 50) score -= 40; else if (avg > 20) score -= 20; }
+            if (!double.IsNaN(jit)) { if (jit > 100) score -= 50; else if (jit > 30) score -= 30; else if (jit > 10) score -= 15; }
+            if (!double.IsNaN(loss) && loss > 1) score -= loss > 20 ? 60 : loss > 5 ? 30 : 15;
             if (speed > 0 && speed < 50000000) score -= 15;
             if (!double.IsNaN(errPerMin) && errPerMin > 10) score -= 10;
-            if (s.Drops.Count >= 3) score -= 20; else if (s.Drops.Count > 0) score -= 5;
+            if (s.Drops.Count >= 10) score -= 50; else if (s.Drops.Count >= 3) score -= 25; else if (s.Drops.Count > 0) score -= 5;
             if (sig >= 0 && sig < 40) score -= 15;
             x.Score = Math.Max(0, score);
             // hunt 19 T12-1: nothing to subtract from because nothing was measured is not 100 - no score until the router answers

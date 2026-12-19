@@ -87,7 +87,9 @@ namespace AdeeboMeter
             if (vpn) r.Obs("w", 0, "VPN", "connected (" + Draw.Trunc(vpnName, 30) + ") - company traffic takes the long way");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
             var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now);
-            if (cap.Pts.Count >= 3) r.Obs("m", cap.Who == "pc" || cap.Who == "both" ? cap.Lv : 0, "Your PC, last 2 minutes", cap.Who == "pc" || cap.Who == "both" ? cap.Cause + (cap.Culprit != "" ? " (" + cap.Culprit + ")" : "") : "fine - processor, disk, memory and drivers all quiet");
+            /* 19 Dec (T82-1): when the PC's counters weren't readable (or Judge couldn't tell) it isn't shown as quiet */
+            bool pcHit = cap.Who == "pc" || cap.Who == "both", pcUnclear = !pcHit && (cap.PcBlind || cap.Who == "unknown");
+            if (cap.Pts.Count >= 3) r.Obs("m", pcHit ? cap.Lv : pcUnclear ? 3 : 0, "Your PC, last 2 minutes", pcHit ? cap.Cause + (cap.Culprit != "" ? " (" + cap.Culprit + ")" : "") : pcUnclear ? "not cleared - its own counters weren't readable" : "fine - processor, disk, memory and drivers all quiet");
 
             // the first place it goes wrong, from your PC outwards
             if (cpu > 90) { r.Conclude(1, "Your PC itself is the bottleneck right now - the processor is " + F(cpu, "%") + " busy, so everything feels slow, including the network."); r.Next.Add("Open What's running and sort by CPU - see what's busy before you close anything."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
@@ -254,7 +256,7 @@ namespace AdeeboMeter
             var drops = evs.Where(drop).ToList();
             int roams = evs.Count(e => e.Kind == "wifi" && Monitor.IsRoamText(e.Text));
             int weak = evs.Count(e => e.Kind == "wifi" && e.Text.StartsWith("Wi-Fi signal fell", StringComparison.Ordinal));
-            int vpnDrops = evs.Count(e => e.Kind == "vpn" && e.Text.Contains("dropped"));
+            int vpnDrops = evs.Count(e => e.Kind == "vpn" && e.Lv >= 1);   /* 19 Dec (T168-1): by the event's level (a drop is 1, connected is 0) - never by its words, which change with the voice and the language */
             int netSwitch = evs.Count(e => e.Kind == "net");
             bool wifi; int sig, rate; lock (m.L) { wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; rate = m.RxRate; }
             // was the signal weak in the 2 minutes before each drop?
@@ -344,7 +346,8 @@ namespace AdeeboMeter
             r.Status = AdeeboMeter.L.T("Quick disk test and the hidden reasons (restarts, errors, memory lanes)..."); changed();
             var quick = new List<string[]>(); try { quick = Toolkit.Guarded(rr => HwTools.Quick(m, rr), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(40) }, 70) ?? new List<string[]>(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quick hw: " + e.Message); }
             foreach (var q in quick) r.Obs(q[4], int.Parse(q[0], CultureInfo.InvariantCulture), q[1], q[2] + (q[3] != "" ? " - " + q[3] : ""));
-            var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now); if (cap.Pts.Count >= 3) r.Obs("m", cap.Who == "pc" || cap.Who == "both" ? cap.Lv : 0, "The last 2 minutes", cap.Who == "pc" || cap.Who == "both" ? cap.Cause : "quiet");
+            var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now); bool pcHit2 = cap.Who == "pc" || cap.Who == "both", pcUnclear2 = !pcHit2 && (cap.PcBlind || cap.Who == "unknown");   /* T82-1 */
+            if (cap.Pts.Count >= 3) r.Obs("m", pcHit2 ? cap.Lv : pcUnclear2 ? 3 : 0, "The last 2 minutes", pcHit2 ? cap.Cause : pcUnclear2 ? "not cleared - the PC's own counters weren't readable" : "quiet");
             string pat = PcRecord.Pattern(); if (pat != "") r.Obs("m", 3, "When it felt slow before", pat);
             List<string[]> why = new List<string[]>(); try { why = HwTools.WhySlow(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("why slow: " + e.Message); unread.Add("memory, disk and drivers (Windows didn't answer)"); }
             if (quick.Count == 0) unread.Add("the quick disk test");

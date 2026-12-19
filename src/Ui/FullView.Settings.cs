@@ -830,6 +830,9 @@ namespace AdeeboMeter
                         if (Cfg.Known.Contains(k)) kv.Add(new KeyValuePair<string, string>(k, v));
                     }
                     if (kv.Count == 0) { settingsNote = AdeeboMeter.L.T("That isn't an AdeeboMeter settings file - nothing changed."); settingsCanvas.Invalidate(); return; }
+                    /* 19 Dec (T92-1): a key written many times counts once (the last one, as applying them in order would) - repeats can't
+                       push the real asks out of the card; pins are a list and stay */
+                    { var lastAt = new Dictionary<string, int>(); for (int i = 0; i < kv.Count; i++) lastAt[kv[i].Key] = i; kv = kv.Where((x, i) => x.Key == "pin" || lastAt[x.Key] == i).ToList(); }
                     // changes that start things on their own (with Windows, in the background, to a server) or keep data are
                     // shown first and only applied on a yes; the rest of the file loads either way
                     var now = new Dictionary<string, string>(); foreach (var l in Cfg.Lines()) { int e2 = l.IndexOf('='); if (e2 > 0) now[l.Substring(0, e2)] = l.Substring(e2 + 1); }

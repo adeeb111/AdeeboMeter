@@ -94,7 +94,10 @@ namespace AdeeboMeter
         internal static List<string[]> Ram(Toolkit.Run run)
         {
             var rows = new List<string[]>(); var s = HwSpecs.Get(); string type = HwSpecs.RamTypeOf(s);
-            foreach (var r in s.Rams.Take(8)) rows.Add(R(r.Mts > 0 && r.RatedMts > r.Mts + 100 ? 1 : 3, r.Slot == "" ? "Memory stick" : r.Slot, Gb(r.Gb) + (type != "" ? " " + type : "") + " · " + (r.Mts > 0 ? r.Mts + " MT/s" : "speed not reported") + (r.RatedMts > r.Mts + 100 ? " (rated " + r.RatedMts + ")" : ""), r.RatedMts > r.Mts + 100 ? "Running below its rated speed - turn on XMP / EXPO in the BIOS, or the other stick is slower." : "", "w"));
+            /* 19 Dec (T99-x): a stick running below its rated speed is never the one cut - those come first, the rest are counted */
+            var sticks = s.Rams.OrderByDescending(r => r.Mts > 0 && r.RatedMts > r.Mts + 100 ? 1 : 0).ToList();
+            if (sticks.Count > 8) rows.Add(R(3, "More sticks", "+" + (sticks.Count - 8) + " (at their rated speed)", "", "w"));
+            foreach (var r in sticks.Take(8)) rows.Add(R(r.Mts > 0 && r.RatedMts > r.Mts + 100 ? 1 : 3, r.Slot == "" ? "Memory stick" : r.Slot, Gb(r.Gb) + (type != "" ? " " + type : "") + " · " + (r.Mts > 0 ? r.Mts + " MT/s" : "speed not reported") + (r.RatedMts > r.Mts + 100 ? " (rated " + r.RatedMts + ")" : ""), r.RatedMts > r.Mts + 100 ? "Running below its rated speed - turn on XMP / EXPO in the BIOS, or the other stick is slower." : "", "w"));
             rows.Add(R(s.RamGb < 8 ? 1 : 0, "Total", Gb(s.RamGb) + (s.RamGb < 8 ? " - tight for Windows 11 and a browser" : ""), "", "w"));
             rows.Add(R(s.Channels == 1 ? 1 : s.Channels == 0 ? 3 : 0, "Channels", s.Channels == 0 ? "not reported by Windows - can't tell" : s.Channels + (s.Channels == 1 ? " - single channel: half the memory speed" : s.Channels == 2 ? " - dual channel" : s.Channels == 3 ? " - triple channel" : " - quad channel or more"), s.Channels == 1 && !s.Soldered ? "Adding a second matching stick doubles memory speed - the integrated graphics gain the most." : "", "i"));
             double ceil = HwSpecs.RamCeilingGBs(s);

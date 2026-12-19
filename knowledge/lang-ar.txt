@@ -7840,3 +7840,12 @@ Stopped early - nothing wrong in the steps that ran. Run it again for a full ans
 Stopped early - some steps didn't run.	توقف مبكرًا - بعض الخطوات لم تجرِ.
 Couldn't look inside Windows - trying again in a moment.	تعذّر النظر داخل ويندوز - محاولة أخرى بعد قليل.
 not added while the game's servers are being edited. Press Find my match server again when you're done.	لم يُضف أثناء تعديل خوادم اللعبة. اضغط ابحث عن خادم مباراتي مرة أخرى عند الانتهاء.
+an SMB request to the PC or NAS you type, signed in with your own Windows account	طلب SMB إلى الحاسوب أو NAS الذي تكتبه، بحسابك في ويندوز
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	أسئلة DNS عن وحدات التحكم في نطاقك، ثم اتصال بستة منافذ على ثلاث منها كحد أقصى
+one TLS handshake to the site you type	مصافحة TLS واحدة مع الموقع الذي تكتبه
+nothing for an address; a DNS question when you type a name	لا شيء للعنوان؛ سؤال DNS عند كتابة اسم
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	اتصال بمنفذ كل طابعة شبكية (9100 أو 631 أو 515) على العنوان الذي يعرفه ويندوز
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	عنوانك العام وشبكته وبادئته إلى RIPEstat وPeeringDB (عبر HTTPS)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	جلب HTTP عادي واحد لصفحة اختبار الاتصال من مايكروسوفت وسؤال DNS واحد لاسم مختلق
+Couldn't read one of the two snapshots - try again in a moment.	تعذّرت قراءة إحدى اللقطتين - حاول مرة أخرى بعد قليل.
+too quick to draw - the write finished inside a second	أسرع من أن يُرسم - انتهت الكتابة في أقل من ثانية

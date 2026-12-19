@@ -78,13 +78,14 @@ namespace AdeeboMeter
                 l.Add(new Change { T = e.T, Lv = e.Lv == 2 ? 2 : e.Lv == 1 ? 1 : 3, What = e.Text, Kind = e.Kind == "inet" ? "inet" : e.Kind == "wifi" || e.Kind == "roam" ? "wifi" : e.Kind == "vpn" ? "vpn" : e.Kind == "net" || e.Kind == "lan" || e.Kind == "dns" ? "net" : e.Kind });
             double hours = Math.Max(1, (DateTime.Now - from).TotalHours + 1); string err;
             // Windows: updates, drivers, sleep and wake
-            foreach (var e in EvLog.Recent("System", "EventID=19", hours, 40, out err).Where(x => x.T >= from && x.T <= to && x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0))
+            /* 19 Dec (T170-1): chosen by who logged it and its number, never by Windows' words (they're in the display language) */
+            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", hours, 40, out err).Where(x => x.T >= from && x.T <= to))
             { string t = EvLog.Field(e.Xml, "updateTitle"); l.Add(new Change { T = e.T, Lv = 3, What = "Windows Update installed " + (t != "" ? t : "an update"), Kind = "update" }); }
             if (err != "") gaps.Add("Windows updates");
             foreach (var e in EvLog.Recent("System", "EventID=20001", hours, 30, out err).Where(x => x.T >= from && x.T <= to))
                 l.Add(new Change { T = e.T, Lv = 3, What = "Driver installed: " + Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 120), Kind = "driver" });
             if (err != "") gaps.Add("driver installs");
-            foreach (var e in EvLog.Recent("System", "EventID=42 or EventID=1 or EventID=107", hours, 60, out err).Where(x => x.T >= from && x.T <= to && (x.Text.IndexOf("sleep", StringComparison.OrdinalIgnoreCase) >= 0 || x.Text.IndexOf("resum", StringComparison.OrdinalIgnoreCase) >= 0 || x.Text.IndexOf("wake", StringComparison.OrdinalIgnoreCase) >= 0 || x.Text.IndexOf("returned from", StringComparison.OrdinalIgnoreCase) >= 0)))
+            foreach (var e in EvLog.Recent("System", "(Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=42 or EventID=107)) or (Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1)", hours, 60, out err).Where(x => x.T >= from && x.T <= to))
                 l.Add(new Change { T = e.T, Lv = 3, What = e.Id == 42 ? "The PC went to sleep" : "The PC woke up", Kind = e.Id == 42 ? "sleep" : "wake" });
             // programs installed (the day only - Windows doesn't keep the time)
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
@@ -159,7 +160,7 @@ namespace AdeeboMeter
             if (cat == "Private") add(2, "Windows treats it as", "a Private (home) network - other guests can find this PC and its shared folders", "Settings › Network › this network › set it to Public.");
             else if (cat == "Public") add(0, "Windows treats it as", "a Public network - this PC stays hidden from other guests", "");
             else add(3, "Windows treats it as", cat == "Domain" ? "a work (domain) network - its sharing rules come from your IT team" : "couldn't read the network's profile", "");
-            try { int nb = Arp.Table().Count(e => e.Dynamic && e.Ip != gw); if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            try { bool arpBad; var arpT = Arp.Table(out arpBad); int nb = arpT.Count(e => e.Dynamic && e.Ip != gw); if (arpBad) add(3, "Other devices seen", "couldn't read the neighbour table", "");   /* 19 Dec (T125-2): unread isn't "none - kept apart" */ else if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             // 5. someone reading HTTPS on the way
             run.Status = L.T("Checking for HTTPS inspection...");
             try
@@ -224,12 +225,12 @@ namespace AdeeboMeter
                 for (int round = 0; round < 3; round++) foreach (var n in names)
                     {
                         if (run.Stop || (fail >= 3 && cached.Count + first.Count == 0)) break;   /* blocked here: three silences and it's out of the race, not another minute of waiting */
-                        var q = Toolkit.Query(s.Item2, n, 1, true); if (q == null) fail++; else (round == 0 ? first : cached).Add(q.Ms);
+                        var q = Toolkit.Query(s.Item2, n, 1, true); if (q == null || q.Rcode != 0 || !q.Rrs.Any(rr => rr.Section == 1)) fail++; else (round == 0 ? first : cached).Add(q.Ms);   /* 19 Dec (T120-1): a refusal or a failure is not a fast answer */
                     }
                 if (cached.Count == 0) cached.AddRange(first);
                 if (cached.Count + fresh.Count == 0) { res.Add(Tuple.Create(s.Item1, double.NaN, double.NaN, fail)); continue; }
                 // a name nobody asked before: how fast it goes out and finds the answer itself
-                for (int i = 0; i < 3 && !run.Stop; i++) { var q = Toolkit.Query(s.Item2, "r" + Guid.NewGuid().ToString("N").Substring(0, 10) + ".example.com", 1, true); if (q == null) fail++; else fresh.Add(q.Ms); }
+                for (int i = 0; i < 3 && !run.Stop; i++) { var q = Toolkit.Query(s.Item2, "r" + Guid.NewGuid().ToString("N").Substring(0, 10) + ".example.com", 1, true); if (q == null || (q.Rcode != 0 && q.Rcode != 3)) fail++; else fresh.Add(q.Ms); }
                 res.Add(Tuple.Create(s.Item1, cached.Count > 0 ? Journey.Median(cached) : double.NaN, fresh.Count > 0 ? Journey.Median(fresh) : double.NaN, fail));
             }
             // bug-hunt ML-93: a server that only answered first asks (nothing cached yet) still answered

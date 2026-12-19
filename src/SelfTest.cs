@@ -2688,7 +2688,10 @@ namespace AdeeboMeter
             });
             T("memory after everything", () =>
             {
-                GC.Collect(); GC.WaitForPendingFinalizers();
+                /* 19 Dec: the large-object heap is compacted once before measuring - a big buffer freed earlier (a 1.5 MB list parsed by a
+                   background fetch during the run) otherwise leaves its segment committed; runs jumped between 76 and 121 MB */
+                System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
                 using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
             });
             AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */

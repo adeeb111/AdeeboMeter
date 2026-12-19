@@ -7840,3 +7840,12 @@ Stopped early - nothing wrong in the steps that ran. Run it again for a full ans
 Stopped early - some steps didn't run.	আগেই থামানো হয়েছে - কিছু ধাপ চলেনি।
 Couldn't look inside Windows - trying again in a moment.	Windows-এর ভেতরে দেখা যায়নি - একটু পরে আবার চেষ্টা হবে।
 not added while the game's servers are being edited. Press Find my match server again when you're done.	গেমের সার্ভার সম্পাদনার সময় যোগ করা হয়নি। শেষ হলে আবার আমার ম্যাচের সার্ভার খুঁজুন চাপুন।
+an SMB request to the PC or NAS you type, signed in with your own Windows account	আপনি যে পিসি বা NAS লেখেন তাতে একটি SMB অনুরোধ, আপনার নিজের Windows অ্যাকাউন্টে
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	আপনার ডোমেইনের কন্ট্রোলারগুলোর জন্য DNS প্রশ্ন, তারপর সর্বোচ্চ তিনটির ছয়টি পোর্টে সংযোগ
+one TLS handshake to the site you type	আপনি যে সাইট লেখেন তার সাথে একটি TLS হ্যান্ডশেক
+nothing for an address; a DNS question when you type a name	ঠিকানার জন্য কিছু না; নাম লিখলে একটি DNS প্রশ্ন
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	প্রতিটি নেটওয়ার্ক প্রিন্টারের নিজস্ব পোর্টে (9100, 631 বা 515) সংযোগ, Windows-এর জানা ঠিকানায়
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	আপনার পাবলিক ঠিকানা, তার নেটওয়ার্ক ও প্রিফিক্স RIPEstat ও PeeringDB-তে (HTTPS-এ)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	Microsoft-এর সংযোগ-পরীক্ষার পাতার একটি সাধারণ HTTP আনা এবং বানানো নামের জন্য একটি DNS প্রশ্ন
+Couldn't read one of the two snapshots - try again in a moment.	দুটি স্ন্যাপশটের একটি পড়া যায়নি - একটু পরে আবার চেষ্টা করুন।
+too quick to draw - the write finished inside a second	আঁকার জন্য খুব দ্রুত - লেখা এক সেকেন্ডের মধ্যেই শেষ

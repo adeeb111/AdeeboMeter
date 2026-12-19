@@ -313,7 +313,9 @@ namespace AdeeboMeter
                     break;
                 case "udpmtu":
                     {
-                        string big = RV("Biggest"), how = RV("How"); double n = VNum(big, @"([0-9]+)\s*bytes"); if (double.IsNaN(n)) n = 1452;
+                        string big = RV("Biggest"), how = RV("How"); double n = VNum(big, @"([0-9]+)\s*bytes");
+                        if (double.IsNaN(n) && st == "YOUR RESULT") return y;   /* 19 Dec (T111-2): no size measured (refused, stopped, no answer) - no made-up 1452 */
+                        if (double.IsNaN(n)) n = 1452;
                         who = new[] { L.T("This PC"), L.T("the path"), HostOf(Tg("example.com")) };
                         s.Add(X(0, 2, "1500 " + L.T("bytes, Don't Fragment"), Cut(Or(P(how, 0), "QUIC · UDP 443"), 50), double.NaN));
                         if (n < 1500) s.Add(Rd(X(1, 0, L.T("too big - dropped"), L.T("or 'fragmentation needed' from a router"), double.NaN), 1));
@@ -350,6 +352,7 @@ namespace AdeeboMeter
                             if (leak) { s.Add(Rd(X(0, 2, what + " - " + L.T("outside the tunnel"), Cut(o[2], 60), double.NaN), 2)); s.Add(Rd(X(2, 3, L.T("from your real address"), L.T("your provider sees it"), double.NaN), 2)); }
                             else { s.Add(Lk(X(0, 1, what + " - " + L.T("into the tunnel"), Cut(o[2], 60), double.NaN))); }
                         }
+                        if (s.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
                         if (s.Count == 0) { s.Add(Lk(X(0, 1, L.T("IPv4 - into the tunnel"), L.T("hidden from your provider"), double.NaN))); s.Add(X(0, 2, L.T("IPv6 or DNS outside the tunnel?"), L.T("that would be a leak"), double.NaN)); s[1].Lv = 1; }
                         else s.Add(Lk(X(1, 3, L.T("out from the VPN's exit"), "", double.NaN)));
                         string seen = RV("The internet sees"); if (seen != "") s.Add(Rd(X(3, 0, L.T("the internet sees you as") + " " + seen, Cut(RRow("The internet sees").Length > 3 ? RRow("The internet sees")[3] : "", 60), double.NaN), RLv("The internet sees")));

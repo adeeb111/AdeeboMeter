@@ -155,8 +155,11 @@ namespace AdeeboMeter
 
         // Saved Wi-Fi profiles as Windows stores them (XML, the same words in every language): name, open (no security),
         // joins by itself. null when the Wi-Fi service isn't there. Passwords are never asked for (no plaintext flag).
-        public static List<Tuple<string, bool, bool>> Profiles()
+        public static List<Tuple<string, bool, bool>> Profiles() { int unread; return Profiles(out unread); }
+        /* 19 Dec (T125-1): unread = saved networks (or adapters' lists) Windows wouldn't give - "none open" isn't said over them */
+        public static List<Tuple<string, bool, bool>> Profiles(out int unread)
         {
+            unread = 0;
             IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero; var res = new List<Tuple<string, bool, bool>>(); var seen = new HashSet<string>();
             try
             {
@@ -166,16 +169,17 @@ namespace AdeeboMeter
                 for (int i = 0; i < n && i < 8; i++)
                 {
                     var gb = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gb, 0, 16); var g = new Guid(gb);
-                    IntPtr pl; if (WlanGetProfileList(h, ref g, IntPtr.Zero, out pl) != 0) continue;
+                    IntPtr pl; if (WlanGetProfileList(h, ref g, IntPtr.Zero, out pl) != 0) { unread++; continue; }
                     try
                     {
                         int cnt = Marshal.ReadInt32(pl);
+                        if (cnt > 100) unread += cnt - 100;
                         for (int j = 0; j < cnt && j < 100; j++)
                         {
                             string name = Marshal.PtrToStringUni(pl + 8 + j * 516);   /* WLAN_PROFILE_INFO: WCHAR[256] + flags */
                             if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;
                             IntPtr x; int flags = 0, acc;
-                            if (WlanGetProfile(h, ref g, name, IntPtr.Zero, out x, ref flags, out acc) != 0) continue;
+                            if (WlanGetProfile(h, ref g, name, IntPtr.Zero, out x, ref flags, out acc) != 0) { unread++; continue; }
                             string xml; try { xml = Marshal.PtrToStringUni(x) ?? ""; } finally { WlanFreeMemory(x); }
                             bool open = Regex.IsMatch(xml, @"<authentication>\s*open\s*</authentication>", RegexOptions.IgnoreCase) && Regex.IsMatch(xml, @"<encryption>\s*none\s*</encryption>", RegexOptions.IgnoreCase);
                             bool auto = Regex.IsMatch(xml, @"<connectionMode>\s*auto\s*</connectionMode>", RegexOptions.IgnoreCase);
@@ -383,16 +387,19 @@ namespace AdeeboMeter
     {
         [DllImport("iphlpapi.dll")] static extern int GetIpNetTable(IntPtr table, ref int size, bool order);
         public sealed class Entry { public string Ip = "", Mac = ""; public int IfIndex; public bool Dynamic; }
-        public static List<Entry> Table()
+        public static List<Entry> Table() { bool failed; return Table(out failed); }
+        /* 19 Dec (T123-1): failed = Windows wouldn't give the table (an error, not an empty one - 232 "no data" is a real empty table) */
+        public static List<Entry> Table(out bool failed)
         {
-            var list = new List<Entry>(); int size = 0;
+            var list = new List<Entry>(); int size = 0; failed = false;
             int rc0 = GetIpNetTable(IntPtr.Zero, ref size, true);
-            if (rc0 != 122 && rc0 != 0) return list;
+            if (rc0 == 232) return list;
+            if (rc0 != 122 && rc0 != 0) { failed = true; return list; }
             if (size <= 0) return list;
             size += 1024; IntPtr buf = Marshal.AllocHGlobal(size);
             try
             {
-                if (GetIpNetTable(buf, ref size, true) != 0) return list;
+                if (GetIpNetTable(buf, ref size, true) != 0) { failed = true; return list; }
                 int n = Marshal.ReadInt32(buf);
                 for (int i = 0; i < n && i < 4000; i++)
                 {

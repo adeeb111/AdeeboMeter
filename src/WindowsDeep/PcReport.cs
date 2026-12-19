@@ -43,7 +43,10 @@ namespace AdeeboMeter
             add(3, "Model", (s.Maker + " " + s.Model).Trim(), "", "w", "tool:hwmap");
             add(3, "Processor", s.Cpu + (s.Cores > 0 ? " · " + s.Cores + " cores" : ""), "", "w", "tool:hwmap");
             add(s.RamGb > 0 && s.RamGb < 8 ? 1 : 3, "Memory", HwTools.Gb(s.RamGb) + " " + HwSpecs.RamTypeOf(s) + " · " + HwSpecs.ChText(s), s.RamGb > 0 && s.RamGb < 8 ? "8 GB is the comfortable minimum for Windows and a browser." : "", "w", "tool:ramcheck");
-            foreach (var d in s.Disks.Where(d => d.Bus != "USB" && d.Bus != "Virtual").Take(3))
+            /* 19 Dec (T97-1/T99-1): a disk Windows warns about is never the one cut - warned disks come first, and the rest are counted */
+            var inDisks = s.Disks.Where(d => d.Bus != "USB" && d.Bus != "Virtual").OrderByDescending(d => d.Health == 2 ? 2 : d.Health == 1 ? 1 : 0).ThenByDescending(d => d.System).ToList();
+            if (inDisks.Count > 3) add(3, "More disks", "+" + (inDisks.Count - 3) + " (no warning from Windows)", "", "w", "tool:disk");
+            foreach (var d in inDisks.Take(3))
                 add(d.Health == 1 ? 1 : d.Health == 2 ? 2 : 3, d.System ? "Windows disk" : "Disk", d.Name + " · " + F(d.Gb) + " GB " + d.Media + (d.Health == 1 ? " · Windows warns about it" : d.Health == 2 ? " · Windows says it's failing" : ""),
                     d.Health == 2 ? "Back up now - Windows' own health check says this disk is failing." : d.Health == 1 ? "Back up soon and watch it - Windows has a warning for this disk." : "", "w", "tool:disk");
             foreach (var g in s.Gpus.Where(g => !g.Software)) add(3, g.Integrated ? "Built-in graphics" : "Graphics card", g.Name + (g.Integrated ? "" : " · " + HwTools.Gb(g.DedicatedMb / 1024)), "", "w", "tool:gpucheck");
@@ -139,7 +142,7 @@ namespace AdeeboMeter
             add(nl == null ? 0 : Lv(nl), nl == null ? "Network link" : nl[1], nl == null ? (s.NicKind == "" ? "nothing holding your internet back here" : s.NicKind + (s.NicMbps > 0 ? " · " + F(s.NicMbps) + " Mbps" : "") + " - not what's holding your internet back") : nl[2], nl == null ? "" : nl[3], "w", "tool:netcap");
             try { var u = PcInside.Usb().FirstOrDefault(); if (u != null && u[1] == "Power budget") add(Lv(u), "USB power", u[2], u[3], u[4], "tool:usbtree"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc usb: " + e.Message); }
-            try { foreach (var sc in PcInside.Edids().Where(x => x[0] == "0").Take(3)) add(sc[3] != "" ? 1 : 0, "Screen: " + sc[1], sc[2], sc[3], sc[4], "tool:edid"); }
+            try { foreach (var sc in PcInside.Edids().Where(x => x[0] == "0").OrderByDescending(x => x[3] != "" ? 1 : 0).Take(3)) add(   /* T97-1: a screen with advice is never the one cut */sc[3] != "" ? 1 : 0, "Screen: " + sc[1], sc[2], sc[3], sc[4], "tool:edid"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc screens: " + e.Message); }
             if (stop()) return Done(rows, issues, true);
 

@@ -142,7 +142,8 @@ namespace AdeeboMeter
         internal static string Kind(EvLog.Ev e)
         {
             string t = (e.Text ?? "").ToLowerInvariant();
-            if (e.Id == 8003 || (e.Id == 15503 && t.Contains("disconnect"))) return "disconnected";   /* R2-142: 8003 is always a disconnect (WLAN AutoConfig); 15503 only when its text says so   // the tool run, 22 Nov: "has successfully disconnected" read as a sign-in that worked */
+            if (e.Id == 8003 || e.Id == 15503) return "disconnected";   /* 19 Dec (T172-1): by the event's number - the text is in Windows' display language */
+            if (e.Id == 15514) return "failed";   /* R2-142: 8003 is always a disconnect (WLAN AutoConfig); 15503 only when its text says so   // the tool run, 22 Nov: "has successfully disconnected" read as a sign-in that worked */
             if (e.Id == 8002 || e.Id == 12013 || e.Id == 15502 || e.Id == 11006 || t.Contains("failed") || t.Contains("failure")) return "failed";
             if (e.Id == 8001 || e.Id == 12012 || e.Id == 15501 || t.Contains("succeeded") || t.Contains("successfully")) return "succeeded";
             return "started";

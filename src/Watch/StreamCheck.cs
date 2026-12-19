@@ -55,7 +55,7 @@ namespace AdeeboMeter
         static readonly Regex attrRx = new Regex("([A-Z0-9-]+)=(\"[^\"]*\"|[^,]*)");
         public static List<Variant> ParseHls(string text)
         {
-            var l = new List<Variant>(); var lines = (text ?? "").Replace("\r", "").Split('\n');
+            var l = new List<Variant>(); var seen = new HashSet<string>(); var lines = (text ?? "").Replace("\r", "").Split('\n');
             for (int i = 0; i < lines.Length; i++)
             {
                 if (!lines[i].StartsWith("#EXT-X-STREAM-INF:", StringComparison.Ordinal)) continue;
@@ -69,7 +69,7 @@ namespace AdeeboMeter
                     else if (key == "FRAME-RATE" && double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f) && f > 0 && f < 500) v.Fps = f;
                 }
                 for (int j = i + 1; j < lines.Length; j++) { var u = lines[j].Trim(); if (u == "" || u.StartsWith("#", StringComparison.Ordinal)) continue; v.Uri = u; break; }
-                if (v.Bw > 0 && v.Uri != "" && !l.Any(x => x.Bw == v.Bw && x.H == v.H)) l.Add(v);
+                if (v.Bw > 0 && v.Uri != "" && seen.Add(v.Bw + "x" + v.H)) { l.Add(v); if (l.Count >= 200) break; }   /* 19 Dec (T119-1): a set, and at most 200 qualities */
             }
             return l.OrderByDescending(v => v.Bw).ToList();
         }
@@ -94,7 +94,7 @@ namespace AdeeboMeter
         public static List<Variant> ParseDash(string text) { return ParseReps(VideoSet(text)); }
         static List<Variant> ParseReps(string text)
         {
-            var l = new List<Variant>();
+            var l = new List<Variant>(); var seen = new HashSet<string>();
             foreach (Match m in repRx.Matches(text ?? ""))
             {
                 string a = m.Groups[1].Value; Func<string, string> at = n => { var x = Regex.Match(a, "\\b" + n + "=\"([^\"]*)\""); return x.Success ? x.Groups[1].Value : ""; };
@@ -105,7 +105,7 @@ namespace AdeeboMeter
                 string fr = at("frameRate"); if (fr.Contains("/")) { var p = fr.Split('/'); double n0, d0; if (double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out n0) && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out d0) && d0 > 0) f = n0 / d0; } else double.TryParse(fr, NumberStyles.Float, CultureInfo.InvariantCulture, out f);
                 if (h <= 0 && w <= 0 && at("mimeType") == "") continue;   /* a representation that says nothing about video */
                 var v = new Variant { Bw = b, W = Math.Max(0, w), H = Math.Max(0, h), Fps = f > 0 && f < 500 ? f : 0, Uri = at("id") };
-                if (!l.Any(x => x.Bw == v.Bw && x.H == v.H)) l.Add(v);
+                if (seen.Add(v.Bw + "x" + v.H)) { l.Add(v); if (l.Count >= 200) break; }   /* T119-1 */
             }
             return l.OrderByDescending(v => v.Bw).ToList();
         }
@@ -122,7 +122,7 @@ namespace AdeeboMeter
             else
             {
                 int best = ladder.FindIndex(v => Plays(v, typical, low) == 0);
-                s = best < 0 ? 50 * Math.Min(1, lo / (ladder[ladder.Count - 1].Bw / 1e6 * 1.2)) : 60 + 40.0 * (ladder.Count - 1 - best) / Math.Max(1, ladder.Count - 1);
+                s = best < 0 ? 50 * Math.Min(1, lo / (ladder[ladder.Count - 1].Bw / 1e6 * 1.2)) : ladder.Count == 1 ? 100 : 60 + 40.0 * (ladder.Count - 1 - best) / (ladder.Count - 1);   /* T90-1: the only quality playing smoothly is the top one */
             }
             if (dip) s -= 8; if (!double.IsNaN(serverMs) && serverMs > 400) s -= 6;
             return (int)Math.Max(0, Math.Min(100, Math.Round(s)));
@@ -329,7 +329,7 @@ namespace AdeeboMeter
                     if (segS > 0 && since > 0) start += Math.Max(0, (int)(since / segS) - 8);   /* a few pieces behind the live edge: they're surely there */
                 }
             }
-            Func<int, string> num = n => Regex.Replace(media, "\\$Number(%0(\\d+)d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
+            Func<int, string> num = n => Regex.Replace(media, "\\$Number(%0(\\d{1,2})d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
             return Enumerable.Range(start, 6).Select(n => num(n).Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture))).ToList();
         }
         // ---------- the verdict, the way along and the tips (each from a measurement taken now)
@@ -354,7 +354,9 @@ namespace AdeeboMeter
             {
                 r.Score = Score(r.Ladder, r.Mbps, r.Low, r.ServerMs, r.DipAt >= 0);
                 r.Best = r.Ladder.FirstOrDefault(v => Plays(v, r.Mbps, r.Low) == 0);
-                if (r.Ladder.Count == 0) { r.Verdict = r.Mbps >= 6 ? "Ready" : r.Mbps >= 3 ? "Ready with care" : "Not ready";   /* the way along is weighed below */ r.Line = "Video came in at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
+                /* 19 Dec (T93-1): the same yardstick as the score - the slow moments (20th percentile), not the median */
+                double lo0 = double.IsNaN(r.Low) ? r.Mbps : r.Low;
+                if (r.Ladder.Count == 0) { r.Verdict = lo0 >= 6 ? "Ready" : lo0 >= 3 || r.Mbps >= 6 ? "Ready with care" : "Not ready";   /* the way along is weighed below */ r.Line = "Video came in at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
                 else if (r.Best == null) { r.Verdict = "Not ready"; r.Line = "Even the lowest quality (" + r.Ladder.Last().Name + ") would buffer at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
                 else
                 {

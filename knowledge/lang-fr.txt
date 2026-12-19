@@ -7852,3 +7852,12 @@ Stopped early - nothing wrong in the steps that ran. Run it again for a full ans
 Stopped early - some steps didn't run.	Arrêté avant la fin - certaines étapes n'ont pas été faites.
 Couldn't look inside Windows - trying again in a moment.	Impossible de regarder dans Windows - nouvel essai dans un instant.
 not added while the game's servers are being edited. Press Find my match server again when you're done.	pas ajouté pendant que les serveurs du jeu sont modifiés. Appuyez à nouveau sur Trouver le serveur de mon match une fois fini.
+an SMB request to the PC or NAS you type, signed in with your own Windows account	une requête SMB au PC ou NAS que vous tapez, avec votre propre compte Windows
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	des requêtes DNS pour les contrôleurs de votre domaine, puis une connexion à six ports sur trois d'entre eux au plus
+one TLS handshake to the site you type	une négociation TLS avec le site que vous tapez
+nothing for an address; a DNS question when you type a name	rien pour une adresse ; une requête DNS si vous tapez un nom
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	une connexion au port de chaque imprimante réseau (9100, 631 ou 515), à l'adresse que Windows connaît
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	votre adresse publique, son réseau et son préfixe à RIPEstat et PeeringDB (en HTTPS)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	une lecture HTTP simple de la page de test de connexion de Microsoft et une requête DNS pour un nom inventé
+Couldn't read one of the two snapshots - try again in a moment.	Impossible de lire l'un des deux instantanés - réessayez dans un instant.
+too quick to draw - the write finished inside a second	trop rapide pour être tracé - l'écriture a duré moins d'une seconde

@@ -353,11 +353,13 @@ namespace AdeeboMeter
                 int c = chatPkts.Count(p => string.Equals(p.Proto, chat[0], StringComparison.OrdinalIgnoreCase));
                 if (c > 0) notes.Add(new[] { chat[0], c + " packets · " + chat[1], chat[0] == "LLMNR" || chat[0] == "NBNS" ? "1" : "3" });
             }
-            var callPk = chatPkts.Where(p => { int a, b; int.TryParse(p.SPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out a); int.TryParse(p.DPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out b); return (a >= 3478 && a <= 3481) || (b >= 3478 && b <= 3481) || (a >= 50000 && a <= 50059); }).ToList();
+            var callPk = chatPkts.Where(p => { int a, b; int.TryParse(p.SPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out a); int.TryParse(p.DPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out b); /* 19 Dec (T107-1): call media only - UDP-family packets (an HTTPS/QUIC flow from port 50012 isn't a call) */
+                string pr = (p.Proto ?? "").ToUpperInvariant(); bool media = pr == "UDP" || pr.StartsWith("RTP", StringComparison.Ordinal) || pr.StartsWith("RTCP", StringComparison.Ordinal) || pr.StartsWith("STUN", StringComparison.Ordinal) || pr.StartsWith("SRTP", StringComparison.Ordinal) || pr.StartsWith("DTLS", StringComparison.Ordinal) || pr == "CLASSIC-STUN" || pr == "TURN";
+                return media && ((a >= 3478 && a <= 3481) || (b >= 3478 && b <= 3481) || (a >= 50000 && a <= 50059)); }).ToList();
             if (callPk.Count > 0)
             {
                 int ef = callPk.Count(p => p.Dscp == "46"), af = callPk.Count(p => p.Dscp == "34");
-                notes.Add(new[] { "Call priority (DSCP)", ef + af > 0 ? (ef > 0 ? ef + " audio packets marked EF (46) - top priority" : "") + (af > 0 ? " · " + af + " video packets AF41 (34)" : "") + ". Routers that honour it put your call first." : "Your call packets carry no priority mark - Windows only marks Teams traffic when IT sets a QoS policy. Fine at home; on busy office networks calls may suffer.", ef + af > 0 ? "0" : "1" });
+                notes.Add(new[] { "Call priority (DSCP)", ef + af > 0 ? (ef > 0 ? ef + " audio packets marked EF (46) - top priority" : "") + (af > 0 ? " · " + af + " video packets AF41 (34)" : "") + ". Routers that honour it put your call first." : "Your call packets carry no priority mark - Windows only marks Teams traffic when IT sets a QoS policy. Fine at home; on busy office networks calls may suffer.", (ef + af) * 2 >= callPk.Count ? "0" : "1" });   /* T107-1: green only when most call packets are marked */
             }
             return InfoCardOn(travelCanvas, g, "WHAT IT MEANS", notes, "travel.CHATNOTES", x, y, w);
         }

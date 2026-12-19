@@ -244,6 +244,9 @@ namespace AdeeboMeter
                 {
                     return One(Lab.Company(m) ? 3 : 1, "Trusted root certificates", "for everyone on this PC: " + string.Join("; ", lmHits.Distinct().Take(5)), "It belongs to a tool that can read your encrypted web traffic (an antivirus web shield, a company proxy or a debugging tool). Expected if your company or your antivirus put it there; otherwise remove it in certlm.msc.", "certlm.msc");
                 }
+                /* 19 Dec (T127-1): a traffic-reading root for everyone is still named when a user root is there too */
+                if (extra.Count > 0 && lmHits.Count > 0 && hits.Count == 0)
+                    return One(Lab.Company(m) ? 3 : 1, "Trusted root certificates", "for everyone on this PC: " + string.Join("; ", lmHits.Distinct().Take(5)) + " · and " + extra.Count + " added just for you: " + string.Join("; ", extra.Take(3).Select(c => c.GetNameInfo(X509NameType.SimpleName, false))), "One belongs to a tool that can read your encrypted web traffic (an antivirus web shield, a company proxy). Fine if you know it; otherwise remove it in certmgr.", "certmgr.msc");
                 var res = extra.Count == 0 ? One(0, "Trusted root certificates", "no extra roots, and none from tools that read encrypted traffic", "", "certmgr.msc")
                     : One(hits.Count > 0 ? 1 : 3, "Trusted root certificates", extra.Count + " added just for you: " + string.Join("; ", extra.Take(5).Select(c => c.GetNameInfo(X509NameType.SimpleName, false))), hits.Count > 0 ? "One belongs to a tool that reads your encrypted web traffic (a debugging proxy or an antivirus's web shield). Fine if you installed it on purpose; otherwise remove it in certmgr." : "Added roots let whoever owns them make certificates your PC trusts. Remove any you don't recognise.", "certmgr.msc");
                 return res;
@@ -254,14 +257,16 @@ namespace AdeeboMeter
         static List<string[]> Hosts(Monitor m, List<string> s)
         {
             string f = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts"); string[] lines;
-            try { lines = File.ReadLines(f).Take(5000).ToArray(); }   /* hunters17: a huge hosts file is read only as far as needed */ catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
+            try { lines = File.ReadLines(f).Take(500001).ToArray(); }   /* 19 Dec (T101-1): the whole file is judged (up to 500,000 lines) - a redirect appended after a big block list counts */ catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
             var redirect = new List<string>(); int blocked = 0;
             foreach (var l in lines)
             {
-                var t = Regex.Replace(l, "#.*", "").Trim(); if (t == "") continue; var p = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); if (p.Length < 2) continue;
+                int hash = l.IndexOf('#'); var t = (hash >= 0 ? l.Substring(0, hash) : l).Trim(); if (t == "") continue; var p = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); if (p.Length < 2) continue;
                 bool sink = p[0] == "0.0.0.0" || p[0].StartsWith("127.", StringComparison.Ordinal) || p[0] == "::1" || p[0] == "::";
                 foreach (var h in p.Skip(1)) { if (sink) blocked++; else if (BigSites.Any(b => b == "bank" ? Regex.IsMatch(h, @"(^|\.)bank", RegexOptions.IgnoreCase) : h.Equals(b, StringComparison.OrdinalIgnoreCase) || h.EndsWith("." + b, StringComparison.OrdinalIgnoreCase))) redirect.Add(h + " -> " + p[0]); }
             }
+            bool cut = lines.Length > 500000;
+            if (redirect.Count == 0 && cut) return One(3, "Hosts file", "nothing big redirected in the first 500,000 lines - the rest wasn't read", "A hosts file this long is unusual; open it in Notepad and look at the end.", null);
             if (redirect.Count > 0) return One(2, "Hosts file", "sends " + string.Join(", ", redirect.Take(5)) + " elsewhere", "Malware does this to fake sign-in pages or block updates. Unless you added it for testing, remove those lines (Notepad as administrator).", null);
             return One(0, "Hosts file", blocked > 0 ? blocked + " names blocked (pointed at nothing), nothing big redirected" : "clean", blocked > 0 ? "Blocking lists (ad blockers) do this - fine if you added it." : "", null);
         }
@@ -374,11 +379,11 @@ namespace AdeeboMeter
         static List<string[]> OpenWifi(Monitor m, List<string> s)
         {
             // Windows' own profile store (XML, the same in every language) - netsh's labels are translated
-            var prof = WlanApi.Profiles();
+            int profUnread; var prof = WlanApi.Profiles(out profUnread);
             if (prof == null) return One(3, "Saved Wi-Fi networks", "no Wi-Fi here, or Windows didn't list them", "", "ms-settings:network-wifisettings");
             var names = prof.Select(p => p.Item1).ToList();
             var open = prof.Where(p => p.Item2 && p.Item3).Select(p => p.Item1).ToList();
-            return One(open.Count == 0 ? 0 : 1, "Saved Wi-Fi networks", names.Count + " saved" + (open.Count > 0 ? " · " + open.Count + " OPEN and join by themselves: " + string.Join(", ", open.Take(5)) : " · none open and auto-joining"), open.Count > 0 ? "Anyone can set up a hotspot with the same name and your PC will join it. Untick \"Connect automatically\" or forget them." : "", "ms-settings:network-wifisettings");
+            return One(open.Count == 0 ? (profUnread > 0 ? 3 : 0) : 1, "Saved Wi-Fi networks", names.Count + " saved" + (open.Count > 0 ? " · " + open.Count + " OPEN and join by themselves: " + string.Join(", ", open.Take(5)) : profUnread > 0 ? " · none open among those read (" + profUnread + " couldn't be read)" : " · none open and auto-joining"), open.Count > 0 ? "Anyone can set up a hotspot with the same name and your PC will join it. Untick \"Connect automatically\" or forget them." : "", "ms-settings:network-wifisettings");
         }
         // ---------- 1.1.8 plan S1: the settings "Is this PC secure?" adds (no admin, nothing downloaded)
         static List<string[]> DefSig(Monitor m, List<string> s)
@@ -523,7 +528,8 @@ namespace AdeeboMeter
         }
         static List<string[]> ArpSpoof(Monitor m, List<string> s)
         {
-            List<Arp.Entry> t; try { t = Arp.Table(); } catch (DllNotFoundException) { return One(3, "ARP (who's who on the LAN)", "couldn't read the table", "", null); }
+            List<Arp.Entry> t; bool arpFailed; try { t = Arp.Table(out arpFailed); } catch (DllNotFoundException) { return One(3, "ARP (who's who on the LAN)", "couldn't read the table", "", null); }
+            if (arpFailed) return One(3, "ARP (who's who on the LAN)", "couldn't read the table - Windows returned an error", "", null);   /* T123-1 */
             var gw = Gateway(m); string gws = gw != null ? gw.ToString() : "";
             var dup = t.Where(e => e.Dynamic).GroupBy(e => e.Mac).Where(g => g.Select(x => x.Ip).Distinct().Count() > 1).ToList();
             var gwDup = dup.FirstOrDefault(g => g.Any(x => x.Ip == gws));
@@ -688,6 +694,8 @@ namespace AdeeboMeter
                     using (r)
                     {
                         var miss = new List<string>(); var hd = r.Headers; int sc = (int)r.StatusCode; string moved = sc >= 300 && sc < 400 && hd["Location"] != null ? " (" + h + " answers with a redirect - these are its own headers, not the next site's)" : "";
+                        /* 19 Dec (T123-2): an error page (a bot wall's 403, a 404 default page, a 500) isn't the site - its headers aren't judged */
+                        if (sc >= 400) return R(3, "Security headers · " + h, "couldn't check - the site answered " + sc + " (" + r.StatusDescription + ") to AdeeboMeter, so these would be the error page's headers", "", null);
                         if (hd["Strict-Transport-Security"] == null) miss.Add("HSTS"); if (hd["Content-Security-Policy"] == null) miss.Add("CSP");
                         if (hd["X-Content-Type-Options"] == null) miss.Add("X-Content-Type-Options"); if (hd["X-Frame-Options"] == null && (hd["Content-Security-Policy"] ?? "").IndexOf("frame-ancestors", StringComparison.OrdinalIgnoreCase) < 0) miss.Add("framing protection");
                         if (hd["Referrer-Policy"] == null) miss.Add("Referrer-Policy");
@@ -706,7 +714,7 @@ namespace AdeeboMeter
             {
                 string d = h.StartsWith("www.", StringComparison.Ordinal) ? h.Substring(4) : h;
                 bool noAnswer = false;
-                Func<string, List<string>> txt = n => { var r = Toolkit.Query(srv, n, 16, true); if (r == null) { noAnswer = true; return new List<string>(); } return r.Rrs.Where(x => x.Section == 1 && x.Type == "TXT").Select(x => x.Data).ToList(); };
+                Func<string, List<string>> txt = n => { var r = Toolkit.Query(srv, n, 16, true); if (r == null || (r.Rcode != 0 && r.Rcode != 3)) { noAnswer = true; return new List<string>(); }   /* 19 Dec (T120-3): SERVFAIL / REFUSED is no answer, not "no record" */ return r.Rrs.Where(x => x.Section == 1 && x.Type == "TXT").Select(x => x.Data).ToList(); };
                 var spf = txt(d).FirstOrDefault(x => x.IndexOf("v=spf1", StringComparison.OrdinalIgnoreCase) >= 0); if (spf != null) spf = spf.ToLowerInvariant();   /* L-195: mechanisms aren't case-sensitive ("-ALL") */ var dm = txt("_dmarc." + d).FirstOrDefault(x => x.IndexOf("v=DMARC1", StringComparison.OrdinalIgnoreCase) >= 0);
                 string pol = dm != null ? Regex.Match(dm, @"(?:^|;)\s*p\s*=\s*(\w+)", RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant() : "";   /* p=, never the sp= / np= in front of it */
                 bool spfDmNo = noAnswer; noAnswer = false;   /* only SPF and DMARC must answer: a slow DKIM selector just means "not found" */

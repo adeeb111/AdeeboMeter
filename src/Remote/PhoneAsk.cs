@@ -112,12 +112,20 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; pcUp = e is System.IO.InvalidDataException; ms = sw.Elapsed.TotalMilliseconds; pcWhy = pcUp ? "" : e.GetType().Name; }
             }
             var a = Ask("isdown", h, run);
-            if (a.NoPhone || a.NoAnswer || a.Stopped) { rows.AddRange(Missing(a)); rows.Add(R(pcUp ? 0 : 2, "This PC", pcUp ? "reached " + h + " in " + Ms(ms) : "couldn't reach " + h + (pcWhy != "" ? " (" + pcWhy + ")" : ""), "", "i")); return rows; }
+            if (a.NoPhone || a.NoAnswer || a.Stopped) { rows.AddRange(Missing(a)); rows.Add(R(Policy.NoOnline ? 3 : pcUp ? 0 : 2, "This PC", Policy.NoOnline ? "not tried - " + pcWhy : pcUp ? "reached " + h + " in " + Ms(ms) : "couldn't reach " + h + (pcWhy != "" ? " (" + pcWhy + ")" : ""), "", "i")); return rows; }
             bool phUp = a.Up != "" ? a.Up == "1" : a.Head.StartsWith("Up", StringComparison.OrdinalIgnoreCase);   /* an older phone page: its headline */
+            /* 19 Dec (T85-1): this PC didn't try (IT's setting) - the phone's answer is the only one, and this PC is never blamed */
+            if (Policy.NoOnline)
+            {
+                rows.Add(R(phUp ? 0 : 2, "Verdict", phUp ? "Up from your phone" : "Down from your phone", phUp ? "This PC wasn't tried (IT turned off online lookups) - whether it reaches the site from here wasn't tested." : "This PC wasn't tried (IT turned off online lookups). Try the phone on mobile data to tell the site from your network.", "i"));
+                rows.Add(R(3, "This PC", "not tried - " + pcWhy, "", "i"));
+            }
+            else {
             string v = pcUp && phUp ? "Up from both" : !pcUp && !phUp ? "Down from both" : pcUp ? "Only your phone can't reach it" : "Only this PC can't reach it";
             string adv = pcUp && phUp ? "If it still won't work, it's the app, the page or your account - not the network." : !pcUp && !phUp ? "Likely down for everyone, or blocked on this network (if the phone is on the same Wi-Fi). Try the phone on mobile data." : pcUp ? "It's the phone - its connection, or a blocker/VPN app." : "It's this PC: a proxy, VPN, firewall, the hosts file or its DNS. Try Hosts file and Which proxy does this URL use?";
             rows.Add(R(pcUp && phUp ? 0 : 2, "Verdict", v, adv, "i"));
             rows.Add(R(pcUp ? 0 : 2, "This PC", pcUp ? "reached it in " + Ms(ms) + (pcWhy != "" ? " (" + pcWhy + ")" : "") : "couldn't reach it" + (pcWhy != "" ? " (" + pcWhy + ")" : ""), "", "i"));
+            }
             rows.Add(R(phUp ? 0 : 2, "Your phone", a.Head, "", "i"));
             foreach (var r in a.Rows) rows.Add(R(int.Parse(r[0], CultureInfo.InvariantCulture), "Phone - " + r[1], r[2], r[3], "i"));
             return rows;

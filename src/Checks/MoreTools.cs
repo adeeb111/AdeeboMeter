@@ -130,7 +130,17 @@ namespace AdeeboMeter
             var A = (ans(a4) ?? new List<string>()).Concat(ans(a6) ?? new List<string>()).Distinct().ToList(); var B = (ans(b4) ?? new List<string>()).Concat(ans(b6) ?? new List<string>()).Distinct().ToList();
             if (a4 == null && a6 == null) { rows.Add(R(2, "Your DNS (" + mine + ")", "no answer", "", "m")); return rows; }
             if (b4 == null && b6 == null) { rows.Add(R(2, where, "no answer", "Blocked here (company networks often allow only their own DNS), or the server is down.", "m")); return rows; }
-            bool same = A.SequenceEqual(B), overlap = A.Intersect(B).Any();
+            /* 19 Dec (T114-1): a server that failed (SERVFAIL / REFUSED) isn't an answer, and "no such name" isn't the same as an empty answer */
+            Func<Toolkit.Msg[], bool> failed = xs => xs.Where(z => z != null).All(z => z.Rcode == 2 || z.Rcode == 5);
+            Func<Toolkit.Msg[], bool> nx = xs => xs.Where(z => z != null).All(z => z.Rcode == 3);
+            Func<Toolkit.Msg[], string> code = xs => { var c = xs.Where(z => z != null).Select(z => z.Rcode).FirstOrDefault(); return c == 2 ? "SERVFAIL" : c == 5 ? "REFUSED" : "code " + c; };
+            if (failed(new[] { a4, a6 }) || failed(new[] { b4, b6 }))
+            {
+                string who2 = failed(new[] { a4, a6 }) ? "Your DNS (" + mine + ") said " + code(new[] { a4, a6 }) : where + " said " + code(new[] { b4, b6 });
+                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again; if it stays, that server has a problem with this name.", "m"));
+                return rows;
+            }
+            bool same = A.SequenceEqual(B) && nx(new[] { a4, a6 }) == nx(new[] { b4, b6 }), overlap = A.Intersect(B).Any();
             rows.Add(R(same ? 0 : overlap ? 3 : 1, name, same ? "the same answer from both" : overlap ? "partly the same" : "DIFFERENT answers", same ? "" : "Normal for big services (each DNS gets the nearest servers) and for company names only your DNS knows. Suspicious if a well-known site points somewhere odd.", "m"));
             // bug-hunt ML-212: how long each took, so the race can be drawn
             Func<Toolkit.Msg, Toolkit.Msg, string> took = (p, q) => { var t = new[] { p, q }.Where(z => z != null).Select(z => z.Ms).ToList(); return t.Count == 0 ? "" : " (" + t.Max() + " ms)"; };

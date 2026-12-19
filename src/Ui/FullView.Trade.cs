@@ -143,7 +143,8 @@ namespace AdeeboMeter
                 {
                     var far = samples.Where(z => !double.IsNaN(z.Far)).Select(z => z.Far).ToList(); var last = samples.LastOrDefault();
                     double jit = far.Count >= 3 ? Enumerable.Range(1, far.Count - 1).Average(i => Math.Abs(far[i] - far[i - 1])) : double.NaN;
-                    int per = Math.Max(1, 60 / Trading.Sec); var lastMin = samples.Skip(Math.Max(0, samples.Count - per)).Where(z => !z.NoProbe).ToList(); int lost = lastMin.Count(z => z.FarLost); int n = lastMin.Count;   /* AM-CG-117: a round that couldn't try isn't a reply */
+                    /* 19 Dec (T83-1): the minute is the last 60 seconds by the samples' own time - pace changes and sleep don't stretch it */
+                    var lastMin = samples.Where(z => !z.NoProbe && Clock.Age(z.T).TotalSeconds <= 60).ToList(); int lost = lastMin.Count(z => z.FarLost); int n = lastMin.Count;   /* AM-CG-117: a round that couldn't try isn't a reply */
                     var lastDip = day != null && day.Dips.Count > 0 ? day.Dips.Last() : null;
                     string[][] tiles = {
                         new[] { "BROKER DELAY", last == null || double.IsNaN(last.Far) ? "-" : Ms(last.Far) + " ms", day == null || double.IsNaN(day.FarNormal) ? "" : L.T("usual ") + Ms(day.FarNormal) },
