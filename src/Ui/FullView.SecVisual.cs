@@ -27,16 +27,16 @@ namespace AdeeboMeter
             public DateTime LastFix = DateTime.MinValue; public string[] Patch;
             public List<string[]> Apps = new List<string[]>();
             public List<Tuple<string, string[]>> Fix = new List<Tuple<string, string[]>>();   /* the lock's id (or "" for fixes and apps), the row */
-            public DateTime At;
+            public DateTime At; public bool Waiting;   /* Windows fixes and apps not read in yet */
         }
+        int secToFix;   /* what the headline counts */
         static volatile SecVisualData secVis;
-        internal static SecVisualData SecVisualNow { get { return secVis; } }   /* the last security checkup's picture, for the decisions (Decide.cs) */
+        internal static SecVisualData SecVisualNow { get { var v = secVis; return v == null || v.Waiting ? null : v; } }   /* the last security checkup's picture, for the decisions (Decide.cs) */
 
-        // after the checkup's run, on its thread: the locks from its answers (rowsOf: a check's rows, or null when it didn't
-        // run), then this month's Windows fixes and the apps with attacked flaws - the only parts the checkup doesn't have
-        internal static SecVisualData SecVisual(Func<string, List<string[]>> rowsOf)
+        // the circle and the locks from the checks' answers alone - nothing is read, so the page can open with it
+        internal static SecVisualData SecLocksOnly(Func<string, List<string[]>> rowsOf)
         {
-            var d = new SecVisualData();
+            var d = new SecVisualData { Waiting = true };
             for (int i = 0; i < SecLocks.Length; i++)
             {
                 var rows = rowsOf(SecLocks[i][0]); if (rows == null) continue;
@@ -46,6 +46,13 @@ namespace AdeeboMeter
                 d.Locks[i] = lv;
                 foreach (var o in rows.Where(o => o.Length > 2 && (o[0] == "2" || o[0] == "1"))) d.Fix.Add(Tuple.Create(SecLocks[i][0], o));
             }
+            d.At = DateTime.Now; return d;
+        }
+        // after the checkup's run, on its thread: the locks from its answers (rowsOf: a check's rows, or null when it didn't
+        // run), then this month's Windows fixes and the apps with attacked flaws - the only parts the checkup doesn't have
+        internal static SecVisualData SecVisual(Func<string, List<string[]>> rowsOf)
+        {
+            var d = SecLocksOnly(rowsOf);
             DateTime at; var kev = PcSecure.Load(out at); bool have = kev.Count > 0;
             d.LastFix = Security.LastHotfix(); d.Patch = PcSecure.PatchRow(DateTime.Now, d.LastFix, kev, have);
             if (d.Patch[0] == "2" || d.Patch[0] == "1") d.Fix.Add(Tuple.Create("", d.Patch));
@@ -53,7 +60,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security apps: " + e.Message); d.Apps = new List<string[]> { new[] { "3", "Apps with attacked flaws", "couldn't list the installed apps", "", "u" } }; }   /* 19 Dec (T14-3): a failed read is said, never "None found" */
             foreach (var o in d.Apps.Where(o => o[0] == "2" || o[0] == "1")) d.Fix.Add(Tuple.Create("", o));
             d.Fix = d.Fix.OrderByDescending(t => t.Item2[0]).ToList();
-            d.At = DateTime.Now; return d;
+            d.At = DateTime.Now; d.Waiting = false; return d;
         }
 
         // the three months before the latest Patch Tuesday and the next one: installed (0), missing (2), still due (3), next (-1)
@@ -78,6 +85,7 @@ namespace AdeeboMeter
             {
                 bool wide = w > 820 * S; float gap = 12 * S, bh = 214 * S;
                 float w1 = wide ? 200 * S : w, w3 = wide ? Math.Max(260 * S, (w - w1 - 2 * gap) * 0.42f) : w, w2 = wide ? w - w1 - w3 - 2 * gap : w;
+                if (wide && w2 <= 520 * S) bh = 48 * S + (SecLocks.Length + 1) / 2 * 34 * S + 8 * S;   /* 1.1.9: two columns need six rows - they ran out of the box */
                 var b1 = new RectangleF(x, y, w1, wide ? bh : 190 * S);
                 var b2 = wide ? new RectangleF(b1.Right + gap, y, w2, bh) : new RectangleF(x, b1.Bottom + gap, w, 4 * 40 * S + 50 * S);
                 var b3 = wide ? new RectangleF(b2.Right + gap, y, w3, bh) : new RectangleF(x, b2.Bottom + gap, w, bh);
@@ -95,6 +103,7 @@ namespace AdeeboMeter
                 Glyphs.Draw(g, "shield", new RectangleF(cx - 13 * S, cy - 36 * S, 26 * S, 26 * S), Theme.BlueText);
                 string nn = fine + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); g.DrawString(nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - 8 * S);
                 string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); g.DrawString(lf, Draw.fSmall, muted, cx - ls.Width / 2, cy - 8 * S + ns.Height - 4 * S);
+                if (bad + look == 0 && secToFix > 0) bad = secToFix;   /* never "Nothing to fix" under a headline that says there is */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
                 using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat(nowrap) { Alignment = StringAlignment.Center })
                     g.DrawString(tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 14 * S, b1.Width - 16 * S, 22 * S), ctr);
@@ -141,7 +150,8 @@ namespace AdeeboMeter
                 }
                 var none = d.Apps.FirstOrDefault(o => o[1] == "Apps with attacked flaws");
                 bool unlisted = none != null && none[0] == "3" && none[2] == "couldn't list the installed apps";
-                if (badApps.Count == 0 && unlisted) { Draw.LvDot(g, 3, tx, ty + 5 * S, 8 * S, 8 * S); g.DrawString(L.T("Couldn't list the installed apps"), Draw.fSmall, ink, tx + 16 * S, ty); }
+                if (d.Waiting) g.DrawString(L.T("Checking..."), Draw.fSmall, muted, tx, ty);   /* never "None found" before the list is in */
+                else if (badApps.Count == 0 && unlisted) { Draw.LvDot(g, 3, tx, ty + 5 * S, 8 * S, 8 * S); g.DrawString(L.T("Couldn't list the installed apps"), Draw.fSmall, ink, tx + 16 * S, ty); }
                 else if (badApps.Count == 0 && none != null && none[0] == "3")
                 {
                     // 2 Dec: this link opened Settings' first page and left you to find the switch - it opens the setting itself now

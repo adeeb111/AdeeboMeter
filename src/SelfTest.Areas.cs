@@ -11,7 +11,7 @@ namespace AdeeboMeter
         {
             CoreTests(T, sb, M); ShellTests(T, sb, M); LabWidgetTests(T, sb, M); SiteTests(T, sb, M);
             PhoneTests(T, sb, M); I18nTests(T, sb, M); PerfTests(T, sb, M); DataTests(T, sb, M);
-            Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); ChainTests(T, sb, M);
+            Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); KnowsTests(T, sb, M); ChainTests(T, sb, M);
             LayoutTests(T, sb, M);   /* 2 Dec: narrow windows, the top line, the onboarding order (SelfTest.Layout.cs) */
             Fix19Tests(T, sb, M);   /* 19 Dec: the confirmed bugs fixed before 1.1.9 (SelfTest.Fix19.cs) */
         }
@@ -23,6 +23,7 @@ namespace AdeeboMeter
         static partial void Hunt3Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Hunt4Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Hunt5Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void KnowsTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void CoreTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void ShellTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M);

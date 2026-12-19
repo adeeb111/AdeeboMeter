@@ -132,6 +132,7 @@ namespace AdeeboMeter
             float sx = wide ? box.Right + 14 * S : x, sy = wide ? y : leftBottom + 14 * S;
             sy = MyNetSide(g, sx, sy, sideW, v, ranks);
             float bottom = Math.Max(leftBottom, sy) + 24 * S;
+            bottom = PaintToolGroups(g, mynetCanvas, x, bottom, w, NetToolGroups);   /* 1.1.9: the network tools, one click away */
             mynetCanvas.AutoScrollMinSize = new Size(0, (int)(bottom + 20 * S));
         }
 

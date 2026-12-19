@@ -59,6 +59,7 @@ namespace AdeeboMeter
             "disk", "endurance", "disklat", "space", "diskspeed", "pressure", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy",
             "battery", "wakeup", "laptop", "drivers", "usbtree", "pcie", "edid", "bluetooth", "winupdate", "svcfail", "changed", "hidden",
             "crash", "events", "bsod", "startup", "printer", "pcsecure", "unwanted", "tidy",
+            "fullspeed", "charger", "woke", "headset", "browserext", "gateway", "ramcheck",   /* 1.1.9: what the soft run and the Home card read */
             "clock", "ntp", "proxy", "dnscmp", "mtu", "vpnleak", "dupip", "usb", "feltslow", "ipv6score", "netsnap", "roams",
             "prematch", "tonight", "besttime", "gpn", "tickrate", "srvchange", "board", "console", "lag",
             "golive", "obs", "afterstream", "bloat", "speedtest", "capfc", "datause", "netcap", "marketopen", "tradelat", "tradetape", "rushhour", "month" };
@@ -66,7 +67,7 @@ namespace AdeeboMeter
         {
             if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
             if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections).Concat(FullView.ReadyIds()), StringComparer.Ordinal); }   /* 19 Dec (H5-25): every tool a Ready card or chip reads is kept too */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
-            if (!wanted.Contains(id)) return;
+            if (!wanted.Contains(id) && !id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)) return;   /* 1.1.9: Security's checks are kept the same way */
             lock (k)
             {
                 Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
@@ -96,6 +97,8 @@ namespace AdeeboMeter
             if (mem == null) { Warm(); return null; }   /* pages ask while painting: the file is read once on a worker, never on the window's thread */
             lock (k) { Res r; return mem.TryGetValue(id ?? "", out r) && Clock.Age(r.At).TotalMinutes <= maxMinutes ? r : null; }
         }
+        internal static bool Keeps(string id) { return Sections.Contains(id); }
+        public static bool Ready { get { return mem != null; } }   /* the kept answers are read in: "never checked" can be told from "not read yet" */
         static int warming;
         public static int Version;   /* goes up when the kept answers are read in or a new one is kept: pages that show them redraw */
         public static void Warm()
@@ -133,7 +136,7 @@ namespace AdeeboMeter
             lock (k) { Load(); all = mem.Values.Where(r => Clock.Age(r.At).TotalHours <= maxHours).ToList(); }
             foreach (var r in all)
             {
-                if (!string.IsNullOrEmpty(r.Key)) continue;   /* hunt 19 H5-10: an answer about one server, game or broker isn't evidence about the one in front of you now */
+                if (!string.IsNullOrEmpty(r.Key) || r.Id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)) continue;   /* hunt 19 H5-10: an answer about one server, game or broker isn't evidence about the one in front of you now */
                 int lv = Level(r); if (lv != 1 && lv != 2) continue; string line = Line(r);
                 f[r.Id + ":1"] = line; if (lv == 2) f[r.Id + ":2"] = line;
             }

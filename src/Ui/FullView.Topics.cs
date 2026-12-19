@@ -40,7 +40,7 @@ namespace AdeeboMeter
             { "afterstream", "media reports" }, { "allips", "dns" }, { "arp", "dhcp" }, { "arpwho", "lab dhcp" }, { "auth", "auth windows" },
             { "avgcost", "calc media" }, { "b64", "keys calc" }, { "backup", "calc" }, { "bandwidth", "calc" }, { "battery", "hw" }, { "startup", "windows" }, { "bsod", "windows hw" }, { "printer", "windows" }, { "mypc", "hw windows reports" }, { "pcsecure", "windows reports" }, { "dlls", "windows" }, { "handles", "windows" }, { "envvars", "windows" }, { "usbtree", "hw" }, { "pcie", "hw calc" }, { "endurance", "hw calc" }, { "disklat", "hw" }, { "edid", "hw" }, { "bdp", "calc speed" },
             { "beforeafter", "reports" }, { "besttime", "media reports" }, { "bg", "windows" }, { "binhex", "calc" }, { "bloat", "speed" },
-            { "bluetooth", "windows hw" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
+            { "bluetooth", "windows hw" }, { "fullspeed", "hw windows" }, { "charger", "hw" }, { "woke", "windows hw" }, { "headset", "hw media" }, { "camuse", "windows vpn" }, { "browserext", "windows vpn" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
             { "certcmds", "web keys" }, { "certcmp", "web" }, { "certconv", "web keys" }, { "certfile", "web keys" }, { "certlive", "keys web" },
             { "certmatch", "keys web" }, { "certs", "web windows" }, { "chain", "web" }, { "changed", "windows reports" }, { "clock", "time" },
             { "cloud", "speed" }, { "compound", "calc" }, { "comunits", "calc" }, { "console", "media" }, { "cpuheld", "hw" }, { "crash", "windows" },

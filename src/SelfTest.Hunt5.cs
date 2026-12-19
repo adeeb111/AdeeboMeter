@@ -176,9 +176,9 @@ namespace AdeeboMeter
                 Func<string[], string, int> step = (done, now) => FullView.CareStep(new HashSet<string>(done), true, now);
                 // the count is out of the eight areas on the bar, not the ten checks behind them
                 if (step(new string[0], "") != 1 || step(new[] { "disk" }, "pressure") != 2) bad.Add("count while checking: " + step(new string[0], "") + ", " + step(new[] { "disk" }, "pressure"));
-                var allRun = new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
+                var allRun = new[] { "disk", "pressure", "fullspeed", "battery", "charger", "woke", "drivers", "winupdate", "crash", "bsod", "pcsecure", "unwanted", "browserext", "startup", "tidy" };
                 if (step(allRun, "") != areas.Count) bad.Add("count when every check answered: " + step(allRun, ""));
-                if (step(new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash" }, "bsod") != 6) bad.Add("Stability counted done with one of its two checks still running");
+                if (step(new[] { "disk", "pressure", "fullspeed", "battery", "charger", "woke", "drivers", "winupdate", "crash" }, "bsod") != 6) bad.Add("Stability counted done with one of its two checks still running");
                 foreach (var a in areas) if (FullView.CareRunState(a, new HashSet<string>(), true, "") != 2 || FullView.CareRunState(a, new HashSet<string>(), false, "") != 0) bad.Add(a + ": state before its turn / after the run");
                 if (FullView.CareRunState("speed", new HashSet<string> { "disk" }, true, "pressure") != 1 || FullView.CareRunState("storage", new HashSet<string> { "disk" }, true, "pressure") != 0) bad.Add("state of the area being checked / already answered");
                 // the tile: an old "couldn't check" never shows while it waits; the colour follows the state, not an old problem

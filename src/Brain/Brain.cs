@@ -139,7 +139,7 @@ namespace AdeeboMeter
         public static void ForgetAll()
         {
             Usage.Forget(); Baseline.Forget(); Watch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
-            foreach (var f in new[] { "walk.txt", "watched-devices.txt" }) Delete(f);
+            foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt" }) Delete(f);
             try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
         }
         // the lines of the last `max` bytes of a file (the first, cut one dropped) - a runaway or damaged file is never read whole

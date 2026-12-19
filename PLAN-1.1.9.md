@@ -71,6 +71,20 @@ One slow scan per drive, kept on disk, used in many places. The pages always sho
 - [ ] On Adeeb's PC: confirm OneDrive's "In the cloud" card and how Google Drive's letter shows (the log has a
   `drive check: G:\ "label" format` line per drive).
 
+## Ready before you open it (19 Dec, Adeeb's design; built on a branch, waiting for his look)
+```
+ idle 5 min, plugged in, no game ──▶ soft run (SoftRun.cs, 5 min a day at most, oldest answer first)
+                                        │ each answer kept as it finishes (ToolMemory)
+        PC Care · Security · My Internet · Home ◀── open at once, with each answer's age
+                                        └── Check again: the same checks, in front of you
+```
+- [x] Soft run: reads this PC only; stops when you come back; off, when away (default) or after an hour you pick; 2 / 5 / 10 minutes
+- [x] Security opens with its answers: what needs you, who used the camera / mic / location, what protects you
+- [x] New tools: full speed, weak charger, what woke this PC, headset in calls, camera and mic use, browser extensions
+- [x] Walk my home (Lab) replaces the walk test on Your Wi-Fi: why a room is bad, before and after; old rooms carried over
+- [x] Tools shown on PC Care and Internet traffic too; Home's "Something you may not know"
+- [ ] On Adeeb's PC: USB 3 in a slow port, screen rate, the headset in a real call, the charger's meter, wake-ups, Walk my home in 3 rooms
+
 ## Terminal at work (14 Dec, from Adeeb's day with tech-support files under /mnt/c)
 - [x] `allow <folder>` makes a folder writable (asked once, kept; `allow -r` takes it back); never a drive, Windows, Program
   Files, ProgramData, AppData or the user folder itself; same link and name checks as /data

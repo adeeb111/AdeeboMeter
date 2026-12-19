@@ -7887,3 +7887,99 @@ or more	或更多
 in all	总计
 Easy to read	易读
 Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	易读：Atkinson Hyperlegible，为低视力而设计 - 每个字母和数字都清楚可辨。
+Another room...	其他房间...
+Couldn't measure here - try again.	此处无法测量 - 请重试。
+Couldn't tell	无法判断
+Couldn't tell from this walk	这次走动无法得出结论
+Find the rooms with bad Wi-Fi, and why	找出 Wi-Fi 差的房间及原因
+Good so far - walk a few more rooms	目前良好 - 再走几个房间
+Holding on to a far access point	仍连着远处的接入点
+If the internet still feels slow, look at your provider, not the Wi-Fi.	如果网络仍然慢，请查运营商，而不是 Wi-Fi。
+Is my charger too weak?	我的充电器功率不够吗？
+Is this PC running at full speed?	这台电脑在全速运行吗？
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	不是距离问题。请用 5 GHz，更换路由器信道，并远离微波炉和蓝牙设备。
+Last checked {0}. Check again to be sure.	上次检查：{0}。请再次检查以确认。
+Measure here	在此测量
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	把路由器移到家的中央，或在通往这些房间的中途放一个 Mesh 节点。
+Moved the router? Walk again and compare.	移动了路由器？再走一遍并比较。
+New walk	新的走动
+No app on record	没有应用记录
+Off: My PC and Security are checked when you open them.	关：打开“我的电脑”和“安全”时才检查。
+On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	开：在您打开之前安静地检查“我的电脑”“我的网络”和“安全”。只读取本机，玩游戏或用电池时会等待。
+Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
+Reading the battery's own meter...	正在读取电池自身的读数...
+Reading this PC's parts...	正在读取本机部件...
+Same as the last walk	与上次相同
+See all	查看全部
+Show me	查看
+Slow to reach the router	连接路由器较慢
+Something you may not know	您可能不知道
+Strong signal, but the air is busy	信号强，但信道拥挤
+That's the most rooms one walk holds.	一次走动的房间数已达上限。
+The battery drains while it's plugged in. The charger or its cable can't keep up.	插着电源电池仍在掉电。充电器或线缆供电不足。
+The router is slow to answer: {0}	路由器响应慢：{0}
+The signal doesn't reach well: {0}	信号覆盖不好：{0}
+The signal is strong but the air is busy: {0}	信号强但信道拥挤：{0}
+This PC isn't on Wi-Fi right now.	这台电脑当前未连接 Wi-Fi。
+This PC won't let go of a far access point: {0}	这台电脑不肯离开远处的接入点：{0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	在那里关闭再打开 Wi-Fi。若仍发生，请更新 Wi-Fi 驱动。
+Turn on location for desktop apps to see whether it's the signal.	为桌面应用开启定位，才能看出是否为信号问题。
+Type the room's name, or pick one below.	输入房间名，或从下方选择。
+Walk my home	走遍我家
+Weak signal	信号弱
+What can my browser extensions read?	我的浏览器扩展能读取什么？
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	未完成的下次优先。在此之前页面显示旧结果及其时间。
+What woke this PC?	是什么唤醒了这台电脑？
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	哪些房间 Wi-Fi 差、为什么 - 带着笔记本逐间走
+Who used my camera, microphone or location?	谁用过我的摄像头、麦克风或位置？
+Who used your camera, microphone and location	谁用过您的摄像头、麦克风和位置
+Why does my headset sound bad in calls?	为什么通话时耳机音质差？
+Windows hid the signal and the router didn't answer.	Windows 隐藏了信号，路由器也没有响应。
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	定位已关闭，Windows 隐藏了信号，因此只测延迟。若开关为灰色，则由您的公司控制。
+Your Wi-Fi is good in every room you walked	您走过的每个房间 Wi-Fi 都良好
+Your Wi-Fi is on the slow band, and the fast one is strong here.	您的 Wi-Fi 在慢频段，而此处快频段信号很强。
+Your memory runs at about half speed: one stick instead of two.	内存约以一半速度运行：只有一条而非两条。
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	网线只有常规速度的十分之一，多半只是线坏了。
+Your screen runs at {0} Hz. It can do {1} Hz.	屏幕当前为 {0} Hz，可达 {1} Hz。
+checked {0}	检查于 {0}
+using it now	正在使用
+{0} is plugged in where it runs slow.	{0} 插在了较慢的接口上。
+{0} of {1} checks of this PC ran - press Check again for all of them.	已运行本机 {1} 项检查中的 {0} 项 - 点“重新检查”运行全部。
+{0}: stay still, {1} s left	{0}：请保持不动，还剩 {1} 秒
+Health and fixes	健康与修复
+Path and reach	路径与可达性
+Names and time	域名与时间
+Over time and privacy	历史与隐私
+When I'm away	我离开时
+After 7:00	7:00 之后
+After 12:00	12:00 之后
+After 18:00	18:00 之后
+After 22:00	22:00 之后
+2 minutes	2 分钟
+5 minutes	5 分钟
+10 minutes	10 分钟
+Get the pages ready once a day	每天准备一次页面
+Daily check: at most	每日检查：最长
+Camera	摄像头
+Microphone	麦克风
+Location	位置
+Living room	客厅
+Bedroom	卧室
+Kitchen	厨房
+Office	书房
+Bathroom	浴室
+Upstairs	楼上
+Basement	地下室
+{0} parts slower than they could be	{0} 个部件未达应有速度
+1 part slower than it could be	1 个部件未达应有速度
+The charger can't keep up	充电器供电不足
+Woke {0} times at night by itself	夜间自行唤醒 {0} 次
+Woke once at night by itself	夜间自行唤醒 1 次
+This PC woke up once at night by itself.	这台电脑夜间自行唤醒过 1 次。
+This PC woke up {0} times at night by itself.	这台电脑夜间自行唤醒过 {0} 次。
+{0} browser extension can read every page you open.	{0} 个浏览器扩展可读取您打开的每个页面。
+{0} browser extensions can read every page you open.	{0} 个浏览器扩展可读取您打开的每个页面。
+Stand in a room, pick its name, and keep still for 10 seconds.	站在一个房间，选择名称，保持不动 10 秒。
+{0} dB better than the last walk	比上次好 {0} dB
+{0} dB worse than the last walk	比上次差 {0} dB
+Got ready quietly once a day. Check again runs it in front of you.	每天安静地准备一次。点“重新检查”会当面重新运行。

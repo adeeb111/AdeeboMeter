@@ -524,6 +524,14 @@ namespace AdeeboMeter
                     var devs = list.Where(x => (x.Id.StartsWith("BTHENUM\\DEV_", StringComparison.OrdinalIgnoreCase) || x.Id.StartsWith("BTHLE\\DEV_", StringComparison.OrdinalIgnoreCase)) && x.Name != "").GroupBy(x => x.Name + "|" + DevKey(x.Id)).Select(g => g.OrderByDescending(x => x.Present).First()).ToList();
                     if (radio.Count == 0 && devs.Count == 0) { rows.Add(R(3, "Bluetooth", "no Bluetooth radio found on this PC", "", "w")); return rows; }
                     foreach (var r in radio.Take(2)) rows.Add(R(r.Err == 0 ? 0 : 2, "Radio", r.Name + (r.Err == 0 ? "" : " · " + DevInfo.Problem((int)r.Err)[0]), r.Err == 0 ? "" : DevInfo.Problem((int)r.Err)[1], "w"));
+                    // 1.1.9 "why does my Bluetooth cut out?": it shares 2.4 GHz with Wi-Fi - said only when this PC's Wi-Fi is on it now
+                    WlanApi.Now air; int wrc = WlanApi.Current(out air); string werr;
+                    if (wrc == 5) rows.Add(R(3, "Shares the air with Wi-Fi?", "can't tell - Windows hides the Wi-Fi band while location is off", PcKnows.LocationHint, "u").Concat(new[] { PcKnows.LocationFix }).ToArray());
+                    else if (wrc == 0 && air != null && air.State == "connected")
+                    {
+                        var me = WlanApi.List(false, out werr).FirstOrDefault(b => string.Equals(b.Bssid, air.Bssid, StringComparison.OrdinalIgnoreCase));
+                        if (me != null) rows.Add(me.Band.StartsWith("2.4", StringComparison.Ordinal) ? R(1, "Shares the air with Wi-Fi?", "yes - your Wi-Fi is on 2.4 GHz too", "If the sound cuts out, use your Wi-Fi's 5 GHz band, or a cable.", "w") : R(0, "Shares the air with Wi-Fi?", "no - your Wi-Fi is on " + me.Band, "", "w"));
+                    }
                     rows.Add(R(-1, "PAIRED WITH THIS PC", Math.Min(40, devs.Count) + (devs.Count > 40 ? " of " + devs.Count : "") + (devs.Count == 1 ? " device" : " devices"), "", "w"));
                     foreach (var d in devs.OrderByDescending(d => d.Present).ThenBy(d => d.Name).Take(40))
                     {   /* bug-hunt L-289: code 45 is Windows' "not connected right now" - for Bluetooth that's just out of range, not a fault */

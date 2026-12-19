@@ -7895,3 +7895,99 @@ or more	أو أكثر
 in all	إجمالًا
 Easy to read	سهل القراءة
 Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	سهل القراءة: Atkinson Hyperlegible، صُمّم لضعاف البصر - لكل حرف ورقم شكل مختلف.
+Another room...	غرفة أخرى...
+Couldn't measure here - try again.	تعذّر القياس هنا - حاول مرة أخرى.
+Couldn't tell	تعذّر التحديد
+Couldn't tell from this walk	لا يمكن الحكم من هذه الجولة
+Find the rooms with bad Wi-Fi, and why	اعرف الغرف ذات الواي فاي السيئ، ولماذا
+Good so far - walk a few more rooms	جيد حتى الآن - جرّب بضع غرف أخرى
+Holding on to a far access point	متمسك بنقطة وصول بعيدة
+If the internet still feels slow, look at your provider, not the Wi-Fi.	إذا ظل الإنترنت بطيئًا فالسبب لدى مزود الخدمة لا الواي فاي.
+Is my charger too weak?	هل شاحني ضعيف؟
+Is this PC running at full speed?	هل يعمل هذا الكمبيوتر بكامل سرعته؟
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	السبب ليس المسافة. استخدم 5 GHz وغيّر قناة الراوتر وأبعده عن الميكروويف وأجهزة البلوتوث.
+Last checked {0}. Check again to be sure.	آخر فحص {0}. افحص مجددًا للتأكد.
+Measure here	قِس هنا
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	ضع الراوتر في وسط المنزل، أو نقطة شبكة (mesh) في منتصف الطريق إلى هذه الغرف.
+Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد الجولة وقارن.
+New walk	جولة جديدة
+No app on record	لا يوجد تطبيق مسجل
+Off: My PC and Security are checked when you open them.	إيقاف: يُفحص جهازي والأمان عند فتحهما.
+On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	تشغيل: يُفحص جهازي والإنترنت والأمان بهدوء قبل أن تفتحها. يقرأ هذا الكمبيوتر فقط، وينتظر أثناء اللعب أو العمل على البطارية.
+Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
+Reading the battery's own meter...	قراءة عدّاد البطارية...
+Reading this PC's parts...	قراءة مكونات هذا الكمبيوتر...
+Same as the last walk	مثل الجولة السابقة
+See all	عرض الكل
+Show me	أرني
+Slow to reach the router	بطيء في الوصول إلى الراوتر
+Something you may not know	شيء قد لا تعرفه
+Strong signal, but the air is busy	إشارة قوية لكن الهواء مزدحم
+That's the most rooms one walk holds.	هذا أقصى عدد غرف في الجولة.
+The battery drains while it's plugged in. The charger or its cable can't keep up.	البطارية تنفد رغم توصيلها. الشاحن أو الكابل لا يكفي.
+The router is slow to answer: {0}	الراوتر بطيء في الرد: {0}
+The signal doesn't reach well: {0}	الإشارة لا تصل جيدًا: {0}
+The signal is strong but the air is busy: {0}	الإشارة قوية لكن الهواء مزدحم: {0}
+This PC isn't on Wi-Fi right now.	هذا الكمبيوتر غير متصل بالواي فاي الآن.
+This PC won't let go of a far access point: {0}	هذا الكمبيوتر لا يترك نقطة وصول بعيدة: {0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	أطفئ الواي فاي وأعد تشغيله هناك. إن تكرر ذلك فحدّث برنامج تشغيل الواي فاي.
+Turn on location for desktop apps to see whether it's the signal.	فعّل الموقع لتطبيقات سطح المكتب لمعرفة إن كان السبب الإشارة.
+Type the room's name, or pick one below.	اكتب اسم الغرفة أو اختر واحدة أدناه.
+Walk my home	جولة في منزلي
+Weak signal	إشارة ضعيفة
+What can my browser extensions read?	ماذا تستطيع إضافات المتصفح قراءته؟
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	ما لم يكتمل يبدأ أولًا في المرة القادمة. وحتى ذلك الحين تعرض الصفحة الإجابة الأقدم مع عمرها.
+What woke this PC?	ما الذي أيقظ هذا الكمبيوتر؟
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	أي الغرف سيئة الواي فاي ولماذا - احمل الحاسوب من غرفة إلى أخرى
+Who used my camera, microphone or location?	من استخدم الكاميرا أو الميكروفون أو الموقع؟
+Who used your camera, microphone and location	من استخدم الكاميرا والميكروفون والموقع
+Why does my headset sound bad in calls?	لماذا صوت السماعة سيئ في المكالمات؟
+Windows hid the signal and the router didn't answer.	أخفى Windows الإشارة ولم يرد الراوتر.
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	يخفي Windows الإشارة لأن الموقع متوقف، لذا يُقاس التأخير فقط. إذا كان المفتاح رماديًا فشركتك تتحكم به.
+Your Wi-Fi is good in every room you walked	الواي فاي جيد في كل الغرف التي زرتها
+Your Wi-Fi is on the slow band, and the fast one is strong here.	الواي فاي على النطاق البطيء بينما السريع قوي هنا.
+Your memory runs at about half speed: one stick instead of two.	ذاكرتك تعمل بنحو نصف السرعة: شريحة واحدة بدل اثنتين.
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	كابل الشبكة يعمل بعُشر السرعة المعتادة. غالبًا السبب كابل تالف.
+Your screen runs at {0} Hz. It can do {1} Hz.	شاشتك تعمل بتردد {0} Hz ويمكنها {1} Hz.
+checked {0}	فُحص {0}
+using it now	يستخدمه الآن
+{0} is plugged in where it runs slow.	{0} موصول في منفذ بطيء.
+{0} of {1} checks of this PC ran - press Check again for all of them.	أُجري {0} من {1} فحصًا لهذا الكمبيوتر - اضغط "افحص مجددًا" لإجرائها كلها.
+{0}: stay still, {1} s left	{0}: ابقَ ثابتًا، بقي {1} ث
+Health and fixes	الصحة والإصلاحات
+Path and reach	المسار والوصول
+Names and time	الأسماء والوقت
+Over time and privacy	عبر الوقت والخصوصية
+When I'm away	عندما أكون بعيدًا
+After 7:00	بعد 7:00
+After 12:00	بعد 12:00
+After 18:00	بعد 18:00
+After 22:00	بعد 22:00
+2 minutes	2 دقيقة
+5 minutes	5 دقائق
+10 minutes	10 دقائق
+Get the pages ready once a day	جهّز الصفحات مرة يوميًا
+Daily check: at most	الفحص اليومي: بحد أقصى
+Camera	الكاميرا
+Microphone	الميكروفون
+Location	الموقع
+Living room	غرفة المعيشة
+Bedroom	غرفة النوم
+Kitchen	المطبخ
+Office	المكتب
+Bathroom	الحمام
+Upstairs	الطابق العلوي
+Basement	القبو
+{0} parts slower than they could be	{0} مكونات أبطأ مما يمكن
+1 part slower than it could be	1 مكوّن أبطأ مما يمكن
+The charger can't keep up	الشاحن لا يكفي
+Woke {0} times at night by itself	استيقظ {0} مرات ليلًا من تلقاء نفسه
+Woke once at night by itself	استيقظ مرة ليلًا من تلقاء نفسه
+This PC woke up once at night by itself.	استيقظ هذا الكمبيوتر مرة ليلًا من تلقاء نفسه.
+This PC woke up {0} times at night by itself.	استيقظ هذا الكمبيوتر {0} مرات ليلًا من تلقاء نفسه.
+{0} browser extension can read every page you open.	إضافة متصفح واحدة ({0}) تستطيع قراءة كل صفحة تفتحها.
+{0} browser extensions can read every page you open.	{0} إضافات متصفح تستطيع قراءة كل صفحة تفتحها.
+Stand in a room, pick its name, and keep still for 10 seconds.	قف في غرفة واختر اسمها وابقَ ثابتًا 10 ثوانٍ.
+{0} dB better than the last walk	أفضل بـ {0} dB من الجولة السابقة
+{0} dB worse than the last walk	أسوأ بـ {0} dB من الجولة السابقة
+Got ready quietly once a day. Check again runs it in front of you.	يُجهَّز بهدوء مرة يوميًا. "افحص مجددًا" يشغّله أمامك.

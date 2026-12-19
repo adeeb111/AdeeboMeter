@@ -386,7 +386,7 @@ namespace AdeeboMeter
                 }
                 // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a
                 // run of its own; a PC never checked says so (Unknown is not fine), and 14+ days without a restart is worth a look
-                y = PaintHomePc(g, x, y, w); y = PaintHomeDisk(g, x, y, w); OvLap("pc");
+                y = PaintHomePc(g, x, y, w); y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
                 y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it

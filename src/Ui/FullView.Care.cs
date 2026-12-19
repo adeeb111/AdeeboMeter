@@ -23,7 +23,7 @@ namespace AdeeboMeter
         // (SectionSay.PcAreas). Opening the page runs one quick tool per area (CareRun); the area's other tools add their kept
         // answers (ToolMemory, 7 days) when someone ran them. An area with no answer at all is Unknown, never fine.
         static string[][] CareCards { get { return SectionSay.PcAreas; } }
-        static readonly string[] CareRun = { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "pcsecure", "unwanted", "startup", "tidy" };   /* hunt 19 H4-2: Security's own check runs too */
+        static readonly string[] CareRun = { "disk", "pressure", "fullspeed", "battery", "charger", "woke", "drivers", "winupdate", "crash", "bsod", "pcsecure", "unwanted", "browserext", "startup", "tidy" };   /* 1.1.9: fullspeed, charger, woke, browserext */   /* hunt 19 H4-2: Security's own check runs too */
         static string CareAreaOf(string tool) { var a = SectionSay.PcAreas.FirstOrDefault(z => z.Skip(4).Contains(tool)); return a != null ? a[0] : tool; }
         // 2 Dec Windows test ("1 of 10" beside an 8-part bar; "Waiting..." over "Couldn't check"): an area in the run going now is
         // 0 answered (or no run going), 1 being checked, 2 waiting for its turn - the count, the bar and the tile all read this
@@ -69,7 +69,29 @@ namespace AdeeboMeter
             carePage.Controls.Add(careCanvas);
             return carePage;
         }
-        void CareShown() { if (!careBusy && (careAt == DateTime.MinValue || (DateTime.Now - careAt).TotalMinutes >= 10)) CareCheck(); }
+        // 1.1.9 (Adeeb, 19 Dec): the soft run got the answers ready, so the page opens with them and Check again runs the checks in
+        // front of you. Only with the soft run off, or an answer missing or over a day and a half old, does opening the page run them
+        const double CareReadyHours = 36;
+        static DateTime CareOldest() { DateTime o = DateTime.MaxValue; foreach (var id in CareRun) { var r = ToolMemory.Latest(id, 7 * 1440); if (r == null) return DateTime.MinValue; if (r.At < o) o = r.At; } return o; }
+        static volatile bool careLight;
+        void CareShown()
+        {
+            if (careBusy) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }   /* KeptTick calls again once they're read in */
+            bool ready = Cfg.SoftHour != -2 && Clock.Age(CareOldest()).TotalHours <= CareReadyHours;
+            if (ready) { CareLight(); return; }
+            if (careAt == DateTime.MinValue || (DateTime.Now - careAt).TotalMinutes >= 10) CareCheck();
+        }
+        // the live parts of a page shown from kept answers: the two bars and the temp files' count
+        void CareLight()
+        {
+            if (careLight || careTemp != null) return; careLight = true;
+            new Thread(() =>
+            {
+                try { foreach (var id in new[] { "disk", "pressure" }) { double v = CareBarNow(id); if (!double.IsNaN(v)) lock (careRes) careBar[id] = v; } var ts = CareFix.ScanTemp(); if (careTemp == null) careTemp = ts; lock (careRes) careChanged.Add("*"); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }
+                finally { careLight = false; }
+            }) { IsBackground = true, Name = "pc care look", Priority = ThreadPriority.BelowNormal }.Start();
+        }
         // every card's tool, one after another, at a low priority - the window keeps answering
         void CareCheck()
         {
@@ -180,6 +202,8 @@ namespace AdeeboMeter
         // a tool's answer for the tiles: this page's own run first, else what was kept (7 days)
         ToolMemory.Res CareKept(Dictionary<string, List<string[]>> res, string id)
         {
+            /* 1.1.9: the soft run may have answered since this page's own run - the newer answer is shown */
+            var later = careBusy ? null : ToolMemory.Latest(id, 7 * 1440); if (later != null && later.At > careAt) return later;
             List<string[]> rows; if (res.TryGetValue(id, out rows) && rows != null && rows.Count > 0) return new ToolMemory.Res { Id = id, At = careBusy || careAt == DateTime.MinValue ? DateTime.Now : careAt, Rows = rows };   /* review r2: an answer from the run going now is now, not the last run's time */
             return ToolMemory.Latest(id, 7 * 1440);
         }
@@ -198,7 +222,7 @@ namespace AdeeboMeter
         {
             lv = -1;
             if (runState == 1) { state = L.T("Checking..."); line = ""; return; }
-            if (runState == 2) { state = L.T("Waiting..."); line = L.T("Not checked yet"); return; }   /* never "Couldn't check" before its turn */
+            if (runState == 2) { state = L.T("Waiting..."); line = !t.Known ? L.T("Not checked yet") : t.Lv == 1 || t.Lv == 2 || t.Info ? SectionSay.Brief(t.Line) : L.T("Nothing to do"); return; }   /* 1.1.9: the older answer stays until the new one is in */   /* never "Couldn't check" before its turn */
             if (!t.Known) { state = L.T("Unknown"); line = t.Failed ? L.T("Couldn't check") : L.T("Not checked yet"); return; }
             if (t.Info) { state = L.T("Checked"); line = SectionSay.Brief(t.Line); return; }
             lv = t.Lv == 2 ? 2 : t.Lv == 1 ? 1 : 0;
@@ -216,7 +240,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
             {
-                y = Kit.Header(g, x, y, w, "cpu", "PC Care", "Checked when you open this page - nothing runs in the background.", "home") + 6 * S;   /* design 3: the same header on every page */
+                y = Kit.Header(g, x, y, w, "cpu", "PC Care", Cfg.SoftHour == -2 ? "Checked when you open this page - nothing runs in the background." : "Got ready quietly once a day. Check again runs it in front of you.", "home") + 6 * S;   /* design 3: the same header on every page */
 
                 // ---- the ring and the verdict (2 Dec mockup): how many areas are fine, worth a look, a problem, not checked - words and
                 // a count, never a score; then Check again
@@ -225,7 +249,8 @@ namespace AdeeboMeter
                 var cnt = SectionSay.Count(tiles);
                 bool busy = careBusy; string now = careNow; var answered = new HashSet<string>(res.Keys, StringComparer.Ordinal);   /* read once: the count, the bar and the tiles agree within one paint */
                 string sum = busy ? string.Format(L.T("Checking this PC... {0} of {1}"), CareStep(answered, busy, now), tiles.Count) : SectionSay.RingVerdict(tiles);
-                if (!busy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc(careAt.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture);   /* 19 Dec (T4-12): yesterday's check says its day */
+                DateTime oldest = busy ? DateTime.MinValue : CareOldest(); if (!busy && oldest > DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + Checkups.Ago(oldest);   /* 1.1.9: the oldest answer's age, wherever it came from */
+                else if (!busy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc(careAt.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture);   /* 19 Dec (T4-12): yesterday's check says its day */
                 /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
                    of eight parts under it, one per area in the order of the cards below (grey = not checked) */
                 float ring = 50 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
@@ -320,6 +345,9 @@ namespace AdeeboMeter
                     Act(careCanvas, sr, delegate { OpenNav("security"); }); AccAt(careCanvas, Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("security"); }));
                     y += ss.Height + 22 * S;
                 }
+
+                // ---- every PC tool, by kind (1.1.9, Adeeb: "hardware ... in my pc section as a section of tools")
+                y = PaintToolGroups(g, careCanvas, x, y, w, PcToolGroups);
 
                 // ---- quick fixes
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;

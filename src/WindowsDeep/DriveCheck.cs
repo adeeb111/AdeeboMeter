@@ -58,13 +58,19 @@ namespace AdeeboMeter
         static bool PcBusy() { double c = cpuNow(), d = diskNow(); return (!double.IsNaN(c) && c > 20) || (!double.IsNaN(d) && d > 80); }
         static bool Presenting() { try { return Native.Presenting(); } catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return false; throw; } }
 
+        // nobody at the PC for that long (0: not asked), on mains power, no game or full-screen app, nothing else busy - the one rule for
+        // work that may wait (this check and the daily soft run)
+        public static bool Quiet(double idleSec) { return (idleSec <= 0 || IdleSeconds() >= idleSec) && !Saving() && !Presenting() && !PcBusy(); }
+        // this thread into (or out of) Windows' background mode; false where Windows can't
+        public static bool Background(bool on) { try { return SetThreadPriority(GetCurrentThread(), on ? BackgroundBegin : BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return false; } }
+
         // ---------- the weekly start: OnUi (AppCtx) calls this often; it looks once a minute, and the drives are asked off the
         // window's thread (a sleeping disk answers slowly)
         public static void Tick()
         {
-            if (!Cfg.DriveWeekly || Running != "" || looking || SelfTest.Running || Clock.Mono < nextLook) return;
+            if (!Cfg.DriveWeekly || Running != "" || SoftRun.Running || looking || SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
-            if (IdleSeconds() < 300 || Saving() || Presenting() || PcBusy()) return;
+            if (!Quiet(300)) return;
             looking = true;
             ThreadPool.QueueUserWorkItem(delegate
             {

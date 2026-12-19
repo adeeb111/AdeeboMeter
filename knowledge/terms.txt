@@ -1179,12 +1179,12 @@ why: Mesh systems of one brand share a maker code. A different one can be a neig
 without: Don't type passwords into sign-in pages on it; prefer your known access point or use the VPN.
 
 == link.WALK
-friendly: Walk test
+friendly: Walk my home
 cat: term
 close: -1
-tag: Which rooms have good Wi-Fi and which don't.
-what: You walk from room to room and record each one: AdeeboMeter measures the link to your router there and ranks the rooms.
-how: 20 pings to your own router in 10 seconds per room, plus the link speed (and signal, when Windows shows it). Nothing leaves your network.
+tag: Which rooms have bad Wi-Fi, and why.
+what: Carry the laptop from room to room. Each one is measured for 10 seconds, then you see whether it is the distance, a busy channel, or a PC holding on to a far access point.
+how: 20 pings to your own router per room, plus the signal and band when Windows shows them. Nothing leaves your network.
 why: Tells you where to put the router or a mesh point - with numbers, not guesses.
 without: A red room: move the router toward it, add a mesh point or extender between them, or use a cable there.
 
@@ -3338,12 +3338,72 @@ how: Read from History on this PC. Nothing is sent - you copy it into an email o
 why: Numbers get answers. Complaints get scripts.
 without: Needs at least an hour of History. For hop-by-hop proof, add Report for my ISP.
 
+== tb.fullspeed
+friendly: Is this PC running at full speed?
+cat: term
+close: -1
+tag: Parts that run slower than they could.
+what: Compares the cable, Wi-Fi band, screens, USB ports and memory with what each could do.
+how: Reads Windows on this PC. Nothing is sent.
+why: A bad cable or a wrong setting can halve the speed without any error.
+without: Heat is judged only while the PC is busy.
+
+== tb.charger
+friendly: Is my charger too weak?
+cat: term
+close: -1
+tag: Does the battery drain while plugged in?
+what: Reads the battery's own meter, and remembers when the charge fell while plugged in.
+how: One power reading a minute while AdeeboMeter runs, and five when you press Run.
+why: A weak charger or cable looks like a bad battery.
+without: A laptop set to stop charging at 80% is left out.
+
+== tb.woke
+friendly: What woke this PC?
+cat: term
+close: -1
+tag: Wake-ups in 14 days, and who did it.
+what: Lists each wake-up with its time and what Windows says caused it.
+how: Reads Windows' own log.
+why: A hot bag or an empty battery in the morning is often a mouse, a network card or an update.
+without: Newer laptops nap lightly (modern standby) and log less.
+
+== tb.headset
+friendly: Why does my headset sound bad in calls?
+cat: term
+close: -1
+tag: Phone-quality sound from a Bluetooth headset.
+what: Looks at which microphone calls use, and whether it pulls your headset down to phone quality.
+how: Reads Windows' audio list. Nothing is recorded.
+why: It sounds like a bad connection, but it is the headset.
+without: It can't hear the sound - it reads the settings.
+
+== tb.camuse
+friendly: Who used my camera, microphone or location?
+cat: term
+close: -1
+tag: The last time each app used them.
+what: One line per app, with the last time it used the camera, microphone or location.
+how: Reads the list Windows keeps for its privacy settings.
+why: Most are apps you know. One you do not know is worth a look.
+without: Windows keeps the time only - never what was seen, heard or where.
+
+== tb.browserext
+friendly: What can my browser extensions read?
+cat: term
+close: -1
+tag: Extensions that can read every page.
+what: Lists the extensions in Chrome, Edge, Brave, Vivaldi and Firefox, and which can read every page you open.
+how: Reads each extension's own description file. Never history, passwords or pages.
+why: Extensions are easy to forget, and some can see everything you open.
+without: It shows what an extension is allowed to do, not what it does.
+
 == tb.bluetooth
 friendly: My Bluetooth devices
 cat: term
 close: -1
-tag: Your paired Bluetooth devices and the radio's health.
-what: The Bluetooth radio and its state, and every device paired with this PC: available, not around, or with a problem.
+tag: Why it cuts out: the radio, your devices, and Wi-Fi on the same air.
+what: The Bluetooth radio, every device paired with this PC, and whether your Wi-Fi shares its 2.4 GHz air.
 how: Asks Windows' device list. Other people's devices nearby are never listed or recorded.
 why: Headset won't connect? See whether Windows even has it.
 without: Battery levels aren't shown - Windows doesn't share them with desktop apps reliably.

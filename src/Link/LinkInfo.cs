@@ -250,6 +250,7 @@ namespace AdeeboMeter
 
         public sealed class Bss { public string Bssid = "", Ssid = "", Sec = ""; public int Rssi, FreqMHz, Channel, Width = 20; public bool K, V, R; public string Band = ""; }
         static DateTime lastScan = DateTime.MinValue;
+        public static void ScanSoon() { lastScan = DateTime.MinValue; }   /* 1.1.9: the next List(true) asks for a fresh scan even within the minute (Walk my home, once a room) */
 
         public static volatile bool LastCapped;   /* T136-2: the last List stopped at 400 - there were more */
         public static List<Bss> List(bool scan, out string err)

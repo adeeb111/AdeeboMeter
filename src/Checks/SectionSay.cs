@@ -19,12 +19,12 @@ namespace AdeeboMeter
         // PC Care's eight areas: the tools each one is made of (the first is the one Check runs when nothing is kept)
         public static readonly string[][] PcAreas = {
             new[] { "storage", "Storage", "database", "#378ADD", "disk", "endurance", "disklat", "space", "diskspeed" },
-            new[] { "speed", "Speed", "pc", "#1D9E75", "pressure", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy" },
-            new[] { "battery", "Battery and sleep", "bolt", "#BA7517", "battery", "wakeup", "laptop" },
+            new[] { "speed", "Speed", "pc", "#1D9E75", "pressure", "fullspeed", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy" },
+            new[] { "battery", "Battery and sleep", "bolt", "#BA7517", "battery", "charger", "woke", "wakeup", "laptop" },
             new[] { "devices", "Devices", "board", "#7F77DD", "drivers", "usbtree", "pcie", "edid", "bluetooth", "usb" },
             new[] { "windows", "Windows", "win", "#378ADD", "winupdate", "svcfail", "changed", "hidden" },
             new[] { "stability", "Stability", "pulse", "#E24B4A", "crash", "bsod", "events" },
-            new[] { "security", "Security", "shield", "#D4537E", "pcsecure", "unwanted" },
+            new[] { "security", "Security", "shield", "#D4537E", "pcsecure", "unwanted", "browserext" },
             new[] { "startup", "Start-up", "clock", "#888780", "startup", "tidy" } };
 
         // one area from the kept answers of its tools (7 days): the worst answer leads; nothing kept = Unknown
@@ -96,7 +96,10 @@ namespace AdeeboMeter
             new[] { @"^History is off\b", "History is off", null },
             new[] { @"^Updates paused", "Updates paused", null },
             new[] { @"^Processor speed\D*?([\d.,]+)% of its rated speed", "Processor at {0}% of its rated speed", null },
-            new[] { @"^Processor speed", "Processor speed", null } };
+            new[] { @"^Processor speed", "Processor speed", null },
+            new[] { @"^(\d+) parts? (?:is|are) running slower than", "{0} parts slower than they could be", "1 part slower than it could be" },
+            new[] { @"^the charger or its cable can't keep up", "The charger can't keep up", null },
+            new[] { @"^woke (\d+) times? at night by itself", "Woke {0} times at night by itself", "Woke once at night by itself" } };
         internal static readonly string[][] BriefTemplates = {
             new[] { "Things got worse starting the day after {0} ({1}): {2}", "Slower since update {0}" },
             new[] { "A small change after {0} ({1}): {2}", "A small change after {0}" } };

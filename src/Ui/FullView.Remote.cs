@@ -31,10 +31,10 @@ namespace AdeeboMeter
             "hidden", "laptop",
             /* 19 Dec (T14-4): every tool is decided - these read-only checks and calculators are offered too */
             "dnsrace", "pcsecure", "bsod", "startup", "printer", "mypc", "disklat", "endurance", "usbtree", "edid", "pcie", "handles", "udpmtu", "asexplore",
-            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp" };
+            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp", "fullspeed", "charger", "woke", "headset" };
         // ...and these stay on the PC: a file path on this PC (dlls, chain, certcmds), environment values that can hold secrets (envvars),
         // a saved snapshot a phone could overwrite (netsnap), a run the PC itself must time (both, measure)
-        static readonly HashSet<string> RemoteStaysHere = new HashSet<string> { "dlls", "chain", "certcmds", "envvars", "netsnap", "both", "measure" };
+        static readonly HashSet<string> RemoteStaysHere = new HashSet<string> { "camuse", "browserext", /* 1.1.9: which apps used the camera and what is in the browser is nobody else's business */ "dlls", "chain", "certcmds", "envvars", "netsnap", "both", "measure" };
         static readonly HashSet<string> RemoteNoGroups = new HashSet<string> { "snmp", "snmpif", "snmptraffic", "snmpcpu", "snmplldp", "snmpsens", "snmpsnap", "snmpmac", "snmpvlan", "snmppoe", "snmplag", "snmpprn", "snmpups", "snmpwalk", "mibs", "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certfile", "pfx", "csr", "certconv", "hashf", "b64" };
         static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures */
         // AM-CG-317/318: boxes a phone may not fill - they change something on the PC (start or stop a watch, delete saved runs)

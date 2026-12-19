@@ -7895,3 +7895,99 @@ or more	o más
 in all	en total
 Easy to read	Fácil de leer
 Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	Fácil de leer: Atkinson Hyperlegible, hecha para baja visión: cada letra y cada número se distinguen.
+Another room...	Otra habitación...
+Couldn't measure here - try again.	No se pudo medir aquí - inténtalo de nuevo.
+Couldn't tell	No se pudo saber
+Couldn't tell from this walk	Este recorrido no permite saberlo
+Find the rooms with bad Wi-Fi, and why	Encuentra las habitaciones con mal Wi-Fi, y por qué
+Good so far - walk a few more rooms	Bien hasta ahora - recorre algunas habitaciones más
+Holding on to a far access point	Sigue conectado a un punto de acceso lejano
+If the internet still feels slow, look at your provider, not the Wi-Fi.	Si internet sigue lento, mira a tu proveedor, no al Wi-Fi.
+Is my charger too weak?	¿Mi cargador es demasiado débil?
+Is this PC running at full speed?	¿Este PC va a toda velocidad?
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	No es la distancia. Usa 5 GHz, cambia el canal del router y aléjalo de microondas y aparatos Bluetooth.
+Last checked {0}. Check again to be sure.	Última comprobación {0}. Comprueba de nuevo para estar seguro.
+Measure here	Medir aquí
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	Pon el router en el centro de la casa, o un punto de malla a medio camino de esas habitaciones.
+Moved the router? Walk again and compare.	¿Moviste el router? Recorre de nuevo y compara.
+New walk	Nuevo recorrido
+No app on record	Ninguna app registrada
+Off: My PC and Security are checked when you open them.	Desactivado: Mi PC y Seguridad se comprueban al abrirlos.
+On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	Activado: Mi PC, Mi internet y Seguridad se comprueban en silencio antes de abrirlos. Solo lee este PC, y espera mientras juegas o usas la batería.
+Only your own router is asked. Kept on this PC.	Solo se pregunta a tu propio router. Se guarda en este PC.
+Reading the battery's own meter...	Leyendo el medidor de la batería...
+Reading this PC's parts...	Leyendo los componentes de este PC...
+Same as the last walk	Igual que en el último recorrido
+See all	Ver todo
+Show me	Mostrar
+Slow to reach the router	Lento para llegar al router
+Something you may not know	Algo que quizá no sepas
+Strong signal, but the air is busy	Buena señal, pero el aire está saturado
+That's the most rooms one walk holds.	Un recorrido no admite más habitaciones.
+The battery drains while it's plugged in. The charger or its cable can't keep up.	La batería se gasta aunque esté enchufada. El cargador o su cable no dan abasto.
+The router is slow to answer: {0}	El router responde lento: {0}
+The signal doesn't reach well: {0}	La señal no llega bien: {0}
+The signal is strong but the air is busy: {0}	La señal es fuerte pero el aire está saturado: {0}
+This PC isn't on Wi-Fi right now.	Este PC no está en Wi-Fi ahora.
+This PC won't let go of a far access point: {0}	Este PC no suelta un punto de acceso lejano: {0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	Apaga y enciende el Wi-Fi allí. Si sigue pasando, actualiza el controlador Wi-Fi.
+Turn on location for desktop apps to see whether it's the signal.	Activa la ubicación para apps de escritorio para ver si es la señal.
+Type the room's name, or pick one below.	Escribe el nombre de la habitación o elige una abajo.
+Walk my home	Recorrer mi casa
+Weak signal	Señal débil
+What can my browser extensions read?	¿Qué pueden leer mis extensiones del navegador?
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	Lo que no termina va primero la próxima vez. Hasta entonces, la página muestra la respuesta anterior y su antigüedad.
+What woke this PC?	¿Qué despertó este PC?
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Qué habitaciones tienen mal Wi-Fi, y por qué - lleva el portátil de una a otra
+Who used my camera, microphone or location?	¿Quién usó mi cámara, micrófono o ubicación?
+Who used your camera, microphone and location	Quién usó tu cámara, micrófono y ubicación
+Why does my headset sound bad in calls?	¿Por qué mis auriculares suenan mal en llamadas?
+Windows hid the signal and the router didn't answer.	Windows ocultó la señal y el router no respondió.
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	Windows oculta la señal porque la ubicación está desactivada; solo se mide el retardo. Si el interruptor está gris, lo controla tu empresa.
+Your Wi-Fi is good in every room you walked	Tu Wi-Fi es bueno en todas las habitaciones recorridas
+Your Wi-Fi is on the slow band, and the fast one is strong here.	Tu Wi-Fi está en la banda lenta, y la rápida es fuerte aquí.
+Your memory runs at about half speed: one stick instead of two.	Tu memoria va a la mitad de velocidad: un módulo en vez de dos.
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	Tu cable de red va a la décima parte de lo normal. Suele ser solo un cable malo.
+Your screen runs at {0} Hz. It can do {1} Hz.	Tu pantalla va a {0} Hz. Puede llegar a {1} Hz.
+checked {0}	comprobado {0}
+using it now	en uso ahora
+{0} is plugged in where it runs slow.	{0} está conectado donde va lento.
+{0} of {1} checks of this PC ran - press Check again for all of them.	Se hicieron {0} de {1} comprobaciones de este PC - pulsa "Comprobar de nuevo" para todas.
+{0}: stay still, {1} s left	{0}: quédate quieto, faltan {1} s
+Health and fixes	Salud y arreglos
+Path and reach	Ruta y alcance
+Names and time	Nombres y hora
+Over time and privacy	En el tiempo y privacidad
+When I'm away	Cuando no estoy
+After 7:00	Después de las 7:00
+After 12:00	Después de las 12:00
+After 18:00	Después de las 18:00
+After 22:00	Después de las 22:00
+2 minutes	2 minutos
+5 minutes	5 minutos
+10 minutes	10 minutos
+Get the pages ready once a day	Preparar las páginas una vez al día
+Daily check: at most	Comprobación diaria: como máximo
+Camera	Cámara
+Microphone	Micrófono
+Location	Ubicación
+Living room	Sala
+Bedroom	Dormitorio
+Kitchen	Cocina
+Office	Oficina
+Bathroom	Baño
+Upstairs	Planta alta
+Basement	Sótano
+{0} parts slower than they could be	{0} componentes más lentos de lo que podrían
+1 part slower than it could be	1 componente más lento de lo que podría
+The charger can't keep up	El cargador no da abasto
+Woke {0} times at night by itself	Despertó {0} veces de noche solo
+Woke once at night by itself	Despertó una vez de noche solo
+This PC woke up once at night by itself.	Este PC se despertó solo una vez de noche.
+This PC woke up {0} times at night by itself.	Este PC se despertó solo {0} veces de noche.
+{0} browser extension can read every page you open.	{0} extensión del navegador puede leer todas las páginas que abres.
+{0} browser extensions can read every page you open.	{0} extensiones del navegador pueden leer todas las páginas que abres.
+Stand in a room, pick its name, and keep still for 10 seconds.	Ponte en una habitación, elige su nombre y quédate quieto 10 segundos.
+{0} dB better than the last walk	{0} dB mejor que en el último recorrido
+{0} dB worse than the last walk	{0} dB peor que en el último recorrido
+Got ready quietly once a day. Check again runs it in front of you.	Se prepara en silencio una vez al día. "Comprobar de nuevo" lo ejecuta ante ti.

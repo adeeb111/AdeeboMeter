@@ -157,6 +157,15 @@ namespace AdeeboMeter
             if (!DeviceIoControl(h, code, inb, port > 0 ? inb.Length : 0, outb, outb.Length, out got, IntPtr.Zero) || got <= skip) return null;
             return Encoding.Unicode.GetString(outb, skip, got - skip).TrimEnd('\0');
         }
+        // 1.1.9: can this device do USB 3 while its port or cable gives it less? Windows answers per port (the _V2 question, Windows 8 and
+        // later). Hubs are left out: a USB 3 hub always shows up a second time as a slow one
+        public const string SlowPort = "can do USB 3, but this port or cable gives it less";
+        static bool CouldBeFaster(Microsoft.Win32.SafeHandles.SafeFileHandle h, int port)
+        {
+            var b = new byte[16]; BitConverter.GetBytes(port).CopyTo(b, 0); BitConverter.GetBytes(16).CopyTo(b, 4); BitConverter.GetBytes(7 /* USB 1.1, 2.0, 3.0 */).CopyTo(b, 8); int got;
+            if (!DeviceIoControl(h, 0x22045C, b, b.Length, b, b.Length, out got, IntPtr.Zero) || got < 16) return false;
+            int f = BitConverter.ToInt32(b, 12); return (f & 2) != 0 && (f & 1) == 0;   /* able to run at SuperSpeed, not running at it */
+        }
         sealed class UsbPort { public int Port, Speed, Ma = -1; public bool Hub, Self; public string Name = "", Vid = ""; }
         static readonly string[] SpeedName = { "USB 1 low speed (1.5 Mb/s)", "USB 1 full speed (12 Mb/s)", "USB 2 (480 Mb/s)", "USB 3 (5 Gb/s or more)", "USB 3 SuperSpeed Plus (10 Gb/s or more)" };   /* 1.1.7 data L-8: speed 4 (UsbSuperSpeedPlus) said just "USB" */
         static void Hub(string hubName, int depth, Dictionary<string, string> names, List<string[]> rows, bool root, ref int over, int guard)
@@ -181,7 +190,8 @@ namespace AdeeboMeter
                     int budget = root || !bus ? (u.Speed >= 3 ? 900 : 500) : 100, ma = u.Self ? 0 : u.Ma;
                     bool hot = ma > budget; if (hot) over++;
                     string val = (u.Speed < SpeedName.Length ? SpeedName[u.Speed] : "USB") + (u.Ma < 0 ? " · power not reported" : u.Self ? " · brings its own power" : " · asks for up to " + u.Ma + " mA of the port's " + budget + " mA");
-                    rows.Add(R(hot ? 2 : 3, new string(' ', depth * 2 + 2) + "Port " + p + ": " + u.Name, val, hot ? "More than this port can give - plug it straight into the PC or use a hub with its own power supply." : "", "w"));
+                    bool slow = !u.Hub && u.Speed < 3 && CouldBeFaster(h, p); if (slow) val += " · " + SlowPort;
+                    rows.Add(R(hot ? 2 : slow ? 1 : 3, new string(' ', depth * 2 + 2) + "Port " + p + ": " + u.Name, val, slow && !hot ? "Use a blue or SS-marked port, plugged straight into the PC, with the device's own cable." : hot ? "More than this port can give - plug it straight into the PC or use a hub with its own power supply." : "", "w"));
                     if (u.Hub) { string child = NameIoctl(h, GetConnName, p, 8); if (child != null) Hub(child, depth + 2, names, rows, false, ref over, guard + 1); }
                 }
                 if (!root) rows.Add(R(bus ? 1 : 3, new string(' ', depth * 2 + 2) + "This hub", bus ? "takes its power from the USB cable - 100 mA per port, 500 mA for all of them" : "has its own power supply - 500 mA per port (900 on USB 3)", "", "w"));

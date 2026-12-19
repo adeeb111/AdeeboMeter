@@ -20,7 +20,8 @@ namespace AdeeboMeter
             new[] { "world", L.T("My internet"), L.T("Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map"), "internet" },   /* Adeeb, 1 Dec: the third view */
             new[] { "wifi", L.T("Wi-Fi around you"), L.T("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
             new[] { "phone", L.T("Your phone vs this PC"), L.T("Measured here, the usual setup there - where each one's way out goes"), "phone" },
-            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" } };
+            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" },
+            new[] { "walk", L.T("Walk my home"), L.T("Which rooms have bad Wi-Fi, and why - carry the laptop from room to room"), "house" } };   /* 1.1.9: opens inside this page (FullView.HomeWalk.cs) */
         static readonly string[][] LabExamples = { new[] { "gamer", "Gamer" }, new[] { "cell", "On 4G / 5G" }, new[] { "trader", "Trader" }, new[] { "streamer", "Streamer" }, new[] { "iptv", "IPTV viewer" }, new[] { "server", "Server owner" } };
 
         Panel BuildLabPage()
@@ -28,7 +29,7 @@ namespace AdeeboMeter
             labPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             labCanvas = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             labCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLabPage(e.Graphics); }; Wire(labCanvas);
-            labPage.Controls.Add(labCanvas);
+            labPage.Controls.Add(labCanvas); labPage.Controls.Add(BuildWalkBar());
             Activated += delegate { if (tab == "lab") LabPageShown(); };   /* T83-6: drawings saved in the lab window show when you come back to this one */
             return labPage;
         }
@@ -94,6 +95,7 @@ namespace AdeeboMeter
             g.TranslateTransform(labCanvas.AutoScrollPosition.X, labCanvas.AutoScrollPosition.Y);
             Begin(labCanvas);
             float x = 24 * S, y = 20 * S, w = labCanvas.ClientSize.Width - 48 * S;
+            if (walkOn) { y = PaintWalk(g, x, y, w); SetNeed(labCanvas, new Size(0, (int)(y + 20 * S))); return; }
             Color acc = Kit.Accent("learn");
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
@@ -144,6 +146,7 @@ namespace AdeeboMeter
                     g.DrawString(off ? L.T("Run a trace or MTR first") : L.T(t[2]), Draw.fSmall, mut, new RectangleF(r.X + 14 * S, r.Y + 82 * S, r.Width - 22 * S, r.Bottom - (r.Y + 82 * S) - 6 * S));
                     string v = t[0];
                     if (v == "world") Act(labCanvas, r, delegate { if (!WorldChain.HasSaved(Brain.NetKey)) Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 1); });   /* 1.1.8: lab world <address> in Terminal for any other place */
+                    else if (v == "walk") Act(labCanvas, r, WalkOpen, L.T("Walk my home"));
                     else if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
                     if (v == "lan")   /* ask the devices their names first (about 8 s) */
                     {

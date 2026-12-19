@@ -244,6 +244,13 @@ namespace AdeeboMeter
                 T("therapy", "JUST FOR FUN", "Network therapy (the story of a bad day)", "Which day - today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)", (a, r) => Fun.Therapy(M, a[0], r)),
                 T("letter", "JUST FOR FUN", "Letter to my provider", "How many days to look back (1-180, empty = 30)", (a, r) => Fun.Letter(M, a[0], r)),
                 T("bluetooth", "THE PC", "My Bluetooth devices", null, (a, r) => OverTime.Bluetooth()),
+                // 1.1.9: what Windows already knows and never says (PcKnows.cs)
+                T("fullspeed", "THE PC", "Is this PC running at full speed?", null, (a, r) => PcKnows.FullSpeed(M, r)),
+                T("charger", "THE PC", "Is my charger too weak?", null, (a, r) => PcKnows.Charger(r)),
+                T("woke", "THE PC", "What woke this PC?", null, (a, r) => PcKnows.Woke()),
+                T("headset", "THE PC", "Why does my headset sound bad in calls?", null, (a, r) => PcKnows.Headset()),
+                T("camuse", "THE PC", "Who used my camera, microphone or location?", null, (a, r) => PcKnows.CamUse()),
+                T("browserext", "THE PC", "What can my browser extensions read?", null, (a, r) => PcKnows.Extensions()),
                 T("dupip", "ON YOUR NETWORK", "Is another device using my address?", null, (a, r) => OverTime.DuplicateIp(M)),
                 T("winev", "WINDOWS", "Windows' own evidence", null, (a, r) => WinEvidence.All(M)),
                 T("auth", "WINDOWS", "Why network sign-in failed (802.1X)", null, (a, r) => WinEvidence.Auth()),
@@ -333,7 +340,7 @@ namespace AdeeboMeter
             new[] { "INSIDE WINDOWS", "dlls", "handles", "envvars" },
             new[] { "PARTS & LINKS", "usbtree", "pcie", "endurance", "disklat", "edid" },
             new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap", "laptop", "screentest", "keytest", "soundtest" },
-            new[] { "THE PC", "mypc", "pcsecure", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth", "startup", "bsod", "printer" } };
+            new[] { "THE PC", "mypc", "fullspeed", "pcsecure", "camuse", "browserext", "charger", "woke", "headset", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth", "startup", "bsod", "printer" } };
         static readonly Dictionary<string, string> GroupSection = new Dictionary<string, string> {
             { "PATH & ROUTING", "net" }, { "IS IT REACHABLE?", "net" }, { "SPEED & QUALITY", "net" }, { "NAMES & TIME", "net" }, { "COMPARE & WATCH", "net" }, { "GAMING", "net" }, { "OVER TIME", "net" }, { "PRIVACY & IPV6", "net" }, { "SHARE A DIAGNOSIS", "net" }, { "JUST FOR FUN", "net" }, { "NETWORK MATHS", "net" }, { "WIRELESS MATHS", "net" }, { "SERVERS & IT MATHS", "net" }, { "STREAMING & HOME MATHS", "net" }, { "VOICE & TDM MATHS", "net" }, { "MONEY & MARKETS MATHS", "net" }, { "COMMODITY MATHS", "net" }, { "GAMING MATHS", "net" },
             { "INSIDE WINDOWS", "pc" }, { "PARTS & LINKS", "hw" }, { "THIS PC AND YOUR PHONE", "net" } /* bug-hunt L-220: on purpose - they compare the two connections */, { "SWITCHES & ROUTERS (SNMP)", "dev" }, { "ON YOUR NETWORK", "dev" }, { "REMOTE ACCESS", "dev" }, { "BUILD A PACKET", "lab" }, { "TEST A COLLECTOR", "lab" }, { "LOAD & QUEUES", "lab" }, { "CERTIFICATES & HTTPS", "pc" }, { "KEYS & ENCRYPTION", "pc" }, { "WHY CAN'T IT JOIN?", "eng" }, { "REPLAY A CAPTURE", "eng" }, { "TRUST & MAIL", "eng" }, { "WINDOWS", "pc" }, { "THE PC", "health" }, { "HARDWARE NERDS", "hw" } };   /* the PC checks live in Investigate › Health */
@@ -743,7 +750,7 @@ namespace AdeeboMeter
             { "gpn", "gpn" }, { "exitlag", "gpn" }, { "booster", "gpn prematch" }, { "console", "console" }, { "playstation", "console" }, { "ps5", "console" }, { "xbox", "console" },
             { "month", "month sixmonths" }, { "review", "sixmonths month" }, { "monthly", "month" }, { "rush", "rushhour" }, { "sleep", "wakeup" }, { "lid", "wakeup" }, { "cap", "capfc" }, { "forecast", "capfc" },
             { "download", "dltime speedtest" }, { "ipv6", "ipv6score ping6 v6routers ip46" }, { "leak", "vpnleak" }, { "qr", "qr" }, { "phone", "qr" }, { "friend", "friend" }, { "spf", "smtppath dig" }, { "dkim", "smtppath dig" }, { "dmarc", "smtppath dig" }, { "roast", "roast" }, { "burn", "roast" }, { "grade", "roast" }, { "therapy", "therapy" }, { "story", "therapy" }, { "postmortem", "therapy" }, { "letter", "letter" }, { "complain", "letter ispreport" }, { "complaint", "letter ispreport" },
-            { "bluetooth", "bluetooth" }, { "headset", "bluetooth usb" }, { "conflict", "dupip" }, { "duplicate", "dupip" },
+            { "bluetooth", "bluetooth" }, { "headset", "headset bluetooth usb" }, { "microphone", "camuse headset soundtest" }, { "webcam", "camuse usb" }, { "extension", "browserext" }, { "extensions", "browserext" }, { "charger", "charger battery" }, { "charging", "charger battery" }, { "woke", "woke wakeup" }, { "hz", "fullspeed edid" }, { "refresh", "fullspeed edid" }, { "conflict", "dupip" }, { "duplicate", "dupip" },
             { "wifi", "roams dhcp arp" }, { "wi-fi", "roams dhcp arp" }, { "wireless", "roams" }, { "roaming", "roams" }, { "slow", "speedtest lag bloat ping mtr" }, { "speed", "speedtest iperf bloat cloud" },
             { "bandwidth", "iperf bloat" }, { "throughput", "speedtest iperf" }, { "lag", "ping bloat mtr snmplag" }, { "lacp", "snmplag" }, { "etherchannel", "snmplag" }, { "portchannel", "snmplag" }, { "bond", "snmplag" }, { "vlan", "snmpvlan" }, { "trunk", "snmpvlan snmplag" }, { "poe", "snmppoe" }, { "mac", "snmpmac arp" }, { "toner", "snmpprn" }, { "ups", "ups snmpups" }, { "snapshot", "netsnap snmpsnap beforeafter" }, { "latency", "ping tcpping bloat mtr" }, { "jitter", "ping twamp" }, { "drops", "ping mtr roams" }, { "loss", "ping mtr twamp" },
             { "traceroute", "mtr mtu ret" }, { "tracert", "mtr mtu ret" }, { "trace", "mtr mtu ret" }, { "pathping", "mtr" }, { "nslookup", "dig" }, { "dns", "dig doh dnsrules hosts dnscmp" },
