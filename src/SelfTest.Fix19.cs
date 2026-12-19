@@ -67,6 +67,7 @@ namespace AdeeboMeter
                     var a = CareFix.ScanTemp(); var b = CareFix.ScanTemp();
                     if (!ReferenceEquals(a, b)) bad.Add("a second scan straight after walked again");
                     if (ReferenceEquals(a, CareFix.ScanTemp(TimeSpan.Zero))) bad.Add("a fresh scan reused the old one");
+                    var a2 = CareFix.ScanTemp(); if (!ReferenceEquals(a2, CareFix.ScanTemp(TimeSpan.FromMinutes(30)))) bad.Add("opening PC care walked again instead of using the count it has");
                     var c = CareFix.ScanTemp(); CareFix.CleanTemp(c);
                     if (ReferenceEquals(c, CareFix.ScanTemp())) bad.Add("after a clean-up the old count was reused");
                     string tmp2 = tmp + "-b"; System.IO.Directory.CreateDirectory(tmp2); Environment.SetEnvironmentVariable("TMP", tmp2); Environment.SetEnvironmentVariable("TEMP", tmp2);

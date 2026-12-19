@@ -87,7 +87,7 @@ namespace AdeeboMeter
             if (careLight || careTemp != null) return; careLight = true;
             new Thread(() =>
             {
-                try { foreach (var id in new[] { "disk", "pressure" }) { double v = CareBarNow(id); if (!double.IsNaN(v)) lock (careRes) careBar[id] = v; } var ts = CareFix.ScanTemp(); if (careTemp == null) careTemp = ts; lock (careRes) careChanged.Add("*"); }
+                try { foreach (var id in new[] { "disk", "pressure" }) { double v = CareBarNow(id); if (!double.IsNaN(v)) lock (careRes) careBar[id] = v; } var ts = CareFix.ScanTemp(TimeSpan.FromMinutes(30)); if (careTemp == null) careTemp = ts;   /* 19 Dec perf: opening the page shows a count up to 30 minutes old - the walk is seconds of processor on a big temp folder; Check again and clean-up count fresh */ lock (careRes) careChanged.Add("*"); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }
                 finally { careLight = false; }
             }) { IsBackground = true, Name = "pc care look", Priority = ThreadPriority.BelowNormal }.Start();
