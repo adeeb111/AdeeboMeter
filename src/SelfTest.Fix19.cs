@@ -64,6 +64,15 @@ namespace AdeeboMeter
                 {
                     System.IO.Directory.CreateDirectory(tmp); string f = System.IO.Path.Combine(tmp, "old.txt"); System.IO.File.WriteAllText(f, "x"); System.IO.File.SetLastWriteTime(f, DateTime.Now.AddDays(-10)); System.IO.File.SetLastAccessTime(f, DateTime.Now.AddDays(-10));
                     Environment.SetEnvironmentVariable("TMP", tmp); Environment.SetEnvironmentVariable("TEMP", tmp);
+                    /* the lighter listing finds exactly what the old walk found: old files deep down, not new ones, never through a link */
+                    string sub = System.IO.Path.Combine(tmp, "sub", "deeper"); System.IO.Directory.CreateDirectory(sub); string g = System.IO.Path.Combine(sub, "old2.bin"); System.IO.File.WriteAllText(g, "yy"); System.IO.File.SetLastWriteTime(g, DateTime.Now.AddDays(-9)); System.IO.File.SetLastAccessTime(g, DateTime.Now.AddDays(-9));
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(tmp, "new.txt"), "n");
+                    try { using (var pr = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c mklink /J \"" + System.IO.Path.Combine(tmp, "link") + "\" \"" + sub + "\"") { UseShellExecute = false, CreateNoWindow = true })) pr.WaitForExit(5000); } catch (System.ComponentModel.Win32Exception) { }
+                    var cut = DateTime.UtcNow.AddDays(-7); var far = DateTime.UtcNow.AddSeconds(20);
+                    string fast = string.Join("|", CareFix.OldTempFast(cut, far, null).Select(x => x.FullName.ToLowerInvariant()).OrderBy(x => x)), slow = string.Join("|", CareFix.OldTempSlow(cut, far, null).Select(x => x.FullName.ToLowerInvariant()).OrderBy(x => x));
+                    if (fast != slow) bad.Add("the two walks differ: " + fast + " vs " + slow);
+                    if (fast.Split('|').Length != 2) bad.Add("want the 2 old files, got: " + fast);
+                    try { System.IO.Directory.Delete(System.IO.Path.Combine(tmp, "link")); } catch (System.IO.IOException) { }
                     var a = CareFix.ScanTemp(); var b = CareFix.ScanTemp();
                     if (!ReferenceEquals(a, b)) bad.Add("a second scan straight after walked again");
                     if (ReferenceEquals(a, CareFix.ScanTemp(TimeSpan.Zero))) bad.Add("a fresh scan reused the old one");

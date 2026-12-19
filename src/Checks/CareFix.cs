@@ -67,7 +67,57 @@ namespace AdeeboMeter
             return true;
         }
         // every old file under the temp folder - a folder that is a link or junction is never entered (it could point anywhere)
+        // 19 Dec perf (PC test, Adeeb: "my temp folder could be like other people's"): a temp folder of 200,000 entries took
+        // 8 s of processor to walk, 85% of it Windows listing folders. The basic listing (no short names, bigger batches) costs
+        // about a third less; a FileInfo is made only for the old files. Where the call is missing (Mono) the walk below is used
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct FindData { public uint Attr; public System.Runtime.InteropServices.ComTypes.FILETIME Made, Read, Wrote; public uint SizeHi, SizeLo, R0, R1; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)] public string Short; }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr FindFirstFileExW(string path, int infoLevel, out FindData data, int searchOp, IntPtr filter, int flags);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] [return: MarshalAs(UnmanagedType.Bool)] static extern bool FindNextFileW(IntPtr h, out FindData data);
+        [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool FindClose(IntPtr h);
+        static volatile bool noFastList;
+        static DateTime Utc(System.Runtime.InteropServices.ComTypes.FILETIME t) { long v = ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; return v <= 0 ? DateTime.MinValue : DateTime.FromFileTimeUtc(v); }
         static IEnumerable<FileInfo> OldTemp(DateTime cutUtc, DateTime deadline, TempScan scan)
+        {
+            if (!noFastList && !Program.IsWine)
+            {
+                bool works = true;
+                try { FindData probe; IntPtr h = FindFirstFileExW(Path.Combine(Environment.SystemDirectory, "*"), 1, out probe, 0, IntPtr.Zero, 2); if (h != new IntPtr(-1)) FindClose(h); }
+                catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; works = false; noFastList = true; }
+                if (works) { foreach (var f in OldTempFast(cutUtc, deadline, scan)) yield return f; yield break; }
+            }
+            foreach (var f in OldTempSlow(cutUtc, deadline, scan)) yield return f;
+        }
+        internal static IEnumerable<FileInfo> OldTempFast(DateTime cutUtc, DateTime deadline, TempScan scan)
+        {
+            string root = TempRoot();
+            if (root == null) { if (scan != null) scan.Refused = true; yield break; }
+            root = root.TrimEnd('\\'); var stack = new List<string> { root }; int seen = 0;
+            while (stack.Count > 0 && DateTime.UtcNow < deadline && seen < 200000)
+            {
+                string d = stack[stack.Count - 1]; stack.RemoveAt(stack.Count - 1);
+                var olds = new List<string>(); FindData fd;
+                IntPtr h = FindFirstFileExW(d + "\\*", 1 /*FindExInfoBasic*/, out fd, 0, IntPtr.Zero, 2 /*FIND_FIRST_EX_LARGE_FETCH*/);
+                if (h == new IntPtr(-1)) continue;   /* gone, no access, too long: skipped, like the walk below */
+                try
+                {
+                    do
+                    {
+                        if (fd.Name == "." || fd.Name == ".." || string.IsNullOrEmpty(fd.Name)) continue;
+                        seen++;
+                        if ((fd.Attr & 0x400) != 0) continue;   /* FILE_ATTRIBUTE_REPARSE_POINT - a link: not followed, not deleted */
+                        string full = d + "\\" + fd.Name;
+                        if ((fd.Attr & 0x10) != 0) { stack.Add(full); continue; }   /* a folder */
+                        if (Utc(fd.Wrote) < cutUtc && Utc(fd.Read) < cutUtc) olds.Add(full);
+                    }
+                    while (FindNextFileW(h, out fd));
+                }
+                finally { FindClose(h); }
+                foreach (var o in olds) { FileInfo f; try { f = new FileInfo(o); } catch (Exception e) { if (!(e is IOException || e is ArgumentException || e is NotSupportedException || e is UnauthorizedAccessException || e is System.Security.SecurityException)) throw; continue; } yield return f; }   /* the folder is closed before its files are handed out (deleted) */
+            }
+            if (scan != null && stack.Count > 0) scan.Partial = true;
+        }
+        internal static IEnumerable<FileInfo> OldTempSlow(DateTime cutUtc, DateTime deadline, TempScan scan)
         {
             string root = TempRoot();
             if (root == null) { if (scan != null) scan.Refused = true; yield break; }
