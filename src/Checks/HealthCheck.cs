@@ -48,9 +48,12 @@ namespace AdeeboMeter
             if (!pending && (k1 < 0 || k2 < 0)) add(3, "Pending reboot", "couldn't read", "Windows didn't let AdeeboMeter read it.");
             else
             add(pending ? 1 : 0, "Pending reboot", pending ? "yes" : "no", pending ? Voice.P("Windows is waiting for a restart. Some network fixes only land after it.", "A restart is pending; some fixes apply only after it.") : "Nothing waiting.");
+            DriveInfo[] drives = null; try { drives = DriveInfo.GetDrives(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (drives == null) add(3, "Disks", "Windows didn't list the drives", "");
+            else foreach (var d in drives)   /* 17 Dec (T3-3): one unreadable drive used to end the loop - and hide every drive after it */
             try
             {
-                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
+                if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
                 {
                     double free = d.AvailableFreeSpace * 100.0 / Math.Max(1, d.TotalSize);
                     bool sysDrive = string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);   /* review r2: only the Windows drive is judged (as the Disk tool does) - a full data or backup drive is information */
@@ -60,7 +63,7 @@ namespace AdeeboMeter
                         : free < 20 ? Voice.P("Getting tight (" + free.ToString("0", CultureInfo.CurrentCulture) + "% free). Worth a clean-up before it bites.", "Below 20% free; plan a clean-up.") : "Plenty of room.");
                 }
             }
-            catch { }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; string dn = "?"; try { dn = d.Name.TrimEnd('\\'); } catch (Exception) { } add(3, "Disk " + dn, "couldn't be read (" + Draw.Trunc(e.Message, 60) + ")", ""); }
             NetworkInterface ni; string kind, ch, dns, vpnName; bool vpn; int sig, vmtu, pmtu;
             lock (m.L) { ni = m.Primary; kind = m.AdapterKind; ch = m.WifiChannel; sig = m.WifiSignal; vpn = m.VpnUp; vmtu = m.VpnMtu; pmtu = m.PrimaryMtu; dns = m.DnsServer; vpnName = m.VpnName; }
             if (ni != null)
@@ -70,7 +73,8 @@ namespace AdeeboMeter
                     var st = ni.GetIPStatistics();
                     long errs = st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors, disc = st.IncomingPacketsDiscarded + st.OutgoingPacketsDiscarded;
                     // bug-hunt L-283: the counts run since Windows started - judged per day of uptime (over 100 a day), not as a total
-                    double days = Math.Max(1.0 / 24, UptimeDays()); bool many = errs / days > 100;
+                    double days = Math.Max(1.0 / 24, UptimeDays()); bool many = errs / days > 100, storm = disc / days > 10000;   /* 17 Dec (T3-3): a discard storm isn't "clean" */
+                    many = many || storm;
                     add(many ? 1 : 0, "Adapter errors", Draw.Trunc(ni.Name, 16) + ": " + errs + " errors · " + disc + " discards since Windows started (" + (days < 1 ? Math.Round(days * 24) + " h" : Math.Round(days, 1) + " days") + ")",
                         many ? Voice.P("The adapter itself is coughing. Try another cable or port, or update the driver.", "Adapter errors: try another cable or port, or update the driver.") : "The adapter is clean.");
                 }

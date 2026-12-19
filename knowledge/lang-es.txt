@@ -7672,3 +7672,4 @@ Browsers get out through the company proxy, but this PC's DNS server doesn't ans
 One part of the check still failed - see the red row.	Una parte de la prueba falló igualmente: mira la fila roja.
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	el proxy respondió por un sitio conocido, y tu servidor DNS, consultado directamente, no respondió
 {0} fine	{0} bien
+Fine before	Bien antes

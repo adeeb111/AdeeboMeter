@@ -365,7 +365,7 @@ namespace AdeeboMeter
                     float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;
                     var vr = new RectangleF(x, y, w, 15 * S + hh + 6 * S + wh + 10 * S + tilesH + 12 * S + 22 * S + 12 * S);
                     Kit.Box(g, vr, 14 * S);
-                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), problem ? s.Level : 0);
+                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), s.Shown);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     if (problem || hid) PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, false);
                     using (var hb = new SolidBrush(Theme.Ink)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6));   /* ink: the gauge and the reading carry the colour */
                     if (wx != "") { g.DrawString(wx, Draw.fBody, sub, new RectangleF(ix, y + 21 * S + hh, hw0, wh)); Hint(overviewCanvas, new RectangleF(ix, y + 21 * S + hh, hw0, wh), "ov.WEATHER"); }

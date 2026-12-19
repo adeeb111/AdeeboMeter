@@ -106,7 +106,7 @@ namespace AdeeboMeter
         {
             var ex = linkExtra; if (ex == null) return y;
             // advisor
-            var adv = ex.Advice.Select(a => new[] { a[0] == "3" ? "Location off" : a[0] == "0" ? "All good" : "Try this", a[1], a[0] == "3" ? "0" : a[0] }).ToList();
+            var adv = ex.Advice.Select(a => new[] { a[0] == "3" ? "Location off" : a[0] == "0" ? "All good" : "Try this", a[1], a[0] }).ToList();   /* 17 Dec: "Location off" is unknown (grey), not the green of "All good" */
             y = TextCard(g, "WI-FI ADVISOR", adv, "link.ADVISOR", x, y, w);
             // health score (always; the only Wi-Fi view when location is off)
             var hcard = new RectangleF(x, y, w, 70 * S + ex.Health.Count * 22 * S);

@@ -89,18 +89,20 @@ namespace AdeeboMeter
                 var cat = new PerformanceCounterCategory("GPU Engine");
                 Func<string, bool> wanted = n => n.Contains("engtype_3D") || n.Contains("engtype_VideoDecode") || n.Contains("engtype_VideoEncode");
                 var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(1000); var d2 = cat.ReadCategory()["Utilization Percentage"];
-                var by = new Dictionary<int, double>();
+                var by = new Dictionary<int, double>(); int seen = 0;
                 if (d1 != null && d2 != null)
                     foreach (InstanceData i2 in d2.Values)
                     {
                         if (!wanted(i2.InstanceName) || !d1.Contains(i2.InstanceName)) continue;
+                        seen++;
                         var mm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (!mm.Success || !int.TryParse(mm.Groups[1].Value, out pid)) continue;
                         double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
                         double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
                     }
                 foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8))
                 { string name = "pid " + kv.Key; try { using (var p = Process.GetProcessById(kv.Key)) name = p.ProcessName; } catch { } rows.Add(R(kv.Value > 60 ? 1 : 0, name, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w")); }
-                if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
+                if (rows.Count == 0 && seen == 0) rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u"));   /* 17 Dec: no counter isn't "nothing uses it" */
+                else if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
             }
             catch (Exception e) { rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); }
             return rows;
@@ -242,7 +244,7 @@ namespace AdeeboMeter
         // ---------- what changed in the last 7 days
         public static List<string[]> Changes()
         {
-            var rows = new List<string[]>(); var since = DateTime.Today.AddDays(-7);
+            var rows = new List<string[]>(); var since = DateTime.Today.AddDays(-7); var notRead = new List<string>();
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
@@ -254,13 +256,18 @@ namespace AdeeboMeter
                                         if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
                                     }
                     }
-                    catch (Exception e) { Program.Log("uninstall reg: " + e.Message); }
+                    catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }
             string err;
             foreach (var e in EvLog.Recent("System", "EventID=19", 24 * 7, 30, out err).Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
             { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
-            foreach (var e in EvLog.Recent("System", "EventID=20001", 24 * 7, 20, out err))
+            if (!string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
+            string err2;
+            foreach (var e in EvLog.Recent("System", "EventID=20001", 24 * 7, 20, out err2))
                 rows.Add(R(3, "Driver " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
-            if (rows.Count == 0) rows.Add(R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
+            if (!string.IsNullOrEmpty(err2) && string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
+            // 17 Dec (T34-2): "nothing installed or updated" only when what's read was read
+            if (rows.Count == 0 && notRead.Count > 0) rows.Add(R(3, "What changed", "nothing found - but " + string.Join(" and ", notRead) + " couldn't be read", "", "u"));
+            else if (rows.Count == 0) rows.Add(R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
             else rows.Insert(0, R(3, "Last 7 days", rows.Count + " changes - if the PC got slow on one of these days, start there", "", "i"));
             return rows;
         }

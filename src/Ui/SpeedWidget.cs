@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 Theme.Fill(g, r, H / 2f, Color.FromArgb(246, Theme.Card)); Theme.Stroke(g, r, H / 2f, lv ? Theme.Lv(s.Level) : Theme.Line, lv ? 1.5f : 1);
                 float x = 10 * S;
                 if (Cfg.Buddy) { Buddy(g, new RectangleF(x - 2 * S, (H - 20 * S) / 2, 20 * S, 20 * S), s, false); x += 26 * S; }
-                else { using (var b = new SolidBrush(Theme.Lv(s.Level))) g.FillEllipse(b, x, (H - 8 * S) / 2, 8 * S, 8 * S); x += 14 * S; }
+                else { using (var b = new SolidBrush(Theme.Lv(s.Shown))) g.FillEllipse(b, x, (H - 8 * S) / 2, 8 * S, 8 * S); x += 14 * S; }
                 if (words)
                 {
                     using (var b = new SolidBrush(s.Level >= 1 && s.Level <= 2 ? Theme.LvText(s.Level) : Theme.Sub)) g.DrawString(s.Chip, fSmall, b, x, (H - Measure(s.Chip, fSmall, 0).Height) / 2);

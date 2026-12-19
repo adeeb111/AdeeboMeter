@@ -147,7 +147,7 @@ namespace AdeeboMeter
         {
             var we = e as WebException;
             if (we != null && we.Status == WebExceptionStatus.TrustFailure) return "The secure connection failed: the server's certificate isn't valid.";
-            if (we != null && we.Status == WebExceptionStatus.NameResolutionFailure) return "The server's name doesn't exist (DNS found nothing).";
+            if (we != null && we.Status == WebExceptionStatus.NameResolutionFailure) return "DNS couldn't find the server's name - it may not exist, or your DNS didn't answer.";
             if (we != null && we.Status == WebExceptionStatus.Timeout) return "The server didn't answer within 10 seconds.";
             if (we != null && we.Response is HttpWebResponse) { int c = (int)((HttpWebResponse)we.Response).StatusCode; return c == 403 || c == 401 ? "The server refused (" + c + "): the link may have expired, or only works in its own app." : c == 404 ? "The server says the stream isn't there (404): the link may be old." : "The server answered with an error (" + c + ")."; }
             if (e is SocketException) return "The server couldn't be reached.";
@@ -218,11 +218,18 @@ namespace AdeeboMeter
                 }
             }
         }
+        // a failed lookup in words: only "host not found" means the name doesn't exist; a timeout or "try again" means DNS didn't answer
+        internal static string DnsFailText(SocketError code)
+        {
+            if (code == SocketError.HostNotFound) return "The server's name doesn't exist (DNS found nothing).";
+            if (code == SocketError.TimedOut || code == SocketError.TryAgain || code == SocketError.NoRecovery) return "Your DNS didn't answer for the server's name in time - it's not known whether the name exists.";
+            return "Looking up the server's name failed (" + code + ").";
+        }
         static void Run(Uri u, Result r, Monitor m)
         {
             var sw = Stopwatch.StartNew();
             try { Resolve.Strict(u.DnsSafeHost, 5000); r.DnsMs = sw.Elapsed.TotalMilliseconds; }   /* 5 s at most (hang hunt 13 Dec) */
-            catch (SocketException) { r.Error = "The server's name doesn't exist (DNS found nothing)."; return; }
+            catch (SocketException se) { r.Error = DnsFailText(se.SocketErrorCode); return; }   /* 17 Dec (T16-3): a timeout isn't "no such name" */
             Step = "Asking the server"; Progress = 0.05;
             string body = Text(u, r, true);
             if (r.Kind == "page" || r.Kind == "other") { r.IsPage = true; return; }

@@ -7684,3 +7684,4 @@ Browsers get out through the company proxy, but this PC's DNS server doesn't ans
 One part of the check still failed - see the red row.	Une partie du test a quand même échoué - voir la ligne rouge.
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	le proxy a répondu pour un site connu, et votre serveur DNS, interrogé directement, n'a pas répondu
 {0} fine	{0} OK
+Fine before	OK avant

@@ -7664,3 +7664,4 @@ Browsers get out through the company proxy, but this PC's DNS server doesn't ans
 One part of the check still failed - see the red row.	检查中仍有一项失败 - 见红色那一行。
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	代理替一个知名网站作了响应，而直接询问你的 DNS 服务器时它没有响应
 {0} fine	{0} 项正常
+Fine before	之前正常

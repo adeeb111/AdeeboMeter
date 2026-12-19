@@ -235,7 +235,17 @@ namespace AdeeboMeter
         static void Drops(Monitor m, GuideRun r)
         {
             var evs = new List<Timeline.Ev>(m.Events.Recent(300));
-            try { var today = History.Load(DateTime.Today.AddDays(-1)).E.Where(e => e.T >= DateTime.Now.AddDays(-1)).Concat(History.Load(DateTime.Today).E); foreach (var e in today)   /* 24 hours reach into yesterday */ if (!evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 2 && x.Text == e.Text)) evs.Add(e); } catch (Exception e) { Program.Log("drops history: " + e.Message); }
+            double watchedH = double.NaN;   /* 17 Dec (T5-4): how much of the 24 h was recorded - "no drops" only means something then */
+            try
+            {
+                var yd = History.Load(DateTime.Today.AddDays(-1)); var td = History.Load(DateTime.Today);
+                var today = yd.E.Where(e => e.T >= DateTime.Now.AddDays(-1)).Concat(td.E); foreach (var e in today)   /* 24 hours reach into yesterday */ if (!evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 2 && x.Text == e.Text)) evs.Add(e);
+                double cut = DateTime.Now.AddDays(-1).TimeOfDay.TotalSeconds; var mins = new HashSet<int>();
+                foreach (var row in yd.M) if (row.Length > 0 && row[0] >= cut) mins.Add((int)(row[0] / 60));
+                foreach (var row in td.M) if (row.Length > 0) mins.Add(1440 + (int)(row[0] / 60));
+                watchedH = mins.Count / 60.0;
+            }
+            catch (Exception e) { Program.Log("drops history: " + e.Message); }
             var since = DateTime.Now.AddHours(-24); evs = evs.Where(e => e.T >= since).OrderBy(e => e.T).ToList();
             Func<Timeline.Ev, bool> drop = e => (e.Kind == "wifi" && e.Lv == 2) || e.Kind == "inet" && e.Lv == 2;
             var drops = evs.Where(drop).ToList();
@@ -258,7 +268,8 @@ namespace AdeeboMeter
             if (wifi) r.Obs(sig < 0 ? "u" : "w", sig >= 0 && sig < 40 ? 1 : sig < 0 ? 3 : 0, "Signal now", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
             if (!Cfg.History) r.Obs("u", 3, "History", "off - only the last 2 hours are known");
 
-            if (drops.Count == 0 && vpnDrops == 0) { r.Conclude(0, "No drops in the last 24 hours" + (Cfg.History ? "" : " (history is off, so only the last 2 hours)") + ". If it happens again, AdeeboMeter will catch it and record why."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }
+            if (drops.Count == 0 && vpnDrops == 0 && Cfg.History && (double.IsNaN(watchedH) || watchedH < 20)) { r.Conclude(3, double.IsNaN(watchedH) ? "No drops recorded - but the last 24 hours of history couldn't be read, so this can't say there were none." : "No drops recorded - but AdeeboMeter only watched about " + Math.Max(0, Math.Round(watchedH)).ToString("0", CultureInfo.CurrentCulture) + " of the last 24 hours. If it happens again while it's running, it will catch it and record why."); r.GoTab = "changes"; }
+            else if (drops.Count == 0 && vpnDrops == 0) { r.Conclude(0, "No drops in the last 24 hours" + (Cfg.History ? "" : " (history is off, so only the last 2 hours)") + ". If it happens again, AdeeboMeter will catch it and record why."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }
             else if (drops.Count == 0) { r.Conclude(1, "The network stays up; the VPN is what drops (" + vpnDrops + " times). That's the VPN client or the company end, not your Wi-Fi."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }
             else if (weakBefore > drops.Count / 2) { r.Conclude(2, "Most drops come right after the signal fell - distance, walls or interference. The router is too far for where you sit."); r.Next.Add("Do the walk test on Your Wi-Fi to find the dead spots."); r.Next.Add("A mesh point or moving the router fixes this; a new laptop won't."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; }
             else { r.Conclude(2, "Wi-Fi drops even with a good signal - that points at the adapter (driver or power saving) or the router, not distance." + (why != "" ? " Windows says: " + why : "")); r.Next.Add("Open Your Wi-Fi: the advisor shows whether Windows' Wi-Fi power saving is on."); r.Next.Add("Update the Wi-Fi driver, then restart the router."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; }
