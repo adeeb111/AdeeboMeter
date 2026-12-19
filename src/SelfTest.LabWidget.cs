@@ -1353,15 +1353,17 @@ namespace AdeeboMeter
                     s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
                     if (s2.Old.Count != 2 || Storage.Unreadable(s2)) bad.Add("a plain walk again: " + s2.Old.Count + " old (want 2: the zip and the file no longer marked system)");
                     // a hard link (Windows keeps one file under two names in WinSxS and System32): counted once, the extra name as shared
-                    string twin = Path.Combine(box, "Videos", "trip-again.mp4");
-                    if (StorageLink(twin, Path.Combine(box, "Videos", "trip.mp4")))
+                    // 19 Dec (H3-15): only files of 64 KB or more are opened to look for a second name - a small twin is counted as its own
+                    string film = Path.Combine(box, "Videos", "film.mkv"); File.WriteAllBytes(film, new byte[70000]);
+                    string twin = Path.Combine(box, "Videos", "film-again.mkv"), small = Path.Combine(box, "Videos", "trip-again.mp4");
+                    if (StorageLink(twin, film) && StorageLink(small, Path.Combine(box, "Videos", "trip.mp4")))
                     {
                         Storage.LinkRootsFor = new[] { box };
                         try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); } finally { Storage.LinkRootsFor = null; }
-                        if (s2.Counted != 46100 + 9000 || s2.Shared != 30000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 55100 and 30000)");
+                        if (s2.Counted != 55100 + 70000 + 30000 || s2.Shared != 70000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 155100 and 70000)");
                         var s3 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
-                        if (s3.Shared != 0 || s3.Counted != 46100 + 9000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
-                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 30000) bad.Add("shared bytes didn't read back");
+                        if (s3.Shared != 0 || s3.Counted != 55100 + 70000 + 70000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
+                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 70000) bad.Add("shared bytes didn't read back");
                     }
                     if (!Storage.Unreadable(Storage.Run(Path.Combine(box, "not-there"), new Storage.Progress(), null, TimeSpan.FromMinutes(1)))) bad.Add("a drive that can't be read must not be kept as an empty walk");
                     // accuracy hunt 13 Dec: a sparse disk image counts what it holds, not its length; only real links are skipped
@@ -1412,7 +1414,7 @@ namespace AdeeboMeter
                 foreach (var q in new[] { "weather tomorrow please", "how do i change my password" }) if (Ask.Understand(q).Sure) bad.Add("off-topic answered: " + q);
                 Func<double, double, double, double, double, Snap> snap = (gw, net, dns, loss, cpu) => new Snap { Waiting = false, GwMs = gw, Ping = net, DnsMs = dns, LossPct = loss, Jitter = 4, Cpu = cpu, Mem = 50, Disk = 5, Path = new[] { 0, 0, 0, 0, 0 } };
                 var a = Ask.Answer("slow", snap(3, 25, 842, 0, 10), 4, 22, 0);
-                if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dns")) bad.Add("slow DNS: " + a.Title);
+                if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dnsrace")) bad.Add("slow DNS: " + a.Title);
                 a = Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0);
                 if (a.Lv != 2 || a.Title.IndexOf("router", StringComparison.Ordinal) < 0) bad.Add("slow router: " + a.Title);
                 a = Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0);

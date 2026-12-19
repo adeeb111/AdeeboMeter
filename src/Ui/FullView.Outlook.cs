@@ -70,7 +70,7 @@ namespace AdeeboMeter
             Kit.Icon(g, "dest", new RectangleF(pr.X + 10 * S, pr.Y + 11 * S, 18 * S, 18 * S), Theme.Blue); OlText(g, place, Draw.fBtn, Theme.Ink, pr.X + 32 * S, pr.Y + (pr.Height - ps.Height) / 2);
             Act(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Cfg.Save(); oc.Invalidate(); } });
             DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   /* hunt-5: when the forecast was fetched, not when this was painted */
-            OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : "ddd t", CultureInfo.CurrentCulture) : L.T("Not fetched yet"), Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
+            OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : L.T("Not fetched yet"), Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
             y += 86 * S;
 
             // row 1: weather now | your network | this PC

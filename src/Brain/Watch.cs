@@ -133,7 +133,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]> { new[] { "#learn", learnStart.ToString("o", CultureInfo.InvariantCulture) } };
             rows.AddRange(seen.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture), night.Contains(kv.Key) ? "n" : "" }));
-            Store.Write("seen-apps.txt", rows);
+            if (Cfg.History) Store.Write("seen-apps.txt", rows);   /* 19 Dec (T8-7): History off writes nothing to disk */
         }
         static bool Learning { get { return (DateTime.UtcNow - learnStart).TotalHours < 24; } }
         // title: what happened, said whole ("setup.exe went online from your Downloads folder"); text: what it means for you;

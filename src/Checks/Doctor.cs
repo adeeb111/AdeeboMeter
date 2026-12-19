@@ -36,7 +36,7 @@ namespace AdeeboMeter
         // ---------- the daily snapshot ("Windows Git"): one sorted text file a day, "section | key | value"
         public static List<string> Snapshot()
         {
-            var l = new List<string>();
+            var l = new List<string>(); missed = new HashSet<string>(StringComparer.Ordinal);   /* 19 Dec (T12-10): sections that couldn't be read whole */
             Action<string, string, string> add = (sec, key, val) => { key = Clean(key); if (key != "") l.Add(sec + " | " + key + " | " + Clean(val)); };
             try
             {
@@ -50,19 +50,19 @@ namespace AdeeboMeter
                     foreach (var d in p.DnsAddresses) add("DNS", ni.Description + " " + d.ToString(), "in use");
                 }
             }
-            catch (Exception e) { if (!(e is NetworkInformationException || e is InvalidOperationException)) throw; }
-            Reg(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", (k, n, v) => { if (n == "ProxyEnable" || n == "ProxyServer" || n == "AutoConfigURL") add("Proxy", n, v); });
+            catch (Exception e) { if (!(e is NetworkInformationException || e is InvalidOperationException)) throw; missed.Add("Adapter"); missed.Add("Router"); missed.Add("DNS"); }
+            Reg("Proxy", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", (k, n, v) => { if (n == "ProxyEnable" || n == "ProxyServer" || n == "AutoConfigURL") add("Proxy", n, v); });
             try { string hosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts"); if (File.Exists(hosts)) foreach (var line in File.ReadLines(hosts).Where(z => z.Trim() != "" && !z.TrimStart().StartsWith("#", StringComparison.Ordinal)).Take(300)) {   /* hunters17: a blocklist hosts file (100,000 lines) stays a few hundred lines in a snapshot */ var t = line.Trim(); if (t != "" && !t.StartsWith("#", StringComparison.Ordinal)) add("Hosts file", t, "entry"); } }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; missed.Add("Hosts"); }
             foreach (var prof in new[] { "DomainProfile", "StandardProfile", "PublicProfile" })
-                Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\" + prof, (k, n, v) => { if (n == "EnableFirewall") add("Firewall", prof.Replace("Profile", "") == "Standard" ? "Private" : prof.Replace("Profile", ""), v == "1" ? "on" : "off"); });
+                Reg("Firewall", Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\" + prof, (k, n, v) => { if (n == "EnableFirewall") add("Firewall", prof.Replace("Profile", "") == "Standard" ? "Private" : prof.Replace("Profile", ""), v == "1" ? "on" : "off"); });
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
-                    Subkeys(root, path, k => { string n = Convert.ToString(k.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); if (n != "" && k.GetValue("SystemComponent") == null) add("App", n, Convert.ToString(k.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture)); });
+                    Subkeys("App", root, path, k => { string n = Convert.ToString(k.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); object sc = k.GetValue("SystemComponent"); if (n != "" && !(sc is int && (int)sc == 1))   /* T12-10: present-but-0 is an app, as in Unwanted */ add("App", n, Convert.ToString(k.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture)); });
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
-                Reg(root, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", (k, n, v) => add("Starts with Windows", n, Path.GetFileName(Regex.Match(v ?? "", "^\"?([^\"]+?\\.exe)").Groups[1].Value)));
+                Reg("Starts with Windows", root, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", (k, n, v) => add("Starts with Windows", n, Path.GetFileName(Regex.Match(v ?? "", "^\"?([^\"]+?\\.exe)").Groups[1].Value)));
             // services, from the registry (no extra library, no admin): Win32 services only (Type 0x10 / 0x20), with how they start
-            Subkeys(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services", k =>
+            Subkeys("Service", Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services", k =>
             {
                 int type, start; try { type = Convert.ToInt32(k.GetValue("Type", 0), CultureInfo.InvariantCulture); start = Convert.ToInt32(k.GetValue("Start", 3), CultureInfo.InvariantCulture); } catch (FormatException) { return; } catch (InvalidCastException) { return; } catch (OverflowException) { return; }
                 if ((type & 0x30) == 0) return;
@@ -83,21 +83,24 @@ namespace AdeeboMeter
                     foreach (var f in Directory.EnumerateFiles(dir)) { if (++tasks > 5000) break; add("Scheduled task", f.Substring(tdir.Length).TrimStart('\\'), "present"); }
                     foreach (var sub in Directory.EnumerateDirectories(dir)) tq.Push(sub);
                 }
-                catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)) throw; }
+                catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)) throw; missed.Add("Scheduled task"); }
             }
+            if (tasks >= 5000) missed.Add("Scheduled task");   /* cut at 5,000: a later day's list isn't comparable */
+            foreach (var mz in missed) l.Add("~unread | " + mz + " | ");
             l.Sort(StringComparer.OrdinalIgnoreCase);
             return l.Distinct().ToList();
         }
         static string Clean(string s) { return Regex.Replace(s ?? "", @"[\r\n|]+", " ").Trim(); }
-        static void Reg(RegistryKey root, string path, Action<RegistryKey, string, string> each)
+        [ThreadStatic] static HashSet<string> missed;
+        static void Reg(string sec, RegistryKey root, string path, Action<RegistryKey, string, string> each)
         {
             try { using (var k = root.OpenSubKey(path)) if (k != null) foreach (var n in k.GetValueNames()) each(k, n, Convert.ToString(k.GetValue(n), CultureInfo.InvariantCulture)); }
-            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; }
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; if (missed != null) missed.Add(sec); }
         }
-        static void Subkeys(RegistryKey root, string path, Action<RegistryKey> each)
+        static void Subkeys(string sec, RegistryKey root, string path, Action<RegistryKey> each)
         {
-            try { using (var k = root.OpenSubKey(path)) if (k != null) foreach (var n in k.GetSubKeyNames()) using (var s = k.OpenSubKey(n)) if (s != null) each(s); }
-            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; }
+            try { using (var k = root.OpenSubKey(path)) if (k != null) foreach (var n in k.GetSubKeyNames()) { try { using (var s = k.OpenSubKey(n)) if (s != null) each(s); } catch (Exception e2) { if (!(e2 is System.Security.SecurityException || e2 is UnauthorizedAccessException || e2 is IOException)) throw; if (missed != null) missed.Add(sec); } } }
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; if (missed != null) missed.Add(sec); }
         }
         // once a day while History is on (the Doctor page asks too); 30 days kept
         public static void SnapToday()
@@ -117,6 +120,10 @@ namespace AdeeboMeter
         public static List<string> Diff(List<string> a, List<string> b)
         {
             var out1 = new List<string>(); if (a == null || b == null) return out1;
+            // 19 Dec (T12-10): a section either day couldn't read whole is left out of the comparison - its gaps aren't changes
+            var skip = new HashSet<string>(a.Concat(b).Where(z => z.StartsWith("~unread | ", StringComparison.Ordinal)).Select(z => z.Substring(10).Split(new[] { " | " }, StringSplitOptions.None)[0]), StringComparer.Ordinal);
+            Func<string, bool> keep = z => { if (z.StartsWith("~unread | ", StringComparison.Ordinal)) return false; int bar = z.IndexOf(" | ", StringComparison.Ordinal); return bar < 0 || !skip.Contains(z.Substring(0, bar)); };
+            a = a.Where(keep).ToList(); b = b.Where(keep).ToList();
             Func<string, string> key = s => { int i = s.LastIndexOf(" | ", StringComparison.Ordinal); return i > 0 ? s.Substring(0, i) : s; };
             Func<string, string> val = s => { int i = s.LastIndexOf(" | ", StringComparison.Ordinal); return i > 0 ? s.Substring(i + 3) : ""; };
             // QA data ML-4: an adapter's negotiated link speed (Wi-Fi steps 866 -> 433 Mb/s with the signal) isn't a setting

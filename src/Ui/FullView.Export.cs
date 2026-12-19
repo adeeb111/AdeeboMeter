@@ -214,9 +214,23 @@ namespace AdeeboMeter
         List<string[]> ResRows() { return ShareRows().Where(o => o[0] != "-2").ToList(); }
 
         // ---------- draw.io: an uncompressed mxGraph file - every actor, step, hop, lane and row a separate shape
-        static string Xa(string s) { return System.Security.SecurityElement.Escape(s ?? "") ?? ""; }
+        static string Xa(string s) { return System.Security.SecurityElement.Escape(XmlOk(s)) ?? ""; }
+        // 19 Dec (T13-3): only characters XML 1.0 allows - a NUL or ESC in a banner or host name made the whole .drawio unreadable
+        internal static string XmlOk(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { sb.Append(c).Append(s[++i]); continue; }
+                if (char.IsSurrogate(c) || c == '\uFFFE' || c == '\uFFFF' || (c < 0x20 && c != '\t' && c != '\n' && c != '\r')) continue;
+                sb.Append(c);
+            }
+            return sb.ToString();
+        }
         // a label as draw.io wants it with html=1: each line HTML-escaped, lines joined by <br>, then escaped for the XML attribute
-        static string Hv(string v) { return Xa(string.Join("<br>", (v ?? "").Split('\n').Select(System.Net.WebUtility.HtmlEncode).ToArray())); }
+        static string Hv(string v) { return Xa(string.Join("<br>", XmlOk(v).Split('\n').Select(System.Net.WebUtility.HtmlEncode).ToArray())); }
         static string LvFill(int lv) { return lv == 2 ? "#FDE7E9" : lv == 1 ? "#FFF4D6" : lv == 0 ? "#E6F4EA" : "#EEF1F5"; }
         static string LvLine(int lv) { return lv == 2 ? "#CF222E" : lv == 1 ? "#BF8700" : lv == 0 ? "#2DA44E" : "#6B7685"; }
         internal string DrawIo()

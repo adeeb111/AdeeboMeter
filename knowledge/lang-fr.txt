@@ -7705,3 +7705,14 @@ A small change after {0}	Petit changement après {0}
 Rain unknown	Pluie inconnue
 The forecast gave no chance of rain for the next 24 hours.	La prévision ne donne aucun risque de pluie pour les 24 prochaines heures.
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	Le réseau a changé pendant ce bilan (veille ou autre réseau) - relancez-le pour une réponse nette.
+your service board every {0} min	votre tableau des services toutes les {0} min
+a ping a minute to each watched device	un ping par minute vers chaque appareil surveillé
+the stream's server while something streams	le serveur du flux pendant une diffusion
+Stopped	Arrêté
+Stopped before it finished - nothing more was sent.	Arrêté avant la fin - rien de plus n'a été envoyé.
+Another checkup is already running - try again when it's done.	Un autre bilan est déjà en cours - réessayez quand il sera fini.
+no readings yet	pas encore de mesure
+Not measured - the stream's server never answered	Non mesuré - le serveur du flux n'a jamais répondu
+Not enough was measured this week to tell.	Trop peu a été mesuré cette semaine pour le dire.
+Nothing you did hit a problem - though some of it wasn't measured.	Rien de ce que vous avez fait n'a eu de problème - mais une partie n'a pas été mesurée.
+Couldn't list the installed apps	Impossible de lister les applications installées

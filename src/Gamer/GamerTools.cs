@@ -84,6 +84,7 @@ namespace AdeeboMeter
             }
             string verdict, why; int lv;
             if (home > spikes.Count / 2 && home > 0) { lv = 2; verdict = "No - the trouble is at home"; why = "Most spikes started on your own Wi-Fi or network. A GPN starts after your router, so it can't fix this. A cable, a better Wi-Fi spot or stopping a download will."; }
+            else if (jump < 0 && double.IsNaN(endAvg)) { lv = 3; verdict = "Can't tell - the far end never answered"; why = "No hop showed a delay that carries on, but the last hop didn't answer, so the whole way wasn't timed. Try again, or another server of the game."; }   /* 19 Dec (T12-9) */
             else if (jump < 0) { lv = 0; verdict = "No - your path is clean"; why = "No hop adds delay or loss that carries on to the server. A GPN can't beat the speed of light; " + Ms(endAvg) + " is about what the distance costs."; }
             else if (jump <= ispEnd) { lv = 1; verdict = "Probably not - it's inside your provider"; why = "The delay starts at hop " + stats[jump].Item1.N + ", still your provider's network. A GPN still rides those first hops; call your provider (Report for my ISP builds the evidence)."; }
             else if (jump == stats.Count - 1 && stats[jump].Item1.Reached) { lv = 1; verdict = "No - it's the game's own server"; why = "The delay only appears at the last hop: the server or its network is busy. A GPN arrives at the same server."; }

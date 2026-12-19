@@ -81,8 +81,8 @@ namespace AdeeboMeter
             term = new TermView(mono) { Dock = DockStyle.Fill, Bg = ShBg, Fg = ShFg };
             term.TermKey += ShKey; term.TermChar += ShChar; term.Paste = ShPaste;
             term.CopyScrub = ShScrub; term.Highlight = ShHighlight; term.Numbers = Cfg.ShNumbers;
-            term.CopyAll = delegate { string t = term.SelectedText(); bool sel = t != ""; if (!sel) t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to copy yet"); return; } try { Clipboard.SetText(ShScrub(t).Replace("\n", "\r\n"));   /* round 6: Copy hides secrets too, like history and Save-log */ term.Flash(sel ? "Copied the selection" : "Copied the whole session"); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException)) throw; term.Flash("the clipboard is busy - try again"); } };
-            term.SaveLog = delegate { string t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to save yet"); return; } try { string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Terminal-session-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".txt"); for (int k = 2; File.Exists(f) && k < 100; k++) f = Path.Combine(Path.GetDirectoryName(f), Path.GetFileNameWithoutExtension(f).Split(new[] { " (" }, StringSplitOptions.None)[0] + " (" + k + ").txt");   /* review UI-5: never over an earlier save */ File.WriteAllText(f, ShScrub(t).Replace("\n", "\r\n"));   /* L-1: output lines too (env, echo $TOKEN) */ term.Flash("Saved: Documents\\" + Path.GetFileName(f)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; term.Flash("couldn't save: " + e.Message); } };
+            term.CopyAll = delegate { string t = term.SelectedText(); bool sel = t != ""; if (!sel) t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to copy yet"); return; } try { Clipboard.SetText(ShPlain(ShScrub(t)).Replace("\n", "\r\n"));   /* round 6: Copy hides secrets too, like history and Save-log */ term.Flash(sel ? "Copied the selection" : "Copied the whole session"); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException)) throw; term.Flash("the clipboard is busy - try again"); } };
+            term.SaveLog = delegate { string t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to save yet"); return; } try { string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Terminal-session-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".txt"); for (int k = 2; File.Exists(f) && k < 100; k++) f = Path.Combine(Path.GetDirectoryName(f), Path.GetFileNameWithoutExtension(f).Split(new[] { " (" }, StringSplitOptions.None)[0] + " (" + k + ").txt");   /* review UI-5: never over an earlier save */ File.WriteAllText(f, ShPlain(ShScrub(t)).Replace("\n", "\r\n"));   /* L-1: output lines too (env, echo $TOKEN) */ term.Flash("Saved: Documents\\" + Path.GetFileName(f)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; term.Flash("couldn't save: " + e.Message); } };
             shellPage.Controls.Add(term);
             ShellTabs(shellPage, term);   /* 28 Nov: Terminal | Flow */
             shellPage.VisibleChanged += delegate { if (shellPage.Visible) { if (shTools == null) { shTools = Tools2(); ThreadPool.QueueUserWorkItem(delegate { ShStarterScripts(); }); } if (term.AllText().Trim() == "") ShWelcome(); ShPrompt(); BeginInvoke((Action)delegate { term.Focus(); }); } };
@@ -372,6 +372,17 @@ namespace AdeeboMeter
         static readonly Regex CurlLine = new Regex(@"(?i)\b(curl|wget)\b", RegexOptions.Compiled);
         static readonly Regex ScrubSpaced = new Regex(@"(?i)(?<=^|\s)((?:--(?:cookie|header|data(?:-raw|-binary|-urlencode)?|form))\s+)(""[^""]*""|'[^']*'|\S+)", RegexOptions.Compiled);
         static readonly Regex ScrubUrl = new Regex(@"(?i)(\b[a-z][a-z0-9+.-]*://[^\s/:@]+:)([^\s/@]+)(@)", RegexOptions.Compiled);
+        // 19 Dec (T13-5): what leaves the terminal (copy, saved log) carries no escape sequences or control characters - pasted
+        // into another terminal, an OSC or ANSI sequence would act there
+        static readonly Regex ShEsc = new Regex(@"\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)|\x1B\[[0-?]*[ -/]*[@-~]|\x1B[@-_]|\x9B[0-?]*[ -/]*[@-~]", RegexOptions.Compiled);
+        internal static string ShPlain(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            s = ShEsc.Replace(s, "");
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s) if (c >= 0x20 && !(c >= 0x7F && c < 0xA0) || c == '\t' || c == '\n' || c == '\r') sb.Append(c);
+            return sb.ToString();
+        }
         internal static string ShScrub(string s)
         {
             if (string.IsNullOrEmpty(s)) return s ?? "";

@@ -148,14 +148,16 @@ namespace AdeeboMeter
             string filter = discovery ? DiscFilter : Filter; var fields = discovery ? DiscFields : Fields;
             string ifc = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}";
             // in pieces of up to 15 s, so Stop is honoured within one piece (tshark itself can't be told to stop early)
+            int listened = 0; string cutShort = "";
             Func<string[], int, string> go1 = (f, n) => { try { return Job.Run(LiveCapture.Tshark, "-i \"" + ifc + "\" -n -a duration:" + n.ToString(CultureInfo.InvariantCulture) + " -f \"" + filter + "\" -T fields -E separator=| " + string.Join(" ", f.Select(x => "-e " + x)), (n + 15) * 1000) ?? ""; } catch (Exception e) { return "ERR " + e.Message; } };
             Func<string[], string> go = f =>
             {
-                var sb = new StringBuilder(); int left = secs;
+                var sb = new StringBuilder(); int left = secs; listened = 0; cutShort = "";   /* 19 Dec (T12-16): what was really listened to */
                 while (left > 0 && !run.Stop)
                 {
                     int n = Math.Min(15, left); string part = go1(f, n); left -= n;
-                    if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) return sb.Length == 0 ? part : sb.ToString();
+                    if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) { if (sb.Length > 0) cutShort = part.StartsWith("ERR ", StringComparison.Ordinal) ? part.Substring(4) : part; return sb.Length == 0 ? part : sb.ToString(); }
+                    listened += n;
                     sb.Append(part); if (!part.EndsWith("\n", StringComparison.Ordinal) && part != "") sb.Append('\n');
                     run.Status = string.Format(L.T("Listening... {0} of {1} s"), (secs - left), secs);
                 }
@@ -172,6 +174,7 @@ namespace AdeeboMeter
                 string k = discovery ? DiscKind(f[0]) : Kind(f[0]); if (k == "") continue;
                 List<string[]> l; if (!seen.TryGetValue(k, out l)) { l = new List<string[]>(); seen[k] = l; } if (l.Count < 200) l.Add(f); int hc; heard.TryGetValue(k, out hc); heard[k] = hc + 1;
             }
+            if (seen.Count == 0 && (run.Stop || cutShort != "" || listened < secs)) { rows.Add(R(3, "Heard nothing", "in " + listened + " of " + secs + " s - " + (run.Stop ? "stopped by you" : "the capture ended early" + (cutShort != "" ? ": " + Draw.Trunc(cutShort, 60) : "")) + ", so this isn't a full listen", "", "u")); return rows; }
             if (seen.Count == 0) rows.Add(discovery ? R(0, "Heard nothing", "no mDNS, SSDP, LLMNR or NetBIOS in " + secs + " s", "A quiet, well-run network - or one that blocks multicast between devices (common on guest Wi-Fi).", "m") : R(0, "Heard nothing", "no routing protocol, redundancy or switch control traffic in " + secs + " s", "That's how a user segment should look: routers keep their protocols on their own links.", "m"));
             if (discovery) rows.AddRange(Things(seen.Values.SelectMany(v => v)));
             foreach (var kv in seen.OrderBy(x => Order(x.Key)))

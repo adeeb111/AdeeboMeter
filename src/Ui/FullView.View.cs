@@ -141,7 +141,7 @@ namespace AdeeboMeter
             }
             if (s.Mode == "pro") pages.Add(L.T("every tool"));
             string pace = s.Preset == "penny" ? L.T("Penny - the lightest touch") : s.Preset == "gamer" ? L.T("Gamer - game servers every ") + s.GameBg + " s" : s.Preset == "custom" ? L.T("your own mix") : L.T("Balanced - trouble seen in seconds");
-            string corner = s.Widget == "gamer" ? L.T("ping to your game") : s.Widget == "engineer" ? L.T("the engineer's card") : s.Widget == "speed" ? L.T("speeds") : s.Widget == "speedstatus" ? L.T("speed + status") : s.Widget == "speedapps" ? L.T("speeds and busy apps") : s.Widget == "calls" ? L.T("call quality") : s.Widget == "everyday" ? L.T("the everyday card") : L.T("game ping while a game you added is open, call quality in a call, else speed + status");
+            string corner = s.Widget == "gamer" ? L.T("ping to your game") : s.Widget == "engineer" ? L.T("the engineer's card") : s.Widget == "speed" ? L.T("speeds") : s.Widget == "speedstatus" ? L.T("speed + status") : s.Widget == "speedapps" ? L.T("speeds and busy apps") : s.Widget == "calls" ? L.T("call quality") : s.Widget == "everyday" ? L.T("the everyday card") : s.Widget == "markets" ? L.T("Markets") : s.Widget == "sports" ? L.T("Sports") : s.Widget == "data" ? L.T("Data use") : s.Widget == "weather" ? L.T("Weather") : s.Widget == "mine" ? L.T("My widget") : L.T("game ping while a game you added is open, call quality in a call, else speed + status");
             return new[] { new[] { L.T("Featured pages: "), string.Join(", ", pages) }, new[] { L.T("Background checks: "), pace + (s.Details ? " · Details on" : "") }, new[] { L.T("Corner widget: "), corner } };
         }
 

@@ -34,9 +34,11 @@ namespace AdeeboMeter
             else if (ver != streamVer) { streamVer = ver; if (streamSel == "" && (nw == null || !RedrawSpots(streamCanvas, "st.now"))) streamCanvas.Invalidate(); }   /* a record open shows no per-sample numbers (the NOW line keeps itself live) */
         }
         static string Dur(TimeSpan t) { return t.TotalHours >= 1 ? ((int)t.TotalHours).ToString(CultureInfo.InvariantCulture) + " h " + t.Minutes.ToString("00", CultureInfo.InvariantCulture) + " min" : Math.Max(1, (int)t.TotalMinutes).ToString(CultureInfo.InvariantCulture) + " min"; }
+        // 19 Dec (T12-17): "smooth" needs readings - a session whose server never answered was not watched, so it isn't smooth
+        static bool Heard(WatchKit.Session s) { return s != null && s.Line.Any(x => x.Length > 2 && x[2] >= 0); }
         static string TallyText(WatchKit.Session s)
         {
-            if (s.Dips.Count == 0) return L.T("smooth");
+            if (s.Dips.Count == 0) return Heard(s) ? L.T("smooth") : L.T("not measured");
             // 2 Dec: in your language - the English keeps its short lower-case names ("router 2"), the others the whole name
             bool en = L.Code == "en";
             var t = s.Tally().Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).Select(kv => (en ? WatchKit.BlameName(kv.Key, "stream server").ToLowerInvariant().Replace("your ", "").Replace("the ", "") : L.T(WatchKit.BlameName(kv.Key, "stream server"))) + " " + kv.Value.ToString(CultureInfo.CurrentCulture));
@@ -126,7 +128,7 @@ namespace AdeeboMeter
                             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                                 g.DrawString(s.What + (s.Via != "" && s.Via != "you said so" ? " " + L.T("in") + " " + s.Via : "") + " · " + Dur(s.Length), Draw.fBodyB, ink, new RectangleF(rr.X + 110 * S, rr.Y + 10 * S, rr.Width - 400 * S, 20 * S), nf);
                             string tt = TallyText(s); var ts = g.MeasureString(tt, Draw.fSmall); var pill = new RectangleF(rr.Right - ts.Width - 26 * S, rr.Y + 8 * S, ts.Width + 18 * S, 22 * S);
-                            Theme.Fill(g, pill, 11 * S, Theme.LvSoft(s.Dips.Count == 0 ? 0 : 1)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count == 0 ? 0 : 1))) g.DrawString(tt, Draw.fSmall, pb, pill.X + 9 * S, pill.Y + (22 * S - ts.Height) / 2);
+                            Theme.Fill(g, pill, 11 * S, Theme.LvSoft(s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3))) g.DrawString(tt, Draw.fSmall, pb, pill.X + 9 * S, pill.Y + (22 * S - ts.Height) / 2);
                             if (i + 1 < rows.Count) g.DrawLine(line, rr.X + 10 * S, rr.Bottom, rr.Right - 10 * S, rr.Bottom);
                             string key = s.Start.Ticks.ToString(CultureInfo.InvariantCulture); Act(streamCanvas, rr, delegate { streamSel = key; streamCanvas.AutoScrollPosition = Point.Empty; streamCanvas.Invalidate(); });
                             y += rh;
@@ -158,11 +160,11 @@ namespace AdeeboMeter
                     return card.Bottom + 22 * S;
                 }
                 var last = samples.LastOrDefault(); var tally = s.Tally();
-                int lv = s.Dips.Count == 0 ? 0 : 1; float h = 236 * S;
+                int lv = s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3; float h = 236 * S;
                 var c2 = new RectangleF(x, y, w, h); Kit.Box(g, c2); Theme.Stroke(g, c2, 16 * S, Theme.Lv(lv), 2);
                 float cx = x + 22 * S, cy = y + 16 * S;
                 g.DrawString(Kit.Sent("NOW STREAMING") + (s.Via != "" ? " · " + L.T("in") + " " + s.Via : "") + (s.Via != "you said so" ? " · " + L.T("recognised by its servers, not by reading your tabs") : ""), Draw.fTiny, muted, cx, cy); cy += 20 * S;
-                g.DrawString(s.What + " · " + Dur(DateTime.Now - s.Start) + " · " + (s.Dips.Count == 0 ? L.T("smooth so far") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip so far") : L.T(" dips so far"))), Draw.fTitle, ink, cx, cy); cy += 34 * S;
+                g.DrawString(s.What + " · " + Dur(DateTime.Now - s.Start) + " · " + (s.Dips.Count == 0 ? (Heard(s) ? L.T("smooth so far") : L.T("no readings yet")) : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip so far") : L.T(" dips so far"))), Draw.fTitle, ink, cx, cy); cy += 34 * S;
                 if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(ld.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T(WatchKit.BlameName(ld.Blame, Streams.FarName)) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
                 cy += 28 * S;
                 // four numbers
@@ -246,9 +248,9 @@ namespace AdeeboMeter
                 var a = new RectangleF(x, y, half, h); Kit.Box(g, a);
                 float ax = a.X + 20 * S, ay = a.Y + 16 * S;
                 g.DrawString(Kit.Sent("WHEN DO YOUR STREAMS DIP? · LAST 30 DAYS"), Draw.fTiny, muted, ax, ay); ay += 24 * S;
-                int h0 = 16, h1 = 24; float cw = (half - 40 * S - 40 * S) / (h1 - h0), ch = 20 * S; int max = 1; for (int d = 0; d < 7; d++) for (int hh = h0; hh < h1; hh++) max = Math.Max(max, grid[d, hh]);
+                int h0 = 0, h1 = 24;   /* T12-17: the whole day - morning dips showed nowhere */ float cw = (half - 40 * S - 40 * S) / (h1 - h0), ch = 20 * S; int max = 1; for (int d = 0; d < 7; d++) for (int hh = h0; hh < h1; hh++) max = Math.Max(max, grid[d, hh]);
                 string[] days = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
-                for (int hh = h0; hh < h1; hh++) g.DrawString(hh.ToString(CultureInfo.InvariantCulture), Draw.fTiny, muted, ax + 40 * S + (hh - h0) * cw, ay);
+                for (int hh = h0; hh < h1; hh += 3) g.DrawString(hh.ToString(CultureInfo.InvariantCulture), Draw.fTiny, muted, ax + 40 * S + (hh - h0) * cw, ay);   /* every third hour labelled: 24 columns */
                 ay += 16 * S;
                 foreach (int d in new[] { 1, 2, 3, 4, 5, 6, 0 })
                 {
@@ -300,7 +302,7 @@ namespace AdeeboMeter
             {
                 g.DrawString((s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM · HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + s.What + (s.Via != "" ? " · " + s.Via : "")).ToUpperInvariant(), Draw.fTiny, muted, x, y); y += 20 * S;
                 var tally = s.Tally(); var top = tally.OrderByDescending(kv => kv.Value).First();
-                string head = s.Dips.Count == 0 ? L.T("Smooth all the way - ") + Dur(s.Length) + L.T(" without a dip") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip in ") : L.T(" dips in ")) + Dur(s.Length) + " - " + (top.Value * 2 > s.Dips.Count ? L.T("mostly ") : "") + WatchKit.BlameName(top.Key, farName).ToLowerInvariant();
+                string head = s.Dips.Count == 0 && !Heard(s) ? L.T("Not measured - the stream's server never answered") : s.Dips.Count == 0 ? L.T("Smooth all the way - ") + Dur(s.Length) + L.T(" without a dip") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip in ") : L.T(" dips in ")) + Dur(s.Length) + " - " + (top.Value * 2 > s.Dips.Count ? L.T("mostly ") : "") + WatchKit.BlameName(top.Key, farName).ToLowerInvariant();
                 g.DrawString(head, Draw.fTitle, ink, x, y); y += 40 * S;
                 // the tally
                 string[] order = { "pc", "wifi", "home", "provider", "far", "unsure" }; float tw = (w - 5 * 10 * S) / 6;

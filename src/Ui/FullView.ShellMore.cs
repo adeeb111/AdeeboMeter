@@ -513,11 +513,25 @@ namespace AdeeboMeter
         static string[] JqSplitOp(string e, string op) { bool q = false; for (int i = 0; i + op.Length <= e.Length; i++) { if (e[i] == '"') q = !q; if (!q && string.CompareOrdinal(e, i, op, 0, op.Length) == 0 && !(op.Length == 1 && i + 1 < e.Length && e[i + 1] == '=')) return new[] { e.Substring(0, i), e.Substring(i + op.Length) }; } return null; }
         static bool JqTrue(object v) { return v != null && !(v is bool && !(bool)v); }
         static string JqType(object v) { return v == null ? "null" : v is bool ? "boolean" : v is double ? "number" : v is string ? "string" : v is List<object> ? "array" : "object"; }
+        // 19 Dec (T13-4): every control character escaped, as JSON requires - a raw \b or U+0001 made strict parsers refuse the output
+        internal static string JqStr(string s)
+        {
+            var sb = new StringBuilder(s.Length + 2); sb.Append('"');
+            foreach (char c in s)
+            {
+                if (c == '\\') sb.Append("\\\\"); else if (c == '"') sb.Append("\\\"");
+                else if (c == '\n') sb.Append("\\n"); else if (c == '\r') sb.Append("\\r"); else if (c == '\t') sb.Append("\\t");
+                else if (c == '\b') sb.Append("\\b"); else if (c == '\f') sb.Append("\\f");
+                else if (c < 0x20 || c == '\u2028' || c == '\u2029') sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                else sb.Append(c);
+            }
+            return sb.Append('"').ToString();
+        }
         static string JqWrite(object v, int ind)
         {
             if (v == null) return "null"; if (v is bool) return (bool)v ? "true" : "false";
             if (v is double) { double d = (double)v; return d == Math.Floor(d) && Math.Abs(d) < 1e15 ? ((long)d).ToString(CultureInfo.InvariantCulture) : d.ToString("R", CultureInfo.InvariantCulture); }
-            var s = v as string; if (s != null) return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t") + "\"";
+            var s = v as string; if (s != null) return JqStr(s);
             string pad = ind < 0 ? "" : new string(' ', (ind + 1) * 2), end = ind < 0 ? "" : new string(' ', ind * 2), nl = ind < 0 ? "" : "\n", sep = ind < 0 ? ":" : ": ";
             var l = v as List<object>; if (l != null) return l.Count == 0 ? "[]" : "[" + nl + string.Join("," + nl, l.Select(x => pad + JqWrite(x, ind < 0 ? -1 : ind + 1))) + nl + end + "]";
             var d0 = v as Dictionary<string, object>; if (d0 != null) return d0.Count == 0 ? "{}" : "{" + nl + string.Join("," + nl, d0.Select(kv => pad + JqWrite(kv.Key, -1) + sep + JqWrite(kv.Value, ind < 0 ? -1 : ind + 1))) + nl + end + "}";

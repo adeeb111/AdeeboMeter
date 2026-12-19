@@ -44,9 +44,18 @@ namespace AdeeboMeter
             try { if (File.Exists(file)) foreach (var line in File.ReadAllLines(file)) { var p = line.Split(Tab); DateTime t; if (p.Length < 1 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue; hist.Add(new KeyValuePair<DateTime, Dictionary<string, string>>(t, p.Skip(1).Select(z => z.Split(Eq, 2)).Where(z => z.Length == 2).GroupBy(z => z[0]).ToDictionary(z => z.Key, z => z.Last()[1]))); } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             var last = hist.Count > 0 ? hist[hist.Count - 1].Value : null; var changes = new List<string[]>();
-            if (last != null) foreach (var k in now.Keys.Union(last.Keys).OrderBy(z => z, StringComparer.Ordinal)) { string a, b; last.TryGetValue(k, out a); now.TryGetValue(k, out b); if ((a ?? "") != (b ?? "")) changes.Add(new[] { k, a ?? "(none)", b ?? "(gone)" }); }
+            // 19 Dec (T12-11): an MX/NS lookup, a handshake or a banner that failed once against a server that's up isn't a change -
+            // it shows as not read this time, and the baseline keeps what was last seen
+            var keepOld = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (last != null) foreach (var k in last.Keys.ToList())
+            {
+                bool soft = k.StartsWith("DNS MX", StringComparison.Ordinal) || k.StartsWith("DNS NS", StringComparison.Ordinal) || k.StartsWith("Certificate", StringComparison.Ordinal) || k.EndsWith("banner", StringComparison.Ordinal);
+                string b; bool has = now.TryGetValue(k, out b);
+                if (soft && (!has || b == "(no answer)") && last[k] != "(no answer)") { keepOld[k] = last[k]; now[k] = "(not read this time)"; }
+            }
+            if (last != null) foreach (var k in now.Keys.Union(last.Keys).Where(z => !keepOld.ContainsKey(z)).OrderBy(z => z, StringComparer.Ordinal)) { string a, b; last.TryGetValue(k, out a); now.TryGetValue(k, out b); if ((a ?? "") != (b ?? "")) changes.Add(new[] { k, a ?? "(none)", b ?? "(gone)" }); }
             bool outage = (now.ContainsKey("DNS A") && now["DNS A"].StartsWith("(", StringComparison.Ordinal)) || open.Count == 0; bool saved = false;
-            if (!outage) hist.Add(new KeyValuePair<DateTime, Dictionary<string, string>>(DateTime.Now, now.ToDictionary(z => z.Key, z => z.Value)));
+            if (!outage) hist.Add(new KeyValuePair<DateTime, Dictionary<string, string>>(DateTime.Now, now.ToDictionary(z => z.Key, z => keepOld.ContainsKey(z.Key) ? keepOld[z.Key] : z.Value)));
             if (!outage) try { Directory.CreateDirectory(dir); WriteWhole(file, string.Join("\n", hist.Skip(Math.Max(0, hist.Count - 30)).Select(h => h.Key.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\t" + string.Join("\t", h.Value.Select(z => z.Key + "=" + z.Value.Replace("\t", " ").Replace("\n", " ")).ToArray())).ToArray()) + "\n"); saved = true; }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             if (outage) rows.Add(R(1, "Not kept", "no DNS answer or no open port - it looks like an outage, so this check isn't kept as the new baseline", "", "m"));

@@ -283,7 +283,7 @@ namespace AdeeboMeter
             else r.Facts.AddRange(new[] { router, dns, loss.Lv >= 1 ? loss : inet });
             if (r.Title.Contains("memory") && !r.Facts.Contains(mem)) r.Facts.Add(mem);
             r.Acts.Add(new[] { "Investigate", CaseOf(id) });
-            if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS speed test", "tool:dns" });
+            if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS speed test", "tool:dnsrace" });   /* 19 Dec (T10-1): the DNS race - "dns" is no tool */
             else if (r.Lv >= 1 && r.Title.Contains("router")) r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
             else if (id == "game") r.Acts.Add(new[] { "Open the Gamer Zone", "gamer" });
             else if (cpu.Lv == 2 || mem.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });

@@ -66,7 +66,7 @@ namespace AdeeboMeter
                 const int Block = 4 << 20; IntPtr buf = VirtualAlloc(IntPtr.Zero, (UIntPtr)Block, 0x3000, 0x04);
                 if (buf == IntPtr.Zero) { r.Error = "couldn't get memory for the test"; return r; }
                 Func<string, int, DiskResult> fail = (what, err) => { r.IoFailed = true; r.Error = what + " (Windows error " + err + ") - no speed is shown for a test that didn't finish; Windows' own disk check can tell if the disk has a problem"; return r; };
-                Func<bool> stop = () => run != null && run.Stop;
+                Func<bool> stop = () => run != null && run.Stop; long wrote = 0;
                 try
                 {
                     var rnd = new byte[Block]; new Random(7).NextBytes(rnd); Marshal.Copy(rnd, 0, buf, Block);   /* random bytes: some drives compress zeros and would look faster than they are */
@@ -77,13 +77,15 @@ namespace AdeeboMeter
                         var sw = Stopwatch.StartNew(); long done = 0, mark = 0; double lastT = 0, maxSecs = full ? 25 : 6;
                         while (done < want && sw.Elapsed.TotalSeconds < maxSecs && !stop())
                         {
+                            /* 19 Dec (T12-20): every 4 KB page of every block is made unique, so a drive that dedupes or compresses blocks can't skip the work */
+                            for (int pg = 0; pg < Block; pg += 4096) Marshal.WriteInt64(buf, pg, (done + pg) ^ 0x5DEECE66DL);
                             int n; if (!WriteFile(h, buf, Block, out n, IntPtr.Zero) || n != Block) return fail("writing stopped after " + (done >> 20) + " MB", Marshal.GetLastWin32Error());   /* PC-015 */
                             done += n; double t = sw.Elapsed.TotalSeconds;
                             if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / 1048576.0 / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = string.Format(L.T("Writing... {0} MB · {1} MB/s"), (done >> 20), HwSpecs.Fmt(r.WriteSeries.Last())); }
                         }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
                         if (!FlushFileBuffers(h)) return fail("finishing the write failed", Marshal.GetLastWin32Error());
-                        double wt = sw.Elapsed.TotalSeconds; r.Gb = done / 1073741824.0;
+                        double wt = sw.Elapsed.TotalSeconds; r.Gb = done / 1073741824.0; wrote = done;
                         r.WriteMBs = done / 1048576.0 / Math.Max(0.001, wt);
                         // the cache cliff: fast at first, then a sharp, lasting drop
                         if (r.WriteSeries.Count >= 8)
@@ -114,7 +116,8 @@ namespace AdeeboMeter
                     }
                 }
                 finally { VirtualFree(buf, UIntPtr.Zero, 0x8000); }
-                SaveLast(r.Key, r.WriteMBs, r.ReadMBs, r.LatMs);
+                if (wrote >= 32L << 20 && !double.IsNaN(r.LatMs)) SaveLast(r.Key, r.WriteMBs, r.ReadMBs, r.LatMs);   /* T12-20: a test that wrote too little, or timed no small reads, isn't kept as the drive's number to compare with */
+                else Program.Log("disk test: not kept as the last result - " + (wrote >> 20) + " MB written" + (double.IsNaN(r.LatMs) ? ", no small reads timed" : ""));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; r.Error = e.Message; Program.Log("disk test: " + e.Message); }
             finally { try { if (r.Path != "" && File.Exists(r.Path)) File.Delete(r.Path); } catch (IOException) { } catch (UnauthorizedAccessException) { } }

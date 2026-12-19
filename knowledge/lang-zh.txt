@@ -7685,3 +7685,14 @@ A small change after {0}	{0} 之后有小变化
 Rain unknown	降雨未知
 The forecast gave no chance of rain for the next 24 hours.	预报没有给出未来 24 小时的降雨概率。
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	检查期间网络发生了变化（睡眠或换了网络）- 请重新运行以获得准确结果。
+your service board every {0} min	你的服务面板，每 {0} 分钟
+a ping a minute to each watched device	每分钟 ping 一次每台关注的设备
+the stream's server while something streams	播放内容时的流媒体服务器
+Stopped	已停止
+Stopped before it finished - nothing more was sent.	在完成前已停止 - 没有再发送任何内容。
+Another checkup is already running - try again when it's done.	另一项检查正在运行 - 完成后再试。
+no readings yet	尚无读数
+Not measured - the stream's server never answered	未测量 - 流媒体服务器从未回应
+Not enough was measured this week to tell.	本周测量的数据不足，无法判断。
+Nothing you did hit a problem - though some of it wasn't measured.	你做的事情都没遇到问题 - 不过有一部分没有测量。
+Couldn't list the installed apps	无法列出已安装的应用

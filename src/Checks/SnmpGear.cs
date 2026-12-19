@@ -186,7 +186,7 @@ namespace AdeeboMeter
             foreach (var g in pow.Keys)
             {
                 long w = L(pow, g), u = L(use, g), st = L(mst, g);
-                int lv = st == 3 ? 2 : w > 0 && u >= 0 && u * 100 >= w * 90 ? 1 : 0;
+                int lv = st == 3 ? 2 : w > 0 && u >= 0 && u * 100 >= w * 90 ? 1 : st == 2 ? 1 : st != 1 ? 3 : 0;   /* 19 Dec (T12-14): an off supply is worth a look, an unknown state is unknown - never green */
                 rows.Add(R(lv, "Power supply" + (pow.Count > 1 ? " " + g : ""), (st == 1 ? "on" : st == 2 ? "off" : st == 3 ? "FAULTY" : "state n/a") + " · " + (u >= 0 ? I(u) : "n/a") + " of " + I(w) + " W used" + (w > 0 && u >= 0 ? " (" + I(u * 100 / w) + "%)" : ""), lv == 1 ? "Nearly out of PoE budget - a new phone or access point may not power up." : "", "m"));
             }
             var list = det.Keys.Select(i =>
@@ -230,7 +230,7 @@ namespace AdeeboMeter
                 if (lags.Count == 0) { rows.Add(R(3, ep.ToString(), "no link aggregation found (no LACP table, no LAG interfaces)", "", "m")); return rows; }
                 var ifn0 = IfNames(ep, c, run);
                 var mem = stack.Keys.Select(k => k.Split('.')).Where(z => z.Length == 2 && lags.Contains(z[0]) && z[1] != "0").Select(z => new { Lag = z[0], If = z[1], Up = L(op, z[1]) == 1, Known = L(op, z[1]) >= 0 }).ToList();
-                rows.Add(R(mem.Any(z => z.Known && !z.Up) ? 1 : 0, ep.ToString(), lags.Count + " LAGs · " + mem.Count + " member ports · " + mem.Count(z => z.Known && !z.Up) + " down", "From the interface stack - this device doesn't offer the LACP table, so only up / down is known, not whether each member is really in the bundle.", "m"));
+                rows.Add(R(mem.Any(z => z.Known && !z.Up) ? 1 : mem.Count == 0 || mem.All(z => !z.Known) ? 3 : 0, ep.ToString(), lags.Count + " LAGs · "   /* T12-14: no members, or none known, is not "0 down" */ + mem.Count + " member ports · " + mem.Count(z => z.Known && !z.Up) + " down", "From the interface stack - this device doesn't offer the LACP table, so only up / down is known, not whether each member is really in the bundle.", "m"));
                 Table(rows, new[] { "LAG", "Member", "Member link" }, mem.Take(500).Select(z => new[] { ifn0(z.Lag), ifn0(z.If), z.Known ? (z.Up ? "up" : "down") : "n/a" }).ToList(), mem.Take(500).Select(z => z.Known && !z.Up).ToList());
                 More(rows, mem.Count, 500, "members");
                 return rows;
@@ -248,7 +248,8 @@ namespace AdeeboMeter
                 .Where(r => r.Lag != "-").OrderBy(r => r.Bad || r.Odd ? 0 : 1).ThenBy(r => r.Lag).ThenBy(r => r.i, Comparer<string>.Create(IdxCmp)).ToList();
             if (shown.Count == 0) { var lone0 = list.Where(r => r.St != "n/a").ToList(); rows.Add(R(lone0.Count > 0 ? 1 : 3, ep.ToString(), "LACP is offered but no port is in a bundle" + (lone0.Count > 0 ? " - " + lone0.Count + " port" + (lone0.Count == 1 ? "" : "s") + " run LACP without joining one: " + string.Join(", ", lone0.Take(20).Select(r => ifn(r.i))) : ""), "", "m")); return rows; }
             int nBad = shown.Count(r => r.Bad || r.Odd);
-            rows.Add(R(nBad > 0 ? 1 : 0, ep.ToString(), shown.Select(r => r.Lag).Distinct().Count() + " LAGs · " + shown.Count + " members · " + nBad + " not right", "A member that isn't in sync, collecting and distributing carries no traffic. A partner different from the other members means that cable goes to a different switch.", "m"));
+            int nUnknown = shown.Count(r => r.St == "n/a" && !(r.Bad || r.Odd));
+            rows.Add(R(nBad > 0 ? 1 : nUnknown == shown.Count ? 3 : 0, ep.ToString(), shown.Select(r => r.Lag).Distinct().Count() + " LAGs · " + shown.Count + " members · " + nBad + " not right" + (nUnknown > 0 ? " · " + nUnknown + " state not read" : ""),   /* 19 Dec (T12-14) */ "A member that isn't in sync, collecting and distributing carries no traffic. A partner different from the other members means that cable goes to a different switch.", "m"));
             var lone = list.Where(r => r.Lag == "-" && r.St != "n/a").ToList();   /* LACP on, but in no bundle: exactly what an admin looks for */
             if (lone.Count > 0) rows.Add(R(1, "Not in any bundle", lone.Count + " port" + (lone.Count == 1 ? "" : "s") + " run LACP but joined no LAG: " + string.Join(", ", lone.Take(20).Select(r => ifn(r.i))) + (lone.Count > 20 ? " ..." : ""), "Usually the other end isn't set up for LACP on that port, or it's in another bundle there.", "m"));
             Missing(rows);
@@ -278,7 +279,7 @@ namespace AdeeboMeter
                 long v = L(st, k); var e = V(es, k); var errs = new List<string>();
                 if (e != null) for (int b = 0; b < e.Raw.Length && b < 2; b++) for (int bit = 0; bit < 8; bit++) if ((e.Raw[b] & (0x80 >> bit)) != 0) { string t = (b == 0 ? PrnErr0 : PrnErr1)[bit]; if (t != "") errs.Add(t); }
                 bool hard = errs.Any(z => z.StartsWith("no ", StringComparison.Ordinal) || z == "paper jam" || z == "door open" || z == "offline" || z == "output full" || z == "needs service");
-                rows.Add(R(hard ? 2 : errs.Count > 0 ? 1 : 0, "Printer", (v >= 0 && v < sts.Length ? sts[v] : "state n/a") + (errs.Count > 0 ? " · " + string.Join(", ", errs) : e == null ? " · errors n/a" : " · no errors"), "", "m"));
+                rows.Add(R(hard ? 2 : errs.Count > 0 ? 1 : e == null || v < 3 || v >= sts.Length ? 3 : 0, "Printer",   /* T12-14: errors not read, or a state of other / unknown, is unknown */ (v >= 0 && v < sts.Length ? sts[v] : "state n/a") + (errs.Count > 0 ? " · " + string.Join(", ", errs) : e == null ? " · errors n/a" : " · no errors"), "", "m"));
             }
             var lines = Col(ep, c, "1.3.6.1.2.1.43.16.5.1.2", run, out err);
             string panel = string.Join(" | ", lines.Values.Select(v => Snmp.Text(v, "", null)).Where(z => z.Trim() != "").Take(4));
@@ -328,7 +329,7 @@ namespace AdeeboMeter
             }
             if (model != "") rows.Add(R(3, "UPS", model, "", "m"));
             string[] srcs = { "", "other", "OFF - no output", "on mains", "on bypass (not protected)", "ON BATTERY", "boosting low mains", "trimming high mains" };
-            rows.Add(R(src == 5 || src == 2 ? 2 : src == 4 ? 1 : src < 0 ? 3 : 0, "Power", (src >= 1 && src < srcs.Length ? srcs[src] : "n/a") + (src == 5 && onBat > 0 ? " for " + I(onBat) + " s" : ""), src == 5 ? "The mains is out or the UPS can't use it - plan for the minutes left below." : "", "m"));
+            rows.Add(R(src == 5 || src == 2 ? 2 : src == 4 ? 1 : src < 0 || src == 1 || src >= srcs.Length ? 3 : 0, "Power",   /* T12-14: "other" is not "on mains" */ (src >= 1 && src < srcs.Length ? srcs[src] : "n/a") + (src == 5 && onBat > 0 ? " for " + I(onBat) + " s" : ""), src == 5 ? "The mains is out or the UPS can't use it - plan for the minutes left below." : "", "m"));
             string[] bats = { "", "unknown", "normal", "LOW", "DEPLETED / fault" };
             rows.Add(R(bat >= 3 ? 2 : bat == 2 ? 0 : 3, "Battery", (bat >= 1 && bat <= 4 ? bats[bat] : "n/a") + (chg >= 0 ? " · " + I(chg) + "% charged" : "") + (temp >= 0 ? " · " + I(temp) + " °C" : ""), bat >= 3 ? "Replace or recharge - it won't carry the load through an outage." : "", "m"));
             rows.Add(R(mins >= 0 && mins < 10 ? 2 : mins >= 0 && mins < 20 ? 1 : mins < 0 ? 3 : 0, "Runtime left", mins >= 0 ? I(mins) + " min at the present load" : "n/a", "", "m"));

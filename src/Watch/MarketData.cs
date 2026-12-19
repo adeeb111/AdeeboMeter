@@ -145,6 +145,9 @@ namespace AdeeboMeter
         {
             Series s = what == "BCPI" ? Get("ENER") : what == "CANADA" ? Get("V39079") : Get(what);
             if (s == null || s.Count == 0) return true;
+            /* 19 Dec (T9-10): a partial answer isn't fresh - every group (and both Canada series) must be there */
+            if (what == "BCPI" && Groups.Any(gr => { var x = Get(gr); return x == null || x.Count == 0; })) return true;
+            if (what == "CANADA") { var cpi = Get("STATIC_TOTALCPICHANGE"); if (cpi == null || cpi.Count == 0) return true; }
             if (s.LastDay > DateTime.Today.AddDays(1)) return true;   /* 19 Dec: a series dated ahead is from a wrong clock - fetched again, never fresh for ever */
             if (what == "BCPI") return s.LastDay < DateTime.Today.AddDays(-12);
             var et = Trading.EasternNow(); var want = et.TimeOfDay >= new TimeSpan(16, 45, 0) ? et.Date : et.Date.AddDays(-1);

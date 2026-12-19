@@ -2156,7 +2156,7 @@ namespace AdeeboMeter
             T("your week, the provider's evidence, lessons, the first question and the bug report", () =>
             {
                 var t0 = new DateTime(2026, 11, 10, 20, 0, 0);
-                Func<string, string, string[], WatchKit.Session> sess = (mode, what, blames) => { var x = new WatchKit.Session { Mode = mode, What = what, Far = "wealthsimple.com", Start = t0, End = t0.AddHours(2) }; foreach (var bl in blames) x.Dips.Add(new WatchKit.Dip { T = t0.AddMinutes(10), Secs = 20, Blame = bl, Evidence = "test" }); return x; };
+                Func<string, string, string[], WatchKit.Session> sess = (mode, what, blames) => { var x = new WatchKit.Session { Mode = mode, What = what, Far = "wealthsimple.com", Start = t0, End = t0.AddHours(2) }; x.Line.Add(new[] { 0f, 20f, 30f });   /* a watched session: its server answered */ foreach (var bl in blames) x.Dips.Add(new WatchKit.Dip { T = t0.AddMinutes(10), Secs = 20, Blame = bl, Evidence = "test" }); return x; };
                 var st = new List<WatchKit.Session> { sess("stream", "Netflix", new[] { "wifi", "wifi", "provider" }), sess("stream", "YouTube", Array.Empty<string>()) };
                 var tr = new List<WatchKit.Session> { sess("trade", "wealthsimple.com", new[] { "wifi" }) };
                 var gm = new List<GameHistory.Row> { new GameHistory.Row { T = t0, Game = "valorant", Server = "NA", Avg = 40, P95 = 200, Loss = 0, Gw = 5 }, new GameHistory.Row { T = t0.AddMinutes(1), Game = "valorant", Server = "NA", Avg = 40, P95 = 45, Loss = 0, Gw = 4 } };
@@ -2167,6 +2167,9 @@ namespace AdeeboMeter
                 if (Weekly.Text(r).Split('\n').Length < 5) throw new InvalidOperationException("weekly text");
                 var quiet = Weekly.Build(new List<WatchKit.Session> { sess("stream", "Netflix", Array.Empty<string>()) }, new List<WatchKit.Session>(), new List<GameHistory.Row>(), new List<Outages.O>(), t0.Date.AddDays(-6), t0);
                 if (quiet.Head.IndexOf("smooth", StringComparison.Ordinal) < 0 || quiet.Lv != 0) throw new InvalidOperationException("a quiet week: " + quiet.Head);
+                var unheard = new WatchKit.Session { Mode = "stream", What = "Netflix", Start = t0, End = t0.AddHours(1) };   /* 19 Dec (T12-18): never answered - not a smooth week */
+                var nr = Weekly.Build(new List<WatchKit.Session> { unheard }, new List<WatchKit.Session>(), new List<GameHistory.Row>(), new List<Outages.O>(), t0.Date.AddDays(-6), t0);
+                if (nr.Head.IndexOf("smooth", StringComparison.Ordinal) >= 0 || nr.Lv != 3) throw new InvalidOperationException("an unmeasured week: " + nr.Head);
                 if (Weekly.Build(new List<WatchKit.Session>(), new List<WatchKit.Session>(), new List<GameHistory.Row>(), new List<Outages.O>(), t0, t0).Parts.Count != 0) throw new InvalidOperationException("no records: no card");
                 // every verdict has a lesson, and every lesson exists in Learn
                 foreach (var bl in new[] { "pc", "wifi", "home", "provider", "far", "unsure" }) foreach (var mode in new[] { "stream", "trade" }) { var l = WatchKit.Lesson(bl, mode); if (Knowledge.Topic(l[0]) == null) throw new InvalidOperationException("lesson missing: " + l[0]); }

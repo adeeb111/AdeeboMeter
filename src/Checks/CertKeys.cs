@@ -149,6 +149,13 @@ namespace AdeeboMeter
             if (n == "") { rows.Add(R(2, "Name", "give the key a name - e.g. Adeeb work", "", "")); return rows; }
             if (Find(n) != null || EcKeys.Find(n) != null) { rows.Add(R(2, "Name", "you already have a key called " + n, "", "")); return rows; }
             string p = (purpose ?? "").Trim().ToLowerInvariant(), ty = (type ?? "").Trim().ToLowerInvariant().Replace("-", "").Replace(" ", "");
+            /* 19 Dec (T9-8): a purpose or type it doesn't know is asked about, never guessed into another kind of key */
+            if (!(p == "" || p.StartsWith("enc", StringComparison.Ordinal) || p.StartsWith("file", StringComparison.Ordinal) || p.StartsWith("serv", StringComparison.Ordinal) || p.StartsWith("cli", StringComparison.Ordinal) || p == "mtls"))
+            { rows.Add(R(2, "Purpose", "\"" + Safe(purpose, 30) + "\" isn't one I know - type encrypt, server or client", "", "")); return rows; }
+            if (ty.StartsWith("standard", StringComparison.Ordinal) || ty.StartsWith("rsa", StringComparison.Ordinal)) ty = "";
+            else if (ty.StartsWith("p384", StringComparison.Ordinal)) ty = "p384";   /* "P-384 (.adeebo ...)" as the field's hint spells it */
+            if (!(ty == "" || ty == "p384" || ty == "ec" || ty == "ecp384" || ty == "strongest"))
+            { rows.Add(R(2, "Type", "\"" + Safe(type, 30) + "\" isn't one I make - type RSA or P-384", "", "")); return rows; }
             bool files = !p.StartsWith("serv", StringComparison.Ordinal) && !p.StartsWith("cli", StringComparison.Ordinal) && p != "mtls";
             if (files && (ty == "p384" || ty == "ec" || ty == "ecp384" || ty == "strongest"))
             {

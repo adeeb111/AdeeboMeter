@@ -48,7 +48,7 @@ namespace AdeeboMeter
             d.LastFix = Security.LastHotfix(); d.Patch = PcSecure.PatchRow(DateTime.Now, d.LastFix, kev, have);
             if (d.Patch[0] == "2" || d.Patch[0] == "1") d.Fix.Add(Tuple.Create("", d.Patch));
             try { d.Apps = PcSecure.AppRows(PcSecure.Installed(), kev, DateTime.Now, have); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security apps: " + e.Message); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security apps: " + e.Message); d.Apps = new List<string[]> { new[] { "3", "Apps with attacked flaws", "couldn't list the installed apps", "", "u" } }; }   /* 19 Dec (T14-3): a failed read is said, never "None found" */
             foreach (var o in d.Apps.Where(o => o[0] == "2" || o[0] == "1")) d.Fix.Add(Tuple.Create("", o));
             d.Fix = d.Fix.OrderByDescending(t => t.Item2[0]).ToList();
             d.At = DateTime.Now; return d;
@@ -138,7 +138,9 @@ namespace AdeeboMeter
                     g.DrawString(o[1], Draw.fSmall, ink, new RectangleF(tx + 16 * S, ty, tw - 16 * S, 18 * S), nowrap); ty += 20 * S;
                 }
                 var none = d.Apps.FirstOrDefault(o => o[1] == "Apps with attacked flaws");
-                if (badApps.Count == 0 && none != null && none[0] == "3")
+                bool unlisted = none != null && none[0] == "3" && none[2] == "couldn't list the installed apps";
+                if (badApps.Count == 0 && unlisted) { Draw.LvDot(g, 3, tx, ty + 5 * S, 8 * S, 8 * S); g.DrawString(L.T("Couldn't list the installed apps"), Draw.fSmall, ink, tx + 16 * S, ty); }
+                else if (badApps.Count == 0 && none != null && none[0] == "3")
                 {
                     // 2 Dec: this link opened Settings' first page and left you to find the switch - it opens the setting itself now
                     string on = L.T("Turn on Security lists to check your apps") + " ›"; var os2 = g.MeasureString(on, Draw.fSmall); var orr = new RectangleF(tx, ty, Math.Min(tw, os2.Width), 18 * S);

@@ -32,7 +32,7 @@ namespace AdeeboMeter
             string notOne = Lab.NotOne(a); if (notOne != "") { rows.Add(R(2, "Target", notOne, "This test talks to one server only - never to a whole network.", "")); return rows; }
             Program.Log("udp mtu to " + a + ":" + p);
             int hdr = 28;   /* IPv4 20 + UDP 8 */
-            int lo = 0, hi = 1500 - hdr, tries = 0; bool local = false;
+            int lo = 0, hi = 1500 - hdr, tries = 0; bool local = false, gone = false;
             // the smallest first: if even that gets no answer, the server doesn't speak the protocol (or UDP is blocked)
             using (var u = new UdpClient(AddressFamily.InterNetwork))
             {
@@ -61,19 +61,22 @@ namespace AdeeboMeter
                     if (gate == 2) { rows.Add(R(2, a + ":" + p, "refused - nothing listens on UDP " + p + " there", "", "m")); return rows; }
                     if (gate != 1)
                     {
-                        if (p == 443) { rows.Add(R(2, a + ":" + p, "no QUIC answer", "Either this server doesn't speak QUIC (HTTP/3), or UDP 443 is blocked on the way - many company networks block it so browsers fall back to TCP. Try cloudflare.com or google.com, or port 53 with a DNS server.", "m")); return rows; }
+                        if (p == 443) { rows.Add(R(2, a + ":" + p, "no QUIC answer", "Either this server doesn't speak QUIC (HTTP/3), the path can't carry QUIC's 1,200-byte minimum (try a DNS server on port 53 to measure smaller sizes), or UDP 443 is blocked on the way - many company networks block it so browsers fall back to TCP. Try cloudflare.com or google.com, or port 53 with a DNS server.", "m")); return rows; }
                         if (p == 53) { rows.Add(R(2, a + ":" + p, "no DNS answer", "This isn't a DNS server, or UDP 53 to it is blocked. Try 1.1.1.1 or your own DNS server.", "m")); return rows; }
                     }
                     lo = p == 443 ? 1200 : 100;
                     while (hi - lo > 8 && !run.Stop)
                     {
                         int mid = (lo + hi) / 2; run.Status = string.Format(L.T("Trying {0} bytes..."), (mid + hdr));
-                        int r = probe(mid); if (r == 1 || r == 2) lo = mid; else { hi = mid; if (r == -1) local = true; }
+                        int r = probe(mid);
+                        if (r == 2 && gate == 1) { gone = true; break; }   /* 19 Dec (T12-19): it answered at first and refuses now - it stopped listening; bigger sizes aren't credited */
+                        if (r == 1 || r == 2) lo = mid; else { hi = mid; if (r == -1) local = true; }
                     }
                 }
                 catch (SocketException e) { rows.Add(R(2, "Send", Draw.Trunc(e.Message, 100), "", "m")); return rows; }
             }
             if (run.Stop) { rows.Add(R(1, "Stopped", "", "", "m")); return rows; }
+            if (gone) { rows.Add(R(3, "Biggest UDP packet through", "at least " + (lo + hdr) + " bytes - the server stopped answering during the test, so bigger sizes weren't measured", "Run it again.", "m")); return rows; }
             int mtu = lo + hdr;
             rows.Add(R(mtu >= 1492 ? 0 : mtu >= 1400 ? 1 : 2, "Biggest UDP packet through", "about " + mtu + " bytes (UDP payload " + lo + ")", mtu >= 1492 ? "Full size - nothing on the way shrinks UDP." : "Smaller than a normal 1500-byte network - a VPN, PPPoE or tunnel on the way. Calls and games are fine; big QUIC or VPN packets above this are dropped, which shows as some sites stalling.", "m"));
             if (local) rows.Add(R(3, "Limit known to Windows", "this PC already knew bigger packets can't leave (its path MTU)", "", "w"));

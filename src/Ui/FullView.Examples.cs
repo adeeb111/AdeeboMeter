@@ -18,8 +18,10 @@ namespace AdeeboMeter
         internal string ExampleCheck()
         {
             EnsureToolbox(); var bad = new List<string>();
+            foreach (var id in RemoteUndecided()) bad.Add(id + ": not decided for the phone and assistants (RemoteYes or RemoteStaysHere)");   /* 19 Dec (T14-4) */
             foreach (var t in Tools2())
             {
+                if (Explain.Term("tb." + t.Id) == null) bad.Add(t.Id + ": no tb. term in terms.txt (F1 would say nothing)");   /* 19 Dec (T10-2): every tool explains itself */
                 var ex = Examples.Get(t.Id); if (ex == null) { bad.Add(t.Id + ": no example"); continue; }
                 if (ex.Rows.Count == 0) bad.Add(t.Id + ": no rows");
                 if (ex.In.Length > t.Inputs.Length) bad.Add(t.Id + ": " + ex.In.Length + " inputs for " + t.Inputs.Length + " boxes");
