@@ -328,9 +328,10 @@ namespace AdeeboMeter
 
         // ---------- network-settings snapshot: save now, compare later (DNS, proxy, hosts, each adapter's address and router)
         static string SnapFile { get { return Path.Combine(Program.DataDir, "netsnap.txt"); } }
+        [ThreadStatic] static bool readCut;   /* 19 Dec (T167-1): the last ReadSettings stopped part-way - what's missing isn't "gone" */
         public static SortedDictionary<string, string> ReadSettings()
         {
-            var s = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            readCut = false; var s = new SortedDictionary<string, string>(StringComparer.Ordinal);
             try
             {
                 foreach (var n in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
@@ -360,13 +361,15 @@ namespace AdeeboMeter
                     s["hosts file"] = lines.Count + " active lines" + (lines.Count > 0 ? " · " + Fp(string.Join("\n", lines)) : "");
                 }
             }
-            catch (Exception e) { if (!(e is NetworkInformationException || e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException || e is NotImplementedException || e is PlatformNotSupportedException)) throw; }   /* a runtime without every adapter property (mono) still gets the rest */
+            catch (Exception e) { readCut = true; if (!(e is NetworkInformationException || e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException || e is NotImplementedException || e is PlatformNotSupportedException)) throw; }   /* a runtime without every adapter property (mono) still gets the rest */
             return s;
         }
+        static bool Diff(SortedDictionary<string, string> now, SortedDictionary<string, string> old, string k) { string x, y; now.TryGetValue(k, out x); old.TryGetValue(k, out y); return (x ?? "") != (y ?? ""); }
         static string Fp(string s) { using (var h = System.Security.Cryptography.SHA256.Create()) return "fingerprint " + BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(s)), 0, 4).Replace("-", "").ToLowerInvariant(); }
         public static List<string[]> Snapshot(string action)
         {
-            var rows = new List<string[]>(); var now = ReadSettings(); string a = (action ?? "").Trim().ToLowerInvariant();
+            var rows = new List<string[]>(); var now = ReadSettings(); bool cutNow = readCut; string a = (action ?? "").Trim().ToLowerInvariant();
+            if ((a == "save" || !File.Exists(SnapFile)) && cutNow) { rows.Add(R(1, "Snapshot", "not saved - Windows didn't hand over every setting just now; try again in a moment", "", "u")); return rows; }
             if (a == "save" || !File.Exists(SnapFile))
             {
                 try { File.WriteAllLines(SnapFile, new[] { "# AdeeboMeter network-settings snapshot " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }.Concat(now.Select(kv => kv.Key.Replace("=", " ") + "=" + kv.Value))); }
@@ -378,7 +381,8 @@ namespace AdeeboMeter
             var old = new SortedDictionary<string, string>(StringComparer.Ordinal); string when = "";
             try { foreach (var l in File.ReadLines(SnapFile).Take(500)) { if (l.StartsWith("#", StringComparison.Ordinal)) { if (l.Length > 20) when = l.Substring(l.Length - 16); continue; } int eq = l.IndexOf('='); if (eq > 0) old[l.Substring(0, eq)] = l.Substring(eq + 1); } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; rows.Add(R(2, "Snapshot", "couldn't read the saved snapshot: " + e.Message, "Type save to make a new one.", "u")); return rows; }   /* bug-hunt L-63 */
-            var changed = now.Keys.Union(old.Keys).Where(k => { string x, y; now.TryGetValue(k, out x); old.TryGetValue(k, out y); return (x ?? "") != (y ?? ""); }).ToList();
+            var changed = now.Keys.Union(old.Keys).Where(k => (!cutNow || now.ContainsKey(k)) && Diff(now, old, k)).ToList();
+            if (cutNow) rows.Add(R(3, "Read", "not every setting could be read just now - settings that weren't read aren't counted as gone", "", "w"));
             rows.Add(R(changed.Count == 0 ? 0 : 1, "Since the snapshot (" + when + ")", changed.Count == 0 ? "nothing changed" : changed.Count + " settings changed", changed.Count == 0 ? "" : "Type save to make this the new snapshot.", "w"));
             foreach (var k in changed)
             {

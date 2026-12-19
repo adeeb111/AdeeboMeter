@@ -162,7 +162,7 @@ namespace AdeeboMeter
         static void Portal(DestResult r, Action changed)
         {
             r.Note = Voice.P("One more thing - checking whether a Wi-Fi sign-in page is in the way...", "Checking for a captive portal (sign-in page)..."); changed();
-            string resp = null, why = "";
+            string resp = null, why = ""; bool ncsiPartial = false;
             try
             {
                 Task<IPAddress[]> dns;   /* async (no thread held while Windows waits) and shared: a retry while one is pending joins it */
@@ -182,7 +182,9 @@ namespace AdeeboMeter
                             sock.Send(req);
                             var buf = new byte[4096]; int got = 0, n;
                             var total = Stopwatch.StartNew();   /* 6 s in all: a page that drips a byte at a time can't hold the check for hours */
-                            try { while (got < buf.Length && total.ElapsedMilliseconds < 6000 && (n = sock.Receive(buf, got, buf.Length - got, SocketFlags.None)) > 0) got += n; } catch (SocketException) { }
+                            bool closed = false;
+                            try { while (got < buf.Length && total.ElapsedMilliseconds < 6000) { n = sock.Receive(buf, got, buf.Length - got, SocketFlags.None); if (n <= 0) { closed = true; break; } got += n; } } catch (SocketException) { }
+                            ncsiPartial = !closed && got < buf.Length;   /* 19 Dec (T158-1): the read broke or ran out of time - the page may be cut */
                             resp = Encoding.ASCII.GetString(buf, 0, got);
                         }
                     }
@@ -190,6 +192,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { why = e is SocketException ? ((SocketException)e).SocketErrorCode.ToString() : "failed"; }
             string where; int kind = ClassifyPortal(resp, out where);   /* 0 open, 1 portal, 2 can't tell */
+            if (kind == 1 && ncsiPartial && Regex.IsMatch(resp ?? "", @"^HTTP/\S+\s+200\b")) kind = 2;   /* a 200 cut short isn't proof of a replaced page */
             if (resp == null) kind = 2;
             r.AddCard("SIGN-IN PAGE (CAPTIVE PORTAL)", new List<string[]> {
                 PortalAsked,
@@ -319,7 +322,7 @@ namespace AdeeboMeter
             // 5. TLS - TLS 1.2 / 1.3 only, and real Windows certificate validation (never TLS 1.0/1.1, never skip certificate checks).
             // The callback only *records* the certificate and the verdict so they can be reported; it returns Windows' own answer,
             // so an untrusted certificate ends the handshake and nothing at all is sent to that server.
-            bool tlsStalled = false, tlsUntrusted = false, tlsFailed = false, tlsLegacy = false; Stream stream = new NetworkStream(sock, true);
+            bool tlsStalled = false, tlsUntrusted = false, tlsFailed = false, tlsLegacy = false, tlsLegacySure = false; Stream stream = new NetworkStream(sock, true);
             if (tls)
             {
                 SslPolicyErrors errs = SslPolicyErrors.None; X509Certificate2 cert = null;
@@ -364,6 +367,7 @@ namespace AdeeboMeter
                 else
                 {
                     // handshake refused before any certificate: most often the server only speaks TLS 1.0 / 1.1
+                    tlsLegacySure = cert == null && tCode == unchecked((int)0x80090331);   /* 19 Dec (T176-1): only "no common algorithm" proves an old-TLS server; the rest can be a box in between */
                     tlsLegacy = cert == null && (tCode == unchecked((int)0x80090331) || tCode == unchecked((int)0x80090302) || tCode == unchecked((int)0x80090326) || tErr.IndexOf("algorithm", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("protocol", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("handshake", StringComparison.OrdinalIgnoreCase) >= 0);   /* Windows' own error codes (any language): no common algorithm / unsupported / illegal message; the words are only a fallback */
                     tlsFailed = true; step(4, 2, tlsLegacy ? "legacy TLS?" : "failed");
                     r.AddCard("TLS", new List<string[]> { new[] { "Error", Draw.Trunc(tErr, 40), "2" }, new[] { "Offered by AdeeboMeter", Tls13Client() ? "TLS 1.2, 1.3" : "TLS 1.2" } });
@@ -481,7 +485,8 @@ namespace AdeeboMeter
             if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
             else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).", "TLS works but the certificate is not trusted by Windows (often an inspection proxy)."));
-            else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
+            else if (tlsFailed && tlsLegacy && tlsLegacySure) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
+            else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.", "TLS handshake failed: an old TLS version, or something in the path broke the handshake."));
             else if (tlsFailed) Finish(r, 2, Voice.Red("TCP is fine, TLS fails. The two sides can't agree on how to talk securely.", "TLS handshake failed."));
             else if (status == 401 || status == 403 || status == 407) Finish(r, 1, Voice.P("The network's fine and the server answers - it just won't let you in (HTTP " + status + "). Sign in, VPN, or a proxy rule.", "Reachable, but access is refused (HTTP " + status + ")."));
             else if (status >= 500) Finish(r, 2, Voice.Red("The network's fine - the site itself is broken (HTTP " + status + "). Not you, boss.", "Network is fine; the server returns HTTP " + status + "."));

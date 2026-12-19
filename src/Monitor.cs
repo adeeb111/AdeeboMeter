@@ -956,7 +956,9 @@ namespace AdeeboMeter
                 {
                     string outp = Job.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/displaydns", 5000) ?? "";
                     // Some Windows builds keep the DNS cache admin-only. Then stop asking: names come from live capture instead.
-                    if (outp.IndexOf("elevation", StringComparison.OrdinalIgnoreCase) >= 0) { dnsCacheLocked = true; Program.Log("DNS cache is admin-only on this PC"); }
+                    /* 19 Dec (T172-3): ipconfig's refusal is in the Windows language - a short answer (a heading and a sentence) with no record separators (dashes) or addresses is the refusal in any language; an empty cache is the heading alone */
+                    bool refusal = outp.IndexOf("elevation", StringComparison.OrdinalIgnoreCase) >= 0 || (outp.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Count(z => z.Trim() != "") >= 2 && outp.Length < 600 && outp.IndexOf("-----", StringComparison.Ordinal) < 0 && !System.Text.RegularExpressions.Regex.IsMatch(outp, @"\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b"));
+                    if (refusal) { dnsCacheLocked = true; Program.Log("DNS cache is admin-only on this PC"); }
                     else { ParseDisplayDns(outp, map); emptyDisplayDns = map.Count == 0 ? emptyDisplayDns + 1 : 0; }
                 }
                 catch (Exception ex) { Program.Log("displaydns: " + ex.Message); }

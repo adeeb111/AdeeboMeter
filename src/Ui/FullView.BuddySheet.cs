@@ -37,8 +37,10 @@ namespace AdeeboMeter
         }
         void SizeBuddySheet()
         {
-            int rows = 3 + (buddyMore ? (Lines.Personas.Length - Lines.Featured + 2) / 3 : 0);
-            int w = Math.Min(Sc(720), ClientSize.Width - Sc(24)), h = Sc(240) + (Lines.Faith != "off" ? Sc(130) : 0) + rows * Sc(68);   /* + the words-of-comfort bar   // the bubble, the moods, the voices, the footer */
+            int w = Math.Min(Sc(720), ClientSize.Width - Sc(24));
+            int cols = w - 4 - Sc(36) > Sc(560) ? 3 : 2;   /* 19 Dec (T21-3): the same column count the paint uses (card width less its margins) */
+            int rows = (Lines.Featured + 1 + cols - 1) / cols + (buddyMore ? (Lines.Personas.Length - Lines.Featured + cols - 1) / cols : 0);
+            int h = Sc(240) + (Lines.Faith != "off" ? Sc(130) : 0) + rows * Sc(68);   /* + the words-of-comfort bar   // the bubble, the moods, the voices, the footer */
             int right = dotsBtn.Right;   /* under the ⋯ menu button */
             buddySheet.Bounds = new Rectangle(Math.Max(Sc(12), right - w), header.Bottom + Sc(6), w, Math.Min(h, ClientSize.Height - header.Bottom - Sc(20)));
             buddySheet.AutoScroll = true; buddySheet.AutoScrollMinSize = new Size(0, h > buddySheet.Height ? h : 0);   /* AM-CG-178 */

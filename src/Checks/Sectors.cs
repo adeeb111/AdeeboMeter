@@ -19,14 +19,14 @@ namespace AdeeboMeter
         static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " ms"; }
 
         // n timed TCP handshakes: average, min, max, jitter (mean change between tries), lost
-        public sealed class Knocks { public List<double> Ms = new List<double>(); public int Lost; public int Tried { get { return Ms.Count + Lost; } } public double Avg { get { return Ms.Count == 0 ? double.NaN : Ms.Average(); } } public double Min { get { return Ms.Count == 0 ? double.NaN : Ms.Min(); } } public double Max { get { return Ms.Count == 0 ? double.NaN : Ms.Max(); } } public double Jit { get { return Ms.Count < 2 ? double.NaN : Enumerable.Range(1, Ms.Count - 1).Average(i => Math.Abs(Ms[i] - Ms[i - 1])); } } }
+        public sealed class Knocks { public List<double> Ms = new List<double>(); public int Lost, Refused; public string Why = "";   /* T165-3: refused / no DNS are said apart from loss */ public int Tried { get { return Ms.Count + Lost; } } public double Avg { get { return Ms.Count == 0 ? double.NaN : Ms.Average(); } } public double Min { get { return Ms.Count == 0 ? double.NaN : Ms.Min(); } } public double Max { get { return Ms.Count == 0 ? double.NaN : Ms.Max(); } } public double Jit { get { return Ms.Count < 2 ? double.NaN : Enumerable.Range(1, Ms.Count - 1).Average(i => Math.Abs(Ms[i] - Ms[i - 1])); } } }
         public static Knocks Knock(string host, int port, int n, Toolkit.Run run)
         {
             var k = new Knocks();
             for (int i = 0; i < n && !run.Stop; i++)
             {
                 var sw = Stopwatch.StartNew();
-                using (var c = Toolkit.Open(host, port, 3000)) { if (c == null) k.Lost++; else k.Ms.Add(sw.Elapsed.TotalMilliseconds); }
+                using (var c = Toolkit.Open(host, port, 3000)) { if (c == null) { k.Lost++; if (Toolkit.OpenWhy.StartsWith("refused", StringComparison.Ordinal)) k.Refused++; if (!Toolkit.OpenWhy.StartsWith("no answer", StringComparison.Ordinal)) k.Why = Toolkit.OpenWhy; } else k.Ms.Add(sw.Elapsed.TotalMilliseconds); }
                 if (i < n - 1) System.Threading.Thread.Sleep(150);
             }
             return k;
@@ -73,7 +73,7 @@ namespace AdeeboMeter
             run.Status = string.Format(L.T("Timing 10 connections to {0}..."), host);
             var k = Knock(host, port, 10, run);
             bool bad = k.Ms.Count == 0, slow = k.Avg > 120 || k.Jit > 30 || k.Lost > 0; if (bad || slow) warn++;
-            rows.Add(R(bad ? 2 : slow ? 1 : 0, "Broker " + host, bad ? "no answer on port " + port : Ms(k.Avg) + " average · jitter " + Ms(k.Jit) + " · worst " + Ms(k.Max) + " · " + k.Lost + " of " + k.Tried + " lost" + (k.Tried < 10 ? " (stopped after " + k.Tried + ")" : ""),
+            rows.Add(R(bad ? 2 : slow ? 1 : 0, "Broker " + host, bad ? (k.Why != "" ? k.Why : "no answer on port " + port) : Ms(k.Avg) + " average · jitter " + Ms(k.Jit) + " · worst " + Ms(k.Max) + " · " + k.Lost + " of " + k.Tried + " lost" + (k.Tried < 10 ? " (stopped after " + k.Tried + ")" : ""),
                 bad ? "The broker doesn't answer from here right now - check its status page, or your connection." : slow ? "Unsteady right now - orders may fill late. Close downloads and streams before the open." : "", "m"));
             run.Status = L.T("Checking the clock (time.windows.com)...");
             var clock = Protocols.Ntp("time.windows.com").FirstOrDefault(r => r.Length > 2 && r[1].StartsWith("Your clock", StringComparison.Ordinal));   /* review 1.1.6 P3 #4: the row is "Your clock vs this server ..." */
@@ -112,7 +112,7 @@ namespace AdeeboMeter
                 n++; run.Status = host + ":" + port + "...";
                 var k = Knock(host, port, 5, run); if (run.Stop) { n--; break; }   /* stopped mid-way: not a result, not logged as down, not counted (the tool run, 22 Nov: "0 of 3") */
                 Log(host + ":" + port, k, false);
-                if (k.Ms.Count == 0) { rows.Add(R(2, host + ":" + port, "down - no answer to 5 tries", "", "m")); continue; }
+                if (k.Ms.Count == 0) { rows.Add(R(2, host + ":" + port, k.Why != "" ? "down - " + k.Why : "down - no answer to 5 tries", "", "m")); continue; }
                 up++; int lv = k.Lost > 0 || k.Avg > 200 ? 1 : 0;
                 rows.Add(R(lv, host + ":" + port, Ms(k.Avg) + " · min " + Ms(k.Min) + " · max " + Ms(k.Max) + (k.Lost > 0 ? " · " + k.Lost + " of " + k.Tried + " lost" : "") + (k.Tried < 5 ? " (stopped after " + k.Tried + ")" : ""), "", "m"));
             }
@@ -147,7 +147,7 @@ namespace AdeeboMeter
             {
                 run.Status = string.Format(L.T("Timing {0}'s ingest server..."), name);
                 var k = Knock(host, 1935, 5, run); bool bad = k.Ms.Count == 0, slow = k.Avg > 80 || k.Lost > 0; if (bad || slow) warn++;
-                rows.Add(R(bad ? 2 : slow ? 1 : 0, name + " ingest", bad ? "no answer on RTMP 1935" : Ms(k.Avg) + " · jitter " + Ms(k.Jit) + (k.Lost > 0 ? " · " + k.Lost + " of " + k.Tried + " lost" : "") + (k.Tried < 5 ? " (stopped after " + k.Tried + ")" : ""), bad ? "Blocked or down - try another ingest server in OBS (Settings > Stream > Server)." : "", "m"));
+                rows.Add(R(bad ? 2 : slow ? 1 : 0, name + " ingest", bad ? (k.Why != "" ? k.Why : "no answer on RTMP 1935") : Ms(k.Avg) + " · jitter " + Ms(k.Jit) + (k.Lost > 0 ? " · " + k.Lost + " of " + k.Tried + " lost" : "") + (k.Tried < 5 ? " (stopped after " + k.Tried + ")" : ""), bad ? "Blocked or down - try another ingest server in OBS (Settings > Stream > Server)." : "", "m"));
             }
             int worstLv = rows.Where(r => r.Length > 0 && r[0] == "2").Any() ? 2 : 1;   /* bug-hunt L-206: red when something is red (an upload below the bitrate), not always amber */
             int unk = Unmeasured(rows) + (run.Stop ? 1 : 0);

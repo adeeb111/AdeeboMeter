@@ -102,11 +102,12 @@ namespace AdeeboMeter
             }
         }
         static volatile string[] lastSaved;
+        static bool Stale(string f) { return Online.On && File.Exists(f + ".offline"); }   /* drawn with lookups off, and they're on now */
         const string ConnsKey = ",\"conns\":";
         public static bool HasSaved(string netKey)   /* cheap: a file's date, read when the Lab page paints */
         {
             string f = SavedFile(netKey);
-            try { return f != null && File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays; }
+            try { return f != null && File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && !Stale(f); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
         }
         // the saved drawing as written, without the live layer (no connection table, no country lists) - for a quick read of
@@ -114,7 +115,7 @@ namespace AdeeboMeter
         public static string SavedRaw(string netKey)
         {
             string f = SavedFile(netKey); if (f == null) return null;
-            try { return File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
+            try { return File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && !Stale(f) && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return null; }
         }
         // the saved drawing for this network with the live layer read now; null = none under a week old
@@ -123,7 +124,7 @@ namespace AdeeboMeter
             string f = SavedFile(netKey); if (f == null) return null;
             try
             {
-                if (!File.Exists(f) || Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays >= KeepDays || new FileInfo(f).Length > 2000000) return null;
+                if (!File.Exists(f) || Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays >= KeepDays || Stale(f) || new FileInfo(f).Length > 2000000) return null;
                 string j = File.ReadAllText(f); int c = j.LastIndexOf(ConnsKey, StringComparison.Ordinal);
                 if (!j.StartsWith("{", StringComparison.Ordinal) || c < 0) return null;
                 return "{\"cached\":true," + j.Substring(1, c - 1) + ConnsKey + WorldPath.Conns(m) + "}";
@@ -133,12 +134,16 @@ namespace AdeeboMeter
         public static void Forget(string netKey)   /* the self-test's own drawing leaves nothing behind */
         {
             string f = SavedFile(netKey); if (f == null) return;
-            try { File.Delete(f); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            try { File.Delete(f); File.Delete(f + ".offline"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
         public static void Save(string netKey, string world)
         {
             string f = SavedFile(netKey); if (f == null || string.IsNullOrEmpty(world) || world.LastIndexOf(ConnsKey, StringComparison.Ordinal) < 0) return;
-            try { Directory.CreateDirectory(Path.GetDirectoryName(f)); SafeFile.WriteText(f, world); }
+            /* 19 Dec (T177-1): lookups that were on but failed (no provider, upstreams that didn't answer) never replace a drawing;
+               one made with lookups off is kept with a mark, so switching lookups on draws it again instead of serving it for a week */
+            bool off = world.IndexOf("\"state\":\"offline\"", StringComparison.Ordinal) >= 0;
+            if (!off && (world.IndexOf("\"state\":\"noasn\"", StringComparison.Ordinal) >= 0 || world.IndexOf("\"up\":[],\"upAll\":0,\"state\"", StringComparison.Ordinal) >= 0)) return;
+            try { Directory.CreateDirectory(Path.GetDirectoryName(f)); SafeFile.WriteText(f, world); if (off) SafeFile.WriteText(f + ".offline", "1"); else if (File.Exists(f + ".offline")) File.Delete(f + ".offline"); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
 

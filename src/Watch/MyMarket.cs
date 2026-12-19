@@ -109,8 +109,10 @@ namespace AdeeboMeter
                 {
                     string body = HttpSmall.Get("https://open.er-api.com/v6/latest/CAD", 512); DateTime d; var got = ParseEr(body, out d);
                     if (got.Count == 0) throw new InvalidDataException("no rates in the answer");
-                    lock (k) { er = got; erDay = d; ErNote = ""; }
-                    try { File.WriteAllText(ErFile, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+                    /* 19 Dec (T179-2): a thin answer (far fewer currencies than the full table) updates what it carries; it doesn't become the day's table or the kept file */
+                    bool whole; lock (k) whole = got.Count >= 100 || (er.Count > 0 && got.Count >= er.Count * 0.9);
+                    lock (k) { if (whole) { er = got; erDay = d; ErNote = ""; } else { var m2 = new Dictionary<string, double>(er); foreach (var kv in got) m2[kv.Key] = kv.Value; er = m2; ErNote = "Some currencies didn't come in this time - those show their last rate."; } }
+                    if (whole) try { File.WriteAllText(ErFile, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
                     Interlocked.Increment(ref MarketData.Ver);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) ErNote = "Couldn't reach the rate service (open.er-api.com) just now - its rates cover every currency the Bank of Canada doesn't publish.";   /* QA data L-1: not just the taka */ Program.Log("er-api: " + e.Message); }

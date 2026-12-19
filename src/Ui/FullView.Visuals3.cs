@@ -111,7 +111,8 @@ namespace AdeeboMeter
             {
                 case "dnsrace": cap = "DNS SERVERS, RACING (A NAME THEY KNOW / A NEW ONE)"; foreach (var o in VisRows().Where(o => o[1] != "Winner")) { var ms = Regex.Matches(o[2], @"([0-9.]+)\s*ms").Cast<Match>().Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList(); if (ms.Count > 0) lanes.Add(Tuple.Create(o[1], ms[0], ms.Count > 1 ? ms[1] : double.NaN, 0)); else if (o[0] == "1" || o[0] == "2") lanes.Add(Tuple.Create(o[1], double.NaN, double.NaN, 2)); } break;   /* 17 Dec: a server that timed out stays in the race */
                 case "ip46": cap = "IPv4 AND IPv6, RACING TO THE SAME SITE"; foreach (var o in VisRows().Where(o => o[1] == "IPv4" || o[1] == "IPv6")) lanes.Add(Tuple.Create(o[1] + "  " + o[2].Split(' ')[0], RowMs(o[2]), double.NaN, 0)); break;
-                case "allips": cap = "EVERY ADDRESS BEHIND THE NAME, KNOCKED ON"; foreach (var o in VisRows().Where(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase))) lanes.Add(Tuple.Create(o[1], RowMs(o[2]), double.NaN, int.Parse(o[0], CultureInfo.InvariantCulture) == 2 ? 2 : 0)); break;
+                case "allips": { var ipLanes = VisRows().Count(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase)); double ipAll = VNum(VisRows().Where(o => o[1].Contains(":") && o[2].Contains(" addresses")).Select(o => o[2]).FirstOrDefault() ?? "", @"^([0-9]+) addresses"); cap = !double.IsNaN(ipAll) && ipAll > ipLanes ? ipLanes + " OF " + ipAll + " ADDRESSES BEHIND THE NAME, KNOCKED ON" : "EVERY ADDRESS BEHIND THE NAME, KNOCKED ON"; }   /* 19 Dec (T166-2): a capped or stopped run says how many */
+                    foreach (var o in VisRows().Where(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase))) lanes.Add(Tuple.Create(o[1], RowMs(o[2]), double.NaN, int.Parse(o[0], CultureInfo.InvariantCulture) == 2 ? 2 : 0)); break;
                 default: cap = "THE SAME GAME, SIDE BY SIDE"; foreach (var o in VisRows().Where(o => o[2].Contains(" ms") || Regex.IsMatch(o[2], @":\s*\d+ ms"))) { double m1 = VNum(o[2], @":\s*([0-9.]+)\s*ms"), p95 = VNum(o[2], @"95%\s*([0-9.]+)"); if (!double.IsNaN(m1)) lanes.Add(Tuple.Create(o[1], m1, p95, o[0] == "1" ? 1 : 0)); } break;
             }
             if (lanes.Count == 0) cap += "  ·  " + Kit.Sent("EXAMPLE - RUN IT FOR YOURS");   /* bug-hunt L-345: made-up numbers say so */
@@ -221,7 +222,7 @@ namespace AdeeboMeter
             }
             if (devs.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
             if (devs.Count == 0) devs = HoodDefault.Select(z => Tuple.Create(L.T(z), "", true)).ToList();
-            var r = VisCard(g, x, y, w, 300 * S, tbSel == "sweep" ? "A KNOCK ON EVERY ADDRESS - WHO ANSWERED" : "WHO'S ON YOUR NETWORK", st);
+            var r = VisCard(g, x, y, w, 300 * S, tbSel == "sweep" ? (VisText().Contains("your /24 only") ? "A KNOCK ON EVERY ADDRESS IN YOUR /24 - WHO ANSWERED" : "A KNOCK ON EVERY ADDRESS - WHO ANSWERED") : "WHO'S ON YOUR NETWORK", st);   /* 19 Dec (T168-2): a wider network is said */
             float cx = r.X + r.Width / 2, cy = r.Y + 150 * S, rad = Math.Min(110 * S, r.Width / 4); int n = Math.Min(devs.Count, 10); bool live = WindowsAnimates();
             // the question ripples out from the router, the answers come back
             if (live) { float rp = Wrap((float)AnimT, 2.4f) / 2.4f; using (var p = new Pen(Color.FromArgb((int)(140 * (1 - rp)), Theme.Blue), 2 * S)) g.DrawEllipse(p, cx - rad * rp, cy - rad * rp, 2 * rad * rp, 2 * rad * rp); }
@@ -321,8 +322,8 @@ namespace AdeeboMeter
         float VisSpace(Graphics g, float x, float y, float w, string st)
         {
             // bug-hunt ML-182: every row is a folder (PcHealth.Space has no disk row first) - the biggest one included
-            var items = VisRows().Select(o => new { N = o[1], V = VNum(o[2], @"([0-9.]+)\s*GB") }).Where(z => !double.IsNaN(z.V) && z.V > 0).OrderByDescending(z => z.V).Take(8).ToList();
-            double used = double.NaN;
+            var items = VisRows().Select(o => new { N = o[1], V = VNum(o[2], @"([0-9.]+)\s*GB") }).Where(z => !double.IsNaN(z.V) && z.V > 0).OrderByDescending(z => z.V).ToList();
+            double used = items.Sum(z => z.V); items = items.Take(8).ToList();   /* 19 Dec (T168-3): every measured place counts toward the whole - the ninth and on are "the rest" */
             var r = VisCard(g, x, y, w, 220 * S, "WHERE THE SPACE WENT - BIGGER BOX, BIGGER FOLDER", st);
             if (items.Count == 0) { VText(g, L.T("Run it to see your biggest folders as boxes."), Draw.fBody, Theme.Muted, r.X + 18 * S, r.Y + 60 * S); return r.Bottom + 14 * S; }
             double tot = Math.Max(items.Sum(z => z.V), double.IsNaN(used) ? 0 : used); var area = new RectangleF(r.X + 18 * S, r.Y + 44 * S, r.Width - 36 * S, 160 * S);

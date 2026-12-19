@@ -398,9 +398,11 @@ namespace AdeeboMeter
             // promiscuous on purpose: some network cards hide these link-local multicasts otherwise
             string args = "-i \"" + ifc + "\" -n -c 1 -a duration:" + seconds.ToString(CultureInfo.InvariantCulture) + " -f \"ether proto 0x88cc or ether dst 01:00:0c:cc:cc:cc\" -V";
             string text = "";
+            var took = System.Diagnostics.Stopwatch.StartNew();
             try { text = Job.Run(Tshark, args, (seconds + 10) * 1000) ?? ""; }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); return null; }
             var si = ParseSwitch(text);
+            if (si == null && took.Elapsed.TotalSeconds < seconds * 0.5) { err = "The capture couldn't start - it ended after " + Math.Round(took.Elapsed.TotalSeconds) + " s instead of listening " + seconds + " s. Npcap may be stopped, or capturing is blocked on this PC."; return null; }   /* 19 Dec (T178-2): an instant failure isn't a quiet switch */
             if (si == null) err = "No switch announced itself in " + seconds + " s. The switch may have LLDP/CDP turned off, or you're on Wi-Fi / behind a dock that doesn't pass it.";
             return si;
         }

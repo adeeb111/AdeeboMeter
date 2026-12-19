@@ -50,7 +50,7 @@ namespace AdeeboMeter
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
                 {
-                    if (tc == null) { rows.Add(R(2, snap.Host, "couldn't connect in 6 s", "", "m")); return rows; }
+                    if (tc == null) { rows.Add(R(2, snap.Host, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) =>
                     {
                         errs = e;
@@ -151,17 +151,20 @@ namespace AdeeboMeter
         static string[] Next(string text, string act) { return new[] { "3", "Next", text, "", "", act }; }
         static string Category(string t)
         {
-            t = (t ?? "").ToLowerInvariant();
-            if (t.Contains("profile")) return "profile";
+            /* 19 Dec (T178-1): the event's own reason first, and its "Profile Name:" field never counts as a profile problem */
+            string why = Reason(t); t = (why != "" ? why : Regex.Replace(t ?? "", @"profile\s*name\s*:[^\r\n]*", "", RegexOptions.IgnoreCase)).ToLowerInvariant();
             if (t.Contains("certificate") || t.Contains("trust") || t.Contains("0x80092013") || t.Contains("0x800b0109")) return "cert";
             if (t.Contains("timeout") || t.Contains("timed out") || t.Contains("no response") || t.Contains("did not respond")) return "timeout";
             if (t.Contains("reject") || t.Contains("denied") || t.Contains("credential") || t.Contains("password")) return "reject";
+            if (t.Contains("profile")) return "profile";
             return "";
         }
         static string Reason(string t) { var m = Regex.Match(t ?? "", @"(Failure Reason|Reason Code|Reason|Error)\s*:\s*([^\r\n]+)", RegexOptions.IgnoreCase); return m.Success ? m.Groups[2].Value.Trim() : ""; }
         static string Hint(string t)
         {
-            t = (t ?? "").ToLowerInvariant();
+            /* 19 Dec (T180-1): the "Profile Name:" field is in every event - it's not a reason; the event's own reason comes first when it has one */
+            string why = Reason(t); string all = Regex.Replace(t ?? "", @"profile\s*name\s*:[^\r\n]*", "", RegexOptions.IgnoreCase);
+            t = (why != "" ? why + " " + all : all).ToLowerInvariant();
             if (t.Contains("certificate") && t.Contains("expired")) return "a certificate has expired (this PC's or the sign-in server's) - IT needs to renew it.";
             if (t.Contains("certificate") || t.Contains("trust") || t.Contains("0x80092013") || t.Contains("0x800b0109")) return "the PC doesn't trust the sign-in server's certificate, or has no valid certificate of its own - an IT setting.";
             if (t.Contains("credential") || t.Contains("password") || t.Contains("logon") || t.Contains("0x8009030c")) return "wrong or expired user name / password for the network.";
@@ -318,7 +321,7 @@ namespace AdeeboMeter
                 if (signed && !hasMa) rows.Add(R(1, "Message-Authenticator", "the reply doesn't carry one", "Its signature is only the older Response Authenticator - not hardened against BlastRADIUS (CVE-2024-3596). Turn on require_message_authenticator on the server, or update it.", "m"));
             }
             // before / after: this run is kept (without any secret) to compare with the next one
-            string line = "aaa|" + h + ":" + port + "|" + DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + code + "|" + ms + "|" + string.Join(";", attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60)));
+            string line = "aaa|" + h + ":" + port + "|" + DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + code + "|" + ms + "|" + string.Join(";", attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60))) + "|" + (signed ? "s" : "u");   /* 19 Dec (T169-3): whether the attributes were read from a signed reply */
             var hist = new List<string>(); string prevSame, prevOther;
             lock (histLock)
             {
@@ -332,6 +335,8 @@ namespace AdeeboMeter
                 rows.Add(R(-1, (prev == prevSame ? "BEFORE / AFTER · " : "THE OTHER SERVER · ") + p[1], "earlier run " + When(p[2]), "", "m"));
                 Func<string, string> took = t => t.StartsWith("-", StringComparison.Ordinal) || t == "" ? "no answer" : t + " ms";   /* bug-hunt L-217: a timeout has no time */
                 rows.Add(R(p[3] == code ? 0 : 1, "Answer", p[3] + " (" + took(p[4]) + ")  >  " + code + " (" + took(ms.ToString(CultureInfo.InvariantCulture)) + ")", p[3] != code ? "The answer changed - a policy, the account or the server changed in between." : "", "m"));
+                bool prevSigned = p.Length > 6 ? p[6] == "s" : p[5] != "";
+                if (!signed || !prevSigned) { rows.Add(R(3, "Attributes", "not compared - " + (!signed ? "this run" : "that run") + " had no signed answer to read them from", "", "m")); continue; }
                 var before = p[5] == "" ? Array.Empty<string>() : p[5].Split(';'); var after = attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60)).ToArray();
                 var gone = before.Except(after).ToList(); var added = after.Except(before).ToList();
                 if (gone.Count + added.Count > 0) rows.Add(R(1, "Attributes changed", (gone.Count > 0 ? "no longer: " + string.Join(", ", gone) : "") + (gone.Count > 0 && added.Count > 0 ? " · " : "") + (added.Count > 0 ? "new: " + string.Join(", ", added) : ""), "", "m"));

@@ -130,7 +130,7 @@ namespace AdeeboMeter
             string gname = gpuRows.Count > 0 ? P(gpuRows.Last()[2], 0) : "graphics"; string gmem = gpuRows.Count > 0 ? P(gpuRows.Last()[2], 1) : "";
             Part(g, bGpu, "layout", gpuRows.Any(o => o[1] == "Graphics card") ? "Graphics card" : "Built-in graphics", Cut(gname + " · " + gmem, 60), gpuRows.Count > 1 ? "+ " + Cut(P(gpuRows.First()[2], 0), 28) : "", double.NaN, Theme.Orange, nGpu);
             Part(g, bScr, "layout", "Screen", Screen.PrimaryScreen.Bounds.Width + " × " + Screen.PrimaryScreen.Bounds.Height, "redrawn about 60 times a second", double.NaN, Theme.Orange, false);
-            VText(g, L.T("Narrowest pipe:") + " " + Cut(Or(neck, "-"), 110), Draw.fBodyB, neck.StartsWith("nothing", StringComparison.Ordinal) || neck == "" ? Theme.Green : Theme.Red, r.X + 18 * S, bDisk.Bottom + 16 * S);
+            VText(g, L.T("Narrowest pipe:") + " " + Cut(Or(neck, "-"), 110), Draw.fBodyB, RLv("Narrowest pipe") == 2 ? Theme.Red : RLv("Narrowest pipe") == 1 ? Theme.Amber : neck.StartsWith("nothing", StringComparison.Ordinal) || neck == "" ? Theme.Green : Theme.Muted, r.X + 18 * S, bDisk.Bottom + 16 * S);
             VFoot(g, r, "Dots are data moving now: from the disk and the internet into memory, from memory to the processor, out to the graphics and the screen. Each part's own words are under the result.");
             return r.Bottom + 14 * S;
         }
@@ -141,7 +141,7 @@ namespace AdeeboMeter
             string who = RV("Who"), tl = RV("Timeline");
             var r = VisCard(g, x, y, w, 330 * S, "THE LAST 2 MINUTES BEFORE IT FELT SLOW", st);
             // three doors: the internet, this PC, the site / app - the guilty one lit
-            string[] doors = { "The internet", "This PC", "The site or app" }; int hit = who.Contains("PC") && who.Contains("internet") ? 3 : who.Contains("PC") ? 1 : who.Contains("internet") || who.Contains("router") ? 0 : who.Contains("site") ? 2 : -1;
+            string[] doors = { "The internet", "This PC", "The site or app" }; int hit = who == PcRecord.WhoText("both") ? 3 : who == PcRecord.WhoText("pc") ? 1 : who == PcRecord.WhoText("internet") ? 0 : who == PcRecord.WhoText("app") ? 2 : -1;   /* 19 Dec (T164-1): matched to the producer's own kinds - "not the PC" lights no door, and every language works */
             float dw = (r.Width - 36 * S - 20 * S) / 3;
             for (int i = 0; i < 3; i++)
             {

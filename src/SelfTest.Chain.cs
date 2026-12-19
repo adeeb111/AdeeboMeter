@@ -55,6 +55,7 @@ namespace AdeeboMeter
                 string key = "selftest-net-" + Guid.NewGuid().ToString("N");
                 string world = "{\"kind\":\"world\",\"at\":\"1 Dec 10:00\",\"chain\":" + j + ",\"conns\":{\"state\":\"OLD\"}}";
                 WorldChain.Save(key, world);
+                var onUntil2 = Online.UntilForTest; Online.UntilForTest = DateTime.MinValue;   /* this drawing was made offline: read it back with lookups off (with them on it's drawn again - T177-1) */
                 try
                 {
                     if (!WorldChain.HasSaved(key) || WorldChain.HasSaved(key + "x") || WorldChain.HasSaved("offline") || WorldChain.HasSaved("")) bad.Add("HasSaved");
@@ -69,7 +70,7 @@ namespace AdeeboMeter
                     }
                     if (WorldChain.Saved(M, key + "x") != null) bad.Add("another network got this one's drawing");
                 }
-                finally { WorldChain.Forget(key); }
+                finally { WorldChain.Forget(key); Online.UntilForTest = onUntil2; }
                 // the page: the switch, the chain drawing, the side panel out of the way in Chain
                 var html = LabLink.PageText();
                 foreach (var need in new[] { "id=\"wModeChain\"", "id=\"wModeMap\"", "function chain(", "top of the internet", "body.wchain #wLayers,body.wchain #wZoom,body.wchain #wSide{display:none}" })

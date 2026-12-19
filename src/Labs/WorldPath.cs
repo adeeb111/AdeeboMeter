@@ -152,7 +152,7 @@ namespace AdeeboMeter
             string key = net == "" ? target : target + "@" + net;   /* AM-009: the same place from another network is another path */
             oldPts = new List<double[]>(); oldAt = ""; string sig = Sig(now); double ms = now.Where(x => !double.IsNaN(x.Ms)).Select(x => x.Ms).DefaultIfEmpty(double.NaN).Last();
             var lines = new List<string>(); bool unread = false; try { if (File.Exists(HistFile)) lines = File.ReadAllLines(HistFile).ToList(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; unread = true; }   /* T74-1 */
-            string change = "";
+            string change = ""; bool subset = false;
             var old = lines.Select(l => l.Split('\t')).FirstOrDefault(f => f.Length >= 5 && f[0] == key);
             if (old != null)
             {
@@ -161,11 +161,12 @@ namespace AdeeboMeter
                 if (old[3] != sig && sig != "" && old[3].StartsWith("2:", StringComparison.Ordinal))
                 {
                     var was = new HashSet<string>(old[3].Substring(2).Split('>')); var via = sig.Substring(2).Split('>').FirstOrDefault(s => !was.Contains(s));
-                    double d = ms - oms; change = "Path to " + target + " changed" + (via != null ? ", now via " + StepName(via) : "") + (double.IsNaN(d) ? "" : ", " + (d >= 0 ? "+" : "") + Math.Round(d) + " ms") + " since " + old[1];
+                    subset = via == null;   /* 19 Dec (T165-2): only places seen before, fewer of them - a hop that stayed silent this time, not a new path */
+                    double d = ms - oms; if (subset) oldPts.Clear(); else change = "Path to " + target + " changed" + (via != null ? ", now via " + StepName(via) : "") + (double.IsNaN(d) ? "" : ", " + (d >= 0 ? "+" : "") + Math.Round(d) + " ms") + " since " + old[1];
                 }
                 else oldPts.Clear();   /* same way: nothing to draw faint */
             }
-            if (sig == "" || unread) return change;   /* T74-1: a history that couldn't be read isn't replaced by this one path */   /* nothing placed (offline, or every hop silent): keep the last real path to compare with next time */
+            if (sig == "" || unread || subset) return change;   /* a thinner trace doesn't replace the fuller one kept */   /* T74-1: a history that couldn't be read isn't replaced by this one path */   /* nothing placed (offline, or every hop silent): keep the last real path to compare with next time */
             string pts = string.Join(" ", now.Where(x => !double.IsNaN(x.Lat)).Select(x => x.Lat.ToString("0.##", CultureInfo.InvariantCulture) + "," + x.Lon.ToString("0.##", CultureInfo.InvariantCulture)));
             lines.RemoveAll(l => l.StartsWith(key + "\t", StringComparison.Ordinal));
             lines.Insert(0, key + "\t" + DateTime.Now.ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "\t" + (double.IsNaN(ms) ? "" : ms.ToString("0", CultureInfo.InvariantCulture)) + "\t" + sig + "\t" + pts);

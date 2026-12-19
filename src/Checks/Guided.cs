@@ -64,7 +64,7 @@ namespace AdeeboMeter
             // the verdict, and what we can't see
             var present = mine.Where(d => d.Present).ToList();
             bool ssUnread = !ss.StartsWith("on", StringComparison.Ordinal) && ss != "off";
-            rows.Insert(0, R(bad > 0 ? 2 : warn > 0 ? 1 : present.Count == 0 ? Levels.Unknown : 0, "Verdict",   /* 17 Dec (T21-4): nothing plugged in is unknown, not green */
+            rows.Insert(0, R(bad > 0 ? 2 : warn > 0 ? 1 : present.Count == 0 || ssUnread ? Levels.Unknown : 0, "Verdict",   /* 19 Dec (T18-7): a power setting not read isn't ruled out */   /* 17 Dec (T21-4): nothing plugged in is unknown, not green */
                 bad > 0 ? "Found the likely reason - " + (next != "" ? next : "see below") : warn > 0 ? "Nothing broken, but " + (next != "" ? next.Substring(0, 1).ToLowerInvariant() + next.Substring(1) : "see the notes below") : q != "" && present.Count == 0 ? "Windows remembers it, but it isn't plugged in right now - plug it in, then run this again" : present.Count == 0 ? "No USB device is plugged in right now - plug one in, then run this again" : "Windows sees " + (q != "" ? "it" : "every USB device") + " working - if it still misbehaves, the problem is inside the device or its app" + (ssUnread ? " (USB power saving couldn't be read, so that one isn't ruled out)" : ""),
                 "Read from Windows' Plug and Play list - nothing is changed. AdeeboMeter can't test the device's own hardware.", "w"));
             if (bad == 0 && warn == 0 && present.Count > 0) foreach (var d in present.Take(12)) rows.Add(R(0, Draw.Trunc(d.Name, 50), "working" + (d.DriverVer != "" ? " · driver " + d.DriverVer : "") + " · plugged in since " + DevInfo.When(d.Arrived), "", "w"));

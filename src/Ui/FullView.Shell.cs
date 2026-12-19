@@ -2866,7 +2866,7 @@ namespace AdeeboMeter
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
                 PrintRows(res, c);
                 var sb = new StringBuilder(); foreach (var o in res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x))) sb.AppendLine((o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));
-                shLast = sb.ToString();
+                if (!run.Stop) shLast = sb.ToString();   /* 19 Dec (T173-2): a stopped run's part isn't kept as "the last answer" */
                 if (c.Out.Screen && !c.Job.Bg) OL(c, (run.Stop ? "stopped" : "done") + " in " + sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s", ShDim);
                 return run.Stop && c.Job.Cancel ? 130 : res.Any(o => o != null && o.Length > 0 && o[0] == "2") ? 1 : 0;
             }

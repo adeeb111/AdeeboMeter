@@ -947,16 +947,16 @@ namespace AdeeboMeter
             string key = string.Join("|", IsSnmp(t.Id) ? new[] { shown[0], shown[2] } : shown); var run = new Toolkit.Run(); tbRun0 = run; tbRows = null; tbRowsKey = ""; tbAward = ""; tbBusy = UiActivity.ToolRunning = true; BuddyReact.Set("sweaty", 3600);   /* the face is nervous while a tool runs */ tbRun.Text = AdeeboMeter.L.T("Stop"); tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Running " + L.T(t.Title)); try { 
-                List<string[]> res;
+                List<string[]> res; bool crashed = false;
                 try
                 {
                     if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(t.Do(a, run) ?? new List<string[]>()).ToList() : gate; }
                     else res = t.Do(a, run);
                 }
-                catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
+                catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); crashed = true; res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
                 if (res != null && !run.Stop && !demo) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
                 if (IsSnmp(t.Id)) { var part = SnmpTools.TakePartial(); if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
-                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
+                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 
@@ -983,7 +983,7 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Finding the MTU per hop"); try { 
                 var dst = Icmp.Resolve4(target); List<PathTools.Hop> hops = null;
-                if (dst != null) hops = PathTools.Trace(dst, 30, () => run.Stop); LabViews.Remember(target, hops);
+                if (dst != null) hops = PathTools.Trace(dst, 30, () => run.Stop); LabViews.Remember(target, hops, run.Stop);
                 try { BeginInvoke((Action)delegate { if (run.LetGo) return; /* 19 Dec (T11-2): let go after Stop - its late ending never touches the next run */ tbAt = DateTime.Now; mtuDst = dst; mtuHops = hops; mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); if (dst == null) tbRows = Bad("couldn't find " + target + " (IPv4)"); tbCanvas.Invalidate(); }); } catch { mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }

@@ -100,7 +100,7 @@ namespace AdeeboMeter
                 case "srvchange":
                     {
                         var ev = new List<string[]>(); string since = res.Where(o => o[1].StartsWith("Since ", StringComparison.Ordinal)).Select(o => o[1].Substring(6)).FirstOrDefault() ?? "";
-                        var all = VisRows().Where(o => o.Length > 2).ToList(); foreach (var o in all.TakeWhile(o => o[0] != "-1").Where(o => o[2].Contains("→"))) ev.Add(new[] { L.T("now"), o[1] + ": " + o[2], o[1].StartsWith("Certificate expires", StringComparison.Ordinal) || o[1] == "Open ports" ? "2" : "1" });
+                        var all = VisRows().Where(o => o.Length > 2).ToList(); foreach (var o in all.TakeWhile(o => o[0] != "-1").Where(o => o[2].Contains("→"))) ev.Add(new[] { L.T("now"), o[1] + ": " + o[2], Lv(o).ToString(CultureInfo.InvariantCulture) });   /* 19 Dec (T162-1): the producer's own level */
                         bool inPast = false; foreach (var o in all) { if (o[0] == "-1") { inPast = o[1] == "EARLIER CHANGES"; continue; } if (inPast) ev.Add(new[] { o[1], o[2], "3" }); }
                         if (ev.Count == 0) ev.Add(new[] { L.T("now"), res.Count > 0 ? res[0][1] + ": " + res[0][2] : L.T("first check - nothing to compare yet"), "0" });
                         return Timeline(g, x, y, w, st, Kit.Sent("WHAT CHANGED ON") + " " + Or(VisIn()[0], "THE SERVER").ToUpperInvariant() + (since != "" ? " · " + Kit.Sent("SINCE") + " " + since.ToUpperInvariant() : ""), ev, "Each check keeps a snapshot: DNS records, open ports, certificate, banners. A change right after a deploy is expected; one nobody made is worth a question.");
@@ -111,8 +111,13 @@ namespace AdeeboMeter
                     {
                         var lanes = res.Where(o => o[1].Contains(":") && o[1] != "Up right now").Select(o => Tuple.Create(o[1], RowMs(o[2]), VNum(o[2], @"max\s*([0-9.]+)"), Lv(o))).ToList();
                         foreach (var o in res.Where(o => Lv(o) == 2 && o[1].Contains(":"))) lanes.RemoveAll(l => l.Item1 == o[1]);
-                        var down = res.Where(o => Lv(o) == 2 && o[1].Contains(":")).Select(o => o[1]).ToList();
-                        return RaceCard(g, x, y, w, st, "SERVICE BOARD - " + Or(RV("Up right now"), "").ToUpperInvariant() + " UP", lanes, down.Count > 0 ? L.T("Down:") + " " + string.Join(", ", down.ToArray()) : "Blue: the average handshake. Purple: the slowest of 5 tries. Every service answered.");
+                        var down = res.Where(o => Lv(o) == 2 && o[1].Contains(":") && o[2].StartsWith("down", StringComparison.Ordinal)).Select(o => o[1]).ToList();
+                        /* 19 Dec (T164-3): entries never contacted (not a host, over the 16, stopped) are "not checked", never "down" or "every service answered" */
+                        int notChecked = res.Count(o => o.Length > 2 && o[2].StartsWith("not a host", StringComparison.Ordinal)) ; double tooMany = VNum(RV("Too many"), @"^([0-9]+)"); if (!double.IsNaN(tooMany)) notChecked += (int)tooMany;
+                        bool stoppedRun = RV("Up right now").Contains("stopped") || RV("Up right now").Contains("before you stopped");
+                        string foot = down.Count > 0 ? L.T("Down:") + " " + string.Join(", ", down.ToArray()) : "Blue: the average handshake. Purple: the slowest of 5 tries. " + (notChecked > 0 || stoppedRun ? "Every service checked answered." : "Every service answered.");
+                        if (notChecked > 0) foot += " · " + notChecked + " not checked";
+                        return RaceCard(g, x, y, w, st, "SERVICE BOARD - " + Or(RV("Up right now"), "").ToUpperInvariant() + " UP", lanes, foot);
                     }
                 case "golive":
                     {

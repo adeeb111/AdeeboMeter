@@ -157,6 +157,15 @@ namespace AdeeboMeter
             if ((lv == 1 || lv == 2) && key.StartsWith("PATH (", StringComparison.Ordinal))   /* the path names where it hurts, in words */
                 return rows.IndexOf(worst) == rows.Count - 1 ? string.Format(L.T("{0} · loss at the last one"), d.Val[7] ?? "") : L.T("Loss on the way - see the hop below");
             if (lv == 1 || lv == 2) return PointText(worst);
+            /* 19 Dec (T18-8): cards whose rows carry no level (DNS, ROUTE, the certificate) take the step's own level */
+            int si = key == "DNS" ? 0 : key == "ROUTE" ? 1 : key == "TLS CERTIFICATE" ? 4 : -1;
+            if (si >= 0 && d.Lv[si] >= 1 && d.Lv[si] <= 2)
+            {
+                lv = d.Lv[si];
+                if (si == 0 && !double.IsNaN(d.DnsMs)) return string.Format(L.T("Answered in {0} ms"), d.DnsMs.ToString("0", CultureInfo.CurrentCulture)) + " - " + L.T("slow");
+                if (si == 1) return L.T("No way out from this PC was found");
+                return d.Val[si] ?? "";
+            }
             // 17 Dec (T26-2): a card whose only judged row is "couldn't tell" says that - not the success line below
             if (lv == -1) { var unk = rows.FirstOrDefault(r => r.Length > 2 && r[2] == "3"); if (unk != null) { lv = Levels.Unknown; return PointText(unk); } }
             Func<int, string> val = i => d.Val[i] ?? "";

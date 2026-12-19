@@ -349,6 +349,7 @@ namespace AdeeboMeter
                 string run = Environment.ExpandEnvironmentVariables(c[8]).ToLowerInvariant();   /* %TEMP%\x.exe is still Temp */
                 if (Regex.IsMatch(run, @"\\(temp|downloads)\\|\\appdata\\roaming\\[^\\]+\.exe|\\users\\public\\|\\programdata\\[^\\]+\.(exe|bat|cmd|ps1|vbs|js)\b") && !bad.Contains(c[1])) bad.Add(c[1]);   /* hunters17: a program loose in ProgramData (any user can write there) too */
             }
+            if (n == 0) return One(3, "Scheduled tasks", "couldn't list them - schtasks gave no task list", "", "taskschd.msc");   /* 19 Dec (T180-2): every Windows has tasks - none read means it failed, not "none suspicious" */
             return One(bad.Count == 0 ? 0 : 1, "Scheduled tasks", bad.Count == 0 ? "none run from Temp, Downloads or other folders anyone can write to" : bad.Count + " run from a folder anyone can write to: " + string.Join(", ", bad.Take(4)), bad.Count > 0 ? "A common trick to keep malware running. Check them in Task Scheduler; delete any you don't recognise." : "", "taskschd.msc");
         }
         static List<string[]> Lsa(Monitor m, List<string> s)
@@ -448,6 +449,7 @@ namespace AdeeboMeter
             const string ux = @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
             string until = Later(Convert.ToString(Reg(LM, ux, "PauseUpdatesExpiryTime") ?? "", CultureInfo.InvariantCulture), Convert.ToString(Reg(LM, ux, "PauseQualityUpdatesEndTime") ?? "", CultureInfo.InvariantCulture));
             int noAuto = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", 0);
+            if (UpdateBreak.WuStart() == 4) return One(Company(m) ? 3 : 1, "Updates paused", "the Windows Update service is turned off - no updates arrive", Company(m) ? "Often IT's choice - they update the PC their own way." : "Something turned it off. Services › Windows Update › Startup type: Manual brings it back.", "ms-settings:windowsupdate");   /* 19 Dec (T156-1) */
             return PauseVerdict(until, noAuto == 1, DateTime.UtcNow);
         }
         // the later of two pause end times: an old, expired PauseUpdatesExpiryTime must not hide a security-update pause that is still on

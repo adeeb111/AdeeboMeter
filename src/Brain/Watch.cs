@@ -286,7 +286,7 @@ namespace AdeeboMeter
     static class Pinned
     {
         public static readonly Ring Ms = new Ring(2880);   /* 24 h at one ping per 30 s (NaN = no answer) */
-        public static volatile string Host = ""; static DateTime last = DateTime.MinValue; static volatile bool busy;
+        public static volatile string Host = ""; public static volatile bool Unresolved; static DateTime last = DateTime.MinValue; static volatile bool busy;
         public static void Tick()
         {
             string pin; lock (Cfg.Pins) pin = Cfg.Pins.FirstOrDefault();   /* bug-hunt L-52: under the lock the list's comment asks for */
@@ -295,7 +295,16 @@ namespace AdeeboMeter
             last = Clock.Mono; busy = true; string h; int port; bool tls; string err;
             if (!DestCheck.Parse(pin, out h, out port, out tls, out err)) { busy = false; return; }
             if (h != Host) { Host = h; Ms.Clear(); }   /* bug-hunt L-53: a new destination starts a new day's line */
-            Task.Factory.StartNew(() => { try { Ms.Add(Monitor.PingMs(h)); } finally { busy = false; } });
+            Task.Factory.StartNew(() =>
+            {
+                try
+                {   /* 19 Dec (T169-2): a name that doesn't resolve isn't a lost ping - said on the card, nothing filed */
+                    System.Net.IPAddress ip0; bool lit = System.Net.IPAddress.TryParse(h, out ip0);
+                    if (!lit && Resolve.Addresses(h, 3000).Length == 0) { Unresolved = true; return; }
+                    Unresolved = false; Ms.Add(Monitor.PingMs(h));
+                }
+                finally { busy = false; }
+            });
         }
     }
 

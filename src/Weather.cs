@@ -205,7 +205,12 @@ namespace AdeeboMeter
                     if (l.Count == 0) throw new InvalidDataException("no hours in the answer");
                     // AM-CG-160: removed, switched off or changed while this was out - keep nothing of it
                     if (g0 != gen || !Cfg.WeatherOn || Cfg.WeatherPlace != place) return;
-                    lock (k) { hours = l; fetchedUtc = DateTime.UtcNow; forPlace = place; } Note = ""; Save();
+                    lock (k)
+                    {   /* 19 Dec (T181-2): a short answer updates the hours it carries - later hours already known for this place stay */
+                        if (forPlace == place && hours.Count > 0) { var end = l.Max(h => h.Utc); l = Trim(l.Concat(hours.Where(h => h.Utc > end)).ToList(), DateTime.UtcNow); }
+                        hours = l; fetchedUtc = DateTime.UtcNow; forPlace = place;
+                    }
+                    Note = ""; Save();
                     Program.Log("weather: " + l.Count + " hours");   /* AM-CG-164: never the place's name in the log */
                 }
                 catch (InvalidDataException e) { if (g0 == gen) Note = string.Format(L.T("The answer from {0} didn't make sense - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.Message); }
