@@ -329,8 +329,9 @@ namespace AdeeboMeter
                     if (segS > 0 && since > 0) start += Math.Max(0, (int)(since / segS) - 8);   /* a few pieces behind the live edge: they're surely there */
                 }
             }
-            Func<int, string> num = n => Regex.Replace(media, "\\$Number(%0(\\d{1,2})d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
-            return Enumerable.Range(start, 6).Select(n => num(n).Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture))).ToList();
+            string media0 = media.Replace("$$", "\u0003");   /* 19 Dec (T116-2): DASH's $$ is a literal $ - kept out of the substitutions */
+            Func<int, string> num = n => Regex.Replace(media0, "\\$Number(%0(\\d{1,2})d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
+            return Enumerable.Range(start, 6).Select(n => num(n).Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture)).Replace("\u0003", "$")).ToList();
         }
         // ---------- the verdict, the way along and the tips (each from a measurement taken now)
         static void Decide(Result r, Monitor m)

@@ -210,7 +210,10 @@ namespace AdeeboMeter
             rows.Add(R(-1, "WORST MOMENTS", "", "", "m"));
             List<Spike> sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Where(z => game != null && z.Game == game.Id)   /* a typed host: other games' spikes aren't about it */.OrderByDescending(z => z.Ms).Take(5).ToList();
             foreach (var s in sp) rows.Add(R(1, s.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm:ss"), CultureInfo.CurrentCulture), s.Server + " " + F(s.Normal, "") + " -> " + F(s.Ms, " ms") + " · " + s.Blame, "", "m"));
-            foreach (var o in Outages.Last(m, 7).Take(5)) rows.Add(R(2, "Internet outage", Outages.Text(o), "", "h"));
+            /* 19 Dec (T115-1): the worst (longest) first, like the spikes, and the rest counted */
+            var outs = Outages.Last(m, 7).OrderByDescending(o => o.Len).ToList();
+            foreach (var o in outs.Take(5)) rows.Add(R(2, "Internet outage", Outages.Text(o), "", "h"));
+            if (outs.Count > 5) rows.Add(R(3, "More outages", "+" + (outs.Count - 5) + " shorter ones this week", "", "h"));
             if (sp.Count == 0) rows.Add(R(3, "Spikes", "none recorded yet", "", "m"));
             // the rest of the week's evidence: every slow moment the streaming, trading and gaming records put past the router
             var pm = Weekly.ProviderMoments(7);

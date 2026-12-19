@@ -395,7 +395,7 @@ namespace AdeeboMeter
                     case "sub": case "gsub":
                         {
                             var target = lvs.Count > 2 && lvs[2] != null ? lvs[2] : new LV { Get = () => Field(0), Set = v => SetField(0, v) }; bool all = fn == "gsub";
-                            return () => { var rx = Rx(A(0)); string rep = A(1), s = target.Get(); int n = 0; string res = rx.Replace(s, m => { n++; return rep.Replace("\\&", "\u0002").Replace("&", m.Value).Replace("\u0002", "&"); }, all ? -1 : 1); if (n > 0) target.Set(res); return n.ToString(CultureInfo.InvariantCulture); };
+                            return () => { var rx = Rx(A(0)); string rep = A(1), s = target.Get(); int n = 0; string res = rx.Replace(s, m => { n++; return AwkRep(rep, m.Value); }, all ? -1 : 1); if (res.Length > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped");   /* 19 Dec (T110-4): the same cap as joining strings */ if (n > 0) target.Set(res); return n.ToString(CultureInfo.InvariantCulture); };
                         }
                 }
             }
@@ -404,10 +404,22 @@ namespace AdeeboMeter
         }
         Func<string> RegexArg() { string s = Peek().S; p++; return () => s; }   /* gsub(/re/, ...): the pattern itself, not "does $0 match" */
 
+        /* 19 Dec (T112-1): an awk replacement read left to right - "\\\\&" is a backslash then the match, "\\&" a literal &, & the match */
+        static string AwkRep(string rep, string match)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < rep.Length; i++)
+            {
+                if (rep[i] == '\\' && i + 1 < rep.Length && (rep[i + 1] == '&' || rep[i + 1] == '\\')) { sb.Append(rep[i + 1]); i++; }
+                else if (rep[i] == '&') sb.Append(match);
+                else sb.Append(rep[i]);
+            }
+            return sb.ToString();
+        }
         // printf / sprintf: %s %d %i %f %e %g %x %X %o %c %% with flags, width (or *) and precision; the format is used once
         static string Printf(List<string> a)
         {
-            if (a.Count == 0) return ""; int ai = 1;
+            if (a.Count == 0) return ""; int ai = 1; long built = 0;
             return Regex.Replace(a[0], @"%([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d+))?([sdiufeEgGxXoc%])", m =>   /* hunters11 shell L-7: %u and .* as in the shell's printf */
             {
                 char k = m.Groups[4].Value[0]; if (k == '%') return "%";
@@ -427,6 +439,7 @@ namespace AdeeboMeter
                     default: r = Num(v).ToString("F" + (pr >= 0 ? pr : 6), CultureInfo.InvariantCulture); if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;
                 }
                 if (r.Length < w) r = fl.Contains("-") ? r.PadRight(w) : fl.Contains("0") && k != 's' && k != 'c' ? (r.StartsWith("-", StringComparison.Ordinal) ? "-" + r.Substring(1).PadLeft(w - 1, '0') : r.PadLeft(w, '0')) : r.PadLeft(w);
+                built += r.Length; if (built > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped");   /* 19 Dec (T112-4): the same cap as joining strings */
                 return r;
             });   /* 19 Dec (T110-1): escapes were already read in the program's strings - a "\\n" in the data stays as typed */
         }

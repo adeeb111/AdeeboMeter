@@ -304,6 +304,8 @@ namespace AdeeboMeter
             Snap(); int n = 0; var keep = buf.ToList();
             try { for (int i = all ? 0 : r; i <= (all ? buf.Count - 1 : r); i++) buf[i] = g ? rx.Replace(buf[i], z => { n++; return p[2]; }) : rx.Replace(buf[i], z => { n++; return p[2]; }, 1); }
             catch (RegexMatchTimeoutException) { buf = keep; msg = "E363: pattern took too long - nothing changed"; return; }   /* shell scrutiny #50: never freezes the window */
+            long size = 0; foreach (var l in buf) size += l.Length + 1;
+            if (size > EdMax) { buf = keep; msg = "the result would be over 5 MB - nothing changed"; return; }   /* 19 Dec (T107-4): the same cap as paste and yank */
             if (n > 0) dirty = true; msg = n + " substitution" + (n == 1 ? "" : "s"); Clamp();
         }
 

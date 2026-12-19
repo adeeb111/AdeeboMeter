@@ -1705,7 +1705,7 @@ namespace AdeeboMeter
                         for (decimal v = a0; st > 0 ? v <= b0 : v >= b0; v += st)
                         {
                             string t = v.ToString(fmt, CultureInfo.InvariantCulture); if (pad) t = v < 0 ? "-" + t.Substring(1).PadLeft(width - 1, '0') : t.PadLeft(width, '0');
-                            if (joined != null) { if (n > 0) joined.Append(ssep); joined.Append(t); } else OL(c, t);
+                            if (joined != null) { if (n > 0) joined.Append(ssep); joined.Append(t); if (joined.Length > ShMaxCap) throw new ShTooBig(); } else OL(c, t);   /* T112-2: seq -s is capped as it grows */
                             if (++n >= 1000000) { Err(c, "seq: stopped at 1,000,000 numbers"); break; }
                             if ((n & 4095) == 0 && c.Job.Cancel) break;   /* Hunt3: Ctrl+C stops it */
                             if ((st > 0 && v > decimal.MaxValue - st) || (st < 0 && v < decimal.MinValue - st)) break;   /* Hunt3: no overflow at decimal's end */
@@ -1794,6 +1794,7 @@ namespace AdeeboMeter
             do
             {
                 int start = ai;
+                long built = 0;   /* 19 Dec (T112-3): counted while one format is filled - 100 wide specs never build 100 M characters first */
                 string outp = spec.Replace(Escapes(fmt.Replace("\\%", "%%")), m =>
                 {
                     char k = m.Groups[4].Value[0]; if (k == '%') return "%";
@@ -1822,6 +1823,7 @@ namespace AdeeboMeter
                                 if (flags.Contains("+") && n >= 0 && (k == 'd' || k == 'i')) v = "+" + v; break;
                             }
                     }
+                    if (built + Math.Max(v.Length, width) > ShMaxCap) throw new ShTooBig(); built += Math.Max(v.Length, width);
                     if (v.Length < width) v = flags.Contains("-") ? v.PadRight(width) : flags.Contains("0") && k != 's' ? (v.StartsWith("-", StringComparison.Ordinal) ? "-" + v.Substring(1).PadLeft(width - 1, '0') : v.PadLeft(width, '0')) : v.PadLeft(width);
                     return v;
                 });

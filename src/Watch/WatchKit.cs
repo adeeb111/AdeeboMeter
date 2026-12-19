@@ -222,8 +222,10 @@ namespace AdeeboMeter
                 var worst = dips.GroupBy(d => d.T.Hour).OrderByDescending(gr => gr.Count()).First().Key;
                 sb.AppendLine("Most dips around " + worst.ToString("00", CultureInfo.InvariantCulture) + ":00.");
                 sb.AppendLine();
-                foreach (var d in dips.Where(x => x.Blame == "provider").OrderBy(x => x.T).Take(40))
+                var prov = dips.Where(x => x.Blame == "provider").OrderBy(x => x.T).ToList();   /* 19 Dec (T113-1): every provider dip - the report is the evidence */
+                foreach (var d in prov.Take(500))
                     sb.AppendLine(d.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "  " + d.Secs + " s  " + d.Evidence);
+                if (prov.Count > 500) sb.AppendLine("...and " + (prov.Count - 500) + " more (the History page has them all).");
             }
             if (past == 0 && dips.Count == 0) sb.AppendLine("No dips this month.");
             return sb.ToString();

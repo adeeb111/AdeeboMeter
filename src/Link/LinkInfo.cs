@@ -501,6 +501,7 @@ namespace AdeeboMeter
     {
         public bool Wifi, LocationBlocked, Advice; public string Verdict = "", Adapter = ""; public int Level;
         public List<string[]> Radio = new List<string[]>(), Quality = new List<string[]>(), Address = new List<string[]>(), Traffic = new List<string[]>();
+        public int LanMore;   /* T113-2: devices past the 40 listed */
         public List<Ap> Aps = new List<Ap>(); public int MyChannel = -1; public string MyBand = "", MyBssid = "";
         public List<string[]> Drops = new List<string[]>(), Dhcp = new List<string[]>(), Lan = new List<string[]>(); public string DropsErr = "", DhcpErr = "";
         public DateTime At = DateTime.Now;
@@ -774,7 +775,10 @@ namespace AdeeboMeter
             try
             {
                 int ifIndex = nic.GetIPProperties().GetIPv4Properties().Index;
-                var arp = Arp.Table().Where(e => e.IfIndex == ifIndex && e.Dynamic && DestCheck.Kind(e.Ip) != "public").Take(40).ToList();
+                string gwIp = ""; try { var gwa = nic.GetIPProperties().GatewayAddresses.FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (gwa != null) gwIp = gwa.Address.ToString(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                /* 19 Dec (T113-2): the router first, then by address - the 40 kept are chosen after the order, so the router is never the one cut */
+                var arpAll = Arp.Table().Where(e => e.IfIndex == ifIndex && e.Dynamic && DestCheck.Kind(e.Ip) != "public").OrderBy(e => e.Ip == gwIp ? 0 : 1).ThenBy(e => { System.Net.IPAddress a; return System.Net.IPAddress.TryParse(e.Ip, out a) ? (long)(uint)System.Net.IPAddress.NetworkToHostOrder(BitConverter.ToInt32(a.GetAddressBytes(), 0)) : long.MaxValue; }).ToList();
+                var arp = arpAll.Take(40).ToList(); s.LanMore = Math.Max(0, arpAll.Count - 40);
                 var ptr = new Dictionary<string, string>();
                 if ((DateTime.UtcNow - lanAt).TotalMinutes < 5) lock (lanNames) foreach (var kv in lanNames) ptr[kv.Key] = kv.Value;
                 var tasks = arp.Where(e => !ptr.ContainsKey(e.Ip)).Select(e => Task.Factory.StartNew(() => { try { return Tuple.Create(e.Ip, Native.PtrName(e.Ip)); } catch { return Tuple.Create(e.Ip, ""); } })).ToArray();
@@ -787,6 +791,7 @@ namespace AdeeboMeter
                     string what = e.Ip == gw ? "your router" : Arp.Randomised(e.Mac) ? "private (random) address - usually a phone or laptop" : "";
                     s.Lan.Add(new[] { string.IsNullOrEmpty(nm) ? e.Ip : nm.Split('.')[0] + "  (" + e.Ip + ")", e.Mac, what });
                 }
+                if (s.LanMore > 0) s.Lan.Add(new[] { "+" + s.LanMore + " more", "", "not listed here - the router's own device list has them all" });   /* T113-2 */
             }
             catch (Exception ex) { Program.Log("lan: " + ex.Message); }
 

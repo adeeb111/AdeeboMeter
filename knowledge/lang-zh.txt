@@ -4153,7 +4153,7 @@ Follow teams...	关注球队……
 Follow your teams	关注你的球队
 Football · football-data.org	足球 · football-data.org
 From ESPN's free scoreboards, updated once a day.	来自 ESPN 免费比分板，每天更新一次。
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	来自加拿大银行，官方、免费、无需账号。仅页面打开时获取，每日更新后最多一次。默认关闭，需你开启。
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	来自加拿大银行，官方、免费、无需账号。页面打开或小组件显示货币时获取，每日更新后最多一次。默认关闭，需你开启。
 From your Financial Modeling Prep key · delayed while markets are open	来自你的 Financial Modeling Prep 密钥，开市期间为延迟数据
 GO TO	前往
 Good	良好
@@ -4821,7 +4821,7 @@ no DHCP server to ask	没有可查询的 DHCP 服务器
 no address from DHCP	未从 DHCP 获取地址
 (a device)	（一台设备）
 what's my public address?	我的公网地址是什么？
-Off until you turn it on. Then, while this page is open - and while a stream plays on the Streaming page if you follow a team - hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines, every 5 minutes at most.	默认关闭，需你开启。开启后，仅在此页面打开时获取；若关注球队，流媒体页面播放期间也获取。内容包括 NHL 冰球比分、ESPN 公开足球比分或使用你的免费密钥访问 football-data.org、使用你自己的免费密钥获取板球比分，以及 BBC Sport 新闻，最多每 5 分钟一次。
+Off until you turn it on. Then, while this page is open - and while a stream plays on the Streaming page if you follow a team - hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines, every 5 minutes at most.	默认关闭，需你开启。开启后，在此页面打开或小组件显示货币时获取；若关注球队，流媒体页面播放期间也获取。内容包括 NHL 冰球比分、ESPN 公开足球比分或使用你的免费密钥访问 football-data.org、使用你自己的免费密钥获取板球比分，以及 BBC Sport 新闻，最多每 5 分钟一次。
 Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.	默认关闭，需你开启。开启后，仅此页面打开时获取 NHL 冰球比分、ESPN 公开足球比分或使用你的免费密钥访问 football-data.org、使用你自己的免费密钥获取板球比分，以及 BBC Sport 新闻，最多每 5 分钟一次。
 ping your pinned addresses in the background	在后台 ping 固定地址
 check these games' servers in the background: 	在后台检查这些游戏服务器： 
@@ -5373,7 +5373,7 @@ Only when you press Show the QR code, or a remembered phone connects: a sealed c
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	仅点击“测试播放流”时，向你提供链接的服务器获取播放列表和最多 30 s 视频。
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	仅主动运行时，按指定目标和时长运行 MTR；向自己的 DNS 反查沿途路由器；最多读取 192.168.100.1 调制解调器的信号页面 4 次；仅输入 yes 后向 www.cloudflare.com/cdn-cgi/trace 请求一次公网 IP。手动输入主机后，还会并排追踪 1.1.1.1 供比较。
 Phone link	手机连接
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	保存会开启比分，随后体育页面打开时，AdeeboMeter 约每 5 分钟向 NHL、ESPN 和 BBC Sport 查询当天赛程，不发送个人信息。
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	保存后开启比分：AdeeboMeter 会向 NHL、ESPN 和 BBC Sport 查询当天的赛程 - 大约每 30 分钟一次；你关注的比赛进行中或即将开始时，每 1 到 5 分钟一次。不会发送任何关于你的信息。
 Service board watch	服务看板监测
 Show the PNG in its folder	在文件夹中显示 PNG
 Spike	延迟突增
@@ -5910,7 +5910,7 @@ no drops today	今天没有断线
 Stormy: the internet has been out since {0}.	动荡：互联网自 {0} 起中断。
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	小提示，老板：Esc、最小化、X 或“返回角落”都会回到角落小组件 - 我会继续监视。退出在托盘图标里（右键）。
 App update	应用更新
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	加拿大银行汇率换算成你的货币，它不提供的货币由 open.er-api.com 补充：免费，无需账户。仅在此页面打开时获取，每天最多一次。在你开启之前保持关闭。
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	加拿大银行汇率换算成你的货币，它不提供的货币由 open.er-api.com 补充：免费，无需账户。在此页面打开或小组件显示货币时获取，每天最多一次。在你开启之前保持关闭。
 Beyond them	更远处
 The destination	目的地
 Their first hop	他们的第一跳
@@ -7843,3 +7843,6 @@ Couldn't read one of the two snapshots - try again in a moment.	无法读取两�
 too quick to draw - the write finished inside a second	太快，画不出来 - 写入在一秒内完成
 don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	向你输入的地址发送“不分片”UDP 包（443 端口的 QUIC 或 53 端口的 DNS）- 不发 ping
 older	更早
+nothing - it reads what Windows logged about address conflicts	不发送 - 只读取 Windows 关于地址冲突的记录
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	向你输入的地址发送逐跳增加的 ping，然后把每个公网跳点的地址发给 RIPEstat 和 PeeringDB（通过 HTTPS）
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	在一次 DNS 查询后连接网站 IPv4 和 IPv6 地址的 443 端口 - 不发 ping

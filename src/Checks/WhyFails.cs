@@ -100,7 +100,7 @@ namespace AdeeboMeter
             try { var a = Resolve.Strict(fake); rows.Add(R(2, "Made-up name", fake + " → " + string.Join(", ", a.Select(x => x.ToString()).Take(3)), "Your DNS answers names that don't exist (usually your provider's ad page). Typos land on their page, and some apps get confused. Your router or provider settings can turn it off - or use another DNS.", "m")); }
             catch (SocketException se) { if (se.SocketErrorCode == SocketError.HostNotFound) rows.Add(R(0, "Made-up name", "correctly not found", "Your DNS tells the truth about names that don't exist.", "m")); else rows.Add(R(3, "Made-up name", "couldn't tell - DNS didn't answer (" + se.SocketErrorCode + ")", "A timeout isn't a clean bill - try again when DNS works.", "m")); }
             catch (Exception e) { rows.Add(R(1, "Made-up name", e.Message, "", "u")); }
-            int n = 0;
+            int n = 0; bool nrptUnread = false;
             foreach (var path in new[] { @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient\DnsPolicyConfig", @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig" })
                 try
                 {
@@ -117,8 +117,10 @@ namespace AdeeboMeter
                             }
                     }
                 }
-                catch (Exception e) { Program.Log("nrpt: " + e.Message); }
-            if (n == 0) rows.Add(R(3, "Name rules (NRPT)", "none - every name goes to your adapters' DNS servers", "", "w"));
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("nrpt: " + e.Message); nrptUnread = true; }
+            /* 19 Dec (T122-11): rules that couldn't be read aren't "none" */
+            if (nrptUnread) rows.Add(R(3, "Name rules (NRPT)", (n > 0 ? n + " read, " : "") + "some couldn't be read - Windows didn't let AdeeboMeter see them all", "", "u"));
+            else if (n == 0) rows.Add(R(3, "Name rules (NRPT)", "none - every name goes to your adapters' DNS servers", "", "w"));
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces().Where(i => i.OperationalStatus == OperationalStatus.Up && i.NetworkInterfaceType != NetworkInterfaceType.Loopback))
                 try { var d = ni.GetIPProperties().DnsAddresses.Select(x => x.ToString()).Take(3).ToList(); if (d.Count > 0) rows.Add(R(3, "DNS on " + Draw.Trunc(ni.Name, 24) + (Monitor.IsVpn(ni) ? " (VPN)" : ""), string.Join(", ", d), "", "w")); } catch { }
             return rows;

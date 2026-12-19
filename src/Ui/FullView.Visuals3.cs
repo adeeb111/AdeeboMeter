@@ -346,7 +346,9 @@ namespace AdeeboMeter
             {
                 var day = DateTime.Today.AddDays(d - 6); float dx = bx + bw * d / 6f; string dn = day.ToString("dddd", CultureInfo.InvariantCulture);
                 VTextC(g, day.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, Theme.Muted, dx, ly + 10 * S, 60 * S);
-                if (all.IndexOf(dn, StringComparison.OrdinalIgnoreCase) >= 0) Theme.Fill(g, new RectangleF(dx - 8 * S, ly - 8 * S, 16 * S, 16 * S), 8 * S, Theme.Red);
+                /* 19 Dec (T122-4): the producer writes the day short and in the app's language ("last Mon 14:03") - matched the same way */
+                string dShort = day.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture);
+                if (all.IndexOf(dn, StringComparison.OrdinalIgnoreCase) >= 0 || Regex.IsMatch(all, "(?<!\\w)" + Regex.Escape(dShort) + "\\s+\\d{1,2}:\\d{2}", RegexOptions.IgnoreCase)) Theme.Fill(g, new RectangleF(dx - 8 * S, ly - 8 * S, 16 * S, 16 * S), 8 * S, Theme.Red);
                 else Theme.Fill(g, new RectangleF(dx - 4 * S, ly - 4 * S, 8 * S, 8 * S), 4 * S, Theme.Line);
             }
             string c = Big("Crashes (7 days)"); VText(g, c == "" ? L.T("Red dots are the days an app crashed.") : c, Draw.fBodyB, c == "" ? Theme.Sub : Theme.Ink, r.X + 18 * S, r.Bottom - 40 * S);

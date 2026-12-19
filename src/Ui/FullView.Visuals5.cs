@@ -81,6 +81,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-206: Protocols.Ntp names its answer row by the server ("answers · stratum N (gets time from X) · round trip N ms") and "Your clock vs this server"
                         string srv = Or(VisIn()[0], "time.windows.com"); var arow = res.FirstOrDefault(o => o.Length > 2 && o[1] != "Server" && o[1] != "Name" && !o[1].StartsWith("Your clock", StringComparison.Ordinal));
+                        if ((arow == null || arow[2].IndexOf("stratum", StringComparison.Ordinal) < 0) && st == "YOUR RESULT") return y;   /* 19 Dec (T117-2): no time came back - no made-up exchange */
                         string ans = arow != null ? arow[2] : "", clock = RV("Your clock"); string strat = Regex.Match(ans, @"stratum\s*\d+").Value;
                         who = new[] { L.T("This PC"), Cut(srv, 24), L.T("its own clock source") };
                         s.Add(X(0, 1, L.T("what time is it? (sent at T1)"), "NTP · UDP 123", double.NaN));
@@ -95,6 +96,7 @@ namespace AdeeboMeter
                         // bug-hunt M-31: Protocols.Radius / Tacacs name the result row "host:port (N ms)" / "ip:port"; "Server" / "Shared secret" rows ask for input
                         bool rad = tbSel == "radius"; var row = Res().FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], @"^\S+:\d+")); string v = row != null ? row[2] + (Regex.Match(row[1], @"\(\d+ ms\)").Value) : "";
                         string port = row != null ? Regex.Match(row[1], @":(\d+)").Groups[1].Value : ""; string srv = row != null ? Regex.Replace(row[1], @"\s*\(.*$", "") : Or(VisIn()[0], rad ? "192.0.2.30" : "192.0.2.31");
+                        if (row == null && st == "YOUR RESULT") return y;   /* 19 Dec (T117-3): nothing was sent (no secret, no server, not found) - no made-up request */
                         bool none = row == null || Regex.IsMatch(v, "^no |not a RADIUS reply", RegexOptions.IgnoreCase); who = new[] { L.T("This PC"), srv };
                         if (rad)
                         {
@@ -133,6 +135,7 @@ namespace AdeeboMeter
                             s.Add(Rd(X(0, 1, L.T("conflict - Windows warns and may stop using it"), Cut(Or(RV("Address conflicts"), ""), 60), double.NaN), RLv("Address conflicts")));
                         }
                         else if (noArp) s.Add(Rd(X(1, 0, L.T("(no answer)"), ans.Length > 3 ? Cut(ans[3], 60) : "", double.NaN), 2));
+                        else if (ans == null && st == "YOUR RESULT") return y;   /* 19 Dec (T109-3): no ARP was sent (refused) - no made-up reply */
                         else s.Add(Rd(X(1, 0, L.T("me - at") + " " + Or(Regex.Match(ans != null ? ans[2] : "", @"([0-9A-Fa-f]{2}[-:]){5}[0-9A-Fa-f]{2}").Value, "00:11:32:ab:cd:ef"), Or(maker, "ARP reply"), ans != null ? VNum(ans[2], @"\((\d+) ms\)") : double.NaN), Lv(ans)));
                         cap = clash ? Kit.Sent("TWO DEVICES, ONE ADDRESS") + " (" + me + ")" : Kit.Sent("ASKING THE NETWORK WHO HAS AN ADDRESS");
                         foot = clash ? "Give the other device an address outside the router's DHCP range, or a reservation." : "ARP turns an IP address into a MAC address - only on your own network; beyond the router it's the router's job.";
@@ -228,9 +231,10 @@ namespace AdeeboMeter
                         else if (tbSel == "mysites") foreach (var o in res) tiles.Add(new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture), "" });
                         else if (tbSel == "listen") foreach (var o in res.Where(o => o.Length > 2 && o[2].StartsWith("TCP ", StringComparison.Ordinal))) { bool all = o[2].Contains("every network"); tiles.Add(new[] { o[1], o[2], all ? "1" : "-1", all ? L.T("open to the network") : L.T("one address only") }); }   /* bug-hunt ML-214: SysTools.Listening names rows by program, "TCP 445, 139 · every network" */
                         else if (tbSel == "shares") foreach (var o in res.SkipWhile(o => !o[1].StartsWith("\\\\", StringComparison.Ordinal)).Skip(1).Where(o => o.Length > 2 && o[1] != "Shown")) tiles.Add(new[] { o[1], o[2], o[1].EndsWith("$", StringComparison.Ordinal) ? "-1" : "0", "" });   /* bug-hunt ML-215: one tile per share (the rows after the \\host summary) */
-                        else foreach (var o in res.Where(o => o[1] == "Computer" || o[1] == "User")) foreach (var p in o[2].Split(Dot, StringSplitOptions.RemoveEmptyEntries)) tiles.Add(new[] { p.Trim(), "", "-1", o[1] == "Computer" ? L.T("for the computer (at start-up)") : L.T("for you (at sign-in)") });
+                        else foreach (var o in res.Where(o => o[1] == "Computer" || o[1] == "User" || o[1] == "Applied")) foreach (var p in o[2].Split(Dot,   /* 19 Dec (T122-3): the producer's "Applied" rows too */ StringSplitOptions.RemoveEmptyEntries)) tiles.Add(new[] { p.Trim(), "", "-1", o[1] == "Computer" ? L.T("for the computer (at start-up)") : L.T("for you (at sign-in)") });
                         string tc = tbSel == "manyports" ? Or(P(RV("Mail ports") + RV(res.Count > 0 ? res[0][1] : "x"), 0), "PORTS, ONE BY ONE") : tbSel == "mysites" ? "YOUR SITES, RIGHT NOW" : tbSel == "listen" ? "THE DOORS OPEN ON THIS PC" : tbSel == "shares" ? "SHARED FOLDERS ON " + Or(VisIn()[0], "THE DEVICE") : "GROUP POLICIES THAT APPLIED - " + Or(RV("Policies applied"), "");
                         string tf = tbSel == "listen" ? "Orange doors answer anyone on the network (firewall permitting); grey ones only this PC. A door you don't recognise: look up the program." : tbSel == "shares" ? "Folders ending in $ are hidden admin shares. You see the names even without access - opening them needs permission." : tbSel == "gpo" ? "Computer policies apply at start-up, user policies at sign-in - gpupdate /force applies both now." : tbSel == "manyports" ? Or(res.Where(o => Lv(o) == 2 && o.Length > 3).Select(o => o[3]).FirstOrDefault(), "Green answers, red is blocked somewhere on the way.") : "Red: doesn't answer from here - check the reason beside it.";
+                        if (tiles.Count == 0 && st == "YOUR RESULT" && (tbSel == "shares" || tbSel == "gpo")) return y;   /* 19 Dec (T122-5): nothing listed (access denied, not found) - no empty "shared folders" card */
                         return Tiles(g, x, y, w, st, tc.ToUpperInvariant(), tiles, tf);
                     }
 
@@ -267,6 +271,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-217: WhyFails.DnsRules' rows - "Made-up name" (level 2 = hijacked, "x → addresses") and "Name rule" = "corp.example.com → 10.0.0.53"
                         string hj = RV("Made-up name"), nr = RV("Name rule"); bool hijack = RLv("Made-up name") == 2;
+                        if (hj.StartsWith("couldn't", StringComparison.Ordinal) && st == "YOUR RESULT") return y;   /* 19 Dec (T117-5): DNS didn't answer - no "no such name" step */
                         var rm = Regex.Match(nr, @"^([^,→]+?)(?:,[^→]*)?\s*→\s*([\w.:]+)"); who = rm.Success ? new[] { L.T("This PC"), L.T("your DNS server"), Kit.Sent("VPN DNS") + " " + rm.Groups[2].Value } : new[] { L.T("This PC"), L.T("your DNS server") };
                         s.Add(X(0, 1, L.T("where is") + " no-such-name-7f3a.example?", L.T("a made-up name, on purpose"), double.NaN));
                         s.Add(Rd(X(1, 0, hijack ? L.T("an address! (it shouldn't have one)") : L.T("no such name"), Cut(Or(hj, L.T("empty - as it should be")), 60), double.NaN), hijack ? 2 : RLv("Made-up name")));
@@ -314,6 +319,7 @@ namespace AdeeboMeter
                     break;
                 default:   /* hosts */
                     {
+                        if (RV("Hosts file").StartsWith("couldn't", StringComparison.Ordinal) && st == "YOUR RESULT") return y;   /* 19 Dec (T117-5): the hosts file wasn't read - no "nothing pinned" */
                         string name = Or(VisIn()[0], "example.com"), hf = RV("Hosts file"); var ents = res.Where(o => o.Length > 2 && (o[1] == "Entry" || o[1] == "Pins your site")).ToList(); var hit = ents.FirstOrDefault(o => o[1] == "Pins your site");   /* bug-hunt ML-220: WhyFails.Hosts' rows are "Entry" and "Pins your site", the line as the value */
                         who = new[] { L.T("This PC"), L.T("hosts file"), L.T("DNS cache"), L.T("DNS server") };
                         s.Add(X(0, 1, L.T("anything for") + " " + name + "?", Cut(Or(hf, ""), 60), double.NaN));
@@ -428,6 +434,8 @@ namespace AdeeboMeter
         {
             // bug-hunt ML-216: a CSR's rows are "Asks for" (the subject), "Key", "Names (SAN)", "Signed with" - read them, never the example subject after a run
             var res = Res(); bool ran = res.Count > 0;
+            /* 19 Dec (T122-10): a certificate that couldn't be read (one "couldn't read" row) has no card to draw */
+            if (st == "YOUR RESULT" && RV("Certificate").StartsWith("couldn't", StringComparison.Ordinal) && RRow("Subject") == null) return y;
             string subj = Or(RV("Subject"), Or(RV("Asks for"), Or(P(RV("CSR"), 0), Or(P(RV("Certificate"), 0), ran ? "" : "CN=www.example.com")))), iss = RV("Issued by"), valid = Or(RV("Valid"), RV("Certificate")), key = Or(RV("Key"), P(RV("CSR"), 1)), san = Or(RV("Names"), "");
             bool csr = tbSel == "csr", match = tbSel == "certmatch", pfx = tbSel == "pfx";
             var r = VisCard(g, x, y, w, 250 * S, csr ? "THE REQUEST - WHAT YOU'RE ASKING A CA TO SIGN" : match ? "DOES THIS CERTIFICATE BELONG TO YOUR KEY?" : pfx ? "INSIDE THE PFX" : "THE CERTIFICATE AS AN ID CARD", st);

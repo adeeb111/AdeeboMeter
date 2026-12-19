@@ -4155,7 +4155,7 @@ Follow teams...	تابع فرقًا...
 Follow your teams	تابع فرقك
 Football · football-data.org	كرة القدم · football-data.org
 From ESPN's free scoreboards, updated once a day.	من لوحات نتائج ESPN المجانية، تُحدَّث مرة يوميًا.
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	من بنك كندا: رسمي، مجاني، بلا حساب. يُجلب فقط أثناء فتح هذه الصفحة، مرة واحدة على الأكثر بعد كل تحديث يومي. متوقف حتى تشغّله.
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	من بنك كندا: رسمي، مجاني، بلا حساب. يُجلب أثناء فتح هذه الصفحة أو عندما تعرض الأداة عملة، مرة واحدة على الأكثر بعد كل تحديث يومي. متوقف حتى تشغّله.
 From your Financial Modeling Prep key · delayed while markets are open	من مفتاح Financial Modeling Prep الخاص بك · متأخر أثناء فتح الأسواق
 GO TO	انتقل إلى
 Good	جيد
@@ -5383,7 +5383,7 @@ Only when you press Show the QR code, or a remembered phone connects: a sealed c
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	فقط عندما تضغط اختبر بثّي: قائمة تشغيل الرابط الذي أعطيته، وحتى 30 ثانية من الفيديو، من خادم ذلك الرابط نفسه.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	فقط عند تشغيله: MTR إلى الوجهات التي اخترتها للمدة التي اخترتها؛ وبحث عكسي عن اسم كل موجّه في الطريق (لدى خادم DNS الخاص بك)؛ وحتى 4 قراءات لصفحة مودم الكابل على 192.168.100.1 (صفحة الإشارة)؛ وعنوان IP العام (طلب واحد إلى www.cloudflare.com/cdn-cgi/trace) فقط إن كتبت نعم. والمضيف المكتوب يُتتبَّع بجانبه 1.1.1.1 للمقارنة.
 Phone link	ربط الهاتف
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	الحفظ يشغّل النتائج: يطلب AdeeboMeter عندها مباريات اليوم من NHL وESPN وBBC Sport، نحو كل 5 دقائق ما دامت صفحة الرياضة مفتوحة. لا يُرسَل شيء عنك.
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	الحفظ يشغّل النتائج: يسأل AdeeboMeter بعدها NHL وESPN وBBC Sport عن مباريات اليوم - كل 30 دقيقة تقريبًا، وكل 1 إلى 5 دقائق أثناء مباراة تتابعها أو قبل بدئها. لا يُرسل شيء عنك.
 Service board watch	مراقبة لوحة الخدمات
 Show the PNG in its folder	إظهار ملف PNG في مجلده
 Spike	قفزة
@@ -5917,7 +5917,7 @@ no drops today	لا انقطاعات اليوم
 Stormy: the internet has been out since {0}.	عاصف: الإنترنت مقطوع منذ {0}.
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	نصيحة سريعة يا زعيم: Esc أو التصغير أو X أو العودة إلى الزاوية تعيدك كلها إلى أداة الزاوية - وأنا أواصل المراقبة. الخروج من أيقونة شريط المهام (انقر بزر الماوس الأيمن).
 App update	تحديث تطبيق
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	أسعار بنك كندا محوّلة إلى عملتك، مع open.er-api.com للعملات التي لا ينشرها: مجاني وبلا حساب. تُجلب فقط وهذه الصفحة مفتوحة، مرة واحدة في اليوم على الأكثر. متوقف حتى تشغّله.
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	أسعار بنك كندا محوّلة إلى عملتك، مع open.er-api.com للعملات التي لا ينشرها: مجاني وبلا حساب. تُجلب وهذه الصفحة مفتوحة أو عندما تعرض الأداة عملة، مرة واحدة في اليوم على الأكثر. متوقف حتى تشغّله.
 Beyond them	ما بعدهم
 The destination	الوجهة
 Their first hop	أول قفزة لديهم
@@ -7851,3 +7851,6 @@ Couldn't read one of the two snapshots - try again in a moment.	تعذّرت ق�
 too quick to draw - the write finished inside a second	أسرع من أن يُرسم - انتهت الكتابة في أقل من ثانية
 don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	حزم UDP بعلامة عدم التجزئة إلى العنوان الذي تكتبه (QUIC على المنفذ 443 أو DNS على المنفذ 53) - بلا ping
 older	أقدم
+nothing - it reads what Windows logged about address conflicts	لا شيء - يقرأ ما سجّله ويندوز عن تعارض العناوين
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	ping بحدود قفزات متزايدة إلى العنوان الذي تكتبه، ثم عنوان كل قفزة عامة إلى RIPEstat وPeeringDB (عبر HTTPS)
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	اتصال بالمنفذ 443 على عنواني IPv4 وIPv6 للموقع (بعد سؤال DNS) - بلا ping

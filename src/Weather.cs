@@ -91,7 +91,7 @@ namespace AdeeboMeter
         static readonly Regex objRx = new Regex("\\{[^{}]*\"latitude\"[^{}]*\\}"), strRx = new Regex("\"(name|country|admin1)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""), numRx = new Regex("\"(latitude|longitude)\"\\s*:\\s*(-?[0-9.]+)");
         public static List<Place> ParsePlaces(string json, string typed)
         {
-            var list = new List<Place>(); var parts = (typed ?? "").Split(',').Skip(1).Select(z => z.Trim().ToLowerInvariant()).Where(z => z != "").ToList();
+            var list = new List<Place>(); var seenNames = new HashSet<string>(StringComparer.Ordinal); var parts = (typed ?? "").Split(',').Skip(1).Select(z => z.Trim().ToLowerInvariant()).Where(z => z != "").ToList();
             foreach (Match o in objRx.Matches(json ?? ""))
             {
                 var d = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -104,8 +104,8 @@ namespace AdeeboMeter
                 var names = new[] { nm, a1, co }.Where(z => !string.IsNullOrEmpty(z) && z != null).Distinct().ToList();
                 string full = string.Join(", ", names);
                 if (parts.Count > 0 && !parts.All(pt => names.Any(z => z.IndexOf(pt, StringComparison.OrdinalIgnoreCase) >= 0))) continue;   /* "Ottawa, Illinois" keeps only Illinois */
-                if (list.Any(z => z.Name == full)) continue;
-                list.Add(new Place { Name = full, Lat = la, Lon = lo });
+                if (!seenNames.Add(full)) continue;   /* 19 Dec (T121-2): a set, and parsing stops at 8 - all the UI shows */
+                list.Add(new Place { Name = full, Lat = la, Lon = lo }); if (list.Count >= 8) break;
             }
             return list.Take(8).ToList();
         }

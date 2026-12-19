@@ -78,12 +78,14 @@ namespace AdeeboMeter
             for (int i = 0; i < days.Count; i++)
             {
                 DateTime d; if (!DateTime.TryParseExact(days[i].Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                if (d.Year < 1990 || d > DateTime.Today.AddDays(2)) continue;   /* 19 Dec (T126-1): only believable dates - and at most 20 years of days a series */
                 int from = days[i].Index + days[i].Length, to = i + 1 < days.Count ? days[i + 1].Index : json.Length;
                 foreach (Match v in valRx.Matches(json.Substring(from, to - from)))
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || double.IsNaN(x) || Math.Abs(x) > 1e7) continue;
                     Series s; if (!r.TryGetValue(v.Groups[1].Value, out s)) r[v.Groups[1].Value] = s = new Series { Code = v.Groups[1].Value };
                     if (s.D.Count > 0 && d <= s.LastDay) { if (d == s.LastDay) continue; }   /* one value a day; out-of-order rows are sorted below */
+                    if (s.D.Count >= 7300) continue;
                     s.D.Add(d); s.V.Add(x);
                 }
             }

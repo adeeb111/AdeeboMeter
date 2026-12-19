@@ -4155,7 +4155,7 @@ Follow teams...	দল অনুসরণ করুন...
 Follow your teams	আপনার দলগুলো অনুসরণ করুন
 Football · football-data.org	ফুটবল · football-data.org
 From ESPN's free scoreboards, updated once a day.	ESPN-এর ফ্রি স্কোরবোর্ড থেকে, দিনে একবার হালনাগাদ।
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	ব্যাংক অব কানাডা থেকে: সরকারি, ফ্রি, অ্যাকাউন্ট লাগে না। শুধু এই পেজ খোলা থাকলে আনা হয়, প্রতিদিনের হালনাগাদের পর বড়জোর একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	ব্যাংক অব কানাডা থেকে: সরকারি, ফ্রি, অ্যাকাউন্ট লাগে না। এই পেজ খোলা থাকলে বা উইজেটে মুদ্রা দেখালে আনা হয়, প্রতিদিনের হালনাগাদের পর বড়জোর একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
 From your Financial Modeling Prep key · delayed while markets are open	আপনার Financial Modeling Prep কী থেকে · বাজার খোলা থাকলে দেরিতে
 GO TO	যান
 Good	ভালো
@@ -5383,7 +5383,7 @@ Only when you press Show the QR code, or a remembered phone connects: a sealed c
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	শুধু যখন 'আমার স্ট্রিম পরীক্ষা করুন' চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং তার ভিডিওর সর্বোচ্চ 30 সেকেন্ড, সেই লিংকের নিজের সার্ভার থেকে।
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	শুধু চালালে: আপনার বেছে নেওয়া গন্তব্যে বেছে নেওয়া মিনিট ধরে একটি MTR; পথের প্রতিটি রাউটারের জন্য একটি রিভার্স নাম খোঁজ (আপনার নিজের DNS সার্ভারে); 192.168.100.1-এর কেবল মডেম থেকে সর্বোচ্চ 4টি পেজ পড়া (সিগন্যাল পেজ); আপনার পাবলিক IP (www.cloudflare.com/cdn-cgi/trace-এ একটি অনুরোধ) শুধু আপনি হ্যাঁ লিখলে। লেখা হোস্টের পাশে তুলনার জন্য 1.1.1.1-ও ট্রেস করা হয়।
 Phone link	ফোন লিংক
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	সেভ করলে স্কোর চালু হয়: তখন স্পোর্টস পেজ খোলা থাকা অবস্থায় প্রায় প্রতি 5 মিনিটে AdeeboMeter NHL, ESPN ও BBC Sport-এর কাছে দিনের খেলার সূচি চায়। আপনার সম্পর্কে কিছু পাঠানো হয় না।
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	সংরক্ষণ করলে স্কোর চালু হয়: AdeeboMeter তখন NHL, ESPN ও BBC Sport-এর কাছে দিনের খেলাগুলো জানতে চায় - প্রায় প্রতি 30 মিনিটে, আর আপনার অনুসরণ করা খেলা চলাকালীন বা শুরুর আগে প্রতি 1 থেকে 5 মিনিটে। আপনার সম্পর্কে কিছুই পাঠানো হয় না।
 Service board watch	সার্ভিস বোর্ড নজরদারি
 Show the PNG in its folder	PNG ফাইলটি তার ফোল্ডারে দেখান
 Spike	স্পাইক
@@ -5917,7 +5917,7 @@ no drops today	আজ কোনো বিচ্ছিন্নতা নেই
 Stormy: the internet has been out since {0}.	ঝড়ো: {0} থেকে ইন্টারনেট বন্ধ।
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	ছোট্ট টিপ, বস: Esc, মিনিমাইজ, X বা কোণায় ফিরে যান - সবই আপনাকে কোণের উইজেটে ফিরিয়ে নেয়; আমি নজর রাখতে থাকি। বন্ধ করতে ট্রে আইকনে রাইট-ক্লিক করুন।
 App update	অ্যাপ আপডেট
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	ব্যাংক অফ কানাডার হার আপনার মুদ্রায় রূপান্তরিত, যেগুলো তারা দেয় না সেগুলোর জন্য open.er-api.com: বিনামূল্যে, অ্যাকাউন্ট ছাড়া। শুধু এই পাতা খোলা থাকলে আনা হয়, দিনে সর্বোচ্চ একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	ব্যাংক অফ কানাডার হার আপনার মুদ্রায় রূপান্তরিত, যেগুলো তারা দেয় না সেগুলোর জন্য open.er-api.com: বিনামূল্যে, অ্যাকাউন্ট ছাড়া। এই পাতা খোলা থাকলে বা উইজেটে মুদ্রা দেখালে আনা হয়, দিনে সর্বোচ্চ একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
 Beyond them	তাদের পরে
 The destination	গন্তব্য
 Their first hop	তাদের প্রথম হপ
@@ -7851,3 +7851,6 @@ Couldn't read one of the two snapshots - try again in a moment.	দুটি স
 too quick to draw - the write finished inside a second	আঁকার জন্য খুব দ্রুত - লেখা এক সেকেন্ডের মধ্যেই শেষ
 don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	আপনার লেখা ঠিকানায় don't-fragment UDP প্যাকেট (পোর্ট 443-এ QUIC বা পোর্ট 53-এ DNS) - কোনো পিং নয়
 older	পুরোনো
+nothing - it reads what Windows logged about address conflicts	কিছু না - ঠিকানার দ্বন্দ্ব নিয়ে Windows যা লিখেছে তা পড়ে
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	আপনার লেখা ঠিকানায় বাড়তে থাকা হপ-সীমার পিং, তারপর প্রতিটি পাবলিক হপের ঠিকানা RIPEstat ও PeeringDB-তে (HTTPS-এ)
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	সাইটের IPv4 ও IPv6 ঠিকানার পোর্ট 443-এ সংযোগ (একটি DNS প্রশ্নের পর) - কোনো পিং নয়

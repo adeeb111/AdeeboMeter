@@ -139,6 +139,7 @@ namespace AdeeboMeter
 
                 // ---------------------------------------------------------------- keys: two halves
                 case "keys": case "newkey": case "recipients": case "selfsigned": case "csrmake":
+                    if ((tbSel == "newkey" || tbSel == "selfsigned" || tbSel == "csrmake") && st == "YOUR RESULT" && !Res().Any(o => o.Length > 0 && o[0] == "0")) return y;   /* 19 Dec (T117-4): nothing was made - no key pair drawn */
                     return KeyPair(g, x, y, w, st);
                 case "hashf":
                     return HashPic(g, x, y, w, st);

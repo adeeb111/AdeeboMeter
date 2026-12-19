@@ -313,11 +313,12 @@ namespace AdeeboMeter
         {
             if (s == null) return "";
             string user = Environment.UserName, home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!string.IsNullOrEmpty(home)) s = s.Replace(home, "%USERPROFILE%");
+            if (!string.IsNullOrEmpty(home)) s = s.Replace(home, "\u0004");   /* 19 Dec (T124-2): a placeholder no username can match; written as %USERPROFILE% at the end */
             if (!string.IsNullOrEmpty(user) && user.Length > 2) s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z0-9])" + System.Text.RegularExpressions.Regex.Escape(user) + @"(?![A-Za-z0-9])", "<user>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);   /* bug-hunt L-54: the name as a word, not inside others */
             // any other folder (D:\Clients\..., a share, OneDrive): only the file's own name is kept
             // (folder names with spaces too: everything up to the last backslash on the line, stopping only at a quote or a colon)
-            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z])([A-Za-z]:\\|\\\\|%USERPROFILE%\\)[^""'<>|:*?\r\n]*\\", "<folder>\\");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z])([A-Za-z]:\\|\\\\|\u0004\\)[^""'<>|:*?\r\n]*\\", "<folder>\\");
+            s = s.Replace("\u0004", "%USERPROFILE%");
             return s.Length > 6000 ? s.Substring(0, 6000) : s;
         }
         // only AdeeboMeter's own pages (the website, the source on GitHub) and Adeeb's PayPal donation link ever open

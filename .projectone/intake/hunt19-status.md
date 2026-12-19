@@ -514,3 +514,52 @@ here are still open.
 | T106-5 | fixed | ping6 picture: no made-up neighbour steps when nothing was pinged |
 | T107-2 | fixed | Route list header counts the routes it lists |
 | T107-3 | fixed | Shell escapes read left to right ("\\n" is backslash + n) |
+| T107-4 | fixed | Editor :s refuses a result over 5 MB, like paste and yank |
+| T108-2 | fixed | SENDS: owners (trace + RIPEstat/PeeringDB), ip46 (TCP 443 v4/v6, no pings) |
+| T109-3 | fixed | arpwho picture: no made-up reply when no ARP was sent |
+| T109-4 | fixed | syslog/trap/netflow/wol pictures: none without a "Sent" row |
+| T109-5 | fixed | SENDS for dupip: nothing - it reads Windows' log |
+| T110-1 | fixed | already done (printf escapes read in the program only) |
+| T110-2 | fixed | tr sets read escapes left to right (one shared ShUnesc) |
+| T110-3 | fixed | sed replacement read left to right (SedRep: \1, &, \&, \n, \t, \\) |
+| T110-4 | fixed | awk sub/gsub stop at 8 M characters like joining |
+| T111-3 | fixed | SMTP path picture: none when no server was reached |
+| T111-4 | fixed | SSH picture: none when nothing was knocked on |
+| T111-5 | fixed | RDP picture: no "3389 open" when nothing was knocked on |
+| T111-6 | fixed | udpsend/tcpsend/twamp/radiuslab pictures: none when nothing went out |
+| T111-7 | fixed | https picture: none when no handshake happened; any refused ("u") run gets no picture (one rule in PaintToolVisual) |
+| T112-1 | fixed | awk replacement read left to right (AwkRep) |
+| T112-2 | fixed | seq -s capped as it grows |
+| T112-3 | fixed | printf counts what one format builds against the 8 M cap |
+| T112-4 | fixed | awk printf/sprintf stop at 8 M characters |
+| T113-1 | fixed | Month report lists every provider dip (500, then "and N more") |
+| T113-2 | fixed | Devices on your network: router first, sorted before the 40 are kept, "+N more" row |
+| T113-3 | fixed | Sports consent text says the real pace (30 min, 1-5 min around a followed game) |
+| T114-4 | fixed | SNMP since-last-run: all counters n/a is "couldn't compare", not "nothing grew" |
+| T115-1 | fixed | ISP report outages: the longest first, the rest counted |
+| T115-2 | fixed | Currency consent text: fetched while the page is open or the widget shows a currency |
+| T115-3 | fixed | Proxy picture: none when Windows wasn't asked |
+| T116-2 | fixed | DASH $$ is a literal $ |
+| T117-1 | fixed | HTTP picture: none when no page came back |
+| T117-2 | fixed | NTP picture: none when no time came back |
+| T117-3 | fixed | RADIUS/TACACS picture: none when nothing was sent |
+| T117-4 | fixed | Key pictures: none when nothing was made |
+| T117-5 | fixed | Hosts / DNS-rules pictures: none when the file or DNS wasn't read |
+| T119-2 | fixed | Decide.Fill: one pass - inserted text is never read as a {key} |
+| T120-4 | fixed | SMTP path MX: SERVFAIL/REFUSED is "couldn't check"; NXDOMAIN is "doesn't exist" |
+| T121-2 | fixed | Weather places: a set, parsing stops at the 8 shown |
+| T121-3 | fixed | Redact: the Wi-Fi name is hidden before the placeholders go in |
+| T122-3 | fixed | GPO picture reads the producer's "Applied" rows; none when nothing listed |
+| T122-4 | fixed | Crash picture matches the short, translated day names the producer writes |
+| T122-5 | fixed | Shares picture: none when nothing was listed |
+| T122-6 | fixed | Port picture: none when no knock happened (red alone isn't "dropped") |
+| T122-7 | fixed | Mail picture: none when no greeting was read |
+| T122-10 | fixed | Certificate card: none when the certificate couldn't be read |
+| T122-11 | fixed | NRPT: rules that couldn't be read aren't "none" |
+| T122-8 | fixed | DSCP picture: none when nothing was pinged |
+| T122-9 | fixed | Firewall picture: a blank app box is a "u" refusal - no picture (one rule) |
+| T123-3 | fixed | HTTP timing: a fast error page makes the headline amber and says the status |
+| T123-4 | fixed | Mail check: a non-220 greeting stops there - no "STARTTLS not offered" from a refusal |
+| T124-2 | fixed | Clean: the home folder placeholder can't be matched by a username |
+| T125-3 | fixed | Is it down: a 5xx answer counts as down |
+| T126-1 | fixed | Bank of Canada series: believable dates only, at most 7,300 days |
