@@ -104,7 +104,9 @@ namespace AdeeboMeter
             phoneCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPhone(e.Graphics); }; Wire(phoneCanvas);
             // drop a file anywhere on the page: it goes to the linked phone
             phoneCanvas.DragEnter += (s, e) => { e.Effect = PhoneOn() && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; };
-            phoneCanvas.DragDrop += (s, e) => { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; var r = Remote.Now; if (f != null && f.Length > 0 && r != null && r.St == Remote.State.Paired && File.Exists(f[0])) r.SendFile(f[0]); };
+            phoneCanvas.DragDrop += (s, e) => { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; var r = Remote.Now; if (f == null || f.Length == 0 || r == null || r.St != Remote.State.Paired) return;
+                if (f.Length > 1) { var h = r.SendState; if (h != null) h(string.Format(L.T("One file at a time - {0} were dropped, none sent. Drop just one."), f.Length)); return; }   /* T90-5: never one sent and the rest silently left */
+                if (File.Exists(f[0])) r.SendFile(f[0]); };
             phonePage.Controls.Add(phoneCanvas);
             // the link button, left of the buddy in the top line
             if (header != null) { linkBtn = new LinkPill(); linkBtn.Click += delegate { LinkClicked(); }; header.Controls.Add(linkBtn); linkBtn.Sync(); }

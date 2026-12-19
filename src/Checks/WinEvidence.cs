@@ -20,8 +20,8 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string err;
             // address conflicts
-            var conf = EvLog.Recent("System", "EventID=4199", 24 * 7, 5, out err);
-            rows.Add(conf.Count > 0 ? R(2, "Address conflict", conf.Count + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
+            var conf = EvLog.Recent("System", "EventID=4199", 24 * 7, 5, out err);   /* T84-3: 5 read at most - "5 or more" is said */
+            rows.Add(conf.Count > 0 ? R(2, "Address conflict", (conf.Count >= 5 ? "5 or more" : conf.Count.ToString(CultureInfo.InvariantCulture)) + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
                                     : R(err == "" ? 0 : 3, "Address conflict", err == "" ? "none in the last 7 days" : err, "", err == "" ? "w" : "u"));
             // network profile + firewall
             try
@@ -82,15 +82,16 @@ namespace AdeeboMeter
                         string ip = u.Address.ToString();
                         if (ip.StartsWith("169.254.", StringComparison.Ordinal)) rows.Add(R(2, "Address", ip + " - made up by Windows", "No DHCP server answered: the router didn't give an address. Restart the router, or check the cable / Wi-Fi password.", "w"));
                         else if (u.PrefixOrigin == PrefixOrigin.Dhcp && (u.DhcpLeaseLifetime >= uint.MaxValue - 1 || u.DhcpLeaseLifetime >= 0xFFFFFFFFL || u.DhcpLeaseLifetime > 365L * 86400 * 10)) rows.Add(R(0, "DHCP lease", ip + " · never runs out (an infinite lease)", "", "w"));   /* bug-hunt L-214: not "1193046 h left" */
-                        else if (u.PrefixOrigin == PrefixOrigin.Dhcp) { var left = TimeSpan.FromSeconds(u.DhcpLeaseLifetime);
+                        else if (u.PrefixOrigin == PrefixOrigin.Dhcp) { var left = TimeSpan.FromSeconds(u.DhcpLeaseLifetime); bool leftKnown = false;
                             // 1.1.6 test: .NET's lifetime said 162 h while the DHCP tool said 47 h - the registry's end time is the real one
-                            try { using (var lk = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + nic.Id)) { var v = lk == null ? null : lk.GetValue("LeaseTerminatesTime"); long t = 0; if (v != null && (v is int ? (t = (uint)(int)v) >= 0 : long.TryParse(v.ToString(), out t)) && t > 0 && t < 0xFFFFFFFFL) { var end = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime(); if (end > DateTime.Now) left = end - DateTime.Now; } } } catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (System.IO.IOException) { } rows.Add(R(left.TotalMinutes < 10 ? 1 : 0, "DHCP lease", ip + " · " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " left", "", "w")); }
+                            try { using (var lk = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + nic.Id)) { var v = lk == null ? null : lk.GetValue("LeaseTerminatesTime"); long t = 0; if (v != null && (v is int ? (t = (uint)(int)v) >= 0 : long.TryParse(v.ToString(), out t)) && t > 0 && t < 0xFFFFFFFFL) { var end = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime(); if (end > DateTime.Now) { left = end - DateTime.Now; leftKnown = true; } } } } catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (System.IO.IOException) { } if (!leftKnown) rows.Add(R(3, "DHCP lease", ip + " · a " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " lease - how much is left couldn't be read", "", "w"));   /* 19 Dec (T85-3): the lease's length isn't the time left */
+                            else rows.Add(R(left.TotalMinutes < 10 ? 1 : 0, "DHCP lease", ip + " · " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " left", "", "w")); }
                     }
                 }
                 catch (Exception e) { Program.Log("lease: " + e.Message); }
             }
             var dh = EvLog.Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=1 or Level=2 or Level=3", 24 * 7, 5, out err);   /* tool-run 22 Nov: "found a match in the cache" (information) was counted as trouble */
-            if (dh.Count > 0) rows.Add(R(1, "DHCP trouble", dh.Count + " events in 7 days - last: " + First(dh[0].Text), "", "w"));
+            if (dh.Count > 0) rows.Add(R(1, "DHCP trouble", (dh.Count >= 5 ? "5 or more" : dh.Count.ToString(CultureInfo.InvariantCulture)) + " events in 7 days - last: " + First(dh[0].Text), "", "w"));
             else if (err != "") rows.Add(R(3, "DHCP trouble", "the DHCP log couldn't be read", "", "u"));   /* T12-15: unreadable is said, not silence */
             return rows;
         }
@@ -100,9 +101,12 @@ namespace AdeeboMeter
         public static List<string[]> Auth()
         {
             var rows = new List<string[]>(); string e1, e2;
-            var wl = EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8002 or EventID=12013 or EventID=11006", 24 * 7, 8, out e1);
-            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15502 or EventID=15514", 24 * 7, 8, out e2);
-            foreach (var e in wl.Concat(wd).OrderByDescending(x => x.T).Take(10))
+            var wl = EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8002 or EventID=12013 or EventID=11006", 24 * 7, 50, out e1);
+            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15502 or EventID=15514", 24 * 7, 50, out e2);
+            /* T96-7: how many there were, and from when - the list shows the newest ten */
+            var allF = wl.Concat(wd).OrderByDescending(x => x.T).ToList();
+            if (allF.Count > 0) rows.Add(R(2, "Failed sign-ins, 7 days", (wl.Count >= 50 || wd.Count >= 50 ? "50 or more" : allF.Count.ToString(CultureInfo.InvariantCulture)) + " (" + wl.Count + " Wi-Fi, " + wd.Count + " wired) · first " + allF[allF.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (allF.Count > 10 ? " · the newest 10 below" : ""), "", "w"));
+            foreach (var e in allF.Take(10))
             {
                 string reason = Reason(e.Text);
                 rows.Add(R(2, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));

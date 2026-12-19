@@ -149,7 +149,7 @@ namespace AdeeboMeter
                     string[][] tiles = {
                         new[] { "BROKER DELAY", last == null || double.IsNaN(last.Far) ? "-" : Ms(last.Far) + " ms", day == null || double.IsNaN(day.FarNormal) ? "" : L.T("usual ") + Ms(day.FarNormal) },
                         new[] { "JITTER", double.IsNaN(jit) ? "-" : Ms(jit) + " ms", double.IsNaN(jit) ? "" : jit < 10 ? L.T("steady") : L.T("jumpy") },
-                        new[] { "LOSS (1 MIN)", n == 0 ? "-" : (lost * 100 / n).ToString(CultureInfo.CurrentCulture) + "%", n == 0 ? L.T("not measured") : lost == 0 ? L.T("no drops") : lost + L.T(" lost") },
+                        new[] { "LOSS (1 MIN)", n == 0 ? "-" : (100.0 * lost / n).ToString(lost > 0 && 100.0 * lost / n < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + "%"   /* T82-2: 1 of 30 is 3%, not 0% */, n == 0 ? L.T("not measured") : lost == 0 ? L.T("no drops") : lost + L.T(" lost") },
                         new[] { "YOUR ROUTER", last == null ? "-" : last.RouterLost ? L.T("no reply") : double.IsNaN(last.Router) ? "-" : Ms(last.Router) + " ms", last == null ? "" : last.Wifi ? (last.Signal >= 0 ? "Wi-Fi " + last.Signal + "%" : L.T("Wi-Fi, signal hidden")) : L.T("cable") },   /* AM-CG-129: Wi-Fi with location off is still Wi-Fi */
                         new[] { "LAST HICCUP", lastDip == null ? "-" : lastDip.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), lastDip == null ? (day != null && (Heard(day) || samples.Any(z => !double.IsNaN(z.Far))) ? L.T("none today") : L.T("not measured")) : L.T(WatchKit.BlameName(lastDip.Blame, Trading.FarName)) } };
                     float tw = (w - 44 * S - 4 * 10 * S) / 5;

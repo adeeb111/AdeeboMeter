@@ -130,7 +130,7 @@ namespace AdeeboMeter
             {
                 Doctor.SnapToday(); var dr = Doctor.Analyse(14);
                 int nBoot = dr.Changes.Count(c => c.Kind == "restart"), nCrash = dr.Changes.Count(c => c.Kind == "crash"), nRest = dr.Changes.Count - nBoot - nCrash;   /* 19 Dec (T145-1): restarts and crashes counted apart from changes */
-                add(3, "Changes in 14 days", dr.Changes.Count == 0 ? "none recorded" : nRest + " (updates, drivers, apps, settings, hardware)" + (nCrash > 0 ? " · " + nCrash + " crashes or power losses" : "") + (nBoot > 0 ? " · " + nBoot + " restarts" : ""), "", "w", "doctor");
+                add(3, "Changes in 14 days", dr.Changes.Count == 0 ? "none recorded" : (dr.Capped ? "at least " : "") + nRest + " (updates, drivers, apps, settings, hardware)" + (nCrash > 0 ? " · " + nCrash + " crashes or power losses" : "") + (nBoot > 0 ? " · " + nBoot + " restarts" : ""), "", "w", "doctor");
                 if (dr.Suspect != null) add(1, "Suspect", dr.Suspect.What + " · " + dr.Suspect.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), dr.Why, "w", "doctor");
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc doctor: " + e.Message); add(3, "Changes", "couldn't be read here", "", "u", "doctor"); }
@@ -165,6 +165,7 @@ namespace AdeeboMeter
                 : worst.Count == 0 ? "Your PC is in good shape: nothing found holding it back, and Windows is stable."   /* hunt 19 T4-3: no claim about parts that weren't judged (a desktop has no battery) */
                 : worst[0].Item1 == 2 ? worst.Count + (worst.Count == 1 ? " thing needs" : " things need") + " attention - the most important: " + worst[0].Item2
                 : worst.Count + (worst.Count == 1 ? " small thing" : " small things") + " to look at - first: " + worst[0].Item2;
+            if (worst.Count > 0 && unread.Count > 0) verdict += " · not read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "");   /* T97-5: the unread parts are said with a finding too */
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
             top.Add(R(worst.Count == 0 ? (unread.Count > 0 ? 3 : 0) : worst[0].Item1, "Verdict", verdict, worst.Count > 0 && worst[0].Item3 != "" ? "Click a row to open the tool that digs deeper." : "", "i", worst.Count > 0 ? worst[0].Item3 : ""));

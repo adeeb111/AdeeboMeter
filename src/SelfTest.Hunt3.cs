@@ -60,7 +60,7 @@ namespace AdeeboMeter
                     tv.Status(new List<TermView.Seg> { new TermView.Seg("running 1 s", System.Drawing.Color.White) });
                     tv.Status(new List<TermView.Seg> { new TermView.Seg("running 2 s", System.Drawing.Color.White) });
                     using (var bmp = new System.Drawing.Bitmap(600, 400)) tv.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, 600, 400));
-                    string all = tv.AllText(); if (all.IndexOf("running 2 s", StringComparison.Ordinal) < 0 || all.IndexOf("running 1 s", StringComparison.Ordinal) >= 0) throw new InvalidOperationException("status line: " + all.Replace("\n", "\\n"));
+                    string all = tv.ShownText(); if (all.IndexOf("running 2 s", StringComparison.Ordinal) < 0 || all.IndexOf("running 1 s", StringComparison.Ordinal) >= 0 || tv.AllText().IndexOf("running", StringComparison.Ordinal) >= 0 /* T81-4: not in the copied log */) throw new InvalidOperationException("status line: " + all.Replace("\n", "\\n"));
                 }
             });
         }

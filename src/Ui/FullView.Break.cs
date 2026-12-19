@@ -166,15 +166,16 @@ namespace AdeeboMeter
         internal static string LayerSummary(LayerResult lr)
         {
             var bad = lr.Layers.Where(l => l.State == 2 && l.Lv == 2).Select(l => L.T(l.Name)).ToList(); var look = lr.Layers.Where(l => l.State == 2 && l.Lv == 1).Select(l => L.T(l.Name)).ToList();
-            int fine = lr.Layers.Count(l => l.State == 2 && Levels.IsFine(l.Lv)), skipped = lr.Layers.Count(l => l.State == 3);
+            int fine = lr.Layers.Count(l => l.State == 2 && Levels.IsFine(l.Lv)), skipped = lr.Layers.Count(l => l.State == 3), notRun = lr.Layers.Count(l => l.State == 0 || l.State == 1);   /* T94-7: layers a Stop left unreached */
             int unknown = lr.Layers.Count(l => l.State == 2 && !Levels.IsFine(l.Lv) && l.Lv != Levels.Look && l.Lv != Levels.Bad);   /* 16 Dec: a layer that couldn't be checked was counted as fine */
             var parts = new List<string>();
             if (bad.Count > 0) parts.Add(string.Format(bad.Count == 1 ? L.T("1 problem ({0})") : L.T("{1} problems ({0})"), string.Join(", ", bad), bad.Count));
             if (look.Count > 0) parts.Add(string.Format(L.T("{1} to look at ({0})"), string.Join(", ", look), look.Count));
-            if (parts.Count == 0 && unknown == 0 && skipped == 0) parts.Add(string.Format(L.T("all {0} layers fine"), fine));
+            if (parts.Count == 0 && unknown == 0 && skipped == 0 && notRun == 0) parts.Add(string.Format(L.T("all {0} layers fine"), fine));
             else if (parts.Count == 0) parts.Add(string.Format(L.T("{0} fine"), fine));
             if (unknown > 0) parts.Add(string.Format(L.T("{0} couldn't be checked"), unknown));
             if (skipped > 0) parts.Add(string.Format(L.T("{0} skipped"), skipped));
+            if (notRun > 0) parts.Add(string.Format(L.T("{0} not checked (stopped)"), notRun));
             return L.T("Full check") + ": " + string.Join(" · ", parts);
         }
         // before the first run: what each layer looks at

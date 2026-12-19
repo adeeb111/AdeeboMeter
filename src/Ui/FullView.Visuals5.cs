@@ -313,7 +313,9 @@ namespace AdeeboMeter
                         if (inBlock != null) s.Add(Rd(X(1, 0, L.T("blocked"), Cut(inBlock[1] + " · " + inBlock[2], 70), double.NaN), 1));
                         else if (inAllow != null) s.Add(X(1, 2, L.T("allowed"), Cut(inAllow[1] + " · " + inAllow[2], 70), double.NaN));
                         else s.Add(Rd(X(1, 0, ran ? L.T("blocked (no rule allows it)") : L.T("allowed"), ran ? L.T("Windows' default: incoming blocked") : L.T("a rule matches"), double.NaN), ran ? 1 : -1));
-                        s.Add(X(2, 0, L.T("its answers go out"), L.T("outgoing is allowed unless a rule says no"), double.NaN));
+                        var outBlock = rules.FirstOrDefault(o => o[2].StartsWith("BLOCK out", StringComparison.Ordinal));   /* 19 Dec (T80-3): an outgoing block rule is shown, not "allowed" */
+                        if (outBlock != null) s.Add(Rd(X(2, 0, L.T("blocked going out"), Cut(outBlock[1] + " · " + outBlock[2], 70), double.NaN), 1));
+                        else s.Add(X(2, 0, L.T("its answers go out"), L.T("outgoing is allowed unless a rule says no"), double.NaN));
                         cap = "WINDOWS FIREWALL AND " + app.ToUpperInvariant(); foot = "Rules are per network type: Private, Domain, Public. An app allowed on Private is still blocked on café Wi-Fi (Public).";
                     }
                     break;
@@ -454,7 +456,8 @@ namespace AdeeboMeter
                 Theme.Fill(g, new RectangleF(bx, by, bw * f, 12 * S), 6 * S, left < 0 ? Theme.Red : left < 30 ? Theme.Amber : Theme.Green);
                 using (var p = new Pen(Theme.Ink, 2 * S)) g.DrawLine(p, bx + bw * f, by - 4 * S, bx + bw * f, by + 16 * S);
                 VText(g, dm[0].Value, Draw.fTiny, Theme.Sub, bx, by + 18 * S); var e = g.MeasureString(dm[1].Value, Draw.fTiny); VText(g, dm[1].Value, Draw.fTiny, Theme.Sub, bx + bw - e.Width, by + 18 * S);
-                VTextC(g, left < 0 ? L.T("expired") : ((int)left).ToString(CultureInfo.CurrentCulture) + " " + L.T("days left"), Draw.fBodyB, left < 30 ? Theme.Red : Theme.Ink, bx + bw / 2, by + 40 * S, bw);
+                bool notYet = DateTime.Now < d0;   /* T88-4: a certificate that starts later isn't healthy today */
+                VTextC(g, notYet ? L.T("not valid yet") : left < 0 ? L.T("expired") : ((int)left).ToString(CultureInfo.CurrentCulture) + " " + L.T("days left"), Draw.fBodyB, notYet || left < 30 ? Theme.Red : Theme.Ink, bx + bw / 2, by + 40 * S, bw);
             }
             else
             {

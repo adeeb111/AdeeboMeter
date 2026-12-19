@@ -220,7 +220,10 @@ namespace AdeeboMeter
                     if (pRx >= 0 && rx >= pRx && tx >= pTx)
                     {
                         double sec = Math.Max(0.2, (now - pNetT).TotalSeconds);
-                        Down.Add((rx - pRx) * 8 / sec / 1e6); Up.Add((tx - pTx) * 8 / sec / 1e6); DownBytesTotal += rx - pRx;
+                        /* 19 Dec (T85-4): after a gap (sleep, a stall) the graph starts again - one sample averaged over hours isn't "the last 30 seconds" */
+                        if (sec > 10) { Down.Clear(); Up.Clear(); }
+                        else { Down.Add((rx - pRx) * 8 / sec / 1e6); Up.Add((tx - pTx) * 8 / sec / 1e6); }
+                        DownBytesTotal += rx - pRx;
                         // today's totals for the speed widget (like DU Meter): reset at midnight, this adapter's bytes while AdeeboMeter runs
                         if (DateTime.Today != dayOf) { dayOf = DateTime.Today; DayDown = 0; DayUp = 0; }
                         DayDown += rx - pRx; DayUp += tx - pTx;

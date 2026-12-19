@@ -46,10 +46,10 @@ namespace AdeeboMeter
             public long Pkts, Bytes; public double Pps; public string State = ""; public long TsharkMB;
             public List<string[]> ByApp = new List<string[]>();   /* app, bytes, rate Mb/s, share % */
             public List<string[]> Calls = new List<string[]>();   /* direction + far end, kind, packets, loss, jitter, MOS, level */
-            public List<string> DhcpServers = new List<string>(); public bool Extras;
+            public List<string> DhcpServers = new List<string>(); public bool Extras, DhcpMore;
         }
         sealed class Rtp { public string Dir = "", Remote = ""; public long Count, BaseExt = -1, MaxExt, Cycles, LastSeq = -1, PrevExpected; /* PrevExpected: packets expected in earlier numbering runs (a sender restart) */ public double FirstT, FirstTs, PrevT, PrevTs, Rate, Jitter; }
-        readonly Dictionary<string, Rtp> rtp = new Dictionary<string, Rtp>(); readonly HashSet<string> dhcp = new HashSet<string>();
+        readonly Dictionary<string, Rtp> rtp = new Dictionary<string, Rtp>(); readonly HashSet<string> dhcp = new HashSet<string>(); bool dhcpMore;
         static bool? extrasOk; bool usingExtras; string startGuid = "";
         static readonly string[] extraFields = { "frame.time_relative", "rtp.ssrc", "rtp.seq", "rtp.timestamp", "dhcp.option.dhcp_server_id" };
         static readonly double[] Clocks = { 8000, 16000, 24000, 32000, 48000, 90000 };
@@ -85,7 +85,7 @@ namespace AdeeboMeter
             Guid g; if (!Guid.TryParse((ifaceGuid ?? "").Trim('{', '}'), out g)) { Error = "No active adapter to capture on."; return false; }
             if (!Available) { Error = Voice.P("Live capture needs Wireshark (tshark) and Npcap - not on this PC.", "Live capture needs Wireshark and Npcap."); return false; }
             iface = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}"; startGuid = g.ToString();
-            lock (k) { phs.Clear(); convs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); pkts = bytes = prevPkts = 0; }
+            lock (k) { phs.Clear(); convs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); dhcpMore = false; pkts = bytes = prevPkts = 0; }
             local = new HashSet<string>();
             try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) foreach (var ua in n.GetIPProperties().UnicastAddresses) local.Add(ua.Address.ToString().Split('%')[0]); } catch { }
             Error = ""; RingError = ""; started = DateTime.UtcNow; running = true;
@@ -169,7 +169,7 @@ namespace AdeeboMeter
             var rd = reader; reader = null; if (rd != null && rd != Thread.CurrentThread) rd.Join(2000);   /* tshark is gone, so its reader ends */
             ts = null; ring = null; feed = null; tsOut = null;
             try { if (Directory.Exists(RingDir)) foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
-            lock (k) { convs.Clear(); names.Clear(); phs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); }
+            lock (k) { convs.Clear(); names.Clear(); phs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); dhcpMore = false; }
             if (was) Program.Log("Live capture stopped");
         }
 
@@ -251,7 +251,7 @@ namespace AdeeboMeter
                 if (f.Length >= 21)
                 {
                     if (extrasOk == null && pkts > 20) extrasOk = true;
-                    string ds = First(f[20]); if (ds != "" && dhcp.Count < 16) dhcp.Add(ds);
+                    string ds = First(f[20]); if (ds != "" && !dhcp.Contains(ds)) { if (dhcp.Count < 16) dhcp.Add(ds); else dhcpMore = true; }   /* T96-2: past 16 it's said, not silently dropped */
                     if (f[17] != "" && f[18] != "" && src != "") AddRtp(First(f[17]), local.Contains(dst) ? "in" : "out", local.Contains(dst) ? src : dst, f[16], First(f[18]), First(f[19]));
                 }
                 if (src == "" || l4 == "") return;
@@ -370,7 +370,7 @@ namespace AdeeboMeter
                 // a short stream (a test call of a few seconds): listed, but not judged - too few packets for loss and jitter to mean anything
                 foreach (var r in rtp.Values.Where(x => x.Count >= 25 && x.Count < 100).OrderByDescending(x => x.Count).Take(Math.Max(0, 6 - v.Calls.Count)))
                     v.Calls.Add(new[] { (r.Dir == "in" ? "from " : "to ") + r.Remote, "short call", r.Count.ToString("N0", CultureInfo.CurrentCulture), "-", "-", "-", "3" });
-                v.DhcpServers = dhcp.ToList(); v.Extras = usingExtras;
+                v.DhcpServers = dhcp.ToList(); v.DhcpMore = dhcpMore; v.Extras = usingExtras;
                 foreach (var cat in new[] { "TCP retransmissions", "Duplicate ACKs", "Segments lost before capture", "Out of order", "Zero window", "Connection resets (RST)", "TLS alerts" })
                 {
                     int n; expert.TryGetValue(cat, out n);

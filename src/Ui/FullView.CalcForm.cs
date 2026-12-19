@@ -263,7 +263,7 @@ namespace AdeeboMeter
             if (a.All(z => z == "")) { tbRows = null; tbCanvas.Invalidate(); return; }
             try { res = t.Do(a, new Toolkit.Run()) ?? new List<string[]>(); }
             catch (Exception e) { Program.Log("calc " + t.Id + ": " + e.Message); res = new List<string[]> { new[] { "2", "Couldn't work it out", Draw.Trunc(e.Message, 100), "", "u" } }; }
-            tbRows = res; tbAt = DateTime.Now; tbShown = a; tbRowsKey = string.Join("|", a); tbCompare = false;
+            tbInputsEdited = false; tbRows = res; tbAt = DateTime.Now; tbShown = a; tbRowsKey = string.Join("|", a); tbCompare = false;
             if (calcTouched && !calcEarned.Contains(t.Id) && !res.Any(o => o.Length > 0 && o[0] == "2")) { calcEarned.Add(t.Id); Earn(t.Id, true); }
             tbLast[t.Id] = new PrevRun { Inputs = tbRowsKey, At = tbAt, Rows = res, Shown = a };
             InvalidateBelowPicture();

@@ -119,7 +119,7 @@ namespace AdeeboMeter
         static string Str(string v)
         {
             var sb = new StringBuilder("\"");
-            string cut = v ?? ""; if (cut.Length > 80) cut = cut.Substring(0, char.IsHighSurrogate(cut[79]) ? 79 : 80);   /* finding 21: never half an emoji */
+            string cut = v ?? ""; if (cut.Length > 80) cut = cut.Substring(0, char.IsHighSurrogate(cut[78]) ? 78 : 79) + "\u2026";   /* finding 21: never half an emoji; T92-4: a cut name shows it was cut */
             foreach (char c in cut)
                 if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < ' ') sb.Append(' '); else sb.Append(c);
             return sb.Append('"').ToString();
@@ -297,7 +297,7 @@ namespace AdeeboMeter
                 }
                 // hunters17 LAB17-L8: a browser tab can't be closed from here, so the second open in a session points at the first
                 // instead of leaving another tab behind each time
-                if ((DateTime.UtcNow - browserOpened).TotalMinutes < 30) { browserOpened = DateTime.UtcNow; return L.T("The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window)."); }
+                if ((DateTime.UtcNow - browserOpened).TotalMinutes < 30) { /* T93-4: asking again doesn't restart the 30 minutes */ return L.T("The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window)."); }
                 using (Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })) { }   /* no Edge: the default browser, without the path (a file link loses the #) */
                 browserOpened = DateTime.UtcNow;
                 // finding 40: say what's lost - the chosen drawing, and that what's drawn or solved there stays in that browser

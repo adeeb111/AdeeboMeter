@@ -426,6 +426,8 @@ namespace AdeeboMeter
             Deactivate += delegate { SetTipKey(null); };
             FormClosed += delegate
             {
+                /* 19 Dec (T78-2): every popup's filter goes with the window - one left behind kept running against a closed window */
+                foreach (var popF in new IMessageFilter[] { pageFilter, buddyFilter, topFilter, langFilter }) if (popF != null) Application.RemoveMessageFilter(popF);
                 if (histBmp != null) { histBmp.Dispose(); histBmp = null; }
                 if (weekBmp != null) { weekBmp.Dispose(); weekBmp = null; }
                 // review 5 Dec: minimising closes this window - a Live watch, a break check and the maps go with it (the corner keeps watching)
@@ -490,8 +492,11 @@ namespace AdeeboMeter
         static void Prep(Graphics g) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast; }
 
         string bugPage = "overview"; DateTime bugCopied = DateTime.MinValue;   /* the page a bug report names: the last one before About */
+        /* 19 Dec (T80-2): a page change or the palette closes every popup - none stays over a page it doesn't belong to */
+        void HidePopups() { HideTopMenu(); HideBuddySheet(); HideLangSheet(); HidePageMenu(); if (viewSheet != null && viewSheet.Visible) HideViewSheet(); }
         void ShowTab()
         {
+            HidePopups();
             if (linePages.Count > 0 && pathPanel != null) pathPanel.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */
             UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   /* leaving History ends an "Opened from" visit (review 21 Nov) */

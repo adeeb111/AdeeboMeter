@@ -139,7 +139,8 @@ namespace AdeeboMeter
             cachedLines = cachedLines - n + 1; cache.InsertRange(0, Wrap(0, note.S, false, cacheCols));
         }
         void Changed() { Invalidate(); }
-        public string AllText() { return string.Join("\n", lines.Select(l => l.Text)); }
+        internal string ShownText() { return string.Join("\n", lines.Select(l => l.Text)); }   /* the self-test: what is on screen, the status row too */
+        public string AllText() { return string.Join("\n", (statusOn && liveAt >= 0 ? lines.Take(liveAt) : lines).Select(l => l.Text)); }   /* 19 Dec (T81-4): the ticking "running..." row is not part of the log */
 
         // ---------- layout: every logical line wrapped into rows of Cols characters; all but the last line cached
         int Cols { get { return Math.Max(10, (int)((ClientSize.Width - 2 * Pad - 10 * Draw.S) / cw) - GutterCols); } }   /* the scroll bar and the numbers keep their own room */

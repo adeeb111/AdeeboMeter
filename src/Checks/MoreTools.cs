@@ -230,9 +230,9 @@ namespace AdeeboMeter
                 if (st != "open") { rows.Add(R(2, h, "HTTPS port " + st, "", "m")); continue; }
                 bool early; X509Days(h, out ms, out early);
                 if (early) { rows.Add(R(2, h, "reachable · " + a0 + " · the certificate isn't valid yet - visitors get a warning today", "", "m")); continue; }   /* 19 Dec (T34-1) */
-                int days = double.IsNaN(ms) ? -1 : (int)ms;
+                int days = double.IsNaN(ms) ? -1 : (int)Math.Floor(ms);
                 bool expired = !double.IsNaN(ms) && ms < 0;
-                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)(-ms) + ((int)(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
+                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)Math.Floor(-ms) + ((int)Math.Floor(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
             }
             return rows;
         }
@@ -245,7 +245,7 @@ namespace AdeeboMeter
                 using (var c = Toolkit.Open(h, 443, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h)); if (!hs.Wait(6000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } }   /* close first: the stuck handshake ends before the stream is disposed */
             }
             catch (AggregateException) { } catch (SocketException) { } catch (IOException) { }
-            if (got != null) using (got) { days = Math.Floor((got.NotAfter - DateTime.Now).TotalDays); early = DateTime.Now < got.NotBefore; }
+            if (got != null) using (got) { days = (got.NotAfter - DateTime.Now).TotalDays;   /* T88-3: the fraction is kept - under a day is said in hours */ early = DateTime.Now < got.NotBefore; }
         }
 
         // ================================================================== Two-PC compare: two saved AdeeboMeter results, line by line

@@ -553,7 +553,6 @@ Adeebo Award	Adeebo Award
 Network detective	নেটওয়ার্ক গোয়েন্দা
 Packet whisperer	প্যাকেট বিশেষজ্ঞ
 +2, or +4 for the longer tests	+2, লম্বা পরীক্ষায় +4
-+3, once	+3, একবার
 +2	+2
 Answer its Check yourself question right first time	«নিজে পরীক্ষা করুন»-এর প্রশ্নে প্রথমবারেই সঠিক উত্তর দিন
 Meet a lab's challenge	ল্যাবের চ্যালেঞ্জ পূরণ করুন
@@ -2214,7 +2213,6 @@ switch / access point	সুইচ / অ্যাকসেস পয়েন্
 talks like: 	কথার ধরন: 
 teams you follow	আপনি যে দল অনুসরণ করেন
 test packet, stamped T1	পরীক্ষার প্যাকেট, T1 সময় দেওয়া
-th: cap reached	তম: সীমায় পৌঁছেছে
 that would be a leak	সেটি লিক হতো
 the	ওপরের
 the .adeebo file	.adeebo ফাইল
@@ -4137,7 +4135,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	নেটওয়ার্ক আঁকুন, পথ দেখুন, একটি সংযোগে সমস্যা তৈরি করে পরীক্ষা করুন।
 Drops this week	এই সপ্তাহের ড্রপ
 Dry	বৃষ্টির সম্ভাবনা নেই
-During the test (Mb/s, one point a second)	পরীক্ষার সময় (Mb/s, প্রতি সেকেন্ডে একটি বিন্দু)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	উদাহরণ—এই ফলে তারিখসহ কোনো ঘটনা নেই
 EXAMPLE - RUN IT FOR YOURS	উদাহরণ—নিজেরটা দেখতে চালান
 Each line says what it's based on. With too little history, it says so instead of guessing.	প্রতিটি লাইন বলে সেটি কিসের ভিত্তিতে। ইতিহাস কম থাকলে আন্দাজ না করে সেটাই বলে।
@@ -7884,3 +7881,15 @@ some rooms on another network	কিছু ঘর অন্য নেটওয�
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	পাঠানোর সময় ফাইলটি ছোট হয়ে গেছে - থামানো হলো। বদলানো শেষ হলে আবার পাঠান।
 Put this game back to the servers it came with? Your changes to it are removed.	এই গেমটিকে এর আসল সার্ভারে ফিরিয়ে নেবেন? এতে আপনার করা পরিবর্তন মুছে যাবে।
 Toronto closes	টরন্টো বন্ধ হয়
+Put the bar back to the default tabs? Your own order and added tabs go.	বারটি ডিফল্ট ট্যাবে ফিরিয়ে দেবেন? আপনার নিজের ক্রম ও যোগ করা ট্যাব চলে যাবে।
+for the inputs before your edit - run it again	আপনার সম্পাদনার আগের ইনপুটের জন্য - আবার চালান
+blocked going out	বাইরে যাওয়া আটকানো
+you and the destination	আপনি ও গন্তব্য
+not valid yet	এখনও বৈধ নয়
+One file at a time - {0} were dropped, none sent. Drop just one.	একবারে একটি ফাইল - {0}টি ছাড়া হয়েছে, কোনোটি পাঠানো হয়নি। শুধু একটি ছাড়ুন।
+cap reached on day {0}	{0} তারিখে সীমা পূর্ণ
+{0} not checked (stopped)	{0}টি পরীক্ষা হয়নি (থামানো হয়েছে)
+During the test (Mb/s, by time)	পরীক্ষার সময় (Mb/s, সময় অনুযায়ী)
+Already opening the lab - one moment.	ল্যাব খুলছে - এক মুহূর্ত।
+or more	বা তার বেশি
+in all	মোট

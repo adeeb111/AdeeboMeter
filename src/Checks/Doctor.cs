@@ -23,7 +23,7 @@ namespace AdeeboMeter
         {
             public List<UpdateBreak.DayStat> Days = new List<UpdateBreak.DayStat>();
             public List<Item> Changes = new List<Item>();
-            public Item Suspect; public string Why = "";
+            public Item Suspect; public string Why = ""; public bool Capped;   /* T99-6: a read hit its cap - counts are "at least" */
             public string WhyT; public int DataDays;   /* 28 Nov: Why with {0} in place of the day count - the page translates this one (Why stays English for reports) */
             public DateTime At = DateTime.Now; public int Snapshots;
             public bool LogErr;   /* QA 29 Nov CORE-ML11: a Windows event log read failed, so the changes list may be short */
@@ -172,12 +172,15 @@ namespace AdeeboMeter
             foreach (var c in UpdateBreak.Changes(days)) r.Changes.Add(new Item { T = c.T, Kind = c.Kind, What = c.What });
             string err; bool logErr = UpdateBreak.LastErr != "";
             // restarts and crashes: 6005 the event log started (a boot), 6008 the shutdown before it wasn't clean, 41 power lost
-            foreach (var e in EvLog.Recent("System", "EventID=6008 or EventID=41", days * 24, 40, out err)) r.Changes.Add(new Item { T = e.T, Kind = "crash", What = e.Id == 41 ? "the PC lost power or stopped responding" : "the PC didn't shut down cleanly" });
+            var crashEv = EvLog.Recent("System", "EventID=6008 or EventID=41", days * 24, 40, out err); r.Capped |= crashEv.Count >= 40;
+            foreach (var e in crashEv) r.Changes.Add(new Item { T = e.T, Kind = "crash", What = e.Id == 41 ? "the PC lost power or stopped responding" : "the PC didn't shut down cleanly" });
             logErr |= !string.IsNullOrEmpty(err);
-            int boots = 0; foreach (var e in EvLog.Recent("System", "EventID=6005", days * 24, 60, out err)) { boots++; if (boots <= 40) r.Changes.Add(new Item { T = e.T, Kind = "restart", What = "Windows started" }); }
+            var bootEv = EvLog.Recent("System", "EventID=6005", days * 24, 60, out err); r.Capped |= bootEv.Count > 40;
+            int boots = 0; foreach (var e in bootEv) { boots++; if (boots <= 40) r.Changes.Add(new Item { T = e.T, Kind = "restart", What = "Windows started" }); }
             logErr |= !string.IsNullOrEmpty(err);
             // hardware arriving or leaving (Kernel-PnP 410/430 configure, UserPnp 20003 driver for a new device)
-            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20003", days * 24, 40, out err)) r.Changes.Add(new Item { T = e.T, Kind = "hardware", What = "new device: " + Draw.Trunc(Regex.Replace(e.Text ?? "", @"\s+", " "), 90) });
+            var pnpEv = EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20003", days * 24, 40, out err); r.Capped |= pnpEv.Count >= 40;
+            foreach (var e in pnpEv) r.Changes.Add(new Item { T = e.T, Kind = "hardware", What = "new device: " + Draw.Trunc(Regex.Replace(e.Text ?? "", @"\s+", " "), 90) });
             logErr |= !string.IsNullOrEmpty(err); r.LogErr = logErr;
             // what the daily snapshots say changed, day to day
             var sd = SnapDays().Where(d => d >= DateTime.Today.AddDays(-days)).ToList(); r.Snapshots = sd.Count;

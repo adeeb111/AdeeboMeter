@@ -105,10 +105,11 @@ namespace AdeeboMeter
             string r = m.Success ? m.Groups[1].Value : text.Split('\n')[0];
             return Draw.Trunc(r.Trim().TrimEnd('.'), 110);
         }
+        public const int DropsCap = 100, DhcpCap = 50;   /* T99-7: enough to count a bad day; the page draws 12 and says the rest */
         public static List<string[]> WifiDrops(double hours, out string err)
         {
             var rows = new List<string[]>();
-            foreach (var e in Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8003 or EventID=8002", hours, 12, out err))
+            foreach (var e in Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8003 or EventID=8002", hours, DropsCap, out err))
             {
                 string why = Field(e.Xml, e.Id == 8002 ? "FailureReason" : "Reason"); if (why == "") why = ReasonOf(e.Text);
                 string ssid = Field(e.Xml, "SSID");
@@ -119,7 +120,7 @@ namespace AdeeboMeter
         public static List<string[]> DhcpProblems(double hours, out string err)
         {
             var rows = new List<string[]>();
-            foreach (var e in Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=2 or Level=3", hours, 8, out err))
+            foreach (var e in Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=2 or Level=3", hours, DhcpCap, out err))
                 rows.Add(new[] { e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc((e.Text != "" ? e.Text : "DHCP event " + e.Id).Split('\n')[0].Trim(), 110), "1" });
             return rows;
         }

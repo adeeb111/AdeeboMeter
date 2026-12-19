@@ -553,7 +553,6 @@ Adeebo Award	Prix Adeebo
 Network detective	Détective réseau
 Packet whisperer	Murmureur de paquets
 +2, or +4 for the longer tests	+2, ou +4 pour les tests longs
-+3, once	+3, une fois
 +2	+2
 Answer its Check yourself question right first time	Répondez juste du premier coup à sa question Vérifiez-vous
 Meet a lab's challenge	Relevez le défi d'un labo
@@ -2223,7 +2222,6 @@ switch / access point	commutateur / point d’accès
 talks like: 	parle comme : 
 teams you follow	équipes suivies
 test packet, stamped T1	paquet de test horodaté T1
-th: cap reached	e : limite atteinte
 that would be a leak	ce serait une fuite
 the	le
 the .adeebo file	le fichier .adeebo
@@ -2758,7 +2756,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	Dessinez votre réseau, voyez le chemin, brisez une chose.
 Drops this week	Coupures cette semaine
 Dry	Sec
-During the test (Mb/s, one point a second)	Pendant le test (Mb/s, un point par seconde)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	EXEMPLE : AUCUN ÉVÉNEMENT DATÉ DANS CE RÉSULTAT
 EXAMPLE - RUN IT FOR YOURS	EXEMPLE : LANCEZ-LE POUR LE VÔTRE
 Each line says what it's based on. With too little history, it says so instead of guessing.	Chaque ligne dit sur quoi elle se base. Avec trop peu d'historique, elle le dit au lieu de deviner.
@@ -7896,3 +7893,15 @@ some rooms on another network	certaines pièces sur un autre réseau
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	Le fichier a raccourci pendant l'envoi - arrêté. Renvoyez-le quand il aura fini de changer.
 Put this game back to the servers it came with? Your changes to it are removed.	Remettre ce jeu sur ses serveurs d'origine ? Vos modifications seront supprimées.
 Toronto closes	Toronto ferme
+Put the bar back to the default tabs? Your own order and added tabs go.	Remettre la barre aux onglets par défaut ? Votre ordre et vos onglets ajoutés seront perdus.
+for the inputs before your edit - run it again	pour les valeurs d'avant votre modification - relancez
+blocked going out	bloqué en sortie
+you and the destination	vous et la destination
+not valid yet	pas encore valide
+One file at a time - {0} were dropped, none sent. Drop just one.	Un fichier à la fois - {0} déposés, aucun envoyé. Déposez-en un seul.
+cap reached on day {0}	plafond atteint le jour {0}
+{0} not checked (stopped)	{0} non vérifiées (arrêté)
+During the test (Mb/s, by time)	Pendant le test (Mb/s, dans le temps)
+Already opening the lab - one moment.	Le labo s'ouvre déjà - un instant.
+or more	ou plus
+in all	au total

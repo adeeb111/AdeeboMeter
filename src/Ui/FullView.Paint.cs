@@ -589,7 +589,8 @@ namespace AdeeboMeter
                 g.DrawString(v.State + "   ·   " + v.Pkts.ToString("N0", CultureInfo.CurrentCulture) + " packets   ·   " + Draw.MemStr(v.Bytes) + "   ·   " + v.Pps.ToString("0", CultureInfo.CurrentCulture) + " pkt/s", Draw.fMonoS, sub, x, y); y += 24 * S;
                 if (v.DhcpServers.Count > 1)
                 {
-                    string warn = Voice.P("Two DHCP servers are handing out addresses here (" + string.Join(", ", v.DhcpServers) + "). Only one should - the other may be a rogue device or a misconfigured router.", "Multiple DHCP servers seen: " + string.Join(", ", v.DhcpServers) + ".");
+                    string dl = string.Join(", ", v.DhcpServers) + (v.DhcpMore ? " and more" : ""), many = v.DhcpServers.Count == 2 && !v.DhcpMore ? "Two" : (v.DhcpMore ? "More than " + v.DhcpServers.Count : v.DhcpServers.Count.ToString(CultureInfo.InvariantCulture));   /* T96-2: the count as seen */
+                    string warn = Voice.P(many + " DHCP servers are handing out addresses here (" + dl + "). Only one should - " + (many == "Two" ? "the other" : "the others") + " may be a rogue device or a misconfigured router.", "Multiple DHCP servers seen: " + dl + ".");
                     var wh = Draw.Measure(warn, Draw.fBodyB, (int)(w - 28 * S)).Height; var wr = new RectangleF(x, y, w, wh + 20 * S);
                     Theme.Fill(g, wr, 10 * S, Theme.LvSoft(2)); using (var wb = new SolidBrush(Theme.LvText(2))) g.DrawString(warn, Draw.fBodyB, wb, new RectangleF(x + 14 * S, y + 10 * S, w - 28 * S, wh + 4));
                     Hint(liveCanvas, wr, "live.DHCP"); y += wr.Height + 12 * S;

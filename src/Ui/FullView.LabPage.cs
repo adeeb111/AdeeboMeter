@@ -13,7 +13,7 @@ namespace AdeeboMeter
     // and only that click opens the lab's window (one at a time: the last one is closed first, and keeps what you drew).
     sealed partial class FullView
     {
-        Panel labPage; DB labCanvas; List<string[]> labSaved; volatile bool labSavedBusy; DateTime labSavedAt = DateTime.MinValue;
+        Panel labPage; DB labCanvas; List<string[]> labSaved; volatile bool labSavedBusy; DateTime labSavedAt = DateTime.MinValue; int labRetry;
         static readonly string[][] LabViewTiles = {
             new[] { "lan", "See my LAN", L.T("Every device on your network, grouped - with how fast each answers"), "users" },
             new[] { "path", "My path", L.T("The route your last trace or MTR took, hop by hop"), "route" },
@@ -29,6 +29,7 @@ namespace AdeeboMeter
             labCanvas = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             labCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLabPage(e.Graphics); }; Wire(labCanvas);
             labPage.Controls.Add(labCanvas);
+            Activated += delegate { if (tab == "lab") LabPageShown(); };   /* T83-6: drawings saved in the lab window show when you come back to this one */
             return labPage;
         }
         // your diagrams live in the lab window's own browser storage: read again when the page is shown (at most every 5 s)
@@ -47,6 +48,9 @@ namespace AdeeboMeter
                         if ((l == null || l.Count == 0) && labSaved != null && labSaved.Count > 0) labSavedAt = DateTime.UtcNow.AddSeconds(-4);
                         else { labSaved = l ?? new List<string[]>(); if (labSaved.Count == 0) labSavedAt = DateTime.UtcNow.AddSeconds(-4); }
                         labSavedBusy = false; if (labCanvas != null) labCanvas.Invalidate();
+                        /* T83-6: "look again soon" needs something to look - one quiet retry in 1.5 s while the page stays open, at most 5 in a row */
+                        if (l == null || l.Count == 0) { if (labRetry < 5) { labRetry++; var rt = new Timer { Interval = 1500 }; rt.Tick += delegate { rt.Stop(); rt.Dispose(); if (tab == "lab" && !IsDisposed) LabPageShown(); }; rt.Start(); } }
+                        else labRetry = 0;
                     });
                 }
                 catch (InvalidOperationException) { labSavedBusy = false; }

@@ -18,6 +18,16 @@ namespace AdeeboMeter
     {
         sealed class Tool { public string Id, Group, Title, Kind;   /* Kind: the tool's own group (CALC, LAB...) - Group becomes the question it sits under */ public string[] Inputs = Array.Empty<string>(); public Func<string[], Toolkit.Run, List<string[]>> Do; }
         Panel toolboxPage; DB tbList, tbCanvas, tbPageHead; FlowLayoutPanel tbBar; PillButton tbRun; readonly List<RoundBox> tbBoxes = new List<RoundBox>(); readonly RoundBox[] tbPool = new RoundBox[4]; CheckBox tbSweepOk; string tbIperfSrv = ""; readonly List<string> tbVisible = new List<string>(); readonly Dictionary<string, float> tbRowY = new Dictionary<string, float>();
+        /* 19 Dec (T81-3): "same inputs" includes the secrets - a salted fingerprint (never the secret, salt new each run of the app) */
+        static readonly byte[] secretSalt = Guid.NewGuid().ToByteArray();
+        string SecretPrint(Tool t, string[] a)
+        {
+            var sec = new System.Text.StringBuilder();
+            for (int i = 0; i < t.Inputs.Length && i < a.Length; i++) if (SecretInput(t.Inputs[i]) || (IsSnmp(t.Id) && i == 1)) sec.Append(a[i] ?? "").Append('\u0001');
+            if (sec.Length == 0) return "";
+            using (var h = new System.Security.Cryptography.HMACSHA256(secretSalt)) return "|#" + BitConverter.ToString(h.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sec.ToString())), 0, 6).Replace("-", "");
+        }
+        bool tbInputsEdited;   /* T77-1: the boxes changed after the result shown */
         string tbSel = "mtu", tbRowsKey = ""; List<string[]> tbRows; Toolkit.Run tbRun0; volatile bool tbBusy; string tbTitle = ""; DateTime tbAt;
         List<PathTools.Hop> mtuHops; IPAddress mtuDst; volatile bool mtuBusy;
 
@@ -402,7 +412,7 @@ namespace AdeeboMeter
             {
                 string note = Points.NoEarn.Contains(tbSel) ? L.T("Doesn't earn points - it sends test traffic.") : Points.Me.Has(tbSel) ? (Points.Replay.Contains(tbSel) && !Points.Me.Replayed(tbSel) ? L.T("Replay bonus · +2 - run it again at least 10 minutes after your first run.") : L.T("Already earned."))   /* review 1.1.6 U3 #12 */ : L.T("Run it for real:") + " +" + Points.Value(tbSel) + " " + L.T("Points") + "." + (Points.Replay.Contains(tbSel) ? "  " + L.T("Replay bonus · +2") : "");
                 tbRows[0][3] = (tbRows[0][3] + "  " + note).Trim();
-            } tbRowsKey = "example"; tbAt = DateTime.Now; tbRun0 = null; tbShown = null; tbCompare = false;
+            } tbInputsEdited = false; tbRowsKey = "example"; tbAt = DateTime.Now; tbRun0 = null; tbShown = null; tbCompare = false;
             tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
         }
         // "Fill the boxes": the example's inputs into the boxes (never a password box) - you press Run yourself
@@ -411,7 +421,7 @@ namespace AdeeboMeter
             var ex = Examples.Get(id); if (ex == null || id != tbSel) return;
             for (int i = 0; i < ex.In.Length && i < tbBoxes.Count; i++) { var b = tbBoxes[i]; if (b == null || b.Box.UseSystemPasswordChar) continue; b.Box.Text = ex.In[i]; }
             var first = tbBoxes.FirstOrDefault(b => b != null); if (first != null) first.Box.Focus();
-            tbRows = null; tbRowsKey = ""; tbCanvas.Invalidate();
+            tbInputsEdited = false; tbRows = null; tbRowsKey = ""; tbCanvas.Invalidate();
             if (calcNow != null && calcNow.Id == id) { ReadBoxes(); CalcNow(); }
         }
         // the P-384 keys' actions: public key file, encrypted backup with a recovery passphrase, delete (asks first)
@@ -634,7 +644,7 @@ namespace AdeeboMeter
         static List<string[]> OnlineOff() { var r = new List<string[]>(); r.Add(Row5("3", "Online lookups", "off - this needs them (Settings > Online lookups, or the link below)", "", "u")); return r; }
         static string[] Row5(params string[] a) { return a; }
         static List<string[]> Bad(string msg) { return new List<string[]> { new[] { "2", "Input", msg, "", "u" } }; }
-        static string Host(string s) { s = (s ?? "").Trim(); Uri u; if (s.StartsWith("http", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(s, UriKind.Absolute, out u)) return u.Host; int c = s.IndexOf('/'); return c > 0 ? s.Substring(0, c) : s; }
+        static string Host(string s) { s = (s ?? "").Trim(); Uri u; if (s.StartsWith("http", StringComparison.OrdinalIgnoreCase) && s.Contains("://") && Uri.TryCreate(s, UriKind.Absolute, out u)) return u.Host; int c = s.IndexOf('/'); return c > 0 ? s.Substring(0, c) : s; }
 
         // the plain iperf3 controls become iperf3 options; anything typed under Advanced comes last
         static string IperfOpts(string[] a)
@@ -820,7 +830,7 @@ namespace AdeeboMeter
             {
                 var rb = new RoundBox(Sc(200), Draw.fInput, "") { Visible = false, Label = " " }; tbPool[i] = rb;
                 rb.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!tbBusy) StartTool(); } };
-                rb.Box.TextChanged += delegate { if (tbRows == null && !tbBusy) tbCanvas.Invalidate(); };   /* the expected duration follows the inputs */
+                rb.Box.TextChanged += delegate { if (tbRows == null && !tbBusy) tbCanvas.Invalidate(); else if (tbRows != null && !tbBusy && !tbInputsEdited && rb.Box.Focused) { tbInputsEdited = true; tbCanvas.Invalidate(); } };   /* the expected duration follows the inputs; 19 Dec (T77-1): a result under edited inputs says so */
                 int bi = i; rb.Box.Enter += delegate { FillAssist(bi); };   /* the chips under the boxes follow the box you're in */
                 tbBar.Controls.Add(rb);
             }
@@ -856,7 +866,7 @@ namespace AdeeboMeter
             var t = Tools2().FirstOrDefault(x => x.Id == id) ?? Tools2()[0];
             if (t.Id != tbSel && tbCanvas != null) tbCanvas.AutoScrollPosition = Point.Empty;   /* AM-CG-104: a different tool starts at its top, not where the last one was scrolled */
             tbHome = false; tbBar.Visible = true; if (tbHead != null) { tbHead.Visible = ByQuestion; tbHead.Invalidate(); } SyncTbPageHead(); if (tbSection != SectionOf(t) && SectionOf(t) != "health") { tbSection = SectionOf(t); foreach (var c in tbChips) c.Selected = (string)c.Tag == tbSection; foreach (var o in Tools2().Where(z => SectionOf(z) == tbSection)) tbOpen.Add(o.Group); } tbSel = t.Id; tbRows = null; tbRun0 = null; tbTitle = t.Title; tbRowsKey = ""; tbAward = "";
-            tbShown = null; PrevRun last; if (tbLast.TryGetValue(t.Id, out last)) { tbRows = last.Rows; tbAt = last.At; tbRowsKey = last.Inputs; tbShown = last.Shown; }   /* coming back shows the last result */
+            tbInputsEdited = false; tbShown = null; PrevRun last; if (tbLast.TryGetValue(t.Id, out last)) { tbRows = last.Rows; tbAt = last.At; tbRowsKey = last.Inputs; tbShown = last.Shown; }   /* coming back shows the last result */
             // three input boxes made once and reused - switching tools creates no new windows
             tbBar.SuspendLayout(); tbBoxes.Clear();
             for (int i = 0; i < tbPool.Length; i++)
@@ -891,6 +901,8 @@ namespace AdeeboMeter
             if ((t.Id == "rlisten" || t.Id == "discover") && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "60";
             if (IsSnmp(t.Id) && tbBoxes.Count > 1) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = snmpDev != "" ? snmpDev : gw; tbBoxes[1].Box.Text = snmpCred; }
             if (TargetTools.Contains(t.Id) && tbTarget != "" && tbBoxes.Count > 0 && tbBoxes[0] != null) tbBoxes[0].Box.Text = tbTarget;   /* the shared target wins over a tool's own default */
+            /* 19 Dec (T79-1): a kept result comes back with the inputs it was run with - never under someone else's boxes */
+            if (tbShown != null && tbRows != null && !IsCalc(t.Id)) for (int i = 0; i < tbBoxes.Count && i < tbShown.Length; i++) if (tbBoxes[i] != null && !string.IsNullOrEmpty(tbShown[i]) && !tbBoxes[i].Box.UseSystemPasswordChar) tbBoxes[i].Box.Text = tbShown[i];
             tbRun.Text = AdeeboMeter.L.T("Run"); tbRun.Accent = null; tbEx.Visible = Examples.Get(t.Id) != null;   /* Run is always app blue */
             tbBar.ResumeLayout();
             AnimRestart(); EnsureAnim();   /* the picture timer: plays once from here, then rests (CalcForm.cs AnimT) */
@@ -944,7 +956,7 @@ namespace AdeeboMeter
             var shown = (string[])a.Clone();
             for (int i = 0; i < t.Inputs.Length && i < shown.Length; i++) if (SecretInput(t.Inputs[i])) shown[i] = "";
             Redact(t.Id, shown);   /* review 1.1.6 U3 #3: the same redaction for the picture and its export (VisIn) */
-            string key = string.Join("|", IsSnmp(t.Id) ? new[] { shown[0], shown[2] } : shown); var run = new Toolkit.Run(); tbRun0 = run; tbRows = null; tbRowsKey = ""; tbAward = ""; tbBusy = UiActivity.ToolRunning = true; BuddyReact.Set("sweaty", 3600);   /* the face is nervous while a tool runs */ tbRun.Text = AdeeboMeter.L.T("Stop"); tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
+            string key = string.Join("|", IsSnmp(t.Id) ? new[] { shown[0], shown[2] } : shown) + SecretPrint(t, a); var run = new Toolkit.Run(); tbRun0 = run; tbRows = null; tbRowsKey = ""; tbAward = ""; tbBusy = UiActivity.ToolRunning = true; BuddyReact.Set("sweaty", 3600);   /* the face is nervous while a tool runs */ tbRun.Text = AdeeboMeter.L.T("Stop"); tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Running " + L.T(t.Title)); try { 
                 List<string[]> res; bool crashed = false;
@@ -956,7 +968,7 @@ namespace AdeeboMeter
                 catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); crashed = true; res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
                 if (res != null && !run.Stop && !demo) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
                 if (IsSnmp(t.Id)) { var part = SnmpTools.TakePartial(); if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
-                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
+                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbInputsEdited = false; tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 
@@ -1212,7 +1224,7 @@ namespace AdeeboMeter
                     }
                 }
                 // 24 Nov (tool page mockup): what state the run is in, in plain words at a readable size
-                g.DrawString(L.T(tbTitle) + (tbBusy && run != null ? "  ·  " + run.Status : tbRows != null ? (Examples.IsExample(tbRows) ? "  ·  " + L.T("an example") : "  ·  " + L.T("done at") + " " + tbAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : ""), Draw.fSmall, sub, x, y);
+                g.DrawString(L.T(tbTitle) + (tbBusy && run != null ? "  ·  " + run.Status : tbRows != null ? (Examples.IsExample(tbRows) ? "  ·  " + L.T("an example") : "  ·  " + L.T("done at") + " " + tbAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (tbInputsEdited ? "  ·  " + L.T("for the inputs before your edit - run it again") : "")) : ""), Draw.fSmall, sub, x, y);
                 if (tbAward != "" && tbRows != null && !tbBusy)
                 {
                     float hw = g.MeasureString(L.T(tbTitle) + "  ·  " + L.T("done at") + " 00:00", Draw.fSmall).Width;   /* the title as drawn (French too) */

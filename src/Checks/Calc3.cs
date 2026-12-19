@@ -150,19 +150,21 @@ namespace AdeeboMeter
         static string[] UnitOf(string t, out double baseUnits, string crop)
         {
             t = (t ?? "").ToLowerInvariant(); baseUnits = double.NaN;
+            if (Regex.IsMatch(t, @"\bfl\.?\s*oz\b|\bfluid\b")) return null;   /* 19 Dec (T85-2): a fluid ounce is a volume - not the troy ounce */
             // bug-hunt ML-66: the everyday names too (a commodity ounce is the troy ounce)
             t = Regex.Replace(t, @"\bmetric tons?\b", "tonne"); t = Regex.Replace(t, @"\btons?\b", "short ton"); t = Regex.Replace(t, @"\b(liters?|litres)\b", "litre");
             // review 1.1.6 P2 #8: kilograms, milligrams and the imperial gallon by name - "kilogram" no longer matches "gram"
             t = Regex.Replace(t, @"\b(kilograms?|kgs?|kilos?)\b", "kg"); t = Regex.Replace(t, @"\b(milligrams?|mgs?)\b", "mg"); t = Regex.Replace(t, @"\b(imperial|imp\.?|uk)\s*(gal|gallons?)\b", "imperial gallon");
             t = Regex.Replace(t, @"(?<!imperial )\b(gal|gallons?)\b", "us gallon"); t = Regex.Replace(t, @"(?<!troy )\b(oz|ounces?)\b", "troy oz"); t = Regex.Replace(t, @"\bm3\b|\bcubic met(er|re)s?\b", "m³");
             t = Regex.Replace(t, @"\b(bbls?|barrels)\b", "barrel"); t = Regex.Replace(t, @"\b(lbs|pounds?)\b", "lb"); t = Regex.Replace(t, @"\b(grams|g)\b", "gram"); t = Regex.Replace(t, @"\bbushels\b", "bushel");
-            foreach (var u in ComUnits.OrderByDescending(z => z[0].Length)) if (t.IndexOf(u[0], StringComparison.OrdinalIgnoreCase) >= 0) { baseUnits = u[0] == "bushel" ? BushelKg[BushelKg.ContainsKey(crop) ? crop : "wheat"] * 1000 : double.Parse(u[2], CultureInfo.InvariantCulture); return u; }
+            foreach (var u in ComUnits.OrderByDescending(z => z[0].Length)) if (Regex.IsMatch(t, @"(?<![a-z])" + Regex.Escape(u[0].ToLowerInvariant()) + @"(?![a-z])")) {   /* T83-5: a whole unit - "millilitre" isn't "litre" */ baseUnits = u[0] == "bushel" ? BushelKg[BushelKg.ContainsKey(crop) ? crop : "wheat"] * 1000 : double.Parse(u[2], CultureInfo.InvariantCulture); return u; }
             return null;
         }
         public static List<string[]> ComConv(string amountText, string unitText, string cropText)
         {
             double amt = P(amountText); string crop = (cropText ?? "").Trim().ToLowerInvariant(); if (crop == "") crop = "wheat"; double b; var u = UnitOf(unitText, out b, crop);
             if (double.IsNaN(amt) || u == null) return Need("Amount and unit", "e.g. 1 barrel, 1 troy oz, 100 bushel, 1 MMBtu");
+            if (amt < 0) return Need("Amount", "a positive amount - e.g. 1 barrel");   /* 19 Dec (T82-3): like every sibling calculator */
             if (u[0] == "bushel" && !BushelKg.ContainsKey(crop)) return Need("Crop", "wheat, soybeans or corn - a bushel weighs different amounts of each");   /* FRESH-035 */
             var rows = new List<string[]>();
             foreach (var o in ComUnits.Where(z => z[1] == u[1] && z[0] != u[0] && (z[0] != "bushel" || BushelKg.ContainsKey(crop))))   /* bug-hunt ML-67: an unknown crop only drops the bushel line */

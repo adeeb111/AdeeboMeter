@@ -350,8 +350,9 @@ namespace AdeeboMeter
         // hours a day from "2 h", "30 min", "4K 2 h" or a bare "3" - the 4 of 4K or the 1080 of 1080p is not a time (FRESH-024/075)
         static double Hours(string t)
         {
-            t = (t ?? "").ToLowerInvariant(); var m = Regex.Match(t, @"(?<![0-9.,])(-?[0-9]+(?:[.,][0-9]+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b");
-            if (m.Success) { double x = double.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture); return m.Groups[2].Value.StartsWith("m", StringComparison.Ordinal) ? x / 60 : x; }
+            t = (t ?? "").ToLowerInvariant(); var ms = Regex.Matches(t, @"(?<![0-9.,])(-?[0-9]+(?:[.,][0-9]+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)(?![a-z])");
+            /* T90-3: "3h30m" and "1 h 30 min" are summed - every part counts, not only the first */
+            if (ms.Count > 0) { double sum = 0; foreach (Match m in ms) { double x = double.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture); sum += m.Groups[2].Value.StartsWith("m", StringComparison.Ordinal) ? x / 60 : x; } return sum; }
             return First(Regex.Replace(t, @"\b[0-9]+\s*k\b|\b[0-9]{3,4}\s*p[0-9]*\b", " "));
         }
 

@@ -101,8 +101,9 @@ namespace AdeeboMeter
             var pc = (N)pcNode;
             var d = new D { Name = "My LAN - " + (string.IsNullOrEmpty(netLabel) ? "this network" : netLabel) };
             if (all.Count == 0) { d.Note = "Not connected to a network right now."; pc.X = 300; pc.Y = 200; d.Nodes.Add(pc); return Json(d); }
-            var drawn = all.Where(x => !x.Router).Take(LanMax).ToList(); int more = all.Count(x => !x.Router) - drawn.Count;
-            var router = all.FirstOrDefault(x => x.Router);
+            /* 19 Dec (T81-5): one router node - the one here now (newest first); any other entry for the router's address is drawn as a device, not lost */
+            var router = all.Where(x => x.Router).OrderByDescending(x => x.Here).FirstOrDefault();
+            var drawn = all.Where(x => x != router).Take(LanMax).ToList(); int more = all.Count(x => x != router) - drawn.Count;
             d.Note = all.Count + " devices seen on this network · " + all.Count(x => x.Here) + " here now · " + (asked == DateTime.MinValue ? "names: run Devices on this network once (or lab lan --ask in Terminal) to ask the devices who they are" : "names and times from " + Ago(asked)) +
                      (more > 0 ? " · " + LanMax + " drawn, the other " + more + " are in Devices on this network" : "") + ". White = here now, grey = seen before, amber = one you watch that isn't answering. Hover a device for its address and maker.";   /* LAB17-L12 */
             // the router on top, This PC beside it; each group a box below, packed in shelves

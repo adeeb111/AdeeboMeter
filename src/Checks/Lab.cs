@@ -55,7 +55,7 @@ namespace AdeeboMeter
         }
         public static bool Allowed(Monitor m, string ok, List<string[]> rows)
         {
-            if (Policy.NoLab) { rows.Add(R(2, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy)", "", "u")); return false; }
+            if (Policy.NoLab) { rows.Add(R(3, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy) - nothing was sent", "", "u")); return false; }   /* T88-2: not tried is grey, not a failure */
             if (string.Equals((ok ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase)) return true;
             // not a company network as far as this PC can tell - a guess, so say it was one
             if (!Company(m)) { rows.Add(R(3, "Your network", "doesn't look like a company network (no domain, VPN or device management found)", "If it is one, stop here and ask before sending test traffic.", "u")); return true; }

@@ -49,10 +49,10 @@ namespace AdeeboMeter
             if (!double.IsNaN(avg)) { if (avg > 150) score -= 60; else if (avg > 50) score -= 40; else if (avg > 20) score -= 20; }
             if (!double.IsNaN(jit)) { if (jit > 100) score -= 50; else if (jit > 30) score -= 30; else if (jit > 10) score -= 15; }
             if (!double.IsNaN(loss) && loss > 1) score -= loss > 20 ? 60 : loss > 5 ? 30 : 15;
-            if (speed > 0 && speed < 50000000) score -= 15;
-            if (!double.IsNaN(errPerMin) && errPerMin > 10) score -= 10;
+            if (speed > 0 && speed < 50000000) score -= speed < 6000000 ? 50 : speed < 20000000 ? 30 : 15;   /* T89-3: a crawl costs more than "a bit slow" */
+            if (!double.IsNaN(errPerMin) && errPerMin > 10) score -= errPerMin > 1000 ? 50 : errPerMin > 100 ? 30 : 10;
             if (s.Drops.Count >= 10) score -= 50; else if (s.Drops.Count >= 3) score -= 25; else if (s.Drops.Count > 0) score -= 5;
-            if (sig >= 0 && sig < 40) score -= 15;
+            if (sig >= 0 && sig < 40) score -= sig < 15 ? 50 : sig < 25 ? 30 : 15;
             x.Score = Math.Max(0, score);
             // hunt 19 T12-1: nothing to subtract from because nothing was measured is not 100 - no score until the router answers
             if (double.IsNaN(avg) && double.IsNaN(jit) && double.IsNaN(loss)) { x.Score = -1; x.ScoreText = "Not measured yet - the router hasn't answered a ping."; }
@@ -62,7 +62,7 @@ namespace AdeeboMeter
             x.Health.Add(new[] { "Lost pings to the router", double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + " %", double.IsNaN(loss) ? "3" : loss > 5 ? "2" : loss > 1 ? "1" : "0" });
             x.Health.Add(new[] { "Link speed (falls as signal weakens)", speed > 0 ? (speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : "-", speed <= 0 ? "3" : speed < 50000000 ? "1" : "0" });
             x.Health.Add(new[] { "Adapter errors", double.IsNaN(errPerMin) ? "measuring..." : errPerMin.ToString("0", CultureInfo.CurrentCulture) + " a minute", double.IsNaN(errPerMin) ? "3" : errPerMin > 10 ? "1" : "0" });
-            x.Health.Add(new[] { "Drops in the last 24 hours", s.Drops.Count.ToString(CultureInfo.CurrentCulture), s.Drops.Count >= 3 ? "2" : s.Drops.Count > 0 ? "1" : "0" });
+            x.Health.Add(new[] { "Drops in the last 24 hours", s.Drops.Count >= EvLog.DropsCap ? EvLog.DropsCap.ToString(CultureInfo.CurrentCulture) + "+" : s.Drops.Count.ToString(CultureInfo.CurrentCulture), s.Drops.Count >= 3 ? "2" : s.Drops.Count > 0 ? "1" : "0" });
 
             // ---- Windows' Wi-Fi power saving (a classic cause of laptop drops) - powercfg is read-only and needs no admin
             if ((DateTime.UtcNow - powerAt).TotalMinutes > 10)

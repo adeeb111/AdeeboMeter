@@ -20,7 +20,7 @@ namespace AdeeboMeter
     {
         internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
         internal sealed class Gpu { public string Name = ""; public double DedicatedMb, SharedMb; public bool Integrated, Software; public long Luid; public int LinkGen, LinkWidth, MaxGen, MaxWidth, Vendor; }
-        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = ""; }
+        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
         internal sealed class Specs
         {
             public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "";
@@ -64,7 +64,7 @@ namespace AdeeboMeter
             Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor FROM Win32_PhysicalMemory", o =>
             {
                 var r = new Ram { Gb = D(o["Capacity"]) / 1073741824.0, RatedMts = (int)D(o["Speed"]), Mts = (int)D(o["ConfiguredClockSpeed"]), Type = (int)D(o["SMBIOSMemoryType"]), Slot = (S(o["BankLabel"]) + " " + S(o["DeviceLocator"])).Trim() };
-                if (r.Mts <= 0) r.Mts = r.RatedMts; 
+                if (r.Mts <= 0) { r.Mts = r.RatedMts; r.MtsGuessed = r.RatedMts > 0; } 
                 // bug-hunt ML-163: soldered is chips on the board (CIM form factor 14 SMD, 21 BGA, 22 FPBGA), LPDDR (never a stick), or a slot
                 // named onboard / soldered - 13 is SRIMM, an old removable module
                 int ff = (int)D(o["FormFactor"]); s.Soldered |= ff == 14 || ff == 21 || ff == 22 || r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35 || Regex.IsMatch(r.Slot, "onboard|soldered|on board", RegexOptions.IgnoreCase);

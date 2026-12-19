@@ -100,7 +100,7 @@ namespace AdeeboMeter
                 g.DrawString(L.T("Pin tools, pages, sites and settings to a tab from a tool page (Pin) or a search result (Ctrl+P)."), Draw.fSmall, muted, new RectangleF(x, y, rw, 40 * S)); y += 34 * S;
                 var rr = new RectangleF(x, y, 170 * S, 30 * S);
                 using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Reset to default"), Draw.fBodyB, b, rr.X, rr.Y + 4 * S);
-                Act(settingsCanvas, rr, delegate { Cfg.Nav = NavDefault; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); });
+                Act(settingsCanvas, rr, delegate { if (AskCard.Show(this, L.T("Put the bar back to the default tabs? Your own order and added tabs go."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Cfg.Nav = NavDefault; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); });   /* 19 Dec (T77-3): asked first, like deleting a tab */
                 y += 44 * S;
             }
             return y;

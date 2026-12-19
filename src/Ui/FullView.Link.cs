@@ -115,8 +115,10 @@ namespace AdeeboMeter
         }
         float ListCard(Graphics g, string title, List<string[]> rows, string empty, string key, float x, float y, float w)
         {
+            /* T99-7: at most 12 rows drawn, the rest counted - "or more" when the read itself hit its cap */
+            int all = rows.Count; bool atCap = rows.Count >= EvLog.DropsCap && key == "link.DROPS" || rows.Count >= EvLog.DhcpCap && key == "link.DHCP"; if (rows.Count > 12) rows = rows.Take(12).ToList(); int more = all - rows.Count;
             // 24 Nov (v8 screenshots): heading-type, sentence-case title and roomier rows, like the other cards
-            float rh = 28 * S; var card = new RectangleF(x, y, w, 16 * S + 34 * S + Math.Max(1, rows.Count) * rh + 10 * S);
+            float rh = 28 * S; var card = new RectangleF(x, y, w, 16 * S + 34 * S + (Math.Max(1, rows.Count) + (more > 0 || atCap ? 1 : 0)) * rh + 10 * S);
             Kit.Box(g, card, 14 * S);
             using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(Kit.Sent(title), Draw.fHead, ib, new RectangleF(x + 18 * S, y + 16 * S, w - 36 * S, 24 * S), nw0);
             Hint(linkCanvas, new RectangleF(x, y, w, 40 * S), key);
@@ -133,6 +135,7 @@ namespace AdeeboMeter
                     g.DrawString(LinkVal(r[0], r[1]), Draw.fBody, muted, new RectangleF(x + 34 * S + w * 0.31f, ry, w * 0.69f - 52 * S, 22 * S), nowrap);
                     ry += rh;
                 }
+                if (more > 0 || atCap) g.DrawString("+" + more.ToString(CultureInfo.CurrentCulture) + " " + (atCap ? L.T("or more") : L.T("more")) + " · " + all.ToString(CultureInfo.CurrentCulture) + (atCap ? "+" : "") + " " + L.T("in all"), Draw.fBody, muted, new RectangleF(x + 34 * S, ry, w - 52 * S, 22 * S), nowrap);
             }
             return y + card.Height + 20 * S;
         }
@@ -214,7 +217,8 @@ namespace AdeeboMeter
             var lc = WlanApi.LeastCrowded(ls.Aps, band, ls.MyChannel, ls.MyBssid);
             if (lc != null)
             {
-                if (lc[0] == ls.MyChannel || lc[2] - lc[1] < 15) tips.Add(new[] { "Least crowded", "You're already on the quietest channel there is (" + ls.MyChannel + ") - changing won't help.", "0" });
+                if (lc[0] == ls.MyChannel) tips.Add(new[] { "Least crowded", "You're already on the quietest channel there is (" + ls.MyChannel + ") - changing won't help.", "0" });
+                else if (lc[2] - lc[1] < 15) tips.Add(new[] { "Least crowded", "Channel " + lc[0] + " is a little quieter (crowding " + lc[1] + " vs " + lc[2] + " on yours) - too small a gap to be worth changing.", "0" });   /* T93-5: never "the quietest" when another one is */
                 else tips.Add(new[] { "Least crowded", "Channel " + lc[0] + " is the quietest in " + band + " (crowding " + lc[1] + " vs " + lc[2] + " on yours). If this is your own router, set it to " + lc[0] + " in its Wi-Fi settings - or leave it on Auto and restart it so it picks again.", "1" });
             }
             foreach (var grp in ls.Aps.Where(a => a.Sec != "" && a.Ssid != "" && a.Ssid != "(hidden network)").GroupBy(a => a.Ssid))
@@ -229,7 +233,7 @@ namespace AdeeboMeter
             var top = nbTop;
             float rh = 24 * S; var card2 = new RectangleF(x, y, w, 40 * S + top.Count * rh);
             Kit.Box(g, card2);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("STRONGEST NEIGHBOURS"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("STRONGEST NEIGHBOURS") + (ls.Aps.Count > top.Count ? "  ·  " + top.Count + " / " + ls.Aps.Count : ""), Draw.fTiny, mb, x + 14 * S, y + 12 * S);   /* T91-4: the cap is said */
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.NEIGHBOURS");
             float ry = y + 34 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -272,7 +276,7 @@ namespace AdeeboMeter
                 // 28 Nov (self-test: 3.1 whole pages in 5 s after opening): the answer repaints only from this section down, and only when it changed
                 Task.Factory.StartNew(() => { AirLog.Wars r = null; try { r = AirLog.Analyse(AirLog.Load()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("wars: " + e.Message); } try { BeginInvoke((Action)delegate { warsBusy = false; bool same = r == null && wars == null; wars = r; if (same) return; int top = (int)Math.Max(0, warsTop); if (warsTop < 0) linkCanvas.Invalidate(); else if (top >= linkCanvas.ClientSize.Height) linkCanvas.Invalidate(new Rectangle(0, linkCanvas.ClientSize.Height - 1, linkCanvas.ClientSize.Width, 1)); /* off screen: one line, so the paint still updates the scroll height */ else linkCanvas.Invalidate(new Rectangle(0, top, linkCanvas.ClientSize.Width, linkCanvas.ClientSize.Height - top)); }); } catch (InvalidOperationException) { warsBusy = false; } });
             }
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR"), Draw.fTiny, mb, x, y);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR") + (wars != null && Cfg.History && wars.Nets.Count > 10 ? "  ·  10 / " + wars.Nets.Count : ""), Draw.fTiny, mb, x, y);
             Hint(linkCanvas, new RectangleF(x, y - 2 * S, w, 18 * S), "link.WARS"); y += 22 * S;
             var wr = wars;
             if (!Cfg.History) return Lead(g, AdeeboMeter.L.T("Turn on History in Settings and AdeeboMeter writes down who is on your air once an hour (the list Windows already has - no extra scanning), kept 7 days on this PC."), x, y, w, true);
@@ -305,7 +309,8 @@ namespace AdeeboMeter
                 double cm = Math.Max(10, wr.Crowding.Count > 0 ? wr.Crowding.Values.Max() : 10);
                 for (int i = 0; i < days.Count; i++)
                 {
-                    double v; wr.Crowding.TryGetValue(days[i], out v); float bh = (float)(v / cm) * 22 * S;
+                    double v; bool had = wr.Crowding.TryGetValue(days[i], out v); float bh = (float)(v / cm) * 22 * S;
+                    if (!had) { float dx = x + nameW + infoW + i * dayW + dayW / 2; using (var dp = new Pen(Theme.Track, 1.5f * S)) g.DrawLine(dp, dx - 4 * S, y + 25 * S, dx + 4 * S, y + 25 * S); continue; }   /* T93-6: a day you weren't recorded is a dash, not a calm bar */
                     Theme.Fill(g, new RectangleF(x + nameW + infoW + i * dayW + dayW / 2 - 8 * S, y + 26 * S - bh, 16 * S, Math.Max(2, bh)), 3 * S, v > cm * 0.6 ? Theme.Amber : Theme.Rail);
                 }
                 y += 34 * S;

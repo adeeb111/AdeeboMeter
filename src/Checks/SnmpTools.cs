@@ -113,7 +113,12 @@ namespace AdeeboMeter
             int nDown = list.Count(r => r.down), nErr = list.Count(r => r.errs);
             /* 19 Dec (T47-1): a count is only said for the columns that were read - "0 with errors" from unread columns isn't a fact */
             bool stateRead = list.Any(r => r.o != "n/a" && r.a != "n/a"), errRead = list.Any(r => r.e1 >= 0 || r.e2 >= 0 || r.cr >= 0);
-            rows.Add(R(nDown > 0 ? 1 : nErr > 0 ? 1 : !stateRead || !errRead ? 3 : 0, ep.ToString(), list.Count + " interfaces · " + (stateRead ? list.Count(r => r.o == "up") + " up · " + nDown + " admin up but down" : "up/down not read") + " · " + (errRead ? nErr + " with errors" : "errors not read"), "Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing. " + Hint, "m"));
+            /* 19 Dec (T87-6): the counters run since the device started - amber only for errors that grew since the last run here; a first look says how many, in grey */
+            IfSnap prev; lock (snapLock) ifSnaps.TryGetValue(ep.ToString(), out prev);
+            Func<string, long[], bool> grew = (i, nowC) => { long[] o2; if (prev == null || !prev.P.TryGetValue(i, out o2)) return false; for (int k = 0; k < 3 && k < o2.Length; k++) { if (nowC[k] < 0 || o2[k] < 0) continue; if (nowC[k] > o2[k] || nowC[k] < o2[k] && nowC[k] > 0) return true; } return false; };
+            var grown = new HashSet<string>(list.Where(r => r.errs && grew(r.i, new[] { r.e1, r.e2, r.cr })).Select(r => r.i));
+            string errTxt = !errRead ? "errors not read" : nErr == 0 ? "0 with errors" : prev == null ? nErr + " with errors (counted since it started)" : grown.Count > 0 ? grown.Count + " with new errors" : nErr + " with old errors, none new";
+            rows.Add(R(nDown > 0 ? 1 : grown.Count > 0 ? 1 : !stateRead || !errRead ? 3 : nErr > 0 && prev == null ? 3 : 0, ep.ToString(), list.Count + " interfaces · " + (stateRead ? list.Count(r => r.o == "up") + " up · " + nDown + " admin up but down" : "up/down not read") + " · " + errTxt, "Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing. " + Hint, "m"));
             // what changed since the last run on this device, port by port (by ifIndex - a renamed port is still the same port)
             var now = new IfSnap { At = DateTime.Now, Up = upt };
             foreach (var r in list) { now.P[r.i] = new[] { r.e1, r.e2, r.cr, r.d1, r.d2 }; now.Oper[r.i] = r.o; now.Name[r.i] = r.Name; var dv = V(disc, r.i); if (dv != null) now.Disc[r.i] = Snmp.Text(dv, "", null); }
@@ -128,7 +133,7 @@ namespace AdeeboMeter
             Func<ulong, string> sps = v => v == 0 ? "-" : v >= 1000000000UL ? (v / 1e9).ToString("0.#", CultureInfo.InvariantCulture) + "G" : v >= 1000000UL ? (v / 1e6).ToString("0.#", CultureInfo.InvariantCulture) + "M" : (v / 1e3).ToString("0.#", CultureInfo.InvariantCulture) + "k";   /* hunt-5: 2.5G; round 6: 512k, not 0M */
             Table(rows, new[] { "Interface", "Admin", "Oper", "Speed", "In err", "Out err", "CRC", "In disc", "Out disc", "Description" },
                 list.Take(400).Select(r => new[] { r.Name, r.a, r.o, sps(r.sp), Nc(r.e1), Nc(r.e2), Nc(r.cr), Nc(r.d1), Nc(r.d2), r.Alias }).ToList(),
-                list.Take(400).Select(r => r.down || r.errs).ToList());
+                list.Take(400).Select(r => r.down || (prev == null ? r.errs : grown.Contains(r.i))).ToList());
             return rows;
         }
         static void Changes(List<string[]> rows, IfSnap old, IfSnap now)

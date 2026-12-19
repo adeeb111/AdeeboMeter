@@ -31,7 +31,7 @@ namespace AdeeboMeter
         {
             public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded;   /* Secure: the connection really used was https (SEC-02) */
             public double DnsMs = double.NaN, ServerMs = double.NaN, Mbps = double.NaN, Low = double.NaN, TestSecs;
-            public List<double> Samples = new List<double>(); public int DipAt = -1;
+            public List<double> Samples = new List<double>(), SampleT = new List<double>(); public int DipAt = -1;   /* SampleT: seconds into the test, one per sample (T95-2) */
             public List<Variant> Ladder = new List<Variant>(); public Variant Best;   /* Best: the top quality that plays smoothly */
             public int Score = -1; public string Verdict = "", Line = "";
             public string[] Hops = new string[5], HopNote = new string[5]; public int[] HopLv = { 3, 3, 3, 3, 3 };
@@ -281,7 +281,7 @@ namespace AdeeboMeter
                             {
                                 total += n;
                                 double now = t0.Elapsed.TotalSeconds;
-                                if (now - lastMark >= 0.5) { r.Samples.Add((total - lastBytes) * 8 / 1e6 / (now - lastMark)); at.Add(now); lastMark = now; lastBytes = total; Progress = 0.1 + 0.9 * Math.Min(1, now / 30); }
+                                if (now - lastMark >= 0.5) { r.Samples.Add((total - lastBytes) * 8 / 1e6 / (now - lastMark)); r.SampleT.Add(now); at.Add(now); lastMark = now; lastBytes = total; Progress = 0.1 + 0.9 * Math.Min(1, now / 30); }
                                 if (now >= 30 || total >= Cap) break;
                             }
                         }

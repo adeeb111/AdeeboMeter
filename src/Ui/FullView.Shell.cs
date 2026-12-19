@@ -1511,8 +1511,8 @@ namespace AdeeboMeter
         {
             switch (cmd)
             {
-                case "help": if (args.Count > 0) return Man(args[0], c); Help(c); return 0;
-                case "man": if (args.Count == 0) { Err(c, "usage: man <tool or command>"); return 1; } return Man(args[0], c);
+                case "help": if (args.Count > 0) { int hx = 0; foreach (var ha in args) hx = Math.Max(hx, Man(ha, c)); return hx; } Help(c); return 0;   /* 19 Dec (T74-4): every page asked for */
+                case "man": if (args.Count == 0) { Err(c, "usage: man <tool or command>"); return 1; } { int mx = 0; foreach (var ma in args.Where(z => !z.StartsWith("-", StringComparison.Ordinal))) mx = Math.Max(mx, Man(ma, c)); return mx; }
                 case "tools": ShToolList(args.Count > 0 ? string.Join(" ", args) : "", c); return 0;
                 case "pwd": OL(c, Env.Cwd + (Real(Env.Cwd) != null && !args.Contains("-L") ? "   (" + Real(Env.Cwd) + ")" : "")); return 0;
                 case "cd":
@@ -1521,7 +1521,7 @@ namespace AdeeboMeter
                     return Cd(args.Count == 0 ? "~" : args[0], c);
                 case "home": return Cd("/", c);   /* back to AdeeboMeter's own folders from anywhere (cd ~ is still your Windows folder) */
                 case "ls": case "ll": case "dir": return Ls(args, cmd == "ll", c);
-                case "tree": return Tree(args.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)) ?? ".", c);
+                case "tree": { var td = args.Where(z => !z.StartsWith("-", StringComparison.Ordinal)).ToList(); if (td.Count == 0) td.Add("."); int tx = 0; foreach (var d0 in td) tx = Math.Max(tx, Tree(d0, c)); return tx; }   /* T74-4: every folder named */
                 case "cat": return Cat(args, c);
                 case "head": case "tail": return HeadTail(cmd == "head", args, c);
                 case "grep": case "egrep": case "fgrep": return Grep(cmd == "egrep" ? new[] { "-E" }.Concat(args).ToList() : cmd == "fgrep" ? new[] { "-F" }.Concat(args).ToList() : args, c);

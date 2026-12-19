@@ -52,7 +52,7 @@ namespace AdeeboMeter
         }
         // the voice card under the mouse (for the preview line)
         readonly System.Collections.Generic.List<Tuple<RectangleF, string>> voiceRects = new System.Collections.Generic.List<Tuple<RectangleF, string>>();
-        string VoiceAt(Point p) { foreach (var t in voiceRects) if (t.Item1.Contains(p)) return t.Item2; return ""; }
+        string VoiceAt(Point p) { var sp = buddySheet != null ? buddySheet.AutoScrollPosition : Point.Empty; var q = new PointF(p.X - sp.X, p.Y - sp.Y); foreach (var t in voiceRects) if (t.Item1.Contains(q)) return t.Item2; return ""; }   /* T95-3: the rects are in painted (unscrolled) coordinates, as Act does */
 
         void PaintBuddySheet(Graphics g)
         {
