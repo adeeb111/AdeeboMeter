@@ -63,7 +63,7 @@ namespace AdeeboMeter
             return d.Type >= 1 && d.Type <= 8 ? d : null;
         }
         static string Clean(string s) { s = new string((s ?? "").Where(c => c >= 32 && c < 127).ToArray()); return s.Length > 60 ? s.Substring(0, 60) : s; }
-        static string Dur(uint s) { return s == 0xFFFFFFFF ? "forever" : s >= 86400 && s % 3600 == 0 ? s / 3600 + " h" : s >= 3600 ? (s / 3600.0).ToString("0.#", CultureInfo.InvariantCulture) + " h" : s + " s"; }
+        static string Dur(uint s) { return s == 0xFFFFFFFF ? "forever" : s % 3600 == 0 && s >= 3600 ? s / 3600 + " h" : s >= 3600 ? (s / 3600) + " h " + (s % 3600 / 60) + " min" : s >= 60 ? (s / 60) + " min" + (s % 60 != 0 ? " " + s % 60 + " s" : "") : s + " s"; }   /* T13-9: no "24.0 h" at 86,399 s, no "3599 s" */
         static readonly Dictionary<int, string> OptName = new Dictionary<int, string> { { 1, "mask" }, { 3, "router" }, { 6, "DNS" }, { 15, "domain" }, { 26, "MTU" }, { 28, "broadcast" }, { 42, "NTP" }, { 51, "lease" }, { 58, "renew" }, { 59, "rebind" }, { 66, "TFTP server" }, { 67, "boot file" }, { 82, "option 82" } };
         static string Opt(Dhcp d, int k) { string v; return d.Opts.TryGetValue(k, out v) ? v : "(none)"; }
         static string Opts(Dhcp d) { return string.Join(" · ", d.Opts.Where(kv => kv.Key != 58 && kv.Key != 59).OrderBy(kv => kv.Key).Select(kv => OptName[kv.Key] + " " + kv.Value)); }

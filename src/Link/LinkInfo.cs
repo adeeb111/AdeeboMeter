@@ -625,7 +625,7 @@ namespace AdeeboMeter
             if (a <= 0 || b <= 0) return false;
             return band.StartsWith("2.4", StringComparison.Ordinal) ? Math.Abs(a - b) < 5 : a == b;
         }
-        static string Rate(long bps) { return bps <= 0 ? "-" : bps >= 1000000000 ? (bps / 1e9).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : (bps / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s"; }
+        static string Rate(long bps) { return bps <= 0 ? "-" : Math.Round(bps / 1e6) >= 1000 ? (bps / 1e9).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : bps < 1000000 ? (bps / 1e6).ToString("0.##", CultureInfo.CurrentCulture) + " Mb/s" : (bps / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s"; }   /* T13-9 */
         static string Count(long v) { return v.ToString("N0", CultureInfo.CurrentCulture); }
 
         static readonly Dictionary<string, string> lanNames = new Dictionary<string, string>(); static DateTime lanAt = DateTime.MinValue;

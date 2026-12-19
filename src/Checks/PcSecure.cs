@@ -115,7 +115,7 @@ namespace AdeeboMeter
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
                     {
-                        using (var k = root.OpenSubKey(path)) if (k != null) foreach (var s in k.GetSubKeyNames().Take(3000))
+                        using (var k = root.OpenSubKey(path)) if (k != null) foreach (var s in k.GetSubKeyNames().Take(20000))   /* 19 Dec (T105-3): every installed app is compared, not the first 3,000 */
                                     using (var a = k.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;

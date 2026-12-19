@@ -7849,3 +7849,5 @@ your public address, its network and prefix to RIPEstat and PeeringDB (over HTTP
 one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	Microsoft-এর সংযোগ-পরীক্ষার পাতার একটি সাধারণ HTTP আনা এবং বানানো নামের জন্য একটি DNS প্রশ্ন
 Couldn't read one of the two snapshots - try again in a moment.	দুটি স্ন্যাপশটের একটি পড়া যায়নি - একটু পরে আবার চেষ্টা করুন।
 too quick to draw - the write finished inside a second	আঁকার জন্য খুব দ্রুত - লেখা এক সেকেন্ডের মধ্যেই শেষ
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	আপনার লেখা ঠিকানায় don't-fragment UDP প্যাকেট (পোর্ট 443-এ QUIC বা পোর্ট 53-এ DNS) - কোনো পিং নয়
+older	পুরোনো

@@ -7841,3 +7841,5 @@ your public address, its network and prefix to RIPEstat and PeeringDB (over HTTP
 one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	以明文 HTTP 获取一次 Microsoft 的连接测试页，并对一个虚构名称做一次 DNS 查询
 Couldn't read one of the two snapshots - try again in a moment.	无法读取两个快照中的一个 - 请稍后再试。
 too quick to draw - the write finished inside a second	太快，画不出来 - 写入在一秒内完成
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	向你输入的地址发送“不分片”UDP 包（443 端口的 QUIC 或 53 端口的 DNS）- 不发 ping
+older	更早

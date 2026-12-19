@@ -48,7 +48,7 @@ namespace AdeeboMeter
                 case "chain": case "certfile": case "pfx": case "csr": case "certconv": case "hashf": case "b64": case "certcmds": case "certmatch": return "nothing - it reads the file or text you give it";
                 case "qr": return "nothing - the result rides in the code";
                 // bug-hunt R2-008: the group switch below missed most groups - these are what each one really sends
-                case "subnet": case "roams": case "dhcp": case "dot1x": case "join": case "hosts": case "arp": case "icmpexplain": case "dhcpreplay": case "rareplay": case "eapreplay": case "twopc": case "samplelab": case "friend": case "overlap":
+                case "subnet": case "roams": case "dhcp": case "dot1x": case "join": case "hosts": case "arp": case "icmpexplain": case "dhcpreplay": case "rareplay": case "eapreplay": case "twopc": case "samplelab": case "friend": case "overlap": case "v6routers": case "mibs":   /* 19 Dec (T103-3): they read this PC (adapters, the MIB folder) */
                     return "nothing - it reads this PC, Windows or what you paste";
                 /* 19 Dec (T103-1/T103-2/T108-1): what these really send */
                 case "shares": return "an SMB request to the PC or NAS you type, signed in with your own Windows account";
@@ -64,7 +64,8 @@ namespace AdeeboMeter
                 case "wol": return "one wake-up packet, broadcast on your own network";
                 case "dupip": return "ARP probes for this PC's own address, on your own network";
                 case "discover": case "rlisten": return "nothing - it only listens";
-                case "mtr": case "ret": case "ping6": case "udpmtu": case "mtu": return "pings with rising hop limits to the address you type";
+                case "mtr": case "ret": case "ping6": case "mtu": return "pings with rising hop limits to the address you type";
+                case "udpmtu": return "don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings";   /* 19 Dec (T100-3) */
                 case "radiuslab": return "one sign-in request (Access-Request) with the test account to the RADIUS server you type";
                 case "icmpb": case "udpsend": return "the packets you set up (up to 1,000) to the address you type";
                 case "iperf": return "an iperf3 test stream to your iperf3 server";

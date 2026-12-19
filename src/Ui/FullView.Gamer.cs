@@ -358,7 +358,7 @@ namespace AdeeboMeter
                     float pillAt = x + w - pad - 110 * S;
                     if (c3 + 70 * S + 90 * S < pillAt) g.DrawString(AdeeboMeter.L.T("jitter ") + Ms(jit), Draw.fSmall, sub, new RectangleF(c3 + 70 * S, cy + 8 * S, pillAt - (c3 + 70 * S), 16 * S), nowrap);   /* L-102: clipped to the card */
                     if (c4 + 70 * S + 90 * S < pillAt) g.DrawString(AdeeboMeter.L.T("loss ") + (double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.InvariantCulture) + "%"), Draw.fSmall, sub, new RectangleF(c4 + 70 * S, cy + 8 * S, pillAt - (c4 + 70 * S), 16 * S), nowrap);
-                    // sparkline of the last minute
+                    // sparkline of the latest pings (up to 60, none older than an hour - T102-7: no span is claimed on screen)
                     var sr = new RectangleF(c5 + 80 * S, cy + 4 * S, x + w - pad - 110 * S - (c5 + 80 * S), 24 * S);   /* no room: no sparkline (never a forced width) */
                     var okv = v.Where(z => !double.IsNaN(z)).ToArray();
                     if (okv.Length > 1 && sr.Width > 40 * S)

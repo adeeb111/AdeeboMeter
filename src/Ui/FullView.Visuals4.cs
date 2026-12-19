@@ -155,7 +155,8 @@ namespace AdeeboMeter
                     break;
                 case "teams":
                     {
-                        string u = RV("UDP"), nat = RV("NAT"); who = new[] { L.T("This PC"), L.T("your router (NAT)"), L.T("Teams media relay") };
+                        string u = RV("UDP"), nat = RV("NAT"); if (u == "" && st == "YOUR RESULT") return y;   /* 19 Dec (T106-4): the test couldn't start - no "UDP gets through" */
+                        who = new[] { L.T("This PC"), L.T("your router (NAT)"), L.T("Teams media relay") };
                         s.Add(X(0, 2, L.T("media test packet"), "UDP 3478-3481", double.NaN));
                         s.Add(Rd(X(2, 0, Or(P(u, 0), L.T("echo - UDP gets through")), L.T("calls can use UDP: smooth"), RowMs(u)), RLv("UDP")));
                         s.Add(X(0, 2, L.T("second test, another port"), L.T("does the router keep the same outside port?"), double.NaN));
@@ -364,6 +365,7 @@ namespace AdeeboMeter
                 case "ping6":
                     {
                         // bug-hunt ML-200: SysTools.Ping6's row is "Ping <address>" = "N of 10 answered · min N ms · median N ms", then "Path MTU (IPv6)"
+                        if (RRow("Ping ") == null && st == "YOUR RESULT") return y;   /* 19 Dec (T106-5): nothing was pinged - no made-up neighbour steps */
                         var pr = RRow("Ping "); string addr = pr != null ? pr[1].Substring(5) : "2001:db8::10", path = RV("Path MTU"), r6 = pr != null ? pr[2] : ""; var fail = RRow("IPv6 address");
                         who = new[] { L.T("This PC"), L.T("router") + " fe80::1", HostOf(Tg("example.com")) };
                         s.Add(Bc(0, 1, L.T("Neighbour Solicitation: who has fe80::1?"), "ICMPv6 135 · multicast"));

@@ -789,7 +789,9 @@ namespace AdeeboMeter
                 for (int k2 = 0; k2 < groups.Length; k2++)
                 {
                     var n = norm[k2]; if (n.Count < 2) continue;
-                    var pts = n.Select((v, i) => new PointF(ch.X + ch.Width * i / (n.Count - 1), (float)(ch.Bottom - (v - lo) / (hi - lo) * ch.Height))).ToArray();
+                    /* 19 Dec (T102-6): placed by date on the range's own axis - a group that starts later or misses weeks isn't stretched edge to edge */
+                    var sd = series[k2]; double rangeDays = Math.Max(1, (DateTime.Today - from).TotalDays);
+                    var pts = n.Select((v, i) => new PointF(ch.X + ch.Width * (float)(Math.Max(0, Math.Min(rangeDays, (sd.D[i] - from).TotalDays)) / rangeDays), (float)(ch.Bottom - (v - lo) / (hi - lo) * ch.Height))).ToArray();
                     using (var p = new Pen(cols[k2], (k2 == 0 ? 3f : 2.2f) * S) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round }) g.DrawLines(p, pts);
                 }
             }

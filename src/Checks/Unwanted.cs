@@ -158,7 +158,7 @@ namespace AdeeboMeter
                     {
                         using (var b = RegistryKey.OpenBaseKey(h, view)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
                             if (k != null)
-                                foreach (var n in k.GetSubKeyNames().Take(3000))
+                                foreach (var n in k.GetSubKeyNames().Take(20000))   /* 19 Dec (T105-2): the filters come after - room for a big uninstall list */
                                     using (var e = k.OpenSubKey(n))
                                     {
                                         if (e == null) continue;

@@ -256,6 +256,6 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception || e is IOException || e is TimeoutException)) throw; }
             return rows;
         }
-        static string Dur(double s) { return s >= 120 ? (s / 60).ToString("0", CultureInfo.CurrentCulture) + " minutes" : s.ToString("0", CultureInfo.CurrentCulture) + " seconds"; }
+        static string Dur(double s) { double r = Math.Round(s), m = Math.Round(r / 60); return m >= 120 ? (r / 3600).ToString("0.#", CultureInfo.CurrentCulture) + " hours" : r >= 120 ? m.ToString("0", CultureInfo.CurrentCulture) + " minutes" : r.ToString("0", CultureInfo.CurrentCulture) + " seconds"; }   /* T13-9: rounded before the unit is picked */
     }
 }

@@ -284,9 +284,17 @@ namespace AdeeboMeter
             var cur = storageTrail[storageTrail.Count - 1];
             // the trail: C: › Users › you (each part goes back there)
             float tx = x;
+            /* 19 Dec (H2-40): the trail fits beside the total - long names are cut, and the middle folds into "…" when it's still too wide */
+            string totalT = Storage.Size(cur.Bytes); float room = w - g.MeasureString(totalT, Draw.fSmall).Width - 16 * S;
+            Func<int, string> tname = j => Draw.Trunc(Program.Plain(j == 0 ? storageTrail[0].Name.TrimEnd('\\') : storageTrail[j].Name), 28);
+            Func<int, float> twid = j => g.MeasureString(tname(j), j == storageTrail.Count - 1 ? Draw.fBodyB : Draw.fBody).Width + 16 * S;
+            int skipFrom = 1, skipTo = 0;   /* parts skipFrom..skipTo are shown as one "…" */
+            float full = Enumerable.Range(0, storageTrail.Count).Sum(j => twid(j));
+            while (full > room && skipTo < storageTrail.Count - 2) { skipTo++; full -= twid(skipTo); if (skipTo == 1) full += g.MeasureString("…", Draw.fBody).Width + 16 * S; }
             for (int i = 0; i < storageTrail.Count; i++)
             {
-                string nm = Program.Plain(i == 0 ? storageTrail[0].Name.TrimEnd('\\') : storageTrail[i].Name);
+                if (i >= skipFrom && i <= skipTo) { if (i == skipFrom) { g.DrawString("… ›", Draw.fBody, sub, tx, y); tx += g.MeasureString("… ›", Draw.fBody).Width + 4 * S; } continue; }
+                string nm = tname(i);
                 var f = i == storageTrail.Count - 1 ? Draw.fBodyB : Draw.fBody; float tw = g.MeasureString(nm, f).Width;
                 if (i < storageTrail.Count - 1) { using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(nm, f, lb, tx, y); int back = i; Act(storageCanvas, new RectangleF(tx, y, tw, 22 * S), delegate { storageTrail.RemoveRange(back + 1, storageTrail.Count - back - 1); storageCanvas.Invalidate(); }, nm); }
                 else g.DrawString(nm, f, ink, tx, y);

@@ -464,3 +464,53 @@ here are still open.
 | T12-25 | fixed | already done (PC fine only with CPU and memory measured; loss unknown is grey) |
 | T13-7 | fixed | already done (BOM) |
 | T13-8 | fixed | Export, Remote, Report and Relay JSON all go through Json.Write; Trunc never splits a pair |
+| H1-41 | fixed | already done (only asks that ran are listed) |
+| H1-43 | kept | the ongoing outage's "so far" length refreshes with the 60 s list - cosmetic, by design |
+| H1-44 | fixed | already done |
+| H1-45 | kept | adeebometer.com is our own static site; nothing on it reflects a parameter |
+| H1-46 | fixed | MCP: ids must be a string or number; one bad message returns an error instead of ending the session |
+| H2-36 | fixed | Size: unit after rounding (no "1024 GB"/"1024 MB"); Age never negative |
+| H2-37 | fixed | "Files in this folder" is never folded into "N smaller folders" |
+| H2-40 | fixed | Storage trail: names cut, the middle folds into "…" so it fits beside the total |
+| H4-21 | fixed | Break check tries servers in use now first (app and port already paired) |
+| T13-9 | fixed | Moments, Replay, WhyFails and link-rate durations/rates: unit picked after rounding |
+| T14-5 | fixed | NOW line: hidden Wi-Fi signal is grey; no adapter is "not yet", never "Cable" |
+| T14-6 | fixed | already done (whole-word matches) |
+| T14-7 | fixed | already done (onlinemin raised asks first) |
+| T14-8 | fixed | already done (exponents read) |
+| T15-13 | fixed | PathLv: waiting/unknown legs are unknown (Levels.Combine) |
+| T15-14 | fixed | Toolbox last-run dot uses ToolMemory.Level |
+| T15-15 | fixed | Security picture lock: Levels.Combine - fine only when every part was |
+| T15-16 | fixed | already done (silent end with 1-3% loss is "can't tell") |
+| T15-17 | fixed | already done (proxy + failed DNS says so) |
+| T16-4 | fixed | already done (all-unknown is speechless) |
+| T16-6 | fixed | "Why it started": a startup entry counts only when its command points at this file |
+| T16-7 | fixed | already done (the day is stamped) |
+| T16-8 | fixed | already done (failed PNG write retries and says why) |
+| T17-1 | fixed | already done (featured tools from other groups) |
+| T17-6 | fixed | already done |
+| T17-7 | fixed | already done |
+| T100-2 | fixed | Domain controllers: the real count, "+N more", and a row saying only the first 3 were tested |
+| T100-3 | fixed | SENDS for udpmtu: don't-fragment UDP (QUIC 443 / DNS 53), no pings |
+| T100-4 | fixed | History pins: a "+N older" chip reaches every pin |
+| T101-2 | fixed | Before/after snapshot reads the whole hosts file (up to 500,000 lines) |
+| T101-3 | fixed | What changed: up to 5,000 uninstall entries per key before the date filter |
+| T102-2 | fixed | Hidden warning comes back when a path leg that wasn't bad goes bad |
+| T102-3 | fixed | Widget mini graph: the first seconds fill from the right (RightAlign) |
+| T102-4 | fixed | Pin watch header counts pings instead of claiming minutes it can't vouch for |
+| T102-5 | fixed | Trade chart: the last 600 seconds by the clock, ending now |
+| T102-6 | fixed | Commodity groups placed by date on the range's axis |
+| T102-7 | kept | the sparkline claims no span on screen (comment corrected); the card's age label already says how old the newest ping is |
+| T103-3 | fixed | SENDS: v6routers and mibs send nothing |
+| T103-4 | fixed | What's listening: "+N more programs" row past 25 |
+| T103-5 | fixed | SNMP interfaces: busiest by share of speed first; "the 40 busiest shown" |
+| T103-6 | fixed | already done (drive chips aren't capped) |
+| T103-7 | fixed | Hidden warnings: one hide per kind, kept side by side |
+| T104-4 | fixed | Graphics picture: no made-up card under YOUR RESULT |
+| T105-1 | fixed | Suspect check: up to 20,000 uninstall entries before the date filter |
+| T105-2 | fixed | Unwanted apps: up to 20,000 uninstall entries before the filters |
+| T105-3 | fixed | Is this PC secure: every installed app compared (up to 20,000 per key) |
+| T106-4 | fixed | Teams picture: no "UDP gets through" when the test couldn't start |
+| T106-5 | fixed | ping6 picture: no made-up neighbour steps when nothing was pinged |
+| T107-2 | fixed | Route list header counts the routes it lists |
+| T107-3 | fixed | Shell escapes read left to right ("\\n" is backslash + n) |

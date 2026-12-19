@@ -146,10 +146,11 @@ namespace AdeeboMeter
                 if (msg == null || msg.Rcode != 0) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") doesn't know _ldap._tcp.dc._msdcs." + dom, "Your PC asks a DNS server that doesn't serve the domain - usually a VPN DNS setting.", "m"));
                 else
                 {
-                    var targets = msg.Rrs.Where(x => x.Section == 1 && x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().Take(6).ToList();
+                    var allT = msg.Rrs.Where(x => x.Section == 1 && x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().ToList(); var targets = allT.Take(6).ToList();   /* 19 Dec (T100-2): the real count, and which ones were tested */
+                    if (allT.Count > 3) rows.Add(R(3, "Tested", "the first 3 of " + allT.Count + " controllers in DNS order - the one this PC uses may be another", "", "m"));
                     /* 19 Dec (T120-5): an answer with no controllers in it is a problem, never a green "0 listed" */
                     if (targets.Count == 0) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") answered, but lists no domain controllers for " + dom, "The domain exists in DNS but publishes no _ldap._tcp.dc._msdcs record - sign-in and policies can't find a controller. Ask IT.", "m"));
-                    else rows.Add(R(0, "DNS record for domain controllers", targets.Count + " listed: " + string.Join(", ", targets), "", "m"));
+                    else rows.Add(R(0, "DNS record for domain controllers", allT.Count + " listed: " + string.Join(", ", targets) + (allT.Count > targets.Count ? " +" + (allT.Count - targets.Count) + " more" : ""), "", "m"));
                     foreach (var t in targets.Take(3)) { try { var all = Resolve.Addresses(t); var ip = all.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault(); if (ip != null) dcs.Add(Tuple.Create(t, ip)); else rows.Add(R(2, t, "its name doesn't resolve - its ports weren't tested", "", "m")); } catch { } }
                 }
             }
@@ -298,7 +299,9 @@ namespace AdeeboMeter
             rows.Add(R(3, "Listening", exposed.Count + " TCP ports open to the network · " + local.Count + " only to this PC · " + udp.Count + " UDP sockets (their bind address isn't shown, so some may be this-PC-only)", "Ports open to the network can be reached by other devices if the firewall lets them. AdeeboMeter itself never listens.", "w"));
             /* 19 Dec (T58-2): one row per program file (by its process), and each port says where it listens - two programs sharing a
                name, or one program bound two ways, are never folded into one row's scope */
-            foreach (var g in exposed.GroupBy(c => c.Proc + "|" + c.Pid).OrderBy(g => g.Min(c => c.LocalPort)).Take(25))
+            var progs = exposed.GroupBy(c => c.Proc + "|" + c.Pid).OrderBy(g => g.Min(c => c.LocalPort)).ToList();
+            if (progs.Count > 25) rows.Add(R(1, "More programs", "+" + (progs.Count - 25) + " more listen to the network (highest ports) - not listed here", "netstat -abn in an administrator Terminal lists every one.", "w"));   /* 19 Dec (T103-4) */
+            foreach (var g in progs.Take(25))
             {
                 var first = g.First();
                 var byScope = g.GroupBy(c => c.Local.StartsWith("0.0.0.0", StringComparison.Ordinal) || c.Local.StartsWith("[::]", StringComparison.Ordinal) ? "every network" : LocalHost(c.Local))

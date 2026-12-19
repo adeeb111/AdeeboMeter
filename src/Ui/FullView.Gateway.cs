@@ -36,7 +36,7 @@ namespace AdeeboMeter
         static int LvMs(Ring r, double v, double amber, double red) { return r.Values(6).Length == 0 ? 3 : LvMs(v, amber, red); }
         float PathStrip(Graphics g, float x, float y, float w)
         {
-            string kind, link; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }
+            string kind, link; int sig; lock (M.L) { kind = M.Adapter == "" ? "" : M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }   /* 19 Dec (T14-5): no adapter found is "not yet", never the default "Cable" */
             bool wifi = kind == "Wi-Fi", cell = kind == "Cellular" || kind == "Mobile";
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.Dns.Avg(6);
             var stops = new[] {
@@ -188,19 +188,20 @@ namespace AdeeboMeter
         // the worst problem (1 slow, 2 problem) the live verdict found on the path from stop a to stop b; 0 = none, or still checking
         int PathLv(int a, int b)
         {
-            var s = snap; int lv = 0; if (s == null || s.Waiting || s.Path == null) return 0;
-            for (int i = a; i <= b && i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) lv = Math.Max(lv, s.Path[i]);
-            return lv;
+            /* 19 Dec (T15-13): a leg not judged yet (waiting, unknown) is unknown - never counted as fine */
+            var s = snap; if (s == null || s.Waiting || s.Path == null) return Levels.Unknown;
+            var lvs = new List<int>(); for (int i = a; i <= b && i < s.Path.Length; i++) lvs.Add(s.Path[i]);
+            return lvs.Count == 0 ? Levels.Unknown : Levels.Combine(lvs);
         }
         float NowLine(Graphics g, Control c, float x, float y, float w)
         {
-            string kind, link; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }
+            string kind, link; int sig; lock (M.L) { kind = M.Adapter == "" ? "" : M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }   /* 19 Dec (T14-5): no adapter found is "not yet", never the default "Cable" */
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), cpu = M.Cpu.Avg(3);
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var items = new List<object[]> {
                 new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), Levels.Combine(new[] { LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1) }) },   /* hunters10: "not yet" like Home's DNS tile */
                 new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Levels.Combine(new[] { LvMs(M.NetPing, net, 80, 150), PathLv(2, 4) }) } };   /* 17 Dec: Max(3 unknown, 2) hid the problem */   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
-            if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig >= 0 && sig < 40 ? 1 : 0 });
+            if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig < 0 ? Levels.Unknown : sig < 40 ? 1 : 0 });   /* T14-5: a signal Windows hides isn't green */
             else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
             items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 75 ? 1 : 0 });

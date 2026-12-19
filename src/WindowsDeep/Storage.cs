@@ -476,8 +476,12 @@ namespace AdeeboMeter
         {
             n.Kids.Sort((a, b) => b.Bytes.CompareTo(a.Bytes));
             if (n.Kids.Count <= KeepKids) return;
-            var rest = n.Kids.Skip(KeepKids - 1).ToList(); n.Kids = n.Kids.Take(KeepKids - 1).ToList();
+            /* 19 Dec (H2-37): "Files in this folder" (Name "") is never folded into "N smaller folders" - it stays its own row */
+            var here = n.Kids.FirstOrDefault(k => k.Name == ""); var folders = n.Kids.Where(k => k.Name != "").ToList();
+            int keep = KeepKids - 1 - (here != null ? 1 : 0);
+            var rest = folders.Skip(keep).ToList(); n.Kids = folders.Take(keep).ToList(); if (here != null) n.Kids.Add(here);
             n.Kids.Add(new Node { Name = "*", Path = n.Path, Bytes = rest.Sum(r => r.Bytes), Files = rest.Count });
+            n.Kids.Sort((a, b) => b.Bytes.CompareTo(a.Bytes));
         }
 
         // ---------- a walk that stops goes on later: every 2 minutes (and never inside the Windows folder, whose hard links
@@ -881,14 +885,16 @@ namespace AdeeboMeter
         public static string Size(long b)
         {
             if (b < 0) return "?";
-            if (b >= 1L << 40) return (b / (double)(1L << 40)).ToString("0.0", CultureInfo.CurrentCulture) + " TB";
-            if (b >= 10L << 30) return (b / (double)(1L << 30)).ToString("0", CultureInfo.CurrentCulture) + " GB";
+            /* 19 Dec (H2-36): the unit is chosen after rounding - 1023.7 GB is "1.0 TB", never "1024 GB" */
+            double gb = b / (double)(1L << 30);
+            if (b >= 1L << 40 || Math.Round(gb) >= 1024) return (b / (double)(1L << 40)).ToString("0.0", CultureInfo.CurrentCulture) + " TB";
+            if (Math.Round(gb, 1) >= 10) return gb.ToString("0", CultureInfo.CurrentCulture) + " GB";
             return CareFix.Size(b);
         }
         // "3 years", "8 months": how long since a file changed
         public static string Age(DateTime when, DateTime now)
         {
-            double d = (now - when).TotalDays;
+            double d = Math.Max(0, (now - when).TotalDays);   /* H2-36: a date ahead of now (the clock moved) is "0 days", never negative */
             if (d >= 730) return string.Format(L.T("{0} years"), ((int)(d / 365)).ToString(CultureInfo.CurrentCulture));
             if (d >= 365) return L.T("a year");
             if (d >= 60) return string.Format(L.T("{0} months"), ((int)(d / 30)).ToString(CultureInfo.CurrentCulture));

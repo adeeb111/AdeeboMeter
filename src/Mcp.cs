@@ -66,7 +66,8 @@ namespace AdeeboMeter
                 {
                     if (over) { Program.Log("mcp: a message over 1 MB was skipped"); continue; }   /* a message this big is nobody's honest question */
                     if (line.Trim() == "") continue;
-                    string reply = Handle(line, Ask);
+                    string reply; try { reply = Handle(line, Ask); }
+                    catch (Exception e) { if (e is OutOfMemoryException || e is IOException) throw; Program.Log("mcp: " + e.GetType().Name + " " + e.Message); reply = Err(null, -32603, "Internal error");   /* H1-46: one bad message never ends the session */ }
                     if (reply != null) output.WriteLine(reply);
                 }
             }
@@ -81,6 +82,7 @@ namespace AdeeboMeter
             var msg = Json.ParseWhole(line) as Dictionary<string, object>;
             if (msg == null) return Err(null, -32700, "Parse error");
             object id; bool hasId = msg.TryGetValue("id", out id) && id != null;
+            if (hasId && !(id is string || id is double)) return Err(null, -32600, "Invalid request: id must be a string or a number");   /* 19 Dec (H1-46): JSON-RPC ids are never echoed as objects */
             object mo; string method = msg.TryGetValue("method", out mo) ? mo as string : null;
             if (method == null) return hasId ? Err(id, -32600, "Invalid request") : null;   /* a reply to us (we never ask) */
             object po; var prm = msg.TryGetValue("params", out po) ? po as Dictionary<string, object> : null;

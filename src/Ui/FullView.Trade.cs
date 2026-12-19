@@ -165,10 +165,12 @@ namespace AdeeboMeter
                     using (var dp = new Pen(Theme.Amber, 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) { float ly = ch.Bottom - (float)(100 / mx) * ch.Height; g.DrawLine(dp, ch.X, ly, ch.Right, ly); }
                     if (samples.Count >= 2)
                     {
-                        var t0 = samples[0].T; double span = Math.Max(30, (samples.Last().T - t0).TotalSeconds);
-                        var pts = samples.Where(z => !double.IsNaN(z.Far)).Select(z => new PointF(ch.X + (float)((z.T - t0).TotalSeconds / span) * ch.Width, ch.Bottom - (float)(Math.Min(z.Far, mx) / mx) * ch.Height)).ToArray();
+                        /* 19 Dec (T102-5): the chart is the last 600 seconds by the clock, ending now - a first minute fills from the right, and older
+                           samples (before a sleep or a pause) fall off the left instead of being drawn as one continuous ten minutes */
+                        var t0 = DateTime.Now.AddSeconds(-600); double span = 600;
+                        var pts = samples.Where(z => !double.IsNaN(z.Far) && z.T >= t0).Select(z => new PointF(ch.X + (float)((z.T - t0).TotalSeconds / span) * ch.Width, ch.Bottom - (float)(Math.Min(z.Far, mx) / mx) * ch.Height)).ToArray();
                         if (pts.Length >= 2) using (var p = new Pen(Kit.Accent("trade"), 2 * S)) g.DrawLines(p, pts);
-                        foreach (var z in samples.Where(q => q.FarLost)) using (var rb = new SolidBrush(Theme.Red)) g.FillEllipse(rb, ch.X + (float)((z.T - t0).TotalSeconds / span) * ch.Width - 3 * S, ch.Bottom - 6 * S, 6 * S, 6 * S);
+                        foreach (var z in samples.Where(q => q.FarLost && q.T >= t0)) using (var rb = new SolidBrush(Theme.Red)) g.FillEllipse(rb, ch.X + (float)((z.T - t0).TotalSeconds / span) * ch.Width - 3 * S, ch.Bottom - 6 * S, 6 * S, 6 * S);
                     }
                     else g.DrawString(open || Cfg.TradeCrypto ? L.T("Gathering the first seconds...") : L.T("The chart fills while the market is open."), Draw.fSmall, muted, ch.X, ch.Y + 24 * S);
                 }

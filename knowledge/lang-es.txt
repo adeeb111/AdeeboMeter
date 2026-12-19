@@ -7849,3 +7849,5 @@ your public address, its network and prefix to RIPEstat and PeeringDB (over HTTP
 one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	una descarga HTTP simple de la página de prueba de conexión de Microsoft y una consulta DNS de un nombre inventado
 Couldn't read one of the two snapshots - try again in a moment.	No se pudo leer una de las dos instantáneas - inténtelo de nuevo en un momento.
 too quick to draw - the write finished inside a second	demasiado rápido para dibujarlo - la escritura terminó en menos de un segundo
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	paquetes UDP «no fragmentar» a la dirección que escribe (QUIC en el puerto 443 o DNS en el puerto 53) - sin pings
+older	más antiguos
