@@ -3277,10 +3277,14 @@ namespace AdeeboMeter
         }
         // hang hunt 13 Dec: the folder is read on a worker and given 1.5 s - Tab on a mapped drive whose VPN is gone waited 20-60 s with
         // the window and the corner frozen; too slow: no suggestions this time
+        // 19 Dec (H3-13): a folder that was too slow once isn't asked again for a minute - Tab answers at once, no new stuck thread
+        string tabSlowDir; DateTime tabSlowAt = DateTime.MinValue;
         List<string> PathCandidates(string word)
         {
+            string dir = word.Contains("/") ? word.Substring(0, word.LastIndexOf('/') + 1) : "";
+            if (dir == tabSlowDir && Clock.Age(tabSlowAt).TotalSeconds < 60) return new List<string>();
             var t = System.Threading.Tasks.Task.Factory.StartNew(() => PathCandidates0(word));
-            try { if (t.Wait(1500)) return t.Result; Stuck.LetGo(t, false, "Tab on a slow folder"); }
+            try { if (t.Wait(1500)) return t.Result; Stuck.LetGo(t, false, "Tab on a slow folder"); tabSlowDir = dir; tabSlowAt = DateTime.Now; }
             catch (AggregateException e) { Program.Log("tab: " + e.InnerException.Message); }
             return new List<string>();
         }

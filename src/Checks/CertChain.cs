@@ -226,6 +226,8 @@ namespace AdeeboMeter
                     bool where = leaf.Extensions.Cast<X509Extension>().Any(x => x.Oid != null && (x.Oid.Value == "2.5.29.31" || (x.Oid.Value == "1.3.6.1.5.5.7.1.1" && x.Format(false).IndexOf("OCSP", StringComparison.OrdinalIgnoreCase) >= 0)));
                     rows.Add(R(1, "Revocation", !where ? "can't be checked - the certificate names no revocation list or OCSP server (common for a private CA)" : st.Contains(X509ChainStatusFlags.OfflineRevocation) ? "couldn't tell - the issuer's list didn't answer in 10 s" : "couldn't tell - the issuer's list or OCSP server gave no usable answer", "", "m"));
                 }
+                else if (st.Any(x => x != X509ChainStatusFlags.NoError && x != X509ChainStatusFlags.UntrustedRoot && x != X509ChainStatusFlags.NotTimeValid && x != X509ChainStatusFlags.PartialChain))   /* 19 Dec (T3-7): another failure - the list may never have been asked */
+                    rows.Add(R(3, "Revocation", "couldn't tell - the chain didn't build cleanly (" + string.Join(", ", st.Where(x => x != X509ChainStatusFlags.NoError).Distinct().Take(3)) + ")", "", "m"));
                 else rows.Add(R(0, "Revocation", "not revoked (the issuer's list was asked)", "", "m"));
             }
         }

@@ -43,7 +43,7 @@ namespace AdeeboMeter
             timer = new Timer { Interval = 500 }; timer.Tick += OnTick; timer.Start();
             KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
             Resize += delegate { Retime(); };
-            FormClosed += delegate { timer.Stop(); timer.Dispose(); if (baseBmp != null) { baseBmp.Dispose(); baseBmp = null; } };
+            FormClosed += delegate { timer.Stop(); timer.Dispose(); if (zoomDone != null) { zoomDone.Stop(); zoomDone.Dispose(); } if (baseBmp != null) { baseBmp.Dispose(); baseBmp = null; } };
         }
 
         // the glow pulses for 8 s after something new is seen, then holds still (redraw hunt 13 Dec: it ran 12 frames a second for as
@@ -109,16 +109,22 @@ namespace AdeeboMeter
             var places = ShownPlaces(v); int topN = places.Count > 0 ? Math.Max(1, places.Max(p => p.Flows)) : 1;
             var world = World();
             string key = (int)mapRect.Width + "x" + (int)mapRect.Height + "|" + zoom.ToString("0.00", CultureInfo.InvariantCulture) + (Theme.Dark ? "d" : "l") + "|" + onlyApp + "|" + string.Join(",", places.Select(p => p.Cc + ":" + (int)Math.Round(4 * Math.Log(1 + p.Flows) / Math.Log(1 + topN))));
-            if (!dragging && (baseBmp == null || baseKey != key || bmpPan != pan))
+            bool zooming = baseBmp != null && clock.ElapsedMilliseconds < zoomingUntil;   /* 19 Dec (H5-21): while the wheel turns, the last drawing is stretched - the world is drawn again once it stops */
+            if (!dragging && !zooming && (baseBmp == null || baseKey != key || bmpPan != pan))
             {
                 if (baseBmp != null) baseBmp.Dispose();
-                baseBmp = new Bitmap(Math.Max(1, (int)mapRect.Width), Math.Max(1, (int)mapRect.Height)); baseKey = key; bmpPan = pan;
+                baseBmp = new Bitmap(Math.Max(1, (int)mapRect.Width), Math.Max(1, (int)mapRect.Height)); baseKey = key; bmpPan = pan; bmpWorld = world;
                 var shade = places.ToDictionary(p => p.Cc, p => p.Flows, StringComparer.OrdinalIgnoreCase);
                 WorldMap.Paint(baseBmp, c => { int n; return shade.TryGetValue(c.Cc, out n) ? Kit.Mix(Theme.Track, Theme.Blue, 0.25f + 0.5f * (float)(Math.Log(1 + n) / Math.Log(1 + topN))) : Theme.Track; },
                     new RectangleF(world.X - mapRect.X, world.Y - mapRect.Y, world.Width, world.Height));
             }
             var clip = g.Clip; g.SetClip(mapRect);
-            if (baseBmp != null) g.DrawImageUnscaled(baseBmp, (int)(mapRect.X + pan.X - bmpPan.X), (int)(mapRect.Y + pan.Y - bmpPan.Y));   /* while dragging: the last drawing, moved */
+            if (baseBmp != null && zooming && bmpWorld.Width > 0 && bmpWorld.Height > 0)
+            {
+                float sx = world.Width / bmpWorld.Width, sy = world.Height / bmpWorld.Height;
+                g.DrawImage(baseBmp, new RectangleF(world.X + (mapRect.X - bmpWorld.X) * sx, world.Y + (mapRect.Y - bmpWorld.Y) * sy, baseBmp.Width * sx, baseBmp.Height * sy));
+            }
+            else if (baseBmp != null) g.DrawImageUnscaled(baseBmp, (int)(mapRect.X + pan.X - bmpPan.X), (int)(mapRect.Y + pan.Y - bmpPan.Y));   /* while dragging: the last drawing, moved */
             float glow = Animating ? (float)(0.5 + 0.5 * Math.Sin(clock.Elapsed.TotalSeconds * 2.2)) : 0.6f;   /* still: a steady middle brightness */
             var shown = new MyNet.View { Places = places };
             fv.MyNetArcs(g, world, shown, 50, glow, FullView.AppRanks(v));
@@ -208,8 +214,11 @@ namespace AdeeboMeter
             var w0 = World(); float fx = (e.X - w0.X) / w0.Width, fy = (e.Y - w0.Y) / w0.Height;   /* the point under the mouse stays put */
             float old = zoom; zoom = Math.Max(1f, Math.Min(8f, zoom * (e.Delta > 0 ? 1.25f : 0.8f))); if (Math.Abs(old - zoom) < 0.001f) return;
             var w1 = World(); pan = new PointF(pan.X + (e.X - (w1.X + fx * w1.Width)), pan.Y + (e.Y - (w1.Y + fy * w1.Height)));
-            Clamp(); canvas.Invalidate();
+            Clamp(); zoomingUntil = clock.ElapsedMilliseconds + 250; canvas.Invalidate();
+            if (zoomDone == null) { zoomDone = new System.Windows.Forms.Timer { Interval = 280 }; zoomDone.Tick += delegate { zoomDone.Stop(); if (!IsDisposed) canvas.Invalidate(); }; }
+            zoomDone.Stop(); zoomDone.Start();
         }
+        long zoomingUntil; System.Windows.Forms.Timer zoomDone; RectangleF bmpWorld;
         void Clamp()
         {
             if (zoom <= 1.001f) { pan = PointF.Empty; return; }

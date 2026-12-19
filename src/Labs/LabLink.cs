@@ -177,7 +177,7 @@ namespace AdeeboMeter
                 var pids = new HashSet<int>(); string prof = Profile;
                 using (var mos = Native.Searcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
                     foreach (System.Management.ManagementObject mo in mos.Get())
-                        using (mo) { var cl = mo["CommandLine"] as string; if (cl != null && cl.IndexOf(prof, StringComparison.OrdinalIgnoreCase) >= 0) pids.Add(Convert.ToInt32(mo["ProcessId"], System.Globalization.CultureInfo.InvariantCulture)); }
+                        using (mo) { var cl = mo["CommandLine"] as string; if (cl != null && System.Text.RegularExpressions.Regex.IsMatch(cl, System.Text.RegularExpressions.Regex.Escape(prof.TrimEnd('\\')) + @"\\?(?=[""\s]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) pids.Add(   /* 19 Dec (H7-14): the profile itself, never edge-profile2 */Convert.ToInt32(mo["ProcessId"], System.Globalization.CultureInfo.InvariantCulture)); }
                 if (pids.Count == 0) return;
                 int closed = 0;
                 Native.EnumWindows(delegate(IntPtr hw, IntPtr l)

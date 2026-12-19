@@ -51,7 +51,8 @@ namespace AdeeboMeter
                     try
                     {
                         IPAddress a; if (!IPAddress.TryParse(ip, out a)) continue;
-                        var he = Resolve.Entry(a, 1500); var h = he == null ? null : he.HostName;
+                        int left = (int)(end - DateTime.UtcNow).TotalMilliseconds; if (left < 50) return;   /* 19 Dec (H3-12): only the time that's left, never a fresh 1.5 s */
+                        var he = Resolve.Entry(a, left); var h = he == null ? null : he.HostName;
                         if (!string.IsNullOrEmpty(h) && h != ip && !Regex.IsMatch(h, @"^\d+[-.]\d+[-.]\d+[-.]\d+")) lock (l) res[ip] = Regex.Replace(h, @"\.(local|lan|home|localdomain|home\.arpa)\.?$", "", RegexOptions.IgnoreCase);
                     }
                     catch (Exception) { }   /* a thread of its own: nothing may escape it */

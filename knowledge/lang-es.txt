@@ -1533,7 +1533,7 @@ No dips in the last 30 days.	Sin caídas en los últimos 30 días.
 No games today.	No hay juegos hoy.
 No history yet - it builds up while AdeeboMeter runs (History on).	Aún no hay historial. Se acumula mientras AdeeboMeter está abierto con Historial activo.
 No internet - the card goes the next time AdeeboMeter starts online.	Sin internet: la tarjeta se enviará la próxima vez que AdeeboMeter inicie con conexión.
-No internet right now - it goes the next time AdeeboMeter starts online.	Ahora no hay internet. Se enviará la próxima vez que AdeeboMeter inicie con conexión.
+No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	Ahora no hay internet: se envía la próxima vez que AdeeboMeter arranque con conexión, sin nombres, carpetas ni direcciones en la copia guardada.
 No moves - this PC stayed on one access point.	Sin cambios: el PC permaneció en un punto de acceso.
 No seal	Sin sello
 None - the mood talks on its own	Ninguna: habla según el estado de ánimo
@@ -6579,13 +6579,13 @@ Online lookups are off on this PC	Las búsquedas en línea están desactivadas e
 Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Solo cuando pulsas Actualizar en Mi Internet › Cortes en el mundo: adeebometer-live.orkoadeeb.workers.dev (datos públicos de caídas de IODA, páginas de estado). No se envía nada sobre tu PC.
 Outage map	Mapa de caídas
 Outages	Caídas
-Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	Pulsa Actualizar para obtener las caídas del mundo: una petición a adeebometer.com, no se envía nada sobre este PC.
+Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	Pulsa Actualizar para obtener las caídas del mundo: una petición a adeebometer-live.orkoadeeb.workers.dev, no se envía nada sobre este PC.
 Reading History...	Leyendo el historial...
 Refresh	Actualizar
 Refreshing...	Actualizando...
 Reported at the same time - so it wasn't you	Reportado a la misma hora: no eras tú
 Reported only	Solo reportado
-Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	Caídas reportadas: IODA (Georgia Tech) y las páginas de estado de los servicios, a través de adeebometer.com. Una red puede caer para algunos clientes y no para otros.
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	Caídas reportadas: IODA (Georgia Tech) y las páginas de estado de los servicios, a través de adeebometer-live.orkoadeeb.workers.dev. Una red puede caer para algunos clientes y no para otros.
 Seen here	Visto aquí
 Seen here + reported	Visto aquí + reportado
 Seen here only	Solo visto aquí
@@ -6987,7 +6987,7 @@ Internet traffic	Tráfico de Internet
 World outages	Cortes en el mundo
 Break	Corte
 One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic encuentra dónde se corta su conexión y luego comprueba cada capa, del enlace a la web.
-Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La memoria lleva {0} min casi llena: es normal en este PC, nada se ralentiza. Cerrar {1} libera más.
+Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La memoria está alta ({0}%) desde hace un rato: es normal en este PC, nada se ralentiza. Cerrar {1} libera más.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	La memoria está casi llena ({0} %) pero Windows lo lleva bien: {1} usan más.
 Couldn't get the country lists	No se pudieron obtener las listas de países
 Countries are off - say Yes there to see them	Los países están desactivados: diga Sí allí para verlos
@@ -7066,7 +7066,7 @@ Click a block to go in; a block with nothing more inside opens in Explorer.	Haz 
 Data folder	Carpeta de datos
 Downloads	Descargas
 Files in this folder	Archivos de esta carpeta
-Grey: can't see ({0}) - Windows' own space and folders this account can't read	Gris: no se ve ({0}) - el espacio propio de Windows y carpetas que esta cuenta no puede leer
+Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	Gris: no se ve ({0}) - el espacio propio de Windows, la reserva del sistema de archivos y carpetas que esta cuenta no puede leer
 Install	Instalación
 Install folder	Carpeta de instalación
 Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta. La caché y los datos son las carpetas de la app en AppData, buscadas por nombre - aproximado, o «no se ve» si ninguna coincide.
@@ -7686,3 +7686,10 @@ the file is busy or the disk is full	el archivo está en uso o el disco está ll
 That name has no letters or numbers left - try another.	Ese nombre se queda sin letras ni números: prueba otro.
 You have 12 views - remove one to make another.	Tienes 12 vistas: quita una para crear otra.
 keep online lookups on for {0} min each time	mantener las consultas en línea activas {0} min cada vez
+{0} folders here can't be seen.	{0} carpetas de aquí no se ven.
+counted	contado
+not read	no leído
+A small change after {0}	Un pequeño cambio después de {0}
+Rain unknown	Lluvia desconocida
+The forecast gave no chance of rain for the next 24 hours.	El pronóstico no dio probabilidad de lluvia para las próximas 24 horas.
+The network changed during this checkup (sleep or another network) - run it again for one clean answer.	La red cambió durante esta revisión (suspensión u otra red): vuelve a ejecutarla para una respuesta clara.

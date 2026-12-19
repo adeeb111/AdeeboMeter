@@ -75,12 +75,13 @@ namespace AdeeboMeter
                 if (call)
                 {
                     if (!inCall) { inCall = true; started = DateTime.Now; startedUtc = DateTime.UtcNow; rows.Clear(); evs.Clear(); }
-                    if (rows.Count < 4 * 3600) rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up });
+                    if (rows.Count >= 4 * 3600) rows.RemoveAt(0);   /* 19 Dec (H1-36): the last 4 hours, rolling - the summary says so */
+                    rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up });
                 }
                 else if (inCall) { inCall = false; Summarise(); rows.Clear(); evs.Clear(); }
             }
         }
-        public static void OnEvent(Timeline.Ev e) { lock (k) if (inCall && (e.Kind == "wifi" || e.Kind == "net" || e.Kind == "inet" || e.Kind == "gw" || e.Kind == "vpn")) evs.Add(e); }
+        public static void OnEvent(Timeline.Ev e) { lock (k) if (inCall && evs.Count < 500 && (e.Kind == "wifi" || e.Kind == "net" || e.Kind == "inet" || e.Kind == "gw" || e.Kind == "vpn")) evs.Add(e); }
         static void Summarise()
         {
             if (rows.Count < 20) return;
@@ -99,7 +100,7 @@ namespace AdeeboMeter
             else if (upBusy > 20) { lv = 1; s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - OneDrive or a backup competing with your call."; }
             else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - the trouble was past your router (provider or VPN)."; }
             else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
-            else s = "Your " + mins + "-minute call at " + when + " had a clean network the whole way.";
+            else s = "Your " + mins + "-minute call at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
             lock (Summaries)   /* readers lock the list itself (History page, Investigate) - so must the writer */
             {
                 Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
@@ -173,7 +174,9 @@ namespace AdeeboMeter
                     // memory hunt 13 Dec: a program's path (and its unversioned key) is read once per pid, not every 5 s for every
                     // connected program (OpenProcess + QueryFullProcessImageName + a regex); pids gone from this pass are pruned below
                     livePids.Add(g.Key);
-                    string[] pk; if (!pidPath.TryGetValue(g.Key, out pk)) { string ep = Native.ExePath(g.Key); pk = new[] { ep, ep == "" ? "" : Unversioned(ep) }; pidPath[g.Key] = pk; }
+                    // 19 Dec (H1-35): the cache holds the program's name too - a pid Windows reused for another program is read again
+                    string pname = g.First().Proc ?? "";
+                    string[] pk; if (!pidPath.TryGetValue(g.Key, out pk) || pk.Length < 3 || !string.Equals(pk[2], pname, StringComparison.OrdinalIgnoreCase)) { string ep = Native.ExePath(g.Key); pk = new[] { ep, ep == "" ? "" : Unversioned(ep), pname }; if (ep != "") pidPath[g.Key] = pk; }   /* H3-11: a path not read yet (still starting) is asked again next pass, never believed */
                     string path = pk[0]; if (path == "") continue;
                     var c0 = g.First();
                     // versioned folders (Teams, Discord, updaters: "app-1.0.9", "MSTeams_24123.1.2_x64") are the same app after an update
@@ -249,7 +252,7 @@ namespace AdeeboMeter
             try { Picks.SeeDevices(key, table, gw); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("inventory: " + e.Message); }
             lock (k)
             {
-                if (known == null) { known = new Dictionary<string, HashSet<string>>(); foreach (var r in Store.Read("devices.txt")) { HashSet<string> s; if (!known.TryGetValue(r[0], out s)) known[r[0]] = s = new HashSet<string>(); s.Add(r[1]); } }
+                if (known == null) { known = new Dictionary<string, HashSet<string>>(); foreach (var r in Store.Read("devices.txt", 40000))   /* 40 networks x 1,000: all of what it may write */ { HashSet<string> s; if (!known.TryGetValue(r[0], out s)) known[r[0]] = s = new HashSet<string>(); s.Add(r[1]); } }
                 if (netSince == null) { netSince = new Dictionary<string, DateTime>(); foreach (var r in Store.Read("device-nets.txt")) { DateTime t; if (r.Length > 1 && DateTime.TryParse(r[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t)) netSince[r[0]] = t; } }
                 HashSet<string> set; bool first = !known.TryGetValue(key, out set); if (first) known[key] = set = new HashSet<string>();
                 DateTime since; if (!netSince.TryGetValue(key, out since)) { since = DateTime.Now; netSince[key] = since; Store.Write("device-nets.txt", netSince.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture) }).ToList()); }

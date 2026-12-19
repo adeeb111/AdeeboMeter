@@ -88,8 +88,8 @@ namespace AdeeboMeter
                         /* review: a tool that hangs (WMI, a log) never keeps the page on "Checking..." - after 90 s it's left behind and the run moves on.
                            review r2: on its own low-priority thread (a pool thread ran at Normal), told to stop when left behind, and never started
                            again while an earlier copy is still stuck */
-                        bool stuck; lock (careStuck) stuck = careStuck.Contains(t.Id);
-                        if (stuck) rows = new List<string[]> { new[] { "3", "Couldn't check", "the last check is still running", "", "u" } };
+                        bool stuck; lock (careStuck) stuck = careStuck.Contains(t.Id); bool keep = true;
+                        if (stuck) { rows = new List<string[]> { new[] { "3", "Couldn't check", "the last check is still running", "", "u" } }; keep = false; }
                         else
                         {
                             var tool = t; var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(careHung ? 25 : 60) };   /* review r3: after a hang a slow tool is told to finish sooner, so it answers with what it has inside its 30 s */
@@ -98,15 +98,17 @@ namespace AdeeboMeter
                                 try { box[0] = tool.Do(new[] { "", "", "", "" }, run) ?? new List<string[]>(); }
                                 catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
                                 finally { lock (careStuck) careStuck.Remove(tool.Id); }
+                                /* 19 Dec (H5-23): left behind but it answered after all - that real answer is the one kept, not "Couldn't check" */
+                                if (run.Stop && box[0] != null) try { BeginInvoke((Action)delegate { RememberTool(tool, new[] { "", "", "", "" }, (List<string[]>)box[0]); }); } catch (InvalidOperationException) { }
                             }) { IsBackground = true, Name = "pc care " + t.Id, Priority = ThreadPriority.BelowNormal };
                             lock (careStuck) careStuck.Add(t.Id); th.Start();
                             /* once one tool hung (WMI stuck), the others get 30 s each - ten WMI tools used to wait 90 s in turn, 15 minutes */
                             int waitS = careHung ? 30 : 90;
-                            if (!th.Join(TimeSpan.FromSeconds(waitS))) { run.Stop = true; careHung = true; Program.Log("pc care " + t.Id + ": no answer in " + waitS + " s"); rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in " + waitS + " s", "", "u" } }; }
+                            if (!th.Join(TimeSpan.FromSeconds(waitS))) { run.Stop = true; careHung = true; keep = false; Program.Log("pc care " + t.Id + ": no answer in " + waitS + " s"); rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in " + waitS + " s", "", "u" } }; }
                             else if (box[1] != null) { var err = (Exception)box[1]; Program.Log("pc care " + t.Id + ": " + err.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", "Windows didn't answer this check", "", "u" } }; }
                             else rows = (List<string[]>)box[0] ?? new List<string[]>();
                         }
-                        RememberTool(t, new[] { "", "", "", "" }, rows);   /* a failed re-check is kept too: the area then says "Couldn't check", never an older answer (SectionSay) */
+                        if (keep) RememberTool(t, new[] { "", "", "", "" }, rows);   /* a failed re-check is kept too (one that's only late isn't: its answer, when it comes, is) */
                         double bar = CareBarNow(t.Id);
                         lock (careRes) { careRes[t.Id] = rows; if (!double.IsNaN(bar)) careBar[t.Id] = bar; careChanged.Add(CareAreaOf(t.Id)); }
                     }
@@ -139,7 +141,10 @@ namespace AdeeboMeter
         {
             List<string[]> rows; lock (careRes) careRes.TryGetValue(id, out rows);
             EnsureToolbox();
-            if (rows != null) tbLast[id] = new PrevRun { Inputs = "|||", At = careAt, Rows = rows, Shown = new[] { "", "", "", "" } };   /* the card's result, not a second run */
+            // 19 Dec (H5-14): the answer the row shows, with its own time - this run's, or the kept one the line came from
+            var kept = ToolMemory.Latest(id, 7 * 24 * 60);
+            if (rows != null) tbLast[id] = new PrevRun { Inputs = "|||", At = kept != null && kept.Rows.Count == rows.Count ? kept.At : careAt != DateTime.MinValue ? careAt : DateTime.Now, Rows = rows, Shown = new[] { "", "", "", "" } };   /* the card's result, not a second run */
+            else if (kept != null) tbLast[id] = new PrevRun { Inputs = "|||", At = kept.At, Rows = kept.Rows, Shown = new[] { "", "", "", "" } };
             ShowTool(id, false);
         }
         void CareFixRun(string id)

@@ -269,7 +269,7 @@ namespace AdeeboMeter
                 if (rows.Count == 0) { g.DrawString(q == "" ? L.T("Windows didn't list any installed apps this account can see.") : L.T("No app matches that."), Draw.fSmall, sub, x, y); return y + 34 * S; }
                 int max = appsAll ? rows.Count : Math.Min(30, rows.Count);
                 long most = Math.Max(1, rows.Take(max).Max(a => Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort))));
-                var open = rows.Take(max).FirstOrDefault(a => a.Name == appsOpen);
+                var open = rows.Take(max).FirstOrDefault(a => AppKey(a) == appsOpen);   /* 19 Dec (H2-32): name and publisher - two apps of one name open the one clicked */
                 float openH = open != null ? AppsDetailH(open) : 0;
                 var card = new RectangleF(x, y, w, max * 46 * S + openH + 8 * S); Kit.Box(g, card, 12 * S);
                 float ry = y + 4 * S, nameW = w * 0.5f;
@@ -320,7 +320,7 @@ namespace AdeeboMeter
                                 : appsSort == "install" ? (a.Measured >= 0 ? Storage.Size(a.Measured) : a.RegKb > 0 ? string.Format(L.T("about {0}"), Storage.Size(a.RegKb * 1024)) : L.T("can't see"))
                                 : a.Known > 0 ? Storage.Size(a.Known) : L.T("can't see");
                     g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, new RectangleF(row.Right - 106 * S, row.Y + 13 * S, 86 * S, 20 * S), rf);
-                    string nm = a.Name; var aa = a;
+                    string nm = AppKey(a); var aa = a;
                     Act(appsCanvas, row, delegate { appsOpen = appsOpen == nm ? "" : nm; if (appsOpen != "") AppsLookAt(aa); appsCanvas.Invalidate(); }, a.Name);
                     ry += 46 * S;
                     if (isOpen) ry = PaintAppDetail(g, x + 14 * S, ry, w - 28 * S, a, running ? run : null, ink, sub, mut, blue, nf, rf, cf);
@@ -340,6 +340,8 @@ namespace AdeeboMeter
         }
         // PaintAppDetail's own steps: the facts line, a bar per part it can see (or one line when it sees none), the buttons
         float AppsDetailH(Storage.App a) { return 30 * S + (AppsSeesData(a) ? 4 : 2) * 26 * S + 4 * S + 46 * S; }
+        static string AppKey(Storage.App a) { return a.Name + "\u0001" + a.Publisher + "\u0001" + a.Install; }
+        static string DataRoot(string p) { return p.IndexOf(@"\AppData\Local\", StringComparison.OrdinalIgnoreCase) >= 0 ? "Local" : p.IndexOf(@"\AppData\Roaming\", StringComparison.OrdinalIgnoreCase) >= 0 ? "Roaming" : p.IndexOf(@"\AppData\LocalLow\", StringComparison.OrdinalIgnoreCase) >= 0 ? "LocalLow" : "ProgramData"; }
         static bool AppsSeesData(Storage.App a) { return a.Data >= 0 || a.Cache >= 0 || a.Logs >= 0; }
 
         // the opened app: one line of facts, its four parts as bars (install, data, cache, logs - they add up), and the buttons
@@ -379,9 +381,11 @@ namespace AdeeboMeter
             // the buttons: open, never change
             float btx = x + 26 * S; var aa = a;
             var btns = new List<KeyValuePair<string, Action>>();
-            if (a.Install != "" && !a.Install.StartsWith(@"\\", StringComparison.Ordinal) && StorageLocalDisk(a.Install) && System.IO.Directory.Exists(a.Install))   /* never a network path while painting: it can hang */
+            if (a.Install != "" && !a.Install.StartsWith(@"\\", StringComparison.Ordinal) && StorageLocalDisk(a.Install))   /* never a network path while painting: it can hang - 19 Dec (H2-30): no disk read in paint either; the click checks it's there */
                 btns.Add(new KeyValuePair<string, Action>(L.T("Open folder"), delegate { StorageOpen(aa.Install, false); }));
-            if (a.DataPaths.Count > 0) btns.Add(new KeyValuePair<string, Action>(L.T("Data folder"), delegate { StorageOpen(aa.DataPaths[0], false); }));
+            // 19 Dec (H2-32): each place its data was found (Local, Roaming, ProgramData), not only the first
+            if (a.DataPaths.Count == 1) btns.Add(new KeyValuePair<string, Action>(L.T("Data folder"), delegate { StorageOpen(aa.DataPaths[0], false); }));
+            else foreach (var dp in a.DataPaths.Take(3)) { string dp0 = dp; btns.Add(new KeyValuePair<string, Action>(L.T("Data") + ": " + DataRoot(dp0), delegate { StorageOpen(dp0, false); })); }
             if (run != null) btns.Add(new KeyValuePair<string, Action>(L.T("Connections"), delegate { tab = "conn"; ShowTab(); SyncNav(); }));
             btns.Add(new KeyValuePair<string, Action>(L.T("Uninstall in Windows"), delegate { SecFix("ms-settings:appsfeatures"); }));
             foreach (var b in btns)

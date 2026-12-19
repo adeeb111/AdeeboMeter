@@ -21,6 +21,7 @@ namespace AdeeboMeter
         static void LearnNetwork(Monitor m)
         {
             string gw, ssid, kind; lock (m.L) { gw = m.Gateway; ssid = m.Ssid; kind = m.AdapterKind; }
+            ssid = new string((ssid ?? "").Select(ch => char.IsControl(ch) ? ' ' : ch).ToArray());   /* 19 Dec (H1-38): a tab or newline in a Wi-Fi name would make the saved key differ from this one */
             // round 6 H6-L3: a new gateway or Wi-Fi name is looked at now (the first minute after a roam belongs to the new network)
             if ((Clock.Mono - lastKey).TotalSeconds < 60 && NetKey != "" && gw == lastGw && ssid == lastSsid) return;
             lastKey = Clock.Mono; lastGw = gw; lastSsid = ssid;
@@ -42,7 +43,7 @@ namespace AdeeboMeter
 
         // ---------- one-minute accumulation
         static int minute = -1, n, worst; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
-        static string minuteKey = "", minuteLabel = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
+        static string minuteKey = "", minuteLabel = "", minuteLink = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
         static DateTime lastGwAt, lastNetAt, minuteAt; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
         {
@@ -50,9 +51,10 @@ namespace AdeeboMeter
             {
                 LearnNetwork(m);
                 var now = DateTime.Now; int mm = now.Hour * 60 + now.Minute;
-                if (minute >= 0 && mm == minute && NetKey != minuteKey) mixed = true;   /* 19 Dec: the network changed inside this minute */
-                if (minute >= 0 && mm != minute && n > 0) Flush(m, minuteAt);   /* stamped with its own minute: after sleep, not the minute of waking */
-                if (mm != minute) { minute = mm; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind); Reset(); minuteKey = NetKey; minuteLabel = NetLabel; mixed = false; }
+                bool otherDay = minute >= 0 && mm == minute && now.Date != minuteAt.Date;   /* 19 Dec (H1-37): the same clock minute on another day (slept 24 h, clock moved) is a new minute */
+                if (minute >= 0 && mm == minute && !otherDay && NetKey != minuteKey) mixed = true;   /* 19 Dec: the network changed inside this minute */
+                if (minute >= 0 && (mm != minute || otherDay) && n > 0) Flush(m, minuteAt);   /* stamped with its own minute: after sleep, not the minute of waking */
+                if (mm != minute || otherDay) { minute = mm; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind); Reset(); minuteKey = NetKey; minuteLabel = NetLabel; minuteLink = LinkCode(m); mixed = false; }   /* T5-9: the link as measured, not as of a wake */
                 n++;
                 var s = m.Latest; worst = Math.Max(worst, s.Level);
                 double cv = m.Cpu.Last, mv = m.Mem.Last; if (!double.IsNaN(cv)) { cpu += cv; cpuN++; } if (!double.IsNaN(mv)) { mem += mv; memN++; }
@@ -101,7 +103,7 @@ namespace AdeeboMeter
                     while (true)
                     {
                         bgGo.WaitOne(); var job = bgJob; bgJob = null; string jn = bgName; var cm = Cost.Start();
-                        try { if (job != null) job(); Cost.Stop(jn, cm); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref pcBusy, 0); }
+                        try { if (job != null) job(); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { Cost.Stop(jn, cm); System.Threading.Interlocked.Exchange(ref pcBusy, 0); }   /* 19 Dec (H5-19): counted even when it threw */
                     }
                 }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest, Name = "pc jobs" };
                 bgThread.Start();
@@ -116,10 +118,11 @@ namespace AdeeboMeter
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
-            History.Minute(t, new[] { worst, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, LinkCode(m));
+            History.Minute(t, new[] { worst, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
             string fk = mixed || minuteKey == "" ? NetKey : minuteKey, fl = mixed || minuteKey == "" ? NetLabel : minuteLabel;
-            Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp);   /* data used counts for the network the minute began on */
+            Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp, t);   /* data used counts for the network the minute began on */
             if (!mixed) Baseline.Minute(m, fk, fl, gwAvg, netAvg, loss);   /* a minute that spans two networks teaches neither what's normal */
+            if ((DateTime.Now - t).TotalMinutes >= 2) return;   /* 19 Dec (T5-9): a minute flushed after sleep - its hourly jobs would run on the network of waking */
             if (t.Minute % 10 == 0) Task.Factory.StartNew(() => { try { Devices.Check(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("devices: " + e.Message); } });   /* bug-hunt L-321: like AirLog below */
             if (t.Minute == 5) Task.Factory.StartNew(() => { try { AirLog.Record(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("air: " + e.Message); } });   /* neighbour wars: once an hour */
             if (t.Minute == 20 && Cfg.History && (Cfg.Preset != "penny" || t.Hour == 12)) UpdateBreak.Background();   /* what Windows Update changed: once an hour, in the background */
@@ -137,11 +140,32 @@ namespace AdeeboMeter
         {
             Usage.Forget(); Baseline.Forget(); Watch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
             foreach (var f in new[] { "walk.txt", "watched-devices.txt" }) Delete(f);
+            try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
         }
-        public static List<string[]> Read(string name)
+        // the lines of the last `max` bytes of a file (the first, cut one dropped) - a runaway or damaged file is never read whole
+        static IEnumerable<string> Tail(string f, long max)
+        {
+            using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                bool cut = fs.Length > max; if (cut) fs.Seek(fs.Length - max, SeekOrigin.Begin);
+                using (var rd = new StreamReader(fs, System.Text.Encoding.UTF8))
+                {
+                    string l; if (cut) rd.ReadLine();
+                    var sb = new System.Text.StringBuilder(); int ch;
+                    while ((ch = rd.Read()) >= 0)
+                    {
+                        if (ch == '\n') { l = sb.ToString().TrimEnd('\r'); sb.Clear(); yield return l; continue; }
+                        if (sb.Length <= 4096) sb.Append((char)ch);   /* a line with no end stops growing here */
+                    }
+                    if (sb.Length > 0) yield return sb.ToString();
+                }
+            }
+        }
+        public static List<string[]> Read(string name) { return Read(name, 20000); }
+        public static List<string[]> Read(string name, int maxRows)   /* 19 Dec (T6-1): a store whose own cap is larger says so */
         {
             var r = new List<string[]>();
-            try { var f = PathOf(name); if (File.Exists(f)) { var q = new Queue<string>(); foreach (var l in File.ReadLines(f)) { q.Enqueue(l); if (q.Count > 20000) q.Dequeue(); } foreach (var l in q) { var p = l.Split('\t'); if (p.Length > 1) r.Add(p); } } /* the NEWEST 20,000 rows: the file grows oldest-first */ }
+            try { var f = PathOf(name); if (File.Exists(f)) { var q = new Queue<string>(); foreach (var l in Tail(f, 8L << 20)) { if (l.Length > 4096) continue; q.Enqueue(l); if (q.Count > maxRows) q.Dequeue(); }   /* 19 Dec (T2-7): only the last 8 MB is read, and no line longer than 4,096 */ foreach (var l in q) { var p = l.Split('\t'); if (p.Length > 1) r.Add(p); } } /* the NEWEST 20,000 rows: the file grows oldest-first */ }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
             return r;
         }
@@ -151,7 +175,7 @@ namespace AdeeboMeter
             {
                 string f = PathOf(name), tmp = Program.TmpFor(f);
                 // security hunt 13 Dec: \r too - ReadLines splits on it, so a name sent with one (the phone relay) split its row in two
-                File.WriteAllLines(tmp, rows.Select(r => string.Join("\t", r.Select(x => (x ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ')))));
+                Program.WriteFlushed(tmp, rows.Select(r => string.Join("\t", r.Select(x => (x ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ')))), null);
                 Program.ReplaceFile(tmp, f);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
@@ -175,12 +199,13 @@ namespace AdeeboMeter
             lock (k) if (rows == null) rows = r;
         }
         public static void Warm() { if (rows == null && System.Threading.Interlocked.Exchange(ref warming, 1) == 0) System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("usage: " + e.Message); } finally { warming = 0; } }); }
-        public static void Add(string key, string label, double mbDown, double mbUp)
+        public static void Add(string key, string label, double mbDown, double mbUp) { Add(key, label, mbDown, mbUp, DateTime.Today); }
+        public static void Add(string key, string label, double mbDown, double mbUp, DateTime when)   /* 19 Dec (H1-37): the minute's own day - 23:59 is yesterday's, flushed at 00:00 */
         {
             Ensure(); bool due;
             lock (k)
             {
-                string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string day = when.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var r = rows.FirstOrDefault(x => x.Day == day && x.Key == key);
                 if (r == null) { r = new Row { Day = day, Key = key, Label = label }; rows.Add(r); }
                 r.Down += mbDown; r.Up += mbUp; r.Label = label;

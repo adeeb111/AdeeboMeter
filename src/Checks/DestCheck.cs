@@ -81,7 +81,7 @@ namespace AdeeboMeter
             if (get("Content-Type") != "") rows.Add(new[] { "Content", Draw.Trunc(get("Content-Type").Split(';')[0], 40) });
             DateTime when; if (DateTime.TryParse(get("Date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out when))
             { long agedS; long.TryParse(get("Age"), NumberStyles.Integer, CultureInfo.InvariantCulture, out agedS); double off = (DateTime.UtcNow - when).TotalMinutes - Math.Max(0, Math.Min(agedS, 86400 * 365)) / 60.0;   /* a cached answer's Date is old by its Age */
-              if (Math.Abs(off) >= 2) rows.Add(new[] { "This PC's clock", "off by " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min against the server - certificates can fail", "1" }); }
+              if (Math.Abs(off) >= 2) rows.Add(new[] { "Clock vs this server", "this PC is " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min " + (off > 0 ? "ahead of" : "behind") + " the server - a server's clock can be wrong too; the Clock check (ntp) tells which", "1" }); }   /* 19 Dec (H4-13): which way, and not blamed on this PC from one header */
             return rows;
         }
         // which delivery network answered, from the headers they add
@@ -340,7 +340,7 @@ namespace AdeeboMeter
                     string proto = tlsUntrusted ? "-" : ProtoName(ssl.SslProtocol);
                     int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   /* expired an hour ago is -1, not 0 */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
-                    if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert);
+                    bool inspSure = false; if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
                     step(4, tlsUntrusted ? 2 : days < 14 ? 1 : 0, tlsUntrusted ? "untrusted" : proto + " · " + sw.Elapsed.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture) + " ms");
                     if (cert != null)
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
@@ -350,7 +350,7 @@ namespace AdeeboMeter
                             new[] { "Version", tlsUntrusted ? "not completed" : proto },
                             new[] { "Trusted by Windows", tlsUntrusted ? "no - " + errs : "yes", tlsUntrusted ? "2" : "0" },
                             new[] { "Encryption", tlsUntrusted ? "-" : string.Join(" · ", CertChain.PartsFrom(ssl, cert, proto).Select(p => p[1]).Where(p => p != "-")) },
-                            new[] { "Inspected on the way", r.Inspected == "" ? "no - straight to the server" : Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected == "" ? "0" : "1" } });
+                            new[] { "Inspected on the way", r.Inspected == "" && !inspSure ? "can't tell - the chain doesn't reach a root this PC knows" : r.Inspected == "" ? "no - straight to the server" :   /* 19 Dec (T4-5) */ Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected == "" ? "0" : "1" } });
                     // a certificate out of its dates: is it the site, or this PC's clock? (one HEAD to Windows' own test page)
                     if (cert != null && (DateTime.Now > cert.NotAfter || DateTime.Now < cert.NotBefore))
                     {
@@ -477,7 +477,7 @@ namespace AdeeboMeter
                 try { RirCountry.Use(); r.Cc = RirCountry.Country(target.ToString()); r.HopCcs = hopIps.Select(h => RirCountry.Country(h)).ToList(); }
                 finally { RirCountry.Release(); }
             Who(r, m, addrs);
-            if (tlsStalled && mtu > 0 && mtu < 1500) Finish(r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
+            if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
             else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).", "TLS works but the certificate is not trusted by Windows (often an inspection proxy)."));
             else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
@@ -719,7 +719,7 @@ namespace AdeeboMeter
         // IDEA-001: ping loss at the destination while its port connected cleanly is the server rationing its ping replies - not a
         // problem with your connection. It's only worth a look when TCP struggled too; all lost (95%+) is the trace's own "dark" case.
         internal static int EndLossLevel(int lossPct, int tcpLevel) { return lossPct <= 0 ? 0 : tcpLevel == 0 && lossPct < 95 ? 0 : 1; }
-        internal static string EndLossNote(int lossPct, int tcpLevel) { return lossPct > 0 && lossPct < 95 && tcpLevel == 0 ? " - it rations ping replies; your connection to it is clean" : ""; }
+        internal static string EndLossNote(int lossPct, int tcpLevel) { return lossPct > 0 && lossPct < 95 && tcpLevel == 0 ? " - likely its ping replies are rationed: the connection to it was clean" : ""; }   /* 19 Dec (H4-12): said as likely, a few lost replies could be real */
         static void Finish(DestResult r, int level, string verdict) { r.Verdict = verdict; r.Level = level; r.Running = -1; }   /* Run() marks it done */
 
         static void Who(DestResult r, Monitor m, List<IPAddress> addrs)

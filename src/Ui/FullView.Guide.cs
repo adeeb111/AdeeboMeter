@@ -47,14 +47,38 @@ namespace AdeeboMeter
         internal static bool PhoneHotspot(string gw, string ssid)
         {
             if (gw == "172.20.10.1" || gw == "192.168.43.1") return true;
-            return System.Text.RegularExpressions.Regex.IsMatch(ssid ?? "", @"\b(iphone|ipad|android|androidap|galaxy|pixel|oneplus|redmi|xiaomi|poco|moto|hotspot)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // 19 Dec (T1-4): "iPhone15", "GalaxyS24", "Pixel8", "RedmiNote13" and "Adeeb's phone" too - a name may run on with digits or one letter
+            return System.Text.RegularExpressions.Regex.IsMatch(ssid ?? "", @"\b(iphone|ipad|android|androidap|galaxy|pixel|oneplus|redmi|xiaomi|poco|moto|hotspot)(?=$|[^a-z]|[a-z]?\d|note|ultra|pro|plus|max|lite)|('s|s) phone\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+        // 19 Dec (T5-4): the user's own "Set as metered connection" in Windows. The data-usage service keeps it per adapter
+        // (DusmSvc\Profiles\{adapter}\*\UserCost = 2); readable without admin. Not there (older Windows) = not known, so false.
+        internal static bool WindowsMetered(string adapterId)
+        {
+            if (string.IsNullOrEmpty(adapterId) || adapterId.IndexOfAny(new[] { '\\', '/' }) >= 0) return false;
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\DusmSvc\Profiles\" + adapterId))
+                {
+                    if (k == null) return false;
+                    foreach (string sub in k.GetSubKeyNames())
+                        using (var c = k.OpenSubKey(sub))
+                        {
+                            object v = c == null ? null : c.GetValue("UserCost");
+                            if (v is int && (int)v == 2) return true;
+                        }
+                }
+            }
+            catch (System.Security.SecurityException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (System.IO.IOException) { }
+            return false;
         }
         bool CheckupMetered()
         {
             if (Cfg.CapGB > 0) return true;   /* a monthly cap set in Alerts: don't spend it without asking */
             string gw, ssid; lock (M.L) { gw = M.Gateway ?? ""; ssid = M.Ssid ?? ""; }
             if (PhoneHotspot(gw, ssid)) return true;   /* hunters17: a phone's hotspot - the checkup's speed test could spend up to 1 GB of its data */
-            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
+            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; if (p != null && WindowsMetered(p.Id)) return true; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
             catch (InvalidOperationException) { return false; }
         }
         void StartGuide(string id, bool test)

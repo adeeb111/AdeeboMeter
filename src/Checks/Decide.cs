@@ -124,13 +124,13 @@ namespace AdeeboMeter
         {
             if (r.LinkDead && !facts.ContainsKey("link_dead")) { facts = new Dictionary<string, string>(facts, StringComparer.Ordinal); facts["link_dead"] = "1"; }   /* the flow found the link or router dead: no reported outage leads */
             var hits = Rules().Where(x => Matches(x, flow, facts)).OrderByDescending(x => x.Lv == 3 ? -1 : x.Lv).ToList(); if (hits.Count == 0) return;
-            var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal);
+            var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal); int at = 0;
             foreach (var h in hits.Take(6))
             {
                 string text = Fill(h.Finding, facts), what = L.T("Also known");
                 if (!seen.Add(what + ":" + text)) continue;
                 r.Obs("i", h.Lv, what, text);
-                if (h.Next != "") { string n = Fill(h.Next, facts); if (!r.Next.Contains(n)) r.Next.Insert(0, n); }
+                if (h.Next != "") { string n = Fill(h.Next, facts); if (!r.Next.Contains(n)) r.Next.Insert(at++, n); }   /* 19 Dec (H5-13): in the rules' order, strongest first - ahead of the flow's own steps */
             }
             var lead = hits.FirstOrDefault(x => x.Lead && x.Lv >= Math.Max(0, r.Lv == 3 ? 0 : r.Lv));
             if (lead != null) r.Conclude(Math.Max(lead.Lv, r.Lv == 3 ? 0 : r.Lv), Fill(lead.Finding, facts) + (r.Finding != "" ? " " + r.Finding : ""));

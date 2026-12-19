@@ -58,7 +58,7 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
             catch (UnauthorizedAccessException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
         }
-        static volatile bool fetching; static DateTime lastTry = DateTime.MinValue;
+        static volatile bool fetching; static DateTime lastTry = Program.LastTried("kev");
         // from the app's slow tick (about once an hour): fetches only when it's on and the saved list is older than its period.
         // The look happens off the UI thread (the first read of the saved list parses ~1.5 MB); a saved list that doesn't read
         // (a damaged file) counts as none; a failed fetch (offline, a portal page) is tried again after 6 hours, not every hour.
@@ -71,8 +71,8 @@ namespace AdeeboMeter
                 try
                 {
                     DateTime at; if (Load(out at).Count > 0 && Clock.Age(at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
-                    lastTry = DateTime.UtcNow;
-                    string j = HttpSmall.Get(KevUrl, 8192, null, null) ?? "";
+                    lastTry = DateTime.UtcNow; Program.MarkTried("kev");
+                    string j = HttpSmall.Get(KevUrl, 32768, null, null) ?? "";   /* 19 Dec (H10-16): room to grow (1.5 MB today) - a cap hit is said in the log and in Settings' note */
                     if (Parse(j).Count < 100) { Program.Log("kev: the list didn't look right - kept the old one"); return; }   /* never replace a good list with a broken answer */
                     string tmp = Program.TmpFor(KevFile); File.WriteAllText(tmp, j); Program.ReplaceFile(tmp, KevFile);
                     Program.Log("kev: list updated (" + (j.Length >> 10) + " KB)");

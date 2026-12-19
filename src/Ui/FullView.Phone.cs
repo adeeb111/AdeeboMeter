@@ -24,7 +24,7 @@ namespace AdeeboMeter
         Bitmap phoneQr; string phoneQrFor = "";
         DateTime phoneCopied = DateTime.MinValue;
         RectangleF phLive = RectangleF.Empty;   /* the countdown lines on screen, from the last paint - the 1 s tick repaints only these */
-        void PhLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); phLive = phLive.IsEmpty ? r : RectangleF.Union(phLive, r); }
+        void PhLive(Graphics g, RectangleF r) { using (var t = g.Transform) r.Offset(t.OffsetX, t.OffsetY); phLive = phLive.IsEmpty ? r : RectangleF.Union(phLive, r); }
 
         // ---- screen peek: draw one of AdeeboMeter's pages off-screen (this is the hidden copy of the window the phone uses, so the
         // window you may be looking at never changes) and hand it over as a JPEG, at most 1200 px wide

@@ -263,7 +263,7 @@ namespace AdeeboMeter
         float warsTop = -1;   /* where the section starts on screen, from the last paint */
         float PaintWars(Graphics g, float x, float y, float w)
         {
-            warsTop = y + g.Transform.OffsetY;
+            using (var t = g.Transform) warsTop = y + t.OffsetY;
             if (!warsBusy && (DateTime.UtcNow - warsAt).TotalMinutes > 10)
             {
                 warsBusy = true; warsAt = DateTime.UtcNow;

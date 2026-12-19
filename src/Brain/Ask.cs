@@ -140,6 +140,7 @@ namespace AdeeboMeter
         public static Guess Understand(string question)
         {
             var m = Load(); var g = new Guess();
+            if (question != null && question.Length > 300) { g.Known = 0.5; return g; }   /* 19 Dec (H1-22): a pasted paragraph is a search, not a question - no typo hunt per word on the window's thread */
             if (NonLatin(question)) { g.Known = 0; return g; }
             var ws = Words(question, m.Syn);
             if (ws.Count == 0 || m.Ex.Count == 0) return g;
@@ -332,7 +333,7 @@ namespace AdeeboMeter
             var f = new Fact { Name = name, Icon = icon };
             if (double.IsNaN(v)) { f.Value = "not measured"; f.Lv = 3; return f; }
             f.Value = v.ToString("0", CultureInfo.InvariantCulture) + " ms";
-            if (!double.IsNaN(usual)) f.Usual = "usual " + usual.ToString("0", CultureInfo.InvariantCulture);
+            if (!double.IsNaN(usual)) f.Usual = "usual " + usual.ToString("0", CultureInfo.InvariantCulture) + " ms";   /* 19 Dec (H1-24): with its unit */
             f.Lv = v >= bad ? 2 : v >= warn ? 1 : 0;
             if (pathLv >= 1 && pathLv <= 2 && pathLv > f.Lv && f.Lv >= 1) f.Lv = pathLv;   /* hunt 19 H1-9: the path can make a slow number worse, never paint a fast one red */
             f.Frac = (float)Math.Max(0.02, Math.Min(1, v / scale)); return f;

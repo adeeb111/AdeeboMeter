@@ -27,6 +27,7 @@ namespace AdeeboMeter
 
         // ---------- 1. Certificate chain compare: the same site from two places (VPN on / off, home / office, proxy / direct)
         public sealed class CertSnap { public string Host = "", Name = "", Trust = ""; public DateTime T; public List<string[]> Chain = new List<string[]>(); }   /* chain: subject, issuer, sha256, expires */
+        static readonly object histLock = new object();   /* T7-5: cert-compare and RADIUS histories */
         static string CertFile { get { return Path.Combine(Program.DataDir, "cert-compare.txt"); } }
         public static string CertLine(CertSnap s) { return "snap|" + s.Host + "|" + Clean(s.Name, 40) + "|" + s.T.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + Clean(s.Trust, 80) + "|" + string.Join(";", s.Chain.Select(c => string.Join("~", c.Select(x => Clean(x, 120))))); }
         public static CertSnap ParseCert(string l)
@@ -64,10 +65,14 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is SocketException || e is IOException || e is AggregateException || e is TimeoutException || e is System.Security.Authentication.AuthenticationException)) throw; if (snap.Chain.Count == 0) { rows.Add(R(2, snap.Host, "TLS failed: " + Draw.Trunc(e.Message, 100), "", "m")); return rows; } }
             snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + errs;
-            var all = new List<CertSnap>(); try { if (File.Exists(CertFile)) all = File.ReadAllLines(CertFile).Take(200).Select(ParseCert).Where(x => x != null).ToList(); } catch (IOException) { }
-            var prev = all.Where(x => x.Host == snap.Host).LastOrDefault();
+            CertSnap prev;
+            lock (histLock)   /* 19 Dec (T7-5): one read-modify-write at a time; read lazily (Take stops reading), written whole then renamed */
+            {
+            var all = new List<CertSnap>(); try { if (File.Exists(CertFile)) all = File.ReadLines(CertFile).Take(200).Select(ParseCert).Where(x => x != null).ToList(); } catch (IOException) { }
+            prev = all.Where(x => x.Host == snap.Host).LastOrDefault();
             all.Add(snap); all = all.Skip(Math.Max(0, all.Count - 40)).ToList();
-            try { File.WriteAllLines(CertFile, all.Select(CertLine)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            try { SafeFile.WriteText(CertFile, string.Join("\r\n", all.Select(CertLine)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            }
             rows.Add(R(errs == SslPolicyErrors.None ? 0 : 2, snap.Name, snap.Trust, "", "m"));
             for (int i = 0; i < snap.Chain.Count; i++) rows.Add(R(3, i == 0 ? "Site certificate" : i == snap.Chain.Count - 1 && snap.Chain[i][0] == snap.Chain[i][1] ? "Root" : "Intermediate", snap.Chain[i][0] + " · from " + snap.Chain[i][1] + " · expires " + snap.Chain[i][3], "SHA-256 " + snap.Chain[i][2] + (i == 0 && snap.Chain[i].Length > 4 && snap.Chain[i][4] != "" ? " · names: " + snap.Chain[i][4] : ""), "m"));
             if (prev == null) { rows.Add(R(3, "Next", "now change one thing - VPN on / off, another network, the proxy - and run again with another name", "", "")); return rows; }
@@ -311,9 +316,13 @@ namespace AdeeboMeter
             }
             // before / after: this run is kept (without any secret) to compare with the next one
             string line = "aaa|" + h + ":" + port + "|" + DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + code + "|" + ms + "|" + string.Join(";", attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60)));
-            var hist = new List<string>(); try { if (File.Exists(AaaFile)) hist = File.ReadAllLines(AaaFile).Where(l => l.StartsWith("aaa|", StringComparison.Ordinal)).ToList(); } catch (IOException) { }
-            var prevSame = hist.LastOrDefault(l => l.Split('|')[1] == h + ":" + port); var prevOther = hist.LastOrDefault(l => l.Split('|')[1] != h + ":" + port);
-            hist.Add(line); try { File.WriteAllLines(AaaFile, hist.Skip(Math.Max(0, hist.Count - 30))); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            var hist = new List<string>(); string prevSame, prevOther;
+            lock (histLock)
+            {
+            try { if (File.Exists(AaaFile)) hist = File.ReadLines(AaaFile).Take(200).Where(l => l.StartsWith("aaa|", StringComparison.Ordinal)).ToList(); } catch (IOException) { }
+            prevSame = hist.LastOrDefault(l => l.Split('|')[1] == h + ":" + port); prevOther = hist.LastOrDefault(l => l.Split('|')[1] != h + ":" + port);
+            hist.Add(line); try { SafeFile.WriteText(AaaFile, string.Join("\r\n", hist.Skip(Math.Max(0, hist.Count - 30))) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            }
             foreach (var prev in new[] { prevSame, prevOther }.Where(x => x != null))
             {
                 var p = prev.Split('|'); if (p.Length < 6) continue;

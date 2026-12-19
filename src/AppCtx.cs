@@ -48,7 +48,7 @@ namespace AdeeboMeter
         DateTime lastCover = DateTime.MinValue;
         string hoverKey = ""; bool presenting; int uiTick, drawnVersion = -1; string drawnKey = "", lastChip = "", lastSpeed = "", lastOther = ""; int lastLevel = -1; DateTime speedAt = DateTime.MinValue, otherAt = DateTime.MinValue;   /* the strip's two clocks (2 s / 5 s) */
         ToolStripMenuItem miWidget, miBig;
-        readonly string settingsPath;
+        string settingsPath;   /* not readonly: moves to AppData if the folder is lost mid-run (T5-5) */
         EventWaitHandle openEvt, ackEvt, quitEvt;
         HotKey hotkey; UserPreferenceChangedEventHandler prefHandler;
         readonly bool forcedByArgs = Program.ForceTheme >= 0;
@@ -131,7 +131,7 @@ namespace AdeeboMeter
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
             tray.Icon = Theme.MakeIcon(Math.Max(16, (int)(16 * sc)));
-            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang) menuBack = MenuBack(menu.Items); };   /* items added since are covered too */
+            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang && MenuNew(menu.Items, menuBack)) menuBack = MenuBack(menu.Items); };   /* 19 Dec (H3-8): the language map is built again only when the menu has a text it hasn't seen */   /* items added since are covered too */
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
             tray.Visible = true;
             // Alerts: only when there's something to do; never at night (Settings) or while you present / play full screen.
@@ -227,6 +227,7 @@ namespace AdeeboMeter
                 if (d != Theme.Dark || Theme.ContrastChanged()) { Theme.Apply(d); drawnKey = ""; if (full != null && !full.IsDisposed) full.ApplyTheme(); }
             };
             SystemEvents.UserPreferenceChanged += prefHandler;
+            SystemEvents.TimeChanged += OnTimeChanged;   /* 19 Dec (T5-10): a new time zone (travel, Windows' automatic zone) is read at once, not at the next start */
             ui.Interval = 50; ui.Tick += delegate { var cm = Cost.Start(); OnUi(); Cost.Stop(full != null ? "window-open.corner-tick" : "widget.tick", cm); }; ui.Start();
             // after sleep, unlock or a screen change: draw again from scratch (place, layer and size can all have changed)
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged += OnPower; Microsoft.Win32.SystemEvents.SessionSwitch += OnSession;
@@ -373,7 +374,16 @@ namespace AdeeboMeter
                 {
                     string t; lock (setLock) { t = setPending; setPending = null; if (t == null) { setBusy = false; return; } }
                     try { SafeFile.WriteKeep(settingsPath, t, setKeepBak); setKeepBak = true; }
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("settings: " + e.Message); }
+                    catch (Exception e)
+                    {
+                        if (e is OutOfMemoryException) throw;
+                        Program.Log("settings: " + e.Message);
+                        if (Program.WriteDirLost())   /* T5-5: the folder went away mid-run - write to AppData instead of losing it */
+                        {
+                            settingsPath = Path.Combine(Program.WriteDir, "AdeeboMeter.settings");
+                            try { SafeFile.WriteKeep(settingsPath, t, false); } catch (Exception e2) { if (e2 is OutOfMemoryException) throw; Program.Log("settings: " + e2.Message); }
+                        }
+                    }
                 }
         }
         // Quit, Restart, logoff: a change not yet written is written now - and a write the worker already started is waited for
@@ -594,15 +604,25 @@ namespace AdeeboMeter
 
         DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;   /* locked: the lock screen is up */
         void OnScreens(object s, EventArgs e) { drawnKey = ""; lastCover = DateTime.MinValue; }
-        void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Suspend) M.Events.Add(1, "power", "PC going to sleep"); else if (e.Mode == Microsoft.Win32.PowerModes.Resume) M.Events.Add(1, "power", "PC woke up");   /* 1.1.8: a gap while asleep is never an outage (Outages.CauseOf) */ if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
+        void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { M.Events.Add(1, "power", "PC going to sleep"); OnSleep(); } else if (e.Mode == Microsoft.Win32.PowerModes.Resume) M.Events.Add(1, "power", "PC woke up");   /* 1.1.8: a gap while asleep is never an outage (Outages.CauseOf) */ if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
         void OnSession(object s, Microsoft.Win32.SessionSwitchEventArgs e)
         {
-            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect) locked = true;   /* the lock screen: the widget rests */
+            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteDisconnect) locked = true;   /* 19 Dec (T5-6): an RDP session left running is a locked one too */   /* the lock screen: the widget rests */
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) locked = false;
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) { drawnKey = ""; lastCover = DateTime.MinValue; } }
         // logoff or shutdown: no live capture left on disk (a Quit may never come)
         // SystemEvents raise this on their own thread: the view (its timers, its captures) is only touched on the UI thread -
         // synchronously, so it's done before Windows logs off
+        // 19 Dec (T5-7): before sleep, what isn't written yet is written (a battery that dies asleep loses nothing) and a capture stops -
+        // it never runs on by itself after waking
+        static void OnTimeChanged(object s, EventArgs e) { try { TimeZoneInfo.ClearCachedData(); System.Globalization.CultureInfo.CurrentCulture.ClearCachedData(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("time change: " + ex.Message); } }
+        void OnSleep()
+        {
+            Action stop = delegate { try { if (full != null && !full.IsDisposed) full.StopCaptures(); } catch (Exception ex) { Program.Log("sleep: " + ex.Message); } };
+            try { if (marshal.InvokeRequired) marshal.BeginInvoke(stop); else stop(); } catch (InvalidOperationException) { }
+            FlushSettingsNow("sleep");
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Usage.Save(); ToolMemory.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("sleep: " + ex.Message); } });
+        }
         void OnSessionEnding(object s, Microsoft.Win32.SessionEndingEventArgs e)
         {
             Action stop = delegate { try { if (full != null && !full.IsDisposed) full.StopCaptures(); } catch (Exception ex) { Program.Log("session end: " + ex.Message); } };
@@ -666,6 +686,7 @@ namespace AdeeboMeter
             quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
             try { SystemEvents.UserPreferenceChanged -= prefHandler; } catch { }
+            try { SystemEvents.TimeChanged -= OnTimeChanged; } catch { }
             if (hotkey != null) hotkey.Dispose(); if (slowKey != null) slowKey.Dispose();
             tray.Visible = false; tray.Dispose();
             // a dialog open over the view (Save, Export, Ctrl+K) goes first, so nothing runs on a disposed view when it returns
@@ -970,6 +991,17 @@ namespace AdeeboMeter
         }
         // memory hunt 13 Dec: the way back to English for the menu's own texts only - the whole reversed language (0.3-0.5 MB in
         // Bengali) was kept for the app's life to relabel a dozen items
+        static readonly HashSet<string> menuSeen = new HashSet<string>(StringComparer.Ordinal);   /* texts already looked up, found or not */
+        static bool MenuNew(ToolStripItemCollection items, Dictionary<string, string> have)
+        {
+            if (have == null) return true;
+            foreach (ToolStripItem it in items)
+            {
+                if (!string.IsNullOrEmpty(it.Text) && !menuSeen.Contains(it.Text)) return true;
+                var mi = it as ToolStripMenuItem; if (mi != null && mi.HasDropDownItems && MenuNew(mi.DropDownItems, have)) return true;
+            }
+            return false;
+        }
         static Dictionary<string, string> MenuBack(ToolStripItemCollection items)
         {
             var all = L.Reverse(); var keep = new Dictionary<string, string>(StringComparer.Ordinal); MenuBackAdd(items, all, keep); return keep;
@@ -979,6 +1011,7 @@ namespace AdeeboMeter
             foreach (ToolStripItem it in items)
             {
                 string en; if (it.Text != null && all != null && all.TryGetValue(it.Text, out en)) keep[it.Text] = en;
+                if (it.Text != null && menuSeen.Count < 2000) menuSeen.Add(it.Text);
                 var mi = it as ToolStripMenuItem; if (mi == null) continue;
                 if (mi.ShortcutKeyDisplayString != null && all != null && all.TryGetValue(mi.ShortcutKeyDisplayString, out en)) keep[mi.ShortcutKeyDisplayString] = en;
                 if (mi.HasDropDownItems) MenuBackAdd(mi.DropDownItems, all, keep);
@@ -1102,7 +1135,7 @@ namespace AdeeboMeter
                 hoverKey = key;
                 var rw = Rewind; if (rw != null && Clock.Mono > RewindUntil) { Rewind = null; rw = null; }
                 Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (s.Level == 0 && !s.Call));   /* a speed widget stays a strip until you hover it */
-                string state = compact + "|" + hovered + "|" + key + "|" + Corner.Effective + "|" + FadeStep + "|" + TileVer() + "|" + covered + "|" + ((int)(dwell * 20)) + "|" + Voice.Serious + "|" + Cfg.BigWidget + "|" + Mood.Name + "|" + Cfg.WidgetStyle + "|" + Cfg.WDir + "|" + moveOn + "|" + ghost + "|" + Cfg.WPos + "|" + Cfg.WidgetScreen + "|" + Cfg.WUnits + "|" + Cfg.WGraph + "|" + Theme.Palette + "|" + Theme.Dark + "|" + (Cfg.Buddy ? Draw.BuddyMood(s) : "") + "|" + (rw != null ? rw.Chip : "") + "|" + Moments.FaceFor(s);   /* a moment's face shows and goes */
+                string state = compact + "|" + hovered + "|" + key + "|" + Cfg.BuddyFace + "|" + Cfg.Fade + "|"   /* 19 Dec (H6-7): the face style and the fade show at once */ + Corner.Effective + "|" + FadeStep + "|" + TileVer() + "|" + covered + "|" + ((int)(dwell * 20)) + "|" + Voice.Serious + "|" + Cfg.BigWidget + "|" + Mood.Name + "|" + Cfg.WidgetStyle + "|" + Cfg.WDir + "|" + moveOn + "|" + ghost + "|" + Cfg.WPos + "|" + Cfg.WidgetScreen + "|" + Cfg.WUnits + "|" + Cfg.WGraph + "|" + Theme.Palette + "|" + Theme.Dark + "|" + (Cfg.Buddy ? Draw.BuddyMood(s) : "") + "|" + (rw != null ? rw.Chip : "") + "|" + Moments.FaceFor(s);   /* a moment's face shows and goes */
                 bool fresh = M.Version != drawnVersion;
                 // The folded chip redraws only when its words or colour change; the open card once a second while you look at it,
                 // and unhovered only when its level or headline changes (or every 10 s for the numbers)
@@ -1111,7 +1144,7 @@ namespace AdeeboMeter
                 bool chipDue = compact && (s.Level != lastLevel || (Draw.ChipSpeedKey(s) != lastSpeed && (Clock.Mono - speedAt).TotalSeconds >= 2) || (Draw.ChipOtherKey(s) != lastOther && (Clock.Mono - otherAt).TotalSeconds >= 5));
                 if (state != drawnKey || (fresh && (cardDue || chipDue)))
                 {
-                    Draw.CardHovered = hovered; Render(s, compact); if (compact) foldedAt = widget.Placed; drawnKey = state; drawnVersion = M.Version; if (!compact) { lastCard = Clock.Mono; lastHead = s.Headline; }
+                    Draw.CardHovered = hovered; Render(s, compact); if (compact) foldedAt = widget.Placed; drawnKey = widget.Placed.IsEmpty ? "" : state; drawnVersion = M.Version;   /* 19 Dec (H6-2): a failed draw (sleep, a screen change) is tried again next tick */ if (!compact) { lastCard = Clock.Mono; lastHead = s.Headline; }
                 }
             }
             catch (Exception e) { Program.Log("ui: " + e.Message); }

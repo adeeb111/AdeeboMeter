@@ -97,6 +97,9 @@ namespace AdeeboMeter
             new[] { @"^Updates paused", "Updates paused", null },
             new[] { @"^Processor speed\D*?([\d.,]+)% of its rated speed", "Processor at {0}% of its rated speed", null },
             new[] { @"^Processor speed", "Processor speed", null } };
+        internal static readonly string[][] BriefTemplates = {
+            new[] { "Things got worse starting the day after {0} ({1}): {2}", "Slower since update {0}" },
+            new[] { "A small change after {0} ({1}): {2}", "A small change after {0}" } };
         static readonly System.Text.RegularExpressions.Regex[] BriefRx = Briefs.Select(b => new System.Text.RegularExpressions.Regex(b[0], System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToArray();   /* built once */
         // Crashes and hangs: "VLC.Universal.exe - 3 times this week · last ..." (the event's program file)
         static readonly System.Text.RegularExpressions.Regex CrashRx = new System.Text.RegularExpressions.Regex(@"^(.+?)( \(hang\))? - (\d+) times?(?: \(at least\))? this week", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -120,6 +123,15 @@ namespace AdeeboMeter
             // 5 Dec (Hunt5 left this in FullView.CareLine, which the tiles stopped calling): Windows Update's "not enough History"
             // verdict was cut to "not enough History yet to compare" - in English or in the language it was checked in
             if (s.StartsWith("not enough History yet to compare", StringComparison.Ordinal) || s == L.T("not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install")) return L.T("Needs 2 days of history");
+            // 19 Dec (T1-6): verdicts a tool keeps in the app's language are matched by their own template, in English and in the
+            // language now - so the short words come in French too
+            foreach (var bt in BriefTemplates)
+                foreach (var t in new[] { bt[0], L.T(bt[0]) }.Distinct())
+                {
+                    var rx = "^" + System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Escape(t), @"\\\{(\d)}", "(.+?)") + "$";
+                    var tm = System.Text.RegularExpressions.Regex.Match(s, rx, System.Text.RegularExpressions.RegexOptions.Singleline);
+                    if (tm.Success && tm.Groups.Count > 1) return L.F(bt[1], tm.Groups[1].Value);
+                }
             for (int i = 0; i < Briefs.Length; i++)
             {
                 var m = BriefRx[i].Match(s); if (!m.Success) continue;

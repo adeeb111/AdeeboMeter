@@ -593,7 +593,7 @@ namespace AdeeboMeter
         DateTime tbSaved;
         string ResultCsv()
         {
-            Func<string, string> q = v => { v = v ?? ""; var lead = v.TrimStart(' ', '\t', '\r', '\n'); if (lead.Length > 0 && "=+-@".IndexOf(lead[0]) >= 0 || v.Length > 0 && v[0] == '\t') v = "'" + v; return "\"" + v.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\""; };   /* a leading = + - @ can't become a formula */
+            Func<string, string> q = v => { v = v ?? ""; var lead = new string(v.SkipWhile(ch => char.IsWhiteSpace(ch) || char.IsControl(ch) || ch == '\u200b' || ch == '\ufeff').ToArray());   /* 19 Dec (T1-5): every Unicode space first, as Cv does */ if (lead.Length > 0 && "=+-@".IndexOf(lead[0]) >= 0 || v.Length > 0 && v[0] == '\t') v = "'" + v; return "\"" + v.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\""; };   /* a leading = + - @ can't become a formula */
             var sb = new System.Text.StringBuilder(); char sp = CsvSep; sb.AppendLine("Level" + sp + "Item" + sp + "Value" + sp + "Notes");
             foreach (var o in tbRows.Where(x => !IsSecretRow(x)))
             {

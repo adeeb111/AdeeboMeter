@@ -376,9 +376,10 @@ namespace AdeeboMeter
             }
             // the cursor: a block in normal mode, a bar while inserting (like vim in a modern terminal)
             bool onCmd = (Vim && (mode == "COMMAND" || mode == "SEARCH" || mode == "SEARCHB")) || askName || mode == "FIND";
+            if (!onCmd && !ReadOnly) { float cx0 = pad + (gutter + c - left) * cw, cy0 = Y(head + r - top0); CaretRect = new RectangleF(cx0, cy0, cw, chh); }   /* 19 Dec (H3-18): known on the "off" blink too, so the next blink repaints one cell */
             if (!onCmd && !ReadOnly && (caretOn || !focused))
             {
-                float cx = pad + (gutter + c - left) * cw, cy = Y(head + r - top0); CaretRect = new RectangleF(cx, cy, cw, chh);
+                float cx = pad + (gutter + c - left) * cw, cy = Y(head + r - top0);
                 bool bar = Vim ? mode == "INSERT" : true;
                 using (var cb = new SolidBrush(Color.FromArgb(focused ? 255 : 120, 63, 230, 120)))
                 {

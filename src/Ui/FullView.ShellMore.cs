@@ -723,6 +723,9 @@ namespace AdeeboMeter
                 try { text = WhoisAsk(server, q); } catch (Exception e) { if (!(e is SocketException || e is IOException || e is TimeoutException)) throw; Err(c, "whois: " + server + ": " + e.Message); return 1; }
                 var m = Regex.Match(text, @"^\s*(?:refer|whois|ReferralServer):\s*(?:whois://)?([A-Za-z0-9.-]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
                 string next = m.Success ? m.Groups[1].Value.Trim() : null; if (next == null || string.Equals(next, server, StringComparison.OrdinalIgnoreCase)) break;
+                // 19 Dec (H7-16): a referral goes only to a public whois server - never this PC, the LAN or a bare name
+                var nips = next.IndexOf('.') > 0 ? Resolve.Addresses(next, 3000) : new IPAddress[0];
+                if (nips.Length == 0 || !nips.All(x => Online.Shareable(x.ToString()))) { Err(c, "whois: not following the referral to " + next + " (not a public server)"); break; }
                 server = next;
             }
             if (c.Out.Screen) OL(c, "[" + server + "]", ShDim);
@@ -763,7 +766,7 @@ namespace AdeeboMeter
         {
             var pos = Files(a); if (pos.Count == 0) { Err(c, "usage: telnet host [port]"); return 2; }
             int port = 23; if (pos.Count > 1 && (!int.TryParse(pos[1], out port) || port < 1 || port > 65535)) {   /* hunters17 shell L9: 1-65535 */ Err(c, "telnet: " + pos[1] + ": not a port"); return 2; }
-            IPAddress[] ips; try { ips = Resolve.Addresses(pos[0]); if (ips.Length == 0) throw new SocketException(11001); } catch (SocketException) { Err(c, "telnet: could not resolve " + pos[0] + ": Name or service not known"); return 1; }
+            IPAddress[] ips; try { ips = Resolve.Strict(pos[0]); if (ips.Length == 0) throw new SocketException(11004); } catch (SocketException se) { Err(c, "telnet: could not resolve " + pos[0] + ": " + (se.SocketErrorCode == SocketError.TimedOut ? "Temporary failure in name resolution" : "Name or service not known")); return 1; }
             OL(c, "Trying " + (ips.FirstOrDefault() != null ? ips.First().ToString() : pos[0]) + "...");
             string e = Knock(pos[0], port, 5000);
             if (e != null) { Err(c, "telnet: Unable to connect to remote host: " + e); return 1; }

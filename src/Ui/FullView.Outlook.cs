@@ -165,7 +165,8 @@ namespace AdeeboMeter
             if (hours.Count > 0)
             {
                 var d24 = hours.Take(24).ToList(); var wetH = d24.Where(h => h.Pop >= 50).ToList();
-                rows.Add(new[] { L.T("Weather"), wetH.Count > 0 ? "1" : "0", wetH.Count > 0 ? L.T("Rain later") : L.T("Dry"), wetH.Count > 0 ? L.T("Rain likely around") + " " + wetH[0].Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture) + " (" + wetH[0].Pop + "%)."   /* hunters17 L-2: that hour's own chance, not the day's highest */ : L.T("No rain expected in the next 24 hours."), L.T("Open-Meteo forecast") });
+                if (wetH.Count == 0 && d24.Count > 0 && d24.All(h => h.Pop < 0)) rows.Add(new[] { L.T("Weather"), "3", L.T("Rain unknown"), L.T("The forecast gave no chance of rain for the next 24 hours."), "-" });   /* 19 Dec (T4-6): no chance given for any hour - not "Dry" */
+                else rows.Add(new[] { L.T("Weather"), wetH.Count > 0 ? "1" : "0", wetH.Count > 0 ? L.T("Rain later") : L.T("Dry"), wetH.Count > 0 ? L.T("Rain likely around") + " " + wetH[0].Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture) + " (" + wetH[0].Pop + "%)."   /* hunters17 L-2: that hour's own chance, not the day's highest */ : L.T("No rain expected in the next 24 hours."), L.T("Open-Meteo forecast") });
             }
             if (!Cfg.History) rows.Add(new[] { L.T("Network"), "3", L.T("History off"), L.T("Turn on History to see how your line usually behaves."), "-" });
             else if (days < 5) rows.Add(new[] { L.T("Network"), "3", L.T("Learning"), L.T("Not enough history yet to spot a pattern. Ask again in") + " " + (5 - days) + " " + L.T("days") + ".", days + " " + L.T("days of History") });
@@ -197,7 +198,7 @@ namespace AdeeboMeter
             // your network
             var nr = new RectangleF(nx, y, cw, ch); Kit.Box(g, nr);
             double gw, net, loss; double[] hist; lock (M.L) { gw = M.GwPing.Avg(10); net = M.NetPing.Avg(10); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
-            int nlv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 60 ? 1 : 0;
+            int nlv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 60 ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 19 Dec (T4-6): Steady needs the loss read too */
             OlText(g, L.T("Your network"), Draw.fName, Theme.Ink, nx + 20 * S, y + 16 * S); OlChip(g, nlv == 0 ? L.T("Steady") : nlv == 1 ? L.T("Busy") : nlv == 2 ? L.T("Unsteady") : L.T("Checking"), nr.Right - 20 * S, y + 16 * S, nlv);
             float ny = y + 56 * S;
             foreach (var kv in new[] { new[] { L.T("Router"), double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Internet"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Loss, recent"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" }, new[] { L.T("Drops this week"), LineHours.Drops7 < 0 ? (Cfg.History ? "..." : "-") : LineHours.Drops7 == 0 ? L.T("none") : LineHours.Drops7.ToString(CultureInfo.CurrentCulture) } })
@@ -206,7 +207,7 @@ namespace AdeeboMeter
             // this PC
             var cr = new RectangleF(nx + cw + 16 * S, y, cw, ch); Kit.Box(g, cr); float cx = cr.X;
             double cpu, mem; lock (M.L) { cpu = M.Cpu.Avg(10); mem = M.Mem.Last; } var snap = M.Latest;
-            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 ? 1 : 0;
+            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 ? 1 : double.IsNaN(mem) ? 3 : 0;   /* Fine needs memory read too */
             OlText(g, L.T("This PC"), Draw.fName, Theme.Ink, cx + 20 * S, y + 16 * S); OlChip(g, clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), cr.Right - 20 * S, y + 16 * S, clv);
             float cy = y + 58 * S;
             foreach (var bar in new[] { new object[] { "CPU", cpu }, new object[] { L.T("Memory"), mem } })

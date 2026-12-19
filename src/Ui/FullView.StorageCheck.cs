@@ -131,7 +131,7 @@ namespace AdeeboMeter
             {
                 bool cloud = storageCloud.Contains(d.Name);
                 var room = StorageRoom(d); long tot = room[0], free = room[1];
-                string label = d.Name.TrimEnd('\\'), val = cloud ? (storageLabel.ContainsKey(d.Name) ? storageLabel[d.Name] : L.T("cloud drive")) : string.Format(L.T("{0} of {1}"), Storage.Size(tot - free), Storage.Size(tot));
+                string label = d.Name.TrimEnd('\\'), val = cloud ? (storageLabel.ContainsKey(d.Name) ? storageLabel[d.Name] : L.T("cloud drive")) : tot <= 0 ? L.T("not read") : string.Format(L.T("{0} of {1}"), Storage.Size(tot - free), Storage.Size(tot));   /* 19 Dec (H2-31): a size Windows didn't give is "not read", never 0 */
                 float cw = Math.Max(160 * S, g.MeasureString(label + "  " + val, Draw.fSmall).Width + 40 * S);
                 if (cx + cw > x + w && cx > x) { cx = x; y += 52 * S; }   /* hunt 19 H2-19: a drive that doesn't fit goes on the next line, never dropped */
                 var chip = new RectangleF(cx, y, cw, 44 * S); bool on = string.Equals(d.Name, storageDrive, StringComparison.OrdinalIgnoreCase);

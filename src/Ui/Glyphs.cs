@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 g.TranslateTransform(r.X + (r.Width - 24 * s) / 2, r.Y + (r.Height - 24 * s) / 2); g.ScaleTransform(s, s);
                 using (var pen = new Pen(c, weight) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawPath(pen, p);
             }
-            finally { g.Transform = keep; g.SmoothingMode = sm; }
+            finally { g.Transform = keep; keep.Dispose(); g.SmoothingMode = sm; }   /* T6-3: the getter hands back a new Matrix */
         }
         // a big icon on a soft tile of its own colour (Home's gateway, the Toolbox topics)
         public static void Tile(Graphics g, string key, RectangleF r, Color c, float radius)

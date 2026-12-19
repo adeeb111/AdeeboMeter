@@ -23,7 +23,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> Tier1 = new HashSet<string> { "174", "701", "1239", "1299", "2914", "3257", "3320", "3356", "3491", "5511", "6453", "6461", "6762", "6830", "7018", "12956" };
         public static bool IsTier1(string asn) { return Tier1.Contains((asn ?? "").Trim().TrimStart('A', 'S', 'a', 's')); }
         const int Top = 3;
-        static string CacheFile(string asn) { return Path.Combine(Program.DataDir, "lab", "chain-" + asn + ".json"); }
+        static string CacheFile(string asn) { return Path.Combine(Program.DataDir, "lab", "chain-" + new string((asn ?? "").Where(char.IsLetterOrDigit).Take(12).ToArray()) + ".json"); }   /* 19 Dec (H7-17): digits and letters only - a name from the internet never leaves the lab folder */
 
         static string Str(string v)
         {

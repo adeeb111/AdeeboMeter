@@ -107,7 +107,7 @@ namespace AdeeboMeter
             stop = false; stopping.Reset(); Trading.Resume();
             Events.Add(3, "app", "AdeeboMeter started");
             addrHandler = delegate { netChanged = true; wake.Set(); };
-            availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netHard = true; netChanged = true; wake.Set(); };
+            availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netChanged = true; wake.Set(); };   /* 19 Dec (T5-11): a soft change - the same network coming back keeps its rings, so a flapping link reaches the outage log; another network is still started afresh (StillSameNet) */
             try { NetworkChange.NetworkAddressChanged += addrHandler; NetworkChange.NetworkAvailabilityChanged += availHandler; } catch { }
             RefreshInterfaces();
             var s = new Thread(SamplerLoop); s.IsBackground = true; s.Name = "sampler"; s.Priority = ThreadPriority.BelowNormal; samplerT = s; s.Start();
@@ -335,7 +335,7 @@ namespace AdeeboMeter
                     if (wifiSec > 0 && (t0 - lastWifi).TotalSeconds >= wifiSec - 0.2) { lastWifi = t0; var cm = Cost.Start(); ProbeWifi(); Cost.Stop("probe.wifi", cm); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
                     if (appsSec > 0 && (t0 - lastConnT).TotalSeconds >= appsSec - 0.2) { var cm = Cost.Start(); ProbeConns(); Cost.Stop("probe.connections", cm); }
                     if (procSec > 0 && (t0 - lastProc).TotalSeconds >= procSec - 0.2) { lastProc = t0; var cm = Cost.Start(); ProbeProcesses(lastCpu, ref lastProcT); Cost.Stop("probe.programs", cm); }
-                    if (Cfg.Call || ViewOpen) { var cm = Cost.Start(); ProbeCall(); Cost.Stop("probe.call", cm); } else lock (L) CallLikely = false;
+                    if (Cfg.Call || (ViewOpen && ViewActive)) { var cm = Cost.Start(); ProbeCall(); Cost.Stop("probe.call", cm); } else lock (L) CallLikely = false;
                     if (Streams.Active) { var cm = Cost.Start(); Streams.Tick(this); Cost.Stop("probe.stream", cm); }
                     if (Cfg.TradeLive) Trading.Ensure(this);   /* market open: the broker check runs on its own thread, every 2 s   // a stream playing: one look at the whole path every 5 s */
                 }
@@ -610,7 +610,7 @@ namespace AdeeboMeter
         }
 
         // adapters, the router's MAC and the ISP: every 10 s, every minute on Penny (a cable or Wi-Fi change still wakes the loop at once)
-        int IfEvery { get { return Cfg.Preset == "penny" ? 60 : ViewOpen ? 10 : 30; } }   /* adapters, the ARP table and drives: 10 s with the window open, 30 s otherwise */
+        int IfEvery { get { return Cfg.Preset == "penny" ? 60 : ViewOpen && ViewActive ? 10 : 30; } }   /* 19 Dec (H3-9): a covered window is paced like a closed one */   /* adapters, the ARP table and drives: 10 s with the window open, 30 s otherwise */
         void ProbeDns()
         {
             int r0 = resumes; double ms; int rc = DnsTime("www.microsoft.com", out ms);
@@ -700,6 +700,7 @@ namespace AdeeboMeter
         string gwMacKey = "", gwMac = ""; readonly Dictionary<string, DateTime> gwMacSeen = new Dictionary<string, DateTime>();
         // after sleep the PC may wake on another network with the same router address: start fresh, as on a network change
         volatile int resumes;
+        public int Epoch { get { return netGen + resumes; } }   /* 19 Dec (T5-8): changes with every new network and every wake - a run that sees it change measured two networks */
         public void Resumed() { resumes++; wlanApiOk = true; wlanApiFails = 0; netHard = true; netChanged = true; wakeAt = Clock.Mono; wakeGw = double.NaN; wake.Set(); }
         // the wake-up report: seconds from waking until the router, then DNS, answered - logged once per wake as a "wake" event
         DateTime wakeAt = DateTime.MinValue; double wakeGw = double.NaN;
@@ -1114,8 +1115,7 @@ namespace AdeeboMeter
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.", apipaNow));
             else if ((memCalm && link != 1 && isp != 1 && dn != 1 && inet != 1) || (pc == 1 && memHigh && cpuLv == 0))   /* calm memory never hides a slow network */
             {
-                double calmMin = (Clock.Mono - memSince).TotalMinutes;
-                if (memCalm) Set(0, AdeeboMeter.L.F("Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.", ((int)calmMin).ToString(CultureInfo.CurrentCulture), hogsT));
+                if (memCalm) Set(0, AdeeboMeter.L.F("Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
                 else Set(1, AdeeboMeter.L.F("Memory is nearly full ({0}%) but Windows is coping - {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));
             }
             else if (pc == 1) Set(1, Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "Busy but fine. Avoid opening big apps for now."));
@@ -1143,7 +1143,8 @@ namespace AdeeboMeter
                 if (!gwFlag && gwBaseN >= 10) gwBase = gw > gwBase ? gwBase * 0.99 + gw * 0.01 : gwBase * 0.9 + gw * 0.1;
             }
             // red in / out
-            if (prevLevel >= 0 && level == 2 && prevLevel != 2) Events.Add(2, "verdict", headline);
+            int part = pc == 2 ? 0 : link == 2 ? 1 : dn == 2 && inet < 2 && isp < 2 ? 3 : isp == 2 || inet == 2 ? 2 : -1;   /* which part made it red */
+            if (prevLevel >= 0 && level == 2 && prevLevel != 2) Events.Add(2, "verdict", headline, part);
             else if (prevLevel == 2 && level != 2) { Events.Add(0, "verdict", Voice.P("Back to normal.", "Recovered.") + " " + headline); if (redFrom != DateTime.MinValue) Moments.Back(DateTime.Now - redFrom); }
             if (level == 2 && prevLevel != 2) redFrom = DateTime.Now; else if (level != 2) redFrom = DateTime.MinValue;
             prevLevel = level;

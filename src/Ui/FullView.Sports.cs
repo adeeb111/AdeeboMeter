@@ -15,7 +15,7 @@ namespace AdeeboMeter
     {
         Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = ""; bool sportsRan;
         RectangleF spLive = RectangleF.Empty;   /* a running stream test's strip and progress card, from the last paint - the tick repaints only these */
-        void SpLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
+        void SpLive(Graphics g, RectangleF r) { using (var t = g.Transform) r.Offset(t.OffsetX, t.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
         // QA 1.1.7 CORE-L10: the team just removed with × (its old place, the Undo deadline, its row on the page)
         string spGone; int spGoneAt; DateTime spGoneUntil; RectangleF spGoneR;
         void SpGoneRepaint() { var rr = Rectangle.Round(spGoneR); rr.Offset(sportsCanvas.AutoScrollPosition); rr.Inflate(2, 2); sportsCanvas.Invalidate(rr); }

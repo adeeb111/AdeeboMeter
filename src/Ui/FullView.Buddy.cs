@@ -46,7 +46,7 @@ namespace AdeeboMeter
                     int worst = WorstLevel(tbRows);
                     // 25 Nov (Adeeb): every tool gets its one line - a tool without its own verdict gets the general one for how it went
                     if (key == null) { key = GeneralKey(worst, IsCalc(tbSel)); v = null; }
-                    buddyText = !Lines.Speaks(worst >= 2 ? "problem" : "state") ? "" : Lines.Line(key, v);
+                    buddyText = !Lines.Speaks(worst == 2 ? "problem" : "state") ? "" : Lines.Line(key, v);
                 }
                 text = buddyText;
             }
@@ -76,7 +76,7 @@ namespace AdeeboMeter
             return y + r.Height + 12 * S;
         }
         // a result without a line of its own: how it went, in general words (the rows say the specifics)
-        internal static string GeneralKey(int worst, bool calc) { return calc ? "tool.done" : worst >= 2 ? "tool.fail" : worst == 1 ? "tool.warn" : "tool.ok"; }
+        internal static string GeneralKey(int worst, bool calc) { return calc || worst == 3 ? "tool.done" : worst >= 2 ? "tool.fail" : worst == 1 ? "tool.warn" : "tool.ok"; }
         // Check a destination: the same one line while it checks and when it's done
         string destBuddyFor, destBuddyText = "";
         float PaintDestBuddy(Graphics g, DestResult d, float x, float y, float w)
@@ -93,19 +93,20 @@ namespace AdeeboMeter
         }
         static int WorstLevel(List<string[]> rows)
         {
-            int worst = 0, lv; foreach (var o in rows) if (o.Length > 0 && int.TryParse(o[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) && lv >= 0 && lv <= 2 && lv > worst) worst = lv;
-            return worst;
+            int worst = 0, lv; bool judged = false, unknown = false;
+            foreach (var o in rows) if (o.Length > 0 && int.TryParse(o[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) { if (lv >= 0 && lv <= 2) { judged = true; if (lv > worst) worst = lv; } else if (lv == 3) unknown = true; }
+            return !judged && unknown ? 3 : worst;   /* 19 Dec (T4-4): a result that judged nothing isn't "no problems" */
         }
         // which moment a tool's result is, and the value the line may quote; null = this tool has no buddy verdict
         internal static string VerdictKey(string tool, List<string[]> rows, string[] inputs, out string v)
         {
-            v = null; int worst = WorstLevel(rows); string target = inputs != null && inputs.Length > 0 ? inputs[0] ?? "" : "";
+            v = null; int worst = WorstLevel(rows); if (worst == 3) return null;   /* 19 Dec (T4-4): nothing judged - no tool-specific "all good" line */ string target = inputs != null && inputs.Length > 0 ? inputs[0] ?? "" : "";
             Func<string, string[]> row = name => rows.FirstOrDefault(o => o.Length > 2 && o[1].IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
             switch (tool)
             {
                 case "port": case "tcpping":
                     {
-                        v = target != "" ? target : null; if (worst >= 2) return "port.closed";
+                        v = target != "" ? target : null; if (worst == 2) return "port.closed";
                         bool open = rows.Any(o => o.Length > 2 && o[0] == "0" && Regex.IsMatch(o[2], @"\bopen\b|answered|\d+(\.\d+)?\s*ms", RegexOptions.IgnoreCase));   /* AM-CG-168: positive evidence only */
                         return open ? "port.open" : null;
                     }

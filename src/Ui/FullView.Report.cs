@@ -47,7 +47,7 @@ namespace AdeeboMeter
                             f.BeginInvoke((Action)delegate
                             {
                                 if (r.Ok) { status.Text = L.T("Sent - thank you!") + (r.Number > 0 ? " (#" + r.Number + ")" : ""); var t = new Timer { Interval = 1800 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!f.IsDisposed) f.Close(); }; t.Start(); }
-                                else if (r.Queued) { status.Text = L.T("No internet right now - it goes the next time AdeeboMeter starts online."); send.Enabled = true; }
+                                else if (r.Queued) { status.Text = L.T("No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy."); send.Enabled = true; }
                                 else { status.Text = L.T("Couldn't send: ") + r.Why; send.Enabled = true; }
                             });
                         }

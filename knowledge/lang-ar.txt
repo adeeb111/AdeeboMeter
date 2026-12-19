@@ -1533,7 +1533,7 @@ No dips in the last 30 days.	لا انخفاضات خلال آخر 30 يومًا
 No games today.	لا ألعاب اليوم
 No history yet - it builds up while AdeeboMeter runs (History on).	لا يوجد تاريخ بعد - يتراكم بينما يعمل AdeeboMeter (تاريخ على).
 No internet - the card goes the next time AdeeboMeter starts online.	لا يوجد إنترنت - البطاقة ستذهب في المرة القادمة التي تبدأ فيها AdeeboMeter الإنترنت.
-No internet right now - it goes the next time AdeeboMeter starts online.	لا يوجد انترنت الآن - يذهب في المرة القادمة التي تبدأ فيها AdeeboMeter على الإنترنت.
+No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	لا يوجد إنترنت الآن - سيُرسل في المرة القادمة التي يبدأ فيها AdeeboMeter متصلًا، مع حذف الأسماء والمجلدات والعناوين من النسخة المحفوظة.
 No moves - this PC stayed on one access point.	لا تحرك - هذا الكمبيوتر بقيت على نقطة وصول واحدة.
 No seal	بلا ختم
 None - the mood talks on its own	لا شيء - المزاج يتحدث بنفسه
@@ -6579,13 +6579,13 @@ Online lookups are off on this PC	البحث عبر الإنترنت متوقف 
 Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	فقط عند الضغط على تحديث في الإنترنت الخاص بي › انقطاعات العالم: adeebometer-live.orkoadeeb.workers.dev (بيانات IODA العامة للانقطاعات، صفحات الحالة). لا يُرسل شيء عن حاسوبك.
 Outage map	خريطة الانقطاعات
 Outages	الانقطاعات
-Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	اضغط تحديث لجلب انقطاعات العالم - طلب واحد إلى adeebometer.com، لا يُرسل شيء عن هذا الحاسوب.
+Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	اضغط تحديث لجلب انقطاعات العالم - طلب واحد إلى adeebometer-live.orkoadeeb.workers.dev، لا يُرسل شيء عن هذا الحاسوب.
 Reading History...	جارٍ قراءة السجل...
 Refresh	تحديث
 Refreshing...	جارٍ التحديث...
 Reported at the same time - so it wasn't you	أُبلغ عنه في الوقت نفسه - إذن لم تكن المشكلة عندك
 Reported only	مُبلَّغ عنه فقط
-Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	الانقطاعات المُبلَّغ عنها: IODA (جورجيا تك) وصفحات حالة الخدمات، عبر adeebometer.com. قد تنقطع شبكة عن بعض عملائها دون غيرهم.
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	الانقطاعات المُبلَّغ عنها: IODA (جورجيا تك) وصفحات حالة الخدمات، عبر adeebometer-live.orkoadeeb.workers.dev. قد تنقطع شبكة عن بعض عملائها دون غيرهم.
 Seen here	شوهد هنا
 Seen here + reported	شوهد هنا + مُبلَّغ
 Seen here only	شوهد هنا فقط
@@ -6987,7 +6987,7 @@ Internet traffic	حركة الإنترنت
 World outages	انقطاعات العالم
 Break	الانقطاع
 One press finds where your connection breaks, then checks every layer from the link to the web.	ضغطة واحدة تجد أين ينقطع اتصالك، ثم تفحص كل طبقة من الرابط إلى الويب.
-Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	الذاكرة شبه ممتلئة منذ {0} دقيقة - هذا طبيعي لهذا الحاسوب ولا شيء يتباطأ. إغلاق {1} يحرر الأكثر.
+Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	الذاكرة مرتفعة ({0}%) منذ فترة - هذا طبيعي لهذا الحاسوب ولا شيء يتباطأ. إغلاق {1} يحرر الأكثر.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	الذاكرة شبه ممتلئة ({0}%) لكن Windows يتعامل معها - {1} يستخدم الأكثر.
 Couldn't get the country lists	تعذّر الحصول على قوائم البلدان
 Countries are off - say Yes there to see them	البلدان متوقفة - اختر نعم هناك لرؤيتها
@@ -7066,7 +7066,7 @@ Click a block to go in; a block with nothing more inside opens in Explorer.	ان
 Data folder	مجلد البيانات
 Downloads	التنزيلات
 Files in this folder	الملفات في هذا المجلد
-Grey: can't see ({0}) - Windows' own space and folders this account can't read	الرمادي: لا يمكن رؤيته ({0}) - مساحة Windows نفسه ومجلدات لا يستطيع هذا الحساب قراءتها
+Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	الرمادي: لا يمكن رؤيته ({0}) - مساحة Windows نفسه وحجز نظام الملفات ومجلدات لا يستطيع هذا الحساب قراءتها
 Install	التثبيت
 Install folder	مجلد التثبيت
 Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. ذاكرة التخزين المؤقت والبيانات هي مجلدات التطبيق في AppData، تُطابق بالاسم - تقريبية، أو «لا يمكن رؤيته» إن لم يطابق شيء.
@@ -7686,3 +7686,10 @@ the file is busy or the disk is full	الملف مشغول أو القرص مم�
 That name has no letters or numbers left - try another.	لم يبقَ في هذا الاسم حروف أو أرقام - جرّب اسمًا آخر.
 You have 12 views - remove one to make another.	لديك 12 عرضًا - احذف واحدًا لإنشاء آخر.
 keep online lookups on for {0} min each time	إبقاء البحث عبر الإنترنت مفعّلًا {0} دقيقة في كل مرة
+{0} folders here can't be seen.	{0} مجلدات هنا لا يمكن رؤيتها.
+counted	المحسوب
+not read	لم تُقرأ
+A small change after {0}	تغيير بسيط بعد {0}
+Rain unknown	المطر غير معروف
+The forecast gave no chance of rain for the next 24 hours.	لم تعطِ النشرة احتمالًا للمطر في الـ 24 ساعة القادمة.
+The network changed during this checkup (sleep or another network) - run it again for one clean answer.	تغيّرت الشبكة أثناء هذا الفحص (سكون أو شبكة أخرى) - أعد تشغيله لإجابة واضحة.

@@ -63,7 +63,7 @@ namespace AdeeboMeter
         static void Save(List<Key> l)
         {
             string tmp = Program.TmpFor(IndexFile);   /* written whole, then swapped in: a crash mid-write can't leave half a file */
-            File.WriteAllLines(tmp, l.Select(k => "ec|" + SafeName(k.Name) + "|" + SafeName(k.KeyName) + "|" + k.Pub + "|" + k.Made.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)));
+            Program.WriteFlushed(tmp, l.Select(k => "ec|" + SafeName(k.Name) + "|" + SafeName(k.KeyName) + "|" + k.Pub + "|" + k.Made.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)), null);
             Program.ReplaceFile(tmp, IndexFile);
         }
         public static Key Find(string q) { return All().FirstOrDefault(k => string.Equals(k.Name, q, StringComparison.OrdinalIgnoreCase) || string.Equals(k.KeyName, q, StringComparison.OrdinalIgnoreCase)); }

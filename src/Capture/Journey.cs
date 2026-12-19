@@ -48,8 +48,11 @@ namespace AdeeboMeter
             if (f.Remote == "") return k.Proto == 1 || k.Proto == 58 || (k.Proto == 17 && (k.SrcPort == f.LocalPort || k.DstPort == f.LocalPort));
             if (k.Proto == 1 || k.Proto == 58) return s == f.Remote || d == f.Remote || IcmpAbout(k, f);
             if (s != f.Remote && d != f.Remote) return false;
-            if (f.RemotePort > 0 && k.SrcPort != f.RemotePort && k.DstPort != f.RemotePort) return false;
-            if (f.LocalPort > 0 && k.SrcPort != f.LocalPort && k.DstPort != f.LocalPort) return false;
+            // 19 Dec (H7-13): the ports by direction - the far end's port on the far end's side, yours on yours - never either one anywhere
+            bool fromFar = s == f.Remote;
+            int farPort = fromFar ? k.SrcPort : k.DstPort, myPort = fromFar ? k.DstPort : k.SrcPort;
+            if (f.RemotePort > 0 && farPort != f.RemotePort) return false;
+            if (f.LocalPort > 0 && myPort != f.LocalPort) return false;
             return true;
         }
         static string Plain(IPAddress a) { string s = a.ToString(); int z = s.IndexOf('%'); return z > 0 ? s.Substring(0, z) : s; }
