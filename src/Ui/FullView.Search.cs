@@ -15,6 +15,7 @@ namespace AdeeboMeter
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
         public bool Header; public int Rank;
         public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
+        public override string ToString() { return (Title ?? "") + (string.IsNullOrEmpty(Sub) ? "" : " - " + Sub); }   /* 19 Dec (H6-11): what a screen reader says for the row */
     }
 
     partial class FullView

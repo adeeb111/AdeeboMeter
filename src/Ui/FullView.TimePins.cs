@@ -85,14 +85,23 @@ namespace AdeeboMeter
             Act(replayCanvas, pr, delegate { var l = TmPins(); if (l.Contains(m)) l.Remove(m); else { l.Add(m); l.Sort(); while (l.Count > TmPinMax) l.RemoveAt(0); } SaveTmPins(); replayCanvas.Invalidate(); });
             cx += pr.Width + 10 * S;
             // the other tmPins: click to go there (newest first)
-            foreach (var p in ps.Where(t => t != m).OrderByDescending(t => t).Take(8))
+            /* 19 Dec (T100-4): pins that don't fit get a "+N older" chip - it goes to the newest one not shown, so every pin can be reached */
+            var others = ps.Where(t => t != m).OrderByDescending(t => t).ToList(); int shownN = 0; float moreW = g.MeasureString("+00 " + L.T("older"), Draw.fSmall).Width + 18 * S;
+            foreach (var p in others.Take(8))
             {
                 string ct = p.Date == DateTime.Today ? p.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : p.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture);
-                var cs = g.MeasureString(ct, Draw.fSmall); if (cx + cs.Width + 18 * S > x + w) break;
+                var cs = g.MeasureString(ct, Draw.fSmall); if (cx + cs.Width + 18 * S + (others.Count > shownN + 1 ? moreW : 0) > x + w) break;
+                shownN++;
                 var cr = new RectangleF(cx, y + 3 * S, cs.Width + 18 * S, 24 * S); Theme.Stroke(g, cr, 12 * S, Theme.Line, 1);
                 using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(ct, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - cs.Height) / 2);
                 var pp = p; Act(replayCanvas, cr, delegate { string keep = replayFrom, back = replayBack; replayDay = pp.Date; replayData = null; ReplayAt(pp.TimeOfDay.TotalSeconds / 86400.0); replayFrom = keep; replayBack = back; replayCanvas.Invalidate(); });
                 cx += cr.Width + 6 * S;
+            }
+            if (others.Count > shownN)
+            {
+                string mt = "+" + (others.Count - shownN) + " " + L.T("older"); var ms2 = g.MeasureString(mt, Draw.fSmall); var mr = new RectangleF(cx, y + 3 * S, ms2.Width + 18 * S, 24 * S);
+                Theme.Stroke(g, mr, 12 * S, Theme.Line, 1); using (var tb = new SolidBrush(Theme.Sub)) g.DrawString(mt, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - ms2.Height) / 2);
+                var nextP = others[shownN]; Act(replayCanvas, mr, delegate { string keep = replayFrom, back = replayBack; replayDay = nextP.Date; replayData = null; ReplayAt(nextP.TimeOfDay.TotalSeconds / 86400.0); replayFrom = keep; replayBack = back; replayCanvas.Invalidate(); });
             }
             y += 40 * S;
             if (!pinned) return y;

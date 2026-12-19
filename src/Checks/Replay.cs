@@ -63,7 +63,7 @@ namespace AdeeboMeter
             return d.Type >= 1 && d.Type <= 8 ? d : null;
         }
         static string Clean(string s) { s = new string((s ?? "").Where(c => c >= 32 && c < 127).ToArray()); return s.Length > 60 ? s.Substring(0, 60) : s; }
-        static string Dur(uint s) { return s == 0xFFFFFFFF ? "forever" : s >= 86400 && s % 3600 == 0 ? s / 3600 + " h" : s >= 3600 ? (s / 3600.0).ToString("0.#", CultureInfo.InvariantCulture) + " h" : s + " s"; }
+        static string Dur(uint s) { return s == 0xFFFFFFFF ? "forever" : s % 3600 == 0 && s >= 3600 ? s / 3600 + " h" : s >= 3600 ? (s / 3600) + " h " + (s % 3600 / 60) + " min" : s >= 60 ? (s / 60) + " min" + (s % 60 != 0 ? " " + s % 60 + " s" : "") : s + " s"; }   /* T13-9: no "24.0 h" at 86,399 s, no "3599 s" */
         static readonly Dictionary<int, string> OptName = new Dictionary<int, string> { { 1, "mask" }, { 3, "router" }, { 6, "DNS" }, { 15, "domain" }, { 26, "MTU" }, { 28, "broadcast" }, { 42, "NTP" }, { 51, "lease" }, { 58, "renew" }, { 59, "rebind" }, { 66, "TFTP server" }, { 67, "boot file" }, { 82, "option 82" } };
         static string Opt(Dhcp d, int k) { string v; return d.Opts.TryGetValue(k, out v) ? v : "(none)"; }
         static string Opts(Dhcp d) { return string.Join(" · ", d.Opts.Where(kv => kv.Key != 58 && kv.Key != 59).OrderBy(kv => kv.Key).Select(kv => OptName[kv.Key] + " " + kv.Value)); }
@@ -73,7 +73,7 @@ namespace AdeeboMeter
         {
             var msgs = pkts.Where(k => k.Proto == 17 && (k.SrcPort == 67 || k.SrcPort == 68) && (k.DstPort == 67 || k.DstPort == 68)).Select(k => ParseDhcp(k.Payload, k.T)).Where(d => d != null).ToList();
             if (msgs.Count == 0) { rows.Add(R(1, "DHCP", "no DHCP in this capture", "Capture while the PC connects: Wireshark filter  udp port 67 or udp port 68 , then unplug / plug the cable or reconnect the Wi-Fi.", "p")); return rows; }
-            var findings = new List<string[]>();
+            var findings = new List<string[]>(); bool capped = pkts.Count >= Pcap.MaxPackets;   /* 19 Dec (T9-13): a capture read only in part can't prove an answer never came */
             foreach (var g in msgs.GroupBy(d => d.Client))
             {
                 rows.Add(R(-1, "CLIENT " + g.Key + (g.Any(d => d.Host != "") ? " · " + g.First(d => d.Host != "").Host : ""), "", "", "p"));
@@ -85,9 +85,9 @@ namespace AdeeboMeter
                 // what went wrong (or right)
                 var offers = g.Where(d => d.Type == 2).ToList(); var servers = offers.Select(d => d.Server).Where(s => s != "").Distinct().ToList();
                 if (servers.Count > 1) findings.Add(R(2, "Two DHCP servers answered " + g.Key, string.Join(" and ", servers) + " both offered addresses", "One of them shouldn't be there: a second router, a hotspot or a VM host handing out addresses (a rogue DHCP server). The client takes whichever answers first - which is why it works sometimes and not others. DHCP snooping on the switch stops it.", "p"));
-                if (g.Any(d => d.Type == 1) && offers.Count == 0) findings.Add(R(2, "No offer for " + g.Key, g.Count(d => d.Type == 1) + " Discover(s), no answer", "No DHCP server heard it: the VLAN has no DHCP server, the relay (ip helper-address) is missing or wrong, the server's pool is full, or 802.1X hasn't let the port through yet.", "p"));
+                if (g.Any(d => d.Type == 1) && offers.Count == 0) findings.Add(R(capped ? Levels.Unknown : 2, "No offer for " + g.Key, g.Count(d => d.Type == 1) + " Discover(s), no answer" + (capped ? " in the part read (the first " + Pcap.MaxPackets.ToString("N0", CultureInfo.CurrentCulture) + " packets)" : ""), "No DHCP server heard it: the VLAN has no DHCP server, the relay (ip helper-address) is missing or wrong, the server's pool is full, or 802.1X hasn't let the port through yet.", "p"));
                 if (g.Any(d => d.Type == 6)) findings.Add(R(2, "Refused (NAK) " + g.Key, "the server said no to " + (g.LastOrDefault(d => d.Type == 3 && d.Requested != "") != null ? g.Last(d => d.Type == 3 && d.Requested != "").Requested : "the address asked for"), "Usually the PC asked for its old address on a different network (after moving, or a VLAN change) - it starts over with Discover, which is normal. Repeated NAKs mean two servers disagree about the same network.", "p"));
-                if (offers.Count > 0 && !g.Any(d => d.Type == 5) && !g.Any(d => d.Type == 6)) findings.Add(R(1, "No ACK for " + g.Key, "offered, but never confirmed", "The Request didn't reach the server, or its answer didn't come back - a relay that forwards one way only, or a firewall.", "p"));
+                if (offers.Count > 0 && !g.Any(d => d.Type == 5) && !g.Any(d => d.Type == 6)) findings.Add(R(capped ? Levels.Unknown : 1, "No ACK for " + g.Key, "offered, but never confirmed" + (capped ? " in the part read" : ""), "The Request didn't reach the server, or its answer didn't come back - a relay that forwards one way only, or a firewall.", "p"));
                 var acks = g.Where(d => d.Type == 5).ToList();
                 if (acks.Count >= 2)
                 {
@@ -109,7 +109,7 @@ namespace AdeeboMeter
         public static List<string[]> RaRows(List<Pcap.Pkt> pkts, List<string[]> rows)
         {
             var ras = pkts.Where(k => k.V6 && k.Proto == 58 && k.Payload.Length >= 16 && k.Payload[0] == 134).ToList();
-            if (ras.Count == 0) { rows.Add(R(1, "Router Advertisements", "none in this capture", "Capture for a minute with filter  icmpv6.type == 134  (routers send one every few minutes, or when a PC asks with type 133).", "p")); return rows; }
+            if (ras.Count == 0) { rows.Add(R(pkts.Count >= Pcap.MaxPackets ? Levels.Unknown : 1, "Router Advertisements", pkts.Count >= Pcap.MaxPackets ? "none in the part read (the first " + Pcap.MaxPackets.ToString("N0", CultureInfo.CurrentCulture) + " packets)" : "none in this capture", "Capture for a minute with filter  icmpv6.type == 134  (routers send one every few minutes, or when a PC asks with type 133).", "p")); return rows; }
             var routers = ras.GroupBy(k => k.Src.ToString()).ToList();
             var winGw = new List<string>();
             try { foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()) if (n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up) foreach (var gw in n.GetIPProperties().GatewayAddresses) if (gw.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) winGw.Add(gw.Address.ToString().Split('%')[0]); }

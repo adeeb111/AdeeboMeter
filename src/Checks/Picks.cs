@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
                     {
-                        using (var k2 = root.OpenSubKey(path)) if (k2 != null) foreach (var s in k2.GetSubKeyNames().Take(800))
+                        using (var k2 = root.OpenSubKey(path)) if (k2 != null) foreach (var s in k2.GetSubKeyNames().Take(5000))   /* 19 Dec (T101-3): room for a big uninstall list - the date filter comes after */
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Program.Plain(Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture)); DateTime t;

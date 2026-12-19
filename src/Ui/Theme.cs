@@ -567,6 +567,8 @@ namespace AdeeboMeter
         public static float WidgetK { get { return Cfg.BigWidget ? 1.3f : 1f; } }
         static Graphics PrepW(Bitmap b) { var g = Prep(b); g.ScaleTransform(WidgetK, WidgetK); return g; }
         static Graphics Prep(Bitmap b) { var g = Graphics.FromImage(b); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = ImageText; g.TextContrast = Contrast; g.Clear(Color.Transparent); return g; }
+        /* 19 Dec (T1-11): one decimal under 10, chosen after rounding - 9.96 is "10", never "10.0" (the widget's rule, ea74d78b) */
+        public static string D1(double v, IFormatProvider c) { return v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", c); }
         public static string Fmt(double v, string f, string unit) { return double.IsNaN(v) ? "-" : v.ToString(f, CultureInfo.CurrentCulture) + unit; }
         public static string Trunc(string s, int n)
         {
@@ -574,7 +576,14 @@ namespace AdeeboMeter
             int cut = Math.Max(0, n - 1); if (cut > 0 && char.IsHighSurrogate(s[cut - 1])) cut--;   /* never half an emoji */
             return s.Substring(0, cut) + "…";
         }
-        public static string MemStr(long b) { return b >= 1073741824 ? (b / 1073741824.0).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : (b / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB"; }
+        /* 19 Dec (T4-11): under 1 MB in KB (never "0 MB"), and the unit chosen after rounding (never "1024 MB") */
+        public static string MemStr(long b)
+        {
+            double mb = b / 1048576.0;
+            if (b < 1048576) return Math.Max(0, Math.Round(b / 1024.0)).ToString("0", CultureInfo.CurrentCulture) + " KB";
+            if (Math.Round(mb) >= 1024) return (b / 1073741824.0).ToString("0.0", CultureInfo.CurrentCulture) + " GB";
+            return mb.ToString("0", CultureInfo.CurrentCulture) + " MB";
+        }
         public static string Word(int l) { return l == 2 ? "Problem" : l == 1 ? "Busy" : "OK"; }
 
         // ---------- the buddy: a little face for the five dots. All green: smug (a wink now and then). Your PC busy: sweating.

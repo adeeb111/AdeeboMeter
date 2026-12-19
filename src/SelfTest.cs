@@ -2688,11 +2688,11 @@ namespace AdeeboMeter
             });
             T("memory after everything", () =>
             {
-                /* 19 Dec: the large-object heap is compacted once before measuring - a big buffer freed earlier (a 1.5 MB list parsed by a
-                   background fetch during the run) otherwise leaves its segment committed; runs jumped between 76 and 121 MB */
+                /* 19 Dec: the large-object heap is compacted once before measuring. Note: on the GitHub Windows runner the same code read
+                   76 MB on one run and 121 MB on the next with only 6 MB of .NET memory - the swing is native (drivers, the runner's
+                   image), not this app's objects */
                 System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                using (var p0 = Process.GetCurrentProcess()) sb.AppendLine("      DIAG managed " + (GC.GetTotalMemory(true) >> 20) + " MB · threads " + p0.Threads.Count + " · handles " + p0.HandleCount + " · ws " + (p0.WorkingSet64 >> 20) + " MB · gen2 " + GC.CollectionCount(2));
                 using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
             });
             AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */

@@ -7058,7 +7058,7 @@ Search still works below	البحث يعمل كالمعتاد في الأسفل
 Enter	إدخال
 live numbers, nothing sent	أرقام مباشرة، لا يُرسل شيء
 Apps you don't use	تطبيقات لا تستخدمها
-Big files untouched for 6 months	ملفات كبيرة لم تُلمس منذ 6 أشهر
+Big files not changed for 6 months	ملفات كبيرة لم تتغيّر منذ 6 أشهر
 Blue: counted ({0})	الأزرق: محسوب ({0})
 Can't see 1 folder	لا يمكن رؤية 1 مجلد
 Can't see {0} folders	لا يمكن رؤية {0} مجلدات
@@ -7849,3 +7849,5 @@ your public address, its network and prefix to RIPEstat and PeeringDB (over HTTP
 one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	جلب HTTP عادي واحد لصفحة اختبار الاتصال من مايكروسوفت وسؤال DNS واحد لاسم مختلق
 Couldn't read one of the two snapshots - try again in a moment.	تعذّرت قراءة إحدى اللقطتين - حاول مرة أخرى بعد قليل.
 too quick to draw - the write finished inside a second	أسرع من أن يُرسم - انتهت الكتابة في أقل من ثانية
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	حزم UDP بعلامة عدم التجزئة إلى العنوان الذي تكتبه (QUIC على المنفذ 443 أو DNS على المنفذ 53) - بلا ping
+older	أقدم

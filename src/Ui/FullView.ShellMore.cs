@@ -123,7 +123,17 @@ namespace AdeeboMeter
             }
             return def;
         }
-        static string Unesc(string s) { return (s ?? "").Replace("\\t", "\t").Replace("\\n", "\n").Replace("\\0", "").Replace("\\\\", "\\"); }
+        /* 19 Dec (T107-3): read left to right - "\\n" is a backslash then n, never a backslash then a newline */
+        static string Unesc(string s)
+        {
+            var sb = new StringBuilder(); s = s ?? "";
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] == '\\' && i + 1 < s.Length) { char c = s[++i]; if (c == 't') sb.Append('\t'); else if (c == 'n') sb.Append('\n'); else if (c == '0') { } else if (c == '\\') sb.Append('\\'); else sb.Append('\\').Append(c); }
+                else sb.Append(s[i]);
+            }
+            return sb.ToString();
+        }
         int Paste(List<string> a, ShCtx c)
         {
             a = new List<string>(a); bool serial = false; string d = null;

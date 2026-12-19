@@ -311,11 +311,7 @@ namespace AdeeboMeter
         }
 
         // ---------- the data: JSON (the picture's own data + every row) and CSV (the rows)
-        static string Js(string s)
-        {
-            var sb = new StringBuilder("\""); foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture)); else sb.Append(c); }
-            return sb.Append('"').ToString();
-        }
+        static string Js(string s) { return global::AdeeboMeter.Json.Write(s ?? ""); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         static string Jn(double v) { return double.IsNaN(v) || double.IsInfinity(v) ? "null" : v.ToString("0.###", CultureInfo.InvariantCulture); }
         internal string Json()
         {

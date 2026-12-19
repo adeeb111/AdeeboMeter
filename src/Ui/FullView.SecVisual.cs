@@ -40,7 +40,9 @@ namespace AdeeboMeter
             for (int i = 0; i < SecLocks.Length; i++)
             {
                 var rows = rowsOf(SecLocks[i][0]); if (rows == null) continue;
-                int lv = 3; foreach (var o in rows) { if (o.Length < 3) continue; if (o[0] == "2") lv = 2; else if (o[0] == "1" && lv != 2) lv = 1; else if (o[0] == "0" && lv == 3) lv = 0; }
+                /* 19 Dec (T15-15): fine only when every part was - one fine part beside one that couldn't be checked is unknown */
+                var lvs = rows.Where(o => o.Length >= 3 && o[0] != "-1").Select(o => { int v; return int.TryParse(o[0], out v) ? v : 3; }).ToList();
+                int lv = lvs.Count == 0 ? 3 : Levels.Combine(lvs);
                 d.Locks[i] = lv;
                 foreach (var o in rows.Where(o => o.Length > 2 && (o[0] == "2" || o[0] == "1"))) d.Fix.Add(Tuple.Create(SecLocks[i][0], o));
             }

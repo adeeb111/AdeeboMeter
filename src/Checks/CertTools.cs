@@ -40,8 +40,17 @@ namespace AdeeboMeter
         public static List<byte[]> Blocks(byte[] data, string kind)
         {
             var l = new List<byte[]>(); string t = Encoding.ASCII.GetString(data);
-            foreach (Match m in Regex.Matches(t, "-----BEGIN " + kind + "-----([A-Za-z0-9+/=\\s]+)-----END " + kind + "-----"))
-                try { l.Add(Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, @"\s", ""))); } catch (FormatException) { }
+            /* 19 Dec (T7-6): a plain scan, BEGIN to the next END - many BEGINs with no END are read once, never quadratically */
+            string b0 = "-----BEGIN " + kind + "-----", e0 = "-----END " + kind + "-----"; int at = 0;
+            while (l.Count < 200 && (at = t.IndexOf(b0, at, StringComparison.Ordinal)) >= 0)
+            {
+                int body = at + b0.Length, end = t.IndexOf(e0, body, StringComparison.Ordinal); if (end < 0) break;
+                int nextBegin = t.IndexOf(b0, body, StringComparison.Ordinal); if (nextBegin >= 0 && nextBegin < end) { at = nextBegin; continue; }
+                string b64 = t.Substring(body, end - body);
+                if (b64.All(ch => char.IsWhiteSpace(ch) || char.IsLetterOrDigit(ch) || ch == '+' || ch == '/' || ch == '='))
+                    try { l.Add(Convert.FromBase64String(new string(b64.Where(ch => !char.IsWhiteSpace(ch)).ToArray()))); } catch (FormatException) { }
+                at = end + e0.Length;
+            }
             if (l.Count == 0 && !t.Contains("-----BEGIN"))
             {
                 if (data.Length > 0 && data[0] == 0x30) l.Add(data);

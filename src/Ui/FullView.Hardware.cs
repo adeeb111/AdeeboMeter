@@ -249,6 +249,7 @@ namespace AdeeboMeter
                 if (cur == null) continue;
                 if (o[1] == "Memory") cur = Rep(cards, cur, o[2], null, null); else if (o[1] == "In use now") cur = Rep(cards, cur, null, o[2], null); else if (o[1] == "Link") cur = Rep(cards, cur, null, null, o[2]); else if (o[1].StartsWith("  ", StringComparison.Ordinal)) cur.Item5.Add(o[1].Trim() + " " + P(o[2], 0));
             }
+            if (cards.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T104-4): no card listed (remote session, VM) - no made-up card under YOUR RESULT */
             if (cards.Count == 0) cards.Add(Tuple.Create("GRAPHICS CARD: (run it to see)", "8 GB of its own", "", "PCIe 4.0 x8 now · up to PCIe 4.0 x16", new List<string>()));
             var r = VisCard(g, x, y, w, 70 * S + Math.Min(3, cards.Count) * 120 * S + 30 * S, "GRAPHICS: OWN MEMORY, BORROWED MEMORY, AND THE ROAD TO THE PROCESSOR", st);
             float yy = r.Y + 44 * S;

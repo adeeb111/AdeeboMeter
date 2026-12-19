@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 pageMenu = new DB { Name = "pageMenu", Visible = false };
                 pageMenu.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPageMenu(e.Graphics); }; Wire(pageMenu);
                 // redraw hunt 13 Dec: the menu redraws when the row under the mouse changes, not on every move
-                pageMenu.MouseMove += delegate(object s, MouseEventArgs e) { int hi = PageMenuRow(e.Y); if (hi != pageMenuHover) { pageMenuHover = hi; pageMenu.Invalidate(); } };
+                pageMenu.MouseMove += delegate(object s, MouseEventArgs e) { int hi = e.X >= 8 * S && e.X < pageMenu.Width - 8 * S ? PageMenuRow(e.Y) : -1;   /* 19 Dec (H3-21): the row's own width, as the paint highlights */ if (hi != pageMenuHover) { pageMenuHover = hi; pageMenu.Invalidate(); } };
                 pageMenu.MouseLeave += delegate { if (pageMenuHover != -1) { pageMenuHover = -1; pageMenu.Invalidate(); } };
                 Controls.Add(pageMenu); Deactivate += delegate { HidePageMenu(); };
             }

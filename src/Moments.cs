@@ -81,7 +81,8 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return 0; }
         }
         static void SaveBest(double v) { try { File.WriteAllText(BestFile, v.ToString("0.0", CultureInfo.InvariantCulture)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; } }
-        static string Dur(double min) { return min < 60 ? Math.Max(1, (int)Math.Round(min)).ToString(CultureInfo.CurrentCulture) + " min" : ((int)(min / 60)).ToString(CultureInfo.CurrentCulture) + " h " + ((int)min % 60).ToString(CultureInfo.CurrentCulture) + " min"; }
+        /* 19 Dec (T13-9): whole minutes first, then the unit - 59.6 min is "1 h 0 min", never "60 min" */
+        static string Dur(double min) { int m = Math.Max(1, (int)Math.Round(min)); return m < 60 ? m.ToString(CultureInfo.CurrentCulture) + " min" : (m / 60).ToString(CultureInfo.CurrentCulture) + " h " + (m % 60).ToString(CultureInfo.CurrentCulture) + " min"; }
         // self-test
         internal static void Reset() { lock (k) { shown.Clear(); seenLoaded = true; until = DateTime.MinValue; } }
         // bug-hunt L-122: "once a day" survives a restart - the day each kind was last shown is kept beside the settings

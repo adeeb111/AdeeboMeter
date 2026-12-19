@@ -97,7 +97,7 @@ namespace AdeeboMeter
             if (halted(5)) { Verdict(r, vpn); changed(); return; }
             // 6. your apps' servers: the busiest addresses My Internet saw
             set(5, -2, "");
-            var mine = (apps ?? new List<MyNet.Addr>()).Where(a => Online.Shareable(a.Ip) && a.Port > 0).Take(3).ToList();
+            var mine = (apps ?? new List<MyNet.Addr>()).Where(a => Online.Shareable(a.Ip) && a.Port > 0).OrderByDescending(a => a.Open).Take(3).ToList();   /* 19 Dec (H4-21): servers in use now first - not one an app left long ago */
             if (mine.Count == 0) set(5, 3, "open Internet traffic first, so it knows them");
             else if (r.Proxied || r.Captive) set(5, 3, "skipped - direct connections don't get out here");
             else

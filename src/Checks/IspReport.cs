@@ -20,7 +20,7 @@ namespace AdeeboMeter
     static partial class IspReport
     {
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
-        static string F(double v, string unit) { return double.IsNaN(v) ? "-" : (v < 10 ? v.ToString("0.0", CultureInfo.InvariantCulture) : Math.Round(v).ToString(CultureInfo.InvariantCulture)) + unit; }
+        static string F(double v, string unit) { return double.IsNaN(v) ? "-" : Draw.D1(v, CultureInfo.InvariantCulture) + unit; }
         public static bool Private(IPAddress a)
         {
             if (a == null) return true;

@@ -195,9 +195,9 @@ namespace AdeeboMeter
                 return wrapped <= port * 1.05 ? wrapped : -2;
             };
             var list = in1.Keys.Select(i => new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : "if " + i, In = rate(in1, in2, i, secs), Out = rate(out1, out2, i, secsOut), Sp = V(hs, i) != null && Snmp.Num(V(hs, i)) > 0 ? Snmp.Num(V(hs, i)) * 1e6 : V(ls, i) != null ? (double)Snmp.Num(V(ls, i)) : 0 })
-                .Where(r => r.In != -1 || r.Out != -1).OrderByDescending(r => Math.Max(r.In, r.Out)).ToList();
+                .Where(r => r.In != -1 || r.Out != -1).OrderByDescending(r => r.Sp > 0 ? Math.Max(r.In, r.Out) / r.Sp * 1e12 : Math.Max(r.In, r.Out)).ToList();   /* 19 Dec (T103-5): busiest by share of its speed first, so a full slow port is never below the cut */
             Func<double, string> bps = v => v == -1 ? "n/a" : v == -2 ? "reset" : v >= 1e9 ? (v / 1e9).ToString("0.00", CultureInfo.CurrentCulture) + " Gb/s" : v >= 1e6 ? (v / 1e6).ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" : (v / 1e3).ToString("0", CultureInfo.CurrentCulture) + " kb/s";
-            rows.Add(R(0, ep.ToString(), list.Count + " interfaces over " + secs.ToString("0.0", CultureInfo.CurrentCulture) + " s" + (hc ? "" : " (32-bit counters - fast links can wrap)"), "Busiest first. A port near 100% of its speed is the bottleneck.", "m"));
+            rows.Add(R(0, ep.ToString(), list.Count + " interfaces" + (list.Count > 40 ? " (the 40 busiest shown)" : "") + " over " + secs.ToString("0.0", CultureInfo.CurrentCulture) + " s" + (hc ? "" : " (32-bit counters - fast links can wrap)"), "Busiest first. A port near 100% of its speed is the bottleneck.", "m"));
             Table(rows, new[] { "Interface", "In", "Out", "Busiest %" }, list.Take(40).Select(r => new[] { r.Name, bps(r.In), bps(r.Out), r.Sp > 0 && Math.Max(r.In, r.Out) >= 0 ? (Math.Max(r.In, r.Out) * 100 / r.Sp).ToString("0", CultureInfo.CurrentCulture) + "%" : "-" }).ToList(),
                 list.Take(40).Select(r => r.Sp > 0 && Math.Max(r.In, r.Out) > r.Sp * 0.8).ToList());
             return rows;

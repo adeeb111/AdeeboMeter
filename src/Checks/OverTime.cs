@@ -353,7 +353,7 @@ namespace AdeeboMeter
                 string hosts = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts");
                 if (File.Exists(hosts))
                 {
-                    var lines = File.ReadLines(hosts).Take(5000).Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
+                    var lines = File.ReadLines(hosts).Take(500000)   /* 19 Dec (T101-2): the whole file (up to 500,000 lines), as the security check reads it */.Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                     s["hosts file"] = lines.Count + " active lines" + (lines.Count > 0 ? " · " + Fp(string.Join("\n", lines)) : "");
                 }
             }

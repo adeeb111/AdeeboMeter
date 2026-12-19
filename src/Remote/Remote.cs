@@ -388,12 +388,7 @@ namespace AdeeboMeter
         static string ClipText(string s, int n) { s = new string((s ?? "").Where(ch => ch >= ' ' && ch != '\u007f' || ch == '\n' || ch == '\t').ToArray()); return s.Length <= n ? s : s.Substring(0, n); }
         static string Clip(string s, int n) { s = new string((s ?? "").Where(ch => ch >= ' ' && ch != '\u007f').ToArray()); return s.Length <= n ? s : s.Substring(0, n); }   /* security hunt 13 Dec: no control characters (a name with a line break split the saved phone list) */
         static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k).TrimEnd() + "\u2026"; }
-        static string J(string s)
-        {
-            var b = new StringBuilder();
-            foreach (char ch in s ?? "") { if (ch == '"' || ch == '\\') b.Append('\\').Append(ch); else if (ch < 0x20) b.Append("\\u").Append(((int)ch).ToString("x4", CultureInfo.InvariantCulture)); else b.Append(ch); }
-            return b.ToString();
-        }
+        static string J(string s) { string w = global::AdeeboMeter.Json.Write(s ?? ""); return w.Substring(1, w.Length - 2); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         static void Num(StringBuilder sb, string k, double v) { sb.Append(",\"").Append(k).Append("\":").Append(double.IsNaN(v) || double.IsInfinity(v) ? "null" : Math.Round(v, 2).ToString(CultureInfo.InvariantCulture)); }
         static void Str(StringBuilder sb, string k, string v, bool firstInObj = false) { if (!firstInObj) sb.Append(','); sb.Append('"').Append(k).Append("\":\"").Append(J(v)).Append('"'); }
         // AM-CG-368: numbering and sending happen under one lock, so messages leave in the order they were numbered

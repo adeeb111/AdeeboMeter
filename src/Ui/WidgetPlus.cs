@@ -554,7 +554,7 @@ namespace AdeeboMeter
                         if (t.Value != "") using (var vb = new SolidBrush(t.Tint ?? (t.Lv <= 2 && t.Lv > 0 ? Theme.LvText(t.Lv) : Theme.Ink))) g.DrawString(t.Value, vf, vb, W - pad - vw, ly - (t.Big ? 2 * S : 0));
                         float yy = ly + (t.Big ? 24 : 18) * S;
                         if (!string.IsNullOrEmpty(t.Sub)) { float sh = Measure(t.Sub, fSmall, (int)inner).Height; g.DrawString(t.Sub, fSmall, muted, new RectangleF(pad, yy - 2 * S, inner, sh), sf); yy += sh; }
-                        if (t.Series != null && t.Series.Length >= 2) MiniLine(g, t.Series, new RectangleF(pad, yy, inner, 12 * S), t.Tint ?? Theme.BlueLine);
+                        if (t.Series != null && t.Series.Length >= 2) MiniLine(g, Draw.RightAlign(t.Series, 30), new RectangleF(pad, yy, inner, 12 * S), t.Tint ?? Theme.BlueLine);   /* 19 Dec (T102-3): "the last 30 seconds" - the first seconds fill from the right */
                         else if (t.Series != null && t.Series.Length == 1)
                         {
                             var br = new RectangleF(pad, yy, inner, 5 * S);

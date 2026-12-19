@@ -149,7 +149,7 @@ namespace AdeeboMeter
             }
             return gone;
         }
-        public static string Size(long b) { return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : b >= 1L << 20 ? (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB" : (b / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB"; }   /* under 1 MB in KB, never "0 MB" (QA 29 Nov CORE-ML1) */
+        public static string Size(long b) { return b >= 1L << 30 || Math.Round(b / (double)(1L << 20)) >= 1024 ?   /* H2-36: 1023.6 MB is "1.0 GB" */ (b / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : b >= 1L << 20 ? (b / (double)(1L << 20)).ToString("0", CultureInfo.CurrentCulture) + " MB" : (b / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB"; }   /* under 1 MB in KB, never "0 MB" (QA 29 Nov CORE-ML1) */
 
         // ---------- the DNS cache: Windows forgets the names it remembered and asks again (works without admin)
         [DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")] static extern bool DnsFlush();
