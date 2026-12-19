@@ -433,8 +433,8 @@ here are still open.
 | T6-5 | fixed | already done |
 | T6-6 | fixed | already done |
 | T6-7 | fixed | already done (packs built outside the lock) |
-| T6-8 | open | HOW-TO-USE lists - a doc refresh; waiting for Adeeb's go on docs |
-| T6-9 | open | CONTRIBUTING / CLAUDE.md release recipe - a doc refresh; waiting for Adeeb's go on docs |
+| T6-8 | fixed | already: HOW-TO-USE lists Sports fan, the Gamer + Streamer names and 中文 |
+| T6-9 | fixed | CONTRIBUTING: the real release steps (version.py, publish, finish-release signing, winget, Store); CLAUDE.md: site_cache.py writes docs/locale/*.js |
 | T7-6 | fixed | PEM blocks found by a linear scan, not a backtracking regex |
 | T7-7 | fixed | already done |
 | T7-8 | fixed | already done |
@@ -447,7 +447,7 @@ here are still open.
 | T9-13 | fixed | Replay: "no offer", "no ACK" and "no RA" in a capture read only in part are grey and say "in the part read" |
 | T9-14 | fixed | already done (the four dead members are gone) |
 | T10-5 | fixed | already done (basis text changed) |
-| T10-6 | open | privacy text on uninstall (points, lines, recipients, certs, Documents) - needs Adeeb's wording for six languages |
+| T10-6 | fixed | privacy page: what an uninstall keeps (key list, recipients, certificates, points, your lines) and that Documents\AdeeboMeter is never touched - six languages, dated 19 Dec |
 | T10-7 | fixed | already done |
 | T10-8 | fixed | already done |
 | T10-9 | fixed | already done |

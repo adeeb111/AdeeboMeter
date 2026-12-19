@@ -31,7 +31,9 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - `python3 tools/langcheck.py <code>` lists what's missing in `lang-<code>-todo.txt` (delete it; never commit it). It only
   sees `L.T("literal")` - texts passed through arrays or variables need adding by hand.
 - Tool output (result rows) stays English in every language - that's by design.
-- Website: `docs/locale-messages.js`, keyed by the English `data-i18n` text in the page - change both together.
+- Website: `docs/locale-messages.js`, keyed by the English `data-i18n` text in the page - change both together, then run
+  `python3 tools/site_cache.py`: pages load only their language from `docs/locale/<code>.js` (via `docs/locale-load.js`),
+  which it writes from locale-messages.js - never edit those files by hand.
 
 ## Website
 - **Never run `tools/site.sh` or `tools/learnsite.py`** - they rewrite ~500-670 committed pages and undo Codex's work.
