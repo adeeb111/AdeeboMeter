@@ -42,7 +42,7 @@ namespace AdeeboMeter
         }
 
         // ---------- one-minute accumulation
-        static int minute = -1, n, worst; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
+        static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
         static string minuteKey = "", minuteLabel = "", minuteLink = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
         static DateTime lastGwAt, lastNetAt, minuteAt; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
@@ -56,7 +56,7 @@ namespace AdeeboMeter
                 if (minute >= 0 && (mm != minute || otherDay) && n > 0) Flush(m, minuteAt);   /* stamped with its own minute: after sleep, not the minute of waking */
                 if (mm != minute || otherDay) { minute = mm; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind); Reset(); minuteKey = NetKey; minuteLabel = NetLabel; minuteLink = LinkCode(m); mixed = false; }   /* T5-9: the link as measured, not as of a wake */
                 n++;
-                var s = m.Latest; worst = Math.Max(worst, s.Level);
+                var s = m.Latest; if (!s.Waiting && s.Level >= 0 && s.Level <= 2) { worst = Math.Max(worst, s.Level); knownS++; }   /* 19 Dec (T35-1): a second still checking says nothing about the minute */
                 double cv = m.Cpu.Last, mv = m.Mem.Last; if (!double.IsNaN(cv)) { cpu += cv; cpuN++; } if (!double.IsNaN(mv)) { mem += mv; memN++; }
                 double d = m.Down.Last, u = m.Up.Last;
                 // hunters12 data ML8: the data counted is the rate times the time it covered - a late tick (a busy PC) counts its 1.6 s,
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             }
             bgGo.Set();
         }
-        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
+        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
         // 1.1.8 Compare my connections: how this minute reached the router (w Wi-Fi, e cable) and whether a VPN was up (v)
         internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp; } return (k == "Wi-Fi" ? "w" : "e") + (v ? "v" : ""); }
         static void Flush(Monitor m, DateTime t)
@@ -118,7 +118,7 @@ namespace AdeeboMeter
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
-            History.Minute(t, new[] { worst, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
+            History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
             string fk = mixed || minuteKey == "" ? NetKey : minuteKey, fl = mixed || minuteKey == "" ? NetLabel : minuteLabel;
             Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp, t);   /* data used counts for the network the minute began on */
             if (!mixed) Baseline.Minute(m, fk, fl, gwAvg, netAvg, loss);   /* a minute that spans two networks teaches neither what's normal */
@@ -134,7 +134,7 @@ namespace AdeeboMeter
     static class Store
     {
         public static string PathOf(string name) { return Path.Combine(Program.DataDir, name); }
-        public static void Delete(string name) { try { var p = PathOf(name); if (File.Exists(p)) File.Delete(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("forget " + name + ": " + e.Message); } }
+        public static void Delete(string name) { lock (unread) unread.Remove(name); try { var p = PathOf(name); if (File.Exists(p)) File.Delete(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("forget " + name + ": " + e.Message); } }
         // hunt 19 H10-5: "Delete all saved history" - what Brain learned from it goes too (usage, normal, apps and devices seen)
         public static void ForgetAll()
         {
@@ -166,11 +166,16 @@ namespace AdeeboMeter
         {
             var r = new List<string[]>();
             try { var f = PathOf(name); if (File.Exists(f)) { var q = new Queue<string>(); foreach (var l in Tail(f, 8L << 20)) { if (l.Length > 4096) continue; q.Enqueue(l); if (q.Count > maxRows) q.Dequeue(); }   /* 19 Dec (T2-7): only the last 8 MB is read, and no line longer than 4,096 */ foreach (var l in q) { var p = l.Split('\t'); if (p.Length > 1) r.Add(p); } } /* the NEWEST 20,000 rows: the file grows oldest-first */ }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); lock (unread) unread.Add(name); return r; }   /* L-322 */
+            lock (unread) unread.Remove(name);
             return r;
         }
+        // 19 Dec (T56-2): a store that couldn't be read this run is never written over - the caller holds an empty list, and the
+        // file on disk (400 days of usage, the baselines) is still the real one; it's read again at the next start
+        static readonly HashSet<string> unread = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public static void Write(string name, IEnumerable<string[]> rows)
         {
+            lock (unread) if (unread.Contains(name)) { Program.Log("store " + name + ": not written - it couldn't be read this run"); return; }
             try
             {
                 string f = PathOf(name), tmp = Program.TmpFor(f);

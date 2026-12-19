@@ -856,7 +856,7 @@ namespace AdeeboMeter
             float h = Math.Max(330 * S, th); var vr = new RectangleF(x, y, lw, h); Paper.Desk(g, vr);
             var ring = new RectangleF(x + (lw - 160 * S) / 2, y + 22 * S, 160 * S, 160 * S); Paper.Ring(g, ring, LineCheck.Checking ? -1 : lr.Score);
             string v = LineCheck.Checking ? L.T("Checking your line...") : L.T(lr.Verdict); var vs = g.MeasureString(v, Paper.Head2); MkText(g, v, Paper.Head2, Paper.Head, x + (lw - vs.Width) / 2, ring.Bottom + 12 * S);
-            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(lr.Line, Paper.Body, ib, new RectangleF(x + 16 * S, ring.Bottom + 46 * S, lw - 32 * S, 50 * S), cf);
+            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(L.T(lr.Line), Paper.Body, ib, new RectangleF(x + 16 * S, ring.Bottom + 46 * S, lw - 32 * S, 50 * S), cf);
             if (Cfg.TradeHost != "")
             {
                 string bt = L.T("Check my line now (20 s)"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(x + (lw - bs.Width - 36 * S) / 2, vr.Bottom - 58 * S, bs.Width + 36 * S, 42 * S);

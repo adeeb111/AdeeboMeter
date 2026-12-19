@@ -14,6 +14,8 @@ namespace AdeeboMeter
     static class UpdateBreak
     {
         public sealed class Change { public DateTime T; public string What = "", Kind = ""; }
+        /* one change per day, naming everything that installed that day (shared by the tool and the background line) */
+        static IEnumerable<Change> ByDay(List<Change> ch) { return ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }); }
         public sealed class DayStat { public DateTime D; public double Ping = double.NaN, Gw = double.NaN; public int Drops, Minutes; }
         public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 
@@ -133,7 +135,7 @@ namespace AdeeboMeter
                 return rows;
             }
             // one finding per day (several updates often land together)
-            var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
+            var byDay = ByDay(ch).OrderByDescending(c => c.T).ToList();
             var fs = byDay.Select(c => Compare(c, Day)).ToList();
             var worst = Worst(fs);
             int alsoStrong = worst != null && worst.Strong ? fs.Count(f => f.Strong && f != worst && Math.Abs((f.C.T.Date - worst.C.T.Date).TotalDays) <= 2) : 0;
@@ -156,7 +158,7 @@ namespace AdeeboMeter
                     var ch = Changes(14); ChangeDays = ch.Select(c => c.T.Date).Distinct().ToList();
                     string s = "";
                     if (Cfg.History)
-                        foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   /* earliest first */
+                        foreach (var c in ByDay(ch).OrderBy(x => x.T))   /* earliest first; 19 Dec (T64-1): every change of that day is named, not only the first */
                         { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = string.Format(L.T("Your connection got worse the day after {0} installed ({1}) and stayed that way"), c.What, c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture)); break; } }
                     Strong = s;
                 }

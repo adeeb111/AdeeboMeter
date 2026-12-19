@@ -242,7 +242,7 @@ namespace AdeeboMeter
         {
             string pkey = d.Id + "|" + (input ?? "").Trim().ToLowerInvariant();   /* hunt 19 H4-8: "did the fix work?" compares the same site or game, never another */
             var v = new Verdict { Id = d.Id, Title = d.Title }; Verdict was; lock (previous) previous.TryGetValue(pkey, out was);
-            if (was != null && (DateTime.Now - was.At).TotalHours > 2) was = null;   /* "did the fix work?" is a re-run within 2 hours; later runs use kept answers again */
+            if (was != null && Clock.Age(was.At).TotalHours > 2) was = null;   /* "did the fix work?" is a re-run within 2 hours; later runs use kept answers again */
             int ep0 = m == null ? 0 : m.Epoch; bool mixed = false;   /* T5-8: sleep or a new network during the run */
             foreach (var s in d.Steps)
             {
@@ -272,8 +272,15 @@ namespace AdeeboMeter
             if (m != null && m.Epoch != ep0) mixed = true;
             Judge(v, d, Decide.Facts(m));
             if (mixed) v.Also = L.T("The network changed during this checkup (sleep or another network) - run it again for one clean answer.") + (v.Also != "" ? " " + v.Also : "");
+            /* 19 Dec (T62-1): a stopped checkup says so - "nothing wrong" from the steps that ran is not a finished all-clear,
+               and it never replaces the last finished verdict others read */
+            if (v.Stopped)
+            {
+                if (v.Lv == 0) { v.Lv = 3; v.Sentence = L.T("Stopped early - nothing wrong in the steps that ran. Run it again for a full answer."); }
+                else v.Also = L.T("Stopped early - some steps didn't run.") + (v.Also != "" ? " " + v.Also : "");
+            }
             if (!v.Stopped && !mixed) { v.Since = SinceText(was, v); lock (previous) previous[pkey] = v; }
-            ToolMemory.Save(); LastVerdict = v; return v;
+            ToolMemory.Save(); if (!v.Stopped) LastVerdict = v; return v;
         }
 
         // the facts the rules can name: <tool id>:1 / :2 when that tool found something worth a look / a problem, <area>:2 ...

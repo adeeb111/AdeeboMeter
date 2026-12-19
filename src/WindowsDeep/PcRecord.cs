@@ -18,7 +18,7 @@ namespace AdeeboMeter
         {
             public DateTime T; public long Mono; public double DiskMBs = double.NaN, Commit = double.NaN, Cpu, Busy, DiskMs, Faults, Perf, Dpc, Net, Gw, Down, Up, Mem; public bool Lost; public string TopCpu = "", TopIo = ""; public double TopCpuPct;
         }
-        internal sealed class Capture { public DateTime T; public string Who = "", Text = "", Cause = "", Culprit = "", Fix = ""; public int Lv; public List<Pt> Pts = new List<Pt>(); }
+        internal sealed class Capture { public DateTime T; public string Who = "", Text = "", Cause = "", Culprit = "", Fix = ""; public int Lv; public bool PcBlind;   /* T80-1: the PC's counters weren't readable - never cleared */ public List<Pt> Pts = new List<Pt>(); }
         static readonly List<Pt> ring = new List<Pt>(); static readonly object k = new object();
         static DateTime lastNetAt, lastGwAt;
         // a steady clock for keeping and windowing samples: moving the wall clock back can't keep old samples "in the future" (PC-008)
@@ -81,6 +81,7 @@ namespace AdeeboMeter
                 : double.IsNaN(netAvg) ? string.Format(L.T("the internet didn't answer at all ({0} lost replies)"), lost) : string.Format(L.T("the internet answered in {0} ms"), HwSpecs.Fmt(netAvg)) + (lost > 0 ? " " + string.Format(lost == 1 ? L.T("with {0} lost reply") : L.T("with {0} lost replies"), lost) : "");
             string pcStats = string.Format(L.T("processor {0}%, disk {1}% busy"), HwSpecs.Fmt(Avg(pts, p => p.Cpu)), HwSpecs.Fmt(Avg(pts, p => p.Busy)));
             string pcFine = pcBlind ? L.T("This PC's own counters weren't readable, so I can't clear the PC.") : string.Format(L.T("The PC itself was fine: {0}."), pcStats);
+            c.PcBlind = pcBlind;
             if (pcBad)
             {
                 c.Cause = best.Item2; c.Culprit = best.Item3; c.Fix = best.Item4; c.Lv = best.Item1 >= 0.5 ? 2 : 1;

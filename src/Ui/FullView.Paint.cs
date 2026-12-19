@@ -360,14 +360,15 @@ namespace AdeeboMeter
                 foreach (var row in health)
                 {
                     int lv = int.Parse(row[0], CultureInfo.InvariantCulture);
-                    float ah = Draw.Measure(row[3], Draw.fBody, (int)(w - nameW - 30 * S)).Height;
+                    string nmT = L.T(row[1]), advT = L.T(row[3]);   /* 19 Dec (T26-4): the check's name and advice in your language; the reading stays as measured */
+                    float ah = Draw.Measure(advT, Draw.fBody, (int)(w - nameW - 30 * S)).Height;
                     float rh = Math.Max(46 * S, ah + 18 * S);
                     Draw.LvDot(g, lv, x, y + 12 * S, 13 * S, 13 * S);
-                    g.DrawString(row[1], Draw.fBodyB, ink, x + 26 * S, y + 6 * S);
-                    { string ev = Evidence.For("health", row); float ex = x + 26 * S + g.MeasureString(row[1], Draw.fBodyB).Width + 6 * S, ew = Evidence.Pill(g, ev, ex, y + 8 * S, healthAt); Hint(healthCanvas, new RectangleF(ex, y + 4 * S, ew, 20 * S), Evidence.Key(ev)); }
+                    g.DrawString(nmT, Draw.fBodyB, ink, x + 26 * S, y + 6 * S);
+                    { string ev = Evidence.For("health", row); float ex = x + 26 * S + g.MeasureString(nmT, Draw.fBodyB).Width + 6 * S, ew = Evidence.Pill(g, ev, ex, y + 8 * S, healthAt); Hint(healthCanvas, new RectangleF(ex, y + 4 * S, ew, 20 * S), Evidence.Key(ev)); }
                     Hint(healthCanvas, new RectangleF(x, y, nameW, rh), "hc." + (row[1].StartsWith("Disk", StringComparison.Ordinal) ? "Disk" : row[1]));
                     g.DrawString(row[2], Draw.fMonoS, sub, new RectangleF(x + 26 * S, y + 25 * S, nameW - 30 * S, 16 * S), nowrap);
-                    g.DrawString(row[3], Draw.fBody, sub, new RectangleF(x + nameW + 10 * S, y + 8 * S, w - nameW - 20 * S, ah + 4));
+                    g.DrawString(advT, Draw.fBody, sub, new RectangleF(x + nameW + 10 * S, y + 8 * S, w - nameW - 20 * S, ah + 4));
                     y += rh; g.DrawLine(line, x, y, x + w, y); y += 4 * S;
                 }
                 var need = new Size(0, (int)(y + 20 * S));

@@ -233,6 +233,7 @@ namespace AdeeboMeter
             if (double.IsNaN(plan)) { lv = 3; v = "Run a speed test first (Toolbox > Speed test); then this compares your plan with every part on the way to your files."; }
             else if (!double.IsNaN(wr) && wr * 8 < plan && wr * 8 < link) { lv = 2; v = "Your internet does " + F(plan) + " Mbps, but your disk can only take " + F(wr) + " MB/s (" + F(wr * 8) + " Mbps). Big downloads are limited by the disk, not your ISP."; }
             else if (link < plan * 1.1) { lv = 2; v = "Your " + (rate > 0 ? "Wi-Fi" : "network link") + " (" + F(link) + " Mbps usable) is narrower than your internet (" + F(plan) + " Mbps) - that's the cap you see, not your provider."; }
+            else if (link == double.MaxValue || double.IsNaN(wr)) { lv = 3; v = "Nothing found capping your internet in what could be read - " + (link == double.MaxValue ? "Windows didn't say the link speed" : "") + (link == double.MaxValue && double.IsNaN(wr) ? ", and " : "") + (double.IsNaN(wr) ? "the disk wasn't measured" : "") + ".";   /* 19 Dec (T25-2): unmeasured parts are said, never "nothing caps it" */ }
             else v = "Nothing on this PC caps your internet: link " + (double.IsNaN(s.NicMbps) ? "?" : F(s.NicMbps)) + " Mbps, disk " + F(wr * 8) + " Mbps, internet " + F(plan) + " Mbps.";
             rows.Insert(0, R(lv, "Verdict", v, "", "m"));
             rows.Add(R(3, "How the link works", Explain("net", s), "", "i"));
@@ -293,8 +294,11 @@ namespace AdeeboMeter
             if (dpc > 6) causes.Add(Tuple.Create(dpc * 4, "Drivers take " + F(dpc) + "% of the processor", "Drivers interrupt the processor to handle hardware (Wi-Fi, sound, USB). A misbehaving one interrupts so often that sound crackles and the mouse jumps.", "", "Usually the Wi-Fi, audio or graphics driver - update them from the PC maker's site."));
             if (causes.Count == 0)
             {
-                rows.Add(R(0, "Verdict", "Nothing on this PC is struggling right now: processor " + F(cpu) + "%, memory " + F(mem) + "%, disk " + F(busy) + "% busy. If something feels slow, it's that app or the network - or press Ctrl+Alt+S the moment it happens.", "", "m"));
-                foreach (var x in Hidden(m).Where(x => x[1] != "Verdict" && (x[0] == "1" || x[0] == "2")).Take(4)) rows.Add(x);
+                bool blind = double.IsNaN(cpu) || double.IsNaN(mem) || double.IsNaN(busy);   /* 19 Dec (T25-3): a reading not taken is no all-clear */
+                var hidden = Hidden(m).Where(x => x[1] != "Verdict" && (x[0] == "1" || x[0] == "2")).Take(4).ToList();
+                bool amberRow = hidden.Count > 0 || rows.Any(z => z[0] == "1" || z[0] == "2");
+                rows.Add(R(blind ? 3 : amberRow ? 1 : 0, "Verdict", (blind ? "Nothing found struggling in what could be read: processor " : amberRow ? "No single cause stands out, but some readings below are amber: processor " : "Nothing on this PC is struggling right now: processor ") + F(cpu) + "%, memory " + F(mem) + "%, disk " + F(busy) + "% busy. If something feels slow, it's that app or the network - or press Ctrl+Alt+S the moment it happens.", "", "m"));
+                rows.AddRange(hidden);
                 return rows;
             }
             var main = causes.OrderByDescending(t => t.Item1).First();
@@ -388,7 +392,7 @@ namespace AdeeboMeter
         {
             int n = 0;
             using (var rd = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, xpath)))
-                for (var e = rd.ReadEvent(); e != null && n < 999; e = rd.ReadEvent()) using (e) n++;
+                for (var e = rd.ReadEvent(); e != null && n < 999; e = rd.ReadEvent()) using (e) if (!(e.TimeCreated > DateTime.Now.AddMinutes(5))) n++;   /* 19 Dec (T31-1): stamped ahead of now isn't recent */
             return n;
         }
 
@@ -461,7 +465,12 @@ namespace AdeeboMeter
             if (nbad > 0) bad.Add("errors in the event log");
             rows.Add(R(3, "Hands-on", "test the screen, every key, the speakers and the mic with the buttons under this result - a camera test opens Windows' Camera app", "", "i"));
             int worst = rows.Where(x => x[0] != "3" && x[0] != "-1").Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
-            rows.Insert(0, R(worst, "Verdict", bad.Count == 0 ? "Nothing found against it: the parts do what their specs say, the battery holds, and there are no hidden errors. Do the hands-on tests, then decide." : "Things to weigh (or haggle with): " + string.Join("; ", bad.Take(4).ToArray()) + ".", "", "m"));
+            /* 19 Dec (T25-1): every amber or red row is in the text too - the colour and the words never disagree */
+            foreach (var x in rows.Where(z => z[0] == "1" || z[0] == "2").ToList()) if (!bad.Any(b => b.StartsWith(x[1], StringComparison.Ordinal))) bad.Add(x[1] + ": " + x[2]);
+            /* 19 Dec (T22-1): the parts that couldn't be read are named - "the battery holds" is never said about a battery nobody read */
+            var unread = rows.Where(x => x[0] == "3" && x.Length > 4 && x[4] == "u").Select(x => x[1]).Concat(rows.Where(x => x[0] == "3" && (x[1] == "Disk" || x[1] == "Battery health")).Select(x => x[1])).Distinct().ToList();
+            if (bad.Count == 0 && unread.Count > 0 && worst == 0) worst = 3;
+            rows.Insert(0, R(worst, "Verdict", bad.Count == 0 && unread.Count > 0 ? "Nothing found against it in what could be read - not read here: " + string.Join(", ", unread.Take(4).ToArray()).ToLowerInvariant() + ". Do the hands-on tests, then decide." : bad.Count == 0 ? "Nothing found against it: the parts do what their specs say, the battery holds, and there are no hidden errors. Do the hands-on tests, then decide." : "Things to weigh (or haggle with): " + string.Join("; ", bad.Take(4).ToArray()) + ".", "", "m"));
             return rows;
         }
         // "i7, 16GB, 512 SSD, RTX 3050": each number the seller wrote, against what's inside

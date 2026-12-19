@@ -89,13 +89,22 @@ namespace AdeeboMeter
         }
         void SelectProc(AppStat a)
         {
-            procSel = a.Name; procFacts = null; procPathSel = ""; procConns = null; LoadProcConns(a.Name); procInfo.AutoScrollPosition = Point.Empty; procList.Invalidate(); procInfo.Invalidate();
+            procSel = a.Name; procFacts = null; procPathSel = ""; procConns = null; procOther = null; LoadProcConns(a.Name); procInfo.AutoScrollPosition = Point.Empty; procList.Invalidate(); procInfo.Invalidate();
             string name = a.Name; int pid = a.Pid;
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Reading this program's details")); try { 
                 string path = ""; try { path = Native.ExePath(pid); } catch { }
                 var f = Explain.FileFacts(path);
-                try { BeginInvoke((Action)delegate { if (procSel == name) { procFacts = f; procPathSel = path; procInfo.Invalidate(); } }); } catch { }
+                /* 19 Dec (T55-1): copies sharing this name, from another folder, are named - one with the same name can't hide inside the real one's row */
+                List<string> other = null;
+                try
+                {
+                    Dictionary<int, string> pn; lock (M.L) pn = M.PidNames;
+                    var paths = (pn ?? new Dictionary<int, string>()).Where(kv => kv.Value == name && kv.Key != pid).Take(30).Select(kv => { try { return Native.ExePath(kv.Key) ?? ""; } catch { return ""; } }).Where(z => z != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                    other = paths.Where(z => !string.Equals(z, path, StringComparison.OrdinalIgnoreCase)).Take(5).ToList();
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                try { BeginInvoke((Action)delegate { if (procSel == name) { procFacts = f; procPathSel = path; procOther = other; procInfo.Invalidate(); } }); } catch { }
             } finally { __bz.End(); } });
         }
         sealed class ProcRow { public AppStat A; public Explain.Entry E; public string C; }
@@ -195,6 +204,7 @@ namespace AdeeboMeter
                 if (procFacts != null && procFacts[0] != "") rows.Add(new[] { "Describes itself as", procFacts[0] });
                 if (procFacts != null && procFacts[1] != "") rows.Add(new[] { "Publisher", procFacts[1] });
                 if (procFacts != null) rows.Add(new[] { L.T("Where it lives"), Explain.WhereText(procPathSel == "" ? "" : procFacts[3]) });
+                if (procOther != null && procOther.Count > 0) rows.Add(new[] { L.T("Same name, another file"), string.Join("\n", procOther) + "\n" + L.T("Programs with one name but different files - check the one that isn't where you expect.") });
                 y = ExplainPaint.Section(g, "ON THIS PC", rows, x, y, w);
                 y += 6 * S;
                 y = ExplainPaint.Section(g, "ITS CONNECTIONS RIGHT NOW", ConnRows(procConns), x, y, w);

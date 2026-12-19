@@ -42,13 +42,16 @@ namespace AdeeboMeter
         static readonly Dictionary<string, DateTime> seenCerts = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         static string CertFile { get { return Path.Combine(Program.DataDir, "cert-dates.txt"); } }
         // the calendar's last answer per site (host [tab] expiry, UTC), kept so Home can count the days without a handshake
-        static void SaveCerts()
+        static void SaveCerts() { SaveCerts(null); }
+        // keepOnly: the whole watch list (a run of the default list) - a site taken off it stops being counted (19 Dec, T51-3)
+        static void SaveCerts(ICollection<string> keepOnly)
         {
             lock (wk)
             {
                 try
                 {
                     foreach (var line in File.Exists(CertFile) ? File.ReadAllLines(CertFile).Take(500) : new string[0]) { var p = line.Split('\t'); DateTime d; if (p.Length == 2 && !seenCerts.ContainsKey(p[0]) && DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out d)) seenCerts[p[0]] = d; }
+                    if (keepOnly != null) foreach (var gone in seenCerts.Keys.Where(h => !keepOnly.Contains(h)).ToList()) seenCerts.Remove(gone);
                     SafeFile.WriteText(CertFile, string.Join("\n", seenCerts.Take(500).Select(kv => kv.Key + "\t" + kv.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture))));
                 }
                 catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -57,28 +60,30 @@ namespace AdeeboMeter
         // sites whose certificate expires within `days` (or already has): host, expiry, when the calendar last looked
         public static List<Tuple<string, DateTime>> CertsDue(int days, out DateTime checkedAt)
         {
-            var o = new List<Tuple<string, DateTime>>(); checkedAt = DateTime.MinValue;
+            var o = new List<Tuple<string, DateTime>>(); checkedAt = DateTime.MinValue; bool fileRead = false;
             try
             {
                 if (!File.Exists(CertFile)) { bool r0; o.AddRange(PcCerts(days, out r0)); return o.OrderBy(z => z.Item2).ToList(); } checkedAt = File.GetLastWriteTime(CertFile);
                 // Home paints this every second: the file is read again only when it changed (PC-pass review, 21 Nov)
                 lock (certCacheLock) if (certCache != null && certCacheAt == checkedAt && certCacheDays == days && certCacheDay == DateTime.Today) return new List<Tuple<string, DateTime>>(certCache);
                 foreach (var line in File.ReadAllLines(CertFile).Take(500)) { var p = line.Split('\t'); DateTime d; if (p.Length == 2 && DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out d) && (d.ToLocalTime() - DateTime.Now).TotalDays <= days) o.Add(Tuple.Create(p[0], d.ToLocalTime())); }
+                fileRead = true;
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             bool ready; o.AddRange(PcCerts(days, out ready)); o = o.OrderBy(z => z.Item2).ToList();
-            if (ready) lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }   /* not kept while this PC's own are still being read */
+            /* 19 Dec (T63-1): a calendar that couldn't be read this time isn't kept as "nothing due" - the next paint reads it again */
+            if (ready && fileRead) lock (certCacheLock) { certCache = new List<Tuple<string, DateTime>>(o); certCacheAt = checkedAt; certCacheDays = days; certCacheDay = DateTime.Today; }   /* not kept while this PC's own are still being read */
             return o;
         }
         // 1.1.8 plan S4: this PC's own certificates (yours, with their private key - a VPN or Wi-Fi sign-in, a code-signing
         // certificate) that end within `days`; expired ones aren't nagged about. Read once a day.
-        static List<Tuple<string, DateTime>> pcCerts; static DateTime pcCertsDay;
+        static List<Tuple<string, DateTime>> pcCerts; static DateTime pcCertsDay; static DateTime pcCertsRetry = DateTime.MinValue;   /* T63-1: a failed read is tried again 10 min later, not tomorrow */
         // 2 Dec (the freeze at the first Home paint, a busy PC): the certificate store is never opened on the window's thread - a
         // paint gets what was read (nothing yet: ready = false) and the read happens on a worker; the window warms it when it opens
         static volatile bool pcCertsBusy;
         static List<Tuple<string, DateTime>> PcCerts(int days, out bool ready)
         {
-            bool stale; lock (certCacheLock) stale = pcCerts == null || pcCertsDay != DateTime.Today;
+            bool stale; lock (certCacheLock) stale = pcCerts == null || pcCertsDay != DateTime.Today || (pcCertsRetry != DateTime.MinValue && DateTime.Now >= pcCertsRetry);
             ready = !stale;
             if (stale && System.Windows.Forms.Application.MessageLoop)
             {
@@ -86,10 +91,10 @@ namespace AdeeboMeter
                 lock (certCacheLock) return pcCerts == null ? new List<Tuple<string, DateTime>>() : pcCerts.Where(t => t.Item2 > DateTime.Now && (t.Item2 - DateTime.Now).TotalDays <= days).ToList();   /* one that ended since yesterday's read isn't listed as ending */
             }
             ready = true;
-            bool need; lock (certCacheLock) need = pcCerts == null || pcCertsDay != DateTime.Today;
+            bool need; lock (certCacheLock) need = pcCerts == null || pcCertsDay != DateTime.Today || (pcCertsRetry != DateTime.MinValue && DateTime.Now >= pcCertsRetry);
             if (need)   /* 19 Dec (H4-16): the store is read outside the lock - a paint never waits for it */
                 {
-                    var l = new List<Tuple<string, DateTime>>();
+                    var l = new List<Tuple<string, DateTime>>(); bool failed = false;
                     try
                     {
                         using (var st = new System.Security.Cryptography.X509Certificates.X509Store(System.Security.Cryptography.X509Certificates.StoreName.My, System.Security.Cryptography.X509Certificates.StoreLocation.CurrentUser))
@@ -104,9 +109,10 @@ namespace AdeeboMeter
                             l.AddRange(newest.Values.Where(t => t.Item2 > DateTime.Now));
                         }
                     }
-                    catch (System.Security.Cryptography.CryptographicException e) { Program.Log("pc certs: " + e.Message); }
-                    catch (System.Security.SecurityException e) { Program.Log("pc certs: " + e.Message); }
-                    lock (certCacheLock) { pcCerts = l; pcCertsDay = DateTime.Today; }
+                    catch (System.Security.Cryptography.CryptographicException e) { Program.Log("pc certs: " + e.Message); failed = true; }
+                    catch (System.Security.SecurityException e) { Program.Log("pc certs: " + e.Message); failed = true; }
+                    lock (certCacheLock) { pcCerts = l; pcCertsDay = DateTime.Today; pcCertsRetry = failed ? DateTime.Now.AddMinutes(10) : DateTime.MinValue; }
+                    if (failed) ready = false;
                 }
             lock (certCacheLock) return pcCerts.Where(t => t.Item2 > DateTime.Now && (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
         }
@@ -221,14 +227,19 @@ namespace AdeeboMeter
         // ---------- servers: every certificate you watch, and the days it has left
         public static List<string[]> CertCalendar(string list, Toolkit.Run run)
         {
-            var rows = new List<string[]>(); var items = (list ?? "").Split(ListSep, StringSplitOptions.RemoveEmptyEntries).ToList();
+            var rows = new List<string[]>(); var items = (list ?? "").Split(ListSep, StringSplitOptions.RemoveEmptyEntries).ToList(); bool whole = items.Count == 0;
             if (items.Count == 0)
             {
                 string[] pins; lock (Cfg.Pins) pins = Cfg.Pins.ToArray(); items.AddRange(pins.Select(Security.HostOf).Where(x => x != null));
                 int m; string wl; Watch(out m, out wl); items.AddRange(wl.Split(ListSep, StringSplitOptions.RemoveEmptyEntries));
                 try { string dir = Path.Combine(Program.DataDir, "servers"); if (Directory.Exists(dir)) items.AddRange(Directory.GetFiles(dir, "*.txt").Select(f => Path.GetFileNameWithoutExtension(f))); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
-            var hosts = items.Select(i => { string h; int p; return Split(i, 443, out h, out p) ? (h.Contains(":") ? "[" + h + "]" : h) + (p == 443 ? "" : ":" + p.ToString(CultureInfo.InvariantCulture)) : null;   /* R2-05: IPv6 keeps its brackets, so the port stays a port */ }).Where(h => h != null).Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToList();
+            var hosts = items.Select(i => { string h; int p; return Split(i, 443, out h, out p) ? (h.Contains(":") ? "[" + h + "]" : h) + (p == 443 ? "" : ":" + p.ToString(CultureInfo.InvariantCulture)) : null;   /* R2-05: IPv6 keeps its brackets, so the port stays a port */ }).ToList();
+            /* 19 Dec (T52-2): a name that couldn't be read and the sites past 20 are said, never left out quietly */
+            int unreadable = hosts.Count(h => h == null); hosts = hosts.Where(h => h != null).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            int over = Math.Max(0, hosts.Count - 20); hosts = hosts.Take(20).ToList();
+            if (unreadable > 0) rows.Add(R(1, "Not a site", unreadable + " of what you typed isn't a host name or address - left out", "", "u"));
+            if (over > 0) rows.Add(R(1, "Too many", "only the first 20 sites were checked - " + over + " more weren't", "Run it again with the rest typed in the box.", "u"));
             if (hosts.Count == 0) { rows.Add(R(3, "Certificate calendar", "type the sites to watch, e.g. mail.example.com, vpn.example.com", "Or pin sites, or add them to the Service board - they show here by themselves.", "u")); return rows; }
             var got = new List<Tuple<string, int, string>>();
             foreach (var h in hosts)
@@ -239,7 +250,7 @@ namespace AdeeboMeter
                 got.Add(Tuple.Create(h, left.Ticks < 0 && days == 0 ? -1 : days, iss));
                 lock (wk) seenCerts[h] = na;
             }
-            SaveCerts();
+            if (got.Count > 0) SaveCerts(whole && !run.Stop ? hosts : null);   /* T51-3: a run that read nothing (or was stopped) doesn't count as "last looked" */
             foreach (var g in got.OrderBy(z => z.Item2))
                 rows.Insert(rows.Count - rows.Count(r => r[2].StartsWith("no certificate", StringComparison.Ordinal)), R(g.Item2 < 0 ? 2 : g.Item2 < 14 ? 2 : g.Item2 < 30 ? 1 : 0, g.Item1, (g.Item2 < 0 ? "expired" + (g.Item2 <= -2 ? " " + (-g.Item2) + " days ago" : "") : g.Item2 == 0 ? "expires today" : "expires in " + g.Item2 + " days") + " · " + g.Item3, g.Item2 < 30 && g.Item2 >= 0 ? "Renew it now - automatic renewals usually run 30 days ahead; if this one didn't, check why." : "", "m"));
             return rows;

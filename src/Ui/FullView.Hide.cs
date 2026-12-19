@@ -39,7 +39,12 @@ namespace AdeeboMeter
                 bool mem = !double.IsNaN(s.Mem) && s.Mem >= 85 && (double.IsNaN(s.Cpu) || s.Mem - 85 >= s.Cpu - 85);
                 val = mem ? s.Mem : s.Cpu; return mem ? "pc.mem" : "pc.cpu";
             }
-            for (int i = 1; i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) return "net." + i.ToString(CultureInfo.InvariantCulture);
+            for (int i = 1; i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2)
+            {
+                /* 19 Dec (T16-3): each network kind carries its own number, so "comes back if it gets worse" can come true */
+                val = i == 1 ? s.GwSteady : i == 2 ? s.PingSteady : i == 3 ? s.DnsSteady : !double.IsNaN(s.LossSteady) && s.LossSteady > 0 ? 1000 + s.LossSteady : s.PingSteady;
+                return "net." + i.ToString(CultureInfo.InvariantCulture);
+            }
             return "other";
         }
         static string KindName(string kind)
@@ -60,7 +65,7 @@ namespace AdeeboMeter
             var p = (Cfg.HideProblem ?? "").Split('|'); if (p.Length < 5 || p[0] != k) return false;
             int lv; double was; int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv);
             if (s.Level > lv) return false;
-            if (double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out was) && !double.IsNaN(v) && v > was + 5) return false;
+            if (double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out was) && !double.IsNaN(v) && (k.StartsWith("pc.", StringComparison.Ordinal) ? v > was + 5 : v > was * 1.5 + 5)) return false;   /* ms: half as slow again (and 5 ms) is worse */
             if (p[1] == "day" && p[4] != DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture)) return false;
             return true;
         }

@@ -365,7 +365,8 @@ namespace AdeeboMeter
                     try { using (Process.Start(new ProcessStartInfo("microsoft.windows.camera:") { UseShellExecute = true })) { } rows.Add(R(3, "Camera", "Windows' Camera app opened - check the picture is clear and the light next to the camera comes on", "")); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Camera", "couldn't open the Camera app: " + e.Message, "")); }
                     int lv = rows.Max(o => o[0] == "3" ? 0 : int.Parse(o[0], CultureInfo.InvariantCulture));
-                    rows.Insert(0, R(lv, "Verdict", lv == 0 ? "Both speakers and the microphone work." : "Something didn't work - see below.", ""));
+                    bool noMic = double.IsNaN(peak);   /* 19 Dec (T22-2): a microphone not found is never said to work */
+                    rows.Insert(0, R(lv == 0 && noMic ? 3 : lv, "Verdict", lv != 0 ? "Something didn't work - see below." : noMic ? "Both speakers work - no microphone was found to test." : "Both speakers and the microphone work.", ""));
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Verdict", "The test couldn't open: " + e.Message, "")); }

@@ -189,6 +189,12 @@ namespace AdeeboMeter
                     BeginInvoke((Action)delegate
                     {
                         findBusy = false;
+                        /* 19 Dec (T76-1): the game as it is now (an edit or "Reset to defaults" meanwhile is kept), and nothing is saved while its editor is open */
+                        bool editing = Application.OpenForms.OfType<GameEditor>().Any();
+                        var cur = Games.All.FirstOrDefault(z => z.Id == gm.Id);
+                        if (ip != null && Games.ValidHost(ip) && (editing || cur == null))
+                        { gamerNote = "Busiest connection: " + ip + " - " + L.T("not added while the game's servers are being edited. Press Find my match server again when you're done."); gamerCanvas.Invalidate(); return; }
+                        if (cur != null) gm = cur;
                         if (ip != null && Games.ValidHost(ip))
                         {
                             var have = gm.Servers.FirstOrDefault(z => z.Host == ip);

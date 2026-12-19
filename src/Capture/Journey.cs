@@ -248,7 +248,9 @@ namespace AdeeboMeter
             // the verdict comes first: the worst finding, or "looks healthy"
             var worst = findings.OrderByDescending(n => n.Lv == 2 ? 3 : n.Lv == 1 ? 2 : n.Lv == 0 ? 0 : 1).FirstOrDefault();
             int icmpN = list.Count - data.Count; string summary = list.Count + " packets over " + At(dur) + " · " + inb.Count + " in, " + outb.Count + " out" + (icmpN > 0 ? ", " + icmpN + " ICMP" : "") + " · " + KindName(kind);
-            if (worst == null || (worst.Lv != 1 && worst.Lv != 2)) notes.Add(N(0, "Looks healthy", summary + ". Nothing in these packets points at a problem.", double.NaN));
+            bool thin = data.Count < 20 || inb.Count < 10 || outb.Count == 0 || dur <= 0;   /* 19 Dec (T15-10): one-way or a sliver - too little to call healthy */
+            if ((worst == null || (worst.Lv != 1 && worst.Lv != 2)) && thin) notes.Add(N(3, "Too little to call it healthy", summary + ". Nothing points at a problem, but " + (outb.Count == 0 || inb.Count == 0 ? "only one direction was seen" : "there were only a few packets") + " - capture longer while it's busy.", double.NaN));
+            else if (worst == null || (worst.Lv != 1 && worst.Lv != 2)) notes.Add(N(0, "Looks healthy", summary + ". Nothing in these packets points at a problem.", double.NaN));
             else notes.Add(N(worst.Lv, "In short: " + worst.Title.Substring(0, 1).ToLowerInvariant() + worst.Title.Substring(1), summary + ". The details are below.", worst.At));
             notes.AddRange(findings.OrderByDescending(n => n.Lv == 2 ? 3 : n.Lv == 1 ? 2 : n.Lv == 0 ? 1 : 0).ThenBy(n => double.IsNaN(n.At) ? 1e9 : n.At));
             notes.Add(N(3, "Can't tell from here", CantTell(kind, f.Udp)));

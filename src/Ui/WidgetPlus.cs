@@ -182,7 +182,7 @@ namespace AdeeboMeter
             string st = Effective, mineSt = Cfg.WidgetStyle;
             var tiles = st == "mine" || mineSt == "mine" ? Mine() : new List<string>();
             bool marketsUp = st == "markets" || mineSt == "markets" || tiles.Any(t => t.StartsWith("market", StringComparison.Ordinal));
-            if (marketsUp && !Policy.NoOnline)
+            if (marketsUp && !Policy.NoOnline && !Cfg.Off("trade"))   /* 19 Dec (T40-1): Markets hidden means its fetches stop, the widget's too */
             {
                 var syms = Syms();
                 // hunters12 data M3: each symbol by its own exchange's hours (London's FTSE in London's morning, futures nearly round the
@@ -192,7 +192,7 @@ namespace AdeeboMeter
                 bool lookClosed = (now - closedLook).TotalMinutes >= 60;
                 List<string> ask; lock (MarketData.k) ask = fmp.Where(z => MarketData.OpenNow(z, now) || (lookClosed && !MarketData.Quotes.ContainsKey(z))).ToList();
                 if (ask.Count > 0) { if (ask.Any(z => !MarketData.OpenNow(z, now))) closedLook = now; MarketData.FetchWidget(ask, null); }
-                foreach (var fx in syms.Where(z => z.StartsWith("FX:", StringComparison.Ordinal))) { MarketData.LoadFx(fx.Substring(3)); MarketData.FetchFx(fx.Substring(3), null); }   /* 1.1.7 (D7): in your market's currency */
+                if (Cfg.TradeFx) foreach (var fx in syms.Where(z => z.StartsWith("FX:", StringComparison.Ordinal))) {   /* T40-1: Day's numbers off - no currencies */ MarketData.LoadFx(fx.Substring(3)); MarketData.FetchFx(fx.Substring(3), null); }   /* 1.1.7 (D7): in your market's currency */
             }
             if ((Cfg.WPinGame != "" || Kinds().Count > 0 || st == "sports" || mineSt == "sports" || tiles.Contains("team")) && Sports.Teams().Count + (Cfg.WPinGame != "" ? 1 : 0) > 0)
                 Sports.WidgetTick(g => Wanted(g) || ((st == "sports" || mineSt == "sports" || tiles.Contains("team")) && Sports.Mine(g)));

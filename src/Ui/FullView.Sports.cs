@@ -40,7 +40,7 @@ namespace AdeeboMeter
         // while the page is open: fetch every 5 minutes, repaint when something new came in (and once a minute for "live")
         void SportsTick()
         {
-            bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0;
+            bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0 && !Cfg.Off("sports");   /* T44-1: the strip it fills is hidden too */
             if ((tab == "sports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             SpReminder(); CasualTick();
             if (spGone != null && DateTime.Now >= spGoneUntil) { spGone = null; if (tab == "sports" && sportsCanvas != null) sportsCanvas.Invalidate(); }   /* the Undo time is up: the rows below close the gap */

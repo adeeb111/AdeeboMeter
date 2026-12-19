@@ -206,3 +206,108 @@ here are still open.
 | T13-6 | fixed | My storage and My apps draw names through Program.Plain |
 | T14-3 | fixed | Security picture: a failed apps read says "Couldn't list the installed apps", never "None found" |
 | T14-4 | fixed | Every tool is decided for phone/assistants: 19 read-only ones added (4 heavy), 7 stay on the PC; the example self-test fails an undecided tool |
+| T15-4 | fixed | Stream check: Wi-Fi signal not read is unknown; "no loss" only when measured; a red step turns "Ready" into "Ready with care" |
+| T15-5 | fixed | Cert compare: the same untrusted certificate on both paths is a problem, not green |
+| T15-6 | fixed | Week heatmap: "all good" needs most of the hour measured |
+| T15-7 | fixed | Trade card: no broker readings is "not measured", never "fine all session" |
+| T15-8 | fixed | Over time: Smooth % over measured minutes only; best/worst day need an hour measured and a router reading |
+| T15-9 | fixed | DNS race: failures and unanswered new names cost; a stopped race crowns no winner; yours is "as fast as any" only without failures |
+| T15-10 | fixed | Journey: one-way or a sliver is "too little to call it healthy" |
+| T15-11 | fixed | Link: "great shape" only when every row is clean and read |
+| T15-12 | fixed | Is this PC secure?: a stopped run's verdict says not every part ran (unknown) |
+| T16-2 | fixed | Mood: quips, koan clock and season lines need a measured calm past the PC |
+| T16-3 | fixed | Hide: network kinds carry their number (router, provider, DNS, internet), so getting worse un-hides |
+| T17-2 | fixed | Hover facts: INSIDE WINDOWS / PARTS & LINKS send nothing; disk latency and handles say how long they take |
+| T17-3 | fixed | Kept tool answers read through Clock.Age everywhere (a time ahead is never fresh) - the last raw comparison changed |
+| T17-4 | fixed | Ask's PC answer weighs the kept PC Care answers: "room right now - but a recent check found a problem" |
+| T17-5 | fixed | Devices: a list cut at 3,000 says so; a device whose state Windows didn't give isn't "not plugged in" |
+| T18-2 | fixed | VPN map: no connections is no verdict; nothing through an up VPN is worth a look |
+| T18-3 | fixed | Pre-call: no router is unknown, not 0% loss; a router losing replies dents the verdict |
+| T18-4 | fixed | Roast grade: loss and outages count at every grade; unknown loss can't earn an A |
+| T18-5 | fixed | Compare connections: "Best for calls and games" needs 95% steady; loss averaged over minutes that measured it |
+| T18-6 | fixed | Walk test: heavy loss is red; too few replies is never "good"; "every room good" needs signal or speed seen |
+| T19-1 | fixed | Health "Look deeper" and phone/assistant runs keep their answers like a Toolbox run |
+| T20-1 | fixed | already in eeeaf240 (Clock.AgeUtc / Clock.Age on the WorldChain and RirCountry files) |
+| T21-1 | fixed | Self-test folders/files under the data folder get a unique name; the chain test puts back a file of its name |
+| T22-1 | fixed | Used-laptop verdict names the parts that couldn't be read (unknown), never "the battery holds" unread |
+| T22-2 | fixed | Sound test: no microphone found is "speakers work - no microphone to test" (unknown) |
+| T23-1 | fixed | already in eeeaf240 (Clock.Age on the KEV list) |
+| T23-2 | fixed | Outage map: list age read through Clock.Age |
+| T23-3 | fixed | already in eeeaf240 (Clock.Age on the six-month review file) |
+| T23-5 | fixed | Your week card built in the app's language: formats through L.T, blame names translated |
+| T24-1 | fixed | Demo tour runs keep no answers and earn no points |
+| T25-1 | fixed | Used-laptop verdict text lists every amber/red row - colour and words agree |
+| T25-2 | fixed | Net cap: an unknown link speed or unmeasured disk is said (unknown), never "nothing caps it" |
+| T25-3 | fixed | Why slow: NaN readings give an unknown verdict; amber rows below give an amber one |
+| T25-4 | fixed | Printer: a queue/Spooler read that failed is unknown, not "nothing stuck" |
+| T26-1 | fixed | already in eeeaf240 (NeedFetch refetches a forecast kept from the future) |
+| T26-2 | fixed | Install dates ahead of tomorrow aren't "installed in the last 7/14 days" (MoreTools, PcHealth; Unwanted already) |
+| T26-4 | fixed | Wi-Fi advisor and health, Line check (verdict, line, tips) and the health check cards in the app's language |
+| T27-1 | fixed | Demo tour skips therapy, letter and certcal too (they write reports or the cert calendar) |
+| T28-1 | fixed | VPN leaks: an IPv4 leg that couldn't run, or DNS listed on neither side, is "couldn't tell" |
+| T28-2 | fixed | Address conflicts: an unreadable log gives no "none in 30 days" row |
+| T28-3 | fixed | What changed: "nothing changed" only over what was read - unread sources are named (unknown) |
+| T28-4 | fixed | Slow: a leg off or not measured (internet, CPU) is "nothing slow in what was measured" (unknown) |
+| T29-1 | fixed | Installer/uninstaller in the app's language (from the installed settings, else Windows'); text wraps inside the card |
+| T30-1 | fixed | Buddy face: grey (speechless) while nothing is known; an amber or red headline with no amber leg worries it |
+| T30-2 | fixed | Pictures: a step that couldn't be checked is grey, not green (Stairs, cert card, snapshot diff) |
+| T30-3 | fixed | Route picture: no route means no green road - it says there's no route |
+| T31-1 | fixed | Events stamped ahead of now are left out at the source (EvLog.Recent) and in the three hand-written readers |
+| T32-1 | fixed | "My PC is slow" and "Calls freeze" conclude amber when an amber row is above, never "all fine" |
+| T33-3 | fixed | QR share sends Snap.Shown - still checking is "not sure", never "All good" |
+| T34-1 | fixed | Not-yet-valid certificates are a problem on My certificates, My sites, My keys and the CA match |
+| T35-1 | fixed | A minute with no measured second is filed as level 3 (unknown), not 0 |
+| T35-2 | fixed | Friend bundle summary uses Snap.Shown ("-", not "OK", while checking) |
+| T36-1 | fixed | Slow: red rows count in the catch-all, at their level |
+| T36-2 | fixed | What's wrong: a red drive row leads at level 2, never "nothing is wrong" |
+| T36-3 | fixed | Works at home, not on VPN: a refused door, a small packet size and a DNS answering made-up names each conclude amber |
+| T37-1 | fixed | Where's the break?: the sign-in fetch honours Cfg.Portal and online-lookups-off; the proxy HEAD honours online-lookups-off |
+| T38-1 | fixed | Plain path chip: "Internet · fine" needs the internet leg itself measured |
+| T39-2 | fixed | by T32-1/T36-1: "My PC is slow" concludes at the level of any amber/red row it observed (WhySlow's included) |
+| T40-1 | fixed | Widget market fetches stop when Markets is hidden; currencies only with Day's numbers on |
+| T40-3 | fixed | Country lists: after a failed download, one retry in 6 h unless you press a button |
+| T41-1 | fixed | Check my connection runs no speed test by default (opt-in only); the report says how to run one |
+| T42-1 | fixed | already: Ask's ladder tests Bad() (1 or 2); the facts line follows |
+| T42-2 | fixed | Therapy: level-3 events are information, never a trouble spell or the low point |
+| T44-1 | fixed | Sports hidden: the widget and Streaming-page fetches stop too |
+| T45-1 | fixed | Ask's PC answer: an unmeasured processor/memory/disk is "can't call it fine yet" |
+| T47-1 | fixed | SNMP interfaces: counts only for columns read; unread ones are said and the line is unknown |
+| T50-1 | fixed | Neighbour wars reads the last 7 days whatever Wi-Fi does; "now" only when the newest hour is recent |
+| T50-2 | fixed | Remembered phones: a wrong-length key counts as unreadable; unreadable rows are kept on every save (Forget all clears them) |
+| T51-1 | fixed | P-384 key index: unreadable lines are kept and written back; My keys says how many couldn't be read |
+| T51-2 | fixed | Saved stream links: a file that couldn't be opened is set aside, never overwritten by the next save |
+| T51-3 | fixed | Cert calendar: a run that read nothing doesn't refresh "last looked"; a full run drops sites taken off the list |
+| T52-1 | fixed | Certificate/CSR names: a name it can't carry, or more than 30, is asked about - nothing made without it |
+| T52-2 | fixed | Cert calendar says which entries weren't sites and that only 20 were checked |
+| T53-1 | fixed | Is this PC secure?: installs are kept by name and version - an old copy shows beside the new |
+| T55-1 | fixed | What's running: the detail card lists other files running under the same name (on demand - the 1 s sampler stays light) |
+| T56-1 | fixed | Settings that couldn't be read are held (5 retries) and never written over |
+| T56-2 | fixed | A store that couldn't be read is never written over; Delete clears the mark |
+| T58-1 | fixed | Example-fill guard judges host:port, host/path and [IPv6] by the host; IPv6 outside 2001:db8::/32 fails |
+| T58-2 | fixed | What's listening: one row per process (pid shown when names clash), each port group with its own scope |
+| T59-1 | fixed | MIB index with an unreadable file is marked partial and rebuilt next time |
+| T60-1 | fixed | Security checkup: partial runs say "N of M checks ran"; Copy as text marks it partial |
+| T60-2 | fixed | Report: Send stays off once queued; the outbox keeps one copy of a report and refuses (never evicts) when full |
+| T61-1 | fixed | Watched device: every ARP address of the MAC is tried, last-known first; the one that answers is kept |
+| T62-1 | fixed | Problem checkup stopped early: never a green all-clear, says "Stopped early"; LastVerdict keeps the last finished one |
+| T62-2 | fixed | Hall of Fame card: a queued card isn't queued again |
+| T62-3 | fixed | Teams/Office page: a same-named exe outside Program Files / Windows / LocalAppData\Microsoft isn't labelled |
+| T63-1 | fixed | Cert calendar: a failed file read isn't cached; a failed PC store read retries in 10 min, not tomorrow |
+| T64-1 | fixed | Background "update broke it" names every change of that day (shared ByDay with the tool) |
+| T65-1 | fixed | VPN check: a client name only counts from an installed place (shared Native.InstalledPlace) |
+| T66-1 | fixed | Inspection: an empty or unreadable Windows trust list is read again after 10 min |
+| T67-1 | fixed | Lab: unreadable management keys count as managed (asks for the tick) and are looked at again in 10 min |
+| T67-2 | fixed | Device names: only a finished identification is kept; late answers are kept once in; description reads have a 5 s total |
+| T67-4 | fixed | File facts kept per path and file time; a failed read isn't kept |
+| T67-8 | fixed | Pcap: IPv4 total length 0 (offload) uses the frame's end |
+| T69-1 | fixed | Restart Explorer ends and counts only %SystemRoot%\explorer.exe |
+| T70-1 | fixed | Flow: an unreadable script isn't opened as an empty flow (no overwrite on Save) |
+| T70-2 | fixed | sha256sum -c checks every sums file named |
+| T70-3 | fixed | Game clocks wait while another game is open |
+| T72-1 | fixed | Pop-up card cut keeps the last paragraph (the question) |
+| T73-1 | fixed | Report (PDF): a late report from an older run is left alone (generation) |
+| T74-1 | fixed | Cert compare, AAA, server-change and route histories: an unreadable history is never written over |
+| T74-2 | fixed | Inside Windows: a failed refresh keeps the list; a failed first load retries after 30 s, not every paint |
+| T76-1 | fixed | Find my match: uses the game as it is now; nothing saved while its editor is open |
+| T78-1 | kept | PrivatePageCount in SYSTEM_PROCESS_INFORMATION is bytes (.NET's own PrivateMemorySize64 reads the same field) - no change |
+| T80-1 | fixed | Connect: unreadable PC counters say "not cleared" instead of "not the cause" |

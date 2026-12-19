@@ -100,7 +100,7 @@ namespace AdeeboMeter
                 using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(t, Draw.fBody, eb, x, y);
                 var tr = new RectangleF(x + ts.Width, y, g.MeasureString(L.T("Try again"), Draw.fBody).Width, ts.Height);
                 using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fBody, lb, tr.X, tr.Y);
-                Act(mynetCanvas, tr, delegate { RirCountry.Refresh(); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Try again"));
+                Act(mynetCanvas, tr, delegate { RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Try again"));
                 y += 30 * S;
             }
 
@@ -173,7 +173,7 @@ namespace AdeeboMeter
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, ib, x + 44 * S, y + 14 * S);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(b, Draw.fSmall, mb, new RectangleF(x + 16 * S, y + 42 * S, w - 32 * S, bh + 4));
             var yes = MkPill(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
-            Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
+            Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
             var no = MkPill(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
             Act(mynetCanvas, no, delegate { mnAskedNo = true; mynetCanvas.Invalidate(); }, L.T("Not now"));
             return card.Bottom + 20 * S;

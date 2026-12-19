@@ -7704,3 +7704,139 @@ Not measured - the stream's server never answered	Sin medir: el servidor de la t
 Not enough was measured this week to tell.	Esta semana se midió muy poco para saberlo.
 Nothing you did hit a problem - though some of it wasn't measured.	Nada de lo que hiciste tuvo problemas, aunque una parte no se midió.
 Couldn't list the installed apps	No se pudieron listar las aplicaciones instaladas
+No answer from your broker yet - nothing measured.	Tu bróker aún no responde: no se ha medido nada.
+Same certificate - not trusted	Mismo certificado: no es de confianza
+No real problem - but a few readings above are amber; keep an eye on them.	Ningún problema real, pero algunas lecturas de arriba están en ámbar; vigílalas.
+No problem in what could be read - some readings weren't available (see above).	Ningún problema en lo que se pudo leer; algunas lecturas no estaban disponibles (ver arriba).
+{0} outage	{0} corte
+{0} outages	{0} cortes
+{0} in all	{0} en total
+longest {0} ({1})	el más largo {0} ({1})
+{0} stream	{0} transmisión
+{0} streams	{0} transmisiones
+{0} trading day	{0} día de mercado
+{0} trading days	{0} días de mercado
+no dips	sin caídas
+not measured - the server never answered	sin medir: el servidor nunca respondió
+{0} dip:	{0} caída:
+{0} dips:	{0} caídas:
+{0} watched	{0} vigilados
+no rough minutes	ningún minuto malo
+{0} rough minute:	{0} minuto malo:
+{0} rough minutes:	{0} minutos malos:
+Apart from the outages below, everything you did ran smooth.	Aparte de los cortes de abajo, todo lo que hiciste fue bien.
+A smooth week - nothing you did hit a problem.	Una semana tranquila: nada de lo que hiciste tuvo problemas.
+Most of this week's trouble: {0} ({1} of {2})	La mayoría de los problemas de esta semana: {0} ({1} de {2})
+This week's trouble, biggest share: {0} ({1} of {2})	Problemas de esta semana, la mayor parte: {0} ({1} de {2})
+{0} h	{0} h
+{0} h {1} min	{0} h {1} min
+Location off	Ubicación desactivada
+All good	Todo bien
+measuring...	midiendo...
+Jitter (how much it wobbles)	Jitter (cuánto varía)
+Lost pings to the router	Pings perdidos al router
+Link speed (falls as signal weakens)	Velocidad del enlace (baja si la señal se debilita)
+Adapter errors	Errores del adaptador
+Drops in the last 24 hours	Caídas en las últimas 24 horas
+Healthy - calls and video will be fine.	Saludable: las llamadas y el vídeo irán bien.
+Usable, with rough patches - fine for browsing, calls may stutter.	Usable, con altibajos: bien para navegar, las llamadas pueden entrecortarse.
+Struggling - expect stutters and drops.	Con problemas: espera cortes y entrecortes.
+Not measured yet - the router hasn't answered a ping.	Aún sin medir: el router no ha respondido a un ping.
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	No se vio lo suficiente para sugerir nada: Windows no compartió el escaneo Wi-Fi ni tu canal.
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	Windows oculta el nombre del Wi-Fi, la señal y las redes cercanas porque la ubicación está desactivada para las aplicaciones de escritorio (en un PC de trabajo suele hacerlo TI). AdeeboMeter evalúa tu Wi-Fi con lo que Windows sigue mostrando: el enlace a tu router, la velocidad del enlace, los errores del adaptador y el registro de caídas de Windows.
+Windows' Wi-Fi power saving is set to maximum on battery.	El ahorro de energía Wi-Fi de Windows está al máximo con batería.
+Windows' Wi-Fi power saving is set to maximum when plugged in.	El ahorro de energía Wi-Fi de Windows está al máximo enchufado.
+Windows' Wi-Fi power saving is set to medium on battery.	El ahorro de energía Wi-Fi de Windows está en medio con batería.
+Windows' Wi-Fi power saving is set to medium when plugged in.	El ahorro de energía Wi-Fi de Windows está en medio enchufado.
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	Suele causar caídas y retrasos en portátiles. Solución: Panel de control → Opciones de energía → Cambiar la configuración del plan → Avanzada → Configuración del adaptador inalámbrico → Modo de ahorro de energía → Máximo rendimiento.
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	Tu router está en el canal {0} de 2,4 GHz, que compartes con vecinos ocupados. El canal {1} está mucho más tranquilo: cámbialo en la configuración Wi-Fi del router (solo 1, 6 u 11 evitan solaparse).
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	Los vecinos saturan el canal {0} de 5 GHz. El canal {1} está libre aquí: elígelo en tu router.
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	Los vecinos saturan el canal {0} de 5 GHz. El canal {1} está mucho más tranquilo aquí: elígelo en tu router.
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	Estás en 2,4 GHz, pero "{0}" también está en {1} aquí al {2}%: más rápido y menos saturado. Olvida y vuelve a unirte a la red, o da a la banda de 5 GHz su propio nombre en el router.
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	Tu PC se aferra a un punto de acceso lejano ({0}%) mientras otro de "{1}" está al {2}% cerca. Apagar y encender el Wi-Fi hace que elija el más cercano; en la configuración avanzada del adaptador, una "agresividad de itinerancia" mayor hace que cambie solo.
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	Mismo nombre que tu red, pero otro hardware ({0}). Normalmente otro punto de acceso comprado aparte o el router de un vecino con el mismo nombre, pero podría ser falso. Si muestra una página de inicio de sesión que no esperabas, no inicies sesión.
+Switch the VPN off while you trade.	Apaga la VPN mientras operas.
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	Cada orden pasa primero por la VPN. Compara: revisa tu línea con ella activada y luego desactivada.
+Use a cable while the market is open.	Usa un cable mientras el mercado esté abierto.
+Your Wi-Fi signal is weak: dips start there.	Tu señal Wi-Fi es débil: las caídas empiezan ahí.
+{0} of this week's dips were on your Wi-Fi.	{0} de las caídas de esta semana fueron en tu Wi-Fi.
+this week's sessions	las sesiones de esta semana
+signal {0}%	señal {0}%
+a VPN is connected	hay una VPN conectada
+Your provider had a dip this week.	Tu proveedor tuvo una caída esta semana.
+Your provider had {0} dips this week.	Tu proveedor tuvo {0} caídas esta semana.
+If it happens again, make a report: it shows where the loss started.	Si vuelve a pasar, haz un informe: muestra dónde empezó la pérdida.
+Your broker's side was slow once this week.	El lado de tu bróker fue lento una vez esta semana.
+Your broker's side was slow {0} times this week.	El lado de tu bróker fue lento {0} veces esta semana.
+That part isn't your line. Their status page may say why.	Esa parte no es tu línea. Su página de estado puede decir por qué.
+This PC is very busy.	Este PC está muy ocupado.
+Close what's using the processor before the open: a busy PC delays everything you click.	Cierra lo que usa el procesador antes de la apertura: un PC ocupado retrasa todo lo que pulsas.
+This PC is ready.	Este PC está listo.
+Nothing heavy is running.	No se está ejecutando nada pesado.
+Ready to trade	Listo para operar
+Ready, with care	Listo, con cuidado
+Not ready	No está listo
+Still checking	Aún comprobando
+Couldn't find your broker	No se encontró tu bróker
+Pick your broker	Elige tu bróker
+Not watching right now	Sin vigilar ahora mismo
+Press Check my line for a 20-second look.	Pulsa Revisar mi línea para un vistazo de 20 segundos.
+The internet answers in {0} ms. Press Check my line to time your broker itself.	Internet responde en {0} ms. Pulsa Revisar mi línea para medir tu bróker.
+Choose your broker below and AdeeboMeter checks the line to it.	Elige tu bróker abajo y AdeeboMeter revisa la línea hasta él.
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	El nombre del servidor del bróker no se resolvió: revisa la dirección o si los nombres funcionan (DNS).
+Your broker answers in {0} ms	Tu bróker responde en {0} ms
+{0} of {1} knocks lost	{0} de {1} intentos perdidos
+no dips in {0} market days	sin caídas en {0} días de mercado
+{0} of {1} market days had a dip	{0} de {1} días de mercado tuvieron una caída
+Pending reboot	Reinicio pendiente
+Power	Energía
+Wi-Fi neighbourhood	Vecindario Wi-Fi
+Below 20% free; plan a clean-up.	Menos del 20% libre; planea una limpieza.
+Browsers go direct.	Los navegadores van directos.
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	Los navegadores pasan por aquí. Si un sitio pasa la comprobación de AdeeboMeter pero falla en el navegador, el proxy es el sospechoso.
+Consider a restart: it clears leaked memory and finishes updates.	Considera reiniciar: libera memoria perdida y termina las actualizaciones.
+Direct to the internet.	Directo a internet.
+Memory is high; close unused apps.	La memoria está alta; cierra las apps que no uses.
+Not throttled.	Sin limitación.
+Nothing waiting.	Nada pendiente.
+Plenty of room.	Mucho espacio.
+Room to spare.	Hay margen.
+The adapter is clean.	El adaptador está limpio.
+Windows didn't let AdeeboMeter read it.	Windows no dejó que AdeeboMeter lo leyera.
+Windows doesn't share the signal strength, so it can't be judged.	Windows no comparte la intensidad de la señal, así que no se puede valorar.
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	Windows solo comparte el escaneo Wi-Fi con apps con permiso de ubicación. Omitido.
+Reinstall	Reinstalar
+Just run it from here	Solo ejecutarlo desde aquí
+Keep it	Conservarlo
+Remove it anytime from Settings > Apps.	Quítalo cuando quieras desde Configuración > Aplicaciones.
+You're all set.	Todo listo.
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	AdeeboMeter ya está en la esquina inferior derecha de tu pantalla y en tu menú Inicio.
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	Haz clic en su icono de la bandeja o pulsa Ctrl+Alt+A para verlo todo.
+That didn't work.	No funcionó.
+Remove AdeeboMeter?	¿Quitar AdeeboMeter?
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	Se detiene, sale de tu menú Inicio y deja de iniciarse con Windows. Su configuración e historial también se van; tus claves, puntos y frases propias del compañero se quedan.
+AdeeboMeter is removed.	AdeeboMeter se ha quitado.
+Thanks for giving it a try.	Gracias por probarlo.
+Lives quietly in the corner of your screen.	Vive tranquilo en la esquina de tu pantalla.
+No account. No telemetry. Never listens.	Sin cuenta. Sin telemetría. Nunca escucha.
+Installs just for you — no administrator rights.	Se instala solo para ti — sin derechos de administrador.
+Open AdeeboMeter {0}	Abrir AdeeboMeter {0}
+Update to {0}	Actualizar a {0}
+You already have a newer version ({0}) - this download is older.	Ya tienes una versión más nueva ({0}); esta descarga es más antigua.
+You have {0}. Your settings come along.	Tienes la {0}. Tu configuración se conserva.
+Making room...	Haciendo espacio...
+Copying AdeeboMeter...	Copiando AdeeboMeter...
+Bringing your settings along...	Trayendo tu configuración...
+Adding it to Start and to Settings > Apps...	Añadiéndolo a Inicio y a Configuración > Aplicaciones...
+Tidying up older versions...	Ordenando versiones anteriores...
+Closing AdeeboMeter...	Cerrando AdeeboMeter...
+Removing it from Start and Settings > Apps...	Quitándolo de Inicio y de Configuración > Aplicaciones...
+No route - Windows has nowhere to send it.	Sin ruta: Windows no tiene adónde enviarlo.
+Same name, another file	Mismo nombre, otro archivo
+Programs with one name but different files - check the one that isn't where you expect.	Programas con un mismo nombre pero archivos distintos: revisa el que no está donde esperas.
+Nothing to fix in the checks that ran.	Nada que corregir en las comprobaciones hechas.
+{0} of {1} checks ran - press Run security checkup for all of them.	Se hicieron {0} de {1} comprobaciones - pulse Revisar la seguridad para todas.
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	Detenido antes de terminar - nada mal en los pasos hechos. Ejecútelo de nuevo para una respuesta completa.
+Stopped early - some steps didn't run.	Detenido antes de terminar - algunos pasos no se hicieron.
+Couldn't look inside Windows - trying again in a moment.	No se pudo mirar dentro de Windows - se reintenta en un momento.
+not added while the game's servers are being edited. Press Find my match server again when you're done.	no se añadió mientras se editan los servidores del juego. Pulse Buscar el servidor de mi partida otra vez al terminar.

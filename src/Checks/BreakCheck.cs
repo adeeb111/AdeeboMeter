@@ -88,10 +88,10 @@ namespace AdeeboMeter
                 int ok4 = ms.Take(Big.Length).Count(v => !double.IsNaN(v)), ok6 = ms.Skip(Big.Length).Count(v => !double.IsNaN(v)), ok = ok4 + ok6;
                 string best = ok > 0 ? " · best " + ms.Where(v => !double.IsNaN(v)).Min().ToString("0", CultureInfo.InvariantCulture) + " ms" : "";
                 if (ok > 0) set(4, ok4 == Big.Length || ok6 == Big6.Length ? 0 : 1, "IPv4 " + ok4 + " of " + Big.Length + " · IPv6 " + ok6 + " of " + Big6.Length + best);
-                else if (ThroughProxy()) { r.Proxied = true; set(4, 1, "direct blocked · the web works through the proxy"); }
+                else if (!Policy.NoOnline && ThroughProxy()) { r.Proxied = true;   /* 19 Dec (T37-1): no fetch when IT turned online lookups off */ set(4, 1, "direct blocked · the web works through the proxy"); }
                 else set(4, 2, "none of " + all.Length + " answers");
                 // a sign-in page (hotel, airport, guest Wi-Fi): Windows' own test page comes back as something else, or redirects
-                if (r.Lv[3] == 0 && r.Lv[4] != 0 && SignInPage()) { r.Captive = true; set(4, 2, "a sign-in page answers instead"); }   /* hunt 19 H4-6: only when the way out didn't work - a block page for the test address alone isn't a sign-in page */
+                if (r.Lv[3] == 0 && r.Lv[4] != 0 && Cfg.Portal && !Policy.NoOnline && SignInPage()) { r.Captive = true;   /* T37-1: the sign-in look honours its switch */ set(4, 2, "a sign-in page answers instead"); }   /* hunt 19 H4-6: only when the way out didn't work - a block page for the test address alone isn't a sign-in page */
             }
 
             if (halted(5)) { Verdict(r, vpn); changed(); return; }

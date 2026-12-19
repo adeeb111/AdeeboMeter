@@ -40,6 +40,7 @@ namespace AdeeboMeter
             var before = ch.Where(c => c.T <= at.AddMinutes(1)).OrderByDescending(c => c.T).ToList();
             var suspect = before.FirstOrDefault(c => c.Kind == "update" || c.Kind == "driver" || c.Kind == "install" || c.Kind == "wake" || c.Kind == "net" || c.Kind == "wifi" || c.Kind == "vpn");
             if (suspect != null) rows.Insert(1, R(1, "First suspect", suspect.What + " - " + Ago(at - suspect.T) + " before it broke", suspect.Kind == "update" || suspect.Kind == "driver" ? "If it broke right after this, undo it: Settings › Windows Update › Update history (uninstall), or Device Manager › driver › Roll back." : suspect.Kind == "wake" ? "Right after waking, Wi-Fi and VPNs reconnect - a break then is usually the reconnect, not a fault." : "", "i"));
+            else if (GatherGaps != null && GatherGaps.Count > 0) rows.Insert(1, R(3, "First suspect", "nothing found in what could be read - not read: " + string.Join(", ", GatherGaps), "", "u"));
             else rows.Insert(1, R(0, "First suspect", "nothing changed on this PC in the 48 hours before - the cause is probably outside it (the router or the provider)", "", "i"));
             int n = 0;
             foreach (var c in ch.OrderBy(c => c.T))
@@ -64,9 +65,11 @@ namespace AdeeboMeter
             if (TimeSpan.TryParse(s, CultureInfo.InvariantCulture, out ts) && ts.Days == 0 && ts >= TimeSpan.Zero) { at = day + ts; if (at > DateTime.Now.AddMinutes(5) && day == DateTime.Today) at = at.AddDays(-1); return at <= DateTime.Now.AddMinutes(5); }
             return false;
         }
+        [ThreadStatic] static List<string> GatherGaps;
         static List<Change> Gather(Monitor m, DateTime from, DateTime to)
         {
-            var l = new List<Change>();
+            var l = new List<Change>(); var gaps = new List<string>();   /* 19 Dec (T28-3): what couldn't be looked at - "nothing changed" is said only over what was read */
+            if (!Cfg.History && from < DateTime.Now.AddHours(-2)) gaps.Add("AdeeboMeter's own timeline (History is off)");
             // AdeeboMeter's own timeline (history files when History is on, plus the last two hours in memory)
             var evs = new List<Timeline.Ev>();
             if (Cfg.History) for (var d = from.Date; d <= to.Date; d = d.AddDays(1)) evs.AddRange(History.EventsOf(d));
@@ -77,8 +80,10 @@ namespace AdeeboMeter
             // Windows: updates, drivers, sleep and wake
             foreach (var e in EvLog.Recent("System", "EventID=19", hours, 40, out err).Where(x => x.T >= from && x.T <= to && x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0))
             { string t = EvLog.Field(e.Xml, "updateTitle"); l.Add(new Change { T = e.T, Lv = 3, What = "Windows Update installed " + (t != "" ? t : "an update"), Kind = "update" }); }
+            if (err != "") gaps.Add("Windows updates");
             foreach (var e in EvLog.Recent("System", "EventID=20001", hours, 30, out err).Where(x => x.T >= from && x.T <= to))
                 l.Add(new Change { T = e.T, Lv = 3, What = "Driver installed: " + Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 120), Kind = "driver" });
+            if (err != "") gaps.Add("driver installs");
             foreach (var e in EvLog.Recent("System", "EventID=42 or EventID=1 or EventID=107", hours, 60, out err).Where(x => x.T >= from && x.T <= to && (x.Text.IndexOf("sleep", StringComparison.OrdinalIgnoreCase) >= 0 || x.Text.IndexOf("resum", StringComparison.OrdinalIgnoreCase) >= 0 || x.Text.IndexOf("wake", StringComparison.OrdinalIgnoreCase) >= 0 || x.Text.IndexOf("returned from", StringComparison.OrdinalIgnoreCase) >= 0)))
                 l.Add(new Change { T = e.T, Lv = 3, What = e.Id == 42 ? "The PC went to sleep" : "The PC woke up", Kind = e.Id == 42 ? "sleep" : "wake" });
             // programs installed (the day only - Windows doesn't keep the time)
@@ -94,7 +99,8 @@ namespace AdeeboMeter
                                             l.Add(new Change { T = t, Lv = 3, What = "Installed or updated (that day): " + n, Kind = "install" });
                                     }
                     }
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("timeline installs: " + e.Message); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("timeline installs: " + e.Message); if (!gaps.Contains("installed programs")) gaps.Add("installed programs"); }
+            GatherGaps = gaps;
             return l;
         }
 
@@ -227,11 +233,13 @@ namespace AdeeboMeter
                 res.Add(Tuple.Create(s.Item1, cached.Count > 0 ? Journey.Median(cached) : double.NaN, fresh.Count > 0 ? Journey.Median(fresh) : double.NaN, fail));
             }
             // bug-hunt ML-93: a server that only answered first asks (nothing cached yet) still answered
-            Func<Tuple<string, double, double, int>, double> score = r => (double.IsNaN(r.Item2) ? r.Item3 : r.Item2) + (double.IsNaN(r.Item3) ? 0 : r.Item3 * 0.3);
+            /* 19 Dec (T15-9): every failed ask costs 50 ms, and not finding a new name at all costs what a slow find would (300) - failing never ranks better */
+            Func<Tuple<string, double, double, int>, double> score = r => (double.IsNaN(r.Item2) ? r.Item3 : r.Item2) + (double.IsNaN(r.Item3) ? 300 : r.Item3 * 0.3) + 50.0 * r.Item4;
+            if (run.Stop) { rows.Add(R(3, "DNS race", "stopped before every server was asked - no winner", "", "u")); return rows; }
             var ok = res.Where(r => !double.IsNaN(r.Item2) || !double.IsNaN(r.Item3)).OrderBy(score).ToList();
             if (ok.Count == 0) { rows.Add(R(2, "DNS race", "no server answered - DNS is blocked or the network is down", "", "m")); return rows; }
             var mine = res.FirstOrDefault(r => r.Item1.StartsWith("Yours", StringComparison.Ordinal)); var best = ok[0];
-            bool mineBest = mine != null && (mine == best || (!double.IsNaN(score(mine)) && score(mine) - score(best) < 5));
+            bool mineBest = mine != null && mine.Item4 == 0 && (mine == best || (!double.IsNaN(score(mine)) && score(mine) - score(best) < 5));
             rows.Add(R(mine == null ? 3 : mineBest ? 0 : 1, "Winner", best.Item1 + " - " + (double.IsNaN(best.Item2) ? "-" : best.Item2.ToString("0", CultureInfo.CurrentCulture)) + " ms for a name it knows, " + (double.IsNaN(best.Item3) ? "-" : best.Item3.ToString("0", CultureInfo.CurrentCulture)) + " ms for a new one", mine == null ? "Your own DNS server isn't known here, so it wasn't in the race - compare these with what your router uses." : mineBest ? "Yours is as fast as any - nothing to change." : "Yours is slower here. Speed isn't everything: your provider's DNS may steer you to closer servers, and a company PC must keep its own DNS.", "m"));
             foreach (var r in res) rows.Add(R(r.Item4 > 3 ? 1 : 3, r.Item1, double.IsNaN(r.Item2) && double.IsNaN(r.Item3) ? "no answer" : (double.IsNaN(r.Item2) ? "-" : r.Item2.ToString("0", CultureInfo.CurrentCulture)) + " ms known · " + (double.IsNaN(r.Item3) ? "-" : r.Item3.ToString("0", CultureInfo.CurrentCulture)) + " ms new" + (r.Item4 > 0 ? " · " + r.Item4 + " unanswered" : ""), "", "m"));
             rows.Add(R(3, "How", "each server was asked for 6 popular names three times and for 3 made-up names. Known = the 2nd and 3rd asks (its cached answer); new = the made-up names, which no server can have cached (it had to go and find out). Typical (middle) times shown.", "", "i"));
@@ -396,7 +404,8 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string err; Func<bool> stop = () => run != null && run.Stop;   /* only a real stop (PC Care's 90 s / 30 s limit, Stop in the Toolbox): a part of the list is no answer */
             var all = DevInfo.List("", true, out err, DevInfo.Want.Driver, stop);
             if (err == "stopped") { rows.Add(R(3, "Devices", "didn't finish in time - Windows was slow to list the devices", "", "u")); return rows; }   /* a part of the list never reads as "no problems" */
-            if (all.Count == 0) { rows.Add(R(2, "Devices", err != "" ? err : "Windows listed no devices", "", "u")); return rows; }
+            if (all.Count == 0) { rows.Add(R(2, "Devices", err != "" && err != "cut" ? err : "Windows listed no devices", "", "u")); return rows; }
+            if (err == "cut") rows.Add(R(3, "Devices", "only the first 3,000 Windows listed were read - a device past them isn't checked", "", "u"));   /* T17-5 */
             var probs = all.Where(d => d.Problem != 0 && d.Problem != 45 && d.Problem != 22).ToList();   /* review: 22 = turned off on purpose (Disable device) - information, not a problem */
             var off = all.Where(d => d.Problem == 22).ToList();
             rows.Add(R(probs.Count > 0 ? 2 : 0, "Devices with a problem", probs.Count == 0 ? "none - every device Windows sees is working" : probs.Count + " - listed first below", "", "w"));
@@ -421,7 +430,7 @@ namespace AdeeboMeter
             if (usb.Count > 0)
             {
                 rows.Add(R(3, "USB HISTORY", stop() ? "the part read before the check ran out of time - more may be missing" : "the devices Windows has seen, most recent first", "", "w"));   /* 19 Dec (H4-15): a cut-short list says so */
-                foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 && d.Problem != 22 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
+                foreach (var d in usb) rows.Add(R(d.Problem != 0 && d.Problem != 45 && d.Problem != 22 ? 2 : 3, Draw.Trunc(d.Name, 50), (d.Present ? "plugged in" : d.StateUnknown ? "plugged in or not: Windows didn't say" : "not plugged in") + " · arrived " + DevInfo.When(d.Arrived) + (d.Removed != DateTime.MinValue ? " · removed " + DevInfo.When(d.Removed) : ""), "", "w"));
             }
             return rows;
         }

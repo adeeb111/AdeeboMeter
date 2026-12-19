@@ -383,7 +383,7 @@ namespace AdeeboMeter
             int at = (int)Math.Min(climb, stop < 0 ? n - 1 : stop);
             for (int i = 0; i < n; i++)
             {
-                var o = steps[i]; int lv = Lv(o); bool reached = stop < 0 || i <= stop; Color c = !reached ? Theme.Line : lv == 2 ? Theme.Red : lv == 1 ? Theme.Amber : Theme.Green;
+                var o = steps[i]; int lv = Lv(o); bool reached = stop < 0 || i <= stop; Color c = !reached ? Theme.Line : LvC(o);
                 float ry = top + (n - 1 - i) * 40 * S, rx = sx + i * 18 * S;
                 Theme.Fill(g, new RectangleF(rx, ry, sw, 32 * S), 6 * S, Color.FromArgb(reached ? 60 : 25, c)); using (var p = new Pen(c, 2 * S)) g.DrawLine(p, rx, ry + 32 * S, rx + sw, ry + 32 * S);
                 VText(g, o[1], Draw.fBodyB, reached ? Theme.Ink : Theme.Muted, rx + 10 * S, ry + 7 * S);
@@ -447,7 +447,7 @@ namespace AdeeboMeter
             else
             {
                 var head = res.FirstOrDefault(); int lv = Lv(head);
-                if (head != null) { Theme.Fill(g, new RectangleF(bx, by - 10 * S, bw, 70 * S), 10 * S, Color.FromArgb(30, lv == 2 ? Theme.Red : lv == 1 ? Theme.Amber : Theme.Green)); using (var b = new SolidBrush(Theme.Ink)) g.DrawString(head[1] + ": " + head[2], Draw.fSmall, b, new RectangleF(bx + 10 * S, by - 2 * S, bw - 20 * S, 60 * S)); }
+                if (head != null) { Theme.Fill(g, new RectangleF(bx, by - 10 * S, bw, 70 * S), 10 * S, Color.FromArgb(30, LvC(head))); using (var b = new SolidBrush(Theme.Ink)) g.DrawString(head[1] + ": " + head[2], Draw.fSmall, b, new RectangleF(bx + 10 * S, by - 2 * S, bw - 20 * S, 60 * S)); }
             }
             if (match) { using (var p = new Pen(Theme.Green, 2 * S) { DashStyle = DashStyle.Dash }) g.DrawLine(p, card.Right, card.Y + 75 * S, bx, by + 100 * S); Kit.Icon(g, "key", new RectangleF(bx, by + 90 * S, 22 * S, 22 * S), RLv("Match") == 2 ? Theme.Red : Theme.Green); VText(g, L.T("your key"), Draw.fSmall, Theme.Sub, bx + 28 * S, by + 93 * S); }
             VFoot(g, r, csr ? "A CSR carries your public key and the names you want; the CA checks you own them and signs. The private key never leaves your PC." : match ? "A certificate belongs to a key when its public key is that key's public half." : Or(res.Where(o => o[1] == "Certificate" || o[1] == "PFX").Select(o => o[2]).FirstOrDefault(), "The name, the dates and who vouches - an app checks all three."));
@@ -464,7 +464,7 @@ namespace AdeeboMeter
                 var parts = o[2].Split(Arrow, StringSplitOptions.None); int lv = Lv(o);
                 VText(g, o[1], Draw.fTiny, Theme.Sub, r.X + 18 * S, ry - 2 * S);
                 var a = new RectangleF(r.X + 18 * S, ry + 12 * S, cw, 24 * S); var b = new RectangleF(a.Right + 40 * S, ry + 12 * S, cw, 24 * S);
-                Theme.Fill(g, a, 6 * S, Theme.Soft); Theme.Fill(g, b, 6 * S, Color.FromArgb(40, lv >= 1 ? Theme.Amber : Theme.Green));
+                Theme.Fill(g, a, 6 * S, Theme.Soft); Theme.Fill(g, b, 6 * S, Color.FromArgb(40, lv >= 1 ? Theme.Amber : Unk(o) ? Theme.Muted : Theme.Green));
                 VText(g, Cut(parts[0].Trim(), 40), Draw.fSmall, Theme.Sub, a.X + 8 * S, a.Y + 4 * S); VText(g, Cut(parts.Length > 1 ? parts[1].Trim() : "", 40), Draw.fBodyB, Theme.Ink, b.X + 8 * S, b.Y + 3 * S);
                 using (var p = new Pen(Theme.Ink, 2 * S)) { p.CustomEndCap = Cap45; g.DrawLine(p, a.Right + 8 * S, a.Y + 12 * S, b.X - 8 * S, b.Y + 12 * S); }
                 ry += 44 * S;

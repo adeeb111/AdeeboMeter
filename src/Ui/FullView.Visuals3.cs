@@ -247,6 +247,11 @@ namespace AdeeboMeter
         {
             string goes = Res().Where(o => o.Length > 2 && o[2].StartsWith("leaves through", StringComparison.Ordinal)).Select(o => o[2]).FirstOrDefault() ?? "", why = RV("Because of");   /* bug-hunt M-25: the engine's own rows (RoutingTools.RouteFor) */ string dst = VisIn()[0] != "" ? VisIn()[0] : "198.51.100.40"; bool vpn = Regex.IsMatch(goes, "vpn|tunnel|wireguard|tap|tun", RegexOptions.IgnoreCase);
             var r = VisCard(g, x, y, w, 230 * S, "WHICH WAY A PACKET TO " + dst + " GOES", st);
+            if (goes == "")   /* 19 Dec (T30-3): no route found - no green road, no packet; the red row above says why */
+            {
+                VTextC(g, L.T("No route - Windows has nowhere to send it."), Draw.fBodyB, Theme.Red, r.X + r.Width / 2, r.Y + 100 * S, r.Width - 40 * S);
+                return r.Bottom + 14 * S;
+            }
             float sx = r.X + 60 * S, fx = r.X + r.Width * 0.38f, ex = r.Right - 80 * S, cy = r.Y + 110 * S, upY = cy - 50 * S, dnY = cy + 50 * S;
             VNode(g, sx, cy, 20 * S, "devices", Theme.Blue, true);
             using (var p = new Pen(Theme.Ink, 3 * S)) g.DrawLine(p, sx + 22 * S, cy, fx, cy);

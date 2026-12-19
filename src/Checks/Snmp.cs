@@ -647,13 +647,15 @@ namespace AdeeboMeter
         sealed class Raw { public string Parent, Num, Kind, Syntax, Desc; public Dictionary<long, string> Enums; }
         static void Build(string sig, Action<string> status)
         {
-            var files = MibFiles().ToList(); int n = 0;
-            var lines = BuildLines(files.Select(f => { n++; if (status != null) status(string.Format(L.T("Reading your MIB files (once): {0} of {1} - {2}"), n, files.Count, f.Name)); try { return File.ReadAllText(f.FullName); } catch { return ""; } }));
+            var files = MibFiles().ToList(); int n = 0, missed = 0; timedOut = 0;
+            var lines = BuildLines(files.Select(f => { n++; if (status != null) status(string.Format(L.T("Reading your MIB files (once): {0} of {1} - {2}"), n, files.Count, f.Name)); try { return File.ReadAllText(f.FullName); } catch (Exception e) { if (e is OutOfMemoryException) throw; missed++; Program.Log("mib: couldn't read " + f.Name + " - " + e.GetType().Name); return ""; } }));
             string tmp = Program.TmpFor(IndexFile);
-            using (var w = new StreamWriter(tmp, false, new UTF8Encoding(false))) { w.WriteLine("#" + sig); foreach (var l in lines) w.WriteLine(l); }
+            /* 19 Dec (T59-1): a file that couldn't be read (or timed out) marks the index partial - its header never matches, so the next look builds it again */
+            using (var w = new StreamWriter(tmp, false, new UTF8Encoding(false))) { w.WriteLine((missed > 0 ? "#partial:" : "#") + sig);   /* a file that always times out stays skipped (it would only time out again) */ foreach (var l in lines) w.WriteLine(l); }
             Program.ReplaceFile(tmp, IndexFile);   /* 19 Dec (T7-9): one replace - never a moment with no index */
         }
         // MIB texts -> index lines: OID, name, table OID (for a column), enums, description
+        [ThreadStatic] static int timedOut;
         public static List<string> BuildLines(IEnumerable<string> texts)
         {
             var defs = new Dictionary<string, Raw>(); var tcs = new Dictionary<string, object>();   /* TC name -> enum dict or the type it refines */
@@ -661,7 +663,7 @@ namespace AdeeboMeter
             {
                 string t = StripComments(raw ?? "");
                 try { ReadMib(t, defs, tcs); }
-                catch (RegexMatchTimeoutException) { Program.Log("mib: a file took too long to read - skipped"); }
+                catch (RegexMatchTimeoutException) { Program.Log("mib: a file took too long to read - skipped"); timedOut++; }
             }
             return Resolve(defs, tcs);
         }

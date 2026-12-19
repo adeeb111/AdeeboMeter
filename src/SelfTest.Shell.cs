@@ -106,12 +106,12 @@ namespace AdeeboMeter
                     // hunters17 lows: xxd -c clamped, awk's NF and big numbers, ls keeps only what it shows
                     int ex2; string o2;
                     o2 = fv.TestShell("echo hi | xxd -c 2000000000", out ex2); if (ex2 != 0 || o2.Length > 2000 || o2.IndexOf("6869", StringComparison.Ordinal) < 0) bad.Add("xxd -c 2000000000: exit " + ex2 + ", " + o2.Length + " chars");
-                    string lsd = Path.Combine(Program.DataDir, "selftest-ls"); Directory.CreateDirectory(lsd);
+                    string lsn = "selftest-ls-" + Guid.NewGuid().ToString("N").Substring(0, 8), lsd = Path.Combine(Program.DataDir, lsn);   /* T21-1 */ Directory.CreateDirectory(lsd);
                     try
                     {
                         foreach (var n in new[] { "b.txt", "A.txt", "c.txt" }) File.WriteAllText(Path.Combine(lsd, n), n); Directory.CreateDirectory(Path.Combine(lsd, "zdir"));
-                        o2 = fv.TestShell("cd /data/selftest-ls; ls -1", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "zdir,A.txt,b.txt,c.txt") bad.Add("ls order: " + o2.Replace("\n", ","));
-                        o2 = fv.TestShell("cd /data/selftest-ls; ls -1r", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "c.txt,b.txt,A.txt,zdir") bad.Add("ls -r order: " + o2.Replace("\n", ","));
+                        o2 = fv.TestShell("cd /data/" + lsn + "; ls -1", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "zdir,A.txt,b.txt,c.txt") bad.Add("ls order: " + o2.Replace("\n", ","));
+                        o2 = fv.TestShell("cd /data/" + lsn + "; ls -1r", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "c.txt,b.txt,A.txt,zdir") bad.Add("ls -r order: " + o2.Replace("\n", ","));
                     }
                     finally { try { Directory.Delete(lsd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 }
@@ -139,7 +139,7 @@ namespace AdeeboMeter
                 {
                     var fv = new FullView(icon, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
                     string outside = Path.Combine(Path.GetTempPath(), "am-qa-shell-" + Guid.NewGuid().ToString("N").Substring(0, 8)), victim = Path.Combine(outside, "victim.txt");
-                    string dfile = Path.Combine(Program.DataDir, "selftest-qa-sed.txt"), side = dfile + ".adeeboshell-save";
+                    string dn = "selftest-qa-sed-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt", dfile = Path.Combine(Program.DataDir, dn), side = dfile + ".adeeboshell-save";   /* T21-1 */
                     try
                     {
                         // the cases run on a 1 MB stack; each one must answer with its cap's message, never overflow
@@ -195,7 +195,7 @@ namespace AdeeboMeter
                         catch (System.ComponentModel.Win32Exception) { }
                         if (linked)
                         {
-                            fv.TestShellReset(); int ex1; fv.TestShell("cd /data; sed -i s/hi/yo/ selftest-qa-sed.txt", out ex1);
+                            fv.TestShellReset(); int ex1; fv.TestShell("cd /data; sed -i s/hi/yo/ " + dn + "", out ex1);
                             if (File.ReadAllText(victim) != "outside\n") bad.Add("sed -i wrote through a hard link planted at its temp name (outside /data)");
                         }
                         else sb.AppendLine("      (no hard link could be made here - the temp-name part wasn't tested)");

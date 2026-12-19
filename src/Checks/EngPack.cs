@@ -68,10 +68,11 @@ namespace AdeeboMeter
             CertSnap prev;
             lock (histLock)   /* 19 Dec (T7-5): one read-modify-write at a time; read lazily (Take stops reading), written whole then renamed */
             {
-            var all = new List<CertSnap>(); try { if (File.Exists(CertFile)) all = File.ReadLines(CertFile).Take(200).Select(ParseCert).Where(x => x != null).ToList(); } catch (IOException) { }
+            /* 19 Dec (T74-1): a history that couldn't be read is never written over with this run alone */
+            var all = new List<CertSnap>(); bool histUnread = false; try { if (File.Exists(CertFile)) all = File.ReadLines(CertFile).Take(200).Select(ParseCert).Where(x => x != null).ToList(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; histUnread = true; }
             prev = all.Where(x => x.Host == snap.Host).LastOrDefault();
             all.Add(snap); all = all.Skip(Math.Max(0, all.Count - 40)).ToList();
-            try { SafeFile.WriteText(CertFile, string.Join("\r\n", all.Select(CertLine)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            if (!histUnread) try { SafeFile.WriteText(CertFile, string.Join("\r\n", all.Select(CertLine)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             }
             rows.Add(R(errs == SslPolicyErrors.None ? 0 : 2, snap.Name, snap.Trust, "", "m"));
             for (int i = 0; i < snap.Chain.Count; i++) rows.Add(R(3, i == 0 ? "Site certificate" : i == snap.Chain.Count - 1 && snap.Chain[i][0] == snap.Chain[i][1] ? "Root" : "Intermediate", snap.Chain[i][0] + " · from " + snap.Chain[i][1] + " · expires " + snap.Chain[i][3], "SHA-256 " + snap.Chain[i][2] + (i == 0 && snap.Chain[i].Length > 4 && snap.Chain[i][4] != "" ? " · names: " + snap.Chain[i][4] : ""), "m"));
@@ -86,6 +87,7 @@ namespace AdeeboMeter
         public static string[] CertVerdict(CertSnap a, CertSnap b)
         {
             if (a.Chain.Count == 0 || b.Chain.Count == 0) return R(3, "Compared", "-", "", "i");
+            if (a.Chain[0][2] == b.Chain[0][2] && !(a.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(2, "Same certificate - not trusted", "both runs got the same site certificate (" + a.Chain[0][0] + "), and Windows doesn't trust it: " + a.Trust, "The same on both paths, so nothing between them swaps it - the certificate itself is the problem (expired, wrong name, or an inspecting proxy on both).", "i");   /* 19 Dec (T15-5) */
             if (a.Chain[0][2] == b.Chain[0][2]) return R(0, "Same certificate", "both runs got exactly the same site certificate (" + a.Chain[0][0] + ")", "Nothing in the middle changes this site's encryption on either path.", "i");
             if (a.Chain[0][1] != b.Chain[0][1])
             {
@@ -319,9 +321,9 @@ namespace AdeeboMeter
             var hist = new List<string>(); string prevSame, prevOther;
             lock (histLock)
             {
-            try { if (File.Exists(AaaFile)) hist = File.ReadLines(AaaFile).Take(200).Where(l => l.StartsWith("aaa|", StringComparison.Ordinal)).ToList(); } catch (IOException) { }
+            bool aaaUnread = false; try { if (File.Exists(AaaFile)) hist = File.ReadLines(AaaFile).Take(200).Where(l => l.StartsWith("aaa|", StringComparison.Ordinal)).ToList(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; aaaUnread = true; }   /* T74-1 */
             prevSame = hist.LastOrDefault(l => l.Split('|')[1] == h + ":" + port); prevOther = hist.LastOrDefault(l => l.Split('|')[1] != h + ":" + port);
-            hist.Add(line); try { SafeFile.WriteText(AaaFile, string.Join("\r\n", hist.Skip(Math.Max(0, hist.Count - 30))) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            hist.Add(line); if (!aaaUnread) try { SafeFile.WriteText(AaaFile, string.Join("\r\n", hist.Skip(Math.Max(0, hist.Count - 30))) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             }
             foreach (var prev in new[] { prevSame, prevOther }.Where(x => x != null))
             {

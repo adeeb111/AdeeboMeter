@@ -30,7 +30,7 @@ namespace AdeeboMeter
         StringBuilder tourCsv;
 
         // 19 Dec (T32-2): tools that keep what they find in your data (a snapshot, your history, a watch) - a demo never writes there
-        static readonly HashSet<string> Keeps = new HashSet<string> { "beforeafter", "srvchange", "sixmonths", "netsnap", "board" };
+        static readonly HashSet<string> Keeps = new HashSet<string> { "beforeafter", "srvchange", "sixmonths", "netsnap", "board", "therapy", "letter", "certcal" };   /* 19 Dec (T27-1): report files and the certificate calendar too */
 
         void DemoTour(string from)
         {

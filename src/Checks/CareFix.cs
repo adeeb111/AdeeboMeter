@@ -164,13 +164,16 @@ namespace AdeeboMeter
         public static string RestartExplorer()
         {
             int me = Process.GetCurrentProcess().SessionId; int ended = 0;
+            /* 19 Dec (T69-1): only Windows' own explorer.exe is ended or counted as back - a same-named program is left alone */
+            string shell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            Func<Process, bool> real = q => { try { return string.Equals(Native.ExePath(q.Id), shell, StringComparison.OrdinalIgnoreCase); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } };
             foreach (var p in Process.GetProcessesByName("explorer"))
                 using (p)
-                    try { if (p.SessionId != me) continue; p.Kill(); p.WaitForExit(4000); ended++; }
+                    try { if (p.SessionId != me || !real(p)) continue; p.Kill(); p.WaitForExit(4000); ended++; }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
             Thread.Sleep(1500);   /* Windows usually starts it again by itself */
             bool back = false;
-            foreach (var p in Process.GetProcessesByName("explorer")) using (p) try { if (p.SessionId == me) back = true; } catch (InvalidOperationException) { }
+            foreach (var p in Process.GetProcessesByName("explorer")) using (p) try { if (p.SessionId == me && real(p)) back = true; } catch (InvalidOperationException) { }
             bool started = false;
             if (!back)
                 try { started = true; using (Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")) { UseShellExecute = false })) { } }

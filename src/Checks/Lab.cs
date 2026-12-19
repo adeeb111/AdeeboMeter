@@ -44,7 +44,13 @@ namespace AdeeboMeter
                 if (!yes) using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Enrollments"))
                     if (k != null) foreach (var n in k.GetSubKeyNames()) using (var e = k.OpenSubKey(n)) if (e != null && !string.IsNullOrEmpty(e.GetValue("UPN") as string)) { yes = true; break; }
             }
-            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is System.IO.IOException)) throw; }
+            catch (Exception e)
+            {
+                if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is System.IO.IOException)) throw;
+                /* 19 Dec (T67-1): keys this PC won't let us read are a managed-PC sign, not proof of "not managed" - the gate stays
+                   on the safe side (asks for the tick) and looks again in 10 minutes instead of a day */
+                yes = true; cloudAt = DateTime.UtcNow.AddHours(-24).AddMinutes(10);
+            }
             cloudManaged = yes ? 1 : 0; return yes;
         }
         public static bool Allowed(Monitor m, string ok, List<string[]> rows)

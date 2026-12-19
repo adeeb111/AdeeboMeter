@@ -40,9 +40,9 @@ namespace AdeeboMeter
             if (open.Contains(25)) now["SMTP banner"] = Banner(host, 25);
 
             // the history: one line per check, newest last, at most 30
-            string dir = Path.Combine(Program.DataDir, "servers"), file = Path.Combine(dir, Safe(host) + ".txt"); var hist = new List<KeyValuePair<DateTime, Dictionary<string, string>>>();
+            string dir = Path.Combine(Program.DataDir, "servers"), file = Path.Combine(dir, Safe(host) + ".txt"); var hist = new List<KeyValuePair<DateTime, Dictionary<string, string>>>(); bool histUnread = false;
             try { if (File.Exists(file)) foreach (var line in File.ReadAllLines(file)) { var p = line.Split(Tab); DateTime t; if (p.Length < 1 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue; hist.Add(new KeyValuePair<DateTime, Dictionary<string, string>>(t, p.Skip(1).Select(z => z.Split(Eq, 2)).Where(z => z.Length == 2).GroupBy(z => z[0]).ToDictionary(z => z.Key, z => z.Last()[1]))); } }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            catch (IOException) { histUnread = true; } catch (UnauthorizedAccessException) { histUnread = true; }   /* T74-1: never written over below */
             var last = hist.Count > 0 ? hist[hist.Count - 1].Value : null; var changes = new List<string[]>();
             // 19 Dec (T12-11): an MX/NS lookup, a handshake or a banner that failed once against a server that's up isn't a change -
             // it shows as not read this time, and the baseline keeps what was last seen
@@ -55,13 +55,15 @@ namespace AdeeboMeter
             }
             if (last != null) foreach (var k in now.Keys.Union(last.Keys).Where(z => !keepOld.ContainsKey(z)).OrderBy(z => z, StringComparer.Ordinal)) { string a, b; last.TryGetValue(k, out a); now.TryGetValue(k, out b); if ((a ?? "") != (b ?? "")) changes.Add(new[] { k, a ?? "(none)", b ?? "(gone)" }); }
             bool outage = (now.ContainsKey("DNS A") && now["DNS A"].StartsWith("(", StringComparison.Ordinal)) || open.Count == 0; bool saved = false;
+            if (histUnread) { rows.Add(R(1, "Not kept", "couldn't read this server's history - nothing was compared or written over; run it again", "", "m")); outage = true; saved = true; }
             if (!outage) hist.Add(new KeyValuePair<DateTime, Dictionary<string, string>>(DateTime.Now, now.ToDictionary(z => z.Key, z => keepOld.ContainsKey(z.Key) ? keepOld[z.Key] : z.Value)));
             if (!outage) try { Directory.CreateDirectory(dir); WriteWhole(file, string.Join("\n", hist.Skip(Math.Max(0, hist.Count - 30)).Select(h => h.Key.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\t" + string.Join("\t", h.Value.Select(z => z.Key + "=" + z.Value.Replace("\t", " ").Replace("\n", " ")).ToArray())).ToArray()) + "\n"); saved = true; }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            if (outage) rows.Add(R(1, "Not kept", "no DNS answer or no open port - it looks like an outage, so this check isn't kept as the new baseline", "", "m"));
+            if (outage && !histUnread) rows.Add(R(1, "Not kept", "no DNS answer or no open port - it looks like an outage, so this check isn't kept as the new baseline", "", "m"));
             else if (!saved) rows.Add(R(1, "Not kept", "couldn't save this check - the next run will compare with the older one", "", "m"));
 
-            if (last == null) rows.Add(R(3, "First check", host + " - " + now.Count + " things noted" + (saved ? "" : " (not kept)") + ". Run it again later (after a deploy, a renewal, a migration) to see what changed.", "Kept in AdeeboMeter's own folder (servers), last 30 checks.", "m"));
+            if (histUnread) { }
+            else if (last == null) rows.Add(R(3, "First check", host + " - " + now.Count + " things noted" + (saved ? "" : " (not kept)") + ". Run it again later (after a deploy, a renewal, a migration) to see what changed.", "Kept in AdeeboMeter's own folder (servers), last 30 checks.", "m"));
             else rows.Add(R(changes.Count == 0 ? 0 : 1, "Since " + hist[hist.Count - (outage ? 1 : 2)].Key.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), changes.Count == 0 ? "nothing changed" : changes.Count + " change" + (changes.Count == 1 ? "" : "s"), "", "m"));
             foreach (var c in changes) rows.Add(R(c[0].StartsWith("Certificate expires", StringComparison.Ordinal) || c[0] == "Open ports" || c[0] == "DNS A" ? 1 : 3, c[0], c[1] + "  →  " + c[2], "", "m"));
             rows.Add(R(-1, "NOW", "", "", "m"));

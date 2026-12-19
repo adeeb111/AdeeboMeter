@@ -140,6 +140,7 @@ namespace AdeeboMeter
                     else
                     {
                         res = t.Do(a, run) ?? new List<string[]>();
+                        if (!run.Stop) RememberTool(t, a, res);   /* T19-1: a phone or assistant run is kept too */
                         if (id == "mtr" && mtrHops != null) hops = mtrHops.ToList().Select(h => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : loss >= 5 ? "1" : "0" }; }).ToList();
                     }
                 }

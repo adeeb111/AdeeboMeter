@@ -29,20 +29,24 @@ namespace AdeeboMeter
         public static volatile int Unreadable;
         public static List<P> All()
         {
-            var l = new List<P>(); int bad = 0;
+            var l = new List<P>(); int bad = 0; var raw = new List<string[]>();
             lock (k)
+            {
                 foreach (var r in Store.Read("phones.txt"))
                 {
-                    if (r.Length < 4) { bad++; continue; }
+                    if (r.Length < 4) { bad++; raw.Add(r); continue; }
                     try
                     {
                         var key = ProtectedData.Unprotect(Convert.FromBase64String(r[2]), Entropy, DataProtectionScope.CurrentUser);
                         DateTime a, last = DateTime.MinValue; DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a);
                         if (r.Length > 4) DateTime.TryParse(r[4], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out last);
                         if (key.Length == 32) l.Add(new P { Id = r[0], Name = r[1], Key = key, Added = a, Last = last });
+                        else { bad++; raw.Add(r); Program.Log("phones: a key of the wrong length"); }   /* 19 Dec (T50-2): counted, never dropped silently */
                     }
-                    catch (Exception e) { if (!(e is CryptographicException || e is FormatException)) throw; Program.Log("phones: a key couldn't be opened"); bad++; }
+                    catch (Exception e) { if (!(e is CryptographicException || e is FormatException)) throw; Program.Log("phones: a key couldn't be opened"); bad++; raw.Add(r); }
                 }
+                unreadRows = raw;   /* T50-2: kept as they are and written back on every save - a profile hiccup today can still open them tomorrow */
+            }
             Unreadable = bad;   /* bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word */
             var old = l.Where(p => Expired(p, DateTime.UtcNow)).ToList();
             if (old.Count > 0)
@@ -52,10 +56,11 @@ namespace AdeeboMeter
             }
             return l;
         }
+        static List<string[]> unreadRows = new List<string[]>();
         static void Save(List<P> l)
         {
             countC = -1;
-            Store.Write("phones.txt", l.Select(p => new[] { p.Id, p.Name, Convert.ToBase64String(ProtectedData.Protect(p.Key, Entropy, DataProtectionScope.CurrentUser)), p.Added.ToString("o", CultureInfo.InvariantCulture), p.Last.ToString("o", CultureInfo.InvariantCulture) }));
+            Store.Write("phones.txt", unreadRows.Concat(l.Select(p => new[] { p.Id, p.Name, Convert.ToBase64String(ProtectedData.Protect(p.Key, Entropy, DataProtectionScope.CurrentUser)), p.Added.ToString("o", CultureInfo.InvariantCulture), p.Last.ToString("o", CultureInfo.InvariantCulture) })).ToList());
         }
         public static void Rename(string id, string name)
         {
@@ -79,7 +84,7 @@ namespace AdeeboMeter
         // a remembered phone connected: its 30 days start again
         public static void Used(string id) { lock (k) { var l = All(); var p = l.FirstOrDefault(z => z.Id == id); if (p == null) return; p.Last = DateTime.UtcNow; Save(l); } }
         public static bool Remove(string id) { lock (k) { var l = All(); int n = l.RemoveAll(p => p.Id == id); if (n > 0) Save(l); return n > 0; } }
-        public static void Clear() { lock (k) Store.Write("phones.txt", Enumerable.Empty<string[]>()); }
+        public static void Clear() { lock (k) { unreadRows = new List<string[]>(); Store.Write("phones.txt", Enumerable.Empty<string[]>()); } }   /* forget all: the unreadable ones too */
         public static int Count { get { return All().Count; } }
         /* review 1.1.6 U3 #9: for paint - read (and DPAPI-opened) at most once a minute, and again after a change */
         static int countC = -1; static DateTime countAt;

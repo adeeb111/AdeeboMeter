@@ -211,12 +211,19 @@ namespace AdeeboMeter
         void FlowLoad(string ready)
         {
             var r = ShReadyScripts.FirstOrDefault(z => z[0] == ready); string f = Path.Combine(Program.DataDir, "scripts", ready);
-            string text = File.Exists(f) ? SafeRead(f) : r != null ? r[2] : ""; if (text == null) { term.Flash("over 512 KB - too big for Flow"); return; }
+            string why = null; string text = File.Exists(f) ? SafeRead(f, out why) : r != null ? r[2] : ""; if (text == null) { term.Flash(why); return; }
             flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(ready); flowSel = null; FlowChanged();
         }
-        void FlowLoadFile(string f) { string text = SafeRead(f); if (text == null) { term.Flash("over 512 KB - too big for Flow"); return; } flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(f); flowSel = null; FlowChanged(); }
+        void FlowLoadFile(string f) { string why; string text = SafeRead(f, out why); if (text == null) { term.Flash(why); return; } flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(f); flowSel = null; FlowChanged(); }
         // (QA 29 Nov: at most 512 KB, as source - null when it's bigger)
-        static string SafeRead(string f) { try { if (new FileInfo(f).Length > 512 * 1024) return null; return File.ReadAllText(f); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+        /* 19 Dec (T70-1): a file that couldn't be read is null with a reason - never an empty flow under its name that Save would write over it */
+        static string SafeRead(string f, out string why)
+        {
+            why = null;
+            try { if (new FileInfo(f).Length > 512 * 1024) { why = "over 512 KB - too big for Flow"; return null; } return File.ReadAllText(f); }
+            catch (IOException e) { why = "couldn't read it (" + e.Message + ") - try again in a moment"; return null; }
+            catch (UnauthorizedAccessException) { why = "couldn't read it - Windows says no access"; return null; }
+        }
         string FlowSave()
         {
             string nm = System.Text.RegularExpressions.Regex.Replace(flowName.Box.Text.Trim(), @"[^A-Za-z0-9_.-]+", "-").Trim('-', '.'); if (nm == "") nm = "my-check";

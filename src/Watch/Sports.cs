@@ -128,7 +128,7 @@ namespace AdeeboMeter
         static DateTime lastLive = DateTime.MinValue, lastWarm = DateTime.MinValue;
         public static void WidgetTick(Func<Game, bool> wanted)
         {
-            if (!Cfg.Sports || Policy.NoOnline) return;
+            if (!Cfg.Sports || Policy.NoOnline || Cfg.Off("sports")) return;   /* 19 Dec (T44-1): Sports hidden - its background fetches stop */
             // a game with no start time in the feed is never "about to start" (hunters13 data L1)
             bool hot; lock (k) hot = Games.Any(g => wanted(g) && (g.State == "live" || (g.State == "soon" && g.StartUtc != DateTime.MinValue && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 20)));
             // hunters12 data M1: a cold feed warms itself - a widget that wants scores looks at today's fixtures when nothing is known

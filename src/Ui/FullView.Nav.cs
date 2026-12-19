@@ -323,6 +323,7 @@ namespace AdeeboMeter
             for (int i = 2; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] >= 0 && snap.Path[i] <= 2 && snap.Path[i] > lvNet) lvNet = snap.Path[i];
             bool netKnown = false; for (int i = 2; i < 5 && i < snap.Path.Length; i++) netKnown |= snap.Path[i] >= 0 && snap.Path[i] <= 2;
             if (!netKnown) lvNet = 3;
+            else if (lvNet == 0 && !(snap.Path.Length > 4 && snap.Path[4] >= 0 && snap.Path[4] <= 2)) lvNet = 3;   /* 19 Dec (T38-1): "fine" needs the internet leg itself - DNS alone answering isn't the internet */
             if (!netKnown && lvLan == 2) lvNet = 2;   /* 3 Dec (Wi-Fi off for 45 s): "Internet · checking..." beside "not connected" - no network is no internet */
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {

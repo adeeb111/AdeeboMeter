@@ -237,9 +237,10 @@ namespace AdeeboMeter
                         double days = (c.NotAfter - DateTime.Now).TotalDays; string name = c.GetNameInfo(X509NameType.SimpleName, false);
                         var ekus = c.Extensions.OfType<X509EnhancedKeyUsageExtension>().SelectMany(e => e.EnhancedKeyUsages.Cast<System.Security.Cryptography.Oid>()).ToList();
                         string use = string.Join(", ", ekus.Select(x => x.FriendlyName ?? x.Value).Take(3)); bool clientAuth = ekus.Any(x => x.Value == "1.3.6.1.5.5.7.3.2");   /* by OID: the friendly name is translated */
-                        int lv = days < 0 ? 2 : days < 30 ? 1 : 0;
+                        bool early = DateTime.Now < c.NotBefore;   /* 19 Dec (T34-1): not valid yet is a problem too, as CertTools says */
+                        int lv = days < 0 || early ? 2 : days < 30 ? 1 : 0;
                         if (lv == 0 && rows.Count > 25) continue;
-                        rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
+                        rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (early ? "NOT VALID until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " · expires " : days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
                             lv > 0 && clientAuth ? "Wi-Fi / VPN sign-in with a certificate stops working when it expires - your IT renews it, often by connecting to the company network." : "", "w"));
                         c.Dispose();
                     }
@@ -291,11 +292,17 @@ namespace AdeeboMeter
             var exposed = tcp.Where(c => !loop(c)).OrderBy(c => c.LocalPort).ToList();
             var local = tcp.Where(loop).ToList();
             rows.Add(R(3, "Listening", exposed.Count + " TCP ports open to the network · " + local.Count + " only to this PC · " + udp.Count + " UDP sockets (their bind address isn't shown, so some may be this-PC-only)", "Ports open to the network can be reached by other devices if the firewall lets them. AdeeboMeter itself never listens.", "w"));
-            foreach (var g in exposed.GroupBy(c => c.Proc).OrderBy(g => g.Min(c => c.LocalPort)).Take(25))
+            /* 19 Dec (T58-2): one row per program file (by its process), and each port says where it listens - two programs sharing a
+               name, or one program bound two ways, are never folded into one row's scope */
+            foreach (var g in exposed.GroupBy(c => c.Proc + "|" + c.Pid).OrderBy(g => g.Min(c => c.LocalPort)).Take(25))
             {
+                var first = g.First();
+                var byScope = g.GroupBy(c => c.Local.StartsWith("0.0.0.0", StringComparison.Ordinal) || c.Local.StartsWith("[::]", StringComparison.Ordinal) ? "every network" : LocalHost(c.Local))
+                               .Select(sg => "TCP " + string.Join(", ", sg.Select(c => c.LocalPort).Distinct().OrderBy(p => p).Take(8)) + " · " + sg.Key).ToList();
                 var ports = g.Select(c => c.LocalPort).Distinct().OrderBy(p => p).ToList();
                 string known = string.Join(", ", ports.Select(p => Known(p)).Where(k => k != "").Distinct());
-                rows.Add(R(3, Draw.Trunc(g.Key, 30), "TCP " + string.Join(", ", ports.Take(8)) + (ports.Count > 8 ? " +" + (ports.Count - 8) : "") + (g.First().Local.StartsWith("0.0.0.0", StringComparison.Ordinal) || g.First().Local.StartsWith("[::]", StringComparison.Ordinal) ? " · every network" : " · " + LocalHost(g.First().Local)) + (known != "" ? " · " + known : ""), "", "w"));
+                int sameName = exposed.Where(c => c.Proc == first.Proc).Select(c => c.Pid).Distinct().Count();
+                rows.Add(R(3, Draw.Trunc(first.Proc + (sameName > 1 ? " (" + first.Pid + ")" : ""), 30), string.Join(" · ", byScope.Take(3)) + (ports.Count > 8 ? " +" + (ports.Count - 8) : "") + (known != "" ? " · " + known : ""), sameName > 1 ? "More than one program called " + first.Proc + " listens - What's running shows which file each one is." : "", "w"));
             }
             if (local.Count > 0) rows.Add(R(3, "Only to this PC (127.0.0.1)", string.Join(", ", local.GroupBy(c => c.Proc).Select(g => g.Key + " " + string.Join("/", g.Select(c => c.LocalPort).Distinct().Take(3))).Take(12)), "Loopback ports can't be reached from the network.", "w"));
             return rows;

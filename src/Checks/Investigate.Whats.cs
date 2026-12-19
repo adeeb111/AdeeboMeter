@@ -189,10 +189,11 @@ namespace AdeeboMeter
                 r.Next.Add("Open any http:// site in the browser: a sign-in page or a proxy prompt would show there."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
             }
             // nothing broken - but something slow or weak is still worth saying, never "all clear"
-            var weak = r.ObservedCopy().Where(o => o[1] == "1" && o[2].Length > 2 && char.IsDigit(o[2][0]) && !(gwSilent && o[2].StartsWith("3. Your router", StringComparison.Ordinal))).ToList();   /* a router that only ignores ping, with the internet working, isn't "weak" */
+            var weak = r.ObservedCopy().Where(o => (o[1] == "1" || o[1] == "2") && o[2].Length > 2 && char.IsDigit(o[2][0]) && !(gwSilent && o[2].StartsWith("3. Your router", StringComparison.Ordinal))).ToList();   /* a router that only ignores ping, with the internet working, isn't "weak" */
             if (weak.Count > 0)
             {
-                var w = weak[0]; r.Conclude(1, "Nothing is broken, but " + w[2].Substring(3).ToLowerInvariant() + " is weak: " + w[3] + ". That's where to look if things feel slow or unreliable.");
+                weak = weak.OrderByDescending(o => o[1]).ToList();   /* 19 Dec (T36-2): a red row (a nearly full drive) leads, at its own level */
+                var w = weak[0]; r.Conclude(w[1] == "2" ? 2 : 1, "Nothing is broken, but " + w[2].Substring(3).ToLowerInvariant() + (w[1] == "2" ? " needs attention: " : " is weak: ") + w[3] + ". That's where to look if things feel slow or unreliable.");
                 r.Next.Add("Run The internet is slow - it digs into exactly this."); r.GoTab = "guide:slow"; r.GoLabel = "Run The internet is slow";
                 r.NotEst.Add("Problems that come and go - this is a check of right now."); around(); return;
             }

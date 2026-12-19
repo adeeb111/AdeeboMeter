@@ -122,15 +122,15 @@ namespace AdeeboMeter
                     up.Add(m.Up.Last); down.Add(m.Down.Last);
                     int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }
-            Func<List<double>, double> loss = l => l.Count == 0 ? 0 : 100.0 * l.Count(double.IsNaN) / l.Count;
+            Func<List<double>, double> loss = l => l.Count == 0 ? double.NaN : 100.0 * l.Count(double.IsNaN) / l.Count;   /* 19 Dec (T18-3): nothing asked is not 0% loss */
             Func<List<double>, double> avg = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count == 0 ? double.NaN : o.Average(); };
             Func<List<double>, double> jit = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count < 3 ? double.NaN : o.Zip(o.Skip(1), (a, b) => Math.Abs(a - b)).Average(); };
             double nl = loss(n), na = avg(n), nj = jit(n), gl = loss(g), ga = avg(g), ua = up.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Average();
             var r = new List<string[]>();
-            int lv = nl > 3 || nj > 30 || na > 250 ? 2 : nl > 0 || nj > 15 || na > 120 || ua > 3 ? 1 : 0;
+            int lv = nl > 3 || nj > 30 || na > 250 ? 2 : nl > 0 || nj > 15 || na > 120 || ua > 3 || (gl > 0 && !double.IsNaN(ga)) ? 1 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
             string verdict = lv == 0 ? "Good for a video call." : lv == 1 ? "OK for a call, with risks - see below." : "Not great for a call right now.";
             r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gl > 0 ? "Your Wi-Fi itself is dropping packets - move closer to the router or use a cable." : nl > 0 ? "Packets get lost past your router - your provider or VPN. Audio may clip." : "" });
-            r.Add(new[] { gl > 0 ? "1" : "0", "Your router", double.IsNaN(ga) ? "no answer" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
+            r.Add(new[] { gw == "" ? "3" : gl > 0 ? "1" : "0", "Your router", gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
             r.Add(new[] { nl > 0 ? "1" : "0", "The internet (" + tgt + ")", double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
             r.Add(new[] { ua > 3 ? "1" : "0", "Your upload in use", ua.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s", "A video call needs about 1.5-4 Mb/s of upload to itself." });
             r.Add(new[] { "3", "Latency under load", Bloat.Story(), "" });
@@ -190,7 +190,9 @@ namespace AdeeboMeter
             var r = new List<string[]>();
             if (!anyVpn) { r.Add(NoVpn); return r; }
             int v = tally.Values.Sum(t => t[0]), d = tally.Values.Sum(t => t[1]);
-            r.Add(new[] { "0", "Verdict", v + " connections through the VPN · " + d + " straight out", d > 0 && v > 0 ? "Your VPN is a split tunnel: company traffic goes through it, the rest (often Teams media and Office 365) goes direct - that's normal and usually faster." : d == 0 ? "Everything goes through the VPN (full tunnel)." : "Nothing currently uses the VPN." });
+            /* 19 Dec (T18-2): no connection to judge is no verdict; nothing through an up VPN is worth a look */
+            if (v == 0 && d == 0) { r.Add(new[] { "3", "Verdict", "no open internet connections right now (IPv4)", "Open the app or site you care about, then run this again." }); return r; }
+            r.Add(new[] { v == 0 ? "1" : "0", "Verdict", v + " connections through the VPN · " + d + " straight out", d > 0 && v > 0 ? "Your VPN is a split tunnel: company traffic goes through it, the rest (often Teams media and Office 365) goes direct - that's normal and usually faster." : d == 0 ? "Everything goes through the VPN (full tunnel)." : "Nothing currently uses the VPN." });
             foreach (var kv in tally.OrderByDescending(x => x.Value[0] + x.Value[1]))
                 r.Add(new[] { "3", kv.Key, (kv.Value[0] > 0 ? kv.Value[0] + " via VPN" : "") + (kv.Value[0] > 0 && kv.Value[1] > 0 ? " · " : "") + (kv.Value[1] > 0 ? kv.Value[1] + " direct" : ""), "" });
             return r;

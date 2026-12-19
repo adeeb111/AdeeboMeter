@@ -7704,3 +7704,139 @@ Not measured - the stream's server never answered	মাপা হয়নি -
 Not enough was measured this week to tell.	এই সপ্তাহে বলার মতো যথেষ্ট মাপা হয়নি।
 Nothing you did hit a problem - though some of it wasn't measured.	আপনি যা করেছেন তার কোনোটিতে সমস্যা হয়নি - যদিও এর কিছু অংশ মাপা হয়নি।
 Couldn't list the installed apps	ইনস্টল করা অ্যাপগুলোর তালিকা পাওয়া যায়নি
+No answer from your broker yet - nothing measured.	আপনার ব্রোকার থেকে এখনও সাড়া নেই - কিছু মাপা হয়নি।
+Same certificate - not trusted	একই সার্টিফিকেট - বিশ্বস্ত নয়
+No real problem - but a few readings above are amber; keep an eye on them.	আসল কোনো সমস্যা নেই - তবে উপরের কয়েকটি রিডিং অ্যাম্বার; সেগুলোর দিকে নজর রাখুন।
+No problem in what could be read - some readings weren't available (see above).	যা পড়া গেছে তাতে কোনো সমস্যা নেই - কিছু রিডিং পাওয়া যায়নি (উপরে দেখুন)।
+{0} outage	{0}টি বিভ্রাট
+{0} outages	{0}টি বিভ্রাট
+{0} in all	মোট {0}
+longest {0} ({1})	সবচেয়ে দীর্ঘ {0} ({1})
+{0} stream	{0}টি স্ট্রিম
+{0} streams	{0}টি স্ট্রিম
+{0} trading day	{0} দিন ট্রেডিং
+{0} trading days	{0} দিন ট্রেডিং
+no dips	কোনো পতন নেই
+not measured - the server never answered	মাপা হয়নি - সার্ভার কখনও সাড়া দেয়নি
+{0} dip:	{0}টি পতন:
+{0} dips:	{0}টি পতন:
+{0} watched	{0} নজরে রাখা
+no rough minutes	কোনো খারাপ মিনিট নেই
+{0} rough minute:	{0}টি খারাপ মিনিট:
+{0} rough minutes:	{0}টি খারাপ মিনিট:
+Apart from the outages below, everything you did ran smooth.	নিচের বিভ্রাটগুলো ছাড়া, আপনি যা করেছেন সব ঠিকঠাক চলেছে।
+A smooth week - nothing you did hit a problem.	একটি নির্ঝঞ্ঝাট সপ্তাহ - আপনি যা করেছেন তার কোনোটিতে সমস্যা হয়নি।
+Most of this week's trouble: {0} ({1} of {2})	এই সপ্তাহের বেশিরভাগ সমস্যা: {0} ({2}টির মধ্যে {1}টি)
+This week's trouble, biggest share: {0} ({1} of {2})	এই সপ্তাহের সমস্যা, সবচেয়ে বড় অংশ: {0} ({2}টির মধ্যে {1}টি)
+{0} h	{0} ঘণ্টা
+{0} h {1} min	{0} ঘণ্টা {1} মিনিট
+Location off	লোকেশন বন্ধ
+All good	সব ঠিক আছে
+measuring...	মাপা হচ্ছে...
+Jitter (how much it wobbles)	জিটার (কতটা ওঠানামা করে)
+Lost pings to the router	রাউটারে হারানো পিং
+Link speed (falls as signal weakens)	লিংক স্পিড (সিগন্যাল দুর্বল হলে কমে)
+Adapter errors	অ্যাডাপ্টারের ত্রুটি
+Drops in the last 24 hours	গত 24 ঘণ্টায় বিচ্ছিন্নতা
+Healthy - calls and video will be fine.	সুস্থ - কল ও ভিডিও ঠিকঠাক চলবে।
+Usable, with rough patches - fine for browsing, calls may stutter.	চলনসই, মাঝে মাঝে সমস্যা - ব্রাউজিং ঠিক আছে, কল আটকে যেতে পারে।
+Struggling - expect stutters and drops.	সমস্যায় আছে - আটকে যাওয়া ও বিচ্ছিন্নতা আশা করুন।
+Not measured yet - the router hasn't answered a ping.	এখনও মাপা হয়নি - রাউটার কোনো পিংয়ের উত্তর দেয়নি।
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	কিছু পরামর্শ দেওয়ার মতো যথেষ্ট দেখা যায়নি - Windows ওয়াই-ফাই স্ক্যান বা আপনার চ্যানেল জানায়নি।
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	ডেস্কটপ অ্যাপের জন্য লোকেশন বন্ধ থাকায় Windows ওয়াই-ফাইয়ের নাম, সিগন্যাল ও আশেপাশের নেটওয়ার্ক লুকিয়ে রাখে (কাজের পিসিতে সাধারণত আইটি এটি সেট করে)। AdeeboMeter Windows যা এখনও দেখায় তা থেকে আপনার ওয়াই-ফাই বিচার করে: রাউটারের সাথে লিংক, লিংক স্পিড, অ্যাডাপ্টারের ত্রুটি ও Windows-এর বিচ্ছিন্নতার লগ।
+Windows' Wi-Fi power saving is set to maximum on battery.	ব্যাটারিতে Windows-এর ওয়াই-ফাই পাওয়ার সেভিং সর্বোচ্চে সেট করা।
+Windows' Wi-Fi power saving is set to maximum when plugged in.	প্লাগ ইন অবস্থায় Windows-এর ওয়াই-ফাই পাওয়ার সেভিং সর্বোচ্চে সেট করা।
+Windows' Wi-Fi power saving is set to medium on battery.	ব্যাটারিতে Windows-এর ওয়াই-ফাই পাওয়ার সেভিং মাঝারিতে সেট করা।
+Windows' Wi-Fi power saving is set to medium when plugged in.	প্লাগ ইন অবস্থায় Windows-এর ওয়াই-ফাই পাওয়ার সেভিং মাঝারিতে সেট করা।
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	এটি প্রায়ই ল্যাপটপে বিচ্ছিন্নতা ও ধীরগতি ঘটায়। সমাধান: কন্ট্রোল প্যানেল → পাওয়ার অপশন → প্ল্যান সেটিংস পরিবর্তন → অ্যাডভান্সড → ওয়্যারলেস অ্যাডাপ্টার সেটিংস → পাওয়ার সেভিং মোড → ম্যাক্সিমাম পারফরম্যান্স।
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	আপনার রাউটার 2.4 GHz চ্যানেল {0}-এ আছে, যা ব্যস্ত প্রতিবেশীদের সাথে ভাগ হয়। চ্যানেল {1} অনেক শান্ত - রাউটারের ওয়াই-ফাই সেটিংসে বদলান (শুধু 1, 6 বা 11 ওভারল্যাপ এড়ায়)।
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	প্রতিবেশীরা 5 GHz চ্যানেল {0}-এ ভিড় করছে। এখানে চ্যানেল {1} খালি - আপনার রাউটারে সেট করুন।
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	প্রতিবেশীরা 5 GHz চ্যানেল {0}-এ ভিড় করছে। এখানে চ্যানেল {1} অনেক শান্ত - আপনার রাউটারে সেট করুন।
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	আপনি 2.4 GHz-এ আছেন, কিন্তু "{0}" এখানে {1}-এও {2}% সিগন্যালে আছে - দ্রুততর ও কম ভিড়। নেটওয়ার্কটি ভুলে গিয়ে আবার যুক্ত হন, বা রাউটারে 5 GHz ব্যান্ডকে আলাদা নাম দিন।
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	আপনার পিসি একটি দূরের অ্যাক্সেস পয়েন্টে ({0}%) আটকে আছে, অথচ "{1}"-এর আরেকটি কাছেই {2}%-এ আছে। ওয়াই-ফাই বন্ধ করে আবার চালু করলে এটি কাছেরটি বেছে নেয়; অ্যাডাপ্টারের অ্যাডভান্সড সেটিংসে বেশি "রোমিং অ্যাগ্রেসিভনেস" দিলে এটি নিজে থেকেই বদলায়।
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	আপনার নেটওয়ার্কের মতোই নাম, কিন্তু ভিন্ন হার্ডওয়্যার ({0})। সাধারণত আলাদা কেনা আরেকটি অ্যাক্সেস পয়েন্ট বা একই নামের প্রতিবেশীর রাউটার - তবে এটি নকলও হতে পারে। অপ্রত্যাশিত সাইন-ইন পেজ দেখালে সাইন ইন করবেন না।
+Switch the VPN off while you trade.	ট্রেড করার সময় VPN বন্ধ রাখুন।
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	প্রতিটি অর্ডার আগে VPN-এর পথ দিয়ে যায়। তুলনা করুন: VPN চালু রেখে, তারপর বন্ধ করে আপনার লাইন পরীক্ষা করুন।
+Use a cable while the market is open.	বাজার খোলা থাকাকালীন কেবল ব্যবহার করুন।
+Your Wi-Fi signal is weak: dips start there.	আপনার ওয়াই-ফাই সিগন্যাল দুর্বল: পতন সেখান থেকেই শুরু হয়।
+{0} of this week's dips were on your Wi-Fi.	এই সপ্তাহের {0}টি পতন আপনার ওয়াই-ফাইতে ছিল।
+this week's sessions	এই সপ্তাহের সেশনগুলো
+signal {0}%	সিগন্যাল {0}%
+a VPN is connected	একটি VPN সংযুক্ত আছে
+Your provider had a dip this week.	এই সপ্তাহে আপনার প্রোভাইডারের একটি পতন হয়েছে।
+Your provider had {0} dips this week.	এই সপ্তাহে আপনার প্রোভাইডারের {0}টি পতন হয়েছে।
+If it happens again, make a report: it shows where the loss started.	আবার ঘটলে একটি রিপোর্ট বানান: এটি দেখায় কোথা থেকে লস শুরু হয়েছিল।
+Your broker's side was slow once this week.	এই সপ্তাহে একবার আপনার ব্রোকারের দিক ধীর ছিল।
+Your broker's side was slow {0} times this week.	এই সপ্তাহে {0} বার আপনার ব্রোকারের দিক ধীর ছিল।
+That part isn't your line. Their status page may say why.	ওই অংশটি আপনার লাইন নয়। তাদের স্ট্যাটাস পেজে কারণ থাকতে পারে।
+This PC is very busy.	এই পিসি খুব ব্যস্ত।
+Close what's using the processor before the open: a busy PC delays everything you click.	বাজার খোলার আগে যা প্রসেসর ব্যবহার করছে তা বন্ধ করুন: ব্যস্ত পিসি আপনার প্রতিটি ক্লিক দেরি করায়।
+This PC is ready.	এই পিসি প্রস্তুত।
+Nothing heavy is running.	ভারী কিছু চলছে না।
+Ready to trade	ট্রেডের জন্য প্রস্তুত
+Ready, with care	প্রস্তুত, সাবধানে
+Not ready	প্রস্তুত নয়
+Still checking	এখনও পরীক্ষা চলছে
+Couldn't find your broker	আপনার ব্রোকার খুঁজে পাওয়া যায়নি
+Pick your broker	আপনার ব্রোকার বেছে নিন
+Not watching right now	এখন নজর রাখা হচ্ছে না
+Press Check my line for a 20-second look.	২০ সেকেন্ডের এক নজরের জন্য Check my line চাপুন।
+The internet answers in {0} ms. Press Check my line to time your broker itself.	ইন্টারনেট {0} ms-এ উত্তর দেয়। আপনার ব্রোকারকে মাপতে Check my line চাপুন।
+Choose your broker below and AdeeboMeter checks the line to it.	নিচে আপনার ব্রোকার বেছে নিন, AdeeboMeter সেখানে পৌঁছানোর লাইন পরীক্ষা করবে।
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	ব্রোকারের সার্ভারের নাম রিজলভ হয়নি - ঠিকানা দেখুন, বা নাম কাজ করছে কি না (DNS)।
+Your broker answers in {0} ms	আপনার ব্রোকার {0} ms-এ উত্তর দেয়
+{0} of {1} knocks lost	{1}টির মধ্যে {0}টি চেষ্টা হারিয়েছে
+no dips in {0} market days	{0} বাজার দিনে কোনো পতন নেই
+{0} of {1} market days had a dip	{1} বাজার দিনের মধ্যে {0} দিনে পতন হয়েছে
+Pending reboot	অপেক্ষমাণ রিস্টার্ট
+Power	পাওয়ার
+Wi-Fi neighbourhood	আশেপাশের ওয়াই-ফাই
+Below 20% free; plan a clean-up.	20%-এর কম খালি; পরিষ্কারের পরিকল্পনা করুন।
+Browsers go direct.	ব্রাউজার সরাসরি যায়।
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	ব্রাউজারগুলো এর মধ্য দিয়ে যায়। কোনো সাইট AdeeboMeter-এর পরীক্ষায় পাস করে কিন্তু ব্রাউজারে ব্যর্থ হলে প্রক্সিই সন্দেহভাজন।
+Consider a restart: it clears leaked memory and finishes updates.	রিস্টার্টের কথা ভাবুন: এটি লিক হওয়া মেমরি মুক্ত করে ও আপডেট শেষ করে।
+Direct to the internet.	সরাসরি ইন্টারনেটে।
+Memory is high; close unused apps.	মেমরি বেশি; অব্যবহৃত অ্যাপ বন্ধ করুন।
+Not throttled.	থ্রটল করা হয়নি।
+Nothing waiting.	কিছু অপেক্ষমাণ নেই।
+Plenty of room.	প্রচুর জায়গা।
+Room to spare.	যথেষ্ট জায়গা আছে।
+The adapter is clean.	অ্যাডাপ্টারে কোনো ত্রুটি নেই।
+Windows didn't let AdeeboMeter read it.	Windows AdeeboMeter-কে এটি পড়তে দেয়নি।
+Windows doesn't share the signal strength, so it can't be judged.	Windows সিগন্যালের শক্তি জানায় না, তাই বিচার করা যায় না।
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	Windows শুধু লোকেশন অনুমতি থাকা অ্যাপের সাথে ওয়াই-ফাই স্ক্যান শেয়ার করে। বাদ দেওয়া হয়েছে।
+Reinstall	আবার ইনস্টল করুন
+Just run it from here	শুধু এখান থেকে চালান
+Keep it	রেখে দিন
+Remove it anytime from Settings > Apps.	যেকোনো সময় Settings > Apps থেকে সরিয়ে ফেলুন।
+You're all set.	সব প্রস্তুত।
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	AdeeboMeter এখন আপনার স্ক্রিনের নিচে ডান কোণে এবং আপনার স্টার্ট মেনুতে আছে।
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	পুরো বিবরণের জন্য এর ট্রে আইকনে ক্লিক করুন, বা Ctrl+Alt+A চাপুন।
+That didn't work.	এটি কাজ করেনি।
+Remove AdeeboMeter?	AdeeboMeter সরাবেন?
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	এটি বন্ধ হয়, স্টার্ট মেনু থেকে সরে যায় এবং Windows-এর সাথে চালু হওয়া বন্ধ করে। এর সেটিংস ও হিস্টোরিও যায় - আপনার কী, পয়েন্ট ও নিজের বাডি লাইন থেকে যায়।
+AdeeboMeter is removed.	AdeeboMeter সরানো হয়েছে।
+Thanks for giving it a try.	চেষ্টা করে দেখার জন্য ধন্যবাদ।
+Lives quietly in the corner of your screen.	আপনার স্ক্রিনের কোণে চুপচাপ থাকে।
+No account. No telemetry. Never listens.	কোনো অ্যাকাউন্ট নেই। কোনো টেলিমেট্রি নেই। কখনও শোনে না।
+Installs just for you — no administrator rights.	শুধু আপনার জন্য ইনস্টল হয় — অ্যাডমিনিস্ট্রেটর অধিকার লাগে না।
+Open AdeeboMeter {0}	AdeeboMeter {0} খুলুন
+Update to {0}	{0}-এ আপডেট করুন
+You already have a newer version ({0}) - this download is older.	আপনার কাছে ইতিমধ্যে নতুন সংস্করণ ({0}) আছে - এই ডাউনলোডটি পুরোনো।
+You have {0}. Your settings come along.	আপনার কাছে {0} আছে। আপনার সেটিংস সঙ্গে আসবে।
+Making room...	জায়গা তৈরি হচ্ছে...
+Copying AdeeboMeter...	AdeeboMeter কপি হচ্ছে...
+Bringing your settings along...	আপনার সেটিংস আনা হচ্ছে...
+Adding it to Start and to Settings > Apps...	স্টার্ট ও Settings > Apps-এ যোগ করা হচ্ছে...
+Tidying up older versions...	পুরোনো সংস্করণগুলো গোছানো হচ্ছে...
+Closing AdeeboMeter...	AdeeboMeter বন্ধ হচ্ছে...
+Removing it from Start and Settings > Apps...	স্টার্ট ও Settings > Apps থেকে সরানো হচ্ছে...
+No route - Windows has nowhere to send it.	কোনো রুট নেই - Windows এটি কোথাও পাঠাতে পারে না।
+Same name, another file	একই নাম, অন্য ফাইল
+Programs with one name but different files - check the one that isn't where you expect.	একই নামের কিন্তু ভিন্ন ফাইলের প্রোগ্রাম - যেটি প্রত্যাশিত জায়গায় নেই সেটি পরীক্ষা করুন।
+Nothing to fix in the checks that ran.	যে পরীক্ষাগুলো চলেছে তাতে ঠিক করার কিছু নেই।
+{0} of {1} checks ran - press Run security checkup for all of them.	{1}টির মধ্যে {0}টি পরীক্ষা চলেছে - সবগুলোর জন্য নিরাপত্তা পরীক্ষা করুন চাপুন।
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	আগেই থামানো হয়েছে - যে ধাপগুলো চলেছে তাতে কোনো সমস্যা নেই। পূর্ণ উত্তরের জন্য আবার চালান।
+Stopped early - some steps didn't run.	আগেই থামানো হয়েছে - কিছু ধাপ চলেনি।
+Couldn't look inside Windows - trying again in a moment.	Windows-এর ভেতরে দেখা যায়নি - একটু পরে আবার চেষ্টা হবে।
+not added while the game's servers are being edited. Press Find my match server again when you're done.	গেমের সার্ভার সম্পাদনার সময় যোগ করা হয়নি। শেষ হলে আবার আমার ম্যাচের সার্ভার খুঁজুন চাপুন।

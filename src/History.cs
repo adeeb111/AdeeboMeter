@@ -271,14 +271,16 @@ namespace AdeeboMeter
             for (int d = 0; d < 7; d++)
             {
                 var day = Load(DateTime.Today.AddDays(d - 6));
-                var sum = new double[24]; var cnt = new int[24];
+                var sum = new double[24]; var cnt = new int[24]; var known = new int[24]; var unknown = new int[24];
                 foreach (var r in day.M)
                 {
                     int h = Math.Min(23, (int)(r[0] / 3600)); int l = double.IsNaN(r[1]) ? -1 : (int)r[1];
+                    if (l >= 0 && l <= 2) known[h]++; else unknown[h]++;
                     if (l >= 0 && l <= 2 && l > lv[d, h]) lv[d, h] = l;
                     if (!double.IsNaN(r[5])) { sum[h] += r[5]; cnt[h]++; }
                 }
                 for (int h = 0; h < 24; h++) if (cnt[h] > 0) gw[d, h] = sum[h] / cnt[h];
+                for (int h = 0; h < 24; h++) if (lv[d, h] == 0 && known[h] < unknown[h]) lv[d, h] = -1;   /* 19 Dec (T15-6): "all good" needs most of the hour measured - a few fine minutes among unknown ones are no data */
                 foreach (var e in day.E) { int h = e.T.Hour; if (e.Lv >= 1 && (why[d, h] == null || e.Lv > whyLv[d, h])) { why[d, h] = (e.Kind ?? "") + "\u0001" + (e.Text ?? ""); whyLv[d, h] = e.Lv; } }
             }
             return lv;

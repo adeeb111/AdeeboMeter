@@ -32,6 +32,8 @@ namespace AdeeboMeter
                 }
                 // the upstream tree comes from its file (under a week) with no lookup; "fresh" (Redraw) skips the file
                 string asn = "64999", cf = Path.Combine(Program.DataDir, "lab", "chain-" + asn + ".json");
+                byte[] had = null; DateTime hadAt = DateTime.MinValue;   /* 19 Dec (T21-1): a file of this name the user kept comes back as it was */
+                try { if (File.Exists(cf)) { had = File.ReadAllBytes(cf); hadAt = File.GetLastWriteTimeUtc(cf); } } catch (IOException) { }
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(cf));
@@ -48,7 +50,7 @@ namespace AdeeboMeter
                     }
                     finally { Online.UntilForTest = onUntil; }
                 }
-                finally { try { File.Delete(cf); } catch (IOException) { } }
+                finally { try { if (had != null) { File.WriteAllBytes(cf, had); File.SetLastWriteTimeUtc(cf, hadAt); } else File.Delete(cf); } catch (IOException) { } }
                 // the drawing per network: saved, found again with the live layer read anew, and another network has none
                 string key = "selftest-net-" + Guid.NewGuid().ToString("N");
                 string world = "{\"kind\":\"world\",\"at\":\"1 Dec 10:00\",\"chain\":" + j + ",\"conns\":{\"state\":\"OLD\"}}";
