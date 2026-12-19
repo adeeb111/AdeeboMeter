@@ -102,7 +102,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    var ts = CareFix.ScanTemp(); careTemp = ts; lock (careRes) careChanged.Add("fix:temp");
+                    var cst = Cost.Start(); var ts = CareFix.ScanTemp(TimeSpan.Zero); Cost.Stop("care.temp-scan", cst);   /* Check again counts fresh; Quick tidy, next in this run, reuses it */ careTemp = ts; lock (careRes) careChanged.Add("fix:temp");
                     foreach (var t in jobs)
                     {
                         careNow = t.Id; lock (careRes) careChanged.Add(CareAreaOf(t.Id));
@@ -117,9 +117,10 @@ namespace AdeeboMeter
                             var tool = t; var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(careHung ? 25 : 60) };   /* review r3: after a hang a slow tool is told to finish sooner, so it answers with what it has inside its 30 s */
                             var th = new Thread(() =>
                             {
+                                var ct = Cost.Start();   /* 19 Dec (perf): each card's check counted by name in the cpu line */
                                 try { box[0] = tool.Do(new[] { "", "", "", "" }, run) ?? new List<string[]>(); }
                                 catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
-                                finally { lock (careStuck) careStuck.Remove(tool.Id); }
+                                finally { Cost.Stop("care." + tool.Id, ct); lock (careStuck) careStuck.Remove(tool.Id); }
                                 /* 19 Dec (H5-23): left behind but it answered after all - that real answer is the one kept, not "Couldn't check" */
                                 if (run.Stop && box[0] != null) try { BeginInvoke((Action)delegate { RememberTool(tool, new[] { "", "", "", "" }, (List<string[]>)box[0]); }); } catch (InvalidOperationException) { }
                             }) { IsBackground = true, Name = "pc care " + t.Id, Priority = ThreadPriority.BelowNormal };
@@ -193,7 +194,7 @@ namespace AdeeboMeter
                 string msg; int lv = 0;
                 try { msg = id == "temp" ? CareFix.CleanTemp(asked) : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care fix " + id + ": " + e.Message); msg = L.T("That didn't work") + ": " + Draw.Trunc(e.Message, 80); lv = 2; }
-                try { if (id == "temp") careTemp = CareFix.ScanTemp(); }
+                try { if (id == "temp") careTemp = CareFix.ScanTemp(TimeSpan.Zero); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care rescan: " + e.Message); }
                 finally { lock (careRes) { careMsg[id] = new KeyValuePair<int, string>(lv, msg); careChanged.Add("*"); } careFixing = ""; }   /* review r3: the buttons always come back */
             }) { IsBackground = true, Name = "pc care fix" }.Start();

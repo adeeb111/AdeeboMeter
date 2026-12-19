@@ -104,7 +104,7 @@ namespace AdeeboMeter
         public static void Warm()
         {
             if (mem != null || System.Threading.Interlocked.Exchange(ref warming, 1) == 1) return;
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { lock (k) Load(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: " + e.Message); } });
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { var ct = Cost.Start(); lock (k) Load(); Cost.Stop("start.kept-answers", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: " + e.Message); } });
         }
         // a kept answer judged: 2 a problem, 1 worth a look, 0 fine, 3 nothing to judge (only information) - like PC Care's cards
         public static int Level(Res r)

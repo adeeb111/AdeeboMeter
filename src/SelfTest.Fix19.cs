@@ -55,6 +55,28 @@ namespace AdeeboMeter
                 if (a.Intent != b.Intent) bad.Add("wi-fi " + a.Intent + " vs wifi " + b.Intent);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("PC care: one temp walk serves the temp card and Quick tidy; Check again and clean-up count fresh", () =>
+            {
+                /* 19 Dec perf (PC test): the check walked the temp folders twice - 62% of its processor time */
+                var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-scan-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                string t0 = Environment.GetEnvironmentVariable("TMP"), e0 = Environment.GetEnvironmentVariable("TEMP");
+                try
+                {
+                    System.IO.Directory.CreateDirectory(tmp); string f = System.IO.Path.Combine(tmp, "old.txt"); System.IO.File.WriteAllText(f, "x"); System.IO.File.SetLastWriteTime(f, DateTime.Now.AddDays(-10)); System.IO.File.SetLastAccessTime(f, DateTime.Now.AddDays(-10));
+                    Environment.SetEnvironmentVariable("TMP", tmp); Environment.SetEnvironmentVariable("TEMP", tmp);
+                    var a = CareFix.ScanTemp(); var b = CareFix.ScanTemp();
+                    if (!ReferenceEquals(a, b)) bad.Add("a second scan straight after walked again");
+                    if (ReferenceEquals(a, CareFix.ScanTemp(TimeSpan.Zero))) bad.Add("a fresh scan reused the old one");
+                    var c = CareFix.ScanTemp(); CareFix.CleanTemp(c);
+                    if (ReferenceEquals(c, CareFix.ScanTemp())) bad.Add("after a clean-up the old count was reused");
+                    string tmp2 = tmp + "-b"; System.IO.Directory.CreateDirectory(tmp2); Environment.SetEnvironmentVariable("TMP", tmp2); Environment.SetEnvironmentVariable("TEMP", tmp2);
+                    var d = CareFix.ScanTemp(); Environment.SetEnvironmentVariable("TMP", tmp); Environment.SetEnvironmentVariable("TEMP", tmp);
+                    if (ReferenceEquals(d, CareFix.ScanTemp())) bad.Add("another temp folder was answered from the old count");
+                    try { System.IO.Directory.Delete(tmp2, true); } catch (System.IO.IOException) { }
+                }
+                finally { Environment.SetEnvironmentVariable("TMP", t0); Environment.SetEnvironmentVariable("TEMP", e0); CareFix.ForgetScan(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("lab profile tidy: everything goes but your diagrams; only the lab's own Edge is matched", () =>
             {
                 /* 19 Dec PC test: 248 MB of Edge's downloaded parts stayed - now a keep list */

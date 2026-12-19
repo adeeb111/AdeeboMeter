@@ -57,6 +57,7 @@ namespace AdeeboMeter
 
         public AppCtx()
         {
+            var cs0 = Cost.Start();   /* 19 Dec (perf): start-up steps are counted by name - the first cpu line comes after a minute */
             float sc; using (var g = Graphics.FromHwnd(IntPtr.Zero)) sc = g.DpiX / 96f;
             Draw.Init(sc); Draw.Base = sc; Draw.ViewBase = sc;
             Program.Log("screen scale " + sc.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (Native.PerMonitor ? ", follows each screen" : ", fixed at start (older Windows)"));
@@ -74,10 +75,12 @@ namespace AdeeboMeter
             Theme.Apply(Program.WantDark());
             Program.CleanCaptures(); FileCrypt.SweepParts(); DriveCheck.Wire(M); SoftRun.Wire(M);
             Microsoft.Win32.SystemEvents.SessionEnding += OnSessionEnding;
+            Cost.Stop("start.setup", cs0); cs0 = Cost.Start();
             M.Start(); GamePing.Me.Start(M);   /* the Gamer Zone sends nothing until a game is clicked */
 
             // 23 Nov polish: seven items with the verdict on top, in AdeeboMeter's colours (Menus.cs). Theme, Serious mode and
             // Start with Windows live in Settings - set once, not daily; the widget's choices sit under Corner widget ›.
+            Cost.Stop("start.monitor", cs0); cs0 = Cost.Start();
             var menu = Menus.Make(); menu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
             var miFull = new ToolStripMenuItem(L.T("Open AdeeboMeter")); miFull.Font = Draw.fBodyB; miFull.Click += delegate { OpenFull(); };
             var miSettings = new ToolStripMenuItem(L.T("Settings...")); miSettings.Click += delegate { OpenFull(); if (full != null) full.ShowPage("settings"); };
@@ -161,16 +164,17 @@ namespace AdeeboMeter
                 if (balloonTool != null) { string t = balloonTool; balloonTool = null; OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool(t, true); return; }
                 OpenFull();
             };
+            Cost.Stop("start.tray", cs0); cs0 = Cost.Start();
             Relay.Flush();   /* reports written while offline go now */
             ToolMemory.Warm();   /* 2 Dec: the kept answers Home, PC Care and the sections show, read once off the window thread (small) */
             // review 2 Dec: the tidy and the first outage list (7 days of History and the Wi-Fi log) wait 45 s on a light PC, on one
             // low-priority thread - they no longer compete with Windows' own start-up
             new System.Threading.Thread(() =>
             {
-                try { if (Program.LowEnd) System.Threading.Thread.Sleep(45000); History.Tidy(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tidy: " + e.Message); }
-                try { Outages.All(M, 7); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
+                try { if (Program.LowEnd) System.Threading.Thread.Sleep(45000); var ct = Cost.Start(); History.Tidy(); Cost.Stop("start.history-tidy", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tidy: " + e.Message); }
+                try { var ct = Cost.Start(); Outages.All(M, 7); Cost.Stop("start.outages", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
             }) { IsBackground = true, Name = "start-up tidy", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
-            Task.Factory.StartNew(() => { Remote.Sweep(); OverTime.SweepFriend(); });
+            Task.Factory.StartNew(() => { var ct = Cost.Start(); Remote.Sweep(); OverTime.SweepFriend(); Cost.Stop("start.sweep", ct); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).
             try
             {
@@ -258,6 +262,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("single: " + e.Message); }
 
+            Cost.Stop("start.rest", cs0);
             if (Program.SoakMin > 0) { var go = new System.Windows.Forms.Timer { Interval = 3000 }; go.Tick += delegate { go.Stop(); go.Dispose(); StartSoak(); }; go.Start(); }
             else if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
             {

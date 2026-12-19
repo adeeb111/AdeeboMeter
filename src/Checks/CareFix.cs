@@ -96,18 +96,30 @@ namespace AdeeboMeter
             foreach (long v in new[] { f.Length, f.LastWriteTimeUtc.Ticks, f.CreationTimeUtc.Ticks }) { h ^= (ulong)v; h *= 1099511628211UL; h ^= h >> 29; }
             return (long)h;
         }
-        public static TempScan ScanTemp()
+        // 19 Dec (perf, PC test): PC care's check walked the temp folders twice in a row - its temp card and the Quick tidy card
+        // each scanned (3.8 s of processor each on a full temp folder, 62% of the whole check). A scan is reused for 2 minutes;
+        // deleting always counts again (CleanTemp), and only deletes files that match what was counted
+        static readonly object scanLock = new object(); static TempScan lastScan; static DateTime lastScanAt; static string lastRoot;
+        public static TempScan ScanTemp() { return ScanTemp(TimeSpan.FromMinutes(2)); }
+        internal static TempScan ScanTemp(TimeSpan reuse)
         {
-            var s = new TempScan(); var cut = DateTime.UtcNow - TempAge; s.Cut = cut;
-            foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(20), s)) { try { long k = TempKey(f); long len = f.Length; if (s.Keys.Add(k)) { s.Bytes += len; s.Files++; } } catch (IOException) { } }
-            return s;
+            lock (scanLock)
+            {
+                string root = TempRoot();   /* another temp folder (TEMP changed) is never answered from the old one's count */
+                if (lastScan != null && !lastScan.Refused && reuse > TimeSpan.Zero && Clock.Age(lastScanAt) < reuse && string.Equals(root, lastRoot, StringComparison.OrdinalIgnoreCase)) return lastScan;
+                var s = new TempScan(); var cut = DateTime.UtcNow - TempAge; s.Cut = cut;
+                foreach (var f in OldTemp(cut, DateTime.UtcNow.AddSeconds(20), s)) { try { long k = TempKey(f); long len = f.Length; if (s.Keys.Add(k)) { s.Bytes += len; s.Files++; } } catch (IOException) { } }
+                lastScan = s; lastScanAt = DateTime.Now; lastRoot = root; return s;
+            }
         }
+        internal static void ForgetScan() { lock (scanLock) lastScan = null; }
         // deletes what ScanTemp counted; a file in use is skipped (Windows won't let it go), then the folders this run emptied go
         // too (only those, never the temp folder itself). hunters17 LAB17-L2: never more than the count you confirmed.
         public static string CleanTemp() { return CleanTemp(null); }
         public static string CleanTemp(TempScan confirmed)
         {
-            if (confirmed == null || confirmed.Keys == null) confirmed = ScanTemp();
+            if (confirmed == null || confirmed.Keys == null) confirmed = ScanTemp(TimeSpan.Zero);
+            ForgetScan();   /* what's left after a clean-up is counted again next time */
             if (confirmed.Refused || TempRoot() == null) return L.T("Your temp folder setting looks wrong - nothing was deleted.");
             var cut = confirmed.Cut; long freed = 0; int done = 0, kept = 0, ro = 0;
             var left = new HashSet<long>(confirmed.Keys); var emptied = new List<string>();
