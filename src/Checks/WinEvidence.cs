@@ -21,7 +21,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string err;
             // address conflicts
             var conf = EvLog.Recent("System", "EventID=4199", 24 * 7, 5, out err);   /* T84-3: 5 read at most - "5 or more" is said */
-            rows.Add(conf.Count > 0 ? R(2, "Address conflict", (conf.Count >= 5 ? "5 or more" : conf.Count.ToString(CultureInfo.InvariantCulture)) + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
+            rows.Add(conf.Count > 0 ? R(2, "Address conflict", (conf.Capped ? "5 or more" : conf.Count.ToString(CultureInfo.InvariantCulture)) + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
                                     : R(err == "" ? 0 : 3, "Address conflict", err == "" ? "none in the last 7 days" : err, "", err == "" ? "w" : "u"));
             // network profile + firewall
             try
@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 catch (Exception e) { Program.Log("lease: " + e.Message); }
             }
             var dh = EvLog.Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=1 or Level=2 or Level=3", 24 * 7, 5, out err);   /* tool-run 22 Nov: "found a match in the cache" (information) was counted as trouble */
-            if (dh.Count > 0) rows.Add(R(1, "DHCP trouble", (dh.Count >= 5 ? "5 or more" : dh.Count.ToString(CultureInfo.InvariantCulture)) + " events in 7 days - last: " + First(dh[0].Text), "", "w"));
+            if (dh.Count > 0) rows.Add(R(1, "DHCP trouble", (dh.Capped ? "5 or more" : dh.Count.ToString(CultureInfo.InvariantCulture)) + " events in 7 days - last: " + First(dh[0].Text), "", "w"));
             else if (err != "") rows.Add(R(3, "DHCP trouble", "the DHCP log couldn't be read", "", "u"));   /* T12-15: unreadable is said, not silence */
             return rows;
         }
@@ -105,7 +105,7 @@ namespace AdeeboMeter
             var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15502 or EventID=15514", 24 * 7, 50, out e2);
             /* T96-7: how many there were, and from when - the list shows the newest ten */
             var allF = wl.Concat(wd).OrderByDescending(x => x.T).ToList();
-            if (allF.Count > 0) rows.Add(R(2, "Failed sign-ins, 7 days", (wl.Count >= 50 || wd.Count >= 50 ? "50 or more" : allF.Count.ToString(CultureInfo.InvariantCulture)) + " (" + wl.Count + " Wi-Fi, " + wd.Count + " wired) · first " + allF[allF.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (allF.Count > 10 ? " · the newest 10 below" : ""), "", "w"));
+            if (allF.Count > 0) rows.Add(R(2, "Failed sign-ins, 7 days", (wl.Capped || wd.Capped ? "50 or more" : allF.Count.ToString(CultureInfo.InvariantCulture)) + " (" + wl.Count + " Wi-Fi, " + wd.Count + " wired) · first " + allF[allF.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (allF.Count > 10 ? " · the newest 10 below" : ""), "", "w"));
             foreach (var e in allF.Take(10))
             {
                 string reason = Reason(e.Text);

@@ -244,6 +244,24 @@ namespace AdeeboMeter
             return null;
         }
         public static string Profile { get { return Path.Combine(Program.DataDir, "lab", "edge-profile"); } }
+        /* 19 Dec (cleanup pass): Edge's own caches in the lab's profile only ever grow - code cache, GPU and shader caches,
+           downloaded components, crash reports. When no lab window uses the profile and they pass 20 MB, they go. Your diagrams
+           (Local Storage, IndexedDB) are never touched. Edge holds "lockfile" open while it runs: if it can't be opened alone,
+           the lab is open and nothing is deleted. */
+        static readonly string[] CacheDirs = { @"Default\Cache", @"Default\Code Cache", @"Default\GPUCache", @"Default\Service Worker\CacheStorage", @"Default\Service Worker\ScriptCache",
+            "GrShaderCache", "ShaderCache", "GraphiteDawnCache", "component_crx_cache", "extensions_crx_cache", @"Crashpad\reports", "OptGuideOnDeviceModel", "optimization_guide_model_store", "BrowserMetrics" };
+        public static long TidyProfile()
+        {
+            string prof = Profile; if (!Directory.Exists(prof)) return 0;
+            string lk = Path.Combine(prof, "lockfile");
+            if (File.Exists(lk)) try { using (new FileStream(lk, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; }
+            Func<string, long> size = d => { try { return Directory.Exists(d) ? new DirectoryInfo(d).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } };
+            var dirs = CacheDirs.Select(d => Path.Combine(prof, d)).ToList(); long total = dirs.Sum(size);
+            if (total < 20L << 20) return 0;
+            long freed = 0; foreach (var d in dirs) { long n = size(d); try { if (Directory.Exists(d)) { Directory.Delete(d, true); freed += n; } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            if (freed > 0) Program.Log("lab: Edge's caches in the lab profile tidied (" + (freed >> 20) + " MB)");
+            return freed;
+        }
         static string lastStamp = "", missStamp = ""; static int missCount; static DateTime missFirst = DateTime.MinValue; static readonly object pickLock = new object();
         // the faults watched to the end, read from the lab window's own storage: each earns its points once (Points keeps
         // the record, so reading again never pays twice). Cheap when nothing changed: a folder fingerprint first.
@@ -289,7 +307,7 @@ namespace AdeeboMeter
             {
                 if (edge != null)
                 {
-                    var psi = new ProcessStartInfo(edge, "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --disable-sync") { UseShellExecute = false };
+                    var psi = new ProcessStartInfo(edge, "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --disable-sync --disable-component-update --disk-cache-size=8388608")   /* 19 Dec: a small cache and no component downloads - the profile stays small */ { UseShellExecute = false };
                     var p = Process.Start(psi);
                     if (p == null) { Program.Log("lab open: Edge didn't start"); return "Edge didn't start - try again, or open lab.html from the data folder's lab folder."; }   /* R2-115: never a silent nothing */
                     p.EnableRaisingEvents = true; p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } };   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */

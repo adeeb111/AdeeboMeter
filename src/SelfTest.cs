@@ -2321,6 +2321,19 @@ namespace AdeeboMeter
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("cleanup: a run cut short leaves nothing behind for long (disk test file, TEMP reports, the du folder)", () =>
+            {
+                string tmp = Path.GetTempPath(), f1 = Path.Combine(tmp, "AdeeboMeter-disktest-st0000.tmp"), f2 = Path.Combine(tmp, "adeebometer-gp-st0000.xml"), f3 = Path.Combine(tmp, "AdeeboMeter-disktest-st0001.tmp"), d1 = Path.Combine(tmp, "am-du-st000000");
+                try
+                {
+                    File.WriteAllText(f1, "x"); File.WriteAllText(f2, "x"); File.WriteAllText(f3, "x"); Directory.CreateDirectory(d1); File.WriteAllText(Path.Combine(d1, "a.bin"), "x");
+                    var old = DateTime.Now.AddDays(-2); File.SetLastWriteTime(f1, old); File.SetLastWriteTime(f2, old); Directory.SetLastWriteTime(d1, old);
+                    Program.TidyTmp();
+                    var bad = new List<string>(); if (File.Exists(f1)) bad.Add("old disk test file kept"); if (File.Exists(f2)) bad.Add("old gpresult file kept"); if (Directory.Exists(d1)) bad.Add("old du folder kept"); if (!File.Exists(f3)) bad.Add("a disk test file from today was deleted");
+                    if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+                }
+                finally { foreach (var f in new[] { f1, f2, f3 }) try { File.Delete(f); } catch (IOException) { } try { if (Directory.Exists(d1)) Directory.Delete(d1, true); } catch (IOException) { } }
+            });
             T("wave 4: UDP MTU packets, neighbour filter, speed grade, mode setting", () =>
             {
                 foreach (int n in new[] { 100, 572, 1200, 1472 }) { var d = UdpMtu.DnsPad(n); if (d.Length != n) throw new InvalidOperationException("DNS pad " + n + " -> " + d.Length); if (!UdpMtu.IsDns(new byte[] { d[0], d[1], 0x81, 0x80, 0, 1, 0, 0, 0, 0, 0, 0 }, d)) throw new InvalidOperationException("DNS reply match"); }

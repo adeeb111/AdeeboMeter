@@ -98,7 +98,7 @@ namespace AdeeboMeter
             if (err != "") return new List<string[]> { R(3, "System log", err, "", "w") };
             var list = new List<Tuple<DateTime, int, string>>();
             foreach (var e in evs) list.Add(Tuple.Create(e.T, e.Id, e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : EvLog.Field(e.Xml, "BugcheckCode")));
-            return BsodRows(list, evs.Count >= 200);
+            return BsodRows(list, evs.Capped);
         }
         // pure, for the self-test: (when, event id, code text) newest first -> rows
         internal static List<string[]> BsodRows(List<Tuple<DateTime, int, string>> evs, bool capped = false)

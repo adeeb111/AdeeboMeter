@@ -341,7 +341,7 @@ namespace AdeeboMeter
             {
                 string err; var evs = EvLog.Recent(log, "Level=1 or Level=2 or Level=3", 24, 400, out err);
                 if (err != "") { rows.Add(R(3, log, err, "", "w")); continue; }
-                if (evs.Count >= 400) capped.Add(log + " since " + evs[evs.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));   /* T96-4: the read stops at the newest 400 */
+                if (evs.Capped) capped.Add(log + " since " + evs[evs.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));   /* T96-4: the read stops at the newest 400 */
                 var withP = evs.Select(e => new { e, P = Regex.Match(e.Xml, @"<Provider Name=['""]([^'""]+)['""]").Groups[1].Value })
                     .Where(x => filter == "" || x.P.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || x.e.Text.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || x.e.Id.ToString(CultureInfo.InvariantCulture) == filter).ToList();
                 total += withP.Count;

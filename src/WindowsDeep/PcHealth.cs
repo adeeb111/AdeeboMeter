@@ -203,12 +203,12 @@ namespace AdeeboMeter
             foreach (var x in g.Take(8))
             {
                 var mods = x.Where(y => y.Mod != "").GroupBy(y => y.Mod).OrderByDescending(y => y.Count()).Select(y => y.Key).Take(2).ToList();
-                rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Count >= Cap ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
+                rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Capped ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
                     mods.Any(mm => !mm.StartsWith("ntdll", StringComparison.OrdinalIgnoreCase) && !mm.StartsWith("KERNEL", StringComparison.OrdinalIgnoreCase) && !mm.Equals(x.First().App, StringComparison.OrdinalIgnoreCase)) ? "The same add-in or driver DLL each time is the likely culprit - disable or update it." : "Update the app; if it keeps happening, repair or reinstall it.", "w"));
             }
             if (moreProgs > 0) rows.Add(R(1, "More programs", "+" + moreProgs + " more crashed or hung this week: " + string.Join(", ", g.Skip(8).Take(4).Select(z => z.Key)) + (moreProgs > 4 ? ", ..." : ""), "", "w"));   /* T99-5 */
             if (rows.Count == 0) rows.Add(R(0, "Crashes", "no program crashed or hung in the last 7 days", "", "w"));
-            else if (evs.Count >= Cap) rows.Insert(0, R(3, "Counted", "the newest " + Cap + " crashes and hangs (" + evs.Last().T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " onwards) - there were more this week, so the counts are at least these", "", "i"));
+            else if (evs.Capped) rows.Insert(0, R(3, "Counted", "the newest " + Cap + " crashes and hangs (" + evs.Last().T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " onwards) - there were more this week, so the counts are at least these", "", "i"));
             return rows;
         }
 
@@ -262,12 +262,12 @@ namespace AdeeboMeter
                     }
                     catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }
             string err;
-            var wu = EvLog.Recent("System", "EventID=19", 24 * 7, 200, out err); bool capped = wu.Count >= 200;   /* T99-4: room for a Patch Tuesday week, and said when even that isn't all */
+            var wu = EvLog.Recent("System", "EventID=19", 24 * 7, 200, out err); bool capped = wu.Capped;   /* T99-4: room for a Patch Tuesday week, and said when even that isn't all */
             foreach (var e in wu.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
             { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
             if (!string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
             string err2;
-            var drv = EvLog.Recent("System", "EventID=20001", 24 * 7, 100, out err2); capped |= drv.Count >= 100;
+            var drv = EvLog.Recent("System", "EventID=20001", 24 * 7, 100, out err2); capped |= drv.Capped;
             foreach (var e in drv)
                 rows.Add(R(3, "Driver " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
             if (!string.IsNullOrEmpty(err2) && string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");

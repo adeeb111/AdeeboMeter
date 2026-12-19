@@ -60,9 +60,12 @@ namespace AdeeboMeter
             var m = Regex.Match(xml ?? "", "<Data Name=['\"]" + Regex.Escape(name) + "['\"]>([^<]*)</Data>");
             return m.Success ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Trim() : "";
         }
-        public static List<Ev> Recent(string log, string ids, double hours, int max, out string err)
+        /* 19 Dec (simplification pass): a read stops at `max` - Capped says whether there were more, so a caller says "at least"
+           instead of each one guessing from Count >= max (a dozen findings were that guess missing) */
+        public sealed class EvList : List<Ev> { public bool Capped; }
+        public static EvList Recent(string log, string ids, double hours, int max, out string err)
         {
-            var list = new List<Ev>(); err = "";
+            var list = new EvList(); err = "";
             string q = "*[System[" + (ids != "" ? "(" + ids + ") and " : "") + "TimeCreated[timediff(@SystemTime) <= " + ((long)(hours * 3600000)).ToString(CultureInfo.InvariantCulture) + "]]]";
             IntPtr res = IntPtr.Zero; var pubs = new Dictionary<string, IntPtr>();
             try
@@ -92,6 +95,7 @@ namespace AdeeboMeter
                     }
                     finally { EvtClose(evs[0]); }
                 }
+                if (list.Count >= max && EvtNext(res, 1, evs, 1000, 0, out got) && got == 1) { list.Capped = true; EvtClose(evs[0]); }   /* one more there: the read was cut */
             }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); }
             finally { if (res != IntPtr.Zero) EvtClose(res); foreach (var ph in pubs.Values) if (ph != IntPtr.Zero) EvtClose(ph); }
