@@ -19,7 +19,8 @@ pull a3364b94 ─► static checks ─► build + self-test ─► pages at 125%
 | 2 | memory 76 MB; 1 FAIL in my own new check (fixed) |
 | 3 | memory 122 MB again; my Basic-auth check too broad (fixed) |
 | 4 (first fixes) | ALL PASSED - memory 120 MB, right at the line |
-| 5 (everything below) | RESULT5 |
+| 5 (everything below) | 3 FAIL: page draw 50-71 ms with other programs at 46% CPU; a new Arabic line lost its "1"; the assistants test used a name that can't resolve (now refused before asking) - test and line fixed |
+| 6 (rebased on c1d1dc90 "Pages ready before you open them" + 4448e08e) | **ALL PASSED** - .NET objects 8 MB, private 120 MB, other programs 9% CPU |
 
 The old memory check was a coin toss on Windows (122 / 76 / 122 / 120 MB, same code; the GitHub runner swung 76 / 121).
 Fixed - see "Memory check" below. Real use: **widget alone 0.06% CPU, 39 MB private** over 2 minutes; pages opened by
