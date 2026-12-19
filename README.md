@@ -23,7 +23,7 @@ A faded card in the corner of your screen says in one sentence what's wrong and 
 | Home | Is everything fine right now? If not, *What's wrong?* checks layer by layer and stops at the first break. |
 | My Internet | Who this PC talks to, on a world map, and where a slow site or game is losing time. |
 | My PC | What's slowing the PC down, what fills its drive, what changed on it, and whether anything risky is open. |
-| Toolbox | 247 tools: ping, MTR, DNS, TLS, Wi-Fi, SNMP, iperf3 and more, each with an example first. |
+| Toolbox | 253 tools: ping, MTR, DNS, TLS, Wi-Fi, SNMP, iperf3 and more, each with an example first. |
 | Terminal | The whole app from the keyboard, Linux style, with scripts. |
 | Lab | Draw your network, break one thing and watch where it fails. |
 | History | Any minute of the last few days replayed, and everything that happened this week. |
