@@ -173,7 +173,7 @@ namespace AdeeboMeter
                 foreach (var line in Knowledge.RawText("checkups").Split('\n')) { var d = Parse(line); if (d != null) l.Add(d); }
                 foreach (var d in l.Where(x => x.Steps.Count == 1 && x.Steps[0].Kind == "all").ToList())   /* "all": every other checkup's steps, once each */
                 {
-                    var st = new List<Step>(); foreach (var o in l.Where(x => x != d)) foreach (var s in o.Steps) if (!st.Any(z => z.Kind == s.Kind && z.Id == s.Id && (z.Area == s.Area || s.Inputs.SequenceEqual(z.Inputs)))   /* 19 Dec (T10-8): the same tool with the same inputs runs once, whatever area it sits in */ && !(s.Inputs.Any(i => i.Contains("{in}")))) st.Add(s);
+                    var st = new List<Step>(); foreach (var o in l.Where(x => x != d)) foreach (var s in o.Steps) if (!st.Any(z => z.Kind == s.Kind && z.Id == s.Id && (z.Area == s.Area || s.Inputs.SequenceEqual(z.Inputs)))   /* 19 Dec (T10-8): the same tool with the same inputs runs once, whatever area it sits in */ && !(s.Inputs.Any(i => i.Contains("{in}"))) && !(s.Kind == "flow" && o.Ask != "" && o.Ask != "-")) st.Add(s);   /* 19 Dec (T10-4): a flow of a checkup that asks for a site would check a default one (github.com) nobody typed */
                     d.Steps = st;
                 }
                 return defs = l;
@@ -229,7 +229,16 @@ namespace AdeeboMeter
         static int Lv(string[] r) { int l; return r != null && r.Length > 0 && int.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out l) ? l : 3; }
 
         // run a checkup: tool(id, inputs, run) runs one Toolbox tool; titles names it. input fills {in}. status says what's on.
+        static readonly object running = new object();
+        // 19 Dec (T11-8): one checkup at a time, from any page, the Terminal or an assistant - two at once sent the same tests
+        // twice and each overwrote the other's "since last time"
         public static Verdict Run(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop)
+        {
+            if (!System.Threading.Monitor.TryEnter(running)) return new Verdict { Id = d.Id, Title = d.Title, Stopped = true, Sentence = L.T("Another checkup is already running - try again when it's done.") };
+            try { return RunOne(d, m, input, tool, titleOf, status, stop); }
+            finally { System.Threading.Monitor.Exit(running); }
+        }
+        static Verdict RunOne(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop)
         {
             string pkey = d.Id + "|" + (input ?? "").Trim().ToLowerInvariant();   /* hunt 19 H4-8: "did the fix work?" compares the same site or game, never another */
             var v = new Verdict { Id = d.Id, Title = d.Title }; Verdict was; lock (previous) previous.TryGetValue(pkey, out was);

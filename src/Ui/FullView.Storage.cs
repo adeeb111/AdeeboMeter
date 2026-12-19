@@ -244,7 +244,7 @@ namespace AdeeboMeter
                     float ry = y + 4 * S;
                     foreach (var o in olds)
                     {
-                        string name = System.IO.Path.GetFileName(o.Path), dir = System.IO.Path.GetDirectoryName(o.Path) ?? "";
+                        string name = Program.Plain(System.IO.Path.GetFileName(o.Path)), dir = Program.Plain(System.IO.Path.GetDirectoryName(o.Path) ?? "");   /* 19 Dec (T13-6): drawn as it is - no right-to-left override making one name look like another */
                         var row = new RectangleF(x + 14 * S, ry, w - 28 * S, 44 * S);
                         g.DrawString(name, Draw.fBody, ink, new RectangleF(row.X, row.Y + 5 * S, row.Width * 0.45f, 20 * S), nf);
                         using (var pf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisPath }) g.DrawString(dir, Draw.fTiny, mut, new RectangleF(row.X, row.Y + 25 * S, row.Width * 0.45f, 16 * S), pf);   /* the middle goes: the drive and the last folder both stay */
@@ -286,7 +286,7 @@ namespace AdeeboMeter
             float tx = x;
             for (int i = 0; i < storageTrail.Count; i++)
             {
-                string nm = i == 0 ? storageTrail[0].Name.TrimEnd('\\') : storageTrail[i].Name;
+                string nm = Program.Plain(i == 0 ? storageTrail[0].Name.TrimEnd('\\') : storageTrail[i].Name);
                 var f = i == storageTrail.Count - 1 ? Draw.fBodyB : Draw.fBody; float tw = g.MeasureString(nm, f).Width;
                 if (i < storageTrail.Count - 1) { using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(nm, f, lb, tx, y); int back = i; Act(storageCanvas, new RectangleF(tx, y, tw, 22 * S), delegate { storageTrail.RemoveRange(back + 1, storageTrail.Count - back - 1); storageCanvas.Invalidate(); }, nm); }
                 else g.DrawString(nm, f, ink, tx, y);
@@ -307,7 +307,7 @@ namespace AdeeboMeter
                 Color fill = grey ? Theme.Track : StorageTint(rank); Color txt = grey ? Theme.Sub : StorageText(rank);
                 if (r.Width < 6 * S || r.Height < 6 * S) continue;   /* 19 Dec (H2-35): a sliver too small to see or label isn't a click target either */
                 Theme.Fill(g, r, Math.Min(6 * S, Math.Min(r.Width, r.Height) / 2), fill);
-                string nm = k.Name == "" ? L.T("Files in this folder") : k.Name == "*" ? string.Format(L.T("{0} smaller folders"), k.Files.ToString(CultureInfo.CurrentCulture)) : k.Name;
+                string nm = k.Name == "" ? L.T("Files in this folder") : k.Name == "*" ? string.Format(L.T("{0} smaller folders"), k.Files.ToString(CultureInfo.CurrentCulture)) : Program.Plain(k.Name);
                 if (r.Width > 54 * S && r.Height > 34 * S)
                     using (var tb = new SolidBrush(txt))
                     {
@@ -358,7 +358,7 @@ namespace AdeeboMeter
             foreach (var p in parts)
             {
                 using (var db = new SolidBrush(p.Grey ? Theme.Track : StorageTint(rk))) g.FillEllipse(db, lx, ly + 5 * S, 9 * S, 9 * S);
-                g.DrawString(p.Name, Draw.fSmall, ink, new RectangleF(lx + 15 * S, ly, lw * 0.62f, 20 * S), nf);
+                g.DrawString(Program.Plain(p.Name), Draw.fSmall, ink, new RectangleF(lx + 15 * S, ly, lw * 0.62f, 20 * S), nf);
                 g.DrawString(Storage.Size(p.Bytes), Draw.fSmall, sub, new RectangleF(lx, ly, lw, 20 * S), rf);
                 ly += 24 * S; if (!p.Grey) rk++;
             }

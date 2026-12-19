@@ -40,6 +40,7 @@ namespace AdeeboMeter
         {
             string t = Norm(destBox.Box.Text);
             int i = Cfg.Pins.FindIndex(p => string.Equals(p, t, StringComparison.OrdinalIgnoreCase));
+            if (i == 0 && Cfg.PinWatch) Cfg.PinWatch = false;   /* 19 Dec (T8-5): the all-day watch was agreed for this address - it never moves on to the next pin */
             if (i >= 0) lock (Cfg.Pins) Cfg.Pins.RemoveAt(i);
             else
             {

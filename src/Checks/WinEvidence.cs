@@ -85,6 +85,7 @@ namespace AdeeboMeter
             }
             var dh = EvLog.Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=1 or Level=2 or Level=3", 24 * 7, 5, out err);   /* tool-run 22 Nov: "found a match in the cache" (information) was counted as trouble */
             if (dh.Count > 0) rows.Add(R(1, "DHCP trouble", dh.Count + " events in 7 days - last: " + First(dh[0].Text), "", "w"));
+            else if (err != "") rows.Add(R(3, "DHCP trouble", "the DHCP log couldn't be read", "", "u"));   /* T12-15: unreadable is said, not silence */
             return rows;
         }
         static RegistryKey SafeOpen(RegistryKey k, string s) { try { return k.OpenSubKey(s); } catch { return null; } }
@@ -100,7 +101,7 @@ namespace AdeeboMeter
                 string reason = Reason(e.Text);
                 rows.Add(R(2, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));
             }
-            if (rows.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 1 : 0, "Network sign-in", e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
+            if (rows.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 1 : e1 != "" || e2 != "" ? 3 : 0, "Network sign-in",   /* 19 Dec (T12-15): half the evidence unread is not a green all-clear */ e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
             return rows;
         }
         static string Reason(string t)

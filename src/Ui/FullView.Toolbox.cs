@@ -546,8 +546,8 @@ namespace AdeeboMeter
                 {
                     /* review 1.1.6 U3 #10: Stop answers at once - the lookup can't be cut short, so its late answer is dropped */
                     List<string[]> got; try { var rt = Task.Factory.StartNew(() => Toolkit.Revocation(host, port, sni), TaskCreationOptions.LongRunning); while (!rt.Wait(200)) if (run.Stop) break; got = run.Stop ? null : rt.Result; } catch (Exception e) { got = Bad((e is AggregateException && e.InnerException != null ? e.InnerException : e).Message); }
-                    if (got == null) { try { BeginInvoke((Action)delegate { tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); }); } catch (InvalidOperationException) { tbBusy = false; } return; }
-                    try { BeginInvoke((Action)delegate { tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); if (tbSel == sel && tbRows == rows0) { var n = new List<string[]>(); foreach (var o in rows0) { if (o.Length > 5 && o[5] == act) n.AddRange(got); else n.Add(o); } tbRows = n; PrevRun l; if (tbLast.TryGetValue(sel, out l)) l.Rows = n; } tbCanvas.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
+                    if (got == null) { try { BeginInvoke((Action)delegate { if (run.LetGo) return; /* 19 Dec (T11-2): let go after Stop - its late ending never touches the next run */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); }); } catch (InvalidOperationException) { tbBusy = false; } return; }
+                    try { BeginInvoke((Action)delegate { if (run.LetGo) return; /* 19 Dec (T11-2): let go after Stop - its late ending never touches the next run */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); if (tbSel == sel && tbRows == rows0) { var n = new List<string[]>(); foreach (var o in rows0) { if (o.Length > 5 && o[5] == act) n.AddRange(got); else n.Add(o); } tbRows = n; PrevRun l; if (tbLast.TryGetValue(sel, out l)) l.Rows = n; } tbCanvas.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
                 }, TaskCreationOptions.LongRunning);
             }
             else if (act.StartsWith("fix:", StringComparison.Ordinal)) SecFix(act.Substring(4));
@@ -983,7 +983,7 @@ namespace AdeeboMeter
             { var __bz = Busy.Begin("Finding the MTU per hop"); try { 
                 var dst = Icmp.Resolve4(target); List<PathTools.Hop> hops = null;
                 if (dst != null) hops = PathTools.Trace(dst, 30, () => run.Stop); LabViews.Remember(target, hops);
-                try { BeginInvoke((Action)delegate { tbAt = DateTime.Now; mtuDst = dst; mtuHops = hops; mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); if (dst == null) tbRows = Bad("couldn't find " + target + " (IPv4)"); tbCanvas.Invalidate(); }); } catch { mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; }
+                try { BeginInvoke((Action)delegate { if (run.LetGo) return; /* 19 Dec (T11-2): let go after Stop - its late ending never touches the next run */ tbAt = DateTime.Now; mtuDst = dst; mtuHops = hops; mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); if (dst == null) tbRows = Bad("couldn't find " + target + " (IPv4)"); tbCanvas.Invalidate(); }); } catch { mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
         void MeasureHops(List<PathTools.Hop> which)
@@ -1003,7 +1003,7 @@ namespace AdeeboMeter
                     try { BeginInvoke((Action)tbCanvas.Invalidate); } catch { }
                 }
                 bool measured = !run.Stop && hops.Any(x => x.Mtu > 0);
-                try { BeginInvoke((Action)delegate { mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); Earn("mtu", measured); tbCanvas.Invalidate(); }); } catch { mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; }
+                try { BeginInvoke((Action)delegate { if (run.LetGo) return; /* 19 Dec (T11-2): let go after Stop - its late ending never touches the next run */ mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); Earn("mtu", measured); tbCanvas.Invalidate(); }); } catch { mtuBusy = false; tbBusy = UiActivity.ToolRunning = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 

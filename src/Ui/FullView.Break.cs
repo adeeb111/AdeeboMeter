@@ -44,7 +44,7 @@ namespace AdeeboMeter
                 var __bz = Busy.Begin(L.T("Looking for the break"));
                 try
                 {
-                    BreakCheck.Run(M, r, apps, changed);
+                    BreakCheck.Run(M, r, apps, changed, () => breakStop || IsDisposed);
                     LayerCheck.Run(M, r, lr,
                         (id, ins) => { var t = tools.FirstOrDefault(z => z.Id == id); return t == null ? null : t.Do(ins, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(45) }); },
                         id => { var t = tools.FirstOrDefault(z => z.Id == id); return t != null ? t.Title : id; }, changed, () => breakStop || IsDisposed);

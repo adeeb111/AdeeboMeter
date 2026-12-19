@@ -7693,3 +7693,14 @@ A small change after {0}	{0}-এর পরে ছোট পরিবর্তন
 Rain unknown	বৃষ্টির খবর নেই
 The forecast gave no chance of rain for the next 24 hours.	পূর্বাভাসে আগামী ২৪ ঘণ্টার বৃষ্টির সম্ভাবনা দেওয়া হয়নি।
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	এই চেকআপের সময় নেটওয়ার্ক বদলেছে (স্লিপ বা অন্য নেটওয়ার্ক) - পরিষ্কার উত্তরের জন্য আবার চালান।
+your service board every {0} min	আপনার সার্ভিস বোর্ড প্রতি {0} মিনিটে
+a ping a minute to each watched device	প্রতিটি নজরে রাখা ডিভাইসে মিনিটে একটি পিং
+the stream's server while something streams	কিছু স্ট্রিম চলার সময় স্ট্রিমের সার্ভার
+Stopped	থামানো হয়েছে
+Stopped before it finished - nothing more was sent.	শেষ হওয়ার আগেই থামানো হয়েছে - আর কিছু পাঠানো হয়নি।
+Another checkup is already running - try again when it's done.	আরেকটি চেকআপ ইতিমধ্যে চলছে - শেষ হলে আবার চেষ্টা করুন।
+no readings yet	এখনও কোনো রিডিং নেই
+Not measured - the stream's server never answered	মাপা হয়নি - স্ট্রিমের সার্ভার কখনও সাড়া দেয়নি
+Not enough was measured this week to tell.	এই সপ্তাহে বলার মতো যথেষ্ট মাপা হয়নি।
+Nothing you did hit a problem - though some of it wasn't measured.	আপনি যা করেছেন তার কোনোটিতে সমস্যা হয়নি - যদিও এর কিছু অংশ মাপা হয়নি।
+Couldn't list the installed apps	ইনস্টল করা অ্যাপগুলোর তালিকা পাওয়া যায়নি

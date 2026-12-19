@@ -177,7 +177,7 @@ namespace AdeeboMeter
                 {
                     string note; using (var cr = new StreamReader(Crash.FilePath)) { var cb = new char[6000]; int cn = cr.ReadBlock(cb, 0, cb.Length); note = new string(cb, 0, cn); }   /* L-48: only what's shown is read */ File.Delete(Crash.FilePath + ".seen"); File.Move(Crash.FilePath, Crash.FilePath + ".seen");
                     var once = new System.Windows.Forms.Timer { Interval = 4000 };
-                    once.Tick += delegate { once.Stop(); once.Dispose(); Notes.Add("pc", 2, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), "", "", ""); BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
+                    once.Tick += delegate { once.Stop(); once.Dispose(); Notes.Add("pc", 2, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), "", "", ""); if (!Cfg.Alerts || Alerts.HeldWhy() != "") return;   /* 19 Dec (T8-6): Alerts off and quiet hours hold this balloon too - the note above stays */ BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
                     once.Start();
                 }
             }
@@ -358,7 +358,7 @@ namespace AdeeboMeter
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */
-                string text = string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()).Concat(Cfg.Newer.Take(200).Select(kv => kv.Key + "=" + kv.Value.Replace('\r', ' ').Replace('\n', ' ')))) + "\r\n";   /* a newer version's settings go back as they were */
+                string text = string.Join("\r\n", new[] { "autostart=" + ((Program.Packaged ? StoreStartup.On : autoStart) ? 1 : 0),   /* 19 Dec (T8-10): a Store copy writes Windows' own switch, so an export says what this PC does */ "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()).Concat(Cfg.Newer.Take(200).Select(kv => kv.Key + "=" + kv.Value.Replace('\r', ' ').Replace('\n', ' ')))) + "\r\n";   /* a newer version's settings go back as they were */
                 /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
                    worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
                 lock (setLock) { setPending = text; if (setBusy) return; setBusy = true; }
@@ -550,7 +550,7 @@ namespace AdeeboMeter
             foreach (var s in standby.Values) if (s != r && s.St != Remote.State.Ended) s.End("another phone connected");
             PhoneHub.Fire();   /* the link button turns green with the phone's name; Your phone has End */
             Notes.Add("phone", 0, r.PhoneName, L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), "phone", "", "");
-            try { BalloonIs(null, null); tray.ShowBalloonTip(5000, "AdeeboMeter", r.PhoneName + " " + L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), ToolTipIcon.Info); } catch (InvalidOperationException) { }
+            if (Cfg.Alerts && Alerts.HeldWhy() == "") try { BalloonIs(null, null); tray.ShowBalloonTip(5000, "AdeeboMeter", r.PhoneName + " " + L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), ToolTipIcon.Info); } catch (InvalidOperationException) { }
         }
         // a locked file double-clicked while AdeeboMeter already ran: the new copy left its path here and asked us to open
         void OpenHandedFile()

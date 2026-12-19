@@ -69,10 +69,11 @@ namespace AdeeboMeter
             {
                 if (ss.Count == 0) return;
                 var p = new Part { Id = id, Title = title }; int dips = 0;
-                foreach (var s in ss) foreach (var d in s.Dips) { int c; if (p.Blame.TryGetValue(d.Blame, out c)) p.Blame[d.Blame] = c + 1; dips++; }
+                foreach (var s in ss) foreach (var d in s.Dips) { int c; string bk = p.Blame.ContainsKey(d.Blame ?? "") ? d.Blame : "unsure"; p.Blame.TryGetValue(bk, out c); p.Blame[bk] = c + 1; dips++; }   /* 19 Dec (T12-18): a blame outside the tally counts as unsure, never dropped */
                 double hrs = ss.Sum(s => s.Length.TotalHours);
-                p.Lv = dips == 0 ? 0 : dips >= 5 ? 2 : 1;
-                p.Line = ss.Count + " " + unit + (ss.Count == 1 ? "" : "s") + ", " + Hours(hrs) + " · " + (dips == 0 ? "no dips" : dips + (dips == 1 ? " dip: " : " dips: ") + TallyText(p.Blame, id == "trade" ? Trading.FarName : Streams.FarName));
+                bool heard = ss.Any(s => s.Line.Any(x => x.Length > 2 && x[2] >= 0));   /* T12-18: no readings at all is not a smooth week */
+                p.Lv = dips == 0 ? (heard ? 0 : 3) : dips >= 5 ? 2 : 1;
+                p.Line = ss.Count + " " + unit + (ss.Count == 1 ? "" : "s") + ", " + Hours(hrs) + " · " + (dips == 0 ? (heard ? "no dips" : "not measured - the server never answered") : dips + (dips == 1 ? " dip: " : " dips: ") + TallyText(p.Blame, id == "trade" ? Trading.FarName : Streams.FarName));
                 r.Parts.Add(p);
             };
             sessions("stream", "Streaming", streams, "stream");
@@ -82,7 +83,7 @@ namespace AdeeboMeter
             if (games.Count > 0)
             {
                 var p = new Part { Id = "game", Title = "Gaming" };
-                var minutes = games.GroupBy(g => g.T).ToList(); int rough = 0;
+                var minutes = games.GroupBy(g => g.T).Where(mm => mm.Any(g => !double.IsNaN(g.Loss) || !double.IsNaN(g.P95))).ToList(); int rough = 0;   /* T12-18: only minutes that measured something are watched */
                 foreach (var mm in minutes)
                 {
                     if (!mm.Any(g => g.Loss >= 2 || g.P95 > 150)) continue;
@@ -90,15 +91,16 @@ namespace AdeeboMeter
                     p.Blame[double.IsNaN(gw) ? "unsure" : gw > 80 ? "home" : "provider"]++;
                 }
                 double hrs = minutes.Count / 60.0; string names = string.Join(", ", games.Select(g => g.Game).Distinct().Take(3).Select(GameName));
-                p.Lv = rough == 0 ? 0 : rough >= 15 ? 2 : 1;
-                p.Line = names + " · " + Hours(hrs) + " watched · " + (rough == 0 ? "no rough minutes" : rough + (rough == 1 ? " rough minute: " : " rough minutes: ") + TallyText(p.Blame, "the game's server"));
+                p.Lv = minutes.Count == 0 ? 3 : rough == 0 ? 0 : rough >= 15 ? 2 : 1;
+                p.Line = names + " · " + Hours(hrs) + " watched · " + (minutes.Count == 0 ? "not measured" : rough == 0 ? "no rough minutes" : rough + (rough == 1 ? " rough minute: " : " rough minutes: ") + TallyText(p.Blame, "the game's server"));
                 r.Parts.Add(p);
             }
             foreach (var p in r.Parts) foreach (var o in Order) r.Blame[o] += p.Blame[o];
-            r.Lv = r.Parts.Count == 0 ? 0 : r.Parts.Max(p => p.Lv);
+            r.Lv = r.Parts.Count == 0 ? 0 : r.Parts.Where(p => p.Lv <= 2).Select(p => p.Lv).DefaultIfEmpty(3).Max();
             int total = r.Blame.Values.Sum(); var top = r.Blame.OrderByDescending(kv => kv.Value).First();
             if (r.Parts.Count == 0) r.Head = "";
-            else if (total == 0) r.Head = r.Parts.Any(p => p.Id == "net") ? "Apart from the outages below, everything you did ran smooth." : "A smooth week - nothing you did hit a problem.";
+            else if (r.Parts.All(p => p.Lv == 3)) r.Head = "Not enough was measured this week to tell.";
+            else if (total == 0) r.Head = r.Parts.Any(p => p.Lv == 3) ? "Nothing you did hit a problem - though some of it wasn't measured." : r.Parts.Any(p => p.Id == "net") ? "Apart from the outages below, everything you did ran smooth." : "A smooth week - nothing you did hit a problem.";
             else r.Head = (top.Value * 2 > total ? "Most of this week's trouble: " : "This week's trouble, biggest share: ") + Low(WatchKit.BlameName(top.Key, "the services' own servers")) + " (" + top.Value + " of " + total + ")";
             return r;
         }

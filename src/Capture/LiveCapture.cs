@@ -112,7 +112,8 @@ namespace AdeeboMeter
                 new Thread(() => Pump(src, dst)) { IsBackground = true, Name = "capture pipe", Priority = ThreadPriority.BelowNormal }.Start();
                 var lpErr = lp.Err;
                 new Thread(() => { try { string el; while ((el = lpErr.ReadLine()) != null) TsErr(el); } catch (IOException) { } catch (ObjectDisposedException) { } }) { IsBackground = true, Name = "tshark errors", Priority = ThreadPriority.BelowNormal }.Start();
-                var t = new Thread(Reader) { IsBackground = true, Name = "tshark", Priority = ThreadPriority.BelowNormal }; reader = t; t.Start();
+                var p0 = ts; var o0 = tsOut;   /* 19 Dec (T11-6): the reader is bound to this tshark when it starts, not to whichever is current when its thread runs */
+                var t = new Thread(() => Reader(p0, o0)) { IsBackground = true, Name = "tshark", Priority = ThreadPriority.BelowNormal }; reader = t; t.Start();
                 // ring buffer for Sniff
                 try { Directory.CreateDirectory(RingDir); foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
                 var rp = new ProcessStartInfo(Dumpcap, "-i \"" + iface + "\" -p -q -b filesize:20000 -b files:5 -w \"" + Path.Combine(RingDir, "ring.pcapng") + "\"") { WorkingDirectory = Path.GetDirectoryName(Dumpcap), UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
@@ -172,14 +173,15 @@ namespace AdeeboMeter
             if (was) Program.Log("Live capture stopped");
         }
 
-        void Reader()
+        void Reader(Process p, StreamReader o)
         {
-            var p = ts; var o = tsOut; if (p == null || o == null) return;
+            if (p == null || o == null) return;
             try
             {
                 string line;
                 while (running && (line = o.ReadLine()) != null)
                 {
+                    if (p != ts) break;   /* T11-6: a replaced tshark's buffered lines never land in the new session's counts */
                     try { Parse(line); } catch { }
                     if ((DateTime.UtcNow - started).TotalMinutes > MaxMinutes) { Error = Voice.P("Stopped after " + MaxMinutes + " minutes so it doesn't nibble your CPU forever. Press Start for more.", "Stopped automatically after " + MaxMinutes + " minutes."); running = false; break; }
                 }

@@ -120,6 +120,9 @@ namespace AdeeboMeter
             if (Cfg.OutMap) l.Add(AdeeboMeter.L.T("the world outage list when the map is open"));
             if (Cfg.KickoffRemind && Cfg.Sports && !Cfg.Off("sports")) l.Add(AdeeboMeter.L.T("match times near your teams' games"));
             if (Cfg.TradeEvening && !Cfg.Off("trade")) l.Add(AdeeboMeter.L.T("your broker in the evening session"));
+            { int bm; string bl; Sectors.Watch(out bm, out bl); if (bm > 0) l.Add(string.Format(AdeeboMeter.L.T("your service board every {0} min"), bm)); }   /* 19 Dec (T8-8): the timers About lists are named here too */
+            if (DevWatch.Count > 0) l.Add(AdeeboMeter.L.T("a ping a minute to each watched device"));
+            if (Cfg.Streams && !Cfg.Off("stream")) l.Add(AdeeboMeter.L.T("the stream's server while something streams"));
             if (Online.On) l.Add(AdeeboMeter.L.T("online lookups (") + Math.Ceiling(Online.Left.TotalMinutes) + AdeeboMeter.L.T(" min left)"));
             return l.Count == 0 ? AdeeboMeter.L.T("Right now this PC sends nothing in the background.") : AdeeboMeter.L.T("Right now this PC sends: ") + string.Join(" · ", l) + ".";
         }

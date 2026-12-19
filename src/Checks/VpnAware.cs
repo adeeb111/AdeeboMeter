@@ -39,7 +39,7 @@ namespace AdeeboMeter
             { "azurevpn", new[] { "Azure VPN Client", "VPN" } }, { "f5fpclientw", new[] { "F5 BIG-IP Edge Client", "VPN" } } };
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
-        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp; public IPAddress FarSide; }
+        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp, FarIsDns; public IPAddress FarSide; }
         public static Info Detect()
         {
             var i = new Info();
@@ -61,6 +61,7 @@ namespace AdeeboMeter
                         if (idx >= 0) i.FullTunnel = Routes.Read().Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
                     }
                     catch (NetworkInformationException) { }
+                i.FarIsDns = ip.DnsAddresses.Any(d => d.AddressFamily == AddressFamily.InterNetwork);   /* 19 Dec (T12-7): the row names what it timed */
                 i.FarSide = ip.DnsAddresses.FirstOrDefault(d => d.AddressFamily == AddressFamily.InterNetwork) ?? ip.GatewayAddresses.Select(g => g.Address).FirstOrDefault(g => g.AddressFamily == AddressFamily.InterNetwork && !g.Equals(IPAddress.Any));
                 break;
             }
@@ -104,13 +105,17 @@ namespace AdeeboMeter
             if (i.AdapterUp && i.FarSide != null)
             {
                 run.Status = string.Format(L.T("Timing the tunnel (to {0})..."), i.FarSide);
-                double far = Median(i.FarSide, 7, () => run.Stop);
+                /* 19 Dec (T12-7): a median of the few that answered isn't the tunnel's time - under half answering is said, not timed */
+                int asked = 0, got = 0; var farL = new List<double>();
+                for (int k2 = 0; k2 < 7 && !run.Stop; k2++) { asked++; double v = Ms(i.FarSide); if (!double.IsNaN(v)) { got++; farL.Add(v); } System.Threading.Thread.Sleep(200); }
+                farL.Sort(); double far = got * 2 > asked && got > 0 ? farL[farL.Count / 2] : double.NaN;
+                string farName = i.FarIsDns ? "the VPN's DNS server" : "the VPN's gateway";
                 rows.Add(R(3, "-", "", "", "m"));
                 rows.Add(R(double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0, "Your router", double.IsNaN(gw) ? "-" : Math.Round(gw) + " ms", "", "m"));
-                rows.Add(R(double.IsNaN(far) ? 3 : far > 80 ? 2 : far > 40 ? 1 : 0, "The VPN's far side", double.IsNaN(far) ? "no answer from " + i.FarSide : Math.Round(far) + " ms (" + i.FarSide + ", the VPN's DNS server)", "", "m"));
-                rows.Add(R(double.IsNaN(net) ? 3 : 0, "The whole trip to the internet", double.IsNaN(net) ? "-" : Math.Round(net) + " ms", "", "m"));
+                rows.Add(R(double.IsNaN(far) ? 3 : far > 80 ? 2 : far > 40 ? 1 : 0, "The VPN's far side", double.IsNaN(far) ? (got > 0 ? "only " + got + " of " + asked + " answered (" + i.FarSide + ", " + farName + ")" : "no answer from " + i.FarSide) : Math.Round(far) + " ms (" + i.FarSide + ", " + farName + ")" + (got < asked ? " · " + (asked - got) + " of " + asked + " lost" : ""), "", "m"));
+                rows.Add(R(double.IsNaN(net) ? 3 : net > 150 ? 2 : net > 80 ? 1 : 0, "The whole trip to the internet",   /* T12-7: graded like the rest, never green at any time */ double.IsNaN(net) ? "-" : Math.Round(net) + " ms", "", "m"));
                 string verdict = Verdict(gw, far, net, i.FullTunnel);
-                if (verdict != "") rows.Add(R(verdict.StartsWith("Your VPN", StringComparison.Ordinal) ? 1 : 0, "What it means", verdict, "", "i"));
+                if (verdict != "") rows.Add(R(verdict.StartsWith("Your VPN", StringComparison.Ordinal) || verdict.StartsWith("The tunnel adds", StringComparison.Ordinal) ? 1 : 0, "What it means", verdict, "", "i"));
             }
             else if (i.Zero) rows.Add(R(3, "What it means", "With a zero-trust client the extra time is inside the service - compare the same site with the client paused (if your company allows it) using Before / after.", "", "i"));
             return rows;

@@ -7693,3 +7693,14 @@ A small change after {0}	تغيير بسيط بعد {0}
 Rain unknown	المطر غير معروف
 The forecast gave no chance of rain for the next 24 hours.	لم تعطِ النشرة احتمالًا للمطر في الـ 24 ساعة القادمة.
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	تغيّرت الشبكة أثناء هذا الفحص (سكون أو شبكة أخرى) - أعد تشغيله لإجابة واضحة.
+your service board every {0} min	لوحة خدماتك كل {0} دقيقة
+a ping a minute to each watched device	اختبار ping كل دقيقة لكل جهاز مراقَب
+the stream's server while something streams	خادم البث أثناء تشغيل بث
+Stopped	تم الإيقاف
+Stopped before it finished - nothing more was sent.	أُوقف قبل أن ينتهي - لم يُرسَل شيء آخر.
+Another checkup is already running - try again when it's done.	يوجد فحص آخر قيد التشغيل - حاول مجددًا عند انتهائه.
+no readings yet	لا قراءات بعد
+Not measured - the stream's server never answered	غير مقيس - لم يُجب خادم البث أبدًا
+Not enough was measured this week to tell.	لم يُقَس ما يكفي هذا الأسبوع للحكم.
+Nothing you did hit a problem - though some of it wasn't measured.	لم يواجه أي شيء فعلته مشكلة - مع أن جزءًا منه لم يُقَس.
+Couldn't list the installed apps	تعذّر سرد التطبيقات المثبّتة

@@ -159,3 +159,50 @@ here are still open.
 | T7-3 | fixed | parts.txt written flushed + renamed |
 | T7-4 | fixed | Store.Write, EcKeys.Save and WriteSafe flush to the disk before the rename (Program.WriteFlushed) |
 | T7-5 | fixed | Cert/RADIUS histories: one lock, lazy capped reads, flushed + renamed writes |
+| T8-4 | fixed | A view keeps every widget style Settings offers (Corner.Known); the view card names them |
+| T8-5 | fixed | Unpinning the watched first destination turns the all-day watch off - it never moves to another address |
+| T8-6 | fixed | Phone-connected and crash balloons respect Alerts off, quiet hours, presenting and phone mute (the notes stay) |
+| T8-7 | fixed | History off: usage, baselines and seen-apps are kept in memory only, not written |
+| T8-8 | fixed | "Right now this PC sends" names the service board, watched devices and stream-server checks |
+| T8-9 | fixed | The pace pick no longer undoes the calls answer |
+| T8-10 | fixed | A Store copy saves Windows' real startup switch |
+| T9-4 | fixed | The tool picture takes the worst row: a warning beside a fine row draws as a warning |
+| T9-5 | fixed | USB power verdict: unknown when nothing could be read; "every device read fits (N not read)" when some couldn't |
+| T9-6 | fixed | A missing delay-load DLL is a level-1 "starts; a feature may not work", not level 2 |
+| T9-7 | fixed | Handles and disk latency stopped early say so; disk latency says the seconds it watched |
+| T9-8 | fixed | New key: an unknown purpose or type is asked about; "standard"/"P-384 (...)" as the hint spells them are understood |
+| T9-9 | fixed | FreeName skips folders too |
+| T9-10 | fixed | Bank of Canada: all seven groups and both Canada series must be there, or it's stale and fetched again |
+| T10-1 | fixed | Ask's DNS button opens the DNS race (tool:dnsrace); self-test follows |
+| T10-2 | fixed | 14 tb. terms written; the example self-test now fails a tool without one |
+| T10-3 | fixed | Security rows: measured only for the four that ask the network; the rest say Windows said so |
+| T10-4 | fixed | Everything skips the flows of checkups that ask for a site - no default github.com |
+| T11-1 | fixed | The checkup verdict and the busy flag are set together on the UI thread |
+| T11-2 | fixed | Revoke and MTU completions drop a let-go run's late ending |
+| T11-3 | fixed | Phone and assistant checks on the shared runner go one at a time |
+| T11-4 | fixed | Markets search: Enter waits for the search in flight |
+| T11-5 | fixed | Where's the break?: Stop is heard between steps and TTL probes; a stopped run says "Stopped", never a break |
+| T11-6 | fixed | LiveCapture reader bound to its own tshark; a replaced one's lines are dropped |
+| T11-7 | fixed | Timeline events go list → file → alert one at a time (an order lock; readers still only wait on the list) |
+| T11-8 | fixed | One checkup at a time across the app (Problem page, Terminal, assistants) |
+| T12-7 | fixed | VPN: whole trip graded; far side needs half its probes to answer (loss shown); the row names DNS server or gateway; "adds N ms" is worth a look |
+| T12-8 | fixed | PC vs phone: a missing number is "Can't compare" (unknown); most PC requests failing counts as not online |
+| T12-9 | fixed | GPN check: a far end that never answered is "Can't tell" (Stop was already handled) |
+| T12-10 | fixed | Doctor snapshot marks sections it couldn't read whole (registry, adapters, hosts, tasks at the cap); the diff leaves them out. SystemComponent read as Unwanted does |
+| T12-11 | fixed | Server change: a failed MX/NS/cert/banner read against an up server shows "not read this time"; the baseline keeps the last value |
+| T12-12 | fixed | HideSecrets: numbers, prefixed/suffixed names, name: value; Bearer hidden first |
+| T12-13 | fixed | Signed: a revoked signer is refused (cache-only revocation; unknown falls back to the signature); O= matched as its own part |
+| T12-14 | fixed | SNMP: PoE off/unknown, LAG with no known members, printer with unread errors or other/unknown state, UPS source "other" - none green |
+| T12-15 | fixed | Network sign-in with one log unread is unknown; an unreadable DHCP log is said |
+| T12-16 | fixed | Listen: stopped or cut short says how long it listened, never "heard nothing in 60 s" |
+| T12-17 | fixed | Streaming: no far readings = "not measured", never smooth; the dip grid covers 24 hours |
+| T12-18 | fixed | Weekly: unmeasured game minutes and unanswered sessions aren't "smooth"; unknown blames count as unsure; the headline says when little was measured |
+| T12-19 | fixed | UDP MTU: a refusal after the server answered stops the search ("at least N"); the QUIC no-answer text names the 1,200-byte minimum |
+| T12-20 | fixed | Disk test: every 4 KB page unique; a test that wrote under 32 MB or timed no small reads isn't kept as the last result |
+| T13-2 | fixed | "ddd t"/"dddd t" became Draw.Loc("ddd HH:mm") - the time shows, in the user's clock style |
+| T13-3 | fixed | Draw.io export keeps only XML 1.0 characters (XmlOk) |
+| T13-4 | fixed | Shell jq escapes every control character (JqStr) |
+| T13-5 | fixed | Terminal copy and saved log drop ANSI/OSC sequences and control characters (ShPlain) |
+| T13-6 | fixed | My storage and My apps draw names through Program.Plain |
+| T14-3 | fixed | Security picture: a failed apps read says "Couldn't list the installed apps", never "None found" |
+| T14-4 | fixed | Every tool is decided for phone/assistants: 19 read-only ones added (4 heavy), 7 stay on the PC; the example self-test fails an undecided tool |

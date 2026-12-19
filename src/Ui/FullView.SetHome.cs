@@ -218,7 +218,7 @@ namespace AdeeboMeter
                 Act(overviewCanvas, r, delegate
                 {
                     if (step == 0) Cfg.WidgetStyle = id;
-                    else if (step == 1) { Cfg.ApplyPreset(id); Policy.Apply(); M.Nudge(); }
+                    else if (step == 1) { Cfg.ApplyPreset(id); if (setupUses != null && setupUses.Count > 0) Cfg.Call = setupUses.Contains("calls"); Policy.Apply(); M.Nudge(); }   /* 19 Dec (T8-9): the pace never undoes the first answer - calls stay as picked there */
                     else { if (id == "plain") Voice.Serious = true; else { Voice.Serious = false; Lines.Persona = id; Lines.Mood = "chill"; } }
                     if (step == 2) { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; } else { setupStep = step + 2; Cfg.Save(); }   /* Simple unless step 1 chose Troubleshooting: no fifth question */
                     Cfg.Save(); Invalidate(true);

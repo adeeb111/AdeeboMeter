@@ -80,15 +80,16 @@ namespace AdeeboMeter
             if (a.NoPhone || a.NoAnswer || a.Stopped) { rows.AddRange(Missing(a)); if (pc != null) rows.Add(R(3, "This PC", Ms(pc[0]) + " to Cloudflare (7 web requests)", "", "i")); return rows; }
             double ph = Num(a.Rows, "Delay to the internet"), pj = Num(a.Rows, "Request-time spread");
             bool cell = (a.Head ?? "").IndexOf("mobile data", StringComparison.OrdinalIgnoreCase) >= 0, phoneDead = a.Rows.Any(r => r[1] == "Connection" && r[0] == "2");
-            double p = pc == null ? double.NaN : pc[0]; bool pcDead = pc != null && double.IsNaN(p);
+            double p = pc == null ? double.NaN : pc[0]; bool pcDead = pc != null && (double.IsNaN(p) || pc[2] > 3);   /* 19 Dec (T12-8): most of its 6 timed requests failing is not "online" */
             string verdict, adv;
             if (pcDead && phoneDead) { verdict = "Neither reaches the internet"; adv = cell ? "Even mobile data fails - likely a wider outage, or the phone has no signal." : "Both are on the same network: the router or the provider. Restart the router; if it stays down, check the provider's outage page."; }
             else if (pcDead) { verdict = "Your phone is online, this PC isn't"; adv = cell ? "The phone is on mobile data, so the home internet may be down - or just this PC. Turn the phone's Wi-Fi on and run this again to tell which." : "Same network, so it's this PC: its Wi-Fi or cable, a VPN, a firewall or proxy. Try the Full checkup."; }
             else if (phoneDead) { verdict = "This PC is online, your phone isn't"; adv = "It's the phone: its Wi-Fi, mobile data or a blocker/VPN app on it."; }
             else if (!double.IsNaN(p) && !double.IsNaN(ph) && p > ph + 40) { verdict = "This PC is slower than your phone"; adv = cell ? "Your phone on mobile data is faster than the home connection right now - the home line or Wi-Fi is the slow part." : "Same network, so the slow part is on this PC: Wi-Fi signal, a busy upload, a VPN or a program using the line."; }
             else if (!double.IsNaN(p) && !double.IsNaN(ph) && ph > p + 40) { verdict = "Your phone is slower than this PC"; adv = cell ? "Mobile data is slower here than your home internet - normal indoors." : "Same network, so it's the phone's Wi-Fi: distance, walls or the 2.4 GHz band."; }
+            else if (double.IsNaN(p) || double.IsNaN(ph)) { verdict = "Can't compare"; adv = double.IsNaN(p) ? "This PC's own time couldn't be measured here (online lookups are off)." : "The phone's answer had no time to compare."; }   /* T12-8: a missing number is never "the same" */
             else { verdict = "About the same"; adv = cell ? "Your home internet and mobile data look alike right now." : "Both see the same network the same way - if something felt slow, it's more likely the app or website."; }
-            rows.Add(R(pcDead || phoneDead ? 2 : verdict == "About the same" ? 0 : 1, "Verdict", verdict, adv, "i"));
+            rows.Add(R(pcDead || phoneDead ? 2 : verdict == "Can't compare" ? 3 : verdict == "About the same" ? 0 : 1, "Verdict", verdict, adv, "i"));
             rows.Add(R(3, "This PC", pc == null ? "ping " + Ms(m.Latest.Ping) + " (IT turned off online lookups)" : pcDead ? "no answer" : Ms(p) + " to Cloudflare, spread " + Ms(pc[1]), "7 small web requests, like the phone's.", "i"));
             rows.Add(R(3, "Your phone", phoneDead ? "no answer" : Ms(ph) + " to Cloudflare, spread " + Ms(pj), a.Head, "i"));
             foreach (var r in a.Rows) rows.Add(R(int.Parse(r[0], CultureInfo.InvariantCulture), "Phone - " + r[1], r[2], r[3], "i"));

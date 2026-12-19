@@ -64,6 +64,17 @@ namespace AdeeboMeter
                 if (t1 == t2 || !Regex.IsMatch(t1, @"^x\.txt\.[0-9a-f]{12}\.tmp$")) bad.Add("tmp names: " + t1 + " " + t2);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("fix19: what leaves the app is clean - secrets hidden, JSON and XML valid, no terminal escapes", () =>
+            {
+                var bad = new List<string>();
+                foreach (var t in new[] { "{\"token\": 123456789}", "{\"api_key\": 98765}", "aws_secret_access_key=AKIAXYZ&x=1", "x-api-key: abc123", "password: hunter2", "Authorization: Bearer abcdefghijk" })
+                { string h = Reach.HideSecrets(t); if (h.IndexOf("123456789", StringComparison.Ordinal) >= 0 || h.IndexOf("98765", StringComparison.Ordinal) >= 0 || h.IndexOf("AKIAXYZ", StringComparison.Ordinal) >= 0 || h.IndexOf("abc123", StringComparison.Ordinal) >= 0 || h.IndexOf("hunter2", StringComparison.Ordinal) >= 0 || h.IndexOf("abcdefghijk", StringComparison.Ordinal) >= 0) bad.Add("not hidden: " + h); }
+                if (Reach.HideSecrets("design: blue, author: me") != "design: blue, author: me") bad.Add("an ordinary word hidden");
+                if (FullView.JqStr("a\u0001b\bc") != "\"a\\u0001b\\bc\"") bad.Add("jq: " + FullView.JqStr("a\u0001b\bc"));
+                if (FullView.XmlOk("a\u0000b\u001Bc\td") != "abc\td") bad.Add("xml");
+                if (FullView.ShPlain("\u001B[31mred\u001B[0m \u001B]0;title\u0007x\u0007") != "red x") bad.Add("escapes: " + FullView.ShPlain("\u001B[31mred\u001B[0m \u001B]0;title\u0007x\u0007"));
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

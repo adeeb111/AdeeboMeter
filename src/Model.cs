@@ -113,7 +113,12 @@ namespace AdeeboMeter
         public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; public int Part = -1; }   /* Part (19 Dec, T4-10): which part of the path a verdict was about, 0 PC .. 3 DNS - read from the levels, never from the words */   /* T for showing the time; Mono for "how long ago" */
         readonly List<Ev> list = new List<Ev>(); readonly object k = new object();
         public void Add(int lv, string kind, string text) { Add(lv, kind, text, -1); }
+        readonly object order = new object();   /* 19 Dec (T11-7): one event at a time from list to file to alert - two threads can't file them swapped; readers only wait on k */
         public void Add(int lv, string kind, string text, int part)
+        {
+            lock (order) AddInOrder(lv, kind, text, part);
+        }
+        void AddInOrder(int lv, string kind, string text, int part)
         {
             lock (k)
             {

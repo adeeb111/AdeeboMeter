@@ -436,7 +436,7 @@ namespace AdeeboMeter
                 ty += 34 * S;
             }
             string nxName = names[0]; var nx = MarketData.NextSession(MarketData.Exchanges.First(e => e.Name == nxName), DateTime.UtcNow);
-            if (nx != null && nx.Item1 > DateTime.Now) { var span = nx.Item1 - DateTime.Now; MkText(g, L.T("Next open:") + " " + L.T(nxName) + " " + nx.Item1.ToString(AdeeboMeter.Draw.Loc("dddd t"), CultureInfo.CurrentCulture) + " · " + L.T("in") + " " + (span.Days > 0 ? span.Days + " " + L.T("d") + " " : "") + span.Hours + " " + L.T("h") + " " + span.Minutes + " " + L.T("min"), Paper.Small, Paper.Muted, x + 16 * S, ty + 4 * S); }
+            if (nx != null && nx.Item1 > DateTime.Now) { var span = nx.Item1 - DateTime.Now; MkText(g, L.T("Next open:") + " " + L.T(nxName) + " " + nx.Item1.ToString(AdeeboMeter.Draw.Loc("dddd HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T("in") + " " + (span.Days > 0 ? span.Days + " " + L.T("d") + " " : "") + span.Hours + " " + L.T("h") + " " + span.Minutes + " " + L.T("min"), Paper.Small, Paper.Muted, x + 16 * S, ty + 4 * S); }
             return r.Bottom + 16 * S;
         }
         float MkWatchDesk(Graphics g, float x, float y, float w)
@@ -549,6 +549,7 @@ namespace AdeeboMeter
                     // PX-ML10 / DAY1-L3: the ticker you typed is always offered (with or without a key), labelled as such
                     string tq = q.ToUpperInvariant(); string[] typed = MarketData.ValidSym(tq) && !local.Any(c => c[0] == tq) ? new[] { tq, L.T("Ticker as typed:"), MarketData.Venue(tq) } : null;
                     if (!MarketData.HasQuoteKey()) { found = local; if (typed != null) found.Add(typed); fill(); return; }
+                    if (!go.Enabled) return;   /* 19 Dec (T11-4): one search at a time - Enter too */
                     go.Enabled = false; go.Text = L.T("Searching...");
                     System.Threading.Tasks.Task.Factory.StartNew(() => MarketData.Search(q)).ContinueWith(t => { try { f.BeginInvoke((Action)delegate { if (f.IsDisposed) return; go.Enabled = true; go.Text = L.T("Search"); found = local.Concat(t.Result.Where(z => !local.Any(c => c[0] == z[0]))).Take(20).ToList(); if (typed != null && !found.Any(z => z[0] == typed[0])) found.Add(typed); fill(); }); } catch (InvalidOperationException) { } });
                 };

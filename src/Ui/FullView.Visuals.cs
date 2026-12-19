@@ -162,7 +162,7 @@ namespace AdeeboMeter
         int VisLevel()
         {
             var rs = VisRows(); if (rs.Count == 0) return -1;
-            if (rs.Any(o => o[0] == "2")) return 2; if (rs.Any(o => o[0] == "0")) return 0; return rs.Any(o => o[0] == "1") ? 1 : 0;
+            if (rs.Any(o => o[0] == "2")) return 2; if (rs.Any(o => o[0] == "1")) return 1; return 0;   /* 19 Dec (T9-4): the worst row sets the picture - a warning beside a fine row is a warning */
         }
         static double VNum(string text, string pattern)
         {

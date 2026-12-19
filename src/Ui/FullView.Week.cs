@@ -23,7 +23,7 @@ namespace AdeeboMeter
                 float cy = y + 16 * S;
                 /* review 1.1.6 U4 #9: the title column fits the widest translated title (up to a third of the card) */
                 float tcol = Math.Min(w / 3, Math.Max(106 * S, r.Parts.Count == 0 ? 0 : r.Parts.Max(p => (float)Math.Ceiling(g.MeasureString(L.T(p.Title), Draw.fBodyB).Width)) + 6 * S));
-                using (var hb = new SolidBrush(r.Lv == 0 ? Theme.Ink : Theme.LvText(Math.Min(2, r.Lv)))) g.DrawString(L.T(r.Head), Draw.fName, hb, new RectangleF(x + 20 * S, cy, w - 40 * S, hh + 4)); cy += hh + 10 * S;
+                using (var hb = new SolidBrush(r.Lv == 0 || r.Lv == 3 ? Theme.Ink : Theme.LvText(r.Lv)))   /* 3 = not measured: plain, never red */ g.DrawString(L.T(r.Head), Draw.fName, hb, new RectangleF(x + 20 * S, cy, w - 40 * S, hh + 4)); cy += hh + 10 * S;
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                     // Review-2: a page this view hides (Trading in Gamer + Streamer) goes last, marked as earlier activity
                     foreach (var p in r.Parts.OrderBy(z => z.Id != "net" && Cfg.Off(z.Id == "game" ? "gamer" : z.Id) ? 1 : 0))
@@ -50,7 +50,7 @@ namespace AdeeboMeter
                     Act(overviewCanvas, pr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); });
                     lx = pr.Right + 20 * S;
                 }
-                if (r.Lv > 0) lx = InvLink(g, overviewCanvas, lx, cy + 8 * S, tb == "wifi" ? "drops" : tb == "pc" ? "pc" : "slow", "week", L.T(r.Head), DateTime.Now.AddDays(-7), DateTime.Now);   /* a side door: the week's bad moments as a case */
+                if (r.Lv == 1 || r.Lv == 2) lx = InvLink(g, overviewCanvas, lx, cy + 8 * S, tb == "wifi" ? "drops" : tb == "pc" ? "pc" : "slow", "week", L.T(r.Head), DateTime.Now.AddDays(-7), DateTime.Now);   /* a side door: the week's bad moments as a case */
                 if (tb != null) LessonLink(g, overviewCanvas, WatchKit.Lesson(tb, "stream"), lx, cy + 8 * S);
                 return card.Bottom + 22 * S;
             }

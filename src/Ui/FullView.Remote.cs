@@ -28,20 +28,28 @@ namespace AdeeboMeter
             "gpn", "afterstream", "golive", "prematch", "besttime", "tonight", "console", "month", "sixmonths", "rushhour", "wakeup", "capfc", "dltime", "ipv6score",
             "vpnleak", "roast", "therapy", "letter", "bluetooth", "dupip", "winev", "auth", "dc", "gpo", "certs", "fw", "listen", "events", "timesrc", "pressure",
             "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap",
-            "hidden", "laptop" };
+            "hidden", "laptop",
+            /* 19 Dec (T14-4): every tool is decided - these read-only checks and calculators are offered too */
+            "dnsrace", "pcsecure", "bsod", "startup", "printer", "mypc", "disklat", "endurance", "usbtree", "edid", "pcie", "handles", "udpmtu", "asexplore",
+            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp" };
+        // ...and these stay on the PC: a file path on this PC (dlls, chain, certcmds), environment values that can hold secrets (envvars),
+        // a saved snapshot a phone could overwrite (netsnap), a run the PC itself must time (both, measure)
+        static readonly HashSet<string> RemoteStaysHere = new HashSet<string> { "dlls", "chain", "certcmds", "envvars", "netsnap", "both", "measure" };
         static readonly HashSet<string> RemoteNoGroups = new HashSet<string> { "snmp", "snmpif", "snmptraffic", "snmpcpu", "snmplldp", "snmpsens", "snmpsnap", "snmpmac", "snmpvlan", "snmppoe", "snmplag", "snmpprn", "snmpups", "snmpwalk", "mibs", "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certfile", "pfx", "csr", "certconv", "hashf", "b64" };
         static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures */
         // AM-CG-317/318: boxes a phone may not fill - they change something on the PC (start or stop a watch, delete saved runs)
         // or put heavy load on it (the long disk test writes up to 8 GB). The phone never sees them; the PC always runs them empty.
         static readonly Dictionary<string, int[]> RemoteLocked = new Dictionary<string, int[]> { { "board", new[] { 1 } }, { "gamecompare", new[] { 2 } }, { "diskspeed", new[] { 1 } }, { "inventory", new[] { 0, 1 } } };
         static bool Locked(string id, int i) { int[] l; return RemoteLocked.TryGetValue(id, out l) && l.Contains(i); }
-        static readonly HashSet<string> RemoteHeavy = new HashSet<string> { "speedtest", "bloat", "mtr", "iperf", "diskspeed", "ramcheck", "cpuheld", "checkup", "gamecompare", "hidden", "pcwhy" };
+        static readonly HashSet<string> RemoteHeavy = new HashSet<string> { "mypc", "disklat", "dnsrace", "twamp", "speedtest", "bloat", "mtr", "iperf", "diskspeed", "ramcheck", "cpuheld", "checkup", "gamecompare", "hidden", "pcwhy" };
         bool RemoteOk(Tool t)
         {
             if (t == null || !RemoteYes.Contains(t.Id) || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
             if (t.Inputs.Any(SecretInput)) return false;
             return t.Do != null || t.Id == "mtu";
         }
+        // the self-test: a tool nobody decided about (in no list) is drift, not a choice
+        internal List<string> RemoteUndecided() { return Tools2().Select(t => t.Id).Where(id => !RemoteYes.Contains(id) && !RemoteNo.Contains(id) && !RemoteNoGroups.Contains(id) && !RemoteStaysHere.Contains(id) && !LabGate.Contains(id) && !SenderGate.Contains(id)).ToList(); }
         internal bool RemoteAllowed(string id) { return id == "checkup" || id == "feltslow" || RemoteOk(Tools2().FirstOrDefault(z => z.Id == id)); }
 
         // the list the phone shows: group, title, and each box's own label, hint and default (AM-CG-290/293/295/300)
@@ -112,6 +120,7 @@ namespace AdeeboMeter
 
         // a check started from the phone: runs here off the UI thread (this view is never shown). done(title, rows, hops):
         // hops are the path (MTR, MTU) as number, address, ms, detail, level - drawn on the phone like on the PC
+        static readonly System.Threading.SemaphoreSlim remoteGate = new System.Threading.SemaphoreSlim(1, 1);
         internal void RemoteRun(string id, string[] input, Toolkit.Run run, Action<string, List<string[]>, List<string[]>> done)
         {
             var t = Tools2().FirstOrDefault(z => z.Id == id);
@@ -124,6 +133,7 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res; List<string[]> hops = null;
+                remoteGate.Wait();   /* 19 Dec (T11-3): the phone and an assistant share this runner - one check at a time, so an MTR's hops are its own */
                 try
                 {
                     if (id == "mtu") res = RemoteMtu(a.Length > 0 ? a[0] : "", run, out hops);
@@ -134,6 +144,7 @@ namespace AdeeboMeter
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; res = new List<string[]> { R4("2", "Didn't finish", e.Message, "") }; }
+                finally { remoteGate.Release(); }
                 done(L.T(t.Title), res.Where(o => o != null && !IsSecretRow(o)).ToList(), hops);
             }, TaskCreationOptions.LongRunning);
         }

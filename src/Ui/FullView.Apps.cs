@@ -293,7 +293,7 @@ namespace AdeeboMeter
                             else g.DrawLines(pen, new[] { new PointF(mx - c / 2, my - c), new PointF(mx + c / 2, my), new PointF(mx - c / 2, my + c) });
                     }
                     double[] run; bool running = appsRun.TryGetValue(a.Name, out run);
-                    g.DrawString(a.Name, Draw.fBody, ink, new RectangleF(row.X + 26 * S, row.Y + 5 * S, nameW - 30 * S, 20 * S), nf);
+                    g.DrawString(Program.Plain(a.Name), Draw.fBody, ink,   /* T13-6 */ new RectangleF(row.X + 26 * S, row.Y + 5 * S, nameW - 30 * S, 20 * S), nf);
                     string meta = a.Publisher + (a.Version != "" ? (a.Publisher != "" ? " · " : "") + a.Version : "");
                     g.DrawString(meta, Draw.fTiny, mut, new RectangleF(row.X + 26 * S, row.Y + 25 * S, nameW - 30 * S, 16 * S), nf);
                     float tagX = row.X + nameW;

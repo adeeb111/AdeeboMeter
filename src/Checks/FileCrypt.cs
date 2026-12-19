@@ -326,7 +326,7 @@ namespace AdeeboMeter
             string stem = n.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
             if (n == "" || Reserved.Contains(stem)) n = "opened-file" + (n == "" ? "" : "-" + n);
             string p = Path.Combine(dir, n); int i = 2;
-            while (File.Exists(p)) { p = Path.Combine(dir, Path.GetFileNameWithoutExtension(n) + " (" + i++ + ")" + Path.GetExtension(n)); }
+            while (File.Exists(p) || Directory.Exists(p)) {   /* 19 Dec (T9-9): a folder of that name is taken too */ p = Path.Combine(dir, Path.GetFileNameWithoutExtension(n) + " (" + i++ + ")" + Path.GetExtension(n)); }
             return p;
         }
 

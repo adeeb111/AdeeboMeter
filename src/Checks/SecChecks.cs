@@ -26,7 +26,10 @@ namespace AdeeboMeter
     static class Security
     {
         public sealed class Check { public string Id, Group, Title; public Func<Monitor, List<string>, List<string[]>> Run; }
-        static string[] R(int lv, string title, string val, string adv, string fix) { return new[] { lv.ToString(CultureInfo.InvariantCulture), title, val, adv, "m", fix == null ? "" : "fix:" + fix }; }
+        // 19 Dec (T10-3): where each answer came from - the checks that ask the network themselves are "measured", the rest
+        // are what Windows (its settings, registry, WMI, files) said
+        static readonly HashSet<string> Asked = new HashSet<string>(StringComparer.Ordinal) { "DHCP server", "Router UPnP", "Router admin page", "Router old services" };
+        static string[] R(int lv, string title, string val, string adv, string fix) { return new[] { lv.ToString(CultureInfo.InvariantCulture), title, val, adv, Asked.Contains(title) ? "m" : "w", fix == null ? "" : "fix:" + fix }; }
         static List<string[]> One(int lv, string title, string val, string adv, string fix) { return new List<string[]> { R(lv, title, val, adv, fix) }; }
         static string I(long n) { return n.ToString(CultureInfo.InvariantCulture); }
 

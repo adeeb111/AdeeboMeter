@@ -84,7 +84,7 @@ namespace AdeeboMeter
             string dir = Path.GetDirectoryName(path), sys = Sys32(pe.Is64); var known = KnownDlls();
             var pathDirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';').Select(d => d.Trim()).Where(d => d != "").ToList();
             rows.Add(R(3, Path.GetFileName(path), (pe.Is64 ? "64-bit" : "32-bit") + " · " + pe.Imports.Count + " DLLs it needs at start" + (pe.Delay.Count > 0 ? " · " + pe.Delay.Count + " it loads later" : ""), path, "w"));
-            int missing = 0;
+            int missing = 0, later = 0;   /* 19 Dec (T9-6): delay-load ones apart - they don't stop the program starting */
             foreach (var grp in new[] { Tuple.Create(pe.Imports, false), Tuple.Create(pe.Delay, true) })
                 foreach (var d in grp.Item1.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                 {
@@ -94,11 +94,11 @@ namespace AdeeboMeter
                     else if (File.Exists(Path.Combine(dir, d))) where = "next to the program";
                     else if (File.Exists(Path.Combine(sys, d))) where = "in Windows (" + Path.GetFileName(sys) + ")";
                     else foreach (var pd in pathDirs) { try { if (File.Exists(Path.Combine(Environment.ExpandEnvironmentVariables(pd), d))) { where = "found through PATH: " + pd; break; } } catch (ArgumentException) { } }
-                    if (where == null) missing++;
+                    if (where == null) { if (grp.Item2) later++; else missing++; }
                     rows.Add(R(where == null ? (grp.Item2 ? 1 : 2) : 0, (grp.Item2 ? "later: " : "") + d, where ?? (grp.Item2 ? "not found - only matters when the program reaches the feature that uses it" : "not found - the program won't start without it"), "", "w"));
                 }
-            rows.Insert(1, R(missing == 0 ? 0 : 2, "Verdict", missing == 0 ? "every DLL it names directly is there" : missing + " DLL" + (missing == 1 ? "" : "s") + " not found",
-                missing == 0 ? "Only the first level is checked - a DLL can still miss one of its own." : "Usually fixed by reinstalling the program or its runtime (Visual C++ Redistributable for msvcp / vcruntime names).", "w"));
+            rows.Insert(1, R(missing > 0 ? 2 : later > 0 ? 1 : 0, "Verdict", missing > 0 ? missing + " DLL" + (missing == 1 ? "" : "s") + " not found" : later > 0 ? later + " DLL" + (later == 1 ? "" : "s") + " it loads later not found - it starts; a feature may not work" : "every DLL it names directly is there",
+                missing == 0 && later == 0 ? "Only the first level is checked - a DLL can still miss one of its own." : "Usually fixed by reinstalling the program or its runtime (Visual C++ Redistributable for msvcp / vcruntime names).", "w"));
             return rows;
         }
 
@@ -204,7 +204,11 @@ namespace AdeeboMeter
                     }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "USB", "couldn't read: " + Draw.Trunc(e.Message, 80), "", "u")); }
-            rows.Insert(0, R(over > 0 ? 2 : 0, "Power budget", over > 0 ? over + " device" + (over == 1 ? " asks" : "s ask") + " for more power than its port gives" : "every device fits its port's power", "Each device's own request (its descriptor), against what its port can give. A drive or webcam that keeps disconnecting on an unpowered hub is the classic case.", "w"));
+            /* 19 Dec (T9-5): "every device fits" only for what was read - hubs that couldn't be read and power not reported are said */
+            int read = rows.Count(r => r.Length > 2 && (r[2].Contains(" · asks for up to ") || r[2].Contains(" · brings its own power"))), unread = rows.Count(r => r[0] == "3") + rows.Count(r => r.Length > 2 && r[2].Contains("power not reported"));
+            int plv = over > 0 ? 2 : read == 0 ? 3 : 0;
+            string pval = over > 0 ? over + " device" + (over == 1 ? " asks" : "s ask") + " for more power than its port gives" : read == 0 ? "no device's power request could be read" : unread > 0 ? "every device read fits its port's power (" + unread + " not read)" : "every device fits its port's power";
+            rows.Insert(0, R(plv, "Power budget", pval, "Each device's own request (its descriptor), against what its port can give. A drive or webcam that keeps disconnecting on an unpowered hub is the classic case.", "w"));
             return rows;
         }
 
@@ -232,6 +236,7 @@ namespace AdeeboMeter
             foreach (var p in Process.GetProcesses()) using (p) { try { names[p.Id] = p.ProcessName; } catch (InvalidOperationException) { } }
             run.Status = L.T("Counting handles..."); var a = Counts();
             for (int i = 20; i > 0 && !run.Stop; i--) { run.Status = string.Format(L.T("Counting again in {0} s - to see who grows"), i); Thread.Sleep(1000); }
+            if (run.Stop) { rows.Add(R(3, "Stopped", "stopped before the second count - nothing to compare", "", "u")); return rows; }   /* 19 Dec (T9-7): never an all-clear for a wait that didn't happen */
             var b = Counts(); string nm;
             Func<int, string> name = pid => (names.TryGetValue(pid, out nm) ? nm : "process") + " (" + pid + ")";
             var grow = b.Where(kv => a.ContainsKey(kv.Key)).Select(kv => Tuple.Create(kv.Key, kv.Value[0] - a[kv.Key][0], kv.Value[1] >= 0 && a[kv.Key][1] >= 0 ? kv.Value[1] - a[kv.Key][1] : 0)).Where(t => t.Item2 > 50 || t.Item3 > 20).OrderByDescending(t => t.Item2 + t.Item3 * 5).Take(6).ToList();
@@ -395,6 +400,8 @@ namespace AdeeboMeter
                 }
             }
             finally { foreach (var c in cs) foreach (var k in c) k.Dispose(); }
+            int secs = rd.Count > 0 ? rd[0].Count : 0;   /* T9-7: what was watched, not what was planned */
+            if (secs == 0) { rows.Add(R(3, "Stopped", "stopped before the first second was measured", "", "u")); return rows; }
             for (int i = 0; i < cs.Count; i++)
             {
                 Func<List<double>, double> p95 = l => { var o = l.Where(x => x > 0).OrderBy(x => x).ToList(); return o.Count == 0 ? 0 : o[(int)Math.Min(o.Count - 1, Math.Ceiling(o.Count * .95) - 1)]; };
@@ -402,7 +409,7 @@ namespace AdeeboMeter
                 rows.Add(R(worst > 100 ? 2 : worst > 25 ? 1 : 0, "Disk " + names[i], "reads " + F(r, "0.#") + " ms · writes " + F(w, "0.#") + " ms (95% of requests faster) · longest queue " + F(q, "0"),
                     worst > 100 ? "Requests waited over a tenth of a second - that's a freeze you feel. A hard disk under load, a failing drive or a full SSD do this." : worst > 25 ? "Busy: SSDs answer in under 5 ms, hard disks in 10-20 ms." : "", "m"));
             }
-            rows.Insert(0, R(stalls.Count > 0 ? 2 : 0, "Stalls over 100 ms", stalls.Count == 0 ? "none in 30 s" : stalls.Count + " · " + string.Join(" · ", stalls.Take(4)), "", "m"));
+            rows.Insert(0, R(stalls.Count > 0 ? 2 : 0, "Stalls over 100 ms", stalls.Count == 0 ? "none in " + secs + " s" : stalls.Count + " · " + string.Join(" · ", stalls.Take(4)), "", "m"));
             return rows;
         }
 

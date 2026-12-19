@@ -29,10 +29,13 @@ namespace AdeeboMeter
         // the big sites: public servers reached by address, so a DNS failure can't hide whether the internet itself answers
         static readonly string[] Big = { "1.1.1.1", "8.8.8.8", "9.9.9.9" }, Big6 = { "2606:4700:4700::1111", "2001:4860:4860::8888" };   /* IPv6 too: an IPv6-only network isn't "broken" */
 
-        public static void Run(Monitor m, BreakResult r, List<MyNet.Addr> apps, Action changed)
+        public static void Run(Monitor m, BreakResult r, List<MyNet.Addr> apps, Action changed) { Run(m, r, apps, changed, null); }
+        // 19 Dec (T11-5): Stop is heard between the steps (and between the TTL probes) - nothing more is sent after it
+        public static void Run(Monitor m, BreakResult r, List<MyNet.Addr> apps, Action changed, Func<bool> stop)
         {
             string ad, kind, gw, dns; bool vpn; lock (m.L) { ad = m.Adapter; kind = m.AdapterKind; gw = m.Gateway != "" ? m.Gateway : m.Gateway6; dns = m.DnsServer; vpn = m.VpnUp; }
             Action<int, int, string> set = (i, lv, v) => { r.Lv[i] = lv; r.Val[i] = v; changed(); };
+            Func<int, bool> halted = from => { if (stop == null || !stop()) return false; for (int j = from; j < 6; j++) { r.Lv[j] = 3; r.Val[j] = "stopped"; } changed(); return true; };
 
             // 1. this PC
             set(0, -2, "");
@@ -40,18 +43,20 @@ namespace AdeeboMeter
             set(0, 0, kind + (vpn ? " · VPN on" : ""));
             bool v6only; lock (m.L) v6only = m.Gateway == "" && m.Gateway6 != "";
 
+            if (halted(1)) { Verdict(r, vpn); changed(); return; }
             // 2. your router: the best of three pings
             set(1, -2, "");
             if (gw == "") set(1, 2, "no router (no default gateway)");
             else { double best = Best(3, () => Monitor.PingMs(gw)); set(1, double.IsNaN(best) ? 1 : 0, double.IsNaN(best) ? gw + " · doesn't answer ping" : gw + " · " + best.ToString("0", CultureInfo.InvariantCulture) + " ms"); }
 
+            if (halted(2)) { Verdict(r, vpn); changed(); return; }
             // 3. your provider: the first public router on the way out (TTL 2, 3, ... toward a big public server)
             set(2, -2, "");
             if (v6only) set(2, 3, "IPv6-only network - not traced");
             else try
             {
                 string hop = ""; long rtt = -1; var far = IPAddress.Parse(Big[0]);
-                for (int ttl = 1; ttl <= 6 && hop == ""; ttl++)
+                for (int ttl = 1; ttl <= 6 && hop == "" && !(stop != null && stop()); ttl++)
                 {
                     var e = Icmp.Echo(far, 32, ttl, false, 1000, false);
                     if (e.From != "" && Online.Shareable(e.From) && (e.Status == Icmp.TtlExpired || e.Status == Icmp.Ok)) { hop = e.From; rtt = e.Rtt; }
@@ -60,6 +65,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; set(2, 3, "couldn't send the probe here"); }
 
+            if (halted(3)) { Verdict(r, vpn); changed(); return; }
             // 4. name lookups: one well-known name asked of your DNS server itself - not Windows' cache, which would answer
             // from memory while the server is down (review 5 Dec); no server known: Windows' own lookup
             set(3, -2, "");
@@ -74,6 +80,7 @@ namespace AdeeboMeter
                 set(3, ok ? 0 : 2, ok ? sw.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms" + (dns != "" ? " · " + dns : "") : "no answer" + (dns != "" ? " from " + dns : ""));
             }
 
+            if (halted(4)) { Verdict(r, vpn); changed(); return; }
             // 5. big sites: by address (IPv4 and IPv6), a TCP connect on 443; none answers: the system proxy may still carry the web
             set(4, -2, "");
             {
@@ -87,6 +94,7 @@ namespace AdeeboMeter
                 if (r.Lv[3] == 0 && r.Lv[4] != 0 && SignInPage()) { r.Captive = true; set(4, 2, "a sign-in page answers instead"); }   /* hunt 19 H4-6: only when the way out didn't work - a block page for the test address alone isn't a sign-in page */
             }
 
+            if (halted(5)) { Verdict(r, vpn); changed(); return; }
             // 6. your apps' servers: the busiest addresses My Internet saw
             set(5, -2, "");
             var mine = (apps ?? new List<MyNet.Addr>()).Where(a => Online.Shareable(a.Ip) && a.Port > 0).Take(3).ToList();
@@ -105,6 +113,7 @@ namespace AdeeboMeter
         public static void Verdict(BreakResult r, bool vpn)
         {
             int[] l = r.Lv;
+            if (r.Val.Any(v => v == "stopped")) { Say(r, -1, 3, L.T("Stopped"), L.T("Stopped before it finished - nothing more was sent.")); r.Done = true; return; }   /* T11-5: never a break named from steps that didn't run */
             if (l[0] == 2) Say(r, 0, 2, L.T("Break at: this PC"), L.T("No network connection is up - Wi-Fi off, the cable out, or the adapter turned off."));
             else if (r.Captive) Say(r, 4, 2, L.T("A sign-in page is waiting"), L.T("This network wants you to sign in first (hotel, airport, guest Wi-Fi). Open a browser - the page should appear."));
             else if (r.Proxied && l[3] == 2) Say(r, 3, 1, L.T("The web works through the proxy - name lookups don't"), L.T("Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers."));
