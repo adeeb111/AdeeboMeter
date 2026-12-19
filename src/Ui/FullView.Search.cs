@@ -127,8 +127,9 @@ namespace AdeeboMeter
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
             if (!g.Sure) return null;
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            int drops = Outages.Last(M, 1).Count(o => o.Ongoing || o.From.Date == DateTime.Today || o.To.Date == DateTime.Today);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
-            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
+            bool yd = System.Text.RegularExpressions.Regex.IsMatch(q, @"\byesterday\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); var day = yd ? DateTime.Today.AddDays(-1) : DateTime.Today;   /* 19 Dec (26ca817f): "yesterday" is asked of yesterday */
+            int drops = Outages.Last(M, 2).Count(o => (!yd && o.Ongoing) || o.From.Date == day || o.To.Date == day);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
+            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops, yd);
             var rows = new List<PalItem>();
             string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
             rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });

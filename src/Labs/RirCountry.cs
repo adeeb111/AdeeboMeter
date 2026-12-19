@@ -55,7 +55,7 @@ namespace AdeeboMeter
         public static bool Fresh()
         {
             if ((DateTime.UtcNow - freshAt).TotalSeconds < 10) return freshV;
-            bool v; try { v = System.IO.File.Exists(File) && (DateTime.Now - System.IO.File.GetLastWriteTime(File)).TotalDays < MaxAgeDays && HasV6(); } catch (Exception e) { if (e is OutOfMemoryException) throw; v = false; }
+            bool v; try { v = System.IO.File.Exists(File) && Clock.Age(System.IO.File.GetLastWriteTime(File)).TotalDays < MaxAgeDays && HasV6(); } catch (Exception e) { if (e is OutOfMemoryException) throw; v = false; }
             freshV = v; freshAt = DateTime.UtcNow; return v;
         }
         public static volatile string LastError = "";   /* the last download's trouble ("" = none) - pages say "couldn't get them" instead of waiting forever */
@@ -97,7 +97,7 @@ namespace AdeeboMeter
                     var sb = new StringBuilder("# v2 from the five registries' delegated lists, " + DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ": start count cc; IPv6 lines: 6 start end cc (first 64 bits)\n");
                     foreach (var x in Merge(rows)) sb.Append(x.Item1).Append(' ').Append(x.Item2).Append(' ').Append(x.Item3).Append('\n');
                     foreach (var x in Merge6(rows6)) sb.Append("6 ").Append(x.Item1).Append(' ').Append(x.Item2).Append(' ').Append(x.Item3).Append('\n');
-                    string tmp = File + ".tmp"; System.IO.File.WriteAllText(tmp, sb.ToString()); if (System.IO.File.Exists(File)) System.IO.File.Replace(tmp, File, null); else System.IO.File.Move(tmp, File);   /* hunt 19 H7-5: no moment with no file */
+                    string tmp = Program.TmpFor(File); System.IO.File.WriteAllText(tmp, sb.ToString()); if (System.IO.File.Exists(File)) System.IO.File.Replace(tmp, File, null); else System.IO.File.Move(tmp, File);   /* hunt 19 H7-5: no moment with no file */
                     if (missing.Count > 0) try { System.IO.File.SetLastWriteTime(File, DateTime.Now.AddDays(-(MaxAgeDays - 1))); } catch (Exception te) { if (te is OutOfMemoryException) throw; }   /* part of the lists: fetched again tomorrow */
                     lock (k) starts = null; freshAt = DateTime.MinValue; LastError = missing.Count > 0 ? "couldn't reach " + string.Join(", ", missing) : "";
                     Program.Log("country lists: " + rows.Count + " IPv4 and " + rows6.Count + " IPv6 ranges");

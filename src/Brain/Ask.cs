@@ -55,19 +55,29 @@ namespace AdeeboMeter
         internal static string Stem(string w)
         {
             foreach (var suf in Suffixes)
-                if (w.Length > suf.Length + 2 && w.EndsWith(suf, StringComparison.Ordinal)) { w = w.Substring(0, w.Length - suf.Length); break; }
+                if (w.Length > suf.Length + 2 && w.EndsWith(suf, StringComparison.Ordinal))
+                {
+                    // 19 Dec (21270582): "es" only after s, x, z, ch, sh (boxes, switches) - "games" is game + s, not "gam"
+                    if (suf == "es" && !System.Text.RegularExpressions.Regex.IsMatch(w, "(s|x|z|ch|sh)es$")) continue;
+                    w = w.Substring(0, w.Length - suf.Length); break;
+                }
             if (w.Length > 3 && w[w.Length - 1] == w[w.Length - 2] && w[w.Length - 1] != 'l' && w[w.Length - 1] != 's') w = w.Substring(0, w.Length - 1);   /* "lagg" -> "lag" */
             return w;
         }
         static List<string> Words(string text, Dictionary<string, string> syn)
         {
             var sb = new StringBuilder();
-            foreach (char c in (text ?? "").ToLowerInvariant().Replace('\u2019', '\''))
+            // 19 Dec: "wi-fi" and "e-mail" are one word; "isn't" is "is not"; "it's" is "it"; a number on its own says nothing about the question
+            string t0 = System.Text.RegularExpressions.Regex.Replace((text ?? "").ToLowerInvariant().Replace('\u2019', '\''), "(?<=[a-z])-(?=[a-z])", "");
+            t0 = System.Text.RegularExpressions.Regex.Replace(t0, "\\b(can|won)'t\\b", m0 => m0.Groups[1].Value == "can" ? "can not" : "will not");
+            t0 = System.Text.RegularExpressions.Regex.Replace(t0, "n't\\b", " not");
+            t0 = System.Text.RegularExpressions.Regex.Replace(t0, "'(s|re|ve|ll|d|m)\\b", "");
+            foreach (char c in t0)
                 sb.Append((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '\'' ? c : ' ');
             var outp = new List<string>();
             foreach (var w0 in sb.ToString().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                string w = w0.Trim('\''); if (w == "" || Stop.Contains(w)) continue;
+                string w = w0.Trim('\''); if (w == "" || Stop.Contains(w) || w.All(char.IsDigit)) continue;
                 string c, st = Stem(w);
                 outp.Add(syn.TryGetValue(w, out c) || syn.TryGetValue(st, out c) ? c : st);
             }
@@ -96,7 +106,7 @@ namespace AdeeboMeter
         internal static int Examples { get { var m = Load(); return m.Ex.Count; } }
         static Model Load()
         {
-            lock (k) { if (model == null) model = Build(Knowledge.RawText("ask")); return model; }
+            lock (k) { if (model == null) { model = Build(Knowledge.RawText("ask")); if (model.Ex.Count == 0) Program.Log("ask: no examples in the built-in ask list - Ctrl+K questions can't be understood"); } return model; }   /* ask.txt is inside the exe: it can't change while it runs */
         }
         internal static void Reset(string text) { lock (k) model = text == null ? null : Build(text); }   /* the self-test's own model, then back */
         static Model Build(string text)
@@ -197,7 +207,7 @@ namespace AdeeboMeter
         // ---------- the answer: rules over the numbers already measured
         // usualGw / usualNet: what this network is normally like (NaN while Baseline is still learning); dropsToday: the times
         // the internet went quiet today
-        public static Reply Answer(string intent, Snap s, double usualGw, double usualNet, int dropsToday)
+        public static Reply Answer(string intent, Snap s, double usualGw, double usualNet, int dropsToday, bool yesterday = false)
         {
             var r = new Reply { Intent = intent ?? "" };
             if (r.Intent == "disk") return DiskAnswer(r);   /* 14 Dec: from the weekly drive check - no network needed */
@@ -216,7 +226,7 @@ namespace AdeeboMeter
             Fact loss = Pct("Loss", "traffic", lossV, 10, 1, 5);
             Fact jit = Ms("Jitter", "speed", s.Jitter, double.NaN, 100, 30, 60, 3);
             Fact cpu = Pct("CPU", "cpu", cpuV, 100, 80, 92);
-            Fact mem = Pct("Memory", "cpu", s.Mem, 100, 85, 95);
+            Fact mem = Pct("Memory", "cpu", s.Mem, 100, 80.5, 95);   /* 19 Dec: amber above 80%, as on the rest of the app (Monitor.MemLevel) */
             bool waiting = s.Waiting && double.IsNaN(s.GwMs) && double.IsNaN(s.Ping);
             string id = r.Intent;
             if (waiting)
@@ -243,10 +253,12 @@ namespace AdeeboMeter
             }
             if (id == "drops")
             {
-                var d = new Fact { Name = "Went quiet today", Icon = "wifioff", Value = dropsToday.ToString(CultureInfo.InvariantCulture) + (dropsToday == 1 ? " time" : " times"), Lv = dropsToday >= 3 ? 2 : dropsToday >= 1 ? 1 : 0, Frac = Math.Min(1f, dropsToday / 6f) };
+                string when = yesterday ? "yesterday" : "today";
+                var d = new Fact { Name = "Went quiet " + when, Icon = "wifioff", Value = dropsToday.ToString(CultureInfo.InvariantCulture) + (dropsToday == 1 ? " time" : " times"), Lv = dropsToday >= 3 ? 2 : dropsToday >= 1 ? 1 : 0, Frac = Math.Min(1f, dropsToday / 6f) };
                 r.Facts.AddRange(new[] { d, router, loss });
-                if (dropsToday > 0) Say(r, d.Lv, "The internet went quiet " + d.Value + " today", router.Lv == 2 ? "and the link to your router is slow now - start with the Wi-Fi" : "Each one is in the outage log, with how long it lasted");
+                if (dropsToday > 0) Say(r, d.Lv, "The internet went quiet " + d.Value + " " + when, router.Lv == 2 ? "and the link to your router is slow now - start with the Wi-Fi" : "Each one is in the outage log, with how long it lasted");
                 else if (router.Lv == 2) Say(r, 2, "No drops today, but the link to your router is slow now", "Weak Wi-Fi drops first - check the signal");
+                else if (yesterday) Say(r, 0, "No drops yesterday", "Nothing in the outage log for that day");
                 else Say(r, 0, "No drops today so far", "If it happens, AdeeboMeter notes the time and how long it lasted");
                 r.Acts.Add(new[] { "Investigate", CaseOf(id) }); r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
                 return r;
@@ -330,7 +342,8 @@ namespace AdeeboMeter
         {
             var f = new Fact { Name = name, Icon = icon };
             if (double.IsNaN(v)) { f.Value = "not measured"; f.Lv = 3; return f; }
-            f.Value = v.ToString(v < 10 && v != Math.Floor(v) ? "0.0" : "0", CultureInfo.InvariantCulture) + "%";
+            double r1 = Math.Round(v, 1);   /* 19 Dec: rounded first - 9.96 is "10%", not "10.0%" */
+            f.Value = r1.ToString(r1 < 10 && r1 != Math.Floor(r1) ? "0.0" : "0", CultureInfo.InvariantCulture) + "%";
             f.Lv = v >= bad ? 2 : v >= warn ? 1 : 0; f.Frac = (float)Math.Max(0.02, Math.Min(1, v / scale)); return f;
         }
     }

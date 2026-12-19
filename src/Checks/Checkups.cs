@@ -37,7 +37,7 @@ namespace AdeeboMeter
                     {
                         object idO, key, at, rows; if (!o.TryGetValue("id", out idO) || !o.TryGetValue("at", out at) || !o.TryGetValue("rows", out rows)) continue; o.TryGetValue("key", out key);
                         string id = idO as string; if (string.IsNullOrEmpty(id)) continue;
-                        DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || (DateTime.Now - t).TotalDays > 7) continue;
+                        DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || Clock.Age(t).TotalDays > 7) continue;   /* 19 Dec: dated ahead is as old as can be */
                         var rs = (rows as List<object> ?? new List<object>()).OfType<List<object>>().Select(r => r.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? "").ToArray()).ToList();
                         mem[id] = new Res { Id = id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs };
                     }
@@ -62,7 +62,7 @@ namespace AdeeboMeter
         public static void Put(string id, string[] inputs, List<string[]> rows)
         {
             if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
-            if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections), StringComparer.Ordinal); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
+            if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections).Concat(FullView.ReadyIds()), StringComparer.Ordinal); }   /* 19 Dec (H5-25): every tool a Ready card or chip reads is kept too */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
             if (!wanted.Contains(id)) return;
             lock (k)
             {
@@ -85,13 +85,13 @@ namespace AdeeboMeter
         }
         public static Res Get(string id, string key, double maxMinutes)
         {
-            lock (k) { Load(); Res r; return mem.TryGetValue(id, out r) && (r.Key == (key ?? "")) && (DateTime.Now - r.At).TotalMinutes <= maxMinutes ? r : null; }
+            lock (k) { Load(); Res r; return mem.TryGetValue(id, out r) && (r.Key == (key ?? "")) && Clock.Age(r.At).TotalMinutes <= maxMinutes ? r : null; }
         }
         // the newest answer whatever was typed in (a tile shows the last one run), or null when older than maxMinutes
         public static Res Latest(string id, double maxMinutes)
         {
             if (mem == null) { Warm(); return null; }   /* pages ask while painting: the file is read once on a worker, never on the window's thread */
-            lock (k) { Res r; return mem.TryGetValue(id ?? "", out r) && (DateTime.Now - r.At).TotalMinutes <= maxMinutes ? r : null; }
+            lock (k) { Res r; return mem.TryGetValue(id ?? "", out r) && Clock.Age(r.At).TotalMinutes <= maxMinutes ? r : null; }
         }
         static int warming;
         public static int Version;   /* goes up when the kept answers are read in or a new one is kept: pages that show them redraw */
@@ -126,7 +126,7 @@ namespace AdeeboMeter
         public static Dictionary<string, string> Facts(double maxHours)
         {
             var f = new Dictionary<string, string>(StringComparer.Ordinal); List<Res> all;
-            lock (k) { Load(); all = mem.Values.Where(r => (DateTime.Now - r.At).TotalHours <= maxHours).ToList(); }
+            lock (k) { Load(); all = mem.Values.Where(r => Clock.Age(r.At).TotalHours <= maxHours).ToList(); }
             foreach (var r in all)
             {
                 if (!string.IsNullOrEmpty(r.Key)) continue;   /* hunt 19 H5-10: an answer about one server, game or broker isn't evidence about the one in front of you now */
@@ -142,7 +142,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (mem == null || !dirty) return; dirty = false; savedAt = DateTime.UtcNow; seq = ++saveSeq;
-                list = mem.Values.Where(r => (DateTime.Now - r.At).TotalDays <= 7).Select(r => (object)new Dictionary<string, object> { { "id", r.Id }, { "key", r.Key }, { "at", r.At.ToString("o", CultureInfo.InvariantCulture) }, { "rows", r.Rows.Select(x => (object)x.Cast<object>().ToList()).ToList() } }).ToList();
+                list = mem.Values.Where(r => Clock.Age(r.At).TotalDays <= 7).Select(r => (object)new Dictionary<string, object> { { "id", r.Id }, { "key", r.Key }, { "at", r.At.ToString("o", CultureInfo.InvariantCulture) }, { "rows", r.Rows.Select(x => (object)x.Cast<object>().ToList()).ToList() } }).ToList();
             }
             lock (saving)   /* written outside k: a page peeking at an answer never waits on the disk */
                 try { if (seq < written) return; SafeFile.WriteText(FileName, Json.Write(list)); written = seq; }   /* an older snapshot never overwrites a newer one */
@@ -163,7 +163,7 @@ namespace AdeeboMeter
                 foreach (var line in Knowledge.RawText("checkups").Split('\n')) { var d = Parse(line); if (d != null) l.Add(d); }
                 foreach (var d in l.Where(x => x.Steps.Count == 1 && x.Steps[0].Kind == "all").ToList())   /* "all": every other checkup's steps, once each */
                 {
-                    var st = new List<Step>(); foreach (var o in l.Where(x => x != d)) foreach (var s in o.Steps) if (!st.Any(z => z.Kind == s.Kind && z.Id == s.Id && z.Area == s.Area) && !(s.Inputs.Any(i => i.Contains("{in}")))) st.Add(s);
+                    var st = new List<Step>(); foreach (var o in l.Where(x => x != d)) foreach (var s in o.Steps) if (!st.Any(z => z.Kind == s.Kind && z.Id == s.Id && (z.Area == s.Area || s.Inputs.SequenceEqual(z.Inputs)))   /* 19 Dec (T10-8): the same tool with the same inputs runs once, whatever area it sits in */ && !(s.Inputs.Any(i => i.Contains("{in}")))) st.Add(s);
                     d.Steps = st;
                 }
                 return defs = l;

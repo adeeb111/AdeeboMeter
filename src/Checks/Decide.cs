@@ -58,7 +58,7 @@ namespace AdeeboMeter
             Try(() =>
             {
                 // fresh by this PC's own clock at the fetch (the server's time can be off from it)
-                var s = WorldOutages.Last(); bool fresh = s != null && (DateTime.Now - s.Fetched).TotalHours < 6 && s.Fetched <= DateTime.Now.AddMinutes(5);
+                var s = WorldOutages.Last(); bool fresh = s != null && Clock.Age(s.Fetched).TotalHours < 6 && s.Fetched <= DateTime.Now.AddMinutes(5);
                 if (!fresh) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.Fetched);
                 if (fresh)
                 {
@@ -80,7 +80,7 @@ namespace AdeeboMeter
                 if (wifi) f["on_wifi"] = "1";
                 if (wifi && sig >= 0 && sig < 50) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
                 if (dnsBad) f["dns_failing"] = "1";
-                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && (DateTime.Now - e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
+                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && Clock.Age(e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
             });
             Try(() => { int n = RoamCount(Investigate.Roams(m)); if (n >= 6) f["roams_many"] = n.ToString(CultureInfo.CurrentCulture); });
             Try(() =>

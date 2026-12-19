@@ -312,6 +312,7 @@ namespace AdeeboMeter
                     else if (kv[0] == "widget") widgetOn = kv[1] == "1";
                     else if (kv[0] == "serious") Voice.Serious = kv[1] == "1";
                     else if (kv[0] == "theme" && !forcedByArgs) { int pi = Array.IndexOf(Theme.Palettes, kv[1]); Program.ForceTheme = pi >= 0 ? pi + 2 : kv[1] == "dark" ? 1 : kv[1] == "light" ? 0 : -1; }
+                    else if (!Cfg.Known.Contains(kv[0]) && System.Text.RegularExpressions.Regex.IsMatch(kv[0], "^[a-z][a-z0-9_.]{0,39}$")) Cfg.Newer[kv[0]] = kv[1];   /* 19 Dec (T5-12): a newer version's setting is kept, not dropped on save */
                     else Cfg.Read(kv[0], kv[1]);
                 }
             if (!first && keys == 0) first = true;   /* only what the installer wrote (autostart): a first start, not an upgrade - and the one-time nav moves below are for saved bars only (2 Dec: they ran on the default bar and Toolbox jumped) */
@@ -356,7 +357,7 @@ namespace AdeeboMeter
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */
-                string text = string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines())) + "\r\n";
+                string text = string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()).Concat(Cfg.Newer.Take(200).Select(kv => kv.Key + "=" + kv.Value.Replace('\r', ' ').Replace('\n', ' ')))) + "\r\n";   /* a newer version's settings go back as they were */
                 /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
                    worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
                 lock (setLock) { setPending = text; if (setBusy) return; setBusy = true; }
@@ -545,7 +546,7 @@ namespace AdeeboMeter
         void OpenHandedFile()
         {
             string f = Path.Combine(Program.DataDir, "open-file.txt"), path = null;
-            try { if (File.Exists(f)) { path = File.ReadAllText(f).Trim(); File.Delete(f); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            try { if (File.Exists(f)) { if (Clock.Age(File.GetLastWriteTime(f)).TotalMinutes < 2) path = File.ReadAllText(f).Trim(); File.Delete(f); } }   /* 19 Dec (T1-12): an old note left behind never opens a file later */ catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (path != null && path.EndsWith(".adeebo", StringComparison.OrdinalIgnoreCase) && File.Exists(path) && full != null && !full.IsDisposed) full.OpenLocked(path);
         }
         void OpenFull(float viewBase = 0)
@@ -1232,7 +1233,6 @@ namespace AdeeboMeter
             var p = v.Split('|'); if (p.Length != 3) return;
             c = p[0]; int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out dx); int.TryParse(p[2], NumberStyles.None, CultureInfo.InvariantCulture, out dy);
         }
-        public static int CornerIndex { get { string c; int a, b; Get(out c, out a, out b); return Array.IndexOf(Corners, c); } }
         public static bool Right { get { string c; int a, b; Get(out c, out a, out b); return c[1] == 'r'; } }
         public static bool Bottom { get { string c; int a, b; Get(out c, out a, out b); return c[0] == 'b'; } }
         public static Point At(Rectangle wa, int w, int h, float s)

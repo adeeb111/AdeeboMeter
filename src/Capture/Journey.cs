@@ -427,7 +427,7 @@ namespace AdeeboMeter
                     if (File == null) { Error = "Capture folder unavailable."; return; }
                     // -s 128: headers only (the payload is never written); -c / -a duration: stops by itself; -p: this PC's own traffic only
                     var psi = new ProcessStartInfo(LiveCapture.Dumpcap, "-i \"" + iface + "\" -p -q -s 128 -f \"" + bpf + "\" -c " + Cap.ToString(CultureInfo.InvariantCulture) + " -a duration:" + Secs.ToString(CultureInfo.InvariantCulture) + " -a filesize:20000 -w \"" + File + "\"") { WorkingDirectory = Path.GetDirectoryName(LiveCapture.Dumpcap), UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
-                    p = Process.Start(psi); Job.Add(p); var err = p.StandardError.ReadToEndAsync();
+                    p = Process.Start(psi); Job.Add(p); var err = Job.Drain(p.StandardError, 65536);   /* 19 Dec (T7-8): capped, as Job.Run does */
                     long lastLen = -1; var sw = Stopwatch.StartNew();
                     while (true)
                     {

@@ -73,7 +73,7 @@ namespace AdeeboMeter
                 case "games": { var k = LearnGames.Keys().ToList(); all = k.Count; return k.Count(Points.Me.Has); }
                 case "check": { var c = t.Where(x => x["check"] != "").ToList(); all = c.Count; return c.Count(x => Points.Me.Has("check." + x.Id)); }
                 case "paths": all = Paths.Length; return Paths.Count(p => Points.Me.Has("path." + p.Id));
-                default: { var l = t.Where(x => x["kind"] == card).ToList(); all = l.Count; return l.Count(x => Points.Me.Has("learn." + x.Id)); }
+                default: { var l = LearnItems(card); all = l.Count; return l.Count(x => x[3] == "1"); }   /* 19 Dec (T21-2): the same list the card shows - its games count too */
             }
         }
         float PaintLearnHome(Graphics g, float x, float y, float w)

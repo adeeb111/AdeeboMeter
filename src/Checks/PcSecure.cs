@@ -70,11 +70,11 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    DateTime at; if (Load(out at).Count > 0 && (DateTime.Now - at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
+                    DateTime at; if (Load(out at).Count > 0 && Clock.Age(at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
                     lastTry = DateTime.UtcNow;
                     string j = HttpSmall.Get(KevUrl, 8192, null, null) ?? "";
                     if (Parse(j).Count < 100) { Program.Log("kev: the list didn't look right - kept the old one"); return; }   /* never replace a good list with a broken answer */
-                    string tmp = KevFile + ".new"; File.WriteAllText(tmp, j); if (File.Exists(KevFile)) File.Delete(KevFile); File.Move(tmp, KevFile);
+                    string tmp = Program.TmpFor(KevFile); File.WriteAllText(tmp, j); Program.ReplaceFile(tmp, KevFile);
                     Program.Log("kev: list updated (" + (j.Length >> 10) + " KB)");
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kev: " + Draw.Trunc(e.Message, 80)); }
@@ -186,7 +186,7 @@ namespace AdeeboMeter
                 var c = Security.All.FirstOrDefault(x => x.Id == id); if (c == null) continue;
                 rows.AddRange(Security.RunOne(c, m, null));
             }
-            DateTime at; var kev = Load(out at); bool have = kev.Count > 0 && (DateTime.Now - at).TotalDays <= 45;   /* hunt 19 T4-1: a list over six weeks old vouches for nothing this year */
+            DateTime at; var kev = Load(out at); bool have = kev.Count > 0 && Clock.Age(at).TotalDays <= 45;   /* hunt 19 T4-1: a list over six weeks old vouches for nothing this year */
             if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
             rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
             rows.Add(PatchRow(DateTime.Now, Security.LastHotfix(), kev, have));

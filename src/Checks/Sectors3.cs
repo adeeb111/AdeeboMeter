@@ -131,7 +131,7 @@ namespace AdeeboMeter
                 {
                     int n = 0; DateTime since = DateTime.MinValue;
                     for (int i = kv.Value.Count - 1; i >= 0 && kv.Value[i].Item2; i--) { n++; since = kv.Value[i].Item1; }
-                    if (n >= run && (DateTime.Now - kv.Value[kv.Value.Count - 1].Item1).TotalDays < 2) o.Add(Tuple.Create(kv.Key, since, n));   /* two days old: a host nobody watches any more */
+                    if (n >= run && Clock.Age(kv.Value[kv.Value.Count - 1].Item1).TotalDays < 2) o.Add(Tuple.Create(kv.Key, since, n));   /* two days old: a host nobody watches any more */
                 }
                 lock (wk) { downKey = key; downCache = o.OrderBy(z => z.Item2).ToList(); return downCache; }
             }

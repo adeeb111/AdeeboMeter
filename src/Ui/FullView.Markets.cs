@@ -185,7 +185,7 @@ namespace AdeeboMeter
         internal static bool CvCurrent(DateTime rateDay, DateTime today)
         {
             var prev = today.Date.AddDays(-1); while (prev.DayOfWeek == DayOfWeek.Saturday || prev.DayOfWeek == DayOfWeek.Sunday) prev = prev.AddDays(-1);
-            return rateDay.Date >= prev;
+            return rateDay.Date >= prev && rateDay.Date <= today.Date;   /* 19 Dec: a rate dated after today is from a wrong clock, not current */
         }
         static double FxOver(string c, int days) { var s = MarketData.FxIn(c); if (s == null || s.LastDay < DateTime.Today.AddDays(-10)) return double.NaN; return MarketData.ChangeOver(s, TimeSpan.FromDays(days)); }
         void MkText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }

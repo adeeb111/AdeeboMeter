@@ -27,7 +27,6 @@ namespace AdeeboMeter
         internal static readonly Dictionary<string, string> Note = new Dictionary<string, string>();   /* sport -> why nothing shows ("no key", "limit reached", an error) */
         internal static DateTime FetchedAt = DateTime.MinValue; static int busy; static int keyGen;   /* bug-hunt L-67: taken with one atomic step */
         internal static readonly Dictionary<string, DateTime> FeedAt = new Dictionary<string, DateTime>();
-        internal static DateTime UpdatedAt { get { lock (k) return FeedAt.Count == 0 ? DateTime.MinValue : FeedAt.Values.Max(); } }   /* hunters17: "Updated" = the last feed that came in, not the last try */   /* AM-CG-278: when each feed last came in */
         internal static long Ver;
         public static readonly string[] Kinds = { "football", "cricket", "hockey" };
         public static string Name(string sport) { return sport == "football" ? "Football" : sport == "cricket" ? "Cricket" : sport == "hockey" ? "Hockey" : "Sport"; }
@@ -250,7 +249,7 @@ namespace AdeeboMeter
                     if (fresh) { try { got = EspnFrom(File.ReadAllText(f), lg[1]); } catch (InvalidDataException) { got = null; } catch (FormatException) { got = null; } catch (ArgumentException) { got = null; } }   /* R2-044: a bad cached file is fetched again, not kept for a day */
                     // hunters12 data H1: the day's copy is good for fixtures, not for a score - while a game in it is live (or its kick-off
                     // has passed), it's read again at the scores' pace, so a 15:00 match never shows its 09:00 score under "Live"
-                    if (got != null && (DateTime.Now - File.GetLastWriteTime(f)).TotalMinutes >= EveryMin && got.Any(z => z.State == "live" || (z.State == "soon" && z.StartUtc != DateTime.MinValue && z.StartUtc <= DateTime.UtcNow))) got = null;
+                    if (got != null && Clock.Age(File.GetLastWriteTime(f)).TotalMinutes >= EveryMin && got.Any(z => z.State == "live" || (z.State == "soon" && z.StartUtc != DateTime.MinValue && z.StartUtc <= DateTime.UtcNow))) got = null;
                     if (got == null)
                     {
                         json = Get("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lg[0] + "/scoreboard", null, null);

@@ -48,7 +48,7 @@ namespace AdeeboMeter
         }
         static readonly Regex ipv4 = new Regex(@"\b\d{1,3}(\.\d{1,3}){3}\b"), mac = new Regex(@"\b([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b"), email = new Regex(@"[\w.+-]+@[\w-]+(\.[\w-]+)+"), ipv6 = new Regex(@"\b([0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{1,4}\b");
         static readonly Regex userPath = new Regex(@"([A-Za-z]:\\Users\\)[^\\\s]+", RegexOptions.IgnoreCase);
-        static readonly Regex ipv6short = new Regex(@"(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){0,7}:(?:[0-9A-Fa-f]{1,4}:?){0,7}(?:%[\w.-]+)?(?![\w:])"), anyPath = new Regex(@"\b[A-Za-z]:[\\/](?:[^\s""'<>|]+|\s(?=[^\s""'<>|]*[\\/.][^\s""'<>|]))+"), unc = new Regex(@"[\\/]{2}[\w.$-]+(?:[\\/][^\s""'<>|]*)?"), mac12 = new Regex(@"\b(?=[0-9A-Fa-f]*[A-Fa-f])[0-9A-Fa-f]{12}\b"),
+        static readonly Regex ipv6short = new Regex(@"(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){0,7}:(?:[0-9A-Fa-f]{1,4}:?){0,7}(?:%[\w.-]+)?(?![\w:])"), anyPath = new Regex(@"\b[A-Za-z]:[\\/](?:[^\s""'<>|]+|\s(?=[^\s""'<>|]*[\\/.][^\s""'<>|]))+"), unc = new Regex(@"[\\/]{2}[\w.$-]+(?:[\\/][^\s""'<>|]*)?"), mac12 = new Regex(@"\b[0-9A-Fa-f]{12}\b"),   /* 19 Dec (H7-18): an all-digit MAC too - a rare 12-digit number scrubbed is the safe side */
             host = new Regex(@"\b(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+([A-Za-z]{2,24})\b");
         // file names that look like host names, and the app's own sites: kept (they say nothing about the person)
         static readonly HashSet<string> NotHost = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "exe", "dll", "cs", "txt", "json", "log", "png", "settings", "md", "xml", "config", "ini", "tmp", "pdf", "csv", "drawio", "zip" };

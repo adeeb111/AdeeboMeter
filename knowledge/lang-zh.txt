@@ -7665,3 +7665,16 @@ One part of the check still failed - see the red row.	检查中仍有一项失�
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	代理替一个知名网站作了响应，而直接询问你的 DNS 服务器时它没有响应
 {0} fine	{0} 项正常
 Fine before	之前正常
+Not sure	不确定
+See my LAN	查看我的局域网
+My path	我的路径
+VPN split	VPN 分流
+On 4G / 5G	使用 4G / 5G
+IPTV viewer	IPTV 观众
+Server owner	服务器所有者
+PNG for OBS not saved	未保存 OBS 用的 PNG
+no permission to write there	没有写入该位置的权限
+the file is busy or the disk is full	文件被占用或磁盘已满
+That name has no letters or numbers left - try another.	这个名字里没有字母或数字 - 换一个试试。
+You have 12 views - remove one to make another.	你已有 12 个视图 - 删除一个才能新建。
+keep online lookups on for {0} min each time	每次让在线查询保持开启 {0} 分钟

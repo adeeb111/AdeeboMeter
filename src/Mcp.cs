@@ -570,7 +570,10 @@ namespace AdeeboMeter
             var path = new Dictionary<string, object>();
             for (int i = 0; i < 5 && i < s.Path.Length; i++) path[new[] { "pc", "home_network", "provider", "names", "internet" }[i]] = new Dictionary<string, object> { { "level", (double)s.Path[i] }, { "says", (s.PathMain[i] ?? "") + (string.IsNullOrEmpty(s.PathSub[i]) ? "" : " - " + s.PathSub[i]) } };
             Func<double, object> n = v => double.IsNaN(v) || double.IsInfinity(v) ? null : (object)Math.Round(v, 1);
+            // 19 Dec (H1-40): how old the readings are - after sleep or a stalled sampler they aren't "now", and an assistant must know
+            var newest = m.NetAt > m.GwAt ? m.NetAt : m.GwAt; double ago = newest == DateTime.MinValue ? double.NaN : Math.Max(0, (Clock.Mono - newest).TotalSeconds);
             return new Dictionary<string, object> {
+                { "measured_seconds_ago", n(ago) }, { "readings_stale", double.IsNaN(ago) || ago > 30 },
                 { "app", "AdeeboMeter " + Program.Version }, { "time", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) },
                 { "verdict", s.Headline ?? "" }, { "level", (double)s.Level }, { "level_means", s.Level >= 0 && s.Level < 4 ? words[s.Level] : "" }, { "still_warming_up", s.Waiting }, { "offline", s.Offline },
                 { "path", path },

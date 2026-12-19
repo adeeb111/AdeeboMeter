@@ -7673,3 +7673,16 @@ One part of the check still failed - see the red row.	Una parte de la prueba fal
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	el proxy respondió por un sitio conocido, y tu servidor DNS, consultado directamente, no respondió
 {0} fine	{0} bien
 Fine before	Bien antes
+Not sure	No está claro
+See my LAN	Ver mi red local
+My path	Mi ruta
+VPN split	VPN dividida
+On 4G / 5G	Con 4G / 5G
+IPTV viewer	Espectador de IPTV
+Server owner	Dueño de un servidor
+PNG for OBS not saved	PNG para OBS no guardado
+no permission to write there	sin permiso para escribir ahí
+the file is busy or the disk is full	el archivo está en uso o el disco está lleno
+That name has no letters or numbers left - try another.	Ese nombre se queda sin letras ni números: prueba otro.
+You have 12 views - remove one to make another.	Tienes 12 vistas: quita una para crear otra.
+keep online lookups on for {0} min each time	mantener las consultas en línea activas {0} min cada vez

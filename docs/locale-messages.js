@@ -15439,7 +15439,7 @@ window.AdeeboMeterMessages = {
     "Eight places. Everything you'd dig out of a dozen tools.": "আটটি বিভাগে অনেক টুলের কাজ একসঙ্গে।",
     "Start from the problem, not the protocol.": "সমস্যা দিয়ে শুরু করুন।",
     "One checkup. 47 checks. You decide what to fix.": "একবারেই 47টি পরীক্ষা। কী ঠিক করবেন, তা আপনি ঠিক করুন।",
-    "247 tools. Type what you need.": "২৪৩টি টুল। যা দরকার, লিখে খুঁজুন।",
+    "247 tools. Type what you need.": "২৪৭টি টুল। যা দরকার, লিখে খুঁজুন।",
     "Ask a switch or router - in plain words.": "সহজ কথায় সুইচ বা রাউটারের তথ্য জানুন।",
     "Follow one app from your PC to the server.": "পিসি থেকে সার্ভার পর্যন্ত একটি অ্যাপের পথ দেখুন।",
     "What your radio and your cable are really doing.": "Wi-Fi ও কেবলের সংযোগে আসলে কী হচ্ছে",

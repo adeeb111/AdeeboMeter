@@ -409,9 +409,10 @@ namespace AdeeboMeter
         void Note() { var c = Changed; if (c != null) try { c(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
 
         public static volatile string LastWhy = "";
+        int ending;   /* 19 Dec (H7-20): one End only - the first caller's reason stands */
         public void End(string why)
         {
-            if (St == State.Ended) return;
+            if (St == State.Ended || Interlocked.Exchange(ref ending, 1) == 1) return;
             if (St == State.Paired) Seal("{\"t\":\"bye\"}");
             var o = op; if (o != null) o.Stop = true;   /* AM-CG-367: a check started from the phone stops with the session */
             St = State.Ended; Why = why ?? ""; if (Known == null) LastWhy = Why;   /* review 1.1.6 D1 #2: the page still says why after the session is gone */
@@ -420,7 +421,7 @@ namespace AdeeboMeter
             try { cts.Cancel(); } catch (ObjectDisposedException) { }
             try { ws.Dispose(); } catch (ObjectDisposedException) { }
             foreach (var key in asks.Keys.ToList()) { Action<string, List<string[]>> d; if (asks.TryRemove(key, out d)) try { d(null, null); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
-            FilesEnd(); var t0 = tx; var r0 = rx; tx = rx = null; if (t0 != null) t0.Wipe(); if (r0 != null) r0.Wipe(); if (mine != null) { mine.Dispose(); mine = null; }
+            FilesEnd(); RemoteCrypto.Lane t0, r0; lock (sendLock) { t0 = tx; r0 = rx; tx = rx = null; if (t0 != null) t0.Wipe(); if (r0 != null) r0.Wipe(); }   /* 19 Dec (T17-8): never wiped under a Seal in flight */ if (mine != null) { mine.Dispose(); mine = null; }
             if (Now == this) Now = null;
             Note();
         }

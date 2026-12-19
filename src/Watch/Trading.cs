@@ -170,7 +170,7 @@ namespace AdeeboMeter
             {
                 var et = EasternNow(); var want = et.TimeOfDay >= new TimeSpan(16, 45, 0) ? et.Date : et.Date.AddDays(-1);
                 while (want.DayOfWeek == DayOfWeek.Saturday || want.DayOfWeek == DayOfWeek.Sunday) want = want.AddDays(-1);
-                return Rates.Count == 0 || Rates.Min(r => r.Day) < want || Fx.Any(c => !Rates.Any(r => r.Code == c));   /* a newly added currency is "stale" until fetched   // AM-CG-111: one stale currency makes the set stale - a fresh one can't hide it */
+                return Rates.Count == 0 || Rates.Min(r => r.Day) < want || Rates.Max(r => r.Day) > et.Date.AddDays(1) ||   /* 19 Dec: a rate dated ahead is from a wrong clock, not "fresh" */ Fx.Any(c => !Rates.Any(r => r.Code == c));   /* a newly added currency is "stale" until fetched   // AM-CG-111: one stale currency makes the set stale - a fresh one can't hide it */
             }
         }
         // the day's numbers, both from the Bank of Canada in one short visit: the rates when they're stale, and the weekly
@@ -246,7 +246,7 @@ namespace AdeeboMeter
         public static List<Index> Indexes = new List<Index>(); static DateTime idxTried = DateTime.MinValue;
         static string IdxFile { get { return Path.Combine(Program.DataDir, "bcpi.txt"); } }
         // the Bank posts each week (dated Wednesday) about a week later
-        public static bool IdxStale() { lock (k) return Indexes.Count == 0 || Indexes.Max(i => i.Day) < DateTime.Today.AddDays(-12); }
+        public static bool IdxStale() { lock (k) return Indexes.Count == 0 || Indexes.Max(i => i.Day) < DateTime.Today.AddDays(-12) || Indexes.Max(i => i.Day) > DateTime.Today.AddDays(1); }   /* 19 Dec: dated ahead = a wrong clock, fetched again */
         public static double Change(Index i, int weeks) { int n = i.V.Length; return n > weeks && i.V[n - 1 - weeks] > 0 ? (i.V[n - 1] - i.V[n - 1 - weeks]) / i.V[n - 1 - weeks] * 100 : double.NaN; }
         static readonly Regex idxRx = new Regex("\"W\\.([A-Z]{4})\"\\s*:\\s*\\{\\s*\"v\"\\s*:\\s*\"([0-9.]+)\"");
         // {"observations":[{"d":"2026-11-04","W.ENER":{"v":"1592.96"},...},...]}

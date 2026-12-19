@@ -48,7 +48,7 @@ namespace AdeeboMeter
             // R2-070: the newest readings win - a check you just pressed over an older watch window; nothing older than 30 minutes
             List<WatchKit.Sample> recent; lock (Trading.k)
             {
-                var watch = Trading.Samples.Where(z => (DateTime.Now - z.T).TotalMinutes < 30).ToList();
+                var watch = Trading.Samples.Where(z => Clock.Age(z.T).TotalMinutes < 30).ToList();
                 bool manualFresh = (DateTime.Now - ManualAt).TotalMinutes < 30 && Manual.Count > 0;
                 recent = manualFresh && (watch.Count == 0 || ManualAt >= watch.Max(z => z.T)) ? Manual.ToList() : watch;
             }

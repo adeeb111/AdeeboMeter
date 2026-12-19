@@ -40,10 +40,10 @@ namespace AdeeboMeter
                 pending = q;
             }
             Fire(); var s = Show; if (s != null) try { s(kind); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phone show: " + e.Message); }
-            bool got = q.Done.WaitOne(TimeSpan.FromSeconds(AskSeconds));
-            lock (k) if (pending == q) pending = null;
+            q.Done.WaitOne(TimeSpan.FromSeconds(AskSeconds));
+            bool yes; lock (k) { if (pending == q) pending = null; yes = q.Answer; }   /* 19 Dec: an Allow pressed as the time ran out counts - the answer is read under the lock it was given in */
             Fire();
-            return got && q.Answer;
+            return yes;
         }
         public static void Answer(bool yes) { Q q; lock (k) q = pending; Answer(q, yes); }
         // review 1.1.6 (security #6): a button answers the question it was drawn for - never one that replaced it under the click -
@@ -51,8 +51,8 @@ namespace AdeeboMeter
         public static void Answer(Q q, bool yes)
         {
             if (q == null) return;
-            lock (k) { if (pending != q) return; if (yes && (DateTime.UtcNow - q.At).TotalSeconds < 1) return; pending = null; }
-            q.Answer = yes; q.Done.Set(); Fire();
+            lock (k) { if (pending != q) return; if (yes && (DateTime.UtcNow - q.At).TotalSeconds < 1) return; pending = null; q.Answer = yes; }
+            q.Done.Set(); Fire();
         }
 
         // ---- what came from the phone (this run only - nothing kept on disk but the files you accepted)

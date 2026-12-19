@@ -169,7 +169,7 @@ namespace AdeeboMeter
             {
                 Ip = a.Key, Conns = a.Count(), Cc = a.First().Cc, Open = a.Any(f => active.Contains(f.Key)),
                 App = a.GroupBy(f => f.App).OrderByDescending(z => z.Count()).First().Key,
-                Port = a.GroupBy(f => f.Port).OrderByDescending(z => z.Count()).First().Key
+                Port = a.Where(f => f.App == a.GroupBy(z => z.App).OrderByDescending(z => z.Count()).First().Key).GroupBy(f => f.Port).OrderByDescending(z => z.Count()).First().Key   /* 19 Dec: the port the shown app uses, not another app's */
             }).OrderByDescending(a => a.Conns).ThenByDescending(a => a.Open).ThenBy(a => a.Ip, StringComparer.Ordinal).Take(8).ToList();
             var unplaced = flows.Values.Where(f => f.Cc == "").ToList();
             if (lists) { v.Unplaced = unplaced.Count; v.UnplacedRows = unplaced.OrderByDescending(f => f.Last).Take(30).Select(f => new[] { f.Ip, f.App, Unplaceable(f.Ip) }).ToList(); }

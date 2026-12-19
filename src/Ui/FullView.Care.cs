@@ -124,12 +124,6 @@ namespace AdeeboMeter
             RectangleF r; if (ch.Contains("*") || ch.Any(k => !careRects.ContainsKey(k))) { careCanvas.Invalidate(); return; }
             foreach (var k in ch.Concat(new[] { "summary", "list", CareAreaOf(careNow) })) if (careRects.TryGetValue(k, out r)) CareInvalidate(r);
         }
-        // 0 fine · 1 worth a look · 2 a problem · 3 only information (table lines and notes don't count)
-        static int CareLevel(List<string[]> rows)
-        {
-            int lv = 3; foreach (var o in rows) { if (o.Length < 2) continue; if (o[0] == "2") return 2; if (o[0] == "1") lv = 1; else if (o[0] == "0" && lv == 3) lv = 0; }
-            return lv;
-        }
         // a tile's bar, read on the check's thread: Disk = how full the Windows drive is, Memory = how much memory is in use
         static double CareBarNow(string id)
         {

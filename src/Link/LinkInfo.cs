@@ -582,8 +582,10 @@ namespace AdeeboMeter
         public static string Gen(string radio)
         {
             radio = (radio ?? "").ToLowerInvariant();
-            if (radio.Contains("be")) return "Wi-Fi 7"; if (radio.Contains("ax")) return "Wi-Fi 6 / 6E"; if (radio.Contains("ac")) return "Wi-Fi 5";
-            if (radio.Contains("802.11n")) return "Wi-Fi 4"; if (radio != "") return "older Wi-Fi"; return "";
+            // 19 Dec (H7-19): the standard's letters as a word (802.11be, or "be" alone) - never "be" inside another word
+            var m = Regex.Match(radio, @"(?:802\.11\s*|\b)(be|ax|ac|n)\b"); string c = m.Success ? m.Groups[1].Value : "";
+            if (c == "be") return "Wi-Fi 7"; if (c == "ax") return "Wi-Fi 6 / 6E"; if (c == "ac") return "Wi-Fi 5";
+            if (c == "n" && radio.Contains("802.11")) return "Wi-Fi 4"; if (radio != "") return "older Wi-Fi"; return "";
         }
         // netsh wlan show networks mode=bssid -> one Ap per BSSID
         public static List<Ap> ParseNetworks(string text)
@@ -785,9 +787,9 @@ namespace AdeeboMeter
             if (pings.Length > 0)
             {
                 double loss = 100.0 * (pings.Length - good.Length) / pings.Length;
-                double jit = 0; for (int i = 1; i < good.Length; i++) jit += Math.Abs(good[i] - good[i - 1]); jit = good.Length > 1 ? jit / (good.Length - 1) : 0;
-                s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length > 0 && good.Average() > 30 ? "1" : "0" });
-                s.Quality.Add(new[] { "Jitter", jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms", jit > 20 ? "2" : jit > 8 ? "1" : "0" });
+                double jit = GameStat.Jitter(pings);   /* 19 Dec (T16-5): replies that really followed each other; none at all is "not measured", never 0 */
+                s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
+                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(jit) ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
                 s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%", loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
                 s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
                 if (loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }

@@ -165,7 +165,7 @@ namespace AdeeboMeter
                 string dir = Path.Combine(Program.DataDir, "reports");
                 var days = History.Days(); if (days.Count == 0 || (DateTime.Today - days.Min()).TotalDays < 175) return;   /* the span, not the count: a PC that's often off still gets its review */
                 // only an automatic review (or a manual one that already covered ~5 months) counts as done
-                if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
+                if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => Clock.Age(File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
                 rollTried = DateTime.UtcNow; SixMonths(null, null);
                 Program.Log("six-month review written before history rolls off");
                 Alerts.Raise("review", "report", 0, "Your six months on the network are ready", "Look at them and share them in Toolbox > Six months on your network. The oldest days now drop off as usual.", "toolbox", "", 60 * 24);
@@ -534,7 +534,7 @@ namespace AdeeboMeter
             else
             {
                 var last = hits[0];
-                rows.Add(R((DateTime.Now - last.Item1).TotalHours < 24 ? 2 : 1, "Address conflicts", (hits.Count >= 50 ? "50+" : hits.Count.ToString(CultureInfo.CurrentCulture)) + " in 30 days - the last " + last.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "Another device used the same address. Usually a device with a fixed address inside the router's DHCP range: give it an address outside the range, or a reservation in the router.", "w"));
+                rows.Add(R(Clock.Age(last.Item1).TotalHours < 24 ? 2 : 1, "Address conflicts", (hits.Count >= 50 ? "50+" : hits.Count.ToString(CultureInfo.CurrentCulture)) + " in 30 days - the last " + last.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "Another device used the same address. Usually a device with a fixed address inside the router's DHCP range: give it an address outside the range, or a reservation in the router.", "w"));
                 foreach (var h in hits.Take(10)) { var mm = Regex.Match(h.Item2, @"([0-9a-fA-F]{2}[-:]){5}[0-9a-fA-F]{2}"); rows.Add(R(3, h.Item1.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), (mm.Success ? "the other device: " + mm.Value + (Toolkit.Vendor(mm.Value) != "" ? " (" + Toolkit.Vendor(mm.Value) + ")" : "") : Draw.Trunc(h.Item2, 140)), "", "w")); }
             }
             rows.Add(R(3, "Your address now", mine == "" ? "-" : mine, "Windows watches this for you all the time; AdeeboMeter reads what it saw.", "w"));

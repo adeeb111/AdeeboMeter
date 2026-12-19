@@ -133,9 +133,10 @@ A view decides which sections show, the widget style and how much is watched.
 | **Gamer** | ping, jitter and loss to your game's servers; the Gamer Zone |
 | **Streamer** | Netflix, YouTube, Twitch - every stream's dips and whose fault they were |
 | **Trader** | the line to your broker in market hours; currencies and commodities |
+| **Sports fan** | the teams you follow: live scores, what's next and the stream quality |
 | **Engineer** | everything technical, all tools in front |
 | **Everything** | every section at once |
-| **Play + watch, Play + trade, Watch + trade** | two at once |
+| **Gamer + Streamer, Gamer + Trader, Streamer + Trader** | two at once |
 
 Click **View**, pick one - a short card says it's switching. Each view remembers your own changes.
 *+ Make a view from what I have now* saves your own mix under a name; a built-in view can be put back as it ships.

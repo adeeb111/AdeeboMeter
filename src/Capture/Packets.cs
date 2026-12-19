@@ -45,7 +45,7 @@ namespace AdeeboMeter
             {
                 using (var p = Process.Start(psi))
                 {
-                    Job.Add(p); p.StandardError.ReadToEndAsync();
+                    Job.Add(p); Job.Drain(p.StandardError, 0);   /* 19 Dec (T7-8): read and dropped - never held */
                     System.Threading.Thread.Sleep(900);     /* dumpcap needs a moment before it sees packets */
                     if (during != null) try { during(); } catch (Exception e) { Program.Log("capture action: " + e.Message); }
                     if (phase != null) phase("recording");

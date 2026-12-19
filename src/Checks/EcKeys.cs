@@ -62,7 +62,7 @@ namespace AdeeboMeter
         public static string SafeName(string n) { return Program.Plain(new string((n ?? "").Where(c => c != '|' && !char.IsControl(c)).ToArray())).Trim(); }   /* Plain: no right-to-left override or other format characters */
         static void Save(List<Key> l)
         {
-            string tmp = IndexFile + ".tmp";   /* written whole, then swapped in: a crash mid-write can't leave half a file */
+            string tmp = Program.TmpFor(IndexFile);   /* written whole, then swapped in: a crash mid-write can't leave half a file */
             File.WriteAllLines(tmp, l.Select(k => "ec|" + SafeName(k.Name) + "|" + SafeName(k.KeyName) + "|" + k.Pub + "|" + k.Made.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)));
             Program.ReplaceFile(tmp, IndexFile);
         }

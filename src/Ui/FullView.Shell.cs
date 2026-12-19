@@ -1620,7 +1620,7 @@ namespace AdeeboMeter
                 case "find": return Find(args, c);
                 case "stat": return Stat(args, c);
                 case "basename": { if (args.Count == 0) { Err(c, "basename: missing operand"); return 1; } string b = args[0].TrimEnd('/'); b = b.Substring(b.LastIndexOf('/') + 1); if (args.Count > 1 && b.EndsWith(args[1], StringComparison.Ordinal) && b != args[1]) b = b.Substring(0, b.Length - args[1].Length); OL(c, b); return 0; }
-                case "dirname": if (args.Count == 0) { Err(c, "dirname: missing operand"); return 1; } OL(c, args.Count > 0 && args[0].TrimEnd('/').Contains("/") ? (args[0].TrimEnd('/').LastIndexOf('/') == 0 ? "/" : args[0].TrimEnd('/').Substring(0, args[0].TrimEnd('/').LastIndexOf('/'))) : "."); return 0;
+                case "dirname": if (args.Count == 0) { Err(c, "dirname: missing operand"); return 1; } foreach (var dn0 in args) OL(c, DirName(dn0)); return 0;   /* 19 Dec: "/" is "/", and every name given gets its line */
                 case "realpath": case "readlink": foreach (var f in Files(args)) { string v = Abs(f), r = Real(v); OL(c, r != null ? v + "   (" + r + ")" : v); } return 0;
                 case "which": case "type": { int miss = 0; foreach (var w in args) { bool fn; lock (Env.Vars) fn = Env.Funcs.ContainsKey(w); bool kw = ShKeywords.Contains(w); /* hunters11 L-12: functions and keywords too */ bool known = fn || kw || ShCmds.Contains(w) || shTools.Any(t => t.Id == w); if (!known) miss++; OL(c, fn ? w + " is a function (defined in this session)" : kw ? w + " is a shell keyword" : ShCmds.Contains(w) ? w + " is a shell command" : shTools.Any(t => t.Id == w) ? w + " is a tool: /tools/" + ToolDir(shTools.First(t => t.Id == w).Group) + "/" + w : w + ": not found"); } return miss > 0 || args.Count == 0 ? 1 : 0; }   /* round 6 D2-11: not found is exit 1 */
                 case "open": case "go": return Open(args, c);
@@ -1799,7 +1799,7 @@ namespace AdeeboMeter
                                 double d; if (!double.TryParse(a == "" ? "0" : a, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { Err(c, "printf: " + a + ": not a number"); ex = 1; d = 0; }
                                 int p6 = prec >= 0 ? prec : 6;
                                 if (k == 'e' || k == 'E') { v = d.ToString((k == 'e' ? "e" : "E") + p6, CultureInfo.InvariantCulture); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); }   /* C's two-digit exponent: 1.500000e+00 */
-                                else { int pg = Math.Max(1, p6); double ad = Math.Abs(d); int ex10 = ad == 0 ? 0 : (int)Math.Floor(Math.Log10(ad)); if (ex10 < -4 || ex10 >= pg) { v = d.ToString((k == 'g' ? "e" : "E") + (pg - 1), CultureInfo.InvariantCulture); v = Regex.Replace(v, @"\.?0+([eE])", "$1"); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); } else { v = d.ToString("F" + Math.Max(0, pg - 1 - ex10), CultureInfo.InvariantCulture); if (v.Contains(".")) v = v.TrimEnd('0').TrimEnd('.'); } }
+                                else { int pg = Math.Max(1, p6); double ad = Math.Abs(d); int ex10 = ad == 0 ? 0 : int.Parse(ad.ToString("e" + (pg - 1), CultureInfo.InvariantCulture).Split('e')[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);   /* 19 Dec: the exponent after rounding to the precision, as C does (999999.5 is 1e+06) */ if (ex10 < -4 || ex10 >= pg) { v = d.ToString((k == 'g' ? "e" : "E") + (pg - 1), CultureInfo.InvariantCulture); v = Regex.Replace(v, @"\.?0+([eE])", "$1"); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); } else { v = d.ToString("F" + Math.Max(0, pg - 1 - ex10), CultureInfo.InvariantCulture); if (v.Contains(".")) v = v.TrimEnd('0').TrimEnd('.'); } }
                                 if (flags.Contains("+") && d >= 0) v = "+" + v; break;
                             }
                         case 'c': v = a.Length > 0 ? a.Substring(0, 1) : ""; break;
@@ -2215,6 +2215,7 @@ namespace AdeeboMeter
             {
                 foreach (var f in files)
                 {
+                    if (files.Count > 1) { if (f != files[0]) OL(c, ""); OL(c, "==> " + f + " <==", ShBlue); }
                     string t = ReadAll(f, c); if (t == null) { ex = 1; continue; }
                     var by = Encoding.UTF8.GetBytes(t); long n2 = bytesN;
                     byte[] part = head ? (n2 >= 0 ? by.Take((int)Math.Min(by.Length, n2)).ToArray() : by.Take((int)Math.Max(0, by.Length + n2)).ToArray())
@@ -2225,7 +2226,7 @@ namespace AdeeboMeter
             }
             foreach (var f in files)
             {
-                if (files.Count > 1) OL(c, "==> " + f + " <==", ShBlue);
+                if (files.Count > 1) { if (f != files[0]) OL(c, ""); OL(c, "==> " + f + " <==", ShBlue); }   /* 19 Dec: a blank line between files, as GNU head/tail */
                 var ls = StreamLines(f, c); if (ls == null) { ex = 1; continue; }
                 // hunt-5: head -n -5 = all but the last 5 (GNU); tail -n -5 = the last 5
                 if (head && n < 0) { var q0 = new Queue<string>(); foreach (var x in ls) { q0.Enqueue(x); if (q0.Count > -n) OL(c, q0.Dequeue()); } }
@@ -2251,9 +2252,21 @@ namespace AdeeboMeter
             }
             return sb.ToString();
         }
+        // 19 Dec: POSIX classes inside brackets ([[:digit:]], [[:space:]]...) - .NET doesn't know them and read them as letters
+        internal static string Posix(string p)
+        {
+            if (p.IndexOf("[:", StringComparison.Ordinal) < 0) return p;
+            return p.Replace("[:digit:]", "0-9").Replace("[:alpha:]", "A-Za-z").Replace("[:alnum:]", "A-Za-z0-9").Replace("[:upper:]", "A-Z").Replace("[:lower:]", "a-z")
+                    .Replace("[:space:]", @"\s").Replace("[:blank:]", @" \t").Replace("[:punct:]", @"!-/:-@\[-`{-~").Replace("[:xdigit:]", "0-9A-Fa-f").Replace("[:word:]", @"\w");
+        }
+        internal static string DirName(string a)
+        {
+            string t = a.TrimEnd('/'); if (t == "") return a.StartsWith("/", StringComparison.Ordinal) ? "/" : ".";
+            int i = t.LastIndexOf('/'); if (i < 0) return "."; t = t.Substring(0, i).TrimEnd('/'); return t == "" ? "/" : t;
+        }
         static Regex ShRegex(string pat, bool ere, bool fixedStr, bool ic, bool word)
         {
-            string p = fixedStr ? Regex.Escape(pat) : ere ? pat : BreToNet(pat);
+            string p = fixedStr ? Regex.Escape(pat) : Posix(ere ? pat : BreToNet(pat));
             if (word) p = @"(?<![\w])(?:" + p + @")(?![\w])";
             return new Regex(p, (ic ? RegexOptions.IgnoreCase : RegexOptions.None) | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
         }
@@ -2314,6 +2327,8 @@ namespace AdeeboMeter
             // #47 (28 Nov): -r walks folder by folder - a folder it can't read is named and skipped (its siblings are still
             // searched), and reaching the file limit says so, so a "no match" is never shown as a complete search when it wasn't
             var skipped = new List<string>(); bool capped = false; const int Cap = 20000;
+            // 19 Dec (612c8f4b): --include/--exclude are applied while walking, so the 20,000 limit counts only files grep will read
+            Func<string, bool> wanted = nm => (incl.Count == 0 || incl.Any(gp => Regex.IsMatch(nm, "^" + GlobRx(gp) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))) && !excl.Any(gp => Regex.IsMatch(nm, "^" + GlobRx(gp) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)));
             if (recurse)
             {
                 var more = new List<string>();
@@ -2332,7 +2347,7 @@ namespace AdeeboMeter
                         catch (IOException) { skipped.Add(shown + "/" + rel.TrimEnd('/')); continue; }
                         catch (System.Security.SecurityException) { skipped.Add(shown + "/" + rel.TrimEnd('/')); continue; }
                         Array.Sort(fs, StringComparer.OrdinalIgnoreCase); Array.Sort(ds, StringComparer.OrdinalIgnoreCase);
-                        foreach (var x in fs) { if (more.Count >= Cap) { capped = true; break; } more.Add(shown + "/" + rel + Path.GetFileName(x)); }
+                        foreach (var x in fs) { string nm = Path.GetFileName(x); if (!wanted(nm)) continue; if (more.Count >= Cap) { capped = true; break; } more.Add(shown + "/" + rel + nm); }
                         for (int k = ds.Length - 1; k >= 0; k--)
                         {
                             FileAttributes at; try { at = File.GetAttributes(ds[k]); } catch { skipped.Add(shown + "/" + rel + Path.GetFileName(ds[k])); continue; }

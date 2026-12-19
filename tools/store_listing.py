@@ -44,6 +44,14 @@ def main():
     en = (ROOT / LANGS["en"]).read_text(encoding="utf-8")
     for m in re.finditer(r"\b(\d{3}) (?:engineer )?tools\b", en):
         if int(m.group(1)) != tools: bad.append("docs/index.html says %s tools, the Toolbox has %d" % (m.group(1), tools))
+    # 19 Dec: the translated home pages too - a count beside each language's word for tools, in its own digits
+    tool_word = {"fr": r"outils?", "es": r"herramientas?", "ar": "\u0623\u062f\u0627\u0629|\u0623\u062f\u0648\u0627\u062a", "bn": "\u099f\u09c1\u09b2", "zh": "\u4e2a?\u5de5\u5177"}
+    digits = str.maketrans("\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "01234567890123456789")
+    for lang, word in tool_word.items():
+        page = (ROOT / LANGS[lang]).read_text(encoding="utf-8").translate(digits)
+        page = re.sub(r'data-i18n="[^"]*"', "", page)
+        for m in re.finditer(r"\b(\d{3})\s*(?:\u099f\u09bf\s*)?(?:" + word + ")", page):
+            if int(m.group(1)) != tools: bad.append("%s says %s tools, the Toolbox has %d" % (LANGS[lang], m.group(1), tools))
     for lang, page in LANGS.items():
         want = build(lang, page, version)
         f = OUT / (lang + ".txt")

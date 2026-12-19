@@ -21,6 +21,7 @@ namespace AdeeboMeter
             if (lc >= 0 && ld >= 0) x = lc > ld ? x.Replace(".", "").Replace(',', '.') : x.Replace(",", "");
             else if (lc >= 0) x = Regex.IsMatch(x, @"^-?\d{1,3}(,\d{3})+$") ? x.Replace(",", "") : x.IndexOf(',') == lc ? x.Replace(',', '.') : x.Replace(",", "");
             else if (ld >= 0 && x.IndexOf('.') != ld) x = x.Replace(".", "");   /* 1.000.000 */
+            var ex = Regex.Match((t ?? "").Substring(m.Index + m.Length), @"^[eE][+-]?[0-9]+"); if (ex.Success) x += ex.Value;   /* 19 Dec: "1e3" is 1000, not 1 */
             double v; return double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN;
         }
         // bug-hunt ML-65: "1,000" is one thousand (a comma between a digit and exactly three more), "50, 45" two prices

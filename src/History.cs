@@ -37,8 +37,10 @@ namespace AdeeboMeter
         {
             if (Report.Active) return;   /* --report writes only the file it was asked for */
             if (!Cfg.History) return;
-            Write(FileFor(DateTime.Now, "ev"), DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
+            var now = DateTime.Now;   /* 19 Dec: one clock read - just before midnight, the file and the time agree */
+            Write(FileFor(now, "ev"), now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
         }
+        static readonly Dictionary<string, List<string>> waiting = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);   /* lines waiting for their file (guarded by k) */
         static string madeDir;   /* memory hunt 13 Dec: the history folder already made (guarded by k) */
         static void Write(string file, string line)
         {
@@ -48,8 +50,16 @@ namespace AdeeboMeter
                 {
                     // memory hunt 13 Dec: the folder is made once per folder (not on every line); if it went away meanwhile, made again and written once more
                     string dir = Dir; if (madeDir != dir) { Directory.CreateDirectory(dir); madeDir = dir; }
-                    try { File.AppendAllText(file, line + "\r\n"); }
-                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, line + "\r\n"); }
+                    // 19 Dec: a line that couldn't be written (the day file open in another reader) waits and goes with the next one - never lost
+                    string text; List<string> mine; if (waiting.TryGetValue(file, out mine)) { mine.Add(line); text = string.Join("\r\n", mine) + "\r\n"; } else text = line + "\r\n";
+                    try { File.AppendAllText(file, text); waiting.Remove(file); }
+                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, text); waiting.Remove(file); }
+                    catch (IOException)
+                    {
+                        if (mine == null) waiting[file] = mine = new List<string> { line };
+                        if (mine.Count > 240) mine.RemoveAt(0);   /* four hours at most */
+                        throw;
+                    }
                     if (Clock.Since(lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
                 catch (Exception e) { Program.Log("history: " + e.Message); }
@@ -62,7 +72,7 @@ namespace AdeeboMeter
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
             if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
-            TidyData();
+            TidyData(); Program.TidyTmp();
             lock (k)
             {
                 try

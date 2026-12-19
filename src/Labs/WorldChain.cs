@@ -42,7 +42,7 @@ namespace AdeeboMeter
         {
             if (string.IsNullOrEmpty(asn)) return "\"up\":[],\"upAll\":0";
             string f = CacheFile(asn);
-            try { if (File.Exists(f) && !fresh && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length < 65536) { string kept = File.ReadAllText(f); if (kept.StartsWith("\"up\":", StringComparison.Ordinal)) return kept; } }
+            try { if (File.Exists(f) && !fresh && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length < 65536) { string kept = File.ReadAllText(f); if (kept.StartsWith("\"up\":", StringComparison.Ordinal)) return kept; } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             int all = 0; var ups = IsTier1(asn) ? new List<Online.Nb>() : Online.Upstreams(asn, Top, out all);
             var rows = new List<string>(); bool complete = all >= 0;
@@ -106,7 +106,7 @@ namespace AdeeboMeter
         public static bool HasSaved(string netKey)   /* cheap: a file's date, read when the Lab page paints */
         {
             string f = SavedFile(netKey);
-            try { return f != null && File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays; }
+            try { return f != null && File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
         }
         // the saved drawing as written, without the live layer (no connection table, no country lists) - for a quick read of
@@ -114,7 +114,7 @@ namespace AdeeboMeter
         public static string SavedRaw(string netKey)
         {
             string f = SavedFile(netKey); if (f == null) return null;
-            try { return File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
+            try { return File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return null; }
         }
         // the saved drawing for this network with the live layer read now; null = none under a week old
@@ -123,7 +123,7 @@ namespace AdeeboMeter
             string f = SavedFile(netKey); if (f == null) return null;
             try
             {
-                if (!File.Exists(f) || (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays >= KeepDays || new FileInfo(f).Length > 2000000) return null;
+                if (!File.Exists(f) || Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays >= KeepDays || new FileInfo(f).Length > 2000000) return null;
                 string j = File.ReadAllText(f); int c = j.LastIndexOf(ConnsKey, StringComparison.Ordinal);
                 if (!j.StartsWith("{", StringComparison.Ordinal) || c < 0) return null;
                 return "{\"cached\":true," + j.Substring(1, c - 1) + ConnsKey + WorldPath.Conns(m) + "}";

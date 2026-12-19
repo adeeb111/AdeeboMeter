@@ -201,7 +201,9 @@ namespace AdeeboMeter
                     int added = 0, dup = 0, full = 0;
                     foreach (var s in got)
                     {
-                        if (lines.Any(z => string.Equals(z.Host.Box.Text.Trim(), s.Host, StringComparison.OrdinalIgnoreCase))) { dup++; continue; }
+                        // 19 Dec (T17-6): the same address AND port is a double (another port on the same host is another server); a name already used too
+                        if (lines.Any(z => string.Equals(z.Host.Box.Text.Trim(), s.Host, StringComparison.OrdinalIgnoreCase) && (z.Port.Visible ? z.Port.Box.Text.Trim() : "0") == (s.Port > 0 ? s.Port.ToString(CultureInfo.InvariantCulture) : "0"))
+                            || lines.Any(z => string.Equals(z.Name.Box.Text.Trim(), s.Name, StringComparison.OrdinalIgnoreCase))) { dup++; continue; }
                         if (lines.Count >= 12) { full++; continue; }
                         AddLine(s); added++;
                     }

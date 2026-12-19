@@ -7673,3 +7673,16 @@ One part of the check still failed - see the red row.	পরীক্ষার �
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	প্রক্সি একটি পরিচিত সাইটের হয়ে সাড়া দিয়েছে, আর আপনার DNS সার্ভারকে সরাসরি জিজ্ঞেস করা হয়েছিল, সাড়া দেয়নি
 {0} fine	{0}টি ঠিক আছে
 Fine before	আগে ঠিক ছিল
+Not sure	নিশ্চিত নয়
+See my LAN	আমার LAN দেখুন
+My path	আমার পথ
+VPN split	VPN ভাগ
+On 4G / 5G	4G / 5G-এ
+IPTV viewer	IPTV দর্শক
+Server owner	সার্ভারের মালিক
+PNG for OBS not saved	OBS-এর PNG সেভ হয়নি
+no permission to write there	সেখানে লেখার অনুমতি নেই
+the file is busy or the disk is full	ফাইলটি ব্যস্ত বা ডিস্ক ভর্তি
+That name has no letters or numbers left - try another.	এই নামে কোনো অক্ষর বা সংখ্যা নেই - অন্য নাম দিন।
+You have 12 views - remove one to make another.	আপনার ১২টি ভিউ আছে - নতুন বানাতে একটি সরান।
+keep online lookups on for {0} min each time	প্রতিবার {0} মিনিট অনলাইন খোঁজ চালু রাখুন

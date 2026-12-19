@@ -38,6 +38,8 @@ if new:
     prog.write_text(s, encoding="utf-8", newline="")
     log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     if "## %s " % new not in log: print("now add a '## %s (date)' section to CHANGELOG.md" % new)
-    import subprocess; subprocess.run([sys.executable, str(ROOT / "tools" / "store_listing.py")])   # the Store listing carries the version too
+    import subprocess
+    if subprocess.run([sys.executable, str(ROOT / "tools" / "store_listing.py")]).returncode != 0:   # the Store listing carries the version too
+        sys.exit("version: the Store listing step failed - fix it before releasing")
     print("version %s -> %s" % (cur, new)); sys.exit(0)
 print("\n".join(bad[:20]) if bad else "version: every copy says %s" % cur); sys.exit(1 if bad else 0)

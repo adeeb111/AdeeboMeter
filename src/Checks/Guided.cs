@@ -24,7 +24,7 @@ namespace AdeeboMeter
         public static List<string[]> Usb(string which)
         {
             var rows = new List<string[]>(); string q = (which ?? "").Trim(), err;
-            var all = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Concat(DevInfo.List("HID", false, out err).Where(d => (d.Present && d.Problem != 0) || (d.Removed != DateTime.MinValue && (DateTime.Now - d.Removed).TotalHours < 24)))   /* bug-hunt ML-57: a mouse or keyboard that dropped today counts too */
+            var all = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Concat(DevInfo.List("HID", false, out err).Where(d => (d.Present && d.Problem != 0) || (d.Removed != DateTime.MinValue && Clock.Age(d.Removed).TotalHours < 24)))   /* bug-hunt ML-57: a mouse or keyboard that dropped today counts too */
                              .Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
                              .GroupBy(d => d.Id).Select(gr => gr.First()).ToList();
             if (all.Count == 0) { rows.Add(R(2, "USB devices", err != "" ? err : "Windows lists no USB devices", "", "u")); return rows; }
@@ -35,7 +35,7 @@ namespace AdeeboMeter
             var probs = mine.Where(d => d.Present && d.Problem != 0).ToList();
             foreach (var d in probs.Take(10)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name, 50), p[0] + " (Windows code " + d.Problem + ")", p[1], "w")); bad++; if (next == "") next = p[1]; }
             // 2. what came and went recently: a device that keeps dropping points at the cable, the port or power
-            var recent = mine.Where(d => d.Removed != DateTime.MinValue && (DateTime.Now - d.Removed).TotalHours < 24).OrderByDescending(d => d.Removed).ToList();
+            var recent = mine.Where(d => d.Removed != DateTime.MinValue && Clock.Age(d.Removed).TotalHours < 24).OrderByDescending(d => d.Removed).ToList();
             // Windows keeps the last arrival and removal per device; a removal followed by an arrival seconds later, while
             // you didn't touch it, is a drop (cable, port or power) - only the last one is known, never a count
             foreach (var d in recent.Take(8))
@@ -132,7 +132,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(up) || !double.IsNaN(down)) rows.Add(R(lvLoad, "Your line right now", "down " + (double.IsNaN(down) ? "-" : down.ToString("0.#", CultureInfo.CurrentCulture)) + " Mb/s · up " + (double.IsNaN(up) ? "-" : up.ToString("0.#", CultureInfo.CurrentCulture)) + " Mb/s", lvLoad == 1 ? "Something is uploading - a backup, a cloud sync or a stream. Uploads fill the queue your game's packets wait in." : "", "i"));
             int lvPc = (!double.IsNaN(cpu) && cpu > 90) || (!double.IsNaN(mem) && mem > 92) ? 1 : 0;
             if (!double.IsNaN(cpu)) rows.Add(R(lvPc, "This PC", "CPU " + cpu.ToString("0", CultureInfo.CurrentCulture) + "% · memory " + (double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%"), lvPc == 1 ? "A PC this busy drops frames - that feels like lag but isn't the network." : "", "i"));
-            List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(x => g == null || x.Game == g.Id).Where(x => (DateTime.Now - x.T).TotalMinutes < 30).ToList();
+            List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(x => g == null || x.Game == g.Id).Where(x => Clock.Age(x.T).TotalMinutes < 30).ToList();
             if (sp.Count > 0) { var top = sp.GroupBy(x => x.Blame).OrderByDescending(gr => gr.Count()).First(); rows.Add(R(sp.Count >= 3 ? 1 : 3, "Spikes (30 min)", sp.Count + " · most blamed on " + top.Key, "", "i")); }
             // verdict: the worst leg wins; all clean = not the network
             string verdict, next;
