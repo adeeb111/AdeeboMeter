@@ -28,7 +28,7 @@ namespace AdeeboMeter
         {
             travelPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(68), BackColor = Theme.Card, Padding = new Padding(Sc(20), Sc(16), 0, 0), WrapContents = false };
-            travelBox = new RoundBox(Sc(320), Draw.fInput, "Or type a site - e.g. github.com");
+            travelBox = new RoundBox(Sc(320), Draw.fInput, "Or type a site - e.g. cloudflare.com");
             travelBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StorySite(); } };
             travelGo = new PillButton("Follow", PillButton.K.Primary); travelGo.Click += delegate { StorySite(); };
             bar.Controls.Add(travelBox); bar.Controls.Add(travelGo);

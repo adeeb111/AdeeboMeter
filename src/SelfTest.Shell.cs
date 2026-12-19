@@ -223,6 +223,10 @@ namespace AdeeboMeter
                 if (FullView.CopiedPrompt("grep error ...", out why) == null || why == null || FullView.CopiedPrompt("cat <file>", out why) == null) bad.Add("a placeholder (... or <file>) runs");
                 int hits; string red = FullView.Redact("password \"Secr3t!\"\nsnmp community public\nconfigure system security user admin password \"$2y$10$abcdefghijkl\" hash2\nauthentication-key \"xyz\"\nhostname r1", out hits);
                 if (red.Contains("Secr3t") || red.Contains("public") || red.Contains("abcdefghijkl") || red.Contains("xyz") || !red.Contains("hostname r1") || hits < 4) bad.Add("redact: " + hits + " - " + red.Replace("\n", " | "));
+                /* 19 Dec PC review: Cisco's type digit before the secret, and server keys */
+                red = FullView.Redact("enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0\nusername bob privilege 15 password 7 0822455D0A16\ntacacs-server key 7 060506324F41\nradius-server host 10.0.0.5 key cisco123\n ip ospf message-digest-key 1 md5 7 13061E010803\nhostname r2", out hits);
+                foreach (var leak in new[] { "hx5rVt7rPNoS4wqbXKX7m0", "0822455D0A16", "060506324F41", "cisco123", "13061E010803" }) if (red.Contains(leak)) bad.Add("redact left " + leak + ": " + red.Replace("\n", " | "));
+                if (!red.Contains("hostname r2") || !red.Contains("username bob")) bad.Add("redact ate ordinary text: " + red.Replace("\n", " | "));
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("shell at work: allowed folders, no empty file on failure, colours, numbers", () =>

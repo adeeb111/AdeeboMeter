@@ -55,6 +55,25 @@ namespace AdeeboMeter
                 if (a.Intent != b.Intent) bad.Add("wi-fi " + a.Intent + " vs wifi " + b.Intent);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("lab profile tidy: everything goes but your diagrams; only the lab's own Edge is matched", () =>
+            {
+                /* 19 Dec PC test: 248 MB of Edge's downloaded parts stayed - now a keep list */
+                var bad = new List<string>();
+                string prof = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AdeeboMeter-test-prof-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    foreach (var d in new[] { @"Default\Local Storage\leveldb", @"Default\IndexedDB", @"Default\Session Storage", @"Default\Cache", @"Default\Network", "ProvenanceData", "Edge Wallet", "GrShaderCache" })
+                        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(prof, d));
+                    var rm = LabLink.Removable(prof).Select(x => x.Substring(prof.Length + 1)).OrderBy(x => x, StringComparer.Ordinal).ToList();
+                    string got = string.Join(", ", rm);
+                    if (got != @"Default\Cache, Default\Network, Edge Wallet, GrShaderCache, ProvenanceData") bad.Add("removable: " + got);
+                }
+                finally { try { System.IO.Directory.Delete(prof, true); } catch (System.IO.IOException) { } }
+                string p = @"C:\Users\x\AppData\Local\AdeeboMeter\lab\edge-profile";
+                if (!LabLink.ProfileArg("msedge.exe --app=\"x\" --user-data-dir=\"" + p + "\" --no-first-run", p)) bad.Add("the lab's Edge not matched");
+                if (LabLink.ProfileArg("msedge.exe --user-data-dir=\"" + p + "2\"", p) || LabLink.ProfileArg("msedge.exe --profile-directory=Default", p)) bad.Add("another Edge matched");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("fix19: Everything runs each tool once; a side file has a name nobody can guess", () =>
             {
                 var bad = new List<string>();
@@ -70,6 +89,22 @@ namespace AdeeboMeter
                 foreach (var t in new[] { "{\"token\": 123456789}", "{\"api_key\": 98765}", "aws_secret_access_key=AKIAXYZ&x=1", "x-api-key: abc123", "password: hunter2", "Authorization: Bearer abcdefghijk" })
                 { string h = Reach.HideSecrets(t); if (h.IndexOf("123456789", StringComparison.Ordinal) >= 0 || h.IndexOf("98765", StringComparison.Ordinal) >= 0 || h.IndexOf("AKIAXYZ", StringComparison.Ordinal) >= 0 || h.IndexOf("abc123", StringComparison.Ordinal) >= 0 || h.IndexOf("hunter2", StringComparison.Ordinal) >= 0 || h.IndexOf("abcdefghijk", StringComparison.Ordinal) >= 0) bad.Add("not hidden: " + h); }
                 if (Reach.HideSecrets("design: blue, author: me") != "design: blue, author: me") bad.Add("an ordinary word hidden");
+                if (Reach.HideSecrets("Authorization: Basic dXNlcjpwYXNz").Contains("dXNlcjpwYXNz")) bad.Add("Basic user:password left: " + Reach.HideSecrets("Authorization: Basic dXNlcjpwYXNz"));   /* 19 Dec PC review */
+                if (Reach.HideSecrets("a basic test") != "a basic test") bad.Add("the word basic hidden");
+                /* 19 Dec PC review: a root's own SHA-1 seal isn't a weakness (DigiCert Global Root CA is sha1RSA); a seal by an issuer is */
+                /* (.NET Framework can't make a SHA-1 certificate to test with, so the rule and the self-signed test are checked apart) */
+                if (CertTools.WeakSeal("sha1RSA", true) || !CertTools.WeakSeal("sha1RSA", false) || !CertTools.WeakSeal("md5RSA", false) || CertTools.WeakSeal("sha256RSA", false)) bad.Add("the SHA-1 seal rule");
+                using (var rk = System.Security.Cryptography.RSA.Create(2048))
+                {
+                    var rq = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=Test Root", rk, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+                    using (var root = rq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5)))
+                    {
+                        if (!CertTools.SelfSigned(root)) bad.Add("a self-signed root not seen as one");
+                        var lq = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=leaf.example", rk, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+                        using (var leaf = lq.Create(root.SubjectName, System.Security.Cryptography.X509Certificates.X509SignatureGenerator.CreateForRSA(rk, System.Security.Cryptography.RSASignaturePadding.Pkcs1), DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), new byte[] { 1, 2, 3 }))
+                            if (CertTools.SelfSigned(leaf)) bad.Add("a leaf signed by an issuer seen as self-signed");
+                    }
+                }
                 if (FullView.JqStr("a\u0001b\bc") != "\"a\\u0001b\\bc\"") bad.Add("jq: " + FullView.JqStr("a\u0001b\bc"));
                 if (FullView.XmlOk("a\u0000b\u001Bc\td") != "abc\td") bad.Add("xml");
                 if (FullView.ShPlain("\u001B[31mred\u001B[0m \u001B]0;title\u0007x\u0007") != "red x") bad.Add("escapes: " + FullView.ShPlain("\u001B[31mred\u001B[0m \u001B]0;title\u0007x\u0007"));

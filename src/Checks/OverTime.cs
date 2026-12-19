@@ -33,6 +33,8 @@ namespace AdeeboMeter
             public DateTime BestDay, WorstDay; public double BestScore = double.NaN, WorstScore = double.NaN;
             public int RushDow = -1, RushHour = -1; public double RushGw = double.NaN; public string Laggiest = ""; public double LaggiestMs = double.NaN; public Dictionary<DateTime, Period> Months; internal double gwSum; internal long gwCount;   /* filled in the same pass when asked (the six-month review) */ public List<string> Speeds = new List<string>();
         }
+        // a rough minute: History's verdict for it was a problem (2) - 3 is unknown, neither smooth nor rough (T15-8)
+        internal static bool Rough(double lv) { return lv == 2; }
         public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run) { return Sum(m, from, to, run, true, false); }
         public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run, bool games) { return Sum(m, from, to, run, games, false); }
         public static Period Sum(Monitor m, DateTime from, DateTime to, Toolkit.Run run, bool games, bool months)   /* months: one Period per month, from the same read; games: the laggiest-game pass (not needed for a comparison or a month line) */
@@ -47,10 +49,10 @@ namespace AdeeboMeter
                 if (run != null) { if (run.Stop) break; run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture)); }
                 var day = History.Load(d); if (day.M.Count == 0) continue;
                 p.Days++; p.Minutes += day.M.Count;
-                int bad = day.M.Count(r => r[1] >= 2 && r[1] <= 2), known = day.M.Count(r => r[1] >= 0 && r[1] <= 2); p.BadMinutes += bad; p.Known += known;   /* T15-8: unknown minutes are neither smooth nor rough */
+                int bad = day.M.Count(r => Rough(r[1])), known = day.M.Count(r => r[1] >= 0 && r[1] <= 2); p.BadMinutes += bad; p.Known += known;   /* T15-8: unknown minutes are neither smooth nor rough */
                 Period mp = null; double mgS = 0; long mgN = 0;
                 if (months) { var key = new DateTime(d.Year, d.Month, 1); if (!p.Months.TryGetValue(key, out mp)) { mp = new Period { From = key, To = key.AddMonths(1).AddDays(-1) }; p.Months[key] = mp; } mp.Days++; mp.Minutes += day.M.Count; mp.BadMinutes += bad; mp.Known += known; }
-                foreach (var r in day.M) if (r[1] >= 2) badAt.Add(d.Date.Ticks / TimeSpan.TicksPerMinute + (long)(r[0] / 60));
+                foreach (var r in day.M) if (Rough(r[1])) badAt.Add(d.Date.Ticks / TimeSpan.TicksPerMinute + (long)(r[0] / 60));   /* 19 Dec PC review: a level-3 (unknown) minute isn't rough (T15-8) - an outage over it counts as unrecorded */
                 double dg = Avg(day.M.Select(r => r[5])); double score = known > 0 ? 600.0 * bad / known + (double.IsNaN(dg) ? 0 : dg) : double.NaN;   /* rough minutes per hour measured, plus the router's delay */
                 if (known >= 60 && !double.IsNaN(dg))   /* T15-8: only a day with an hour or more measured can be the best or the worst */
                 {
@@ -214,7 +216,7 @@ namespace AdeeboMeter
             foreach (var d in History.Days().Where(d => d >= DateTime.Today.AddDays(-27)))
             {
                 if (run != null && run.Stop) break; if (run != null) run.Status = string.Format(L.T("Reading {0}..."), d.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture));
-                foreach (var r in History.Load(d).M) { int h = Math.Min(23, (int)(r[0] / 3600)), dw = (int)d.DayOfWeek; if (!double.IsNaN(r[5])) { sum[dw, h] += r[5]; n[dw, h]++; } if (r[1] >= 2) bad[dw, h]++;   /* "rough" means a problem minute - the same rule as the month review */ }
+                foreach (var r in History.Load(d).M) { int h = Math.Min(23, (int)(r[0] / 3600)), dw = (int)d.DayOfWeek; if (!double.IsNaN(r[5])) { sum[dw, h] += r[5]; n[dw, h]++; } if (Rough(r[1])) bad[dw, h]++;   /* "rough" means a problem minute - the same rule as the month review (19 Dec PC review: level 3 is unknown, not rough) */ }
             }
             var c = CultureInfo.CurrentCulture; int found = 0;
             double all = 0; int alln = 0; for (int a = 0; a < 7; a++) for (int b = 0; b < 24; b++) { all += sum[a, b]; alln += n[a, b]; }

@@ -987,14 +987,14 @@ DONE	Listo
 By question	Por pregunta
 All tools (list)	Todas las herramientas (lista)
 Filter by app, host, IP or port	Filtrar por app, host, IP o puerto
-host, IP or URL - e.g. github.com:443	host, IP o URL, por ejemplo github.com:443
+host, IP or URL - e.g. cloudflare.com:443	host, IP o URL, por ejemplo cloudflare.com:443
 Find a process or app	Buscar un proceso o app
 Site, app or server - e.g. outlook.office.com	Sitio, app o servidor, por ejemplo outlook.office.com
 Find a process	Buscar un proceso
 Search: DNS, TCP, svchost, jitter...	Buscar: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	Buscar una función: mtr, dns, wifi, certificado
 Your website or mail domain (optional)	Tu sitio web o dominio de correo (opcional)
-Or type a site - e.g. github.com	O escribe un sitio, por ejemplo github.com
+Or type a site - e.g. cloudflare.com	O escribe un sitio, por ejemplo cloudflare.com
 Room name - e.g. Kitchen	Habitación, por ejemplo Cocina
 Pre-call check	Prueba antes de llamar
 DNS speed test	Prueba de velocidad DNS
@@ -5375,7 +5375,7 @@ Nothing measured yet - pick your broker and press Check my line.	Aún no hay nad
 Off - it needs your own key.	Desactivado: necesita tu propia clave.
 Off - nothing is asked until you turn scores on.	Desactivado: no se pide nada hasta que actives los resultados.
 Off - your IT team turned the phone link off.	Desactivado: tu equipo de TI desactivó el enlace con el teléfono.
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Solo cuando Mercados está abierto (o el resumen de la tarde está activado) y deberían salir cifras nuevas: una petición por divisa de tu lista (su historial desde 2017 la primera vez) y, más o menos cada semana, el índice de materias primas, el tipo oficial y la inflación, desde bankofcanada.ca. Sin cuenta, no se envía nada sobre ti.
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Solo cuando Mercados está abierto (o el resumen de la noche está activado, o el widget de la esquina muestra una divisa) y deberían salir cifras nuevas: una petición por divisa de tu lista (su historial desde 2017 la primera vez) y, más o menos cada semana, el índice de materias primas, el tipo oficial y la inflación, desde bankofcanada.ca. Sin cuenta, no se envía nada sobre ti.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	Solo cuando pulsas Mostrar el código QR, o se conecta un teléfono recordado: una conexión sellada a través del relé de AdeeboMeter (adeebometer-remote.orkoadeeb.workers.dev). El relé pasa los mensajes y no puede leerlos.
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	Solo cuando pulsas Probar mi stream: la lista de reproducción del enlace que diste y hasta 30 s de su vídeo, desde el propio servidor de ese enlace.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	Solo cuando lo ejecutas: un MTR a los destinos que elegiste durante los minutos que elegiste; una búsqueda inversa de nombre para cada router del camino (en tu propio servidor DNS); hasta 4 lecturas de página de un cablemódem en 192.168.100.1 (su página de señal); tu IP pública (una petición a www.cloudflare.com/cdn-cgi/trace) solo si escribes sí. A un host escrito también se le traza 1.1.1.1 al lado, para comparar.
@@ -7271,7 +7271,7 @@ look for a new version once a week	buscar una versión nueva una vez por semana
 download the country list for the world map	descargar la lista de países para el mapa del mundo
 fetch the world outage list	obtener la lista mundial de caídas
 remind you before kickoffs (fetches the fixtures)	avisarte antes de los partidos (obtiene el calendario)
-watch your broker in the evening session	vigilar tu bróker en la sesión de la tarde
+watch your broker in the evening session	vigilar tu bróker en la sesión vespertina
 Ask	Preguntar
 {0} in Windows is the same files under a second name, counted once.	{0} en Windows son los mismos archivos con un segundo nombre, contados una vez.
 0, 1, 5, 6 or 10	0, 1, 5, 6 o 10
@@ -7556,10 +7556,10 @@ e.g. example.com	p. ej. example.com
 e.g. example.com or vpn.example.com:8443	p. ej. example.com o vpn.example.com:8443
 e.g. fortnite	p. ej. fortnite
 e.g. fortnite (empty = the one you play)	p. ej. fortnite (vacío = al que juegas)
-e.g. github.com	p. ej. github.com
-e.g. github.com or an IP	p. ej. github.com o una IP
-e.g. github.com or https://203.0.113.5	p. ej. github.com o https://203.0.113.5
-e.g. github.com:443	p. ej. github.com:443
+e.g. cloudflare.com	p. ej. cloudflare.com
+e.g. cloudflare.com or an IP	p. ej. cloudflare.com o una IP
+e.g. cloudflare.com or https://203.0.113.5	p. ej. cloudflare.com o https://203.0.113.5
+e.g. cloudflare.com:443	p. ej. cloudflare.com:443
 e.g. gmail.com	p. ej. gmail.com
 e.g. https://example.com/api/health	p. ej. https://example.com/api/health
 e.g. https://outlook.office.com	p. ej. https://outlook.office.com
@@ -7663,7 +7663,7 @@ the whole folder - check what you still need	toda la carpeta - mira lo que aún 
 the world outage list when the map is open	la lista mundial de cortes cuando el mapa está abierto
 turn the router check on (a ping to your router in the background)	activar la comprobación del router (un ping al router en segundo plano)
 weak Wi-Fi	Wi-Fi débil
-your broker in the evening session	tu bróker en la sesión de tarde
+your broker in the evening session	tu bróker en la sesión vespertina
 The web works through the proxy - name lookups don't	La web funciona a través del proxy, la resolución de nombres no
 Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	Los navegadores salen por el proxy de la empresa, pero el servidor DNS de este PC no responde, así que las apps que no usan el proxy no encuentran sus servidores.
 One part of the check still failed - see the red row.	Una parte de la prueba falló igualmente: mira la fila roja.
@@ -7688,7 +7688,7 @@ counted	contado
 not read	no leído
 A small change after {0}	Un pequeño cambio después de {0}
 Rain unknown	Lluvia desconocida
-The forecast gave no chance of rain for the next 24 hours.	El pronóstico no dio probabilidad de lluvia para las próximas 24 horas.
+The forecast didn't say how likely rain is for any of the next 24 hours.	El pronóstico no indica la probabilidad de lluvia para las próximas 24 horas.
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	La red cambió durante esta revisión (suspensión u otra red): vuelve a ejecutarla para una respuesta clara.
 your service board every {0} min	tu tablero de servicios cada {0} min
 a ping a minute to each watched device	un ping por minuto a cada dispositivo vigilado
@@ -7991,3 +7991,16 @@ Stand in a room, pick its name, and keep still for 10 seconds.	Ponte en una habi
 {0} dB better than the last walk	{0} dB mejor que en el último recorrido
 {0} dB worse than the last walk	{0} dB peor que en el último recorrido
 Got ready quietly once a day. Check again runs it in front of you.	Se prepara en silencio una vez al día. "Comprobar de nuevo" lo ejecuta ante ti.
+The connection's quiet - but your PC has something for you below.	La conexión está tranquila, pero tu PC tiene algo para ti más abajo.
+The connection is fine. Your PC has something worth a look below.	La conexión está bien. Tu PC tiene algo que conviene mirar más abajo.
+Other currencies' rates	Tipos de cambio de otras divisas
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	Solo para una divisa que el Bank of Canada no publica (de tu lista, o la de tu mercado): como mucho una petición al día a open.er-api.com para la tabla de cambios del día. Sin cuenta, no se envía nada sobre ti.
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta, o es la estimación de Windows («aprox.») cuando Mi almacenamiento no contó su carpeta. Datos, caché y registros son las carpetas de la app en AppData y ProgramData, emparejadas por nombre: «aprox.», o «no se ve» si ninguna coincide.
+at least 1 crash in 30 days	al menos 1 fallo en 30 días
+at least {0} crashes in 30 days	al menos {0} fallos en 30 días
+at the check on {0}	en la comprobación del {0}
+couldn't read the crash log	no se pudo leer el registro de fallos
+no crashes among the newest {0} crash reports	ningún fallo entre los {0} informes de fallo más recientes
+A newer copy ({0}) starts with Windows, not this one.	Una copia más nueva ({0}) se inicia con Windows, no esta.
+The installed copy (same version) starts with Windows, not this one.	La copia instalada (misma versión) se inicia con Windows, no esta.
+Another copy of AdeeboMeter starts with Windows, not this one.	Otra copia de AdeeboMeter se inicia con Windows, no esta.

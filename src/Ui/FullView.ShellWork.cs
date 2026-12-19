@@ -130,7 +130,7 @@ namespace AdeeboMeter
         }
         // passwords, keys and tokens masked; the original never changed. A file, or what a pipe sends
         static readonly Regex[] RedactRx = {
-            new Regex(@"(?i)\b(password|passwd|pass|secret|pre-shared-key|preshared-key|psk|authentication-key|auth-key|md5-key|hmac-key|private-key|api[-_]?key|access[-_]?key|token|community|snmp-community|enable-secret|key-string)(\s*[:=]?\s+|\s*[:=]\s*)(""[^""]*""|'[^']*'|\S+)", RegexOptions.Compiled),
+            new Regex(@"(?i)\b(password|passwd|pass|secret|pre-shared-key|preshared-key|psk|authentication-key|auth-key|md5-key|hmac-key|private-key|api[-_]?key|access[-_]?key|token|community|snmp-community|enable-secret|key-string|(?:tacacs|radius)-server(?:\s+host\s+\S+)?\s+key|message-digest-key\s+\d+\s+md5)(\s*[:=]?\s+|\s*[:=]\s*)((?:[0-9]\s+)?(?:""[^""]*""|'[^']*'|\S+))", RegexOptions.Compiled),   /* 19 Dec PC review: Cisco's "password 7 0822..." / "secret 5 $1$..." - the type digit was masked, the secret left */
             new Regex(@"(?i)\b(hash2?|encrypted|cipher)\s+(""[^""]{6,}""|\S{12,})", RegexOptions.Compiled),
             new Regex(@"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", RegexOptions.Compiled),
         };

@@ -277,7 +277,7 @@ namespace AdeeboMeter
                     int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : vf ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : vf ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : vf ? 2 : Cfg.AppsSec, procSec = ProcEvery(Cfg.AppsSec, vf, ProcsTab, AppsShown);
                     // 19 Dec (T5-14): on battery the background pace eases off - twice as slow unplugged, three times with battery saver on.
                     // Never for the open window, a call or a stream: those keep their pace.
-                    if (!fast) { int pm = PowerSlow(t0); if (pm > 1) { gwSec *= pm; netSec *= pm; wifiSec *= pm; appsSec *= pm; } }
+                    if (!fast) { int pm = PowerSlow(t0); bool wk = Waking(t0); if (pm > 1) { gwSec = BatteryPace(gwSec, pm, wk); netSec = BatteryPace(netSec, pm, wk); wifiSec *= pm; appsSec *= pm; } }   /* 19 Dec PC review: not in the 2 minutes after a wake - "router back" was found up to 3x slower */
                     GwSecNow = gwSec; NetSecNow = netSec;   /* the pace the rings fill at (the overlay plots them by time) */
                     /* review r2: an address event alone (a VPN reconnecting, a new IPv6 prefix, a DHCP renew) isn't a new network - everything
                        is asked afresh only when the adapter or the router changed, after waking, or when every connection dropped */
@@ -709,6 +709,7 @@ namespace AdeeboMeter
         DateTime wakeAt = DateTime.MinValue; double wakeGw = double.NaN;
         // review 1.1.6 P1 #9: while waiting for DNS after a wake, back off - every 1, 2, 4, 8 then 16 s - not a lookup and a ping every second for 2 minutes
         int WakeStepSec(DateTime t0) { int k = Math.Max(0, Math.Min(4, (int)((t0 - wakeAt).TotalSeconds / 10))); return 1 << k; }
+        internal static int BatteryPace(int sec, int pm, bool waking) { return waking || pm <= 1 ? sec : sec * pm; }   /* the wake steps (1 s, then 1-16 s) keep their pace on battery */
         bool Waking(DateTime t0) { return wakeAt != DateTime.MinValue && (t0 - wakeAt).TotalSeconds < 120; }
         void WakeStep(DateTime t0, bool gwOk, bool dnsOk)
         {

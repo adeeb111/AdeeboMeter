@@ -115,6 +115,7 @@ namespace AdeeboMeter
         const int KeepDepth = 3, KeepKids = 14, KeepOld = 60, OldPool = 400;
         internal static long BigOld = 100L << 20; internal static TimeSpan OldAge = TimeSpan.FromDays(180);
         internal static int MaxDepth = 400;
+        internal static string[] DataRootsFor;   /* 19 Dec PC review: the self-test's own AppData-like folders (2 levels kept); null = this user's */
         internal static TimeSpan SaveEvery = TimeSpan.FromMinutes(2);   /* how often a walk saves where it is (the self-test: at once) */
         internal static string[] LinkRootsFor;   /* the self-test's own folder; null = the Windows folder */   /* deeper than any real tree: past it a folder is "can't see", never a stack overflow */
         // 19 Dec (H2-23): a cache folder by its name - "GPUCache", "Code Cache", "caches", Temp, Service Worker - never "Cachet"
@@ -137,7 +138,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
         // one folder level being walked: what's done inside it, so a stopped walk can go on from here
-        sealed class Frame { public string Path = ""; public long FB, FC, FL; public bool Links, NoCk; public List<Done> Done = new List<Done>(); }
+        sealed class Frame { public string Path = ""; public long FB, FC, FL, FN; public bool Links, NoCk; public List<Done> Done = new List<Done>(); public DataDir Rec; }   /* 19 Dec PC review: FN - the newest change its data record had seen (its own files and its finished folders), Rec that record */
         sealed class Done { public string Name = ""; public long B, C, L; public Node N; }
 
         sealed class Walker
@@ -182,7 +183,8 @@ namespace AdeeboMeter
                     foreach (var n in new[] { "Windows", "Windows.old", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "Recovery", "System Volume Information", "$Windows.~BT", "$Windows.~WS", "$WinREAgent", "$SysReset", "Config.Msi", "MSOCache", "PerfLogs", "Intel", "AMD", "NVIDIA" })
                         w.NoOld.Add(Norm(System.IO.Path.Combine(driveRoot, n)));
                     string users = System.IO.Path.Combine(driveRoot, "Users"), me = Environment.UserName ?? "";
-                    if (Directory.Exists(users)) foreach (var u in Directory.EnumerateDirectories(users)) { string un = System.IO.Path.GetFileName(u); if (!string.Equals(un, me, StringComparison.OrdinalIgnoreCase)) w.NoOld.Add(Norm(u)); }
+                    string myProfile = ""; try { myProfile = System.IO.Path.GetFileName((Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) ?? "").TrimEnd('\\')) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* 19 Dec PC review: work PCs name the folder john.smith.CORP or user.000 - not the user name */
+                    if (Directory.Exists(users)) foreach (var u in Directory.EnumerateDirectories(users)) { string un = System.IO.Path.GetFileName(u); if (!string.Equals(un, me, StringComparison.OrdinalIgnoreCase) && !string.Equals(un, myProfile, StringComparison.OrdinalIgnoreCase)) w.NoOld.Add(Norm(u)); }
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
@@ -192,6 +194,7 @@ namespace AdeeboMeter
             if (local != "") { w.DataRoots[Norm(local)] = 2; w.DataRoots[Norm(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(local) ?? local, "LocalLow"))] = 2; }
             if (roam != "") w.DataRoots[Norm(roam)] = 2;
             if (pdata != "") w.DataRoots[Norm(pdata)] = 1;
+            if (DataRootsFor != null) { w.DataRoots.Clear(); foreach (var dr in DataRootsFor) w.DataRoots[Norm(dr)] = 2; }
             w.Installs = new HashSet<string>((installs ?? new string[0]).Where(x => !string.IsNullOrEmpty(x)).Select(Norm), StringComparer.OrdinalIgnoreCase);
             w.Places = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             w.LinkRoots = new HashSet<string>((LinkRootsFor ?? new[] { Environment.GetFolderPath(Environment.SpecialFolder.Windows) }).Where(x => !string.IsNullOrEmpty(x)).Select(Norm), StringComparer.OrdinalIgnoreCase);
@@ -281,7 +284,7 @@ namespace AdeeboMeter
             int rootLevels; bool dataRoot = w.DataRoots.TryGetValue(full, out rootLevels);
             Cloud prevCloud = w.CurCloud, cl; if (w.CloudAt.TryGetValue(full, out cl)) w.CurCloud = cl;
             bool wasTemp = w.InTemp; if (isPlace && place == "temp") w.InTemp = true;
-            var fr = new Frame { Path = full, Links = links }; w.Stack.Add(fr);
+            var fr = new Frame { Path = full, Links = links, Rec = data }; w.Stack.Add(fr);
             try
             {
                 IEnumerable<FileSystemInfo> items;
@@ -334,7 +337,7 @@ namespace AdeeboMeter
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) { s.BlockedCount++; if (s.Blocked.Count < 20) s.Blocked.Add(full); } }   /* hunt 19 H2-6: a list that broke part-way - what it gave is kept and its folders are still walked; it's counted as partly unseen */
-                if (old != null) { total = old.FB; cacheHere = old.FC; logsHere = old.FL; }
+                if (old != null) { total = old.FB; cacheHere = old.FC; logsHere = old.FL; if (data != null && old.FN > data.Newest) data.Newest = old.FN; }   /* 19 Dec PC review: the skipped own files and finished folders keep their last change - an app folder in use is never "left by a removed app" after a resume */
                 long filesHere = total; fr.FB = total; fr.FC = cacheHere; fr.FL = logsHere;
                 Dictionary<string, Done> doneAt = null;
                 if (old != null)
@@ -367,7 +370,7 @@ namespace AdeeboMeter
                     total += b; cacheHere += c; logsHere += lg;
                     if (rec != null && rec != data) { rec.Bytes = b; rec.Cache = c; rec.Logs = lg; if (data != null && rec.Newest > data.Newest) data.Newest = rec.Newest; }
                     if (child != null) { child.Bytes = b; node.Kids.Add(child); }
-                    if (w.P.Stop || DateTime.UtcNow > w.Deadline) continue;   /* that folder is only part-counted: not saved as done */
+                    if (w.P.Stop || DateTime.UtcNow > w.Deadline) { s.Partial = true; continue; }   /* that folder is only part-counted: not saved as done. 19 Dec PC review: and the walk is partial - a Stop in the last folder of every level set nothing, and the saved progress was deleted */
                     if (force < 0 && fk >= 0) AddPile(s, fk, sd.Name, sfull, b);
                     if (!fr.NoCk) { fr.Done.Add(new Done { Name = sd.Name, B = b, C = c, L = lg, N = child }); if (fr.Done.Count > 20000) { fr.NoCk = true; fr.Done.Clear(); } }   /* a folder of 20,000 folders isn't saved mid-way */
                     SaveSoon(w);
@@ -502,6 +505,7 @@ namespace AdeeboMeter
             b.Append("volume\t").Append(Clean(s.Volume)).Append('\n');
             b.Append("at\t").Append(L64(s.At.ToUniversalTime().Ticks)).Append('\n');
             b.Append("prog\t").Append(L64(w.P.Files)).Append('\t').Append(L64(w.P.Bytes)).Append('\n');
+            b.Append("tempold\t").Append(L64(w.TempOld)).Append('\n');   /* 19 Dec PC review: the week-old temp files counted so far - a resumed walk said far fewer */
             b.Append("sizes\t").Append(L64(s.Files)).Append('\t').Append(L64(s.Folders)).Append('\t').Append(L64(s.CloudOnly)).Append('\t').Append(L64(s.Shared)).Append('\t').Append(L64(s.Sparse)).Append('\t').Append(s.CloudFolders).Append('\t').Append(s.BlockedCount).Append('\n');
             for (int i = 0; i < Kinds.Length; i++) b.Append("kind\t").Append(i).Append('\t').Append(L64(s.TypeBytes[i])).Append('\t').Append(L64(s.TypeFiles[i])).Append('\n');
             for (int i = 0; i < Ages.Length; i++) b.Append("age\t").Append(i).Append('\t').Append(L64(s.AgeBytes[i])).Append('\n');
@@ -513,7 +517,7 @@ namespace AdeeboMeter
             SaveExtras(b, s);
             foreach (var f in w.Stack)
             {
-                b.Append("frame\t").Append(L64(f.FB)).Append('\t').Append(L64(f.FC)).Append('\t').Append(L64(f.FL)).Append('\t').Append(Clean(f.Path)).Append('\n');
+                b.Append("frame\t").Append(L64(f.FB)).Append('\t').Append(L64(f.FC)).Append('\t').Append(L64(f.FL)).Append('\t').Append(Clean(f.Path)).Append('\t').Append(L64(f.Rec != null ? f.Rec.Newest : 0)).Append('\n');   /* 19 Dec PC review: the newest change last, so an older save still reads */
                 foreach (var d in f.Done)
                 {
                     b.Append("done\t").Append(L64(d.B)).Append('\t').Append(L64(d.C)).Append('\t').Append(L64(d.L)).Append('\t').Append(Clean(d.Name)).Append('\n');
@@ -531,7 +535,7 @@ namespace AdeeboMeter
                 if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromDays(14)) { File.Delete(file); return; }
                 var t = File.ReadAllText(file, Encoding.UTF8); if (!t.StartsWith("partial\t1\n", StringComparison.Ordinal)) return;
                 var s = new Scan { Drive = w.S.Drive, Total = w.S.Total, Free = w.S.Free, Clouds = w.S.Clouds };
-                var pool = new List<OldFile>(); var frames = new List<Frame>(); Done lastDone = null; var stack = new List<Node>(); long pf = 0, pb = 0; DateTime at = w.S.At;
+                var pool = new List<OldFile>(); var frames = new List<Frame>(); Done lastDone = null; var stack = new List<Node>(); long pf = 0, pb = 0, tempOld = 0; DateTime at = w.S.At;
                 foreach (var line in t.Split('\n'))
                 {
                     var f = line.Split('\t'); if (f.Length < 2) continue;
@@ -542,6 +546,7 @@ namespace AdeeboMeter
                         case "volume": if (f[1] != "" && w.S.Volume != "" && f[1] != w.S.Volume) return; break;
                         case "at": at = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); break;
                         case "prog": pf = n(1); pb = n(2); break;
+                        case "tempold": tempOld = n(1); break;
                         case "sizes": s.Files = n(1); s.Folders = n(2); s.CloudOnly = n(3); s.Shared = n(4); s.Sparse = n(5); s.CloudFolders = (int)n(6); s.BlockedCount = (int)n(7); break;
                         case "kind": { int i = (int)n(1); if (i >= 0 && i < Kinds.Length) { s.TypeBytes[i] = n(2); s.TypeFiles[i] = n(3); } break; }
                         case "age": { int i = (int)n(1); if (i >= 0 && i < Ages.Length) s.AgeBytes[i] = n(2); break; }
@@ -550,7 +555,7 @@ namespace AdeeboMeter
                         case "data": if (s.Data.Count < 8000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
                         case "install": s.Installs[f[2]] = n(1); break;
                         case "place": s.Places[f[2]] = n(1); break;
-                        case "frame": frames.Add(new Frame { FB = n(1), FC = n(2), FL = n(3), Path = f[4] }); lastDone = null; break;
+                        case "frame": frames.Add(new Frame { FB = n(1), FC = n(2), FL = n(3), Path = f[4], FN = f.Length > 5 ? n(5) : 0 }); lastDone = null; break;
                         case "done": if (frames.Count == 0) return; lastDone = new Done { B = n(1), C = n(2), L = n(3), Name = f[4] }; frames[frames.Count - 1].Done.Add(lastDone); stack.Clear(); break;
                         case "dn":
                             {
@@ -566,7 +571,7 @@ namespace AdeeboMeter
                 var ws = w.S; ws.At = at; ws.Files = s.Files; ws.Folders = s.Folders; ws.CloudOnly = s.CloudOnly; ws.Shared = s.Shared; ws.Sparse = s.Sparse; ws.CloudFolders = s.CloudFolders; ws.BlockedCount = s.BlockedCount;
                 ws.TypeBytes = s.TypeBytes; ws.TypeFiles = s.TypeFiles; ws.AgeBytes = s.AgeBytes; ws.Blocked = s.Blocked; ws.Data = s.Data; ws.Installs = s.Installs; ws.Places = s.Places; ws.Piles = s.Piles; ws.Vms = s.Vms;
                 foreach (var c in s.SavedClouds) { var mine = ws.Clouds.FirstOrDefault(x => string.Equals(x.Path, c.Path, StringComparison.OrdinalIgnoreCase)); if (mine != null) { mine.Local = c.Local; mine.Remote = c.Remote; mine.Unlisted = c.Unlisted; } }
-                w.Pool = pool; w.Restore = frames; w.RestoreAt = 0; w.P.Files = pf; w.P.Bytes = pb;
+                w.Pool = pool; w.Restore = frames; w.RestoreAt = 0; w.P.Files = pf; w.P.Bytes = pb; w.TempOld = tempOld;
                 Program.Log("storage: going on from " + frames[frames.Count - 1].Path);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage partial: " + e.Message); }
@@ -595,7 +600,7 @@ namespace AdeeboMeter
         public static string FileFor(string drive) { return FileFor(drive, ".txt"); }
         public static string PartialFor(string drive) { return FileFor(drive, ".partial"); }
         public static string HistoryFor(string drive) { return FileFor(drive, "-history.txt"); }
-        static string FileFor(string drive, string ext)
+        internal static string FileFor(string drive, string ext)
         {
             string letter = new string((drive ?? "").Where(char.IsLetterOrDigit).Take(8).ToArray()); if (letter == "") letter = "root";
             return System.IO.Path.Combine(Program.DataDir, "storage-" + letter + ext);
@@ -674,6 +679,14 @@ namespace AdeeboMeter
                 return s;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("storage: " + e.Message); return null; }
+        }
+        // 19 Dec PC review (H2-29 "90 days unopened"): My storage showing a drive's kept walk marks it and its history opened (their
+        // last-access time, set by hand - Windows may not keep it), so Program.TidyTmp's 90 days count from the last look
+        public static void Opened(string drive)
+        {
+            foreach (var p in new[] { FileFor(drive), HistoryFor(drive) })
+                try { if (File.Exists(p)) File.SetLastAccessTimeUtc(p, DateTime.UtcNow); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
         }
         public static void Keep(Scan s)
         {

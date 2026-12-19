@@ -9,6 +9,8 @@ namespace AdeeboMeter
     // QA round (29 Nov), perf: the checks for the perf hunt's fixes
     static partial class SelfTest
     {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetProcessHeaps(uint count, IntPtr[] heaps);   /* 19 Dec: memory after everything */
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern UIntPtr HeapCompact(IntPtr heap, uint flags);
         [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool QueryInformationJobObject(IntPtr job, int cls, uint[] info, uint len, IntPtr got);
         // the most of the whole processor Windows lets this program use: 100, or less in a job with a hard cap (a build sandbox)
         static double CpuCap()

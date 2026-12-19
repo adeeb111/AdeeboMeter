@@ -22,7 +22,7 @@ namespace AdeeboMeter
         static string Run(string exe, string args, int timeout) { try { return Job.Run(Job.Sys(exe), args, timeout); } catch (Exception e) { Program.Log("tool " + exe + ": " + e.Message); return ""; } }   /* missing on some editions */
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
         // a run stopped early counts only the pings it sent; all of those answered is green
-        internal static int PingLevel(int ok, int sent) { return sent > 0 && ok == sent ? 0 : ok > 0 ? 1 : 2; }
+        internal static int PingLevel(int ok, int sent) { return sent == 0 ? 3 : ok == sent ? 0 : ok > 0 ? 1 : 2; }   /* 19 Dec PC review: stopped before the first ping - nothing known, not red */
 
         // ---------- IPv6 ping and trace
         public static List<string[]> Ping6(string target, Toolkit.Run run)

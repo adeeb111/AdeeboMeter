@@ -142,6 +142,18 @@ namespace AdeeboMeter
             }
             return f;
         }
+        // a file that can't be read put aside under name.bad-<date> (one a day: today's older one is replaced); false when it couldn't be moved
+        internal static bool MoveAside(string file, DateTime now)
+        {
+            try
+            {
+                if (!File.Exists(file)) return true;
+                string to = file + ".bad-" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                if (File.Exists(to)) File.Delete(to);
+                File.Move(file, to); Program.Log("tool memory: an unreadable file was put aside as " + Path.GetFileName(to)); return true;
+            }
+            catch (IOException e) { Program.Log("tool memory: " + e.Message); return false; } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); return false; }
+        }
         static readonly object saving = new object(); static long saveSeq, written;
         public static void Save()
         {
@@ -149,7 +161,9 @@ namespace AdeeboMeter
             if (readBad)
             {
                 var again = new Dictionary<string, Res>(StringComparer.Ordinal); readBad = false; Read(again);
-                if (readBad) return;   /* still unreadable: nothing written */
+                /* 19 Dec PC review: still unreadable - it's moved aside once (kept as tool-results.json.bad-<date>) and a fresh one is
+                   written; it used to block every save for good. Locked so it can't move either: tried again on the next save */
+                if (readBad) { if (!MoveAside(FileName, DateTime.Now)) return; readBad = false; }
                 lock (k) if (mem != null) foreach (var kv in again) if (!mem.ContainsKey(kv.Key)) mem[kv.Key] = kv.Value;
             }
             lock (k)

@@ -173,10 +173,13 @@ namespace AdeeboMeter
             else if (go != "") { tab = go; ShowTab(); SyncNav(); }   /* any page by its id (doctor, health, dest...) */
         }
 
-        float PaintHomePc(Graphics g, float x, float y, float w)
+        SectionSay.Say HomePcSay()
         {
             double up = 0; try { up = Native.GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { }
-            var s = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
+            return SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
+        }
+        float PaintHomePc(Graphics g, float x, float y, float w, SectionSay.Say s)
+        {
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
             Theme.Fill(g, r, 10 * S, Theme.Soft);   /* polish: a quiet line - the dot carries the colour */
             Draw.LvDot(g, s.Lv, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
@@ -189,6 +192,21 @@ namespace AdeeboMeter
         // 14 Dec: a drive nearly full, or filling within 3 months by the weekly checks - one quiet line, only then. Worked out
         // off the window's thread every 10 minutes (the drives and the history files are read there)
         string homeDisk = ""; float homeDiskFrac; DateTime homeDiskAt = DateTime.MinValue; volatile bool homeDiskBusy;
+        // 19 Dec PC review: a slowly growing drive said "full in about 230 months" - beyond five years (My storage's own 260
+        // weeks) it's no forecast, just the fill
+        internal static string HomeDiskForecast(double weeks)
+        {
+            if (double.IsNaN(weeks) || weeks < 0 || weeks > 260) return "";
+            return weeks < 8 ? string.Format(L.T("full in about {0} weeks"), Math.Max(1, (int)Math.Round(weeks)).ToString(CultureInfo.CurrentCulture)) : string.Format(L.T("full in about {0} months"), ((int)Math.Round(weeks / 4.35)).ToString(CultureInfo.CurrentCulture));
+        }
+        // 19 Dec PC review: "All quiet. Nothing to fix - go get coffee." sat right above a red "This PC · Storage · needs attention"
+        // line and a 93% full drive - the verdict is the connection's, so with the PC's line amber or red it doesn't say "nothing to fix"
+        internal static string HomeHead(string head, int level, int pcLv, bool diskLine)
+        {
+            if (level != 0 || !(pcLv == 1 || pcLv == 2 || diskLine)) return head;
+            if (head != Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet.")) return head;
+            return Voice.P("The connection's quiet - but your PC has something for you below.", "The connection is fine. Your PC has something worth a look below.");
+        }
         float PaintHomeDisk(Graphics g, float x, float y, float w)
         {
             if (!homeDiskBusy && (DateTime.UtcNow - homeDiskAt).TotalMinutes > 10)
@@ -205,8 +223,8 @@ namespace AdeeboMeter
                             long tot = d.TotalSize, free = d.TotalFreeSpace; if (tot <= 0) continue;
                             double used = (tot - free) / (double)tot; var fill = DriveCheck.FillsUp(DriveCheck.HistoryOf(d.Name));
                             if (used < 0.85 && (fill == null || fill.Weeks > 13)) continue;
-                            t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture))
-                              + (fill != null ? " · " + (fill.Weeks < 8 ? string.Format(L.T("full in about {0} weeks"), Math.Max(1, (int)Math.Round(fill.Weeks)).ToString(CultureInfo.CurrentCulture)) : string.Format(L.T("full in about {0} months"), ((int)Math.Round(fill.Weeks / 4.35)).ToString(CultureInfo.CurrentCulture))) : "");
+                            string fc = fill != null ? HomeDiskForecast(fill.Weeks) : "";
+                            t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture)) + (fc != "" ? " · " + fc : "");
                             f = (float)used; break;
                         }
                     }
@@ -352,6 +370,7 @@ namespace AdeeboMeter
                 string kind, ssid, adapter, ip, gate, dnsSrv, speed, vpnName; bool vpn; int sig, mtu;
                 lock (M.L) { kind = M.AdapterKind; ssid = M.Ssid; adapter = M.Adapter; ip = M.LocalIp; gate = M.Gateway; dnsSrv = M.DnsServer; speed = M.LinkSpeed; vpn = M.VpnUp; vpnName = M.VpnName; sig = M.WifiSignal; mtu = M.PrimaryMtu; }
                 Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
+                var pcSay = HomePcSay();   /* 19 Dec PC review: read once - the headline and the PC line under it agree */
                 {
                     // 24 Nov (the approved mockup): the gauge on the left, the answer in big type beside it
                     float gaugeW = w > 760 * S ? 150 * S : 0, ix = x + 20 * S + gaugeW, iw = w - 40 * S - gaugeW;
@@ -359,7 +378,7 @@ namespace AdeeboMeter
                     // with Hide says what it hid and carries a Show again button; the reading still shows it in colour.
                     bool hid = ProblemHidden(s); bool problem = (s.Level == 1 || s.Level == 2) && !hid;
                     double hv; string hk = hid ? ProblemKind(s, out hv) : null, kn = hid ? KindName(hk) : "";
-                    string head = !hid ? s.Headline : string.Format(L.T("{0} hidden. Everything else looks fine."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
+                    string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. Everything else looks fine."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
                     float aw = problem || hid ? PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, true) : 0;
                     float hw0 = Math.Max(120 * S, iw - aw - (aw > 0 ? 16 * S : 0));
                     float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
@@ -386,7 +405,7 @@ namespace AdeeboMeter
                 }
                 // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a
                 // run of its own; a PC never checked says so (Unknown is not fine), and 14+ days without a restart is worth a look
-                y = PaintHomePc(g, x, y, w); y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
+                y = PaintHomePc(g, x, y, w, pcSay); y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
                 y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it

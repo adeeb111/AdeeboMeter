@@ -119,12 +119,20 @@ namespace AdeeboMeter
             return rows;
         }
         // L-19: a value named like a secret (token, key, password, session...) is hidden before it reaches the results
+        /* base64 that opens to "user:password" (what Basic carries) - "a basic test" doesn't */
+        static bool BasicCred(string b64)
+        {
+            if (b64.Length % 4 != 0) return false;
+            try { string t = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(b64)); return t.IndexOf(':') > 0 && !t.Any(ch => char.IsControl(ch)); }
+            catch (FormatException) { return false; }
+        }
         internal static string HideSecrets(string s)
         {
             const string names = @"(?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|client[_-]?secret|api[_-]?key|apikey|password|passwd|pwd|session(?:[_-]?id)?|auth(?:orization)?|bearer|private[_-]?key|signature|sig)";
             /* 19 Dec (T12-12): names with a prefix or suffix too (aws_secret_access_key, x-api-key), numbers as well as strings,
                and name: value as well as name=value */
             s = Regex.Replace(s, @"\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}", "$1(hidden)");   /* first: "Authorization: Bearer x" must not leave x behind */
+            s = Regex.Replace(s, @"\b(Basic\s+)([A-Za-z0-9+/]{4,}={0,2})", m => BasicCred(m.Groups[2].Value) ? m.Groups[1].Value + "(hidden)" : m.Value, RegexOptions.IgnoreCase);   /* 19 Dec PC review (T12-12): Basic carries user:password in base64 - the value after the space went out whole */
             string named = "(?:[A-Za-z0-9]+[_-])*" + names + "(?:[_-][A-Za-z0-9]+)*";   /* joined by _ or - only: "design" or "author" is no secret */
             s = Regex.Replace(s, "(\"" + named + "\"\\s*:\\s*)(\"[^\"]*\"|-?[0-9][0-9.eE+-]*)", "$1\"(hidden)\"", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, "(?<![A-Za-z0-9_\"-])(" + named + ")(\\s*[=:]\\s*)([^&\\s\"<,}]+)", "$1$2(hidden)", RegexOptions.IgnoreCase);

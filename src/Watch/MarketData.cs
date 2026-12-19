@@ -269,8 +269,11 @@ namespace AdeeboMeter
             return r;
         }
         // fetch / load what FxIn(c) needs
+        // 19 Dec PC review: Day's numbers off ("Off until you turn it on") or online lookups off by IT - no currency request, whoever asks
+        internal static bool FxOnline { get { return Cfg.TradeFx && !Policy.NoOnline; } }
         public static void FetchFx(string c, Action done)
         {
+            if (!FxOnline) { LoadFx(c); return; }
             string h = MyMarket.Home;
             if (!(Boc(c) || c == "CAD") || !(Boc(h) || h == "CAD")) { MyMarket.ErFetch(done); return; }
             if (c != "CAD") Fetch("FX:" + c, done); if (h != "CAD" && h != c) Fetch("FX:" + h, done);

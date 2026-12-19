@@ -986,14 +986,14 @@ DONE	完成
 By question	按问题
 All tools (list)	所有工具（列表）
 Filter by app, host, IP or port	按应用、主机、IP 或端口筛选
-host, IP or URL - e.g. github.com:443	主机、IP 或网址，例如 github.com:443
+host, IP or URL - e.g. cloudflare.com:443	主机、IP 或网址，例如 cloudflare.com:443
 Find a process or app	查找进程或应用
 Site, app or server - e.g. outlook.office.com	网站、应用或服务器，例如 outlook.office.com
 Find a process	查找进程
 Search: DNS, TCP, svchost, jitter...	搜索：DNS、TCP、svchost、抖动……
 Find a feature... mtr, dns, wifi, certificate	查找功能……mtr、dns、wifi、证书
 Your website or mail domain (optional)	你的网站或邮件域名（可选）
-Or type a site - e.g. github.com	或输入网站，例如 github.com
+Or type a site - e.g. cloudflare.com	或输入网站，例如 cloudflare.com
 Room name - e.g. Kitchen	房间名称，例如厨房
 Pre-call check	通话前检查
 DNS speed test	DNS 速度测试
@@ -5365,7 +5365,7 @@ Nothing measured yet - pick your broker and press Check my line.	尚未测量，
 Off - it needs your own key.	已关闭，需要你自己的密钥。
 Off - nothing is asked until you turn scores on.	已关闭，开启比分前不发起查询。
 Off - your IT team turned the phone link off.	已关闭，你的 IT 团队禁用了手机连接。
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	仅市场页面打开或晚间总结开启，且应有新数据时，向 bankofcanada.ca 请求列表中每种货币一次，首次获取自 2017 起的历史；约每周获取商品指数、政策利率和通胀。无需账号，不发送个人信息。
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	仅在市场页面打开（或晚间总结开启，或角落小组件显示某种货币）且应有新数据时，向 bankofcanada.ca 请求列表中每种货币一次，首次获取自 2017 起的历史；约每周获取商品指数、政策利率和通胀。无需账号，不发送个人信息。
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	仅点击“显示二维码”或已记住的手机连接时，通过 AdeeboMeter 中继 adeebometer-remote.orkoadeeb.workers.dev 建立加密连接。中继只转发，无法读取消息。
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	仅点击“测试播放流”时，向你提供链接的服务器获取播放列表和最多 30 s 视频。
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	仅主动运行时，按指定目标和时长运行 MTR；向自己的 DNS 反查沿途路由器；最多读取 192.168.100.1 调制解调器的信号页面 4 次；仅输入 yes 后向 www.cloudflare.com/cdn-cgi/trace 请求一次公网 IP。手动输入主机后，还会并排追踪 1.1.1.1 供比较。
@@ -7548,10 +7548,10 @@ e.g. example.com	例如 example.com
 e.g. example.com or vpn.example.com:8443	例如 example.com 或 vpn.example.com:8443
 e.g. fortnite	例如 fortnite
 e.g. fortnite (empty = the one you play)	例如 fortnite（留空 = 你在玩的）
-e.g. github.com	例如 github.com
-e.g. github.com or an IP	例如 github.com 或 IP
-e.g. github.com or https://203.0.113.5	例如 github.com 或 https://203.0.113.5
-e.g. github.com:443	例如 github.com:443
+e.g. cloudflare.com	例如 cloudflare.com
+e.g. cloudflare.com or an IP	例如 cloudflare.com 或 IP
+e.g. cloudflare.com or https://203.0.113.5	例如 cloudflare.com 或 https://203.0.113.5
+e.g. cloudflare.com:443	例如 cloudflare.com:443
 e.g. gmail.com	例如 gmail.com
 e.g. https://example.com/api/health	例如 https://example.com/api/health
 e.g. https://outlook.office.com	例如 https://outlook.office.com
@@ -7680,7 +7680,7 @@ counted	已计
 not read	未读取
 A small change after {0}	{0} 之后有小变化
 Rain unknown	降雨未知
-The forecast gave no chance of rain for the next 24 hours.	预报没有给出未来 24 小时的降雨概率。
+The forecast didn't say how likely rain is for any of the next 24 hours.	预报没有给出未来 24 小时的降雨概率。
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	检查期间网络发生了变化（睡眠或换了网络）- 请重新运行以获得准确结果。
 your service board every {0} min	你的服务面板，每 {0} 分钟
 a ping a minute to each watched device	每分钟 ping 一次每台关注的设备
@@ -7983,3 +7983,16 @@ Stand in a room, pick its name, and keep still for 10 seconds.	站在一个房�
 {0} dB better than the last walk	比上次好 {0} dB
 {0} dB worse than the last walk	比上次差 {0} dB
 Got ready quietly once a day. Check again runs it in front of you.	每天安静地准备一次。点“重新检查”会当面重新运行。
+The connection's quiet - but your PC has something for you below.	连接很平静——不过下面有一项关于你电脑的事。
+The connection is fine. Your PC has something worth a look below.	连接正常。下面有一项关于你电脑的事值得看看。
+Other currencies' rates	其他货币汇率
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	仅针对加拿大银行不公布的货币（你列表中的，或你所在市场的）：每天最多向 open.er-api.com 请求一次当天的汇率表。无需账号，不发送个人信息。
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	安装大小精确统计；我的存储未统计其文件夹时，使用 Windows 自己的估计（“约”）。数据、缓存和日志是该应用在 AppData 和 ProgramData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
+at least 1 crash in 30 days	30 天内至少崩溃 1 次
+at least {0} crashes in 30 days	30 天内至少崩溃 {0} 次
+at the check on {0}	在 {0} 的检查时
+couldn't read the crash log	无法读取崩溃日志
+no crashes among the newest {0} crash reports	最新的 {0} 份崩溃报告中没有崩溃
+A newer copy ({0}) starts with Windows, not this one.	随 Windows 启动的是较新的副本（{0}），不是这一份。
+The installed copy (same version) starts with Windows, not this one.	随 Windows 启动的是已安装的副本（相同版本），不是这一份。
+Another copy of AdeeboMeter starts with Windows, not this one.	随 Windows 启动的是 AdeeboMeter 的另一份副本，不是这一份。

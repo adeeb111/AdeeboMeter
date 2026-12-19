@@ -335,7 +335,8 @@ namespace AdeeboMeter
                     catch (IOException) { } catch (UnauthorizedAccessException) { }
             try { foreach (var dd in Directory.GetDirectories(tmp, "am-du-*")) if (old(dd)) try { Directory.Delete(dd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
-            try { if (Directory.Exists(DataDir)) foreach (var f in Directory.GetFiles(DataDir, "storage-*")) if (Clock.Age(File.GetLastWriteTime(f)).TotalDays > 90) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            /* 19 Dec PC review: by the last write or the last look (Storage.Opened sets the last-access time when My storage shows it) */
+            try { if (Directory.Exists(DataDir)) foreach (var f in Directory.GetFiles(DataDir, "storage-*")) { DateTime wr = File.GetLastWriteTime(f), op = File.GetLastAccessTime(f); if (Clock.Age(op > wr ? op : wr).TotalDays > 90) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             foreach (var dir in new[] { DataDir, Path.Combine(DataDir, "lab") })
                 try { if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir, "*.tmp")) if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), @"\.[0-9a-f]{12}\.tmp$") && Clock.Age(File.GetLastWriteTime(f)).TotalDays > 1) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }

@@ -209,9 +209,13 @@ namespace AdeeboMeter
             var bad = rows.Where(r => Lv(r) == 1 || Lv(r) == 2).OrderByDescending(Lv).ToList();
             // review 2 Dec: three answers, never "secure" - nothing risky found, some of it not checked, or things to fix. A check
             // finds known risks; it can't prove a PC is safe.
-            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && ((r.Length > 4 && r[4] == "u") || r[2].StartsWith("off", StringComparison.Ordinal) || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
+            // 19 Dec PC review: a list turned off is a choice, not a part that couldn't be checked; the "CISA's list" row only
+            // describes the list - the apps row already counts a missing or too-old one (it was counted twice)
+            bool listOff = rows.Any(r => r.Length > 2 && r[1] == "CISA's list" && r[2].StartsWith("off", StringComparison.Ordinal));
+            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && r[1] != "CISA's list" && !r[2].StartsWith("off", StringComparison.Ordinal) && !(listOff && r[2].StartsWith("no list yet", StringComparison.Ordinal))
+                && ((r.Length > 4 && r[4] == "u") || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
             string v = bad.Count == 0 && stopped ? "Stopped early - nothing risky in what was checked, but not every part ran"   /* 19 Dec (T15-12) */
-                : bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
+                : bad.Count == 0 ? (listOff ? "Nothing risky found in its settings or its Windows fixes - your apps aren't compared with CISA's list (Security lists is off)" : "Nothing risky found in its settings, its Windows fixes or your apps") + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
             var top = new List<string[]>();

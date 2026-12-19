@@ -72,8 +72,8 @@ namespace AdeeboMeter
             string ka = KeyName(c); int bits = KeyBits(c);
             rows.Add(R(ka == "RSA" && bits > 0 && bits < 2048 ? 1 : 3, "Key", ka + (bits > 0 ? (ka == "ECDSA" ? " P-" + bits : " " + bits) : ""), ka == "RSA" && bits > 0 && bits < 2048 ? "Under 2048 bits is weak; most systems refuse it now." : "The public half of the key pair - the server proves it holds the private half.", "m"));
             string sa = c.SignatureAlgorithm.FriendlyName ?? c.SignatureAlgorithm.Value;
-            bool weakSig = sa.StartsWith("sha1", StringComparison.OrdinalIgnoreCase) || sa.StartsWith("md5", StringComparison.OrdinalIgnoreCase);
-            rows.Add(R(weakSig ? 1 : 3, "Signature", sa, weakSig ? "SHA-1 and MD5 signatures are no longer trusted by browsers." : "How the issuer signed it - the seal on the passport.", "m"));
+            bool weakSig = WeakSeal(sa, SelfSigned(c));
+            rows.Add(R(weakSig ? 1 : 3, "Signature", sa, weakSig ? "SHA-1 and MD5 signatures are no longer trusted by browsers." : SelfSigned(c) ? "It signed itself (a root) - nobody checks a root's own seal, so SHA-1 here is fine." : "How the issuer signed it - the seal on the passport.", "m"));
             rows.Add(R(3, "Serial number", c.SerialNumber, "Its ID - revocation lists name certificates by this.", "m"));
             foreach (var e in c.Extensions)
             {
@@ -104,8 +104,15 @@ namespace AdeeboMeter
         {
             string ka = KeyName(c); int bits = KeyBits(c); string sa = c.SignatureAlgorithm.FriendlyName ?? c.SignatureAlgorithm.Value ?? "";
             if (ka == "RSA" && bits > 0 && bits < 2048) return "its key is weak (RSA " + bits + ")";
-            if (sa.StartsWith("sha1", StringComparison.OrdinalIgnoreCase) || sa.StartsWith("md5", StringComparison.OrdinalIgnoreCase)) return "it's signed with " + sa.ToUpperInvariant().Replace("RSA", " RSA").Trim();
+            if (WeakSeal(sa, SelfSigned(c))) return "it's signed with " + sa.ToUpperInvariant().Replace("RSA", " RSA").Trim();
             return "";
+        }
+        /* 19 Dec PC review: a self-signed certificate's (a root's) own SHA-1 seal is never checked - DigiCert Global Root CA and
+           other trusted roots are sha1RSA and are fine; only a seal made by an issuer counts */
+        internal static bool SelfSigned(X509Certificate2 c) { return c.SubjectName.RawData.SequenceEqual(c.IssuerName.RawData); }
+        internal static bool WeakSeal(string sa, bool selfSigned)
+        {
+            sa = sa ?? ""; return (sa.StartsWith("sha1", StringComparison.OrdinalIgnoreCase) || sa.StartsWith("md5", StringComparison.OrdinalIgnoreCase)) && !selfSigned;
         }
         static string KeyName(X509Certificate2 c)
         {

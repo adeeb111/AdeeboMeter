@@ -16,7 +16,12 @@ namespace AdeeboMeter
     // What changed > Worth a look lists them. Kept in notes.txt in the data folder, never sent anywhere; Clear empties it.
     static class Notes
     {
-        public sealed class N { public DateTime T; public string Kind = "", Title = "", Text = "", More = "", Act = "", Held = "", Key = ""; public int Lv, Count = 1; public bool Quiet; public List<DateTime> Times = new List<DateTime>(); }
+        public sealed class N { public DateTime T; public string Kind = "", Title = "", Text = "", More = "", Act = "", Held = "", Key = ""; public int Lv, Count = 1; public bool Quiet; public List<DateTime> Times = new List<DateTime>();
+            public N Of;   /* a copy handed out by Recent: the live line it was made of (the page keeps "open" by that) */
+            // 19 Dec PC review: Put changes a line's Times (Add, RemoveAt, Sort) on a worker while the page paints it - Recent
+            // hands out copies, so a paint never walks a list being changed ("Collection was modified" in OnPaint)
+            internal N Copy() { var c = (N)MemberwiseClone(); c.Times = new List<DateTime>(Times); c.Of = Of ?? this; return c; }
+        }
         public const int KeepDays = 7, Max = 1500, FoldHours = 3, TimesKept = 40;
         static List<N> all; static readonly object k = new object(); static int saving;
         public static volatile int Version;   /* bumped by every change: the page redraws when it moves */
@@ -74,7 +79,7 @@ namespace AdeeboMeter
         // newest first, the last 7 days
         public static List<N> Recent()
         {
-            lock (k) { Load(); Trim(); return all.ToList(); }
+            lock (k) { Load(); Trim(); return all.Select(n => n.Copy()).ToList(); }   /* copies, made under the lock - see N.Copy */
         }
         public static int Since(DateTime t) { lock (k) { Load(); return all.Count(n => n.T > t); } }
         public static void Clear() { lock (k) { Load(); all.Clear(); } Version++; SaveSoon(); }

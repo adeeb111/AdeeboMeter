@@ -87,6 +87,7 @@ namespace AdeeboMeter
                 bool cloud = Storage.CloudDrive(d);
                 lock (logged) if (logged.Add(d.Name)) { string fs = ""; try { fs = d.DriveFormat; } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("drive check: " + d.Name + " \"" + Storage.DriveLabel(d) + "\" " + fs + (cloud ? " - cloud, never walked" : "")); }   /* once a run: what each drive looks like (to confirm the cloud rule) */
                 if (cloud) continue;
+                if (Waiting(d.Name)) continue;   /* 19 Dec PC review: its last walk failed or ran out of memory - not again every idle minute */
                 if (File.Exists(Storage.PartialFor(d.Name))) return d.Name;
                 if (OldFormat(d.Name)) return d.Name;   /* kept before data folders had dates: leftovers need one more check */
                 var at = LastCheck(d.Name);
@@ -95,6 +96,32 @@ namespace AdeeboMeter
             return null;
         }
         static readonly HashSet<string> logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // 19 Dec PC review: a walk that stops on the memory limit or fails keeps nothing, so the drive stayed due and the weekly
+        // check started it again the next idle minute, for ever. After one, the weekly check waits (a day; a week after the
+        // memory limit - the same drive needs the same memory). Kept in storage-<drive>.wait (the time it may go again, UTC
+        // ticks) so a restart doesn't forget it. Scan now still starts at once
+        internal static int WaitDays(string note) { return note == "toobig" ? WeekDays : note == "failed" || note == "unreadable" ? 1 : 0; }
+        internal static bool WaitHolds(string text, DateTime nowUtc)
+        {
+            long t; if (!long.TryParse((text ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out t) || t <= 0 || t > DateTime.MaxValue.Ticks) return false;
+            var until = new DateTime(t, DateTimeKind.Utc); return until > nowUtc && until - nowUtc <= TimeSpan.FromDays(WeekDays + 1);   /* a time far ahead (the clock was moved back) doesn't hold */
+        }
+        static string WaitFile(string drive) { return Storage.FileFor(drive, ".wait"); }
+        static bool Waiting(string drive)
+        {
+            try { string p = WaitFile(drive); return File.Exists(p) && WaitHolds(File.ReadAllText(p), DateTime.UtcNow); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+        }
+        static void SetWait(string drive, string note)
+        {
+            try
+            {
+                int days = WaitDays(note); string p = WaitFile(drive);
+                if (days > 0) SafeFile.WriteText(p, DateTime.UtcNow.AddDays(days).Ticks.ToString(CultureInfo.InvariantCulture));
+                else if (note == "" && File.Exists(p)) File.Delete(p);   /* a walk that finished: no more waiting */
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check wait: " + e.Message); }
+        }
         static bool OldFormat(string drive)
         {
             try { string p = Storage.FileFor(drive); if (!File.Exists(p)) return false; using (var r = new StreamReader(p, Encoding.UTF8)) return r.ReadLine() == "storage\t2"; }
@@ -157,6 +184,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); Note = "failed"; s = null; }
                 finally
                 {
+                    if (!p.LetGo) SetWait(drive, Note);   /* 19 Dec PC review: failed or too big - the weekly check waits; finished - the wait is cleared */
                     if (bz != null) bz.End();
                     if (bg) try { SetThreadPriority(GetCurrentThread(), BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
                     lock (gate) if (Prog == p) { Running = ""; Prog = null; }   /* hunt 19 H2-8: a walk let go of (stuck) never clears a newer one */
@@ -265,13 +293,36 @@ namespace AdeeboMeter
         public static List<Change> Grew(History h, int max)
         {
             var all = new List<Change>();
-            foreach (var kv in h.Now) { long was; long delta = kv.Value - (h.Before.TryGetValue(kv.Key, out was) ? was : 0); if (h.Before.Count > 0 && Math.Abs(delta) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta, Bytes = kv.Value }); }
-            foreach (var kv in h.Before) if (!h.Now.ContainsKey(kv.Key) && kv.Value >= 100L << 20 && !Gone(kv.Key, h.Now)) all.Add(new Change { Path = kv.Key, Delta = -kv.Value, Bytes = 0 });
+            if (h.Before.Count == 0) return all;
+            foreach (var kv in h.Now) { long? delta = Delta(h, kv.Key); if (delta != null && Math.Abs(delta.Value) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta.Value, Bytes = kv.Value }); }
+            foreach (var kv in h.Before) if (!h.Now.ContainsKey(kv.Key) && kv.Value >= 100L << 20 && !Gone(kv.Key, h.Now)) { long? delta = Delta(h, kv.Key); if (delta != null && Math.Abs(delta.Value) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta.Value, Bytes = 0 }); }
             var keep = all.Where(c => !all.Any(o => o != c && o.Path.StartsWith(c.Path + "\\", StringComparison.OrdinalIgnoreCase) && Math.Sign(o.Delta) == Math.Sign(c.Delta) && Math.Abs(o.Delta) >= Math.Abs(c.Delta) * 0.7)).ToList();
             return keep.OrderByDescending(c => Math.Abs(c.Delta)).Take(max).ToList();
         }
         /* a folder missing now only because it dropped under 10 MB or out of the kept list is not "gone": only when its parent is still listed */
         static bool Gone(string path, Dictionary<string, long> now) { int i = path.LastIndexOf('\\'); string parent = i > 2 ? path.Substring(0, i) : ""; return !now.ContainsKey(parent); }
+        // 19 Dec PC review: how much a folder changed between the two checks, or null when that can't be told. A folder in only
+        // one of the two lists isn't "new" or "gone" by its whole size: the lists keep the 14 biggest of a folder, 10 MB and up,
+        // 3000 at most, fewer after a short-memory walk - so it may just have been left out. It counts only when its parent's
+        // change (the drive's used space for a top folder) shows it was under the lists' 10 MB on the other side - really absent;
+        // a parent not in both lists says nothing
+        internal static long? Delta(History h, string path)
+        {
+            long now, was; bool n1 = h.Now.TryGetValue(path, out now), n0 = h.Before.TryGetValue(path, out was);
+            if (n1 && n0) return now - was;
+            if (!n1 && !n0) return null;
+            long? pd = ParentDelta(h, path); if (pd == null) return null;
+            const long Listed = 10L << 20;   /* FolderSizes keeps 10 MB and up */
+            if (n1) { long least = Math.Max(0, now - pd.Value); return least < Listed && now - least > 0 ? now - least : (long?)null; }   /* it was at least this much before: under 10 MB = really new */
+            long left = Math.Max(0, was + pd.Value); return left < Listed && was - left > 0 ? -(was - left) : (long?)null;                  /* at least this much is still there: under 10 MB = really gone */
+        }
+        static long? ParentDelta(History h, string path)
+        {
+            string p = (path ?? "").TrimEnd('\\'); int i = p.LastIndexOf('\\'); if (i < 0) return null;
+            if (i <= 2) { if (h.Checks.Count < 2) return null; return h.Checks[h.Checks.Count - 1][1] - h.Checks[h.Checks.Count - 2][1]; }   /* C:\Users: the drive's used space */
+            string parent = p.Substring(0, i); long a, b;
+            return h.Now.TryGetValue(parent, out a) && h.Before.TryGetValue(parent, out b) ? a - b : (long?)null;
+        }
 
         // ---------- what the walk itself says
         // the biggest folders: a folder mostly made of one inside it gives way to that one
@@ -329,9 +380,9 @@ namespace AdeeboMeter
             long d = 0; bool any = false;
             foreach (var p in new[] { a.Install }.Concat(a.DataPaths))
             {
-                if (string.IsNullOrEmpty(p)) continue; long now, was;
-                bool n1 = h.Now.TryGetValue(p, out now), n0 = h.Before.TryGetValue(p, out was);
-                if (n1 || n0) { d += now - was; any = true; }
+                if (string.IsNullOrEmpty(p)) continue;
+                long? one = Delta(h, p);   /* 19 Dec PC review: a folder in only one list counts only as far as its parent changed */
+                if (one != null) { d += one.Value; any = true; }
             }
             return any ? d : 0;
         }

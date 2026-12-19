@@ -531,16 +531,90 @@ namespace AdeeboMeter
         internal static string HomeBlocked(string target, bool loose = false)
         {
             if (Cfg.McpHome || string.IsNullOrEmpty(target)) return null;
-            string h, e; int p; bool t;
-            if (!DestCheck.Parse(target, out h, out p, out t, out e)) return null;   /* not a destination: the tool says so itself */
-            if (loose && !target.Contains(".") && !target.Contains(":")) { IPAddress lit; if (!IPAddress.TryParse(target, out lit)) return null; }   /* a word, not a host ("google" as a choice) */
             const string no = "Not allowed: checks from an assistant can't reach this PC or the home network. The user can allow it in AdeeboMeter's Settings > General > Home network for assistants.";
+            const string unsure = "Not allowed: the name didn't resolve, so it couldn't be confirmed to be outside the home network. Check the spelling, or the user can run it from AdeeboMeter, or allow it in Settings > General > Home network for assistants.";
+            string h, e; int p; bool t;
+            if (!DestCheck.Parse(target, out h, out p, out t, out e))
+            {
+                // 19 Dec PC review: not a destination by our rules, but a check's own input may still take it - 127.1, 2130706433,
+                // 0x7f000001 and 10.0.0.0/24 are addresses to Windows. Read it as Windows would and judge that address. A bare
+                // number that lands in 0.x.x.x (a count, "30") is left alone: Windows can't connect there.
+                int pf; var la = LooseAddr(target, out pf);
+                if (la == null) return null;
+                if (pf >= 0) return CidrHome(la, pf) ? no : null;
+                bool zero = la.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && la.GetAddressBytes()[0] == 0;
+                return Home(la) && !zero ? no : null;
+            }
             string hl = h.ToLowerInvariant().TrimEnd('.'); int zone = hl.IndexOf('%'); if (zone >= 0) hl = hl.Substring(0, zone);
             IPAddress ip;
             if (IPAddress.TryParse(hl, out ip)) return Home(ip) ? no : null;
-            if (hl == "localhost" || hl.EndsWith(".localhost", StringComparison.Ordinal) || hl.EndsWith(".local", StringComparison.Ordinal) || hl.EndsWith(".lan", StringComparison.Ordinal) || hl.EndsWith(".home.arpa", StringComparison.Ordinal) || hl.EndsWith(".internal", StringComparison.Ordinal) || !hl.Contains(".")) return no;
+            bool word = !hl.Contains(".");
+            if (hl == "localhost" || hl.EndsWith(".localhost", StringComparison.Ordinal) || hl.EndsWith(".local", StringComparison.Ordinal) || hl.EndsWith(".lan", StringComparison.Ordinal) || hl.EndsWith(".home.arpa", StringComparison.Ordinal) || hl.EndsWith(".internal", StringComparison.Ordinal) || (word && !loose)) return no;
+            // 19 Dec PC review: a single word in a check's inputs may be a choice ("google") or a name on this network ("router",
+            // "nas") - it is looked up, and blocked if it lands at home
             var all = Resolve(hl) ?? new IPAddress[0];
-            return all.Any(Home) ? no : null;
+            if (all.Any(Home)) return no;
+            // 19 Dec PC review: no answer (timeout, no such name) used to count as allowed - the check would then look it up again
+            // itself and could land at home. A destination, or an input that looks like a host name, is turned down with the reason.
+            if (all.Length == 0 && !word && (!loose || NameLike(hl))) return unsure;
+            return null;
+        }
+        static bool NameLike(string hl) { int d = hl.LastIndexOf('.'); string tld = hl.Substring(d + 1); return tld.Length >= 2 && tld.All(c => c >= 'a' && c <= 'z' || c == '-'); }   /* "v1.2" isn't a host; "nas.example.com" is */
+        // 19 Dec PC review: the address an input means to Windows, in forms DestCheck.Parse refuses: short and number forms
+        // (inet_aton: 127.1, 2130706433, 0x7f000001, 0177.0.0.1), a CIDR range (prefix out, else -1), a URL, [v6]/n
+        internal static IPAddress LooseAddr(string s, out int prefix)
+        {
+            prefix = -1; s = (s ?? "").Trim(); if (s.Length == 0 || s.Length > 300) return null;
+            int sc = s.IndexOf("://", StringComparison.Ordinal); if (sc > 0) s = s.Substring(sc + 3);
+            int cut = s.IndexOfAny(new[] { '?', '#' }); if (cut >= 0) s = s.Substring(0, cut);
+            int at = s.LastIndexOf('@'); if (at >= 0) s = s.Substring(at + 1);
+            string host, after = "";
+            if (s.StartsWith("[", StringComparison.Ordinal)) { int rb = s.IndexOf(']'); if (rb < 0) return null; host = s.Substring(1, rb - 1); after = s.Substring(rb + 1); }
+            else { int sl = s.IndexOf('/'); if (sl >= 0) { after = s.Substring(sl); s = s.Substring(0, sl); } host = s; if (host.Count(c => c == ':') == 1) host = host.Substring(0, host.IndexOf(':')); }
+            if (after.StartsWith(":", StringComparison.Ordinal)) { int sl2 = after.IndexOf('/'); after = sl2 >= 0 ? after.Substring(sl2) : ""; }
+            if (after.StartsWith("/", StringComparison.Ordinal)) { int pf; string r = after.Substring(1); if (r.Length > 0 && r.Length <= 3 && int.TryParse(r, NumberStyles.None, CultureInfo.InvariantCulture, out pf)) prefix = pf; }
+            int z = host.IndexOf('%'); if (z >= 0) host = host.Substring(0, z);
+            if (host.Length == 0) return null;
+            if (!host.Contains(":")) return InetAton(host);   /* Windows' reading first: 0177.0.0.1 is 127.0.0.1 to it */
+            IPAddress a; return IPAddress.TryParse(host, out a) ? a : null;
+        }
+        // Windows' (and BSD's) reading of an IPv4 address: 1 to 4 parts, each decimal, octal (leading 0) or hex (0x); the last
+        // part fills the bytes left over
+        internal static IPAddress InetAton(string h)
+        {
+            var parts = h.Split('.'); if (parts.Length < 1 || parts.Length > 4) return null;
+            var v = new ulong[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string x = parts[i]; ulong n = 0;
+                if (x.Length == 0 || x.Length > 12) return null;
+                if (x.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) { if (x.Length == 2 || !ulong.TryParse(x.Substring(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out n)) return null; }
+                else if (x.Length > 1 && x[0] == '0') { foreach (char c in x.Substring(1)) { if (c < '0' || c > '7') return null; n = n * 8 + (ulong)(c - '0'); } }
+                else if (!ulong.TryParse(x, NumberStyles.None, CultureInfo.InvariantCulture, out n)) return null;
+                v[i] = n;
+            }
+            int k = parts.Length; ulong r = 0;
+            for (int i = 0; i < k - 1; i++) { if (v[i] > 255) return null; r |= v[i] << (24 - 8 * i); }
+            ulong max = k == 1 ? 0xFFFFFFFFUL : k == 2 ? 0xFFFFFFUL : k == 3 ? 0xFFFFUL : 0xFFUL;
+            if (v[k - 1] > max) return null;
+            r |= v[k - 1];
+            return new IPAddress(new[] { (byte)(r >> 24), (byte)(r >> 16), (byte)(r >> 8), (byte)r });
+        }
+        // a range reaches home if it overlaps any home block (this network, private, carrier NAT, loopback, link-local, multicast and up)
+        static readonly uint[] homeNet = { 0x00000000, 0x0A000000, 0x64400000, 0x7F000000, 0xA9FE0000, 0xAC100000, 0xC0A80000, 0xE0000000 };
+        static readonly int[] homeLen = { 8, 8, 10, 8, 16, 12, 16, 3 };
+        internal static bool CidrHome(IPAddress a, int prefix)
+        {
+            if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return Home(a) || prefix < 8;   /* a v6 range wide enough to hold fc00::/7 or fe80::/10 */
+            var b = a.GetAddressBytes(); uint net = ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3];
+            int pl = Math.Min(Math.Max(prefix, 0), 32);
+            for (int i = 0; i < homeNet.Length; i++)
+            {
+                int m = Math.Min(pl, homeLen[i]); uint mask = m == 0 ? 0u : 0xFFFFFFFFu << (32 - m);
+                if ((net & mask) == (homeNet[i] & mask)) return true;
+            }
+            return false;
         }
         internal static bool Home(IPAddress a)
         {

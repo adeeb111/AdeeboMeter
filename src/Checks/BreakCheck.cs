@@ -91,7 +91,9 @@ namespace AdeeboMeter
                 else if (!Policy.NoOnline && ThroughProxy()) { r.Proxied = true;   /* 19 Dec (T37-1): no fetch when IT turned online lookups off */ set(4, 1, "direct blocked · the web works through the proxy"); }
                 else set(4, 2, "none of " + all.Length + " answers");
                 // a sign-in page (hotel, airport, guest Wi-Fi): Windows' own test page comes back as something else, or redirects
-                if (r.Lv[3] == 0 && r.Lv[4] != 0 && Cfg.Portal && !Policy.NoOnline && SignInPage()) { r.Captive = true;   /* T37-1: the sign-in look honours its switch */ set(4, 2, "a sign-in page answers instead"); }   /* hunt 19 H4-6: only when the way out didn't work - a block page for the test address alone isn't a sign-in page */
+                // 19 Dec PC review: asked whenever names work (as 1.1.8 did) - hotel portals often let any TCP connect on 443 through,
+                // so the big sites "answer"; then only strong evidence (a redirect or a form) counts, a bare page may be a block page (H4-6)
+                if (r.Lv[3] == 0 && Cfg.Portal && !Policy.NoOnline && IsSignIn(SignInPage(), r.Lv[4] == 0)) { r.Captive = true;   /* T37-1: the sign-in look honours its switch */ set(4, 2, "a sign-in page answers instead"); }
             }
 
             if (halted(5)) { Verdict(r, vpn); changed(); return; }
@@ -195,21 +197,34 @@ namespace AdeeboMeter
             catch (WebException we) { var hr = we.Response as HttpWebResponse; if (we.Response != null) we.Response.Close(); return hr != null && (int)hr.StatusCode < 400; }   /* hunt 19 H4-1: a 403 or 407 from the proxy means the proxy answers, not that the web works */
             catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
+        // what Windows' test page came back as: 0 its own text / nothing, 1 a redirect, 2 a page with a form, 3 another html page
+        internal const int SignNone = 0, SignRedirect = 1, SignForm = 2, SignPage = 3;
+        // 19 Dec PC review: a bare "http" in the body no longer counts - a proxy error or an ISP block page mentions http too
+        internal static int SignInKind(int status, string body)
+        {
+            if (status >= 300 && status < 400) return SignRedirect;
+            body = body ?? "";
+            if (body.StartsWith("Microsoft Connect Test", StringComparison.Ordinal)) return SignNone;
+            if (body.IndexOf("<form", StringComparison.OrdinalIgnoreCase) >= 0) return SignForm;
+            return body.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0 ? SignPage : SignNone;
+        }
+        // the way out worked: only a redirect or a form is a sign-in page; it didn't: any page is
+        internal static bool IsSignIn(int kind, bool wayOutWorks) { return wayOutWorks ? kind == SignRedirect || kind == SignForm : kind != SignNone; }
         // Windows' own connectivity test page: anything but its known text (or a redirect) is a sign-in page in the way
-        static bool SignInPage()
+        static int SignInPage()
         {
             try
             {
                 var q = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); q.Timeout = 5000; q.ReadWriteTimeout = 5000; q.AllowAutoRedirect = false; q.UserAgent = "AdeeboMeter";
                 using (var resp = (HttpWebResponse)q.GetResponse())
                 {
-                    if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) return true;
+                    int st = (int)resp.StatusCode; if (st >= 300 && st < 400) return SignRedirect;
                     /* hunt 19 H4-6: a page (a form, html) is a sign-in page; an empty answer isn't */
-                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[2000]; int n = rd.ReadBlock(buf, 0, buf.Length); string body = new string(buf, 0, n); if (body.StartsWith("Microsoft Connect Test", StringComparison.Ordinal)) return false; return body.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0 || body.IndexOf("<form", StringComparison.OrdinalIgnoreCase) >= 0 || body.IndexOf("http", StringComparison.OrdinalIgnoreCase) >= 0; }
+                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[2000]; int n = rd.ReadBlock(buf, 0, buf.Length); return SignInKind(st, new string(buf, 0, n)); }
                 }
             }
-            catch (WebException) { return false; }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+            catch (WebException) { return SignNone; }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return SignNone; }
         }
         static double Best(int n, Func<double> f) { double b = double.NaN; for (int i = 0; i < n; i++) { var v = f(); if (!double.IsNaN(v) && (double.IsNaN(b) || v < b)) b = v; } return b; }
         public static double TcpMs(IPAddress ip, int port)

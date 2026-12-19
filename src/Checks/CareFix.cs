@@ -166,21 +166,32 @@ namespace AdeeboMeter
             int me = Process.GetCurrentProcess().SessionId; int ended = 0, refused = 0;
             /* 19 Dec (T69-1): only Windows' own explorer.exe is ended or counted as back - a same-named program is left alone */
             string shell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-            Func<Process, bool> real = q => { try { return string.Equals(Native.ExePath(q.Id), shell, StringComparison.OrdinalIgnoreCase); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } };
+            /* 19 Dec PC review: an explorer whose path can't be read (kind 2) may be the real one - never a second one started over it */
+            Func<Process, int> kind = q => { try { return ExplorerKind(Native.ExePath(q.Id), shell); } catch (Exception e) { if (e is OutOfMemoryException) throw; return 2; } };
+            bool unread = false;
             foreach (var p in Process.GetProcessesByName("explorer"))
                 using (p)
-                    try { if (p.SessionId != me || !real(p)) continue; p.Kill(); p.WaitForExit(4000); ended++; }
+                    try { if (p.SessionId != me) continue; int k = kind(p); if (k == 2) unread = true; if (k != 1) continue; p.Kill(); p.WaitForExit(4000); ended++; }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { refused++; }   /* 19 Dec (T47-4): a refused end is said, not taken for "wasn't running" */
             Thread.Sleep(1500);   /* Windows usually starts it again by itself */
             bool back = false;
-            foreach (var p in Process.GetProcessesByName("explorer")) using (p) try { if (p.SessionId == me && real(p)) back = true; } catch (InvalidOperationException) { }
+            foreach (var p in Process.GetProcessesByName("explorer")) using (p) try { if (p.SessionId == me) { int k = kind(p); if (k == 1) back = true; if (k == 2) unread = true; } } catch (InvalidOperationException) { }
+            if (ended == 0 && unread) refused++;   /* it couldn't be told apart, so it wasn't restarted - said like a refusal */
             bool started = false;
-            if (!back)
+            if (!back && !unread)
                 try { started = true; using (Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")) { UseShellExecute = false })) { } }
                 catch (System.ComponentModel.Win32Exception e) { Program.Log("pc care: explorer start: " + e.Message); return L.T("Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer."); }
             Program.Log("pc care: explorer restarted (" + ended + ")");
             if (ended == 0 && refused > 0) return L.T("Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.");
             return ended > 0 ? L.T("Done - the taskbar and Start came back fresh.") : started ? L.T("Explorer wasn't running - started it.") : L.T("Explorer is running - nothing needed restarting.");   /* LAB17-L4: Windows restarted it, not us */
+        }
+
+        // 1 Windows' own explorer.exe, 0 a same-named program elsewhere, 2 its path couldn't be read (another user's rights, a protected process)
+        internal static int ExplorerKind(string path, string shell)
+        {
+            path = path ?? ""; if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) path = path.Substring(4);
+            if (path == "") return 2;
+            return string.Equals(path, shell, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         }
 
         // ---------- the Microsoft Store's cache (wsreset): the Store opens when it's done

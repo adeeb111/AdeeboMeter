@@ -2705,9 +2705,23 @@ namespace AdeeboMeter
                 /* 19 Dec: the large-object heap is compacted once before measuring. Note: on the GitHub Windows runner the same code read
                    76 MB on one run and 121 MB on the next with only 6 MB of .NET memory - the swing is native (drivers, the runner's
                    image), not this app's objects */
+                /* 19 Dec PC test (Adeeb: "fix the memory check"): on his PC the same build read 122, 76, 122 and 120 MB private -
+                   a coin toss at the old 120 MB line. Private bytes hold whatever native memory Windows hasn't taken back yet. What
+                   this app's own code can leak is its .NET objects (and handles - checked in "GDI / user handles"), so that is the
+                   gate now; private bytes stay as a backstop for a gross jump, after the native heaps hand back their free space */
                 System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
+                long managed = GC.GetTotalMemory(true) / 1048576;
+                long before; using (var p0 = Process.GetCurrentProcess()) before = p0.PrivateMemorySize64 / 1048576;
+                try { var heaps = new IntPtr[256]; uint n = GetProcessHeaps((uint)heaps.Length, heaps); for (int i = 0; i < n && i < heaps.Length; i++) HeapCompact(heaps[i], 0); }
+                catch (EntryPointNotFoundException) { }
+                using (var p = Process.GetCurrentProcess())
+                {
+                    long mb = p.PrivateMemorySize64 / 1048576;
+                    sb.AppendLine("      .NET objects " + managed + " MB (limit 40) · private " + mb + " MB (" + before + " before the native heaps were compacted; backstop 160 - every page and tool has just been opened at once; widget alone is ~40)");
+                    if (managed > 40) throw new InvalidOperationException(".NET objects " + managed + " MB - something this app made is being kept");
+                    if (mb > 160) throw new InvalidOperationException("private " + mb + " MB");
+                }
             });
             AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */
             T("install: paths, settings line, icon", () =>

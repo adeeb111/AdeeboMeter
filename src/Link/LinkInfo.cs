@@ -520,6 +520,12 @@ namespace AdeeboMeter
     static class LinkInfo
     {
         static string[] Row(params string[] v) { return v; }
+        // 19 Dec PC review: jitter is judged from 10 answered pings or more - what Home and the call verdict use (Jitter(10));
+        // fewer is "still measuring", grey, and says nothing about calls
+        internal const int JitterMinPings = 10;
+        internal static bool JitterJudged(double jit, int answered) { return !double.IsNaN(jit) && answered >= JitterMinPings; }
+        // loss too: from 10 pings sent - fewer is "still measuring" (none answered at all is still said: the router row is red)
+        internal static bool LossJudged(int sent, int answered) { return sent >= JitterMinPings || (sent > 0 && answered == 0); }
         static readonly Regex kv = new Regex(@"^\s*([^:]+?)\s*:\s*(.*?)\s*$");
         public static Dictionary<string, string> Fields(string text)
         {
@@ -816,11 +822,14 @@ namespace AdeeboMeter
                 double loss = 100.0 * (pings.Length - good.Length) / pings.Length;
                 double jit = GameStat.Jitter(pings);   /* 19 Dec (T16-5): replies that really followed each other; none at all is "not measured", never 0 */
                 s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
-                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(jit) ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
-                s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%", loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
+                bool jitSure = JitterJudged(jit, good.Length);   /* 19 Dec PC review: "high (40 ms) - calls will feel choppy" from 3 pings just after opening, Home said 2-7 ms */
+                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
+                bool lossSure = LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
+                s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
                 s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
-                if (loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
-                else if (jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
+                if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
+                else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
+                if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */
             }
             else { s.Quality.Add(Row("Router answers in", "router ping is off (Settings)")); statsUnread = true; }
 

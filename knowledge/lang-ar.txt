@@ -987,14 +987,14 @@ DONE	تم
 By question	حسب السؤال
 All tools (list)	جميع الأدوات (القائمة)
 Filter by app, host, IP or port	تصفية حسب التطبيق، المضيف، IP أو منفذ
-host, IP or URL - e.g. github.com:443	المضيف أو عنوان IP أو عنوان URL - على سبيل المثال github.com:443
+host, IP or URL - e.g. cloudflare.com:443	المضيف أو عنوان IP أو عنوان URL - على سبيل المثال cloudflare.com:443
 Find a process or app	ابحث عن عملية أو تطبيق
 Site, app or server - e.g. outlook.office.com	موقع أو تطبيق أو خادم - مثل outlook.office.com
 Find a process	ابحث عن عملية
 Search: DNS, TCP, svchost, jitter...	البحث: DNS، TCP ، svchost، jitter...
 Find a feature... mtr, dns, wifi, certificate	إبحث عن ميزة...
 Your website or mail domain (optional)	موقع الويب الخاص بك أو نطاق البريد (اختياري)
-Or type a site - e.g. github.com	أو كتابة موقع - على سبيل المثال github.com
+Or type a site - e.g. cloudflare.com	أو كتابة موقع - على سبيل المثال cloudflare.com
 Room name - e.g. Kitchen	اسم الغرفة - مثلاً المطبخ
 Pre-call check	فحص قبل المكالمة
 DNS speed test	اختبار سرعة DNS
@@ -5375,7 +5375,7 @@ Nothing measured yet - pick your broker and press Check my line.	لم يُقَس
 Off - it needs your own key.	متوقف - يحتاج مفتاحك الخاص.
 Off - nothing is asked until you turn scores on.	متوقف - لا يُطلب شيء حتى تشغّل النتائج.
 Off - your IT team turned the phone link off.	متوقف - فريق تقنية المعلومات أوقف ربط الهاتف.
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	فقط عندما تكون صفحة الأسواق مفتوحة (أو ملخص المساء مفعّلًا) ويُتوقَّع صدور أرقام أحدث: طلب واحد لكل عملة في قائمتك (وتاريخها منذ 2017 في المرة الأولى)، ونحو مرة أسبوعيًا مؤشر السلع وسعر الفائدة الرسمي والتضخم، من bankofcanada.ca. بلا حساب، ولا يُرسَل شيء عنك.
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	فقط عندما تكون صفحة الأسواق مفتوحة (أو ملخص المساء مفعّلًا، أو أداة الزاوية تعرض عملة) ويُتوقَّع صدور أرقام أحدث: طلب واحد لكل عملة في قائمتك (وتاريخها منذ 2017 في المرة الأولى)، ونحو مرة أسبوعيًا مؤشر السلع وسعر الفائدة الرسمي والتضخم، من bankofcanada.ca. بلا حساب، ولا يُرسَل شيء عنك.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	فقط عندما تضغط اعرض رمز QR، أو يتصل هاتف محفوظ: اتصال مُحكَم عبر مُرحِّل AdeeboMeter ‏(adeebometer-remote.orkoadeeb.workers.dev). المُرحِّل يمرّر الرسائل ولا يستطيع قراءتها.
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	فقط عندما تضغط اختبر بثّي: قائمة تشغيل الرابط الذي أعطيته، وحتى 30 ثانية من الفيديو، من خادم ذلك الرابط نفسه.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	فقط عند تشغيله: MTR إلى الوجهات التي اخترتها للمدة التي اخترتها؛ وبحث عكسي عن اسم كل موجّه في الطريق (لدى خادم DNS الخاص بك)؛ وحتى 4 قراءات لصفحة مودم الكابل على 192.168.100.1 (صفحة الإشارة)؛ وعنوان IP العام (طلب واحد إلى www.cloudflare.com/cdn-cgi/trace) فقط إن كتبت نعم. والمضيف المكتوب يُتتبَّع بجانبه 1.1.1.1 للمقارنة.
@@ -7059,7 +7059,7 @@ Big files not changed for 6 months	ملفات كبيرة لم تتغيّر من�
 Blue: counted ({0})	الأزرق: محسوب ({0})
 Can't see 1 folder	لا يمكن رؤية 1 مجلد
 Can't see {0} folders	لا يمكن رؤية {0} مجلدات
-Click a block to go in; a block with nothing more inside opens in Explorer.	انقر على كتلة للدخول إليها؛ والكتلة التي لا شيء بداخلها تُفتح في المستكشف.
+Click a block to go in; a block with nothing more inside opens in Explorer.	انقر على كتلة للدخول إليها؛ والكتلة التي لا تحوي المزيد بداخلها تُفتح في المستكشف.
 Data folder	مجلد البيانات
 Downloads	التنزيلات
 Files in this folder	الملفات في هذا المجلد
@@ -7412,7 +7412,7 @@ Paste the text	الصق النص
 Payload	الحمولة
 Per	لكل
 Ping target (optional)	هدف ping (اختياري)
-Plan download	تنزيل الباقة
+Plan download	سرعة تنزيل الباقة
 Plan upload (optional)	رفع الباقة (اختياري)
 Port	المنفذ
 Port (optional, 22)	المنفذ (اختياري، 22)
@@ -7556,10 +7556,10 @@ e.g. example.com	مثال: example.com
 e.g. example.com or vpn.example.com:8443	مثال: example.com أو vpn.example.com:8443
 e.g. fortnite	مثال: fortnite
 e.g. fortnite (empty = the one you play)	مثال: fortnite (فارغ = التي تلعبها)
-e.g. github.com	مثال: github.com
-e.g. github.com or an IP	مثال: github.com أو IP
-e.g. github.com or https://203.0.113.5	مثال: github.com أو https://203.0.113.5
-e.g. github.com:443	مثال: github.com:443
+e.g. cloudflare.com	مثال: cloudflare.com
+e.g. cloudflare.com or an IP	مثال: cloudflare.com أو IP
+e.g. cloudflare.com or https://203.0.113.5	مثال: cloudflare.com أو https://203.0.113.5
+e.g. cloudflare.com:443	مثال: cloudflare.com:443
 e.g. gmail.com	مثال: gmail.com
 e.g. https://example.com/api/health	مثال: https://example.com/api/health
 e.g. https://outlook.office.com	مثال: https://outlook.office.com
@@ -7688,7 +7688,7 @@ counted	المحسوب
 not read	لم تُقرأ
 A small change after {0}	تغيير بسيط بعد {0}
 Rain unknown	المطر غير معروف
-The forecast gave no chance of rain for the next 24 hours.	لم تعطِ النشرة احتمالًا للمطر في الـ 24 ساعة القادمة.
+The forecast didn't say how likely rain is for any of the next 24 hours.	لم تعطِ النشرة احتمالًا للمطر في الـ 24 ساعة القادمة.
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	تغيّرت الشبكة أثناء هذا الفحص (سكون أو شبكة أخرى) - أعد تشغيله لإجابة واضحة.
 your service board every {0} min	لوحة خدماتك كل {0} دقيقة
 a ping a minute to each watched device	اختبار ping كل دقيقة لكل جهاز مراقَب
@@ -7991,3 +7991,16 @@ Stand in a room, pick its name, and keep still for 10 seconds.	قف في غرف�
 {0} dB better than the last walk	أفضل بـ {0} dB من الجولة السابقة
 {0} dB worse than the last walk	أسوأ بـ {0} dB من الجولة السابقة
 Got ready quietly once a day. Check again runs it in front of you.	يُجهَّز بهدوء مرة يوميًا. "افحص مجددًا" يشغّله أمامك.
+The connection's quiet - but your PC has something for you below.	الاتصال هادئ - لكن لدى حاسوبك ما يستحق نظرة في الأسفل.
+The connection is fine. Your PC has something worth a look below.	الاتصال سليم. لدى حاسوبك ما يستحق نظرة في الأسفل.
+Other currencies' rates	أسعار العملات الأخرى
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	فقط لعملة لا ينشرها بنك كندا (في قائمتك، أو عملة سوقك): طلب واحد في اليوم على الأكثر إلى open.er-api.com لجدول أسعار اليوم. بلا حساب، ولا يُرسَل شيء عنك.
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة، أو هو تقدير Windows نفسه («تقريبًا») حين لم يحسب «مساحة التخزين» مجلده. البيانات والذاكرة المؤقتة والسجلات هي مجلدات التطبيق في AppData وProgramData، مطابقة بالاسم - «تقريبًا»، أو «لا يمكن الرؤية» إن لم يطابق شيء.
+at least 1 crash in 30 days	تعطل 1 مرة على الأقل في 30 يومًا
+at least {0} crashes in 30 days	تعطل {0} مرات على الأقل في 30 يومًا
+at the check on {0}	في فحص {0}
+couldn't read the crash log	تعذّرت قراءة سجل الأعطال
+no crashes among the newest {0} crash reports	لا تعطل بين أحدث {0} من تقارير الأعطال
+A newer copy ({0}) starts with Windows, not this one.	نسخة أحدث ({0}) تبدأ مع Windows، لا هذه النسخة.
+The installed copy (same version) starts with Windows, not this one.	النسخة المثبّتة (الإصدار نفسه) تبدأ مع Windows، لا هذه النسخة.
+Another copy of AdeeboMeter starts with Windows, not this one.	نسخة أخرى من AdeeboMeter تبدأ مع Windows، لا هذه النسخة.

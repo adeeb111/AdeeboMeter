@@ -45,6 +45,7 @@ namespace AdeeboMeter
             if (all.Length == 0) { OpenWhy = "the name has no address"; return null; }
             return Open(all, port, ms);
         }
+        internal static string WaitText(int ms) { return ms < 1000 ? Math.Max(0, ms).ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms" : (ms / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s"; }
         public static TcpClient Open(IPAddress ip, int port, int ms) { return Open(new[] { ip }, port, ms); }
         public static TcpClient Open(IPAddress[] all, int port, int ms)
         {
@@ -64,7 +65,7 @@ namespace AdeeboMeter
                 catch (SocketException se) { if (se.SocketErrorCode == SocketError.ConnectionRefused) refused++; } catch (ObjectDisposedException) { }
                 c.Close();
             }
-            OpenWhy = tried > 0 && refused == tried ? "refused - the host is there, nothing listens on port " + port : "no answer in " + (ms / 1000) + " s";
+            OpenWhy = tried > 0 && refused == tried ? "refused - the host is there, nothing listens on port " + port : "no answer in " + WaitText(ms);   /* 19 Dec PC review: 800 ms said as 800 ms, not "0 s" */
             return null;
         }
         // What people paste: "https://example.com/path", "example.com:8443", "[2001:db8::1]:22", a bare name or IP.
@@ -491,7 +492,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); name = (name ?? "").Trim().TrimEnd('.'); type = string.IsNullOrWhiteSpace(type) ? "A" : type.Trim().ToUpperInvariant();
             bool trace = type == "TRACE"; if (trace) type = "A";
             int t; if (!Types.TryGetValue(type, out t)) { rows.Add(R(2, "Type", type + " isn't supported - use A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA, PTR, HTTPS, SVCB, DS, DNSKEY, TLSA, SSHFP or TRACE", "", "u")); return rows; }
-            if (name == "" || name.Length > 253) { rows.Add(R(2, "Name", "type a name, e.g. github.com", "", "u")); return rows; }
+            if (name == "" || name.Length > 253) { rows.Add(R(2, "Name", "type a name, e.g. cloudflare.com", "", "u")); return rows; }
             IPAddress ipq; if (t == 12 && IPAddress.TryParse(name, out ipq)) name = PtrName(ipq);
             if (trace) return Trace(name, rows);
             IPAddress srv = null; string dns; lock (m.L) dns = m.DnsServer; Msg msg; object srvName;

@@ -63,6 +63,8 @@ namespace AdeeboMeter
                     r.Culprit = PcHealth.TopIo();
                 }
                 else r.BusyUnknown = true;
+                // 19 Dec PC review: MB/s here is decimal (1,000,000 bytes), as drive makers and the ceilings (HwSpecs.DiskCeiling, PCIe x1000,
+                // SATA 550) count it - it was MiB/s, 5% under the ceiling it was judged against, and x8 wasn't Mbps
                 const int Block = 4 << 20; IntPtr buf = VirtualAlloc(IntPtr.Zero, (UIntPtr)Block, 0x3000, 0x04);
                 if (buf == IntPtr.Zero) { r.Error = "couldn't get memory for the test"; return r; }
                 Func<string, int, DiskResult> fail = (what, err) => { r.IoFailed = true; r.Error = what + " (Windows error " + err + ") - no speed is shown for a test that didn't finish; Windows' own disk check can tell if the disk has a problem"; return r; };
@@ -81,12 +83,12 @@ namespace AdeeboMeter
                             for (int pg = 0; pg < Block; pg += 4096) Marshal.WriteInt64(buf, pg, (done + pg) ^ 0x5DEECE66DL);
                             int n; if (!WriteFile(h, buf, Block, out n, IntPtr.Zero) || n != Block) return fail("writing stopped after " + (done >> 20) + " MB", Marshal.GetLastWin32Error());   /* PC-015 */
                             done += n; double t = sw.Elapsed.TotalSeconds;
-                            if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / 1048576.0 / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = string.Format(L.T("Writing... {0} MB · {1} MB/s"), (done >> 20), HwSpecs.Fmt(r.WriteSeries.Last())); }
+                            if (t - lastT >= 0.5) { r.WriteSeries.Add((done - mark) / MB / (t - lastT)); r.WriteBytes.Add(done - mark); mark = done; lastT = t; if (run != null) run.Status = string.Format(L.T("Writing... {0} MB · {1} MB/s"), (done / 1000000), HwSpecs.Fmt(r.WriteSeries.Last())); }
                         }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
                         if (!FlushFileBuffers(h)) return fail("finishing the write failed", Marshal.GetLastWin32Error());
                         double wt = sw.Elapsed.TotalSeconds; r.Gb = done / 1073741824.0; wrote = done;
-                        r.WriteMBs = done / 1048576.0 / Math.Max(0.001, wt);
+                        r.WriteMBs = done / MB / Math.Max(0.001, wt);
                         // the cache cliff: fast at first, then a sharp, lasting drop
                         if (r.WriteSeries.Count >= 8)
                         {
@@ -100,7 +102,7 @@ namespace AdeeboMeter
                         sw.Restart(); long rd = 0;
                         while (rd < done && sw.Elapsed.TotalSeconds < (full ? 12 : 4) && !stop()) { int n; if (!ReadFile(h, buf, Block, out n, IntPtr.Zero) || n <= 0) return fail("reading back failed after " + (rd >> 20) + " MB", Marshal.GetLastWin32Error()); rd += n; }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
-                        r.ReadMBs = rd / 1048576.0 / Math.Max(0.001, sw.Elapsed.TotalSeconds);
+                        r.ReadMBs = rd / MB / Math.Max(0.001, sw.Elapsed.TotalSeconds);
                         // 3. small random reads: how long one 4 KB request takes - a spinning disk can't hide its spin here
                         if (run != null) run.Status = L.T("Small random reads...");
                         var rng = new Random(11); var lat = new List<double>(); long blocks = Math.Max(1, done / 4096); var t0 = Stopwatch.StartNew();
@@ -181,6 +183,8 @@ namespace AdeeboMeter
         }
         // a fixed amount of integer work the compiler can't skip; returns how many units were done
         static long Spin(int n) { uint x = 2463534242; for (int i = 0; i < n; i++) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; } return x == 0 ? n + 1 : n; }
+
+        internal const double MB = 1e6;   /* the disk test's MB: decimal, like the ceilings it is compared with */
 
         // ---------- the last result of each test, to say "slower than last time"
         // PC-021/022: every measure keeps its own previous value, and two tests finishing together can't lose each other's line

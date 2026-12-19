@@ -134,9 +134,11 @@ namespace AdeeboMeter
                 if (bz != null)
                 {
                     int secs = (int)(DateTime.UtcNow - bz.At).TotalSeconds; string spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏".Substring((int)(DateTime.UtcNow.Ticks / 1000000 % 10), 1);
-                    string note = spin + "  " + bz.What + "  ·  " + secs + " s" + (more > 0 ? "  ·  +" + more + " more" : "");
+                    /* 19 Dec PC review (Arabic): an Arabic note reads right to left, its "10 s" and "+1 more" kept one piece each (L.Iso) - it came out "s 10" */
+                    bool nrtl = L.RunsRtl(bz.What);
+                    string note = spin + "  " + bz.What + "  ·  " + L.Iso(secs + " s") + (more > 0 ? "  ·  " + L.Iso("+" + more + " more") : "");
                     using (var ab = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
-                    using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
+                    using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter, Alignment = nrtl ? StringAlignment.Near : StringAlignment.Far })   /* right to left, Near is the right edge */
                         g.DrawString(note, Draw.fSmall, ab, new RectangleF(left, y, Math.Max(1, r.Width - 20 * S - left), 20 * S), sf);
                     return;
                 }

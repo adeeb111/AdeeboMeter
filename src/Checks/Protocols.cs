@@ -41,7 +41,7 @@ namespace AdeeboMeter
         public static List<string[]> TcpPing(string target, string countIn, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string h; int p;
-            if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. github.com:443", "", "u")); return rows; }
+            if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. cloudflare.com:443", "", "u")); return rows; }
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
             int n = Int(countIn, 20, 1, 500); run.SeriesUnit = "ms";
             for (int i = 0; i < n && !run.Stop; i++)

@@ -360,6 +360,21 @@ namespace AdeeboMeter
         static readonly Dictionary<string, double[]> Uses = new Dictionary<string, double[]> {   /* Mbps down, up - what each thing needs to run smoothly */
             { "4k", new[] { 25.0, 0.2 } }, { "hd", new[] { 5.0, 0.1 } }, { "sd", new[] { 3.0, 0.1 } }, { "call", new[] { 4.0, 4.0 } }, { "game", new[] { 3.0, 1.0 } },
             { "stream", new[] { 1.0, 8.0 } }, { "work", new[] { 5.0, 2.0 } }, { "download", new[] { 50.0, 1.0 } }, { "browse", new[] { 2.0, 0.5 } } };
+        // 19 Dec PC review: what one item is - "hd streams", "video calls", "4k tvs" name the use with more than one word; the most
+        // specific word wins (a call over video, hd over stream), "video" alone is hd. "" when no word is known
+        static readonly string[] ItemOrder = { "call", "4k", "sd", "hd", "stream", "game", "download", "work", "browse", "video" };
+        internal static string PlanItem(string item)
+        {
+            var got = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var w0 in Regex.Split((item ?? "").ToLowerInvariant(), @"[^a-z0-9]+"))
+            {
+                string w = w0.TrimEnd('s'); if (w.EndsWith("ing", StringComparison.Ordinal) && w.Length > 5) w = w.Substring(0, w.Length - 3);   /* streams, streaming, meetings, browsing */
+                if (w == "4" || w == "uhd") w = "4k"; if (w == "movie" || w == "netflix" || w == "tv" || w == "youtube") w = "video"; if (w == "gamer" || w == "gam") w = "game"; if (w == "zoom" || w == "team" || w == "meet" || w == "skype") w = "call"; if (w == "brows") w = "browse";
+                got.Add(w);
+            }
+            foreach (var k in ItemOrder) if (got.Contains(k)) return k == "video" ? "hd" : k;
+            return "";
+        }
         public static List<string[]> Plan(string downText, string upText, string whoText)
         {
             double down = Speed(downText), up = Speed(upText);
@@ -377,8 +392,7 @@ namespace AdeeboMeter
             double needD = 0, needU = 0; var unknown = new List<string>(); var what = new List<string>();
             foreach (var p in parts)
             {
-                int n = p.Item1; string k = p.Item2.TrimEnd('s'); double[] u; if (n <= 0) { unknown.Add(p.Item2); continue; }
-                if (k == "4" || k == "uhd") k = "4k"; if (k == "video" || k == "movie" || k == "netflix") k = "hd"; if (k == "gamer" || k == "gaming") k = "game"; if (k == "zoom" || k == "team" || k == "meeting") k = "call";
+                int n = p.Item1; string k = PlanItem(p.Item2); double[] u; if (n <= 0) { unknown.Add(p.Item2); continue; }
                 if (!Uses.TryGetValue(k, out u)) { unknown.Add(p.Item2); continue; }
                 needD += n * u[0]; needU += n * u[1]; what.Add(n + " " + k);
             }

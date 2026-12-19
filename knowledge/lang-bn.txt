@@ -987,14 +987,14 @@ DONE	সম্পন্ন
 By question	প্রশ্ন অনুযায়ী
 All tools (list)	সব টুল (তালিকা)
 Filter by app, host, IP or port	অ্যাপ, হোস্ট, IP বা পোর্ট দিয়ে বাছুন
-host, IP or URL - e.g. github.com:443	host, IP বা URL—যেমন github.com:443
+host, IP or URL - e.g. cloudflare.com:443	host, IP বা URL—যেমন cloudflare.com:443
 Find a process or app	প্রক্রিয়া বা অ্যাপ খুঁজুন
 Site, app or server - e.g. outlook.office.com	সাইট, অ্যাপ বা সার্ভার—যেমন outlook.office.com
 Find a process	প্রক্রিয়া খুঁজুন
 Search: DNS, TCP, svchost, jitter...	খুঁজুন: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	সুবিধা খুঁজুন... mtr, dns, wifi, certificate
 Your website or mail domain (optional)	আপনার সাইট বা ইমেইলের ডোমেইন (ইচ্ছাধীন)
-Or type a site - e.g. github.com	অথবা সাইট লিখুন—যেমন github.com
+Or type a site - e.g. cloudflare.com	অথবা সাইট লিখুন—যেমন cloudflare.com
 Room name - e.g. Kitchen	ঘরের নাম—যেমন রান্নাঘর
 Pre-call check	কলের আগের পরীক্ষা
 DNS speed test	DNS গতি পরীক্ষা
@@ -5375,7 +5375,7 @@ Nothing measured yet - pick your broker and press Check my line.	এখনো �
 Off - it needs your own key.	বন্ধ - আপনার নিজের কী লাগবে।
 Off - nothing is asked until you turn scores on.	বন্ধ - স্কোর চালু না করা পর্যন্ত কিছুই চাওয়া হয় না।
 Off - your IT team turned the phone link off.	বন্ধ - আপনার আইটি টিম ফোন লিংক বন্ধ করেছে।
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	শুধু যখন মার্কেটস খোলা (বা সন্ধ্যার সারাংশ চালু) এবং নতুন সংখ্যা আসার কথা: আপনার তালিকার প্রতিটি মুদ্রার জন্য একটি অনুরোধ (প্রথমবার 2017 থেকে ইতিহাস) এবং প্রায় সাপ্তাহিক পণ্যসূচক, নীতি সুদহার ও মূল্যস্ফীতি, bankofcanada.ca থেকে। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	শুধু যখন মার্কেটস খোলা (বা সন্ধ্যার সারাংশ চালু, বা কোণের উইজেট কোনো মুদ্রা দেখায়) এবং নতুন সংখ্যা আসার কথা: আপনার তালিকার প্রতিটি মুদ্রার জন্য একটি অনুরোধ (প্রথমবার 2017 থেকে ইতিহাস) এবং প্রায় সাপ্তাহিক পণ্যসূচক, নীতি সুদহার ও মূল্যস্ফীতি, bankofcanada.ca থেকে। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	শুধু যখন আপনি 'QR কোড দেখান' চাপেন, বা মনে রাখা কোনো ফোন যুক্ত হয়: AdeeboMeter-এর রিলে (adeebometer-remote.orkoadeeb.workers.dev) দিয়ে একটি সিল করা সংযোগ। রিলে বার্তা পৌঁছে দেয়, পড়তে পারে না।
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	শুধু যখন 'আমার স্ট্রিম পরীক্ষা করুন' চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং তার ভিডিওর সর্বোচ্চ 30 সেকেন্ড, সেই লিংকের নিজের সার্ভার থেকে।
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	শুধু চালালে: আপনার বেছে নেওয়া গন্তব্যে বেছে নেওয়া মিনিট ধরে একটি MTR; পথের প্রতিটি রাউটারের জন্য একটি রিভার্স নাম খোঁজ (আপনার নিজের DNS সার্ভারে); 192.168.100.1-এর কেবল মডেম থেকে সর্বোচ্চ 4টি পেজ পড়া (সিগন্যাল পেজ); আপনার পাবলিক IP (www.cloudflare.com/cdn-cgi/trace-এ একটি অনুরোধ) শুধু আপনি হ্যাঁ লিখলে। লেখা হোস্টের পাশে তুলনার জন্য 1.1.1.1-ও ট্রেস করা হয়।
@@ -7443,7 +7443,7 @@ Shares	শেয়ার
 Show per	প্রতি হিসাবে দেখান
 Smoothing	মসৃণকরণ
 Split into	ভাগ করুন
-Start with	শুরু করুন
+Start with	শুরুর পরিমাণ
 Stop price	স্টপ মূল্য
 Storage now	এখনকার স্টোরেজ
 Streams	স্ট্রিম
@@ -7556,10 +7556,10 @@ e.g. example.com	যেমন example.com
 e.g. example.com or vpn.example.com:8443	যেমন example.com বা vpn.example.com:8443
 e.g. fortnite	যেমন fortnite
 e.g. fortnite (empty = the one you play)	যেমন fortnite (খালি = যেটা খেলেন)
-e.g. github.com	যেমন github.com
-e.g. github.com or an IP	যেমন github.com বা একটি IP
-e.g. github.com or https://203.0.113.5	যেমন github.com বা https://203.0.113.5
-e.g. github.com:443	যেমন github.com:443
+e.g. cloudflare.com	যেমন cloudflare.com
+e.g. cloudflare.com or an IP	যেমন cloudflare.com বা একটি IP
+e.g. cloudflare.com or https://203.0.113.5	যেমন cloudflare.com বা https://203.0.113.5
+e.g. cloudflare.com:443	যেমন cloudflare.com:443
 e.g. gmail.com	যেমন gmail.com
 e.g. https://example.com/api/health	যেমন https://example.com/api/health
 e.g. https://outlook.office.com	যেমন https://outlook.office.com
@@ -7688,7 +7688,7 @@ counted	গোনা
 not read	পড়া যায়নি
 A small change after {0}	{0}-এর পরে ছোট পরিবর্তন
 Rain unknown	বৃষ্টির খবর নেই
-The forecast gave no chance of rain for the next 24 hours.	পূর্বাভাসে আগামী ২৪ ঘণ্টার বৃষ্টির সম্ভাবনা দেওয়া হয়নি।
+The forecast didn't say how likely rain is for any of the next 24 hours.	পূর্বাভাসে আগামী ২৪ ঘণ্টার বৃষ্টির সম্ভাবনা দেওয়া হয়নি।
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	এই চেকআপের সময় নেটওয়ার্ক বদলেছে (স্লিপ বা অন্য নেটওয়ার্ক) - পরিষ্কার উত্তরের জন্য আবার চালান।
 your service board every {0} min	আপনার সার্ভিস বোর্ড প্রতি {0} মিনিটে
 a ping a minute to each watched device	প্রতিটি নজরে রাখা ডিভাইসে মিনিটে একটি পিং
@@ -7991,3 +7991,16 @@ Stand in a room, pick its name, and keep still for 10 seconds.	একটি ঘ�
 {0} dB better than the last walk	আগের হাঁটার চেয়ে {0} dB ভালো
 {0} dB worse than the last walk	আগের হাঁটার চেয়ে {0} dB খারাপ
 Got ready quietly once a day. Check again runs it in front of you.	দিনে একবার চুপচাপ প্রস্তুত হয়। "আবার পরীক্ষা করুন" চাপলে আপনার সামনেই চলে।
+The connection's quiet - but your PC has something for you below.	সংযোগ শান্ত - তবে নিচে আপনার পিসির জন্য একটা কিছু আছে।
+The connection is fine. Your PC has something worth a look below.	সংযোগ ঠিক আছে। নিচে আপনার পিসির একটি বিষয় দেখে নেওয়ার মতো।
+Other currencies' rates	অন্য মুদ্রার হার
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	শুধু Bank of Canada যে মুদ্রা প্রকাশ করে না তার জন্য (আপনার তালিকায়, বা আপনার নিজের বাজারের): দিনের হারের তালিকার জন্য open.er-api.com-এ দিনে সর্বোচ্চ একটি অনুরোধ। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়, অথবা যেখানে আমার স্টোরেজ তার ফোল্ডার গোনেনি সেখানে Windows-এর নিজের আন্দাজ ("প্রায়")। ডেটা, ক্যাশ ও লগ হলো AppData ও ProgramData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
+at least 1 crash in 30 days	30 দিনে অন্তত 1 বার ক্র্যাশ
+at least {0} crashes in 30 days	30 দিনে অন্তত {0} বার ক্র্যাশ
+at the check on {0}	{0}-এর যাচাইয়ে
+couldn't read the crash log	ক্র্যাশ লগ পড়া যায়নি
+no crashes among the newest {0} crash reports	সর্বশেষ {0}টি ক্র্যাশ রিপোর্টে কোনো ক্র্যাশ নেই
+A newer copy ({0}) starts with Windows, not this one.	একটি নতুন কপি ({0}) Windows-এর সঙ্গে চালু হয়, এটি নয়।
+The installed copy (same version) starts with Windows, not this one.	ইনস্টল করা কপিটি (একই সংস্করণ) Windows-এর সঙ্গে চালু হয়, এটি নয়।
+Another copy of AdeeboMeter starts with Windows, not this one.	AdeeboMeter-এর আরেকটি কপি Windows-এর সঙ্গে চালু হয়, এটি নয়।

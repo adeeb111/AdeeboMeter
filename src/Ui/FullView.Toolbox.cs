@@ -38,7 +38,7 @@ namespace AdeeboMeter
             Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = f };   /* inputs: "first|second|third" */
             toolsStatic = null;
             tools = new List<Tool> {
-                T("mtu", "PATH", "MTU per hop", "Destination - e.g. github.com", null),
+                T("mtu", "PATH", "MTU per hop", "Destination - e.g. cloudflare.com", null),
                 T("udpmtu", "PATH", "MTU over UDP (QUIC / DNS)", "Target - a website (port 443) or a DNS server (port 53)|Port - 443 or 53", (a, r) => UdpMtu.Run(a[0], a[1], r)),
                 T("mtr", "PATH", "MTR - loss per hop over time", "Destination|Minutes (1-60) - longer runs are a recording: a graph and a file you can keep", (a, r) => { var dst = Icmp.Resolve4(a[0]); if (dst == null) return Bad("couldn't find " + a[0]); int min; if (!int.TryParse(a[1], out min)) min = 1; min = Math.Max(1, Math.Min(60, min)); r.Status = L.T("Tracing..."); var start = DateTime.Now; mtrHops = PathTools.Trace(dst, 30, () => r.Stop); r.SeriesUnit = "ms"; var hops = mtrHops; PathTools.Mtr(dst, hops, min * 60, () => r.Stop, delegate { r.Status = L.T("Probing every hop once a second... (the graph is the far end)"); var last = hops.LastOrDefault(h => h.Ip != ""); if (last != null) lock (last.Hist) r.Add(last.Hist.Count > 0 ? last.Hist[last.Hist.Count - 1] : double.NaN); }); LabViews.Remember(a[0], hops); int mlv; string mv = PathTools.MtrVerdict(hops, out mlv); var res = new List<string[]> { new[] { mlv.ToString(CultureInfo.InvariantCulture), "Verdict", mv, "", "i" } }; res.AddRange(PathTools.Flags(hops)); string csv = PathTools.SaveCsv(hops, a[0], start); if (csv != null) res.Add(new[] { "3", "Recording", System.IO.Path.GetFileName(csv) + " - every hop, every second (opens in Excel)", "Kept in AdeeboMeter's folder; nothing is sent.", "m", "show:" + csv }); return res; }),
                 T("ret", "PATH", "The way back (return path)", "Destination", (a, r) => Toolkit.ReturnPath(a[0], r)),
@@ -63,11 +63,11 @@ namespace AdeeboMeter
                 T("bloat", "SPEED", "Latency under load (bufferbloat)", "Your iperf3 server - on the far side of the line|Ping target (optional) - the server itself, or e.g. 1.1.1.1", (a, r) => Toolkit.Loaded(a[0], a[1], r)),
                 T("ping", "SPEED", "Sustained ping", "Target|How many (10-2000)|Every ms (20-5000)", (a, r) => Toolkit.Sustained(a[0], a[1], a[2], r)),
                 T("dscp", "SPEED", "DSCP-marked ping", "Target|DSCP - EF, AF41, CS6 or 0-63|How many (2-200)", (a, r) => Toolkit.DscpPing(a[0], a[1], a[2], r)),
-                T("tcpping", "SPEED", "TCP ping", "host:port - e.g. github.com:443|How many (1-500)", (a, r) => Protocols.TcpPing(a[0], a[1], r)),
+                T("tcpping", "SPEED", "TCP ping", "host:port - e.g. cloudflare.com:443|How many (1-500)", (a, r) => Protocols.TcpPing(a[0], a[1], r)),
                 T("twamp", "SPEED", "TWAMP-light to a reflector", "Reflector - host or host:port (UDP 862)|Packets (10-1000)", (a, r) => Protocols.Twamp(a[0], a[1], r)),
                 T("cloud", "SPEED", "Nearest cloud", null, (a, r) => Toolkit.Nearest(r)),
-                T("dig", "DNS AND WEB", "dig - any DNS record", "Name - e.g. github.com or an IP|Type - A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE|Server (optional) - 1.1.1.1 or https://cloudflare-dns.com/dns-query", (a, r) => Toolkit.Dig(a[0], a[1], a[2], M)),
-                T("http", "DNS AND WEB", "HTTP and TLS inspector", "URL - e.g. github.com or https://203.0.113.5|Name to ask for (optional, SNI) - e.g. www.example.com", (a, r) => Toolkit.Http(a[0], a[1])),
+                T("dig", "DNS AND WEB", "dig - any DNS record", "Name - e.g. cloudflare.com or an IP|Type - A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE|Server (optional) - 1.1.1.1 or https://cloudflare-dns.com/dns-query", (a, r) => Toolkit.Dig(a[0], a[1], a[2], M)),
+                T("http", "DNS AND WEB", "HTTP and TLS inspector", "URL - e.g. cloudflare.com or https://203.0.113.5|Name to ask for (optional, SNI) - e.g. www.example.com", (a, r) => Toolkit.Http(a[0], a[1])),
                 T("httptime", "DNS AND WEB", "HTTP timing, repeated", "URL - e.g. outlook.office.com|How many (1-50)", (a, r) => Protocols.HttpTiming(a[0], a[1], r)),
                 T("doh", "DNS AND WEB", "Encrypted DNS (DoH / DoT)", null, (a, r) => Protocols.EncryptedDns()),
                 T("ntp", "PROTOCOLS", "NTP - ask a time server", "Server - e.g. time.windows.com or pool.ntp.org", (a, r) => Protocols.Ntp(a[0])),
@@ -112,7 +112,7 @@ namespace AdeeboMeter
                 T("phport", "REMOTE", "On my phone: is a port open at its address?", "Port - e.g. 25565", (a, r) => PhoneAsk.Run("portcheck", a[0], r)),
                 T("phsite", "REMOTE", "On my phone: a website from outside", "Website - e.g. example.com", (a, r) => PhoneAsk.Run("site", a[0], r)),
                 T("phspam", "REMOTE", "On my phone: is its address on a spam list?", null, (a, r) => PhoneAsk.Run("spamlist", "", r)),
-                T("phdns", "REMOTE", "On my phone: DNS lookup", "Name - e.g. github.com|Type (optional) - A, AAAA, MX, TXT", (a, r) => PhoneAsk.Run("dns", a[0] + (a.Length > 1 && !string.IsNullOrWhiteSpace(a[1]) ? "|" + a[1].Trim() : ""), r)),
+                T("phdns", "REMOTE", "On my phone: DNS lookup", "Name - e.g. cloudflare.com|Type (optional) - A, AAAA, MX, TXT", (a, r) => PhoneAsk.Run("dns", a[0] + (a.Length > 1 && !string.IsNullOrWhiteSpace(a[1]) ? "|" + a[1].Trim() : ""), r)),
                 T("phfastdns", "REMOTE", "On my phone: fastest DNS", null, (a, r) => PhoneAsk.Run("fastdns", "", r)),
                 T("phemail", "REMOTE", "On my phone: email setup check", "Domain - e.g. gmail.com", (a, r) => PhoneAsk.Run("email", a[0], r)),
                 T("phstatus", "REMOTE", "On my phone: is it down for everyone?", "Service - e.g. discord", (a, r) => PhoneAsk.Run("status", a[0], r)),

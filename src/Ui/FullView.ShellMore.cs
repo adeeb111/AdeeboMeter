@@ -732,7 +732,7 @@ namespace AdeeboMeter
                 else if (w == "-t") continue;
                 else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); else if (name != null) { Err(c, "dig: one name at a time - '" + name + "' and '" + w + "'"); return 2; } name = w; }   /* hunters17 shell L8: a third word never replaces the name silently */   /* QA 29 Nov: dig mx example.com - a type word first, then the name */
             }
-            if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig github.com MX   ·   dig -x 1.1.1.1"); return 2; }
+            if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig cloudflare.com MX   ·   dig -x 1.1.1.1"); return 2; }
             if (rev) type = "PTR";
             if (shortOut && server == "" && (type == "" || type == "A" || type == "AAAA"))
             {

@@ -865,6 +865,7 @@ namespace AdeeboMeter
                     // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask
                     Cfg.McpLevel = 3; Cfg.McpAsk = "popup"; string question = null; bool yes = false;
                     Mcp.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
+                    var resPrev = Mcp.Resolve; Mcp.Resolve = h => h == "selftest.example" ? new[] { System.Net.IPAddress.Parse("203.0.113.9") } : resPrev(h);   /* 19 Dec PC review: a name that doesn't resolve is refused before asking now - the made-up name gets a public test address */
                     lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x == "selftest.example");
                     if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
                     // 13 Dec: after a No nothing is asked for a minute
@@ -875,6 +876,7 @@ namespace AdeeboMeter
                     if (!Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
                     Cfg.McpAsk = "none"; question = null;
                     if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
+                    Mcp.Resolve = resPrev;
                 }
                 finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
             });
@@ -1145,6 +1147,7 @@ namespace AdeeboMeter
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
                     if (Notes.Recent().Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("after reading back, the same Windows-log entry was added again");
                     if (PcEvents.Who(@"C:\Windows\servicing\TrustedInstaller.exe") != "Windows Update" || PcEvents.Who(@"C:\Windows\System32\shutdown.exe") != "a shutdown command") bad.Add("the restart reader didn't name who asked");
+                    if (PcEvents.Who(@"C:\Program Files\Acme Tools\acmeupd.exe (DESKTOP-1)").IndexOf("acmeupd", StringComparison.OrdinalIgnoreCase) < 0 || PcEvents.Who(@"C:\Windows\system32\winlogon.exe (DESKTOP-1)") != "you (Start menu)") bad.Add("the restart reader cut a path at its first space: " + PcEvents.Who(@"C:\Program Files\Acme Tools\acmeupd.exe (DESKTOP-1)"));   /* 19 Dec PC review */
                     Notes.Clear(); PcEvents.ReadLog();   /* Windows' System log, no admin: it reads, or says nothing - never throws */
                 }
                 finally

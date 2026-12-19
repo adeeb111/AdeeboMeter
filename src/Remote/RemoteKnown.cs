@@ -29,7 +29,7 @@ namespace AdeeboMeter
         public static volatile int Unreadable;
         public static List<P> All()
         {
-            var l = new List<P>(); int bad = 0; var raw = new List<string[]>();
+            var l = new List<P>(); int bad = 0; var raw = new List<string[]>(); bool migrated = false;
             lock (k)
             {
                 foreach (var r in Store.Read("phones.txt"))
@@ -40,12 +40,17 @@ namespace AdeeboMeter
                         var key = ProtectedData.Unprotect(Convert.FromBase64String(r[2]), Entropy, DataProtectionScope.CurrentUser);
                         DateTime a, last = DateTime.MinValue; DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out a);
                         if (r.Length > 4) DateTime.TryParse(r[4], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out last);
+                        // 19 Dec PC review: 1.1.8 never wrote Last, so a phone paired 30+ days before the upgrade would be forgotten on
+                        // the first read though it was used yesterday. A row without the field gets Last = now and is saved once below -
+                        // the next read has the field, so the 30 days start from the upgrade, once.
+                        if (key.Length == 32 && NeedsLast(r)) { if (migrateAt == DateTime.MinValue) migrateAt = DateTime.UtcNow; last = migrateAt; migrated = true; }   /* one date for the run: a save that failed doesn't restart the clock on every read */
                         if (key.Length == 32) l.Add(new P { Id = r[0], Name = r[1], Key = key, Added = a, Last = last });
                         else { bad++; raw.Add(r); Program.Log("phones: a key of the wrong length"); }   /* 19 Dec (T50-2): counted, never dropped silently */
                     }
                     catch (Exception e) { if (!(e is CryptographicException || e is FormatException)) throw; Program.Log("phones: a key couldn't be opened"); bad++; raw.Add(r); }
                 }
                 unreadRows = raw;   /* T50-2: kept as they are and written back on every save - a profile hiccup today can still open them tomorrow */
+                if (migrated) { Save(l); Program.Log("phones: remembered phones from before 1.1.9 given a last-used date"); }   /* 19 Dec PC review: once - the saved rows now carry Last */
             }
             Unreadable = bad;   /* bug-hunt L-239: the phone page says so - a phone isn't forgotten without a word */
             var old = l.Where(p => Expired(p, DateTime.UtcNow)).ToList();
@@ -57,6 +62,8 @@ namespace AdeeboMeter
             return l;
         }
         static List<string[]> unreadRows = new List<string[]>();
+        static DateTime migrateAt = DateTime.MinValue;
+        internal static bool NeedsLast(string[] r) { return r != null && r.Length == 4; }   /* 19 Dec PC review: a 1.1.8 row (id, name, key, added) */
         static void Save(List<P> l)
         {
             countC = -1;

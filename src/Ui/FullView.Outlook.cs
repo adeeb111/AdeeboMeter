@@ -165,7 +165,7 @@ namespace AdeeboMeter
             if (hours.Count > 0)
             {
                 var d24 = hours.Take(24).ToList(); var wetH = d24.Where(h => h.Pop >= 50).ToList();
-                if (wetH.Count == 0 && d24.Count > 0 && d24.All(h => h.Pop < 0)) rows.Add(new[] { L.T("Weather"), "3", L.T("Rain unknown"), L.T("The forecast gave no chance of rain for the next 24 hours."), "-" });   /* 19 Dec (T4-6): no chance given for any hour - not "Dry" */
+                if (wetH.Count == 0 && d24.Count > 0 && d24.All(h => h.Pop < 0)) rows.Add(new[] { L.T("Weather"), "3", L.T("Rain unknown"), L.T("The forecast didn't say how likely rain is for any of the next 24 hours."), "-" });   /* 19 Dec (T4-6): no chance given for any hour - not "Dry" */
                 else rows.Add(new[] { L.T("Weather"), wetH.Count > 0 ? "1" : "0", wetH.Count > 0 ? L.T("Rain later") : L.T("Dry"), wetH.Count > 0 ? L.T("Rain likely around") + " " + wetH[0].Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture) + " (" + wetH[0].Pop + "%)."   /* hunters17 L-2: that hour's own chance, not the day's highest */ : L.T("No rain expected in the next 24 hours."), L.T("Open-Meteo forecast") });
             }
             if (!Cfg.History) rows.Add(new[] { L.T("Network"), "3", L.T("History off"), L.T("Turn on History to see how your line usually behaves."), "-" });

@@ -990,14 +990,14 @@ DONE	TERMINÉ
 By question	Par question
 All tools (list)	Tous les outils (liste)
 Filter by app, host, IP or port	Filtrer par appli, hôte, IP ou port
-host, IP or URL - e.g. github.com:443	hôte, IP ou URL - ex. github.com:443
+host, IP or URL - e.g. cloudflare.com:443	hôte, IP ou URL - ex. cloudflare.com:443
 Find a process or app	Trouver un processus ou une appli
 Site, app or server - e.g. outlook.office.com	Site, appli ou serveur - ex. outlook.office.com
 Find a process	Trouver un processus
 Search: DNS, TCP, svchost, jitter...	Rechercher : DNS, TCP, svchost, gigue...
 Find a feature... mtr, dns, wifi, certificate	Trouver une fonction... mtr, dns, wifi, certificat
 Your website or mail domain (optional)	Votre site ou domaine de messagerie (facultatif)
-Or type a site - e.g. github.com	Ou tapez un site - ex. github.com
+Or type a site - e.g. cloudflare.com	Ou tapez un site - ex. cloudflare.com
 Room name - e.g. Kitchen	Nom de la pièce - ex. Cuisine
 Pre-call check	Vérif. avant appel
 DNS speed test	Test de vitesse DNS
@@ -4100,7 +4100,7 @@ Nothing measured yet - pick your broker and press Check my line.	Rien de mesuré
 Off - it needs your own key.	Désactivé - il faut votre propre clé.
 Off - nothing is asked until you turn scores on.	Désactivé - rien n'est demandé tant que vous n'activez pas les scores.
 Off - your IT team turned the phone link off.	Désactivé - votre service informatique a coupé le lien téléphone.
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Seulement quand Marchés est ouvert (ou que le résumé du soir est activé) et que des chiffres plus récents devraient être publiés : une requête par devise de votre liste (son historique depuis 2017 la première fois) et, environ chaque semaine, l'indice des produits de base, le taux directeur et l'inflation, depuis bankofcanada.ca. Aucun compte, rien sur vous n'est envoyé.
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Seulement quand Marchés est ouvert (ou que le résumé du soir est activé, ou que le widget du coin affiche une devise) et que des chiffres plus récents devraient être publiés : une requête par devise de votre liste (son historique depuis 2017 la première fois) et, environ chaque semaine, l'indice des produits de base, le taux directeur et l'inflation, depuis bankofcanada.ca. Aucun compte, rien sur vous n'est envoyé.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	Seulement quand vous appuyez sur Afficher le code QR, ou qu'un téléphone mémorisé se connecte : une connexion scellée via le relais d'AdeeboMeter (adeebometer-remote.orkoadeeb.workers.dev). Le relais transmet les messages sans pouvoir les lire.
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	Seulement quand vous appuyez sur Tester mon flux : la playlist du lien donné, et jusqu'à 30 s de sa vidéo, depuis le serveur de ce lien.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	Seulement quand vous le lancez : un MTR vers les destinations choisies pendant les minutes choisies ; une recherche de nom inverse pour chaque routeur du trajet (auprès de votre propre serveur DNS) ; jusqu'à 4 lectures de page d'un modem câble à 192.168.100.1 (sa page de signal) ; votre IP publique (une requête à www.cloudflare.com/cdn-cgi/trace) seulement si vous tapez oui. Un hôte tapé est aussi comparé à 1.1.1.1, tracé à côté.
@@ -7568,10 +7568,10 @@ e.g. example.com	p. ex. example.com
 e.g. example.com or vpn.example.com:8443	p. ex. example.com ou vpn.example.com:8443
 e.g. fortnite	p. ex. fortnite
 e.g. fortnite (empty = the one you play)	p. ex. fortnite (vide = celui auquel vous jouez)
-e.g. github.com	p. ex. github.com
-e.g. github.com or an IP	p. ex. github.com ou une IP
-e.g. github.com or https://203.0.113.5	p. ex. github.com ou https://203.0.113.5
-e.g. github.com:443	p. ex. github.com:443
+e.g. cloudflare.com	p. ex. cloudflare.com
+e.g. cloudflare.com or an IP	p. ex. cloudflare.com ou une IP
+e.g. cloudflare.com or https://203.0.113.5	p. ex. cloudflare.com ou https://203.0.113.5
+e.g. cloudflare.com:443	p. ex. cloudflare.com:443
 e.g. gmail.com	p. ex. gmail.com
 e.g. https://example.com/api/health	p. ex. https://example.com/api/health
 e.g. https://outlook.office.com	p. ex. https://outlook.office.com
@@ -7700,7 +7700,7 @@ counted	compté
 not read	non lu
 A small change after {0}	Petit changement après {0}
 Rain unknown	Pluie inconnue
-The forecast gave no chance of rain for the next 24 hours.	La prévision ne donne aucun risque de pluie pour les 24 prochaines heures.
+The forecast didn't say how likely rain is for any of the next 24 hours.	La prévision n'indique pas le risque de pluie pour les 24 prochaines heures.
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	Le réseau a changé pendant ce bilan (veille ou autre réseau) - relancez-le pour une réponse nette.
 your service board every {0} min	votre tableau des services toutes les {0} min
 a ping a minute to each watched device	un ping par minute vers chaque appareil surveillé
@@ -8003,3 +8003,16 @@ Stand in a room, pick its name, and keep still for 10 seconds.	Placez-vous dans 
 {0} dB better than the last walk	{0} dB de mieux qu'au dernier parcours
 {0} dB worse than the last walk	{0} dB de moins qu'au dernier parcours
 Got ready quietly once a day. Check again runs it in front of you.	Préparé discrètement une fois par jour. "Vérifier à nouveau" relance tout devant vous.
+The connection's quiet - but your PC has something for you below.	La connexion est calme - mais votre PC a quelque chose pour vous plus bas.
+The connection is fine. Your PC has something worth a look below.	La connexion va bien. Votre PC a quelque chose à voir plus bas.
+Other currencies' rates	Taux des autres devises
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	Seulement pour une devise que la Banque du Canada ne publie pas (dans votre liste, ou celle de votre marché) : au plus une requête par jour à open.er-api.com pour la table des taux du jour. Aucun compte, rien sur vous n'est envoyé.
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	L'installation est comptée exactement, ou c'est l'estimation de Windows (« environ ») quand Mon stockage n'a pas compté son dossier. Données, cache et journaux sont les dossiers de l'appli dans AppData et ProgramData, trouvés par leur nom : « environ », ou « invisible » si aucun ne correspond.
+at least 1 crash in 30 days	au moins 1 plantage en 30 jours
+at least {0} crashes in 30 days	au moins {0} plantages en 30 jours
+at the check on {0}	lors de la vérification du {0}
+couldn't read the crash log	impossible de lire le journal des plantages
+no crashes among the newest {0} crash reports	aucun plantage parmi les {0} rapports de plantage les plus récents
+A newer copy ({0}) starts with Windows, not this one.	Une copie plus récente ({0}) démarre avec Windows, pas celle-ci.
+The installed copy (same version) starts with Windows, not this one.	La copie installée (même version) démarre avec Windows, pas celle-ci.
+Another copy of AdeeboMeter starts with Windows, not this one.	Une autre copie d'AdeeboMeter démarre avec Windows, pas celle-ci.

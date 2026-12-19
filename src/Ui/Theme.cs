@@ -495,13 +495,24 @@ namespace AdeeboMeter
             string fam = null; FontStyle st = FontStyle.Regular;
             if (id == "reading") { LoadReading(); fam = readingFam; }
             else if (id == "brand" && brandFams != null) { fam = (string)brandFams[0]; st = (FontStyle)brandFams[1]; }
-            return new Font(fam != null ? UiFamily(fam) : new FontFamily("Segoe UI"), Px(px), st, GraphicsUnit.Pixel);
+            return new Font(UiFamily(fam ?? "Segoe UI"), Px(px), st, GraphicsUnit.Pixel);
         }
+        // 19 Dec PC review: an installed family is made once and kept - it was a new FontFamily (never disposed) for every font
+        // made, up to three per paint (language sheet, Text chips, welcome card). A Font doesn't dispose the family it was given.
+        static readonly Dictionary<string, FontFamily> famCache = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase);
+        internal static int FamCacheCount { get { lock (famCache) return famCache.Count; } }
         static FontFamily UiFamily(string name)
         {
-            if (brand != null) foreach (var f in brand.Families) if (f.Name == name) return f;
-            if (reading != null) foreach (var f in reading.Families) if (f.Name == name) return f;
-            return new FontFamily(name);
+            lock (famCache)
+            {
+                FontFamily c; if (famCache.TryGetValue(name ?? "", out c)) return c;
+                /* the bundled ones too: .Families hands out a new array of new FontFamily objects on every call */
+                if (brand != null) foreach (var f in brand.Families) if (f.Name == name) { c = f; break; }
+                if (c == null && reading != null) foreach (var f in reading.Families) if (f.Name == name) { c = f; break; }
+                if (c == null) c = new FontFamily(name);
+                if (famCache.Count < 16) famCache[name] = c;   /* a handful of names in practice */
+                return c;
+            }
         }
         static string bengaliFontFamily;
         static string chineseFontFamily;
@@ -574,7 +585,7 @@ namespace AdeeboMeter
             fontKey = FontKey();
             lock (measureBmp)   /* 28 Nov: the old one leaked a GDI+ object on every scale change - swapped under the same lock Measure uses */
             {
-                var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; ng.TextContrast = Contrast;   /* measured as the windows draw */
+                var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = WindowText; ng.TextContrast = Contrast;   /* measured as the windows draw */
                 var old = measureG; measureG = ng; if (old != null) old.Dispose();
             }
         }
@@ -588,6 +599,7 @@ namespace AdeeboMeter
             lock (measureBmp)
             {
                 SizeF sz; if (measured.TryGetValue(key, out sz)) return sz;
+                measureG.TextRenderingHint = WindowText;   /* 19 Dec PC review: measured as drawn - the Easy to read face is drawn without grid-fitting */
                 sz = width > 0 ? measureG.MeasureString(t, f, width) : measureG.MeasureString(t, f);
                 // bug-hunt L-262: the oldest thousand go when it's full - the rest of the page's text stays measured
                 if (measured.Count >= 1000) for (int i = 0; i < 300 && measuredOrder.Count > 0; i++) measured.Remove(measuredOrder.Dequeue());   /* memory hunt 13 Dec: at most 1000 kept (was 3000 - whole paragraphs as keys), the oldest 300 go */
@@ -694,7 +706,10 @@ namespace AdeeboMeter
         // Windows' own text). Anything drawn on see-through pixels or saved as a picture - the corner widget, cards, exports -
         // can't use ClearType: plain grey smoothing at 4 (his pick C) - see Draw.ImageText.
         public const int Contrast = 4;
-        public static TextRenderingHint WindowText { get { return TextRenderingHint.ClearTypeGridFit; } }
+        // 19 Dec PC review: Easy to read (Atkinson Hyperlegible) bold came out letter-spaced with narrow word gaps - grid-fitting
+        // rounds each of its glyphs' advances to whole pixels. That face alone is drawn with plain grey smoothing (fractional
+        // advances); Barlow and Segoe UI keep ClearType + grid-fit. Read on every paint, so a font change applies at once.
+        public static TextRenderingHint WindowText { get { return UiFam == ReadingName || UiSemi == ReadingName ? TextRenderingHint.AntiAlias : TextRenderingHint.ClearTypeGridFit; } }
         public static TextRenderingHint ImageText { get { return TextRenderingHint.AntiAlias; } }
         // the calm face of a mood (the buddy sheet's chips)
         public static string MoodEmoji(string mood) { switch (mood) { case "roast": return "1f60f"; case "hype": return "1f929"; case "support": return "1f60a"; case "bossy": return "1f624"; case "emo": return "1f614"; case "plain": return "1f610"; default: return "1f60c"; } }

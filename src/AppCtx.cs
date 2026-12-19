@@ -65,11 +65,12 @@ namespace AdeeboMeter
             settingsPath = Path.Combine(Program.WriteDir, "AdeeboMeter.settings");
             try { string old = Path.Combine(Program.WriteDir, OldName + ".settings"); if (!File.Exists(settingsPath) && File.Exists(old)) File.Copy(old, settingsPath); } catch (Exception e) { Program.Log("settings migrate: " + e.Message); }
             Cfg.ApplyPreset("balanced");
-            LoadSettings(); ApplyAutoStart();
+            LoadSettings(); if (!settingsHeld) ApplyAutoStart();   /* 19 Dec PC review: settings unread - the choice isn't known, so the Run key is left alone */
             Draw.UseLanguageFonts();
             if (!Cfg.SidebarTried) Cfg.Layout = "sidebar";   /* 1.1.5: the sidebar is the default look; whoever chose a layout keeps theirs (Classic is in ⋯ and Settings) */
             Cfg.Save = SaveSettings; Cfg.SetTheme = SetTheme; Cfg.GetTheme = () => Program.ForceTheme;
-            Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : autoStart;
+            Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : AutoStartNow();
+            if (settingsHeld) heldBase = SettingsText();   /* 19 Dec PC review: what this run started from - a later save keeps only what differs, over the real file */
             Theme.Apply(Program.WantDark());
             Program.CleanCaptures(); FileCrypt.SweepParts(); DriveCheck.Wire(M); SoftRun.Wire(M);
             Microsoft.Win32.SystemEvents.SessionEnding += OnSessionEnding;
@@ -301,7 +302,7 @@ namespace AdeeboMeter
             // passes. A damaged one is moved aside as AdeeboMeter.settings.damaged and said in the log (bug-hunt ML-134); a good .bak is
             // written straight back as AdeeboMeter.settings, so a quit with nothing changed can't leave only the .bak behind
             bool keepBak; int state; string text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak;
-            for (int tries = 0; tries < 5 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(400); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment */
+            for (int tries = 0; tries < 3 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(250); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment - 19 Dec PC review: 0.75 s at most before the window, not 2 s; SaveSettings looks again later */
             settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
             if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "running on defaults this time, without saving over your settings"));
             bool first = text == null && !settingsHeld; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
@@ -318,7 +319,7 @@ namespace AdeeboMeter
                     else if (!Cfg.Known.Contains(kv[0]) && System.Text.RegularExpressions.Regex.IsMatch(kv[0], "^[a-z][a-z0-9_.]{0,39}$")) Cfg.Newer[kv[0]] = kv[1];   /* 19 Dec (T5-12): a newer version's setting is kept, not dropped on save */
                     else Cfg.Read(kv[0], kv[1]);
                 }
-            if (!first && keys == 0) first = true;   /* only what the installer wrote (autostart): a first start, not an upgrade - and the one-time nav moves below are for saved bars only (2 Dec: they ran on the default bar and Toolbox jumped) */
+            if (!first && keys == 0 && !settingsHeld) first = true;   /* 19 Dec PC review: unread is not empty - a held file is never a first start (no welcome, no Run key change) */   /* only what the installer wrote (autostart): a first start, not an upgrade - and the one-time nav moves below are for saved bars only (2 Dec: they ran on the default bar and Toolbox jumped) */
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
             Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < Cfg.NavMax) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavSports) { Cfg.Nav = sportsNav(Cfg.Nav); Views.MigrateNav(sportsNav); }   /* review 1.1.6 P1 #16: kept views too   // and Toolbox right after Home (Adeeb, 22 Nov) - once; Settings › Navigation can move it again */
@@ -336,7 +337,7 @@ namespace AdeeboMeter
             if (!first && !Cfg.NavLab) { Cfg.Nav = labNav(Cfg.Nav); Views.MigrateNav(labNav); }
             Cfg.NavLab = true;
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
-            bool pendingSetup = !first && !Cfg.SetupDone;
+            bool pendingSetup = !first && !Cfg.SetupDone && !settingsHeld;   /* 19 Dec PC review: held = set up already, as far as we know */
             if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   /* 28 Nov: the welcome cards are for new installs only */
             // review 1.1.6 D1 #9 (and Adeeb: "it should open on that language"): a first start speaks the Windows display language
             // when AdeeboMeter has it; the language button at the top switches back in one click
@@ -355,20 +356,48 @@ namespace AdeeboMeter
         }
         // a line that reads as a setting: a key this version knows (Cfg.Known holds every saved key, autostart/widget/serious/theme too)
         internal static bool SettingLine(string l) { int eq = l.IndexOf('='); return eq > 0 && Cfg.Known.Contains(l.Substring(0, eq)); }
-        bool settingsHeld;
+        bool settingsHeld; string heldBase;
+        // 19 Dec PC review (T56-1 follow-up): held at start used to mean nothing was saved for the whole run. Now each save looks
+        // at the file again; once it reads, the file on disk is the base and only what this run changed goes over it.
         void SaveSettings()
         {
-            if (settingsHeld) { Program.Log("settings: not saved - the file couldn't be read at start, and saving now would replace it"); return; }   /* T56-1 */
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */
-                string text = string.Join("\r\n", new[] { "autostart=" + ((Program.Packaged ? StoreStartup.On : autoStart) ? 1 : 0),   /* 19 Dec (T8-10): a Store copy writes Windows' own switch, so an export says what this PC does */ "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()).Concat(Cfg.Newer.Take(200).Select(kv => kv.Key + "=" + kv.Value.Replace('\r', ' ').Replace('\n', ' ')))) + "\r\n";   /* a newer version's settings go back as they were */
+                string text = SettingsText();
+                if (settingsHeld)
+                {
+                    bool kb; int st; string disk = SafeFile.Load(settingsPath, SettingLine, out kb, out st);
+                    if (st == SafeFile.Locked && disk == null) { Program.Log("settings: not saved yet - the file is still held by another program; tried again at the next change"); return; }
+                    if (heldBase == null) { Program.Log("settings: not saved - the file couldn't be read at start"); return; }   /* before the start is done: what's a change isn't known yet */
+                    text = MergeHeld(disk ?? "", heldBase, text); setKeepBak = kb;
+                }
                 /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
                    worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
                 lock (setLock) { setPending = text; if (setBusy) return; setBusy = true; }
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Thread.Sleep(300); FlushSettings(); });
             }
             catch (Exception e) { Program.Log("settings: " + e.Message); }
+        }
+        // the file's own lines stay; a key whose value differs from what this run started with is this run's change and wins
+        internal static string MergeHeld(string disk, string startedWith, string now)
+        {
+            Func<string, Dictionary<string, string>> map = t => { var d = new Dictionary<string, string>(); foreach (var l in (t ?? "").Split('\n')) { string x = l.TrimEnd('\r'); int eq = x.IndexOf('='); if (eq > 0) d[x.Substring(0, eq)] = x.Substring(eq + 1); } return d; };
+            var b = map(startedWith); var changed = new Dictionary<string, string>();
+            foreach (var kv in map(now)) { string v; if (!b.TryGetValue(kv.Key, out v) || v != kv.Value) changed[kv.Key] = kv.Value; }
+            var outL = new List<string>(); var done = new HashSet<string>();
+            foreach (var l in (disk ?? "").Split('\n'))
+            {
+                string x = l.TrimEnd('\r'); if (x.Length == 0) continue; int eq = x.IndexOf('=');
+                string k = eq > 0 ? x.Substring(0, eq) : null, v;
+                if (k != null && changed.TryGetValue(k, out v)) { if (done.Add(k)) outL.Add(k + "=" + v); } else outL.Add(x);
+            }
+            foreach (var kv in changed) if (!done.Contains(kv.Key)) outL.Add(kv.Key + "=" + kv.Value);
+            return string.Join("\r\n", outL) + "\r\n";
+        }
+        string SettingsText()
+        {
+            return string.Join("\r\n", new[] { "autostart=" + ((Program.Packaged ? StoreStartup.On : autoStart) ? 1 : 0),   /* 19 Dec (T8-10): a Store copy writes Windows' own switch, so an export says what this PC does */ "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()).Concat(Cfg.Newer.Take(200).Select(kv => kv.Key + "=" + kv.Value.Replace('\r', ' ').Replace('\n', ' ')))) + "\r\n";   /* a newer version's settings go back as they were */
         }
         readonly object setLock = new object(), setWrite = new object(); string setPending; bool setBusy, setKeepBak = true;
         void FlushSettings()
@@ -421,6 +450,23 @@ namespace AdeeboMeter
             try { return string.IsNullOrEmpty(exe) || !File.Exists(exe) ? null : System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileVersion; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
         }
+        // 19 Dec PC review: Settings shows what Windows will do - on only when the Run key starts THIS copy. The saved choice can say
+        // "on" while a newer copy keeps the entry (ApplyAutoStart leaves it), and turning it off here then changed nothing.
+        // AutoStartOwner says why, for Settings to show ("" = this copy or nobody). Read at most every 2 s (Settings paints it).
+        internal static string AutoStartOwner = "";
+        bool autoNow; DateTime autoNowAt = DateTime.MinValue;
+        bool AutoStartNow()
+        {
+            if ((DateTime.UtcNow - autoNowAt).TotalSeconds < 2) return autoNow;
+            autoNowAt = DateTime.UtcNow; string cur = null;
+            try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false)) if (k != null) cur = k.GetValue("AdeeboMeter") as string; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; autoNow = autoStart; return autoNow; }   /* can't read it: the saved choice */
+            autoNow = RunKeyIsMe(cur, Application.ExecutablePath);
+            string curExe = cur == null ? null : cur.Trim().Trim('"');
+            AutoStartOwner = autoNow || string.IsNullOrEmpty(curExe) ? "" : (StartKeeper(curExe, File.Exists(curExe), ExeVersion(curExe), Program.FileVersion, Setup.Under(curExe, Setup.Base)) ?? "");
+            return autoNow;
+        }
+        internal static bool RunKeyIsMe(string cur, string exe) { return !string.IsNullOrEmpty(cur) && !string.IsNullOrEmpty(exe) && string.Equals(cur.Trim().Trim('"'), exe, StringComparison.OrdinalIgnoreCase); }
         const string OldName = "Ade" + "boMeter";
         void ApplyAutoStart()
         {
@@ -437,6 +483,7 @@ namespace AdeeboMeter
                     // exists - an older copy (installed or not) never keeps it from a newer one, and never takes it from one
                     string curExe = cur == null ? null : cur.Trim().Trim('"');
                     string keep = cur == null || cur == me ? null : StartKeeper(curExe, File.Exists(curExe ?? ""), ExeVersion(curExe), Program.FileVersion, Setup.Under(curExe ?? "", Setup.Base));
+                    autoNowAt = DateTime.MinValue;   /* 19 Dec PC review: Settings reads the key again */
                     if (autoStart) { if (keep != null) Program.Log("autostart: " + keep + " - left as it is"); else if (cur != me) { if (cur != null) Program.Log("autostart: moved from " + curExe + " (" + (ExeVersion(curExe) ?? "?") + ") to this copy (" + Program.FileVersion + ")"); k.SetValue("AdeeboMeter", me); } }
                     else if (cur != null && string.Equals(cur.Trim().Trim('"'), Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) k.DeleteValue("AdeeboMeter");
                 }
@@ -607,8 +654,12 @@ namespace AdeeboMeter
         }
 
         DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;   /* locked: the lock screen is up */
-        void OnScreens(object s, EventArgs e) { drawnKey = ""; lastCover = DateTime.MinValue; }
-        void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { M.Events.Add(1, "power", "PC going to sleep"); OnSleep(); } else if (e.Mode == Microsoft.Win32.PowerModes.Resume) M.Events.Add(1, "power", "PC woke up");   /* 1.1.8: a gap while asleep is never an outage (Outages.CauseOf) */ if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
+        // 19 Dec PC review: a draw that keeps placing nothing (no screen to draw on) is tried 3 times, then not again until the
+        // state, the screens or the power change - it used to redraw every tick forever (the ~0% CPU rule)
+        int failedDraws;
+        internal static string KeyAfterDraw(bool empty, string state, ref int fails) { if (!empty) { fails = 0; return state; } fails++; return fails <= 3 ? "" : state; }
+        void OnScreens(object s, EventArgs e) { drawnKey = ""; failedDraws = 0; lastCover = DateTime.MinValue; }
+        void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { M.Events.Add(1, "power", "PC going to sleep"); OnSleep(); } else if (e.Mode == Microsoft.Win32.PowerModes.Resume) M.Events.Add(1, "power", "PC woke up");   /* 1.1.8: a gap while asleep is never an outage (Outages.CauseOf) */ if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; failedDraws = 0; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
         void OnSession(object s, Microsoft.Win32.SessionSwitchEventArgs e)
         {
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteDisconnect) locked = true;   /* 19 Dec (T5-6): an RDP session left running is a locked one too */   /* the lock screen: the widget rests */
@@ -1148,7 +1199,7 @@ namespace AdeeboMeter
                 bool chipDue = compact && (s.Level != lastLevel || (Draw.ChipSpeedKey(s) != lastSpeed && (Clock.Mono - speedAt).TotalSeconds >= 2) || (Draw.ChipOtherKey(s) != lastOther && (Clock.Mono - otherAt).TotalSeconds >= 5));
                 if (state != drawnKey || (fresh && (cardDue || chipDue)))
                 {
-                    Draw.CardHovered = hovered; Render(s, compact); if (compact) foldedAt = widget.Placed; drawnKey = widget.Placed.IsEmpty ? "" : state; drawnVersion = M.Version;   /* 19 Dec (H6-2): a failed draw (sleep, a screen change) is tried again next tick */ if (!compact) { lastCard = Clock.Mono; lastHead = s.Headline; }
+                    Draw.CardHovered = hovered; Render(s, compact); if (compact) foldedAt = widget.Placed; drawnKey = KeyAfterDraw(widget.Placed.IsEmpty, state, ref failedDraws); drawnVersion = M.Version;   /* 19 Dec (H6-2): a failed draw (sleep, a screen change) is tried again next tick - 19 Dec PC review: 3 times, then it waits for a change */ if (!compact) { lastCard = Clock.Mono; lastHead = s.Headline; }
                 }
             }
             catch (Exception e) { Program.Log("ui: " + e.Message); }

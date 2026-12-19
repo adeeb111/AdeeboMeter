@@ -229,11 +229,21 @@ namespace AdeeboMeter
                 rows.Add(R(double.IsNaN(n) ? 2 : 0, "6. Internet", double.IsNaN(n) ? "no answer from the internet check" : Math.Round(n) + " ms" + (tcp ? " (TCP - ping is blocked here)" : ""), double.IsNaN(n) ? "A company network may only allow the internet through a proxy - see VPN and company proxy." : "", "m"));
                 if (nRan && double.IsNaN(n)) stopAt = "the way out to the internet";
             }
-            // hunt 19 T9-1: steps not checked yet are said - the internet is never vouched for on a step that didn't run
-            var notRun = rows.Where(x => x.Length > 2 && x[0] == "3" && !x[1].StartsWith("2.", StringComparison.Ordinal) && x[1].Length > 3 && char.IsDigit(x[1][0])).Select(x => x[1].Substring(3).ToLowerInvariant()).ToList();
-            if (stopAt == "" && notRun.Count > 0) rows.Insert(0, R(3, "Verdict", "This PC joined the network - " + string.Join(", ", notRun) + (notRun.Count == 1 ? " wasn't" : " weren't") + " checked yet, so whether it reaches the internet isn't known.", "", "i"));
-            else rows.Insert(0, R(stopAt == "" ? 0 : 2, "Verdict", stopAt == "" ? "This PC joined the network and reaches the internet - every step checks out." : "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i"));
+            rows.Insert(0, JoinVerdict(rows, stopAt));
             return rows;
+        }
+        // hunt 19 T9-1: steps not checked yet are said - the internet is never vouched for on a step that didn't run.
+        // 19 Dec PC review: only the internet step (6) decides "reaches the internet" - a router not pinged yet or DNS not
+        // timed yet is said, but doesn't grey a verdict the internet step measured
+        internal static string[] JoinVerdict(List<string[]> rows, string stopAt)
+        {
+            if (stopAt != "") return R(2, "Verdict", "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i");
+            var notRun = rows.Where(x => x.Length > 2 && x[0] == "3" && !x[1].StartsWith("2.", StringComparison.Ordinal) && x[1].Length > 3 && char.IsDigit(x[1][0])).Select(x => x[1].Substring(3).ToLowerInvariant()).ToList();
+            bool netOk = rows.Any(x => x.Length > 2 && x[0] == "0" && x[1].StartsWith("6.", StringComparison.Ordinal));
+            if (notRun.Count == 0) return R(0, "Verdict", "This PC joined the network and reaches the internet - every step checks out.", "", "i");
+            string list = string.Join(", ", notRun) + (notRun.Count == 1 ? " wasn't" : " weren't") + " checked yet";
+            if (netOk) return R(0, "Verdict", "This PC joined the network and reaches the internet - " + list + ".", "", "i");
+            return R(3, "Verdict", "This PC joined the network - " + list + ", so whether it reaches the internet isn't known.", "", "i");
         }
 
         // ---------- 4. RADIUS client lab (PAP) with before / after
