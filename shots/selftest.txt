@@ -1,0 +1,395 @@
+AdeeboMeter 1.1.8 self-test  2026-12-19 12:43:42  Microsoft Windows NT 6.2.9200.0  CLR 4.0.30319.42000  AMD64
+      display scale 100%
+PASS  fonts / drawing init                    27 ms
+      adapter=LAN gateway=yes vpn=False mtu=1500
+PASS  interfaces                              63 ms
+      cpu=5% mem=16% disk=-
+PASS  counters x3                             907 ms
+      73 sockets, states: LISTEN,ESTABLISHED,TIME_WAIT
+PASS  tcp table (every state known)           6 ms
+PASS  sentence case keeps acronyms, names and "I" (review 24 Nov)30 ms
+PASS  review 24 Nov: weather servers kept or refused, app-look pills and cards readable in light and dark6 ms
+PASS  shell masks secrets for other programs (security recheck L-1)130 ms
+PASS  stream check: HLS and DASH ladders, plays and score12 ms
+PASS  line check: the broker verdict          30 ms
+PASS  ESPN football feed (the default for keyless users)9 ms
+PASS  Bank of Canada (Valet) and FMP quote parsers95 ms
+PASS  money calculators: decimal commas, and junk never throws (round 6 CN-1/CN-2)111 ms
+      22 sockets
+PASS  udp table                               2 ms
+      1 cached addresses
+      ipconfig /displaydns: 335 lines, 15 addresses · starts: Windows IP Configuration | runnervm8z2it.iuo2zc0mc1jefkjfej3pocanfa.phxx.int… | ----------------------------------------
+PASS  dns cache names (offline)               43 ms
+      52 rows from overlap, hosts, Windows evidence, PC pressure, crashes, leaks · DNS client: no answer from 127.0.0.1 (correct)
+PASS  toolbox: local tools and PC checks run  2159 ms
+PASS  version numbers agree                   0 ms
+PASS  DLLs load only from System32            0 ms
+PASS  phone remote crypto matches the browser's76 ms
+PASS  never listens                           0 ms
+PASS  destination input validation            5 ms
+      -
+PASS  gateway ping                            976 ms
+      10 checks: Uptime=0, Pending reboot=0, Disk C:=1, Disk D:=0, Adapter errors=0, Proxy=0, VPN=0, DNS server=0, Memory=0, Power=0
+PASS  health check                            14 ms
+      steps=0 0 3 2 3 3 3 3  verdict=No answer on port 80 (timeout). Likely a firewall or the service is d…
+PASS  destination check on gateway (local only)10997 ms
+PASS  render chip / card / detail             71 ms
+      opened in 507 ms, closed in 18 ms
+PASS  engineer view opens in under 2 s        526 ms
+PASS  folder links open only known places, by name10 ms
+PASS  adware signs: a browser's notification sites and search engine are read right2 ms
+PASS  PC Care temp cleanup: only old files, only inside the temp folder, never through a link61 ms
+PASS  a rebuild (zoom, screen scale) keeps what was typed550 ms
+      after warm-up: GDI 65, USER 28   after 30 more: GDI 51, USER 32
+PASS  no leaks: open + close the view 30 times29919 ms
+PASS  SNMP: counter changes, MACs and LACP states are read honestly2 ms
+PASS  Traffic Lab and certificate helpers read their input right20 ms
+PASS  review 22 Nov: big pings, STUN read inside its declared length, helper output capped1542 ms
+PASS  tool run 22 Nov: a disconnect isn't a sign-in that worked, a null MX says so1 ms
+PASS  Network Lab See my LAN: 50 devices drawn, the rest one +N more box, no loose links29 ms
+PASS  copied results name each box whole ("How many (10-2000)" not "How many (10")0 ms
+PASS  Security: 47 checks, end-of-support dates and site names read right3 ms
+PASS  LDAP rootDSE request and answer are read right3 ms
+PASS  outage log pairs 'went quiet' with 'back' and keeps an open one1 ms
+PASS  every setting sits in a known section, and search finds words, not word parts0 ms
+PASS  Gamer Zone: Valve list, host check, caps, blame and grades16 ms
+PASS  match report removes internal addresses, hardware addresses and the Wi-Fi name9 ms
+PASS  Find my match server picks the busiest public address31 ms
+PASS  Fix a problem understands everyday words2 ms
+PASS  ISP report finds where loss starts and ignores loss that doesn't carry on8 ms
+PASS  SMTP path: steps come from the rows - a bad certificate is never 'checked', a banner can't fake a step3 ms
+PASS  Microsoft 365 roles: only Microsoft's own names get them0 ms
+PASS  Microsoft 365 Settings hosts win over the broader Microsoft rules0 ms
+PASS  code keys: Windows' fast PBKDF2 gives the same bytes as the managed one9 ms
+      1951 damaged or random captures read without a crash
+PASS  untrusted files: damaged captures, .adeebo, .adeebokey and file names never crash2977 ms
+PASS  no company reference anywhere in the product912 ms
+PASS  review fixes: URLs as targets, one device only for Traffic Lab, iperf3 UDP block size44 ms
+PASS  core review fixes: Wi-Fi in any language, one key per app across updates, no negative ages13 ms
+PASS  Widget presets and the corner ladder: symbols, readings, day plan, pinned game, tile cards draw59 ms
+PASS  Widget position: corners, snapping, the default and a gone screen4 ms
+PASS  About links: only AdeeboMeter's pages and its PayPal donation link open0 ms
+PASS  points: +2 / +4 once, replay +2 once, survives a restart, off keeps the total, 500 is the Adeebo Award158 ms
+PASS  points 1.1.5: a check question per Learn topic, a challenge per lab, learning paths that exist2 ms
+PASS  Adeebo Award card: claim code matches the Hall of Fame check, names cleaned, picture drawn88 ms
+PASS  What did Windows Update break: before/after per install, KB names20 ms
+PASS  round-2 core fixes: mapped addresses, outage ends, ReplaceFile, --report verdict40 ms
+PASS  round-2 batch: SNMP text, Wi-Fi parsing, mail records, URL slips, iperf block size1 ms
+PASS  Neighbour wars: winner per day, who moved onto your channel, the quietest channel61 ms
+PASS  packet journey: filter, records, translation and Explain rules54 ms
+PASS  1.1.5 picks: when, Wi-Fi security and channels, devices, questions106 ms
+PASS  labs: TCP Reno and CUBIC, loss limit, bufferbloat, jitter buffer, airtime, quiz22 ms
+PASS  examples: every tool has one, it fits its boxes, it's marked and never copied150 ms
+PASS  weather: places by name, the forecast parses to UTC, kinds, when to ask, what's kept, the face's minutes38 ms
+PASS  sitting: idle pages don't keep redrawing, nothing is wider than the window, slow pages, freeze card, sleep, typing, faces329389 ms
+PASS  tool pictures: each one draws before a run and with its Example, and the Example fills it5446 ms
+PASS  network lab: the page is in the exe, the path hand-over, Edge's localStorage read back, faults earn once104 ms
+      chips mtu [Destination - e.g. github.com] 192.168.1.1 | github.com | example.com | 1.1.1.1
+      chips udpmtu [Target - a website (port 443) or a DNS server (port 53)] 192.168.1.1 | example.com | 1.1.1.1
+      chips udpmtu [Port - 443 or 53] 443 | 53
+      chips mtr [Destination] 192.168.1.1 | example.com | 1.1.1.1
+      chips mtr [Minutes (1-60) - longer runs are a recording: a graph and a file you can keep] 1 | 5 | 15 | 60
+      chips ret [Destination] 192.168.1.1 | example.com | 1.1.1.1
+      chips route [Destination - e.g. 10.20.30.40 or a name] 192.168.1.1 | example.com | 1.1.1.1
+      chips rlisten [Seconds (10-120)] 10 | 30 | 60
+      chips ping6 [Destination - e.g. www.google.com] 192.168.1.1 | www.google.com | example.com | 1.1.1.1
+      chips ip46 [Site - e.g. www.google.com] 192.168.1.1 | www.google.com | example.com | 1.1.1.1
+      chips owners [Destination] 192.168.1.1 | example.com | 1.1.1.1
+      chips asexplore [Network (AS13335), address or website] 192.168.1.1 | example.com | 1.1.1.1
+      chips port [host:port - e.g. smtp.office365.com:587] 192.168.1.1:587 | smtp.office365.com:587 | example.com:587 | 1.1.1.1:587
+      chips tcpping [host:port - e.g. github.com:443] 192.168.1.1:443 | github.com:443 | example.com:443 | 1.1.1.1:443
+      chips http [URL - e.g. github.com or https://203.0.113.5] 192.168.1.1 | github.com | example.com | 1.1.1.1
+      chips http [Name to ask for (optional, SNI) - e.g. www.example.com] example.com
+      chips httptime [URL - e.g. outlook.office.com] 192.168.1.1 | outlook.office.com | example.com | 1.1.1.1
+      chips httpreq [URL - e.g. https://example.com/api/health] 192.168.1.1 | example.com | 1.1.1.1
+      chips manyports [Host - e.g. dc01 or mail.example.com] 192.168.1.1 | example.com | 1.1.1.1
+      chips allips [name:port - e.g. outlook.office.com:443] 192.168.1.1:443 | outlook.office.com:443 | example.com:443 | 1.1.1.1:443
+      chips proxy [URL - e.g. https://outlook.office.com] 192.168.1.1 | example.com | 1.1.1.1
+      chips ssh [host or host:port] 192.168.1.1 | example.com | 1.1.1.1
+      chips ping [Target] 192.168.1.1 | example.com | 1.1.1.1
+      chips ispreport [A game you added, or a host / IP (empty = the game you play)] 192.168.1.1 | example.com | 1.1.1.1
+      chips ispreport [Include my public IP? type yes (it asks Cloudflare once) - no by default] yes | no
+      chips twopc [First saved result (.txt)] Browse 
+      chips twopc [Second saved result (.txt)] Browse 
+      chips console [Console address - e.g. 192.168.1.40] 192.168.1.1
+      chips console [Seconds (10-120)] 10 | 30 | 60
+      chips dhcpreplay [Capture file - path of a .pcap or .pcapng] Browse 
+      chips eapreplay [Capture file - path of a .pcap or .pcapng] Browse 
+      chips rareplay [Capture file - path of a .pcap or .pcapng] Browse 
+      chips icmpexplain [Capture file, or a type/code - e.g. 3/4, or v6 2/0] Browse 
+      chips certcmp [Site - e.g. outlook.office.com] 192.168.1.1 | outlook.office.com | example.com | 1.1.1.1
+      chips dig [Name - e.g. github.com or an IP] 192.168.1.1 | github.com | example.com | 1.1.1.1
+      chips dig [Server (optional) - 1.1.1.1 or https://cloudflare-dns.com/dns-query] 1.1.1.1
+      chips dnscmp [Name - e.g. outlook.office.com] 192.168.1.1 | outlook.office.com | example.com | 1.1.1.1
+      chips ntp [Server - e.g. time.windows.com or pool.ntp.org] time.windows.com | pool.ntp.org
+      chips snmp [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpif [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmptraffic [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpcpu [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmplldp [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpsens [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpsnap [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpmac [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpvlan [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmppoe [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmplag [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpprn [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpups [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips snmpwalk [Device - e.g. 10.0.0.1 or host:161] 192.168.1.1
+      chips nbname [IP - e.g. 192.168.1.23] 192.168.1.1
+      chips shares [Host - e.g. nas01 or 192.168.1.20] 192.168.1.1
+      chips discover [Seconds (10-120)] 10 | 30 | 60
+      chips subnet [Is this IP inside? (optional)] 192.168.1.1 | 1.1.1.1
+      chips cellular [Technology - LTE or NR] LTE | NR
+      chips cellular [NR subcarrier spacing (kHz) - 15, 30 or 60] 15 | 30 | 60
+      chips wifirate [Wi-Fi generation - 4, 5, 6 or 7] 4 | 5 | 6 | 7
+      chips wifirate [Channel width (MHz) - 20, 40, 80, 160 or 320] 20 | 40 | 80 | 160 | 320
+      chips wifirate [Streams - 1, 2, 3 or 4] 1 | 2 | 3 | 4
+      chips raid [RAID level - 0, 1, 5, 6 or 10] 0 | 1 | 5 | 6 | 10
+      chips jitterbuf [Packet time (ms) - 10, 20 or 30] 10 | 20 | 30
+      chips tdm [Line - E1 or T1] E1 | T1
+      chips remote [Host - e.g. 10.0.0.1] 192.168.1.1
+      chips phdns [Name - e.g. github.com] 192.168.1.1 | github.com | example.com | 1.1.1.1
+      chips phdns [Type (optional) - A, AAAA, MX, TXT] A | AAAA | MX | TXT
+      chips phrdap [Domain or IP - e.g. example.com] 192.168.1.1 | example.com | 1.1.1.1
+      chips icmpb [Target - IPv4 or IPv6] 192.168.1.1 | example.com | 1.1.1.1
+      chips udpsend [host:port - e.g. 10.0.0.5:5060] 192.168.1.1:5060
+      chips tcpsend [host:port - e.g. 10.0.0.5:8080] 192.168.1.1:8080
+      chips arpwho [IP on your network - e.g. 192.168.1.23] 192.168.1.1
+      chips iperf [Your iperf3 server - e.g. 10.0.0.5] 192.168.1.1
+      chips iperf [Direction - both, upload or download] both | upload | download
+      chips iperf [Seconds (1-60)] 10 | 30 | 60
+      chips bloat [Your iperf3 server - on the far side of the line] 192.168.1.1
+      chips bloat [Ping target (optional) - the server itself, or e.g. 1.1.1.1] 192.168.1.1 | 1.1.1.1 | example.com
+      chips dscp [Target] 192.168.1.1 | example.com | 1.1.1.1
+      chips encrypt [File - path of the file] Browse 
+      chips decrypt [File - a .adeebo or .p7m] Browse 
+      chips certmatch [Put them together? type yes] yes | no
+      chips https [Site - e.g. example.com or vpn.example.com:8443] 192.168.1.1 | example.com | 1.1.1.1
+      chips certfile [File path, or paste the PEM text] Browse 
+      chips pfx [File path] Browse 
+      chips csr [File path, or paste the PEM text] Browse 
+      chips certconv [File path - the new file goes next to it] Browse 
+      chips hashf [File path] Browse 
+      chips hashf [Expected hash (optional) - SHA-256, SHA-1 or MD5] SHA-256 | SHA-1 | MD5
+      chips certcmds [File path (optional) - fills in the commands] Browse 
+      chips pcie [Lanes (optional) - 1, 2, 4, 8 or 16] 1 | 2 | 4 | 8 | 16
+PASS  UI 1.1.5 wave 3: search finds tools, forgives typos, groups; tool chips make sense104 ms
+PASS  buddy lines in Spanish, Arabic and Bengali: each file passes the tone rules, every persona speaks the language, nothing is blank209 ms
+      3255 built-in lines in 29 files
+PASS  buddy lines: every built-in line passes the tone rules, every persona falls back, nothing is blank87 ms
+      CPU 1% used by other programs, memory 17%
+      draw ms (classic, light): overview 5 · conn 6 · link 3 · procs 6 · live 4 · guide 5 · dest 5 · outages 5 · mynet 5 · break 5 · health 5 · shell 5 · lab 4 · doctor 4 · care 5 · storage 4 · apps 3 · toolbox 5 · gamer 4 · stream 5 · sports 5 · trade 5 · outlook 5 · security 5 · travel 5 · replay 2 · changes 4 · learn 6 · windows 5 · phone 3
+      draw ms (classic, dark): overview 5 · conn 6 · link 3 · procs 6 · live 4 · guide 5 · dest 5 · outages 4 · mynet 5 · break 4 · health 5 · shell 5 · lab 4 · doctor 5 · care 5 · storage 4 · apps 6 · toolbox 6 · gamer 4 · stream 5 · sports 5 · trade 4 · outlook 5 · security 6 · travel 5 · replay 2 · changes 4 · learn 6 · windows 5 · phone 4
+      draw ms (sidebar, light): overview 5 · conn 7 · link 6 · procs 6 · live 4 · guide 5 · dest 5 · outages 5 · mynet 5 · break 5 · health 5 · shell 5 · lab 4 · doctor 5 · care 5 · storage 4 · apps 6 · toolbox 6 · gamer 4 · stream 4 · sports 5 · trade 5 · outlook 5 · security 5 · travel 5 · replay 2 · changes 4 · learn 6 · windows 5 · phone 3
+      draw ms (sidebar, dark): overview 5 · conn 7 · link 6 · procs 6 · live 4 · guide 6 · dest 5 · outages 5 · mynet 5 · break 5 · health 5 · shell 5 · lab 4 · doctor 5 · care 5 · storage 4 · apps 6 · toolbox 6 · gamer 4 · stream 4 · sports 5 · trade 5 · outlook 5 · security 6 · travel 5 · replay 2 · changes 4 · learn 7 · windows 5 · phone 3
+      start/answer ms: space 5/7 · drivers 1/5 · winev 1/15 · certs 1/13 · listen 1/16 · pressure 1/5 · subnet 1/10 · units 1/7
+      freeze card: appeared, gone after the window answered
+PASS  never slow, never silent: pages draw fast in both layouts and themes, tools start off the window thread, the freeze card shows12533 ms
+PASS  watch engine and streaming: verdicts blame the earliest broken hop, dips merge, records survive a save, streams are found by server name27 ms
+PASS  trading: Bank of Canada rates parse with the day before, broker addresses are cleaned, market hours are Eastern weekdays11 ms
+PASS  market holidays, weekly commodities and the evening line9 ms
+PASS  your week, the provider's evidence, lessons, the first question and the bug report20 ms
+PASS  views: switching keeps each view's own changes, yours are made and removed, junk is ignored15 ms
+PASS  moments in the corner, the quiet corner, sending a report without an account22 ms
+      full checkup: 26 facts, verdict level 2: Disk speed vs its ceiling: 305 read / 171 write MB/s · 5% of 3,500 MB/s. Slower than its …
+PASS  speed widgets and full checkup: every style draws, the strip only changes with its numbers, the checkup reports every layer13949 ms
+PASS  themes: every theme's text is readable and green / amber / red keep their meaning4 ms
+PASS  calculators 1.1.5: NR, LTE, Wi-Fi, link budget, RAID, SLA, jitter buffer give the textbook numbers4 ms
+PASS  wave 4: UDP MTU packets, neighbour filter, speed grade, mode setting17 ms
+PASS  VPN layer verdict                       0 ms
+PASS  admin policy only switches things off; report JSON is valid11 ms
+PASS  policy reset clears phone_remote too    0 ms
+PASS  side-by-side runs: line round-trip, junk refused, verdict8 ms
+PASS  engineer pack: capture replays find the classic failures41 ms
+PASS  engineer pack: RADIUS password hiding, certificate verdicts6 ms
+PASS  languages: embedded previews load and English stays the fallback222 ms
+PASS  languages: the status chips, the greetings and the start-up line in all five; a name in Arabic kept apart (L.Iso)154 ms
+PASS  .adeebo: round trip, wrong code refused, a changed byte refused, safe names304 ms
+PASS  .adeebo for P-384 recipients: round trip, wrong key refused, key backup restores799 ms
+PASS  every Traffic Lab sender needs the company-network tick1 ms
+      72 processes, 422 terms and 102 learn topics explained (packed: knowledge rides compressed in the exe)
+PASS  plain-English guide covers every label  22 ms
+PASS  captive portal: tell a sign-in page from the real answer1 ms
+      40 game scenarios, 12 network settings read
+PASS  Learn games, the QR code and the over-time tools59 ms
+      jobs a minute: penny 15, balanced 88, engineer 88, gamer 92
+PASS  settings round trip + presets           3 ms
+PASS  Wi-Fi neighbours and path story parsers 5 ms
+      Your PC > Your network > Carrier-grade NAT > Rogers > NTT > GitHub
+      * Handoff at hop 7: Rogers → NTT. Two networks meet here - this is where BGP decides your route (peering or pai…
+      * Handoff at hop 9: NTT → GitHub. Two networks meet here - this is where BGP decides your route (peering or pai…
+      * Double NAT: 2 routers with private addresses before the internet - usually your provider's modem plus your ow…
+      * Carrier-grade NAT: your provider shares one public address between many customers (100.64.x.x hops). Outgoing…
+      * Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping.
+      * 1 router on the way stayed silent. Normal - many routers don't answer traceroute, and it doesn't slow your tr…
+      * Most of the delay (+72 ms) is added between hop 7 and 8 - usually distance (a long fibre run or an ocean), so…
+      * Who runs each part is read from the routers' names (reverse DNS) - a good guess, not an ownership (ASN) recor…
+PASS  path story: NAT, carriers, handoffs, firewall2 ms
+      call: from 52.112.0.5 · audio · 297 · 1.0% · 0.0 ms · 4.2
+PASS  deep parsers: Wi-Fi IEs, switch, event log, call quality23 ms
+      own exe: AdeeboMeter.exe · lives in: elsewhere
+PASS  process file paths without admin        3 ms
+      [hint] TCP retransmits (12/s) started when Wi-Fi signal fell to 40%.
+      [net] No network on this PC (Wi-Fi off, cable out or airplane mode)
+      [wifi] Wi-Fi dropped.
+      [wifi] Wi-Fi signal fell to 40% (was 78%)
+      [wifi] Wi-Fi link rate dropped 866 → 144 Mb/s
+      [wifi] Wi-Fi hopped to another access point (ch 36, signal 78%, from aa:bb:cc:00:00:01 to aa:bb:cc:00:00:02)
+      [dns] DNS server changed to 192.168.1.1
+      [net] Switched to LAN (Ethernet)
+      [vpn] VPN dropped.
+      [net] IP address changed 10.0.0.82 → 10.0.0.90
+      [dns] DNS server changed to 10.8.0.53 (via VPN)
+      [vpn] VPN connected (Example VPN Client Adapter)
+      [net] On Wi-Fi, gateway 10.0.0.1
+      hint: TCP retransmits (12/s) started when Wi-Fi signal fell to 40%.
+PASS  timeline, Wi-Fi roam and hints (simulated)18 ms
+PASS  Ctrl+Alt+A shortcut (a note about this PC, never a failure)4 ms
+      private 78 MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)
+PASS  memory after everything                 9 ms
+PASS  core: every Regex has a match timeout by default (ReDoS guard)4997 ms
+PASS  core: the widget trace file rolls at 256 KB like the log, not grow forever2 ms
+PASS  core: the Doctor and Update Break pick the same suspect - among equals the earliest (CORE-M1)1 ms
+PASS  core: adware check knows real search engines, not lookalikes (CORE-M4)1 ms
+PASS  core: the Doctor's diff sees the second router on an adapter (CORE-ML10)0 ms
+PASS  core: a cleanup under 1 MB says KB, never 0 MB (CORE-ML1)0 ms
+PASS  core: History's event trim keeps the evening of a very busy day (CORE-ML12)2 ms
+PASS  shell: a pasted Windows path keeps its backslashes (Adeeb 1 Dec)0 ms
+PASS  shell: sort -V / -h order and the scrollback trim keeps its rows (hunters17 speed)96 ms
+PASS  awk: NF and field numbers are capped, %d prints big numbers in full (hunters17 lows)5 ms
+PASS  Terminal: big files stream through cat/sed/cut/uniq/nl, a pasted session keeps only its commands, ls -l is Linux's111 ms
+PASS  shell: xxd -c and ls keep to what they show (hunters17 lows)89 ms
+      caps checked in 1115 ms on a 1 MB stack
+      (no hard link could be made here - the temp-name part wasn't tested)
+PASS  shell QA: deep nesting stops with a message (test [[ expr bc jq alias awk Flow)1328 ms
+PASS  shell at work: copied prompts and placeholders aren't run, secrets are masked44 ms
+PASS  shell at work: allowed folders, no empty file on failure, colours, numbers147 ms
+PASS  Is this PC secure?: CISA list, Patch Tuesday, app versions, settings verdicts (plan S)9 ms
+PASS  new version: numbers compare as versions2 ms
+PASS  world: city codes in router names       6 ms
+PASS  world: the speed of light rules out impossible places0 ms
+PASS  world: satellite internet is recognised 1 ms
+PASS  world: delay per hop, and the biggest jump named11 ms
+PASS  world: a slow-to-answer router isn't the worst part, loss shows where it starts, satellite needs proof (AM-001/002/005)1 ms
+PASS  decide: every rule in knowledge/decide.txt reads and names known facts; a provider outage leads the finding5 ms
+PASS  checkups: the recipes read, everything expands, a full drive plus memory pressure leads the verdict14 ms
+PASS  potato PCs: two cores or 4 GB start on Penny; a gamer on a light PC is still told Penny0 ms
+PASS  kept files: old lab drawings and ISP reports beyond the newest 20 are tidied; the lab page unpacks19 ms
+PASS  outages: your country is where your address is (not a VPN exit); AS577 is a network, AS is a country2 ms
+PASS  new PC tools: blue screens grouped by code, sudden restarts apart; printers: stuck job, offline, spooler; start-up verdict11 ms
+PASS  kept answers: a tool's last answer judges like a card and becomes a rule fact0 ms
+PASS  sections: PC Care areas from kept answers (unknown is never fine), Home's PC line, the ready cards, did the fix work149 ms
+PASS  hunt 19 Highs: verdicts never green on unknowns, secrets by value, Ask in Ctrl+K16 ms
+PASS  unknown is never fine: proxy with DNS down, a silent path with loss at its last router, layers that couldn't be checked7 ms
+PASS  unknown is never fine: waiting is grey everywhere, a run that checked nothing isn't happy, no-such-name isn't green1 ms
+PASS  autostart: the newest copy that exists keeps start with Windows, an older installed one never does1 ms
+PASS  hunt 19 Mediums: Ask's negations and steady numbers, DNS answers, assistant tools, secrets, ranges, sight, presets, readiness8 ms
+PASS  assistants: a giant message is skipped without holding it, a check stops when assistants are turned off1036 ms
+PASS  PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths4 ms
+PASS  outages: a gap you made, or slept through, isn't an outage4 ms
+PASS  network review: router-silent outages, user Wi-Fi off, outage overlap, link-dead verdicts, gw moved, roams, DNS median, virtual NICs5 ms
+PASS  network rules 1.1.8: VPN on/off and network changes log no outage, the router is blamed only at home after 3 misses, sign-in pages and proxies are never green or red by mistake19 ms
+PASS  outages: the Live service's list reads, your provider and country match, the world outline loads6 ms
+PASS  pc care security: the month blocks - installed, missing, still due, next2 ms
+PASS  world: route history - a new network in the same city is a change, and each network keeps its own (AM-003/009)22 ms
+PASS  world: registry lists - parse, merge, look up7 ms
+PASS  my internet: IPv6 registry lines - parse, merge, look up2 ms
+PASS  my internet: a connection is counted once, open-now from the last look, private ends left out5 ms
+PASS  where's the break: the verdict names the first step that really fails2 ms
+PASS  where's the break: a layer of the full check takes its worst finding, information alone never turns it green3 ms
+PASS  check a destination: the TCP card reads Windows' TCP info - windows, MSS, retransmits5 ms
+PASS  check a destination: the HTTP card reads the headers - server, delivery network, HTTP/3, HSTS, a redirect6 ms
+PASS  language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow and Segoe UI both ways105 ms
+      language round trip: 204 controls in Nirmala UI, all back in Barlow SemiBold/Barlow Bold
+PASS  language fonts: the window's picker, English -> Bangla -> English, leaves no control in the Bangla type267 ms
+PASS  AI assistants (MCP): the protocol answers, each level allows only its tools, acting asks first and No stops it190 ms
+PASS  AI assistants (MCP): home network blocked unless allowed, pins kept clean5 ms
+PASS  AI assistants (MCP): security review - second listener, no network, own user only, import can't raise, clean card19 ms
+PASS  memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%1 ms
+PASS  diagnostic confidence (IDEA-001): every network situation gets its break, level and Confirmed/Likely - Likely says what it rests on5 ms
+PASS  my internet: the shared map finds a country and keeps the band's shape0 ms
+PASS  world: the whole view is valid JSON with online lookups off139 ms
+PASS  world: the lab page carries the map, the cables and the view2 ms
+PASS  lab: the Lab is its own bar entry       0 ms
+PASS  lab: Network Lab tick kept from the six-fault rule127 ms
+PASS  lab: app knows every Break it fault     4 ms
+PASS  lab: PCIe generation parse              1 ms
+PASS  widget: unknown-holiday exchange stops asking on a quiet day2 ms
+PASS  widget: home currency is no FX tile     0 ms
+PASS  History: 7 days kept, repeats folded with their times, held balloons kept with the reason13 ms
+PASS  Isolation: low-integrity helper, stuck-work count, soak verdict51 ms
+PASS  My storage and My apps: games, virtual machines and code by purpose, file ages, app logs47 ms
+PASS  Weekly drive check: a stopped walk goes on, memory and pace stay small, fills up, grew, biggest, leftovers2729 ms
+PASS  My storage: walks a folder, keeps it, lays out the treemap and finds apps' own folders37 ms
+PASS  Ask: understands the question, knows it's English only, and answers from the live numbers7 ms
+PASS  site: the Network Lab page inside the exe is whole3 ms
+PASS  site: the app opens its own site and the pages it names - nothing that only looks like them0 ms
+PASS  release check: Flow keeps every script's meaning, a stopped ping measured nothing22 ms
+PASS  i18n QA: every table formats its {0} lines, names every view, and the verdicts speak the language126 ms
+PASS  perf: private bytes read directly, the same number as Process gives1 ms
+      before 8% (others 8%) · a spin on all 4 cores: 100% in all, 0% from other programs
+PASS  perf: the busy-PC rule measures the processor now and takes this program's own load out1921 ms
+      140 programs in one call
+PASS  perf: one list of every program (no program opened) agrees with Process12 ms
+PASS  perf: with only the widget, programs are read at most every 15 s; the window reads them every 4 s0 ms
+PASS  perf: the CPU-by-job count keeps an inner job out of the outer one8 ms
+PASS  perf: the status strip's redraw key ignores the live numbers0 ms
+PASS  perf: the terminal keeps at most 4 million characters84 ms
+PASS  qa data: exchange early closes and holidays3 ms
+PASS  qa data: ISP report verdict with a VPN  0 ms
+PASS  qa data: Doctor diff and dating         1 ms
+PASS  qa data: a league that fails keeps today's games1 ms
+PASS  qa data: temperatures round halves away from zero1 ms
+PASS  lab: CLLI router names with an unlisted state part0 ms
+PASS  lab: route history survives an offline trace, and a missing time isn't a change in ms8 ms
+PASS  lab: the map's waiting view is valid JSON and says when it stopped1 ms
+PASS  lab: hops are placed in order when looked up side by side66 ms
+PASS  lab: page - loop needs two routers, My internet waits for its path3 ms
+PASS  security: new version - only a strictly newer plain release, and a huge tag can't throw0 ms
+PASS  security: app versions (WinRAR 6.23 / 7.13, 7-Zip 24.09) and every Chromium flaw reaching Chrome3 ms
+PASS  security: Patch Tuesday across a year end, and the later pause end time wins1 ms
+PASS  security: links and redirects stay off this PC and the LAN (SafeUrl, a redirect's TLS rows, a stream's pieces)1 ms
+PASS  shell: a pasted Windows path with spaces keeps every backslash (Hunt3)0 ms
+PASS  shell: flags joined with numbers and letters read as GNU does (Hunt3)86 ms
+PASS  terminal: the status line updates where it is, on a screen that isn't full (Hunt3)16 ms
+PASS  ui: widget graph - a short history sits at the right, never stretched over the whole width1 ms
+PASS  ui: a page tab is its words - no box when hovered, a 2.5 px line under the open one2 ms
+PASS  ui: disk numbers come from one PDH query (or the counters fall back)123 ms
+PASS  settings: the checks-a-minute figure counts the Brain PC jobs0 ms
+PASS  mcp: a refused ask is not listed as Last asked; a run one is1 ms
+PASS  data: the ISP report's CSV starts with a UTF-8 BOM, as the other Excel CSVs do5 ms
+PASS  data: PC Care temp clean-up deletes only the files it counted, and only the folders it emptied10 ms
+PASS  data: Paris closes 14:05 on 24 and 31 Dec, in Paris time whatever the PC's zone2 ms
+PASS  data: the converter says "today's" rate only for today's or the last business day's0 ms
+PASS  data: PC Care tiles say it plainly - history needed, memory full149 ms
+PASS  data: PC Care's count, bar and tiles agree while it checks - never "Couldn't check" before a tile's turn3 ms
+PASS  tray: the tip is cut without splitting a surrogate pair1 ms
+PASS  search: a right-click, or a release that didn't start on the row, never opens a result1 ms
+PASS  rounding: a number's decimals are chosen after it is rounded - 9.96 ms reads 10, not 10.02 ms
+PASS  sports: a kick-off reminder slept through is still given on wake, once3 ms
+PASS  knowledge: a pack being unpacked does not hold up Knowledge.Hold2 ms
+PASS  remote: a cut text never keeps half of an emoji pair1 ms
+PASS  lan: a short keyword is a whole word (Panasonic and Nassim are not a NAS, Nestor not iot, Ringo not a camera), real NAS and Ring names still match3 ms
+PASS  time pins: after midnight yesterday's last minute is not shown as now1 ms
+PASS  data: a kept answer is stored after one failed build of the checkup list1 ms
+PASS  ping: a run stopped before its first ping says 0 of 0, not 0 of 104 ms
+PASS  lab: My internet chain - tier 1s, offline JSON, the week's files, the page's Chain/Map switch16 ms
+PASS  perf: PC health's ten numbers in one PDH read - every key, sane values603 ms
+PASS  layout: the top line fits at 1000 px in every language, at 100, 125 and 150 % - nothing overlaps172 ms
+PASS  layout: the top line gives up the search box, then the language name, before the view name is cut1 ms
+PASS  layout: a wrapping tab row is as tall as the rows it uses0 ms
+PASS  layout: the Esc tip waits for setup and the welcome, on every page0 ms
+PASS  layout: page headers and tiles wrap a long second line instead of cutting it1 ms
+PASS  fix19: a time kept ahead of now is as old as can be, never fresh for ever1 ms
+PASS  fix19: numbers - 1e3, jitter across a lost reply, Wi-Fi 7 only for 802.11be1 ms
+PASS  fix19: Terminal - dirname /, POSIX classes, C's %e and %g3 ms
+PASS  fix19: Ask reads plurals, hyphens and contractions as the words they are0 ms
+PASS  fix19: Everything runs each tool once; a side file has a name nobody can guess1 ms
+PASS  fix19: what leaves the app is clean - secrets hidden, JSON and XML valid, no terminal escapes5 ms
+      installs to C:\Users\runneradmin\AppData\Local\Programs\AdeeboMeter · icon 14 KB
+PASS  install: paths, settings line, icon     24 ms
+PASS  settings and points: damaged file, backup, restart, single-start lock68 ms
+      handles=1157 · GDI 40 · USER 37
+PASS  GDI / user handles                      1 ms
+ALL PASSED
