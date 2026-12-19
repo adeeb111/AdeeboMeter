@@ -35,18 +35,18 @@ jobs:
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; "selftest: stopped at 900 s" | Add-Content shots/notes.txt }
           Get-ChildItem -Recurse -Filter AdeeboMeter-selftest.txt | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName shots/selftest.txt }
           Start-Sleep 3
-          # 1. My storage walks C: once (at most its own 10-minute limit) and keeps the result in data\storage-C.txt
-          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view","storage","--view-after","20" -PassThru
-          $t = 0; while (-not (Get-ChildItem data -Filter "storage-*.txt" -ErrorAction SilentlyContinue) -and $t -lt 720) { Start-Sleep 5; $t += 5 }
-          "storage walk: $t s" | Add-Content shots/notes.txt
-          Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
-          # 2. the pages from that kept walk, a few screens each (shot:<page>@N scrolls one screen at a time)
-          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--view shot:storage@4 --view-after 20' -PassThru
-          $t = 0; while (-not (Test-Path shot-storage-4.png) -and $t -lt 150) { Start-Sleep 2; $t += 2 }
-          Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
-          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--view shot:apps@3 --view-after 20 --dest first' -PassThru
-          $t = 0; while (-not (Test-Path shot-apps-3.png) -and $t -lt 150) { Start-Sleep 2; $t += 2 }
-          Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+          # the Text choice (19 Dec): the language card and the welcome's "Changing things" step, in each type
+          foreach ($f in @("brand", "windows", "reading")) {
+            Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list`r`nwelcome=2`r`nfont=$f"
+            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:lang --view-after 20" -PassThru
+            $t = 0; while (-not (Test-Path shot-lang.png) -and $t -lt 90) { Start-Sleep 2; $t += 2 }
+            Start-Sleep 2; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+            if (Test-Path shot-lang.png) { Move-Item shot-lang.png "shot-lang-$f.png" -Force }
+            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:overview --view-after 20" -PassThru
+            $t = 0; while (-not (Test-Path shot-overview.png) -and $t -lt 90) { Start-Sleep 2; $t += 2 }
+            Start-Sleep 2; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+            if (Test-Path shot-overview.png) { Move-Item shot-overview.png "shot-welcome-$f.png" -Force }
+          }
           Get-Content data/*.log -Tail 40 -ErrorAction SilentlyContinue | Select-String "shot|view|apps|storage" | Add-Content shots/notes.txt
           Move-Item shot-*.png shots/ -Force -ErrorAction SilentlyContinue
           Get-ChildItem shots

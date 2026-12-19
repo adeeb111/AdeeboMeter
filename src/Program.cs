@@ -711,7 +711,7 @@ namespace AdeeboMeter
                 case "navlab": NavLab = v == "1"; break;
                 case "welcome": { int ws; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ws)) WelcomeStep = Math.Max(0, Math.Min(4, ws)); } break;
                 case "layout": Layout = v == "sidebar" ? "sidebar" : "classic"; break;
-                case "font": TextFont = v == "windows" ? "windows" : "brand"; break;
+                case "font": TextFont = v == "windows" || v == "reading" ? v : "brand"; break;
                 case "mcp": { int ml; McpLevel = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) ? Math.Max(0, Math.Min(3, ml)) : 0; } break;
                 case "mcphome": McpHome = v == "1"; break;
                 case "mcpask": McpAsk = v == "popup" || v == "none" ? v : "window"; break;   /* 5 Dec: AI assistants (MCP), read-only - off unless turned on */   /* 5 Dec: Settings > Text - Barlow or Windows' Segoe UI */

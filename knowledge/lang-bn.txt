@@ -7893,3 +7893,5 @@ During the test (Mb/s, by time)	পরীক্ষার সময় (Mb/s, স
 Already opening the lab - one moment.	ল্যাব খুলছে - এক মুহূর্ত।
 or more	বা তার বেশি
 in all	মোট
+Easy to read	সহজে পড়া যায়
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	সহজে পড়া যায়: Atkinson Hyperlegible, কম দৃষ্টির জন্য তৈরি - প্রতিটি অক্ষর ও সংখ্যা আলাদা দেখায়।

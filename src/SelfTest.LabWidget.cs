@@ -716,7 +716,7 @@ namespace AdeeboMeter
                 if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
-            T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow and Segoe UI both ways", () =>
+            T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow, Segoe UI and Easy to read both ways", () =>
             {
                 string lang = L.Code; var saved = Draw.SaveFonts();
                 try
@@ -755,6 +755,13 @@ namespace AdeeboMeter
                         if (win != "Segoe UI" && Draw.fBody.FontFamily.Name == en.Split('/')[0] && en.Split('/')[0] != "Segoe UI") throw new InvalidOperationException("the Windows choice still draws in " + win);
                         L.Use("bn"); Draw.UseLanguageFonts(); L.Use("en"); Draw.UseLanguageFonts();
                         if (Draw.fBody.FontFamily.Name != win) throw new InvalidOperationException("Bangla and back left " + Draw.fBody.FontFamily.Name + ", not the chosen " + win);
+                        /* 19 Dec: Easy to read - Atkinson Hyperlegible from the exe, its digits all one width (live numbers never jitter) */
+                        Cfg.TextFont = "reading"; Draw.UseLanguageFonts();
+                        if (Draw.fBody.FontFamily.Name != Draw.ReadingName) throw new InvalidOperationException("Easy to read draws in " + Draw.fBody.FontFamily.Name);
+                        using (var bmp = new System.Drawing.Bitmap(8, 8)) using (var gg = System.Drawing.Graphics.FromImage(bmp)) using (var sf = (System.Drawing.StringFormat)System.Drawing.StringFormat.GenericTypographic.Clone())
+                        { float w1 = gg.MeasureString("1111", Draw.fBody, 999, sf).Width, w0 = gg.MeasureString("0000", Draw.fBody, 999, sf).Width; if (Math.Abs(w1 - w0) > 0.5f) throw new InvalidOperationException("Easy to read: 1111 is " + w1 + " px, 0000 is " + w0 + " - the digits aren't one width"); }
+                        L.Use("bn"); Draw.UseLanguageFonts(); L.Use("en"); Draw.UseLanguageFonts();
+                        if (Draw.fBody.FontFamily.Name != Draw.ReadingName) throw new InvalidOperationException("Bangla and back left " + Draw.fBody.FontFamily.Name + ", not Easy to read");
                         Cfg.TextFont = "brand"; Draw.UseLanguageFonts();
                         string again = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
                         if (again != en) throw new InvalidOperationException("AdeeboMeter's type came back as " + again + ", not " + en);

@@ -974,6 +974,7 @@ namespace AdeeboMeter
             {
                 string want = sub; int many = 1; int at = want.IndexOf('@'); if (at > 0) { int.TryParse(want.Substring(at + 1), out many); want = want.Substring(0, at); many = Math.Max(1, Math.Min(8, many)); }
                 page = want; sub = null;
+                if (want == "lang") { page = "overview"; var tl = new System.Windows.Forms.Timer { Interval = 5000 }; tl.Tick += (ol, el) => { tl.Stop(); tl.Dispose(); LangMenu(); }; tl.Start(); }
                 if (want == "shell")
                 {   /* shots-run only: a few commands, so the picture shows numbers, colours and the copied-prompt note */
                     var t1 = new System.Windows.Forms.Timer { Interval = 2500 }; t1.Tick += (o1, e1) => { t1.Stop(); t1.Dispose(); ShSubmit("where; printf 'ping 10.0.0.1 failed after 12 ms\\n12:01:02 link up on 192.168.1.1/24\\nwarning: retry 3\\nnothing special here\\n'; peek ping /data/scripts/network-check.sh | head -6"); }; t1.Start();

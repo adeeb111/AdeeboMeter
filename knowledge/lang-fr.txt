@@ -7905,3 +7905,5 @@ During the test (Mb/s, by time)	Pendant le test (Mb/s, dans le temps)
 Already opening the lab - one moment.	Le labo s'ouvre déjà - un instant.
 or more	ou plus
 in all	au total
+Easy to read	Facile à lire
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	Facile à lire : Atkinson Hyperlegible, conçue pour la basse vision - chaque lettre et chaque chiffre se distingue.

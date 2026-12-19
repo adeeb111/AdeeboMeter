@@ -7893,3 +7893,5 @@ During the test (Mb/s, by time)	أثناء الاختبار (ميغابت/ث، �
 Already opening the lab - one moment.	المختبر يُفتح بالفعل - لحظة واحدة.
 or more	أو أكثر
 in all	إجمالًا
+Easy to read	سهل القراءة
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	سهل القراءة: Atkinson Hyperlegible، صُمّم لضعاف البصر - لكل حرف ورقم شكل مختلف.
