@@ -72,7 +72,7 @@ namespace AdeeboMeter
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
             if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
-            TidyData(); Program.TidyTmp();
+            TidyData();
             lock (k)
             {
                 try
@@ -138,11 +138,17 @@ namespace AdeeboMeter
             string d = Program.DataDir;
             Prune(Path.Combine(d, "lab"), "chain-*.json", 30, 0);
             Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
-            Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20);
+            Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20); foreach (var fun in new[] { "Therapy-*.md", "Therapy-*.html", "Letter-*", "Roast-*.png" }) Prune(Path.Combine(d, "reports"), fun, 0, 20);   /* 19 Dec (cleanup pass): each run of the fun reports writes a new file - the newest 20 of each stay */
             Prune(Path.Combine(d, "outbox", "not-sent"), "*", 0, 500);   /* final check M-6: a refused report kept here is the only copy - never deleted for its age, only past 500 */
             /* review r3: a save cut off by a power cut or a kill leaves <name>.<8 hex>.tmp / .old (SafeFile, ReplaceFile) - a day later they go */
             foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); }
+            /* 19 Dec (cleanup pass): every 6 h with History on or off, not only at start - leftovers of a run cut short, the
+               lab's Edge caches, and price history for a market you stopped watching 4 months ago */
+            Program.TidyTmp();
+            try { LabLink.TidyProfile(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab profile tidy: " + e.Message); }
+            foreach (var f in SafeFiles(d, "mk-*.txt")) if (!Path.GetFileName(f).StartsWith("mk-calls", StringComparison.OrdinalIgnoreCase) && Clock.Age(File.GetLastWriteTime(f)).TotalDays > 120) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+        static string[] SafeFiles(string dir, string pattern) { try { return Directory.Exists(dir) ? Directory.GetFiles(dir, pattern) : new string[0]; } catch (IOException) { return new string[0]; } catch (UnauthorizedAccessException) { return new string[0]; } }
         // deletes files older than maxDays (0 = no age limit), and beyond the newest `keep` (0 = no count limit); returns how many went
         public static int Prune(string dir, string pattern, int maxDays, int keep)
         {

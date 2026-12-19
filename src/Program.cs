@@ -158,6 +158,7 @@ namespace AdeeboMeter
         static int Main(string[] args)
         {
             AppDomain.CurrentDomain.SetData("REGEX_DEFAULT_MATCH_TIMEOUT", RegexTimeout);
+            System.Text.RegularExpressions.Regex.CacheSize = 64;   /* 19 Dec (perf pass): ~800 Regex.Match/Replace calls with ~hundreds of patterns - .NET keeps only 15 parsed, so the rest were parsed again on every call (measured: 2.8x slower when 40 patterns take turns). 64 costs well under 1 MB. */
             // DLL planting: a downloaded exe often runs from Downloads, where a file named like a Windows DLL could be
             // waiting. From here on, Windows loads DLLs for this process only from System32 (the app's own folder is never searched).
             // (skipped under Wine, whose system DLLs don't live in a real System32 - only the test lab runs there)
@@ -322,6 +323,18 @@ namespace AdeeboMeter
         // (My storage: names of big and old files) not opened for 90 days goes too - 19 Dec (H2-29)
         public static void TidyTmp()
         {
+            /* 19 Dec (cleanup pass): what a run cut short (crash, power cut, sign-out) leaves in TEMP - the battery and policy
+               reports, the du test folder - and the disk test's file, up to 8 GB, wherever it was written (TEMP, this user's
+               folder, a drive's root). A day old: never a run still going. */
+            string tmp = Path.GetTempPath(); Func<string, bool> old = f => { try { return Clock.Age(File.GetLastWriteTime(f)).TotalHours > 24; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } };
+            var roots = new List<string> { tmp, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) };
+            try { foreach (var dv in DriveInfo.GetDrives()) if (dv.DriveType == DriveType.Fixed && dv.IsReady) roots.Add(dv.RootDirectory.FullName); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            foreach (var r in roots.Where(z => !string.IsNullOrEmpty(z)).Distinct(StringComparer.OrdinalIgnoreCase))
+                foreach (var pat in r == tmp ? new[] { "AdeeboMeter-disktest-*.tmp", "adeebometer-battery-*.xml", "adeebometer-gp-*.xml" } : new[] { "AdeeboMeter-disktest-*.tmp" })
+                    try { foreach (var f in Directory.GetFiles(r, pat)) if (old(f)) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                    catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { foreach (var dd in Directory.GetDirectories(tmp, "am-du-*")) if (old(dd)) try { Directory.Delete(dd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
             try { if (Directory.Exists(DataDir)) foreach (var f in Directory.GetFiles(DataDir, "storage-*")) if (Clock.Age(File.GetLastWriteTime(f)).TotalDays > 90) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             foreach (var dir in new[] { DataDir, Path.Combine(DataDir, "lab") })

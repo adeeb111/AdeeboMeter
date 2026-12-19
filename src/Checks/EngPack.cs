@@ -121,7 +121,7 @@ namespace AdeeboMeter
                 return rows;
             }
             /* T99-3: a capped read says so - the newest 40 of a kind, from when - and the rows left out above the 25 shown are counted */
-            var capNote = new List<string>(); Func<List<EvLog.Ev>, string, string> capOf = (l, nm) => l.Count >= 40 ? nm + " from " + l.Min(e => e.T).ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : null;
+            var capNote = new List<string>(); Func<EvLog.EvList, string, string> capOf = (l, nm) => l.Capped ? nm + " from " + l.Min(e => e.T).ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : null;
             string c1 = capOf(wl, "Wi-Fi"), c2 = capOf(wd, "cable"); if (c1 != null) capNote.Add(c1); if (c2 != null) capNote.Add(c2);
             rows.Add(R(-1, "TIMELINE · LAST 2 DAYS", (capNote.Count > 0 ? "at least " : "") + all.Count + " events" + (capNote.Count > 0 ? " (only the newest 40 of a kind were read: " + string.Join(", ", capNote) + ")" : ""), "", "w"));
             if (all.Count > 25) rows.Add(R(3, "Earlier", "+" + (all.Count - 25).ToString(CultureInfo.InvariantCulture) + " events before these", "", "w"));
