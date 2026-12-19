@@ -109,7 +109,11 @@ namespace AdeeboMeter
             public Func<int> Hold;           /* asked every few hundred entries: more than 0 = wait that many ms, then ask again */
             public volatile int PaceMs;      /* the least sleep every few hundred entries */
             public volatile float Duty;      /* and at least this many times as long as the batch took: 1.5 = the walk works 40% of the time, on any PC */
-            public long MemLean = 85L << 20, MemStop = 95L << 20;   /* the app's working set: keep fewer folders, then stop (the app's limit is 99 MB) */
+            /* 19 Dec PC test: these were the whole app's working set (85 / 95 MB) - with the window open and a few pages drawn the app
+               alone is there, so My storage stopped at once and started again each time the page opened ("stopped at 114 MB" x6,
+               a 131 MB peak). Now it's what the walk itself adds to the app's .NET memory - the same room the old numbers gave it
+               over a widget-only app (~40 MB) */
+            public long MemLean = 45L << 20, MemStop = 55L << 20;
             public volatile bool TooBig;     /* stopped by MemStop */
         }
         const int KeepDepth = 3, KeepKids = 14, KeepOld = 60, OldPool = 400;
@@ -154,7 +158,7 @@ namespace AdeeboMeter
             public HashSet<string> LinkRoots;   /* where hard links are looked for: the Windows folder */
             public HashSet<ulong> Seen;   /* the ids of hard-linked files already counted */
             public List<Frame> Stack = new List<Frame>(), Restore; public int RestoreAt;   /* the folders being walked; the saved ones being gone back into */
-            public string PartialFile; public DateTime NextSave; public int Breath; public bool Lean;
+            public string PartialFile; public DateTime NextSave; public int Breath; public bool Lean; public long MemBase = GC.GetTotalMemory(false);   /* what the app held when the walk began */
             public System.Diagnostics.Stopwatch Work = System.Diagnostics.Stopwatch.StartNew();   /* time since the last sleep */
             public Dictionary<string, Cloud> CloudAt; public Cloud CurCloud;
         }
@@ -402,9 +406,9 @@ namespace AdeeboMeter
             w.Work.Restart();
             if (++w.Breath % 64 == 0)
             {
-                long ws = Environment.WorkingSet;
-                if (ws > p.MemStop) { p.TooBig = true; p.Stop = true; Program.Log("storage: stopped at " + (ws >> 20) + " MB"); }
-                else if (ws > p.MemLean && !w.Lean) { w.Lean = true; GC.Collect(); Program.Log("storage: lean at " + (ws >> 20) + " MB"); }
+                long grew = GC.GetTotalMemory(false) - w.MemBase;
+                if (grew > p.MemLean && !w.Lean) { w.Lean = true; GC.Collect(); grew = GC.GetTotalMemory(true) - w.MemBase; Program.Log("storage: lean at +" + (grew >> 20) + " MB"); }   /* garbage first: only what the walk really keeps counts */
+                if (grew > p.MemStop) { GC.Collect(); grew = GC.GetTotalMemory(true) - w.MemBase; if (grew > p.MemStop) { p.TooBig = true; p.Stop = true; Program.Log("storage: stopped at +" + (grew >> 20) + " MB (app " + (Environment.WorkingSet >> 20) + " MB)"); } }
             }
         }
         static void KeepVm(Scan s, string path, long len)
