@@ -694,3 +694,57 @@ here are still open.
 | T25-6 | fixed | CPU verdict amber when it slowed within seconds or runs on battery |
 | T25-7 | fixed | already: "an SSD with room" only when both were read |
 | T25-8 | fixed | single-channel memory is a narrowest pipe even beside a graphics card |
+| T26-5 | fixed | already: all six names translated |
+| T26-6 | fixed | market parsers drop days ahead of today (Bank of Canada, BCPI, ER table) - the stale tests then work |
+| T27-2 | fixed | the tour showing an example doesn't count as you opening it |
+| T27-3 | fixed | already: Volatile.Read/Write |
+| T28-5 | fixed | already: watched hours qualify "no drops" |
+| T28-6 | fixed | already: server verdict names the amber leg |
+| T29-2 | fixed | Stream and Trade pages translate the blame names |
+| T29-3 | fixed | already: public NXDOMAIN is grey |
+| T29-4 | fixed | already: Clock.Age treats a future removal time as old |
+| T30-4 | fixed | already: gauge grey while checking |
+| T30-5 | fixed | already: chip text in its own colour |
+| T30-6 | fixed | already: all-unknown run is "speechless" |
+| T30-7 | fixed | already: Terminal headline grey while checking |
+| T31-2 | fixed | already: "Fine before" under a live problem |
+| T31-3 | fixed | Ready chips: checked-fine green edge, never-checked fainter |
+| T32-2 | fixed | already: the tour skips tools that keep data (Keeps) |
+| T32-3 | fixed | Lab failure notes and game notes translated (5 languages) |
+| T33-1 | fixed | already: dots use Shown (grey while checking) |
+| T33-2 | fixed | already: verdict tile uses Shown |
+| T34-2 | fixed | already: unread sources are listed |
+| T34-3 | fixed | GPU per app: counters listed but none read = grey, not "nothing uses it" |
+| T34-4 | fixed | already: Valve refresh honours online_lookups = off |
+| T35-3 | fixed | already: ENG card uses Shown |
+| T35-4 | fixed | already: phone gets -1 while checking |
+| T35-5 | fixed | already: evening line never over "Checking" |
+| T36-4 | fixed | site check: a re-signed certificate makes the verdict amber and says so |
+| T36-5 | fixed | drops: no drops but unsettled Wi-Fi (roams, falls, weak) is amber |
+| T37-2 | fixed | hotel check honours online_lookups = off |
+| T38-2 | fixed | no greeting before "Checking..." |
+| T39-3 | fixed | VPN: DNS amber reaches the verdict; "couldn't tell" keeps it from green |
+| T39-4 | fixed | VPN: a red door verdict isn't overwritten by the packet-size step |
+| T40-2 | fixed | About: widget-driven sports and hourly weather paces said (5 languages) |
+| T41-2 | fixed | game lag journey: 3+ spikes reach the verdict |
+| T42-3 | fixed | week grid: information events never explain a bad hour |
+| T42-4 | fixed | "around then" lists only amber/red events |
+| T43-1 | fixed | USB power saving judged by the current power source |
+| T43-2 | fixed | game lag: provider verdict names an amber home leg too |
+| T44-2 | fixed | Keep It Light honours the hidden Markets section |
+| T44-3 | kept | per-run paces for dead symbols, quotes, sports, BoC: each is a bounded retry (minutes), persisting every clock adds file churn; the two that could repeat alerts or hammer a free API (T46-1, T46-3) are persisted |
+| T45-2 | fixed | What's happened badge: information events never paint it red |
+| T45-3 | fixed | Sports page pill: a live problem beats "not measured" |
+| T46-1 | fixed | Keep It Light alert times kept on disk (casual.txt) - no repeat after restart |
+| T46-2 | fixed | hidden Gamer Zone: Settings, About and the checks-a-minute count say nothing is sent (5 languages) |
+| T46-3 | fixed | exchange-rate failures kept on disk - a restart doesn't ask again at once |
+| T47-2 | fixed | SNMP sensors: no scale/precision = raw value, not guessed units; all states unread = grey |
+| T47-3 | fixed | SNMP rates: device restart between reads is amber and said |
+| T47-4 | fixed | restarting Explorer: a refused end is said (5 languages) |
+| T47-5 | fixed | unknown power source: Wi-Fi advice, CPU Power row, health check and USB power saving don't assume "plugged in" |
+| T48-1 | fixed | About ledger dots follow the same tests as the text (phone room, policy); policy reason said (5 languages) |
+| T48-4 | fixed | six-month review: no balloon when it couldn't be saved |
+| T49-1 | fixed | already: Levels.Combine on the NOW line |
+| T49-2 | fixed | already: info-only reads "N not checked", not "not checked yet" |
+| T49-3 | fixed | plan calculator: counts optional, each item split on commas/and, unknowns listed |
+| T50-3 | fixed | AltGr check reads every layout (up to 512) instead of calling many "safe" |

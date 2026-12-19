@@ -373,7 +373,7 @@ namespace AdeeboMeter
                     cy += rowH;
                 }
                 foreach (var s in unwatched) { g.DrawString(s.Name + " · " + L.T("not watched - only the best") + " " + GamePing.MaxServers + " " + L.T("servers are checked"), Draw.fSmall, muted, new RectangleF(cx, cy + 2 * S, cw, 16 * S), nowrap); cy += 20 * S; }
-                if (!string.IsNullOrEmpty(gm.Note)) g.DrawString(gm.Note, Draw.fSmall, muted, new RectangleF(cx, cy + 8 * S, cw, 18 * S), nowrap);
+                if (!string.IsNullOrEmpty(gm.Note)) g.DrawString(L.T(gm.Note), Draw.fSmall, muted, new RectangleF(cx, cy + 8 * S, cw, 18 * S), nowrap);
             }
             return top + h + 14 * S;
         }

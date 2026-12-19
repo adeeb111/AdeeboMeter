@@ -7861,3 +7861,21 @@ The broker's server is there, but nothing answers on that port - check the port 
 TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP ঠিক আছে, কিন্তু নিরাপদ হ্যান্ডশেক ভেঙে গেছে - সার্ভারে পুরোনো TLS সংস্করণ, অথবা মাঝখানে কোনো প্রক্সি বা ফিল্টার এটি কেটে দিচ্ছে।
 TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS হ্যান্ডশেক ব্যর্থ: পুরোনো TLS সংস্করণ, অথবা পথের কিছু হ্যান্ডশেক ভেঙে দিয়েছে।
 No way out from this PC was found	এই পিসি থেকে বেরোনোর কোনো পথ পাওয়া যায়নি
+The lab page couldn't be written to the data folder.	ল্যাবের পাতা ডেটা ফোল্ডারে লেখা যায়নি।
+This path is too big to hand over.	এই পথটি দেওয়ার জন্য অনেক বড়।
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	ল্যাব আপনার ব্রাউজারে আগে থেকেই খোলা - এর ট্যাবে যান (Edge পাওয়া যায়নি, তাই এটি নিজের জানালায় খোলা যায় না)।
+The lab couldn't be opened:	ল্যাব খোলা যায়নি:
+Riot's own network - regions are estimates until Find my match server finds yours.	Riot-এর নিজস্ব নেটওয়ার্ক - আমার ম্যাচ সার্ভার খুঁজুন আপনারটি না পাওয়া পর্যন্ত অঞ্চলগুলো আনুমানিক।
+Riot's own network - regions are estimates.	Riot-এর নিজস্ব নেটওয়ার্ক - অঞ্চলগুলো আনুমানিক।
+Valve's own server list - real relays, refreshed when you ask.	Valve-এর নিজস্ব সার্ভার তালিকা - আসল রিলে, আপনি চাইলে হালনাগাদ হয়।
+Runs in public cloud regions - these are the regions it uses.	পাবলিক ক্লাউড অঞ্চলে চলে - এগুলোই এর ব্যবহৃত অঞ্চল।
+Blizzard's own data centres - regions are estimates.	Blizzard-এর নিজস্ব ডেটা সেন্টার - অঞ্চলগুলো আনুমানিক।
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	বেশিরভাগ খেলোয়াড়দের হোস্ট করা সেশন: এটি অঞ্চল পর্যন্ত আপনার পথ দেখায়, অন্য খেলোয়াড়দের পর্যন্ত নয়।
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	19 Nov 2026 থেকে PS5 ও Xbox-এ এসেছে - পিসি সংস্করণের ঘোষণা এখনো হয়নি।
+Roblox's own data centres - regions are estimates.	Roblox-এর নিজস্ব ডেটা সেন্টার - অঞ্চলগুলো আনুমানিক।
+Add your server's address in Edit.	সম্পাদনায় আপনার সার্ভারের ঠিকানা যোগ করুন।
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 কোণার উইজেট যতক্ষণ খেলা দেখায়, একই উৎস একই হারে, এই জানালা বন্ধ থাকলেও।
+every hour while the corner widget shows the weather (or rain-soon is on).	কোণার উইজেট আবহাওয়া দেখালে (বা বৃষ্টির সতর্কতা চালু থাকলে) প্রতি ঘণ্টায়।
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	কিছুই না - গেমিং জোন লুকানো, তাই এর পটভূমির পরীক্ষা বন্ধ।
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows এখান থেকে এক্সপ্লোরার আবার চালু করতে দেয়নি - টাস্কবার নতুন করতে সাইন আউট করে আবার সাইন ইন করুন।
+Off - your IT team switched online lookups off.	বন্ধ - আপনার আইটি দল অনলাইন খোঁজ বন্ধ করেছে।

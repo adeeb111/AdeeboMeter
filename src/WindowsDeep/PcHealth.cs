@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 var cat = new PerformanceCounterCategory("GPU Engine");
                 Func<string, bool> wanted = n => n.Contains("engtype_3D") || n.Contains("engtype_VideoDecode") || n.Contains("engtype_VideoEncode");
                 var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(1000); var d2 = cat.ReadCategory()["Utilization Percentage"];
-                var by = new Dictionary<int, double>(); int seen = 0;
+                var by = new Dictionary<int, double>(); int seen = 0, measured = 0;
                 if (d1 != null && d2 != null)
                     foreach (InstanceData i2 in d2.Values)
                     {
@@ -99,11 +99,12 @@ namespace AdeeboMeter
                         seen++;
                         var mm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (!mm.Success || !int.TryParse(mm.Groups[1].Value, out pid)) continue;
                         double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                        double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
+                        measured++; double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
                     }
                 foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8))
                 { string name = "pid " + kv.Key; try { using (var p = Process.GetProcessById(kv.Key)) name = p.ProcessName; } catch { } rows.Add(R(kv.Value > 60 ? 1 : 0, name, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w")); }
-                if (rows.Count == 0 && seen == 0) rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u"));   /* 17 Dec: no counter isn't "nothing uses it" */
+                if (rows.Count == 0 && seen > 0 && measured == 0) rows.Add(R(3, "Graphics card", "Windows listed its counters but none could be read - can't tell what uses it", "", "u"));   /* 19 Dec (T34-3) */
+                else if (rows.Count == 0 && seen == 0) rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u"));   /* 17 Dec: no counter isn't "nothing uses it" */
                 else if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
             }
             catch (Exception e) { rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); }

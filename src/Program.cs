@@ -526,7 +526,7 @@ namespace AdeeboMeter
         }
         // what a preset would cost, worked out without touching the live settings the monitor reads
         // game pings in the background, per minute, once a game is watched (more while one is played) - shown next to the checks
-        public static int GameJobsPerMinute() { return Games.Monitored().Count == 0 || GameBgSec <= 0 ? 0 : GameBgServers * 60 / GameBgSec; }
+        public static int GameJobsPerMinute() { return Games.Monitored().Count == 0 || GameBgSec <= 0 || Off("gamer") ? 0 : GameBgServers * 60 / GameBgSec; }
         public static int GameJobsForPreset(string p) { return p == "penny" ? 3 * 60 / 60 : p == "gamer" ? 5 * 60 / 10 : 3 * 60 / 30; }
         public static bool PresetSaved;   /* the settings file named a preset (an old file without one keeps its own intervals) */
         public static int JobsForPreset(string p)

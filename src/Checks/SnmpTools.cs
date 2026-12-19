@@ -204,7 +204,7 @@ namespace AdeeboMeter
             var list = in1.Keys.Select(i => new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : "if " + i, In = rate(in1, in2, i, secs), Out = rate(out1, out2, i, secsOut), Sp = V(hs, i) != null && Snmp.Num(V(hs, i)) > 0 ? Snmp.Num(V(hs, i)) * 1e6 : V(ls, i) != null ? (double)Snmp.Num(V(ls, i)) : 0 })
                 .Where(r => r.In != -1 || r.Out != -1).OrderByDescending(r => r.Sp > 0 ? Math.Max(r.In, r.Out) / r.Sp * 1e12 : Math.Max(r.In, r.Out)).ToList();   /* 19 Dec (T103-5): busiest by share of its speed first, so a full slow port is never below the cut */
             Func<double, string> bps = v => v == -1 ? "n/a" : v == -2 ? "reset" : v >= 1e9 ? (v / 1e9).ToString("0.00", CultureInfo.CurrentCulture) + " Gb/s" : v >= 1e6 ? (v / 1e6).ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" : (v / 1e3).ToString("0", CultureInfo.CurrentCulture) + " kb/s";
-            rows.Add(R(0, ep.ToString(), list.Count + " interfaces" + (list.Count > 40 ? " (the 40 busiest shown)" : "") + " over " + secs.ToString("0.0", CultureInfo.CurrentCulture) + " s" + (hc ? "" : " (32-bit counters - fast links can wrap)"), "Busiest first. A port near 100% of its speed is the bottleneck.", "m"));
+            rows.Add(R(restarted ? 1 : 0, ep.ToString(), list.Count + " interfaces" + (list.Count > 40 ? " (the 40 busiest shown)" : "") + " over " + secs.ToString("0.0", CultureInfo.CurrentCulture) + " s" + (restarted ? " - the device restarted between the two reads, so no rates (run it again)" : "")   /* 19 Dec (T47-3) */ + (hc ? "" : " (32-bit counters - fast links can wrap)"), "Busiest first. A port near 100% of its speed is the bottleneck.", "m"));
             Table(rows, new[] { "Interface", "In", "Out", "Busiest %" }, list.Take(40).Select(r => new[] { r.Name, bps(r.In), bps(r.Out), r.Sp > 0 && Math.Max(r.In, r.Out) >= 0 ? (Math.Max(r.In, r.Out) * 100 / r.Sp).ToString("0", CultureInfo.CurrentCulture) + "%" : "-" }).ToList(),
                 list.Take(40).Select(r => r.Sp > 0 && Math.Max(r.In, r.Out) > r.Sp * 0.8).ToList());
             return rows;
@@ -281,10 +281,11 @@ namespace AdeeboMeter
                 double v = raw * Math.Pow(10, (sc - 9) * 3) / Math.Pow(10, pr);
                 string nm = S(name, i, "", null); if (nm == "") nm = S(descr, i, "", null); if (nm == "") nm = "sensor " + i;
                 string unit = ty >= 0 && ty < SensorType.Length ? SensorType[ty] : "";
-                bool bad = (stt != 1 && stt != -1) || (ty == 8 && v > 75);
-                return new { nm, Text = v.ToString(Math.Abs(v) < 10 ? "0.00" : "0.0", CultureInfo.CurrentCulture) + " " + unit, State = stt == 1 ? "ok" : stt == 2 ? "unavailable" : stt == 3 ? "non-operational" : stt == -1 ? "n/a" : "?", bad, ty };
+                bool bad = (stt != 1 && stt != -1) || (ty == 8 && V(scale, i) != null && V(prec, i) != null && v > 75);
+                bool scaled = V(scale, i) != null && V(prec, i) != null;   /* 19 Dec (T47-2): without its scale and precision a value isn't guessed into units */
+                return new { nm, Text = scaled ? v.ToString(Math.Abs(v) < 10 ? "0.00" : "0.0", CultureInfo.CurrentCulture) + " " + unit : "raw " + raw.ToString(CultureInfo.InvariantCulture) + " (scale not read)", State = stt == 1 ? "ok" : stt == 2 ? "unavailable" : stt == 3 ? "non-operational" : stt == -1 ? "n/a" : "?", bad, ty };
             }).OrderBy(r => r.bad ? 0 : 1).ThenBy(r => r.ty).ThenBy(r => r.nm).ToList();
-            rows.Add(R(list.Any(r => r.bad) ? 1 : 0, ep.ToString(), list.Count + " sensors", "Temperatures over 75 °C and sensors that aren't 'ok' come first. Optical power is in dBm.", "m"));
+            rows.Add(R(list.Any(r => r.bad) ? 1 : list.All(r => r.State == "n/a") ? 3 : 0, ep.ToString(), list.Count + " sensors" + (list.All(r => r.State == "n/a") ? " - their state wasn't read" : ""), "Temperatures over 75 °C and sensors that aren't 'ok' come first. Optical power is in dBm.", "m"));
             Missing(rows);
             Table(rows, new[] { "Sensor", "Value", "State" }, list.Take(300).Select(r => new[] { r.nm, r.Text, r.State }).ToList(), list.Take(300).Select(r => r.bad).ToList());
             return rows;

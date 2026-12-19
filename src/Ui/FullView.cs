@@ -1477,7 +1477,7 @@ namespace AdeeboMeter
                 if ((DateTime.UtcNow - chgBadgeAt).TotalSeconds >= 2 || chgBadgeSeen != changesSeen)
                 {
                     chgBadgeAt = DateTime.UtcNow; chgBadgeSeen = changesSeen; int cnt = 0, mx = -1;
-                    foreach (var e in M.Events.Recent(300)) if (e.T > changesSeen && e.Kind != "verdict") { cnt++; if (e.Lv > mx) mx = e.Lv; }
+                    foreach (var e in M.Events.Recent(300)) if (e.T > changesSeen && e.Kind != "verdict") { cnt++; if ((e.Lv == 1 || e.Lv == 2) && e.Lv > mx) mx = e.Lv; }   /* T45-2: an information event (Lv3) never paints the badge red */
                     chgBadgeText = cnt > 0 ? cnt + " new" : ""; chgBadgeLv = cnt == 0 ? -1 : mx >= 2 ? 2 : mx == 1 ? 1 : 4;
                 }
                 text = chgBadgeText; lv = chgBadgeLv;

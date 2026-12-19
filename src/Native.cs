@@ -239,7 +239,7 @@ namespace AdeeboMeter
         {
             try
             {
-                int n = GetKeyboardLayoutList(0, null); if (n <= 0 || n > 64) return false;
+                int n = GetKeyboardLayoutList(0, null); if (n <= 0) return false; if (n > 512) n = 512;   /* 19 Dec (T50-3): many layouts are all checked (up to 512), never skipped as "safe" */
                 var list = new IntPtr[n]; n = GetKeyboardLayoutList(n, list);
                 var st = new byte[256]; st[0x11] = st[0x12] = st[0xA2] = st[0xA5] = 0x80;
                 for (int i = 0; i < n; i++)

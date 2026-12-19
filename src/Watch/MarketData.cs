@@ -77,7 +77,7 @@ namespace AdeeboMeter
             var days = dayRx.Matches(json).Cast<Match>().ToList();
             for (int i = 0; i < days.Count; i++)
             {
-                DateTime d; if (!DateTime.TryParseExact(days[i].Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                DateTime d; if (!DateTime.TryParseExact(days[i].Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d > DateTime.Today.AddDays(1)) continue;   /* T26-6: never a day ahead of today */
                 if (d.Year < 1990 || d > DateTime.Today.AddDays(2)) continue;   /* 19 Dec (T126-1): only believable dates - and at most 20 years of days a series */
                 int from = days[i].Index + days[i].Length, to = i + 1 < days.Count ? days[i + 1].Index : json.Length;
                 foreach (Match v in valRx.Matches(json.Substring(from, to - from)))

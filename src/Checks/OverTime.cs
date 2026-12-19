@@ -171,7 +171,8 @@ namespace AdeeboMeter
                 var days = History.Days(); if (days.Count == 0 || (DateTime.Today - days.Min()).TotalDays < 175) return;   /* the span, not the count: a PC that's often off still gets its review */
                 // only an automatic review (or a manual one that already covered ~5 months) counts as done
                 if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => Clock.Age(File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
-                rollTried = DateTime.UtcNow; SixMonths(null, null);
+                rollTried = DateTime.UtcNow; var made = SixMonths(null, null);
+                if (!made.Any(r => r.Length > 1 && r[1] == "Saved to share")) { Program.Log("six months: the review couldn't be saved - tried again tomorrow"); return; }   /* 19 Dec (T48-4): no balloon for a review that wasn't written */
                 Program.Log("six-month review written before history rolls off");
                 Alerts.Raise("review", "report", 0, "Your six months on the network are ready", "Look at them and share them in Toolbox > Six months on your network. The oldest days now drop off as usual.", "toolbox", "", 60 * 24);
             }

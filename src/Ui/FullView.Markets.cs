@@ -144,9 +144,33 @@ namespace AdeeboMeter
         // when Markets' currency data is turned on.
         /* review 1.1.6 U2 #2: static - the window is rebuilt on every open, and "once a week each" must survive that */
         static DateTime casualAt = DateTime.MinValue, casualFriDone = DateTime.MinValue; static readonly Dictionary<string, DateTime> casualMoved = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        /* 19 Dec (T46-1): "once a week each" survives a restart - the last alert times are kept in a small file */
+        static string CasualFile { get { return System.IO.Path.Combine(Program.DataDir, "casual.txt"); } }
+        static bool casualLoaded;
+        static void CasualLoad()
+        {
+            if (casualLoaded) return; casualLoaded = true;
+            try
+            {
+                if (!System.IO.File.Exists(CasualFile)) return;
+                foreach (var l in System.IO.File.ReadLines(CasualFile).Take(100))
+                {
+                    var f = l.Split('\t'); long t; if (f.Length != 2 || !long.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out t) || t < DateTime.MinValue.Ticks || t > DateTime.MaxValue.Ticks) continue;
+                    var at = new DateTime(t); if (at > DateTime.Now.AddDays(1)) continue;   /* a time ahead of now isn't kept */
+                    if (f[0] == "*fri") casualFriDone = at; else casualMoved[f[0]] = at;
+                }
+            }
+            catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }
+        }
+        static void CasualSave()
+        {
+            try { SafeFile.WriteText(CasualFile, string.Join("\r\n", new[] { "*fri\t" + casualFriDone.Ticks.ToString(CultureInfo.InvariantCulture) }.Concat(casualMoved.Select(kv => kv.Key + "\t" + kv.Value.Ticks.ToString(CultureInfo.InvariantCulture)))) + "\r\n"); }
+            catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }
+        }
         void CasualTick()
         {
-            if ((!Cfg.CasualFriday && !Cfg.CasualMoves) || (DateTime.UtcNow - casualAt).TotalSeconds < 60) return; casualAt = DateTime.UtcNow;
+            if ((!Cfg.CasualFriday && !Cfg.CasualMoves) || Cfg.Off("trade") || (DateTime.UtcNow - casualAt).TotalSeconds < 60) return; casualAt = DateTime.UtcNow;   /* T44-2: a hidden Markets section sends and raises nothing */
+            CasualLoad();
             try
             {
                 var now = DateTime.Now;
@@ -156,14 +180,14 @@ namespace AdeeboMeter
                         if (Cfg.TradeFx && !Policy.NoOnline) MarketData.FetchFx(c, null); else MarketData.LoadFx(c);
                         double ch = FxOver(c, 7); DateTime was;
                         if (double.IsNaN(ch) || Math.Abs(ch) <= 2 || (casualMoved.TryGetValue(c, out was) && (now - was).TotalDays < 7)) continue;
-                        casualMoved[c] = now;
+                        casualMoved[c] = now; CasualSave();
                         Alerts.Raise("casualfx", "market", 0, MyMarket.Canada ? string.Format(CultureInfo.CurrentCulture, L.T("The {0} moved {1:0.0}% against the Canadian dollar this week."), c, ch) : string.Format(CultureInfo.CurrentCulture, L.T("The {0} moved {1:0.0}% against the {2} this week."), c, ch, L.T(MyMarket.HomeName)), "", "trade", "", 0);
                     }
                 if (Cfg.CasualFriday && now.DayOfWeek == DayOfWeek.Friday && now.Hour >= 17 && casualFriDone.Date != now.Date)
                 {
                     foreach (var c in new[] { MyMarket.Anchor }.Concat(MarketData.MyFx())) MarketData.LoadFx(c);
                     var facts = MkWeekFacts(); if (facts.Count == 0) return;
-                    casualFriDone = now;
+                    casualFriDone = now; CasualSave();
                     Alerts.Raise("casualfri", "market", 0, MkHeadline(), facts[0].Item2, "trade", "", 0);
                 }
             }

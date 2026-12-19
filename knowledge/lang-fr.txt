@@ -7873,3 +7873,21 @@ The broker's server is there, but nothing answers on that port - check the port 
 TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP fonctionne, mais la négociation sécurisée a échoué - une ancienne version de TLS sur le serveur, ou un proxy ou un filtre sur le chemin qui la coupe.
 TLS handshake failed: an old TLS version, or something in the path broke the handshake.	Échec de la négociation TLS : une ancienne version de TLS, ou un élément sur le chemin a interrompu la négociation.
 No way out from this PC was found	Aucune sortie n'a été trouvée depuis ce PC
+The lab page couldn't be written to the data folder.	La page du labo n'a pas pu être écrite dans le dossier de données.
+This path is too big to hand over.	Ce chemin est trop gros pour être transmis.
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	Le labo est déjà ouvert dans votre navigateur - passez à son onglet (Edge est introuvable, il ne peut donc pas s'ouvrir dans sa propre fenêtre).
+The lab couldn't be opened:	Le labo n'a pas pu s'ouvrir :
+Riot's own network - regions are estimates until Find my match server finds yours.	Le réseau de Riot - les régions sont estimées jusqu'à ce que Trouver mon serveur de match trouve le vôtre.
+Riot's own network - regions are estimates.	Le réseau de Riot - les régions sont estimées.
+Valve's own server list - real relays, refreshed when you ask.	La liste de serveurs de Valve - de vrais relais, mise à jour à votre demande.
+Runs in public cloud regions - these are the regions it uses.	Fonctionne dans des régions de cloud public - voici celles qu'il utilise.
+Blizzard's own data centres - regions are estimates.	Les centres de données de Blizzard - les régions sont estimées.
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	Surtout des sessions hébergées par les joueurs : ceci montre votre chemin vers la région, pas vers les autres joueurs.
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	Sorti sur PS5 et Xbox depuis le 19 Nov 2026 - aucune version PC annoncée pour l'instant.
+Roblox's own data centres - regions are estimates.	Les centres de données de Roblox - les régions sont estimées.
+Add your server's address in Edit.	Ajoutez l'adresse de votre serveur dans Modifier.
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 Tant que le widget du coin affiche le sport, les mêmes sources au même rythme, même avec cette fenêtre fermée.
+every hour while the corner widget shows the weather (or rain-soon is on).	toutes les heures tant que le widget du coin affiche la météo (ou que l'alerte de pluie est active).
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	Rien - la Zone joueur est masquée, ses vérifications en arrière-plan sont donc arrêtées.
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows n'a pas permis de redémarrer l'Explorateur d'ici - déconnectez-vous puis reconnectez-vous pour rafraîchir la barre des tâches.
+Off - your IT team switched online lookups off.	Désactivé - votre équipe informatique a désactivé les recherches en ligne.
