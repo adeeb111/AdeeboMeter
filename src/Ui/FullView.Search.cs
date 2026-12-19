@@ -33,7 +33,7 @@ namespace AdeeboMeter
             { "live", "capture packets wireshark pcap sniff traffic" },
             { "security", "firewall antivirus defender locks safe vpn exposed" },
             { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
-            { "mynet", "my internet internet traffic who talks connections countries map apps world atlas explorer live" },
+            { "mynet", "data by app data usage used my data eating ate internet gb per app new apps my internet internet traffic who talks connections countries map apps world atlas explorer live" },
             { "storage", "my storage disk space drive full free space c: big files large files old files folders size cleanup clean up recycle bin downloads treemap games virtual machines old files age" },
             { "apps", "my apps applications programs installed software uninstall app size cache data logs appdata running signed publisher crashes startup" },
             { "break", "where's the break where is the break no internet down layer layers tcp ip osi link router provider dns path mtu transport full check" },

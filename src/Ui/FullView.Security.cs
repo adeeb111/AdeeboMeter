@@ -62,11 +62,11 @@ namespace AdeeboMeter
             SecLoad(); int have; DateTime newest; lock (secRes) { have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id)); newest = secWhen.Count == 0 ? DateTime.MinValue : secWhen.Values.Max(); }
             if (have == 0) { SecRun(null, true); return; }
             if (secVisBusy || secVis != null && secVisAt >= newest) return;
-            if (secVis == null) secVis = SecLocksOnly(id => { List<string[]> r0; lock (secRes) return secRes.TryGetValue(id, out r0) ? r0 : null; });   /* the circle and the locks at once */
+            if (secVis == null) secVis = SecLocksOnly(SecRowsOf);   /* the circle and the locks at once */
             secVisBusy = true; secVisAt = newest;   /* the picture from the kept answers: it lists the installed apps, so off the window's thread */
             Task.Factory.StartNew(() =>
             {
-                try { secVis = SecVisual(id => { List<string[]> r0; lock (secRes) return secRes.TryGetValue(id, out r0) ? r0 : null; }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
+                try { secVis = SecVisual(SecRowsOf); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 secVisBusy = false; try { BeginInvoke((Action)delegate { if (tab == "security") secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
@@ -95,7 +95,7 @@ namespace AdeeboMeter
                 {
                     secNow = L.T("Windows fixes and apps");
                     try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
-                    try { secVis = SecVisual(id => { List<string[]> r0; lock (secRes) return secRes.TryGetValue(id, out r0) ? r0 : null; }); }
+                    try { secVis = SecVisual(SecRowsOf); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 }
                 secNow = ""; secAt = secVisAt = DateTime.Now;
@@ -127,6 +127,8 @@ namespace AdeeboMeter
             {
                 // 24 Nov (the approved mockup): one summary card with the counts, the things to fix first with their button, then
                 // the three groups as one line each with their checks as small chips (open a group for all of them)
+                foreach (var id in res.Keys.ToList()) res[id] = Security.Judge(id, res[id], Cfg.SecStrict);   /* the kept answers stay as found */
+                if (res.Count > 0) y = PaintSecLevel(g, x, y, w, muted);
                 int[] n = new int[4]; foreach (var r in res.Values) n[SecLevel(r)]++;
                 int toFix = n[1] + n[2]; secToFix = toFix;
                 {
@@ -257,8 +259,9 @@ namespace AdeeboMeter
             var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " security checkup · " + secAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
             int ran; lock (secRes) ran = secRes.Count;
             if (ran < Security.All.Count) sb.AppendLine("Partial: " + ran + " of " + Security.All.Count + " checks ran.");   /* T60-1 */
+            if (Cfg.SecStrict) sb.AppendLine("Judged at the Strict level.");
             string[] lab = { "good", "worth a look", "risky", "can't tell" };
-            lock (secRes) foreach (var c in Security.All) { List<string[]> r; if (!secRes.TryGetValue(c.Id, out r)) continue; foreach (var o in r) sb.AppendLine("[" + lab[int.Parse(o[0], CultureInfo.InvariantCulture)] + "] " + o[1] + ": " + o[2] + (o[3] != "" ? "  - " + o[3] : "")); }
+            lock (secRes) foreach (var c in Security.All) { List<string[]> r; if (!secRes.TryGetValue(c.Id, out r)) continue; foreach (var o in Security.Judge(c.Id, r, Cfg.SecStrict)) sb.AppendLine("[" + lab[int.Parse(o[0], CultureInfo.InvariantCulture)] + "] " + o[1] + ": " + o[2] + (o[3] != "" ? "  - " + o[3] : "")); }
             return sb.ToString();
         }
     }

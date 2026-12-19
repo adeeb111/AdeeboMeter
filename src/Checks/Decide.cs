@@ -99,7 +99,7 @@ namespace AdeeboMeter
             {
                 var cs = FullView.SecVisualNow; if (cs == null) return;   /* the last security checkup's picture (My PC › Security) */
                 if (cs.Patch != null && cs.Patch[0] == "2") f["fixes_missing"] = cs.Patch[2];
-                int bad = cs.Fix.Count(t => t.Item2[0] == "2"); if (bad > 0) f["pc_risky"] = bad.ToString(CultureInfo.CurrentCulture);
+                int bad = cs.Risky;   /* at the Home level, whatever the Security page is set to */ if (bad > 0) f["pc_risky"] = bad.ToString(CultureInfo.CurrentCulture);
             });
             // the tools' own kept answers (a day at most): "clock:2" when the clock check last found a problem (2 Dec - every
             // tool someone ran can now tell What's wrong what it saw)

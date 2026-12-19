@@ -782,6 +782,22 @@ namespace AdeeboMeter
             C("certexp", "sites", "Certificate expiring", CertExpiry), C("oldtls", "sites", "Old TLS still accepted", OldTls), C("headers", "sites", "Security headers", Headers), C("mailsec", "sites", "SPF, DKIM and DMARC", Mail)
         };
         static Check C(string id, string g, string t, Func<Monitor, List<string>, List<string[]>> f) { return new Check { Id = id, Group = g, Title = t, Run = f }; }
+        // Home / Strict (1.1.9, Adeeb 19 Dec): the same answers, judged harder - what's fine on a home PC and a locked-down one would
+        // turn off. Only this PC's settings, only upwards, and only an answer that was read: "Windows doesn't say" stays unknown.
+        // Not a standard and never called one. What is kept, and every other page, stays at the Home level
+        static readonly Dictionary<string, string[]> Harder = new Dictionary<string, string[]>(StringComparer.Ordinal) {   /* check id -> the level, then how its value starts (*: what it has in it) */
+            { "bitlocker", new[] { "2", "BitLocker OFF", "BitLocker SUSPENDED", "BitLocker waiting" } }, { "secureboot", new[] { "2", "off" } }, { "rdp", new[] { "2", "ON" } }, { "hvci", new[] { "2", "off" } },
+            { "ra", new[] { "1", "invitations allowed" } }, { "smbsign", new[] { "1", "not required" } }, { "names", new[] { "1", "* on · this PC answers" } }, { "wpad", new[] { "1", "on - " } },
+            { "autoplay", new[] { "1", "on - " } }, { "lock", new[] { "1", "no idle lock" } }, { "admin", new[] { "1", "you sign in as an administrator" } } };
+        public static List<string[]> Judge(string id, List<string[]> rows, bool strict)
+        {
+            string[] h; if (!strict || rows == null || !Harder.TryGetValue(id, out h)) return rows;
+            return rows.Select(r =>
+            {
+                if (r.Length < 3 || r[0] == "2" || r[0] == h[0] || !h.Skip(1).Any(p => p[0] == '*' ? (r[2] ?? "").IndexOf(p.Substring(1), StringComparison.Ordinal) >= 0 : (r[2] ?? "").StartsWith(p, StringComparison.Ordinal))) return r;
+                var c = (string[])r.Clone(); c[0] = h[0]; return c;
+            }).ToList();
+        }
         public static List<string[]> RunOne(Check c, Monitor m, List<string> sites)
         {
             try { var r = c.Run(m, sites ?? new List<string>()); return r != null && r.Count > 0 ? r : One(3, c.Title, "no result", "", null); }

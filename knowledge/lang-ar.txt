@@ -8004,3 +8004,19 @@ no crashes among the newest {0} crash reports	لا تعطل بين أحدث {0} 
 A newer copy ({0}) starts with Windows, not this one.	نسخة أحدث ({0}) تبدأ مع Windows، لا هذه النسخة.
 The installed copy (same version) starts with Windows, not this one.	النسخة المثبّتة (الإصدار نفسه) تبدأ مع Windows، لا هذه النسخة.
 Another copy of AdeeboMeter starts with Windows, not this one.	نسخة أخرى من AdeeboMeter تبدأ مع Windows، لا هذه النسخة.
+Asking Windows...	جارٍ سؤال Windows...
+Counted by Windows for this connection. It can run up to an hour behind.	يحسبها Windows لهذا الاتصال. قد تتأخر حتى ساعة.
+Data by app	البيانات حسب التطبيق
+More apps: {0}	تطبيقات أخرى: {0}
+New this week	جديد هذا الأسبوع
+Not connected. The counts are for the connection in use.	غير متصل. الأرقام تخص الاتصال المستخدم.
+Nothing counted yet	لم يُحسب شيء بعد
+Open Windows' own list	افتح قائمة Windows نفسها
+Show less	عرض أقل
+Home PC	حاسوب منزلي
+Strict	صارم
+What matters on a home PC.	ما يهم على حاسوب منزلي.
+Also flags what a locked-down PC would turn off.	يشير أيضًا إلى ما كان سيوقفه حاسوب مشدّد الحماية.
+Windows didn't give the counts on this PC.	لم يعطِ Windows الأرقام على هذا الحاسوب.
+Windows doesn't say which app	لا يذكر Windows أي تطبيق
+mostly sent	معظمها مُرسل

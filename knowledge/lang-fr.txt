@@ -8016,3 +8016,19 @@ no crashes among the newest {0} crash reports	aucun plantage parmi les {0} rappo
 A newer copy ({0}) starts with Windows, not this one.	Une copie plus récente ({0}) démarre avec Windows, pas celle-ci.
 The installed copy (same version) starts with Windows, not this one.	La copie installée (même version) démarre avec Windows, pas celle-ci.
 Another copy of AdeeboMeter starts with Windows, not this one.	Une autre copie d'AdeeboMeter démarre avec Windows, pas celle-ci.
+Asking Windows...	Interrogation de Windows...
+Counted by Windows for this connection. It can run up to an hour behind.	Compté par Windows pour cette connexion. Le compte peut avoir jusqu'à une heure de retard.
+Data by app	Données par application
+More apps: {0}	Autres applications : {0}
+New this week	Nouveau cette semaine
+Not connected. The counts are for the connection in use.	Non connecté. Les chiffres concernent la connexion utilisée.
+Nothing counted yet	Rien de compté pour l'instant
+Open Windows' own list	Ouvrir la liste de Windows
+Show less	Afficher moins
+Home PC	PC familial
+Strict	Strict
+What matters on a home PC.	Ce qui compte sur un PC à la maison.
+Also flags what a locked-down PC would turn off.	Signale aussi ce qu'un PC verrouillé désactiverait.
+Windows didn't give the counts on this PC.	Windows n'a pas donné les chiffres sur ce PC.
+Windows doesn't say which app	Windows ne dit pas quelle application
+mostly sent	surtout envoyé

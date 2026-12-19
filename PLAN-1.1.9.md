@@ -85,6 +85,13 @@ One slow scan per drive, kept on disk, used in many places. The pages always sho
 - [x] Tools shown on PC Care and Internet traffic too; Home's "Something you may not know"
 - [ ] On Adeeb's PC: USB 3 in a slow port, screen rate, the headset in a real call, the charger's meter, wake-ups, Walk my home in 3 rooms
 
+## Data by app, and Home PC / Strict (19 Dec, Adeeb's go)
+- [x] My Internet > Internet traffic, first card: data by app - today / 7 / 30 days, Windows' own counts (`AppBytes.cs`), asked when the
+  page opens; nothing in the background, nothing kept, no admin. "new" = not seen in the 23 days before. No alert, no blocking
+- [x] My PC > Security: Home PC / Strict - the same answers judged harder (`Security.Judge`), nothing checked again. Home PC is the
+  default; other pages always go by it. Not a standard (no STIG / CIS), never called one
+- [ ] On Adeeb's PC: the card fills in; what the row without a name is; 30 days really goes back 30; the work PC; the Store copy
+
 ## Terminal at work (14 Dec, from Adeeb's day with tech-support files under /mnt/c)
 - [x] `allow <folder>` makes a folder writable (asked once, kept; `allow -r` takes it back); never a drive, Windows, Program
   Files, ProgramData, AppData or the user folder itself; same link and name checks as /data

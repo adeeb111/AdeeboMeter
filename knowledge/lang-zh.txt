@@ -7996,3 +7996,19 @@ no crashes among the newest {0} crash reports	最新的 {0} 份崩溃报告中�
 A newer copy ({0}) starts with Windows, not this one.	随 Windows 启动的是较新的副本（{0}），不是这一份。
 The installed copy (same version) starts with Windows, not this one.	随 Windows 启动的是已安装的副本（相同版本），不是这一份。
 Another copy of AdeeboMeter starts with Windows, not this one.	随 Windows 启动的是 AdeeboMeter 的另一份副本，不是这一份。
+Asking Windows...	正在询问 Windows...
+Counted by Windows for this connection. It can run up to an hour behind.	由 Windows 为此连接统计，最多可能滞后一小时。
+Data by app	各应用的流量
+More apps: {0}	更多应用：{0}
+New this week	本周新增
+Not connected. The counts are for the connection in use.	未连接。统计的是正在使用的连接。
+Nothing counted yet	暂无统计
+Open Windows' own list	打开 Windows 自带的列表
+Show less	收起
+Home PC	家用电脑
+Strict	严格
+What matters on a home PC.	家用电脑上重要的项目。
+Also flags what a locked-down PC would turn off.	还会标出严加防护的电脑会关闭的项目。
+Windows didn't give the counts on this PC.	Windows 没有提供这台电脑的统计。
+Windows doesn't say which app	Windows 未说明是哪个应用
+mostly sent	主要是上传

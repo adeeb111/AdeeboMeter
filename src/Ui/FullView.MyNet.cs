@@ -31,6 +31,7 @@ namespace AdeeboMeter
         }
         void MyNetShown()
         {
+            AppBytes.Refresh();   /* 1.1.9: Windows' own counts, asked off the window's thread */
             if (MyNet.Current.State == MyNet.State.Idle) MyNet.Start(M, 0);   /* one snapshot: a local table read, nothing leaves the PC */
             if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError == "") { RirCountry.Refresh(); mnWaitLists = true; }   /* after a failed download: only when you press Try again */
         }
@@ -45,7 +46,7 @@ namespace AdeeboMeter
         void MyNetTick()
         {
             if (mnWaitLists && !RirCountry.Busy) { mnWaitLists = false; if (Cfg.WorldCc && RirCountry.Fresh() && !MyNet.Current.Running) MyNet.Start(M, 0); if (tab == "mynet" && mynetCanvas != null) mynetCanvas.Invalidate(); }
-            if (tab == "mynet" && mynetCanvas != null && MyNet.Version != mnVer) { mnVer = MyNet.Version; mynetCanvas.Invalidate(); }
+            if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) { mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate(); }
         }
         static string ModeName(int secs) { return secs == MyNet.Live ? L.T("Live") : secs == 0 ? L.T("Snapshot") : secs == 30 ? L.T("30 s") : secs == 60 ? L.T("1 min") : L.T("2 min"); }
         internal static string MyNetStatus(MyNet.View v)
@@ -63,6 +64,8 @@ namespace AdeeboMeter
             float x = 18 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 36 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
             y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
+
+            y = PaintDataByApp(g, x, y, w);   /* 1.1.9: what ate my internet, first (FullView.DataByApp.cs) */
 
             // ---- the controls: a snapshot, three timed watches, Live; Stop while it runs; the Explorer
             float bx = x, by = y;

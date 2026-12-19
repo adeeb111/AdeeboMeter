@@ -8004,3 +8004,19 @@ no crashes among the newest {0} crash reports	সর্বশেষ {0}টি �
 A newer copy ({0}) starts with Windows, not this one.	একটি নতুন কপি ({0}) Windows-এর সঙ্গে চালু হয়, এটি নয়।
 The installed copy (same version) starts with Windows, not this one.	ইনস্টল করা কপিটি (একই সংস্করণ) Windows-এর সঙ্গে চালু হয়, এটি নয়।
 Another copy of AdeeboMeter starts with Windows, not this one.	AdeeboMeter-এর আরেকটি কপি Windows-এর সঙ্গে চালু হয়, এটি নয়।
+Asking Windows...	Windows-কে জিজ্ঞেস করা হচ্ছে...
+Counted by Windows for this connection. It can run up to an hour behind.	এই সংযোগের জন্য Windows নিজে গোনে। এক ঘণ্টা পর্যন্ত পিছিয়ে থাকতে পারে।
+Data by app	অ্যাপ অনুযায়ী ডেটা
+More apps: {0}	আরও অ্যাপ: {0}
+New this week	এই সপ্তাহে নতুন
+Not connected. The counts are for the connection in use.	সংযোগ নেই। হিসাবটা যে সংযোগ চলছে সেটার।
+Nothing counted yet	এখনও কিছু গোনা হয়নি
+Open Windows' own list	Windows-এর নিজের তালিকা খুলুন
+Show less	কম দেখান
+Home PC	বাড়ির পিসি
+Strict	কড়া
+What matters on a home PC.	বাড়ির পিসিতে যা জরুরি।
+Also flags what a locked-down PC would turn off.	কড়া সুরক্ষার পিসিতে যা বন্ধ থাকত, তা-ও দেখায়।
+Windows didn't give the counts on this PC.	এই পিসিতে Windows হিসাবটা দেয়নি।
+Windows doesn't say which app	কোন অ্যাপ, Windows বলে না
+mostly sent	বেশিরভাগ পাঠানো

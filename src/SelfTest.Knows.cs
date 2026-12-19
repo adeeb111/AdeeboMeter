@@ -83,6 +83,33 @@ namespace AdeeboMeter
                 end(bad);
             });
             T("soft run: every job is a Toolbox tool with nothing to fill in, and PC Care's cards are all among them", () => { using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.SoftRunCheck(); if (d != "") throw new InvalidOperationException(d); } });
+            T("data by app: Windows' ids get plain names, copies add up, the biggest first, new only with a past to compare", () =>
+            {
+                var bad = new List<string>(); Func<string, long, long, KeyValuePair<string, long[]>> b = (id, d, u) => new KeyValuePair<string, long[]>(id, new[] { d, u }); const long MB = 1 << 20; const string V = @"\device\harddiskvolume3\";
+                foreach (var p in new[] { new[] { V + @"program files (x86)\microsoft\edge\application\msedge.exe", "Edge" }, new[] { "Claude_pzs8sxrjxfjjc", "Claude" }, new[] { V + @"users\a\.local\bin\claude.exe", "Claude" }, new[] { "OpenAI.Codex_2p2nqsd0c76g0", "Codex" },
+                    new[] { "5319275A.WhatsAppDesktop_cv1g1gvanyjgm", "WhatsApp" }, new[] { V + @"windows\system32\svchost.exe [netsvcs]", "Windows" }, new[] { "System", "Windows" }, new[] { V + @"x\google\googleupdater\160.0.8193.0\updater.exe", "Google Updater" }, new[] { "", "" }, new[] { null, "" }, new[] { @"\", "" } })
+                    if (AppBytes.NameOf(p[0]) != p[1]) bad.Add(p[0] + " -> " + AppBytes.NameOf(p[0]));
+                var week = new List<KeyValuePair<string, long[]>> { b("Claude_x", 5 * MB, MB), b(V + "claude.exe", 5 * MB, MB), b("A.Fresh_x", 3 * MB, 0), b("A.Tiny_x", 1000, 0), b("", 90 * MB, 0), b("A.Idle_x", 0, 0) };
+                var past = new List<KeyValuePair<string, long[]>> { b("Claude_x", MB, 0), b("A.One_x", MB, 0), b("A.Two_x", MB, 0) };
+                var r = AppBytes.Judge(week, week, past, week)[1]; if (r.Count != 4 || r[0].Name != "" || r[1].Name != "Claude" || r[1].All != 12 * MB) bad.Add("sums: " + string.Join(",", r.Select(z => z.Name + "=" + z.All)));
+                if (string.Join(",", r.Where(z => z.New).Select(z => z.Name)) != "Fresh") bad.Add("new: " + string.Join(",", r.Where(z => z.New).Select(z => z.Name)));
+                if (AppBytes.Judge(week, week, new List<KeyValuePair<string, long[]>>(), week)[1].Any(z => z.New)) bad.Add("nothing from before, so nothing is new");
+                end(bad);
+            });
+            if (Type.GetType("Mono.Runtime") == null && Convert.ToInt32(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentMajorVersionNumber", 0) ?? 0, System.Globalization.CultureInfo.InvariantCulture) >= 10) T("data by app: Windows' own call is wired right (an answer, offline or refused - never a missing piece)", () =>
+            {
+                var v = AppBytes.Read(DateTimeOffset.Now); Program.Log("self-test, data by app: " + v.State + " " + v.Days[1].Count + " apps " + v.Why); if (v.Wiring) throw new InvalidOperationException(v.Why);
+            });
+            T("security, Strict: the same answers judged harder, never softer; an unread one stays unknown; Home changes nothing", () =>
+            {
+                var bad = new List<string>(); Func<string, string, string, string> lv = (id, l, val) => Security.Judge(id, new List<string[]> { new[] { l, "x", val, "", "w", "" } }, true)[0][0];
+                if (lv("bitlocker", "1", "BitLocker OFF for C:") != "2" || lv("bitlocker", "3", "Windows doesn't say for C:") != "3" || lv("bitlocker", "0", "BitLocker on for C:") != "0") bad.Add("bitlocker");
+                if (lv("autoplay", "0", "on - Windows offers what to do when a USB drive goes in") != "1" || lv("autoplay", "0", "off") != "0") bad.Add("autoplay");
+                if (lv("names", "3", "LLMNR, mDNS on · this PC answers") != "1" || lv("names", "0", "LLMNR, NetBIOS and mDNS all off") != "0" || lv("names", "3", "LLMNR and mDNS off; NetBIOS couldn't be checked") != "3") bad.Add("names");
+                if (lv("rdp", "0", "off") != "0" || lv("rdp", "3", "ON · sign-in required first (NLA)") != "2" || lv("av", "0", "on") != "0" || lv("smb1", "2", "ON") != "2") bad.Add("others");
+                var row = new List<string[]> { new[] { "1", "x", "BitLocker OFF for C:", "", "w", "" } }; Security.Judge("bitlocker", row, true); if (row[0][0] != "1" || !ReferenceEquals(Security.Judge("bitlocker", row, false), row)) bad.Add("the kept answer was changed");
+                end(bad);
+            });
             T("walk my home: why a room is bad, before and after, another network never compared, the old walk test's rooms kept", () =>
             {
                 var bad = new List<string>(); Func<string, int, int, double, double, HomeWalk.Room> room = (n, rssi, best, ms, loss) => new HomeWalk.Room { Name = n, Signal = 50, Rssi = rssi, BestRssi = best, Band = "5 GHz", Ms = ms, Jitter = 1, Loss = loss, Net = "Home" };

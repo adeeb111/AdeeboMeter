@@ -27,6 +27,7 @@ namespace AdeeboMeter
             public DateTime LastFix = DateTime.MinValue; public string[] Patch;
             public List<string[]> Apps = new List<string[]>();
             public List<Tuple<string, string[]>> Fix = new List<Tuple<string, string[]>>();   /* the lock's id (or "" for fixes and apps), the row */
+            public int Risky;   /* the risky ones at the Home level - what other pages go by */
             public DateTime At; public bool Waiting;   /* Windows fixes and apps not read in yet */
         }
         int secToFix;   /* what the headline counts */
@@ -39,7 +40,7 @@ namespace AdeeboMeter
             var d = new SecVisualData { Waiting = true };
             for (int i = 0; i < SecLocks.Length; i++)
             {
-                var rows = rowsOf(SecLocks[i][0]); if (rows == null) continue;
+                var rows = rowsOf(SecLocks[i][0]); if (rows == null) continue; d.Risky += rows.Count(o => o.Length > 2 && o[0] == "2"); rows = Security.Judge(SecLocks[i][0], rows, Cfg.SecStrict);
                 /* 19 Dec (T15-15): fine only when every part was - one fine part beside one that couldn't be checked is unknown */
                 var lvs = rows.Where(o => o.Length >= 3 && o[0] != "-1").Select(o => { int v; return int.TryParse(o[0], out v) ? v : 3; }).ToList();
                 int lv = lvs.Count == 0 ? 3 : Levels.Combine(lvs);
@@ -59,8 +60,30 @@ namespace AdeeboMeter
             try { d.Apps = PcSecure.AppRows(PcSecure.Installed(), kev, DateTime.Now, have); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security apps: " + e.Message); d.Apps = new List<string[]> { new[] { "3", "Apps with attacked flaws", "couldn't list the installed apps", "", "u" } }; }   /* 19 Dec (T14-3): a failed read is said, never "None found" */
             foreach (var o in d.Apps.Where(o => o[0] == "2" || o[0] == "1")) d.Fix.Add(Tuple.Create("", o));
-            d.Fix = d.Fix.OrderByDescending(t => t.Item2[0]).ToList();
+            d.Risky += d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); d.Fix = d.Fix.OrderByDescending(t => t.Item2[0]).ToList();
             d.At = DateTime.Now; d.Waiting = false; return d;
+        }
+
+        // Home or Strict picked: the circle and the locks from the same answers at once - nothing is checked again
+        void SecJudge(bool strict)
+        {
+            if (Cfg.SecStrict == strict) return; Cfg.SecStrict = strict; Cfg.Save(); var old = secVis;
+            if (old != null)
+            {
+                var d = SecLocksOnly(SecRowsOf); d.LastFix = old.LastFix; d.Patch = old.Patch; d.Apps = old.Apps; d.Waiting = old.Waiting; d.At = old.At; d.Risky += old.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2");
+                d.Fix = d.Fix.Concat(old.Fix.Where(t => t.Item1 == "")).OrderByDescending(t => t.Item2[0]).ToList(); secVis = d;
+            }
+            secCanvas.Invalidate();
+        }
+        List<string[]> SecRowsOf(string id) { List<string[]> r; lock (secRes) return secRes.TryGetValue(id, out r) ? r : null; }
+        // the switch over the summary: two pills and what the picked one means
+        float PaintSecLevel(Graphics g, float x, float y, float w, Brush muted)
+        {
+            var a = MkPill(g, L.T("Home PC"), x, y, !Cfg.SecStrict); Act(secCanvas, a, delegate { SecJudge(false); }, L.T("Home PC"));
+            var b = MkPill(g, L.T("Strict"), a.Right + 8 * S, y, Cfg.SecStrict); Act(secCanvas, b, delegate { SecJudge(true); }, L.T("Strict"));
+            using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString(L.T(Cfg.SecStrict ? "Also flags what a locked-down PC would turn off." : "What matters on a home PC."), Draw.fSmall, muted, new RectangleF(b.Right + 12 * S, y + 8 * S, x + w - b.Right - 12 * S, 20 * S), nf);
+            return y + 44 * S;
         }
 
         // the three months before the latest Patch Tuesday and the next one: installed (0), missing (2), still due (3), next (-1)
