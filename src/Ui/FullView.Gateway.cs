@@ -41,7 +41,7 @@ namespace AdeeboMeter
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.Dns.Avg(6);
             var stops = new[] {
                 new object[] { "pc", L.T("This PC"), 0 },
-                new object[] { wifi ? "wifi" : cell ? "tower" : "switch", wifi ? (sig >= 0 ? sig + "%" : "Wi-Fi") : cell ? "4G/5G" : L.T("Cable"), wifi && sig >= 0 && sig < 40 ? 1 : 0 },
+                new object[] { wifi ? "wifi" : cell ? "tower" : "switch", wifi ? (sig >= 0 ? sig + "%" : "Wi-Fi") : cell ? "4G/5G" : string.IsNullOrEmpty(kind) ? L.T("not yet") : L.T("Cable"), string.IsNullOrEmpty(kind) ? Levels.Unknown : wifi && sig >= 0 && sig < 40 ? 1 : 0 },   /* 17 Dec: no adapter known isn't a green "Cable" */
                 new object[] { "cpe", L.T("Router"), LvMs(M.GwPing, gw, 15, 50) },
                 new object[] { "internet", L.T("Internet"), LvMs(M.NetPing, net, 80, 150) },
                 new object[] { "dns", L.T("Names"), double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0 } };
@@ -198,9 +198,10 @@ namespace AdeeboMeter
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), cpu = M.Cpu.Avg(3);
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var items = new List<object[]> {
-                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), Math.Max(LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1)) },   /* hunters10: "not yet" like Home's DNS tile */
-                new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Math.Max(LvMs(M.NetPing, net, 80, 150), PathLv(2, 4)) } };   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
+                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), Levels.Combine(new[] { LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1) }) },   /* hunters10: "not yet" like Home's DNS tile */
+                new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Levels.Combine(new[] { LvMs(M.NetPing, net, 80, 150), PathLv(2, 4) }) } };   /* 17 Dec: Max(3 unknown, 2) hid the problem */   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig >= 0 && sig < 40 ? 1 : 0 });
+            else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
             items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 75 ? 1 : 0 });
             var bar = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, bar, 12 * S, Theme.Soft);

@@ -54,7 +54,7 @@ namespace AdeeboMeter
         {
             var now = DateTime.Now; double left = (c.NotAfter - now).TotalDays; int days = (int)Math.Floor(left);
             bool expired = now > c.NotAfter, early = now < c.NotBefore;
-            rows.Add(R(expired || early || days < 30 ? 2 : 0, label,   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
+            rows.Add(R(expired || early || days < 30 ? 2 : Weakness(c) != "" ? 1 : 0, label,   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
             rows.Add(R(3, "Subject", c.Subject, "Who it is for.", "m"));
             bool self = c.Subject == c.Issuer;
             rows.Add(R(3, "Issued by", c.Issuer + (self ? " (itself - self-signed)" : ""), self ? "Who vouches for it - here, nobody but itself: apps trust it only if it's added to their trust list (normal for devices and private CAs)." : "Who vouches for it.", "m"));
@@ -87,7 +87,16 @@ namespace AdeeboMeter
             if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ".");
             if (days < 7) return Voice.P("expires in " + days + " day" + (days == 1 ? "" : "s") + ". This one is about to turn into a pumpkin.", "expires in " + days + " day" + (days == 1 ? "" : "s") + " - renew it now.");
             if (days < 30) return Voice.P("expires in " + days + " days. Time to book the renewal.", "expires in " + days + " days - renew it soon.");
+            string weak = Weakness(c);   /* 17 Dec (T14-3): a weak key or SHA-1 seal isn't "nothing to do" */
+            if (weak != "") return "valid for " + days + " more days, but " + weak + " - most systems refuse it now; replace it.";
             return Voice.P("good for " + days + " more days. Nothing to do.", "valid for " + days + " more days.");
+        }
+        internal static string Weakness(X509Certificate2 c)
+        {
+            string ka = KeyName(c); int bits = KeyBits(c); string sa = c.SignatureAlgorithm.FriendlyName ?? c.SignatureAlgorithm.Value ?? "";
+            if (ka == "RSA" && bits > 0 && bits < 2048) return "its key is weak (RSA " + bits + ")";
+            if (sa.StartsWith("sha1", StringComparison.OrdinalIgnoreCase) || sa.StartsWith("md5", StringComparison.OrdinalIgnoreCase)) return "it's signed with " + sa.ToUpperInvariant().Replace("RSA", " RSA").Trim();
+            return "";
         }
         static string KeyName(X509Certificate2 c)
         {

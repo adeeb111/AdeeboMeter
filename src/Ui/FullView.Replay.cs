@@ -258,9 +258,9 @@ namespace AdeeboMeter
                 // "not measured" - grey, never a red outage
                 Func<double, string> ms = v => double.IsNaN(v) ? "not measured" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
                 double pd0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pf0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
-                int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || pf0 > 300) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15 || pf0 > 60) ? 1 : double.IsNaN(cpu) ? 3 : 0;
+                int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || pf0 > 300) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15 || pf0 > 60) ? 1 : double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
                 int lanLv = double.IsNaN(gw) ? 3 : gw > 50 ? 2 : gw > 15 ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
-                int netLv = double.IsNaN(net) ? 3 : (net > 150 || loss > 5) ? 2 : (net > 80 || loss > 1) ? 1 : 0;
+                int netLv = double.IsNaN(net) ? 3 : (net > 150 || loss > 5) ? 2 : (net > 80 || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
                 var snapAt = new Snap { Level = lvAll };
                 snapAt.Path = new[] { pcLv, lanLv, netLv, 3, netLv };
                 snapAt.PathMain = new[] { double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "% CPU", ms(gw), double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost", "not kept", ms(net) };

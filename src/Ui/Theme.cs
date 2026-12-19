@@ -191,8 +191,10 @@ namespace AdeeboMeter
             float d = Math.Min(r.Width, r.Height * 1.55f), w = d * 0.085f;
             var arc = new RectangleF(r.X + (r.Width - d) / 2 + w, r.Y + w, d - 2 * w, d - 2 * w);
             float cx = arc.X + arc.Width / 2, cy = arc.Y + arc.Height / 2, rad = arc.Width / 2;
+            bool unknown = level != 0 && level != 1 && level != 2;   /* 17 Dec: still checking (or not measured) - faded, no needle: never "green" */
             foreach (var seg in new[] { new { a = 184f, c = "#5EF2B0" }, new { a = 248f, c = "#FCD34D" }, new { a = 312f, c = "#FF7A6B" } })
-                using (var p = new Pen(C(seg.c), w)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, arc, seg.a, 44); }
+                using (var p = new Pen(unknown ? Color.FromArgb(70, C(seg.c)) : C(seg.c), w)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, arc, seg.a, 44); }
+            if (unknown) { g.SmoothingMode = sm; return; }
             double a = (level == 2 ? 48 : level == 1 ? 0 : -48) * Math.PI / 180;
             using (var pn = new Pen(Ink, Math.Max(1.5f, d * 0.035f))) { pn.StartCap = LineCap.Round; pn.EndCap = LineCap.Round; g.DrawLine(pn, cx, cy, cx + (float)(rad * 0.78 * Math.Sin(a)), cy - (float)(rad * 0.78 * Math.Cos(a))); }
             using (var hb = new SolidBrush(Ink)) { float h = d * 0.05f; g.FillEllipse(hb, cx - h, cy - h, 2 * h, 2 * h); }
@@ -836,7 +838,7 @@ namespace AdeeboMeter
                 else
                 {
                     Theme.Logo(g, new RectangleF(x, (H - 16 * S) / 2, 16 * S, 16 * S), false); x += 22 * S;
-                    using (var b = new SolidBrush(Theme.Lv(s.Level))) g.FillEllipse(b, x, (H - 8 * S) / 2, 8 * S, 8 * S); x += 14 * S;
+                    using (var b = new SolidBrush(Theme.Lv(s.Shown))) g.FillEllipse(b, x, (H - 8 * S) / 2, 8 * S, 8 * S); x += 14 * S;
                 }
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(words, fSmall, b, x, (H - ts.Height) / 2);
                 if (ww > 0) WeatherChipDraw(g, x + ts.Width + 6 * S, H);
@@ -936,7 +938,7 @@ namespace AdeeboMeter
         {
             string h1 = s.Health != null && s.Health.Count > 0 ? s.Health[0][0] + " " + s.Health[0][1] : "", h2 = s.Health != null && s.Health.Count > 1 ? s.Health[1][0] + " " + s.Health[1][1] : "";
             double gw = s.GwMs;
-            return MetricCard(s, hits, "ENG", s.Headline, s.Level, Fmt(s.Ping, "0", ""), "ms internet", s.Level == 0 ? "OK" : s.Level == 1 ? "SLOW" : s.Level == 2 ? "PROBLEM" : "WAITING",
+            return MetricCard(s, hits, "ENG", s.Headline, s.Shown, Fmt(s.Ping, "0", ""), "ms internet", s.Shown == 0 ? "OK" : s.Shown == 1 ? "SLOW" : s.Shown == 2 ? "PROBLEM" : "WAITING",
                 s.NetHist, new[] { L.T("router") + " " + Fmt(gw, "0", " ms") + "   DNS " + Fmt(s.DnsMs, "0", " ms") + "   " + L.T("jitter") + " " + Fmt(s.Jitter, "0.0", " ms") + "   " + L.T("loss") + " " + Fmt(s.LossPct, "0.#", "%"), (h1 + (h2 != "" ? "   " + h2 : "")).Trim(), "↓" + Fmt(s.Down, "0.0", "") + " ↑" + Fmt(s.Up, "0.0", " Mb/s") + "   CPU " + Fmt(s.Cpu, "0", "%") + "   RAM " + Fmt(s.Mem, "0", "%") });
         }
         // the shared shape: tag, headline, one big number with its level colour and a grade pill, a 60-sample sparkline,

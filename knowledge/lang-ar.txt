@@ -7672,3 +7672,4 @@ Browsers get out through the company proxy, but this PC's DNS server doesn't ans
 One part of the check still failed - see the red row.	فشل جزء من الفحص رغم ذلك - انظر الصف الأحمر.
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	رد الوكيل عن موقع معروف، وسُئل خادم DNS لديك مباشرة ولم يرد
 {0} fine	{0} سليمة
+Fine before	كان سليمًا

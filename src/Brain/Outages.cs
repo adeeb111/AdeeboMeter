@@ -110,7 +110,7 @@ namespace AdeeboMeter
             if (near(120, 120, e => e.Kind == "net" && e.Text.StartsWith("No network on this PC", StringComparison.Ordinal))) return "nonet";
             // the router stopped answering too (Monitor writes a level-2 "gw" note beside "the internet went quiet"): home, not the provider
             if (near(30, 180, e => e.Kind == "gw" && e.Lv == 2)) return "router";   /* review r3: the router note can land a few misses after the start */
-            if (o.EndUnseen && evs.Any(e => e.Kind == "inet" && e.Lv == 1 && e.Text.StartsWith("Network changed", StringComparison.Ordinal) && e.T >= o.From && e.T <= o.From.AddHours(12))) return "moved";
+            if (o.EndUnseen && evs.Any(e => e.Kind == "inet" && e.Lv == 1 && e.Text.StartsWith("Network changed", StringComparison.Ordinal) && e.T >= o.From && e.T <= (o.To > o.From ? o.To : o.From).AddMinutes(30))) return "moved";   /* 17 Dec (T5-5): the change has to come while it was quiet (or just after), not any time in 12 h */
             return "";
         }
         public static string CauseText(string c)

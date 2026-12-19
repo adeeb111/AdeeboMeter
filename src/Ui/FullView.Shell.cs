@@ -109,7 +109,7 @@ namespace AdeeboMeter
             try
             {
                 var sn = snap; Func<double, string> ms = v => double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.InvariantCulture) + " ms";
-                if (sn != null) { term.Write("  Right now  ", ShBlue); term.Write(sn.Headline, sn.Level == 2 ? ShRed : sn.Level == 1 ? ShAmber : ShGreen); term.Write("  ·  router " + ms(M.GwPing.Avg(6)) + " · internet " + ms(M.NetPing.Avg(6)) + " · names " + ms(M.Dns.Avg(6)) + "   (status for more)\n", ShDim); }
+                if (sn != null) { term.Write("  Right now  ", ShBlue); term.Write(sn.Headline, sn.Shown == 2 ? ShRed : sn.Shown == 1 ? ShAmber : sn.Shown == 0 ? ShGreen : ShDim); term.Write("  ·  router " + ms(M.GwPing.Avg(6)) + " · internet " + ms(M.NetPing.Avg(6)) + " · names " + ms(M.Dns.Avg(6)) + "   (status for more)\n", ShDim); }
             }
             catch (Exception e) { if (!(e is InvalidOperationException || e is NullReferenceException)) throw; }   /* a reading not there yet - the welcome still shows */
             term.Write("\n  Ready-made scripts in /data/scripts  -  run one:  cd /data/scripts  then  ./network-check.sh\n", ShBlue);
@@ -2749,7 +2749,7 @@ namespace AdeeboMeter
         void Status(ShCtx c)
         {
             var s = snap; Func<double, string> ms = v => double.IsNaN(v) ? "no answer" : v.ToString("0", CultureInfo.InvariantCulture) + " ms";
-            OL(c, s.Headline, s.Level == 2 ? ShRed : s.Level == 1 ? ShAmber : ShGreen);
+            OL(c, s.Headline, s.Shown == 2 ? ShRed : s.Shown == 1 ? ShAmber : s.Shown == 0 ? ShGreen : ShDim);   /* 17 Dec: grey while checking */
             O(c, "router   ", ShBlue); OL(c, ms(M.GwPing.Avg(6))); O(c, "internet ", ShBlue); OL(c, ms(M.NetPing.Avg(6))); O(c, "names    ", ShBlue); OL(c, ms(M.Dns.Avg(6)));
             O(c, "this PC  ", ShBlue); OL(c, "CPU " + (double.IsNaN(s.Cpu) ? "?" : s.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%") + " · memory " + (double.IsNaN(s.Mem) ? "?" : s.Mem.ToString("0", CultureInfo.InvariantCulture) + "%"));
             O(c, "traffic  ", ShBlue); OL(c, Draw.Pair(M.Down.Last, M.Up.Last));

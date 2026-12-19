@@ -7672,3 +7672,4 @@ Browsers get out through the company proxy, but this PC's DNS server doesn't ans
 One part of the check still failed - see the red row.	পরীক্ষার একটি অংশ তবুও ব্যর্থ হয়েছে - লাল সারিটি দেখুন।
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	প্রক্সি একটি পরিচিত সাইটের হয়ে সাড়া দিয়েছে, আর আপনার DNS সার্ভারকে সরাসরি জিজ্ঞেস করা হয়েছিল, সাড়া দেয়নি
 {0} fine	{0}টি ঠিক আছে
+Fine before	আগে ঠিক ছিল

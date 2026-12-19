@@ -415,7 +415,7 @@ namespace AdeeboMeter
         {
             switch (f)
             {
-                case "verdict": return new Tile { Label = s.Headline, Lv = s.Level };
+                case "verdict": return new Tile { Label = s.Headline, Lv = s.Shown };
                 case "down": return new Tile { Label = L.T("Download"), Value = Rate(s.Down, true), Series = s.DownHist.Length >= 2 ? s.DownHist.Skip(Math.Max(0, s.DownHist.Length - 30)).ToArray() : null };   /* hunters17 widget L-2: one sample is a speed, not a 0..1 bar */
                 case "up": return new Tile { Label = L.T("Upload"), Value = Rate(s.Up, true), Series = s.UpHist.Length >= 2 ? s.UpHist.Skip(Math.Max(0, s.UpHist.Length - 30)).ToArray() : null };
                 case "ping": return new Tile { Label = L.T("Internet ping"), Value = Fmt(s.Ping, "0", " ms"), Lv = s.Path.Length > 4 ? s.Path[4] : 3 };

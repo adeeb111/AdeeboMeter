@@ -157,6 +157,8 @@ namespace AdeeboMeter
             if ((lv == 1 || lv == 2) && key.StartsWith("PATH (", StringComparison.Ordinal))   /* the path names where it hurts, in words */
                 return rows.IndexOf(worst) == rows.Count - 1 ? string.Format(L.T("{0} · loss at the last one"), d.Val[7] ?? "") : L.T("Loss on the way - see the hop below");
             if (lv == 1 || lv == 2) return PointText(worst);
+            // 17 Dec (T26-2): a card whose only judged row is "couldn't tell" says that - not the success line below
+            if (lv == -1) { var unk = rows.FirstOrDefault(r => r.Length > 2 && r[2] == "3"); if (unk != null) { lv = Levels.Unknown; return PointText(unk); } }
             Func<int, string> val = i => d.Val[i] ?? "";
             switch (key)
             {

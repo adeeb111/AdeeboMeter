@@ -146,6 +146,9 @@ namespace AdeeboMeter
         public List<Timeline.Ev> Recent = new List<Timeline.Ev>();
         // review 1.1.6 D1 #1/#10: a snapshot starts as "checking" - no green verdict, no 0 ms, until something was measured
         public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Offline;   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
+        // 17 Dec (the "waiting shown as fine" family): the level to SHOW - unknown (grey) while it's still checking, never green.
+        // Every dot, pill, ring and colour reads this; Level stays what the checks found (0 also while nothing is known yet).
+        public int Shown { get { return Waiting && Level == 0 ? Levels.Unknown : Level; } }
         public int[] Path = { 3, 3, 3, 3, 3 };
         public string[] PathLabel = { "PC", "LAN", "ISP", "DNS", "Internet" }, PathMain = new string[5], PathSub = new string[5];
         public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;

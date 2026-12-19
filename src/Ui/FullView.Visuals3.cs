@@ -109,7 +109,7 @@ namespace AdeeboMeter
             string cap;
             switch (tbSel)
             {
-                case "dnsrace": cap = "DNS SERVERS, RACING (A NAME THEY KNOW / A NEW ONE)"; foreach (var o in VisRows().Where(o => o[1] != "Winner")) { var ms = Regex.Matches(o[2], @"([0-9.]+)\s*ms").Cast<Match>().Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList(); if (ms.Count > 0) lanes.Add(Tuple.Create(o[1], ms[0], ms.Count > 1 ? ms[1] : double.NaN, 0)); } break;
+                case "dnsrace": cap = "DNS SERVERS, RACING (A NAME THEY KNOW / A NEW ONE)"; foreach (var o in VisRows().Where(o => o[1] != "Winner")) { var ms = Regex.Matches(o[2], @"([0-9.]+)\s*ms").Cast<Match>().Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList(); if (ms.Count > 0) lanes.Add(Tuple.Create(o[1], ms[0], ms.Count > 1 ? ms[1] : double.NaN, 0)); else if (o[0] == "1" || o[0] == "2") lanes.Add(Tuple.Create(o[1], double.NaN, double.NaN, 2)); } break;   /* 17 Dec: a server that timed out stays in the race */
                 case "ip46": cap = "IPv4 AND IPv6, RACING TO THE SAME SITE"; foreach (var o in VisRows().Where(o => o[1] == "IPv4" || o[1] == "IPv6")) lanes.Add(Tuple.Create(o[1] + "  " + o[2].Split(' ')[0], RowMs(o[2]), double.NaN, 0)); break;
                 case "allips": cap = "EVERY ADDRESS BEHIND THE NAME, KNOCKED ON"; foreach (var o in VisRows().Where(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase))) lanes.Add(Tuple.Create(o[1], RowMs(o[2]), double.NaN, int.Parse(o[0], CultureInfo.InvariantCulture) == 2 ? 2 : 0)); break;
                 default: cap = "THE SAME GAME, SIDE BY SIDE"; foreach (var o in VisRows().Where(o => o[2].Contains(" ms") || Regex.IsMatch(o[2], @":\s*\d+ ms"))) { double m1 = VNum(o[2], @":\s*([0-9.]+)\s*ms"), p95 = VNum(o[2], @"95%\s*([0-9.]+)"); if (!double.IsNaN(m1)) lanes.Add(Tuple.Create(o[1], m1, p95, o[0] == "1" ? 1 : 0)); } break;
@@ -123,10 +123,12 @@ namespace AdeeboMeter
         static float RaceCard(Graphics g, float x, float y, float w, string st, string cap, List<Tuple<string, double, double, int>> lanes, string foot)
         {
             PhoneR = Tuple.Create(cap, lanes.ToList()); PhoneKind = "r";
-            lanes = lanes.Where(l => !double.IsNaN(l.Item2)).ToList(); if (lanes.Count == 0) lanes.Add(Tuple.Create(L.T("(run it to see the race)"), 0.0, double.NaN, -1));
+            // 17 Dec (T12-21): a server that didn't answer stays in the race as "no answer" - it used to vanish, leaving the rest looking fine
+            var dead = lanes.Where(l => double.IsNaN(l.Item2) && l.Item4 >= 0).ToList();
+            lanes = lanes.Where(l => !double.IsNaN(l.Item2)).ToList(); if (lanes.Count == 0 && dead.Count == 0) lanes.Add(Tuple.Create(L.T("(run it to see the race)"), 0.0, double.NaN, -1));
             bool two = lanes.Any(l => !double.IsNaN(l.Item3));
-            var r = VisCard(g, x, y, w, 60 * S + lanes.Count * 40 * S + 56 * S, cap, st);
-            float nx = r.X + 18 * S, lx = r.X + 210 * S, lw = r.Width - 340 * S, ly = r.Y + 48 * S; double max = lanes.Max(l => Math.Max(l.Item2, double.IsNaN(l.Item3) ? 0 : l.Item3)) * 1.1; if (double.IsNaN(max) || max <= 0) max = 50;
+            var r = VisCard(g, x, y, w, 60 * S + (lanes.Count + dead.Count) * 40 * S + 56 * S, cap, st);
+            float nx = r.X + 18 * S, lx = r.X + 210 * S, lw = r.Width - 340 * S, ly = r.Y + 48 * S; double max = lanes.Select(l => Math.Max(l.Item2, double.IsNaN(l.Item3) ? 0 : l.Item3)).DefaultIfEmpty(0).Max() * 1.1; if (double.IsNaN(max) || max <= 0) max = 50;
             double best = lanes.Where(l => !double.IsNaN(l.Item2)).Select(l => l.Item2).DefaultIfEmpty(0).Min();
             bool live = WindowsAnimates(); double cyc = 2.4, ph = live ? AnimT % cyc / cyc : 1;
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -145,6 +147,13 @@ namespace AdeeboMeter
                     else Kit.Icon(g, "check", new RectangleF(lx - 2 * S, ly + 6 * S, 14 * S, 14 * S), Theme.Green);
                 }
                 using (var vb = new SolidBrush(l.Item2 == best ? Theme.LvText(0) : Theme.Sub)) g.DrawString(l.Item2.ToString("0", CultureInfo.CurrentCulture) + " ms" + (two && !double.IsNaN(l.Item3) ? "  /  " + l.Item3.ToString("0", CultureInfo.CurrentCulture) : ""), Draw.fBodyB, vb, lx + lw + 12 * S, ly + 3 * S);
+                ly += 40 * S;
+            }
+            foreach (var l in dead)
+            {
+                using (var ib = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(l.Item1, Draw.fBody, ib, new RectangleF(nx, ly + 4 * S, lx - nx - 10 * S, 20 * S), nf);
+                Theme.Fill(g, new RectangleF(lx, ly + 6 * S, lw, 14 * S), 7 * S, Theme.Soft);
+                using (var vb = new SolidBrush(Theme.LvText(2))) g.DrawString(L.T("no answer"), Draw.fBodyB, vb, lx + lw + 12 * S, ly + 2 * S);
                 ly += 40 * S;
             }
             g.SmoothingMode = sm;

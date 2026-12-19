@@ -235,7 +235,7 @@ namespace AdeeboMeter
             {
                 var mr = new RectangleF(x, my, w, mh);
                 Theme.Fill(g, mr, 10 * S, hc ? SystemColors.Window : Navy2);
-                int lv = snap.Level; var dr = mir(new RectangleF(mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S)); Draw.LvDot(g, lv, dr.X, dr.Y, 9 * S, 9 * S); meterRect = mr;
+                int lv = snap.Shown; var dr = mir(new RectangleF(mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S)); Draw.LvDot(g, lv, dr.X, dr.Y, 9 * S, 9 * S); meterRect = mr;
                 int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: the same live state as the headline - a problem is named, never "All quiet" */
                 string mt = issue != "" ? issue : lv == 1 ? L.T("Busy · holding") : snap.Waiting ? L.T("Checking") : L.T("All quiet");
                 using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = tfmt())

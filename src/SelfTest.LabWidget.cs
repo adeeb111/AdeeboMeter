@@ -294,6 +294,21 @@ namespace AdeeboMeter
                 if (!sum.Contains("all 8 layers fine")) bad.Add("all fine no longer said: " + sum);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 17 Dec: the two families from the agents' report - "unknown called fine" and "still checking shown as fine"
+            T("unknown is never fine: waiting is grey everywhere, a run that checked nothing isn't happy, no-such-name isn't green", () =>
+            {
+                var bad = new List<string>();
+                var sn = new Snap { Level = 0, Waiting = true }; if (sn.Shown != Levels.Unknown) bad.Add("waiting snap shows " + sn.Shown);
+                sn.Waiting = false; if (sn.Shown != 0) bad.Add("measured fine snap shows " + sn.Shown);
+                sn.Waiting = true; sn.Level = 2; if (sn.Shown != 2) bad.Add("a known problem while still checking shows " + sn.Shown);
+                var unk = new List<string[]> { new[] { "-1", "SECTION" }, new[] { "3", "a" }, new[] { "3", "b" } };
+                if (BuddyReact.ToolMood(unk) == "happy") bad.Add("a run that checked nothing made the buddy happy");
+                var ok = new List<string[]> { new[] { "0", "a" }, new[] { "3", "b" } }; if (BuddyReact.ToolMood(ok) != "happy") bad.Add("a run with a fine part isn't happy: " + BuddyReact.ToolMood(ok));
+                var red = new List<string[]> { new[] { "3", "a" }, new[] { "2", "b" } }; if (BuddyReact.ToolMood(red) != "tears") bad.Add("red run: " + BuddyReact.ToolMood(red));
+                if (StreamCheck.DnsFailText(System.Net.Sockets.SocketError.TimedOut).Contains("doesn't exist")) bad.Add("a DNS timeout was called no-such-name");
+                if (!StreamCheck.DnsFailText(System.Net.Sockets.SocketError.HostNotFound).Contains("doesn't exist")) bad.Add("host not found lost its words");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             // 16 Dec (work PC flipped between 1.1, 1.1.5 and 1.1.8): "start with Windows" belongs to the newest copy that exists
             T("autostart: the newest copy that exists keeps start with Windows, an older installed one never does", () =>
             {

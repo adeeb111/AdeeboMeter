@@ -165,7 +165,7 @@ namespace AdeeboMeter
             if (m.Success) { int ty = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), co = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); rows.Add(R(3, (v6 ? "ICMPv6 " : "ICMP ") + ty + "/" + co, Explain(v6, ty, co), "", "")); return rows; }
             var l = Load(input, rows); if (l == null) return rows;
             var errs = l.Where(k => (k.Proto == 1 && k.Payload.Length >= 8 && (k.Payload[0] == 3 || k.Payload[0] == 5 || k.Payload[0] == 11 || k.Payload[0] == 12)) || (k.Proto == 58 && k.Payload.Length >= 8 && k.Payload[0] >= 1 && k.Payload[0] <= 4)).ToList();
-            if (errs.Count == 0) { rows.Add(R(0, "ICMP errors", "none in this capture", "", "p")); return rows; }
+            if (errs.Count == 0) { bool capped = l.Count >= Pcap.MaxPackets; rows.Add(R(capped ? Levels.Unknown : 0, "ICMP errors", capped ? "none in the first " + Pcap.MaxPackets.ToString("N0", CultureInfo.CurrentCulture) + " packets - the rest of the capture wasn't read" : "none in this capture", "", "p")); return rows; }   /* 17 Dec (T12-22): a cut capture can't say "none" */
             rows.Add(R(-1, "WHAT IT SHOWS", errs.Count + " error messages", "", "p"));
             foreach (var g in errs.GroupBy(k => (k.V6 ? "v6 " : "") + k.Payload[0] + "/" + k.Payload[1] + " from " + k.Src).OrderByDescending(g => g.Count()).Take(30))
             {

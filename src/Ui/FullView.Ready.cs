@@ -61,7 +61,7 @@ namespace AdeeboMeter
             int rilv; bool liveBad = LiveIssue(out rilv) != "";
             Color tc = !t.Known || t.Info || (liveBad && t.Lv == 0) ? Theme.Muted : Theme.LvText(t.Lv);   /* review r2: an earlier "Fine" under a live problem is never green - it shows grey with its age */   /* "Checked" (only information came back) is never green */
             Glyphs.Tile(g, t.Icon, new RectangleF(r.X + 16 * S, r.Y + 16 * S, 40 * S, 40 * S), t.Known && t.Lv > 0 ? tc : Theme.Blue, 10 * S);
-            string state = !t.Known ? L.T("Not checked yet") : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : L.T("Fine");
+            string state = !t.Known ? L.T("Not checked yet") : t.Info ? L.T("Checked") : t.Lv == 2 ? L.T("Problem") : t.Lv == 1 ? L.T("Look") : liveBad ? L.T("Fine before") : L.T("Fine");   /* 17 Dec: an earlier "Fine" under a live problem doesn't say "Fine" */
             string said = t.Line; foreach (var pre in new[] { t.Title + " - ", L.T(t.Title) + " - " }) if (said.StartsWith(pre, StringComparison.Ordinal)) said = said.Substring(pre.Length);   /* the card already says its own name */
             string line = !t.Known ? L.T("Run the check before you start - it takes a few seconds.") : (said != "" ? SectionSay.Brief(said) : t.Info ? L.T("Checked") : L.T("Nothing to do")) + "  ·  " + Checkups.Ago(t.At);
             string bt = L.T(t.Known ? "Check again" : "Check"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(r.Right - 18 * S - bs.Width - 28 * S, r.Y + 22 * S, bs.Width + 28 * S, 36 * S);
@@ -81,7 +81,8 @@ namespace AdeeboMeter
                         var pr = new RectangleF(p.Item2.X, cy + p.Item2.Y, p.Item2.Width, p.Item2.Height); string id = p.Item1.Id;
                         var kept = ToolMemory.Latest(id, 7 * 1440); int lv = kept == null ? 3 : ToolMemory.Level(kept);
                         Theme.Fill(g, pr, 14 * S, Theme.Soft); if (lv == 1 || lv == 2) Theme.Stroke(g, pr, 14 * S, Theme.LvText(lv), 1);
-                        g.DrawString(L.T(p.Item1.Title), Draw.fSmall, lv == 1 || lv == 2 ? sb : sub, new RectangleF(pr.X + 11 * S, pr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, pr.Width - 16 * S, chipH), nw);
+                        using (var cb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub))   /* 17 Dec: the chip's own colour, not the card's */
+                        g.DrawString(L.T(p.Item1.Title), Draw.fSmall, cb, new RectangleF(pr.X + 11 * S, pr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, pr.Width - 16 * S, chipH), nw);
                         string go = "tool:" + id; Act(canvas, pr, delegate { FixGo(go); }); canvas.Acc.Add(Tuple.Create(L.T(p.Item1.Title), Rectangle.Round(pr), (Action)delegate { FixGo(go); }));
                     }
                     if (moreLab != "")

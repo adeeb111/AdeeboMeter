@@ -3,6 +3,7 @@
 // finishing, an outage beginning or ending, points earned, waking up - then settles back. Always the round face.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AdeeboMeter
 {
@@ -63,8 +64,20 @@ namespace AdeeboMeter
         {
             if (stopped) { Set("smug", 0); return; }
             if (rows == null || rows.Count == 0) { Set("speechless", 6); return; }
-            int worst = 0; foreach (var r in rows) { int lv; if (r.Length > 0 && int.TryParse(r[0], out lv) && lv > worst && lv <= 2) worst = lv; }
-            Set(worst == 2 ? "tears" : worst == 1 ? "worried" : "happy", worst == 2 ? 8 : 6);
+            Set(ToolMood(rows), ToolLevel(rows) == 2 ? 8 : 6);
+        }
+        // 17 Dec: the rows' level (section headers -1 left out) through the one rule - a run that measured nothing (every row
+        // unknown) is "speechless", never happy
+        internal static int ToolLevel(List<string[]> rows)
+        {
+            var lvs = new List<int>(); foreach (var r in rows) { int lv; if (r.Length > 0 && int.TryParse(r[0], out lv) && lv >= 0) lvs.Add(lv); }
+            if (lvs.Count == 0) return Levels.Unknown;
+            if (lvs.Contains(Levels.Bad)) return Levels.Bad; if (lvs.Contains(Levels.Look)) return Levels.Look;
+            return lvs.Contains(Levels.Fine) ? Levels.Fine : Levels.Unknown;   /* some fine, some unknown: fine for the face (a part was checked) */
+        }
+        internal static string ToolMood(List<string[]> rows)
+        {
+            int w = ToolLevel(rows); return w == 2 ? "tears" : w == 1 ? "worried" : w == 0 ? "happy" : "speechless";
         }
     }
 }

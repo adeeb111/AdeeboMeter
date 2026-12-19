@@ -20,6 +20,8 @@ namespace AdeeboMeter
 {
     static class Ask
     {
+        // 17 Dec (T30-3): 3 is "not measured" - never told as a warning; only 1 and 2 are problems
+        static bool Bad(int lv) { return lv == 1 || lv == 2; }
         public sealed class Fact { public string Name = "", Icon = "", Value = "", Usual = ""; public int Lv = 3; public float Frac; }
         public sealed class Reply
         {
@@ -236,7 +238,7 @@ namespace AdeeboMeter
                 else if (cpu.Lv == 1 || mem.Lv == 1 || disk.Lv == 1) Say(r, 1, "Your PC is busy, not stuck", top != null ? "Busiest app: " + top.Name : "");
                 else Say(r, 0, "Your PC has room to spare right now", "Processor, memory and disk all have headroom");
                 r.Acts.Add(new[] { "Investigate", CaseOf(id) }); r.Acts.Add(new[] { "See what's using it", "procs" });
-                if (room != null && room.Lv >= 1) r.Acts.Add(new[] { "Open My storage", "storage" });
+                if (room != null && Bad(room.Lv)) r.Acts.Add(new[] { "Open My storage", "storage" });
                 return r;
             }
             if (id == "drops")
@@ -252,10 +254,10 @@ namespace AdeeboMeter
             bool realtime = id == "game" || id == "calls" || id == "trade";
             // the network, from your PC outwards: the first part that's wrong is the answer
             if (router.Lv == 2) Say(r, 2, "The link to your router is the slow part", "Wi-Fi or cable - everything past it waits on this");
-            else if (loss.Lv >= 1) Say(r, loss.Lv, "Packets are getting lost on the way", realtime ? "Lost packets are what makes games jump and voices break" : "Lost packets are sent again - pages crawl");
-            else if (realtime && jit.Lv >= 1) Say(r, jit.Lv, "Replies arrive unevenly (jitter)", "Games and calls feel this more than downloads do");
-            else if (dns.Lv >= 1 && dns.Lv > inet.Lv) Say(   /* hunt 19 H1-9: names slower than the internet is slow - not only when the internet is perfect */r, dns.Lv, "Names are slow - DNS, not your connection", "Your router and the internet answer fine; looking up names is the wait");
-            else if (inet.Lv >= 1) Say(r, inet.Lv, "The delay starts past your router", "Your provider or the internet beyond - not your Wi-Fi");
+            else if (Bad(loss.Lv)) Say(r, loss.Lv, "Packets are getting lost on the way", realtime ? "Lost packets are what makes games jump and voices break" : "Lost packets are sent again - pages crawl");
+            else if (realtime && Bad(jit.Lv)) Say(r, jit.Lv, "Replies arrive unevenly (jitter)", "Games and calls feel this more than downloads do");
+            else if (Bad(dns.Lv) && (dns.Lv > inet.Lv || !Bad(inet.Lv))) Say(   /* hunt 19 H1-9: names slower than the internet is slow - not only when the internet is perfect */r, dns.Lv, "Names are slow - DNS, not your connection", "Your router and the internet answer fine; looking up names is the wait");
+            else if (Bad(inet.Lv)) Say(r, inet.Lv, "The delay starts past your router", "Your provider or the internet beyond - not your Wi-Fi");
             else if (router.Lv == 1) Say(r, 1, "The link to your router is a little slow", "Not broken - worth a look if it stays");
             else if (cpu.Lv == 2) Say(r, 2, realtime ? "Your internet might not be the problem" : "Your PC is the busy one, not the internet", "The network is fine; the processor is at " + cpu.Value);
             else if (mem.Lv == 2) Say(r, 2, realtime ? "Your internet might not be the problem" : "Your PC is short of memory, not the internet", "The network is fine; memory is at " + mem.Value + " and Windows is swapping to disk");   /* hunt 19 H1-6 */

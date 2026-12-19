@@ -210,7 +210,10 @@ namespace AdeeboMeter
                 var ok = kv.Value.Where(z => !double.IsNaN(z.Item2)).Select(z => z.Item2).OrderBy(z => z).ToList(); double up = 100.0 * ok.Count / kv.Value.Count;
                 var lastDown = kv.Value.LastOrDefault(z => double.IsNaN(z.Item2));
                 string p50 = ok.Count > 0 ? Math.Round(ok.Count % 2 == 1 ? ok[ok.Count / 2] : (ok[ok.Count / 2 - 1] + ok[ok.Count / 2]) / 2).ToString(CultureInfo.InvariantCulture) : "-", p95 = ok.Count > 0 ? Math.Round(ok[Math.Min(ok.Count - 1, (int)(ok.Count * 0.95))]).ToString(CultureInfo.InvariantCulture) : "-";
-                rows.Add(R(up >= 99.9 ? 0 : up >= 99 ? 1 : 2, kv.Key, (ok.Count == kv.Value.Count ? "100" : Math.Min(99.99, Math.Floor(up * 100) / 100).ToString(up >= 99.95 ? "0.00" : "0.0", CultureInfo.InvariantCulture)) + "% up · " + kv.Value.Count + " scheduled checks · p50 " + p50 + " ms · p95 " + p95 + " ms" + (lastDown != null ? " · last down " + lastDown.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) : ""), ManualNote(manual, kv.Key), "m"));
+                // 17 Dec (T15-4): one or two checks can't stand for "100% up for 7 days" - green only when the checks span most of the period
+                double spanH = (kv.Value[kv.Value.Count - 1].Item1 - kv.Value[0].Item1).TotalHours;
+                bool thin = kv.Value.Count < 12 || spanH < d * 24 * 0.5;
+                rows.Add(R(up < 99 ? 2 : up < 99.9 ? 1 : thin ? Levels.Unknown : 0, kv.Key + (thin ? " (too few checks to call it)" : ""), (ok.Count == kv.Value.Count ? "100" : Math.Min(99.99, Math.Floor(up * 100) / 100).ToString(up >= 99.95 ? "0.00" : "0.0", CultureInfo.InvariantCulture)) + "% up · " + kv.Value.Count + " scheduled checks · p50 " + p50 + " ms · p95 " + p95 + " ms" + (lastDown != null ? " · last down " + lastDown.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) : ""), ManualNote(manual, kv.Key), "m"));
             }
             return rows;
         }
