@@ -90,7 +90,8 @@ namespace AdeeboMeter
                                 var f = new In { Id = id, Name = name, Size = size, Dir = DropDir, Tmp = Path.Combine(Staging, Guid.NewGuid().ToString("N").Substring(0, 12) + ".part") };
                                 f.Fs = new FileStream(f.Tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                                 try { File.SetAttributes(f.Tmp, FileAttributes.Hidden); } catch (IOException) { }
-                                lock (fk) ins[id] = f;
+                                bool late; lock (fk) { late = filesEnded || St != State.Paired; if (!late) ins[id] = f; }
+                                if (late) { Drop(f, null); return; }   /* 19 Dec (T69-2): allowed just as the session ended - the staging file goes, nothing is registered */
                                 Seal("{\"t\":\"fok\",\"id\":\"" + J(id) + "\"}");
                             }
                             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote file: " + e.Message); Seal("{\"t\":\"fno\",\"id\":\"" + J(id) + "\",\"why\":\"couldn't save on the PC\"}"); }
@@ -149,9 +150,10 @@ namespace AdeeboMeter
             try { if (File.Exists(f.Tmp)) { File.SetAttributes(f.Tmp, FileAttributes.Normal); File.Delete(f.Tmp); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (why != null) Seal("{\"t\":\"err\",\"msg\":\"" + J("The file didn't arrive - " + why + ".") + "\"}");
         }
+        bool filesEnded;
         void FilesEnd()
         {
-            List<In> l; lock (fk) { l = ins.Values.ToList(); foreach (var o in outs.Values) { o.Cancel = true; o.Ev.Set(); } }
+            List<In> l; lock (fk) { filesEnded = true; l = ins.Values.ToList(); foreach (var o in outs.Values) { o.Cancel = true; o.Ev.Set(); } }
             foreach (var f in l) Drop(f, null);
         }
         static string SafeName(string n)
@@ -197,7 +199,7 @@ namespace AdeeboMeter
                     using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                     {
                         int r;
-                        while ((r = fs.Read(buf, 0, buf.Length)) > 0)
+                        while (sent < fi.Length && (r = fs.Read(buf, 0, (int)Math.Min(buf.Length, fi.Length - sent))) > 0)   /* 19 Dec (T69-3): never past the size announced to the phone */
                         {
                             // AM-CG-370: a phone that stops acknowledging for a minute ends this transfer, not the session
                             var idle = DateTime.UtcNow; int seen = o.Acked;
@@ -208,6 +210,7 @@ namespace AdeeboMeter
                             Thread.Sleep(50);   /* at most 20 pieces a second: the relay allows 40 a second for everything */
                         }
                     }
+                    if (sent != fi.Length) { say(L.T("The file got shorter while it was being sent - stopped. Send it again once it's finished changing.")); return; }
                     Seal("{\"t\":\"fend\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"size\":" + sent.ToString(CultureInfo.InvariantCulture) + "}");
                     // AM-CG-369: "sent" is not "the phone has it" - wait for the phone to say so
                     say(L.T("Sent - waiting for the phone to confirm..."));

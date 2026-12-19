@@ -7893,3 +7893,6 @@ Windows didn't let Explorer be restarted from here - sign out and back in to ref
 Off - your IT team switched online lookups off.	Désactivé - votre équipe informatique a désactivé les recherches en ligne.
 measured	mesuré
 some rooms on another network	certaines pièces sur un autre réseau
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	Le fichier a raccourci pendant l'envoi - arrêté. Renvoyez-le quand il aura fini de changer.
+Put this game back to the servers it came with? Your changes to it are removed.	Remettre ce jeu sur ses serveurs d'origine ? Vos modifications seront supprimées.
+Toronto closes	Toronto ferme

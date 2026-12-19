@@ -28,7 +28,8 @@ namespace AdeeboMeter
         static void SetPin(string id, bool on)
         {
             var l = MyPins(); l.Remove(id); if (on) l.Add(id);
-            Cfg.TbPins = string.Join(",", l.Distinct().Take(12)); Cfg.Save();
+            l = l.Distinct().ToList(); if (l.Count > 12) l = l.Skip(l.Count - 12).ToList();   /* 19 Dec (T72-2/T72-3): the newest pin stays - the oldest gives way */
+            Cfg.TbPins = string.Join(",", l); Cfg.Save();
         }
         string idxBackQ = null; int idxBackY;   /* Back from a tool returns to the same spot in the index */
         void OpenFromIndex(string id) { idxBackQ = tbQ; idxBackY = -tbCanvas.AutoScrollPosition.Y; tbSearch.Box.Text = ""; OpenTool(id); }

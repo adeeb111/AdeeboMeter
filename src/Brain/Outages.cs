@@ -67,13 +67,13 @@ namespace AdeeboMeter
                 if (System.Windows.Forms.Application.MessageLoop)
                 {
                     /* hunt 19 H5-11: a read that failed isn't tried again on every paint (a minute apart); a list another thread filled still says it landed */
-                    lock (k) if (!refreshing && (DateTime.UtcNow - coldFailed).TotalSeconds > 60) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; lock (k) need = all == null; if (need) { var r = Compute(m, 7); lock (k) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } Landed++; } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); lock (k) coldFailed = DateTime.UtcNow; } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
+                    lock (k) if (!refreshing && (DateTime.UtcNow - coldFailed).TotalSeconds > 60) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; int gc; lock (k) { need = all == null; gc = gen; } if (need) { var r = Compute(m, 7); lock (k) if (gen == gc && all == null) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } Landed++;   /* 19 Dec (T73-2): a "That was me" made meanwhile wins on the cold path too */ } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); lock (k) coldFailed = DateTime.UtcNow; } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
                     return new List<O>();
                 }
                 lock (cold)
                 {
                     lock (k) if (all != null) have = all;
-                    if (have == null) { have = Compute(m, want); lock (k) { all = have; allAt = DateTime.UtcNow; allDays = want; } }
+                    if (have == null) { int gc2; lock (k) gc2 = gen; have = Compute(m, want); lock (k) { if (gen == gc2 && all == null) { all = have; allAt = DateTime.UtcNow; allDays = want; } else if (all != null) have = all; } }
                 }
             }
             var from = DateTime.Today.AddDays(-(days - 1)); return days >= allDays ? have.ToList() : have.Where(o => o.From >= from || o.Ongoing || o.To >= from).ToList();   /* 19 Dec (H1-33): one still running (or ending) inside the window counts, and callers get their own list */

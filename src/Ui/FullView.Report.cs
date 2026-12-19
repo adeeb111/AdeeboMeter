@@ -65,8 +65,13 @@ namespace AdeeboMeter
                     wl.Links.Clear(); wl.Links.Add(lead.Length, rd.Length, "read"); wl.Links.Add(lead.Length + rd.Length + 3, dl.Length, "del");
                     wl.LinkClicked += delegate(object s2, LinkLabelLinkClickedEventArgs e2)
                     {
-                        if ((string)e2.Link.LinkData == "read") AskCard.Show(f, Relay.WaitingText(), L.T("Waiting to send"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        else if (AskCard.Show(f, L.T("Delete the waiting report(s)? They won't be sent."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) { wl.Text = Relay.DropWaiting() ? L.T("Deleted - nothing is waiting.") : L.T("Couldn't delete them."); wl.Links.Clear(); }
+                        if ((string)e2.Link.LinkData == "read")
+                        {   /* 19 Dec (T68-2): the whole of every waiting report, in a window that scrolls - a card cut it to three lines */
+                            string wf = System.IO.Path.Combine(Program.DataDir, "reports-waiting.txt");
+                            try { SafeFile.WriteText(wf, Relay.WaitingText().Replace("\n", "\r\n")); using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "notepad.exe"), "\"" + wf + "\"") { UseShellExecute = false })) { } }
+                            catch (Exception e3) { if (e3 is OutOfMemoryException) throw; Program.Log("waiting reports: " + e3.Message); AskCard.Show(f, Relay.WaitingText(), L.T("Waiting to send"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
+                        }
+                        else if (AskCard.Show(f, L.T("Delete the waiting report(s)? They won't be sent."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) { try { System.IO.File.Delete(System.IO.Path.Combine(Program.DataDir, "reports-waiting.txt")); } catch (Exception e4) { if (!(e4 is System.IO.IOException || e4 is UnauthorizedAccessException)) throw; } wl.Text = Relay.DropWaiting() ? L.T("Deleted - nothing is waiting.") : L.T("Couldn't delete them."); wl.Links.Clear(); }
                     };
                     f.Controls.Add(wl); f.ClientSize = new Size(f.ClientSize.Width, Math.Max(f.ClientSize.Height, wl.Bottom + Sc(14)));
                 }

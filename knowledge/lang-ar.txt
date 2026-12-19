@@ -7881,3 +7881,6 @@ Windows didn't let Explorer be restarted from here - sign out and back in to ref
 Off - your IT team switched online lookups off.	متوقف - أوقف فريق تقنية المعلومات عمليات البحث عبر الإنترنت.
 measured	قيس
 some rooms on another network	بعض الغرف على شبكة أخرى
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	صار الملف أقصر أثناء إرساله - توقف. أرسله مجددًا عندما ينتهي من التغيّر.
+Put this game back to the servers it came with? Your changes to it are removed.	إعادة هذه اللعبة إلى خوادمها الأصلية؟ ستُحذف تغييراتك عليها.
+Toronto closes	تُغلق بورصة تورونتو

@@ -496,8 +496,10 @@ namespace AdeeboMeter
         }
         int ShTop(List<string> a, ShCtx c)
         {
-            int iters = 0, ni = a.IndexOf("-n"); if (ni >= 0 && ni + 1 < a.Count) int.TryParse(a[ni + 1], out iters);
-            double delay = 2; int di = a.IndexOf("-d"); if (di >= 0 && di + 1 < a.Count) double.TryParse(a[di + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out delay); delay = Math.Max(0.5, Math.Min(60, delay));
+            /* 19 Dec (T70-8): "-n 5" and "-n5" (and -d the same way), as procps takes them */
+            Func<string, string> opt = f => { int i = a.IndexOf(f); if (i >= 0 && i + 1 < a.Count) return a[i + 1]; var j = a.FirstOrDefault(z => z.StartsWith(f, StringComparison.Ordinal) && z.Length > f.Length); return j != null ? j.Substring(f.Length) : null; };
+            int iters = 0; string nv = opt("-n"); if (nv != null) int.TryParse(nv, NumberStyles.Integer, CultureInfo.InvariantCulture, out iters);
+            double delay = 2; string dv = opt("-d"); if (dv != null && !double.TryParse(dv, NumberStyles.Float, CultureInfo.InvariantCulture, out delay)) delay = 2; delay = Math.Max(0.5, Math.Min(60, delay));
             double machine;
             if (!c.Out.Screen || c.Job.Bg || a.Contains("-b")) { var once = PsWindow((int)(delay * 1000), c, out machine); foreach (var row in TopFrame(once, machine, 30, delay)) { foreach (var sg in row) O(c, sg.T, sg.C); O(c, "\n", ShFg); } return 0; }   /* #86: the footer says the window */
             for (int i = 0; !c.Job.Cancel && (iters <= 0 || i < iters); i++) { var l = PsWindow((int)(delay * 1000), c, out machine); if (c.Job.Cancel) break; var fr = TopFrame(l, machine, 25, delay); Ui(delegate { term.Live(fr); }); }
@@ -891,7 +893,7 @@ namespace AdeeboMeter
                 if (ch == '\\' && i + 1 < inp.Length) { cur.Append(inp[++i]); have = true; continue; }
                 if (char.IsWhiteSpace(ch)) { if (have) { items.Add(cur.ToString()); cur.Clear(); have = false; } continue; }
                 cur.Append(ch); have = true; }
-              if (q != '\0') { Err(c, "xargs: unmatched " + (q == '"' ? "double" : "single") + " quote"); return 1; }
+              if (q != '\0' && repl == null && delim == null) { Err(c, "xargs: unmatched " + (q == '"' ? "double" : "single") + " quote"); return 1; }   /* 19 Dec (T70-4): with -I, -d or -0 the input is whole lines/pieces - a quote is just a character there */
               if (have) items.Add(cur.ToString()); }
             // -I and -d read whole lines (or pieces between the delimiter), not blank-separated words
             if (repl != null || delim != null) items = (c.Stdin ?? "").Split(new[] { delim ?? "\n" }, StringSplitOptions.None).Select(z => z.TrimEnd('\r')).Where(z => z != "").ToList();

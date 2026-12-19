@@ -782,3 +782,31 @@ here are still open.
 | T63-5 | fixed | HttpSmall: one deadline across every redirect hop |
 | T64-2 | fixed | same as T63-3 |
 | T64-3 | fixed | bug report scrub: short names taken out as whole words only |
+| T65-2 | fixed | shell caps self-test: the worker keeps its own list, stops when the test gives up, and is joined |
+| T66-2 | fixed | game compare: runs ordered by their own time - a pasted older run isn't "latest" |
+| T66-3 | fixed | pcap: a first fragment's partial payload isn't decoded as the whole datagram |
+| T66-4 | fixed | therapy story: ties broken on purpose and said as shared |
+| T67-3 | fixed | LAN devices: parts that didn't finish keep the last complete answer, and are said |
+| T67-5 | fixed | lab points: a missing list is retried for two minutes, not three quick looks |
+| T67-6 | fixed | LAN names: empty answers aren't kept; late names still land |
+| T67-7 | fixed | group policy: a failed answer isn't cached for 5 minutes |
+| T68-1 | fixed | freeze card: a failed build doesn't block the next one |
+| T68-2 | fixed | waiting reports open whole in Notepad (copy removed when they're deleted) |
+| T69-2 | fixed | phone file: allowed as the session ends - staging file dropped, nothing registered |
+| T69-3 | fixed | phone file: never sends past the announced size; a shrunk file stops with a message (5 languages) |
+| T70-4 | fixed | xargs: quotes are plain characters with -I, -d, -0 |
+| T70-5 | fixed | airtime lab: neighbours seeded once the scan is in, unless you changed it |
+| T70-6 | fixed | DNS lab: the real walk shows only for the name picked now |
+| T70-7 | fixed | lab full screen: another lab replaces the open one |
+| T70-8 | fixed | top: -n5 / -d1 joined forms work |
+| T71-1 | fixed | freeze card: a generation number - a stale thread never registers a second card |
+| T72-2 | fixed | flow editor: back to 0.5 s once the script is small again |
+| T72-3 | fixed | pins: the newest pin stays, the oldest gives way |
+| T72-4 | fixed | VLSM / IPv6 split: prefix read as at most 3 digits - no overflow |
+| T73-2 | fixed | outages cold paths honour "That was me" made meanwhile |
+| T74-3 | fixed | support card: only a left click acts |
+| T75-1 | fixed | game editor: an edit clears the old test result; late answers for old values dropped |
+| T75-2 | fixed | Outlook place chip forgets the old forecast and asks for the new one |
+| T75-3 | fixed | game editor reset asks first (5 languages) |
+| T76-2 | fixed | Toronto line compares the close too (5 languages) |
+| T76-3 | fixed | price key dialog: key and service locked while it's checked |
