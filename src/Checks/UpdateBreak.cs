@@ -28,7 +28,7 @@ namespace AdeeboMeter
         public static List<Change> Changes(int days)
         {
             var l = new List<Change>(); string err; LastErr = "";
-            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", days * 24, 120, out err)   /* 19 Dec (T99-2): room past a fortnight of Defender and Store events - the cap came before the filter */.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || EvLog.Field(x.Xml, "updateTitle") != ""))
+            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", days * 24, 800, out err)   /* 19 Dec (T99-2): room past a fortnight of Defender and Store events - the cap came before the filter */.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || EvLog.Field(x.Xml, "updateTitle") != ""))
             {
                 string t = EvLog.Field(e.Xml, "updateTitle");
                 if (Defender(t)) continue;   /* Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking */
@@ -36,7 +36,7 @@ namespace AdeeboMeter
                 l.Add(new Change { T = e.T, What = app != null ? string.Format(L.T("{0} (Microsoft Store app)"), app) : t != "" ? Short(t) : L.T("a Windows update"),   /* i18n ML-4: what was installed, in the app's language */ Kind = app != null ? "app" : "update" });
             }
             if (!string.IsNullOrEmpty(err)) LastErr = err;   /* review 1.1.6 P3 #15 */
-            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20001", days * 24, 60, out err))   /* T99-2: USB plugs don't crowd out a network driver */
+            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20001", days * 24, 600, out err))   /* T99-2: USB plugs don't crowd out a network driver */
             {
                 // a driver that installed (status 0x0) for a device that can matter to the connection - not a USB stick,
                 // a phone, a printer or a mouse being plugged in
