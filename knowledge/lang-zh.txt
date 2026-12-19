@@ -7885,3 +7885,5 @@ During the test (Mb/s, by time)	测试期间（Mb/s，按时间）
 Already opening the lab - one moment.	实验室正在打开 - 请稍候。
 or more	或更多
 in all	总计
+Easy to read	易读
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	易读：Atkinson Hyperlegible，为低视力而设计 - 每个字母和数字都清楚可辨。

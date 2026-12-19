@@ -194,7 +194,7 @@ namespace AdeeboMeter
         {
             int n = L.Languages.Length; int w = Math.Min(Sc(1010), ClientSize.Width - Sc(24));
             var at0 = PointToClient(langBtn.Parent.PointToScreen(new Point(langBtn.Left + langBtn.Width / 2, langBtn.Bottom))); int room = ClientSize.Height - at0.Y - Sc(10);
-            Func<int, int> hOf = rws => (int)((22 + 12 + 34 + 16) * S + rws * (236 * S) + (rws - 1) * 14 * S + (18 + 52 + 12 + 26 + 18) * S);
+            Func<int, int> hOf = rws => (int)((22 + 12 + 34 + 16) * S + rws * (236 * S) + (rws - 1) * 14 * S + (18 + 52 + 12 + 26 + 18) * S + (FontChoiceShown() ? 50 * S : 0));
             langColsMin = 0; int cols = LangCols(w), rows = (n + cols - 1) / cols;
             while (hOf(rows) > room && cols < n) { cols++; rows = (n + cols - 1) / cols; langColsMin = cols; }
             int h = hOf(rows);
@@ -279,10 +279,39 @@ namespace AdeeboMeter
                 string right = L.T("Nothing changes until you click a card."); var rs = g.MeasureString(right, Draw.fSmall);
                 if (cx + rs.Width + 24 * S < pr.Right) g.DrawString(right, Draw.fSmall, sub, pr.Right - rs.Width - 18 * S, pr.Y + (pr.Height - rs.Height) / 2);
                 y = pr.Bottom + 12 * S;
+                if (FontChoiceShown()) y = PaintFontChoice(langSheet, g, x, y, w, HideLangSheet) + 10 * S;   /* 19 Dec (Adeeb): the type is picked where the language is */
                 g.DrawString(L.T("Arrow keys move, Enter picks, Esc closes") + "   ·   " + L.T("Arabic text reads right to left.")   /* release check 24 Nov: the window itself doesn't mirror, so it no longer says it does */, Draw.fSmall, muted, new RectangleF(x, y, w, 22 * S));
             }
         }
 
+        // 19 Dec (Adeeb: "not everyone likes our font"): Settings > Text as three chips, each written in its own type - on the
+        // language card and the welcome. Bangla, Arabic and Chinese always use Windows' fonts, so there the chips don't show.
+        internal static readonly string[][] FontChoices = { new[] { "brand", "AdeeboMeter" }, new[] { "windows", "Windows" }, new[] { "reading", "Easy to read" } };
+        static bool FontChoiceShown() { return !L.IsRtl && L.Code != "bn" && L.Code != "zh"; }
+        float PaintFontChoice(Control on, Graphics g, float x, float y, float w, Action before)
+        {
+            using (var sub = new SolidBrush(Theme.Sub)) using (var ink = new SolidBrush(Theme.Ink))
+            {
+                string lab = L.T("Text"); var ls = g.MeasureString(lab, Draw.fBodyB); g.DrawString(lab, Draw.fBodyB, sub, x, y + (36 * S - ls.Height) / 2);
+                float cx = x + ls.Width + 14 * S;
+                foreach (var fc in FontChoices)
+                {
+                    bool cur = Cfg.TextFont == fc[0];
+                    using (var f = Draw.FaceFont(fc[0], 15 * S))
+                    {
+                        string t = "Aa  " + L.T(fc[1]); var ts = g.MeasureString(t, f);
+                        var r = new RectangleF(cx, y, ts.Width + 28 * S + (cur ? 20 * S : 0), 36 * S);
+                        if (r.Right > x + w) break;
+                        Theme.Fill(g, r, 18 * S, cur ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 18 * S, cur ? Theme.Blue : Theme.Line, cur ? 1.5f * S : 1);
+                        g.DrawString(t, f, ink, r.X + 14 * S, r.Y + (r.Height - ts.Height) / 2);
+                        if (cur) Kit.Icon(g, "check", new RectangleF(r.Right - 28 * S, r.Y + 10 * S, 16 * S, 16 * S), Theme.Blue);
+                        string id = fc[0]; if (!cur) Act(on, r, delegate { if (before != null) before(); SetTextFont(id); }, L.T(fc[1]));
+                        cx = r.Right + 8 * S;
+                    }
+                }
+            }
+            return y + 36 * S;
+        }
         void PaintLangTile(Graphics g, string code, RectangleF r, bool cur, bool hot)
         {
             var look = LookOfLang(code); Color a = Hex(look[2], 255), b = Hex(look[3], 255); bool rtl = code == "ar";

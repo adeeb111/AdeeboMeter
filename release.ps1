@@ -44,7 +44,7 @@ if (-not $NoBuild) {
         $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
         $res += "/resource:$gz,AdeeboMeter.knowledge.$($k.BaseName).gz"
     }
-    # the Barlow fonts (assets\fonts, SIL Open Font License - assets\fonts\OFL-Barlow.txt) ride compressed the same way
+    # the fonts (assets\fonts, SIL Open Font License - OFL-Barlow.txt, OFL-AtkinsonHyperlegible.txt) ride compressed the same way
     foreach ($k in Get-ChildItem assets\fonts\*.ttf) {
         $b = [IO.File]::ReadAllBytes($k.FullName); $gz = "obj\$($k.BaseName).ttf.gz"
         $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)

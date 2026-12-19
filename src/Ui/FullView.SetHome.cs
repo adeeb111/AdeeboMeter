@@ -154,7 +154,8 @@ namespace AdeeboMeter
             if (c[0] == "use-change" && Cfg.Layout != "sidebar") c = new[] { c[0], c[1], "Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." };
             float top = y, pad = 20 * S, tw = w - 2 * pad;
             float th = g.MeasureString(L.T(c[2]), Draw.fBody, (int)tw).Height;
-            var card = new RectangleF(x, y, w, 150 * S + th);
+            bool fonts = c[0] == "use-change" && FontChoiceShown();   /* 19 Dec (Adeeb): the type is offered where Settings are explained */
+            var card = new RectangleF(x, y, w, 150 * S + th + (fonts ? 48 * S : 0));
             Theme.Fill(g, card, 14 * S, Theme.Card); Theme.Stroke(g, card, 14 * S, Kit.Accent("home"), 1.5f * S);
             y += 16 * S;
             using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Welcome · {0} of 4"), st + 1), Draw.fTiny, m, x + pad, y);
@@ -164,6 +165,7 @@ namespace AdeeboMeter
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
             using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
+            if (fonts) y = PaintFontChoice(overviewCanvas, g, x + pad, y, tw, null) + 12 * S;
             // design 1 (go all, 2 Dec): a four-part bar - the parts done and this one filled, the rest grey (was dots)
             { float bw = Math.Min(160 * S, w * 0.3f), sw = (bw - 3 * 4 * S) / 4, dx = x + pad; for (int i = 0; i < 4; i++) { Theme.Fill(g, new RectangleF(dx, y + 14 * S, sw, 4 * S), 2 * S, i <= st ? Kit.Accent("home") : Theme.Line); dx += sw + 4 * S; } }
             float bx = x + w - pad;

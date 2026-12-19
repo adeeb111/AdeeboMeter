@@ -417,21 +417,7 @@ namespace AdeeboMeter
             if (brand != null) return;   /* once per process: a zoom change makes new sizes, not new copies of the font files */
             try
             {
-                var asm = typeof(Draw).Assembly; var pfc = new System.Drawing.Text.PrivateFontCollection();
-                foreach (var w in new[] { "Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold" })
-                    // R2-080: each font on its own - a damaged one never takes the others with it
-                    try
-                    {
-                        using (var rs = asm.GetManifestResourceStream("AdeeboMeter.font." + w + ".gz"))
-                        {
-                            if (rs == null) { Program.Log("font " + w + ": not in the exe"); continue; }
-                            byte[] data; using (var gz = new System.IO.Compression.GZipStream(rs, System.IO.Compression.CompressionMode.Decompress)) using (var ms = new MemoryStream()) { gz.CopyTo(ms); data = ms.ToArray(); }
-                            IntPtr mem = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, mem, data.Length);   /* kept for the life of the process: GDI+ and GDI read the font from it */
-                            pfc.AddMemoryFont(mem, data.Length);
-                            uint n; Native.AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out n);   /* the same font for GDI (Windows text boxes and labels) */
-                        }
-                    }
-                    catch (Exception fe) { Program.Log("font " + w + ": " + fe.Message); }   /* GDI+ reports a bad font file as OutOfMemoryException too */
+                var pfc = LoadSet("Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold");
                 brand = pfc;
                 foreach (var f in pfc.Families)
                 {
@@ -446,12 +432,48 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("Barlow font: " + e.Message); UiFam = UiSemi = UiDisp = "Segoe UI"; UiFamStyle = FontStyle.Regular; UiSemiStyle = UiDispStyle = FontStyle.Bold; }
         }
+        // the fonts in the exe, by name, into this process only
+        static System.Drawing.Text.PrivateFontCollection LoadSet(params string[] names)
+        {
+            var asm = typeof(Draw).Assembly; var pfc = new System.Drawing.Text.PrivateFontCollection();
+            foreach (var w in names)
+                // R2-080: each font on its own - a damaged one never takes the others with it
+                try
+                {
+                    using (var rs = asm.GetManifestResourceStream("AdeeboMeter.font." + w + ".gz"))
+                    {
+                        if (rs == null) { Program.Log("font " + w + ": not in the exe"); continue; }
+                        byte[] data; using (var gz = new System.IO.Compression.GZipStream(rs, System.IO.Compression.CompressionMode.Decompress)) using (var ms = new MemoryStream()) { gz.CopyTo(ms); data = ms.ToArray(); }
+                        IntPtr mem = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, mem, data.Length);   /* kept for the life of the process: GDI+ and GDI read the font from it */
+                        pfc.AddMemoryFont(mem, data.Length);
+                        uint n; Native.AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out n);   /* the same font for GDI (Windows text boxes and labels) */
+                    }
+                }
+                catch (Exception fe) { Program.Log("font " + w + ": " + fe.Message); }   /* GDI+ reports a bad font file as OutOfMemoryException too */
+            return pfc;
+        }
+        // 19 Dec (Adeeb: "not everyone likes our font"): Settings > Text > Easy to read - Atkinson Hyperlegible (Braille Institute,
+        // SIL Open Font License), made so every letter and digit looks different from the others. Its digits were remapped to the
+        // fixed-width ones, like Barlow's. Loaded only when picked: nobody who keeps Barlow pays for it.
+        static System.Drawing.Text.PrivateFontCollection reading; static string readingFam;
+        public const string ReadingName = "Atkinson Hyperlegible AM";
+        static void LoadReading()
+        {
+            if (reading != null) return;
+            try { reading = LoadSet("AtkinsonHyperlegibleAM-Regular", "AtkinsonHyperlegibleAM-Bold"); foreach (var f in reading.Families) if (f.Name == ReadingName) readingFam = f.Name; if (readingFam == null) Program.Log("reading font: not loaded - Windows' type is used"); }
+            catch (Exception e) { Program.Log("reading font: " + e.Message); reading = new System.Drawing.Text.PrivateFontCollection(); }
+        }
         // 5 Dec (Adeeb): Settings > Text - "AdeeboMeter" (Barlow, as the website) or "Windows" (Segoe UI). Arabic, Bengali and
         // Chinese always use Windows' faces: Barlow has none of their letters.
         static object[] brandFams; static string winSemi;
         static void PickFamilies()
         {
-            if (Cfg.TextFont != "windows" && brandFams != null)
+            if (Cfg.TextFont == "reading")
+            {
+                LoadReading();
+                if (readingFam != null) { UiFam = readingFam; UiFamStyle = FontStyle.Regular; UiSemi = readingFam; UiSemiStyle = FontStyle.Bold; UiDisp = readingFam; UiDispStyle = FontStyle.Bold; return; }
+            }
+            if (Cfg.TextFont == "brand" && brandFams != null)
             {
                 var b = brandFams; UiFam = (string)b[0]; UiFamStyle = (FontStyle)b[1]; UiSemi = (string)b[2]; UiSemiStyle = (FontStyle)b[3]; UiDisp = (string)b[4]; UiDispStyle = (FontStyle)b[5];
                 return;
@@ -467,9 +489,18 @@ namespace AdeeboMeter
             return new Font(L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : "Georgia", px, FontStyle.Bold, GraphicsUnit.Pixel);
         }
         public static FontFamily UiFamilyName() { return UiFamily(UiFam); }
+        // a sample of each Text choice in its own type, for the chips that offer them ("brand", "windows", "reading")
+        public static Font FaceFont(string id, float px)
+        {
+            string fam = null; FontStyle st = FontStyle.Regular;
+            if (id == "reading") { LoadReading(); fam = readingFam; }
+            else if (id == "brand" && brandFams != null) { fam = (string)brandFams[0]; st = (FontStyle)brandFams[1]; }
+            return new Font(fam != null ? UiFamily(fam) : new FontFamily("Segoe UI"), Px(px), st, GraphicsUnit.Pixel);
+        }
         static FontFamily UiFamily(string name)
         {
             if (brand != null) foreach (var f in brand.Families) if (f.Name == name) return f;
+            if (reading != null) foreach (var f in reading.Families) if (f.Name == name) return f;
             return new FontFamily(name);
         }
         static string bengaliFontFamily;
@@ -514,7 +545,7 @@ namespace AdeeboMeter
         public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; PickFamilies(); }
         // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
         static string fontKey;
-        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : ""; }
+        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : Cfg.TextFont == "reading" ? "reading" : ""; }
         // after a language or Text change: the set for this scale and the new type (made once, then kept)
         public static void UseLanguageFonts() { if (fName != null) Use(S); }
         public static void Init(float s)
