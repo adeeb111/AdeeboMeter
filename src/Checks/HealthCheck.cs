@@ -109,8 +109,8 @@ namespace AdeeboMeter
             Native.SYSTEM_POWER_STATUS ps;
             if (Native.GetSystemPowerStatus(out ps))
             {
-                bool batt = ps.ACLineStatus == 0, saver = ps.SystemStatusFlag == 1;
-                add(saver ? 1 : 0, "Power", (batt ? "on battery" + (ps.BatteryLifePercent <= 100 ? " " + ps.BatteryLifePercent + "%" : "") : "plugged in")   /* 255 = Windows doesn't know */ + (saver ? " · battery saver ON" : ""),
+                bool batt = ps.ACLineStatus == 0, saver = ps.SystemStatusFlag == 1, unk = ps.ACLineStatus != 0 && ps.ACLineStatus != 1;   /* 19 Dec (T47-5): 255 = Windows doesn't know - never "plugged in" */
+                add(saver ? 1 : unk ? 3 : 0, "Power", (batt ? "on battery" + (ps.BatteryLifePercent <= 100 ? " " + ps.BatteryLifePercent + "%" : "") : unk ? "power source not reported" : "plugged in")   /* 255 = Windows doesn't know */ + (saver ? " · battery saver ON" : ""),
                     saver ? Voice.P("Battery saver is slowing things down on purpose. Plug in if it feels sluggish.", "Battery saver is on and throttles performance.") : "Not throttled.");
             }
             return rows;

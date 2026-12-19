@@ -7853,3 +7853,21 @@ The broker's server is there, but nothing answers on that port - check the port 
 TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP 正常，但安全握手中断 - 服务器使用旧版 TLS，或中间的代理或过滤器切断了它。
 TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS 握手失败：旧版 TLS，或路径中的某些设备中断了握手。
 No way out from this PC was found	未找到从此电脑出去的路径
+The lab page couldn't be written to the data folder.	无法将实验室页面写入数据文件夹。
+This path is too big to hand over.	这条路径太大，无法传递。
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	实验室已在浏览器中打开 - 请切换到它的标签页（未找到 Edge，因此无法在单独的窗口中打开）。
+The lab couldn't be opened:	无法打开实验室：
+Riot's own network - regions are estimates until Find my match server finds yours.	Riot 自己的网络 - 在“找到我的比赛服务器”找到你的服务器之前，区域都是估计值。
+Riot's own network - regions are estimates.	Riot 自己的网络 - 区域为估计值。
+Valve's own server list - real relays, refreshed when you ask.	Valve 自己的服务器列表 - 真实的中继，按你的要求刷新。
+Runs in public cloud regions - these are the regions it uses.	运行在公有云区域中 - 这些是它使用的区域。
+Blizzard's own data centres - regions are estimates.	Blizzard 自己的数据中心 - 区域为估计值。
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	大多为玩家自建的对局：这里显示的是你到该区域的路径，而不是到其他玩家的。
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	自 19 Nov 2026 起已在 PS5 和 Xbox 上推出 - 尚未宣布 PC 版本。
+Roblox's own data centres - regions are estimates.	Roblox 自己的数据中心 - 区域为估计值。
+Add your server's address in Edit.	在“编辑”中添加你的服务器地址。
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 角落小组件显示体育时，以同样的频率访问同样的来源，即使此窗口已关闭。
+every hour while the corner widget shows the weather (or rain-soon is on).	角落小组件显示天气时（或开启了即将下雨提醒）每小时一次。
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	无 - 游戏专区已隐藏，因此它的后台检查已停止。
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows 不允许从这里重启资源管理器 - 请注销后重新登录以刷新任务栏。
+Off - your IT team switched online lookups off.	已关闭 - 你的 IT 团队关闭了在线查询。

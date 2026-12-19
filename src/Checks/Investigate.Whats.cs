@@ -62,7 +62,7 @@ namespace AdeeboMeter
             // the timeline around now: labelled as things that happened, never as causes
             Action around = () =>
             {
-                var evs = m.Events.Recent(40).Where(e => e.T > DateTime.Now.AddMinutes(-30) && e.Lv >= 1 && (e.Text ?? "").IndexOf("AdeeboMeter", StringComparison.Ordinal) < 0).OrderByDescending(e => e.T).Take(4).ToList();
+                var evs = m.Events.Recent(40).Where(e => e.T > DateTime.Now.AddMinutes(-30) && (e.Lv == 1 || e.Lv == 2) &&   /* T42-4: information events aren't "what went wrong around then" */ (e.Text ?? "").IndexOf("AdeeboMeter", StringComparison.Ordinal) < 0).OrderByDescending(e => e.T).Take(4).ToList();
                 foreach (var e in evs) r.Obs("m", 3, "Around then, " + e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), e.Text + " (happened then - not necessarily the cause)");
             };
 

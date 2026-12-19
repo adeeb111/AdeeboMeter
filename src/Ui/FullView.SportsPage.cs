@@ -234,7 +234,7 @@ namespace AdeeboMeter
             double net, jit, loss; double[] hist; lock (M.L) { net = M.NetPing.Avg(30); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
             var okv = hist.Where(v => !double.IsNaN(v)).ToList(); jit = okv.Count >= 3 ? Enumerable.Range(1, okv.Count - 1).Average(i => Math.Abs(okv[i] - okv[i - 1])) : double.NaN;
             int lv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 50 || jit > 20 ? 1 : 0;
-            int silv; bool sIssue = LiveIssue(out silv) != ""; if (sIssue && silv > lv) lv = silv;   /* review r2: ping can be fine while DNS fails - the headline's problem wins over "Stable" */
+            int silv; bool sIssue = LiveIssue(out silv) != ""; if (sIssue && (lv == 3 || silv > lv)) lv = silv;   /* 19 Dec (T45-3): a live problem beats "not measured" too (3 isn't worse than 1 or 2) */   /* review r2: ping can be fine while DNS fails - the headline's problem wins over "Stable" */
             Paper.Pill(g, sIssue && lv >= 1 ? L.T("Problem") : lv == 0 ? L.T("Stable") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Unsteady") : L.T("Checking"), x + w / 2, y + 50 * S, Paper.Lv(lv) == Paper.Up ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
             foreach (var kv in new[] { new[] { L.T("Latency:"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Jitter:"), double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Packet loss:"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 140 * S, dy); dy += 24 * S; }

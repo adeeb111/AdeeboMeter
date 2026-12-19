@@ -258,7 +258,7 @@ namespace AdeeboMeter
             var byCode = new Dictionary<string, List<Tuple<DateTime, double>>>();
             foreach (Match o in obsRx.Matches(json ?? ""))
             {
-                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d > DateTime.Today.AddDays(1)) continue;   /* T26-6: a day ahead of today isn't a real observation */
                 foreach (Match v in idxRx.Matches(o.Value))
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || x <= 0 || x > 1e6) continue;
@@ -284,7 +284,7 @@ namespace AdeeboMeter
             var byCode = new Dictionary<string, List<Tuple<DateTime, double>>>();
             foreach (Match o in obsRx.Matches(json ?? ""))
             {
-                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d > DateTime.Today.AddDays(1)) continue;   /* T26-6: a day ahead of today isn't a real observation */
                 foreach (Match v in valRx.Matches(o.Value))
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || x <= 0 || x > 1e6) continue;

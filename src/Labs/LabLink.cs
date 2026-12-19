@@ -277,12 +277,12 @@ namespace AdeeboMeter
         // lets the page save what it has (Adeeb, 22 Nov: "every click opens a new window")
         public static string Open(string json, bool breakIt, string views, string view, string arg)
         {
-            string page = PagePath(views); if (page == null) return "The lab page couldn't be written to the data folder.";
+            string page = PagePath(views); if (page == null) return L.T("The lab page couldn't be written to the data folder.");   /* 19 Dec (T32-3): these notes are seen in every language */
             var q = new List<string>(); if (breakIt) q.Add("mode=break"); if (!string.IsNullOrEmpty(view) && System.Text.RegularExpressions.Regex.IsMatch(view, "^[a-z]{2,8}$")) q.Add("view=" + view);
             if (!string.IsNullOrEmpty(arg) && System.Text.RegularExpressions.Regex.IsMatch(arg, "^[A-Za-z0-9_-]{1,40}$")) q.Add("arg=" + arg);
             string url = new Uri(page).AbsoluteUri + (q.Count > 0 ? "?" + string.Join("&", q) : "");
             if (json != null) url += "#path=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(json)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            if (url.Length > 30000) return "This path is too big to hand over.";   /* finding 39: checked before the open window is closed */
+            if (url.Length > 30000) return L.T("This path is too big to hand over.");   /* finding 39: checked before the open window is closed */
             string edge = Edge(), profile = Profile;
             if (edge != null) CloseOpenWindows();
             try
@@ -297,13 +297,13 @@ namespace AdeeboMeter
                 }
                 // hunters17 LAB17-L8: a browser tab can't be closed from here, so the second open in a session points at the first
                 // instead of leaving another tab behind each time
-                if ((DateTime.UtcNow - browserOpened).TotalMinutes < 30) { browserOpened = DateTime.UtcNow; return "The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window)."; }
+                if ((DateTime.UtcNow - browserOpened).TotalMinutes < 30) { browserOpened = DateTime.UtcNow; return L.T("The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window)."); }
                 using (Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })) { }   /* no Edge: the default browser, without the path (a file link loses the #) */
                 browserOpened = DateTime.UtcNow;
                 // finding 40: say what's lost - the chosen drawing, and that what's drawn or solved there stays in that browser
                 return "Edge wasn't found, so the lab opened in your browser as a plain page" + (json != null || !string.IsNullOrEmpty(view) || breakIt ? ", without the drawing you picked" : "") + ". Drawings and faults done there stay in that browser - AdeeboMeter can't list them or give points for them.";   /* R2-116 */
             }
-            catch (System.ComponentModel.Win32Exception e) { Program.Log("lab open: " + e.Message); return "The lab couldn't be opened: " + e.Message; }
+            catch (System.ComponentModel.Win32Exception e) { Program.Log("lab open: " + e.Message); return L.T("The lab couldn't be opened:") + " " + e.Message; }
         }
     }
 }

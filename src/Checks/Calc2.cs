@@ -363,14 +363,22 @@ namespace AdeeboMeter
         {
             double down = Speed(downText), up = Speed(upText);
             if (double.IsNaN(down) || down <= 0) return Need("Plan download", "type e.g. 300 Mbps");
-            var parts = Regex.Matches((whoText ?? "").ToLowerInvariant(), @"\b(\d{1,3})\s*(?:x\s*)?([a-z0-9]+)").Cast<Match>().ToList();
+            /* 19 Dec (T49-3): each item split on commas / "and"; a count is optional ("4k, call" = one of each) - nothing typed is dropped unseen */
+            var parts = new List<Tuple<int, string>>();
+            foreach (var item in Regex.Split((whoText ?? "").ToLowerInvariant(), @"[,;+]|\band\b"))
+            {
+                var mm = Regex.Match(item.Trim(), @"^(?:(\d{1,3})\s*(?:x\s*)?\s+|(\d{1,3})\s*x\s*)?([a-z0-9]+(?:\s+[a-z0-9]+)*)$");
+                if (!mm.Success) { if (item.Trim() != "") parts.Add(Tuple.Create(0, item.Trim())); continue; }
+                string cnt = mm.Groups[1].Success ? mm.Groups[1].Value : mm.Groups[2].Success ? mm.Groups[2].Value : "1";
+                parts.Add(Tuple.Create(int.Parse(cnt, CultureInfo.InvariantCulture), mm.Groups[3].Value));
+            }
             if (parts.Count == 0) return Need("Busy at once", "type e.g. 2 4k, 1 call, 1 game (also: hd, sd, stream, work, download, browse)");
             double needD = 0, needU = 0; var unknown = new List<string>(); var what = new List<string>();
             foreach (var p in parts)
             {
-                int n = int.Parse(p.Groups[1].Value, CultureInfo.InvariantCulture); string k = p.Groups[2].Value.TrimEnd('s'); double[] u;
+                int n = p.Item1; string k = p.Item2.TrimEnd('s'); double[] u; if (n <= 0) { unknown.Add(p.Item2); continue; }
                 if (k == "4" || k == "uhd") k = "4k"; if (k == "video" || k == "movie" || k == "netflix") k = "hd"; if (k == "gamer" || k == "gaming") k = "game"; if (k == "zoom" || k == "team" || k == "meeting") k = "call";
-                if (!Uses.TryGetValue(k, out u)) { unknown.Add(p.Groups[2].Value); continue; }
+                if (!Uses.TryGetValue(k, out u)) { unknown.Add(p.Item2); continue; }
                 needD += n * u[0]; needU += n * u[1]; what.Add(n + " " + k);
             }
             if (what.Count == 0) return Need("Busy at once", "use: 4k, hd, sd, call, game, stream, work, download, browse");

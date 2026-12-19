@@ -163,14 +163,14 @@ namespace AdeeboMeter
         // ---------- Windows Explorer (the taskbar, Start, folder windows): ended and started again in this session only
         public static string RestartExplorer()
         {
-            int me = Process.GetCurrentProcess().SessionId; int ended = 0;
+            int me = Process.GetCurrentProcess().SessionId; int ended = 0, refused = 0;
             /* 19 Dec (T69-1): only Windows' own explorer.exe is ended or counted as back - a same-named program is left alone */
             string shell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
             Func<Process, bool> real = q => { try { return string.Equals(Native.ExePath(q.Id), shell, StringComparison.OrdinalIgnoreCase); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } };
             foreach (var p in Process.GetProcessesByName("explorer"))
                 using (p)
                     try { if (p.SessionId != me || !real(p)) continue; p.Kill(); p.WaitForExit(4000); ended++; }
-                    catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { refused++; }   /* 19 Dec (T47-4): a refused end is said, not taken for "wasn't running" */
             Thread.Sleep(1500);   /* Windows usually starts it again by itself */
             bool back = false;
             foreach (var p in Process.GetProcessesByName("explorer")) using (p) try { if (p.SessionId == me && real(p)) back = true; } catch (InvalidOperationException) { }
@@ -179,6 +179,7 @@ namespace AdeeboMeter
                 try { started = true; using (Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")) { UseShellExecute = false })) { } }
                 catch (System.ComponentModel.Win32Exception e) { Program.Log("pc care: explorer start: " + e.Message); return L.T("Explorer didn't come back - press Ctrl+Shift+Esc, then Run new task: explorer."); }
             Program.Log("pc care: explorer restarted (" + ended + ")");
+            if (ended == 0 && refused > 0) return L.T("Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.");
             return ended > 0 ? L.T("Done - the taskbar and Start came back fresh.") : started ? L.T("Explorer wasn't running - started it.") : L.T("Explorer is running - nothing needed restarting.");   /* LAB17-L4: Windows restarted it, not us */
         }
 

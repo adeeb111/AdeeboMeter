@@ -200,14 +200,14 @@ namespace AdeeboMeter
             var r = HwTests.Cpu(run);
             if (r.Stopped) { rows.Insert(0, R(3, "Verdict", "Stopped - nothing was measured; the last full score is kept.", "", "u")); return rows; }
             Func<double, string> ghz = p => s.BaseMhz <= 0 || double.IsNaN(p) ? "" : " ≈ " + (s.BaseMhz * p / 100000).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz";
-            bool onBat = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline, saver = HwSpecs.BatterySaver();
+            var plsC = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus; bool onBat = plsC == System.Windows.Forms.PowerLineStatus.Offline, plugUnk = plsC == System.Windows.Forms.PowerLineStatus.Unknown, saver = HwSpecs.BatterySaver();   /* T47-5: unknown isn't "plugged in" */
             if (!double.IsNaN(r.PerfAvg))
             {
                 rows.Add(R(r.PerfAvg < 60 ? 2 : r.PerfAvg < 85 ? 1 : 0, "Speed under full load", F(r.PerfAvg) + "% of its rated speed" + ghz(r.PerfAvg), "", "m"));
                 if (r.PerfFirst - r.PerfLast > 20) rows.Add(R(1, "Slowed while running", F(r.PerfFirst) + "% → " + F(r.PerfLast) + "% within 3 seconds", "It slowed within seconds: heat, or the processor dropping from its short boost to the power it can hold (normal on laptops). If it keeps dropping further, clean the vents and fan and don't run it on a bed or lap.", "m"));
             }
             rows.Add(R(3, "Work done", F(r.Score) + " million steps/s on all threads · " + F(r.OneScore) + " on one" + Before("cpu", r.Score, 1), "", "m"));
-            rows.Add(R(onBat ? 1 : 0, "Power", (onBat ? "on battery" : "plugged in") + (saver ? " · battery saver ON" : "") + (s.Power != "" ? " · plan: " + s.Power : ""), onBat || saver ? "Laptops hold the processor back on battery and in battery saver - plug in for full speed." : "", "w"));
+            rows.Add(R(onBat ? 1 : plugUnk ? 3 : 0, "Power", (onBat ? "on battery" : plugUnk ? "power source not reported" : "plugged in") + (saver ? " · battery saver ON" : "") + (s.Power != "" ? " · plan: " + s.Power : ""), onBat || saver ? "Laptops hold the processor back on battery and in battery saver - plug in for full speed." : "", "w"));
             string v; int lv;
             if (double.IsNaN(r.PerfAvg)) { lv = 3; v = "Windows didn't report the processor's speed here, so only the work done is shown (compare it with the next run)."; }
             else if (r.PerfAvg >= 85) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }

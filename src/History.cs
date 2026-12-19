@@ -281,7 +281,7 @@ namespace AdeeboMeter
                 }
                 for (int h = 0; h < 24; h++) if (cnt[h] > 0) gw[d, h] = sum[h] / cnt[h];
                 for (int h = 0; h < 24; h++) if (lv[d, h] == 0 && known[h] < unknown[h]) lv[d, h] = -1;   /* 19 Dec (T15-6): "all good" needs most of the hour measured - a few fine minutes among unknown ones are no data */
-                foreach (var e in day.E) { int h = e.T.Hour; if (e.Lv >= 1 && (why[d, h] == null || e.Lv > whyLv[d, h])) { why[d, h] = (e.Kind ?? "") + "\u0001" + (e.Text ?? ""); whyLv[d, h] = e.Lv; } }
+                foreach (var e in day.E) { int h = e.T.Hour; if ((e.Lv == 1 || e.Lv == 2) && (why[d, h] == null || e.Lv > whyLv[d, h]))   /* T42-3: an information event (Lv3) never explains a bad hour */ { why[d, h] = (e.Kind ?? "") + "\u0001" + (e.Text ?? ""); whyLv[d, h] = e.Lv; } }
             }
             return lv;
         }

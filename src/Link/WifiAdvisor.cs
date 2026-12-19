@@ -73,8 +73,9 @@ namespace AdeeboMeter
             var hex = Regex.Matches(power, @"0x0000000([0-3])\s*$", RegexOptions.Multiline).Cast<Match>().Select(mt => mt.Groups[1].Value).ToList();
             if (hex.Count >= 2)
             {
-                bool battery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
-                string v = battery ? hex[hex.Count - 1] : hex[hex.Count - 2];
+                var pls = SystemInformation.PowerStatus.PowerLineStatus; bool battery = pls == PowerLineStatus.Offline;
+                /* 19 Dec (T47-5): power source unknown - only a setting that's high on both is advised */
+                string v = pls == PowerLineStatus.Unknown ? (string.CompareOrdinal(hex[hex.Count - 1], hex[hex.Count - 2]) < 0 ? hex[hex.Count - 1] : hex[hex.Count - 2]) : battery ? hex[hex.Count - 1] : hex[hex.Count - 2];
                 if (v == "3" || v == "2") x.Advice.Add(new[] { "1", L.T(v == "3" ? (battery ? "Windows' Wi-Fi power saving is set to maximum on battery." : "Windows' Wi-Fi power saving is set to maximum when plugged in.") : (battery ? "Windows' Wi-Fi power saving is set to medium on battery." : "Windows' Wi-Fi power saving is set to medium when plugged in.")) + " " + L.T("It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.") }   /* 19 Dec (T26-4): in your language */);
             }
 

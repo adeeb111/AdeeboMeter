@@ -7861,3 +7861,21 @@ The broker's server is there, but nothing answers on that port - check the port 
 TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	اتصال TCP سليم، لكن المصافحة الآمنة انقطعت - إصدار TLS قديم على الخادم، أو وكيل أو مرشح في الطريق يقطعها.
 TLS handshake failed: an old TLS version, or something in the path broke the handshake.	فشلت مصافحة TLS: إصدار TLS قديم، أو شيء في الطريق قطع المصافحة.
 No way out from this PC was found	لم يُعثر على طريق للخروج من هذا الحاسوب
+The lab page couldn't be written to the data folder.	تعذّرت كتابة صفحة المختبر في مجلد البيانات.
+This path is too big to hand over.	هذا المسار أكبر من أن يُسلَّم.
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	المختبر مفتوح بالفعل في متصفحك - انتقل إلى علامة تبويبه (لم يُعثر على Edge، لذا لا يمكن فتحه في نافذته الخاصة).
+The lab couldn't be opened:	تعذّر فتح المختبر:
+Riot's own network - regions are estimates until Find my match server finds yours.	شبكة Riot الخاصة - المناطق تقديرية حتى يجد «اعثر على خادم مباراتي» خادمك.
+Riot's own network - regions are estimates.	شبكة Riot الخاصة - المناطق تقديرية.
+Valve's own server list - real relays, refreshed when you ask.	قائمة خوادم Valve الخاصة - مرحّلات حقيقية، تُحدَّث عندما تطلب.
+Runs in public cloud regions - these are the regions it uses.	يعمل في مناطق سحابية عامة - هذه هي المناطق التي يستخدمها.
+Blizzard's own data centres - regions are estimates.	مراكز بيانات Blizzard الخاصة - المناطق تقديرية.
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	جلسات يستضيفها اللاعبون غالبًا: هذا يُظهر مسارك إلى المنطقة، لا إلى اللاعبين الآخرين.
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	متاح على PS5 وXbox منذ 19 Nov 2026 - لم يُعلَن عن نسخة للحاسوب بعد.
+Roblox's own data centres - regions are estimates.	مراكز بيانات Roblox الخاصة - المناطق تقديرية.
+Add your server's address in Edit.	أضف عنوان خادمك في «تعديل».
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 ما دامت أداة الزاوية تعرض الرياضة: المصادر نفسها وبالوتيرة نفسها، والنافذة مغلقة.
+every hour while the corner widget shows the weather (or rain-soon is on).	كل ساعة ما دامت أداة الزاوية تعرض الطقس (أو كان تنبيه المطر القريب مفعّلًا).
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	لا شيء - منطقة الألعاب مخفية، لذا توقفت فحوصها في الخلفية.
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	لم يسمح Windows بإعادة تشغيل المستكشف من هنا - سجّل الخروج ثم الدخول لتحديث شريط المهام.
+Off - your IT team switched online lookups off.	متوقف - أوقف فريق تقنية المعلومات عمليات البحث عبر الإنترنت.

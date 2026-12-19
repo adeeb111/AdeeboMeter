@@ -130,7 +130,8 @@ namespace AdeeboMeter
             else add(3, "Connection", kind == "LAN" ? "a cable - no Wi-Fi to check" : kind, "");
             // 2. a sign-in page in the way (captive portal): Windows' own test address
             run.Status = L.T("Checking for a sign-in page...");
-            try
+            if (Policy.NoOnline) add(3, "Sign-in page", "not checked - your IT team switched online lookups off", "");   /* 19 Dec (T37-2): the IT switch covers this look too */
+            else try
             {
                 var req = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); req.Timeout = 5000; req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.Proxy = null; req.UserAgent = "AdeeboMeter";   /* R2-11: set before the request goes out */
                 using (var resp = (HttpWebResponse)req.GetResponse()) using (var sr = new System.IO.StreamReader(resp.GetResponseStream()))

@@ -109,7 +109,7 @@ namespace AdeeboMeter
                 {
                     WatchKit.Session ns = null; lock (Streams.k) if (Streams.Now != null && Streams.Now.S != null) ns = Streams.Now.S.Copy();
                     var ld = ns != null && ns.Dips.Count > 0 ? ns.Dips.Last() : null;
-                    if (ld != null && (DateTime.Now - ld.T).TotalMinutes < 3) y = PaintModeLine(g, "stream.dip", WatchKit.BlameName(ld.Blame, Streams.FarName) + ".", true, x, y, w);
+                    if (ld != null && (DateTime.Now - ld.T).TotalMinutes < 3) y = PaintModeLine(g, "stream.dip", L.T(WatchKit.BlameName(ld.Blame, Streams.FarName)) + ".", true, x, y, w);
                     else y = PaintModeLine(g, ns != null ? "stream.on" : "stream.none", ns != null ? ns.What : null, false, x, y, w);
                 }
                 if (stream4k) y = PaintStream4K(g, x, y, w);
@@ -310,7 +310,7 @@ namespace AdeeboMeter
                 {
                     int n = tally[order[i]]; bool lead = n > 0 && order[i] == top.Key; var tr = new RectangleF(x + i * (tw + 10 * S), y, tw, 66 * S);
                     if (lead) { Theme.Fill(g, tr, 14 * S, Theme.LvSoft(1)); Theme.Stroke(g, tr, 14 * S, Theme.Amber, 2); } else Kit.Box(g, tr, 14 * S);
-                    using (var nb = new SolidBrush(n > 0 ? Theme.LvText(1) : Theme.Muted)) { g.DrawString(WatchKit.BlameName(order[i], Streams.FarName).ToUpperInvariant(), Draw.fTiny, nb, tr.X + 12 * S, tr.Y + 9 * S); g.DrawString(n.ToString(CultureInfo.CurrentCulture), Draw.fHero, nb, tr.X + 10 * S, tr.Y + 22 * S); }
+                    using (var nb = new SolidBrush(n > 0 ? Theme.LvText(1) : Theme.Muted)) { g.DrawString(L.T(WatchKit.BlameName(order[i], Streams.FarName)).ToUpperInvariant(), Draw.fTiny, nb, tr.X + 12 * S, tr.Y + 9 * S); g.DrawString(n.ToString(CultureInfo.CurrentCulture), Draw.fHero, nb, tr.X + 10 * S, tr.Y + 22 * S); }
                 }
                 y += 80 * S;
                 // the whole session: download (green), the stream server's delay (purple), dips shaded
@@ -346,7 +346,7 @@ namespace AdeeboMeter
                                 using (var bl = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Replay") + " ›", Draw.fSmall, bl, tr0.X, tr0.Y + 2 * S);
                                 Act(streamCanvas, tr0, delegate { OpenTimeAt(dt, L.T("Streaming") + " - " + what + " " + L.T("dip")); });
                             }
-                            using (var bb = new SolidBrush(Theme.LvText(d.Blame == "provider" ? 2 : 1))) g.DrawString(WatchKit.BlameName(d.Blame, farName), Draw.fBodyB, bb, x + 80 * S, y + 9 * S);
+                            using (var bb = new SolidBrush(Theme.LvText(d.Blame == "provider" ? 2 : 1))) g.DrawString(L.T(WatchKit.BlameName(d.Blame, farName)), Draw.fBodyB, bb, x + 80 * S, y + 9 * S);
                             g.DrawString(d.Evidence, Draw.fBody, sub, new RectangleF(x + 270 * S, y + 9 * S, w - 420 * S, rh));
                             g.DrawString(d.Secs + " s", Draw.fSmall, muted, x + w - 80 * S, y + 11 * S);
                             y += rh; if (i + 1 < s.Dips.Count) g.DrawLine(line, x + 16 * S, y, x + w - 16 * S, y);
@@ -371,7 +371,7 @@ namespace AdeeboMeter
         static string OneLine(WatchKit.Session s, string farName)
         {
             var t = s.Tally(); int home = t["pc"] + t["wifi"] + t["home"];
-            var parts = t.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).Select(kv => kv.Value + " " + WatchKit.BlameName(kv.Key, farName).ToLowerInvariant());
+            var parts = t.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).Select(kv => kv.Value + " " + L.T(WatchKit.BlameName(kv.Key, farName)).ToLowerInvariant());
             string lead = home == 0 && t["unsure"] == 0 ? L.T("no dip was on your home network. ") : home == 0 ? L.T("no dip was clearly on your home network (some couldn't be pinned on anyone). ") : "";   /* AM-CG-140: absence of blame isn't proof */
             return lead + L.T("The dips: ") + string.Join(", ", parts) + ".";
         }

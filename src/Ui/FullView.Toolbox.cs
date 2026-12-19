@@ -396,7 +396,7 @@ namespace AdeeboMeter
         void ShowExample()
         {
             if (tbBusy) return; var ex = Examples.Get(tbSel); if (ex == null) return;
-            exOpened.Add(tbSel);   /* points: a real run after this counts */
+            if (tourT == null || !tourT.Enabled) exOpened.Add(tbSel);   /* points: a real run after this counts - the tour opening it isn't you opening it (T27-2) */
             tbRows = Examples.Rows(ex, tbBoxes.Any(b => b != null)); tbAward = "";
             if (Cfg.Points && tbRows.Count > 0)
             {
