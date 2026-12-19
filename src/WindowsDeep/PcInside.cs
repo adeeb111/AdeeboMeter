@@ -287,7 +287,10 @@ namespace AdeeboMeter
             // QA data L-6: programs search the two together - the combined length is what the limit is about
             string mp, up; int both = (mach.TryGetValue("Path", out mp) ? mp.Length : 0) + (user.TryGetValue("Path", out up) ? up.Length : 0) + 1;
             if (both > 2047 && !(mp != null && mp.Length > 2047) && !(up != null && up.Length > 2047)) rows.Insert(0, R(1, "PATH together", N(both) + " characters, system and yours combined", "Over 2,047 characters: some older installers and tools cut PATH there.", "w"));
-            rows.Insert(0, R(dead + dup > 0 ? 1 : 0, "PATH", dead + dup == 0 ? "every folder exists, none twice" : (dead > 0 ? dead + " missing folder" + (dead == 1 ? "" : "s") : "") + (dead > 0 && dup > 0 ? " · " : "") + (dup > 0 ? dup + " listed twice" : ""),
+            /* 19 Dec (T9-12): no PATH at all isn't "every folder exists" */
+            bool noPath = (mp ?? "").Trim(';', ' ') == "" && (up ?? "").Trim(';', ' ') == "";
+            if (noPath) rows.Insert(0, R(2, "PATH", "empty - neither the system nor you has one", "Programs that start other programs by name won't find them. Restore it: Settings > System > About > Advanced system settings > Environment Variables.", "w"));
+            else rows.Insert(0, R(dead + dup > 0 ? 1 : 0, "PATH", dead + dup == 0 ? "every folder exists, none twice" : (dead > 0 ? dead + " missing folder" + (dead == 1 ? "" : "s") : "") + (dead > 0 && dup > 0 ? " · " : "") + (dup > 0 ? dup + " listed twice" : ""),
                 dead + dup > 0 ? "Harmless mostly - leftovers of removed programs - but each one is searched every time a program looks for a file. Edit it in Settings → System → About → Advanced system settings → Environment Variables." : "", "w"));
             // the rest: yours, then the system's; values that look like secrets are hidden
             foreach (var t in new[] { Tuple.Create("Yours", user), Tuple.Create("System", mach) })

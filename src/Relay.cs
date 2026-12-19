@@ -32,12 +32,7 @@ namespace AdeeboMeter
             if (card != null) { sb.Append(",\"card\":{"); bool first = true; foreach (var kv in card) { if (!first) sb.Append(','); first = false; sb.Append('"').Append(Esc(kv.Key)).Append("\":\"").Append(Esc(kv.Value)).Append('"'); } sb.Append('}'); }
             return sb.Append('}').ToString();
         }
-        static string Esc(string s)
-        {
-            var sb = new StringBuilder();
-            foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c == '\n') sb.Append("\\n"); else if (c == '\r') continue; else if (c == '\t') sb.Append("\\t"); else if (c < ' ') continue; else sb.Append(c); }
-            return sb.ToString();
-        }
+        static string Esc(string s) { string w = global::AdeeboMeter.Json.Write(s ?? ""); return w.Substring(1, w.Length - 2); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         // what the outbox keeps: a bug report's or feedback's own words (title, body) cleaned of names, paths and addresses;
         // everything else as it was. Review: scrubbing the whole JSON broke Hall of Fame cards (a name equal to the PC name,
         // "J.Smith" taken for a host) and could break the JSON itself (a path running into an escaped quote). A card is never touched.

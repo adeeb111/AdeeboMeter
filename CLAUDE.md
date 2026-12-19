@@ -15,8 +15,8 @@ source (1.1.8 is released, 6 Dec 2026). The old plans and handovers were removed
 
 **In a Linux container:**
 - `timeout 560 bash session-tools/b48.sh /tmp/am48.exe` (Roslyn + Mono reference assemblies).
-- `timeout 300 bash session-tools/runmono.sh /tmp/am48.exe` - ~25 checks always fail under Mono
-  (`session-tools/mono-baseline.txt`); only lines under `new:` are real failures. Mono can't show what Windows paints.
+- `timeout 300 bash session-tools/runmono.sh /tmp/am48.exe` - the checks listed in
+  `session-tools/mono-baseline.txt` always fail under Mono; only lines under `new:` are real failures. Mono can't show what Windows paints.
 
 Language: **C# 5** - no `$"..."`, no `?.`, no `out var`, no `=>` properties. **A comment after code is always `/* ... */`,
 never `//`** - code later added after a `//` silently becomes comment (it happened five times). `tools/ci_checks.py` fails

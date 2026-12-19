@@ -7058,7 +7058,7 @@ Search still works below	البحث يعمل كالمعتاد في الأسفل
 Enter	إدخال
 live numbers, nothing sent	أرقام مباشرة، لا يُرسل شيء
 Apps you don't use	تطبيقات لا تستخدمها
-Big files untouched for 6 months	ملفات كبيرة لم تُلمس منذ 6 أشهر
+Big files not changed for 6 months	ملفات كبيرة لم تتغيّر منذ 6 أشهر
 Blue: counted ({0})	الأزرق: محسوب ({0})
 Can't see 1 folder	لا يمكن رؤية 1 مجلد
 Can't see {0} folders	لا يمكن رؤية {0} مجلدات

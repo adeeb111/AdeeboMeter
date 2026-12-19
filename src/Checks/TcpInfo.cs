@@ -38,7 +38,7 @@ namespace AdeeboMeter
                 BytesOut = BitConverter.ToInt64(b, 48), BytesIn = BitConverter.ToInt64(b, 56), BytesRetrans = u(68), FastRetrans = u(72), DupAcksIn = u(76), Timeouts = u(80), SynRetrans = b[84] };
         }
         static string Kb(int v) { return v >= 1024 * 1024 ? (v / 1048576.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB" : v >= 1024 ? (v / 1024.0).ToString("0.#", CultureInfo.InvariantCulture) + " KB" : v + " bytes"; }
-        static string Ms(int us) { return (us / 1000.0).ToString(us < 10000 ? "0.0" : "0", CultureInfo.InvariantCulture) + " ms"; }
+        static string Ms(int us) { return Draw.D1(us / 1000.0, CultureInfo.InvariantCulture) + " ms"; }
 
         // the card's rows: { name, value, level } - English, like every tool row
         public static List<string[]> Rows(double connectMs, Info a, Info b) { return Rows(connectMs, a, b, false); }

@@ -382,3 +382,85 @@ here are still open.
 | T172-1 | fixed | 802.1X: 15503 disconnected and 15514 failed by number |
 | T175-1 | fixed | Six months: a stopped run isn't saved |
 | T181-1 | fixed | KEV: an answer under 90% of the kept list doesn't replace it |
+| GATE-M1 | fixed | already done - Lv3 "u", "off", "too old" rows qualify the verdict |
+| GATE-M2 | fixed | already done - an answer without its list is refused |
+| GATE-M3 | fixed | already done - map and log use MineAt; history filters by End |
+| GATE-M4 | fixed | already done - "installed after" is Lv3 with the caveat |
+| GATE-M5 | fixed | already done - provider-out rules lead network flows only |
+| GATE-M6 | fixed | already done - not-sent kept regardless of age (500 cap) |
+| H1-40 | fixed | already done (measured_seconds_ago / readings_stale) |
+| H1-39 | kept | old Ask - replaced by MindBot (Adeeb's decision); not changed here |
+| H1-42 | kept | old Ask - replaced by MindBot |
+| H2-38 | fixed | heading says "not changed for 6 months" (it measures last-changed) |
+| H2-39 | fixed | EstimatedSize read as unsigned; over 1 TB (written in bytes) ignored |
+| H3-19 | fixed | already done (Reset clears NoPhone) |
+| H3-20 | fixed | already done (timeout vs not found) |
+| H3-21 | fixed | page menu hover uses the row's width, like the paint |
+| H4-22 | kept | wuauserv "manual" is Windows' normal trigger-start - not a sign updates are off |
+| H4-23 | fixed | already done (README no longer states a count) |
+| H5-25 | fixed | already done (own-country dot) |
+| H6-10 | fixed | already done (left press and release on the same row) |
+| H6-11 | fixed | palette rows give their title and line to screen readers (ToString) |
+| H6-12 | fixed | already done |
+| H6-13 | fixed | already done (SpeedRows includes the day plan) |
+| H6-14 | fixed | already done (settingsNote survives the reopen) |
+| H6-15 | fixed | already done (ClipTip) |
+| H7-18 | fixed | already done |
+| H7-19 | fixed | already done |
+| H7-20 | fixed | already done |
+| H7-21 | fixed | already done |
+| H8-13 | fixed | already done (fonts step || goto fail) |
+| H8-14 | fixed | release.ps1 zips by hand with "/" entry names |
+| H8-15 | fixed | already done (sitemap checked before writing; string subjectOf handled) |
+| H8-16 | fixed | already done (every homepage's count is checked) |
+| H8-17 | fixed | geo facts cite the v1.1.8 tag commit |
+| H8-18 | fixed | already done (version.py checks store_listing's exit code) |
+| GATE-H8-2 | fixed | already done (learnsite.py keeps the committed sw.js) |
+| H9-9 | fixed | already done (zh homepage in the tuple) |
+| H9-10 | kept | Arabic dual/11+ forms need plural support in L.T - a translation-engine change, listed for 1.1.10 |
+| H10-18 | fixed | already done (SelfTest.Site.cs implements SiteTests) |
+| H10-19 | fixed | already done (config.* matched before signalling) |
+| H10-20 | fixed | runmono.sh and CLAUDE.md point at the baseline file instead of a stale count |
+| T1-11 | fixed | one helper Draw.D1 (decimal chosen after rounding) used by the ISP report, Gamer, Journey and TCP info |
+| T1-12 | fixed | already done |
+| T3-13 | fixed | already done (one drive per try; discard storm judged) |
+| T4-11 | fixed | MemStr: KB under 1 MB; unit chosen after rounding |
+| T4-12 | fixed | PC Care header says the day when the check isn't from today |
+| T5-12 | fixed | already done |
+| T5-13 | fixed | already done (kick-off said on wake up to 15 min after the start) |
+| T5-14 | fixed | already done |
+| T6-4 | fixed | already done (JobsPerMinute counts the Brain PC jobs) |
+| T6-5 | fixed | already done |
+| T6-6 | fixed | already done |
+| T6-7 | fixed | already done (packs built outside the lock) |
+| T6-8 | open | HOW-TO-USE lists - a doc refresh; waiting for Adeeb's go on docs |
+| T6-9 | open | CONTRIBUTING / CLAUDE.md release recipe - a doc refresh; waiting for Adeeb's go on docs |
+| T7-6 | fixed | PEM blocks found by a linear scan, not a backtracking regex |
+| T7-7 | fixed | already done |
+| T7-8 | fixed | already done |
+| T7-9 | fixed | already done |
+| T7-10 | fixed | already done (trace rolls at 256 KB - self-test) |
+| T8-11 | fixed | already done |
+| T8-12 | fixed | already done |
+| T9-11 | fixed | already done |
+| T9-12 | fixed | Environment: no PATH at all is red, not "every folder exists" |
+| T9-13 | fixed | Replay: "no offer", "no ACK" and "no RA" in a capture read only in part are grey and say "in the part read" |
+| T9-14 | fixed | already done (the four dead members are gone) |
+| T10-5 | fixed | already done (basis text changed) |
+| T10-6 | open | privacy text on uninstall (points, lines, recipients, certs, Documents) - needs Adeeb's wording for six languages |
+| T10-7 | fixed | already done |
+| T10-8 | fixed | already done |
+| T10-9 | fixed | already done |
+| T10-10 | fixed | already done |
+| T10-11 | fixed | conhost is "leave it" (closing it ends the console program) |
+| T10-12 | fixed | already done (codes up to 8 letters) |
+| T11-9 | fixed | already done (Reset under pcLock) |
+| T11-10 | fixed | already done |
+| T11-11 | fixed | already done |
+| T12-21 | fixed | already done |
+| T12-22 | fixed | already done |
+| T12-23 | fixed | already done |
+| T12-24 | fixed | already done (next day's hours read) |
+| T12-25 | fixed | already done (PC fine only with CPU and memory measured; loss unknown is grey) |
+| T13-7 | fixed | already done (BOM) |
+| T13-8 | fixed | Export, Remote, Report and Relay JSON all go through Json.Write; Trunc never splits a pair |

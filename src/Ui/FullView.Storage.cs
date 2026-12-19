@@ -235,7 +235,7 @@ namespace AdeeboMeter
                 y = PaintStoragePiles(g, x, y, w, s, ink, sub, mut, nf, rf);
 
                 // ---- big files left alone, oldest first
-                g.DrawString(L.T("Big files untouched for 6 months"), Draw.fHead, ink, x, y); y += 30 * S;
+                g.DrawString(L.T("Big files not changed for 6 months"), Draw.fHead, ink, x, y); y += 30 * S;
                 if (s.Old.Count == 0) { g.DrawString(L.T("None over 100 MB - nothing forgotten here."), Draw.fSmall, sub, x, y); y += 30 * S; }
                 else
                 {

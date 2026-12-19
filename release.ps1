@@ -91,7 +91,15 @@ $inner = Get-ChildItem $stage -File | Where-Object { $_.Name -ne "SHA256SUMS" } 
 [IO.File]::WriteAllText((Join-Path $stage "SHA256SUMS"), (($inner -join "`n") + "`n"))   # LF, like dist\SHA256SUMS: sha256sum -c works on Linux, Git Bash and WSL
 
 $win = Join-Path $dist "AdeeboMeter-$ver-win64.zip"
-Compress-Archive -Path $stage -DestinationPath $win -CompressionLevel Optimal
+# 19 Dec (H8-14): zipped by hand like tools/finish-release.ps1 - Windows PowerShell 5.1's Compress-Archive writes "AdeeboMeter\file"
+# entries (backslashes), which Mac/Linux unzip tools show as odd names. Entry names here always use "/".
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+if (Test-Path $win) { Remove-Item $win -Force }
+$zbase = (Split-Path (Resolve-Path $stage).Path -Parent).TrimEnd('\') + '\'
+$zs = [IO.File]::Open($win, [IO.FileMode]::CreateNew)
+$za = New-Object IO.Compression.ZipArchive($zs, [IO.Compression.ZipArchiveMode]::Create)
+try { Get-ChildItem $stage -File -Recurse | Sort-Object FullName | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $_.FullName.Substring($zbase.Length).Replace('\', '/'), [IO.Compression.CompressionLevel]::Optimal) } }
+finally { $za.Dispose(); $zs.Dispose() }
 $srcZip = Join-Path $dist "AdeeboMeter-$ver.zip"
 git archive --format=zip --prefix="AdeeboMeter-$ver/" -o $srcZip HEAD
 if ($LASTEXITCODE -ne 0) { throw "git archive failed" }

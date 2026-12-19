@@ -57,7 +57,7 @@ namespace AdeeboMeter
             gamerCanvas.Invalidate();
         }
         static Color Hex(string h) { try { return Theme.C(h); } catch (Exception e) { if (!(e is ArgumentException || e is FormatException)) throw; return Theme.Grey; } }
-        static string Ms(double v) { return double.IsNaN(v) ? "-" : v < 10 ? v.ToString("0.0", CultureInfo.InvariantCulture) : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
+        static string Ms(double v) { return double.IsNaN(v) ? "-" : Draw.D1(v, CultureInfo.InvariantCulture); }
         // round 6 ML-3: text in a grade colour uses the theme's readable level text (4.5:1 on every palette); the raw colour is for lines and fills
         static Color GradeText(string grade) { return grade == "Competitive" ? Theme.LvText(0) : grade == "Casual" ? Theme.LvText(1) : grade == "Laggy" ? Theme.LvText(2) : Theme.Muted; }
         static Color GradeColor(string grade) { return grade == "Competitive" ? Theme.Green : grade == "Casual" ? Theme.Amber : grade == "Laggy" ? Theme.Red : Theme.Grey; }

@@ -720,7 +720,7 @@ namespace AdeeboMeter
                                             var a = new App { Name = name.Trim(), Publisher = ((k.GetValue("Publisher") as string) ?? "").Trim() };
                                             string loc = Environment.ExpandEnvironmentVariables(((k.GetValue("InstallLocation") as string) ?? "").Trim().Trim('"')).Trim();   /* hunt 19 H2-12: "%ProgramFiles%\\App" too */
                                             if (loc != "" && loc.IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0 && System.IO.Path.IsPathRooted(loc)) a.Install = Norm(LongName(loc));
-                                            object es = k.GetValue("EstimatedSize"); if (es is int) a.RegKb = Math.Max(0, (int)es);
+                                            object es = k.GetValue("EstimatedSize"); if (es is int) { long kb = (uint)(int)es; a.RegKb = kb > 1024L * 1024 * 1024 ? 0 : kb; }   /* 19 Dec (H2-39): a DWORD - unsigned; over 1 TB for one app means it was written in bytes, so it is ignored */
                                             a.Version = ((k.GetValue("DisplayVersion") as string) ?? "").Trim();
                                             a.Exe = ExeOf(k.GetValue("DisplayIcon") as string); a.IconFile = IconOf(k.GetValue("DisplayIcon") as string);
                                             DateTime idt; string id = (k.GetValue("InstallDate") as string ?? "").Trim();

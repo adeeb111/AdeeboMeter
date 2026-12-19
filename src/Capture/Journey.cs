@@ -215,7 +215,7 @@ namespace AdeeboMeter
             return "ICMP type " + r.IcmpType + " code " + r.IcmpCode;
         }
         static string Bytes(int n) { return n.ToString("N0", CultureInfo.CurrentCulture) + (n == 1 ? " byte" : " bytes"); }
-        public static string Ms(double s) { return (s * 1000).ToString(s < 0.01 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
+        public static string Ms(double s) { return Draw.D1(s * 1000, CultureInfo.CurrentCulture) + " ms"; }
         static string At(double t) { return t.ToString("0.0", CultureInfo.CurrentCulture) + " s"; }
 
         // ---------- Explain this capture: fixed rules, every claim with its evidence, and what we can't tell

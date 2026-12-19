@@ -7058,7 +7058,7 @@ Search still works below	La búsqueda sigue funcionando debajo
 Enter	Intro
 live numbers, nothing sent	datos en vivo, no se envía nada
 Apps you don't use	Apps que no usas
-Big files untouched for 6 months	Archivos grandes sin tocar en 6 meses
+Big files not changed for 6 months	Archivos grandes sin cambios en 6 meses
 Blue: counted ({0})	Azul: contado ({0})
 Can't see 1 folder	No se ve 1 carpeta
 Can't see {0} folders	No se ven {0} carpetas

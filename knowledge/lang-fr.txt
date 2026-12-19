@@ -7070,7 +7070,7 @@ Search still works below	La recherche fonctionne toujours en dessous
 Enter	Entrée
 live numbers, nothing sent	chiffres en direct, rien n'est envoyé
 Apps you don't use	Applis que vous n'utilisez pas
-Big files untouched for 6 months	Gros fichiers intouchés depuis 6 mois
+Big files not changed for 6 months	Gros fichiers non modifiés depuis 6 mois
 Blue: counted ({0})	Bleu : compté ({0})
 Can't see 1 folder	1 dossier invisible
 Can't see {0} folders	{0} dossiers invisibles

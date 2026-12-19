@@ -7050,7 +7050,7 @@ Search still works below	下方的搜索照常可用
 Enter	回车
 live numbers, nothing sent	实时数据，不发送任何内容
 Apps you don't use	不用的应用
-Big files untouched for 6 months	6 个月没动过的大文件
+Big files not changed for 6 months	6 个月没改过的大文件
 Blue: counted ({0})	蓝色：已统计（{0}）
 Can't see 1 folder	有 1 个文件夹看不到
 Can't see {0} folders	有 {0} 个文件夹看不到
