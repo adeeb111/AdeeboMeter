@@ -84,15 +84,19 @@ namespace AdeeboMeter
         // (EndConnect, wait handle released) - nothing left running. A refusal still throws SocketException.
         internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms)
         {
-            var ar = s.BeginConnect(a, port, null, null);
-            using (var wh = ar.AsyncWaitHandle)
+            var ar = s.BeginConnect(a, port, null, null); var wh = ar.AsyncWaitHandle; bool done = false;
+            try
             {
-                if (wh.WaitOne(ms)) { s.EndConnect(ar); return true; }
+                if (wh.WaitOne(ms)) { done = true; s.EndConnect(ar); return true; }
                 try { s.Close(); } catch (SocketException) { }
                 try { s.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { }
                 return false;
             }
+            finally { if (done || !OnMono) wh.Close(); }
         }
+        /* Mono's connect callback can still fire after a timed-out attempt and sets the handle - closing it then kills the
+           process there (seen in the Linux self-test). Windows ends the attempt with EndConnect, so it is closed there as before. */
+        internal static readonly bool OnMono = Type.GetType("Mono.Runtime") != null;
         // a socket error in plain words
         internal static string SockWords(SocketError e)
         {
@@ -178,7 +182,7 @@ namespace AdeeboMeter
             }
             return o;
         }
-        static List<string[]> LabOff() { return new List<string[]> { R(2, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy: traffic_lab = off)", "", "u") }; }
+        static List<string[]> LabOff() { return new List<string[]> { R(3, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy: traffic_lab = off) - nothing was sent", "", "u") }; }
         public static List<string[]> Iperf(string server, string options, Run run)
         {
             if (Policy.NoLab) return LabOff();   /* traffic_lab = off covers the whole Traffic Lab section, these too */

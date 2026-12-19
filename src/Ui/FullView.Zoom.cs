@@ -84,7 +84,7 @@ namespace AdeeboMeter
             if (ReopenAsked == null) { Invalidate(true); return; }
             StartTab = tab; if (zoomPending) return; zoomPending = true; var a = ReopenAsked; BeginInvoke(a);
         }
-        bool IsPopup(Control c) { return c == viewSheet || c == topMenu || c == buddySheet || c == pageMenu; }
+        bool IsPopup(Control c) { return c == viewSheet || c == topMenu || c == buddySheet || c == pageMenu || c == langSheet; }   /* T78-3: the language sheet too */
 
         // ---------- the right-click menu: a small card at the mouse
         DB pageMenu; PopFilter pageFilter; readonly List<string[]> pageItems = new List<string[]>(); readonly List<Action> pageActs = new List<Action>();
@@ -117,7 +117,7 @@ namespace AdeeboMeter
             pageMenu.Bounds = new Rectangle(Math.Max(0, Math.Min(p.X, ClientSize.Width - w - Sc(6))), Math.Max(0, Math.Min(p.Y, ClientSize.Height - h - Sc(6))), w, h);
             pageMenu.BackColor = header.BackColor; pageMenu.Visible = true; pageMenu.BringToFront(); pageMenu.Focus(); pageMenu.Invalidate();   /* hunters10 M-3 */
             if (pageFilter == null) pageFilter = new PopFilter(this, () => pageMenu, () => Rectangle.Empty, HidePageMenu);
-            Application.AddMessageFilter(pageFilter);
+            Application.RemoveMessageFilter(pageFilter); Application.AddMessageFilter(pageFilter);   /* 19 Dec (T76-4): a second right-click doesn't stack a second filter */
         }
         void HidePageMenu() { if (pageMenu == null || !pageMenu.Visible) return; pageMenu.Visible = false; if (pageFilter != null) Application.RemoveMessageFilter(pageFilter); }
         int pageMenuHover = -1;

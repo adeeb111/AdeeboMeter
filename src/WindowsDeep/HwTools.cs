@@ -102,7 +102,7 @@ namespace AdeeboMeter
             rows.Add(R(s.RamGb < 8 ? 1 : 0, "Total", Gb(s.RamGb) + (s.RamGb < 8 ? " - tight for Windows 11 and a browser" : ""), "", "w"));
             rows.Add(R(s.Channels == 1 ? 1 : s.Channels == 0 ? 3 : 0, "Channels", s.Channels == 0 ? "not reported by Windows - can't tell" : s.Channels + (s.Channels == 1 ? " - single channel: half the memory speed" : s.Channels == 2 ? " - dual channel" : s.Channels == 3 ? " - triple channel" : " - quad channel or more"), s.Channels == 1 && !s.Soldered ? "Adding a second matching stick doubles memory speed - the integrated graphics gain the most." : "", "i"));
             double ceil = HwSpecs.RamCeilingGBs(s);
-            if (!double.IsNaN(ceil)) rows.Add(R(3, "Ceiling", F(ceil) + " GB/s = " + s.Rams.Max(x => x.Mts) + " MT/s × 8 bytes × " + HwSpecs.ChText(s), "", "i"));
+            if (!double.IsNaN(ceil)) rows.Add(R(3, "Ceiling", F(ceil) + " GB/s = " + s.Rams.Max(x => x.Mts) + " MT/s × 8 bytes × " + HwSpecs.ChText(s) + (s.Rams.Any(x => x.MtsGuessed) ? " (the sticks' rated speed - Windows didn't report the speed they run at)" : ""), "", "i"));
             if (run != null) run.Status = L.T("Measuring memory speed (1.5 s)...");
             string mwhy; double got = HwTests.MemoryGBs(run, out mwhy);
             if (double.IsNaN(got)) { rows.Insert(0, R(mwhy == "stopped" ? 3 : 1, "Verdict", mwhy == "stopped" ? "Stopped - nothing was measured or kept." : "The memory test couldn't run: " + mwhy + ".", "", "u")); return rows; }   /* PC-025/026 */

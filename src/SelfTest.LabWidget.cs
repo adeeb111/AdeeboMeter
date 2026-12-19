@@ -291,7 +291,7 @@ namespace AdeeboMeter
                 string sum = FullView.LayerSummary(lr);
                 if (sum.Contains("all 8 layers fine") || !sum.Contains("couldn't be checked")) bad.Add("summary with an unknown layer: " + sum);
                 lr.Layers[3].Lv = 0; sum = FullView.LayerSummary(lr);
-                if (!sum.Contains("all 8 layers fine")) bad.Add("all fine no longer said: " + sum);
+                if (!sum.Contains("all 8 layers fine")) bad.Add("all fine no longer said: " + sum); lr.Layers[5].State = 0; sum = FullView.LayerSummary(lr); if (sum.Contains("all") || !sum.Contains("not checked")) bad.Add("stopped part-way said all fine (T94-7): " + sum);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             // 17 Dec: the two families from the agents' report - "unknown called fine" and "still checking shown as fine"

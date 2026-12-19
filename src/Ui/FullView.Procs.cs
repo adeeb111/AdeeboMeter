@@ -76,17 +76,20 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             if (l == null) { rows.Add(ConnReading); return rows; }
             if (ReferenceEquals(l, ConnUnread)) { rows.Add(new[] { "Connections", "couldn't read Windows' connection table just now - pick the program again" }); return rows; }
-            var tcp = l.Where(c => c.Proto != "UDP" && c.State != "LISTEN" && c.State != "BOUND").ToList();   /* T152-1: an idle bound socket isn't a connection */ var lis = l.Where(c => c.State == "LISTEN").ToList(); var udp = l.Where(c => c.Proto == "UDP").ToList();
+            var tcp = l.Where(c => c.Proto != "UDP" && c.State != "LISTEN" && c.State != "BOUND").ToList();   /* T152-1: an idle bound socket isn't a connection */ var lis = l.Where(c => c.State == "LISTEN").ToList(); var udp = l.Where(c => c.Proto == "UDP").ToList(); var uports = udp.Select(c => c.LocalPort).Distinct().OrderBy(p => p).ToList();
             if (l.Count == 0) { rows.Add(ConnNone); return rows; }
-            foreach (var g in tcp.GroupBy(c => (c.Host != "" ? c.Host : c.RemoteIp) + ":" + c.RemotePort.ToString(CultureInfo.InvariantCulture)).OrderByDescending(g => g.Count()).Take(20))
+            /* 19 Dec (T94-5): every "and more" counts the same grouping it caps */
+            var tg = tcp.GroupBy(c => (c.Host != "" ? c.Host : c.RemoteIp) + ":" + c.RemotePort.ToString(CultureInfo.InvariantCulture)).OrderByDescending(g => g.Count()).ToList();
+            foreach (var g in tg.Take(20))
                 rows.Add(new[] { "TCP to", g.Key + (g.Count() > 1 ? "  × " + g.Count() : "") + "  ·  " + string.Join(", ", g.Select(c => c.State).Distinct()) });
-            if (tcp.Count > 0 && tcp.GroupBy(c => c.RemoteIp + ":" + c.RemotePort).Count() > 20) rows.Add(ConnMore);
+            if (tg.Count > 20) rows.Add(ConnMore);
             foreach (var c in lis.OrderBy(c => c.LocalPort).Take(10))
             {
                 bool all = c.Local.StartsWith("0.0.0.0", StringComparison.Ordinal) || c.Local.StartsWith("[::]", StringComparison.Ordinal);
                 rows.Add(new[] { "Listens on", "TCP port " + c.LocalPort.ToString(CultureInfo.InvariantCulture) + (all ? " - open to other devices (if Windows Firewall lets them in)" : c.Local.StartsWith("127.", StringComparison.Ordinal) || c.Local.StartsWith("[::1]", StringComparison.Ordinal) ? " - this PC only" : " - on " + c.Local) });
             }
-            if (udp.Count > 0) rows.Add(new[] { "UDP ports", string.Join(", ", udp.Select(c => c.LocalPort).Distinct().OrderBy(p => p).Take(16).Select(p => p.ToString(CultureInfo.InvariantCulture))) + (udp.Count > 16 ? " ..." : "") + "  ·  calls, games, DNS and discovery use UDP" });
+            if (lis.Count > 10) rows.Add(new[] { "Listens on", "+" + (lis.Count - 10).ToString(CultureInfo.InvariantCulture) + " more ports" });
+            if (udp.Count > 0) rows.Add(new[] { "UDP ports", string.Join(", ", uports.Take(16).Select(p => p.ToString(CultureInfo.InvariantCulture))) + (uports.Count > 16 ? " +" + (uports.Count - 16).ToString(CultureInfo.InvariantCulture) + " more" : "") + "  ·  calls, games, DNS and discovery use UDP" });
             return rows;
         }
         void SelectProc(AppStat a)

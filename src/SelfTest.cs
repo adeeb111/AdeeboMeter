@@ -2313,7 +2313,7 @@ namespace AdeeboMeter
                 if (Calc.Raid("10", "5", "4 TB")[0][0] != "2" || Calc.Raid("5", "2", "4 TB")[0][0] != "2") bad.Add("RAID refusals");
                 if (!Calc.LinkBudget("20 dBm", "23 and 23", "5 km at 5.8 GHz", "-80")[0][2].StartsWith("-55", StringComparison.Ordinal)) bad.Add("link budget");
                 if (Calc.Ups("1500 VA", "300 W", "")[0][0] != "2") bad.Add("UPS from VA alone should ask for Wh");
-                if (Calc.Plan("300 Mbps", "", "2 4k, 1 call")[0][0] != "0" || Calc.Plan("10 Mbps", "", "2 4k")[0][0] != "2") bad.Add("plan");
+                if (Calc.Plan("300 Mbps", "", "2 4k, 1 call")[0][0] != "0" || Calc.Plan("10 Mbps", "", "2 4k")[0][0] != "2") bad.Add("plan"); if (Calc.DataUse("3h30m HD", "", "")[0][2] != "319 GB" || Calc.DataUse("1 h 30 min HD", "", "")[0][2] != "137 GB") bad.Add("data use: 3h30m summed (T90-3)");
                 foreach (var junk in new[] { "", "zzz", "-1", "999999999999999999999", "1e400", "/", "::" })
                 {
                     Calc.Wildcard(junk); Calc.V6Split(junk, junk); Calc.Bdp(junk, junk, junk); Calc.Units(junk); Calc.Cellular(junk, junk, junk, junk); Calc.WifiRate(junk, junk, junk); Calc.LinkBudget(junk, junk, junk, junk);

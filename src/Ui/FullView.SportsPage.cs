@@ -505,10 +505,11 @@ namespace AdeeboMeter
             // the test itself
             if (res.Samples.Count >= 2)
             {
-                var ch = new RectangleF(qx + 16 * S, qr.Bottom - 110 * S, qw - 32 * S, 80 * S); MkSpText(g, L.T("During the test (Mb/s, one point a second)"), Paper.Small, Paper.Muted, ch.X, ch.Y - 20 * S);
+                var ch = new RectangleF(qx + 16 * S, qr.Bottom - 110 * S, qw - 32 * S, 80 * S); MkSpText(g, L.T("During the test (Mb/s, by time)"), Paper.Small, Paper.Muted, ch.X, ch.Y - 20 * S);
                 double mx = Math.Max(res.Samples.Max(), res.Best != null ? res.Best.Bw / 1e6 : 0) * 1.15;
                 if (res.Best != null) { float ny = ch.Bottom - (float)(res.Best.Bw / 1e6 / mx) * ch.Height; using (var dp = new Pen(Paper.Red, 1.4f * S) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawLine(dp, ch.X, ny, ch.Right, ny); MkSpText(g, StreamCheck.Short(res.Best) + " " + L.T("needs") + " " + (res.Best.Bw / 1e6).ToString("0.0", CultureInfo.CurrentCulture), Draw.fTiny, Paper.Red, ch.X + 4 * S, ny - 16 * S); }
-                var pts = res.Samples.Select((v, i) => new PointF(ch.X + ch.Width * i / (res.Samples.Count - 1), ch.Bottom - (float)(v / mx) * ch.Height)).ToArray();
+                bool timed = res.SampleT.Count == res.Samples.Count; double t0s = timed ? res.SampleT[0] : 0, tsp = timed ? Math.Max(0.1, res.SampleT[res.SampleT.Count - 1] - t0s) : 1;   /* T95-2: by time - a stall is as wide as it lasted */
+                var pts = res.Samples.Select((v, i) => new PointF(ch.X + ch.Width * (timed ? (float)((res.SampleT[i] - t0s) / tsp) : (float)i / (res.Samples.Count - 1)), ch.Bottom - (float)(v / mx) * ch.Height)).ToArray();
                 using (var lp = new Pen(Paper.Navy, 2.4f * S)) g.DrawLines(lp, pts);
             }
             y = Math.Max(vr.Bottom, qr.Bottom) + 16 * S;

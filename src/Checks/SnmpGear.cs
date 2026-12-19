@@ -291,7 +291,7 @@ namespace AdeeboMeter
             {
                 long mx = Sn(V(max, k)), lv = Sn(V(lvl, k));   /* -3 some left, -2 unknown, -1 other; missing reads as -2 */
                 string val; int lvS = 3;
-                if (lv == -3) val = "some left"; else if (lv == -2 || lv == -1 || lv < -3) val = "level unknown"; else if (mx > 0) { long pct = lv * 100 / mx; val = I(pct) + "%"; lvS = pct <= 5 ? 2 : pct <= 15 ? 1 : 0; } else val = "n/a";
+                if (lv == -3) val = "some left"; else if (lv == -2 || lv == -1 || lv < -3) val = "level unknown"; else if (mx > 0) { double pct = lv * 100.0 / mx; val = pct.ToString(pct > 0 && pct < 10 ? "0.#" : "0", global::System.Globalization.CultureInfo.InvariantCulture) + "%"; lvS = pct <= 5 ? 2 : pct <= 15 ? 1 : 0; }   /* T84-4: 0.9% isn't 0% */ else val = "n/a";
                 rows.Add(R(lvS, S(sd, k, "", null), val, "", "m"));
             }
             var al = Col(ep, c, "1.3.6.1.2.1.43.18.1.1.8", run, out err);

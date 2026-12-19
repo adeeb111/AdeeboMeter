@@ -243,7 +243,7 @@ namespace AdeeboMeter
                 // A question (dns.qry.name, field 4) is a phone looking for a Chromecast, not a Chromecast.
                 string all = string.Join(" ", f.Skip(5)).ToLowerInvariant(); if (all.Trim() == "") continue;
                 string who = f.Length > 2 && f[2] != "" ? f[2] : f.Length > 3 ? f[3] : "";
-                for (int i = 0; i < ThingKinds.Length; i++) if (all.Contains(ThingKinds[i][0])) { HashSet<string> h; if (!found.TryGetValue(i, out h)) { h = new HashSet<string>(); found[i] = h; } if (who != "" && h.Count < 4) h.Add(who); }
+                for (int i = 0; i < ThingKinds.Length; i++) if (all.Contains(ThingKinds[i][0])) { HashSet<string> h; if (!found.TryGetValue(i, out h)) { h = new HashSet<string>(); found[i] = h; } if (who != "" && h.Count < 64) h.Add(who); }
             }
             var rows = new List<string[]>();
             if (found.Count == 0) return rows;
@@ -252,7 +252,7 @@ namespace AdeeboMeter
             foreach (var kv in found.OrderBy(x => x.Key))
             {
                 var t = ThingKinds[kv.Key]; if (!named.Add(t[1])) continue; int lv = t[0] == "internetgatewaydevice" || t[0] == "_ssh" ? 1 : 3;
-                rows.Add(R(lv, t[1], kv.Value.Count > 0 ? string.Join(", ", kv.Value) : "heard on the network", t[2], "m"));
+                rows.Add(R(lv, t[1], kv.Value.Count > 0 ? string.Join(", ", kv.Value.Take(4)) + (kv.Value.Count > 4 ? " +" + (kv.Value.Count - 4) + (kv.Value.Count >= 64 ? " or more" : " more") : "") : "heard on the network", t[2], "m"));   /* T96-5: the rest are counted */
             }
             rows.Add(R(3, "Look, don't touch", "AdeeboMeter only listens to what these devices announce", "It never sends them commands or asks for their passwords - control stays in each device's own app.", "i"));
             return rows;

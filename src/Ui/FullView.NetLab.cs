@@ -21,7 +21,7 @@ namespace AdeeboMeter
         // arg: a diagram's id or an example's (view "file" / "ex"); openJson: a lab file you picked (view "open")
         void OpenLab(string json, bool breakIt, string view, bool ask, string arg, string openJson)
         {
-            if (alabBusy) return; alabBusy = true;   /* finding 3: one open at a time, and never on the window's thread (it reads files, asks WMI and waits for Edge) */
+            if (alabBusy) { Toast(L.T("Already opening the lab - one moment.")); return; } alabBusy = true;   /* T97-4: a second press says so */   /* finding 3: one open at a time, and never on the window's thread (it reads files, asks WMI and waits for Edge) */
             if (json != null)
             {
                 System.Threading.Tasks.Task.Factory.StartNew(() =>
@@ -65,7 +65,7 @@ namespace AdeeboMeter
             worldBusy = true; if (goOnline && !Online.On) Online.Start();
             System.Threading.Tasks.Task.Factory.StartNew(() =>
             {
-                string note = null, all = null; bool opened = false; var names = new System.Collections.Generic.List<string>();
+                string note = null, all = null, dropped = null; bool opened = false; var names = new System.Collections.Generic.List<string>();
                 try
                 {
                     var traces = new System.Collections.Generic.List<WorldPath.Trace>(); Func<bool> stop = () => IsDisposed;
@@ -78,13 +78,13 @@ namespace AdeeboMeter
                             try { var all6 = Resolve.Addresses(t); ip = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); ip6 = all6.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && Online.Shareable(x.ToString())); }
                             catch (System.Net.Sockets.SocketException) { ip = null; }
                         }
-                        if (ip == null && ip6 == null) { note = t + ": " + L.T("that name doesn't resolve to an address"); continue; }
+                        if (ip == null && ip6 == null) { note = dropped = t + ": " + L.T("that name doesn't resolve to an address"); continue; }
                         names.Add(t); ips.Add(ip ?? ip6);
                         // IPv4 vs IPv6 (1.1.8): one name and no second place - when the place has an IPv6 address and this PC reaches it,
                         // the same place over IPv6 becomes the second path, side by side on the map
                         if (ip != null && ip6 != null && string.IsNullOrEmpty(t2) && Icmp.Echo6(ip6, 32, 128, 1500).Status == Icmp.Ok) { names.Add(t + " (IPv6)"); ips.Add(ip6); }
                     }
-                    if (names.Count == 0) { if (say != null) say(note ?? L.T("Nothing to trace.")); return; }
+                    if (names.Count == 0) { if (say != null) say(note ?? L.T("Nothing to trace.")); return; } if (dropped != null && say != null) say(dropped);
                     string netKey = Brain.NetKey;
                     if (keep == 1) { string saved = WorldChain.Saved(M, netKey); if (saved != null) { note = LabLink.Open(null, false, AddView(LabViews.All(M), "world", saved), "world", null); return; } }
                     // Adeeb, 1 Dec: My internet opened far slower than the other views - the window waited for the trace and every
@@ -99,7 +99,7 @@ namespace AdeeboMeter
                     }
                     if (say != null) say(Online.On ? L.T("Placing the hops and looking up the networks...") : L.T("Placing the hops (online lookups are off - names and exchanges need them)..."));
                     string world = WorldPath.Build(M, traces, Online.On, stop, keep == 2);
-                    if (keep > 0 && !stop() && traces.Any(t => t.Hops != null && t.Hops.Count > 0)) WorldChain.Save(netKey, world);
+                    if (keep > 0 && !stop() && traces.Any(t => t.Hops != null && t.Hops.Count > 0) && Brain.NetKey == netKey) WorldChain.Save(netKey, world);   /* 19 Dec (T73-3): the network changed during the trace - this drawing isn't kept under the old one */
                     string path = LabViews.Path(M); if (path != null) all = AddView(all, "path", path);   /* this trace is now the Path view too (a later key wins in the page) */
                     LabLink.PagePath(AddView(all, "world", world));   /* the open window picks this up itself - no second window */
                 }
@@ -109,6 +109,7 @@ namespace AdeeboMeter
                     if (opened && all != null) try { LabLink.PagePath(AddView(all, "world", WorldPath.Waiting(names, note))); } catch (FormatException) { }   /* the waiting page stops waiting and says why */
                 }
                 finally { worldBusy = false; }
+                if (dropped != null && note != dropped) note = string.IsNullOrEmpty(note) ? dropped : note + " · " + dropped;   /* T97-2: one place drawn, the other's failure still said */
                 try { BeginInvoke((Action)(() => LabDone(note))); } catch (InvalidOperationException) { }
             }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
         }

@@ -1,5 +1,6 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace AdeeboMeter
@@ -13,6 +14,12 @@ namespace AdeeboMeter
         static string GuideScript(GuideRun r)
         {
             string host = (r.Input ?? "").Trim();
+            /* T87-5: a pasted address (https://site/path, site:8080) becomes the bare name the commands take */
+            int sch = host.IndexOf("://", StringComparison.Ordinal); if (sch >= 0) host = host.Substring(sch + 3);
+            int cut = host.IndexOfAny(new[] { '/', '?', '#' }); if (cut >= 0) host = host.Substring(0, cut);
+            int at = host.LastIndexOf('@'); if (at >= 0) host = host.Substring(at + 1);
+            if (host.StartsWith("[")) { int rb = host.IndexOf(']'); if (rb > 0) host = host.Substring(1, rb - 1); }
+            else if (host.Count(ch => ch == ':') == 1) host = host.Substring(0, host.IndexOf(':'));
             if (r.Id == "site" && host != "" && host.IndexOfAny(new[] { ' ', ';', '|', '&', '>', '<', '$', '`', '"', '\'' }) < 0)
                 return "dig " + host + " A ; ping " + host + " 10 ; curl -I https://" + host + " ; mtr " + host + " 1";
             switch (r.Id)

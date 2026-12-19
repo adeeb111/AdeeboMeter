@@ -810,3 +810,90 @@ here are still open.
 | T75-3 | fixed | game editor reset asks first (5 languages) |
 | T76-2 | fixed | Toronto line compares the close too (5 languages) |
 | T76-3 | fixed | price key dialog: key and service locked while it's checked |
+| T73-3 | fixed | world drawing isn't saved under the old network if it changed during the trace |
+| T74-4 | fixed | Terminal: man/help/tree take every operand (dirname already did) |
+| T76-4 | fixed | right-click menu: a second open doesn't stack a second filter |
+| T77-1 | fixed | Toolbox: editing an input after a result says the result is for the old inputs (5 languages) |
+| T77-2 | fixed | stream overlay repaints when the router line goes stale |
+| T77-3 | fixed | navigation "Reset to default" asks first (5 languages) |
+| T78-2 | fixed | closing the window removes every popup filter |
+| T78-3 | fixed | the language sheet counts as a popup |
+| T78-4 | fixed | a new network asks Windows at once even while the old ask is out |
+| T79-1 | fixed | a kept tool result comes back with its own inputs in the boxes |
+| T80-2 | fixed | page change and Ctrl+K close every popup |
+| T80-3 | fixed | firewall picture shows an outgoing block rule (5 languages) |
+| T80-4 | fixed | RAM ceiling says when it's the rated speed, not the running one |
+| T81-3 | fixed | compare only between runs with the same secrets (salted fingerprint, never the secret) |
+| T81-4 | fixed | Terminal copy/save log leave out the ticking status row |
+| T81-5 | fixed | LAN map: one router node, a second entry for its address drawn as a device |
+| T82-2 | fixed | trade loss tile: 1 of 30 reads 3.3%, not 0% |
+| T82-3 | fixed | commodity converter refuses negative amounts |
+| T83-2 | fixed | map card sized for the country list before it's drawn |
+| T83-3 | fixed | a site in your own country: "you and the destination" (5 languages) |
+| T83-4 | fixed | world chain second-level count leaves out your provider |
+| T83-5 | fixed | commodity units matched as whole units - "millilitre" isn't "litre" |
+| T84-3 | fixed | address conflicts / DHCP trouble: "5 or more" when the read cap is hit |
+| T84-4 | fixed | printer supplies: 0.9% isn't 0% |
+| T85-2 | fixed | fluid ounces refused, not read as troy ounces |
+| T85-3 | fixed | DHCP lease: the lease length isn't shown as "time left" |
+| T85-4 | fixed | speed graph starts again after a sleep gap |
+| T86-3 | fixed | adapter errors: a burst since the last check is amber even after a clean month |
+| T83-6 | fixed | Lab page: empty read retried in 1.5 s (up to 5), and re-read when the window is activated |
+| T86-4 | fixed | "is it down": a host starting with "http" (httpbin.org) gets https:// - scheme needs "://" |
+| T87-3 | fixed | memory picture draws as many lanes as Channels (to 8), sticks dealt round them, "+N" past two |
+| T87-4 | fixed | processor pictures: "+N more" past 32 cores; PC map draws up to 64 threads |
+| T87-5 | fixed | "Open as script": a pasted URL or host:port becomes the bare name |
+| T87-6 | fixed | interfaces: amber only for errors that grew since the last run; first look is grey "since it started" |
+| T88-2 | fixed | Traffic Lab off by IT is grey "nothing was sent", not red |
+| T88-3 | fixed | pinned-site certificate keeps its fraction - hours left/ago are right |
+| T88-4 | fixed | certificate card says "not valid yet" for a future start date |
+| T89-3 | fixed | Wi-Fi advisor: speed, adapter errors and signal cost more the further past the line |
+| T89-4 | fixed | trading line check: CPU pinned at 97%+ costs 25, not 8 |
+| T89-5 | fixed | key-pair picture says "+N more" past four recipients |
+| T89-6 | fixed | two-column picture's "+N more" counts the rows capped before it too |
+| T90-2 | fixed | replay step buttons move by clock time; a gap says "No recording at" |
+| T90-3 | fixed | data use hours: "3h30m" / "1 h 30 min" summed (self-test added) |
+| T90-4 | kept | real awk (gawk, mawk, BWK) prints only "a" - awk's printf doesn't reuse the format (that's the shell printf); checked with mawk |
+| T90-5 | fixed | phone page: dropping several files says "one at a time - none sent", never sends one and drops the rest silently |
+| T90-6 | fixed | data cap forecast: "cap reached on day 21", no "21th" |
+| T91-3 | fixed | badges and group counts leave out tools that earn no points |
+| T91-4 | fixed | strongest neighbours and neighbour wars say "12 / 40" when capped |
+| T91-5 | fixed | path MTU 1477-1499 is "a few bytes under full size", not "heavily wrapped" |
+| T91-6 | fixed | record-route: "only N of 9 slots filled" when the routers stop writing, not "all 9 filled" |
+| T91-7 | fixed | IPv4 vs IPv6: IPv4 30+ ms slower is amber too |
+| T91-8 | fixed | story app chips: the picked app isn't counted in "+N more" |
+| T92-2 | fixed | mtr "little loss to the end" needs every later hop under 3% |
+| T92-3 | fixed | load sharing: "8 or more routers" when the list cap was hit, "..." past four |
+| T92-4 | fixed | lab page names cut at 80 end with "…" |
+| T93-2 | fixed | case chart places minutes by their time and breaks the line across gaps over 3 minutes |
+| T93-3 | fixed | speed server picker taller than the screen is capped and scrolls (wheel, keyboard follows the highlight) |
+| T93-4 | fixed | lab "already open in your browser": asking again doesn't restart the 30 minutes |
+| T93-5 | fixed | Wi-Fi tip: "a little quieter - too small to change" instead of "already the quietest" |
+| T93-6 | fixed | neighbour wars crowding: a day not recorded is a dash, not a calm bar |
+| T94-2 | fixed | Sports view gets its own colour and icon; corner line already said Sports |
+| T94-3 | fixed | Points "how to earn": replay is +2, as paid |
+| T94-4 | fixed | a question answered wrong first time leaves the badge count; Learn home counts it as answered |
+| T94-5 | fixed | program connections: "+N more ports" for listeners, TCP "and more" counts the drawn grouping, UDP counts ports |
+| T94-6 | fixed | deep test repeat: 12+ new threads is "GROWS - possible leak" |
+| T94-7 | fixed | full check stopped part-way says "N not checked (stopped)", never "all N fine" (self-test added) |
+| T95-2 | fixed | stream test chart placed by time; a stall is as wide as it lasted |
+| T95-3 | fixed | buddy sheet voice hover uses the scroll offset, like clicks |
+| T95-4 | fixed | deep test repeat says how many runs actually ran |
+| T95-5 | fixed | blue screens / sudden restarts: "+N more, the oldest on ..." past the shown rows |
+| T96-1 | fixed | lines import: duplicates counted in one line; the card lists the lines you'd add |
+| T96-2 | fixed | live capture DHCP warning: the real count ("Two"/"3"/"More than 16"), "and more" past the 16 kept |
+| T96-3 | fixed | blue-screen verdict says "at least ... (the newest 200 events were read)" when the read was capped |
+| T96-4 | fixed | event search says "at least N - only the newest 400 a log were read (since HH:mm)" when capped |
+| T96-5 | fixed | smart things: "+N more" past four names per kind |
+| T96-6 | fixed | printers: the one the verdict names is always listed; "N in all" when capped |
+| T96-7 | fixed | network sign-in: a count row (Wi-Fi / wired, first one), up to 50 read, newest 10 listed |
+| T97-2 | fixed | lab world with two places: the one that didn't resolve is still said |
+| T97-3 | fixed | capture watchdog waits for dumpcap to die, and says the recording was cut |
+| T97-4 | fixed | a second press while the lab is opening says "Already opening the lab" |
+| T97-5 | fixed | My PC verdict names unread parts alongside a finding too |
+| T98-1 | fixed | "felt slow" chart places readings by their Seconds (right edge = the press), breaks across gaps |
+| T99-3 | fixed | 802.1X decoder: "at least N (only the newest 40 of a kind...)" and "+N events before these" |
+| T99-4 | fixed | what changed: updates read to 200 and drivers to 100, "at least" when even that is capped |
+| T99-5 | fixed | crashes: "+N more programs" past eight, with names |
+| T99-6 | fixed | doctor result carries Capped; My PC says "at least N" changes |
+| T99-7 | fixed | Wi-Fi drops read to 100 and DHCP to 50; the Link page draws 12 and says "+N more · N in all" |

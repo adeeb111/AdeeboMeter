@@ -85,7 +85,7 @@ namespace AdeeboMeter
                 if (!double.IsNaN(r.Usual) && ms > r.Usual * 1.5) s -= 10;     /* slower than this line usually is */
                 s -= Math.Min(70, lossPct * 8);                                /* each 1% lost costs 8 (from ~6%: Not ready) */
                 s -= Math.Min(30, (r.Days - r.DaysClean) * 4);                 /* dips on recent market days (every day dipping: never "Ready to trade") */
-                if (!double.IsNaN(cpu) && cpu > 85) s -= 8;
+                if (!double.IsNaN(cpu) && cpu > 85) s -= cpu >= 97 ? 25 : 8;   /* T89-4: a PC pinned at 100% is "Ready, with care" at best */
                 // hunt 19 T12-4: wobble counts too, and one lucky knock is not a verdict - "Ready to trade" needs a few
                 if (far.Count >= 3) { double mean = far.Average(), sd = Math.Sqrt(far.Sum(x => (x - mean) * (x - mean)) / far.Count); if (sd > 20) s -= Math.Min(20, (sd - 20) / 2); }
                 r.Score = (int)Math.Max(0, Math.Min(100, Math.Round(s)));

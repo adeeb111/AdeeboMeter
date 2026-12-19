@@ -74,8 +74,12 @@ namespace AdeeboMeter
                     long errs = st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors, disc = st.IncomingPacketsDiscarded + st.OutgoingPacketsDiscarded;
                     // bug-hunt L-283: the counts run since Windows started - judged per day of uptime (over 100 a day), not as a total
                     double days = Math.Max(1.0 / 24, UptimeDays()); bool many = errs / days > 100, storm = disc / days > 10000;   /* 17 Dec (T3-3): a discard storm isn't "clean" */
-                    many = many || storm;
-                    add(many ? 1 : 0, "Adapter errors", Draw.Trunc(ni.Name, 16) + ": " + errs + " errors · " + disc + " discards since Windows started (" + (days < 1 ? Math.Round(days * 24) + " h" : Math.Round(days, 1) + " days") + ")",
+                    /* 19 Dec (T86-3): errors starting today drown in a month of clean uptime - the change since the last check counts too */
+                    string nicId = ni.Id; DateTime nowU = DateTime.UtcNow; long recent = -1; double recentH = 0;
+                    lock (errSnapK) { if (errSnapNic == nicId && errSnapAt != DateTime.MinValue && errs >= errSnapN) { recentH = (nowU - errSnapAt).TotalHours; if (recentH >= 0.05 && recentH <= 24) recent = errs - errSnapN; } if (errSnapNic != nicId || recentH > 1 || errSnapAt == DateTime.MinValue) { errSnapNic = nicId; errSnapN = errs; errSnapAt = nowU; } }
+                    bool fresh = recent >= 0 && recent / Math.Max(0.05, recentH) > 100;
+                    many = many || storm || fresh;
+                    add(many ? 1 : 0, "Adapter errors", Draw.Trunc(ni.Name, 16) + ": " + errs + " errors · " + disc + " discards since Windows started (" + (days < 1 ? Math.Round(days * 24) + " h" : Math.Round(days, 1) + " days") + ")" + (fresh ? " · " + recent + " new in the last " + (recentH < 1 ? Math.Round(recentH * 60) + " min" : Math.Round(recentH, 1) + " h") : ""),
                         many ? Voice.P("The adapter itself is coughing. Try another cable or port, or update the driver.", "Adapter errors: try another cable or port, or update the driver.") : "The adapter is clean.");
                 }
                 catch { }
@@ -115,6 +119,7 @@ namespace AdeeboMeter
             }
             return rows;
         }
+        static readonly object errSnapK = new object(); static string errSnapNic = ""; static long errSnapN; static DateTime errSnapAt = DateTime.MinValue;
         static bool KeyExists(string path) { return KeyState(path) == 1; }
         static int KeyState(string path) { try { using (var k = Registry.LocalMachine.OpenSubKey(path)) return k != null ? 1 : 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; return -1; } }   /* 1 there, 0 not there, -1 couldn't read */
     }

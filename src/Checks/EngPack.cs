@@ -120,7 +120,11 @@ namespace AdeeboMeter
                 rows.Add(R(3, "Network sign-in (802.1X)", e1 != "" && e2 != "" ? "Windows wouldn't show its sign-in log here: " + e1 : "no 802.1X sign-in in the last 2 days", "Home networks with a Wi-Fi password don't use 802.1X - company networks (WPA2-Enterprise, or a cable that asks you to sign in) do.", e1 != "" ? "u" : "w"));
                 return rows;
             }
-            rows.Add(R(-1, "TIMELINE · LAST 2 DAYS", all.Count + " events", "", "w"));
+            /* T99-3: a capped read says so - the newest 40 of a kind, from when - and the rows left out above the 25 shown are counted */
+            var capNote = new List<string>(); Func<List<EvLog.Ev>, string, string> capOf = (l, nm) => l.Count >= 40 ? nm + " from " + l.Min(e => e.T).ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : null;
+            string c1 = capOf(wl, "Wi-Fi"), c2 = capOf(wd, "cable"); if (c1 != null) capNote.Add(c1); if (c2 != null) capNote.Add(c2);
+            rows.Add(R(-1, "TIMELINE · LAST 2 DAYS", (capNote.Count > 0 ? "at least " : "") + all.Count + " events" + (capNote.Count > 0 ? " (only the newest 40 of a kind were read: " + string.Join(", ", capNote) + ")" : ""), "", "w"));
+            if (all.Count > 25) rows.Add(R(3, "Earlier", "+" + (all.Count - 25).ToString(CultureInfo.InvariantCulture) + " events before these", "", "w"));
             foreach (var x in all.Skip(Math.Max(0, all.Count - 25)))
             {
                 var e = x.Item2; string kind = Kind(e); int lv = kind == "failed" ? 2 : kind == "succeeded" ? 0 : 3;

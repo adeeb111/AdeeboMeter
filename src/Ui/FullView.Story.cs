@@ -63,7 +63,7 @@ namespace AdeeboMeter
             // apps using the internet right now
             var apps = connSnap.Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && c.Proc != "" && c.Proc.IndexOf('(') < 0).GroupBy(c => c.Proc).OrderByDescending(gr => gr.Count()).Select(gr => gr.Key).ToList();
             int moreApps = storyAllApps ? 0 : Math.Max(0, apps.Count - 7); if (!storyAllApps) apps = apps.Take(7).ToList();
-            if (storyApp != null && !apps.Contains(storyApp) && connSnap.Any(c => c.Proc == storyApp)) apps.Add(storyApp);   /* the one you picked stays visible */
+            if (storyApp != null && !apps.Contains(storyApp) && connSnap.Any(c => c.Proc == storyApp)) { apps.Add(storyApp); if (moreApps > 0) moreApps--; }   /* the one you picked stays visible - and isn't counted as hidden (T91-8) */
             if (storyApp == null && storyTarget == "" && apps.Count > 0) StoryPick(apps[0]);
             // 24 Nov (Adeeb: "Network story page looks same old"): the page in cards like every other one - what to follow,
             // the way there, the timing and the packet's labels - with room between them

@@ -38,7 +38,10 @@ namespace AdeeboMeter
             if (me != "") seq.Add(me.ToUpperInvariant());
             foreach (var c in (d.HopCcs ?? new List<string>()).Concat(new[] { d.Cc ?? "" })) { if (c == "") continue; var u = c.ToUpperInvariant(); if (seq.Count == 0 || seq[seq.Count - 1] != u) seq.Add(u); }
             float mapW = Math.Min(w - 28 * S, 560 * S), mapH = WorldMap.HeightFor(mapW);
-            var card = new RectangleF(x, y, w, mapH + 52 * S); Kit.Box(g, card, 12 * S);
+            /* 19 Dec (T83-2): the box is sized for the country list before it's drawn (it was drawn first and grown after) */
+            float mrB = y + 38 * S + mapH; bool beside = mapW + 30 * S < w - 160 * S; float listTop = beside ? y + 38 * S : mrB + 8 * S;
+            float listBottom = listTop + Math.Max(1, seq.Count) * 20 * S + 4 * S + ((d.HopCcs == null || d.HopCcs.Count == 0) ? 78 * S : 40 * S);
+            var card = new RectangleF(x, y, w, Math.Max(mapH + 52 * S, listBottom - y + 12 * S)); Kit.Box(g, card, 12 * S);
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("On the map"), Draw.fBodyB, ib, x + 14 * S, y + 12 * S);
             var mr = new RectangleF(x + 14 * S, y + 38 * S, mapW, mapH);
             string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + Theme.Blue.ToArgb() + string.Join(",", seq);
@@ -77,7 +80,7 @@ namespace AdeeboMeter
                 {
                     for (int i = 0; i < seq.Count; i++)
                     {
-                        string role = i == 0 && me != "" ? L.T("you") : i == seq.Count - 1 ? L.T("destination") : L.T("on the way");
+                        string role = seq.Count == 1 && me != "" ? L.T("you and the destination") : i == 0 && me != "" ? L.T("you") : i == seq.Count - 1 ? L.T("destination") : L.T("on the way");   /* T83-3: a site in your own country is both ends */
                         g.DrawString(CountryName(seq[i]), Draw.fSmall, ink, tx, ty); var cs = g.MeasureString(CountryName(seq[i]), Draw.fSmall);
                         g.DrawString(role, Draw.fSmall, mut, tx + cs.Width + 6 * S, ty); ty += 20 * S;
                     }

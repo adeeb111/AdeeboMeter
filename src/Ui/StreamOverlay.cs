@@ -58,7 +58,7 @@ namespace AdeeboMeter
             {
                 // repaint (and encode the PNG) only when what it shows changed
                 string t; double[] v; int st; Series(out t, out v, out st); var rv = M.GwPing.Values(60);
-                string key = t + "|" + green + "|" + Spikes() + "|" + string.Join(",", v.Concat(rv).Select(x => double.IsNaN(x) ? "x" : Math.Round(x).ToString(CultureInfo.InvariantCulture)));
+                string key = t + "|" + green + "|" + Spikes() + "|" + ((Clock.Mono - M.GwAt).TotalSeconds < 60 ? "gw" : "old") + "|" +   /* 19 Dec (T77-2): the router line's freshness is part of what's shown */ string.Join(",", v.Concat(rv).Select(x => double.IsNaN(x) ? "x" : Math.Round(x).ToString(CultureInfo.InvariantCulture)));
                 if (key == lastKey) return; lastKey = key; Invalidate(); if (png) WritePng();
             };
             tick.Start();

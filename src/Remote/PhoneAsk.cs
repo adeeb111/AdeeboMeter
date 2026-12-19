@@ -107,7 +107,7 @@ namespace AdeeboMeter
             else
             {
                 var sw = Stopwatch.StartNew();
-                try { HttpSmall.Get((h.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "" : "https://") + h, 64); pcUp = true; ms = sw.Elapsed.TotalMilliseconds; }
+                try { HttpSmall.Get((h.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || h.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? "" : "https://") + h, 64);   /* T86-4: httpbin.org has no scheme */ pcUp = true; ms = sw.Elapsed.TotalMilliseconds; }
                 catch (System.Net.WebException e) { var hr = e.Response as System.Net.HttpWebResponse; if (hr != null) { pcUp = (int)hr.StatusCode < 500; ms = sw.Elapsed.TotalMilliseconds; pcWhy = "answered " + (int)hr.StatusCode + ((int)hr.StatusCode >= 500 ? " - the site's server is failing" : ""); }   /* 19 Dec (T125-3): a 5xx is the site down, not up */ else pcWhy = e.Status.ToString(); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; pcUp = e is System.IO.InvalidDataException; ms = sw.Elapsed.TotalMilliseconds; pcWhy = pcUp ? "" : e.GetType().Name; }
             }

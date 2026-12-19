@@ -677,12 +677,14 @@ namespace AdeeboMeter
                 try
                 {
                     var ar = sock.BeginConnect(ip, port, null, null);
-                    using (var wh = ar.AsyncWaitHandle)   /* its handle closed every time - hours of TCP probes left one per probe to the finalizer */
+                    var wh = ar.AsyncWaitHandle; bool done = false;   /* its handle closed every time - hours of TCP probes left one per probe to the finalizer */
+                    try
                     {
                         if (!wh.WaitOne(timeoutMs)) { sock.Close(); try { sock.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { } return double.NaN; }   /* carry-over (8502674): the attempt is ended, not left pending */
-                        sock.EndConnect(ar);
+                        done = true; sock.EndConnect(ar);
                         return sw.Elapsed.TotalMilliseconds;
                     }
+                    finally { if (done || !Toolkit.OnMono) wh.Close(); }
                 }
                 catch (SocketException se) { LastRefused = se.SocketErrorCode == SocketError.ConnectionRefused; return double.NaN; }
                 catch (ObjectDisposedException) { return double.NaN; }

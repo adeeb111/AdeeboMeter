@@ -71,7 +71,7 @@ namespace AdeeboMeter
             {
                 case "labs": all = Labs.Length + 1; return (LabLink.AllSeen(Points.Me) ? 1 : 0) + Labs.Count(   /* review 1.1.6 U2 #10: Network Lab counts too */l => l[0] == "quiz" ? Points.Me.Has("quiz.10") : Points.Me.Has("lab." + l[0]));   /* the same tick as the Labs page */
                 case "games": { var k = LearnGames.Keys().ToList(); all = k.Count; return k.Count(Points.Me.Has); }
-                case "check": { var c = t.Where(x => x["check"] != "").ToList(); all = c.Count; return c.Count(x => Points.Me.Has("check." + x.Id)); }
+                case "check": { var c = t.Where(x => x["check"] != "").ToList(); all = c.Count; return c.Count(x => Points.Me.Has("check." + x.Id) || Points.Me.Tried("check." + x.Id) || Points.Me.Right("check." + x.Id)); }   /* T94-4: answered is answered - a wrong first try no longer caps the progress */
                 case "paths": all = Paths.Length; return Paths.Count(p => Points.Me.Has("path." + p.Id));
                 default: { var l = LearnItems(card); all = l.Count; return l.Count(x => x[3] == "1"); }   /* 19 Dec (T21-2): the same list the card shows - its games count too */
             }

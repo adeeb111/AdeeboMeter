@@ -37,7 +37,7 @@ namespace AdeeboMeter
         }
         // 1.1.8: the PC joined another network (or a VPN went on or off): the answer kept was about the last one - a sign-in page
         // must not borrow the last network's "internet" for 10 s. The next ask goes out at once; one already out can't land.
-        public static void Forget() { lock (k) { gen++; last = -1; at = DateTime.MinValue; } }
+        public static void Forget() { lock (k) { gen++; last = -1; at = DateTime.MinValue; asking = false; } }   /* 19 Dec (T78-4): a new network asks at once, even while the old ask is still out (its answer can't land) */
         internal static int Last { get { return last; } }
         // an answer lands only on the network it was asked on
         internal static void Land(int askedGen, int v) { lock (k) if (askedGen == gen) last = v; }
@@ -52,7 +52,7 @@ namespace AdeeboMeter
                 Land(g0, nlm.GetConnectivity(out f) != 0 ? -1 : (f & (V4Internet | V6Internet)) != 0 ? 1 : (f & (V4Local | V6Local)) != 0 ? 0 : -1);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; broken = e is TypeLoadException || e is NotSupportedException || e is DllNotFoundException || e is EntryPointNotFoundException; Land(g0, -1); }   /* only "there's no such thing here" (Mono, a stripped Windows) stops the asking; a refusal or a busy service is asked again later */
-            finally { if (o != null && Marshal.IsComObject(o)) try { Marshal.ReleaseComObject(o); } catch (ArgumentException) { } asking = false; }
+            finally { if (o != null && Marshal.IsComObject(o)) try { Marshal.ReleaseComObject(o); } catch (ArgumentException) { } lock (k) if (gen == g0) asking = false; }
         }
     }
 }

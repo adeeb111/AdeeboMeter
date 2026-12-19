@@ -553,7 +553,6 @@ Adeebo Award	Adeebo Award
 Network detective	Detective de redes
 Packet whisperer	Experto en paquetes
 +2, or +4 for the longer tests	+2, o +4 en pruebas más largas
-+3, once	+3, una vez
 +2	+2
 Answer its Check yourself question right first time	Acierta su pregunta de Ponte a prueba al primer intento
 Meet a lab's challenge	Supera el reto de un laboratorio
@@ -2214,7 +2213,6 @@ switch / access point	switch / punto de acceso
 talks like: 	habla como: 
 teams you follow	equipos que sigues
 test packet, stamped T1	paquete de prueba con marca T1
-th: cap reached	.º: límite alcanzado
 that would be a leak	eso sería una fuga
 the	el
 the .adeebo file	el archivo .adeebo
@@ -4137,7 +4135,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	Dibuja tu red, mira el camino, rompe una cosa.
 Drops this week	Caídas esta semana
 Dry	Seco
-During the test (Mb/s, one point a second)	Durante la prueba (Mb/s, un punto por segundo)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	EJEMPLO: SIN EVENTOS CON FECHA EN ESTE RESULTADO
 EXAMPLE - RUN IT FOR YOURS	EJEMPLO: EJECÚTALO PARA VER EL TUYO
 Each line says what it's based on. With too little history, it says so instead of guessing.	Cada línea dice en qué se basa. Con poco historial, lo dice en vez de adivinar.
@@ -7884,3 +7881,15 @@ some rooms on another network	algunas habitaciones en otra red
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	El archivo se acortó mientras se enviaba: detenido. Envíalo de nuevo cuando termine de cambiar.
 Put this game back to the servers it came with? Your changes to it are removed.	¿Volver este juego a los servidores con los que venía? Se quitarán tus cambios.
 Toronto closes	Toronto cierra
+Put the bar back to the default tabs? Your own order and added tabs go.	¿Volver la barra a las pestañas predeterminadas? Se pierden tu orden y las pestañas añadidas.
+for the inputs before your edit - run it again	para los datos de antes de tu cambio: vuelve a ejecutarlo
+blocked going out	bloqueado al salir
+you and the destination	tú y el destino
+not valid yet	aún no es válido
+One file at a time - {0} were dropped, none sent. Drop just one.	Un archivo a la vez: se soltaron {0}, no se envió ninguno. Suelta solo uno.
+cap reached on day {0}	tope alcanzado el día {0}
+{0} not checked (stopped)	{0} sin comprobar (detenido)
+During the test (Mb/s, by time)	Durante la prueba (Mb/s, en el tiempo)
+Already opening the lab - one moment.	Ya se está abriendo el laboratorio, un momento.
+or more	o más
+in all	en total

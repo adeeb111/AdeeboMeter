@@ -122,12 +122,12 @@ namespace AdeeboMeter
                 var t = Tools2().FirstOrDefault(x => x.Id == id); if (t == null) continue;
                 var a = id == "route" ? new[] { "8.8.8.8", "", "" } : id == "http" ? new[] { "github.com", "", "" } : id == "ip46" ? new[] { "www.google.com", "", "" } : id == "fw" ? new[] { "teams", "", "" } : new[] { "", "", "" };
                 RunOne(t, a, 20000); GC.Collect(); GC.WaitForPendingFinalizers(); me.Refresh(); long m0 = me.PrivateMemorySize64; int h0 = me.HandleCount, g0 = Native.GetGuiResources(Native.GetCurrentProcess(), 0), th0 = me.Threads.Count;
-                var sw = Stopwatch.StartNew(); string st = "OK";
-                for (int i = 0; i < 15; i++) { var p = RunOne(t, a, 20000); if (p.Status != "OK") { st = p.Status; break; } }
+                var sw = Stopwatch.StartNew(); string st = "OK"; int ran = 0;
+                for (int i = 0; i < 15; i++) { var p = RunOne(t, a, 20000); ran++; if (p.Status != "OK") { st = p.Status; break; } }
                 GC.Collect(); GC.WaitForPendingFinalizers(); Thread.Sleep(300); me.Refresh();
-                var r = new Probe { Ms = sw.ElapsedMilliseconds, Rows = 15, MemMb = (me.PrivateMemorySize64 - m0) / 1048576.0, Handles = me.HandleCount - h0, Gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g0, Threads = me.Threads.Count - th0, Status = st };
-                if (r.Status == "OK" && (r.Handles > 40 || r.Gdi > 10 || r.MemMb > 12)) r.Status = "GROWS - possible leak";
-                rec(id + " × 15", r);
+                var r = new Probe { Ms = sw.ElapsedMilliseconds, Rows = ran, MemMb = (me.PrivateMemorySize64 - m0) / 1048576.0, Handles = me.HandleCount - h0, Gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g0, Threads = me.Threads.Count - th0, Status = st };
+                if (r.Status == "OK" && (r.Handles > 40 || r.Gdi > 10 || r.MemMb > 12 || r.Threads > 12)) r.Status = "GROWS - possible leak";   /* T94-6: threads too - a thread a run is the hung-lookup leak (the pool's own few new threads stay under 12) */
+                rec(id + " × " + ran, r);   /* T95-4: the runs that actually ran */
             }
 
             // 4. the Toolbox UI: open every tool, search, fold, a 600-row result, every section

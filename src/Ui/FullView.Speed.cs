@@ -206,7 +206,7 @@ namespace AdeeboMeter
     {
         static float S { get { return Draw.S; } }
         sealed class Hit { public RectangleF R; public string Id; }
-        readonly List<Hit> hits = new List<Hit>(); string hot = "", cur; readonly Action<string> pick; bool done;
+        readonly List<Hit> hits = new List<Hit>(); string hot = "", cur; readonly Action<string> pick; bool done; float scroll, fullH;   /* T93-3: taller than the screen scrolls */
         static SpeedPicker open;
 
         public static void Show(Form owner, Point at, string current, Action<string> pick)
@@ -216,6 +216,7 @@ namespace AdeeboMeter
                 if (open != null && !open.IsDisposed) { open.Close(); return; }
                 var p = new SpeedPicker(current, pick);
                 var wa = Screen.FromPoint(at).WorkingArea;
+                if (p.Height > wa.Height - 16) { p.ClientSize = new Size(p.ClientSize.Width, wa.Height - 16); using (var pth = Theme.Round(new RectangleF(0, 0, p.ClientSize.Width, p.ClientSize.Height), 14 * S)) p.Region = new Region(pth); var hc = p.hits.Find(z => z.Id == p.cur); if (hc != null) p.ScrollTo(hc.R); }
                 p.Location = new Point(Math.Max(wa.Left, Math.Min(at.X, wa.Right - p.Width)), at.Y + p.Height <= wa.Bottom ? at.Y : Math.Max(wa.Top, at.Y - p.Height - (int)(52 * S)));
                 open = p; p.Show(owner);
             }
@@ -226,14 +227,14 @@ namespace AdeeboMeter
             cur = current == "auto" ? "cloudflare" : current; this.pick = pick;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; KeyPreview = true; TopMost = false;
             BackColor = Theme.Card; Font = Draw.fBody; Text = L.T("Speed test server"); DoubleBuffered = true;
-            ClientSize = new Size((int)(460 * S), (int)Math.Ceiling(Measure()));
+            fullH = Measure(); ClientSize = new Size((int)(460 * S), (int)Math.Ceiling(fullH));
             using (var pth = Theme.Round(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height), 14 * S)) Region = new Region(pth);
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }   /* CS_DROPSHADOW */
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!done) { done = true; BeginInvoke((Action)Close); } }
         protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (open == this) open = null; }   /* a modeless form disposes itself on Close */
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Escape) { e.Handled = true; done = true; Close(); } base.OnKeyDown(e); }
-        protected override void OnMouseMove(MouseEventArgs e) { string h = ""; foreach (var x in hits) if (x.R.Contains(e.Location)) { h = x.Id; break; } if (h != hot) { hot = h; Cursor = h != "" ? Cursors.Hand : Cursors.Default; Invalidate(); } }
+        protected override void OnMouseMove(MouseEventArgs e) { string h = ""; foreach (var x in hits) if (x.R.Contains(At(e.Location))) { h = x.Id; break; } if (h != hot) { hot = h; Cursor = h != "" ? Cursors.Hand : Cursors.Default; Invalidate(); } }
         protected override void OnMouseLeave(EventArgs e) { if (hot != "") { hot = ""; Invalidate(); } }
         // hunters10 ML-3: the keyboard too - arrows or Tab move the highlight, Enter or Space picks it
         protected override bool ProcessDialogKey(Keys keyData)
@@ -242,20 +243,24 @@ namespace AdeeboMeter
             if (hits.Count > 0 && (k == Keys.Tab || k == Keys.Up || k == Keys.Down || k == Keys.Left || k == Keys.Right))
             {
                 int i = hits.FindIndex(x => x.Id == hot); bool back = k == Keys.Up || k == Keys.Left || (k == Keys.Tab && (keyData & Keys.Shift) != 0);
-                i = i < 0 ? (back ? hits.Count - 1 : 0) : (i + (back ? hits.Count - 1 : 1)) % hits.Count; hot = hits[i].Id; Invalidate(); return true;
+                i = i < 0 ? (back ? hits.Count - 1 : 0) : (i + (back ? hits.Count - 1 : 1)) % hits.Count; hot = hits[i].Id; ScrollTo(hits[i].R); Invalidate(); return true;
             }
             if ((k == Keys.Enter || k == Keys.Space) && hot != "") { string id = hot; done = true; Close(); try { pick(id); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("speed picker pick: " + ex.Message); } return true; }
             return base.ProcessDialogKey(keyData);
         }
         protected override void OnMouseClick(MouseEventArgs e)
         {
-            foreach (var x in hits) if (x.R.Contains(e.Location)) { string id = x.Id; done = true; Close(); try { pick(id); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("speed picker pick: " + ex.Message); } return; }
+            foreach (var x in hits) if (x.R.Contains(At(e.Location))) { string id = x.Id; done = true; Close(); try { pick(id); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("speed picker pick: " + ex.Message); } return; }
         }
+        PointF At(Point p) { return new PointF(p.X, p.Y + scroll); }
+        void ScrollTo(RectangleF r) { float h = ClientSize.Height, ns = scroll; if (r.Top - 8 * S < ns) ns = r.Top - 8 * S; if (r.Bottom + 8 * S > ns + h) ns = r.Bottom + 8 * S - h; ns = Math.Max(0, Math.Min(Math.Max(0, fullH - h), ns)); scroll = ns; }
+        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); float mx = Math.Max(0, fullH - ClientSize.Height); if (mx <= 0) return; float ns = Math.Max(0, Math.Min(mx, scroll - e.Delta / 120f * 60 * S)); if (ns != scroll) { scroll = ns; Invalidate(); } }
         float Measure() { using (var bmp = new Bitmap(1, 1)) using (var g = Graphics.FromImage(bmp)) return Lay(g, false); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-            Lay(g, true);
+            g.TranslateTransform(0, -scroll); Lay(g, true); g.ResetTransform();
+            if (fullH > ClientSize.Height + 1) { float th = ClientSize.Height * ClientSize.Height / fullH, ty = scroll / fullH * ClientSize.Height; Theme.Fill(g, new RectangleF(ClientSize.Width - 7 * S, ty + 4 * S, 3 * S, Math.Max(20 * S, th - 8 * S)), 1.5f * S, Theme.Track); }
             using (var pth = Theme.Round(new RectangleF(0.5f, 0.5f, ClientSize.Width - 1, ClientSize.Height - 1), 14 * S)) using (var pen = new Pen(Theme.Line, 1)) g.DrawPath(pen, pth);
         }
 

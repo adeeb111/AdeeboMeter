@@ -114,7 +114,7 @@ namespace AdeeboMeter
             double gap = bd > 180 ? sec : -1;   /* AM-CG-264: more than 3 minutes from any reading: say so, don't pass the nearest off as that time */
             if (best != replayIdx || gap != replayGap) { replayIdx = best; replayGap = gap; replayCanvas.Invalidate(); }
         }
-        void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; replayGap = -1; replayIdx = Math.Max(0, Math.Min(d.M.Count - 1, replayIdx + by)); replayCanvas.Invalidate(); }
+        void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; double now = replayGap >= 0 ? replayGap : d.M[Math.Max(0, Math.Min(d.M.Count - 1, replayIdx))][0]; ReplayAt(Math.Max(0, Math.Min(86399, now + by * 60.0)) / 86400.0); }   /* T90-2: "+10 min" is ten minutes on the clock - a gap says "No recording at", it isn't skipped */
         void ReplayNextProblem(int dir) { int i = ProblemFrom(dir); if (i >= 0) { replayIdx = i; replayGap = -1; replayCanvas.Invalidate(); } }
         // the next (dir 1) or previous (dir -1) minute where a problem starts, or -1 - the buttons show disabled at the ends (review ML-3)
         int ProblemFrom(int dir)

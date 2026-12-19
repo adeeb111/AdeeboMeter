@@ -52,7 +52,7 @@ namespace AdeeboMeter
                 if (IsTier1(u.Asn)) { rows.Add(Net(u, null)); continue; }
                 int all2; var ups2 = Online.Upstreams(u.Asn, Top + 1, out all2); if (all2 < 0) complete = false;
                 var keep2 = ups2.Where(x => x.Asn != asn).Take(Top).ToList();   /* your own provider isn't its upstream's upstream */
-                rows.Add(Net(u, "\"up\":[" + string.Join(",", keep2.Select(x => Net(x, null))) + "],\"upAll\":" + I(Math.Max(0, all2))));
+                rows.Add(Net(u, "\"up\":[" + string.Join(",", keep2.Select(x => Net(x, null))) + "],\"upAll\":" + I(Math.Max(0, all2 - (ups2.Any(x => x.Asn == asn) ? 1 : 0)))));   /* 19 Dec (T83-4): the count leaves out your provider, like the list */
             }
             string json = "\"up\":[" + string.Join(",", rows) + "],\"upAll\":" + I(Math.Max(0, all));
             if (complete && ups.Count > 0)

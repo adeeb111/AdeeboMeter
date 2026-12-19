@@ -85,6 +85,7 @@ namespace AdeeboMeter
 
         void OpenPalette()
         {
+            HidePopups();
             var items = SearchItems(); var tools = Tools2();
             Func<string, List<PalItem>> toolHits = q => Matches(q).Take(8).Select(t =>
             {

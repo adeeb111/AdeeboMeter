@@ -336,11 +336,12 @@ namespace AdeeboMeter
         };
         public static List<string[]> EventSearch(string filter)
         {
-            var rows = new List<string[]>(); filter = (filter ?? "").Trim(); int total = 0;
+            var rows = new List<string[]>(); filter = (filter ?? "").Trim(); int total = 0; var capped = new List<string>();
             foreach (var log in new[] { "System", "Application" })
             {
                 string err; var evs = EvLog.Recent(log, "Level=1 or Level=2 or Level=3", 24, 400, out err);
                 if (err != "") { rows.Add(R(3, log, err, "", "w")); continue; }
+                if (evs.Count >= 400) capped.Add(log + " since " + evs[evs.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));   /* T96-4: the read stops at the newest 400 */
                 var withP = evs.Select(e => new { e, P = Regex.Match(e.Xml, @"<Provider Name=['""]([^'""]+)['""]").Groups[1].Value })
                     .Where(x => filter == "" || x.P.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || x.e.Text.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || x.e.Id.ToString(CultureInfo.InvariantCulture) == filter).ToList();
                 total += withP.Count;
@@ -351,7 +352,7 @@ namespace AdeeboMeter
                     rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint ?? "", "w"));
                 }
             }
-            rows.Insert(0, R(3, "Errors and warnings, last 24 h", total + (filter != "" ? " matching \"" + filter + "\"" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
+            rows.Insert(0, R(3, "Errors and warnings, last 24 h", (capped.Count > 0 ? "at least " : "") + total + (filter != "" ? " matching \"" + filter + "\"" : "") + (capped.Count > 0 ? " - only the newest 400 a log were read (" + string.Join(", ", capped) + "); the counts are for those" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
             return rows;
         }
 

@@ -319,7 +319,7 @@ namespace AdeeboMeter
             var rows = (text ?? "").Replace("\r", "").Split('\n');
             int real = rows.Count(r => r.Trim() != "" && !r.TrimStart().StartsWith("#", StringComparison.Ordinal));
             if (real > 600) { report.Add("Refused: " + real + " lines - the limit is 600 a file."); return report; }
-            int n = 0;
+            int n = 0, dups = 0;
             foreach (var r0 in rows)
             {
                 n++; if (sw.ElapsedMilliseconds > 2000) { report.Add("Stopped at line " + n + ": took longer than 2 seconds."); break; }
@@ -345,9 +345,10 @@ namespace AdeeboMeter
                 });
                 var words = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                 if (words.Length > 16) { t = string.Join(" ", words.Take(16)).TrimEnd(',', ';', ':') + "..."; report.Add("Line " + n + " fixed: shortened to 16 words."); }
-                if (kept.Contains(key + "|" + t, StringComparer.OrdinalIgnoreCase)) { report.Add("Line " + n + " skipped: the same line is already in this file."); continue; }   /* AM-CG-177 */
+                if (kept.Contains(key + "|" + t, StringComparer.OrdinalIgnoreCase)) { dups++; continue; }   /* T96-1: counted once at the end - repeats can't push the real notes off the card */   /* AM-CG-177 */
                 kept.Add(key + "|" + t);
             }
+            if (dups > 0) report.Add(dups + (dups == 1 ? " line was" : " lines were") + " skipped: the same line is already in this file.");
             report.Insert(0, kept.Count + " line" + (kept.Count == 1 ? "" : "s") + " ready.");
             return report;
         }

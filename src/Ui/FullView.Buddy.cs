@@ -222,6 +222,7 @@ namespace AdeeboMeter
                     BeginInvoke((Action)delegate
                     {
                         string msg = string.Join("\n", report.Take(18)) + (report.Count > 18 ? "\n(+" + (report.Count - 18) + " more)" : "");
+                        if (kept != null && kept.Count > 0) msg += "\n\n" + string.Join("\n", kept.Take(8).Select(k => "  " + k)) + (kept.Count > 8 ? "\n  (+" + (kept.Count - 8) + " more)" : "");   /* T96-1: the lines you'd add, not only the notes */
                         if (kept == null || kept.Count == 0) { AskCard.Show(this, msg, "AdeeboMeter", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information); return; }
                         if (AskCard.Show(this, msg + "\n\n" + L.T("Add these lines to yours?"), "AdeeboMeter", System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Question) != System.Windows.Forms.DialogResult.OK) return;
                         if (!Lines.SaveMine(kept, true)) AskCard.Show(this, L.T("Couldn't save your lines."), "AdeeboMeter");

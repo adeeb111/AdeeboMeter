@@ -553,7 +553,6 @@ Adeebo Award	جائزة أديبو
 Network detective	محقّق الشبكات
 Packet whisperer	خبير الحزم
 +2, or +4 for the longer tests	+2، أو +4 للفحوصات الأطول
-+3, once	+3، مرة واحدة
 +2	+2
 Answer its Check yourself question right first time	أجيب على سؤالها تحقق من نفسك في المرة الأولى
 Meet a lab's challenge	واجه تحدي المختبر
@@ -2214,7 +2213,6 @@ switch / access point	المفتاح / نقطة وصول
 talks like: 	يتحدّث بأسلوب: 
 teams you follow	الفرق التي تتابعها
 test packet, stamped T1	حزمة اختبار معتمدة على T1
-th: cap reached	ث: الحد الأقصى
 that would be a leak	هذا سيكون تسرباً
 the	المُحَمَّد
 the .adeebo file	ملف .adeebo
@@ -4137,7 +4135,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	ارسم شبكتك، شاهد المسار، اكسر شيئًا واحدًا.
 Drops this week	الانقطاعات هذا الأسبوع
 Dry	جاف
-During the test (Mb/s, one point a second)	أثناء الاختبار (Mb/s، نقطة كل ثانية)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	مثال — لا أحداث مؤرخة في هذه النتيجة
 EXAMPLE - RUN IT FOR YOURS	مثال — شغّله لترى نتيجتك
 Each line says what it's based on. With too little history, it says so instead of guessing.	كل سطر يذكر ما يستند إليه. ومع سجل قليل يقول ذلك بدل التخمين.
@@ -7884,3 +7881,15 @@ some rooms on another network	بعض الغرف على شبكة أخرى
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	صار الملف أقصر أثناء إرساله - توقف. أرسله مجددًا عندما ينتهي من التغيّر.
 Put this game back to the servers it came with? Your changes to it are removed.	إعادة هذه اللعبة إلى خوادمها الأصلية؟ ستُحذف تغييراتك عليها.
 Toronto closes	تُغلق بورصة تورونتو
+Put the bar back to the default tabs? Your own order and added tabs go.	إعادة الشريط إلى علامات التبويب الافتراضية؟ سيضيع ترتيبك وعلامات التبويب التي أضفتها.
+for the inputs before your edit - run it again	للمدخلات قبل تعديلك - شغّله مجددًا
+blocked going out	محظور عند الخروج
+you and the destination	أنت والوجهة
+not valid yet	غير صالح بعد
+One file at a time - {0} were dropped, none sent. Drop just one.	ملف واحد في كل مرة - أُفلت {0}، ولم يُرسل أي منها. أفلت ملفًا واحدًا فقط.
+cap reached on day {0}	يُبلغ الحد في اليوم {0}
+{0} not checked (stopped)	{0} لم تُفحص (أُوقف)
+During the test (Mb/s, by time)	أثناء الاختبار (ميغابت/ث، عبر الزمن)
+Already opening the lab - one moment.	المختبر يُفتح بالفعل - لحظة واحدة.
+or more	أو أكثر
+in all	إجمالًا

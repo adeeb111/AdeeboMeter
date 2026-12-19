@@ -552,7 +552,6 @@ Adeebo Award	Adeebo Award
 Network detective	网络侦探
 Packet whisperer	数据包达人
 +2, or +4 for the longer tests	+2，较长测试可得 +4
-+3, once	+3，仅一次
 +2	+2
 Answer its Check yourself question right first time	首次就答对该主题的自测题
 Meet a lab's challenge	完成实验挑战
@@ -2213,7 +2212,6 @@ switch / access point	交换机 / 接入点
 talks like: 	说话风格： 
 teams you follow	你关注的球队
 test packet, stamped T1	测试包，发送时标记为 T1
-th: cap reached	个：达到上限
 that would be a leak	这就属于泄漏
 the	该
 the .adeebo file	.adeebo 文件
@@ -4135,7 +4133,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	画出网络、查看路径，再模拟一处故障。
 Drops this week	本周断线
 Dry	无雨
-During the test (Mb/s, one point a second)	测试期间（Mb/s，每秒一个点）
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	示例：此结果没有带日期的事件
 EXAMPLE - RUN IT FOR YOURS	示例：运行后查看你的结果
 Each line says what it's based on. With too little history, it says so instead of guessing.	每行都会说明依据。历史不足时会明确提示，不会猜测。
@@ -7876,3 +7873,15 @@ some rooms on another network	部分房间在另一个网络上
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	文件在发送时变短了 - 已停止。等它不再变化后再发送一次。
 Put this game back to the servers it came with? Your changes to it are removed.	把这个游戏恢复为自带的服务器吗？你对它的修改会被移除。
 Toronto closes	多伦多收盘
+Put the bar back to the default tabs? Your own order and added tabs go.	把栏恢复为默认标签页吗？你自己的顺序和添加的标签页会被移除。
+for the inputs before your edit - run it again	针对你修改之前的输入 - 请再运行一次
+blocked going out	出站被阻止
+you and the destination	你和目的地
+not valid yet	尚未生效
+One file at a time - {0} were dropped, none sent. Drop just one.	一次一个文件 - 拖入了 {0} 个，一个都没发送。请只拖入一个。
+cap reached on day {0}	第 {0} 天达到上限
+{0} not checked (stopped)	{0} 个未检查（已停止）
+During the test (Mb/s, by time)	测试期间（Mb/s，按时间）
+Already opening the lab - one moment.	实验室正在打开 - 请稍候。
+or more	或更多
+in all	总计
