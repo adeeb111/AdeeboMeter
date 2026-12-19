@@ -422,19 +422,19 @@ namespace AdeeboMeter
                 if (pl[1] == "" || !Directory.Exists(pl[1])) continue;
                 if (DateTime.UtcNow > deadline) { skipped.Add(pl[0]); continue; }
                 progress(string.Format(L.T("Measuring {0}..."), pl[0]));
-                bool cut; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut);
+                bool cut, unread; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut, out unread);
                 if (cut) anyCut = true;
-                if (b < 50L << 20) { if (cut) skipped.Add(pl[0]); continue; }
-                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : ""), (pl[2] + " This check deletes nothing.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   /* Open: the folder itself */
+                if (b < 50L << 20) { if (cut || unread) skipped.Add(pl[0]); continue; }
+                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : unread ? "+ (some folders couldn't be read)" : ""), (pl[2] + " This check deletes nothing.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   /* Open: the folder itself */
             }
             var rows = found.OrderByDescending(x => x.Item1).Select(x => x.Item2).ToList();
-            if (skipped.Count > 0) rows.Add(R(3, "Not fully measured", string.Join(", ", skipped) + " - the 20-second limit ran out first", "", "u"));
+            if (skipped.Count > 0) rows.Add(R(3, "Not fully measured", string.Join(", ", skipped) + " - the 20-second limit ran out, or a folder couldn't be read", "", "u"));
             if (found.Count == 0) rows.Insert(0, skipped.Count > 0 || anyCut ? R(3, "Space", "none of those measured is big, but not everything was measured", "", "u") : R(0, "Space", "none of the usual suspects is big", "", "w"));
             return rows;
         }
-        static long Size(string dir, DateTime deadline, string onlySub, out bool cut)
+        static long Size(string dir, DateTime deadline, string onlySub, out bool cut, out bool unread)
         {
-            long t = 0; cut = false; var stack = new List<string> { dir };   /* a plain list used as a stack */
+            long t = 0; cut = false; unread = false;   /* T149-2: unread = a folder couldn't be listed - the size is a floor */ var stack = new List<string> { dir };   /* a plain list used as a stack */
             while (stack.Count > 0)
             {
                 if (DateTime.UtcNow > deadline) { cut = true; break; }
@@ -446,7 +446,7 @@ namespace AdeeboMeter
                     foreach (var f in di.EnumerateFiles()) try { if ((f.Attributes & (FileAttributes)0x400000) == 0) t += f.Length; } catch { }   /* skip cloud-only files (RECALL_ON_DATA_ACCESS) */
                     foreach (var s in di.EnumerateDirectories()) if (onlySub == null || d != dir || s.Name.StartsWith(onlySub, StringComparison.OrdinalIgnoreCase)) stack.Add(s.FullName);
                 }
-                catch { }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; unread = true; }
             }
             return t;
         }

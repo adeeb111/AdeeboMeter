@@ -265,19 +265,20 @@ namespace AdeeboMeter
                 var t = Type.GetTypeFromProgID("HNetCfg.FwPolicy2"); if (t == null) { rows.Add(R(3, "Firewall", "Windows Firewall isn't available here", "", "w")); return rows; }
                 object pol = Activator.CreateInstance(t);
                 Func<object, string, object> get = (o, n) => o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null, CultureInfo.InvariantCulture);
-                var rules = (IEnumerable)get(pol, "Rules"); var sw = Stopwatch.StartNew(); int seen = 0, hits = 0;
+                var rules = (IEnumerable)get(pol, "Rules"); var sw = Stopwatch.StartNew(); int seen = 0, hits = 0; var found = new List<KeyValuePair<int, string[]>>(); bool cut = false;   /* T133-1: every match kept, worst first, then 30 */
                 foreach (object r in rules)
                 {
-                    if (++seen > 5000 || sw.ElapsedMilliseconds > 10000) break;
+                    if (++seen > 5000 || sw.ElapsedMilliseconds > 10000) { cut = true; seen--; break; }
                     string name = (get(r, "Name") ?? "").ToString(), path = (get(r, "ApplicationName") ?? "").ToString(), svc = (get(r, "ServiceName") ?? "").ToString();
                     if (name.IndexOf(app, StringComparison.OrdinalIgnoreCase) < 0 && path.IndexOf(app, StringComparison.OrdinalIgnoreCase) < 0 && svc.IndexOf(app, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    if (++hits > 30) continue;
                     bool en = Convert.ToBoolean(get(r, "Enabled"), CultureInfo.InvariantCulture); int dir = Convert.ToInt32(get(r, "Direction"), CultureInfo.InvariantCulture), act = Convert.ToInt32(get(r, "Action"), CultureInfo.InvariantCulture), prof = Convert.ToInt32(get(r, "Profiles"), CultureInfo.InvariantCulture), proto = Convert.ToInt32(get(r, "Protocol"), CultureInfo.InvariantCulture);
                     string ports = (get(r, dir == 1 ? "LocalPorts" : "RemotePorts") ?? "").ToString();
                     var profs = new List<string>(); if ((prof & 1) != 0) profs.Add("domain"); if ((prof & 2) != 0) profs.Add("private"); if ((prof & 4) != 0) profs.Add("public"); if (prof == 0x7FFFFFFF) { profs.Clear(); profs.Add("all networks"); }
-                    rows.Add(R(!en ? 3 : act == 0 ? 1 : 0, Draw.Trunc(name, 50), (en ? "" : "(off) ") + (act == 0 ? "BLOCK " : "allow ") + (dir == 1 ? "in" : "out") + " · " + (proto == 6 ? "TCP" : proto == 17 ? "UDP" : proto == 256 ? "any protocol" : "protocol " + proto) + (ports != "" && ports != "*" ? " " + ports : "") + " · " + string.Join(", ", profs) + (path != "" ? " · " + Draw.Trunc(System.IO.Path.GetFileName(path), 30) : ""), "", "w"));
+                    hits++; found.Add(new KeyValuePair<int, string[]>(!en ? 2 : act == 0 ? 0 : 1, R(!en ? 3 : act == 0 ? 1 : 0, Draw.Trunc(name, 50), (en ? "" : "(off) ") + (act == 0 ? "BLOCK " : "allow ") + (dir == 1 ? "in" : "out") + " · " + (proto == 6 ? "TCP" : proto == 17 ? "UDP" : proto == 256 ? "any protocol" : "protocol " + proto) + (ports != "" && ports != "*" ? " " + ports : "") + " · " + string.Join(", ", profs) + (path != "" ? " · " + Draw.Trunc(System.IO.Path.GetFileName(path), 30) : ""), "", "w")));
                 }
-                rows.Insert(0, R(hits == 0 ? 3 : 0, "Rules for \"" + app + "\"", hits + " of " + seen + " rules" + (hits > 30 ? " (first 30 shown)" : ""), hits == 0 ? "No rule names this app - Windows' default applies (outgoing allowed, incoming blocked). Company firewalls may still block it elsewhere." : "A block rule wins over an allow rule. 'Public' rules apply when Windows thinks you're on a public network.", "w"));
+                rows.AddRange(found.OrderBy(f => f.Key).Take(30).Select(f => f.Value));
+                var fwOff = Security.FirewallOff(); if (fwOff.Count > 0) rows.Insert(0, R(1, "Windows Firewall", "OFF for " + string.Join(", ", fwOff) + " networks - these rules don't apply there", "Unless another firewall is in charge, nothing is blocked on those networks.", "w"));   /* 19 Dec (T144-1) */
+                rows.Insert(0, R(hits == 0 || cut ? 3 : 0, "Rules for \"" + app + "\"", hits + " of " + seen + " rules" + (hits > 30 ? " (30 shown, blocks first)" : "") + (cut ? " - stopped early, not every rule was read" : ""), hits == 0 ? "No rule names this app - Windows' default applies (outgoing allowed, incoming blocked). Company firewalls may still block it elsewhere." : "A block rule wins over an allow rule. 'Public' rules apply when Windows thinks you're on a public network.", "w"));
             }
             catch (Exception e) { rows.Add(R(3, "Firewall", "couldn't read the rules (" + Draw.Trunc(e.Message, 60) + ")", "", "w")); }
             return rows;
@@ -358,7 +359,7 @@ namespace AdeeboMeter
             string type = "", server = "";
             try { using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\W32Time\Parameters")) if (k != null) { type = (k.GetValue("Type") ?? "").ToString(); server = (k.GetValue("NtpServer") ?? "").ToString(); } } catch { }
             string how = type == "NT5DS" ? "from the domain (a domain controller)" : type == "NTP" ? "from an internet / company NTP server" : type == "NoSync" ? "not syncing at all" : type == "AllSync" ? "from the domain or NTP, whichever works" : type;
-            rows.Add(R(type == "NoSync" ? 2 : 0, "How", how == "" ? "unknown" : how, "", "w"));
+            rows.Add(R(type == "NoSync" ? 2 : how == "" ? 3 : 0, "How", how == "" ? "unknown - Windows' time settings couldn't be read" : how, "", "w"));   /* 19 Dec (T129-4): unknown isn't green */
             // "The following error occurred: The service has not been started. (0x80070426)" is an error, not a source
             bool w32err = src.IndexOf("0x8007", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0;
             bool denied = src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0 && src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) < 0;

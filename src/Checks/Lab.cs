@@ -257,14 +257,16 @@ namespace AdeeboMeter
                 try { if (!c.ConnectAsync(a, port).Wait(3000)) { rows.Add(R(2, a + ":" + port, "no answer to connect in 3 s", "Filtered by a firewall, or nothing there.", "m")); return rows; } }
                 catch (AggregateException e) { rows.Add(R(2, a + ":" + port, e.InnerException is SocketException && ((SocketException)e.InnerException).SocketErrorCode == SocketError.ConnectionRefused ? "refused - the host is there, nothing listens on this port" : Draw.Trunc(e.InnerException != null ? e.InnerException.Message : e.Message, 90), "", "m")); return rows; }
                 rows.Add(R(0, a + ":" + port, "connected in " + sw.ElapsedMilliseconds + " ms", Caps, "m"));
-                var s = c.GetStream(); s.ReadTimeout = 3000; var got = new List<byte>();
+                var s = c.GetStream(); s.ReadTimeout = 3000; var got = new List<byte>(); string broke = null;
                 try
                 {
                     if (data.Length > 0) s.Write(data, 0, data.Length);
                     var buf = new byte[4096]; var until = DateTime.UtcNow.AddSeconds(3);
                     while (got.Count < 4096 && DateTime.UtcNow < until && !run.Stop) { if (!s.DataAvailable) { if (c.Client.Poll(0, SelectMode.SelectRead) && c.Client.Available == 0) break; Thread.Sleep(50); continue; }   /* closed by the far side: done */ int k = s.Read(buf, 0, Math.Min(buf.Length, 4096 - got.Count)); if (k <= 0) break; got.AddRange(buf.Take(k)); }
                 }
-                catch (System.IO.IOException) { }
+                catch (System.IO.IOException e) { broke = e.Message; }
+                string ended = broke != null ? "the connection broke: " + Draw.Trunc(broke, 50) : run.Stop ? "stopped by you" : got.Count >= 4096 ? "first 4 KB" : "";   /* 19 Dec (T155-2): why reading ended */
+                if (ended != "" && got.Count > 0) rows.Add(R(broke != null ? 1 : 3, "Reply", "partial - " + ended, "", "m"));
                 rows.Add(R(3, data.Length > 0 ? "Sent " + data.Length + " bytes, got back" : "Got (without sending)", got.Count == 0 ? "nothing in 3 s" : I(got.Count) + " B: " + Show(got.ToArray(), 1500), got.Count == 0 && data.Length > 0 ? "Many protocols wait for a full request - end text lines with \\r\\n." : "", "m"));
             }
             return rows;

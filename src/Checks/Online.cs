@@ -106,7 +106,8 @@ namespace AdeeboMeter
             var ns = P(Get("https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS" + Uri.EscapeDataString(asn)), "data.neighbours") as List<object>;
             if (ns == null) return l;
             foreach (var o in ns) { int pw; int.TryParse(S(o, "power"), out pw); l.Add(new Nb { Asn = S(o, "asn"), Type = S(o, "type"), Power = pw }); }
-            l = l.Where(n => n.Asn != "").OrderBy(n => n.Type == "left" ? 0 : n.Type == "right" ? 2 : 1).ThenByDescending(n => n.Power).ToList();
+            l = l.Where(n => n.Asn != "").GroupBy(n => n.Type + "|" + n.Asn).Select(g => g.OrderByDescending(n => n.Power).First())   /* 19 Dec (T131-3): one row per network */
+                 .OrderBy(n => n.Type == "left" ? 0 : n.Type == "right" ? 2 : 1).ThenByDescending(n => n.Power).ToList();
             var keep = l.Where(n => n.Type == "left").Take(top).Concat(l.Where(n => n.Type == "uncertain").Take(top)).Concat(l.Where(n => n.Type == "right").Take(top)).ToList();
             foreach (var n in keep) n.Name = AsName(n.Asn);
             return keep;
@@ -118,6 +119,7 @@ namespace AdeeboMeter
             var ns = P(Get("https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS" + Uri.EscapeDataString(asn)), "data.neighbours") as List<object>;
             if (ns == null) { all = -1; return l; }   /* -1: no answer (not "no upstreams") */
             foreach (var o in ns) { if (S(o, "type") != "left") continue; int pw; int.TryParse(S(o, "power"), out pw); string a = S(o, "asn"); if (a != "") l.Add(new Nb { Asn = a, Type = "left", Power = pw }); }
+            l = l.GroupBy(n => n.Asn).Select(g => g.OrderByDescending(n => n.Power).First()).ToList();   /* T131-3 */
             all = l.Count; l = l.OrderByDescending(n => n.Power).Take(top).ToList();
             foreach (var n in l) n.Name = AsName(n.Asn);
             return l;
@@ -214,7 +216,7 @@ namespace AdeeboMeter
             if (last != null)
             {
                 var n = Owner(last.Ip); string rp = Rpki(n.Asn, n.Prefix); int upd = n.Prefix != "" ? UpdatesLastHours(n.Prefix, 1) : -1;
-                rows.Add(new[] { rp == "invalid" ? "2" : "0", "Destination route", (n.Prefix != "" ? n.Prefix : last.Ip) + " announced by AS" + n.Asn + " " + n.Name + " · RPKI: " + (rp == "" ? "unknown" : rp), rp == "invalid" ? "The announcement doesn't match what the owner signed - a leak or hijack. If the site misbehaves, this is why." : "", "i" });
+                rows.Add(new[] { rp == "invalid" ? "2" : rp == "valid" ? "0" : "3", "Destination route",   /* 19 Dec (T132-2): only "valid" is green - unknown or unsigned is grey */ (n.Prefix != "" ? n.Prefix : last.Ip) + " announced by AS" + n.Asn + " " + n.Name + " · RPKI: " + (rp == "" ? "unknown" : rp), rp == "invalid" ? "The announcement doesn't match what the owner signed - a leak or hijack. If the site misbehaves, this is why." : "", "i" });
                 if (upd >= 0) rows.Add(new[] { upd > 50 ? "1" : "0", "Route changes", upd + " BGP updates for this prefix in the last hour", upd > 50 ? "The route is moving a lot right now - an outage or maintenance somewhere; problems may come and go." : "Quiet - the route is stable.", "i" });
             }
             string me = MyIp();

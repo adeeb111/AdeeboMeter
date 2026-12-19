@@ -177,7 +177,7 @@ namespace AdeeboMeter
             return acc == "better" && (nowUtc - fetched).TotalHours >= BetterHours;                  /* Better: every 6 hours while the PC is on */
         }
         // only the last day and what's ahead: 3-4 days at most
-        public static List<Hour> Trim(List<Hour> l, DateTime nowUtc) { return l.Where(h => h.Utc >= nowUtc.AddHours(-24) && h.Utc <= nowUtc.AddDays(4)).OrderBy(h => h.Utc).ToList(); }
+        public static List<Hour> Trim(List<Hour> l, DateTime nowUtc) { return l.Where(h => h.Utc >= nowUtc.AddHours(-24) && h.Utc <= nowUtc.AddDays(4)).GroupBy(h => h.Utc).Select(g => g.First()).OrderBy(h => h.Utc).Take(200).ToList(); }   /* 19 Dec (T128-1): one entry per hour, at most 200 */
 
         // called from the widget's tick: cheap - looks once a minute, asks the internet only when NeedFetch says so
         public static volatile bool Hourly;   /* set by the corner while the Weather widget shows or could take over */

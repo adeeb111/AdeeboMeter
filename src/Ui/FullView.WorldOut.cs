@@ -51,12 +51,14 @@ namespace AdeeboMeter
                 try { BeginInvoke((Action)(() => { outMsg = r; outMapKey = ""; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
+        DateTime outConnsFailed = DateTime.MinValue;   /* T132-3: the History read failed - said so, and tried again later */
         void OutCompare(bool again)
         {
+            if (outConns != null && outConns.Count == 0 && outConnsFailed != DateTime.MinValue && Clock.Age(outConnsFailed).TotalMinutes >= 2) again = true;
             if (outConnsBusy || outConns != null && !again) return; outConnsBusy = true;
             new System.Threading.Thread(() =>
             {
-                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = new List<WorldOutages.Conn>(); }
+                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = new List<WorldOutages.Conn>(); outConnsFailed = DateTime.Now; }
                 finally { outConnsBusy = false; }
                 try { BeginInvoke((Action)(() => { outConns = l; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "compare", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
@@ -285,7 +287,7 @@ namespace AdeeboMeter
             var l = outConns;
             if (l == null) { g.DrawString(L.T("Reading History..."), Draw.fBody, muted, x, y); return y + 30 * S; }
             if (!Cfg.History) { g.DrawString(L.T("History is off in Settings, so there's nothing to compare."), Draw.fBody, muted, x, y); return y + 30 * S; }
-            if (l.Count == 0) { g.DrawString(L.T("Not enough History yet - each connection needs at least half an hour."), Draw.fBody, muted, x, y); return y + 30 * S; }
+            if (l.Count == 0) { g.DrawString(L.T(outConnsFailed != DateTime.MinValue ? "Couldn't read History just now - tried again in a couple of minutes." : "Not enough History yet - each connection needs at least half an hour."), Draw.fBody, muted, x, y); return y + 30 * S; }   /* 19 Dec (T132-3) */
             int cols = w > 1000 * S ? 4 : w > 720 * S ? 3 : w > 460 * S ? 2 : 1; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 228 * S;
             double maxD = Math.Max(1, l.Where(c => !double.IsNaN(c.DelayMs)).Select(c => c.DelayMs).DefaultIfEmpty(1).Max()), maxL = Math.Max(1, l.Where(c => !double.IsNaN(c.Loss)).Select(c => c.Loss).DefaultIfEmpty(1).Max()), maxT = Math.Max(1, l.Where(c => !double.IsNaN(c.TopMbps)).Select(c => c.TopMbps).DefaultIfEmpty(1).Max()), maxO = Math.Max(1, l.Max(c => c.Dropouts));
             for (int i = 0; i < l.Count; i++)

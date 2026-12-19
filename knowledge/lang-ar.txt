@@ -7854,3 +7854,5 @@ older	أقدم
 nothing - it reads what Windows logged about address conflicts	لا شيء - يقرأ ما سجّله ويندوز عن تعارض العناوين
 pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	ping بحدود قفزات متزايدة إلى العنوان الذي تكتبه، ثم عنوان كل قفزة عامة إلى RIPEstat وPeeringDB (عبر HTTPS)
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	اتصال بالمنفذ 443 على عنواني IPv4 وIPv6 للموقع (بعد سؤال DNS) - بلا ping
+Couldn't read the route table just now - it's read again when you come back.	تعذّرت قراءة جدول التوجيه الآن - سيُقرأ مجددًا عند عودتك.
+Couldn't read History just now - tried again in a couple of minutes.	تعذّرت قراءة السجل الآن - تُعاد المحاولة بعد دقيقتين.

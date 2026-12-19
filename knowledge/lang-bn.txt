@@ -7854,3 +7854,5 @@ older	পুরোনো
 nothing - it reads what Windows logged about address conflicts	কিছু না - ঠিকানার দ্বন্দ্ব নিয়ে Windows যা লিখেছে তা পড়ে
 pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	আপনার লেখা ঠিকানায় বাড়তে থাকা হপ-সীমার পিং, তারপর প্রতিটি পাবলিক হপের ঠিকানা RIPEstat ও PeeringDB-তে (HTTPS-এ)
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	সাইটের IPv4 ও IPv6 ঠিকানার পোর্ট 443-এ সংযোগ (একটি DNS প্রশ্নের পর) - কোনো পিং নয়
+Couldn't read the route table just now - it's read again when you come back.	এখন রাউট টেবিল পড়া যায়নি - আপনি ফিরে এলে আবার পড়া হবে।
+Couldn't read History just now - tried again in a couple of minutes.	এখন ইতিহাস পড়া যায়নি - কয়েক মিনিট পরে আবার চেষ্টা হবে।

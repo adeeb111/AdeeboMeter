@@ -526,6 +526,7 @@ namespace AdeeboMeter
         float LabRoute(Control h, Graphics g, float x, float y, float w)
         {
             if (routeTable == null) { LoadRoutes(); return Lead2(g, AdeeboMeter.L.T("Reading your route table..."), x, y, w); }
+            if (routeTable.Count == 0) { return Lead2(g, AdeeboMeter.L.T("Couldn't read the route table just now - it's read again when you come back."), x, y, w); }   /* 19 Dec (T129-3): a route table is never empty - empty is a failed read, never "no route" */
             string gw; lock (M.L) gw = M.Gateway; string target = LS("r.dst", "8.8.8.8");
             var opts = new List<string[]> { new[] { "8.8.8.8", "8.8.8.8 (internet)" }, new[] { gw != "" ? gw : "192.168.1.1", "your router" }, new[] { "10.20.30.40", "10.20.30.40" }, new[] { "172.16.5.5", "172.16.5.5" }, new[] { "224.0.0.251", "224.0.0.251 (multicast)" } };
             if (storyIp != "" && IPAddress.Parse(storyIp).AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) opts.Add(new[] { storyIp, "the Network story's server" });

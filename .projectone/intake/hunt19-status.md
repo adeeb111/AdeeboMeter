@@ -563,3 +563,58 @@ here are still open.
 | T124-2 | fixed | Clean: the home folder placeholder can't be matched by a username |
 | T125-3 | fixed | Is it down: a 5xx answer counts as down |
 | T126-1 | fixed | Bank of Canada series: believable dates only, at most 7,300 days |
+| T127-2 | fixed | Arp.Table() throws on a failed read; consumers say "couldn't read" and mark nobody gone |
+| T127-3 | fixed | Name broadcasts: NetBIOS that couldn't be checked isn't "all off" |
+| T128-1 | fixed | Weather forecast: one entry per hour, at most 200 |
+| T129-2 | fixed | Program connections: a failed read says so, never "reading..." forever |
+| T129-3 | fixed | Route table: empty (a failed read) says "couldn't read", never "NO ROUTE" or "0 routes" |
+| T129-4 | fixed | Time source "unknown" is grey, not green |
+| T130-1 | fixed | Apps with attacked flaws: amber first, the rest counted past 12 |
+| T131-1 | fixed | Commodity index: one value a date before the last five |
+| T131-2 | fixed | World outages: one event per code and start, one service per name |
+| T131-3 | fixed | Network neighbours: one row per ASN |
+| T131-4 | fixed | Sports: one row per game (league, teams, start) |
+| T131-5 | fixed | Sports headlines: one story per link |
+| T132-1 | fixed | VPN: a failed route read makes "what goes through it" unknown, not "split tunnel" |
+| T132-2 | fixed | Destination route: only RPKI "valid" is green; unknown/unsigned grey |
+| T132-3 | fixed | compare failure says "Couldn't read History" and retries after 2 min |
+| T133-1 | fixed | firewall rules: all matches kept, blocks first, top 30; early stop said and grey |
+| T134-1 | fixed | CISA list deduped by CVE |
+| T134-2 | fixed | MX list deduped by host |
+| T135-1 | fixed | LSA: unread Device Guard is grey "Windows doesn't say", not "off" |
+| T136-1 | fixed | Air log: your own access point always in the 40 |
+| T136-2 | fixed | WlanApi.LastCapped; lab note says "400+" when Windows gave more |
+| T137-1 | fixed | Resolve.Uniq at the source (Addresses, Strict, Toolkit.Open) |
+| T138-1 | fixed | Firewall: unread Security Center = grey "couldn't tell", not OFF |
+| T138-2 | fixed | hostnamectl: chassis left out when WMI unread |
+| T139-1 | fixed | same source dedupe as T137-1 |
+| T140-1 | fixed | Routes.LastCapped; Visibility says "5000+ routes" |
+| T140-2 | fixed | WLAN interface pick reads up to 64 adapters |
+| T140-3 | fixed | Arp.LastCapped; Visibility and Picks add "+" |
+| T141-1 | fixed | Security.OtherFirewallOn shared; WinEvidence off profile with another firewall on is grey, unread is grey |
+| T141-2 | fixed | DefSig: Defender status unread + another AV on = not a risk |
+| T142-1 | fixed | "and N more" counted after dedupe |
+| T143-1 | fixed | process snapshot guard raised to 50000 (far past any real PC) |
+| T143-2 | fixed | DXGI loop to 256; it ends at NOT_FOUND |
+| T144-1 | fixed | Security.FirewallOff shared; firewall rules tool says when the firewall is off |
+| T144-2 | fixed | Doctor snapshot also records proxy and firewall policy values |
+| T145-1 | fixed | PC report counts restarts and crashes apart from changes |
+| T146-1 | fixed | SNMP walk hitting max says "stopped at N values" (partial note shows) |
+| T147-1 | fixed | Memory integrity: switched on but not running (WMI) is amber |
+| T147-2 | fixed | Over time snapshot records proxy policy values |
+| T147-3 | fixed | WPAD reads the PC-wide blob when ProxySettingsPerUser = 0 |
+| T148-1 | fixed | Story: listening/unbound sockets not counted as connections |
+| T149-1 | fixed | SNMP walk cap now reports partial (T146-1 at source) |
+| T149-2 | fixed | PcHealth Size: unreadable folders mark the size as a floor |
+| T150-1 | fixed | firewall service turned off (MpsSvc Start=4) = every profile off |
+| T150-2 | fixed | new ProxyReg (effective, per-machine aware) used by the snapshot |
+| T150-3 | fixed | VpnAware uses ProxyReg |
+| T150-4 | fixed | DestCheck.ProxyInfo uses ProxyReg ("?" when unread) |
+| T150-5 | fixed | WhyFails proxy rows use ProxyReg |
+| T151-1 | fixed | Reach: a body cut by the connection is said, not shown as whole |
+| T152-1 | fixed | program connections: idle BOUND sockets not counted as TCP connections |
+| T152-2 | fixed | Neighbours headline counts learned entries; fixed ones apart |
+| T153-1 | fixed | WinEvidence: firewall service turned off is said, per-profile rows skipped |
+| T154-1 | fixed | Visibility ARP count = learned entries |
+| T155-1 | fixed | HTTP card says when only part of the header arrived |
+| T155-2 | fixed | Lab TCP reply says why reading ended (broke/stopped/4 KB) |

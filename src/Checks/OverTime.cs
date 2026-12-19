@@ -350,6 +350,9 @@ namespace AdeeboMeter
                         s["proxy"] = en is int && (int)en == 1 ? (sv as string ?? "on") : "off";
                         s["proxy script (PAC)"] = pac as string ?? "none";
                     }
+                foreach (var pk in new[] { Registry.LocalMachine, Registry.CurrentUser })   /* 19 Dec (T147-2): a proxy set by policy wins - it counts as a change too */
+                    using (var key = pk.OpenSubKey(@"Software\Policies\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                        if (key != null) foreach (var vn in new[] { "ProxyEnable", "ProxyServer", "AutoConfigURL", "ProxySettingsPerUser" }) { var pv = key.GetValue(vn); if (pv != null) s["proxy policy · " + vn + (pk == Registry.LocalMachine ? "" : " (you)")] = Convert.ToString(pv, CultureInfo.InvariantCulture); }
                 string hosts = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts");
                 if (File.Exists(hosts))
                 {

@@ -201,7 +201,7 @@ namespace AdeeboMeter
                 var iid = typeof(IDXGIFactory1).GUID; IDXGIFactory1 f; if (CreateDXGIFactory1(ref iid, out f) != 0 || f == null) return r;
                 try
                 {
-                    for (uint i = 0; i < 16; i++)
+                    for (uint i = 0; i < 256; i++)   /* T143-2: stops at DXGI_ERROR_NOT_FOUND long before this */
                     {
                         IDXGIAdapter1 a; if (f.EnumAdapters1(i, out a) != 0 || a == null) break;
                         try

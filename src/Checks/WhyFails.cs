@@ -38,20 +38,12 @@ namespace AdeeboMeter
             catch (Exception e) { rows.Add(R(1, "This URL goes", "couldn't ask Windows: " + e.Message, "", "u")); }
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                var px = ProxyReg.Get();   /* T150-5: the effective setting - per-machine when policy says so */
+                if (px.Read)
                 {
-                    if (k != null)
-                    {
-                        bool on = Convert.ToInt32(k.GetValue("ProxyEnable", 0), CultureInfo.InvariantCulture) == 1;
-                        string srv = Convert.ToString(k.GetValue("ProxyServer", ""), CultureInfo.InvariantCulture), pac = Convert.ToString(k.GetValue("AutoConfigURL", ""), CultureInfo.InvariantCulture);
-                        rows.Add(R(3, "Fixed proxy (browser / Windows settings)", on ? srv : "off", "", "w"));
-                        rows.Add(R(3, "PAC file (automatic script)", pac != "" ? pac : "none", pac != "" ? "A script decides per site - company networks use this to send some sites direct and others through the proxy." : "", "w"));
-                    }
-                    using (var c = k == null ? null : k.OpenSubKey("Connections"))
-                    {
-                        var b = c == null ? null : c.GetValue("DefaultConnectionSettings") as byte[];
-                        if (b != null && b.Length > 8) rows.Add(R(3, "Detect settings automatically (WPAD)", (b[8] & 8) != 0 ? "on" : "off", (b[8] & 8) != 0 ? "Windows looks for a proxy on the network by itself. On untrusted Wi-Fi this is a known risk." : "", "w"));
-                    }
+                    rows.Add(R(3, "Fixed proxy (browser / Windows settings)", px.On ? px.Server : "off", px.PerMachine ? "Set once for the whole PC (policy)." : "", "w"));
+                    rows.Add(R(3, "PAC file (automatic script)", px.Pac != "" ? px.Pac : "none", px.Pac != "" ? "A script decides per site - company networks use this to send some sites direct and others through the proxy." : "", "w"));
+                    rows.Add(R(3, "Detect settings automatically (WPAD)", px.AutoDetect ? "on" : "off", px.AutoDetect ? "Windows looks for a proxy on the network by itself. On untrusted Wi-Fi this is a known risk." : "", "w"));
                 }
             }
             catch (Exception e) { Program.Log("proxy reg: " + e.Message); }

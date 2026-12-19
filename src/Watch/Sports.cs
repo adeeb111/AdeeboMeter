@@ -175,7 +175,7 @@ namespace AdeeboMeter
                 // AM-CG-278: each feed shows up as soon as it's in, and a feed that fails keeps what it had (marked as old)
                 Action<string, List<Game>, List<Story>, string> publish = (feed, gs, ss, note) =>
                 {
-                    if (gs != null && gs.Count > 300) gs = gs.Take(300).ToList();   /* 19 Dec (T124-1): a real feed has dozens of games a day - never thousands to keep and match */
+                    if (gs != null) gs = gs.GroupBy(g => g.League + "|" + g.Home + "|" + g.Away + "|" + g.StartUtc.Ticks).Select(g => g.Last()).Take(300).ToList();   /* 19 Dec (T131-4/T124-1): one row per game (the newest copy), never thousands */
                     lock (k)
                     {
                         if (gen != keyGen) return;   /* the key changed while this ran - this answer is for the old one */
@@ -198,7 +198,7 @@ namespace AdeeboMeter
                     if (!background) foreach (var f in new[] { Tuple.Create("top", "https://feeds.bbci.co.uk/sport/rss.xml"), Tuple.Create("football", "https://feeds.bbci.co.uk/sport/football/rss.xml"), Tuple.Create("cricket", "https://feeds.bbci.co.uk/sport/cricket/rss.xml") })
                     {
                         string feed = "news-" + f.Item1;
-                        try { publish(feed, null, Rss(Get(f.Item2, null, null), f.Item1).Take(10).ToList(), null); }
+                        try { publish(feed, null, Rss(Get(f.Item2, null, null), f.Item1).GroupBy(z => z.Link).Select(g => g.First()).Take(10).ToList()   /* 19 Dec (T131-5): one story per link */, null); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; publish(feed, null, null, Why(e)); Program.Log("sports " + feed + ": " + e.Message); }
                     }
                     lock (k) if (gen == keyGen && !background) FetchedAt = DateTime.UtcNow;   /* hunters17: the quiet kick-off pass fetches no headlines, so it doesn't count as the page's fetch (they showed up 5 min late) */

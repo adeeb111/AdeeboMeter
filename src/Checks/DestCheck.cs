@@ -67,6 +67,7 @@ namespace AdeeboMeter
             var m = Regex.Match(statusLine ?? "", @"^(HTTP/[0-9.]+)\s+([0-9]{3})\s*(.*)$"); int code = m.Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
             var rows = new List<string[]> { new[] { "Status", m.Success ? code + (m.Groups[3].Value != "" ? " " + Draw.Trunc(m.Groups[3].Value, 24) : "") : Draw.Trunc(statusLine ?? "", 32), code >= 500 ? "2" : code >= 400 ? "1" : "0" } };
             rows.Add(new[] { "Time to first byte", ttfbMs.ToString("0", CultureInfo.InvariantCulture) + " ms", ttfbMs > 1500 ? "1" : "0" });
+            if ((head ?? "").IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && (head ?? "").IndexOf("\n\n", StringComparison.Ordinal) < 0) rows.Add(new[] { "Headers", "only part arrived - a header said missing below may just not have come", "3" });   /* 19 Dec (T155-1) */
             if (m.Success) rows.Add(new[] { "Protocol", m.Groups[1].Value + (tls ? " over TLS" : " (not encrypted)") });
             if (get("Location") != "" && code >= 300 && code < 400) rows.Add(new[] { "Sends you to", Draw.Trunc(get("Location"), 60) });
             if (get("Server") != "") rows.Add(new[] { "Server", Draw.Trunc(get("Server"), 40) });
@@ -798,14 +799,11 @@ namespace AdeeboMeter
         {
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
-                {
-                    if (k == null) return "none (direct)";
-                    var pac = k.GetValue("AutoConfigURL") as string; var en = k.GetValue("ProxyEnable"); var srv = k.GetValue("ProxyServer") as string;
-                    if (!string.IsNullOrEmpty(pac)) return "PAC " + Draw.Trunc(pac, 30);
-                    if (en is int && (int)en == 1 && !string.IsNullOrEmpty(srv)) return Draw.Trunc(srv, 30);
-                    return "none (direct)";
-                }
+                var px = ProxyReg.Get();   /* T150-4: the effective setting */
+                if (!px.Read) return "?";
+                if (px.Pac != "") return "PAC " + Draw.Trunc(px.Pac, 30);
+                if (px.On && px.Server != "") return Draw.Trunc(px.Server, 30);
+                return "none (direct)";
             }
             catch { return "?"; }
         }

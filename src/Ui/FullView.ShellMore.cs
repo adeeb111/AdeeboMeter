@@ -1159,7 +1159,8 @@ namespace AdeeboMeter
             string pn = WinReg("ProductName"), dv = WinReg("DisplayVersion"), build = WinReg("CurrentBuild"), ubr = WinReg("UBR");
             bool laptop = cs != null && cs.Count > 0 && cs[0]["PCSystemType"] == "2";
             Action<string, string> row = (k, v) => { if (v != "") { O(c, k.PadLeft(17) + ": ", ShDim); OL(c, v); } };
-            row("Static hostname", Environment.MachineName.ToLowerInvariant()); row("Icon name", laptop ? "computer-laptop" : "computer-desktop"); row("Chassis", laptop ? "laptop" : "desktop");
+            row("Static hostname", Environment.MachineName.ToLowerInvariant()); bool csRead = cs != null && cs.Count > 0;   /* T138-2: unread WMI leaves the chassis out rather than calling it a desktop */
+            row("Icon name", !csRead ? "" : laptop ? "computer-laptop" : "computer-desktop"); row("Chassis", !csRead ? "" : laptop ? "laptop" : "desktop");
             row("Operating System", WinName() + (dv != "" ? " " + dv : "")); row("Kernel", "Windows NT " + WinVer() + (ubr != "" ? "." + ubr : ""));
             row("Architecture", Environment.Is64BitOperatingSystem ? "x86-64" : "x86");
             if (cs != null && cs.Count > 0) { row("Hardware Vendor", cs[0]["Manufacturer"]); row("Hardware Model", cs[0]["Model"]); }

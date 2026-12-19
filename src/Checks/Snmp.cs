@@ -404,6 +404,7 @@ namespace AdeeboMeter
                 if (run != null) run.Status = string.Format(L.T("{0} values from {1}..."), all.Count, ep.Address);
                 Thread.Sleep(20);
             }
+            error = "stopped at " + max + " values - the table may go on";   /* 19 Dec (T146-1): the cap is a partial result, said like the other stops */
             return all;
         }
 

@@ -154,6 +154,7 @@ namespace AdeeboMeter
         float PaintRoutes(Graphics g, float x, float y, float w)
         {
             if (routeTable == null) { LoadRoutes(); return Lead(g, AdeeboMeter.L.T("Reading the routing table..."), x, y, w, true); }
+            if (routeTable.Count == 0) { return Lead(g, AdeeboMeter.L.T("Couldn't read the route table just now - it's read again when you come back."), x, y, w, true); }   /* T129-3 */
             y = Lead(g, AdeeboMeter.L.T("Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes."), x, y + 4 * S, w, false);
             IPAddress ask;
             if (IPAddress.TryParse(storyIp, out ask) && ask.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)

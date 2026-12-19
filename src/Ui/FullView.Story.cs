@@ -131,11 +131,12 @@ namespace AdeeboMeter
             Func<double, string> ms = v => double.IsNaN(v) ? "no answer" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var mine = storyApp == null ? new List<Conn>() : connSnap.Where(c => c.Proc == storyApp).ToList();
             var conv = mine.FirstOrDefault(c => c.RemoteIp == storyIp && c.RemotePort == storyPort);
+            int open = mine.Count(c => c.State != "LISTEN" && c.RemotePort > 0);   /* 19 Dec (T148-1): listening and unbound sockets aren't connections */
             string role = ""; try { if (storyIp != "") role = M365.Role(conv != null ? conv.Host : "", storyIp, storyPort); } catch (Exception e) { Program.Log("role: " + e.Message); }
             int hops = r != null && r.Story != null ? r.Story.Count : 0;
             string isp = M.Isp;
             var box = new[] {
-                new[] { storyApp ?? "Your app", storyApp != null ? mine.Count + " connection" + (mine.Count == 1 ? "" : "s") : "you asked for it", "3" },
+                new[] { storyApp ?? "Your app", storyApp != null ? open + " connection" + (open == 1 ? "" : "s") : "you asked for it", "3" },
                 new[] { conv != null ? conv.Proto.Split(' ')[0] : "a socket", conv != null ? "port " + conv.LocalPort + " → " + conv.RemotePort : "port " + (storyPort > 0 ? storyPort : 443), "3" },
                 new[] { kind == "Wi-Fi" ? (ch != "" ? "channel " + ch : "radio") : (nic != null && nic.Speed > 0 ? (nic.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : kind), kind == "Wi-Fi" ? (sig >= 0 ? sig + "% signal" : rx > 0 ? rx + " Mb/s link" : "signal hidden") : "to the switch", kind == "Wi-Fi" && sig >= 0 && sig < 40 ? "1" : "0" },
                 new[] { ms(gms), gw != "" ? gw : "router", double.IsNaN(gms) ? "2" : gms > 50 ? "2" : gms > 15 ? "1" : "0" },
@@ -189,7 +190,7 @@ namespace AdeeboMeter
             if (storyBox >= 0)
             {
                 string[] two = {
-                    "The app asks Windows for a connection - it never touches the network itself." + (storyApp != null ? " " + storyApp + " has " + mine.Count + " open right now." : ""),
+                    "The app asks Windows for a connection - it never touches the network itself." + (storyApp != null ? " " + storyApp + " has " + open + " open right now." : ""),
                     "Windows wraps the data: TCP or UDP with port numbers, then the IP addresses " + (localIp != "" ? localIp : "of your PC") + " → " + (storyIp != "" ? storyIp : storyTarget) + ".",
                     kind == "Wi-Fi" ? "The packet goes over the radio to your access point" + (ssid != "" ? " (" + ssid + ")" : "") + ". Signal and channel decide how fast and how reliably." : "The packet goes over the cable to the switch and your router.",
                     "Your router picks the way out (the default route) and swaps your private address for its public one (NAT). It answers in " + ms(gms) + ".",

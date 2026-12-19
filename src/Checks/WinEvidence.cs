@@ -41,11 +41,17 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { rows.Add(R(3, "Network profile", "couldn't read: " + e.Message, "", "u")); }
-            foreach (var fp in new[] { new[] { "DomainProfile", "Company" }, new[] { "StandardProfile", "Private" }, new[] { "PublicProfile", "Public" } })
+            object mps = null; try { mps = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\MpsSvc", "Start", null); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            bool mpsOff = mps is int && (int)mps == 4;   /* 19 Dec (T153-1): the firewall service turned off - the per-network switches don't matter */
+            if (mpsOff) { string o2 = Security.OtherFirewallOn(); rows.Add(R(string.IsNullOrEmpty(o2) ? (o2 == null ? 3 : 1) : 3, "Firewall", "the Windows Firewall service is turned off" + (string.IsNullOrEmpty(o2) ? "" : " · " + o2 + " is on instead"), string.IsNullOrEmpty(o2) ? "Nothing blocks incoming connections unless another firewall is in charge." : "", "w")); }
+            string fwOther = null; bool fwAsked = false;   /* T141-1: an off profile with another firewall on isn't a problem */
+            if (!mpsOff) foreach (var fp in new[] { new[] { "DomainProfile", "Company" }, new[] { "StandardProfile", "Private" }, new[] { "PublicProfile", "Public" } })
                 try
                 {
                     object v = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\WindowsFirewall\" + fp[0], "EnableFirewall", null) ?? Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\" + fp[0], "EnableFirewall", null);
-                    if (v != null) { bool on = Convert.ToInt32(v, CultureInfo.InvariantCulture) == 1; rows.Add(R(on ? 0 : 1, "Firewall (" + fp[1] + " networks)", on ? "on" : "OFF", on ? "" : "Windows Firewall is off for these networks - turn it back on unless IT manages another firewall.", "w")); }
+                    if (v != null) { bool on = Convert.ToInt32(v, CultureInfo.InvariantCulture) == 1; if (!on && !fwAsked) { fwAsked = true; fwOther = Security.OtherFirewallOn(); }
+                        if (!on && !string.IsNullOrEmpty(fwOther)) { rows.Add(R(3, "Firewall (" + fp[1] + " networks)", "Windows Firewall off · " + fwOther + " is on instead", "Another firewall is in charge - fine if it's on.", "w")); continue; }
+                        rows.Add(R(on ? 0 : fwAsked && fwOther == null ? 3 : 1, "Firewall (" + fp[1] + " networks)", on ? "on" : "OFF", on ? "" : "Windows Firewall is off for these networks - turn it back on unless IT manages another firewall.", "w")); }
                 }
                 catch (Exception e) { Program.Log("fw: " + e.Message); }
             // the active adapter: power saving, speed / duplex, driver age
