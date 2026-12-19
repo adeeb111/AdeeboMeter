@@ -129,7 +129,7 @@ namespace AdeeboMeter
             var v = Pinned.Ms.Values(2880); var card = new RectangleF(x, y, w, 120 * S);
             Kit.Box(g, card);
             int lost = v.Count(double.IsNaN); var ok = v.Where(a => !double.IsNaN(a)).ToList();
-            string head = "WATCHING " + Pinned.Host.ToUpperInvariant() + " ALL DAY  ·  " + (v.Length == 0 ? "FIRST PING IN A MOMENT" : (ok.Count > 0 ? "TYPICAL " + ok.OrderBy(a => a).ElementAt(ok.Count / 2).ToString("0", CultureInfo.CurrentCulture) + " MS  ·  " : "") + "LOST " + lost + " OF THE LAST " + v.Length + " PINGS");   /* 19 Dec (T102-4): the ring keeps no times - it says how many pings, never minutes it can't vouch for (sleep, slow rounds) */
+            string head = "WATCHING " + Pinned.Host.ToUpperInvariant() + " ALL DAY  ·  " + (Pinned.Unresolved ? "THE NAME DOESN'T RESOLVE RIGHT NOW - NOT COUNTED AS LOST  ·  " : "") + (v.Length == 0 ? "FIRST PING IN A MOMENT" : (ok.Count > 0 ? "TYPICAL " + ok.OrderBy(a => a).ElementAt(ok.Count / 2).ToString("0", CultureInfo.CurrentCulture) + " MS  ·  " : "") + "LOST " + lost + " OF THE LAST " + v.Length + " PINGS");   /* 19 Dec (T102-4): the ring keeps no times - it says how many pings, never minutes it can't vouch for (sleep, slow rounds) */
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(head, Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(destCanvas, new RectangleF(x, y, w, 26 * S), "dest.PINWATCH");
             if (v.Length >= 2)

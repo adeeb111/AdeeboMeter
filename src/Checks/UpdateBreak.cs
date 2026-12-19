@@ -167,7 +167,7 @@ namespace AdeeboMeter
             });
         }
         // the Windows Update service's start type (2 automatic, 3 manual, 4 off), -1 when it can't be read - no admin needed
-        static int WuStart()
+        internal static int WuStart()
         {
             try
             {

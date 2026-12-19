@@ -7848,3 +7848,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	在一次 DNS 查询后连接网站 IPv4 和 IPv6 地址的 443 端口 - 不发 ping
 Couldn't read the route table just now - it's read again when you come back.	现在无法读取路由表 - 你回来时会再读一次。
 Couldn't read History just now - tried again in a couple of minutes.	现在无法读取历史 - 几分钟后重试。
+Your broker refused	你的经纪商拒绝了连接
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	经纪商的服务器在线，但该端口没有响应 - 请检查经纪商地址中的端口。
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP 正常，但安全握手中断 - 服务器使用旧版 TLS，或中间的代理或过滤器切断了它。
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS 握手失败：旧版 TLS，或路径中的某些设备中断了握手。
+No way out from this PC was found	未找到从此电脑出去的路径

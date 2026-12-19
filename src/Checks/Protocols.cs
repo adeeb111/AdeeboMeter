@@ -319,7 +319,8 @@ namespace AdeeboMeter
                     for (int i = 0; i < SysOids.Length && i < vals.Count; i++) rows.Add(R(3, SysOids[i][1], vals[i], "", "m"));
                 }
             }
-            catch (SocketException) { rows.Add(R(2, h + ":" + p, "no answer in 3 s", "Wrong community string, SNMP off, an access list that doesn't include your PC, or UDP 161 blocked - a device stays silent in all four cases.", "m")); }
+            catch (SocketException se) { if (se.SocketErrorCode == SocketError.ConnectionReset) { rows.Add(R(2, h + ":" + p, "nothing listens on UDP " + p + " there (port unreachable)", "SNMP is off on that device, or it listens on another port.", "m")); return rows; }   /* 19 Dec (T158-3): an ICMP refusal isn't silence */
+                rows.Add(R(2, h + ":" + p, "no answer in 3 s", "Wrong community string, SNMP off, an access list that doesn't include your PC, or UDP 161 blocked - a device stays silent in all four cases.", "m")); }
             return rows;
         }
         // A real answer to our GET: SEQUENCE { version 1, community, GetResponse { request-id, error-status 0, ... } }
@@ -445,7 +446,8 @@ namespace AdeeboMeter
                         !good ? "The reply didn't check out: " + why + "." : expected ? "" : "The server may handle Status-Server as a normal request - check that status_server is enabled (FreeRADIUS) and that this PC is a client.", "m"));
                 }
             }
-            catch (SocketException) { Array.Clear(sec, 0, sec.Length); rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
+            catch (SocketException se) { Array.Clear(sec, 0, sec.Length); if (se.SocketErrorCode == SocketError.ConnectionReset) { rows.Add(R(2, h + ":" + p, "nothing listens on UDP " + p + " there (port unreachable)", "No RADIUS server on that port - check the port (1812, or 1645 on old setups) and that the service runs.", "m")); return rows; }
+                rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
             finally { Array.Clear(sec, 0, sec.Length); }   /* every exit, including ones that aren't socket errors */
             return rows;
         }

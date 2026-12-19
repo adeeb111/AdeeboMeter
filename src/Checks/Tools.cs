@@ -82,7 +82,9 @@ namespace AdeeboMeter
             Action<bool, string, string, string, string> A = delegate(bool ok, string name, string yes, string no, string fix) { r.Add(new[] { ok ? "0" : "1", name, ok ? yes : no, ok ? "" : fix }); };
             NetworkInterface nic; lock (m.L) nic = m.Primary;
             string wl = ""; try { wl = Job.Run(Job.Netsh, "wlan show interfaces", 4000); } catch { }
-            bool wifiHw = wl.IndexOf("There is no wireless interface", StringComparison.OrdinalIgnoreCase) < 0 && wl.Trim() != "";
+            bool wifiHw;   /* 19 Dec (T172-2): the adapter list, not netsh's words (they're in the Windows language) */
+            try { wifiHw = NetworkInterface.GetAllNetworkInterfaces().Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211); }
+            catch (NetworkInformationException) { wifiHw = wl.IndexOf("There is no wireless interface", StringComparison.OrdinalIgnoreCase) < 0 && wl.Trim() != ""; }
             bool loc = !LinkInfo.Blocked(wl);
             if (!wifiHw) r.Add(NoWifi);
             else A(loc, "Wi-Fi name, signal and channel", "available", "hidden - location is off for desktop apps", "Settings → Privacy & security → Location → Let desktop apps access your location. On a work PC IT may lock this; Wi-Fi health still works from the router link, link speed and drops.");

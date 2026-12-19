@@ -7856,3 +7856,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	اتصال بالمنفذ 443 على عنواني IPv4 وIPv6 للموقع (بعد سؤال DNS) - بلا ping
 Couldn't read the route table just now - it's read again when you come back.	تعذّرت قراءة جدول التوجيه الآن - سيُقرأ مجددًا عند عودتك.
 Couldn't read History just now - tried again in a couple of minutes.	تعذّرت قراءة السجل الآن - تُعاد المحاولة بعد دقيقتين.
+Your broker refused	رفض الوسيط الاتصال
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	خادم الوسيط موجود، لكن لا شيء يجيب على هذا المنفذ - تحقّق من المنفذ في عنوان الوسيط.
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	اتصال TCP سليم، لكن المصافحة الآمنة انقطعت - إصدار TLS قديم على الخادم، أو وكيل أو مرشح في الطريق يقطعها.
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	فشلت مصافحة TLS: إصدار TLS قديم، أو شيء في الطريق قطع المصافحة.
+No way out from this PC was found	لم يُعثر على طريق للخروج من هذا الحاسوب

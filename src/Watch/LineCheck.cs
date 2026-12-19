@@ -33,7 +33,7 @@ namespace AdeeboMeter
                     var end = DateTime.UtcNow.AddSeconds(20);   /* R2-147: a 20-second look, even against a host that drops knocks slowly */
                     for (int i = 0; i < 20 && ip != null && DateTime.UtcNow < end; i++)
                     {
-                        var t0 = DateTime.UtcNow; var s = new WatchKit.Sample { T = DateTime.Now, Far = GamePing.TcpMs(ip, port, (int)Math.Max(300, Math.Min(1500, (end - DateTime.UtcNow).TotalMilliseconds))) }; s.FarLost = double.IsNaN(s.Far); l.Add(s);
+                        var t0 = DateTime.UtcNow; var s = new WatchKit.Sample { T = DateTime.Now, Far = GamePing.TcpMs(ip, port, (int)Math.Max(300, Math.Min(1500, (end - DateTime.UtcNow).TotalMilliseconds))) }; s.FarLost = double.IsNaN(s.Far); s.Refused = s.FarLost && GamePing.LastRefused; l.Add(s);
                         int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) System.Threading.Thread.Sleep(wait);
                     }
                     if (ip == null) l.Add(new WatchKit.Sample { T = DateTime.Now, NoProbe = true, FarLost = true });
@@ -62,6 +62,7 @@ namespace AdeeboMeter
         {
             var far = recent.Where(s => !double.IsNaN(s.Far)).Select(s => s.Far).ToList();
             int lost = recent.Count(s => s.FarLost && !s.NoProbe);   /* R2-012: "couldn't look it up" is not a lost knock */
+            if (recent.Count > 0 && recent.Any(s => !s.NoProbe) && recent.Where(s => !s.NoProbe).All(s => s.Refused) && hasBroker) { r.Verdict = "Your broker refused"; r.Line = "The broker's server is there, but nothing answers on that port - check the port in the broker's address."; return r; }   /* T167-2: refused isn't lost */
             if (recent.Count > 0 && recent.All(s => s.NoProbe) && hasBroker) { r.Verdict = "Couldn't find your broker"; r.Line = "The broker's server name didn't resolve - check the address, or whether names work (DNS)."; return r; }
             r.FarMs = far.Count == 0 ? double.NaN : far.OrderBy(x => x).ElementAt(far.Count / 2);
             var normals = days.Where(d => !double.IsNaN(d.FarNormal)).Select(d => d.FarNormal).ToList();

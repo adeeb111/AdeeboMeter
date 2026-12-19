@@ -618,3 +618,79 @@ here are still open.
 | T154-1 | fixed | Visibility ARP count = learned entries |
 | T155-1 | fixed | HTTP card says when only part of the header arrived |
 | T155-2 | fixed | Lab TCP reply says why reading ended (broke/stopped/4 KB) |
+| T156-1 | fixed | Windows Update service turned off is said (amber; grey on company PCs) |
+| T157-1 | fixed | shares headline counted by type (folders, printers, other) |
+| T158-1 | fixed | NCSI: a 200 cut short is "can't tell", not a portal |
+| T158-2 | fixed | SNMP v3 legs say port unreachable too (shared Unreach) |
+| T158-3 | fixed | SNMP and RADIUS probes: ICMP refusal said, not "silent" |
+| T16-5 | fixed | already fixed: no answer is red, jitter "not measured" |
+| T160-1 | fixed | shares picture: "SHARES ON", grouped by type, footer wording |
+| T161-1 | fixed | already ReadBlock (reads to the end) |
+| T161-2 | fixed | dig: port unreachable said as "refused", not silence |
+| T162-1 | fixed | srvchange timeline uses the producer's level |
+| T162-2 | fixed | listen picture: one-address doors green, caption/footer say network-reachable TCP only |
+| T163-1 | fixed | banner read until the line ends (3 s) |
+| T163-2 | fixed | Toolkit.OpenWhy says why a connect failed (no DNS, refused, timeout); cert and TLS rows use it |
+| T163-3 | fixed | revocation "couldn't be reached" wording (not "10 s") |
+| T164-1 | fixed | felt-slow picture matches the producer's own kinds (notpc lights nothing; every language) |
+| T164-2 | fixed | narrowest pipe colour from the row's level |
+| T164-3 | fixed | board picture: invalid/over-cap entries are "not checked", never down or "every service answered" |
+| T165-1 | fixed | SNMP interfaces: a cut walk neither replaces the snapshot nor is diffed |
+| T165-2 | fixed | world path: a trace with only fewer known places isn't "changed" and doesn't replace the kept path |
+| T165-3 | fixed | Knock keeps why (refused, no DNS); board, broker and ingest rows say it |
+| T166-1 | fixed | verdict layer: a part named only to clear it ("router is fine") doesn't count |
+| T166-2 | fixed | allips caption says "N OF M" when capped or stopped |
+| T167-1 | fixed | settings snapshot: a part-read isn't saved and missing keys aren't "gone" |
+| T167-2 | fixed | trading line check: refused knocks give "Your broker refused", not loss |
+| T167-3 | fixed | game ping: no DNS / refused isn't filed as loss; server card says why |
+| T168-2 | fixed | sweep picture caption says "IN YOUR /24" on a wider network |
+| T168-3 | fixed | space treemap: the whole measured total, "the rest" box draws |
+| T169-1 | fixed | trading watch: refused knock is NoProbe with a status line, not loss |
+| T169-2 | fixed | pin watch: a name that doesn't resolve isn't a lost ping; card says so |
+| T169-3 | fixed | RADIUS before/after: attributes compared only between signed answers |
+| T17-8 | fixed | already: lanes wiped under sendLock |
+| T17-9 | fixed | already: a failed read is retried on the next answer |
+| T171-1 | fixed | a crashed or stopped tool run never becomes the compare baseline |
+| T172-2 | fixed | Wi-Fi hardware from the adapter list, not netsh words |
+| T172-3 | fixed | ipconfig refusal recognised in any language (short, no records) |
+| T173-1 | fixed | a trace stopped part-way isn't kept as the last path |
+| T173-2 | fixed | Terminal: a stopped tool run isn't kept as the last answer |
+| T174-1 | fixed | w32tm access denied by its code 0x80070005 (any language) |
+| T176-1 | fixed | "stuck on old TLS" only for SEC_E_ALGORITHM_MISMATCH; other handshake breaks worded honestly (5 languages) |
+| T176-2 | fixed | nltest with no output: grey "couldn't ask", not "no domain controller ()" |
+| T177-1 | fixed | world chain: failed lookups never replace a drawing; an offline one is redrawn once lookups are on |
+| T178-1 | fixed | 802.1X category reads the reason, ignores "Profile Name:" |
+| T178-2 | fixed | switch finder and match finder: an instant capture failure is said, not "nothing heard" |
+| T179-1 | fixed | Bank of Canada: a thin answer only updates what it carries; kept file only from a whole answer |
+| T179-2 | fixed | exchange rates: a thin answer merges, isn't the day's table or the kept file |
+| T179-3 | fixed | Valve list: a much shorter answer keeps the old list |
+| T18-10 | fixed | already: too few checks is grey "too few checks to call it" |
+| T18-11 | fixed | already: PingLevel(ok, sent) counts sent pings only |
+| T18-12 | fixed | deep test: inputs that only ended at the limit make the line SLOW (a fail), never ok |
+| T18-13 | fixed | already: loss colours the headline; jitter only across real neighbours |
+| T18-7 | fixed | USB verdict grey when power saving couldn't be read |
+| T18-8 | fixed | DNS, ROUTE and certificate cards take their step's level (slow DNS amber, no route red) |
+| T18-9 | fixed | already: weak key / SHA-1 in the verdict and amber |
+| T180-1 | fixed | 802.1X hint: reason first, "Profile Name:" field ignored |
+| T180-2 | fixed | scheduled tasks: no task rows read = grey "couldn't list them" |
+| T181-2 | fixed | weather: a short answer keeps later known hours |
+| T19-2 | fixed | already: the problem line says its age |
+| T19-3 | fixed | already: gated tools aren't run by the tour |
+| T20-2 | fixed | already: one number (Cfg.NavMax) |
+| T20-3 | fixed | already: no half surrogate pairs |
+| T20-4 | fixed | already: Settings keeps LastFaith too |
+| T20-5 | fixed | sign.ps1: a signature without a timestamp counts as not signed |
+| T20-6 | fixed | already: a copy dated ahead is fetched again |
+| T21-2 | fixed | already: counts the card's whole list |
+| T21-3 | fixed | buddy sheet height uses the paint's column count |
+| T21-4 | fixed | already: lookups held off so both checks run |
+| T22-3 | fixed | already: unknown layers counted apart |
+| T22-4 | fixed | already: unknown channels/ceiling make the verdict grey |
+| T22-5 | fixed | disk speed with the disk not found: read/write shown, not judged against a guessed ceiling |
+| T22-6 | fixed | already: "Location off" grey |
+| T23-4 | fixed | already: Clock.Age treats a future file time as stale |
+| T24-2 | fixed | already: KeepReal - test lines never push real history out |
+| T25-5 | fixed | already: amber "In use now"/"Link" reach the verdict |
+| T25-6 | fixed | CPU verdict amber when it slowed within seconds or runs on battery |
+| T25-7 | fixed | already: "an SSD with room" only when both were read |
+| T25-8 | fixed | single-channel memory is a narrowest pipe even beside a graphics card |

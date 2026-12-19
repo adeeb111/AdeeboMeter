@@ -92,7 +92,9 @@ namespace AdeeboMeter
             {
                 using (var c = Toolkit.Open(host, port, 3000))
                 {
-                    if (c == null) return "(no answer)"; c.ReceiveTimeout = 3000; var s = c.GetStream(); var buf = new byte[256]; int n = s.Read(buf, 0, buf.Length);
+                    if (c == null) return "(no answer)"; c.ReceiveTimeout = 3000; var s = c.GetStream(); var buf = new byte[256]; int n = 0, k;
+                    var until = DateTime.UtcNow.AddSeconds(3);   /* 19 Dec (T163-1): read until the line ends - a banner can come in pieces */
+                    try { while (n < buf.Length && DateTime.UtcNow < until && Array.IndexOf(buf, (byte)'\n', 0, n) < 0 && (k = s.Read(buf, n, buf.Length - n)) > 0) n += k; } catch (IOException) { if (n == 0) throw; }
                     return Encoding.ASCII.GetString(buf, 0, Math.Max(0, n)).Split('\r', '\n')[0].Trim();
                 }
             }

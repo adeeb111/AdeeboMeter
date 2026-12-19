@@ -118,8 +118,12 @@ namespace AdeeboMeter
             var now = new IfSnap { At = DateTime.Now, Up = upt };
             foreach (var r in list) { now.P[r.i] = new[] { r.e1, r.e2, r.cr, r.d1, r.d2 }; now.Oper[r.i] = r.o; now.Name[r.i] = r.Name; var dv = V(disc, r.i); if (dv != null) now.Disc[r.i] = Snmp.Text(dv, "", null); }
             IfSnap old; string key = ep.ToString();
-            lock (snapLock) { ifSnaps.TryGetValue(key, out old); if (old == null && ifSnaps.Count >= 20) ifSnaps.Remove(ifSnaps.OrderBy(z => z.Value.At).First().Key);   /* L-37: the oldest goes, not all 20 */ ifSnaps[key] = now; }
-            if (old != null) Changes(rows, old, now);
+            if (partial != null) rows.Add(R(3, "Changes since last time", "not compared - this read stopped part-way, so missing ports wouldn't mean anything", "", "m"));   /* 19 Dec (T165-1): a cut walk neither replaces the kept snapshot nor is diffed */
+            else
+            {
+                lock (snapLock) { ifSnaps.TryGetValue(key, out old); if (old == null && ifSnaps.Count >= 20) ifSnaps.Remove(ifSnaps.OrderBy(z => z.Value.At).First().Key);   /* L-37: the oldest goes, not all 20 */ ifSnaps[key] = now; }
+                if (old != null) Changes(rows, old, now);
+            }
             Missing(rows);
             Func<ulong, string> sps = v => v == 0 ? "-" : v >= 1000000000UL ? (v / 1e9).ToString("0.#", CultureInfo.InvariantCulture) + "G" : v >= 1000000UL ? (v / 1e6).ToString("0.#", CultureInfo.InvariantCulture) + "M" : (v / 1e3).ToString("0.#", CultureInfo.InvariantCulture) + "k";   /* hunt-5: 2.5G; round 6: 512k, not 0M */
             Table(rows, new[] { "Interface", "Admin", "Oper", "Speed", "In err", "Out err", "CRC", "In disc", "Out disc", "Description" },

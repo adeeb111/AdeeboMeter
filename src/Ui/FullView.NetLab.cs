@@ -95,7 +95,7 @@ namespace AdeeboMeter
                     for (int i = 0; i < names.Count && !stop(); i++)
                     {
                         if (say != null) say(L.T("Tracing the path to") + " " + names[i] + "...");
-                        var hops = PathTools.Trace(ips[i], 30, stop); LabViews.Remember(names[i], hops); traces.Add(new WorldPath.Trace { Target = names[i], Hops = hops });
+                        var hops = PathTools.Trace(ips[i], 30, stop); LabViews.Remember(names[i], hops, stop()); traces.Add(new WorldPath.Trace { Target = names[i], Hops = hops });
                     }
                     if (say != null) say(Online.On ? L.T("Placing the hops and looking up the networks...") : L.T("Placing the hops (online lookups are off - names and exchanges need them)..."));
                     string world = WorldPath.Build(M, traces, Online.On, stop, keep == 2);

@@ -64,8 +64,9 @@ namespace AdeeboMeter
             if (r.BusyUnknown) rows.Add(R(3, "Busy before the test", "not known - Windows' busy counter covers all disks together, and this PC has more than one", "", "u"));   /* PC-014 */
             if (!double.IsNaN(r.BusyBefore)) rows.Add(R(r.BusyBefore > 40 ? 1 : 0, "Busy before the test", F(r.BusyBefore) + "%" + (r.Culprit != "" ? " - mostly " + r.Culprit : ""), r.BusyBefore > 40 ? "Something else was using the disk, so the numbers below are lower than the disk can do. Run it again when it's quiet." : "", "m"));
             double share = r.WriteMBs / ceil, rshare = r.ReadMBs / ceil;
-            rows.Add(R(rshare < 0.25 ? 2 : rshare < 0.5 ? 1 : 0, "Read", F(r.ReadMBs) + " MB/s · " + Pct(r.ReadMBs, ceil) + " of its ceiling" + Before(r.Key, r.ReadMBs, 2), "", "m"));
-            rows.Add(R(share < 0.2 ? 2 : share < 0.4 ? 1 : 0, "Write", F(r.WriteMBs) + " MB/s · " + Pct(r.WriteMBs, ceil) + " of its ceiling (" + Gb(r.Gb) + " written)" + Before(r.Key, r.WriteMBs, 1), "", "m"));
+            /* 19 Dec (T22-5): with the disk not found, 550 MB/s is a guess - the speeds are shown, never judged against it */
+            rows.Add(R(d == null ? 3 : rshare < 0.25 ? 2 : rshare < 0.5 ? 1 : 0, "Read", F(r.ReadMBs) + " MB/s" + (d == null ? "" : " · " + Pct(r.ReadMBs, ceil) + " of its ceiling") + Before(r.Key, r.ReadMBs, 2), "", "m"));
+            rows.Add(R(d == null ? 3 : share < 0.2 ? 2 : share < 0.4 ? 1 : 0, "Write", F(r.WriteMBs) + " MB/s" + (d == null ? " (" : " · " + Pct(r.WriteMBs, ceil) + " of its ceiling (") + Gb(r.Gb) + " written)" + Before(r.Key, r.WriteMBs, 1), "", "m"));
             if (!double.IsNaN(r.CliffGb)) rows.Add(R(r.CliffMBs < 150 ? 2 : 1, "Write cache runs out", "after about " + Gb(Math.Max(0.1, r.CliffGb)) + " the speed drops to " + F(r.CliffMBs) + " MB/s", "This SSD writes fast into a small cache, then slows to its real speed. Copying big files or installing large games feels slow once the cache is full - it's how cheaper SSDs are built, not a fault.", "m"));
             else if (full && r.Gb >= 2 && r.WriteSeries.Count >= 8) rows.Add(R(0, "Write cache", "no drop in " + Gb(r.Gb) + " - steady all the way", "", "m"));
             else if (full && r.Gb >= 2) rows.Add(R(3, "Write cache", "too quick to tell - " + Gb(r.Gb) + " written in under 4 s", "", "m"));   /* PC-023 */
@@ -84,7 +85,7 @@ namespace AdeeboMeter
                 : r.LatMs > 2.5 && (d == null || d.Media != "SSD") ? "A spinning disk: fine for storage, slow for Windows. Moving Windows to an SSD makes this PC feel new."
                 : !double.IsNaN(r.CliffGb) ? "Fast at first, then slow: the SSD's write cache fills after about " + Gb(Math.Max(0.1, r.CliffGb)) + ". Normal for a budget SSD; big copies will crawl."
                 : "This disk is slower than its kind should be (" + Pct(Math.Min(r.ReadMBs, r.WriteMBs), ceil) + " of its ceiling). A worn or overheating SSD, a nearly full disk, or a slow link can all do this.";
-            if (lv == 0 && d == null) { lv = Levels.Unknown; v = "Measured " + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write - Windows didn't say what kind of disk this is, so there's no ceiling to judge it against."; }   /* 17 Dec (T22-5): not "fine" against a guessed 550 MB/s */
+            if (d == null && lv <= 1 && !(r.LatMs > 2.5) && double.IsNaN(r.CliffGb) && !(!double.IsNaN(r.BusyBefore) && r.BusyBefore > 40)) { lv = Levels.Unknown; v = "Measured " + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write - Windows didn't say what kind of disk this is, so there's no ceiling to judge it against."; }   /* 17 Dec (T22-5): not "fine" against a guessed 550 MB/s */
             rows.Insert(0, R(lv, "Verdict", v, "", "m"));
             rows.Add(R(3, "How a disk works", Explain("disk", s), "", "i")); if (d != null && d.MaxWidth > 0) rows.Add(R(3, "How the link works", Explain("link", s), "", "i")); if (!double.IsNaN(r.CliffGb)) rows.Add(R(3, "How the cache works", Explain("cache", s), "", "i"));
             return rows;
@@ -211,6 +212,9 @@ namespace AdeeboMeter
             if (double.IsNaN(r.PerfAvg)) { lv = 3; v = "Windows didn't report the processor's speed here, so only the work done is shown (compare it with the next run)."; }
             else if (r.PerfAvg >= 85) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }
             else { lv = r.PerfAvg < 60 ? 2 : 1; v = "Held back to " + F(r.PerfAvg) + "% of its speed under load" + ghz(r.PerfAvg) + " - " + (saver ? "battery saver is on." : onBat ? "it's on battery." : r.PerfFirst - r.PerfLast > 20 ? "it slowed within seconds - heat, or the end of its short boost (a power limit)." : Regex.IsMatch(s.Power, "saver|quiet|eco", RegexOptions.IgnoreCase) ? "the power plan (" + s.Power + ") limits it." : "heat or a power limit (the maker's app may have a quiet / eco mode on)."); }
+            /* 19 Dec (T25-6): full speed on average, but it slowed within seconds or runs on battery - the verdict says it and is amber */
+            if (lv == 0 && r.PerfFirst - r.PerfLast > 20) { lv = 1; v += " But it slowed within seconds (" + F(r.PerfFirst) + "% → " + F(r.PerfLast) + "%) - heat or the short boost ending; a longer load may run slower."; }
+            else if (lv == 0 && (onBat || saver)) { lv = 1; v += " It's " + (saver ? "on battery saver" : "on battery") + " - plugged in it may hold more."; }
             rows.Insert(0, R(lv, "Verdict", v, "", "m"));
             rows.Add(R(3, "How cores work", Explain("cores", s), "", "i")); rows.Add(R(3, "How the clock works", Explain("clock", s), "", "i"));
             return rows;
@@ -419,6 +423,7 @@ namespace AdeeboMeter
                 : !double.IsNaN(dwr) && !double.IsNaN(dc) && dwr < dc * 0.3 ? "the disk's write speed (" + F(dwr) + " of " + F(dc) + " MB/s)" : s.RamGb < 8 ? "the amount of memory (" + Gb(s.RamGb) + ")" : !double.IsNaN(perf) && perf < 70 ? "the processor held back to " + F(perf) + "%" : "";
             // bug-hunt ML-152: the network is a pipe too - a slow link to the router, or a slow internet in the last speed test
             var st0 = SpeedTest.Last;
+            if (neck == "" && s.Channels == 1) neck = "single-channel memory (half its speed - a second stick fixes it)";   /* 19 Dec (T25-8): the Memory row's own amber reaches the headline */
             if (neck == "" && s.NicMbps > 0 && s.NicMbps < 100) neck = "the network link (" + F(s.NicMbps) + " Mbps to your router)";
             else if (neck == "" && st0 != null && !double.IsNaN(st0.Down) && st0.Down < 25) neck = "your internet connection (" + F(st0.Down) + " Mb/s in the last speed test)";
             // 17 Dec (T25-8): "balanced" only from measured numbers - with no disk, memory or processor test kept, nothing is judged

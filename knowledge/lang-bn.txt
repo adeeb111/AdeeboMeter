@@ -7856,3 +7856,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	সাইটের IPv4 ও IPv6 ঠিকানার পোর্ট 443-এ সংযোগ (একটি DNS প্রশ্নের পর) - কোনো পিং নয়
 Couldn't read the route table just now - it's read again when you come back.	এখন রাউট টেবিল পড়া যায়নি - আপনি ফিরে এলে আবার পড়া হবে।
 Couldn't read History just now - tried again in a couple of minutes.	এখন ইতিহাস পড়া যায়নি - কয়েক মিনিট পরে আবার চেষ্টা হবে।
+Your broker refused	আপনার ব্রোকার সংযোগ প্রত্যাখ্যান করেছে
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	ব্রোকারের সার্ভার আছে, কিন্তু ওই পোর্টে কিছু উত্তর দিচ্ছে না - ব্রোকারের ঠিকানায় পোর্টটি দেখুন।
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP ঠিক আছে, কিন্তু নিরাপদ হ্যান্ডশেক ভেঙে গেছে - সার্ভারে পুরোনো TLS সংস্করণ, অথবা মাঝখানে কোনো প্রক্সি বা ফিল্টার এটি কেটে দিচ্ছে।
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS হ্যান্ডশেক ব্যর্থ: পুরোনো TLS সংস্করণ, অথবা পথের কিছু হ্যান্ডশেক ভেঙে দিয়েছে।
+No way out from this PC was found	এই পিসি থেকে বেরোনোর কোনো পথ পাওয়া যায়নি

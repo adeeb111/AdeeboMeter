@@ -7868,3 +7868,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	une connexion au port 443 sur les adresses IPv4 et IPv6 du site (après une requête DNS) - aucun ping
 Couldn't read the route table just now - it's read again when you come back.	Impossible de lire la table de routage pour l'instant - elle sera relue à votre retour.
 Couldn't read History just now - tried again in a couple of minutes.	Impossible de lire l'historique pour l'instant - nouvel essai dans quelques minutes.
+Your broker refused	Votre courtier a refusé
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	Le serveur du courtier est là, mais rien ne répond sur ce port - vérifiez le port dans l'adresse du courtier.
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP fonctionne, mais la négociation sécurisée a échoué - une ancienne version de TLS sur le serveur, ou un proxy ou un filtre sur le chemin qui la coupe.
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	Échec de la négociation TLS : une ancienne version de TLS, ou un élément sur le chemin a interrompu la négociation.
+No way out from this PC was found	Aucune sortie n'a été trouvée depuis ce PC

@@ -7856,3 +7856,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	una conexión al puerto 443 en las direcciones IPv4 e IPv6 del sitio (tras una consulta DNS) - sin pings
 Couldn't read the route table just now - it's read again when you come back.	No se pudo leer la tabla de rutas ahora - se vuelve a leer cuando regrese.
 Couldn't read History just now - tried again in a couple of minutes.	No se pudo leer el Historial ahora - se reintenta en un par de minutos.
+Your broker refused	Tu bróker rechazó la conexión
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	El servidor del bróker está ahí, pero nada responde en ese puerto: revisa el puerto en la dirección del bróker.
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP funciona, pero el saludo seguro falló: una versión antigua de TLS en el servidor, o un proxy o filtro en medio que lo corta.
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	Falló el saludo TLS: una versión antigua de TLS, o algo en el camino rompió el saludo.
+No way out from this PC was found	No se encontró ninguna salida desde este PC

@@ -157,6 +157,8 @@ namespace AdeeboMeter
         sealed class Run { public string Target; public DateTime At; public List<PathTools.Hop> Hops; }
         static Run lastRun; static readonly object rk = new object();
         public static bool HasPath() { lock (rk) return lastRun != null; }
+        /* 19 Dec (T173-1): a trace stopped part-way isn't kept as "the last path" - it would draw a short path as the whole one */
+        public static void Remember(string target, List<PathTools.Hop> hops, bool stopped) { if (!stopped) Remember(target, hops); }
         public static void Remember(string target, List<PathTools.Hop> hops) { if (hops == null || hops.Count == 0) return; lock (rk) lastRun = new Run { Target = target, At = DateTime.Now, Hops = hops.ToList() }; }
         public static string Path(Monitor m)
         {

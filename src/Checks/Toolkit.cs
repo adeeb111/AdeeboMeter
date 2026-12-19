@@ -34,12 +34,15 @@ namespace AdeeboMeter
         // Connected to host:port, or null. Every address the name has, IPv6 and IPv4 taken in turn, each with its share of the
         // time - so a PC with a global IPv6 address but no working IPv6 path still gets through over IPv4 (dual-mode "IPv6 first,
         // wait it out" failed there where 1.1.4's IPv4-only client worked).
+        /* 19 Dec (T163-2): why the last Open on this thread returned null - in words, for "couldn't connect" rows */
+        [ThreadStatic] public static string OpenWhy;
         public static TcpClient Open(string host, int port, int ms)
         {
-            IPAddress ip; if (IPAddress.TryParse((host ?? "").Trim('[', ']'), out ip)) return Open(new[] { ip }, port, ms);
+            OpenWhy = ""; IPAddress ip; if (IPAddress.TryParse((host ?? "").Trim('[', ']'), out ip)) return Open(new[] { ip }, port, ms);
             IPAddress[] all;
-            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(Math.Min(ms, 5000))) return null; all = Resolve.Uniq(t.Result); }
-            catch (AggregateException) { return null; } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
+            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(Math.Min(ms, 5000))) { OpenWhy = "DNS didn't answer in time"; return null; } all = Resolve.Uniq(t.Result); }
+            catch (AggregateException) { OpenWhy = "the name doesn't resolve"; return null; } catch (SocketException) { OpenWhy = "the name doesn't resolve"; return null; } catch (ArgumentException) { OpenWhy = "not a valid name"; return null; }
+            if (all.Length == 0) { OpenWhy = "the name has no address"; return null; }
             return Open(all, port, ms);
         }
         public static TcpClient Open(IPAddress ip, int port, int ms) { return Open(new[] { ip }, port, ms); }
@@ -48,17 +51,20 @@ namespace AdeeboMeter
             all = Resolve.Uniq(all);
             var v6 = all.Where(a => a.AddressFamily == AddressFamily.InterNetworkV6).ToList(); var v4 = all.Where(a => a.AddressFamily == AddressFamily.InterNetwork).ToList();
             var order = new List<IPAddress>(); for (int i = 0; i < Math.Max(v6.Count, v4.Count); i++) { if (i < v6.Count) order.Add(v6[i]); if (i < v4.Count) order.Add(v4[i]); }
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sw = System.Diagnostics.Stopwatch.StartNew(); int refused = 0, tried = 0;
             for (int i = 0; i < order.Count && i < 6; i++)
             {
                 int left = ms - (int)sw.ElapsedMilliseconds; if (left <= 200) break;
                 int each = i < order.Count - 1 ? Math.Min(left, Math.Max(1500, left / 2)) : left;
                 TcpClient c;
                 try { c = new TcpClient(order[i].AddressFamily); } catch (SocketException) { continue; } catch (NotSupportedException) { continue; }
-                try { var t = c.ConnectAsync(order[i], port); if (t.Wait(each) && c.Connected) return c; }
-                catch (AggregateException) { } catch (SocketException) { } catch (ObjectDisposedException) { }
+                tried++;
+                try { var t = c.ConnectAsync(order[i], port); if (t.Wait(each) && c.Connected) { OpenWhy = ""; return c; } }
+                catch (AggregateException ae) { var se = ae.InnerException as SocketException; if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused) refused++; }
+                catch (SocketException se) { if (se.SocketErrorCode == SocketError.ConnectionRefused) refused++; } catch (ObjectDisposedException) { }
                 c.Close();
             }
+            OpenWhy = tried > 0 && refused == tried ? "refused - the host is there, nothing listens on port " + port : "no answer in " + (ms / 1000) + " s";
             return null;
         }
         // What people paste: "https://example.com/path", "example.com:8443", "[2001:db8::1]:22", a bare name or IP.
@@ -510,7 +516,7 @@ namespace AdeeboMeter
                 }
                 else if (sv == "" && !IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out srv)) { rows.Add(R(2, "Server", "no DNS server to ask - type one, e.g. 1.1.1.1, or a DoH address", "", "u")); return rows; }
                 msg = Query(srv, name, t, true); srvName = srv;
-                if (msg == null) { rows.Add(Question(name, 1, true, new byte[2]) == null ? R(2, "Name", "a part of the name is empty or longer than 63 characters - nothing was sent", "", "u") : R(2, "Answer", "no answer from " + srv + " in 3 s", "", "m")); return rows; }
+                if (msg == null) { rows.Add(Question(name, 1, true, new byte[2]) == null ? R(2, "Name", "a part of the name is empty or longer than 63 characters - nothing was sent", "", "u") : R(2, "Answer", QueryRefused ? srv + " refused - nothing answers DNS (UDP 53) there" : "no answer from " + srv + " in 3 s", "", "m")); return rows; }
             }
             object srv2 = srvName;
             rows.Add(R(msg.Rcode == 0 ? 0 : msg.Rcode == 3 ? 1 : 2, "Status", (msg.Rcode == 0 ? "NOERROR" : msg.Rcode == 3 ? "NXDOMAIN - the name doesn't exist" : msg.Rcode == 2 ? "SERVFAIL - the server couldn't get an answer" : "error " + msg.Rcode) + " from " + srv2 + " in " + msg.Ms + " ms" + (msg.Aa ? " · authoritative" : "") + (msg.Ad ? " · DNSSEC validated (AD)" : ""), msg.Rcode == 2 ? "Often a DNSSEC failure or the domain's own servers being down." : "", "m"));
@@ -545,8 +551,10 @@ namespace AdeeboMeter
             }
             return rows;
         }
+        [ThreadStatic] public static bool QueryRefused;   /* 19 Dec (T161-2): the last Query got "port unreachable" - nothing runs DNS there */
         public static Msg Query(IPAddress server, string name, int type, bool rd)
         {
+            QueryRefused = false;
             var id = new byte[2]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(id);
             var qa = Question(name, type, rd, id); if (qa == null) return null; var q = new List<byte>(qa);
             var sw = Stopwatch.StartNew(); byte[] resp = null;
@@ -567,7 +575,7 @@ namespace AdeeboMeter
                         if (resp == null || resp.Length < 12 || resp[0] != id[0] || resp[1] != id[1]) return null;
                     }
             }
-            catch (SocketException) { return null; }
+            catch (SocketException se) { QueryRefused = se.SocketErrorCode == SocketError.ConnectionReset; return null; }
             catch (InvalidOperationException) { return null; }
             catch (System.IO.IOException) { return null; }   /* the TCP retry cut off */
             catch (AggregateException) { return null; }   /* the TCP retry refused */

@@ -90,7 +90,7 @@ namespace AdeeboMeter
             // bug-hunt L-58: the same rule as the speed test - a broker name that points into this PC or the LAN isn't knocked on
             if (hostIp != null && !SpeedTest.Reachable(hostIp)) { Status = hn + " points to a private address (" + hostIp + ") - check the broker's name in Trading."; hostIp = null; }
             var s = new WatchKit.Sample { T = DateTime.Now, NoProbe = hostIp == null };
-            if (hostIp != null) { s.Far = GamePing.TcpMs(hostIp, port, 1500); s.FarLost = double.IsNaN(s.Far); if (!s.FarLost) Status = ""; }
+            if (hostIp != null) { s.Far = GamePing.TcpMs(hostIp, port, 1500); s.FarLost = double.IsNaN(s.Far); if (!s.FarLost) Status = ""; else if (GamePing.LastRefused) { s.Refused = true; s.NoProbe = true; Status = hn + " refused on port " + port + " - nothing listens there; check the port in Trading."; } }   /* 19 Dec (T169-1): refused is not a lost packet */
             lock (m.L)
             {
                 s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net);
@@ -191,9 +191,11 @@ namespace AdeeboMeter
                             string body = Get("https://www.bankofcanada.ca/valet/observations/" + string.Join(",", Fx.Select(c => "FX" + c + "CAD")) + "/json?recent=7");
                             var l = ParseFx(body);
                             if (l.Count == 0) throw new InvalidDataException("no rates in the answer");
-                            lock (k) { Rates = l; FxNote = ""; Ver++; }
+                            /* 19 Dec (T179-1): a thin answer only updates what it carries - the rest keeps its last value, and the kept file isn't replaced by it */
+                            bool whole = Fx.All(c => l.Any(r => r.Code == c));
+                            lock (k) { if (!whole) l = l.Concat(Rates.Where(o => !l.Any(r => r.Code == o.Code))).ToList(); Rates = l; FxNote = whole ? "" : "Some rates didn't come in this time - those show their last value."; Ver++; }
                             Moments.Moves(l, Indexes.ToList());
-                            Keep(FxFile, body);
+                            if (whole) Keep(FxFile, body);
                         }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) FxNote = Rates.Count > 0 ? "Couldn't reach the Bank of Canada just now - showing the last rates." : "Couldn't reach the Bank of Canada just now - it tries again in 30 minutes."; Program.Log("fx: " + e.Message); }
                     if (wantIdx)
@@ -202,8 +204,9 @@ namespace AdeeboMeter
                             string body = Get("https://www.bankofcanada.ca/valet/observations/" + string.Join(",", Idx.Select(c => "W." + c)) + "/json?recent=5");
                             var l = ParseIdx(body);
                             if (l.Count == 0) throw new InvalidDataException("no index in the answer");
-                            lock (k) { Indexes = l; Ver++; }
-                            Keep(IdxFile, body);
+                            bool wholeI = Idx.All(c => l.Any(r => r.Code == c));
+                            lock (k) { if (!wholeI) l = l.Concat(Indexes.Where(o => !l.Any(r => r.Code == o.Code))).ToList(); Indexes = l; Ver++; }
+                            if (wholeI) Keep(IdxFile, body);
                         }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("commodities: " + e.Message); }
                 }

@@ -347,6 +347,9 @@ namespace AdeeboMeter
                 }
                 var list = Parse(body);
                 if (list.Count == 0) return "Valve's list came back without any servers - kept the old one.";
+                /* 19 Dec (T179-3): a much shorter list than the one kept is a thin answer, not Valve closing regions - the kept list stays */
+                int had = 0; try { if (File.Exists(FilePath)) had = Parse(File.ReadAllText(FilePath)).Count; } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+                if (had >= 6 && list.Count < had / 2) return "Valve's list came back with only " + list.Count + " of " + had + " regions - kept the old one. Try again later.";
                 SafeFile.WriteText(FilePath, body); Games.Reload();
                 return "Got " + list.Count + " Valve regions.";
             }
@@ -360,6 +363,7 @@ namespace AdeeboMeter
         public readonly string GameId; public readonly GameServer S;
         readonly List<double> ms = new List<double>(); readonly List<DateTime> at = new List<DateTime>();
         public string Used = "";   /* "ICMP" or "TCP 443" - how it actually answered */
+        public volatile string Unreachable = "";   /* T167-3: why it can't be measured right now (no DNS, refused) - "" when it can */
         readonly object k = new object();
         public GameStat(string game, GameServer s) { GameId = game; S = s; }
         public void Add(double v) { lock (k) { ms.Add(v); at.Add(DateTime.Now); if (ms.Count > 900) { ms.RemoveAt(0); at.RemoveAt(0); } } }
@@ -570,7 +574,9 @@ namespace AdeeboMeter
         void ProbeOne(string game, GameServer s)
         {
             var st = Stat(game, s);
-            var began = DateTime.Now; string used; double v = Probe(s, out used); if (used != null && !double.IsNaN(v)) st.Used = used;   /* carry-over: the method that answered, not the one last tried */
+            var began = DateTime.Now; string used; double v = Probe(s, out used); if (used != null && !double.IsNaN(v)) st.Used = used;
+            st.Unreachable = double.IsNaN(v) ? ProbeWhy : "";
+            if (double.IsNaN(v) && ProbeWhy != "") { System.Threading.Interlocked.Increment(ref Ver); return; }   /* couldn't be measured isn't a lost packet - not filed as loss */   /* carry-over: the method that answered, not the one last tried */
             if ((DateTime.Now - began).TotalSeconds > 4) { st.Add(double.NaN); System.Threading.Interlocked.Increment(ref Ver); return; }   /* it outran the second it belonged to (a stuck lookup): filed as no answer, so the series keeps its place and the miss shows (bug-hunt ML-45) */
             var prev = st.Window(60, 900); double med = GameStat.Pct(prev, 0.5);
             st.Add(v); System.Threading.Interlocked.Increment(ref Ver);
@@ -636,11 +642,13 @@ namespace AdeeboMeter
             catch (System.Net.NetworkInformation.NetworkInformationException) { v4Has = true; }
             v4At = Clock.Mono.AddMinutes(1); return v4Has;
         }
+        /* 19 Dec (T167-3): why the last Probe on this thread couldn't measure at all ("" = it tried and got no answer: a real loss) */
+        [ThreadStatic] public static string ProbeWhy;
         public static double Probe(GameServer s, out string used)
         {
-            used = null;
+            used = null; ProbeWhy = "";
             IPAddress ip = Resolve(s.Host);
-            if (ip == null) return double.NaN;
+            if (ip == null) { ProbeWhy = "the name doesn't resolve"; return double.NaN; }
             if (s.Port <= 0)
             {
                 try
@@ -656,10 +664,13 @@ namespace AdeeboMeter
             }
             int port = s.Port > 0 ? s.Port : 443;
             used = "TCP " + port;
-            return TcpMs(ip, port, 1500);
+            double ms = TcpMs(ip, port, 1500); if (double.IsNaN(ms) && LastRefused) ProbeWhy = "refused on TCP " + port + " - nothing listens there";
+            return ms;
         }
+        [ThreadStatic] public static bool LastRefused;   /* 19 Dec (T167-2): the last TcpMs was refused at once - not a lost knock */
         public static double TcpMs(IPAddress ip, int port, int timeoutMs)
         {
+            LastRefused = false;
             using (var sock = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
             {
                 var sw = Stopwatch.StartNew();
@@ -673,7 +684,7 @@ namespace AdeeboMeter
                         return sw.Elapsed.TotalMilliseconds;
                     }
                 }
-                catch (SocketException) { return double.NaN; }
+                catch (SocketException se) { LastRefused = se.SocketErrorCode == SocketError.ConnectionRefused; return double.NaN; }
                 catch (ObjectDisposedException) { return double.NaN; }
             }
         }
@@ -954,10 +965,11 @@ namespace AdeeboMeter
             string ifc = "\\Device\\NPF_{" + gid.ToString().ToUpperInvariant() + "}";
             string filter = "udp and (" + string.Join(" or ", ports.Select(p => "port " + p.ToString(CultureInfo.InvariantCulture))) + ")";
             string args = "-i \"" + ifc + "\" -n -a duration:8 -c 4000 -f \"" + filter + "\" -T fields -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst";   /* IPv6 matches too */
-            string text;
+            string text; var took = Stopwatch.StartNew();
             try { text = Job.Run(LiveCapture.Tshark, args, 20000) ?? ""; }
             catch (Exception e) { return "Capture failed: " + Draw.Trunc(e.Message, 80); }
             ip = Busiest(text);
+            if (ip == null && took.Elapsed.TotalSeconds < 4) return "The capture couldn't start - it ended after " + Math.Round(took.Elapsed.TotalSeconds) + " s instead of 8. Npcap may be stopped, or capturing is blocked on this PC.";   /* 19 Dec (T178-2) */
             return ip == null ? "No game packets in 8 seconds - are you in a match (not the menu)?" : null;
         }
         // the public address that appears most often (either direction); private, multicast and broadcast addresses don't count

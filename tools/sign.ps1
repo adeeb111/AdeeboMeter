@@ -43,7 +43,9 @@ foreach ($f in $Files) {
     & $st.FullName verify /pa /q $p
     if ($LASTEXITCODE -ne 0) { Write-Host "  signed, but Windows doesn't accept the signature: $p"; $bad++; continue }
     $s = Get-AuthenticodeSignature $p
-    Write-Host "  OK - $($s.SignerCertificate.Subject.Split(',')[0]) - timestamped $($s.TimeStamperCertificate -ne $null)"
+    # 19 Dec (T20-5): no timestamp = the signature dies with the certificate - that's not "signed"
+    if ($s.TimeStamperCertificate -eq $null) { Write-Host "  signed, but NOT timestamped (the timestamp server didn't answer): $p - run again"; $bad++; continue }
+    Write-Host "  OK - $($s.SignerCertificate.Subject.Split(',')[0]) - timestamped"
     # the fingerprint changes with the signature
     $h = (Get-FileHash $p -Algorithm SHA256).Hash.ToLower()
     $h | Set-Content -Encoding ASCII "$p.sha256"   # bug-hunt L-163: always written, as the header says

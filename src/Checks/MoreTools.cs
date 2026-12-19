@@ -416,7 +416,8 @@ namespace AdeeboMeter
             try { int sz = Marshal.SizeOf(typeof(ShareInfo1)); for (int i = 0; i < read; i++) list.Add((ShareInfo1)Marshal.PtrToStructure(buf + i * sz, typeof(ShareInfo1))); }
             finally { if (NetApiBufferFree(buf) != 0) Program.Log("share list: buffer not freed"); }
             var vis = list.Where(x => !x.Name.EndsWith("$", StringComparison.Ordinal)).ToList(); var hid = list.Count - vis.Count;
-            rows.Add(R(0, @"\\" + h, vis.Count + " shared folders" + (hid > 0 ? " · " + hid + " hidden admin shares ($)" : ""), "Listed with your own Windows account - nothing is opened or read.", "m"));
+            int nFold = vis.Count(x => (x.Type & 0xFF) == 0), nPrint = vis.Count(x => (x.Type & 0xFF) == 1), nOther = vis.Count - nFold - nPrint;   /* 19 Dec (T157-1): by type, not by name */
+            rows.Add(R(0, @"\\" + h, nFold + " shared folders" + (nPrint > 0 ? " · " + nPrint + " printers" : "") + (nOther > 0 ? " · " + nOther + " other" : "") + (hid > 0 ? " · " + hid + " hidden admin shares ($)" : ""), "Listed with your own Windows account - nothing is opened or read.", "m"));
             foreach (var x in vis.Concat(list.Where(z => z.Name.EndsWith("$", StringComparison.Ordinal))).Take(100)) rows.Add(R(3, x.Name, ((x.Type & 0xFF) == 0 ? "folder" : (x.Type & 0xFF) == 1 ? "printer" : (x.Type & 0xFF) == 3 ? "IPC" : "special") + (string.IsNullOrEmpty(x.Remark) ? "" : " · " + x.Remark), "", "m"));
             if (list.Count > 100) rows.Add(R(3, "Shown", "the first 100 of " + list.Count + " shares", "", "m"));
             return rows;

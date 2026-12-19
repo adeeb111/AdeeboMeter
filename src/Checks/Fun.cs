@@ -47,7 +47,7 @@ namespace AdeeboMeter
                 case "verdict":   /* the headline: which part it names */
                     {
                         if (e.Part >= 0) return e.Part;   /* 19 Dec (T4-10): the part the levels named - in any language; the words below are for events read back from History */
-                        string t = e.Text.ToLowerInvariant();
+                        string t = System.Text.RegularExpressions.Regex.Replace(e.Text.ToLowerInvariant(), @"[a-z\- ]*\b(is|are) (fine|ok|answering)\b", " ");   /* 19 Dec (T166-1): a part named only to clear it ("your router is fine") isn't the part */
                         if (t.Contains("dns")) return 3;
                         if (t.Contains("wi-fi") || t.Contains("router") || t.Contains("cable") || t.Contains("gateway") || t.Contains("network connection") || t.Contains("not connected") || t.Contains("adapter")) return 1;
                         if (t.Contains("your pc") || t.Contains("this pc") || t.Contains("cpu") || t.Contains("memory") || t.Contains("disk")) return 0;
