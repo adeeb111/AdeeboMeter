@@ -31,11 +31,16 @@ namespace AdeeboMeter
             new System.Threading.Thread(() =>
             {
                 string best = null; double bestMs = double.MaxValue;
-                foreach (var sv in SpeedTest.All())
+                var svs = SpeedTest.All();   /* 19 Dec (H3-17): every server's name at once, 4 s for all */
+                var look = svs.Select(sv0 => System.Threading.Tasks.Task.Factory.StartNew(() => { try { return Resolve.Addresses(sv0.Host, 3000).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } })).ToArray();
+                try { System.Threading.Tasks.Task.WaitAll(look, 4000); } catch (AggregateException) { }
+                int si = 0;
+                foreach (var sv in svs)
                 {
+                    var lk = look[si++];
                     try
                     {
-                        var ip = Resolve.Addresses(sv.Host, 3000).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
+                        var ip = lk.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? lk.Result : null; if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
                         var r = Icmp.Echo(ip, 32, 64, false, 800, false); double ms = r.Status == Icmp.Ok && r.Rtt >= 0 ? r.Rtt : GamePing.TcpMs(ip, 443, 800);
                         if (!double.IsNaN(ms) && ms < bestMs) { bestMs = ms; best = sv.Id; }
                     }

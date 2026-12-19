@@ -54,8 +54,8 @@ namespace AdeeboMeter
         {
             try
             {
-                var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.Default };
-                var bz = Busy.Begin(Busy.Label(psi.FileName, args)); try { using (var p = Process.Start(psi)) { Job.Add(p); var t = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } try { p.WaitForExit(3000); } catch (InvalidOperationException) { } return null; } return t.Wait(10000) ? t.Result : null; } } finally { bz.End(); }   /* hang hunt 13 Dec: the output gets 10 s after the exit, the helper shows in the footer, a killed one is reaped */
+                var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.Default, WorkingDirectory = Environment.SystemDirectory };   /* 19 Dec (T7-2): never the launch folder; stderr drained too */
+                var bz = Busy.Begin(Busy.Label(psi.FileName, args)); try { using (var p = Process.Start(psi)) { Job.Add(p); var t = Job.Drain(p.StandardOutput, Job.MaxOutput); Job.Drain(p.StandardError, 64 * 1024); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } try { p.WaitForExit(3000); } catch (InvalidOperationException) { } return null; } return t.Wait(10000) ? t.Result : null; } } finally { bz.End(); }   /* hang hunt 13 Dec: the output gets 10 s after the exit, the helper shows in the footer, a killed one is reaped */
             }
             catch (System.ComponentModel.Win32Exception) { return null; } catch (InvalidOperationException) { return null; }
         }
@@ -511,7 +511,8 @@ namespace AdeeboMeter
             if (tlsErr != System.Net.Security.SslPolicyErrors.None) return One(2, "Encrypted traffic inspected?", "YES - something on the way answered for www.microsoft.com with a certificate Windows doesn't trust (" + tlsErr + ")", "Treat this network as unsafe: don't sign in to anything until you're on another one (or on your VPN).", null);
             if (root == null) return One(3, "Encrypted traffic inspected?", "couldn't see the chain", "", null);
             // the same thumbprint test as everywhere else - a name like "DigiCert Inc" can be borrowed by any root (round-2 hunt M9)
-            string by = ""; if (leafRaw != null) using (var leaf = new System.Security.Cryptography.X509Certificates.X509Certificate2(leafRaw)) by = Inspection.InspectedBy(leaf);
+            string by = ""; bool sure = false; if (leafRaw != null) using (var leaf = new System.Security.Cryptography.X509Certificates.X509Certificate2(leafRaw)) by = Inspection.InspectedBy(leaf, out sure);
+            if (by == "" && !sure) return One(3, "Encrypted traffic inspected?", "can't tell - www.microsoft.com's certificate chain doesn't reach a root this PC knows", "", null);   /* 19 Dec (T4-5) */
             bool known = by == "";
             if (!known) { var cn = Regex.Match(root, "CN=([^,]+)").Groups[1].Value; root = "CN=" + (cn != "" ? cn : by); }
             return known ? One(0, "Encrypted traffic inspected?", "no - www.microsoft.com's certificate comes from a public authority", "", null)

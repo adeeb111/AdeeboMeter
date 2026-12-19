@@ -22,9 +22,9 @@ namespace AdeeboMeter
         public const int MaxAgeDays = 31;
         static uint[] starts, ends; static string[] ccs; static readonly object k = new object();
         static ulong[] starts6, ends6; static string[] ccs6;   /* My Internet (5 Dec): IPv6 ranges by their first 64 bits - a provider never splits a /64 */
-        static volatile bool busy;
+        static int busyN;   /* 19 Dec (H7-7): taken with one atomic step - two callers never both download */
         public static string File { get { return Path.Combine(Program.DataDir, "lists", "countries.txt"); } }
-        public static bool Busy { get { return busy; } }
+        public static bool Busy { get { return System.Threading.Volatile.Read(ref busyN) == 1; } }
 
         // one line of a registry's list: registry|cc|ipv4|start|count|date|status
         public static bool ParseLine(string line, out uint start, out uint count, out string cc)
@@ -66,7 +66,7 @@ namespace AdeeboMeter
         // the download, on a worker thread - only asked for by the map, never on a timer
         public static void Refresh()
         {
-            if (busy || !Cfg.WorldCc || Policy.NoOnline) return; busy = true;
+            if (!Cfg.WorldCc || Policy.NoOnline || System.Threading.Interlocked.CompareExchange(ref busyN, 1, 0) != 0) return;
             System.Threading.Tasks.Task.Factory.StartNew(() =>
             {
                 try
@@ -103,7 +103,7 @@ namespace AdeeboMeter
                     Program.Log("country lists: " + rows.Count + " IPv4 and " + rows6.Count + " IPv6 ranges");
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("country lists: " + Draw.Trunc(e.Message, 80)); LastError = Draw.Trunc(e.Message, 80); }
-                finally { busy = false; }
+                finally { System.Threading.Volatile.Write(ref busyN, 0); }
             }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
         }
         // neighbouring ranges of one country become one (fewer lines, same answers)

@@ -24752,7 +24752,7 @@ window.AdeeboMeterMessages = {
     "Example path: your PC, your network, Rogers, NTT, Wikipedia": "路径示例：电脑、你的网络、Rogers、NTT、Wikipedia",
     "account · telemetry · an updater · ads · crash reports sent · listening ports": "账号 · 遥测 · 自动更新器 · 广告 · 崩溃上报 · 监听端口",
     "99 MB": "99 MB",
-    "100 checks on your own PC, written to": "在你自己的电脑上运行 100 项检查，写入",
+    "240 checks on your own PC, written to": "在你自己的电脑上运行 240 项检查，写入",
     "Explore the phone app": "体验手机应用",
     "Windows 11 23H2 · AdeeboMeter 1.1": "Windows 11 23H2 · AdeeboMeter 1.1",
     "Watch live download and upload rates on Windows with AdeeboMeter. Check data usage and replay connection slowdowns with local history.": "用 AdeeboMeter 查看 Windows 实时下载与上传速度，检查流量用量，并通过本地历史回放连接变慢的时刻。",

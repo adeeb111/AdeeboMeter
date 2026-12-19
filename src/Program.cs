@@ -89,6 +89,15 @@ namespace AdeeboMeter
         // so settings are kept and the install offer doesn't come back at every start
         static string writeDir; static int dirWritable = -1;
         static bool DirWritable { get { if (dirWritable < 0) dirWritable = CanWrite(Dir) ? 1 : 0; return dirWritable == 1; } }
+        // 19 Dec (T5-5): a write failed - is the exe's folder still writable (a share dropped, a stick pulled, rights taken)?
+        // If not, settings, the log and a portable copy's data move to %LOCALAPPDATA%\AdeeboMeter from now on. True = moved.
+        internal static bool WriteDirLost()
+        {
+            if (dirWritable != 1 || Packaged || CanWrite(Dir)) return false;
+            dirWritable = 0; writeDir = null;
+            Log("the app's folder can't be written any more - saving to " + LocalDir);
+            return true;
+        }
         public static string WriteDir { get { if (writeDir == null) writeDir = Packaged || !DirWritable || InDownloads ? LocalDir : Dir; return writeDir; } }
         // An exe still sitting in Downloads: anything else in that folder may have come from any website, so files beside it
         // (a portable marker, a settings file with game "consent") aren't trusted - settings go to AppData instead.
@@ -297,10 +306,24 @@ namespace AdeeboMeter
             using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false })) { }
         }
         // 19 Dec (T7-7): a side file nobody can guess (a fixed "x.tmp" could be a link planted beforehand) - written, then swapped in
+        // 19 Dec (H10-10): when an online ask was last tried, kept across restarts - a PC restarted five times a day asks once
+        public static DateTime LastTried(string key) { try { var f = Path.Combine(DataDir, "tried-" + key + ".txt"); return File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue; } catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException || e is ArgumentException) return DateTime.MinValue; throw; } }
+        public static void MarkTried(string key) { try { File.WriteAllText(Path.Combine(DataDir, "tried-" + key + ".txt"), ""); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; } }
+        // 19 Dec (T7-4): a temp file written and flushed to the disk before it is renamed - a power cut right after can't leave zeros
+        internal static void WriteFlushed(string path, IEnumerable<string> lines, Encoding enc)
+        {
+            using (var f = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                using (var w = new StreamWriter(f, enc ?? new UTF8Encoding(false))) { foreach (var l in lines) w.WriteLine(l); w.Flush(); f.Flush(true); }
+            }
+        }
         public static string TmpFor(string dst) { return dst + "." + Guid.NewGuid().ToString("N").Substring(0, 12) + ".tmp"; }
-        // what a failed write left behind (a crash between writing and swapping): gone after a day
+        // what a failed write left behind (a crash between writing and swapping): gone after a day. A kept walk of a drive
+        // (My storage: names of big and old files) not opened for 90 days goes too - 19 Dec (H2-29)
         public static void TidyTmp()
         {
+            try { if (Directory.Exists(DataDir)) foreach (var f in Directory.GetFiles(DataDir, "storage-*")) if (Clock.Age(File.GetLastWriteTime(f)).TotalDays > 90) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
             foreach (var dir in new[] { DataDir, Path.Combine(DataDir, "lab") })
                 try { if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir, "*.tmp")) if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), @"\.[0-9a-f]{12}\.tmp$") && Clock.Age(File.GetLastWriteTime(f)).TotalDays > 1) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -598,7 +621,7 @@ namespace AdeeboMeter
                 case "leagues": SportLeagues = v.Length > 300 ? v.Substring(0, 300) : v; break;   /* R2-150: capped like its neighbours */
                 case "paper": Paper = v == "white" || v == "theme" || v == "cream" ? v : "app"; break;
                 case "kickremind": KickoffRemind = v == "1"; break;
-                case "phonestandby": PhoneStandby = v != "0"; break;
+                case "phonestandby": PhoneStandby = v.Trim() != "0"; break;
                 case "linealert": break;   /* hunt-5: a 1.1.5 setting nothing reads any more - an old file still loads */
                 case "casualfri": CasualFriday = v == "1"; break;
                 case "casualmoves": CasualMoves = v == "1"; break;
@@ -634,7 +657,7 @@ namespace AdeeboMeter
                 case "wheld": WHeld = AdeeboMeter.Corner.Known(v) ? v : ""; break;
                 case "wback": WBack = string.Join(AdeeboMeter.Corner.BackSep, AdeeboMeter.Corner.SplitBacks(v)); break;
                 case "wscreen": WidgetScreen = v.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase) && v.Length < 40 ? v : ""; break;
-                case "portal": Portal = v != "0"; break;
+                case "portal": Portal = v.Trim() != "0"; break;
                 case "seentip": SeenTip = v == "1"; break;
                 case "hideprob": HideProblem = v.Length > 2000 ? v.Substring(0, 2000) : v; break;   /* hunters17 CORE-L3: capped like its neighbours */
                 case "hidenever": HideNever = v.Length > 2000 ? v.Substring(0, 2000) : v; break;

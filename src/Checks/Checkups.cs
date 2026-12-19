@@ -29,7 +29,7 @@ namespace AdeeboMeter
             try
             {
                 if (!File.Exists(FileName) || new FileInfo(FileName).Length > 3000000) return;
-                var all = Json.Parse(File.ReadAllText(FileName)) as List<object>; if (all == null) return;
+                var all = Json.Parse(File.ReadAllText(FileName)) as List<object>; if (all == null) { readBad = new FileInfo(FileName).Length > 0; return; }
                 foreach (var o in all.OfType<Dictionary<string, object>>())
                 {
                     /* review r3: one odd entry (an id that isn't text, a null) is skipped - it used to stop the read and the rest was lost at the next save */
@@ -44,8 +44,11 @@ namespace AdeeboMeter
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: an entry skipped - " + e.GetType().Name); }
                 }
             }
-            catch (IOException e) { Program.Log("tool memory: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); }
+            catch (IOException e) { Program.Log("tool memory: " + e.Message); readBad = true; } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); readBad = true; }
         }
+        // 19 Dec (T4-7): the kept file couldn't be read (locked at start, damaged) - it is never written over with only this session's
+        // answers; it's read again before the first save, and what it held is kept
+        static volatile bool readBad;
         // a tool's answer, kept (inputs make the key: "mtr 1.1.1.1" and "mtr 8.8.8.8" aren't the same answer)
         // only the tools a checkup uses, and the ones a section's tiles read (Sections below), are kept - each to 80 rows,
         // one answer per tool, 7 days: the store stays small in memory and on disk
@@ -104,7 +107,8 @@ namespace AdeeboMeter
         public static int Level(Res r)
         {
             if (r == null) return 3; int lv = 3;
-            foreach (var x in r.Rows) { int v; if (x.Length > 4 && x[4] == "u") continue;   /* "u": an input missing or a part unavailable - not a finding */ if (x.Length > 1 && int.TryParse(x[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v >= 0 && v <= 2 && (lv == 3 || v > lv)) lv = v; }
+            bool judged = r.Rows.Any(x => !(x.Length > 4 && x[4] == "u") && x.Length > 0 && (x[0] == "0" || x[0] == "1" || x[0] == "2"));   /* a u row worth a look counts only beside rows that judged: alone it's a missing input (unknown) */
+            foreach (var x in r.Rows) { int v; if (x.Length > 4 && x[4] == "u" && (!judged || x[0] != "1" && x[0] != "2")) continue;   /* "u": an input missing or a part unavailable - not a finding; 19 Dec (T4-8): unless the tool marked it worth a look itself (the one measurement it's for, missing) */ if (x.Length > 1 && int.TryParse(x[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v >= 0 && v <= 2 && (lv == 3 || v > lv)) lv = v; }
             return lv;
         }
         // review: every row is "u" (couldn't check, counters off, no answer in time) - nothing was found out at all, so the
@@ -139,6 +143,12 @@ namespace AdeeboMeter
         public static void Save()
         {
             List<object> list; long seq;
+            if (readBad)
+            {
+                var again = new Dictionary<string, Res>(StringComparer.Ordinal); readBad = false; Read(again);
+                if (readBad) return;   /* still unreadable: nothing written */
+                lock (k) if (mem != null) foreach (var kv in again) if (!mem.ContainsKey(kv.Key)) mem[kv.Key] = kv.Value;
+            }
             lock (k)
             {
                 if (mem == null || !dirty) return; dirty = false; savedAt = DateTime.UtcNow; seq = ++saveSeq;
@@ -224,6 +234,7 @@ namespace AdeeboMeter
             string pkey = d.Id + "|" + (input ?? "").Trim().ToLowerInvariant();   /* hunt 19 H4-8: "did the fix work?" compares the same site or game, never another */
             var v = new Verdict { Id = d.Id, Title = d.Title }; Verdict was; lock (previous) previous.TryGetValue(pkey, out was);
             if (was != null && (DateTime.Now - was.At).TotalHours > 2) was = null;   /* "did the fix work?" is a re-run within 2 hours; later runs use kept answers again */
+            int ep0 = m == null ? 0 : m.Epoch; bool mixed = false;   /* T5-8: sleep or a new network during the run */
             foreach (var s in d.Steps)
             {
                 if (stop != null && stop()) { v.Stopped = true; break; }
@@ -237,7 +248,7 @@ namespace AdeeboMeter
                         if (status != null) status(L.T("Running") + ": " + L.T(title) + "...");
                         try { var tin = ins.Concat(Enumerable.Repeat("", 4)).Take(Math.Max(4, ins.Length)).ToArray(); string sid = s.Id; rows = Toolkit.Guarded(rr => tool(sid, tin, rr), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) }, 90) ?? new List<string[]>(); }   /* 60 s soft, 90 s hard (hang hunt 13 Dec) */
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + s.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
-                        at = DateTime.Now; ToolMemory.Put(s.Id, ins, rows);
+                        at = DateTime.Now; if (m != null && m.Epoch != ep0) mixed = true; if (!mixed) ToolMemory.Put(s.Id, ins, rows);   /* a step measured across a change isn't kept */
                     }
                     foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && !(r.Length > 4 && r[4] == "u")) v.All.Add(   /* review: "u" (an input missing, a part unavailable) isn't a finding */new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = at, Kept = kept != null });
                 }
@@ -249,8 +260,10 @@ namespace AdeeboMeter
                     if (g.Lv >= 0 && g.Finding != "") v.All.Add(new Fact { Lv = g.Lv, Area = s.Area, Name = "Verdict", Val = g.Finding, Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now, Act = g.GoTab });
                 }
             }
+            if (m != null && m.Epoch != ep0) mixed = true;
             Judge(v, d, Decide.Facts(m));
-            if (!v.Stopped) { v.Since = SinceText(was, v); lock (previous) previous[pkey] = v; }
+            if (mixed) v.Also = L.T("The network changed during this checkup (sleep or another network) - run it again for one clean answer.") + (v.Also != "" ? " " + v.Also : "");
+            if (!v.Stopped && !mixed) { v.Since = SinceText(was, v); lock (previous) previous[pkey] = v; }
             ToolMemory.Save(); LastVerdict = v; return v;
         }
 

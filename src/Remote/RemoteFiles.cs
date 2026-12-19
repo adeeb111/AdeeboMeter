@@ -63,7 +63,7 @@ namespace AdeeboMeter
             switch (t)
             {
                 case "text":
-                    { string s = Clip(c.S("s") ?? "", 4000).Trim(); if (s != "" && GotText != null) GotText(s); Seal("{\"t\":\"note\",\"msg\":\"Sent to the PC.\"}"); return; }
+                    { string s = ClipText(c.S("s") ?? "", 4000).Trim(); if (s != "" && GotText != null) GotText(s); Seal("{\"t\":\"note\",\"msg\":\"Sent to the PC.\"}"); return; }
                 case "fput":
                     {
                         long size; long.TryParse(c.S("size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out size);
@@ -162,8 +162,9 @@ namespace AdeeboMeter
             var sb = new System.Text.StringBuilder(n.Length); foreach (char ch in n) { var cat = char.GetUnicodeCategory(ch); if (cat == System.Globalization.UnicodeCategory.Format || cat == System.Globalization.UnicodeCategory.Control) continue; sb.Append(ch); } n = sb.ToString();
             foreach (char ch in Path.GetInvalidFileNameChars()) n = n.Replace(ch, '_');
             n = n.Trim().TrimEnd('.', ' '); if (n == "" || n.StartsWith(".", StringComparison.Ordinal)) n = "from-phone" + n;
-            if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(n), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) n = "_" + n;
-            return n.Length > 120 ? n.Substring(0, 100) + Path.GetExtension(n) : n;
+            if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(n), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d|CONIN\$|CONOUT\$|CLOCK\$)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) n = "_" + n;
+            string ext = Path.GetExtension(n); if (ext.Length > 16) ext = "";   /* 19 Dec (H7-15): a long "extension" is cut too - never a name over Windows' limit */
+            return n.Length > 120 ? n.Substring(0, 100) + ext : n;
         }
         static string Unique(string path)
         {
@@ -174,7 +175,7 @@ namespace AdeeboMeter
         }
 
         // ---------- from the PC to the phone
-        public void SendText(string s) { s = Clip(s ?? "", 4000); if (s.Trim() != "" && St == State.Paired) Seal("{\"t\":\"text\",\"s\":\"" + J(s) + "\"}"); }
+        public void SendText(string s) { s = ClipText((s ?? "").Replace("\r\n", "\n"), 4000); if (s.Trim() != "" && St == State.Paired) Seal("{\"t\":\"text\",\"s\":\"" + J(s) + "\"}"); }
         public void SendFile(string path)
         {
             Task.Factory.StartNew(() =>

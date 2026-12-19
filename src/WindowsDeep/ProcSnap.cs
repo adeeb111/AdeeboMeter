@@ -49,7 +49,10 @@ namespace AdeeboMeter
                     if (st == InfoLengthMismatch) { bufSize = Math.Min(64 << 20, Math.Max(bufHave * 2, need + 64 * 1024)); continue; }   /* programs started meanwhile: a bigger buffer, again */
                     if (st != 0) return null;
                     Taken++;
-                    return Parse(buf, bufHave);
+                    var got = Parse(buf, bufHave);
+                    // 19 Dec (H3-10): a spike's big buffer goes back once the list is small again - never kept for the app's life
+                    if (bufHave > (1 << 20) && need > 0 && need < bufHave / 4) { Marshal.FreeHGlobal(buf); buf = IntPtr.Zero; bufHave = 0; bufSize = Math.Max(256 * 1024, need * 2); }
+                    return got;
                 }
             }
             return null;

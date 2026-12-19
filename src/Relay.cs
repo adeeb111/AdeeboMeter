@@ -19,7 +19,7 @@ namespace AdeeboMeter
     {
         public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   /* tools/relay/worker.js on Cloudflare */
         public static bool Ready { get { return !Policy.NoOnline; } }   /* bug-hunt L-294: Url is a constant - only the policy decides */
-        public sealed class Result { public bool Ok, Queued; public int Number; public string Why = ""; }
+        public sealed class Result { public bool Ok, Queued, Thrown; public int Number; public string Why = ""; }
 
         // one JSON object, built by hand (no library): kind bug / feedback / hof
         public static string Json(string kind, string title, string body, Dictionary<string, string> card)
@@ -68,15 +68,15 @@ namespace AdeeboMeter
             {
                 Result r;
                 try { r = Post(json); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message }; }
-                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
+                catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message, Thrown = true }; }
+                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why) || r.Thrown)) {   /* 19 Dec (H7-9): an unexpected failure is kept to send later too, never dropped */ r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
                 if (done != null) done(r);
             }) { IsBackground = true, Name = "relay" }.Start();
         }
         static Result Post(string json)
         {
             if (!Ready) return new Result { Why = Policy.NoOnline ? "turned off by your IT team" : "not set up yet" };
-            if (json.Length > 11000) return new Result { Why = "too long" };
+            if (Encoding.UTF8.GetByteCount(json) > 11000) return new Result { Why = "too long" };   /* bytes, as the relay counts them */
             try
             {
                 var q = (HttpWebRequest)WebRequest.Create(Url); q.Method = "POST"; q.ContentType = "application/json"; q.Timeout = 15000; q.ReadWriteTimeout = 15000;
@@ -121,7 +121,7 @@ namespace AdeeboMeter
                 Directory.CreateDirectory(Box);
                 var old = new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.LastWriteTimeUtc).ToList();
                 while (old.Count >= 3) { old[0].Delete(); old.RemoveAt(0); }
-                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + ".json"), json);   /* bug-hunt L-293: never a half-written report */
+                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json"), json);   /* 19 Dec (H7-8): two in the same millisecond both kept */   /* bug-hunt L-293: never a half-written report */
                 return true;
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }

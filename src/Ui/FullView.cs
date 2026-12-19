@@ -733,6 +733,7 @@ namespace AdeeboMeter
             return covered;
         }
         // what's left of each rectangle once one window is over it
+        string meterKey = "", connKey = "";
         internal static List<Rectangle> Uncovered(List<Rectangle> open, Rectangle w)
         {
             var outp = new List<Rectangle>();
@@ -752,6 +753,7 @@ namespace AdeeboMeter
             MyNetTick();   /* My Internet: a new sample, or the country lists just arrived */
             StorageTick();   /* My storage: the walk's count, its line only */
             AppsTick();   /* My apps: which apps run, every 3 s, only while it is open */
+            if (tab == "conn" && connStatus != null) { string ck = live.Running + "|" + sniffStatus + "|" + Program.LastCapture + "|" + M.dnsCacheLocked; if (ck != connKey) { connKey = ck; UpdateConnStatus(); } }   /* 19 Dec (H6-4): the status line follows capture and sniff state, not only new rows */
             if (Outages.Landed != outLanded) { outLanded = Outages.Landed; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); else if (tab == "overview" && overviewCanvas != null) overviewCanvas.Invalidate(); }
             if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string quipNow = Mood.Quip(snap), hk = snap.Level + "|" + NumRx.Replace(snap.Headline ?? "", "#") + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + NumRx.Replace(quipNow, "#");   /* the mood line changes on its own (excuses, koans) */
                 // redraw hunt 13 Dec: a new number in the verdict (CPU %, ms) redraws the verdict's strip only, a new verdict the path
@@ -759,6 +761,9 @@ namespace AdeeboMeter
                 string hn = (snap.Headline ?? "") + "|" + quipNow;
                 if (hk != headKey) { headKey = hk; headNumKey = hn; pathPanel.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
                 else if (hn != headNumKey) { headNumKey = hn; if (verdictRect.Width > 0) pathPanel.Invalidate(Rectangle.Round(RectangleF.Inflate(verdictRect, 2, 2))); else pathPanel.Invalidate(); }
+                // 19 Dec (H6-3): the side bar's meter shows CPU and memory - redrawn (its rectangle only) when their whole numbers move
+                string mk = (double.IsNaN(snap.Cpu) ? "-" : ((int)snap.Cpu).ToString(CultureInfo.InvariantCulture)) + "|" + (double.IsNaN(snap.Mem) ? "-" : ((int)snap.Mem).ToString(CultureInfo.InvariantCulture));
+                if (mk != meterKey) { meterKey = mk; if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
                 if (tab == "outages" && outCanvas != null) { int ilv; string ik = NumRx.Replace(LiveIssue(out ilv), "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; outCanvas.Invalidate(); } }   /* review r3: only on Outages, one compiled pattern */
                 if (tab == "guide" && guideCanvas != null && guideRun == null && !ckShow) { string fk = FitsNow(); if (fk != guideFitKey) { guideFitKey = fk; guideCanvas.Invalidate(); } }   /* review r3: What's wrong? redraws when the ringed item changes, not on every headline */   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
                 // the path strip and the side panel repaint only when what they print changed
@@ -891,7 +896,7 @@ namespace AdeeboMeter
             else s += "    |    Sniff: a row's Sniff button captures it for " + Cfg.SniffSec + " s and opens Wireshark";
             bool keep = Program.LastCapture != "" && File.Exists(Program.LastCapture);
             if (keep) s += "    ·    Keep this capture (click)";
-            connStatus.Text = s; connStatus.Cursor = keep ? Cursors.Hand : Cursors.Default; connStatus.Invalidate();
+            if (connStatus.Text != s) { connStatus.Text = s; connStatus.Invalidate(); } connStatus.Cursor = keep ? Cursors.Hand : Cursors.Default;
         }
         // copies the newest capture to where you choose - the original is still deleted when AdeeboMeter exits
         void KeepCapture()
@@ -901,11 +906,13 @@ namespace AdeeboMeter
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 // hang hunt 13 Dec: a capture can be 200 MB and the place a USB stick or a network folder - copied on a worker
-                string to = d.FileName; sniffStatus = "Saving the capture..."; UpdateConnStatus();
+                string to = d.FileName, saving = "Saving the capture..."; sniffStatus = saving; UpdateConnStatus();
                 System.Threading.Tasks.Task.Factory.StartNew(() =>
                 {
-                    string st; try { File.Copy(f, to, true); st = "Kept: " + to; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep capture: " + e.Message); st = "Couldn't keep it: " + e.Message; }
-                    try { if (!IsDisposed) BeginInvoke((Action)delegate { sniffStatus = st; UpdateConnStatus(); }); } catch (InvalidOperationException) { }
+                    // 19 Dec (H6-9): copied to a side file and moved in at the end - a quit mid-copy leaves no half capture under your name;
+                    // and the finished copy only says so if nothing newer took the status line
+                    string st, part = to + ".part"; try { File.Copy(f, part, true); Program.ReplaceFile(part, to); st = "Kept: " + to; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep capture: " + e.Message); st = "Couldn't keep it: " + e.Message; try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                    try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sniffStatus == saving) { sniffStatus = st; UpdateConnStatus(); } }); } catch (InvalidOperationException) { }
                 }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
             }
         }
@@ -1118,7 +1125,7 @@ namespace AdeeboMeter
         // number changed, only that spot is redrawn instead of the whole page. Rects are stored like Act's (client coords at
         // paint time); any scroll repaints the whole page anyway and records them again.
         readonly Dictionary<Control, Dictionary<string, RectangleF>> liveSpots = new Dictionary<Control, Dictionary<string, RectangleF>>();
-        Control wireC; List<KeyValuePair<RectangleF, string>> wireL; int wireI = -1; string wireK; RectangleF wireB;   /* the last item the mouse was over (Wire) */
+        Control wireC; List<KeyValuePair<RectangleF, string>> wireL; int wireI = -1; string wireK; RectangleF wireB, wireR;   /* the last item the mouse was over (Wire) */
         void LiveSpot(Control c, string id, RectangleF r)
         {
             if (spotOnly) return;   /* a spot repainting itself: the page's records stay as the last full paint left them */
@@ -1332,8 +1339,8 @@ namespace AdeeboMeter
                 List<KeyValuePair<RectangleF, string>> h; string key = null; RectangleF badge = RectangleF.Empty;
                 int hi = -1; if (hints.TryGetValue(c, out h)) for (int i = h.Count - 1; i >= 0; i--) if (h[i].Key.Contains(e.Location)) { hi = i; break; }
                 // redraw hunt 13 Dec: the same item as the last move - its tip isn't looked up again (TipEntry builds an entry each time)
-                if (hi >= 0 && c == wireC && h == wireL && hi == wireI) { key = wireK; badge = wireB; }
-                else { if (hi >= 0 && TipEntry(h[hi].Value) != null) { key = h[hi].Value; badge = BadgeRect(h[hi].Key); } wireC = c; wireL = h; wireI = hi; wireK = key; wireB = badge; }
+                if (hi >= 0 && c == wireC && h == wireL && hi == wireI && hi < h.Count && h[hi].Key == wireR) { key = wireK; badge = wireB; }   /* 19 Dec (H3-14): the same item, not only the same list slot - the list is refilled on every paint */
+                else { if (hi >= 0 && TipEntry(h[hi].Value) != null) { key = h[hi].Value; badge = BadgeRect(h[hi].Key); } wireC = c; wireL = h; wireI = hi; wireK = key; wireB = badge; wireR = hi >= 0 ? h[hi].Key : RectangleF.Empty; }
                 SetBadge(c, badge); badgeKey = key;
                 bool onBadge = key != null && RectangleF.Inflate(badge, 3 * S, 3 * S).Contains(e.Location);
                 if (onBadge) tipArea = c.RectangleToScreen(Rectangle.Round(badge));

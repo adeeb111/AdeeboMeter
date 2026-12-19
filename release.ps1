@@ -30,7 +30,7 @@ $j = $log.IndexOf("`n## ", $i + 3)
 $section = if ($j -gt 0) { $log.Substring($i, $j - $i) } else { $log.Substring($i) }
 
 # bug-hunt ML-23: the exe is built from the files on disk and the source zip from HEAD - they must be the same files
-$dirty = git status --porcelain --untracked-files=no -- src knowledge assets docs build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17)
+$dirty = git status --porcelain -- src knowledge assets docs/lab.html build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17); 19 Dec (H8-8): a new file not committed yet counts too
 if ($dirty) { throw "Uncommitted changes in the source - commit or stash them first, so the exe and the source zip match:`n$dirty" }
 
 if (-not $NoBuild) {
@@ -76,6 +76,10 @@ $dist = Join-Path $here "dist"
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 $stage = Join-Path $dist "AdeeboMeter"
 New-Item -ItemType Directory -Force $stage | Out-Null
+# 19 Dec (H8-9): the exe packaged is this version's, whichever way it was made (-NoBuild too)
+if (-not (Test-Path AdeeboMeter.exe)) { throw "No AdeeboMeter.exe here - build it first (or drop -NoBuild)" }
+$exeVer = (Get-Item AdeeboMeter.exe).VersionInfo.ProductVersion
+if ($exeVer -ne $ver -and -not $exeVer.StartsWith("$ver.")) { throw "AdeeboMeter.exe says version $exeVer, this release is $ver - build it again" }
 Copy-Item AdeeboMeter.exe $stage
 $t = (Get-Content -Raw "assets\READ ME.txt").Replace("__VERSION__", $ver) -replace "`r?`n", "`r`n"
 [IO.File]::WriteAllText((Join-Path $stage "READ ME.txt"), $t, (New-Object Text.UTF8Encoding $false))

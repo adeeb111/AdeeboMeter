@@ -4,7 +4,7 @@
 # "~ word: other other" teaches a word that means the same ("laggy" is "lag"). Lines are lower case; # is a comment.
 
 ~ internet: net web online connection connexion
-~ slow: sluggish crawling crawl laggy slowly snail ages forever
+~ slow: sluggish crawling crawl slowly snail ages forever
 ~ lag: lagging lags laggy latency ping spike spikes stutter stuttering rubberband rubberbanding hitch hitches delay
 ~ wifi: wi-fi wireless wlan signal hotspot
 ~ drop: drops dropping dropped disconnect disconnects disconnecting disconnected cuts cutting kicked

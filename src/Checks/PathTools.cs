@@ -232,12 +232,13 @@ namespace AdeeboMeter
                 catch (Exception e) { Program.Log("overlap: " + e.Message); }
             }
             foreach (var n in nets) rows.Add(new[] { "3", n.Item1 + (n.Item4 ? " (VPN)" : ""), Routes.Ip(n.Item2) + "/" + Bits(n.Item3), "", "w" });
-            bool found = false;
+            bool found = false; var told = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* 19 Dec (H4-17): one row per virtual switch and range */
             for (int i = 0; i < nets.Count; i++) for (int j = i + 1; j < nets.Count; j++)
                 {
                     uint m = Math.Min(nets[i].Item3, nets[j].Item3);   /* the wider mask */
                     if (nets[i].Item1 == nets[j].Item1) continue;   /* two addresses on one adapter aren't an overlap */
                     string vs = virt.Contains(nets[i].Item1) ? nets[i].Item1 : virt.Contains(nets[j].Item1) ? nets[j].Item1 : "";
+                    if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && vs != "" && !(virt.Contains(nets[i].Item1) && virt.Contains(nets[j].Item1)) && !told.Add(vs + "|" + (nets[i].Item2 & m))) continue;
                     if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && vs != "" && !(virt.Contains(nets[i].Item1) && virt.Contains(nets[j].Item1)))   /* a WSL / Hyper-V / Docker switch took a range in use: the switch is the cause, not the router */
                     { found = true; rows.Insert(0, new[] { "2", "Overlap", nets[i].Item1 + " and " + nets[j].Item1 + " use the same addresses (" + Routes.Ip(nets[i].Item2) + ")", vs + " is a virtual switch (WSL, Hyper-V or Docker) that picked a range already in use - restart it (wsl --shutdown, or restart Docker) so it picks another, or set its range in WSL / Docker settings. Your router isn't the cause.", "i" }); }
                     else if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && !nets[i].Item4 && !nets[j].Item4)   /* review 1.1.6 P3 #13: two LAN adapters on one router is normal */

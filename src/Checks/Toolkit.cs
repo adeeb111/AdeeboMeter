@@ -282,7 +282,7 @@ namespace AdeeboMeter
         {
             bool udp = o.Udp; int port = o.Port, par = o.Par, secs = o.Secs + o.Omit; long udpRate = o.Rate; int len = BlockLen(o);
             var rows = new List<string[]>();
-            var all = Resolve.Addresses(host); if (all.Length == 0) throw new SocketException(11001);
+            var all = Resolve.Strict(host); if (all.Length == 0) throw new SocketException(11004);   /* 19 Dec (H4-19): a timeout stays a timeout */
             var addr = all.FirstOrDefault(a => o.V6 ? a.AddressFamily == AddressFamily.InterNetworkV6 : o.V4 ? a.AddressFamily == AddressFamily.InterNetwork : a.AddressFamily == AddressFamily.InterNetwork || a.AddressFamily == AddressFamily.InterNetworkV6);
             if (addr == null) throw new InvalidOperationException(o.V6 ? "this server has no IPv6 address" : o.V4 ? "this server has no IPv4 address" : "this name has no address");
             var rnd = new byte[36]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd);
@@ -539,6 +539,7 @@ namespace AdeeboMeter
                 IPAddress next = null; if (glue != null && !IPAddress.TryParse(glue.Data, out next)) next = null;
                 if (next == null) try { var na = Resolve.Addresses(ns[0]); next = na.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? na.FirstOrDefault(); } catch { }
                 if (next == null) { rows.Add(R(1, "next", "couldn't find the address of " + ns[0], "", "m")); break; }
+                if (!Online.Shareable(next.ToString())) { rows.Add(R(1, "next", "the referral points at " + next + ", a private or local address - not followed (a public name's servers are public)", "", "m")); break; }   /* 19 Dec (T2-5) */
                 server = next; sname = glue != null ? glue.Name : ns[0];
             }
             return rows;
@@ -869,11 +870,15 @@ namespace AdeeboMeter
         public static List<string[]> Nearest(Run run)
         {
             var rows = new List<string[]>();
+            // 19 Dec (H3-17): every name looked up at once, 6 s for all of them - not 5 s each, one after another, on a dead DNS
+            var look = Clouds.Select(c => System.Threading.Tasks.Task.Factory.StartNew(() => { try { return Resolve.Addresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } })).ToArray();
+            try { System.Threading.Tasks.Task.WaitAll(look, 6000); } catch (AggregateException) { }
+            int ci = 0;
             foreach (var c in Clouds)
             {
+                var lk = look[ci++];
                 if (run.Stop) break; run.Status = string.Format(L.T("Timing {0}..."), c[0]);
-                double best = double.NaN; IPAddress a = null;
-                try { a = Resolve.Addresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch { }
+                double best = double.NaN; IPAddress a = lk.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? lk.Result : null;
                 if (a != null) for (int i = 0; i < 3; i++) { double t = PathTools.Connect(a, 443, 3000); if (!double.IsNaN(t) && (double.IsNaN(best) || t < best)) best = t; }
                 rows.Add(R(double.IsNaN(best) ? 2 : best > 100 ? 1 : 0, c[0], double.IsNaN(best) ? "couldn't connect" : best.ToString("0", CultureInfo.CurrentCulture) + " ms (" + a + ")", "", "m"));
             }

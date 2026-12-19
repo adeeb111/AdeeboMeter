@@ -209,12 +209,12 @@ IPAddress[] found;
                 // nothing is sent) - the result says so
                 string downUrl = srv.Down;
                 WebExceptionStatus hw;
-                if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl, out hw) && hw == WebExceptionStatus.ConnectFailure && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP (this server has no HTTPS)"; }
+                if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl, out hw) && hw == WebExceptionStatus.ConnectFailure && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP - HTTPS couldn't connect (the server may have none, or something on the way blocks it)"; }   /* 19 Dec (T1-9): not asserted as the server's fault */
                 long down = 0, up = 0; var pd = new List<double>(); string colo = "";
                 if (run != null) run.Status = string.Format(L.T("Downloading from {0} for {1} s..."), srv.Label, Seconds);
                 Stage = 2; SetLive(double.NaN);
                 res.Down = Phase(downUrl, true, ip, run, pd, ref down, ref colo); res.LoadDown = Median(pd);
-                if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo);
+                if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo) + (downUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? " · over plain HTTP" : "");   /* the plain-HTTP note isn't erased */
                 if (run != null && run.Expired) { res.Error = "stopped"; return res; }
                 if (srv.Up != "")
                 {

@@ -14,7 +14,9 @@ namespace AdeeboMeter
     //
     //   # AdeeboMeter.policy - one setting per line
     //   internet_check = off        the background ping to 1.1.1.1 / 8.8.8.8 (and its TCP fallback)
-    //   online_lookups = off        BGP / who-owns-the-network lookups (RIPEstat, PeeringDB)
+    //   online_lookups = off        everything that asks a server outside on its own: who-owns-the-network lookups (RIPEstat,
+    //                               PeeringDB), weather, sports scores, market prices, the new-version check, the security
+    //                               lists, the country lists, the outage map, bug reports and the phone link (19 Dec, H10-13)
     //   speed_test     = off        the speed test (all servers)
     //   traffic_lab    = off        Toolbox › Traffic Lab (building and sending test packets)
     //   live_capture   = off        Live capture and Find my match server (Wireshark's tshark)

@@ -260,16 +260,18 @@ namespace AdeeboMeter
         public static List<string[]> CapForecast()
         {
             var rows = new List<string[]>(); var t = DateTime.Today; int dim = DateTime.DaysInMonth(t.Year, t.Month);
-            double gb = Usage.Month(null) / 1000, perDay = gb / Math.Max(1, t.Day), atEnd = perDay * dim;
-            rows.Add(R(3, "This month so far", N1(gb) + " GB down + up in " + t.Day + " days · " + N1(perDay) + " GB a day", "Counted on this PC from Windows' own counters - other devices on the plan aren't included.", "w"));
+            // 19 Dec (T3-5): today counts as the part of it that has passed - the 10th at 9:00 is 9.4 days, not 10
+            double days = Math.Max(0.5, (DateTime.Now - new DateTime(t.Year, t.Month, 1)).TotalDays);
+            double gb = Usage.Month(null) / 1000, perDay = gb / days, atEnd = gb + perDay * Math.Max(0, dim - days);
+            rows.Add(R(3, "This month so far", N1(gb) + " GB down + up in " + days.ToString("0.#", CultureInfo.InvariantCulture) + " days · " + N1(perDay) + " GB a day", "Counted on this PC from Windows' own counters - other devices on the plan aren't included.", "w"));
             if (Cfg.CapGB <= 0) { rows.Add(R(3, "At this pace", N1(atEnd) + " GB by the end of the month", "Set your plan's cap in Settings > Alerts to get a date.", "i")); return rows; }
             if (gb >= Cfg.CapGB) { rows.Add(R(2, "Cap", "already over: " + N1(gb) + " of " + Cfg.CapGB + " GB", "", "w")); return rows; }
             if (t.Day < 3) { rows.Add(R(3, "At this pace", "too early to tell - a forecast needs about three days of this month", "", "i")); return rows; }
             double daysLeft = perDay > 0 ? (Cfg.CapGB - gb) / perDay : double.PositiveInfinity;
-            if (t.Day + daysLeft > dim) rows.Add(R(0, "At this pace", "you stay under the cap: about " + N0(atEnd) + " of " + Cfg.CapGB + " GB by the " + dim + Th(dim), "", "i"));
+            if (days + daysLeft > dim) rows.Add(R(0, "At this pace", "you stay under the cap: about " + N0(atEnd) + " of " + Cfg.CapGB + " GB by the " + dim + Th(dim), "", "i"));
             else
             {
-                int hit = t.Day + (int)Math.Ceiling(daysLeft);
+                int hit = (int)Math.Ceiling(days + daysLeft);
                 rows.Add(R(atEnd > Cfg.CapGB * 1.2 ? 2 : 1, "At this pace", "you reach " + Cfg.CapGB + " GB on the " + hit + Th(hit) + " - " + (dim - hit) + " days early", "To stay under: " + N1((Cfg.CapGB - gb) / Math.Max(1, dim - t.Day + 1)) + " GB a day from now. Game updates and 4K video are the usual big ones.", "i"));
             }
             return rows;
@@ -398,12 +400,15 @@ namespace AdeeboMeter
             bool temp = v6.Any(a => { try { return a.SuffixOrigin == SuffixOrigin.Random; } catch (PlatformNotSupportedException) { return false; } });
             if (addr) rows.Add(R(temp ? 0 : 1, "Privacy addresses", temp ? "on - outgoing connections use a changing address" : "off - one fixed address for everything", temp ? "" : "Windows normally turns these on. A fixed address makes this PC easier to follow across sites.", "w"));
             if (addr && temp) score++;
-            bool gw6 = ups.Any(n => P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetworkV6)); if (gw6) score++;
+            // 19 Dec (T3-4): the router counts on an adapter that has the public address too - two halves on two adapters carry nothing
+            var v6Set = new HashSet<UnicastIPAddressInformation>(v6);
+            bool gw6 = ups.Any(n => P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetworkV6) && P(n).UnicastAddresses.Any(v6Set.Contains)); if (gw6) score++;
             rows.Add(R(gw6 ? 0 : (addr ? 1 : 3), "An IPv6 router", gw6 ? "yes - Windows has an IPv6 default route" : "no", "", "w"));
-            bool dns6 = false;
-            try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Resolve.Addresses("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException) { }
+            bool dns6 = false; string dnsErr = null;
+            try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Resolve.Strict("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException e) { dnsErr = Resolve.Why(e); }
             if (dns6) score++;
-            rows.Add(R(dns6 ? 0 : 1, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
+            rows.Add(dnsErr != null ? R(3, "DNS gives IPv6 answers", "couldn't ask - " + dnsErr, "Asked your own DNS server for www.google.com.", "u")   /* 19 Dec (T3-4): not answered isn't "IPv4-only" */
+                                    : R(dns6 ? 0 : 1, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
             bool reach = false; string how = "";
             if (Policy.NoInternetCheck) how = "not tried: your IT team turned the internet check off";
             else if (gw6)
@@ -453,7 +458,7 @@ namespace AdeeboMeter
             if (vpn != null && Props(vpn) == null) vpn = null;   /* gone while asking */
             if (vpn == null) { rows.Add(R(3, "VPN", "none connected", "Connect your VPN first, then run this - it checks what still leaves outside the tunnel.", "w")); return rows; }
             var phys = all.Where(n => !Monitor.IsVpn(n) && Props(n) != null && P(n).GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))).ToList();
-            IPAddress[] srv; try { run.Status = L.T("Finding the STUN server..."); srv = Resolve.Addresses("stun.cloudflare.com"); if (srv.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, "STUN server", "couldn't find stun.cloudflare.com", "", "m")); return rows; }
+            IPAddress[] srv; try { run.Status = L.T("Finding the STUN server..."); srv = Resolve.Strict("stun.cloudflare.com"); if (srv.Length == 0) throw new SocketException(11004); } catch (SocketException e) { rows.Add(R(2, "STUN server", "stun.cloudflare.com: " + Resolve.Why(e), "", "m")); return rows; }
             var s4 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var s6 = srv.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             rows.Add(R(3, "VPN", vpn.Description, "", "w"));
             int leaks = 0, unknown = 0;
@@ -494,9 +499,8 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             try
             {
-                using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, Status, ConfigManagerErrorCode, Present, PNPClass, DeviceID FROM Win32_PnPEntity WHERE PNPClass = 'Bluetooth'"))
+                using (var s = Native.Searcher("SELECT Name, Status, ConfigManagerErrorCode, Present, PNPClass, DeviceID FROM Win32_PnPEntity WHERE PNPClass = 'Bluetooth'"))   /* 19 Dec (T1-10): both timeouts, as every WMI read */
                 {
-                    s.Options.Timeout = TimeSpan.FromSeconds(10);
                     var list = new List<Bt>();   /* the collection and each object are disposed: WMI handles aren't left to the finalizer */
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) list.Add(new Bt { Name = (o["Name"] as string) ?? "", Id = (o["DeviceID"] as string) ?? "", Err = o["ConfigManagerErrorCode"] is uint ? (uint)o["ConfigManagerErrorCode"] : 0u, Present = o["Present"] is bool && (bool)o["Present"] });
                     var radio = list.Where(x => !x.Id.StartsWith("BTHENUM", StringComparison.OrdinalIgnoreCase) && !x.Id.StartsWith("BTHLE", StringComparison.OrdinalIgnoreCase) && x.Name.IndexOf("Enumerator", StringComparison.OrdinalIgnoreCase) < 0).ToList();

@@ -51,7 +51,8 @@ namespace AdeeboMeter
         {
             Thread old; int g;
             lock (k) { old = worker; stop = true; g = ++gen; }
-            if (old != null && old.IsAlive && old != Thread.CurrentThread) old.Join(1500);
+            /* 19 Dec (H5-16): never waited for on the window's thread - the old worker sees the new generation and ends by itself; its
+               samples are dropped by the generation check, and the country lists are counted per worker (Use/Release) */
             lock (k)
             {
                 if (g != gen) return;   /* a newer Start came in while waiting */
@@ -104,6 +105,7 @@ namespace AdeeboMeter
                             Flow f;
                             if (flows.TryGetValue(key, out f)) { f.Last = stamp; f.Seen++; continue; }
                             if (over.Contains(key)) continue;
+                            if (flows.Count >= MaxFlows && over.Count >= 200000) continue;   /* 19 Dec (H1-32): both full - can't tell new from seen, so nothing more is counted (never once a second) */
                             string app = AppName(c.Proc), cc = lists ? RirCountry.Country(c.RemoteIp) : "";
                             int n; ccFlows.TryGetValue(cc, out n); ccFlows[cc] = n + 1; appFlows.TryGetValue(app, out n); appFlows[app] = n + 1;
                             if (flows.Count >= MaxFlows) { truncated++; if (over.Count < 200000) over.Add(key); continue; }   /* counted above, not kept in detail */

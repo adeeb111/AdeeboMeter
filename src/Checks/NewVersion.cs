@@ -28,7 +28,7 @@ namespace AdeeboMeter
             var m = Regex.Match(json ?? "", "\"tag_name\"\\s*:\\s*\"(v?[0-9]{1,9}(?:\\.[0-9]{1,9}){0,3})\"");
             return m.Success ? m.Groups[1].Value : "";
         }
-        static DateTime lastTry = DateTime.MinValue;   /* offline or a broken answer: asked again after a day, not on every hourly tick */
+        static DateTime lastTry = Program.LastTried("newver");   /* offline or a broken answer: asked again after a day, not on every hourly tick */
         // at start and about once an hour from the app's slow tick; the request itself happens at most once a week
         public static void Tick()
         {
@@ -37,7 +37,7 @@ namespace AdeeboMeter
             try { if (System.IO.File.Exists(File)) { var f = System.IO.File.ReadAllText(File).Split('|'); if (f.Length == 2) { saved = f[0]; DateTime.TryParse(f[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out at); } } } catch (IOException) { } catch (UnauthorizedAccessException) { }
             Latest = Newer(saved, Program.Version) ? saved.TrimStart('v') : "";
             if (Clock.Since(at).TotalDays < 7 || Clock.Since(lastTry).TotalDays < 1) return;
-            lastTry = DateTime.UtcNow;
+            lastTry = DateTime.UtcNow; Program.MarkTried("newver");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 try

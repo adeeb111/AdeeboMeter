@@ -78,9 +78,14 @@ namespace AdeeboMeter
         // no player mixes them)
         static string VideoSet(string text)
         {
-            foreach (Match m in Regex.Matches(text ?? "", "<AdaptationSet\\b[\\s\\S]*?</AdaptationSet>", RegexOptions.IgnoreCase))
+            // 19 Dec (T7-1): found with IndexOf, one pass - a lazy regex rescanned to the end from every unclosed opener
+            string t = text ?? ""; int at = 0;
+            while (true)
             {
-                string set = m.Value, head = Regex.Match(set, "<AdaptationSet\\b[^>]*>", RegexOptions.IgnoreCase).Value;
+                int a = t.IndexOf("<AdaptationSet", at, StringComparison.OrdinalIgnoreCase); if (a < 0) break;
+                int b = t.IndexOf("</AdaptationSet>", a, StringComparison.OrdinalIgnoreCase); if (b < 0) break;   /* no close: no later set can close either */
+                at = b + 16;
+                string set = t.Substring(a, at - a), head = Regex.Match(set, "<AdaptationSet\\b[^>]*>", RegexOptions.IgnoreCase).Value;
                 if (head.IndexOf("audio", StringComparison.OrdinalIgnoreCase) >= 0 || head.IndexOf("text", StringComparison.OrdinalIgnoreCase) >= 0 && head.IndexOf("video", StringComparison.OrdinalIgnoreCase) < 0) continue;
                 if (ParseReps(set).Count > 0) return set;
             }
@@ -151,6 +156,7 @@ namespace AdeeboMeter
             if (we != null && we.Status == WebExceptionStatus.Timeout) return "The server didn't answer within 10 seconds.";
             if (we != null && we.Response is HttpWebResponse) { int c = (int)((HttpWebResponse)we.Response).StatusCode; return c == 403 || c == 401 ? "The server refused (" + c + "): the link may have expired, or only works in its own app." : c == 404 ? "The server says the stream isn't there (404): the link may be old." : "The server answered with an error (" + c + ")."; }
             if (e is SocketException) return "The server couldn't be reached.";
+            if (e is RegexMatchTimeoutException) return "The server's answer was too tangled to read in time.";   /* T7-1 */
             return "The check stopped: " + e.GetType().Name + ".";
         }
         // SEC-01 (security hunt, 22 Nov): the link you paste may go where you choose (a home IPTV box is fine), but everything the

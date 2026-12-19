@@ -110,6 +110,7 @@ namespace AdeeboMeter
             var pal = new Palette(items, hits, vocab, PinToMine); openPal = pal;
             pal.StartPosition = FormStartPosition.Manual;
             var wa = Screen.FromControl(this).WorkingArea;   /* bug-hunt L-157: kept on the screen, whatever the window's position */
+            pal.Size = new Size(Math.Min(pal.Width, wa.Width - Sc(16)), Math.Min(pal.Height, wa.Height - Sc(16)));   /* 19 Dec (H6-5): smaller on a small screen - its foot is never below the taskbar */
             pal.Location = new Point(Math.Max(wa.Left, Math.Min(Left + (Width - pal.Width) / 2, wa.Right - pal.Width)), Math.Max(wa.Top, Math.Min(Top + Sc(90), wa.Bottom - pal.Height)));
             pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; try { if (IsDisposed || Disposing || !IsHandleCreated) { pal.Dispose(); return; } BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; pal.Dispose(); } };   /* R2-054: closing with the app */
             pal.Show(this);
@@ -124,7 +125,7 @@ namespace AdeeboMeter
             if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
             var g = AdeeboMeter.Ask.Understand(q);
             if (!g.English)
-                return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
+                return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) && !q.EndsWith("?", StringComparison.Ordinal) ? null :   /* 19 Dec (H1-21): a question mark says it's a question - the note shows in English too */ new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
             if (!g.Sure) return null;
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
             bool yd = System.Text.RegularExpressions.Regex.IsMatch(q, @"\byesterday\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); var day = yd ? DateTime.Today.AddDays(-1) : DateTime.Today;   /* 19 Dec (26ca817f): "yesterday" is asked of yesterday */

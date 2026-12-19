@@ -28,6 +28,7 @@ namespace AdeeboMeter
     static class Mcp
     {
         public const string Proto = "2025-06-18";
+        static readonly string[] Protos = { "2024-11-05", "2025-03-26", "2025-06-18" };
         // one pipe per Windows user (by SID): another user on the same PC can't find it, and its security lets only this user in
         public static string PipeName { get { string sid = ""; try { using (var w = WindowsIdentity.GetCurrent()) sid = w.User != null ? w.User.Value : ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; } return "AdeeboMeter.mcp." + (sid != "" ? sid : Environment.UserName); } }
 
@@ -89,6 +90,7 @@ namespace AdeeboMeter
                 case "initialize":
                     {
                         object pv; string ver = prm != null && prm.TryGetValue("protocolVersion", out pv) && pv is string ? (string)pv : Proto;
+                        if (Array.IndexOf(Protos, ver) < 0) ver = Proto;   /* 19 Dec (H1-26): a version this helper speaks, never an echo of any string */
                         return Ok(id, new Dictionary<string, object> {
                             { "protocolVersion", ver },
                             { "capabilities", new Dictionary<string, object> { { "tools", new Dictionary<string, object>() } } },
@@ -102,7 +104,7 @@ namespace AdeeboMeter
                         var names = allowed.Item1 ? new HashSet<string>(allowed.Item2.Split(',')) : null;   /* the app not running: every tool is listed; calls then say how to start it */
                         foreach (var t in Tools)
                         {
-                            if (names != null && !names.Contains(t[0])) continue;
+                            if (names != null ? !names.Contains(t[0]) : t[3] == "3") continue;   /* 19 Dec (H1-27): the app off - only the tools that read, never the ones that act */
                             var props = new Dictionary<string, object>(); var req = new List<object>();
                             if (t[2] == "target") { props["target"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A host name, address or URL, optionally with :port" } }; req.Add("target"); }
                             if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
@@ -152,10 +154,11 @@ namespace AdeeboMeter
                     return Tuple.Create(ok is bool && (bool)ok, text as string ?? "");
                 }
             }
-            catch (TimeoutException) { return Tuple.Create(false, NotRunning); }
+            catch (TimeoutException) { return Tuple.Create(false, PipeThere() ? "AdeeboMeter is busy answering other questions - try again in a moment." : NotRunning); }   /* 19 Dec (H1-30): busy isn't "not running" */
             catch (IOException e) { return Tuple.Create(false, NotRunning + " (" + e.Message + ")"); }
             catch (UnauthorizedAccessException) { return Tuple.Create(false, "AdeeboMeter is running for another Windows user - it only answers its own user."); }
         }
+        static bool PipeThere() { try { return System.IO.Directory.GetFiles(@"\\.\pipe\").Any(f => f.EndsWith("\\" + PipeName, StringComparison.OrdinalIgnoreCase)); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } }
         const string NotRunning = "AdeeboMeter isn't answering: open AdeeboMeter on this PC and turn on Settings > General > AI assistants.";
         // one line of at most max characters: past that, the rest of the line is read and dropped (over = true); null at the end
         internal static string ReadBounded(TextReader r, int max, out bool over)
@@ -383,6 +386,8 @@ namespace AdeeboMeter
                     {
                         string id = Arg(args, "id"); if (id == "") return Tuple.Create(false, "Give the id of a check from list_checks.");
                         object io; var inl = args.TryGetValue("inputs", out io) ? io as List<object> : null;
+                        if (io != null && inl == null) return Tuple.Create(false, "inputs must be a list of strings, e.g. [\"example.com\"].");   /* 19 Dec (H1-29): said, never silently the defaults */
+                        if (inl != null) { var odd = inl.FirstOrDefault(x => x != null && !(x is string) && !(x is double)); if (odd != null) return Tuple.Create(false, "Each input is a string (or a number) - got " + (odd is bool ? "true/false" : odd is List<object> ? "a list" : "an object") + "."); if (inl.Count > 8 || inl.OfType<string>().Any(x => x.Length > 300)) return Tuple.Create(false, "At most 8 inputs of 300 characters each."); }
                         var ins = (inl ?? new List<object>()).Take(8).Select(x => x is string ? ((string)x).Trim() : x is double ? ((double)x).ToString(CultureInfo.InvariantCulture) : "").Select(x => x.Length > 300 ? x.Substring(0, 300) : x).ToArray();
                         var cr = CheckRun; if (cr == null) return Tuple.Create(false, "Checks aren't ready - try again in a moment.");
                         var ca = CheckAllowed; if (ca != null && !ca(id)) return Tuple.Create(false, "'" + id + "' isn't offered to assistants (it needs a password, sends test packets of your own making, or changes something) - pick one from list_checks.");

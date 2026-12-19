@@ -54,7 +54,7 @@ namespace AdeeboMeter
             if (i.Mss > 0)
             {
                 int full = v6 ? 1440 : 1460, gap = full - i.Mss;
-                string note = i.Mss < 1200 ? " - small: a tunnel or MSS clamping on the way" : gap <= 0 ? " - full size" : gap <= 20 ? " - PPPoE (" + (full - 8) + ") or a light tunnel on the way" : " - a VPN or tunnel on the way";
+                string note = i.Mss < 1200 ? " - small: likely a tunnel or MSS clamping on the way" : gap <= 0 ? " - full size" : gap <= 20 ? " - likely PPPoE (" + (full - 8) + ") or a light tunnel on the way" : " - likely a VPN or tunnel on the way (or the server's own limit)";   /* 19 Dec (H4-14): the number fits several causes - said as likely */
                 rows.Add(new[] { "MSS (biggest segment)", i.Mss + " bytes" + note, i.Mss < 1200 ? "1" : "0" });
             }
             if (i.SndWnd > 0) rows.Add(new[] { "Their receive window", Kb(i.SndWnd) + (i.SndWnd > 65535 ? " (window scaling on)" : b != null && i.SndWnd < 16384 ? " - small: slow downloads from far away" : ""), b != null && i.SndWnd < 16384 ? "1" : "0" });

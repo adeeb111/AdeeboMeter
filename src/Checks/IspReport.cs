@@ -106,7 +106,7 @@ namespace AdeeboMeter
             // provider - never just "the first hop that answered", which can be the provider's when the router ignores probes
             var router = gwIdx >= 0 && main.Hops[gwIdx].Sent > 0 && main.Hops[gwIdx].Lost < main.Hops[gwIdx].Sent ? main.Hops[gwIdx] : main.Hops.Take(firstIsp >= 0 ? firstIsp : 0).FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var end = main.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);
             bool silentEnd = !main.Hops.Any(h => h.Reached && h.Sent > 0 && h.Lost < h.Sent);
-            bool wifi; string ssid, dns; lock (m.L) { wifi = m.AdapterKind.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0; ssid = m.Ssid; dns = m.DnsServer; }
+            bool wifi, cable; string ssid, dns; lock (m.L) { wifi = m.AdapterKind.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0; ssid = m.Ssid; dns = m.DnsServer; var pt = m.Primary != null ? m.Primary.NetworkInterfaceType : System.Net.NetworkInformation.NetworkInterfaceType.Unknown; cable = !wifi && (pt == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet || pt == System.Net.NetworkInformation.NetworkInterfaceType.GigabitEthernet || pt == System.Net.NetworkInformation.NetworkInterfaceType.FastEthernetT || pt == System.Net.NetworkInformation.NetworkInterfaceType.FastEthernetFx || pt == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet3Megabit); }   /* 19 Dec (T3-11): a cable only when the adapter is one - a VPN, a phone or an unknown adapter isn't */
 
             // finding in one line
             // QA data ML-3: with a VPN on and a private first hop past the router, that hop is the tunnel's - the provider's own
@@ -176,7 +176,7 @@ namespace AdeeboMeter
 
             // the line
             rows.Add(R(-1, "THE LINE", "", "", "m"));
-            rows.Add(R(wifi ? 1 : 0, "Connection", wifi ? "Wi-Fi - a provider will ask you to test on a cable first" : "Ethernet (cable)", "", "w"));
+            rows.Add(R(wifi ? 1 : cable ? 0 : 3, "Connection", wifi ? "Wi-Fi - a provider will ask you to test on a cable first" : cable ? "Ethernet (cable)" : "not Wi-Fi or a cable here (a VPN, a phone or another adapter) - a provider will ask for a cable test", "", "w"));
             rows.Add(R(3, "DNS", string.IsNullOrEmpty(dns) ? "-" : dns, "", "w"));
             int pmtu; lock (m.L) pmtu = m.PrimaryMtu;
             bool v6 = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Any(n => { try { return n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && n.GetIPProperties().UnicastAddresses.Any(u => u.Address.AddressFamily == AddressFamily.InterNetworkV6 && !u.Address.IsIPv6LinkLocal && !Private(u.Address)); } catch (System.Net.NetworkInformation.NetworkInformationException) { return false; } });   /* one failing adapter must not sink the report */
@@ -201,7 +201,7 @@ namespace AdeeboMeter
                     rows.Add(R(ok ? 0 : 1, "This PC (last 15 min)", ok ? "healthy - processor " + F(c, "%") + ", disk " + F(d, "%") + " busy: the slowness isn't the computer" : "busy - processor " + F(c, "%") + ", disk " + F(d, "%") + " busy (fix this before blaming the line)", "", "m"));
                 }
                 if (nl != null) rows.Add(R(int.Parse(nl[0], CultureInfo.InvariantCulture), "This PC's link", nl[2], nl[3], "w"));
-                else if (!double.IsNaN(hs.NicMbps)) rows.Add(R(0, "This PC's link", hs.NicKind + " at " + HwSpecs.Fmt(hs.NicMbps) + " Mbps - wide enough", "", "w"));
+                else if (!double.IsNaN(hs.NicMbps)) { var sp0 = SpeedTest.Last; bool wide = hs.NicMbps >= 1000 || (sp0 != null && !double.IsNaN(sp0.Down) && hs.NicMbps >= sp0.Down * 1.5); rows.Add(R(wide ? 0 : 3, "This PC's link", hs.NicKind + " at " + HwSpecs.Fmt(hs.NicMbps) + " Mbps" + (wide ? " - wide enough" : " - compare it with your plan's speed"), "", "w")); }   /* 19 Dec (T3-11): "wide enough" only when it is */
             }
             run.Status = L.T("Reading the cable modem (if it shows its levels)...");
             foreach (var l in Modem()) rows.Add(l);
@@ -226,7 +226,7 @@ namespace AdeeboMeter
             var hop1 = router;   /* carry-over: the real home router, not whichever hop came first */
             if (hop1 != null && hop1.Sent > 0 && Loss(hop1) < 1 && Avg(hop1) < 10) ruled.Add("the home network - the router answered every probe, in " + F(Avg(hop1), " ms"));
             int sig; lock (m.L) sig = m.WifiSignal;
-            if (wifi && sig >= 60) ruled.Add("Wi-Fi signal (" + sig + "%)"); else if (!wifi) ruled.Add("Wi-Fi - measured on a cable");
+            if (wifi && sig >= 60) ruled.Add("Wi-Fi signal (" + sig + "%)"); else if (cable) ruled.Add("Wi-Fi - measured on a cable");
             double dnsMs = m.Dns.Avg(10); if (!double.IsNaN(dnsMs) && dnsMs < 100) ruled.Add("DNS - names look up in " + Math.Round(dnsMs) + " ms");
             var snap = m.Latest; if (snap != null && !double.IsNaN(snap.Cpu) && snap.Cpu < 70) ruled.Add("this PC - CPU " + Math.Round(snap.Cpu) + "%");
             if (spd != null && Clock.Age(spd.T).TotalHours < 24 && spd.Grade.StartsWith("A", StringComparison.Ordinal)) ruled.Add("the router's queue - grade " + spd.Grade + " under load");
@@ -235,7 +235,7 @@ namespace AdeeboMeter
             foreach (var r in ruled) rows.Add(R(0, "Checked", r, "", "m"));
 
             // the message to paste, and the report file
-            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, nm, heat, place), ssid);   /* pasted into a support chat: no home addresses, no Wi-Fi name */
+            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, cable, nm, heat, place), ssid);   /* pasted into a support chat: no home addresses, no Wi-Fi name */
             // 28 Nov (Adeeb): the message people actually send is a few words, in their own language; the detailed one stays for a network team
             // QA data ML-2: "my PC and router were checked" only when both were - a DNS or Wi-Fi line isn't the router
             string msg = Short(heat, place == "provider", ruled.Any(z => z.StartsWith("the home network", StringComparison.Ordinal)) && ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)), wifi, place == "tunnel");
@@ -350,7 +350,7 @@ namespace AdeeboMeter
             else if (homeChecked && !wifi) s += " " + L.T("My PC and router were checked and are fine.");
             return s + " " + L.T("Could you check my line? I have a full report if you need it.");
         }
-        static string Message(string finding, List<Route> routes, Route main, int start, int firstIsp, bool wifi, Func<string, string> nm, Dictionary<int, double> heat, string place)
+        static string Message(string finding, List<Route> routes, Route main, int start, int firstIsp, bool wifi, bool cable, Func<string, string> nm, Dictionary<int, double> heat, string place)
         {
             var sb = new StringBuilder("Hi - ");
             var bad = heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
@@ -359,7 +359,7 @@ namespace AdeeboMeter
             var gw = firstIsp > 0 ? main.Hops.Take(firstIsp).FirstOrDefault(h => h.Sent > 0 && h.Lost < h.Sent) : null;
             var rt = gw;   /* "my router answering normally" only when the router itself was seen (carry-over: not the provider's first hop) */
             bool routerFine = rt != null && Loss(rt) < 1 && !(start >= 0 && rt.N >= main.Hops[start].N);
-            sb.Append(wifi ? "This was measured on Wi-Fi. " : routerFine ? "This was measured on a cable, with my router answering normally. " : "This was measured on a cable. ");
+            sb.Append(wifi ? "This was measured on Wi-Fi. " : !cable ? "" : routerFine ? "This was measured on a cable, with my router answering normally. " : "This was measured on a cable. ");
             if (start >= 0) sb.Append("The loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") and continues to the destination (" + main.Label + "). ");
             if (place == "tunnel") sb.Append("This ran through a VPN and the loss starts inside its tunnel, so your network can't be seen in this trace - I'll repeat it with the VPN off. ");
             if (routes.Count > 1) { var e0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var e1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); bool r0 = StartOfLoss(routes[0].Hops) >= 0, r1 = StartOfLoss(routes[1].Hops) >= 0; if (e0 != null && e1 != null && r0 != r1) sb.Append("At the same time " + routes[1].Label + " had " + F(r1 ? Loss(e1) : 0, "%") + " loss against " + F(r0 ? Loss(e0) : 0, "%") + ". "); }

@@ -1533,7 +1533,7 @@ No dips in the last 30 days.	গত 30 দিনে সংযোগের মা
 No games today.	আজ কোনো গেম খেলা হয়নি।
 No history yet - it builds up while AdeeboMeter runs (History on).	এখনও কোনো ইতিহাস নেই। History চালু থাকলে AdeeboMeter চলার সময় তথ্য জমা হবে।
 No internet - the card goes the next time AdeeboMeter starts online.	ইন্টারনেট নেই—AdeeboMeter পরেরবার অনলাইনে চালু হলে কার্ড যাবে।
-No internet right now - it goes the next time AdeeboMeter starts online.	এখন ইন্টারনেট নেই—AdeeboMeter পরেরবার অনলাইনে চালু হলে যাবে।
+No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	এখন ইন্টারনেট নেই - পরের বার AdeeboMeter অনলাইনে চালু হলে যাবে; রাখা কপি থেকে নাম, ফোল্ডার আর ঠিকানা বাদ দেওয়া হবে।
 No moves - this PC stayed on one access point.	বদলায়নি—এই পিসি একই অ্যাকসেস পয়েন্টে ছিল।
 No seal	সিল নেই
 None - the mood talks on its own	কোনোটিই নয়—মেজাজ অনুযায়ী নিজে কথা বলে
@@ -6579,13 +6579,13 @@ Online lookups are off on this PC	এই পিসিতে অনলাইন �
 Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	শুধু আমার ইন্টারনেট › বিশ্বের বিভ্রাট-এ রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (IODA-র পাবলিক বিভ্রাট ডেটা, স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Outage map	বিভ্রাটের মানচিত্র
 Outages	বিভ্রাট
-Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	বিশ্বের বিভ্রাট পেতে রিফ্রেশ চাপুন - adeebometer.com-এ একটি অনুরোধ, এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	বিশ্বের বিভ্রাট পেতে রিফ্রেশ চাপুন - adeebometer-live.orkoadeeb.workers.dev-এ একটি অনুরোধ, এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Reading History...	ইতিহাস পড়া হচ্ছে...
 Refresh	রিফ্রেশ
 Refreshing...	রিফ্রেশ হচ্ছে...
 Reported at the same time - so it wasn't you	একই সময়ে জানানো হয়েছে - তাই সমস্যা আপনার দিকে ছিল না
 Reported only	শুধু জানানো
-Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	জানানো বিভ্রাট: IODA (জর্জিয়া টেক) আর সেবাগুলোর নিজস্ব স্ট্যাটাস পেজ, adeebometer.com হয়ে। একটি নেটওয়ার্ক কিছু গ্রাহকের জন্য বন্ধ থাকতে পারে, সবার জন্য নয়।
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	জানানো বিভ্রাট: IODA (জর্জিয়া টেক) আর সেবাগুলোর নিজস্ব স্ট্যাটাস পেজ, adeebometer-live.orkoadeeb.workers.dev হয়ে। একটি নেটওয়ার্ক কিছু গ্রাহকের জন্য বন্ধ থাকতে পারে, সবার জন্য নয়।
 Seen here	এখানে দেখা
 Seen here + reported	এখানে দেখা + জানানো
 Seen here only	শুধু এখানে দেখা
@@ -6987,7 +6987,7 @@ Internet traffic	ইন্টারনেট ট্রাফিক
 World outages	বিশ্বের বিভ্রাট
 Break	বিচ্ছেদ
 One press finds where your connection breaks, then checks every layer from the link to the web.	এক চাপে খুঁজে পায় আপনার সংযোগ কোথায় ভাঙছে, তারপর লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে।
-Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	মেমরি {0} মিনিট ধরে প্রায় পূর্ণ - এই পিসির জন্য স্বাভাবিক, কিছুই ধীর হচ্ছে না। {1} বন্ধ করলে সবচেয়ে বেশি খালি হয়।
+Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	মেমরি বেশ কিছুক্ষণ ধরে বেশি ({0}%) - এই পিসির জন্য স্বাভাবিক, কিছুই ধীর হচ্ছে না। {1} বন্ধ করলে সবচেয়ে বেশি খালি হয়।
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	মেমরি প্রায় পূর্ণ ({0}%) কিন্তু Windows সামলে নিচ্ছে - {1} সবচেয়ে বেশি ব্যবহার করে।
 Couldn't get the country lists	দেশের তালিকা পাওয়া যায়নি
 Countries are off - say Yes there to see them	দেশ দেখানো বন্ধ - দেখতে সেখানে হ্যাঁ বলুন
@@ -7066,7 +7066,7 @@ Click a block to go in; a block with nothing more inside opens in Explorer.	ভ�
 Data folder	ডেটা ফোল্ডার
 Downloads	ডাউনলোড
 Files in this folder	এই ফোল্ডারের ফাইল
-Grey: can't see ({0}) - Windows' own space and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
+Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা, ফাইল সিস্টেমের নিজের অংশ আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
 Install	ইনস্টল
 Install folder	ইনস্টল ফোল্ডার
 Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিক ঠিক গোনা হয়। ক্যাশ আর ডেটা হলো AppData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে খোঁজা - আনুমানিক, বা কিছু না মিললে «দেখা যাচ্ছে না»।
@@ -7686,3 +7686,10 @@ the file is busy or the disk is full	ফাইলটি ব্যস্ত ব�
 That name has no letters or numbers left - try another.	এই নামে কোনো অক্ষর বা সংখ্যা নেই - অন্য নাম দিন।
 You have 12 views - remove one to make another.	আপনার ১২টি ভিউ আছে - নতুন বানাতে একটি সরান।
 keep online lookups on for {0} min each time	প্রতিবার {0} মিনিট অনলাইন খোঁজ চালু রাখুন
+{0} folders here can't be seen.	এখানে {0}টি ফোল্ডার দেখা যাচ্ছে না।
+counted	গোনা
+not read	পড়া যায়নি
+A small change after {0}	{0}-এর পরে ছোট পরিবর্তন
+Rain unknown	বৃষ্টির খবর নেই
+The forecast gave no chance of rain for the next 24 hours.	পূর্বাভাসে আগামী ২৪ ঘণ্টার বৃষ্টির সম্ভাবনা দেওয়া হয়নি।
+The network changed during this checkup (sleep or another network) - run it again for one clean answer.	এই চেকআপের সময় নেটওয়ার্ক বদলেছে (স্লিপ বা অন্য নেটওয়ার্ক) - পরিষ্কার উত্তরের জন্য আবার চালান।

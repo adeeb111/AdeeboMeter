@@ -110,16 +110,17 @@ namespace AdeeboMeter
     // A small "what changed" log: only changes are recorded, kept for 2 hours (max 300 lines), in memory only.
     sealed class Timeline
     {
-        public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; }   /* T for showing the time; Mono for "how long ago" */
+        public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; public int Part = -1; }   /* Part (19 Dec, T4-10): which part of the path a verdict was about, 0 PC .. 3 DNS - read from the levels, never from the words */   /* T for showing the time; Mono for "how long ago" */
         readonly List<Ev> list = new List<Ev>(); readonly object k = new object();
-        public void Add(int lv, string kind, string text)
+        public void Add(int lv, string kind, string text) { Add(lv, kind, text, -1); }
+        public void Add(int lv, string kind, string text, int part)
         {
             lock (k)
             {
                 var now = DateTime.Now; var mono = Clock.Mono;
                 // same text within 2 minutes: once - timed on the clock that never jumps (a DST or clock change must not hide events for an hour)
                 if (list.Count > 0 && list[list.Count - 1].Text == text && (mono - list[list.Count - 1].Mono).TotalSeconds < 120) return;
-                list.Add(new Ev { T = now, Lv = lv, Kind = kind, Text = text, Mono = mono });
+                list.Add(new Ev { T = now, Lv = lv, Kind = kind, Text = text, Mono = mono, Part = part });
                 var cut = mono.AddHours(-2); list.RemoveAll(e => e.Mono < cut);
                 if (list.Count > 300) list.RemoveRange(0, list.Count - 300);
             }

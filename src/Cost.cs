@@ -51,7 +51,7 @@ namespace AdeeboMeter
             var now = DateTime.UtcNow;
             if (at0 != DateTime.MinValue && (now - at0).TotalMinutes < EveryMinutes) return;
             ulong pc = 0; TimeSpan cpu = TimeSpan.Zero;
-            try { QueryProcessCycleTime(GetCurrentProcess(), out pc); using (var p = System.Diagnostics.Process.GetCurrentProcess()) cpu = p.TotalProcessorTime; }
+            try { if (!QueryProcessCycleTime(GetCurrentProcess(), out pc)) { at0 = DateTime.MinValue; return; } using   /* 19 Dec (H5-18): a failed read starts the window over - never a lifetime billed to 10 minutes */ (var p = System.Diagnostics.Process.GetCurrentProcess()) cpu = p.TotalProcessorTime; }
             catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) { off = true; return; } if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; return; }
             Dictionary<string, long[]> got; lock (k) { got = new Dictionary<string, long[]>(jobs); jobs.Clear(); }
             if (at0 != DateTime.MinValue && pc > proc0) Program.Log(Line(got, (long)(pc - proc0), cpu - cpu0, now - at0));
@@ -60,8 +60,8 @@ namespace AdeeboMeter
         // "cpu, last 10 min: 7.9 s (1.3 % of one core) - probe.procs 31 % (40 runs) · sampler.counters 12 % (600) · ... · not counted 20 %"
         internal static string Line(Dictionary<string, long[]> got, long procCycles, TimeSpan cpu, TimeSpan over)
         {
-            var ic = CultureInfo.InvariantCulture; double sec = Math.Max(1, over.TotalSeconds), all = Math.Max(1, procCycles);
-            long counted = got.Values.Sum(v => v[0]);
+            var ic = CultureInfo.InvariantCulture; double sec = Math.Max(1, over.TotalSeconds);
+            long counted = got.Values.Sum(v => v[0]); double all = Math.Max(1, Math.Max(procCycles, counted));   /* shares never add up past 100% */
             var parts = got.OrderByDescending(kv => kv.Value[0]).Take(14).Select(kv => kv.Key + " " + (100.0 * kv.Value[0] / all).ToString("0.0", ic) + "% (" + kv.Value[1].ToString(ic) + ")").ToList();
             parts.Add("not counted (GC, the runtime, the rest) " + Math.Max(0, 100.0 * (all - counted) / all).ToString("0", ic) + "%");
             return "cpu, last " + Math.Round(sec / 60).ToString(ic) + " min: " + cpu.TotalSeconds.ToString("0.0", ic) + " s (" + (100 * cpu.TotalSeconds / sec).ToString("0.00", ic) + "% of one core) - " + string.Join(" · ", parts);

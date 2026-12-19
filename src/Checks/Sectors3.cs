@@ -83,11 +83,11 @@ namespace AdeeboMeter
             if (stale && System.Windows.Forms.Application.MessageLoop)
             {
                 if (!pcCertsBusy) { pcCertsBusy = true; System.Threading.Tasks.Task.Factory.StartNew(() => { try { bool r1; PcCerts(days, out r1); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc certs: " + e.Message); } finally { pcCertsBusy = false; } }); }
-                lock (certCacheLock) return pcCerts == null ? new List<Tuple<string, DateTime>>() : pcCerts.Where(t => (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
+                lock (certCacheLock) return pcCerts == null ? new List<Tuple<string, DateTime>>() : pcCerts.Where(t => t.Item2 > DateTime.Now && (t.Item2 - DateTime.Now).TotalDays <= days).ToList();   /* one that ended since yesterday's read isn't listed as ending */
             }
             ready = true;
-            lock (certCacheLock)
-                if (pcCerts == null || pcCertsDay != DateTime.Today)
+            bool need; lock (certCacheLock) need = pcCerts == null || pcCertsDay != DateTime.Today;
+            if (need)   /* 19 Dec (H4-16): the store is read outside the lock - a paint never waits for it */
                 {
                     var l = new List<Tuple<string, DateTime>>();
                     try
@@ -106,9 +106,9 @@ namespace AdeeboMeter
                     }
                     catch (System.Security.Cryptography.CryptographicException e) { Program.Log("pc certs: " + e.Message); }
                     catch (System.Security.SecurityException e) { Program.Log("pc certs: " + e.Message); }
-                    pcCerts = l; pcCertsDay = DateTime.Today;
+                    lock (certCacheLock) { pcCerts = l; pcCertsDay = DateTime.Today; }
                 }
-            lock (certCacheLock) return pcCerts.Where(t => (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
+            lock (certCacheLock) return pcCerts.Where(t => t.Item2 > DateTime.Now && (t.Item2 - DateTime.Now).TotalDays <= days).ToList();
         }
         static readonly object certCacheLock = new object(); static List<Tuple<string, DateTime>> certCache; static DateTime certCacheAt, certCacheDay; static int certCacheDays;
         // hosts the board found down at least `run` checks in a row, the newest check last: target, down since, how many

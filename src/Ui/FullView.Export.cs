@@ -39,7 +39,7 @@ namespace AdeeboMeter
         internal static void WriteSafe(string path, string text, bool bom)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".", "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp");
-            try { File.WriteAllText(tmp, text, new UTF8Encoding(bom)); if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); }
+            try { var enc = new UTF8Encoding(bom); var pre = enc.GetPreamble(); var body = enc.GetBytes(text ?? ""); using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { f.Write(pre, 0, pre.Length); f.Write(body, 0, body.Length); f.Flush(true); }   /* T7-4: on the disk before the rename */ if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); }
             finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
         // a short note beside the links after a save or a copy

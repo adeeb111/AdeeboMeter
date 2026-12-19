@@ -80,7 +80,7 @@ namespace AdeeboMeter
                     foreach (var p in placed)
                     {
                         var pr = new RectangleF(p.Item2.X, cy + p.Item2.Y, p.Item2.Width, p.Item2.Height); string id = p.Item1.Id;
-                        var kept = ToolMemory.Latest(id, 7 * 1440); int lv = kept == null ? 3 : ToolMemory.Level(kept);
+                        var kept = ToolMemory.Latest(id, 24 * 60); int lv = kept == null ? 3 : ToolMemory.Level(kept);   /* 19 Dec (T4-9): a chip is coloured by today's answer only - last week's problem doesn't ring it red */
                         Theme.Fill(g, pr, 14 * S, Theme.Soft); if (lv == 1 || lv == 2) Theme.Stroke(g, pr, 14 * S, Theme.LvText(lv), 1);
                         using (var cb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub))   /* 17 Dec: the chip's own colour, not the card's */
                         g.DrawString(L.T(p.Item1.Title), Draw.fSmall, cb, new RectangleF(pr.X + 11 * S, pr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, pr.Width - 16 * S, chipH), nw);

@@ -793,7 +793,7 @@ namespace AdeeboMeter
             settingsCanvas.Invalidate();
         }
         // never in an exported file: where you are, your broker, the teams you follow (AM-CG-122/164)
-        static readonly string[] PrivateKeys = { "wplace", "tradehost", "sportteams", "addrname", "faith", "faithlast", "searches", "wgeo", "wapi", "wsyms", "wpin", "wpos", "wscreen", "wposgame", "wheld", "wback" };   /* hunters12 ML-1: your symbols, a pinned game and this PC's screens stay on this PC too   // review 1.1.6 U3 #2: your recent searches and weather servers stay yours */
+        static readonly string[] PrivateKeys = { "wplace", "tradehost", "sportteams", "addrname", "faith", "faithlast", "searches", "wgeo", "wapi", "wsyms", "wpin", "wpos", "wscreen", "wposgame", "wheld", "wback", "follow", "gmon", "leagues" };   /* 19 Dec (H10-12): followed symbols, your games and leagues are the same kind as the widget symbols and teams */   /* hunters12 ML-1: your symbols, a pinned game and this PC's screens stay on this PC too   // review 1.1.6 U3 #2: your recent searches and weather servers stay yours */
         // settings that make AdeeboMeter reach out to someone else's server on its own: an imported file asks first (AM-CG-124)
         static readonly string[][] OutboundKeys = { new[] { "tradelive", "watch your broker in market hours" }, new[] { "tradecrypto", "watch your broker around the clock" }, new[] { "streams2", "notice streams and check their server" },
             new[] { "weather", "fetch the weather" }, new[] { "tradefx2", "fetch the day's currency rates" }, new[] { "sports", "fetch sports scores and headlines" },
@@ -854,10 +854,10 @@ namespace AdeeboMeter
                         else if (x.Key == "view" && x.Value != "" && x.Value != Cfg.View) asks.Add(new[] { x.Key, string.Format(AdeeboMeter.L.T("switch to the view \"{0}\" - it sets how often the background checks run"), Program.Plain(x.Value.Length > 30 ? x.Value.Substring(0, 30) : x.Value)) });
                         else if (x.Key == "net" && (cur == "0" || cur == "") && x.Value != "0") asks.Add(new[] { x.Key, AdeeboMeter.L.T("turn the internet check on (a ping to 1.1.1.1 in the background)") });
                         else if (x.Key == "gauto" && x.Value != "0" && !Cfg.GameAuto) asks.Add(new[] { x.Key, AdeeboMeter.L.T("start game monitoring on its own when a game opens") });   /* hunters11 sec L1 */
-                        else if (x.Key == "phonestandby" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("keep a waiting room for remembered phones at AdeeboMeter's relay") });
+                        else if (x.Key == "phonestandby" && x.Value.Trim() != "0") asks.Add(new[] { x.Key, AdeeboMeter.L.T("keep a waiting room for remembered phones at AdeeboMeter's relay") });
                         else if (x.Key == "seclists" && (x.Value == "weekly" || x.Value == "daily")) asks.Add(new[] { x.Key, AdeeboMeter.L.T("download the security lists on their own") + AdeeboMeter.L.T(" (contacts a server on its own)") });
                         else if (x.Key == "shwrite" && x.Value.Trim() != "") asks.Add(new[] { x.Key, AdeeboMeter.L.T("let Terminal change files in: ") + Program.Plain(x.Value.Length > 80 ? x.Value.Substring(0, 80) + "..." : x.Value.Replace("|", ", ")) });   /* 14 Dec: write access is never imported quietly */
-                        else if (x.Key == "portal" && x.Value == "1") asks.Add(new[] { x.Key, AdeeboMeter.L.T("ask msftconnecttest.com when a check fails (sign-in page check)") });
+                        else if (x.Key == "portal" && x.Value.Trim() != "0")   /* 19 Dec (T2-2): asked whenever it would turn on, as Cfg.Read reads it */ asks.Add(new[] { x.Key, AdeeboMeter.L.T("ask msftconnecttest.com when a check fails (sign-in page check)") });
                     }
                     {   /* SEC-03: the file's pinned addresses replace yours and get pinged - say which, ask first */
                         var filePins = kv.Where(x => x.Key == "pin").Select(x => x.Value.Trim()).Where(v => v != "").ToList(); List<string> mine; lock (Cfg.Pins) mine = Cfg.Pins.ToList();

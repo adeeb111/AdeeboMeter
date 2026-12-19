@@ -102,7 +102,10 @@ namespace AdeeboMeter
         public sealed class Progress
         {
             public volatile bool LetGo; public DateTime StopAt;   /* hunt 19 H2-8 */
-            public long Files, Bytes; public volatile string Now = ""; public volatile bool Stop;
+            long files, bytes;   /* 19 Dec (H2-34): one walker writes, the window reads - whole 64-bit values both ways, never half of one */
+            public long Files { get { return System.Threading.Interlocked.Read(ref files); } set { System.Threading.Interlocked.Exchange(ref files, value); } }
+            public long Bytes { get { return System.Threading.Interlocked.Read(ref bytes); } set { System.Threading.Interlocked.Exchange(ref bytes, value); } }
+            public volatile string Now = ""; public volatile bool Stop;
             public Func<int> Hold;           /* asked every few hundred entries: more than 0 = wait that many ms, then ask again */
             public volatile int PaceMs;      /* the least sleep every few hundred entries */
             public volatile float Duty;      /* and at least this many times as long as the batch took: 1.5 = the walk works 40% of the time, on any PC */
@@ -114,6 +117,8 @@ namespace AdeeboMeter
         internal static int MaxDepth = 400;
         internal static TimeSpan SaveEvery = TimeSpan.FromMinutes(2);   /* how often a walk saves where it is (the self-test: at once) */
         internal static string[] LinkRootsFor;   /* the self-test's own folder; null = the Windows folder */   /* deeper than any real tree: past it a folder is "can't see", never a stack overflow */
+        // 19 Dec (H2-23): a cache folder by its name - "GPUCache", "Code Cache", "caches", Temp, Service Worker - never "Cachet"
+        static readonly System.Text.RegularExpressions.Regex CacheName = new System.Text.RegularExpressions.Regex(@"cache(?![a-rt-z])|^(temp|tmp)$|^service worker$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         const int CloudOnlyAttr = 0x400000;   /* FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: OneDrive "online only" */
         const int RecallOnOpen = 0x40000;     /* FILE_ATTRIBUTE_RECALL_ON_OPEN: a folder (or file) whose list lives in the cloud - opening it fetches it */
         // the folders a cloud app syncs, right under the user's folder
@@ -161,7 +166,7 @@ namespace AdeeboMeter
         {
             var s = new Scan { Drive = root, At = DateTime.Now, Volume = VolumeOf(root) };
             var started = DateTime.UtcNow;
-            try { var di = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(root))); if (di.IsReady) { s.Total = di.TotalSize; s.Free = di.TotalFreeSpace; } }
+            try { var di = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(root))); if (di.IsReady) { s.Total = di.TotalSize; s.Free = di.AvailableFreeSpace; } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var w = new Walker { S = s, P = p ?? new Progress(), Deadline = limit > TimeSpan.Zero ? DateTime.UtcNow + limit : DateTime.MaxValue, Now = DateTime.UtcNow, PartialFile = partialFile, NextSave = DateTime.UtcNow + SaveEvery };
             w.NoOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -212,7 +217,7 @@ namespace AdeeboMeter
             s.Lean = w.Lean;
             if (s.Partial && partialFile != null && !w.P.TooBig) { }   /* stopped: the last saved point stays for next time */
             else if (partialFile != null) try { File.Delete(partialFile); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            s.Secs = (DateTime.UtcNow - started).TotalSeconds;
+            s.Secs = (DateTime.UtcNow - started).TotalSeconds; s.At = DateTime.Now;   /* 19 Dec (H2-33): when the walk finished - "scanned at" and the 24 h are from what it shows */
             if (s.Total == 0) { s.Total = s.Counted; s.Free = 0; }
             return s;
         }
@@ -308,7 +313,7 @@ namespace AdeeboMeter
                             // sparse or compressed (a WSL or Docker disk, NTFS or CompactOS compression): what it really takes on the disk -
                             // a 256 GB sparse disk holding 20 GB counted as 256
                             if ((a & (FileAttributes.SparseFile | FileAttributes.Compressed | FileAttributes.ReparsePoint)) != 0 && len > 0) { long d = OnDisk(fi.FullName); if (d >= 0 && d < len) { s.Sparse += len - d; len = d; } }
-                            if (links && len > 0) { ulong id; if (LinkedId(fi.FullName, out id) && !w.Seen.Add(id)) { s.Shared += len; continue; } }   /* another name of a file already counted */
+                            if (links && len >= 65536) { ulong id;   /* 19 Dec (H3-15): only files worth counting twice are opened - the many small ones cost an open each and weigh nothing */ if (LinkedId(fi.FullName, out id) && !w.Seen.Add(id)) { s.Shared += len; continue; } }   /* another name of a file already counted */
                             total += len; s.Files++; w.P.Files++; w.P.Bytes += len;
                             if (w.CurCloud != null) w.CurCloud.Local += len;
                             int k = force >= 0 ? force : KindOf(fi.Name); s.TypeBytes[k] += len; s.TypeFiles[k]++;
@@ -350,11 +355,11 @@ namespace AdeeboMeter
                     string sfull = Norm(sd.FullName);
                     Node child = depth + 1 <= KeepDepth && node != null && !w.Lean ? new Node { Name = sd.Name, Path = sfull } : null;
                     DataDir rec = data; int lvl = dataLevel;
-                    if (s.Data.Count >= 4000 || w.Lean) { }   /* enough: the rest count toward their parent record only */
+                    if ((s.Data.Count >= 4000 && !(dataRoot && s.Data.Count < 8000)) || w.Lean) { }   /* enough: the rest count toward their parent record only - 19 Dec (H2-25): an app folder at the top of Roaming or ProgramData still gets its own record when Local filled the first 4,000 */
                     else if (dataRoot) { rec = new DataDir { Path = sfull, Name = sd.Name, Level = 1 }; lvl = rootLevels; s.Data.Add(rec); }
                     else if (data != null && dataLevel == 2 && data.Level == 1 && Norm(System.IO.Path.GetDirectoryName(sfull) ?? "") .Equals(data.Path, StringComparison.OrdinalIgnoreCase))
                     { rec = new DataDir { Path = sfull, Name = data.Name + "\\" + sd.Name, Level = 2 }; s.Data.Add(rec); }
-                    bool cacheBelow = inCache || sd.Name.IndexOf("cache", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool cacheBelow = inCache || CacheName.IsMatch(sd.Name);
                     bool logsBelow = inLogs || (!cacheBelow && LogFolder(sd.Name));
                     int fk = force >= 0 ? force : FolderKind(sd.Name);
                     long c = 0, lg = 0;
@@ -538,7 +543,7 @@ namespace AdeeboMeter
                         case "age": { int i = (int)n(1); if (i >= 0 && i < Ages.Length) s.AgeBytes[i] = n(2); break; }
                         case "old": pool.Add(new OldFile { Bytes = n(1), Modified = new DateTime(n(2), DateTimeKind.Utc).ToLocalTime(), Path = f[3] }); break;
                         case "bpath": if (s.Blocked.Count < 20) s.Blocked.Add(f[1]); break;
-                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
+                        case "data": if (s.Data.Count < 8000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
                         case "install": s.Installs[f[2]] = n(1); break;
                         case "place": s.Places[f[2]] = n(1); break;
                         case "frame": frames.Add(new Frame { FB = n(1), FC = n(2), FL = n(3), Path = f[4] }); lastDone = null; break;
@@ -618,22 +623,22 @@ namespace AdeeboMeter
         public static Scan Load(string text)
         {
             if (string.IsNullOrEmpty(text) || !(text.StartsWith("storage\t3\n", StringComparison.Ordinal) || text.StartsWith("storage\t2\n", StringComparison.Ordinal))) return null;   /* a walk kept by 1.1.9's first builds (no ages, games or logs): walked again */
-            var s = new Scan(); var stack = new List<Node>(); bool root = false;
+            var s = new Scan(); var stack = new List<Node>(); bool root = false; int nodes = 0;
             try
             {
                 foreach (var line in text.Split('\n'))
                 {
                     var f = line.Split('\t'); if (f.Length < 2) continue;
-                    Func<int, long> n = i => long.Parse(f[i], CultureInfo.InvariantCulture);
+                    Func<int, long> n = i => { long v = long.Parse(f[i], CultureInfo.InvariantCulture); if (v < 0) throw new FormatException("negative"); return v; };   /* 19 Dec (H2-28): a damaged kept walk is walked again, never drawn */
                     switch (f[0])
                     {
                         case "drive": s.Drive = f[1]; break;
                         case "volume": s.Volume = f[1]; break;
-                        case "at": s.At = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); if (f.Length > 2) s.Secs = double.Parse(f[2], CultureInfo.InvariantCulture); break;
+                        case "at": s.At = new DateTime(n(1), DateTimeKind.Utc).ToLocalTime(); if (f.Length > 2) { s.Secs = double.Parse(f[2], CultureInfo.InvariantCulture); if (double.IsNaN(s.Secs) || double.IsInfinity(s.Secs) || s.Secs < 0) s.Secs = 0; } break;
                         case "sizes": s.Total = n(1); s.Free = n(2); s.Counted = n(3); s.Files = n(4); s.Folders = n(5); s.CloudOnly = n(6); s.Partial = f[7] == "1"; if (f.Length > 8) s.Shared = n(8); if (f.Length > 9) s.Sparse = n(9); break;
                         case "node":
                             {
-                                int d = int.Parse(f[1], CultureInfo.InvariantCulture); if (d < 0 || d > KeepDepth || d > stack.Count) return null;
+                                int d = int.Parse(f[1], CultureInfo.InvariantCulture); if (d < 0 || d > KeepDepth || d > stack.Count || ++nodes > 500000) return null;
                                 var nd = new Node { Bytes = n(2), Files = n(3), Blocked = f[4] == "1", Name = f[5], Path = f[6] };
                                 if (d == 0) { if (root) return null; s.Root = nd; root = true; stack.Clear(); stack.Add(nd); }
                                 else { stack[d - 1].Kids.Add(nd); if (stack.Count > d) stack.RemoveRange(d, stack.Count - d); stack.Add(nd); }
@@ -644,7 +649,7 @@ namespace AdeeboMeter
                         case "old": if (s.Old.Count < KeepOld) s.Old.Add(new OldFile { Bytes = n(1), Modified = new DateTime(n(2), DateTimeKind.Utc).ToLocalTime(), Path = f[3] }); break;
                         case "blocked": s.BlockedCount = (int)n(1); break;
                         case "bpath": if (s.Blocked.Count < 20) s.Blocked.Add(f[1]); break;
-                        case "data": if (s.Data.Count < 4000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
+                        case "data": if (s.Data.Count < 8000) s.Data.Add(new DataDir { Level = (int)n(1), Bytes = n(2), Cache = n(3), Name = f[4], Path = f[5], Logs = f.Length > 6 ? n(6) : 0, Newest = f.Length > 7 ? n(7) : 0 }); break;
                         case "install": if (s.Installs.Count < 2000) s.Installs[f[2]] = n(1); break;
                         case "place": s.Places[f[2]] = n(1); break;
                         default: LoadExtra(s, f); break;
@@ -660,7 +665,7 @@ namespace AdeeboMeter
         {
             try
             {
-                string p = FileFor(drive); if (!File.Exists(p)) return null; var s = Load(File.ReadAllText(p, Encoding.UTF8)); if (s == null || s.Drive != drive) return null;
+                string p = FileFor(drive); if (!File.Exists(p) || new FileInfo(p).Length > (64L << 20)) return null; var s = Load(File.ReadAllText(p, Encoding.UTF8));   /* 19 Dec (H2-28): a kept walk is never this big - a replaced file isn't read whole */ if (s == null || s.Drive != drive) return null;
                 if (s.Volume != "") { string now = VolumeOf(drive); if (now != "" && now != s.Volume) return null; }   /* hunt 19 H2-21: a different disk on this letter */
                 return s;
             }

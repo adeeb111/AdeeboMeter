@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[2]; DOCS = ROOT / "docs"
 VERSION = "1.1.8"
 html = (DOCS / "index.html").read_text(encoding="utf-8")
 html = re.sub(r"The Theory of Everything · version [0-9.]+", "The Theory of Everything · version " + VERSION, html)
-html = html.replace("100+ tools. Type what you need.", "242 tools. Type what you need.")
+TOOLS = len(re.findall(r'\bT\("[a-z0-9]+", "', (ROOT / "src" / "Ui" / "FullView.Toolbox.cs").read_text(encoding="utf-8")))   # 19 Dec (H8-5): the Toolbox's real count, never a number typed once
+html = re.sub(r"\b\d{3}\+? tools\. Type what you need\.", "%d tools. Type what you need." % TOOLS, html)
 html = html.replace("<h3>No shell, ever</h3><p>Windows tools by full System32 path, fixed arguments, a timeout, inside a job object that dies with the app.</p>",
                     "<h3>No system shell, ever</h3><p>Windows tools by full System32 path, fixed arguments, a timeout, inside a job object that dies with the app. The Terminal is AdeeboMeter's own - it starts nothing.</p>")
 

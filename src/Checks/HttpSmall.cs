@@ -42,10 +42,14 @@ namespace AdeeboMeter
             using (var r = SameSite(new Uri(url), x => { var q = (HttpWebRequest)WebRequest.Create(x); q.Timeout = 10000; q.ReadWriteTimeout = 10000; q.UserAgent = "AdeeboMeter/" + Program.Version; q.Proxy = Proxy(); if (plain) q.Headers[HttpRequestHeader.AcceptEncoding] = "identity"; else q.AutomaticDecompression = DecompressionMethods.GZip;   /* gzip only: .NET Framework reads "deflate" as raw deflate, so a server sending zlib-wrapped deflate failed with "Found invalid data while decoding" (the weather search, 24 Nov) */ if (header != null) q.Headers[header] = value; return q; }))
             using (var s = r.GetResponseStream())
             {
-                var buf = new byte[maxKb * 1024]; int got = 0, n;
-                while (got < buf.Length && (n = s.Read(buf, got, buf.Length - got)) > 0) { got += n; if (DateTime.UtcNow > deadline) throw new InvalidDataException("answer too slow"); }
-                if (got == buf.Length && s.ReadByte() >= 0) throw new InvalidDataException("answer too large");
-                return Encoding.UTF8.GetString(buf, 0, got);
+                // 19 Dec (H10-16): read into a buffer that grows with the answer - a big cap no longer costs its whole size up front
+                long cap = (long)maxKb * 1024; var ms = new MemoryStream(); var chunk = new byte[65536]; int n;
+                while ((n = s.Read(chunk, 0, chunk.Length)) > 0)
+                {
+                    if (ms.Length + n > cap) throw new InvalidDataException("answer too large");
+                    ms.Write(chunk, 0, n); if (DateTime.UtcNow > deadline) throw new InvalidDataException("answer too slow");
+                }
+                return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
             }
         }
         public static string Get(string url, int maxKb) { return Get(url, maxKb, null, null); }

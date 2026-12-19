@@ -211,6 +211,8 @@ import runpy
 runpy.run_path(os.path.join(root, 'tools/bengali-seo.py'))
 runpy.run_path(os.path.join(root, 'tools/french-seo.py'))
 runpy.run_path(os.path.join(root, 'tools/spanish-seo.py'))
+runpy.run_path(os.path.join(root, 'tools/arabic-seo.py'))   # 19 Dec (H8-3): the Arabic and Chinese lessons go back into the sitemap too
+runpy.run_path(os.path.join(root, 'tools/chinese-seo.py'))
 
 # ---- the companion's voices for the website and the phone: the app's own line files (knowledge/lines-*.txt) as small
 # JSON packs, one per voice, plus the list. Only the words change with a voice - numbers and facts stay as they are.

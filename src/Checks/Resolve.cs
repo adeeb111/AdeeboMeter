@@ -23,6 +23,16 @@ namespace AdeeboMeter
         // as Addresses, but a failure throws as Dns.GetHostAddresses did (the real SocketException, or TimedOut at the deadline) -
         // for callers that show the error's text or tell "no such name" from "DNS didn't answer"
         public static IPAddress[] Strict(string host) { return Strict(host, 5000); }
+        // 19 Dec (H4-19): what a failed lookup means, in words - "doesn't exist" only when DNS said so, never for a timeout
+        public static string Why(SocketException e)
+        {
+            switch (e.SocketErrorCode)
+            {
+                case SocketError.HostNotFound: case SocketError.NoData: return "the name doesn't resolve";
+                case SocketError.TimedOut: case SocketError.TryAgain: return "DNS didn't answer in time";
+                default: return "the name couldn't be looked up (" + e.SocketErrorCode + ")";
+            }
+        }
         public static IPAddress[] Strict(string host, int ms)
         {
             if (host == null) throw new ArgumentNullException("host");

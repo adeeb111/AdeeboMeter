@@ -116,7 +116,7 @@ namespace AdeeboMeter
                 {
                     var l = Storage.Drives(true); var room = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
                     var cloud = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var d in l) { var r = new long[2]; try { r[0] = d.TotalSize; r[1] = d.TotalFreeSpace; } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } room[d.Name] = r; if (Storage.CloudDrive(d)) { cloud.Add(d.Name); string lb = Storage.DriveLabel(d); if (lb != "") labels[d.Name] = lb; } }
+                    foreach (var d in l) { var r = new long[2]; try { r[0] = d.TotalSize; r[1] = d.AvailableFreeSpace; } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } room[d.Name] = r; if (Storage.CloudDrive(d)) { cloud.Add(d.Name); string lb = Storage.DriveLabel(d); if (lb != "") labels[d.Name] = lb; } }
                     try { BeginInvoke((Action)delegate { storageDrivesBusy = false; storageDrives = l; storageRoom = room; storageCloud = cloud; storageLabel = labels; if (storageCanvas != null && tab == "storage") storageCanvas.Invalidate(); }); }
                     catch (InvalidOperationException) { storageDrivesBusy = false; }
                 });
@@ -198,7 +198,7 @@ namespace AdeeboMeter
                     string head = s.Total > 0 ? string.Format(L.T("{0} used of {1} · {2} free"), Storage.Size(used), Storage.Size(s.Total), Storage.Size(s.Free)) : string.Format(L.T("{0} counted"), Storage.Size(s.Counted));
                     g.DrawString(head, Draw.fBodyB, ink, x, y);
                     y = bar.Bottom + 8 * S;
-                    string legend = string.Format(L.T("Blue: counted ({0})"), Storage.Size(s.Counted)) + (unseen > (1L << 28) ? "   " + string.Format(L.T("Grey: can't see ({0}) - Windows' own space and folders this account can't read"), Storage.Size(unseen)) : "");
+                    string legend = string.Format(L.T("Blue: counted ({0})"), Storage.Size(s.Counted)) + (unseen > 0 ? "   " + string.Format(L.T("Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read"), Storage.Size(unseen)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
                     g.DrawString(legend, Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf);
                     y += 24 * S;
                     if (s.BlockedCount > 0)
@@ -305,20 +305,22 @@ namespace AdeeboMeter
                 var k = kids[b.Index]; bool grey = k.Name == "" || k.Name == "*" || k.Blocked;
                 var r = new RectangleF(b.X + 1.5f * S, b.Y + 1.5f * S, Math.Max(0, b.W - 3 * S), Math.Max(0, b.H - 3 * S));
                 Color fill = grey ? Theme.Track : StorageTint(rank); Color txt = grey ? Theme.Sub : StorageText(rank);
-                if (r.Width > 1 && r.Height > 1) Theme.Fill(g, r, Math.Min(6 * S, Math.Min(r.Width, r.Height) / 2), fill);
+                if (r.Width < 6 * S || r.Height < 6 * S) continue;   /* 19 Dec (H2-35): a sliver too small to see or label isn't a click target either */
+                Theme.Fill(g, r, Math.Min(6 * S, Math.Min(r.Width, r.Height) / 2), fill);
                 string nm = k.Name == "" ? L.T("Files in this folder") : k.Name == "*" ? string.Format(L.T("{0} smaller folders"), k.Files.ToString(CultureInfo.CurrentCulture)) : k.Name;
                 if (r.Width > 54 * S && r.Height > 34 * S)
                     using (var tb = new SolidBrush(txt))
                     {
                         g.DrawString(nm, Draw.fSmall, tb, new RectangleF(r.X + 7 * S, r.Y + 5 * S, r.Width - 12 * S, 18 * S), nf);
-                        g.DrawString(k.Blocked ? L.T("can't see") : Storage.Size(k.Bytes), Draw.fTiny, tb, new RectangleF(r.X + 7 * S, r.Y + 22 * S, r.Width - 12 * S, 16 * S), nf);
+                        g.DrawString(k.Blocked ? "≥ " + Storage.Size(k.Bytes) + " · " + L.T("can't see") : Storage.Size(k.Bytes), Draw.fTiny, tb,   /* 19 Dec (H2-26): part of it couldn't be read - at least this much */ new RectangleF(r.X + 7 * S, r.Y + 22 * S, r.Width - 12 * S, 16 * S), nf);
                     }
                 var kk = k; string label = nm + ", " + Storage.Size(k.Bytes);
                 if (k.Name != "" && k.Name != "*" && k.Kids.Count > 0) Act(storageCanvas, r, delegate { storageTrail.Add(kk); storageCanvas.Invalidate(); }, label);
                 else if (k.Name != "*") Act(storageCanvas, r, delegate { StorageOpen(kk.Path, false); }, label);
                 if (!grey) rank++;
             }
-            g.DrawString(L.T("Click a block to go in; a block with nothing more inside opens in Explorer."), Draw.fTiny, sub, new RectangleF(x, area.Bottom + 4 * S, w, 16 * S), nf);
+            int hidden = cur.Kids.Count(k => k.Bytes == 0 && k.Blocked);   /* 19 Dec (H2-26): folders that couldn't be read at all have no size, so no block - said under the map */
+            g.DrawString(L.T("Click a block to go in; a block with nothing more inside opens in Explorer.") + (hidden > 0 ? "  " + string.Format(L.T("{0} folders here can't be seen."), hidden) : ""), Draw.fTiny, sub, new RectangleF(x, area.Bottom + 4 * S, w, 16 * S), nf);
             return area.Bottom + 24 * S;
         }
 
@@ -344,7 +346,11 @@ namespace AdeeboMeter
                         g.DrawPie(pen, ring.X, ring.Y, ring.Width, ring.Height, a, sw); a += sw; if (!p.Grey) rank++;
                     }
                 float hole = d * 0.58f; using (var hb = new SolidBrush(Theme.Card)) g.FillEllipse(hb, ring.X + (d - hole) / 2, ring.Y + (d - hole) / 2, hole, hole);
-                using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(Storage.Size(sum), Draw.fBodyB, ink, ring, cf);
+                using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {   /* 19 Dec (H2-27): the centre says what it is - the files counted, not the drive's used space */
+                    var c1 = new RectangleF(ring.X, ring.Y, ring.Width, ring.Height - 14 * S); g.DrawString(Storage.Size(sum), Draw.fBodyB, ink, c1, cf);
+                    g.DrawString(L.T("counted"), Draw.fTiny, sub, new RectangleF(ring.X, ring.Y + ring.Height / 2 + 4 * S, ring.Width, 16 * S), cf);
+                }
             }
             // the legend beside the ring (under it when narrow), each with its bar
             bool beside = w - d > 170 * S; float lx = beside ? ring.Right + 16 * S : x, ly = beside ? y : ring.Bottom + 12 * S, lw = beside ? w - d - 16 * S : w;
