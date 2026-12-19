@@ -375,6 +375,9 @@ namespace AdeeboMeter
             var mx = msg == null ? new List<string[]>() : msg.Rrs.Where(r => r.Type == "MX" && r.Section == 1).Select(r => r.Data.Split(' ')).Where(x => x.Length == 2).OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList();
             if (mx.Count > 0 && mx.Any(x => x[1].Trim('.') == "") && mx.Any(x => x[1].Trim('.') != "")) mx = mx.Where(x => x[1].Trim('.') != "").ToList();   /* R2-140: a null MX beside a real one (against RFC 7505) - the real ones are tested */
             if (mx.Count > 0 && mx.All(x => x[1].Trim('.') == "")) { rows.Add(R(1, "MX", d + " accepts no mail - it publishes a \"null MX\" (RFC 7505)", "The owner says on purpose that nobody should send mail to this domain - nothing to test.", "m")); return rows; }   /* tool-run 22 Nov: example.com showed "MX:  (0)" */
+            /* 19 Dec (T120-4): a failed lookup or a domain that doesn't exist is said as that, never as "no MX records" */
+            if (msg != null && (msg.Rcode == 2 || msg.Rcode == 5)) { rows.Add(R(3, "MX", "couldn't check - " + dns + " answered " + (msg.Rcode == 2 ? "SERVFAIL" : "REFUSED") + " for " + d, "Try again, or another DNS server.", "m")); return rows; }
+            if (msg != null && msg.Rcode == 3) { rows.Add(R(2, "MX", d + " doesn't exist (no such domain)", "Check the spelling.", "m")); return rows; }
             if (mx.Count == 0) { rows.Add(R(2, "MX", msg == null ? "no answer from " + dns : "no MX records - mail to " + d + " goes to the domain itself, or nowhere", "", "m")); return rows; }
             rows.Add(R(0, "MX", string.Join(" · ", mx.Take(5).Select(x => x[1].TrimEnd('.') + " (" + x[0] + ")")), "Senders try the lowest number first.", "m"));
             if (mx.Count > 2) rows.Add(R(3, "Tested", "the first 2 of " + mx.Count + " mail servers (the lowest numbers - the ones senders try first)", "", "m"));   /* bug-hunt L-216 */

@@ -479,9 +479,9 @@ namespace AdeeboMeter
             /* 19 Dec (H2-37): "Files in this folder" (Name "") is never folded into "N smaller folders" - it stays its own row */
             var here = n.Kids.FirstOrDefault(k => k.Name == ""); var folders = n.Kids.Where(k => k.Name != "").ToList();
             int keep = KeepKids - 1 - (here != null ? 1 : 0);
-            var rest = folders.Skip(keep).ToList(); n.Kids = folders.Take(keep).ToList(); if (here != null) n.Kids.Add(here);
-            n.Kids.Add(new Node { Name = "*", Path = n.Path, Bytes = rest.Sum(r => r.Bytes), Files = rest.Count });
-            n.Kids.Sort((a, b) => b.Bytes.CompareTo(a.Bytes));
+            var rest = folders.Skip(keep).ToList(); n.Kids = folders.Take(keep).ToList();
+            if (here != null) { n.Kids.Add(here); n.Kids.Sort((a, b) => b.Bytes.CompareTo(a.Bytes)); }
+            n.Kids.Add(new Node { Name = "*", Path = n.Path, Bytes = rest.Sum(r => r.Bytes), Files = rest.Count });   /* the folded ones stay last */
         }
 
         // ---------- a walk that stops goes on later: every 2 minutes (and never inside the Windows folder, whose hard links

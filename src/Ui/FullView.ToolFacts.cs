@@ -62,7 +62,9 @@ namespace AdeeboMeter
                 case "sweep": return "one ping to every address in your network (you confirm it's yours)";
                 case "inventory": return "broadcast and multicast name questions on your own network";
                 case "wol": return "one wake-up packet, broadcast on your own network";
-                case "dupip": return "ARP probes for this PC's own address, on your own network";
+                case "dupip": return "nothing - it reads what Windows logged about address conflicts";   /* 19 Dec (T109-5) */
+                case "owners": return "pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)";   /* T108-2 */
+                case "ip46": return "a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings";   /* T108-2 */
                 case "discover": case "rlisten": return "nothing - it only listens";
                 case "mtr": case "ret": case "ping6": case "mtu": return "pings with rising hop limits to the address you type";
                 case "udpmtu": return "don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings";   /* 19 Dec (T100-3) */

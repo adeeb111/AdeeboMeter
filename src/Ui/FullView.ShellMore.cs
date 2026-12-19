@@ -124,12 +124,18 @@ namespace AdeeboMeter
             return def;
         }
         /* 19 Dec (T107-3): read left to right - "\\n" is a backslash then n, never a backslash then a newline */
-        static string Unesc(string s)
+        static string Unesc(string s) { return ShUnesc(s, false); }
+        /* the shell's one escape reader (paste, column, tr): \t \n \r \f \v \\ read left to right; \0 is a NUL, or nothing when keepNul is false */
+        internal static string ShUnesc(string s, bool keepNul)
         {
             var sb = new StringBuilder(); s = s ?? "";
             for (int i = 0; i < s.Length; i++)
             {
-                if (s[i] == '\\' && i + 1 < s.Length) { char c = s[++i]; if (c == 't') sb.Append('\t'); else if (c == 'n') sb.Append('\n'); else if (c == '0') { } else if (c == '\\') sb.Append('\\'); else sb.Append('\\').Append(c); }
+                if (s[i] == '\\' && i + 1 < s.Length)
+                {
+                    char c = s[++i];
+                    switch (c) { case 't': sb.Append('\t'); break; case 'n': sb.Append('\n'); break; case 'r': sb.Append('\r'); break; case 'f': sb.Append('\f'); break; case 'v': sb.Append('\v'); break; case '\\': sb.Append('\\'); break; case '0': if (keepNul) sb.Append('\0'); break; default: sb.Append('\\').Append(c); break; }
+                }
                 else sb.Append(s[i]);
             }
             return sb.ToString();

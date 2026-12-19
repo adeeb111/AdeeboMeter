@@ -908,7 +908,7 @@ namespace AdeeboMeter
         static readonly Regex Mac = new Regex(@"\b([0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         public static string Redact(string text, string ssid)
         {
-            string t = PrivIp.Replace(text, "[internal address]"); t = Mac.Replace(t, "[hardware address]");
+            string t = text ?? "";   /* 19 Dec (T121-3): the Wi-Fi name first - an SSID that reads "internal address" can't then match the placeholders put in below */
             // the Wi-Fi name where the report shows it (quoted, after "Wi-Fi", "SSID", "network", or "On <name> (channel")
             // - any length, so "ATT" or "Bob" is hidden too. Everywhere else only when the name can't be an ordinary word:
             // a name like "Router", "Home" or "loss" must not erase those words all over the report (that would give it away).
@@ -919,6 +919,7 @@ namespace AdeeboMeter
                 bool plainWord = Regex.IsMatch(ssid, "^[A-Za-z]+$");
                 if (!plainWord && ssid.Length >= 3) t = Regex.Replace(t, @"(?<![\w-])" + e + @"(?![\w-])", "[Wi-Fi name]");
             }
+            t = PrivIp.Replace(t, "[internal address]"); t = Mac.Replace(t, "[hardware address]");
             return t;
         }
     }

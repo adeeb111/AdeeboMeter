@@ -42,7 +42,11 @@ namespace AdeeboMeter
             foreach (var w in r.When) { bool not = w.StartsWith("!", StringComparison.Ordinal); string n = not ? w.Substring(1) : w; if (facts.ContainsKey(n) == not) return false; }
             return r.When.Length > 0;
         }
-        public static string Fill(string text, Dictionary<string, string> facts) { foreach (var kv in facts) text = text.Replace("{" + kv.Key + "}", kv.Value); return text; }
+        /* 19 Dec (T119-2): one pass over the text - a value put in (a feed's name with braces in it) is never read again as a {key} */
+        public static string Fill(string text, Dictionary<string, string> facts)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\{([^{}\s]+)\}", m => { string v; return facts.TryGetValue(m.Groups[1].Value, out v) ? v : m.Value; });
+        }
 
         // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
         public static Dictionary<string, string> Facts(Monitor m)

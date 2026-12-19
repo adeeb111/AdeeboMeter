@@ -136,13 +136,14 @@ namespace AdeeboMeter
             if (!reboot && (now.Up == 0 || old.Up == 0)) reboot = now.P.Any(kv => { long[] o; return old.P.TryGetValue(kv.Key, out o) && Enumerable.Range(0, Math.Min(o.Length, kv.Value.Length)).Any(k => o[k] >= 0 && kv.Value[k] >= 0 && kv.Value[k] < o[k]); });
             double mins = (now.At - old.At).TotalMinutes; string when = old.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), span = mins < 1 ? (int)(mins * 60) + " s" : mins.ToString("0", CultureInfo.CurrentCulture) + " min";
             var cells = new List<string[]>(); var bad = new List<bool>(); int grew = 0;
+            int compared = 0, unread = 0;
             foreach (var i in now.P.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)))
             {
                 long[] o; if (!old.P.TryGetValue(i, out o)) { cells.Add(new[] { now.Name[i], "new port", "", "", "", "", "" }); bad.Add(false); continue; }
                 // a different port behind the same number (a chassis that renumbered after a reboot): no deltas across it
                 string n0; if (old.Name.TryGetValue(i, out n0) && n0 != now.Name[i]) { cells.Add(new[] { now.Name[i], "was " + n0 + " - renumbered", "", "", "", "", "" }); bad.Add(true); continue; }
                 string d0, d1; bool reset = reboot || old.Disc.TryGetValue(i, out d0) && now.Disc.TryGetValue(i, out d1) && d0 != d1;
-                var n = now.P[i]; var ds = Enumerable.Range(0, 5).Select(k => Delta(o[k], n[k], reset)).ToArray();
+                var n = now.P[i]; var ds = Enumerable.Range(0, 5).Select(k => Delta(o[k], n[k], reset)).ToArray(); compared++; if (ds.All(z => z == "n/a")) unread++;   /* T114-4 */
                 string ow; old.Oper.TryGetValue(i, out ow); string st = ow != null && ow != now.Oper[i] ? ow + " -> " + now.Oper[i] : now.Oper[i];
                 bool up = ds.Any(z => z.StartsWith("+", StringComparison.Ordinal)), moved = st.Contains("->") || up || ds.Contains("reset");
                 if (!moved) continue;
@@ -150,7 +151,9 @@ namespace AdeeboMeter
                 cells.Add(new[] { now.Name[i], st, ds[0], ds[1], ds[2], ds[3], ds[4] }); bad.Add(up || st.EndsWith("-> down", StringComparison.Ordinal));
             }
             foreach (var i in old.P.Keys.Where(k => !now.P.ContainsKey(k))) { string nm; old.Name.TryGetValue(i, out nm); cells.Add(new[] { nm ?? "if " + i, "gone", "", "", "", "", "" }); bad.Add(true); }
-            if (cells.Count == 0) { rows.Add(R(0, "Since " + when + " (" + span + ")", "no error or discard counter grew and no port changed state", "Compared port by port (ifIndex) with your last run on this device.", "m")); return; }
+            /* 19 Dec (T114-4): "no counter grew" only when the counters were read - all n/a this time is "couldn't compare" */
+            if (cells.Count == 0 && compared > 0 && unread == compared) { rows.Add(R(3, "Since " + when + " (" + span + ")", "couldn't compare - the device didn't give its error and discard counters this time", "Run it again; a changed SNMP view or a timeout can hide them.", "m")); }
+            else if (cells.Count == 0) { rows.Add(R(0, "Since " + when + " (" + span + ")", "no error or discard counter grew and no port changed state", "Compared port by port (ifIndex) with your last run on this device.", "m")); return; }
             rows.Add(R(4, "Since " + when + " (" + span + ")", cells.Count + " ports changed" + (grew > 0 ? " · " + grew + " with growing errors or discards" : "") + (reboot ? " · the device restarted in between" : ""), "Compared port by port (ifIndex) with your last run on this device. \"reset\" means the counter went back - the device or port restarted - so no difference can be worked out.", "m"));
             Table(rows, new[] { "Interface", "Oper", "In err", "Out err", "CRC", "In disc", "Out disc" }, cells.Take(400).ToList(), bad.Take(400).ToList());
         }

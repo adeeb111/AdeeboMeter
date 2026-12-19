@@ -2776,7 +2776,7 @@ Follow teams...	Suivre des équipes...
 Follow your teams	Suivez vos équipes
 Football · football-data.org	Soccer · football-data.org
 From ESPN's free scoreboards, updated once a day.	Des tableaux de pointage gratuits d'ESPN, mis à jour une fois par jour.
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	De la Banque du Canada : officiel, gratuit, sans compte. Récupéré seulement quand cette page est ouverte, au plus une fois après chaque mise à jour quotidienne. Désactivé jusqu'à ce que vous l'activiez.
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	De la Banque du Canada : officiel, gratuit, sans compte. Récupéré quand cette page est ouverte ou que le widget affiche une devise, au plus une fois après chaque mise à jour quotidienne. Désactivé jusqu'à ce que vous l'activiez.
 From your Financial Modeling Prep key · delayed while markets are open	De votre clé Financial Modeling Prep · en différé pendant que les marchés sont ouverts
 GO TO	ALLER À
 Good	Bon
@@ -4108,7 +4108,7 @@ Only when you press Show the QR code, or a remembered phone connects: a sealed c
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	Seulement quand vous appuyez sur Tester mon flux : la playlist du lien donné, et jusqu'à 30 s de sa vidéo, depuis le serveur de ce lien.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	Seulement quand vous le lancez : un MTR vers les destinations choisies pendant les minutes choisies ; une recherche de nom inverse pour chaque routeur du trajet (auprès de votre propre serveur DNS) ; jusqu'à 4 lectures de page d'un modem câble à 192.168.100.1 (sa page de signal) ; votre IP publique (une requête à www.cloudflare.com/cdn-cgi/trace) seulement si vous tapez oui. Un hôte tapé est aussi comparé à 1.1.1.1, tracé à côté.
 Phone link	Lien téléphone
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	Enregistrer active les scores : AdeeboMeter demande alors les matchs du jour à la LNH, à ESPN et à BBC Sport, environ toutes les 5 minutes tant que la page Sports est ouverte. Rien sur vous n'est envoyé.
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	Enregistrer active les scores : AdeeboMeter demande alors les matchs du jour à la NHL, ESPN et BBC Sport - environ toutes les 30 minutes, et toutes les 1 à 5 minutes pendant un match que vous suivez ou juste avant. Rien sur vous n'est envoyé.
 Service board watch	Surveillance du tableau de services
 Show the PNG in its folder	Afficher le PNG dans son dossier
 Spike	Pic
@@ -5929,7 +5929,7 @@ no drops today	aucune coupure aujourd'hui
 Stormy: the internet has been out since {0}.	Orageux : Internet est coupé depuis {0}.
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	Petit conseil, patron : Échap, réduire, le X ou Retour au coin vous ramènent tous au widget du coin - je continue de surveiller. Pour quitter : l'icône dans la barre d'état (clic droit).
 App update	Mise à jour d'appli
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	Taux de la Banque du Canada convertis dans votre devise, avec open.er-api.com pour celles qu'elle ne publie pas : gratuit, sans compte. Récupérés seulement quand cette page est ouverte, au plus une fois par jour. Désactivé tant que vous ne l'activez pas.
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	Taux de la Banque du Canada convertis dans votre devise, avec open.er-api.com pour celles qu'elle ne publie pas : gratuit, sans compte. Récupérés quand cette page est ouverte ou que le widget affiche une devise, au plus une fois par jour. Désactivé tant que vous ne l'activez pas.
 Beyond them	Au-delà
 The destination	La destination
 Their first hop	Leur premier saut
@@ -7863,3 +7863,6 @@ Couldn't read one of the two snapshots - try again in a moment.	Impossible de li
 too quick to draw - the write finished inside a second	trop rapide pour être tracé - l'écriture a duré moins d'une seconde
 don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	des paquets UDP « ne pas fragmenter » vers l'adresse que vous tapez (QUIC sur le port 443 ou DNS sur le port 53) - aucun ping
 older	plus anciens
+nothing - it reads what Windows logged about address conflicts	rien - il lit ce que Windows a noté sur les conflits d'adresse
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	des pings à durée de vie croissante vers l'adresse que vous tapez, puis l'adresse de chaque saut public à RIPEstat et PeeringDB (en HTTPS)
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	une connexion au port 443 sur les adresses IPv4 et IPv6 du site (après une requête DNS) - aucun ping
