@@ -255,7 +255,7 @@ namespace AdeeboMeter
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); DateTime t;
-                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
+                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
                                     }
                     }
                     catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }

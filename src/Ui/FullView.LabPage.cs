@@ -151,7 +151,7 @@ namespace AdeeboMeter
                     {
                         string at = L.T("show countries") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Bottom - asz.Height - 10 * S, asz.Width, asz.Height);
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
-                        Act(labCanvas, ar, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }, L.T("show countries"));
+                        Act(labCanvas, ar, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }, L.T("show countries"));
                     }
                     if (v == "world" && WorldChain.HasSaved(Brain.NetKey))   /* Adeeb, 1 Dec: the saved drawing opens at once; this draws it again (trace + lookups) */
                     {

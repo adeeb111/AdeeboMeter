@@ -174,7 +174,7 @@ namespace AdeeboMeter
                 using (var s = Native.Searcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count > 0 && spooler == "") spooler = "unread";   /* 19 Dec (T25-4): the queue or the Spooler wasn't read - no "nothing stuck" */ if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }
             var reach = new Dictionary<string, bool>(); var until = DateTime.UtcNow.AddSeconds(8);   /* review: at most 5 printers, 8 s in all */
             foreach (var p in list.Where(x => !Virtual(x.Name)).OrderByDescending(x => x.Default).Take(5))
             {
@@ -207,6 +207,7 @@ namespace AdeeboMeter
         internal static List<string[]> PrinterRows(List<Prn> list, string spooler, Dictionary<string, bool> reach)
         {
             var rows = new List<string[]>(); var real = list.Where(p => !Virtual(p.Name)).OrderByDescending(p => p.Default).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            bool unread = spooler == "unread"; if (unread) spooler = "";
             bool spOk = spooler == "" || spooler.Equals("Running", StringComparison.OrdinalIgnoreCase);
             var probs = new List<Tuple<Prn, string>>();
             foreach (var p in real)
@@ -218,7 +219,8 @@ namespace AdeeboMeter
             string verdict = !spOk ? "The print service (Spooler) is " + spooler.ToLowerInvariant() + " - nothing prints until it runs"
                            : real.Count == 0 ? "No printer is set up on this PC (only PDF and similar)"
                            : first != null ? first.Item1.Name + ": " + first.Item2 : (real.Any(p => p.Default) ? real.First(p => p.Default).Name + " is ready" : "Printers look ready") + " - nothing stuck";
-            rows.Add(R(!spOk ? 2 : first != null ? (Minor(first.Item2) ? 1 : 2) : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
+            if (unread && spOk && first == null) verdict = (real.Any(p => p.Default) ? real.First(p => p.Default).Name : "Printers") + ": no problem found - but the print queue or the Spooler couldn't be read";
+            rows.Add(R(!spOk ? 2 : first != null ? (Minor(first.Item2) ? 1 : 2) : unread ? 3 : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
             foreach (var x in probs.Take(10))
                 rows.Add(R(x.Item2 != "" ? (Minor(x.Item2) ? 1 : 2) : 0, x.Item1.Name + (x.Item1.Default ? " (default)" : ""), x.Item2 != "" ? x.Item2 : "ready" + (x.Item1.Jobs > 0 ? " · " + x.Item1.Jobs + " waiting" : ""), "", "w"));
             int virt = list.Count - real.Count; if (virt > 0) rows.Add(R(3, "Not real printers", virt + " (PDF, XPS, OneNote) - left out", "", "w"));

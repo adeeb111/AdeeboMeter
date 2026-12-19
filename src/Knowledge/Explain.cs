@@ -59,12 +59,14 @@ namespace AdeeboMeter
             if (string.IsNullOrEmpty(path)) return new[] { "", "", "", "" };
             lock (fileInfo)
             {
-                string[] f; if (fileInfo.TryGetValue(path, out f)) return f;
-                string d = "", c = "", p = "";
-                try { var v = FileVersionInfo.GetVersionInfo(path); d = Program.Plain(v.FileDescription).Trim(); c = Program.Plain(v.CompanyName).Trim(); p = Program.Plain(v.ProductName).Trim(); } catch { }
+                /* 19 Dec (T67-4): kept per path and file time - a replaced exe is read again - and a read that failed isn't kept */
+                string key = path; try { key = path + "|" + File.GetLastWriteTimeUtc(path).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                string[] f; if (fileInfo.TryGetValue(key, out f)) return f;
+                string d = "", c = "", p = ""; bool read = false;
+                try { var v = FileVersionInfo.GetVersionInfo(path); d = Program.Plain(v.FileDescription).Trim(); c = Program.Plain(v.CompanyName).Trim(); p = Program.Plain(v.ProductName).Trim(); read = true; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
                 f = new[] { d, c, p, Where(path) };
                 if (fileInfo.Count > 400) fileInfo.Clear();
-                fileInfo[path] = f; return f;
+                if (read) fileInfo[key] = f; return f;
             }
         }
         public static string Where(string path)

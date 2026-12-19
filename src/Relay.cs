@@ -120,7 +120,10 @@ namespace AdeeboMeter
             {
                 Directory.CreateDirectory(Box);
                 var old = new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.LastWriteTimeUtc).ToList();
-                while (old.Count >= 3) { old[0].Delete(); old.RemoveAt(0); }
+                /* 19 Dec (T60-2): the same report pressed twice is kept once, and a full outbox refuses the new one (the caller says so)
+                   instead of silently deleting a report the user was told would go */
+                foreach (var f in old) { try { if (File.ReadAllText(f.FullName) == json) return true; } catch (IOException) { } }
+                if (old.Count >= 3) return false;
                 SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json"), json);   /* 19 Dec (H7-8): two in the same millisecond both kept */   /* bug-hunt L-293: never a half-written report */
                 return true;
             }

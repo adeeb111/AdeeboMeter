@@ -342,10 +342,10 @@ namespace AdeeboMeter
             if (wifi && myBssid != "") try { string werr; var me = WlanApi.List(false, out werr).FirstOrDefault(b => string.Equals(b.Bssid.Replace('-', ':'), myBssid.Replace('-', ':'), StringComparison.OrdinalIgnoreCase)); if (me != null) band = me.Band ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             int chn; bool fiveG = band != "" ? band != "2.4 GHz" : int.TryParse(ch, out chn) && chn > 14;
             r.Hops[0] = "This PC"; r.HopLv[0] = double.IsNaN(cpu) ? 3 : cpu > 85 ? 1 : 0; r.HopNote[0] = double.IsNaN(cpu) ? "-" : "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%";
-            r.Hops[1] = wifi ? "Wi-Fi" : "Cable"; r.HopLv[1] = wifi ? (sig >= 0 && sig < 50 ? 2 : sig >= 0 && (sig < 70 || !fiveG) ? 1 : 0) : 0;
+            r.Hops[1] = wifi ? "Wi-Fi" : "Cable"; r.HopLv[1] = m == null ? 3 : wifi ? (sig < 0 ? 3 : sig < 50 ? 2 : sig < 70 || !fiveG ? 1 : 0) : 0;   /* T15-4: a signal not read is unknown, not good */
             r.HopNote[1] = wifi ? (sig >= 0 ? (sig >= 70 ? "signal good" : sig >= 50 ? "signal fair" : "signal weak") + (band != "" ? " · " + band : ch != "" ? (fiveG ? " · 5 GHz" : " · 2.4 GHz") : "") : "signal unknown") : "wired";
             r.Hops[2] = "Router"; r.HopLv[2] = double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0; r.HopNote[2] = double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.InvariantCulture) + " ms";
-            r.Hops[3] = "Your provider"; r.HopLv[3] = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 80 ? 1 : 0; r.HopNote[3] = double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.InvariantCulture) + " ms" + (!double.IsNaN(loss) && loss >= 1 ? " · " + loss.ToString("0", CultureInfo.InvariantCulture) + "% loss" : " · no loss");
+            r.Hops[3] = "Your provider"; r.HopLv[3] = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 80 ? 1 : 0; r.HopNote[3] = double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.InvariantCulture) + " ms" + (double.IsNaN(loss) ? "" : loss >= 1 ? " · " + loss.ToString("0", CultureInfo.InvariantCulture) + "% loss" : " · no loss");   /* 19 Dec (T15-4): no loss only when loss was measured */
             r.Hops[4] = "Stream server"; r.HopLv[4] = r.Error != "" ? 2 : double.IsNaN(r.ServerMs) ? 3 : r.ServerMs > 400 ? 1 : 0; r.HopNote[4] = r.Error != "" ? "not reached" : double.IsNaN(r.ServerMs) ? "-" : r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms" + (r.Secure ? " · secure" : " · not encrypted");
             if (r.Error != "") { r.Score = 0; r.Verdict = "Not ready"; r.Line = r.Error; }
             else if (r.IsPage) { r.Score = -1; r.Verdict = "Server reachable"; r.Line = "This is a web page, not the stream itself. The page answers in " + r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms. For the full check, paste the stream's own address (it ends in .m3u8 or .mpd)."; }
@@ -354,7 +354,7 @@ namespace AdeeboMeter
             {
                 r.Score = Score(r.Ladder, r.Mbps, r.Low, r.ServerMs, r.DipAt >= 0);
                 r.Best = r.Ladder.FirstOrDefault(v => Plays(v, r.Mbps, r.Low) == 0);
-                if (r.Ladder.Count == 0) { r.Verdict = r.Mbps >= 6 ? "Ready" : r.Mbps >= 3 ? "Ready with care" : "Not ready"; r.Line = "Video came in at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
+                if (r.Ladder.Count == 0) { r.Verdict = r.Mbps >= 6 ? "Ready" : r.Mbps >= 3 ? "Ready with care" : "Not ready";   /* the way along is weighed below */ r.Line = "Video came in at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
                 else if (r.Best == null) { r.Verdict = "Not ready"; r.Line = "Even the lowest quality (" + r.Ladder.Last().Name + ") would buffer at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
                 else
                 {
@@ -362,6 +362,8 @@ namespace AdeeboMeter
                     r.Line = r.Best == r.Ladder[0] ? "Every quality this stream offers should play smoothly." : Short(r.Ladder[0]) + " would stutter right now. " + Short(r.Best) + " plays smoothly.";
                 }
             }
+            // 19 Dec (T15-4): a red step on the way (weak Wi-Fi, a server that wasn't reached) never sits under a plain "Ready"
+            if (r.Error == "" && !r.IsPage && r.Verdict.StartsWith("Ready", StringComparison.Ordinal) && r.Verdict != "Ready with care" && r.HopLv.Any(l => l == 2)) r.Verdict = "Ready with care";
             // tips, most helpful first; nothing is said that wasn't measured
             var tips = new List<Tip>();
             if (r.Error != "") tips.Add(new Tip { Title = "Check the link itself.", Body = r.Error, Seen = "the server's own answer" });
@@ -410,15 +412,20 @@ namespace AdeeboMeter
         {
             try
             {
-                if (!File.Exists(LinksFile) || new FileInfo(LinksFile).Length > 256 * 1024) return new List<string[]>();
+                if (!File.Exists(LinksFile)) return new List<string[]>();
+                if (new FileInfo(LinksFile).Length > 256 * 1024) { linksUnread = true; return new List<string[]>(); }
                 var t = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(LinksFile), null, DataProtectionScope.CurrentUser));
                 return t.Split('\n').Select(l => l.Split('\t')).Where(p => p.Length == 2 && p[1] != "").Take(12).ToList();
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return new List<string[]>(); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("stream links: couldn't open the saved file - " + e.GetType().Name); linksUnread = true; return new List<string[]>(); }
         }
+        static volatile bool linksUnread;
         public static void SaveLink(string label, string url)
         {
-            var l = Links0().Where(p => p[1] != url).ToList(); linksC = null; l.Insert(0, new[] { (label ?? "").Replace("\t", " ").Replace("\n", " "), url.Replace("\t", "").Replace("\n", "") });
+            linksUnread = false; var l0 = Links0();
+            /* 19 Dec (T51-2): a saved-links file that exists but couldn't be opened is never overwritten - it may open again tomorrow; it's set aside first */
+            if (linksUnread) { try { SafeFile.Aside(LinksFile); } catch (Exception e) { if (e is OutOfMemoryException) throw; return; } if (File.Exists(LinksFile)) return; }
+            var l = l0.Where(p => p[1] != url).ToList(); linksC = null; l.Insert(0, new[] { (label ?? "").Replace("\t", " ").Replace("\n", " "), url.Replace("\t", "").Replace("\n", "") });
             try { File.WriteAllBytes(LinksFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(string.Join("\n", l.Take(12).Select(p => p[0] + "\t" + p[1]))), null, DataProtectionScope.CurrentUser)); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is CryptographicException)) throw; }
         }

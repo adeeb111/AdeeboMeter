@@ -910,8 +910,13 @@ namespace AdeeboMeter
             var files = Files(a); bool check = Flags(a).Contains('c') || a.Contains("--check"), quiet = a.Contains("--quiet");
             if (check)
             {
-                string sums = files.Count == 0 ? c.Stdin ?? "" : ReadAll(files[0], c); if (sums == null) return 1;
-                int bad = 0, missing = 0, ok = 0; string baseDir = files.Count == 0 || files[0] == "-" ? "" : (files[0].Contains("/") ? files[0].Substring(0, files[0].LastIndexOf('/') + 1) : "");
+                /* 19 Dec (T70-2): every sums file named is checked, not only the first (an unreadable one fails the run) */
+                int bad = 0, missing = 0, ok = 0, unread = 0;
+                var srcs = files.Count == 0 ? new List<string> { "-" } : files;
+                foreach (var src in srcs)
+                {
+                string sums = src == "-" ? c.Stdin ?? "" : ReadAll(src, c); if (sums == null) { unread++; continue; }
+                string baseDir = src == "-" ? "" : (src.Contains("/") ? src.Substring(0, src.LastIndexOf('/') + 1) : "");
                 foreach (var line in SplitLines(sums).Where(z => z.Trim() != ""))
                 {
                     var m = Regex.Match(line.Trim(), @"^([0-9a-fA-F]{32,128})\s+\*?(.+)$"); if (!m.Success) { Err(c, cmd + ": a line that isn't 'hash  name': " + line); bad++; continue; }
@@ -920,9 +925,11 @@ namespace AdeeboMeter
                     bool same = string.Equals(ofFile(r), m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
                     if (same) { ok++; if (!quiet) OL(c, name + ": OK", ShGreen); } else { bad++; OL(c, name + ": FAILED", ShRed); }
                 }
+                }
                 if (bad > 0) Err(c, cmd + ": WARNING: " + bad + " computed checksum" + (bad == 1 ? " did" : "s did") + " NOT match");
                 if (missing > 0) Err(c, cmd + ": WARNING: " + missing + " listed file" + (missing == 1 ? "" : "s") + " could not be read");
                 if (ok + bad + missing == 0) { Err(c, cmd + ": no checksum lines found"); return 1; }
+                if (unread > 0) return 1;
                 return bad + missing > 0 ? 1 : 0;
             }
             if (files.Count == 0 || (files.Count == 1 && files[0] == "-")) { using (var h = mk()) OL(c, BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(c.Stdin ?? ""))).Replace("-", "").ToLowerInvariant() + "  -"); return 0; }

@@ -301,8 +301,10 @@ namespace AdeeboMeter
             // passes. A damaged one is moved aside as AdeeboMeter.settings.damaged and said in the log (bug-hunt ML-134); a good .bak is
             // written straight back as AdeeboMeter.settings, so a quit with nothing changed can't leave only the .bak behind
             bool keepBak; int state; string text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak;
-            if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "starting from defaults"));
-            bool first = text == null; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
+            for (int tries = 0; tries < 5 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(400); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment */
+            settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
+            if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "running on defaults this time, without saving over your settings"));
+            bool first = text == null && !settingsHeld; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
             if (!first)
                 foreach (var line in text.Split('\n').Select(x => x.TrimEnd('\r')))
                 {
@@ -353,8 +355,10 @@ namespace AdeeboMeter
         }
         // a line that reads as a setting: a key this version knows (Cfg.Known holds every saved key, autostart/widget/serious/theme too)
         internal static bool SettingLine(string l) { int eq = l.IndexOf('='); return eq > 0 && Cfg.Known.Contains(l.Substring(0, eq)); }
+        bool settingsHeld;
         void SaveSettings()
         {
+            if (settingsHeld) { Program.Log("settings: not saved - the file couldn't be read at start, and saving now would replace it"); return; }   /* T56-1 */
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */

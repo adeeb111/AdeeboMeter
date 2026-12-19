@@ -27,7 +27,7 @@ namespace AdeeboMeter
         static readonly char[] Nul = { '\0' };
         public sealed class Dev
         {
-            public string Id = "", Name = "", Class = "", DriverVer = "", Provider = ""; public bool Present; public int Problem; public DateTime DriverDate = DateTime.MinValue, Arrived = DateTime.MinValue, Removed = DateTime.MinValue;
+            public string Id = "", Name = "", Class = "", DriverVer = "", Provider = ""; public bool Present, StateUnknown; public int Problem;   /* StateUnknown: Windows didn't say whether it's plugged in (19 Dec, T17-5) */ public DateTime DriverDate = DateTime.MinValue, Arrived = DateTime.MinValue, Removed = DateTime.MinValue;
             public string Enumerator { get { int i = Id.IndexOf('\\'); return i > 0 ? Id.Substring(0, i) : Id; } }
         }
 
@@ -51,14 +51,16 @@ namespace AdeeboMeter
                     buf = new char[len + 1024]; rc = CM_Get_Device_ID_ListW(filter, buf, buf.Length, flags); if (rc != 0x1A) break;
                 }
                 if (rc != 0) { err = "Windows wouldn't list the devices (" + rc + ")."; return res; }
-                foreach (var id in new string(buf).Split(Nul, StringSplitOptions.RemoveEmptyEntries).Take(3000))
+                var ids = new string(buf).Split(Nul, StringSplitOptions.RemoveEmptyEntries);
+                if (ids.Length > 3000) err = "cut";   /* 19 Dec (T17-5): callers say only part of the list was read - never "no problem" about devices past the cut */
+                foreach (var id in ids.Take(3000))
                 {
                     if (stop != null && stop()) { err = "stopped"; break; }
                     int inst; if (CM_Locate_DevNodeW(out inst, id, 1 /*phantom: devices not plugged in too*/) != 0) continue;
                     var d = new Dev { Id = id };
                     int st, pr; int s2 = CM_Get_DevNode_Status(out st, out pr, inst, 0);
                     if (s2 == 0 && (st & 0x400) != 0) d.Problem = pr;   /* DN_HAS_PROBLEM */
-                    d.Present = s2 == 0 && d.Problem != 45;   /* bug-hunt M-19: code 45 = remembered but not plugged in right now */
+                    d.Present = s2 == 0 && d.Problem != 45; d.StateUnknown = s2 != 0 && s2 != 0x0D;   /* 0x0D CR_NO_SUCH_DEVNODE: really not here; any other failure is "don't know" */   /* bug-hunt M-19: code 45 = remembered but not plugged in right now */
                     d.Name = Str(inst, Name); if (d.Name == "") d.Name = Str(inst, Desc);
                     if ((want & Want.Driver) != 0) { d.Class = Str(inst, Class); d.DriverVer = Str(inst, DrvVer); d.Provider = Str(inst, DrvProv); d.DriverDate = Time(inst, DrvDate, true); }
                     if ((want & Want.Times) != 0) { d.Arrived = Time(inst, Arrived); d.Removed = Time(inst, Removed); }

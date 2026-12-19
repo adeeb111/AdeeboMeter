@@ -41,7 +41,7 @@ namespace AdeeboMeter
         // Review-2: the checkup's speed test is opt-in on a metered line and on Penny (low-data views)
         string checkupTickFor;
         // hunt-5 M-2: decided again whenever what it reads changes (a cap set, Penny picked, a phone hotspot) - your own tick lasts until then
-        bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = !metered && Cfg.Preset != "penny"; checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
+        bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = false;   /* T41-1: opt-in only - the button that runs it doesn't mention a speed test */ checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
         // a phone sharing its connection: iPhones always hand out 172.20.10.x (gateway .1), older Androids 192.168.43.1;
         // otherwise the name people leave on them ("Adeeb's iPhone", "Galaxy S24", "AndroidAP")
         internal static bool PhoneHotspot(string gw, string ssid)
@@ -98,7 +98,7 @@ namespace AdeeboMeter
             }, TaskCreationOptions.LongRunning);
         }
 
-        DateTime guideCopied; string guideNote = ""; volatile bool reportBusy;
+        DateTime guideCopied; string guideNote = ""; volatile bool reportBusy; int reportGen;   /* T73-1: which report run is current */
         // what someone helping you needs: the problem, what was found, what was seen, what to try - internal addresses removed on copy
         static string GuideText(GuideRun r)
         {
@@ -299,13 +299,13 @@ namespace AdeeboMeter
                                     if (a.StartsWith("Report saved", StringComparison.Ordinal) && reportFile != "") { RowAction("show:" + reportFile); return; }
                                     if (reportBusy) return;
                                     // bug-hunt L-328: printed to PDF on a thread of its own (printing wants STA) - the window never waits on it
-                                    reportBusy = true; Cursor = Cursors.AppStarting; guideNote = L.T("Making the report...");
+                                    reportBusy = true; Cursor = Cursors.AppStarting; guideNote = L.T("Making the report..."); int gen = ++reportGen;
                                     var th = new System.Threading.Thread(() =>
                                     {
                                         string made = ""; try { made = MakeReport(cc); } catch (Exception re) { if (re is OutOfMemoryException) throw; Program.Log("report: " + re); }
-                                        try { BeginInvoke((Action)delegate { reportBusy = false; Cursor = Cursors.Default; reportFile = made; reportAt = DateTime.Now; guideNote = ""; if (reportFile != "") RowAction("show:" + reportFile); guideCanvas.Invalidate(); }); } catch (InvalidOperationException) { reportBusy = false; }
+                                        try { BeginInvoke((Action)delegate { if (gen != reportGen) { Program.Log("report: a late report arrived after a newer one started - left alone"); return; }   /* 19 Dec (T73-1) */ reportBusy = false; Cursor = Cursors.Default; reportFile = made; reportAt = DateTime.Now; guideNote = ""; if (reportFile != "") RowAction("show:" + reportFile); guideCanvas.Invalidate(); }); } catch (InvalidOperationException) { reportBusy = false; }
                                     }) { IsBackground = true, Name = "report" };
-                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate(); ReportWatch(th);
+                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate(); ReportWatch(th, gen);
                                 }); }
                                 else if (a == "Learn why") { string tp = guideCase.Topic; Act(guideCanvas, ar, delegate { GoTopic(tp); }); }
                                 else if (a == "It's fixed") Act(guideCanvas, ar, delegate { guideNote = L.T("Good. AdeeboMeter keeps watching - if it comes back, it'll tell you."); guideRun = null; guideCanvas.Invalidate(); });
@@ -324,10 +324,10 @@ namespace AdeeboMeter
         }
         // hang hunt 13 Dec: a stuck print spooler kept "Making the report..." and a dead button for ever - after 90 s the button
         // works again (the late report still opens if it ever arrives)
-        void ReportWatch(System.Threading.Thread th)
+        void ReportWatch(System.Threading.Thread th, int gen)
         {
             var wt = new Timer { Interval = 90000 };
-            wt.Tick += delegate { wt.Stop(); wt.Dispose(); if (IsDisposed || !reportBusy || !th.IsAlive) return; Program.Log("report: still printing after 90 s - the button is free again"); reportBusy = false; Cursor = Cursors.Default; guideNote = ""; if (guideCanvas != null) guideCanvas.Invalidate(); };
+            wt.Tick += delegate { wt.Stop(); wt.Dispose(); if (IsDisposed || !reportBusy || !th.IsAlive || gen != reportGen) return; Program.Log("report: still printing after 90 s - the button is free again"); reportBusy = false; Cursor = Cursors.Default; guideNote = ""; if (guideCanvas != null) guideCanvas.Invalidate(); };
             wt.Start();
         }
     }

@@ -24,6 +24,8 @@ namespace AdeeboMeter
                 case "ispreport": return "about a minute";
                 case "laptop": return "a few minutes (it tests the disk and memory)";
                 case "speedtest": return "about 20 seconds";
+                case "disklat": return "30 seconds of watching";   /* T17-2 */
+                case "handles": return "about 20 seconds - two counts, 20 s apart";
                 // R2-161: the tools a real run didn't time
                 case "radiuslab": return "up to 4 seconds - one Access-Request";
                 case "remote": return "as long as the command you run on the server";
@@ -66,6 +68,7 @@ namespace AdeeboMeter
             switch (t.Kind ?? t.Group)   /* review 1.1.6 U3 #6: the tool's own group, not the question it is listed under */
             {
                 case "CALC": return "nothing - it's maths on this PC";
+                case "INSIDE WINDOWS": case "PARTS & LINKS":   /* 19 Dec (T17-2): the 1.1.7 / 1.1.8 groups read this PC only */
                 case "THE PC": case "HARDWARE NERDS": case "WINDOWS": case "OVER TIME": case "JUST FOR FUN": case "WATCH": case "KEYS": return "nothing - it reads this PC and Windows";
                 case "PATH": return "pings and small probes to the address you type";
                 case "YOUR NETWORK": return "small questions to the device you type, on your own network";

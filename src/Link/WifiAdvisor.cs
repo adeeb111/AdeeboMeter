@@ -73,7 +73,7 @@ namespace AdeeboMeter
             {
                 bool battery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
                 string v = battery ? hex[hex.Count - 1] : hex[hex.Count - 2];
-                if (v == "3" || v == "2") x.Advice.Add(new[] { "1", "Windows' Wi-Fi power saving is set to " + (v == "3" ? "maximum" : "medium") + (battery ? " on battery" : " when plugged in") + ". It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance." });
+                if (v == "3" || v == "2") x.Advice.Add(new[] { "1", L.T(v == "3" ? (battery ? "Windows' Wi-Fi power saving is set to maximum on battery." : "Windows' Wi-Fi power saving is set to maximum when plugged in.") : (battery ? "Windows' Wi-Fi power saving is set to medium on battery." : "Windows' Wi-Fi power saving is set to medium when plugged in.")) + " " + L.T("It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.") }   /* 19 Dec (T26-4): in your language */);
             }
 
             if (s.LocationBlocked)
@@ -90,7 +90,7 @@ namespace AdeeboMeter
                 {
                     Func<int, double> load = c => aps.Where(a => a.Band == band && a.Channel > 0 && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase) && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band)).Sum(a => Math.Max(5, a.Signal));
                     var best = Ch24.OrderBy(load).First();
-                    if (best != my && load(best) < load(my) * 0.5) x.Advice.Add(new[] { "1", "Your router is on 2.4 GHz channel " + my + ", which you share with busy neighbours. Channel " + best + " is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap)." });
+                    if (best != my && load(best) < load(my) * 0.5) x.Advice.Add(new[] { "1", string.Format(L.T("Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap)."), my, best) });
                 }
                 else if (band.StartsWith("5", StringComparison.Ordinal))
                 {
@@ -98,19 +98,19 @@ namespace AdeeboMeter
                     var lc = WlanApi.LeastCrowded(aps, band, my, s.MyBssid);
                     Func<int, double> load = c => aps.Where(a => a.Band == band && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase)).Sum(a => Math.Max(5, a.Signal));   /* bug-hunt M-18: neighbours on overlapping channels count too, as on 2.4 GHz */
                     var best = lc != null ? lc[0] : 36;
-                    if (best != my && load(my) > 60 && load(best) < load(my) * 0.4) x.Advice.Add(new[] { "1", "Neighbours crowd 5 GHz channel " + my + ". Channel " + best + " is " + (load(best) == 0 ? "empty" : "much quieter") + " here - set it in your router." });
+                    if (best != my && load(my) > 60 && load(best) < load(my) * 0.4) x.Advice.Add(new[] { "1", string.Format(L.T(load(best) == 0 ? "Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router." : "Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router."), my, best) });
                 }
                 // the same network on a better band
                 if (band.StartsWith("2.4", StringComparison.Ordinal))
                 {
                     var five = aps.Where(a => SameNet(s.MyBssid, ssid, a.Bssid, a.Ssid) && a.Band != "" && !a.Band.StartsWith("2.4", StringComparison.Ordinal) && a.Signal >= 40).OrderByDescending(a => a.Signal).FirstOrDefault();
-                    if (five != null) x.Advice.Add(new[] { "1", "You're on 2.4 GHz, but \"" + ssid + "\" is also on " + five.Band + " here at " + five.Signal + "% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router." });
+                    if (five != null) x.Advice.Add(new[] { "1", string.Format(L.T("You're on 2.4 GHz, but \"{0}\" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router."), ssid, five.Band, five.Signal) });
                 }
                 // sticky client: clinging to a far access point while a much stronger one of the same network is near
                 if (sig >= 0 && sig < 45)
                 {
                     var near = aps.Where(a => SameNet(s.MyBssid, ssid, a.Bssid, a.Ssid) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase) && a.Signal >= sig + 25).OrderByDescending(a => a.Signal).FirstOrDefault();
-                    if (near != null) x.Advice.Add(new[] { "1", "Your PC clings to a far access point (" + sig + "%) while another one of \"" + ssid + "\" is at " + near.Signal + "% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher \"Roaming aggressiveness\" makes it switch by itself." });
+                    if (near != null) x.Advice.Add(new[] { "1", string.Format(L.T("Your PC clings to a far access point ({0}%) while another one of \"{1}\" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher \"Roaming aggressiveness\" makes it switch by itself."), sig, ssid, near.Signal) });
                 }
                 // look-alike networks: same name, different maker and not a randomised address - an "evil twin" sign (or a neighbour's
                 // same-named router). Not when your own access point uses a randomised (locally administered) address, not when both
@@ -121,7 +121,7 @@ namespace AdeeboMeter
                     foreach (var a in aps.Where(a => a.Ssid == ssid && Oui(a.Bssid) != "" && Oui(a.Bssid) != myOui && !Arp.Randomised(a.Bssid)))
                     {
                         string v1 = Toolkit.Vendor(s.MyBssid), v2 = Toolkit.Vendor(a.Bssid); if (v1 != "" && v1 == v2) continue; if ((v1 == "" || v2 == "") && mine >= 3) continue;   /* a big network with makers we can't name: not enough to say */
-                        x.Twins.Add(new[] { a.Ssid, a.Bssid, "Same name as your network, but different hardware (" + a.Signal + "%" + (v2 != "" ? ", " + v2.Trim('(', ')') : "") + "). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in." });
+                        x.Twins.Add(new[] { a.Ssid, a.Bssid, string.Format(L.T("Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in."), a.Signal + "%" + (v2 != "" ? ", " + v2.Trim('(', ')') : "")) });
                     }
             }
             if (x.Advice.Count == 0 && (s.Aps.Count == 0 || s.MyChannel <= 0)) x.Advice.Add(new[] { "3", "Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel." });   /* hunt 19 T12-1 */

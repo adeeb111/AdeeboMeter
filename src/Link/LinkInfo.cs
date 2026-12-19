@@ -87,6 +87,7 @@ namespace AdeeboMeter
                             IntPtr ph; if (!pubs.TryGetValue(pm.Groups[1].Value, out ph)) { ph = EvtOpenPublisherMetadata(IntPtr.Zero, pm.Groups[1].Value, null, 0, 0); pubs[pm.Groups[1].Value] = ph; }
                             ev.Text = Format(ph, evs[0]);
                         }
+                        if (ev.T > DateTime.Now.AddMinutes(5)) continue;   /* 19 Dec (T31-1): stamped ahead of now (the clock moved) - the time filter can't tell it's old, so it's left out */
                         list.Add(ev);
                     }
                     finally { EvtClose(evs[0]); }
@@ -732,6 +733,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("link addr: " + e.Message); }
 
+            bool statsUnread = false;
             // ---- traffic and errors
             try
             {
@@ -743,7 +745,7 @@ namespace AdeeboMeter
                 s.Traffic.Add(new[] { "Dropped packets (discards)", Count(disc), disc > 1000 ? "1" : "0" });
                 if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets - radio interference or a driver issue." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
             }
-            catch (Exception e) { Program.Log("link stats: " + e.Message); }
+            catch (Exception e) { Program.Log("link stats: " + e.Message); statsUnread = true; }
 
             // ---- driver age
             var drv = DriverInfo.Of(nic.Id);
@@ -795,11 +797,13 @@ namespace AdeeboMeter
                 if (loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
                 else if (jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
             }
-            else s.Quality.Add(Row("Router answers in", "router ping is off (Settings)"));
+            else { s.Quality.Add(Row("Router answers in", "router ping is off (Settings)")); statsUnread = true; }
 
             if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.", "Connected, but no default gateway.")); }
             s.Level = lv;
-            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
+            /* 19 Dec (T15-11): "great shape" only when every row is clean and was read - an amber row or one not measured gets plainer words */
+            bool amber = s.Quality.Concat(s.Traffic).Any(r => r.Length > 2 && (r[2] == "1" || r[2] == "2"));
+            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? "No real problem - but a few readings above are amber; keep an eye on them." : statsUnread ? "No problem in what could be read - some readings weren't available (see above)." : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
             if (s.LocationBlocked) { s.Level = Math.Max(s.Level, 1); s.Verdict = Voice.P("Windows is hiding the Wi-Fi details until you allow location for desktop apps (Settings > Privacy & security > Location > Let desktop apps access your location). Annoying, but that's how Windows 11 protects where you are.", "Wi-Fi details need location access: Settings > Privacy & security > Location > Let desktop apps access your location.") + (notes.Count > 0 ? "\n" + notes[0] : ""); }
             return s;
         }

@@ -96,7 +96,8 @@ namespace AdeeboMeter
             if (double.IsNaN(s.Avg)) return 0;
             if (s.Avg > 50) v -= 40; else if (s.Avg > 15) v -= 20;
             if (!double.IsNaN(s.Jitter) && s.Jitter > 10) v -= 15;
-            if (s.Loss > 0) v -= (int)Math.Min(40, s.Loss * 4);
+            if (s.Loss > 0) v -= (int)Math.Min(90, s.Loss * 4);   /* 19 Dec (T18-6): 1 reply in 20 is red, not amber */
+            if (double.IsNaN(s.Jitter)) v = Math.Min(v, 79);   /* too few replies to time the steadiness: never "good" */
             if (s.Speed > 0 && s.Speed < 50000000) v -= 15;
             if (s.Signal >= 0 && s.Signal < 40) v -= 15;
             return Math.Max(0, v);
@@ -114,12 +115,12 @@ namespace AdeeboMeter
             int lv = ex.Score < 0 ? 3 : ex.Score >= 80 ? 0 : ex.Score >= 55 ? 1 : 2;
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.HEALTH");
-            using (var b = new SolidBrush(Theme.LvText(lv))) { g.DrawString(ex.Score < 0 ? "-" : ex.Score + " / 100", Draw.fBig, b, x + 14 * S, y + 30 * S); g.DrawString(ex.ScoreText, Draw.fBodyB, b, x + 120 * S, y + 36 * S); }
+            using (var b = new SolidBrush(Theme.LvText(lv))) { g.DrawString(ex.Score < 0 ? "-" : ex.Score + " / 100", Draw.fBig, b, x + 14 * S, y + 30 * S); g.DrawString(L.T(ex.ScoreText), Draw.fBodyB, b, x + 120 * S, y + 36 * S); }
             float ry = y + 66 * S, lw = Math.Min(260 * S, w * 0.45f);
             using (var muted = new SolidBrush(Theme.Muted))
                 foreach (var r in ex.Health)
                 {
-                    g.DrawString(r[0], Draw.fBody, muted, x + 14 * S, ry);
+                    g.DrawString(L.T(r[0]), Draw.fBody, muted, x + 14 * S, ry);
                     using (var vb = new SolidBrush(r[2] != "0" ? Theme.LvText(int.Parse(r[2], CultureInfo.InvariantCulture)) : Theme.Ink)) g.DrawString(r[1], Draw.fBodyB, vb, x + 14 * S + lw, ry);
                     ry += 22 * S;
                 }
@@ -165,7 +166,7 @@ namespace AdeeboMeter
                 if (spots.Count >= 2)
                 {
                     var best = spots.OrderByDescending(SpotScore).First(); var worst = spots.OrderBy(SpotScore).First();
-                    string verdict = SpotScore(worst) >= 80 ? "Every room you measured is good." : "Best: " + best.Room + ". Weakest: " + worst.Room + " - move the router toward it, or add a mesh point / extender between them.";
+                    string verdict = SpotScore(worst) >= 80 && spots.All(z => z.Signal >= 0 || z.Speed > 0) ? "Every room you measured is good." : SpotScore(worst) >= 80 ? "Every room answered well - Windows didn't say the signal, so the air itself wasn't judged." : "Best: " + best.Room + ". Weakest: " + worst.Room + " - move the router toward it, or add a mesh point / extender between them.";
                     using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(verdict, Draw.fBody, sb, x + 14 * S, sy + 2 * S);
                 }
             }
@@ -174,7 +175,8 @@ namespace AdeeboMeter
         // a card of { label, text, level } rows where the text wraps
         float TextCard(Graphics g, string title, List<string[]> rows, string key, float x, float y, float w)
         {
-            float tw = w - 160 * S; var hs = rows.Select(r => Draw.Measure(r[1], Draw.fBody, (int)tw).Height + 10 * S).ToList();
+            float tw = w - 160 * S; rows = rows.Select(r => new[] { L.T(r[0]), L.T(r[1]), r[2] }).ToList();   /* 19 Dec (T26-4): fixed words in your language (a composed one was translated where it was made) */
+            var hs = rows.Select(r => Draw.Measure(r[1], Draw.fBody, (int)tw).Height + 10 * S).ToList();
             var card = new RectangleF(x, y, w, 40 * S + hs.Sum());
             Kit.Box(g, card);
             using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(title), Draw.fBodyB, mb, x + 14 * S, y + 12 * S);   /* 24 Nov: sentence case */

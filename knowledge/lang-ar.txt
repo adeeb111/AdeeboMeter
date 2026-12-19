@@ -7704,3 +7704,139 @@ Not measured - the stream's server never answered	غير مقيس - لم يُج�
 Not enough was measured this week to tell.	لم يُقَس ما يكفي هذا الأسبوع للحكم.
 Nothing you did hit a problem - though some of it wasn't measured.	لم يواجه أي شيء فعلته مشكلة - مع أن جزءًا منه لم يُقَس.
 Couldn't list the installed apps	تعذّر سرد التطبيقات المثبّتة
+No answer from your broker yet - nothing measured.	لا رد من وسيطك بعد - لم يُقَس شيء.
+Same certificate - not trusted	الشهادة نفسها - غير موثوقة
+No real problem - but a few readings above are amber; keep an eye on them.	لا مشكلة حقيقية - لكن بعض القراءات أعلاه باللون الكهرماني؛ راقبها.
+No problem in what could be read - some readings weren't available (see above).	لا مشكلة فيما أمكن قراءته - بعض القراءات لم تكن متاحة (انظر أعلاه).
+{0} outage	{0} انقطاع
+{0} outages	{0} انقطاعات
+{0} in all	{0} إجمالًا
+longest {0} ({1})	الأطول {0} ({1})
+{0} stream	{0} بث
+{0} streams	{0} بثوث
+{0} trading day	{0} يوم تداول
+{0} trading days	{0} أيام تداول
+no dips	لا انخفاضات
+not measured - the server never answered	غير مقيس - لم يُجب الخادم أبدًا
+{0} dip:	{0} انخفاض:
+{0} dips:	{0} انخفاضات:
+{0} watched	{0} مراقَبة
+no rough minutes	لا دقائق سيئة
+{0} rough minute:	{0} دقيقة سيئة:
+{0} rough minutes:	{0} دقائق سيئة:
+Apart from the outages below, everything you did ran smooth.	باستثناء الانقطاعات أدناه، جرى كل ما فعلته بسلاسة.
+A smooth week - nothing you did hit a problem.	أسبوع سلس - لم يواجه أي شيء فعلته مشكلة.
+Most of this week's trouble: {0} ({1} of {2})	معظم مشكلات هذا الأسبوع: {0} ({1} من {2})
+This week's trouble, biggest share: {0} ({1} of {2})	مشكلات هذا الأسبوع، الحصة الأكبر: {0} ({1} من {2})
+{0} h	{0} س
+{0} h {1} min	{0} س {1} د
+Location off	الموقع متوقف
+All good	كل شيء جيد
+measuring...	جارٍ القياس...
+Jitter (how much it wobbles)	التذبذب (مدى تقلّبه)
+Lost pings to the router	اختبارات ping المفقودة إلى الموجّه
+Link speed (falls as signal weakens)	سرعة الوصلة (تنخفض كلما ضعفت الإشارة)
+Adapter errors	أخطاء المحوّل
+Drops in the last 24 hours	الانقطاعات في آخر 24 ساعة
+Healthy - calls and video will be fine.	بحالة جيدة - ستكون المكالمات والفيديو على ما يرام.
+Usable, with rough patches - fine for browsing, calls may stutter.	قابل للاستخدام مع فترات متقطعة - جيد للتصفح، وقد تتقطع المكالمات.
+Struggling - expect stutters and drops.	يعاني - توقّع تقطّعًا وانقطاعات.
+Not measured yet - the router hasn't answered a ping.	لم يُقَس بعد - لم يُجب الموجّه على ping.
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	لم يُرَ ما يكفي لاقتراح شيء - لم يشارك Windows مسح الواي فاي أو قناتك.
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	يُخفي Windows اسم الواي فاي والإشارة والشبكات القريبة لأن الموقع متوقف لتطبيقات سطح المكتب (على جهاز العمل يضبطه قسم تقنية المعلومات عادةً). يحكم AdeeboMeter على الواي فاي مما لا يزال Windows يعرضه: الوصلة إلى الموجّه وسرعتها وأخطاء المحوّل وسجل انقطاعات Windows.
+Windows' Wi-Fi power saving is set to maximum on battery.	توفير طاقة الواي فاي في Windows مضبوط على الحد الأقصى عند العمل بالبطارية.
+Windows' Wi-Fi power saving is set to maximum when plugged in.	توفير طاقة الواي فاي في Windows مضبوط على الحد الأقصى عند التوصيل بالكهرباء.
+Windows' Wi-Fi power saving is set to medium on battery.	توفير طاقة الواي فاي في Windows مضبوط على متوسط عند العمل بالبطارية.
+Windows' Wi-Fi power saving is set to medium when plugged in.	توفير طاقة الواي فاي في Windows مضبوط على متوسط عند التوصيل بالكهرباء.
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	يسبب غالبًا انقطاعات وتأخيرًا على الحواسيب المحمولة. الحل: لوحة التحكم ← خيارات الطاقة ← تغيير إعدادات الخطة ← متقدم ← إعدادات المحوّل اللاسلكي ← وضع توفير الطاقة ← الأداء الأقصى.
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	موجّهك على القناة {0} في نطاق 2.4 غيغاهرتز، ويشاركها جيران مزدحمون. القناة {1} أهدأ بكثير - غيّرها في إعدادات الواي فاي للموجّه (القنوات 1 و6 و11 فقط تتجنب التداخل).
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	يزدحم الجيران على القناة {0} في نطاق 5 غيغاهرتز. القناة {1} فارغة هنا - اضبطها في موجّهك.
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	يزدحم الجيران على القناة {0} في نطاق 5 غيغاهرتز. القناة {1} أهدأ بكثير هنا - اضبطها في موجّهك.
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	أنت على 2.4 غيغاهرتز، لكن "{0}" موجودة أيضًا على {1} هنا بنسبة {2}% - أسرع وأقل ازدحامًا. انسَ الشبكة ثم انضم إليها مجددًا، أو أعطِ نطاق 5 غيغاهرتز اسمًا خاصًا في الموجّه.
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	يتمسك حاسوبك بنقطة وصول بعيدة ({0}%) بينما توجد أخرى لـ"{1}" بنسبة {2}% قريبة. إيقاف الواي فاي وتشغيله يجعله يختار الأقرب؛ وفي الإعدادات المتقدمة للمحوّل، تجعله قيمة أعلى لـ"شدة التجوال" يتنقل وحده.
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	الاسم نفسه لشبكتك لكن بعتاد مختلف ({0}). غالبًا نقطة وصول أخرى اشتُريت منفصلة أو موجّه جار بالاسم نفسه - لكنها قد تكون مزيفة. إن عرضت صفحة تسجيل دخول لم تتوقعها، فلا تسجّل الدخول.
+Switch the VPN off while you trade.	أوقف الـVPN أثناء التداول.
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	كل أمر يمر عبر مسار الـVPN أولًا. قارن: افحص خطك وهو مفعّل ثم وهو متوقف.
+Use a cable while the market is open.	استخدم كابلًا أثناء فتح السوق.
+Your Wi-Fi signal is weak: dips start there.	إشارة الواي فاي ضعيفة: الانخفاضات تبدأ من هناك.
+{0} of this week's dips were on your Wi-Fi.	{0} من انخفاضات هذا الأسبوع كانت على الواي فاي لديك.
+this week's sessions	جلسات هذا الأسبوع
+signal {0}%	الإشارة {0}%
+a VPN is connected	هناك VPN متصل
+Your provider had a dip this week.	شهد مزودك انخفاضًا هذا الأسبوع.
+Your provider had {0} dips this week.	شهد مزودك {0} انخفاضات هذا الأسبوع.
+If it happens again, make a report: it shows where the loss started.	إن تكرر ذلك، أنشئ تقريرًا: فهو يُظهر أين بدأ الفقد.
+Your broker's side was slow once this week.	كان جانب وسيطك بطيئًا مرة هذا الأسبوع.
+Your broker's side was slow {0} times this week.	كان جانب وسيطك بطيئًا {0} مرات هذا الأسبوع.
+That part isn't your line. Their status page may say why.	هذا الجزء ليس خطك. قد تشرح صفحة حالتهم السبب.
+This PC is very busy.	هذا الحاسوب مشغول جدًا.
+Close what's using the processor before the open: a busy PC delays everything you click.	أغلق ما يستخدم المعالج قبل الافتتاح: الحاسوب المشغول يؤخر كل ما تنقر عليه.
+This PC is ready.	هذا الحاسوب جاهز.
+Nothing heavy is running.	لا يعمل شيء ثقيل.
+Ready to trade	جاهز للتداول
+Ready, with care	جاهز، بحذر
+Not ready	غير جاهز
+Still checking	لا يزال يفحص
+Couldn't find your broker	تعذّر العثور على وسيطك
+Pick your broker	اختر وسيطك
+Not watching right now	لا مراقبة الآن
+Press Check my line for a 20-second look.	اضغط افحص خطي لنظرة مدتها 20 ثانية.
+The internet answers in {0} ms. Press Check my line to time your broker itself.	يستجيب الإنترنت خلال {0} مللي ثانية. اضغط افحص خطي لتوقيت وسيطك نفسه.
+Choose your broker below and AdeeboMeter checks the line to it.	اختر وسيطك أدناه وسيفحص AdeeboMeter الخط إليه.
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	لم يُحلّ اسم خادم الوسيط - تحقق من العنوان، أو مما إذا كانت الأسماء تعمل (DNS).
+Your broker answers in {0} ms	يستجيب وسيطك خلال {0} مللي ثانية
+{0} of {1} knocks lost	فُقدت {0} من {1} محاولات
+no dips in {0} market days	لا انخفاضات خلال {0} أيام تداول
+{0} of {1} market days had a dip	{0} من {1} أيام تداول شهدت انخفاضًا
+Pending reboot	إعادة تشغيل معلّقة
+Power	الطاقة
+Wi-Fi neighbourhood	شبكات الواي فاي المجاورة
+Below 20% free; plan a clean-up.	أقل من 20% فارغ؛ خطّط لتنظيف.
+Browsers go direct.	تتصل المتصفحات مباشرة.
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	تمر المتصفحات عبر هذا. إن نجح موقع في فحص AdeeboMeter وفشل في المتصفح، فالوكيل هو المشتبه به.
+Consider a restart: it clears leaked memory and finishes updates.	فكّر في إعادة التشغيل: فهي تحرر الذاكرة المتسربة وتُكمل التحديثات.
+Direct to the internet.	مباشرة إلى الإنترنت.
+Memory is high; close unused apps.	الذاكرة مرتفعة؛ أغلق التطبيقات غير المستخدمة.
+Not throttled.	غير مقيّد.
+Nothing waiting.	لا شيء ينتظر.
+Plenty of room.	مساحة كبيرة.
+Room to spare.	هناك متسع.
+The adapter is clean.	المحوّل سليم.
+Windows didn't let AdeeboMeter read it.	لم يسمح Windows لـAdeeboMeter بقراءته.
+Windows doesn't share the signal strength, so it can't be judged.	لا يشارك Windows قوة الإشارة، لذا لا يمكن الحكم عليها.
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	لا يشارك Windows مسح الواي فاي إلا مع التطبيقات التي لديها إذن الموقع. تم التخطي.
+Reinstall	إعادة التثبيت
+Just run it from here	شغّله من هنا فقط
+Keep it	احتفظ به
+Remove it anytime from Settings > Apps.	أزِله متى شئت من الإعدادات > التطبيقات.
+You're all set.	كل شيء جاهز.
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	أصبح AdeeboMeter الآن في الزاوية السفلية اليمنى من شاشتك وفي قائمة ابدأ.
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	انقر أيقونته في شريط المهام، أو اضغط Ctrl+Alt+A، لترى كل شيء.
+That didn't work.	لم ينجح ذلك.
+Remove AdeeboMeter?	إزالة AdeeboMeter؟
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	يتوقف ويغادر قائمة ابدأ ويكفّ عن البدء مع Windows. تُحذف إعداداته وسجله أيضًا - وتبقى مفاتيحك ونقاطك وعباراتك الخاصة للرفيق.
+AdeeboMeter is removed.	تمت إزالة AdeeboMeter.
+Thanks for giving it a try.	شكرًا لتجربته.
+Lives quietly in the corner of your screen.	يعيش بهدوء في زاوية شاشتك.
+No account. No telemetry. Never listens.	بلا حساب. بلا قياس عن بُعد. لا يتنصّت أبدًا.
+Installs just for you — no administrator rights.	يُثبَّت لك وحدك — بلا صلاحيات المسؤول.
+Open AdeeboMeter {0}	افتح AdeeboMeter {0}
+Update to {0}	التحديث إلى {0}
+You already have a newer version ({0}) - this download is older.	لديك بالفعل إصدار أحدث ({0}) - هذا التنزيل أقدم.
+You have {0}. Your settings come along.	لديك {0}. ستنتقل إعداداتك معه.
+Making room...	جارٍ تجهيز المكان...
+Copying AdeeboMeter...	جارٍ نسخ AdeeboMeter...
+Bringing your settings along...	جارٍ نقل إعداداتك...
+Adding it to Start and to Settings > Apps...	جارٍ إضافته إلى ابدأ وإلى الإعدادات > التطبيقات...
+Tidying up older versions...	جارٍ ترتيب الإصدارات الأقدم...
+Closing AdeeboMeter...	جارٍ إغلاق AdeeboMeter...
+Removing it from Start and Settings > Apps...	جارٍ إزالته من ابدأ ومن الإعدادات > التطبيقات...
+No route - Windows has nowhere to send it.	لا مسار - لا يجد Windows مكانًا لإرساله.
+Same name, another file	الاسم نفسه، ملف آخر
+Programs with one name but different files - check the one that isn't where you expect.	برامج بالاسم نفسه لكن بملفات مختلفة - افحص الذي ليس في المكان المتوقع.
+Nothing to fix in the checks that ran.	لا شيء لإصلاحه في الفحوص التي جرت.
+{0} of {1} checks ran - press Run security checkup for all of them.	جرى {0} من {1} فحصًا - اضغط إجراء فحص أمني لتشغيلها كلها.
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	توقف مبكرًا - لا خلل في الخطوات التي جرت. شغّله مجددًا لإجابة كاملة.
+Stopped early - some steps didn't run.	توقف مبكرًا - بعض الخطوات لم تجرِ.
+Couldn't look inside Windows - trying again in a moment.	تعذّر النظر داخل ويندوز - محاولة أخرى بعد قليل.
+not added while the game's servers are being edited. Press Find my match server again when you're done.	لم يُضف أثناء تعديل خوادم اللعبة. اضغط ابحث عن خادم مباراتي مرة أخرى عند الانتهاء.

@@ -72,7 +72,7 @@ namespace AdeeboMeter
             if (far.Count == 0 && lost == 0)
             {
                 r.Verdict = double.IsNaN(net) ? "Not checked yet" : "Not watching right now";
-                r.Line = double.IsNaN(net) ? "Press Check my line for a 20-second look." : "The internet answers in " + net.ToString("0", CultureInfo.InvariantCulture) + " ms. Press Check my line to time your broker itself.";
+                r.Line = double.IsNaN(net) ? L.T("Press Check my line for a 20-second look.") : string.Format(L.T("The internet answers in {0} ms. Press Check my line to time your broker itself."), net.ToString("0", CultureInfo.InvariantCulture));
             }
             else
             {
@@ -88,17 +88,18 @@ namespace AdeeboMeter
                 if (far.Count >= 3) { double mean = far.Average(), sd = Math.Sqrt(far.Sum(x => (x - mean) * (x - mean)) / far.Count); if (sd > 20) s -= Math.Min(20, (sd - 20) / 2); }
                 r.Score = (int)Math.Max(0, Math.Min(100, Math.Round(s)));
                 r.Verdict = knocked < 5 && r.Score >= 55 ? "Still checking" : r.Score >= 80 ? "Ready to trade" : r.Score >= 55 ? "Ready, with care" : "Not ready";
-                r.Line = "Your broker answers in " + (double.IsNaN(r.FarMs) ? "-" : r.FarMs.ToString("0", CultureInfo.InvariantCulture)) + " ms" + (lost > 0 ? ", " + lost + " of " + knocked + " knocks lost" : "") + (r.Days > 0 ? " · " + (r.DaysClean == r.Days ? "no dips in " + r.Days + " market days" : (r.Days - r.DaysClean) + " of " + r.Days + " market days had a dip") : "") + ".";
+                /* 19 Dec (T26-4): the line and the tips in your language - formats through L.T where numbers go in */
+                r.Line = string.Format(L.T("Your broker answers in {0} ms"), double.IsNaN(r.FarMs) ? "-" : r.FarMs.ToString("0", CultureInfo.InvariantCulture)) + (lost > 0 ? ", " + string.Format(L.T("{0} of {1} knocks lost"), lost, knocked) : "") + (r.Days > 0 ? " · " + (r.DaysClean == r.Days ? string.Format(L.T("no dips in {0} market days"), r.Days) : string.Format(L.T("{0} of {1} market days had a dip"), r.Days - r.DaysClean, r.Days)) : "") + ".";
             }
             var dips = days.SelectMany(d => d.Dips).ToList();
             var tips = new List<StreamCheck.Tip>();
-            if (vpn) tips.Add(new StreamCheck.Tip { Title = "Switch the VPN off while you trade.", Body = "Every order takes the VPN's route first. Compare: check your line with it on, then off.", Seen = "a VPN is connected" });
+            if (vpn) tips.Add(new StreamCheck.Tip { Title = "Switch the VPN off while you trade.", Body = "Every order takes the VPN's route first. Compare: check your line with it on, then off.", Seen = L.T("a VPN is connected") });
             int wifiDips = dips.Count(d => d.Blame == "wifi");
-            if (wifi && (wifiDips > 0 || (sig >= 0 && sig < 60))) tips.Add(new StreamCheck.Tip { Title = "Use a cable while the market is open.", Body = wifiDips > 0 ? wifiDips + " of this week's dips were on your Wi-Fi." : "Your Wi-Fi signal is weak: dips start there.", Seen = wifiDips > 0 ? "this week's sessions" : "signal " + sig + "%" });
+            if (wifi && (wifiDips > 0 || (sig >= 0 && sig < 60))) tips.Add(new StreamCheck.Tip { Title = "Use a cable while the market is open.", Body = wifiDips > 0 ? string.Format(L.T("{0} of this week's dips were on your Wi-Fi."), wifiDips) : "Your Wi-Fi signal is weak: dips start there.", Seen = wifiDips > 0 ? L.T("this week's sessions") : string.Format(L.T("signal {0}%"), sig) });
             int provDips = dips.Count(d => d.Blame == "provider");
-            if (provDips > 0) { var last = dips.Where(d => d.Blame == "provider").OrderByDescending(d => d.T).First(); tips.Add(new StreamCheck.Tip { Title = "Your provider had " + (provDips == 1 ? "a dip" : provDips + " dips") + " this week.", Body = "If it happens again, make a report: it shows where the loss started.", Seen = last.T.ToString(AdeeboMeter.Draw.Loc("ddd d, h:mm tt"), CultureInfo.CurrentCulture) }); }
+            if (provDips > 0) { var last = dips.Where(d => d.Blame == "provider").OrderByDescending(d => d.T).First(); tips.Add(new StreamCheck.Tip { Title = provDips == 1 ? "Your provider had a dip this week." : string.Format(L.T("Your provider had {0} dips this week."), provDips), Body = "If it happens again, make a report: it shows where the loss started.", Seen = last.T.ToString(AdeeboMeter.Draw.Loc("ddd d, h:mm tt"), CultureInfo.CurrentCulture) }); }
             int farDips = dips.Count(d => d.Blame == "far");
-            if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = "Your broker's side was slow " + (farDips == 1 ? "once" : farDips + " times") + " this week.", Body = "That part isn't your line. Their status page may say why.", Seen = "this week's sessions" });
+            if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = farDips == 1 ? "Your broker's side was slow once this week." : string.Format(L.T("Your broker's side was slow {0} times this week."), farDips), Body = "That part isn't your line. Their status page may say why.", Seen = L.T("this week's sessions") });
             if (!double.IsNaN(cpu) && cpu > 85) tips.Add(new StreamCheck.Tip { Title = "This PC is very busy.", Body = "Close what's using the processor before the open: a busy PC delays everything you click.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             else if (!double.IsNaN(cpu)) tips.Add(new StreamCheck.Tip { Title = "This PC is ready.", Body = "Nothing heavy is running.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             for (int i = 0; i < tips.Count; i++) tips[i].Rank = i + 1;

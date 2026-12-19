@@ -164,7 +164,7 @@ namespace AdeeboMeter
             rows.Add(Tuple.Create(now != null ? 2 : issue != "" ? ilv : !Outages.Ready && here.Count == 0 ? 3 : 0, L.T("This PC"), now != null ? L.T("no internet right now") : issue != "" ? issue + (here.Count > 0 ? " · " + string.Format(L.T("{0} outage(s) today"), here.Count) : "") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : Outages.Ready ? L.T("fine right now") : L.T("reading today's history...")));
             if (snap != null)
             {
-                bool stale = (DateTime.Now - snap.Fetched).TotalHours >= 2;   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
+                bool stale = Clock.Age(snap.Fetched).TotalHours >= 2;   /* 19 Dec (T23-2): a time ahead is never fresh */   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
                 rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("draw My internet once so it knows your provider") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? string.Format(L.T("nothing in the list from {0} - press Refresh"), Ago(snap.Fetched)) : L.T("nothing reported")));
                 if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), OutWhen(mineCc.Start))));
                 foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
@@ -178,7 +178,7 @@ namespace AdeeboMeter
             {
                 var hitEv = snap == null ? null : snap.Countries.FirstOrDefault(e => e.Code.Equals(pl.Cc, StringComparison.OrdinalIgnoreCase));
                 string cn = string.Format(L.T("{0} connections"), pl.Flows.ToString("N0", CultureInfo.CurrentCulture));
-                bool old = snap != null && (DateTime.Now - snap.Fetched).TotalHours >= 2;   /* IDEA-001: an old list can't say "nothing now" - grey, with its age */
+                bool old = snap != null && Clock.Age(snap.Fetched).TotalHours >= 2;   /* IDEA-001: an old list can't say "nothing now" - grey, with its age */
                 rows.Add(Tuple.Create(snap == null ? 3 : hitEv != null ? 4 : old ? 3 : 0, CountryName(pl.Cc),
                     cn + " · " + (snap == null ? L.T("outages not checked") : hitEv != null ? string.Format(L.T("reported since {0}"), OutWhen(hitEv.Start)) : old ? string.Format(L.T("nothing in the list from {0} - press Refresh"), Ago(snap.Fetched)) : L.T("nothing reported"))));
             }

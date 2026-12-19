@@ -78,7 +78,7 @@ namespace AdeeboMeter
             var spells = new List<List<Timeline.Ev>>(); List<Timeline.Ev> cur = null; DateTime lastBad = DateTime.MinValue;
             foreach (var e in evs)
             {
-                if (e.Lv >= 1) { if (cur == null || (e.T - lastBad).TotalMinutes > 20) { cur = new List<Timeline.Ev>(); spells.Add(cur); } cur.Add(e); lastBad = e.T; }
+                if (e.Lv == 1 || e.Lv == 2) {   /* 19 Dec (T42-2): level 3 is information (a new device, a join note), never trouble */  if (cur == null || (e.T - lastBad).TotalMinutes > 20) { cur = new List<Timeline.Ev>(); spells.Add(cur); } cur.Add(e); lastBad = e.T; }
                 else if (cur != null && (e.T - lastBad).TotalMinutes <= 20) cur.Add(e);   /* the "back to normal" belongs to the story */
             }
             string dayName = day == DateTime.Today ? "today" : day == DateTime.Today.AddDays(-1) ? "yesterday" : day.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c);
@@ -88,11 +88,11 @@ namespace AdeeboMeter
                 rows.Add(R(0, "The session", Voice.P("Nothing to talk about " + dayName + ". No drama, no drops. Honestly? That's growth.", "No trouble recorded " + dayName + "."), "Therapy works best on a bad day. Try yesterday, or a date.", "m"));
                 return rows;
             }
-            var worst = spells.OrderByDescending(sp => sp.Sum(e => e.Lv >= 2 ? 3 : e.Lv == 1 ? 1 : 0) + (sp[sp.Count - 1].T - sp[0].T).TotalMinutes / 10).First();
-            var bad = worst.Where(e => e.Lv >= 1).ToList();
+            var worst = spells.OrderByDescending(sp => sp.Sum(e => e.Lv == 2 ? 3 : e.Lv == 1 ? 1 : 0) + (sp[sp.Count - 1].T - sp[0].T).TotalMinutes / 10).First();
+            var bad = worst.Where(e => e.Lv == 1 || e.Lv == 2).ToList();
             DateTime from = worst[0].T, to = worst[worst.Count - 1].T;
-            var low = bad.FirstOrDefault(e => e.Lv >= 2) ?? bad[0];
-            int blame = bad.GroupBy(Layer).OrderByDescending(gr => gr.Count(e => e.Lv >= 2) * 3 + gr.Count()).First().Key;
+            var low = bad.FirstOrDefault(e => e.Lv == 2) ?? bad[0];
+            int blame = bad.GroupBy(Layer).OrderByDescending(gr => gr.Count(e => e.Lv == 2) * 3 + gr.Count()).First().Key;
             var healed = worst.LastOrDefault(e => e.Lv == 0 && e.T > low.T);
             var outs = Outages.Last(m, Math.Max(1, (int)(DateTime.Today - day).TotalDays + 1)).Where(o => !o.EndUnseen && o.From >= from.AddMinutes(-1) && o.From <= to.AddMinutes(1)).ToList();
             double outMin = outs.Sum(o => o.Len.TotalMinutes);
@@ -116,7 +116,7 @@ namespace AdeeboMeter
 
             string title = Voice.P("Network therapy: " + when, "What happened " + dayName);
             rows.Add(new[] { "-1", title, "", "" });
-            int lvl = bad.Any(e => e.Lv >= 2) ? 2 : 1;
+            int lvl = bad.Any(e => e.Lv == 2) ? 2 : 1;
             foreach (var x in ch) rows.Add(R(x[0] == ch[2][0] ? lvl : 3, x[0], x[1], "", "m"));
 
             var md = new StringBuilder("# " + title + "\n\n_" + Hm(from) + "-" + Hm(to) + " · measured on this PC by AdeeboMeter_\n\n");
@@ -182,12 +182,13 @@ namespace AdeeboMeter
         }
         static string Grade(Week w)
         {
-            double sm = double.IsNaN(w.Smooth) ? 0 : w.Smooth, loss = double.IsNaN(w.Loss) ? 0 : w.Loss;
-            if (sm >= 99.9 && w.Outages == 0 && loss < 0.2) return "A+";
-            if (sm >= 99.5 && w.Outages <= 1 && loss < 0.5) return "A";
-            if (sm >= 99 && loss < 1) return "B";
-            if (sm >= 97) return "C";
-            if (sm >= 93) return "D";
+            /* 19 Dec (T18-4): loss and outages count at every grade, and a loss never measured can't earn an A */
+            double sm = double.IsNaN(w.Smooth) ? 0 : w.Smooth, loss = double.IsNaN(w.Loss) ? 0 : w.Loss; bool lossKnown = !double.IsNaN(w.Loss);
+            if (lossKnown && sm >= 99.9 && w.Outages == 0 && loss < 0.2) return "A+";
+            if (lossKnown && sm >= 99.5 && w.Outages <= 1 && loss < 0.5) return "A";
+            if (sm >= 99 && loss < 1 && w.Outages <= 3) return "B";
+            if (sm >= 97 && loss < 3 && w.Outages <= 7) return "C";
+            if (sm >= 93 && loss < 10) return "D";
             return "F";
         }
         static List<string> Burns(Week w, string grade, string isp)

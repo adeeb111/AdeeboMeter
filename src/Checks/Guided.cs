@@ -27,7 +27,7 @@ namespace AdeeboMeter
             var all = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Concat(DevInfo.List("HID", false, out err).Where(d => (d.Present && d.Problem != 0) || (d.Removed != DateTime.MinValue && Clock.Age(d.Removed).TotalHours < 24)))   /* bug-hunt ML-57: a mouse or keyboard that dropped today counts too */
                              .Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
                              .GroupBy(d => d.Id).Select(gr => gr.First()).ToList();
-            if (all.Count == 0) { rows.Add(R(2, "USB devices", err != "" ? err : "Windows lists no USB devices", "", "u")); return rows; }
+            if (all.Count == 0) { rows.Add(R(2, "USB devices", err != "" && err != "cut" ? err : "Windows lists no USB devices", "", "u")); return rows; }
             var mine = q == "" ? all : all.Where(d => d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || d.Class.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             if (q != "" && mine.Count == 0) { rows.Add(R(1, "\"" + q + "\"", "Windows has never seen a USB device by that name - try a shorter word (e.g. headset, mouse, disk), or leave it empty to check them all", "If it was never recognised at all, it may be the cable (charge-only cables carry no data) or the port.", "w")); return rows; }
             int bad = 0, warn = 0; string next = "";

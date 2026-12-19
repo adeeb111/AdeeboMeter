@@ -7696,3 +7696,139 @@ Not measured - the stream's server never answered	未测量 - 流媒体服务器
 Not enough was measured this week to tell.	本周测量的数据不足，无法判断。
 Nothing you did hit a problem - though some of it wasn't measured.	你做的事情都没遇到问题 - 不过有一部分没有测量。
 Couldn't list the installed apps	无法列出已安装的应用
+No answer from your broker yet - nothing measured.	你的券商还没有回应 - 尚未测量任何数据。
+Same certificate - not trusted	相同的证书 - 不受信任
+No real problem - but a few readings above are amber; keep an eye on them.	没有真正的问题 - 但上面有几项读数是琥珀色的，请留意。
+No problem in what could be read - some readings weren't available (see above).	可读取的部分没有问题 - 有些读数不可用（见上文）。
+{0} outage	{0} 次中断
+{0} outages	{0} 次中断
+{0} in all	共 {0}
+longest {0} ({1})	最长 {0}（{1}）
+{0} stream	{0} 次串流
+{0} streams	{0} 次串流
+{0} trading day	{0} 个交易日
+{0} trading days	{0} 个交易日
+no dips	没有波动
+not measured - the server never answered	未测量 - 服务器从未回应
+{0} dip:	{0} 次波动：
+{0} dips:	{0} 次波动：
+{0} watched	监测 {0}
+no rough minutes	没有卡顿的分钟
+{0} rough minute:	{0} 分钟卡顿：
+{0} rough minutes:	{0} 分钟卡顿：
+Apart from the outages below, everything you did ran smooth.	除了下面的中断，你做的一切都很顺畅。
+A smooth week - nothing you did hit a problem.	顺畅的一周 - 你做的事情都没遇到问题。
+Most of this week's trouble: {0} ({1} of {2})	本周大部分问题：{0}（{2} 次中的 {1} 次）
+This week's trouble, biggest share: {0} ({1} of {2})	本周问题，占比最大：{0}（{2} 次中的 {1} 次）
+{0} h	{0} 小时
+{0} h {1} min	{0} 小时 {1} 分钟
+Location off	定位已关闭
+All good	一切正常
+measuring...	正在测量...
+Jitter (how much it wobbles)	抖动（波动有多大）
+Lost pings to the router	到路由器丢失的 ping
+Link speed (falls as signal weakens)	连接速率（信号变弱时下降）
+Adapter errors	网卡错误
+Drops in the last 24 hours	过去 24 小时的断线
+Healthy - calls and video will be fine.	状态良好 - 通话和视频都没问题。
+Usable, with rough patches - fine for browsing, calls may stutter.	可用但有波动 - 浏览没问题，通话可能卡顿。
+Struggling - expect stutters and drops.	状况不佳 - 预计会卡顿和断线。
+Not measured yet - the router hasn't answered a ping.	尚未测量 - 路由器还没回应 ping。
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	看到的信息不足，无法给出建议 - Windows 没有提供 Wi-Fi 扫描或你的信道。
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	由于桌面应用的定位已关闭，Windows 隐藏了 Wi-Fi 名称、信号和附近网络（在工作电脑上通常由 IT 设置）。AdeeboMeter 根据 Windows 仍显示的信息判断你的 Wi-Fi：到路由器的连接、连接速率、网卡错误和 Windows 的断线日志。
+Windows' Wi-Fi power saving is set to maximum on battery.	Windows 的 Wi-Fi 节能在使用电池时设为最大。
+Windows' Wi-Fi power saving is set to maximum when plugged in.	Windows 的 Wi-Fi 节能在接通电源时设为最大。
+Windows' Wi-Fi power saving is set to medium on battery.	Windows 的 Wi-Fi 节能在使用电池时设为中等。
+Windows' Wi-Fi power saving is set to medium when plugged in.	Windows 的 Wi-Fi 节能在接通电源时设为中等。
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	这常导致笔记本断线和卡顿。修复：控制面板 → 电源选项 → 更改计划设置 → 高级 → 无线适配器设置 → 节能模式 → 最高性能。
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	你的路由器在 2.4 GHz 的 {0} 信道，与繁忙的邻居共用。{1} 信道安静得多 - 在路由器的 Wi-Fi 设置中更改（只有 1、6、11 不会重叠）。
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	邻居挤满了 5 GHz 的 {0} 信道。这里 {1} 信道是空的 - 在路由器中设置它。
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	邻居挤满了 5 GHz 的 {0} 信道。这里 {1} 信道安静得多 - 在路由器中设置它。
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	你在 2.4 GHz，但“{0}”在这里也有 {1}，信号 {2}% - 更快也更不拥挤。忘记网络再重新加入，或在路由器里给 5 GHz 频段单独命名。
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	你的电脑一直连着远处的接入点（{0}%），而附近还有另一个“{1}”的接入点，信号 {2}%。关闭再打开 Wi-Fi 会让它选择更近的那个；在网卡的高级设置中提高“漫游积极性”能让它自己切换。
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	与你的网络同名，但硬件不同（{0}）。通常是另外买的接入点或邻居同名的路由器 - 但也可能是伪造的。如果它显示你没预料到的登录页面，不要登录。
+Switch the VPN off while you trade.	交易时关闭 VPN。
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	每个订单都先走 VPN 的路线。对比一下：开着 VPN 检查线路，再关掉检查。
+Use a cable while the market is open.	开盘期间用网线。
+Your Wi-Fi signal is weak: dips start there.	你的 Wi-Fi 信号弱：波动从这里开始。
+{0} of this week's dips were on your Wi-Fi.	本周有 {0} 次波动出在你的 Wi-Fi 上。
+this week's sessions	本周的会话
+signal {0}%	信号 {0}%
+a VPN is connected	已连接 VPN
+Your provider had a dip this week.	你的运营商本周有一次波动。
+Your provider had {0} dips this week.	你的运营商本周有 {0} 次波动。
+If it happens again, make a report: it shows where the loss started.	如果再发生，生成一份报告：它会显示丢包从哪里开始。
+Your broker's side was slow once this week.	本周你的券商那边慢过一次。
+Your broker's side was slow {0} times this week.	本周你的券商那边慢过 {0} 次。
+That part isn't your line. Their status page may say why.	那部分不是你的线路。他们的状态页可能会说明原因。
+This PC is very busy.	这台电脑非常忙。
+Close what's using the processor before the open: a busy PC delays everything you click.	开盘前关掉占用处理器的程序：忙碌的电脑会拖慢你的每次点击。
+This PC is ready.	这台电脑已准备好。
+Nothing heavy is running.	没有运行重的程序。
+Ready to trade	可以交易
+Ready, with care	可以，但需留意
+Not ready	尚未就绪
+Still checking	仍在检查
+Couldn't find your broker	找不到你的券商
+Pick your broker	选择你的券商
+Not watching right now	当前未监测
+Press Check my line for a 20-second look.	按“检查我的线路”看 20 秒。
+The internet answers in {0} ms. Press Check my line to time your broker itself.	互联网在 {0} 毫秒内响应。按“检查我的线路”为你的券商本身计时。
+Choose your broker below and AdeeboMeter checks the line to it.	在下面选择你的券商，AdeeboMeter 会检查到它的线路。
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	券商服务器名称无法解析 - 检查地址，或名称解析（DNS）是否正常。
+Your broker answers in {0} ms	你的券商在 {0} 毫秒内响应
+{0} of {1} knocks lost	{1} 次中丢失 {0} 次
+no dips in {0} market days	{0} 个交易日没有波动
+{0} of {1} market days had a dip	{1} 个交易日中有 {0} 天出现波动
+Pending reboot	待重启
+Power	电源
+Wi-Fi neighbourhood	周边 Wi-Fi
+Below 20% free; plan a clean-up.	可用空间不足 20%；计划清理一下。
+Browsers go direct.	浏览器直接连接。
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	浏览器经由这里连接。如果某网站通过了 AdeeboMeter 的检查却在浏览器中失败，代理就是嫌疑对象。
+Consider a restart: it clears leaked memory and finishes updates.	考虑重启：它能释放泄漏的内存并完成更新。
+Direct to the internet.	直连互联网。
+Memory is high; close unused apps.	内存占用高；关闭不用的应用。
+Not throttled.	没有限速。
+Nothing waiting.	没有待处理的。
+Plenty of room.	空间充足。
+Room to spare.	还有余量。
+The adapter is clean.	网卡没有错误。
+Windows didn't let AdeeboMeter read it.	Windows 不允许 AdeeboMeter 读取它。
+Windows doesn't share the signal strength, so it can't be judged.	Windows 不提供信号强度，因此无法判断。
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	Windows 只与有定位权限的应用共享 Wi-Fi 扫描。已跳过。
+Reinstall	重新安装
+Just run it from here	直接从这里运行
+Keep it	保留
+Remove it anytime from Settings > Apps.	随时可在“设置 > 应用”中移除。
+You're all set.	一切就绪。
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	AdeeboMeter 现在在屏幕右下角，也在开始菜单里。
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	点击它的托盘图标，或按 Ctrl+Alt+A 查看全部。
+That didn't work.	没有成功。
+Remove AdeeboMeter?	移除 AdeeboMeter？
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	它会停止、离开开始菜单，并不再随 Windows 启动。它的设置和历史也会删除 - 你的密钥、积分和自己的伙伴台词会保留。
+AdeeboMeter is removed.	AdeeboMeter 已移除。
+Thanks for giving it a try.	感谢试用。
+Lives quietly in the corner of your screen.	安静地待在屏幕一角。
+No account. No telemetry. Never listens.	无需账户。不收集遥测。从不监听。
+Installs just for you — no administrator rights.	只为你安装 — 无需管理员权限。
+Open AdeeboMeter {0}	打开 AdeeboMeter {0}
+Update to {0}	更新到 {0}
+You already have a newer version ({0}) - this download is older.	你已有更新的版本（{0}）- 这个下载版本更旧。
+You have {0}. Your settings come along.	你有 {0}。你的设置会一起保留。
+Making room...	正在腾出空间...
+Copying AdeeboMeter...	正在复制 AdeeboMeter...
+Bringing your settings along...	正在带上你的设置...
+Adding it to Start and to Settings > Apps...	正在添加到开始菜单和“设置 > 应用”...
+Tidying up older versions...	正在清理旧版本...
+Closing AdeeboMeter...	正在关闭 AdeeboMeter...
+Removing it from Start and Settings > Apps...	正在从开始菜单和“设置 > 应用”中移除...
+No route - Windows has nowhere to send it.	没有路由 - Windows 无处发送。
+Same name, another file	同名，不同文件
+Programs with one name but different files - check the one that isn't where you expect.	同名但文件不同的程序 - 检查不在预期位置的那个。
+Nothing to fix in the checks that ran.	已运行的检查中没有要修复的项。
+{0} of {1} checks ran - press Run security checkup for all of them.	已运行 {0}/{1} 项检查 - 按“运行安全检查”以运行全部。
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	提前停止 - 已运行的步骤没有问题。再运行一次以获得完整答案。
+Stopped early - some steps didn't run.	提前停止 - 有些步骤没有运行。
+Couldn't look inside Windows - trying again in a moment.	无法查看 Windows 内部 - 稍后重试。
+not added while the game's servers are being edited. Press Find my match server again when you're done.	编辑游戏服务器时不会添加。完成后再按“查找对局服务器”。

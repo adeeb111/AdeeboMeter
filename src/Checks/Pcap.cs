@@ -151,6 +151,8 @@ namespace AdeeboMeter
         {
             if (o + 20 > end || (b[o] >> 4) != 4) return null;
             int ihl = (b[o] & 15) * 4, tot = b[o + 2] << 8 | b[o + 3]; if (ihl < 20 || o + ihl > end) return null;
+            /* 19 Dec (T67-8): a total length of 0 is what offload leaves in a capture taken on the sending PC - the frame's own end is used */
+            if (tot == 0) tot = end - o;
             int stop = Math.Min(end, o + Math.Max(tot, ihl));
             var k = new Pkt { Proto = b[o + 9], Ttl = b[o + 8], Src = new IPAddress(Sub(b, o + 12, 4)), Dst = new IPAddress(Sub(b, o + 16, 4)), IpLen = tot, Dscp = b[o + 1] >> 2 };
             if (((b[o + 6] & 0x1F) << 8 | b[o + 7]) != 0) return k;   /* a later fragment: no transport header in it */

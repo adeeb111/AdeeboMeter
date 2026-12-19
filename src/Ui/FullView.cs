@@ -63,7 +63,7 @@ namespace AdeeboMeter
         LiveCapture.SwitchInfo switchInfo; volatile bool switchBusy; string switchErr = ""; DateTime switchStart;
         // What's running
         readonly Panel procPage; readonly DB procList, procInfo, procHead; readonly RoundBox procSearch;
-        List<AppStat> procs = new List<AppStat>(); string procSel; string[] procFacts; string procPathSel = ""; DateTime lastProcs = DateTime.MinValue;
+        List<AppStat> procs = new List<AppStat>(); string procSel; string[] procFacts; string procPathSel = ""; List<string> procOther;   /* T55-1 */ DateTime lastProcs = DateTime.MinValue;
         readonly Dictionary<string, string> procWhere = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); bool whereBusy;
         // Settings
         readonly Panel settingsPage, aboutPage; readonly DB settingsCanvas, aboutCanvas; readonly SlideSwitch detailsBtn; readonly PillButton settingsBtn, aboutBtn, backBtn, onlineChip; readonly ViewButton viewBtn; readonly IconButton gearBtn, dotsBtn; readonly SearchPill headSearch; readonly ThemeSwitch themeSw; Panel tipBar;

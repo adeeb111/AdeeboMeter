@@ -64,9 +64,14 @@ namespace AdeeboMeter
         public static void Use() { lock (k) users++; }
 
         // the download, on a worker thread - only asked for by the map, never on a timer
-        public static void Refresh()
+        public static void Refresh() { Refresh(false); }
+        // asked: a button you pressed ("Try again", "Yes, show countries") - it never waits for the back-off
+        public static void Refresh(bool asked)
         {
-            if (!Cfg.WorldCc || Policy.NoOnline || System.Threading.Interlocked.CompareExchange(ref busyN, 1, 0) != 0) return;
+            if (!Cfg.WorldCc || Policy.NoOnline) return;
+            if (!asked && LastError != "" && Program.LastTried("rir").AddHours(6) > DateTime.UtcNow) return;   /* 19 Dec (T40-3): after a failed download, at most one more try in 6 hours - never 15 MB on every check */
+            if (System.Threading.Interlocked.CompareExchange(ref busyN, 1, 0) != 0) return;
+            Program.MarkTried("rir");
             System.Threading.Tasks.Task.Factory.StartNew(() =>
             {
                 try

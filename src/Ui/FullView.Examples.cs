@@ -33,6 +33,12 @@ namespace AdeeboMeter
                     System.Net.IPAddress ip; string h = v.Split('/')[0];
                     if (t.Id != "subnet" && System.Net.IPAddress.TryParse(h, out ip) && h.Contains(".") && !(h.StartsWith("192.0.2.", StringComparison.Ordinal) || h.StartsWith("198.51.100.", StringComparison.Ordinal) || h.StartsWith("203.0.113.", StringComparison.Ordinal))) bad.Add(t.Id + ": fills in " + v);
                     string host = v.IndexOf("://", StringComparison.Ordinal) > 0 ? new Uri(v).Host : v;
+                    /* 19 Dec (T58-1): host:port, host/path and [IPv6] are judged as the host they name */
+                    host = host.Split('/')[0].Trim();
+                    if (host.StartsWith("[", StringComparison.Ordinal) && host.Contains("]")) host = host.Substring(1, host.IndexOf(']') - 1);
+                    else if (host.Count(ch => ch == ':') == 1) host = host.Substring(0, host.IndexOf(':'));
+                    System.Net.IPAddress ip6;
+                    if (t.Id != "subnet" && host.Contains(":") && System.Net.IPAddress.TryParse(host, out ip6) && ip6.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && !host.StartsWith("2001:db8", StringComparison.OrdinalIgnoreCase) && !ip6.IsIPv6LinkLocal && !System.Net.IPAddress.IsLoopback(ip6)) bad.Add(t.Id + ": IPv6 " + host + " isn't a documentation address (2001:db8::/32)");
                     if (t.Id != "b64" && !host.Contains("\\") && !host.Contains(" ") && System.Text.RegularExpressions.Regex.IsMatch(host, @"^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !System.Text.RegularExpressions.Regex.IsMatch(host, @"(^|\.)example\.(com|net|org)$|\.(pcapng|pcap|crt|cer|pfx|csr|zip|pdf|adeebo|txt)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) bad.Add(t.Id + ": fills in " + v);
                 }
                 foreach (var r in ex.Rows) { int lv; if (!int.TryParse(r[0], out lv) || lv < -1 || lv > 3) bad.Add(t.Id + ": level " + r[0]); if (r[4] != "" && Evidence.Label(r[4]) == "") bad.Add(t.Id + ": evidence " + r[4]); }

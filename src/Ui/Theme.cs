@@ -589,6 +589,9 @@ namespace AdeeboMeter
         public static string BaseMood(Snap s)
         {
             int worst = -1, lv = 0; for (int i = 0; i < 5 && i < s.Path.Length; i++) if (s.Path[i] >= 1 && s.Path[i] <= 2 && s.Path[i] > lv) { lv = s.Path[i]; worst = i; }
+            /* 19 Dec (T30-1): nothing known yet is no smug green face, and an amber headline with no amber leg (a call wobbling) worries it */
+            if (lv == 0 && (s.Waiting || s.Level == 3 || s.Path.All(p => p < 0 || p > 2))) return "speechless";
+            if (lv == 0 && (s.Level == 1 || s.Level == 2)) return s.Level == 2 ? "betrayed" : "worried";
             if (lv == 0) return "smug"; if (lv == 1) return worst == 0 ? "sweaty" : "worried";
             return worst == 0 ? "sweaty" : worst == 1 ? "dizzy" : "betrayed";
         }

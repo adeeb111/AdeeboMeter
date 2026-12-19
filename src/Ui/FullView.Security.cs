@@ -94,8 +94,10 @@ namespace AdeeboMeter
                 int[] n = new int[4]; foreach (var r in res.Values) n[SecLevel(r)]++;
                 int toFix = n[1] + n[2];
                 {
-                    string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 ? L.T("Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
-                    string sub = secBusy ? res.Count + " " + L.T("of") + " " + Security.All.Count : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.") : res.Count + " " + L.T("checks") + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
+                    /* 19 Dec (T60-1): a stopped or single-check run is never headlined as the whole checkup */
+                    bool partial = !secBusy && res.Count > 0 && res.Count < Security.All.Count;
+                    string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
+                    string sub = secBusy ? res.Count + " " + L.T("of") + " " + Security.All.Count : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.") : partial ? string.Format(L.T("{0} of {1} checks ran - press Run security checkup for all of them."), res.Count, Security.All.Count) : res.Count + " " + L.T("checks") + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
                     float numW = res.Count > 0 ? 260 * S : 0, tw = w - 40 * S - numW;
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, sh = Draw.Measure(sub, Draw.fSmall, (int)tw).Height;
                     var card = new RectangleF(x, y, w, Math.Max(76 * S, 18 * S + hh + 4 * S + sh + 18 * S)); Kit.Box(g, card, 14 * S);
@@ -211,6 +213,8 @@ namespace AdeeboMeter
         public string SecurityText()
         {
             var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " security checkup · " + secAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+            int ran; lock (secRes) ran = secRes.Count;
+            if (ran < Security.All.Count) sb.AppendLine("Partial: " + ran + " of " + Security.All.Count + " checks ran.");   /* T60-1 */
             string[] lab = { "good", "worth a look", "risky", "can't tell" };
             lock (secRes) foreach (var c in Security.All) { List<string[]> r; if (!secRes.TryGetValue(c.Id, out r)) continue; foreach (var o in r) sb.AppendLine("[" + lab[int.Parse(o[0], CultureInfo.InvariantCulture)] + "] " + o[1] + ": " + o[2] + (o[3] != "" ? "  - " + o[3] : "")); }
             return sb.ToString();

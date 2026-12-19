@@ -45,7 +45,7 @@ namespace AdeeboMeter
                         using (var e = r.ReadEvent())
                         {
                             if (e == null) break;
-                            if (e.TimeCreated == null) continue;
+                            if (e.TimeCreated == null || e.TimeCreated > DateTime.Now.AddMinutes(5)) continue;   /* T31-1: ahead of now - the clock moved */
                             string key = "sys:" + (e.RecordId.HasValue ? e.RecordId.Value.ToString(CultureInfo.InvariantCulture) : e.TimeCreated.Value.Ticks.ToString(CultureInfo.InvariantCulture));
                             var t = e.TimeCreated.Value; string prov = e.ProviderName ?? "";
                             var p = e.Properties;

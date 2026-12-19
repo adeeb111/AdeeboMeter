@@ -47,6 +47,7 @@ namespace AdeeboMeter
             return insidePage;
         }
         void StyleInsideModes() { foreach (Control c in insideModes.Controls) { var b = c as PillButton; if (b != null) b.Selected = (string)b.Tag == insideMode; } }
+        DateTime insideFailed = DateTime.MinValue;
         void LoadInside()
         {
             if (insideBusy) return; insideBusy = true; insideList.Invalidate();
@@ -62,8 +63,9 @@ namespace AdeeboMeter
                     foreach (var r in roots.OrderBy(r => r.Orphan).ThenBy(r => r.Pid)) walk(r, 0);
                     sv = Svc.List(); st = Startup.List(); sbe = Startup.ByExe();
                 }
-                catch (Exception e) { Program.Log("inside: " + e.Message); }
-                try { BeginInvoke((Action)delegate { insideBusy = false; exePathCache.Clear(); treeRows = rows; treeBy = by; svcs = sv; startups = st; startupByExe = sbe; insideList.Invalidate(); insideInfo.Invalidate(); }); } catch { insideBusy = false; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("inside: " + e.Message); rows = null; }
+                /* 19 Dec (T74-2): a refresh that failed keeps the list being read, and paint doesn't retry it in a loop (insideFailed) */
+                try { BeginInvoke((Action)delegate { insideBusy = false; if (rows == null) { insideFailed = DateTime.Now; if (treeRows == null) insideList.Invalidate(); return; } insideFailed = DateTime.MinValue; exePathCache.Clear(); treeRows = rows; treeBy = by; svcs = sv; startups = st; startupByExe = sbe; insideList.Invalidate(); insideInfo.Invalidate(); }); } catch { insideBusy = false; }
             });
         }
 
@@ -113,7 +115,13 @@ namespace AdeeboMeter
             g.TranslateTransform(insideList.AutoScrollPosition.X, insideList.AutoScrollPosition.Y);
             Begin(insideList);
             float x = 14 * S, y = 8 * S, w = insideList.ClientSize.Width - 22 * S;
-            if (treeRows == null) { if (!insideBusy) LoadInside(); using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Looking inside Windows..."), Draw.fBody, mb, x, y); return; }
+            if (treeRows == null)
+            {
+                bool failed = insideFailed != DateTime.MinValue && Clock.Age(insideFailed).TotalSeconds < 30;
+                if (!insideBusy && !failed) LoadInside();
+                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T(failed ? "Couldn't look inside Windows - trying again in a moment." : "Looking inside Windows..."), Draw.fBody, mb, x, y);
+                return;
+            }
             var items = InsideItems(); float rh = 40 * S;
             int first = (int)Math.Max(0, (-insideList.AutoScrollPosition.Y - y) / rh), last = first + (int)(insideList.ClientSize.Height / rh) + 2;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))

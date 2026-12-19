@@ -32,7 +32,7 @@ namespace AdeeboMeter
             var s = M.Latest; var now = DateTime.Now; var c = CultureInfo.InvariantCulture;
             var mins = Cases.Minutes(now.AddMinutes(-30), now); var wifi = mins.Wifi.Where(z => !double.IsNaN(z) && z > 0).ToList();
             string kindNow; lock (M.L) kindNow = M.AdapterKind ?? ""; string link = kindNow.IndexOf("Wi", StringComparison.OrdinalIgnoreCase) >= 0 ? "w" : kindNow == "LAN" ? "c" : "";   /* the connection now, not the last 30 minutes */
-            var lv = new StringBuilder().Append(Math.Max(0, Math.Min(3, s.Level))); for (int i = 0; i < 5; i++) lv.Append(i < s.Path.Length ? Math.Max(0, Math.Min(3, s.Path[i])) : 3);
+            var lv = new StringBuilder().Append(Math.Max(0, Math.Min(3, s.Shown)));   /* 19 Dec (T33-3): still checking travels as unknown (3), never "All good" */ for (int i = 0; i < 5; i++) lv.Append(i < s.Path.Length ? Math.Max(0, Math.Min(3, s.Path[i])) : 3);
             int outs = 0; try { outs = Outages.Last(M, 1).Count; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             string nums = string.Join(",", new[] { QrNum(s.GwMs, 0), QrNum(s.Ping, 0), QrNum(s.Jitter, 1), QrNum(s.LossPct, 1), QrNum(s.DnsMs, 0), QrNum(s.Down, 1), QrNum(s.Up, 1), QrNum(s.Cpu, 0), QrNum(s.Mem, 0), link == "w" && wifi.Count > 0 ? QrNum(wifi[wifi.Count - 1], 0) : "", outs.ToString(c), link });
             var net = new StringBuilder(); foreach (var v in s.NetHist.Skip(Math.Max(0, s.NetHist.Length - 30))) net.Append(QrMs(v));

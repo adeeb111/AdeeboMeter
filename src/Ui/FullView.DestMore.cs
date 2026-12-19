@@ -30,7 +30,7 @@ namespace AdeeboMeter
                 using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("See the way there on the map"), Draw.fBodyB, ib, x + 40 * S, y + 12 * S);
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Uses the registries' country lists, read on this PC"), Draw.fSmall, mb, x + 40 * S, y + 34 * S);
                 var yes = MkPill(g, L.T("Yes, show countries"), x + w - 14 * S - g.MeasureString(L.T("Yes, show countries"), Draw.fBody).Width - 28 * S, y + 16 * S, true);
-                Act(destCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(); destCanvas.Invalidate(); }, L.T("Yes, show countries"));
+                Act(destCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); destCanvas.Invalidate(); }, L.T("Yes, show countries"));
                 return card0.Bottom + 14 * S;
             }
             // you, then each country the answering hops are registered in (in order, repeats folded), then the destination
@@ -71,7 +71,7 @@ namespace AdeeboMeter
                 {
                     bool failed = !RirCountry.Busy && !RirCountry.Fresh() && RirCountry.LastError != "";
                     g.DrawString(failed ? L.T("Couldn't get the country lists") : RirCountry.Busy || !RirCountry.Fresh() ? L.T("Getting the country lists (once a month)...") + " " + L.T("Check again when they're here.") : L.T("No country in the registry lists for this address"), Draw.fSmall, mut, new RectangleF(tx, ty, tw, 40 * S));
-                    if (failed) { var tr = new RectangleF(tx, ty + 22 * S, g.MeasureString(L.T("Try again"), Draw.fSmall).Width, 20 * S); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fSmall, lb, tr.X, tr.Y); Act(destCanvas, tr, delegate { RirCountry.Refresh(); destCanvas.Invalidate(); }, L.T("Try again")); }
+                    if (failed) { var tr = new RectangleF(tx, ty + 22 * S, g.MeasureString(L.T("Try again"), Draw.fSmall).Width, 20 * S); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fSmall, lb, tr.X, tr.Y); Act(destCanvas, tr, delegate { RirCountry.Refresh(true); destCanvas.Invalidate(); }, L.T("Try again")); }
                 }
                 else
                 {

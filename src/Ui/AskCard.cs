@@ -63,11 +63,14 @@ namespace AdeeboMeter
             int maxH = (int)(Screen.FromPoint(Cursor.Position).WorkingArea.Height * 0.85);
             if (h > maxH)
             {
+                /* 19 Dec (T72-1): the cut is made in the middle - the last paragraph (the question, what OK means) always stays */
                 var lines = msg.Replace("\r\n", "\n").Split('\n').ToList(); int cut = 0;
+                int gap = lines.LastIndexOf(""); var tail = gap > 0 && lines.Count - gap <= 4 ? lines.Skip(gap).ToList() : lines.Skip(lines.Count - 1).ToList();
+                lines = lines.Take(lines.Count - tail.Count).ToList();
                 while (lines.Count > 3 && h > maxH)
                 {
                     lines.RemoveAt(lines.Count - 1); cut++;
-                    msg = string.Join("\n", lines) + "\n… (" + cut + " " + L.T("more lines") + ")";
+                    msg = string.Join("\n", lines) + "\n… (" + cut + " " + L.T("more lines") + ")\n" + string.Join("\n", tail);
                     th = Draw.Measure(msg, Draw.fBody, (int)tw).Height; h = (int)(28 * S + ch + Math.Max(th, 44 * S) + 26 * S + bh + 22 * S);
                 }
                 h = Math.Min(h, maxH);

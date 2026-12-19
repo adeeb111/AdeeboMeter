@@ -37,7 +37,8 @@ namespace AdeeboMeter
         {
             if (on && gameAway != DateTime.MinValue) { roomStartMs += Math.Max(0, LearnGames.Mono.ElapsedMilliseconds - quickAway);   /* hunt-5: the escape room on the monotonic clock too */ outStartMs += Math.Max(0, LearnGames.Mono.ElapsedMilliseconds - quickAway); if (quick != null) quick.StartMs += Math.Max(0, LearnGames.Mono.ElapsedMilliseconds - quickAway); gameAway = DateTime.MinValue; }
             if (gameTimer == null) { gameTimer = new System.Windows.Forms.Timer { Interval = 1000 }; FormClosed += delegate { gameTimer.Dispose(); }; gameTimer.Tick += delegate { if (!learnPage.Visible || !Visible || !learnSel.StartsWith("game:", StringComparison.Ordinal)) { gameTimer.Stop(); gameAway = DateTime.UtcNow; quickAway = LearnGames.Mono.ElapsedMilliseconds; return; } learnInfo.Invalidate(); }; }
-            if (on && !gameTimer.Enabled) gameTimer.Start(); else if (!on && gameTimer.Enabled) gameTimer.Stop();
+            if (on && !gameTimer.Enabled) gameTimer.Start();
+            else if (!on && gameTimer.Enabled) { gameTimer.Stop(); if (gameAway == DateTime.MinValue) { gameAway = DateTime.UtcNow; quickAway = LearnGames.Mono.ElapsedMilliseconds; } }   /* 19 Dec (T70-3): another game was opened - the clock waits for you here too */
         }
         static string Clock2(int secs) { return (secs / 60).ToString(CultureInfo.InvariantCulture) + ":" + (secs % 60).ToString("00", CultureInfo.InvariantCulture); }
         static float GameHead(Graphics g, string id, float x, float y, float w)

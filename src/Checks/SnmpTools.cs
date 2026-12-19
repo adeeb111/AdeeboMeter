@@ -111,7 +111,9 @@ namespace AdeeboMeter
                 return new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : S(descr, i, "", null), a, o, sp, e1, e2, d1, d2, cr, Alias = S(alias, i, "", null), down, errs = Math.Max(e1, 0) + Math.Max(e2, 0) + Math.Max(cr, 0) > 0 };
             }).OrderBy(r => r.down ? 0 : r.errs ? 1 : 2).ThenBy(r => r.i, Comparer<string>.Create(IdxCmp)).ToList();
             int nDown = list.Count(r => r.down), nErr = list.Count(r => r.errs);
-            rows.Add(R(nDown > 0 ? 1 : nErr > 0 ? 1 : 0, ep.ToString(), list.Count + " interfaces · " + list.Count(r => r.o == "up") + " up · " + nDown + " admin up but down · " + nErr + " with errors", "Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing. " + Hint, "m"));
+            /* 19 Dec (T47-1): a count is only said for the columns that were read - "0 with errors" from unread columns isn't a fact */
+            bool stateRead = list.Any(r => r.o != "n/a" && r.a != "n/a"), errRead = list.Any(r => r.e1 >= 0 || r.e2 >= 0 || r.cr >= 0);
+            rows.Add(R(nDown > 0 ? 1 : nErr > 0 ? 1 : !stateRead || !errRead ? 3 : 0, ep.ToString(), list.Count + " interfaces · " + (stateRead ? list.Count(r => r.o == "up") + " up · " + nDown + " admin up but down" : "up/down not read") + " · " + (errRead ? nErr + " with errors" : "errors not read"), "Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing. " + Hint, "m"));
             // what changed since the last run on this device, port by port (by ifIndex - a renamed port is still the same port)
             var now = new IfSnap { At = DateTime.Now, Up = upt };
             foreach (var r in list) { now.P[r.i] = new[] { r.e1, r.e2, r.cr, r.d1, r.d2 }; now.Oper[r.i] = r.o; now.Name[r.i] = r.Name; var dv = V(disc, r.i); if (dv != null) now.Disc[r.i] = Snmp.Text(dv, "", null); }

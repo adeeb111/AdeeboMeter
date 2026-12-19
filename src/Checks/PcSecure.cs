@@ -116,7 +116,8 @@ namespace AdeeboMeter
                                     {
                                         if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;
                                         DateTime t; DateTime.TryParseExact(Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
-                                        if (seen.Add(n)) l.Add(new App { Name = n, Version = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim(), Installed = t });
+                                        string ver = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim();
+                                        if (seen.Add(n + "|" + ver)) l.Add(new App { Name = n, Version = ver, Installed = t });   /* 19 Dec (T53-1): a second copy at another version is its own entry - an old one can't hide behind the new */
                                     }
                     }
                     catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; Program.Log("pcsecure apps: " + e.Message); }
@@ -200,12 +201,13 @@ namespace AdeeboMeter
             // review 2 Dec: three answers, never "secure" - nothing risky found, some of it not checked, or things to fix. A check
             // finds known risks; it can't prove a PC is safe.
             int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && ((r.Length > 4 && r[4] == "u") || r[2].StartsWith("off", StringComparison.Ordinal) || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
-            string v = bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
+            string v = bad.Count == 0 && stopped ? "Stopped early - nothing risky in what was checked, but not every part ran"   /* 19 Dec (T15-12) */
+                : bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
-            top.Add(R(bad.Count == 0 ? (unk > 0 ? 3 : 0) : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "It looks for known risks - no check can prove a PC is safe.", "i", bad.Count > 0 ? bad[0][5] : ""));
+            top.Add(R(bad.Count == 0 ? (unk > 0 || stopped ? 3 : 0) : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "It looks for known risks - no check can prove a PC is safe.", "i", bad.Count > 0 ? bad[0][5] : ""));
             top.AddRange(rows); return top;
         }
     }

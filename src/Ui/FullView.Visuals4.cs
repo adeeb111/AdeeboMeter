@@ -29,6 +29,9 @@ namespace AdeeboMeter
         string RV(string prefix) { var r = RRow(prefix); return r == null ? "" : r[2]; }
         int RLv(string prefix) { var r = RRow(prefix); int v; return r != null && int.TryParse(r[0], out v) && v >= 1 && v <= 2 ? v : -1; }
         static int Lv(string[] r) { int v; return r != null && int.TryParse(r[0], out v) && v >= 1 && v <= 2 ? v : -1; }
+        // 19 Dec (T30-2): a row's colour - grey for a step that couldn't be checked, never the green of a pass
+        static bool Unk(string[] r) { return r != null && r.Length > 0 && r[0] == "3"; }
+        static Color LvC(string[] r) { int l = Lv(r); return l == 2 ? Theme.Red : l == 1 ? Theme.Amber : Unk(r) ? Theme.Muted : Theme.Green; }
         static string P(string v, int i) { var p = (v ?? "").Split(Dot, StringSplitOptions.None); return i < p.Length ? p[i].Trim() : ""; }
         static string Or(string a, string b) { return string.IsNullOrEmpty(a) ? b : a; }
         static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k) + "…"; }   /* bug-hunt ML-174: never half an emoji */

@@ -35,15 +35,15 @@ namespace AdeeboMeter
         }
         // Windows' own list of every root Microsoft trusts (the Certificate Trust List it downloads with its updates) is kept in
         // the registry, signed by Microsoft: a public root newer than this version's snapshot is found there. Read once.
-        static byte[] ctl; static readonly object ctlLock = new object();
+        static byte[] ctl; static DateTime ctlAt; static readonly object ctlLock = new object();   /* T66-1: an empty read is tried again after 10 min */
         static bool InWindowsList(X509Certificate2 root)
         {
             byte[] tp; try { tp = root.GetCertHash(); } catch (System.Security.Cryptography.CryptographicException) { return false; }
             lock (ctlLock)
             {
-                if (ctl == null)
+                if (ctl == null || (ctl.Length == 0 && Clock.Age(ctlAt).TotalMinutes >= 10))
                 {
-                    ctl = Array.Empty<byte>();
+                    ctl = Array.Empty<byte>(); ctlAt = DateTime.Now;
                     try
                     {
                         using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate"))

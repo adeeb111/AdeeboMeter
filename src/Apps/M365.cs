@@ -76,6 +76,14 @@ namespace AdeeboMeter
             }
             return r;
         }
+        /* 19 Dec (T62-3): a name alone isn't the app - a same-named exe outside the places Windows and Office install to (a teams.exe in
+           Downloads) isn't labelled Teams. A path Windows won't show stays counted (can't tell isn't proof of an impostor). */
+        static bool Installed(int pid)
+        {
+            Func<Environment.SpecialFolder, string> sf = k => { try { return Environment.GetFolderPath(k); } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } };
+            return Native.InstalledPlace(pid, sf(Environment.SpecialFolder.ProgramFiles), sf(Environment.SpecialFolder.ProgramFilesX86), sf(Environment.SpecialFolder.Windows),
+                                         Path.Combine(sf(Environment.SpecialFolder.LocalApplicationData), "Microsoft"));
+        }
         // pid → family name, including WebView2 helpers whose parent is Teams or Outlook
         public static Dictionary<int, string> FamilyByPid()
         {
@@ -83,7 +91,7 @@ namespace AdeeboMeter
             foreach (var p in by.Values)
             {
                 string n = Path.GetFileNameWithoutExtension(p.Name ?? "").ToLowerInvariant();
-                foreach (var f in Families) if (f[1].Split('|').Contains(n)) { d[p.Pid] = f[0]; break; }
+                foreach (var f in Families) if (f[1].Split('|').Contains(n)) { if (Installed(p.Pid)) d[p.Pid] = f[0]; break; }
             }
             foreach (var p in by.Values)
             {

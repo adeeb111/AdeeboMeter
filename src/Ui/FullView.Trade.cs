@@ -150,7 +150,7 @@ namespace AdeeboMeter
                         new[] { "JITTER", double.IsNaN(jit) ? "-" : Ms(jit) + " ms", double.IsNaN(jit) ? "" : jit < 10 ? L.T("steady") : L.T("jumpy") },
                         new[] { "LOSS (1 MIN)", n == 0 ? "-" : (lost * 100 / n).ToString(CultureInfo.CurrentCulture) + "%", n == 0 ? L.T("not measured") : lost == 0 ? L.T("no drops") : lost + L.T(" lost") },
                         new[] { "YOUR ROUTER", last == null ? "-" : last.RouterLost ? L.T("no reply") : double.IsNaN(last.Router) ? "-" : Ms(last.Router) + " ms", last == null ? "" : last.Wifi ? (last.Signal >= 0 ? "Wi-Fi " + last.Signal + "%" : L.T("Wi-Fi, signal hidden")) : L.T("cable") },   /* AM-CG-129: Wi-Fi with location off is still Wi-Fi */
-                        new[] { "LAST HICCUP", lastDip == null ? "-" : lastDip.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), lastDip == null ? L.T("none today") : WatchKit.BlameName(lastDip.Blame, Trading.FarName) } };
+                        new[] { "LAST HICCUP", lastDip == null ? "-" : lastDip.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), lastDip == null ? (day != null && (Heard(day) || samples.Any(z => !double.IsNaN(z.Far))) ? L.T("none today") : L.T("not measured")) : WatchKit.BlameName(lastDip.Blame, Trading.FarName) } };
                     float tw = (w - 44 * S - 4 * 10 * S) / 5;
                     for (int i = 0; i < 5; i++)
                     {
@@ -173,7 +173,7 @@ namespace AdeeboMeter
                 }
                 else
                 {
-                    string one = day == null ? L.T("No checks yet today.") : day.Dips.Count == 0 ? L.T("Fine all session so far.") : L.T("Slow moments today: ") + day.Dips.Count + " · " + L.T("last at ") + day.Dips.Last().T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + day.Dips.Last().Evidence;
+                    string one = day == null ? L.T("No checks yet today.") : day.Dips.Count == 0 ? (Heard(day) || samples.Any(z => !double.IsNaN(z.Far)) ? L.T("Fine all session so far.") : L.T("No answer from your broker yet - nothing measured.")) :   /* 19 Dec (T15-7) */ L.T("Slow moments today: ") + day.Dips.Count + " · " + L.T("last at ") + day.Dips.Last().T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + day.Dips.Last().Evidence;
                     g.DrawString(one, Draw.fBody, sub, new RectangleF(cx2, cy2, w - 44 * S, 40 * S));
                     if (day != null && day.Dips.Count > 0 && Cfg.History) { var lt = day.Dips.Last().T; Act(tradeCanvas, new RectangleF(cx2, cy2, w - 44 * S, 40 * S), delegate { OpenTimeAt(lt, L.T("Markets") + " - " + L.T("slow moment")); }); }   /* the last slow moment in History */
                 }

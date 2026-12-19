@@ -247,7 +247,15 @@ namespace AdeeboMeter
                 else if (disk.Lv == 2) Say(r, 2, "Your disk is flat out", "Everything that reads or writes waits on it - see what's using it");
                 else if (room != null && room.Lv == 2) Say(r, 2, "Your drive is nearly full", "Windows needs free space for updates, the page file and temp files - see what fills it");
                 else if (cpu.Lv == 1 || mem.Lv == 1 || disk.Lv == 1) Say(r, 1, "Your PC is busy, not stuck", top != null ? "Busiest app: " + top.Name : "");
-                else Say(r, 0, "Your PC has room to spare right now", "Processor, memory and disk all have headroom");
+                else
+                {
+                    /* 19 Dec (T17-4): the kept PC Care answers count too - Home and PC Care lead with them, Ask mustn't say all is well beside them */
+                    SectionSay.Tile kept = null;
+                    try { kept = SectionSay.PcTiles(t => ToolMemory.Latest(t, 7 * 1440)).Where(t => t.Known && !t.Info && t.Lv == 2).FirstOrDefault(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                    if (kept != null) { Say(r, 1, "Right now it has room - but a recent check found a problem", kept.Title + ": " + kept.Line); r.Acts.Add(new[] { "Open PC Care", "care" }); }
+                    else if (cpu.Lv == 3 || mem.Lv == 3 || disk.Lv == 3) Say(r, 3, "Can't call it fine yet - some of it isn't measured", "Not measured: " + string.Join(", ", new[] { cpu, mem, disk }.Where(f => f.Lv == 3).Select(f => f.Name.ToLowerInvariant())));   /* 19 Dec (T45-1) */
+                    else Say(r, 0, "Your PC has room to spare right now", "Processor, memory and disk all have headroom");
+                }
                 r.Acts.Add(new[] { "Investigate", CaseOf(id) }); r.Acts.Add(new[] { "See what's using it", "procs" });
                 if (room != null && Bad(room.Lv)) r.Acts.Add(new[] { "Open My storage", "storage" });
                 return r;
@@ -280,7 +288,7 @@ namespace AdeeboMeter
             // the three numbers that tell this story
             if (realtime) r.Facts.AddRange(cpu.Lv == 2 && router.Lv < 2 && loss.Lv == 0 ? new[] { inet, jit, cpu } : mem.Lv == 2 && router.Lv < 2 && loss.Lv == 0 ? new[] { inet, jit, mem } : new[] { inet, jit, loss });
             else if (id == "site") r.Facts.AddRange(new[] { dns, router, inet });
-            else r.Facts.AddRange(new[] { router, dns, loss.Lv >= 1 ? loss : inet });
+            else r.Facts.AddRange(new[] { router, dns, Bad(loss.Lv) ? loss : inet });
             if (r.Title.Contains("memory") && !r.Facts.Contains(mem)) r.Facts.Add(mem);
             r.Acts.Add(new[] { "Investigate", CaseOf(id) });
             if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS speed test", "tool:dnsrace" });   /* 19 Dec (T10-1): the DNS race - "dns" is no tool */
