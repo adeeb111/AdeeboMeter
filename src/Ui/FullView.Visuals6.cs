@@ -161,7 +161,7 @@ namespace AdeeboMeter
                 var ev = Res().Where(o => System.Text.RegularExpressions.Regex.IsMatch(o[1], @"^\d{1,2}:\d{2}")).Select(o => new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture) }).ToList();
                 return Timeline(g, x, y, w, st, trade ? "THE SESSION, SLOW MOMENT BY SLOW MOMENT" : "THE STREAM, DROP BY DROP", ev, Or(RV(trade ? "Slow moments" : "Drops"), "Each moment with who caused it - your PC, the Wi-Fi, home, the provider or the far end."));
             }
-            var r = VisCard(g, x, y, w, 250 * S, trade ? Kit.Sent("THE SESSION") + " · " + WatchKit.BlameName("far", s.Far).ToUpperInvariant() : Kit.Sent("THE STREAM") + " · " + s.What.ToUpperInvariant(), st);
+            var r = VisCard(g, x, y, w, 250 * S, trade ? Kit.Sent("THE SESSION") + " · " + L.T(WatchKit.BlameName("far", s.Far)).ToUpperInvariant() : Kit.Sent("THE STREAM") + " · " + s.What.ToUpperInvariant(), st);
             float gx = r.X + 50 * S, gy = r.Y + 40 * S, gw = r.Width - 70 * S, gh = 130 * S; double mins = Math.Max(1, s.Length.TotalMinutes); int idx = trade ? 2 : 1;
             var vals = s.Line.Where(p => p.Length > idx && p[idx] >= 0).Select(p => (double)p[idx]).ToList(); double max = Math.Max(trade ? 20 : 5, vals.Count > 0 ? vals.Max() * 1.15 : 1);
             Func<double, float> X = m => gx + gw * (float)Math.Max(0, Math.Min(1, m / mins)); Func<double, float> Y = v => gy + gh - gh * (float)Math.Min(1, v / max);
@@ -177,7 +177,7 @@ namespace AdeeboMeter
             VText(g, max.ToString("0", CultureInfo.CurrentCulture) + (trade ? " ms" : " Mb/s"), Draw.fTiny, Theme.Sub, r.X + 8 * S, gy - 4 * S);
             VText(g, s.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, Theme.Sub, gx, gy + gh + 4 * S); var es = s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); VText(g, es, Draw.fTiny, Theme.Sub, gx + gw - g.MeasureString(es, Draw.fTiny).Width, gy + gh + 4 * S);
             float lx = gx; var tally = s.Tally();
-            foreach (var kv in tally.Where(z => z.Value > 0)) { Color c; if (!BlameCol.TryGetValue(kv.Key, out c)) c = VSlate; Theme.Fill(g, new RectangleF(lx, gy + gh + 24 * S, 12 * S, 10 * S), 3 * S, c); string t = kv.Value + " " + WatchKit.BlameName(kv.Key, s.Far); VText(g, t, Draw.fSmall, Theme.Ink, lx + 16 * S, gy + gh + 21 * S); lx += 40 * S + g.MeasureString(t, Draw.fSmall).Width; }
+            foreach (var kv in tally.Where(z => z.Value > 0)) { Color c; if (!BlameCol.TryGetValue(kv.Key, out c)) c = VSlate; Theme.Fill(g, new RectangleF(lx, gy + gh + 24 * S, 12 * S, 10 * S), 3 * S, c); string t = kv.Value + " " + L.T(WatchKit.BlameName(kv.Key, s.Far));   /* 19 Dec: drawn in the app, so translated */ VText(g, t, Draw.fSmall, Theme.Ink, lx + 16 * S, gy + gh + 21 * S); lx += 40 * S + g.MeasureString(t, Draw.fSmall).Width; }
             VFoot(g, r, trade ? "The line is the broker's answer time each minute; each band is a slow moment, coloured by who caused it." : "The line is the download each minute; each band is a drop, coloured by who caused it.");
             return r.Bottom + 14 * S;
         }

@@ -134,7 +134,7 @@ namespace AdeeboMeter
             string sv = (service ?? "").Trim().ToLowerInvariant(); var ing = Ingest.FirstOrDefault(z => sv == "" ? z[0] == "twitch" : z[0] == sv || string.Equals(z[1], sv, StringComparison.OrdinalIgnoreCase));
             string host = ing != null ? ing[2] : sv, name = ing != null ? ing[1] : sv;
             rows.AddRange(Pc(m, ref warn));
-            var spd = SpeedTest.Last; double upl = spd != null && (DateTime.Now - spd.T).TotalHours < 24 && !spd.NoUpload ? spd.Up : double.NaN, need = kbps / 1000.0;
+            var spd = SpeedTest.Last; double upl = spd != null && Clock.Age(spd.T).TotalHours < 24 && !spd.NoUpload ? spd.Up : double.NaN, need = kbps / 1000.0;
             if (double.IsNaN(upl)) { warn++; rows.Add(R(1, "Your upload", "not measured today", "Press Test my speed on the home page first - the check needs your real upload.", "u")); }
             else { bool tight = upl < need * 1.5; if (tight) warn++; rows.Add(R(upl < need ? 2 : tight ? 1 : 0, "Your upload", SpeedTest.Mbps(upl) + " Mbps (measured " + spd.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")", tight ? "Too little room - a stream needs about 1.5x its bitrate to stay smooth." : "", "m")); }
             double safe = double.IsNaN(upl) ? double.NaN : Math.Floor(upl * 0.7 * 10) / 10;

@@ -187,10 +187,10 @@ namespace AdeeboMeter
             var a = me == null ? PointF.Empty : WorldMap.Proj(me.Lon, me.Lat, mr); int topN = v.Places.Count > 0 ? Math.Max(1, v.Places.Max(p => p.Flows)) : 1;
             foreach (var p in v.Places.Take(max).Reverse())   /* the biggest drawn last, on top */
             {
-                var c = WorldMap.Find(p.Cc); if (c == null || c == me) continue;
+                var c = WorldMap.Find(p.Cc); if (c == null) continue;
                 var b = WorldMap.Proj(c.Lon, c.Lat, mr); float share = (float)(Math.Log(1 + p.Flows) / Math.Log(1 + topN));
                 var col = AppColor(ranks, p.Apps.Count > 0 ? p.Apps[0].Key : null);
-                if (me == null) { using (var db0 = new SolidBrush(Color.FromArgb(p.Active > 0 ? 230 : 150, col))) g.FillEllipse(db0, b.X - (3 + 3 * share) * S, b.Y - (3 + 3 * share) * S, (6 + 6 * share) * S, (6 + 6 * share) * S); continue; }
+                if (me == null || c == me) {   /* 19 Dec (H5-25): your own country gets its dot too - no line to itself */ using (var db0 = new SolidBrush(Color.FromArgb(p.Active > 0 ? 230 : 150, col))) g.FillEllipse(db0, b.X - (3 + 3 * share) * S, b.Y - (3 + 3 * share) * S, (6 + 6 * share) * S, (6 + 6 * share) * S); continue; }
                 var mid = new PointF((a.X + b.X) / 2, Math.Min(a.Y, b.Y) - Math.Abs(b.X - a.X) * 0.18f - 6 * S);
                 int alpha = (int)(110 + 100 * share + (p.Active > 0 ? 40 * glow : 0)); alpha = Math.Max(60, Math.Min(245, alpha));
                 using (var pen = new Pen(Color.FromArgb(alpha, col), (1.2f + 2f * share) * S))

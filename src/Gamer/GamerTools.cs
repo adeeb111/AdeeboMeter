@@ -156,7 +156,8 @@ namespace AdeeboMeter
             if (server == null) { rows.Add(R(1, "No answers", "none of " + g.Name + "'s servers answered in the recorded days", "", "m")); return rows; }
             var slots = perSlot[server].Where(x => x.Value.N >= 30)   /* bug-hunt ML-52: half an hour of minutes, at least, before an hour can be "the best time" */
                 .Select(x => new { D = x.Key / 24, H = x.Key % 24, Avg = x.Value.Avg, P95 = x.Value.P95, Loss = x.Value.Loss })
-                .Select(x => new { x.D, x.H, x.Avg, x.Loss, Score = x.P95 + 20 * (double.IsNaN(x.Loss) ? 0 : x.Loss) }).Where(x => !double.IsNaN(x.Score)).ToList();
+                .Where(x => !double.IsNaN(x.Loss))   /* 19 Dec: an hour with loss unknown isn't scored as no loss */
+                .Select(x => new { x.D, x.H, x.Avg, x.Loss, Score = x.P95 + 20 * x.Loss }).Where(x => !double.IsNaN(x.Score)).ToList();
             if (slots.Count < 3) { rows.Add(R(1, "Not enough yet", "need a few different hours recorded", "", "u")); return rows; }
             var c = CultureInfo.CurrentCulture; var dn = c.DateTimeFormat.DayNames;
             Func<int, string> hr = h => h.ToString("00", c) + ":00";
@@ -178,11 +179,16 @@ namespace AdeeboMeter
             {
                 var b = Best(g); var v = b == null ? Array.Empty<double>() : gp.Stat(g.Id, b).Window(60, 3600);
                 return new { G = g, B = b, Avg = GameStat.Avg(v), Loss = GameStat.Loss(v), Jit = GameStat.Jitter(v), N = v.Count(x => !double.IsNaN(x)) };
-            }).Where(x => x.B != null && x.N > 0).OrderBy(x => x.Avg + 20 * (double.IsNaN(x.Loss) ? 0 : x.Loss) + 2 * (double.IsNaN(x.Jit) ? 0 : x.Jit)).ToList();
+            }).Where(x => x.B != null && x.N > 0)
+              .OrderBy(x => x.N >= 10 && !double.IsNaN(x.Loss) && !double.IsNaN(x.Jit) ? 0 : 1)   /* 19 Dec: one good ping, or unknown loss, never beats a measured hour */
+              .ThenBy(x => x.Avg + 20 * (double.IsNaN(x.Loss) ? 0 : x.Loss) + 2 * (double.IsNaN(x.Jit) ? 0 : x.Jit)).ToList();
             if (list.Count == 0) { rows.Add(R(1, "No pings yet", "watch at least one game in the Gamer Zone - background game ping then measures its best region", "", "u")); return rows; }
             int i = 0;
             foreach (var x in list)
-                rows.Add(R(i++ == 0 ? 0 : 3, (i == 1 ? "★ " : i + ". ") + x.G.Name, x.B.Name + " · " + Ms(x.Avg) + " · jitter " + Ms(x.Jit) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : ""), i == 1 ? "Smoothest right now." : "", "m"));
+            {
+                bool thin = x.N < 10 || double.IsNaN(x.Loss) || double.IsNaN(x.Jit);
+                rows.Add(R(i++ == 0 && !thin ? 0 : 3, (i == 1 && !thin ? "★ " : i + ". ") + x.G.Name, x.B.Name + " · " + Ms(x.Avg) + " · jitter " + Ms(x.Jit) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : "") + (thin ? " · only " + x.N + " ping" + (x.N == 1 ? "" : "s") + " so far" : ""), i == 1 && !thin ? "Smoothest right now." : "", "m"));
+            }
             if (list.Any(x => x.B.Kind == "estimate")) rows.Add(R(3, "Note", "for most games these are the cloud regions they run in, not your match server", "", "i"));
             return rows;
         }

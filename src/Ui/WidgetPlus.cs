@@ -449,10 +449,13 @@ namespace AdeeboMeter
         }
         // the folded chip's words for a tile preset
         static string tcKey = ""; static DateTime tcAt = DateTime.MinValue; static string tcVal = "";
+        static string SportsKey() { var g = Corner.MatchGame(); return g == null ? "" : g.HomeScore + "-" + g.AwayScore + g.State + g.Detail; }
         public static string TileChip(string st, Snap s)
         {
-            if (styleOverride == null && st == tcKey && (DateTime.UtcNow - tcAt).TotalSeconds < 2) return tcVal;   /* asked every tick: worked out at most every 2 s */
-            var v = TileChipNow(st, s); if (styleOverride == null) { tcKey = st; tcAt = DateTime.UtcNow; tcVal = v; }
+            // 19 Dec (H6-12): the cache key holds what changes the words - style, language, level and the headline - not the style alone
+            string key = st + "|" + Cfg.Lang + "|" + s.Shown + "|" + (s.Chip ?? "") + "|" + MarketData.Ver + "|" + SportsKey();
+            if (styleOverride == null && key == tcKey && (DateTime.UtcNow - tcAt).TotalSeconds < 2) return tcVal;   /* asked every tick: worked out at most every 2 s */
+            var v = TileChipNow(st, s); if (styleOverride == null) { tcKey = key; tcAt = DateTime.UtcNow; tcVal = v; }
             return v;
         }
         static string TileChipNow(string st, Snap s)

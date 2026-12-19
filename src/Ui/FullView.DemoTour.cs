@@ -29,6 +29,9 @@ namespace AdeeboMeter
         Stopwatch tourClock, tourStepClock;
         StringBuilder tourCsv;
 
+        // 19 Dec (T32-2): tools that keep what they find in your data (a snapshot, your history, a watch) - a demo never writes there
+        static readonly HashSet<string> Keeps = new HashSet<string> { "beforeafter", "srvchange", "sixmonths", "netsnap", "board" };
+
         void DemoTour(string from)
         {
             tab = "toolbox"; ShowTab(); EnsureToolbox();
@@ -64,7 +67,8 @@ namespace AdeeboMeter
             {
                 case 0:   /* open the tool and note where its chapter starts */
                     SelectTool(t.Id);
-                    tourReal = t.Do != null && !ByHand.Contains(t.Id) && !t.Inputs.Any(SecretInput);
+                    tourReal = t.Do != null && !ByHand.Contains(t.Id) && !Keeps.Contains(t.Id) && !t.Inputs.Any(SecretInput)
+                               && t.Id != "sweep" && !LabGate.Contains(t.Id) && !SenderGate.Contains(t.Id);   /* 19 Dec: a tool behind a tick box isn't ticked by the tour, so it never runs - its example is shown, and recorded as one */
                     var at = tourClock.Elapsed;
                     tourCsv.Append((tourI + 1).ToString(CultureInfo.InvariantCulture)).Append(',').Append(((int)at.TotalHours).ToString("00", CultureInfo.InvariantCulture)).Append(at.ToString(@"\:mm\:ss", CultureInfo.InvariantCulture)).Append(',').Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(',')
                            .Append(Csv(t.Id)).Append(',').Append(Csv(AdeeboMeter.L.T(t.Title))).Append(',').Append(tourReal ? "run" : t.Do == null ? "worked out" : "example").Append("\r\n");

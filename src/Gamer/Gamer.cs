@@ -128,7 +128,7 @@ namespace AdeeboMeter
                     var keep = File.Exists(FilePath) ? File.ReadLines(FilePath).Take(500).Where(l => Keep(l, g.Id)).ToList() : new List<string>();
                     keep.Add("game|" + g.Id + "|" + Clean(g.Name, 40) + "|" + string.Join(";", g.Exes.Select(x => Clean(x, 60))));
                     foreach (var s in g.Servers.Take(12)) keep.Add("server|" + g.Id + "|" + Clean(s.Name, 30) + "|" + Clean(s.Where, 40) + "|" + Clean(s.Host, 253) + "|" + s.Port.ToString(CultureInfo.InvariantCulture) + "|" + s.Kind);
-                    string tmp = FilePath + ".tmp"; File.WriteAllLines(tmp, keep);
+                    string tmp = Program.TmpFor(FilePath); File.WriteAllLines(tmp, keep);
                     Program.ReplaceFile(tmp, FilePath);
                 }
                 catch (Exception e) { Program.Log("games save: " + e.Message); }
@@ -141,7 +141,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                try { if (File.Exists(FilePath)) { var keep = File.ReadLines(FilePath).Take(500).Where(l => Keep(l, id)).ToList(); string tmp = FilePath + ".tmp"; File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, FilePath); } }
+                try { if (File.Exists(FilePath)) { var keep = File.ReadLines(FilePath).Take(500).Where(l => Keep(l, id)).ToList(); string tmp = Program.TmpFor(FilePath); File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, FilePath); } }
                 catch (Exception e) { Program.Log("games reset: " + e.Message); }
                 all = null;
             }
@@ -333,6 +333,7 @@ namespace AdeeboMeter
         }
         public static string Refresh(int appId)
         {
+            if (Policy.NoOnline) return "Online lookups are off on this PC (your IT team's AdeeboMeter.policy) - the saved list is used.";   /* 19 Dec: Valve's list follows online_lookups too */
             try
             {
                 var req = (HttpWebRequest)WebRequest.Create("https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=" + appId.ToString(CultureInfo.InvariantCulture));
@@ -371,8 +372,9 @@ namespace AdeeboMeter
         public static double Pct(double[] v, double p) { var ok = v.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToArray(); return ok.Length == 0 ? double.NaN : ok[Math.Min(ok.Length - 1, (int)Math.Ceiling(p * ok.Length) - 1 < 0 ? 0 : (int)Math.Ceiling(p * ok.Length) - 1)]; }
         public static double Jitter(double[] v)
         {
-            var ok = v.Where(x => !double.IsNaN(x)).ToArray(); if (ok.Length < 2) return double.NaN;
-            double s = 0; for (int i = 1; i < ok.Length; i++) s += Math.Abs(ok[i] - ok[i - 1]); return s / (ok.Length - 1);
+            // 19 Dec (d08b2c36): only replies that really came one after the other are neighbours - a lost one in between breaks the pair
+            double s = 0; int n = 0; for (int i = 1; i < v.Length; i++) if (!double.IsNaN(v[i]) && !double.IsNaN(v[i - 1])) { s += Math.Abs(v[i] - v[i - 1]); n++; }
+            return n == 0 ? double.NaN : s / n;
         }
         public static double Loss(double[] v) { return v.Length == 0 ? double.NaN : 100.0 * v.Count(double.IsNaN) / v.Length; }
         // Competitive: steady and low; Casual: playable; Laggy: not

@@ -150,7 +150,7 @@ namespace AdeeboMeter
             var bad = ts.Where(t => t.Known && t.Lv >= 1).OrderByDescending(t => t.Lv).ThenBy(t => Array.FindIndex(PcAreas, a => a[0] == t.Id)).FirstOrDefault();
             bool long_ = upDays >= 14;
             int more = ts.Count(t => t.Known && t.Lv >= 1) - 1;
-            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " · " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }
+            if (bad != null) { s.Lv = bad.Lv; s.Text = L.T("This PC") + " · " + L.T(bad.Title) + " · " + L.T(bad.Lv == 2 ? "needs attention" : "worth a look") + " (" + Checkups.Ago(bad.At) + ")" + (more > 0 ? " · " + string.Format(L.T("+{0} more"), more) : ""); s.Go = "care"; }   /* 19 Dec: an old problem says how old */
             else if (ts.Count(t => t.Known && !t.Info) * 2 >= ts.Count) { s.Lv = 0;   /* hunt 19 H5-3: half the areas or more judged fine, not one of eight */ s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
             else if (ts.Any(t => t.Known)) { s.Lv = 3; s.Text = L.T("This PC") + " · " + string.Format(L.T("{0} not checked"), ts.Count(t => !t.Known)); s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
@@ -162,7 +162,7 @@ namespace AdeeboMeter
         public static Tile Ready(string id, string title, string icon, string run, string[] tools, Func<string, ToolMemory.Res> get, double maxHours)
         {
             /* hunt 19 H5-1: every judging tool's kept answer counts - a problem from any of them shows; Fine still needs the card's own check (Area) */
-            var t = Area(new[] { id, title, icon, "" }.Concat(tools).ToArray(), x => { var r = get(x); return r != null && (DateTime.Now - r.At).TotalHours <= maxHours ? r : null; });
+            var t = Area(new[] { id, title, icon, "" }.Concat(tools).ToArray(), x => { var r = get(x); return r != null && Clock.Age(r.At).TotalHours <= maxHours ? r : null; });
             t.Run = run; return t;
         }
     }

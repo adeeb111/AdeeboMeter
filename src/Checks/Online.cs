@@ -18,6 +18,7 @@ namespace AdeeboMeter
         static DateTime until = DateTime.MinValue; static readonly object k = new object();
         static readonly Dictionary<string, object> cache = new Dictionary<string, object>(); static long cachedChars;
         public static bool On { get { return DateTime.UtcNow < until; } }
+        internal static DateTime UntilForTest { get { return until; } set { until = value; } }   /* the self-test holds lookups off for a moment, then puts them back */
         public static TimeSpan Left { get { var l = until - DateTime.UtcNow; return l < TimeSpan.Zero ? TimeSpan.Zero : l; } }
         public static void Start() { if (Policy.NoOnline) { Program.Log("online lookups: off by policy"); return; } until = DateTime.UtcNow.AddMinutes(Math.Max(5, Math.Min(180, Cfg.OnlineMin))); Program.Log("online lookups on for " + Cfg.OnlineMin + " min"); }
         public static void Stop() { until = DateTime.MinValue; lock (k) { cache.Clear(); cachedChars = 0; } Program.Log("online lookups off"); }

@@ -101,7 +101,7 @@ namespace AdeeboMeter
         public static void ErFetch(Action done)
         {
             ErLoad();
-            lock (k) { if (erBusy || (erDay >= DateTime.Today.AddDays(-1) && er.Count > 0) || (DateTime.UtcNow - erTried).TotalMinutes < 30) return; erBusy = true; erTried = DateTime.UtcNow; }
+            lock (k) { if (erBusy || (erDay >= DateTime.Today.AddDays(-1) && erDay <= DateTime.Today.AddDays(1) && er.Count > 0) || (DateTime.UtcNow - erTried).TotalMinutes < 30) return; erBusy = true; erTried = DateTime.UtcNow; }
             if (Policy.NoOnline) { erBusy = false; return; }
             new Thread(() =>
             {
@@ -120,7 +120,6 @@ namespace AdeeboMeter
         // one unit of the code, in Canadian dollars (NaN when not known)
         public static double ErCad(string code) { ErLoad(); lock (k) { double v; return er.TryGetValue(code, out v) && v > 0 ? 1 / v : double.NaN; } }
         public static DateTime ErDay { get { lock (k) return erDay; } }
-        public static bool IsExtra(string code) { return ExtraFx.Any(x => x[0] == code); }
 
         // ---------- exchange holidays beyond New York and Toronto: rules where the calendar has rules, hand-checked tables
         // where it follows the moon. A day past a table's end says "not checked" instead of guessing.

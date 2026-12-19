@@ -39,7 +39,7 @@ namespace AdeeboMeter
             };
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(Kit.Sent("ON YOUR BAR") + "  ·  " + bar.Count + " / 7", Draw.fTiny, muted, x, y); y += 22 * S;
+                g.DrawString(Kit.Sent("ON YOUR BAR") + "  ·  " + bar.Count + " / " + Cfg.NavMax, Draw.fTiny, muted, x, y); y += 22 * S;
                 for (int i = 0; i < bar.Count; i++)
                 {
                     string id = bar[i]; int k = i; rowFace(id, y); float right = x + rw - 8 * S;
@@ -58,7 +58,7 @@ namespace AdeeboMeter
                 foreach (var id0 in more)
                 {
                     string id = id0; rowFace(id, y);
-                    btn(x + rw - 8 * S, y - 4 * S, "pin", bar.Count < 7 ? "To the bar" : "Bar is full", bar.Count < 7, delegate { var l = bar.ToList(); l.Add(id); save(l); });
+                    btn(x + rw - 8 * S, y - 4 * S, "pin", bar.Count < Cfg.NavMax ? "To the bar" : "Bar is full", bar.Count < Cfg.NavMax, delegate { var l = bar.ToList(); l.Add(id); save(l); });
                     y += rh;
                 }
                 y += 10 * S;
@@ -92,7 +92,7 @@ namespace AdeeboMeter
                         string nm = Ask(L.T("Name your tab"), L.T("Work")); if (nm == null) return;
                         var l = MyTabs(); l.Add(new MineTab { Name = nm }); SaveMyTabs(l);
                         var ids = MyTabs(); string nid = ids.Count > 0 ? ids[ids.Count - 1].Id : null;
-                        if (nid != null) { var b2 = Cfg.NavClean(Cfg.Nav).Split(',').ToList(); if (b2.Count < 10) { b2.Add(nid); Cfg.Nav = Cfg.NavClean(string.Join(",", b2)); Cfg.Save(); } }
+                        if (nid != null) { var b2 = Cfg.NavClean(Cfg.Nav).Split(',').ToList(); if (b2.Count < Cfg.NavMax) { b2.Add(nid); Cfg.Nav = Cfg.NavClean(string.Join(",", b2)); Cfg.Save(); } }
                         ApplyLayout(); settingsCanvas.Invalidate();
                     });
                     y += 46 * S;

@@ -24,6 +24,7 @@ namespace AdeeboMeter
             { "sports", new[] { new[] { "pready", "Will the match play smoothly?", "play", "speedtest", "6", "speedtest" },
                                 new[] { "rushhour", "besttime", "speedtest", "datause", "capfc", "dltime", "console" } } } };
 
+        internal static IEnumerable<string> ReadyIds() { return ReadyCards.Values.SelectMany(v => v[1].Concat(v[0].Skip(5)).Concat(new[] { v[0][3] })); }
         // a kept answer arrived (read in at start, or a tool just ran): the page that shows kept answers draws again, once
         int keptSeen, worldSeen; readonly HashSet<string> readyOpen = new HashSet<string>(StringComparer.Ordinal);
         void KeptTick()

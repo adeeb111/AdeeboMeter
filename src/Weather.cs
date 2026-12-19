@@ -170,6 +170,7 @@ namespace AdeeboMeter
         public static bool NeedFetch(List<Hour> have, DateTime fetched, DateTime nowUtc, string acc)
         {
             if (have == null || have.Count == 0) return true;
+            if (fetched > nowUtc.AddMinutes(5)) return true;   /* 19 Dec (T26-1): kept with a time ahead of now - the clock moved; fetched again */
             if ((have.Max(h => h.Utc) - nowUtc).TotalHours < 24) return true;                       /* less than a day of forecast left */
             if (have.Count(h => h.Utc > nowUtc && h.Utc <= nowUtc.AddHours(24) && h.Code >= 0 && !double.IsNaN(h.Temp)) < 18) return true;   /* AM-CG-163: holes or unknown hours in the next day */
             if (acc == "hourly") return (nowUtc - fetched).TotalMinutes >= 60;                          /* 24 Nov: the Weather widget is showing - once an hour */

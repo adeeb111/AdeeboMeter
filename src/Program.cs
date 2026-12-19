@@ -64,6 +64,11 @@ namespace AdeeboMeter
         public static DateTime Mono { get { return start + sw.Elapsed; } }
         // hunt 19 T5-3: how long since a UTC time - a clock set back makes it "long ago" (due), never a negative wait for hours
         public static TimeSpan Since(DateTime utc) { var d = DateTime.UtcNow - utc; return d < TimeSpan.Zero ? TimeSpan.MaxValue : d; }
+        // 19 Dec: how old something kept is (a file, a saved answer, a fetched list). Dated ahead of now (the clock went back, or
+        // was wrong when it was saved) it is as old as can be - never "fresh" for ever. Five minutes ahead is clock wobble, counted as now.
+        static readonly TimeSpan Wobble = TimeSpan.FromMinutes(5);
+        public static TimeSpan AgeUtc(DateTime utc) { var d = DateTime.UtcNow - utc; return d < -Wobble ? TimeSpan.MaxValue : d < TimeSpan.Zero ? TimeSpan.Zero : d; }
+        public static TimeSpan Age(DateTime local) { var d = DateTime.Now - local; return d < -Wobble ? TimeSpan.MaxValue : d < TimeSpan.Zero ? TimeSpan.Zero : d; }
     }
     // ================================================================== entry
     static class Program
@@ -242,6 +247,7 @@ namespace AdeeboMeter
                 // no AdeeboMeter running in this session: the lock is a dead copy's on its way out - wait for it, never ask
                 if (!created) { var others = Single.Others(); int running = others.Count; foreach (var p in others) p.Dispose(); if (running == 0) { created = Single.Take(mtx, 8000); if (!created) Log("start: the single-start lock is held but no AdeeboMeter is running"); } }
                 if (created) { Log("start: the AdeeboMeter that held the single-start lock is gone - this one starts"); if (handed != null) try { File.Delete(handed); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; } }
+                if (created && handed != null) try { File.Delete(handed); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* 19 Dec (T1-12): this copy took over by any path - the note for "the running copy" goes */
             }
             if (!created)
             {
@@ -289,6 +295,15 @@ namespace AdeeboMeter
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); if (string.IsNullOrEmpty(win)) win = Environment.GetEnvironmentVariable("SystemRoot") ?? "";
             string exe = Path.Combine(win, "explorer.exe"); if (win == "" || !File.Exists(exe)) { Log("explorer.exe not found"); return; }   /* review r2: never a bare "explorer.exe" looked up from the current folder */
             using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false })) { }
+        }
+        // 19 Dec (T7-7): a side file nobody can guess (a fixed "x.tmp" could be a link planted beforehand) - written, then swapped in
+        public static string TmpFor(string dst) { return dst + "." + Guid.NewGuid().ToString("N").Substring(0, 12) + ".tmp"; }
+        // what a failed write left behind (a crash between writing and swapping): gone after a day
+        public static void TidyTmp()
+        {
+            foreach (var dir in new[] { DataDir, Path.Combine(DataDir, "lab") })
+                try { if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir, "*.tmp")) if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), @"\.[0-9a-f]{12}\.tmp$") && Clock.Age(File.GetLastWriteTime(f)).TotalDays > 1) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         public static void ReplaceFile(string tmp, string dst)
         {
@@ -499,6 +514,9 @@ namespace AdeeboMeter
         // security hunt 13 Dec: one setting is one line - a value holding a line break (a pin an AI assistant sent with "\nmcpask=none"
         // in it) would have become settings of its own at the next start; breaks are written as spaces
         public static IEnumerable<string> Lines() { return Lines0().Select(l => l.IndexOf('\r') >= 0 || l.IndexOf('\n') >= 0 ? l.Replace('\r', ' ').Replace('\n', ' ') : l); }
+        // 19 Dec (T5-12): settings this version doesn't know (a newer version wrote them) - written back as they were, so running an
+        // older copy once never wipes them
+        public static readonly Dictionary<string, string> Newer = new Dictionary<string, string>(StringComparer.Ordinal);
         static IEnumerable<string> Lines0()
         {
             yield return "preset=" + Preset;
@@ -809,7 +827,7 @@ namespace AdeeboMeter
         }
 
         // reads a helper's stream to the end, keeping at most `cap` characters (the rest is read and dropped)
-        static System.Threading.Tasks.Task<string> Drain(StreamReader r, int cap)
+        internal static System.Threading.Tasks.Task<string> Drain(StreamReader r, int cap)
         {
             return System.Threading.Tasks.Task.Factory.StartNew(() => { try { return ReadCapped(r, cap); } catch (IOException) { return ""; } catch (ObjectDisposedException) { return ""; } }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
         }

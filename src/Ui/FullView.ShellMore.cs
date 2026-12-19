@@ -684,7 +684,7 @@ namespace AdeeboMeter
                 }
             }
             OL(c, ""); OL(c, "--- " + host + " ping statistics ---");
-            int got = times.Count; OL(c, sent + " packets transmitted, " + got + " received, " + (sent == 0 ? 0 : Math.Round(100.0 * (sent - got) / sent)) + "% packet loss, time " + (long)sw.Elapsed.TotalMilliseconds + "ms");
+            int got = times.Count; OL(c, sent + " packets transmitted, " + got + " received, " + (sent == 0 ? "0" : (100.0 * (sent - got) / sent).ToString("0.####", CultureInfo.InvariantCulture)) + "% packet loss, time " + (long)sw.Elapsed.TotalMilliseconds + "ms");
             if (got > 0) { double avg = times.Average(), md = Math.Sqrt(times.Average(t => (t - avg) * (t - avg))); OL(c, "rtt min/avg/max/mdev = " + string.Join("/", new[] { times.Min(), avg, times.Max(), md }.Select(z => z.ToString("0.000", CultureInfo.InvariantCulture))) + " ms"); }
             return got > 0 ? 0 : 1;
         }

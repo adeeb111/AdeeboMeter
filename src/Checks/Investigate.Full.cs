@@ -66,7 +66,7 @@ namespace AdeeboMeter
             // 5. the parts between the internet and your files: a disk or a link slower than the plan caps every download
             {
                 var spd = SpeedTest.Last; double wr = HwTests.LastNum("disk", 1);
-                if (spd != null && !double.IsNaN(spd.Down) && (DateTime.Now - spd.T).TotalHours < 24 && !double.IsNaN(wr))
+                if (spd != null && !double.IsNaN(spd.Down) && Clock.Age(spd.T).TotalHours < 24 && !double.IsNaN(wr))
                 {
                     bool cap = wr * 8 < spd.Down; r.Obs("m", cap ? 2 : 0, "5. Disk vs internet", HwSpecs.Fmt(wr) + " MB/s disk write = " + HwSpecs.Fmt(wr * 8) + " Mbps · internet " + HwSpecs.Fmt(spd.Down) + " Mbps");
                     if (cap) found.Add(new KeyValuePair<int, string>(2, "Your disk writes slower than your internet delivers (" + HwSpecs.Fmt(wr * 8) + " vs " + HwSpecs.Fmt(spd.Down) + " Mbps) - big downloads are limited by the disk, not your ISP."));

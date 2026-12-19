@@ -53,6 +53,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
                 g.DrawString(L.T("Choose your view"), Draw.fTitle, ink, x, y);
+                if (viewNote != "") using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(viewNote, Draw.fSmall, nb, x + g.MeasureString(L.T("Choose your view"), Draw.fTitle).Width + 16 * S, y + 10 * S);
                 string cl = L.T("Close"); var cs = g.MeasureString(cl, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y + 4 * S, cs.Width, cs.Height);
                 g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); Act(viewSheet, cr, HideViewSheet);
                 y += 36 * S;
@@ -197,11 +198,16 @@ namespace AdeeboMeter
             Theme.Fill(g, new RectangleF(track.X + (track.Width * 0.7f) * t, track.Y, track.Width * 0.3f, track.Height), 2.5f * S, Kit.Accent(look[1] == "" ? look[0] : look[1]));
         }
 
+        string viewNote = "";
         void MakeView()
         {
             string n = Ask(L.T("A name for this view (what's on now: pages, pace, widget)"), ""); if (string.IsNullOrWhiteSpace(n)) return;
-            if (Views.Make(n) == null) return;
-            Cfg.Save(); AfterView(); if (viewSheet != null) viewSheet.Invalidate();
+            if (Views.Make(n) == null)
+            {   /* 19 Dec (T8-12): said, never a silent dead end */
+                viewNote = Views.Clean(n) == "" ? L.T("That name has no letters or numbers left - try another.") : L.T("You have 12 views - remove one to make another.");
+                if (viewSheet != null) viewSheet.Invalidate(); return;
+            }
+            viewNote = ""; Cfg.Save(); AfterView(); if (viewSheet != null) viewSheet.Invalidate();
         }
         // after a switch: tabs, pages, the Details switch, the pace and the widget all follow
         void AfterView()

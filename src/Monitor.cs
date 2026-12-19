@@ -250,6 +250,14 @@ namespace AdeeboMeter
             return ok.Count == 0 ? double.NaN : ok[(ok.Count - 1) / 2];
         }
 
+        int powerSlow = 1; DateTime powerAt = DateTime.MinValue;
+        int PowerSlow(DateTime now)   /* read once a minute: 1 plugged in, 2 on battery, 3 with battery saver */
+        {
+            if ((now - powerAt).TotalSeconds < 60) return powerSlow; powerAt = now;
+            try { Native.SYSTEM_POWER_STATUS ps; powerSlow = !Native.GetSystemPowerStatus(out ps) ? 1 : ps.SystemStatusFlag == 1 ? 3 : ps.ACLineStatus == 0 ? 2 : 1; }
+            catch (EntryPointNotFoundException) { powerSlow = 1; }
+            return powerSlow;
+        }
         // ---------- probe: pings, DNS, Wi-Fi, processes, call detection
         void ProbeLoop()
         {
@@ -264,6 +272,9 @@ namespace AdeeboMeter
                     bool fast = vf || CallLikely || (Streams.Active && Cfg.Preset != "penny");   /* a stream playing counts like a call: the internet check every 5 s */
                     // Every interval comes from Settings; the open engineer view (or a call) always gets the fast pace.
                     int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : vf ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : vf ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : vf ? 2 : Cfg.AppsSec, procSec = ProcEvery(Cfg.AppsSec, vf, ProcsTab, AppsShown);
+                    // 19 Dec (T5-14): on battery the background pace eases off - twice as slow unplugged, three times with battery saver on.
+                    // Never for the open window, a call or a stream: those keep their pace.
+                    if (!fast) { int pm = PowerSlow(t0); if (pm > 1) { gwSec *= pm; netSec *= pm; wifiSec *= pm; appsSec *= pm; } }
                     GwSecNow = gwSec; NetSecNow = netSec;   /* the pace the rings fill at (the overlay plots them by time) */
                     /* review r2: an address event alone (a VPN reconnecting, a new IPv6 prefix, a DHCP renew) isn't a new network - everything
                        is asked afresh only when the adapter or the router changed, after waking, or when every connection dropped */

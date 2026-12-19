@@ -41,6 +41,7 @@ namespace AdeeboMeter
             if (el >= dur) return text;
             int n = Math.Max(0, Math.Min(text.Length, (int)Math.Ceiling(text.Length * el / dur)));
             if (c != null) { Rectangle was; var r = Rectangle.Round(area); wake[c] = wake.TryGetValue(c, out was) ? (was == Rectangle.Empty || r == Rectangle.Empty ? Rectangle.Empty : Rectangle.Union(was, r)) : r; Tick(); }
+            if (n > 0 && n < text.Length && char.IsHighSurrogate(text[n - 1])) n--;   /* 19 Dec: never half an emoji (a pair of UTF-16 halves) */
             return text.Substring(0, n) + "|";
         }
         static void Tick()

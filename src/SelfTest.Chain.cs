@@ -38,10 +38,15 @@ namespace AdeeboMeter
                     File.WriteAllText(cf, "\"up\":[{\"asn\":\"64510\",\"name\":\"Kept\",\"power\":5,\"top\":true}],\"upAll\":1");
                     File.SetLastWriteTimeUtc(cf, DateTime.UtcNow.AddDays(-6));
                     if (!WorldChain.Upstreams(asn, () => false, false).Contains("\"Kept\"")) bad.Add("a 6-day-old upstream file wasn't used");
-                    File.SetLastWriteTimeUtc(cf, DateTime.UtcNow.AddDays(-8));
-                    if (!Online.On && WorldChain.Upstreams(asn, () => false, false).Contains("\"Kept\"")) bad.Add("an 8-day-old upstream file was still used");
-                    File.SetLastWriteTimeUtc(cf, DateTime.UtcNow);
-                    if (!Online.On && WorldChain.Upstreams(asn, () => false, true).Contains("\"Kept\"")) bad.Add("Redraw used the saved upstreams");
+                    var onUntil = Online.UntilForTest; Online.UntilForTest = DateTime.MinValue;   /* 19 Dec: lookups held off so these two always run - nothing is fetched */
+                    try
+                    {
+                        File.SetLastWriteTimeUtc(cf, DateTime.UtcNow.AddDays(-8));
+                        if (WorldChain.Upstreams(asn, () => false, false).Contains("\"Kept\"")) bad.Add("an 8-day-old upstream file was still used");
+                        File.SetLastWriteTimeUtc(cf, DateTime.UtcNow);
+                        if (WorldChain.Upstreams(asn, () => false, true).Contains("\"Kept\"")) bad.Add("Redraw used the saved upstreams");
+                    }
+                    finally { Online.UntilForTest = onUntil; }
                 }
                 finally { try { File.Delete(cf); } catch (IOException) { } }
                 // the drawing per network: saved, found again with the live layer read anew, and another network has none

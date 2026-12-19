@@ -117,6 +117,7 @@ namespace AdeeboMeter
                 return;
             }
             if (askSave) { if (e.Control && k == Keys.C) { askSave = false; msg = "[ Cancelled ]"; e.Handled = true; } return; }
+            if (k != Keys.K) cutChain = false;   /* 19 Dec (H7-21): any other key, control ones too, ends a run of ^K cuts - as in nano */
             if (e.Control)
             {
                 e.Handled = true;

@@ -33,7 +33,7 @@ namespace AdeeboMeter
                 {
                     var keep = new List<string>(); var cut = DateTime.Now.Date.AddDays(-(Days - 1));
                     if (System.IO.File.Exists(File)) foreach (var l in System.IO.File.ReadAllLines(File).Take(20000)) { var r = Parse(l); if (r != null && r.T >= cut && r.T < hour) keep.Add(l); }
-                    keep.AddRange(lines); string tmp = File + ".tmp"; System.IO.File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, File); lastHour = hour;
+                    keep.AddRange(lines); string tmp = Program.TmpFor(File); System.IO.File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, File); lastHour = hour;
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("air log: " + e.Message); }
             }

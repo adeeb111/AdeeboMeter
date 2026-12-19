@@ -1600,7 +1600,7 @@ namespace AdeeboMeter
                 sniffing = true; sniffStatus = Voice.P("Listening in for " + Cfg.SniffSec + " s on ", "Capturing " + Cfg.SniffSec + " s: ") + filt;
                 UpdateConnStatus();
                 var err = new StringBuilder();
-                p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (err) err.AppendLine(e.Data); };
+                p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (err) if (err.Length < 65536) err.AppendLine(e.Data);   /* 19 Dec (T7-8): capped */ };
                 p.BeginErrorReadLine(); p.EnableRaisingEvents = true;
                 p.Exited += delegate
                 {

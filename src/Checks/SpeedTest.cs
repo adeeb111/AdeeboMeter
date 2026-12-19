@@ -56,12 +56,14 @@ namespace AdeeboMeter
             return l;
         }
         public static string FilePath { get { return Path.Combine(Program.DataDir, "speedservers.txt"); } }
-        static List<Server> all; static DateTime allStamp;
+        static volatile Tuple<DateTime, List<Server>> cache;
         static DateTime Stamp() { try { return File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : DateTime.MinValue; } catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException) return DateTime.MinValue; throw; } }
         // built-in + your own lines from speedservers.txt:  server|id|provider|where|download URL|upload URL (optional)
         public static List<Server> All()
         {
-            var a = all; DateTime st = Stamp(); if (a != null && st == allStamp) return a;   /* hunt-5: an edit to speedservers.txt counts at once - no restart */ allStamp = st;
+            // 19 Dec (T11-10): the list and the file time it was built from are kept together, swapped in one step - a reader never
+            // pairs an old list with a new stamp
+            DateTime st = Stamp(); var c = cache; if (c != null && st == c.Item1) return c.Item2;   /* hunt-5: an edit to speedservers.txt counts at once - no restart */
             var l = BuiltIn();
             try
             {
@@ -76,9 +78,9 @@ namespace AdeeboMeter
                     }
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("speed servers: " + e.Message); }
-            all = l; return l;
+            cache = Tuple.Create(st, l); return l;
         }
-        public static void Reload() { all = null; }
+        public static void Reload() { cache = null; }
         static string Clean(string s, int max) { s = new string((s ?? "").Where(ch => !char.IsControl(ch) && ch != '|').ToArray()).Trim(); return s.Length > max ? s.Substring(0, max) : s; }
         // http(s) only, a real host name or public address, no user name or password in it
         public static bool SafeUrl(string url)

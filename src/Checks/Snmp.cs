@@ -649,9 +649,9 @@ namespace AdeeboMeter
         {
             var files = MibFiles().ToList(); int n = 0;
             var lines = BuildLines(files.Select(f => { n++; if (status != null) status(string.Format(L.T("Reading your MIB files (once): {0} of {1} - {2}"), n, files.Count, f.Name)); try { return File.ReadAllText(f.FullName); } catch { return ""; } }));
-            using (var w = new StreamWriter(IndexFile + ".tmp", false, new UTF8Encoding(false))) { w.WriteLine("#" + sig); foreach (var l in lines) w.WriteLine(l); }
-            if (File.Exists(IndexFile)) File.Delete(IndexFile);
-            File.Move(IndexFile + ".tmp", IndexFile);
+            string tmp = Program.TmpFor(IndexFile);
+            using (var w = new StreamWriter(tmp, false, new UTF8Encoding(false))) { w.WriteLine("#" + sig); foreach (var l in lines) w.WriteLine(l); }
+            Program.ReplaceFile(tmp, IndexFile);   /* 19 Dec (T7-9): one replace - never a moment with no index */
         }
         // MIB texts -> index lines: OID, name, table OID (for a column), enums, description
         public static List<string> BuildLines(IEnumerable<string> texts)

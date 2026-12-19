@@ -46,7 +46,7 @@ namespace AdeeboMeter
                     {
                         for (int i = 0; i < Wanted.Length; i++) v[Wanted[i][0]] = vals[i];
                         if (!double.IsNaN(v["diskms"])) v["diskms"] *= 1000;
-                        return v;
+                        Clamp(v); return v;
                     }
                     hp.Dispose(); hp = null; hpBrokenAt = DateTime.UtcNow;   /* the collect failed: the counters take over for a minute */
                 }
@@ -59,8 +59,10 @@ namespace AdeeboMeter
                 foreach (var w in Wanted) { PerformanceCounter c; double x = double.NaN; if (pc != null && pc.TryGetValue(w[0], out c)) try { x = c.NextValue(); } catch { } v[w[0]] = x; }
             }
             if (!double.IsNaN(v["diskms"])) v["diskms"] *= 1000;
-            return v;
+            Clamp(v); return v;
         }
+        // 19 Dec (17ef2a30): Windows' "% Idle Time" goes over 100 under load (a known counter quirk) - a percentage is kept in 0-100 where it's read
+        static void Clamp(Dictionary<string, double> v) { double x; if (v.TryGetValue("idle", out x) && !double.IsNaN(x)) v["idle"] = Math.Max(0, Math.Min(100, x)); }
         public static void Release() { lock (k) { if (hp != null) { hp.Dispose(); hp = null; } hpBrokenAt = DateTime.MinValue; if (pc != null) foreach (var c in pc.Values) c.Dispose(); pc = null; pcBrokenAt = DateTime.MinValue; } }
 
         public static List<string[]> Pressure(Monitor m)

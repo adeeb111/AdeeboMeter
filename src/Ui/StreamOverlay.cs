@@ -78,7 +78,14 @@ namespace AdeeboMeter
         }
         // spikes in the open game session - so viewers see whether it was "his Wi-Fi" or not
         static int Spikes() { var gp = GamePing.Me; var ss = gp.Session; if (ss == null || !ss.Open) return -1; lock (gp.Spikes) return gp.Spikes.Count(z => z.Game == ss.GameId && z.T >= ss.Start); }
-        protected override void OnPaint(PaintEventArgs e) { Paint1(e.Graphics, ClientSize); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Paint1(e.Graphics, ClientSize);
+            if (pngError != "")   /* 19 Dec (T16-8): said on the window only - the picture file is what failed */
+                using (var f = new Font(Draw.fTiny.FontFamily, Draw.fTiny.Size)) using (var b = new SolidBrush(Color.FromArgb(240, 80, 80)))
+                    e.Graphics.DrawString(L.T("PNG for OBS not saved") + " - " + pngError, f, b, 12, 4);
+        }
+        string pngError = "";
         void Paint1(Graphics g, Size sz)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.ImageText; g.TextContrast = Draw.Contrast;
@@ -89,7 +96,7 @@ namespace AdeeboMeter
             double now = v.Length > 0 ? v[v.Length - 1] : double.NaN;
             var ok = v.Where(x => !double.IsNaN(x)).ToArray();
             double loss = v.Length == 0 ? double.NaN : 100.0 * v.Count(double.IsNaN) / v.Length;
-            Color c = v.Length == 0 ? Color.FromArgb(150, 160, 170) : double.IsNaN(now) ? Color.FromArgb(240, 80, 80) : now > 100 ? Color.FromArgb(240, 80, 80) : now > 60 ? Color.FromArgb(240, 180, 60) : Color.FromArgb(80, 210, 120);
+            Color c = v.Length == 0 ? Color.FromArgb(150, 160, 170) : double.IsNaN(now) || loss >= 5 ? Color.FromArgb(240, 80, 80) : now > 100 ? Color.FromArgb(240, 80, 80) : now > 60 || loss >= 1 ? Color.FromArgb(240, 180, 60) : Color.FromArgb(80, 210, 120);   /* 19 Dec: 50% lost isn't green because the last reply was quick */
             using (var w = new SolidBrush(Color.FromArgb(200, 210, 220))) using (var cb = new SolidBrush(c))
             {
                 g.DrawString(title, f1, w, box.X + 10, box.Y + 6);
@@ -138,12 +145,19 @@ namespace AdeeboMeter
                     // only when the picture changed: an idle graph doesn't rewrite the file 86,400 times a day
                     byte[] png; using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); png = ms.ToArray(); }
                     if (lastPng != null && png.Length == lastPng.Length && png.SequenceEqual(lastPng) && File.Exists(PngPath)) return;
-                    lastPng = png;
                     string tmp = PngPath + ".tmp"; File.WriteAllBytes(tmp, png);
                     Program.ReplaceFile(tmp, PngPath);
+                    lastPng = png;   /* only once it's written: a failed write is tried again on the next tick */
+                    if (pngError != "") { pngError = ""; Invalidate(); }
                 }
             }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.ExternalException)) throw; }
+            catch (Exception e)
+            {
+                if (!(e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.ExternalException)) throw;
+                lastKey = "";   /* the next tick tries again, even if the graph is unchanged */
+                string why = e is UnauthorizedAccessException ? L.T("no permission to write there") : L.T("the file is busy or the disk is full");
+                if (pngError != why) { pngError = why; Program.Log("overlay png: " + e.GetType().Name); Invalidate(); }
+            }
         }
         static GraphicsPath Round(RectangleF r, float rad)
         {

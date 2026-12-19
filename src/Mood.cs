@@ -52,7 +52,7 @@ namespace AdeeboMeter
             // 1.1.5: the words come from the lines files (Lines) - the persona if one talks, else the mood
             string key, v = null, kind = "state";
             bool knownCalm = s.Path != null && s.Path.Length > 2 && s.Path[0] >= 0 && s.Path[0] <= 2 && s.Path.Skip(2).Any(p => p >= 0 && p <= 2) && s.Path[1] != 1 && s.Path[1] != 2;   /* AM-CG-169; bug-hunt L-298: a busy or broken Wi-Fi / LAN leg isn't calm */
-            string comfort = s.Level == 0 && !s.Call && knownCalm && Lines.Speaks("idle") ? Lines.Comfort() : "";
+            string comfort = s.Level == 0 && !s.Call && knownCalm && Lines.Persona != "surprise" && Lines.Speaks("idle") ? Lines.Comfort() : "";   /* 19 Dec (T10-10): never in Surprise me - the rule in Lines.cs */
             if (comfort != "" && (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) || (DateTime.Now.Minute < 5 && Lines.Speaks("idle")))) return comfort;   /* calm moments only: the greeting, and the first minutes of a quiet hour */
             if (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) && s.Level == 0 && knownCalm) { key = DateTime.Now.Hour >= 23 || DateTime.Now.Hour < 5 ? "late.night" : DateTime.Now.Hour < 11 ? "morning" : "app.open"; kind = "greet"; }
             else if (at < 0) { if (s.Call) key = "call.on"; else { string koan = Koan(); if (koan != "") return Lines.Speaks("idle") ? koan : ""; key = "all.good"; kind = Lines.Who() == Lines.Mood ? "idle" : "state"; } }

@@ -7673,3 +7673,16 @@ One part of the check still failed - see the red row.	فشل جزء من الف�
 the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	رد الوكيل عن موقع معروف، وسُئل خادم DNS لديك مباشرة ولم يرد
 {0} fine	{0} سليمة
 Fine before	كان سليمًا
+Not sure	غير مؤكد
+See my LAN	عرض شبكتي المحلية
+My path	مساري
+VPN split	تقسيم VPN
+On 4G / 5G	على 4G / 5G
+IPTV viewer	مشاهد IPTV
+Server owner	صاحب خادم
+PNG for OBS not saved	لم يُحفظ ملف PNG لـ OBS
+no permission to write there	لا إذن بالكتابة هناك
+the file is busy or the disk is full	الملف مشغول أو القرص ممتلئ
+That name has no letters or numbers left - try another.	لم يبقَ في هذا الاسم حروف أو أرقام - جرّب اسمًا آخر.
+You have 12 views - remove one to make another.	لديك 12 عرضًا - احذف واحدًا لإنشاء آخر.
+keep online lookups on for {0} min each time	إبقاء البحث عبر الإنترنت مفعّلًا {0} دقيقة في كل مرة

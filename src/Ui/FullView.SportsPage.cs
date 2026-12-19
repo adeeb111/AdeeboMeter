@@ -300,7 +300,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 250 * S); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Before Kick-off", L.T("what to prepare")) + 8 * S;
             double net, cpu; lock (M.L) { net = M.NetPing.Avg(10); cpu = M.Cpu.Avg(10); }
-            var last = StreamCheck.Last; bool tested = last != null && (DateTime.Now - last.When).TotalHours < 12 && last.Score >= 55;
+            var last = StreamCheck.Last; bool tested = last != null && Clock.Age(last.When).TotalHours < 12 && last.Score >= 55;
             var items = new List<Tuple<int, string, Action>> {
                 Tuple.Create(double.IsNaN(net) ? -1 : net < 80 ? 1 : 0, double.IsNaN(net) ? L.T("Checking your network...") : net < 80 ? L.T("Your network is stable - no action needed.") : L.T("Your network is slow right now."), (Action)null),
                 Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) ? L.T("Checking your PC...") : cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),

@@ -48,7 +48,7 @@ namespace AdeeboMeter
             for (int i = 0; i < keep; i++)
                 foreach (var w in Regex.Split(labels[i], "[^a-z0-9]+"))
                 {
-                    if (w.Length < 2) continue; var m = Regex.Match(w, "^([a-z]{2,6})([0-9]{0,3})([a-z]{0,2}[0-9]{0,3})$"); if (!m.Success) continue;
+                    if (w.Length < 2) continue; var m = Regex.Match(w, "^([a-z]{2,8})([0-9]{0,3})([a-z]{0,2}[0-9]{0,3})$"); if (!m.Success) continue;
                     string word = m.Groups[1].Value; if (NotPlaces.Contains(word)) continue;
                     City c; if (codes.TryGetValue(word, out c)) return c;
                     if (word.Length == 6 && m.Groups[2].Value != "" && codes.TryGetValue(word.Substring(0, 4), out c)) return c;   /* CLLI with its number (mtrlqc02): the city's four letters (mtrl of mtrlqc, toro of torong) when the state part isn't listed */
@@ -144,6 +144,9 @@ namespace AdeeboMeter
         // "2:" marks this form; an older line isn't compared (it would all look changed), only replaced.
         public static string Sig(List<H> hs) { var s = string.Join(">", hs.Where(x => x.Asn != "" || x.City != "").Select(x => (x.City != "" ? x.City : "") + (x.Asn != "" ? "|AS" + x.Asn.TrimStart('A', 'S', 'a', 's') : "")).Distinct()); return s == "" ? "" : "2:" + s; }
         static string StepName(string s) { int b = s.IndexOf('|'); return b < 0 ? s : b == 0 ? s.Substring(1) : s.Substring(0, b) + " (" + s.Substring(b + 1) + ")"; }
+        // 19 Dec: the self-test's made-up places (".invalid") never push a real path out when the list is full - only real lines count
+        static bool Made(string line) { int t = line.IndexOf('\t'); string k = t < 0 ? line : line.Substring(0, t); int at = k.IndexOf('@'); if (at >= 0) k = k.Substring(0, at); return k.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase); }
+        static IEnumerable<string> KeepReal(List<string> lines, int max) { int n = 0; foreach (var l in lines) if (Made(l)) yield return l; else if (n++ < max) yield return l; }
         public static string Compare(string target, List<H> now, out List<double[]> oldPts, out string oldAt, string net = "")
         {
             string key = net == "" ? target : target + "@" + net;   /* AM-009: the same place from another network is another path */
@@ -166,7 +169,7 @@ namespace AdeeboMeter
             string pts = string.Join(" ", now.Where(x => !double.IsNaN(x.Lat)).Select(x => x.Lat.ToString("0.##", CultureInfo.InvariantCulture) + "," + x.Lon.ToString("0.##", CultureInfo.InvariantCulture)));
             lines.RemoveAll(l => l.StartsWith(key + "\t", StringComparison.Ordinal));
             lines.Insert(0, key + "\t" + DateTime.Now.ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "\t" + (double.IsNaN(ms) ? "" : ms.ToString("0", CultureInfo.InvariantCulture)) + "\t" + sig + "\t" + pts);
-            try { Directory.CreateDirectory(Path.GetDirectoryName(HistFile)); SafeFile.WriteText(HistFile, string.Join("\r\n", lines.Take(50)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the last 50 places */
+            try { Directory.CreateDirectory(Path.GetDirectoryName(HistFile)); SafeFile.WriteText(HistFile, string.Join("\r\n", KeepReal(lines, 50)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   /* the last 50 places */
             Log(key, ms, sig);
             return change;
         }
@@ -183,7 +186,7 @@ namespace AdeeboMeter
                 lines.Add(key + "\t" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + (double.IsNaN(ms) ? "" : ms.ToString("0", CultureInfo.InvariantCulture)) + "\t" + sig);
                 int extra = lines.Count(l => l.StartsWith(key + "\t", StringComparison.Ordinal)) - 30;   /* the oldest of this place's runs go first */
                 if (extra > 0) lines = lines.Where(l => !(l.StartsWith(key + "\t", StringComparison.Ordinal) && extra-- > 0)).ToList();
-                if (lines.Count > 1500) lines = lines.Skip(lines.Count - 1500).ToList();
+                if (lines.Count > 1500) { lines.Reverse(); lines = KeepReal(lines, 1500).ToList(); lines.Reverse(); }
                 Directory.CreateDirectory(Path.GetDirectoryName(LogFile)); SafeFile.WriteText(LogFile, string.Concat(lines.Select(l => l + "\r\n")));
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }

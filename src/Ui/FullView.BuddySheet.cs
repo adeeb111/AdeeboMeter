@@ -136,6 +136,9 @@ namespace AdeeboMeter
                 Act(buddySheet, nr, delegate { Lines.Persona = "none"; Voice.Serious = false; Cfg.Save(); Invalidate(true); buddySheet.Invalidate(); });
                 string ct = L.T("Companion settings ›"); var cs = g.MeasureString(ct, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y, cs.Width, cs.Height);
                 g.DrawString(ct, Draw.fBodyB, lb, cr.X, cr.Y); Act(buddySheet, cr, delegate { HideBuddySheet(); OpenSettingsAt("Companion"); });
+                // 19 Dec (T21-3): what was painted sets the scroll height - two columns of voices or wrapped chips are never cut off
+                int need = (int)(y + ms.Height + 16 * S);   /* content coordinates: the paint is already moved by the scroll */
+                if (need > buddySheet.ClientSize.Height + 2 && Math.Abs(need - buddySheet.AutoScrollMinSize.Height) > 2) { int keep = need; BeginInvoke((Action)delegate { if (!buddySheet.IsDisposed) buddySheet.AutoScrollMinSize = new Size(0, keep); }); }
             }
         }
 

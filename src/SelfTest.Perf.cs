@@ -36,11 +36,14 @@ namespace AdeeboMeter
             {
                 double o0, r0 = SysCpu(300, out o0);
                 if (double.IsNaN(r0)) { if (Program.IsWine || Type.GetType("Mono.Runtime") != null) { sb.AppendLine("      not measurable here (no GetSystemTimes)"); return; } throw new InvalidOperationException("GetSystemTimes gave nothing"); }
-                bool on = true; var spin = new System.Collections.Generic.List<System.Threading.Thread>();
-                for (int i = 0; i < Environment.ProcessorCount; i++) { var t = new System.Threading.Thread(() => { long x = 0; while (on) x++; }) { IsBackground = true }; t.Start(); spin.Add(t); }
+                var on = new[] { 1 }; var spin = new System.Collections.Generic.List<System.Threading.Thread>();
                 double raw, others;
-                try { System.Threading.Thread.Sleep(100); raw = SysCpu(600, out others); }
-                finally { on = false; foreach (var t in spin) t.Join(2000); }
+                try
+                {   /* 19 Dec: started inside the try, and the flag read fresh each time - a thread that fails to start never leaves the others spinning */
+                    for (int i = 0; i < Environment.ProcessorCount; i++) { var t = new System.Threading.Thread(() => { long x = 0; while (System.Threading.Volatile.Read(ref on[0]) == 1) x++; }) { IsBackground = true }; t.Start(); spin.Add(t); }
+                    System.Threading.Thread.Sleep(100); raw = SysCpu(600, out others);
+                }
+                finally { System.Threading.Volatile.Write(ref on[0], 0); foreach (var t in spin) t.Join(2000); }
                 sb.AppendLine("      before " + Math.Round(r0) + "% (others " + Math.Round(o0) + "%) · a spin on all " + Environment.ProcessorCount + " cores: " + Math.Round(raw) + "% in all, " + Math.Round(others) + "% from other programs");
                 double cap = CpuCap(), need = 70 * cap / 100;   /* 70 % of what this program may use: 70 on a normal PC */
                 if (raw < need) throw new InvalidOperationException("a spin on every core read as only " + Math.Round(raw) + "% busy (at least " + Math.Round(need) + "% expected, Windows allows this program " + Math.Round(cap) + "%)");
