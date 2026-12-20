@@ -110,11 +110,15 @@ namespace AdeeboMeter
                 var row = new List<string[]> { new[] { "1", "x", "BitLocker OFF for C:", "", "w", "" } }; Security.Judge("bitlocker", row, true); if (row[0][0] != "1" || !ReferenceEquals(Security.Judge("bitlocker", row, false), row)) bad.Add("the kept answer was changed");
                 end(bad);
             });
-            T("security: an old Wireshark and an open Npcap are flagged (Npcap only at Strict)", () =>
+            T("security: an old Wireshark and an open Npcap are flagged (Npcap only at Strict); live tshark is split, the low helper gets a short environment", () =>
             {
                 var bad = new List<string>();
-                foreach (var p in new[] { "4.6.9:1", "4.6.10:0", "4.4.19:1", "4.4.20:0", "4.2.14:1", "3.6.24:1", "4.8.0:0", "5.0.1:0", ":0", "x.y:0", "4.6:0" })
+                foreach (var p in new[] { "4.6.10:1", "4.6.11:0", "4.4.20:1", "5.0.0:1", "5.0.1:0", "5.2.0:0", "6.0.0:0", "4.2.14:1", "3.6.24:1", ":0", "x.y:0", "4.6:0" })
                     if (LiveCapture.WsOld(p.Split(':')[0]) != (p.Split(':')[1] == "1")) bad.Add("wireshark " + p);
+                var s1 = LiveCapture.SplitLive("-i \"\\Device\\NPF_{A B}\" -n -c 1 -a duration:30 -f \"ether proto 0x88cc or ether dst 01:00:0c:cc:cc:cc\" -V");
+                if (s1 == null || s1[0] != "-i \"\\Device\\NPF_{A B}\" -c 1 -a duration:30 -f \"ether proto 0x88cc or ether dst 01:00:0c:cc:cc:cc\"" || s1[1] != "-n -V") bad.Add("split: " + (s1 == null ? "null" : s1[0] + " | " + s1[1]));
+                if (LiveCapture.SplitLive("-r \"x.pcapng\" -n -V") != null) bad.Add("split: a file read isn't split");
+                if (LowProc.EnvKeep.Contains("GITHUB_TOKEN") || LowProc.EnvKeep.Contains("SSLKEYLOGFILE") || !LowProc.EnvKeep.Contains("APPDATA")) bad.Add("low env");
                 Func<string, string> lv = val => Security.Judge("npcap", new List<string[]> { new[] { "0", "x", val, "", "w", "" } }, true)[0][0];
                 if (lv("open to every program on this PC") != "1" || lv("administrators only") != "0" || lv("not installed") != "0") bad.Add("npcap strict");
                 end(bad);

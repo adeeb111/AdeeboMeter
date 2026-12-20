@@ -901,11 +901,17 @@ namespace AdeeboMeter
             if (Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase)) { psi.StandardOutputEncoding = System.Text.Encoding.UTF8; psi.StandardErrorEncoding = System.Text.Encoding.UTF8; }   /* tshark writes UTF-8 (→, names); Windows' own tools write the console code page */
             else if (Path.GetFileName(exe).Equals("netsh.exe", StringComparison.OrdinalIgnoreCase))
                 try { psi.StandardOutputEncoding = System.Text.Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage); } catch (ArgumentException) { } catch (NotSupportedException) { }   /* netsh: the OEM page (a Wi-Fi name with é), not ANSI */
+            // 20 Dec: tshark never reads live packets at normal integrity. A listening tshark (-i) is split: dumpcap records to a file
+            // (capturing needs Npcap, which a low process can't open; dumpcap never looks inside a packet), then tshark reads that
+            // file at low integrity below. One place, so every caller (switch port, game servers, routing listener) is covered
+            if (Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase) && !(args ?? "").TrimStart().StartsWith("-r ", StringComparison.Ordinal) && LiveCapture.SplitLive(args) != null)
+                return RunLive(exe, args, timeoutMs, out timedOut);
             var bz = Busy.Begin(Busy.Label(exe, args));
+            LowProc lp = null;
             try {
             // isolation hunt 13 Dec: tshark reading a capture file (-r) runs at low integrity (LowProc), so a dissector bug can't reach
             // your files; tshark capturing itself (-i) needs Npcap, which a low process can't open - as before
-            var lp = Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase) && (args ?? "").TrimStart().StartsWith("-r ", StringComparison.Ordinal) ? LowProc.Start(exe, args, psi.WorkingDirectory, false, System.Text.Encoding.UTF8) : null;
+            lp = Path.GetFileName(exe).Equals("tshark.exe", StringComparison.OrdinalIgnoreCase) && (args ?? "").TrimStart().StartsWith("-r ", StringComparison.Ordinal) ? LowProc.Start(exe, args, psi.WorkingDirectory, false, System.Text.Encoding.UTF8) : null;
             using (var p = lp != null ? lp.P : Process.Start(psi))
             {
                 if (lp == null) Add(p);
@@ -923,7 +929,19 @@ namespace AdeeboMeter
                 if (!done) { timedOut = true; Program.Log("helper " + Path.GetFileName(exe) + ": its output didn't finish within 10 s - treated as timed out"); }   /* hunters17 CORE-L8: "" was the same as "printed nothing" */
                 return done ? t.Result : "";
             }
-            } finally { bz.End(); }
+            } finally { bz.End(); if (lp != null) { lp.Out.Dispose(); lp.Err.Dispose(); } }   /* the pipe ends close now, not at finalization */
+        }
+        static string RunLive(string tshark, string args, int timeoutMs, out bool timedOut)
+        {
+            var sp = LiveCapture.SplitLive(args); string file = Path.Combine(LowProc.LowTemp, "live_" + Guid.NewGuid().ToString("N") + ".pcapng");
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                Run(LiveCapture.Dumpcap, sp[0] + " -q -w \"" + file + "\"", timeoutMs, out timedOut);
+                if (timedOut || !File.Exists(file)) return "";
+                return Run(tshark, "-r \"" + file + "\" " + sp[1], Math.Max(15000, timeoutMs - (int)sw.ElapsedMilliseconds), out timedOut);
+            }
+            finally { try { if (File.Exists(file)) File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
     }
 
