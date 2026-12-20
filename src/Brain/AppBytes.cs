@@ -41,7 +41,7 @@ namespace AdeeboMeter
             {
                 View v = null;
                 try { v = Read(DateTimeOffset.Now); }
-                finally { lock (k) { busy = false; if (v != null) view = v; } Version++; }
+                finally { lock (k) { busy = false; if (v != null) view = v; if (v == null || v.State != State.Ready) asked = DateTime.MinValue; } Version++; }   /* 20 Dec: only a real answer starts the 5 minutes - Offline or Refused asks again on the next look (reconnected) */
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
