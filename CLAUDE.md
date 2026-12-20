@@ -2,14 +2,12 @@
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
 GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-1.1.9** (work list: `PLAN-1.1.9.md`); `main` is the live website and release
-source (1.1.8 is released, 6 Dec 2026). The old plans and handovers were removed from the repo after 1.1.8; read one with
-`git show v1.1.8:PLAN-1.1.8.md`.
+source (1.1.8 is released, 6 Dec 2026). Old plans are in git: `git show v1.1.8:PLAN-1.1.8.md`.
 
 ## Build and test
 **On Windows (Adeeb's PC - the real thing):**
-- `build_exe.cmd notest` - builds `AdeeboMeter.exe` with the csc.exe that ships in Windows. No install, no admin.
-- `build_exe.cmd` - builds, then runs the self-test (`AdeeboMeter.exe --selftest`, writes `AdeeboMeter-selftest.txt`;
-  exit code 0 = all pass). On Windows every check must pass - there is no allowed-failure list here.
+- `build_exe.cmd notest` - builds `AdeeboMeter.exe` with the csc.exe that ships in Windows. Use this while working.
+- `build_exe.cmd` - builds and runs the self-test (writes `AdeeboMeter-selftest.txt`, exit code 0 = all pass). Once, at the end.
 - `AdeeboMeter.exe --view <page[:sub]>` opens one page directly (for looking at a change); `--view tour` walks every tool.
 - Close the running AdeeboMeter first (the build does `taskkill`); don't build while a self-test runs.
 
@@ -21,7 +19,7 @@ source (1.1.8 is released, 6 Dec 2026). The old plans and handovers were removed
 Language: **C# 5** - no `$"..."`, no `?.`, no `out var`, no `=>` properties. **A comment after code is always `/* ... */`,
 never `//`** - code later added after a `//` silently becomes comment (it happened five times). `tools/ci_checks.py` fails
 the build on any `//` after code - in C# and in the website's JavaScript (`docs/`, the workers, the playground sources;
-needs `npm install acorn`); whole-line `//` comments are fine. Run `python3 tools/ci_checks.py` before committing.
+needs `npm install acorn`); whole-line `//` comments are fine. Run it once before committing.
 
 Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/examples.txt` entry - the self-test checks both.
 
@@ -39,23 +37,29 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 - **Never run `tools/site.sh` or `tools/learnsite.py`** - they rewrite ~500-670 committed pages and undo Codex's work.
   `tools/site_cache.py` is safe. Edit pages directly; check them with `python3 -m http.server 8765` in `docs/`.
 - Sources that generate pages: `tools/shell/*` -> `docs/shell.html`, `tools/lab/lab.src.html` -> `docs/lab.html`.
-- Publishing = copying only the changed `docs/` files to main, and only when Adeeb says so. Never merge dev into main
-  outside a release.
+- Publishing = copying only the changed `docs/` files to main, when Adeeb says so. Dev is merged into main only at a release.
 - Same design in every language; icons are 2D vector, never emoji; no GitHub mentions except legal/about text.
 
-## How Adeeb works (follow these)
-- **Design first.** For anything still being worked out: show a mockup or the idea, wait for his go. When explaining
-  what was built, include a small diagram.
-- **Push back** when something is wrong or there's a better way. Short, plain words - he's a network engineer.
-- **One release for everything.** Don't build or share packages/zips unless he asks; test builds go as a zip.
-- Don't regenerate README, docs or handovers unless asked. Put timeouts on long work. Don't change repo settings.
-- Commit and push to dev-1.1.9 when a piece of work is done and tested. Never rewrite history or force-push.
-- The app needs no admin rights anywhere. No Defender exclusions, no keylogger-like scanning, no SendInput replay.
-- Corner widget: never takes clicks except in move mode, never steals focus, stays faded. No full-window redraws -
-  invalidate only what changed. The app must stay light (the "penny" budget: ~0% CPU with the widget alone; memory target 64 MB, hard maximum 99 MB).
-- **Never:** commit `secrets/hof.key` or `HALL-OF-FAME-SETUP.txt`, print the key, handle his passwords, tokens or API keys
-  (he types them himself), mention his employer or its products, add tracking, use pop-up alerts in the product (one exception: Settings > AI assistants >
-  Ask before acting > Pop-up - the approval card the user opts into; it stays off by default).
+## How to work
+1. Do what he asked, all of it, in one go. When he says build, fix, finish or push, that is the go - don't ask again.
+2. Build once and test once, at the end. Then commit and push to dev-1.1.9. GitHub builds and self-tests every push on Windows.
+3. A test fails because of your change: fix it and run it again. It failed before your change, or it's timing or memory noise:
+   say so in one line and move on.
+4. Say what changed, in short plain words, with a small diagram when something new was built. Stop there.
+
+Not unless he asks: bug hunts, reviews of finished work, extra test rounds, handover or test-result files, README or docs
+rewrites, builds or zips to share. Ask one question only when a wrong guess would lose data or cost a day; otherwise pick the
+sensible option and say which. A brand new page gets one mockup first. If he's wrong, say so once, with the reason.
+
+## Never
+- Commit `secrets/hof.key` or `HALL-OF-FAME-SETUP.txt`, print the key, or handle his passwords, tokens or API keys.
+- Force-push, rewrite history, change repo settings, or touch `main`, releases or the website unless he says publish.
+- In the product: admin rights, tracking, Defender exclusions, watching the keyboard, SendInput replay, his employer or its
+  products, pop-up alerts (one exception: the assistants' approval card, off by default).
+
+## The app stays light
+About 0% CPU with the widget alone, memory target 64 MB, hard maximum 99 MB. Repaint only what changed, never the full window.
+The corner widget takes no clicks except in move mode, never steals focus and stays faded.
 
 ## Map of the code
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.
@@ -64,7 +68,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
   (`Secs`, `tabNames`); `FullView.Nav.cs` the side bar.
 - `src/Checks/` - checks and reports (`Investigate*.cs`, `IspReport.cs`). `src/WindowsDeep/` - PC internals (`PcReport.cs`).
 - `src/Ui/Theme.cs`, `Kit.cs`, `Draw` helpers - colours, fonts, icons. `src/Lang.cs` - `L.T` translation lookup.
-- `src/SelfTest.cs` - the self-test (add a check with every new parser or rule).
+- `src/SelfTest*.cs` - the self-test.
 - `src/WindowsDeep/Storage.cs` + `src/Ui/FullView.Storage.cs` - My storage; `src/WindowsDeep/DriveCheck.cs` - the weekly drive check (scheduler, pacing, history) and `src/Ui/FullView.StorageCheck.cs` - what it shows; `src/Ui/FullView.Apps.cs` - My apps (reads the same kept scan). `src/Brain/Ask.cs` + `knowledge/ask.txt` -
   Ctrl+K questions. What's happened is the `changes` page id (History).
 - Branch `integration/mindbot-ask` - the AdeeboAsk pilot on MindBot (WebView2 window, `--askbench`, `MINDBOT-BUGS.md`).
