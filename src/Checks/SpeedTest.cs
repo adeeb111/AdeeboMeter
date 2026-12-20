@@ -272,7 +272,7 @@ IPAddress[] found;
             // hunt-5: the cap counts the measured bytes (after the warm-up second), with a hard ceiling at twice the cap - a line
             // over 850 Mb/s used to reach the cap inside the warm-up, measure nothing, and say the upload didn't take
             Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Expired);
-            int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0; string seenColo = "";
+            int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0, upOk = 0, refused = 0; string seenColo = "";   /* upOk / refused: uploads the server took / turned away (20 Dec) */
             var live = new HttpWebRequest[streams];   /* carry-over (round-2 L52): each stream's request in flight, so the end of the test can abort a stalled one */
             // .NET allows 2 connections per server by default - the other streams would just queue
             try { var sp = ServicePointManager.FindServicePoint(new Uri(url)); if (sp.ConnectionLimit < streams + 1) sp.ConnectionLimit = streams + 1; } catch (UriFormatException) { }
@@ -291,7 +291,7 @@ IPAddress[] found;
                             {
                                 req.Method = "POST"; req.ContentType = "application/octet-stream"; req.ContentLength = payload.Length; req.AllowWriteStreamBuffering = false;
                                 using (var o = req.GetRequestStream()) for (int off = 0; off < payload.Length && !done(); off += buf.Length) { int n = Math.Min(buf.Length, payload.Length - off); o.Write(payload, off, n); Interlocked.Add(ref bytes, n); if (sw.Elapsed.TotalSeconds >= 1) Interlocked.Add(ref counted, n); }
-                                using (var r2 = (HttpWebResponse)req.GetResponse()) if ((int)r2.StatusCode >= 300) throw new WebException("answered " + (int)r2.StatusCode);
+                                using (var r2 = (HttpWebResponse)req.GetResponse()) { if ((int)r2.StatusCode >= 300) { Interlocked.Increment(ref refused); throw new WebException("answered " + (int)r2.StatusCode); } Interlocked.Increment(ref upOk); }
                             }
                             else using (var resp = (HttpWebResponse)req.GetResponse()) using (var s = resp.GetResponseStream())
                             {
@@ -303,6 +303,7 @@ IPAddress[] found;
                         catch (Exception e)   /* a background thread: nothing may escape it (a bad URL, a protocol error...) */
                         {
                             if (e is OutOfMemoryException || e is ThreadAbortException) throw;
+                            var we = e as WebException; if (!download && we != null && we.Status == WebExceptionStatus.ProtocolError) Interlocked.Increment(ref refused);   /* a 4xx/5xx answer to the POST */
                             if (Interlocked.Increment(ref fails) > 6) return; Thread.Sleep(200);
                         }
                     }
@@ -325,6 +326,7 @@ IPAddress[] found;
             foreach (var t in th) t.Join(3000);
             lock (live) foreach (var rq in live) if (rq != null) try { rq.Abort(); } catch (Exception) { }   /* a stream stalled in a read ends now, not 8+ s later */
             foreach (var t in th) t.Join(9000);   /* a stream stuck in a read (8 s timeout) ends before the next test may start */ total = Interlocked.Read(ref bytes); if (seenColo != "") colo = seenColo;
+            if (!download && Volatile.Read(ref upOk) == 0 && Volatile.Read(ref refused) > 0) return double.NaN;   /* 20 Dec: bytes the server refused (403, 429, 500...) are not an upload speed */
             if (c > 0 && secs >= 0.05) return c * 8 / 1e6 / secs;
             long all = total; return all > 0 && el >= 0.2 ? all * 8 / 1e6 / el : double.NaN;   /* finished inside the warm-up: the whole run, ramp-up and all (a little low, never zero) */
         }

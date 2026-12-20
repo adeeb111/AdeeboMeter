@@ -30,6 +30,7 @@ namespace AdeeboMeter
         public sealed class Addr { public string Ip, App, Cc; public int Port, Conns; public bool Open; }   /* one remote address: its busiest app and port */
         public sealed class View
         {
+            internal View Copy() { return (View)MemberwiseClone(); }   /* readers keep the one they hold - a change is a new view (20 Dec) */
             public int Gen, Secs, Samples, Unique, Active, Truncated, Unplaced, NoList; public State State; public string Error = "";
             public int Secure, Web, OtherPort, V4, V6;   /* the kept connections by remote port (443 / 80 / the rest) and by address family */
             public List<Addr> Top = new List<Addr>();   /* the busiest remote addresses, up to 8 */
@@ -128,7 +129,7 @@ namespace AdeeboMeter
             {
                 if (e is OutOfMemoryException) throw;
                 Program.Log("my internet: " + e.Message);
-                lock (k) if (g == gen) { view.State = State.Failed; view.Error = Draw.Trunc(e.Message, 120); }
+                lock (k) if (g == gen) { var fv = view.Copy(); fv.State = State.Failed; fv.Error = Draw.Trunc(e.Message, 120); view = fv; }
                 Version++;
             }
             finally { if (lists) RirCountry.Release(); }
@@ -149,6 +150,8 @@ namespace AdeeboMeter
                     Ips = grp.OrderByDescending(f => f.Last).Select(f => f.Ip).Distinct().Take(12).ToList()
                 });
             }
+            /* 20 Dec: a country first seen past the 5,000 kept in detail is still a place - its count, without apps or addresses */
+            foreach (var cf in ccFlows) if (cf.Key != "" && cf.Value > 0 && !v.Places.Any(p => p.Cc == cf.Key)) v.Places.Add(new Place { Cc = cf.Key, Flows = cf.Value });
             v.Places = v.Places.OrderByDescending(p => p.Flows).ToList();
             // review 5 Dec: one pass over the connections for every app's open-now and countries (it scanned them twice per app, each second)
             var act = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); var ctr = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
@@ -174,8 +177,9 @@ namespace AdeeboMeter
                 Port = a.Where(f => f.App == a.GroupBy(z => z.App).OrderByDescending(z => z.Count()).First().Key).GroupBy(f => f.Port).OrderByDescending(z => z.Count()).First().Key   /* 19 Dec: the port the shown app uses, not another app's */
             }).OrderByDescending(a => a.Conns).ThenByDescending(a => a.Open).ThenBy(a => a.Ip, StringComparer.Ordinal).Take(8).ToList();
             var unplaced = flows.Values.Where(f => f.Cc == "").ToList();
-            if (lists) { v.Unplaced = unplaced.Count; v.UnplacedRows = unplaced.OrderByDescending(f => f.Last).Take(30).Select(f => new[] { f.Ip, f.App, Unplaceable(f.Ip) }).ToList(); }
-            else v.NoList = unplaced.Count;
+            int unAll; ccFlows.TryGetValue("", out unAll); unAll = Math.Max(unAll, unplaced.Count);   /* the ones past the cap too */
+            if (lists) { v.Unplaced = unAll; v.UnplacedRows = unplaced.OrderByDescending(f => f.Last).Take(30).Select(f => new[] { f.Ip, f.App, Unplaceable(f.Ip) }).ToList(); }
+            else v.NoList = unAll;
             lock (k)
             {
                 if (g != gen) return;   /* an older session's late sample */

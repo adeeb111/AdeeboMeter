@@ -178,14 +178,14 @@ namespace AdeeboMeter
         // a line, but never more than max characters and never longer than ms (a stuck peer can't hold the helper forever)
         static string ReadLineLimited(StreamReader r, int max, int ms)
         {
-            string got = null; var done = new ManualResetEvent(false);
+            string got = null; var done = new ManualResetEventSlim(false);   /* 20 Dec: no Windows handle per call (the old event was never closed); a late Set is harmless */
             var th = new Thread(() =>
             {
                 try { bool over; got = ReadBounded(r, max, out over); if (over) got = null; }   /* a cut answer is no answer (outstanding report) */
                 catch (IOException) { } catch (ObjectDisposedException) { }
                 finally { done.Set(); }
             }) { IsBackground = true, Name = "mcp-read" };
-            th.Start(); done.WaitOne(ms); return got;
+            th.Start(); done.Wait(ms); return got;
         }
 
         // ---------------------------------------------------------------- the running app's side: the pipe and the tools
@@ -322,7 +322,12 @@ namespace AdeeboMeter
                 if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");   /* hunt 19 H1-13: no card for a conversation that's gone */
                 string why; if (!Approve(what, out why)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
-            if (tool == "check_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            if (tool == "check_destination")
+            {
+                string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn);
+                string h0, e0 = ""; int p0; bool t0; string tg0 = Arg(args, "target").Trim();   /* 20 Dec: a target it can't check is said before it costs one of the 6 */
+                if (tg0 == "" || !DestCheck.Parse(tg0, out h0, out p0, out t0, out e0)) return Tuple.Create(false, "Not a destination AdeeboMeter can check: " + (tg0 == "" ? "give a host name or address" : e0));
+            }
             // hunt 19 H1-15: the tools that measure for up to a minute (or scan the PC) share the heavy limit with heavy checks
             if (Measures(tool))
             {
@@ -603,10 +608,24 @@ namespace AdeeboMeter
         // a range reaches home if it overlaps any home block (this network, private, carrier NAT, loopback, link-local, multicast and up)
         static readonly uint[] homeNet = { 0x00000000, 0x0A000000, 0x64400000, 0x7F000000, 0xA9FE0000, 0xAC100000, 0xC0A80000, 0xE0000000 };
         static readonly int[] homeLen = { 8, 8, 10, 8, 16, 12, 16, 3 };
+        static Tuple<byte[], int> H6(string a, int len) { return Tuple.Create(IPAddress.Parse(a).GetAddressBytes(), len); }
+        static readonly Tuple<byte[], int>[] home6 = { H6("::", 127), H6("::ffff:0:0", 96), H6("64:ff9b::", 96), H6("fc00::", 7), H6("fe80::", 10), H6("fec0::", 10), H6("ff00::", 8) };   /* unspecified and loopback, mapped, NAT64, unique-local, link, site, multicast */
         internal static bool CidrHome(IPAddress a, int prefix)
         {
             if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
-            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return Home(a) || prefix < 8;   /* a v6 range wide enough to hold fc00::/7 or fe80::/10 */
+            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+            {
+                /* 20 Dec: overlap with each v6 home block, as for v4 - fe00::/8 holds all of fe80::/10 though fe00:: itself isn't home */
+                if (Home(a)) return true;
+                var b6 = a.GetAddressBytes(); int pl6 = Math.Min(Math.Max(prefix, 0), 128);
+                foreach (var hb in home6)
+                {
+                    int m = Math.Min(pl6, hb.Item2); bool same = true;
+                    for (int bit = 0; bit < m && same; bit++) { int by = bit >> 3, sh = 7 - (bit & 7); if (((b6[by] >> sh) & 1) != ((hb.Item1[by] >> sh) & 1)) same = false; }
+                    if (same) return true;
+                }
+                return false;
+            }
             var b = a.GetAddressBytes(); uint net = ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3];
             int pl = Math.Min(Math.Max(prefix, 0), 32);
             for (int i = 0; i < homeNet.Length; i++)

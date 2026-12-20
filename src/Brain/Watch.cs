@@ -116,7 +116,7 @@ namespace AdeeboMeter
         public sealed class Sug { public DateTime T; public string App = "", Path = "", Why = "", How = ""; public int Lv; }
         public static readonly List<Sug> List = new List<Sug>();
         static Dictionary<string, DateTime> seen; static HashSet<string> night; static DateTime learnStart; static readonly object k = new object(); static DateTime saved = DateTime.MinValue;
-        public static void Forget() { lock (k) { seen = null; night = null; Store.Delete("seen-apps.txt"); } }
+        public static void Forget() { lock (k) { seen = null; night = null; dirty = false; Store.Delete("seen-apps.txt"); } }
         static void Load()
         {
             if (seen != null) return;
@@ -166,7 +166,7 @@ namespace AdeeboMeter
             if (!Cfg.Watch) return;
             lock (k)
             {
-                Load(); bool changed = false; var now = DateTime.Now; bool atNight = now.Hour < 5;
+                Load(); bool changed = dirty; var now = DateTime.Now; bool atNight = now.Hour < 5;   /* 20 Dec: a change held back by the 30 s wait is still saved later */
                 livePids.Clear();
                 foreach (var g in list.Where(c => c.State == "ESTABLISHED" && IsPublic(c.RemoteIp)).GroupBy(c => c.Pid))
                 {
@@ -200,18 +200,18 @@ namespace AdeeboMeter
                     }
                 }
                 if (pidPath.Count > livePids.Count) { foreach (var gone in pidPath.Keys.Where(x => !livePids.Contains(x)).ToList()) pidPath.Remove(gone); }   /* memory hunt 13 Dec: a closed program's pid is forgotten (pid reuse) */
-                if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); }
+                if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); dirty = false; } else dirty = changed;
             }
         }
         // memory hunt 13 Dec: pid -> { exe path, unversioned key } for the programs connected last pass (guarded by k)
         static readonly Dictionary<int, string[]> pidPath = new Dictionary<int, string[]>(); static readonly HashSet<int> livePids = new HashSet<int>();
         // a big upload you didn't start (not during a call): flagged with the programs that were connected
-        static int busySec; static DateTime upWarned = DateTime.MinValue;
+        static int busySec; static DateTime upWarned = DateTime.MinValue; static bool dirty;   /* dirty: seen/night changed but not saved yet (guarded by k) */
         public static void Upload(Monitor m, double upMbps, bool call)
         {
             if (!Cfg.Watch) return;
             busySec = !double.IsNaN(upMbps) && upMbps > 5 && !call ? busySec + 1 : 0;
-            if (busySec == 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)
+            if (busySec >= 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)   /* 20 Dec: >= - an upload that began during the 30-minute quiet was never flagged */
             {
                 upWarned = DateTime.UtcNow;
                 // bug-hunt ML-41: the programs holding the most connections to the internet - busy CPU isn't uploading

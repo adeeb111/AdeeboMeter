@@ -87,7 +87,7 @@ namespace AdeeboMeter
         {
             var o = new Dictionary<string, double>(StringComparer.Ordinal); day = DateTime.MinValue;
             if (!Regex.IsMatch(json ?? "", "\"result\"\\s*:\\s*\"success\"")) return o;
-            var d = Regex.Match(json, "\"time_last_update_unix\"\\s*:\\s*(\\d+)"); long u; if (d.Success && long.TryParse(d.Groups[1].Value, out u)) day = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(u).Date;   /* hunters17: the rate date is UTC's - local time put it a day early in the Americas */
+            var d = Regex.Match(json, "\"time_last_update_unix\"\\s*:\\s*(\\d+)"); long u; if (d.Success && long.TryParse(d.Groups[1].Value, out u) && u > 946684800L && u < 4102444800L) day = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(u).Date;   /* hunters17: the rate date is UTC's - local time put it a day early in the Americas */
             if (day > DateTime.Today.AddDays(1)) { day = DateTime.MinValue; return o; }   /* 19 Dec (T26-6): a table dated ahead of today isn't today's - fetched again */
             var rates = Regex.Match(json, "\"rates\"\\s*:\\s*\\{([^}]*)\\}"); if (!rates.Success) return o;
             foreach (Match m in Regex.Matches(rates.Groups[1].Value, "\"([A-Z]{3})\"\\s*:\\s*(-?[0-9.eE+-]+)")) { double v; if (double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0) o[m.Groups[1].Value] = v; }
@@ -131,7 +131,7 @@ namespace AdeeboMeter
         // ---------- exchange holidays beyond New York and Toronto: rules where the calendar has rules, hand-checked tables
         // where it follows the moon. A day past a table's end says "not checked" instead of guessing.
         static readonly Dictionary<string, DateTime> Checked = new Dictionary<string, DateTime> {
-            { "Dhaka", new DateTime(2027, 12, 31) }, { "Riyadh", new DateTime(2027, 12, 31) }, { "Shanghai", new DateTime(2026, 12, 31) } };
+            { "Dhaka", new DateTime(2027, 12, 31) }, { "Riyadh", new DateTime(2027, 12, 31) }, { "Shanghai", new DateTime(2027, 12, 31) } };
         // published closures (exchange notices and the government calendars; Dhaka's Eid days move with the moon)
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]> {
             { "Dhaka", new[] { "2026-12-16 Victory Day", "2026-12-25 Christmas", "2027-01-24 Shab-e-Barat", "2027-02-21 Language Martyrs' Day", "2027-03-07 Shab-e-Qadr", "2027-03-08 Eid-ul-Fitr", "2027-03-09 Eid-ul-Fitr", "2027-03-10 Eid-ul-Fitr", "2027-03-11 Eid-ul-Fitr",
@@ -139,7 +139,7 @@ namespace AdeeboMeter
                 "2027-08-25 Janmashtami", "2027-10-10 Bijoya Dashami", "2027-11-07 National Revolution Day", "2027-12-16 Victory Day" } },
             { "Riyadh", new[] { "2027-02-22 Founding Day", "2027-03-07 Eid al-Fitr", "2027-03-08 Eid al-Fitr", "2027-03-09 Eid al-Fitr", "2027-03-10 Eid al-Fitr", "2027-03-11 Eid al-Fitr",
                 "2027-05-16 Eid al-Adha", "2027-05-17 Eid al-Adha", "2027-05-18 Eid al-Adha", "2027-05-19 Eid al-Adha", "2027-05-20 Eid al-Adha", "2027-09-23 National Day" } },
-            { "Shanghai", new[] { "2026-01-01 New Year's Day", "2026-01-02 New Year's Day", "2026-02-16 Spring Festival", "2026-02-17 Spring Festival", "2026-02-18 Spring Festival", "2026-02-19 Spring Festival", "2026-02-20 Spring Festival", "2026-02-23 Spring Festival", "2026-04-06 Qingming", "2026-05-01 Labour Day", "2026-05-04 Labour Day", "2026-05-05 Labour Day", "2026-06-19 Dragon Boat Festival", "2026-09-25 Mid-Autumn Festival", "2026-10-01 National Day", "2026-10-02 National Day", "2026-10-05 National Day", "2026-10-06 National Day", "2026-10-07 National Day" }   /* hunters17: the whole 2026 calendar (SZSE / CFFEX notices, Dec 2025); trading resumes 8 Oct */ } };
+            { "Shanghai", new[] { "2026-01-01 New Year's Day", "2026-01-02 New Year's Day", "2026-02-16 Spring Festival", "2026-02-17 Spring Festival", "2026-02-18 Spring Festival", "2026-02-19 Spring Festival", "2026-02-20 Spring Festival", "2026-02-23 Spring Festival", "2026-04-06 Qingming", "2026-05-01 Labour Day", "2026-05-04 Labour Day", "2026-05-05 Labour Day", "2026-06-19 Dragon Boat Festival", "2026-09-25 Mid-Autumn Festival", "2026-10-01 National Day", "2026-10-02 National Day", "2026-10-05 National Day", "2026-10-06 National Day", "2026-10-07 National Day", "2027-01-01 New Year's Day", "2027-02-05 Spring Festival", "2027-02-08 Spring Festival", "2027-02-09 Spring Festival", "2027-02-10 Spring Festival", "2027-02-11 Spring Festival", "2027-02-12 Spring Festival", "2027-04-05 Qingming Festival", "2027-05-03 Labour Day", "2027-05-04 Labour Day", "2027-05-05 Labour Day", "2027-06-09 Dragon Boat Festival", "2027-09-15 Mid-Autumn Festival", "2027-10-01 National Day", "2027-10-04 National Day", "2027-10-05 National Day", "2027-10-06 National Day", "2027-10-07 National Day" }   /* hunters17: the whole 2026 calendar (SZSE / CFFEX notices, Dec 2025); trading resumes 8 Oct. 20 Dec: 2027 weekdays off from the State Council notice of 5 Nov 2026 (exchange notice to confirm) */ } };
         // the holiday's name, "" on a trading day, null when this exchange's holidays aren't known for that day
         public static string Holiday(string exchange, DateTime day)
         {

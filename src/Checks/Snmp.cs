@@ -84,9 +84,16 @@ namespace AdeeboMeter
         public static bool ValidOid(string s) { return Regex.IsMatch((s ?? "").Trim('.'), @"^[0-2](\.[0-9]{1,9}){1,127}$"); }
         static string OidText(byte[] r, int o, int l)
         {
-            if (l < 1) return ""; var sb = new StringBuilder(); int f = r[o]; sb.Append(f / 40 > 2 ? 2 : f / 40).Append('.').Append(f / 40 > 2 ? f - 80 : f % 40);
-            long v = 0; for (int i = o + 1; i < o + l; i++) { v = v << 7 | (uint)(r[i] & 0x7F); if ((r[i] & 0x80) == 0) { sb.Append('.').Append(v); v = 0; } if (v > uint.MaxValue) return ""; }
-            return sb.ToString();
+            /* 20 Dec: the first two arcs are base-128 like the rest (2.48 and up take two bytes), and a cut-off last number is no OID */
+            if (l < 1) return ""; var sb = new StringBuilder(); bool first = true, open = false;
+            long v = 0; for (int i = o; i < o + l; i++)
+            {
+                v = v << 7 | (uint)(r[i] & 0x7F); open = (r[i] & 0x80) != 0; if (v > uint.MaxValue) return "";
+                if (open) continue;
+                if (first) { long a = v < 40 ? 0 : v < 80 ? 1 : 2; sb.Append(a).Append('.').Append(v - 40 * a); first = false; } else sb.Append('.').Append(v);
+                v = 0;
+            }
+            return open ? "" : sb.ToString();
         }
         static bool T(byte[] r, int pos, int end, out int tag, out int hl, out int len)
         {
@@ -160,7 +167,9 @@ namespace AdeeboMeter
             if (error.IndexOf("time window", StringComparison.Ordinal) >= 0)   /* the device restarted or our clock drifted: learn its time again, once */
             {
                 e = Discover(ep, out error); if (e == null) return null; lock (engines) engines[ek] = e;
-                reply = Exchange(ep, Message3(c, e, pdu, id), 3000); if (reply == null) { error = "no answer in 3 s"; return null; }
+                var e1 = e; string skipR = ""; bool refR;   /* 20 Dec: the retry skips stray packets too, as the first try does */
+                reply = Exchange(ep, Message3(c, e, pdu, id), 3000, r => { string pe; Parse3(r, c, e1, id, out pe); if (Stray(pe)) { skipR = pe; return false; } return true; }, out refR);
+                if (reply == null) { error = refR ? Unreach(ep) : skipR != "" ? skipR : "no answer in 3 s"; return null; }
                 vbs = Parse3(reply, c, e, id, out error);
             }
             return vbs;
@@ -235,7 +244,7 @@ namespace AdeeboMeter
             var usm = Tlv(0x30, Cat(Str(null), Int(0), Int(0), Str(null), Str(null), Str(null)));
             var scoped = Tlv(0x30, Cat(Str(null), Str(null), Pdu(0xA0, id, 0, 0, Array.Empty<string>())));
             var msg = Tlv(0x30, Cat(Int(3), Tlv(0x30, Cat(Int(id), Int(65507), Str(new byte[] { 4 }), Int(3))), Str(usm), scoped));
-            bool refusedD; var r = Exchange(ep, msg, 3000, null, out refusedD);
+            bool refusedD; var r = Exchange(ep, msg, 3000, x => { int p0; byte[] u0; int rid0; return Head3(x, out p0, out u0, out rid0) && rid0 == id && ReportAt(x, p0); }, out refusedD);   /* 20 Dec: a stray packet doesn't end discovery - it waits for our Report */
             if (r == null) { error = refusedD ? Unreach(ep) : "no answer to SNMPv3 discovery in 3 s"; return null; }   /* 19 Dec (T158-2): port unreachable said on v3 too */
             int tag, hl, len, p; byte[] usmB; int rid;
             if (!Head3(r, out p, out usmB, out rid)) { error = "not an SNMPv3 reply"; return null; }
@@ -703,7 +712,7 @@ namespace AdeeboMeter
                 var o = res(kv.Key, 0); if (o == null) continue; var r = kv.Value;
                 bool col = false; string table = null;
                 // a column: its parent is an Entry (an OBJECT-TYPE whose syntax is a SEQUENCE type); the table is the entry's parent
-                Raw pr; if (r.Kind == "OBJECT-TYPE" && defs.TryGetValue(r.Parent, out pr) && pr.Kind == "OBJECT-TYPE" && pr.Syntax != null && !pr.Syntax.StartsWith("SEQUENCE OF", StringComparison.Ordinal) && Regex.IsMatch(pr.Syntax, @"^[A-Z]")) { var po = res(r.Parent, 0); if (po != null) { col = true; table = po.Substring(0, po.LastIndexOf('.')); } }
+                Raw pr; if (r.Kind == "OBJECT-TYPE" && defs.TryGetValue(r.Parent, out pr) && pr.Kind == "OBJECT-TYPE" && pr.Syntax != null && !pr.Syntax.StartsWith("SEQUENCE OF", StringComparison.Ordinal) && Regex.IsMatch(pr.Syntax, @"^[A-Z]")) { var po = res(r.Parent, 0); if (po != null && po.LastIndexOf('.') > 0) { col = true; table = po.Substring(0, po.LastIndexOf('.')); }   /* 20 Dec: a one-number parent threw */ }
                 var en = r.Enums; string sy = r.Syntax; int hops = 0;
                 while (en == null && sy != null && hops++ < 6) { object x; if (!tcs.TryGetValue(sy, out x)) break; en = x as Dictionary<long, string>; sy = x as string; }
                 lines.Add(o + "\t" + kv.Key + "\t" + (col ? table : "") + "\t" + (en == null ? "" : string.Join(",", en.Take(64).Select(e => e.Key.ToString(CultureInfo.InvariantCulture) + "=" + e.Value))) + "\t" + (r.Desc == null ? "" : r.Desc.Length > 300 ? r.Desc.Substring(0, 300) : r.Desc));

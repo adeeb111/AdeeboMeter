@@ -87,7 +87,7 @@ namespace AdeeboMeter
                         var buf = new byte[16384]; int r = st.Read(buf, 0, buf.Length); t[3] = sw.Elapsed.TotalMilliseconds;
                         long total = r; int head = r;   /* carry-over (round-2 L122): the status line can come in pieces - keep reading until its end */
                         while (r > 0 && head < 64 && Array.IndexOf(buf, (byte)'\n', 0, head) < 0) { r = st.Read(buf, head, buf.Length - head); head += r; total += r; }
-                        status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r')[0] : ""; var dlBy = DateTime.UtcNow.AddSeconds(30); while (r > 0 && total < 4 << 20 && DateTime.UtcNow < dlBy && !run.Stop) { r = st.Read(buf, 0, buf.Length); total += r; }   /* 4 MB or 30 s, whichever first */
+                        status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r', '\n')[0] : "";   /* 20 Dec: a bare \n ends the line too */ var dlBy = DateTime.UtcNow.AddSeconds(30); while (r > 0 && total < 4 << 20 && DateTime.UtcNow < dlBy && !run.Stop) { r = st.Read(buf, 0, buf.Length); total += r; }   /* 4 MB or 30 s, whichever first */
                         t[4] = sw.Elapsed.TotalMilliseconds; st.Dispose();
                     }
                     all.Add(t); run.Add(t[4]);
@@ -283,7 +283,7 @@ namespace AdeeboMeter
         static string SshAge(string banner)
         {
             /* hunters17: the 2023-25 flaws too, and the patch level (9.9p2 fixes what 9.9p1 has) */
-            var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d+)\.(\d+)(?:p(\d+))?"); if (!m.Success) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d{1,4})\.(\d{1,4})(?:p(\d{1,4}))?");   /* 20 Dec: bounded - an 11-digit version threw */ if (!m.Success) return null;
             int v = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * 100 + int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
             int pl = m.Groups[3].Success ? int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
             string ver = "OpenSSH " + m.Groups[1].Value + "." + m.Groups[2].Value + (m.Groups[3].Success ? "p" + pl : "");
@@ -415,7 +415,8 @@ namespace AdeeboMeter
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
             string notOne = Lab.NotOne(a); if (notOne != "") { rows.Add(R(2, "Collector", notOne, "A test message goes to one collector only - never to a whole network.", "")); return rows; }
             string msg = "<" + (fac * 8 + sev).ToString(CultureInfo.InvariantCulture) + ">1 " + DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) + " " + Environment.MachineName + " AdeeboMeter - - - " + (string.IsNullOrWhiteSpace(text) ? "AdeeboMeter test message" : Regex.Replace(text.Trim(), @"[\r\n\t\x00-\x1f]", " ").Substring(0, Math.Min(400, text.Trim().Length)));
-            using (var u = new UdpClient(a.AddressFamily)) { var b = Encoding.UTF8.GetBytes(msg); u.Send(b, b.Length, new IPEndPoint(a, p)); }
+            try { using (var u = new UdpClient(a.AddressFamily)) { var b = Encoding.UTF8.GetBytes(msg); u.Send(b, b.Length, new IPEndPoint(a, p)); } }
+            catch (SocketException e) { rows.Add(R(2, "Collector", "couldn't send to " + a + ":" + p + " - " + e.SocketErrorCode, "No route from this PC (an IPv6 address on an IPv4-only network, or the network is down).", "m")); return rows; }   /* 20 Dec: it threw out of the tool */
             rows.Add(R(0, "Sent to " + a + ":" + p + " (UDP)", msg, "Syslog over UDP never confirms - look for it on the collector (facility " + Facilities[fac] + ", severity " + Severities[sev] + ").", "m"));
             return rows;
         }
@@ -508,13 +509,15 @@ namespace AdeeboMeter
             var res = new List<double[]>(); int sentN = 0;   /* sseq, t1, t2, t3, t4, rseq (ms since 1900); sentN: really sent (Stop ends early) */
             using (var u = new UdpClient(a.AddressFamily))
             {
-                u.Client.ReceiveTimeout = 1000; u.Connect(a, p);
+                u.Client.ReceiveTimeout = 1000;
+                try { u.Connect(a, p); } catch (SocketException e) { rows.Add(R(2, "Reflector", "no route to " + a + ":" + p + " - " + e.SocketErrorCode, "", "m")); return rows; }   /* 20 Dec */
                 var wall0 = DateTime.UtcNow; var mono = Stopwatch.StartNew();   /* L-15: times from a steady clock anchored once, so a clock change mid-run can't skew them */
                 for (int i = 0; i < n && !run.Stop; i++)
                 {
                     var pkt = new byte[41]; pkt[0] = (byte)(i >> 24); pkt[1] = (byte)(i >> 16); pkt[2] = (byte)(i >> 8); pkt[3] = (byte)i;
                     var t1 = wall0 + mono.Elapsed; WriteNtp(pkt, 4, t1); pkt[12] = 0; pkt[13] = 1;   /* error estimate (RFC 4656): S bit 0 = this PC can't promise its clock is synced to UTC; scale 0, multiplier 1 (a multiplier of 0 isn't allowed) */
-                    u.Send(pkt, pkt.Length); sentN++; var sw = Stopwatch.StartNew();
+                    try { u.Send(pkt, pkt.Length); } catch (SocketException) { run.Add(double.NaN); continue; }   /* 20 Dec: an unreachable answer from the last packet makes the next Send throw - counted as lost */
+                    sentN++; var sw = Stopwatch.StartNew();
                     try
                     {
                         while (sw.ElapsedMilliseconds < 1000)

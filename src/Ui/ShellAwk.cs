@@ -275,7 +275,7 @@ namespace AdeeboMeter
             while (Is("~") || Is("!~")) { Deep(); n++; bool neg = Peek().S == "!~"; p++; var r = ReOf(Cmp(gt)); var l0 = l; l = () => r().IsMatch(l0()) != neg ? "1" : "0"; }
             depth -= n; return l;
         }
-        Func<Regex> ReOf(Func<string> e) { var cache = new Dictionary<string, Regex>(); return () => { string s = e(); Regex r; if (!cache.TryGetValue(s, out r)) cache[s] = r = new Regex(s, RegexOptions.None, TimeSpan.FromSeconds(2)); return r; }; }
+        Func<Regex> ReOf(Func<string> e) { return () => Rx(e()); }   /* 20 Dec: the one capped cache - $1 ~ $2 over a big file kept every pattern */
         Func<string> Cmp(bool gt)
         {
             int ls0 = p; var l = Concat(gt); int ls1 = p;
@@ -376,7 +376,7 @@ namespace AdeeboMeter
                 switch (fn)
                 {
                     case "length": { string an = args.Count == 1 && toks[raw[0]].K == K.Id && toks[raw[0] + 1].S == ")" ? toks[raw[0]].S : null; return () => an != null && arrs.ContainsKey(an) ? Arr(an).Count.ToString(CultureInfo.InvariantCulture) : A(0).Length.ToString(CultureInfo.InvariantCulture); }   /* an array is looked for when it runs, not when it's read */
-                    case "substr": return () => { string s = A(0); double m = Math.Round(Num(A(1))), n = args.Count > 2 ? Math.Round(Num(A(2))) : double.MaxValue; double start = Math.Max(1, m), end = args.Count > 2 ? Math.Min(s.Length + 1, m + n) : s.Length + 1; return end <= start ? "" : s.Substring((int)start - 1, (int)(end - start)); };
+                    case "substr": return () => { string s = A(0); double m = Math.Round(Num(A(1))), n = args.Count > 2 ? Math.Round(Num(A(2))) : double.MaxValue; if (double.IsNaN(m) || double.IsNaN(n)) return "";   /* 20 Dec: NaN threw (as gawk: start below 1 still counts from 1, so substr("abc",0,2) is "a") */ double start = Math.Max(1, m), end = args.Count > 2 ? Math.Min(s.Length + 1, m + n) : s.Length + 1; return end <= start ? "" : s.Substring((int)start - 1, (int)(end - start)); };
                     case "index": return () => (A(0).IndexOf(A(1), StringComparison.Ordinal) + 1).ToString(CultureInfo.InvariantCulture);
                     case "split": { if (args.Count < 2 || toks[raw[1]].K != K.Id) throw new FormatException("split(s, array[, sep])"); string an = toks[raw[1]].S; return () => { var a = Arr(an); a.Clear(); var parts = Split(A(0), args.Count > 2 ? A(2) : Var("FS")).ToList(); for (int i = 0; i < parts.Count; i++) a[(i + 1).ToString(CultureInfo.InvariantCulture)] = parts[i]; return parts.Count.ToString(CultureInfo.InvariantCulture); }; }
                     case "tolower": return () => A(0).ToLowerInvariant();
@@ -423,9 +423,10 @@ namespace AdeeboMeter
             return Regex.Replace(a[0], @"%([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d+))?([sdiufeEgGxXoc%])", m =>   /* hunters11 shell L-7: %u and .* as in the shell's printf */
             {
                 char k = m.Groups[4].Value[0]; if (k == '%') return "%";
-                string fl = m.Groups[1].Value; int w = 0; if (m.Groups[2].Value == "*") w = (int)Num(ai < a.Count ? a[ai++] : "0"); else if (m.Groups[2].Success) int.TryParse(m.Groups[2].Value, out w);
+                string fl = m.Groups[1].Value; int w = 0; if (m.Groups[2].Value == "*") w = (int)Num(ai < a.Count ? a[ai++] : "0"); else if (m.Groups[2].Success && !int.TryParse(m.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out w)) w = int.MaxValue;   /* 20 Dec: a huge width is refused below, not read as 0 */
                 int pr = -1; if (m.Groups[3].Value == "*") pr = (int)Num(ai < a.Count ? a[ai++] : "0"); else if (m.Groups[3].Success && !int.TryParse(m.Groups[3].Value, NumberStyles.None, CultureInfo.InvariantCulture, out pr)) pr = int.MaxValue; string v = ai < a.Count ? a[ai++] : "", r;
                 if (w > 1000000 || w < -1000000 || pr > 1000000) throw new FormatException("printf: a width or precision over 1,000,000 isn't done");   /* review 1.1.6 (security #9) */
+                if (w < 0) { fl += "-"; w = -w; }   /* 20 Dec: a negative * width means left-justified, as in C */
                 switch (k)
                 {
                     case 's': r = pr >= 0 && v.Length > pr ? v.Substring(0, pr) : v; break;
@@ -436,9 +437,9 @@ namespace AdeeboMeter
                     case 'X': r = ((long)Num(v)).ToString("X", CultureInfo.InvariantCulture); break;
                     case 'o': r = Convert.ToString((long)Num(v), 8); break;
                     case 'e': case 'E': case 'g': case 'G': r = CFloat(Num(v), k, pr); if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;   /* 19 Dec: C's forms - 1.500000e+00, and %g without trailing zeros */
-                    default: r = Num(v).ToString("F" + (pr >= 0 ? pr : 6), CultureInfo.InvariantCulture); if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;
+                    default: r = Num(v).ToString("F" + (pr >= 0 ? Math.Min(pr, 99) : 6), CultureInfo.InvariantCulture);   /* 20 Dec: .NET stops at 99 digits (it threw) */ if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;
                 }
-                if (r.Length < w) r = fl.Contains("-") ? r.PadRight(w) : fl.Contains("0") && k != 's' && k != 'c' ? (r.StartsWith("-", StringComparison.Ordinal) ? "-" + r.Substring(1).PadLeft(w - 1, '0') : r.PadLeft(w, '0')) : r.PadLeft(w);
+                if (r.Length < w) r = fl.Contains("-") ? r.PadRight(w) : fl.Contains("0") && k != 's' && k != 'c' ? (r.Length > 0 && (r[0] == '-' || r[0] == '+' || r[0] == ' ') ? r[0] + r.Substring(1).PadLeft(w - 1, '0') : r.PadLeft(w, '0'))   /* 20 Dec: the sign goes first - %+05d is +0042 */ : r.PadLeft(w);
                 built += r.Length; if (built > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped");   /* 19 Dec (T112-4): the same cap as joining strings */
                 return r;
             });   /* 19 Dec (T110-1): escapes were already read in the program's strings - a "\\n" in the data stays as typed */
@@ -447,7 +448,7 @@ namespace AdeeboMeter
         internal static string CFloat(double d, char k, int prec)
         {
             if (double.IsNaN(d)) return "nan"; if (double.IsInfinity(d)) return d > 0 ? "inf" : "-inf";
-            int p6 = prec >= 0 ? prec : 6; string e = k == 'e' || k == 'g' ? "e" : "E";
+            int p6 = prec >= 0 ? Math.Min(prec, 99) : 6; string e = k == 'e' || k == 'g' ? "e" : "E";
             if (k == 'e' || k == 'E') return Regex.Replace(d.ToString(e + p6, CultureInfo.InvariantCulture), @"([eE][+-])0*(\d\d)", "$1$2");
             int pg = Math.Max(1, p6); double ad = Math.Abs(d);
             int ex10 = ad == 0 ? 0 : int.Parse(ad.ToString("e" + (pg - 1), CultureInfo.InvariantCulture).Split('e')[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
