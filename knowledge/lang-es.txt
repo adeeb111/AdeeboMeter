@@ -8020,3 +8020,6 @@ Also flags what a locked-down PC would turn off.	También señala lo que un PC b
 Windows didn't give the counts on this PC.	Windows no dio las cifras en este PC.
 Windows doesn't say which app	Windows no dice qué aplicación
 mostly sent	sobre todo enviado
+Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	Tu Wireshark ({0}) está desactualizado. Actualízalo desde wireshark.org: un paquete malicioso puede bloquear las versiones antiguas.
+Wireshark up to date	Wireshark actualizado
+Packet capture driver (Npcap)	Controlador de captura de paquetes (Npcap)

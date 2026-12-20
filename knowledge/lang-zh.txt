@@ -8012,3 +8012,6 @@ Also flags what a locked-down PC would turn off.	还会标出严加防护的电�
 Windows didn't give the counts on this PC.	Windows 没有提供这台电脑的统计。
 Windows doesn't say which app	Windows 未说明是哪个应用
 mostly sent	主要是上传
+Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	你的 Wireshark（{0}）已过时。请从 wireshark.org 更新：一个恶意数据包就可能让旧版本崩溃。
+Wireshark up to date	Wireshark 是否最新
+Packet capture driver (Npcap)	抓包驱动（Npcap）

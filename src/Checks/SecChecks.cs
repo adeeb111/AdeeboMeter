@@ -374,6 +374,23 @@ namespace AdeeboMeter
             }
             return One(v == 1 ? 0 : 1, "Memory integrity", v == 1 ? "on" : "off", v == 1 ? "" : "Stops malicious drivers loading. Windows Security › Device security › Core isolation; an old driver can block it - Windows lists which.", "windowsdefender://devicesecurity");
         }
+        // 20 Dec: tools a scanner looks for. Wireshark: an old one can be crashed by a bad packet (LiveCapture.WsSafe)
+        static List<string[]> Wireshark(Monitor m, List<string> s)
+        {
+            string v = LiveCapture.WiresharkVersion; if (v == null) return One(0, "Wireshark up to date", "not installed", "", null);
+            return LiveCapture.WsOld(v) ? One(2, "Wireshark up to date", v + " - out of date", "Wireshark's packet readers get crash fixes every few weeks; a bad packet on the network or in a file can crash an old one. Install the newest from wireshark.org.", "url:https://www.wireshark.org/download.html")
+                : One(0, "Wireshark up to date", v, "", null);
+        }
+        // Npcap installed without "Restrict Npcap driver's access to Administrators only" (CVE-2026-33921 is one installer that did
+        // that): any program can record this PC's traffic and send raw packets. It's also how capture works without admin, so
+        // fine on a home PC; Strict flags it (Harder)
+        static List<string[]> NpcapAccess(Monitor m, List<string> s)
+        {
+            if (Reg(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Services\npcap", "ImagePath") == null && !LiveCapture.Npcap) return One(0, "Packet capture driver (Npcap)", "not installed", "", null);
+            int admin = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\npcap\Parameters", "AdminOnly", 0);
+            return admin == 1 ? One(0, "Packet capture driver (Npcap)", "administrators only", "", null)
+                : One(0, "Packet capture driver (Npcap)", "open to every program on this PC", "Any program can record this PC's traffic and send raw packets. That's also what lets capture tools (AdeeboMeter's live capture too) work without admin. To close it, reinstall Npcap with \"Restrict Npcap driver's access to Administrators only\" ticked.", "url:https://npcap.com/#download");
+        }
         static List<string[]> SmartScreen(Monitor m, List<string> s)
         {
             int pol = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableSmartScreen", -1); string own = Convert.ToString(Reg(LM, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled"), CultureInfo.InvariantCulture) ?? "";
@@ -776,6 +793,7 @@ namespace AdeeboMeter
             C("hvci", "pc", "Memory integrity", Hvci), C("smartscreen", "pc", "SmartScreen", SmartScreen), C("autoplay", "pc", "AutoPlay", AutoPlay), C("admin", "pc", "Everyday account", AdminDaily),
             C("lock", "pc", "Screen lock", ScreenLock), C("openwifi", "pc", "Saved open Wi-Fi networks", OpenWifi), C("pspolicy", "pc", "PowerShell script policy", PsPolicy),
             C("defsig", "pc", "Defender definitions", DefSig), C("updpause", "pc", "Updates paused", UpdPause), C("tlsold", "pc", "Old encryption (TLS 1.0/1.1)", TlsOld), C("guest", "pc", "Guest account", Guest), C("ps2", "pc", "PowerShell 2.0", Ps2),
+            C("wireshark", "pc", "Wireshark up to date", Wireshark), C("npcap", "pc", "Packet capture driver (Npcap)", NpcapAccess),
             C("wifisec", "net", "This Wi-Fi's security", WifiSec), C("dnshijack", "net", "DNS honesty", DnsHijack), C("tlsint", "net", "Encrypted traffic inspected?", TlsIntercept), C("arp", "net", "ARP spoofing signs", ArpSpoof),
             C("dhcp2", "net", "A second DHCP server", SecondDhcp), C("upnp", "net", "Router UPnP", Upnp), C("routeradmin", "net", "Router admin page over http", RouterAdmin), C("routerold", "net", "Router old services", RouterOld),
             C("v6pub", "net", "Public IPv6 address", PublicV6), C("dnsleak", "net", "DNS leak on VPN", DnsLeak), C("newdev", "net", "New devices", NewDevices),
@@ -788,7 +806,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> Harder = new Dictionary<string, string[]>(StringComparer.Ordinal) {   /* check id -> the level, then how its value starts (*: what it has in it) */
             { "bitlocker", new[] { "2", "BitLocker OFF", "BitLocker SUSPENDED", "BitLocker waiting" } }, { "secureboot", new[] { "2", "off" } }, { "rdp", new[] { "2", "ON" } }, { "hvci", new[] { "2", "off" } },
             { "ra", new[] { "1", "invitations allowed" } }, { "smbsign", new[] { "1", "not required" } }, { "names", new[] { "1", "* on · this PC answers" } }, { "wpad", new[] { "1", "on - " } },
-            { "autoplay", new[] { "1", "on - " } }, { "lock", new[] { "1", "no idle lock" } }, { "admin", new[] { "1", "you sign in as an administrator" } } };
+            { "autoplay", new[] { "1", "on - " } }, { "lock", new[] { "1", "no idle lock" } }, { "admin", new[] { "1", "you sign in as an administrator" } }, { "npcap", new[] { "1", "open to every program" } } };
         public static List<string[]> Judge(string id, List<string[]> rows, bool strict)
         {
             string[] h; if (!strict || rows == null || !Harder.TryGetValue(id, out h)) return rows;

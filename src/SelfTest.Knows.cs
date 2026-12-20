@@ -110,6 +110,15 @@ namespace AdeeboMeter
                 var row = new List<string[]> { new[] { "1", "x", "BitLocker OFF for C:", "", "w", "" } }; Security.Judge("bitlocker", row, true); if (row[0][0] != "1" || !ReferenceEquals(Security.Judge("bitlocker", row, false), row)) bad.Add("the kept answer was changed");
                 end(bad);
             });
+            T("security: an old Wireshark and an open Npcap are flagged (Npcap only at Strict)", () =>
+            {
+                var bad = new List<string>();
+                foreach (var p in new[] { "4.6.9:1", "4.6.10:0", "4.4.19:1", "4.4.20:0", "4.2.14:1", "3.6.24:1", "4.8.0:0", "5.0.1:0", ":0", "x.y:0", "4.6:0" })
+                    if (LiveCapture.WsOld(p.Split(':')[0]) != (p.Split(':')[1] == "1")) bad.Add("wireshark " + p);
+                Func<string, string> lv = val => Security.Judge("npcap", new List<string[]> { new[] { "0", "x", val, "", "w", "" } }, true)[0][0];
+                if (lv("open to every program on this PC") != "1" || lv("administrators only") != "0" || lv("not installed") != "0") bad.Add("npcap strict");
+                end(bad);
+            });
             T("walk my home: why a room is bad, before and after, another network never compared, the old walk test's rooms kept", () =>
             {
                 var bad = new List<string>(); Func<string, int, int, double, double, HomeWalk.Room> room = (n, rssi, best, ms, loss) => new HomeWalk.Room { Name = n, Signal = 50, Rssi = rssi, BestRssi = best, Band = "5 GHz", Ms = ms, Jitter = 1, Loss = loss, Net = "Home" };

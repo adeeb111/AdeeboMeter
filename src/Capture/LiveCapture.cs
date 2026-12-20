@@ -59,6 +59,20 @@ namespace AdeeboMeter
         public static string Mergecap { get { return Path.Combine(WsDir, "mergecap.exe"); } }
         public static bool Npcap { get { return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "Npcap", "wpcap.dll")); } }
         public static bool Available { get { return Npcap && File.Exists(Tshark) && File.Exists(Dumpcap); } }
+        // Wireshark's packet readers get crash fixes every few weeks (wnpa-sec advisories): a crafted packet on the wire can stop
+        // an old one. Oldest safe release per series, as of 20 Dec 2026 (wnpa-sec-2026-146: 4.6.10 / 4.4.20) - raise with each
+        // advisory. A series newer than the last listed counts as up to date; one older than all of them is out of support
+        static readonly int[][] WsSafe = { new[] { 4, 6, 10 }, new[] { 4, 4, 20 } };
+        static string wsVer; static bool wsRead;
+        public static string WiresharkVersion { get { if (!wsRead) { wsRead = true; try { var f = FileVersionInfo.GetVersionInfo(Tshark); wsVer = f.FileMajorPart > 0 ? f.FileMajorPart + "." + f.FileMinorPart + "." + f.FileBuildPart : null; } catch (IOException) { } catch (UnauthorizedAccessException) { } } return wsVer; } }
+        public static bool WiresharkOld { get { return WsOld(WiresharkVersion); } }
+        internal static bool WsOld(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return false; int[] p; try { p = v.Split('.').Take(3).Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray(); } catch (FormatException) { return false; } catch (OverflowException) { return false; }
+            if (p.Length < 3) return false;
+            foreach (var s in WsSafe) if (p[0] == s[0] && p[1] == s[1]) return p[2] < s[2];
+            var newest = WsSafe[0]; return p[0] < newest[0] || p[0] == newest[0] && p[1] < newest[1];
+        }
         public static string RingDir { get { return Path.Combine(Program.CaptureDir, "ring"); } }
 
         readonly object k = new object();

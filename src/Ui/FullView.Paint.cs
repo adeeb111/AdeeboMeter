@@ -580,6 +580,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 if (live.Error != "") { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(live.Error, Draw.fBody, eb, new RectangleF(x, y, w, 40 * S)); y += 30 * S; }
+                if (LiveCapture.WiresharkOld) { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(string.Format(L.T("Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions."), LiveCapture.WiresharkVersion), Draw.fBody, eb, new RectangleF(x, y, w, 40 * S)); y += 30 * S; }
                 var v = liveView;
                 if (!live.Running || v == null)
                 {
